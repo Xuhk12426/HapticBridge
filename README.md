@@ -77,6 +77,25 @@ Both games were verified in HapticBridge 1.3.2 using Apollo, Artemis, and the Ra
 
 Controller input and haptic feedback are separate checks. If your controller or game is unlisted, use HapticBridge’s built-in haptics test to check the controller, then test audio and haptics in the game.
 
+## Development Roadmap
+
+### HapticBridge 2.x — Direct Haptics
+- [ ] Lower latency through direct haptic waveform transmission.
+- [ ] More faithful reproduction of native DualSense haptics.
+- [ ] Direct stereo waveform playback without intermediate audio-to-haptics conversion.
+- [ ] Hardware-specific frequency response calibration.
+- [ ] Dedicated Android companion app.
+- [ ] Reduced third-party software dependencies.
+- [ ] Streaming-client independence.
+
+### HapticBridge 3.x — Cross-Platform Support
+- [ ] Experimental iOS compatibility.
+- [ ] Native controller recognition on iOS.
+- [ ] Direct HyperSense playback on iOS.
+- [ ] Consistent functionality across Android and iOS.
+
+*Roadmap features are subject to technical feasibility, hardware compatibility, and testing.*
+
 ## Build from source
 
 Use the .NET 10 SDK on Windows x64.
