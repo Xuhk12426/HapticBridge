@@ -104,6 +104,9 @@ Controller input and haptic feedback are separate checks. If your controller or 
 - [ ] Direct HyperSense playback on iOS.
 - [ ] Consistent functionality across Android and iOS.
 
+### HapticBridge 4.x — Controller Expansion
+- [ ] Expand support to additional controllers with compatible haptic hardware.
+
 *Roadmap features are subject to technical feasibility, hardware compatibility, and testing.*
 
 ## Build from source
