@@ -6,13 +6,13 @@ Bring game-authored DualSense haptics from compatible Windows games to supported
 
 Instead of deriving vibrations from the ordinary game soundtrack alone, HapticBridge lets compatible games recognize an audio-capable virtual DualSense and generate their own dedicated haptic feedback. The Android controller's Audio to Haptics feature provides the physical feedback.
 
-**[Download HapticBridge](https://github.com/Xuhk12426/HapticBridge/releases) · [Project website](https://xuhk12426.github.io/HapticBridge/)**
+**[Download HapticBridge 1.4.1](https://github.com/Xuhk12426/HapticBridge/releases/tag/v1.4.1) · [Project website](https://xuhk12426.github.io/HapticBridge/)**
 
 ## How it works
 
 ### DualSense Haptics (native path, recommended)
 
-HapticBridge 1.4.0 manages the controller relay and PC listening audio directly, replacing much of the original external-tools workflow.
+HapticBridge manages the controller relay and PC listening audio directly, replacing much of the original external-tools workflow.
 
 - Apollo and Artemis forward controller input from Android to a virtual DualShock 4 on the PC.
 - HapticBridge reads that controller's HID input and relays it directly to VIIPER, which presents an audio-capable virtual USB DualSense to Windows.
@@ -30,7 +30,7 @@ The original workflow is also available for users who need it. It uses DS4Window
 
 1. Download and install HapticBridge from the GitHub releases page.
 2. Open **Check PC setup** and follow the prompts to install or verify the required dependencies.
-3. Start Apollo on your PC and complete the **Android setup** below.
+3. In the **Apollo** tab, choose **Set up Apollo**. HapticBridge applies the required DualShock 4 mode automatically. If Apollo is running and needs that change, finish your stream and confirm the restart. For a new Apollo installation, create an account using **Open Apollo web UI**.
 4. Start a stream in Artemis (launched through Razer Cortex). Close DS4Windows if it is running, then open **DualSense Haptics** in HapticBridge, enable haptics, and press a controller button.
 5. Run the built-in haptics test before starting a compatible game.
 
@@ -41,13 +41,14 @@ The original workflow is also available for users who need it. It uses DS4Window
 3. Connect your compatible Razer Kishi controller to your phone.
 4. Open **Razer Cortex** and enable **Audio to Haptics** for your controller.
 5. Add Artemis to the Razer Cortex game launcher if it is not already listed, then launch **Artemis from within Razer Cortex**, rather than directly from the Android home screen.
-6. Pair Artemis with your Apollo host if needed, then start your stream. Keep Audio to Haptics enabled while playing.
+6. Join the PC hotspot shown in HapticBridge. If it is off, select **Start hotspot** on the PC. You can instead select **Home Wi-Fi / Ethernet** and use the same local network on both devices.
+7. Add the displayed PC address in Artemis. If a PIN is shown, enter it in **Pair or manage devices**, then start the stream. Keep Audio to Haptics enabled while playing.
 
 If your controller is not detected, check that OTG is still enabled and reconnect the controller. If controller input works but haptics do not, check that Audio to Haptics is enabled and that you launched Artemis through Razer Cortex, then run HapticBridge's built-in haptics test.
 
 For playing on the PC display without streaming game visuals, the optional Controller + Audio mode requires a compatible Apollo host build.
 
-Windows 11 x64 is the primary target. A separate Windows 10 22H2 x64 compatibility test build is available. I have also verified installation, setup, and working haptics with 1.4.0 on an Intel Mac running Windows through Boot Camp.
+The same x64 installer supports Windows 10 22H2 and Windows 11. I verified installation, setup, and working haptics with 1.4.0 on an Intel Mac running Windows through Boot Camp.
 
 ## Compatibility
 

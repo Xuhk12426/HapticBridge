@@ -62,11 +62,12 @@ public sealed class ApolloAdminTests
     [TestMethod]
     public async Task RejectedSignInAndRedirectDoNotBecomeSuccessfulRequests()
     {
-        foreach (var status in new[] { HttpStatusCode.Unauthorized, HttpStatusCode.Found })
+        foreach (var status in new[] { HttpStatusCode.Unauthorized, HttpStatusCode.Found, HttpStatusCode.TemporaryRedirect })
         {
             using var client = new ApolloAdminClient(new HttpClient(new FakeApollo(_ =>
                 Task.FromResult(new HttpResponseMessage(status)))) { BaseAddress = new Uri("https://localhost:47990/") });
-            await Assert.ThrowsExceptionAsync<ApolloAuthenticationException>(() => client.StopAsync());
+            var exception = await Assert.ThrowsExceptionAsync<ApolloAuthenticationException>(() => client.StopAsync());
+            Assert.AreEqual(status != HttpStatusCode.Unauthorized, exception.RequiresSetup);
         }
     }
 

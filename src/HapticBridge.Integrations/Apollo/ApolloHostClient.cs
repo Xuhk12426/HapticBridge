@@ -15,7 +15,9 @@ public sealed record ApolloHostStatus(Uri WebUi, ApolloAudioMode AudioMode, bool
     public string? TrustedInstalledExecutable { get; init; }
     public bool IsRunning { get; init; }
     public bool CanStart { get; init; }
+    public bool UsesDualShock4 { get; init; }
     public IReadOnlyList<string> Addresses { get; init; } = [];
+    public string? HotspotAddress { get; init; }
     public string? HostName { get; init; }
 }
 
@@ -44,6 +46,7 @@ public sealed class ApolloHostClient(ApolloIntegration apollo)
             : Path.IsPathFullyQualified(installedExecutable)
                 ? Path.Combine(Path.GetDirectoryName(installedExecutable)!, "config") : null;
         var (serverInfo, webUi) = GetLocalEndpoints(config.RawSettings.GetValueOrDefault("port"));
+        var (lanAddresses, hotspotAddress) = ReadAddresses(serverInfo.Port);
         bool installed = apollo.IsInstalled;
         var status = new ApolloHostStatus(webUi, ApolloAudioMode.Unreachable, installed)
         {
@@ -53,7 +56,9 @@ public sealed class ApolloHostClient(ApolloIntegration apollo)
             CertificatePath = configDirectory is null ? null : ResolveCertificatePath(configDirectory, config),
             TrustedInstalledExecutable = TrustedInstalledExecutable(installedExecutable, runningExecutable),
             CanStart = Path.IsPathFullyQualified(installedExecutable) && File.Exists(installedExecutable),
-            Addresses = ReadLanAddresses(serverInfo.Port)
+            UsesDualShock4 = string.Equals(config.Gamepad, "ds4", StringComparison.OrdinalIgnoreCase),
+            Addresses = lanAddresses,
+            HotspotAddress = hotspotAddress
         };
         try
         {
@@ -97,6 +102,8 @@ public sealed class ApolloHostClient(ApolloIntegration apollo)
             throw new InvalidOperationException("Windows could not start Apollo’s service. Check that Apollo is installed and its service is enabled.");
     }
 
+    public Task StartMobileHotspotAsync() => WindowsMobileHotspot.StartAsync();
+
     private static string? ResolveCertificatePath(string directory, ApolloConfigModel config)
     {
         try
@@ -113,18 +120,21 @@ public sealed class ApolloHostClient(ApolloIntegration apollo)
         public override string ConfigurationPath => Path.Combine(Path.GetDirectoryName(executable)!, "config", "sunshine.conf");
     }
 
-    private static IReadOnlyList<string> ReadLanAddresses(int port)
+    private static (IReadOnlyList<string> Lan, string? Hotspot) ReadAddresses(int port)
     {
         try
         {
-            var adapters = NetworkInterface.GetAllNetworkInterfaces()
+            var interfaces = NetworkInterface.GetAllNetworkInterfaces();
+            var hotspot = WindowsMobileHotspot.FindAddress(interfaces);
+            var adapters = interfaces
                 .Where(adapter => adapter.OperationalStatus == OperationalStatus.Up &&
                     adapter.NetworkInterfaceType is NetworkInterfaceType.Wireless80211 or NetworkInterfaceType.Ethernet)
+                .Where(adapter => !WindowsMobileHotspot.IsHotspotAdapter(adapter))
                 .Select(adapter => adapter.GetIPProperties())
                 .ToArray();
             var routed = adapters.Where(properties => properties.GatewayAddresses.Any(gateway =>
                 gateway.Address.AddressFamily == AddressFamily.InterNetwork && !gateway.Address.Equals(IPAddress.Any))).ToArray();
-            return (routed.Length > 0 ? routed : adapters)
+            var lan = (routed.Length > 0 ? routed : adapters)
                 .SelectMany(properties => properties.UnicastAddresses.Select(address => address.Address))
                 .Where(address => address.AddressFamily == AddressFamily.InterNetwork &&
                     !IPAddress.IsLoopback(address) && !address.Equals(IPAddress.Any) &&
@@ -133,8 +143,9 @@ public sealed class ApolloHostClient(ApolloIntegration apollo)
                 .Take(4)
                 .Select(address => FormatLanAddress(address, port))
                 .ToArray();
+            return (lan, hotspot is null ? null : FormatLanAddress(hotspot, port));
         }
-        catch (NetworkInformationException) { return []; }
+        catch (NetworkInformationException) { return ([], null); }
     }
 
     internal static string FormatLanAddress(IPAddress address, int port) =>

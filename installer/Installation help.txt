@@ -1,6 +1,6 @@
 HapticBridge @APP_VERSION@ for Windows x64
 
-Start HapticBridge from the Start menu. Select Check PC setup to review missing Windows tools. Each vendor's installer may ask for administrator approval or a restart. Pair your phone in Artemis and follow First-time setup in the app. The optional Controller + Audio build of Apollo is a separate test host.
+Start HapticBridge from the Start menu. In the Apollo tab, select Check PC setup to review missing tools, then Set up Apollo to configure the controller mode automatically. Each vendor's installer may ask for administrator approval or a restart. Join the PC hotspot from your phone and add the displayed address in Artemis. Use Pair or manage devices to enter the PIN. The optional Controller + Audio build of Apollo is a separate test host.
 
 Repair the desktop app by closing it and running the same HapticBridge setup again. Use the original installation folder. Setup restores the desktop files. External tools and their profiles have their own setup and repair controls in the app.
 

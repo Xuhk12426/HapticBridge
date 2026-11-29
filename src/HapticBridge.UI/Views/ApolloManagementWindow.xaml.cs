@@ -191,8 +191,8 @@ public partial class ApolloManagementWindow : Window
         catch (ApolloAuthenticationException exception)
         {
             DevicesPanel.Visibility = AudioPanel.Visibility = StopPanel.Visibility = Visibility.Collapsed;
-            SignInPanel.Visibility = Visibility.Visible;
-            Notice.Text = offerSignIn ? "Sign in to continue. For a new Apollo account, choose Open Apollo web UI on the dashboard first."
+            SignInPanel.Visibility = exception.RequiresSetup ? Visibility.Collapsed : Visibility.Visible;
+            Notice.Text = offerSignIn && !exception.RequiresSetup ? "Sign in to continue. For a new Apollo account, choose Open Apollo web UI on the dashboard first."
                 : exception.Message;
         }
         catch (HttpRequestException exception)

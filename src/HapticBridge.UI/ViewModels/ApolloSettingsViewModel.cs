@@ -7,41 +7,55 @@ using HapticBridge.Integrations.Apollo;
 namespace HapticBridge.UI.ViewModels;
 
 public enum ApolloManagementPage { Devices, Audio, Stop }
+public enum ApolloConnectionMode { PcHotspot, LocalNetwork }
 
 public sealed class ApolloSettingsViewModel : ViewModelBase
 {
     private readonly Func<Task<ApolloHostStatus>> _inspect;
     private readonly Action<Uri> _open;
     private readonly Action? _start;
+    private readonly Action<ApolloHostStatus, bool>? _configureHost;
+    private readonly Func<bool> _confirmRestart;
+    private readonly Func<Task>? _startHotspot;
     private readonly Action<string> _copy;
     private ApolloHostStatus? _host;
     private string _status = "Checking Apollo…";
     private bool _checking;
     private bool _starting;
-    private bool _configuring;
+    private bool _restartPending;
+    private bool _startingHotspot;
+    private ApolloConnectionMode _connectionMode = ApolloConnectionMode.PcHotspot;
     private string _hostStatus = "Checking Apollo…";
     private string _actionStatus = string.Empty;
 
     public ApolloSettingsViewModel(ApolloHostClient apollo)
         : this(apollo.InspectAsync, uri =>
             Process.Start(new ProcessStartInfo(uri.AbsoluteUri) { UseShellExecute = true })?.Dispose(),
-            apollo.StartInstalledHost)
+            apollo.StartInstalledHost, startHotspot: apollo.StartMobileHotspotAsync,
+            configureHost: ApolloDs4Setup.Configure)
     {
     }
 
     internal ApolloSettingsViewModel(Func<Task<ApolloHostStatus>> inspect, Action<Uri> open,
-        Action? start = null, Action<string>? copy = null)
+        Action? start = null, Action<string>? copy = null, Func<Task>? startHotspot = null,
+        Action<ApolloHostStatus, bool>? configureHost = null, Func<bool>? confirmRestart = null)
     {
         _inspect = inspect;
         _open = open;
         _start = start;
+        _configureHost = configureHost;
+        _confirmRestart = confirmRestart ?? (() => MessageBox.Show(
+            "Apollo setup needs to restart the host. End any active streams before continuing.",
+            "Set up Apollo", MessageBoxButton.OKCancel, MessageBoxImage.Information, MessageBoxResult.Cancel) == MessageBoxResult.OK);
+        _startHotspot = startHotspot;
         _copy = copy ?? Clipboard.SetText;
         StartHostCommand = new AsyncRelayCommand(StartHostAsync, () => CanStart);
-        ConfigureDs4Command = new AsyncRelayCommand(ConfigureDs4Async,
-            () => !_checking && !_starting && !_configuring && _host?.ConfigurationPath is not null);
-        OpenPairingCommand = new RelayCommand(() => Manage(ApolloManagementPage.Devices), () => HostReady);
+        OpenPairingCommand = new RelayCommand(() => Manage(ApolloManagementPage.Devices),
+            () => HostReady && ControllerReady && !_starting);
         StopHostCommand = new RelayCommand(() => Manage(ApolloManagementPage.Stop), () => HostReady);
-        CopyAddressCommand = new RelayCommand(CopyAddress, () => _host?.Addresses.Count > 0);
+        CopyAddressCommand = new RelayCommand(CopyAddress, () => SelectedAddress is not null);
+        StartHotspotCommand = new AsyncRelayCommand(StartHotspotAsync, () => CanStartHotspot);
+        OpenHotspotSettingsCommand = new RelayCommand(() => Open(new Uri("ms-settings:network-mobilehotspot")));
         OpenModeSettingsCommand = new RelayCommand(() => Manage(ApolloManagementPage.Audio), () =>
             _host?.AudioMode is ApolloAudioMode.Enabled or ApolloAudioMode.Available);
         OpenWebUiCommand = new RelayCommand(() => Open(_host!.WebUi), () => !_checking && _host is not null &&
@@ -51,24 +65,51 @@ public sealed class ApolloSettingsViewModel : ViewModelBase
     public ICommand OpenModeSettingsCommand { get; }
     public ICommand OpenWebUiCommand { get; }
     public ICommand StartHostCommand { get; }
-    public ICommand ConfigureDs4Command { get; }
     public ICommand StopHostCommand { get; }
     public ICommand OpenPairingCommand { get; }
     public ICommand CopyAddressCommand { get; }
+    public ICommand StartHotspotCommand { get; }
+    public ICommand OpenHotspotSettingsCommand { get; }
     public string Status { get => _status; private set => SetProperty(ref _status, value); }
     public string HostStatus { get => _hostStatus; private set => SetProperty(ref _hostStatus, value); }
     public string ActionStatus { get => _actionStatus; private set => SetProperty(ref _actionStatus, value); }
-    public string Addresses => _host is { Addresses.Count: > 0 } host
-        ? string.Join("  •  ", host.Addresses) : "No Wi-Fi or Ethernet IPv4 address found.";
+    public ApolloConnectionMode ConnectionMode
+    {
+        get => _connectionMode;
+        set
+        {
+            if (!SetProperty(ref _connectionMode, value)) return;
+            OnPropertyChanged(nameof(UsesHotspot));
+            OnPropertyChanged(nameof(ConnectionInstructions));
+            OnPropertyChanged(nameof(Addresses));
+            CommandManager.InvalidateRequerySuggested();
+        }
+    }
+
+    public bool UsesHotspot => ConnectionMode == ApolloConnectionMode.PcHotspot;
+    public string ConnectionInstructions => UsesHotspot
+        ? "Join the PC’s hotspot on your phone. Find its name and password in Hotspot settings, then enter the address below in Artemis under Add PC (+)."
+        : "Join the same home network on your phone and PC. In Artemis, select Add PC (+) and enter the address below for that network.";
+    public string Addresses => UsesHotspot
+        ? _host?.HotspotAddress ?? "Start the hotspot to get its address."
+        : _host is { Addresses.Count: > 0 } host
+            ? string.Join("  •  ", host.Addresses)
+            : "No Wi-Fi or Ethernet IPv4 address found.";
+    private string? SelectedAddress => UsesHotspot ? _host?.HotspotAddress : _host?.Addresses.FirstOrDefault();
+    private bool CanStartHotspot => UsesHotspot && !_startingHotspot && _startHotspot is not null &&
+        _host?.HotspotAddress is null;
     private bool HostReady => _host is not null && _host.AudioMode != ApolloAudioMode.Unreachable;
-    private bool CanStart => !_starting && !_configuring && _start is not null &&
-        _host is { CanStart: true, IsRunning: false, AudioMode: ApolloAudioMode.Unreachable };
+    private bool ControllerReady => _host?.UsesDualShock4 == true && !_restartPending;
+    public string StartHostLabel => ControllerReady ? "Start Apollo" : "Set up Apollo";
+    private bool CanStart => !_starting && _start is not null && _host is { CanStart: true } host &&
+        (!host.IsRunning || (HostReady && !ControllerReady && _configureHost is not null && host.TrustedInstalledExecutable is not null));
 
     public event Action<ApolloHostStatus, ApolloManagementPage>? ManagementRequested;
 
     private void Manage(ApolloManagementPage page)
     {
-        if (HostReady) ManagementRequested?.Invoke(_host!, page);
+        if (HostReady && (page != ApolloManagementPage.Devices || ControllerReady && !_starting))
+            ManagementRequested?.Invoke(_host!, page);
     }
 
     internal async Task<bool> WaitForHostStopAsync()
@@ -91,10 +132,13 @@ public sealed class ApolloSettingsViewModel : ViewModelBase
         {
             _host = await Task.Run(_inspect);
             OnPropertyChanged(nameof(Addresses));
+            OnPropertyChanged(nameof(StartHostLabel));
             HostStatus = HostReady
-                ? string.IsNullOrWhiteSpace(_host.HostName) ? "Apollo is ready to pair" : $"Apollo is online · {_host.HostName}"
+                ? !ControllerReady ? "Finish Apollo setup before pairing Artemis."
+                    : string.IsNullOrWhiteSpace(_host.HostName) ? "Apollo is ready to pair" : $"Apollo is online · {_host.HostName}"
                 : _host.IsRunning ? "Apollo is running but hasn’t responded"
-                : _host.CanStart ? "Apollo is stopped" : "Apollo wasn’t found";
+                : !_host.CanStart ? "Apollo wasn’t found"
+                : ControllerReady ? "Apollo is stopped" : "Set up Apollo to prepare the controller and start the host.";
             Status = _host.AudioMode switch
             {
                 ApolloAudioMode.Enabled => "Controller + Audio is on. Launch Remote Input in Artemis.",
@@ -108,6 +152,7 @@ public sealed class ApolloSettingsViewModel : ViewModelBase
         {
             _host = null;
             OnPropertyChanged(nameof(Addresses));
+            OnPropertyChanged(nameof(StartHostLabel));
             HostStatus = "Apollo status unavailable. Select Refresh to try again.";
             Status = string.Empty;
         }
@@ -121,29 +166,36 @@ public sealed class ApolloSettingsViewModel : ViewModelBase
     internal async Task StartHostAsync()
     {
         if (!CanStart) return;
+        var host = _host!;
+        if (host.IsRunning && !_confirmRestart()) return;
         _starting = true;
-        ActionStatus = "Starting Apollo. If Windows asks, approve Apollo’s startup prompt.";
+        ActionStatus = ControllerReady ? "Starting Apollo…" :
+            "Preparing Apollo for haptics. Approve the Windows administrator prompt if shown.";
         try
         {
-            var host = _host!;
-            if (host.ConfigurationPath is string path && System.IO.File.Exists(path))
-                await Task.Run(() => ApolloDs4Setup.Configure(host));
-            await Task.Run(_start!);
+            if (host.IsRunning) _restartPending = true;
+            if (_configureHost is not null && !ControllerReady)
+                await Task.Run(() => _configureHost(host, host.IsRunning));
+            if (!host.IsRunning) await Task.Run(_start!);
+            _restartPending = false;
             for (int attempt = 0; attempt < 6; attempt++)
             {
                 await RefreshAsync();
-                if (HostReady)
+                if (HostReady && ControllerReady)
                 {
                     ActionStatus = string.Empty;
                     return;
                 }
                 if (attempt < 5) await Task.Delay(1000);
             }
-            ActionStatus = "Apollo hasn’t responded yet. Check its startup window, then select Refresh.";
+            ActionStatus = HostReady
+                ? "Apollo is online, but its DualShock 4 setting could not be verified."
+                : "Apollo hasn’t responded yet. Check its startup window, then select Refresh.";
         }
         catch (Exception exception) when (exception is Win32Exception or InvalidOperationException or System.IO.IOException or UnauthorizedAccessException)
         {
-            ActionStatus = $"Could not start Apollo. {exception.Message}";
+            ActionStatus = $"Apollo setup couldn’t finish. {exception.Message}";
+            await RefreshAsync();
         }
         finally
         {
@@ -152,32 +204,40 @@ public sealed class ApolloSettingsViewModel : ViewModelBase
         }
     }
 
-    private async Task ConfigureDs4Async()
+    internal async Task StartHotspotAsync()
     {
-        if (_host is not { ConfigurationPath: not null } host || _configuring) return;
-        _configuring = true;
-        ActionStatus = "Setting Apollo to use a DualShock 4. Approve the Windows prompt if shown.";
+        if (!CanStartHotspot) return;
+        _startingHotspot = true;
+        ActionStatus = "Starting Windows Mobile hotspot…";
         try
         {
-            await Task.Run(() => ApolloDs4Setup.Configure(host));
-            ActionStatus = host.IsRunning
-                ? "DualShock 4 is saved. Stop and start Apollo between streams, then reconnect Artemis."
-                : "DualShock 4 is saved. Start Apollo, then connect Artemis.";
+            await _startHotspot!();
+            for (int attempt = 0; attempt < 5; attempt++)
+            {
+                await RefreshAsync();
+                if (_host?.HotspotAddress is not null)
+                {
+                    ActionStatus = "PC hotspot is ready. Join it on your phone.";
+                    return;
+                }
+                if (attempt < 4) await Task.Delay(800);
+            }
+            ActionStatus = "Windows started the hotspot, but its address isn’t ready. Check Hotspot settings, then select Refresh.";
         }
-        catch (Exception exception) when (exception is Win32Exception or System.IO.IOException or UnauthorizedAccessException)
+        catch (Exception exception) when (exception is Win32Exception or InvalidOperationException or System.IO.IOException or UnauthorizedAccessException)
         {
-            ActionStatus = $"Could not configure DualShock 4. {exception.Message}";
+            ActionStatus = $"Could not start the hotspot. {exception.Message}";
         }
         finally
         {
-            _configuring = false;
+            _startingHotspot = false;
             CommandManager.InvalidateRequerySuggested();
         }
     }
 
     private void CopyAddress()
     {
-        if (_host?.Addresses.FirstOrDefault() is not string address) return;
+        if (SelectedAddress is not string address) return;
         try
         {
             _copy(address);

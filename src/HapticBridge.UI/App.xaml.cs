@@ -24,7 +24,12 @@ public partial class App : Application
     {
         if (e.Args is [ApolloDs4Setup.Command])
         {
-            Shutdown(ApolloDs4Setup.RunHelper());
+            Shutdown(ApolloDs4Setup.RunHelper(restart: false));
+            return;
+        }
+        if (e.Args is [ApolloDs4Setup.RestartCommand])
+        {
+            Shutdown(ApolloDs4Setup.RunHelper(restart: true));
             return;
         }
 

@@ -156,8 +156,10 @@ public sealed class ApolloAdminClient : IDisposable
     {
         if (response.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden)
             throw new ApolloAuthenticationException("Apollo requires sign-in. Check your Apollo username and password.");
-        if (response.StatusCode is HttpStatusCode.Found or HttpStatusCode.SeeOther)
-            throw new ApolloAuthenticationException("Apollo needs its first-time web setup. Use Open Apollo web UI to finish it.");
+        if (response.StatusCode is HttpStatusCode.Found or HttpStatusCode.SeeOther or
+            HttpStatusCode.TemporaryRedirect or HttpStatusCode.PermanentRedirect)
+            throw new ApolloAuthenticationException(
+                "Apollo needs its first-time account setup. Close this window and choose Open Apollo web UI.", requiresSetup: true);
         if (!response.IsSuccessStatusCode)
             throw new InvalidOperationException($"Apollo could not complete the request (HTTP {(int)response.StatusCode}).");
     }
@@ -173,4 +175,7 @@ public sealed class ApolloAdminClient : IDisposable
     public void Dispose() => _http.Dispose();
 }
 
-public sealed class ApolloAuthenticationException(string message) : Exception(message);
+public sealed class ApolloAuthenticationException(string message, bool requiresSetup = false) : Exception(message)
+{
+    public bool RequiresSetup { get; } = requiresSetup;
+}

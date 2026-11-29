@@ -2,6 +2,7 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:core="clr-namespace:HapticBridge.Core;assembly=HapticBridge.Core"
+        xmlns:vm="clr-namespace:HapticBridge.UI.ViewModels"
         Title="{x:Static core:AppBranding.Name}" Icon="../Assets/RazerDualSenseInstaller.ico"
         Width="760" Height="670" MinWidth="590" MinHeight="500"
         Background="#11151E" Foreground="#F1F5FC"
@@ -216,8 +217,8 @@
                         </WrapPanel>
                         <Expander Header="First-time setup" Foreground="#D6E3F9" Margin="0,7,0,0">
                             <StackPanel Margin="4,6,0,0">
-                                <TextBlock Style="{StaticResource Body}" Text="1. Open the Apollo tab to set up the virtual DualShock 4 and pair Artemis." />
-                                <TextBlock Style="{StaticResource Body}" Margin="0,4" Text="2. Attach your Kishi to your Android phone. Pair Artemis with Apollo, enable Audio to Haptics on the phone, and open a stream." />
+                                <TextBlock Style="{StaticResource Body}" Text="1. Open the Apollo tab. Use Check PC setup for missing tools, then Set up Apollo to prepare it automatically." />
+                                <TextBlock Style="{StaticResource Body}" Margin="0,4" Text="2. Join the PC hotspot on your Android phone, then add the displayed address in Artemis. Pair, enable Audio to Haptics, and start a stream." />
                                 <TextBlock Style="{StaticResource Body}" Text="3. Close DS4Windows, enable haptics here, and press a controller button. When connected, open your game." />
                             </StackPanel>
                         </Expander>
@@ -305,23 +306,37 @@
                         <TextBlock Text="{Binding ApolloSettings.HostStatus}" FontWeight="SemiBold" TextWrapping="Wrap"
                                    AutomationProperties.LiveSetting="Polite" Margin="0,6,0,10" />
                         <WrapPanel>
-                            <Button Content="Start Apollo" Command="{Binding ApolloSettings.StartHostCommand}"
+                            <Button Content="{Binding ApolloSettings.StartHostLabel}" Command="{Binding ApolloSettings.StartHostCommand}"
                                     Style="{StaticResource PrimaryButtonStyle}" Margin="0,0,8,6" />
                             <Button Content="Stop Apollo" Command="{Binding ApolloSettings.StopHostCommand}"
-                                    Style="{StaticResource Action}" Margin="0,0,8,6" />
-                            <Button Content="Use DualShock 4" Command="{Binding ApolloSettings.ConfigureDs4Command}"
                                     Style="{StaticResource Action}" Margin="0,0,8,6" />
                             <Button Content="Check PC setup" Command="{Binding OpenPrerequisitesCommand}"
                                     Style="{StaticResource Action}" Margin="0,0,8,6" />
                         </WrapPanel>
-                        <TextBlock Text="PC address for Artemis" Style="{StaticResource SectionTitle}" Margin="0,11,0,3" />
-                        <TextBlock Text="{Binding ApolloSettings.Addresses}" TextWrapping="Wrap" FontWeight="SemiBold" />
-                        <TextBlock Text="Keep your phone and PC on the same network. In Artemis, select Add PC (+) and enter the address above. If several appear, use the Wi-Fi or Ethernet address on the phone’s network."
+                        <TextBlock Text="Connection method" Style="{StaticResource SectionTitle}" Margin="0,11,0,3" />
+                        <ComboBox Style="{StaticResource OutputPicker}" AutomationProperties.Name="Connection method"
+                                  SelectedValuePath="Tag" SelectedValue="{Binding ApolloSettings.ConnectionMode, Mode=TwoWay}">
+                            <ComboBoxItem Content="PC hotspot (offline play)" Tag="{x:Static vm:ApolloConnectionMode.PcHotspot}" />
+                            <ComboBoxItem Content="Home Wi-Fi / Ethernet" Tag="{x:Static vm:ApolloConnectionMode.LocalNetwork}" />
+                        </ComboBox>
+                        <StackPanel Visibility="{Binding ApolloSettings.UsesHotspot, Converter={StaticResource BoolToVisConverter}}">
+                            <TextBlock Text="The stream goes directly from PC to phone, so it can be more stable when home Wi-Fi drops. Streaming is local. Windows may need a connected network to start its hotspot."
+                                       Style="{StaticResource Body}" Margin="0,7,0,5" />
+                            <WrapPanel>
+                                <Button Content="Start hotspot" Command="{Binding ApolloSettings.StartHotspotCommand}"
+                                        Style="{StaticResource PrimaryButtonStyle}" Margin="0,0,8,6" />
+                                <Button Content="Hotspot settings" Command="{Binding ApolloSettings.OpenHotspotSettingsCommand}"
+                                        Style="{StaticResource Action}" Margin="0,0,8,6" />
+                            </WrapPanel>
+                        </StackPanel>
+                        <TextBlock Text="{Binding ApolloSettings.ConnectionInstructions}"
                                    Style="{StaticResource Body}" Margin="0,5,0,4" />
-                        <TextBlock Text="Select this PC in Artemis to get a PIN. Open Pair or manage devices to enter the PIN and check whether your phone is connected or saved."
-                                   Style="{StaticResource Body}" Margin="0,0,0,10" />
+                        <TextBlock Text="PC address for Artemis" Style="{StaticResource SectionTitle}" Margin="0,5,0,3" />
+                        <TextBlock Text="{Binding ApolloSettings.Addresses}" TextWrapping="Wrap" FontWeight="SemiBold" />
+                        <TextBlock Text="Once Apollo is ready, select this PC in Artemis for a PIN, then open Pair or manage devices. Set up your Apollo account through Open Apollo web UI if this is your first sign-in."
+                                   Style="{StaticResource Body}" Margin="0,5,0,10" />
                         <WrapPanel>
-                            <Button Content="Copy first address" Command="{Binding ApolloSettings.CopyAddressCommand}"
+                            <Button Content="Copy address" Command="{Binding ApolloSettings.CopyAddressCommand}"
                                     Style="{StaticResource Action}" Margin="0,0,8,6" />
                             <Button Content="Pair or manage devices" Command="{Binding ApolloSettings.OpenPairingCommand}"
                                     Style="{StaticResource Action}" Margin="0,0,8,6" />

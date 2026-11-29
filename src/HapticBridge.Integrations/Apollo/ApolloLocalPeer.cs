@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using System.Management;
 using System.Net;
 using System.Net.Sockets;
 using System.Runtime.InteropServices;
@@ -28,7 +29,7 @@ internal static class ApolloLocalPeer
             await socket.ConnectAsync(IPAddress.Loopback, port, cancellation).ConfigureAwait(false);
             var local = (IPEndPoint)socket.LocalEndPoint!;
             int? owner = FindPeerOwner(local, port) ?? FindMappedPeerOwner(local, port);
-            if (owner is null || !string.Equals(ReadImagePath(owner.Value), executable, StringComparison.OrdinalIgnoreCase))
+            if (owner is null || !IsExpectedProcess(owner.Value, executable))
                 throw new IOException("Windows could not verify that the local connection belongs to installed Apollo.");
             return new NetworkStream(socket, ownsSocket: true);
         }
@@ -37,6 +38,69 @@ internal static class ApolloLocalPeer
             socket.Dispose();
             throw;
         }
+    }
+
+    private static bool IsExpectedProcess(int owner, string executable)
+    {
+        var imagePath = ReadImagePath(owner);
+        if (imagePath is not null)
+            return string.Equals(imagePath, executable, StringComparison.OrdinalIgnoreCase);
+
+        // Apollo's LocalSystem service protects its worker from process-image queries. Only
+        // use this fallback for the standard Program Files installation and its service.
+        string installedDirectory = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "Apollo");
+        if (!Path.IsPathFullyQualified(installedDirectory) ||
+            !string.Equals(executable, Path.Combine(installedDirectory, "sunshine.exe"), StringComparison.OrdinalIgnoreCase))
+            return false;
+
+        try
+        {
+            using var services = new ManagementObjectSearcher(
+                "SELECT ProcessId, PathName, StartName, State FROM Win32_Service WHERE Name = 'ApolloService'");
+            using var serviceResults = services.Get();
+            foreach (ManagementObject service in serviceResults)
+            {
+                using (service)
+                {
+                    string servicePath = Path.Combine(installedDirectory, "tools", "sunshinesvc.exe");
+                    if (service["ProcessId"] is not uint serviceId || serviceId == 0 || serviceId == owner ||
+                        !string.Equals(service["State"] as string, "Running", StringComparison.OrdinalIgnoreCase) ||
+                        !string.Equals(service["StartName"] as string, "LocalSystem", StringComparison.OrdinalIgnoreCase) ||
+                        !string.Equals((service["PathName"] as string)?.Trim().Trim('"'), servicePath, StringComparison.OrdinalIgnoreCase))
+                        return false;
+
+                    var child = ReadProcessIdentity((uint)owner);
+                    var parent = ReadProcessIdentity(serviceId);
+                    return child is { } host && parent is { } supervisor && host.ParentId == serviceId &&
+                        host.Created >= supervisor.Created &&
+                        string.Equals(host.Name, "sunshine.exe", StringComparison.OrdinalIgnoreCase) &&
+                        string.Equals(supervisor.Name, "sunshinesvc.exe", StringComparison.OrdinalIgnoreCase);
+                }
+            }
+        }
+        catch (Exception exception) when (exception is ManagementException or COMException or UnauthorizedAccessException or ArgumentException)
+        {
+            System.Diagnostics.Trace.TraceWarning("Could not verify the Apollo service process: {0}", exception.Message);
+        }
+
+        return false;
+    }
+
+    private static (string Name, uint ParentId, DateTime Created)? ReadProcessIdentity(uint id)
+    {
+        using var processes = new ManagementObjectSearcher(
+            $"SELECT Name, ParentProcessId, CreationDate FROM Win32_Process WHERE ProcessId = {id}");
+        using var results = processes.Get();
+        foreach (ManagementObject process in results)
+        {
+            using (process)
+            {
+                if (process["Name"] is string name && process["ParentProcessId"] is uint parentId &&
+                    process["CreationDate"] is string created)
+                    return (name, parentId, ManagementDateTimeConverter.ToDateTime(created));
+            }
+        }
+        return null;
     }
 
     // A dual-stack listener can appear in the IPv6 owner table even for an IPv4 client.

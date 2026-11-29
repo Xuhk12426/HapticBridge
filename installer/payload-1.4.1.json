@@ -1,0 +1,62 @@
+[
+  {
+    "path": "HapticBridge.Audio.dll",
+    "sha256": "a432ed7d355f0b1258edcf04bd85eee9f16dc89b9f605af35de25f36d455a002"
+  },
+  {
+    "path": "HapticBridge.Core.dll",
+    "sha256": "741495ec263a846bfb1063c301d4848b93e63890c1a5db83c180efd1bcee082e"
+  },
+  {
+    "path": "HapticBridge.deps.json",
+    "sha256": "5cabe6e24177f6881519425a899ab3a86eb2651982863a4f9211bd4222fe4c33"
+  },
+  {
+    "path": "HapticBridge.dll",
+    "sha256": "89d500c78bada4b8f21f05ff0703b28ef0093f75d3d5cbd02c6edb66504aed4a"
+  },
+  {
+    "path": "HapticBridge.exe",
+    "sha256": "7eeef71cc5e789ad260073585a53660e92b70bd54ff5150d7b41623e86606d93"
+  },
+  {
+    "path": "HapticBridge.Integrations.dll",
+    "sha256": "aa1de5442395d44e478d4a24d380688f7c13ff4ec823b571f04ee01f62ea40dc"
+  },
+  {
+    "path": "HapticBridge.runtimeconfig.json",
+    "sha256": "96bc2946dff8790400d652ec7f8de7bb043e954980d59470c112788b68a1fbd3"
+  },
+  {
+    "path": "HapticBridge.Setup.dll",
+    "sha256": "aefda716711df0f1b73a22c15afea1428b86fd87c8f3609becbd146bc71fb81e"
+  },
+  {
+    "path": "LICENSE",
+    "sha256": "f431b8c436f3a2b0e692af84e177a4d4d226f66e5155a4ad809e4f2356a89b1c"
+  },
+  {
+    "path": "licenses/dotnet-LICENSE.txt",
+    "sha256": "7f6839a61ce892b79c6549e2dc5a81fdbd240a0b260f8881216b45b7fda8b45d"
+  },
+  {
+    "path": "licenses/dotnet-THIRD-PARTY-NOTICES.txt",
+    "sha256": "deb4427a295e1ed474b0d81c5a0d972c1b550b9a715cda939cdfa9236b1b418f"
+  },
+  {
+    "path": "licenses/System.Management-LICENSE.txt",
+    "sha256": "d7a68596ab69b06f51ca278a6545148e4269a9381c26d597c13df5d88e08cf5b"
+  },
+  {
+    "path": "licenses/System.Management-THIRD-PARTY-NOTICES.txt",
+    "sha256": "40686c6447a7d5b5d3693068e4571b5f483d7ed335aeee773ef662440de4c5d5"
+  },
+  {
+    "path": "README.txt",
+    "sha256": "7a2702bb8440befced2b763ff1844ec7a0c690821f207e96b65316ae152cd905"
+  },
+  {
+    "path": "System.Management.dll",
+    "sha256": "bf04bcc219ae25e50ef590edd42a43c44369eb4a2e73e5d8c6f4b41b225608d9"
+  }
+]

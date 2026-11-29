@@ -11,12 +11,17 @@ $root = Split-Path -Parent $PSScriptRoot
 if (!$Compiler) { $Compiler = Join-Path $root '.tools\inno-7.1.1\ISCC.exe' }
 if (!$AppVersion) { $AppVersion = ([xml](Get-Content -Raw -LiteralPath "$root\src\Directory.Build.props")).Project.PropertyGroup.Version }
 if ($AppVersion -notmatch '^\d+\.\d+\.\d+$') { throw 'Invalid desktop version.' }
-if (!$Payload) { $Payload = Join-Path $root "build\$AppVersion" }
+$unified = [version]$AppVersion -ge [version]'1.4.1'
+if ($unified -and $Windows10Test) { throw 'This release uses one installer for Windows 10 22H2 and Windows 11. Omit -Windows10Test.' }
+if (!$Payload) {
+    $Payload = Join-Path $root "build\$AppVersion"
+    if (!$unified -and !(Test-Path -LiteralPath $Payload)) { $Payload = Join-Path $root "old\builds\$AppVersion" }
+}
 $Payload = (Resolve-Path -LiteralPath $Payload).Path
 $appExe = if ($AppVersion -eq '1.3.17') { 'Razer DualSense Installer.exe' } else { 'HapticBridge.exe' }
-if ($SetupRevision -eq 0) { $SetupRevision = if ($Windows10Test) { 4 } else { 1 } }
+if ($SetupRevision -eq 0) { $SetupRevision = if ($AppVersion -eq '1.4.1') { 5 } elseif ($Windows10Test) { 4 } else { 1 } }
 $setupVersion = "$AppVersion.$SetupRevision"
-$minimumWindows = if ($Windows10Test) { '10.0.19045' } else { '10.0.22000' }
+$minimumWindows = if ($unified -or $Windows10Test) { '10.0.19045' } else { '10.0.22000' }
 $productVersion = (Get-Item -LiteralPath (Join-Path $Payload $appExe)).VersionInfo.ProductVersion.Trim()
 if ($productVersion -ne $AppVersion) { throw "Expected desktop version $AppVersion, found $productVersion." }
 $compilerVersion = & $Compiler --version
