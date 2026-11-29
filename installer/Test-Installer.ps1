@@ -9,7 +9,7 @@ $root = Split-Path -Parent $PSScriptRoot
 if (!$AppVersion) { $AppVersion = ([xml](Get-Content -Raw -LiteralPath "$root\src\Directory.Build.props")).Project.PropertyGroup.Version }
 $unified = [version]$AppVersion -ge [version]'1.4.1'
 if ($unified -and $Windows10Test) { throw 'This release uses one installer for Windows 10 22H2 and Windows 11. Omit -Windows10Test.' }
-if ($SetupRevision -eq 0) { $SetupRevision = if ($AppVersion -eq '1.4.1') { 5 } elseif ($Windows10Test) { 4 } else { 1 } }
+if ($SetupRevision -eq 0) { $SetupRevision = if ($AppVersion -in '1.4.1','1.4.2') { 5 } elseif ($Windows10Test) { 4 } else { 1 } }
 $setupVersion = "$AppVersion.$SetupRevision"
 $exe = Join-Path $root "build\installer-$setupVersion\HapticBridge-Setup-$setupVersion-x64.exe"
 if (!$unified -and !(Test-Path -LiteralPath $exe)) {

@@ -6,7 +6,7 @@ Bring game-authored DualSense haptics from compatible Windows games to supported
 
 Instead of deriving vibrations from the ordinary game soundtrack alone, HapticBridge lets compatible games recognize an audio-capable virtual DualSense and generate their own dedicated haptic feedback. The Android controller's Audio to Haptics feature provides the physical feedback.
 
-**[Download HapticBridge 1.4.1](https://github.com/Xuhk12426/HapticBridge/releases/tag/v1.4.1) · [Project website](https://xuhk12426.github.io/HapticBridge/)**
+**[Download HapticBridge 1.4.2](https://github.com/Xuhk12426/HapticBridge/releases/tag/v1.4.2) · [Project website](https://xuhk12426.github.io/HapticBridge/)**
 
 ## How it works
 
@@ -45,7 +45,7 @@ The PC hotspot was much more stable than home Wi-Fi in my testing. The direct co
 3. Connect your compatible Razer Kishi controller to your phone.
 4. Open **Razer Cortex** and enable **Audio to Haptics** for your controller.
 5. Add Artemis to the Razer Cortex game launcher if it is not already listed, then launch **Artemis from within Razer Cortex**, rather than directly from the Android home screen.
-6. Join the PC hotspot shown in HapticBridge. If it is off, select **Start hotspot** on the PC. You can instead select **Home Wi-Fi / Ethernet** and use the same local network on both devices.
+6. If the PC hotspot is off, select **Start hotspot**. Select **Show hotspot password** for the Wi-Fi name and password, then join it on your phone before opening Artemis. You can instead select **Home Wi-Fi / Ethernet** and use the same local network on both devices.
 7. Add the displayed PC address in Artemis. If a PIN is shown, enter it in **Pair or manage devices**, then start the stream. Keep Audio to Haptics enabled while playing.
 
 If your controller is not detected, check that OTG is still enabled and reconnect the controller. If controller input works but haptics do not, check that Audio to Haptics is enabled and that you launched Artemis through Razer Cortex, then run HapticBridge's built-in haptics test.

@@ -17,6 +17,7 @@ public sealed class ApolloSettingsViewModel : ViewModelBase
     private readonly Action<ApolloHostStatus, bool>? _configureHost;
     private readonly Func<bool> _confirmRestart;
     private readonly Func<Task>? _startHotspot;
+    private readonly Func<Task<(string NetworkName, string Password)>>? _readHotspotCredentials;
     private readonly Action<string> _copy;
     private ApolloHostStatus? _host;
     private string _status = "Checking Apollo…";
@@ -24,6 +25,8 @@ public sealed class ApolloSettingsViewModel : ViewModelBase
     private bool _starting;
     private bool _restartPending;
     private bool _startingHotspot;
+    private int _hotspotCredentialsEpoch;
+    private (string NetworkName, string Password)? _hotspotCredentials;
     private ApolloConnectionMode _connectionMode = ApolloConnectionMode.PcHotspot;
     private string _hostStatus = "Checking Apollo…";
     private string _actionStatus = string.Empty;
@@ -32,13 +35,14 @@ public sealed class ApolloSettingsViewModel : ViewModelBase
         : this(apollo.InspectAsync, uri =>
             Process.Start(new ProcessStartInfo(uri.AbsoluteUri) { UseShellExecute = true })?.Dispose(),
             apollo.StartInstalledHost, startHotspot: apollo.StartMobileHotspotAsync,
-            configureHost: ApolloDs4Setup.Configure)
+            configureHost: ApolloDs4Setup.Configure, readHotspotCredentials: apollo.ReadMobileHotspotCredentialsAsync)
     {
     }
 
     internal ApolloSettingsViewModel(Func<Task<ApolloHostStatus>> inspect, Action<Uri> open,
         Action? start = null, Action<string>? copy = null, Func<Task>? startHotspot = null,
-        Action<ApolloHostStatus, bool>? configureHost = null, Func<bool>? confirmRestart = null)
+        Action<ApolloHostStatus, bool>? configureHost = null, Func<bool>? confirmRestart = null,
+        Func<Task<(string NetworkName, string Password)>>? readHotspotCredentials = null)
     {
         _inspect = inspect;
         _open = open;
@@ -48,6 +52,7 @@ public sealed class ApolloSettingsViewModel : ViewModelBase
             "Apollo setup needs to restart the host. End any active streams before continuing.",
             "Set up Apollo", MessageBoxButton.OKCancel, MessageBoxImage.Information, MessageBoxResult.Cancel) == MessageBoxResult.OK);
         _startHotspot = startHotspot;
+        _readHotspotCredentials = readHotspotCredentials;
         _copy = copy ?? Clipboard.SetText;
         StartHostCommand = new AsyncRelayCommand(StartHostAsync, () => CanStart);
         OpenPairingCommand = new RelayCommand(() => Manage(ApolloManagementPage.Devices),
@@ -55,6 +60,7 @@ public sealed class ApolloSettingsViewModel : ViewModelBase
         StopHostCommand = new RelayCommand(() => Manage(ApolloManagementPage.Stop), () => HostReady);
         CopyAddressCommand = new RelayCommand(CopyAddress, () => SelectedAddress is not null);
         StartHotspotCommand = new AsyncRelayCommand(StartHotspotAsync, () => CanStartHotspot);
+        ToggleHotspotCredentialsCommand = new AsyncRelayCommand(ToggleHotspotCredentialsAsync, () => CanShowHotspotCredentials);
         OpenHotspotSettingsCommand = new RelayCommand(() => Open(new Uri("ms-settings:network-mobilehotspot")));
         OpenModeSettingsCommand = new RelayCommand(() => Manage(ApolloManagementPage.Audio), () =>
             _host?.AudioMode is ApolloAudioMode.Enabled or ApolloAudioMode.Available);
@@ -69,6 +75,7 @@ public sealed class ApolloSettingsViewModel : ViewModelBase
     public ICommand OpenPairingCommand { get; }
     public ICommand CopyAddressCommand { get; }
     public ICommand StartHotspotCommand { get; }
+    public ICommand ToggleHotspotCredentialsCommand { get; }
     public ICommand OpenHotspotSettingsCommand { get; }
     public string Status { get => _status; private set => SetProperty(ref _status, value); }
     public string HostStatus { get => _hostStatus; private set => SetProperty(ref _hostStatus, value); }
@@ -79,6 +86,7 @@ public sealed class ApolloSettingsViewModel : ViewModelBase
         set
         {
             if (!SetProperty(ref _connectionMode, value)) return;
+            HideHotspotCredentials();
             OnPropertyChanged(nameof(UsesHotspot));
             OnPropertyChanged(nameof(ConnectionInstructions));
             OnPropertyChanged(nameof(Addresses));
@@ -88,8 +96,13 @@ public sealed class ApolloSettingsViewModel : ViewModelBase
 
     public bool UsesHotspot => ConnectionMode == ApolloConnectionMode.PcHotspot;
     public string ConnectionInstructions => UsesHotspot
-        ? "Join the PC’s hotspot on your phone. Find its name and password in Hotspot settings, then enter the address below in Artemis under Add PC (+)."
+        ? "Connect your phone to the PC hotspot first. Then enter the address below in Artemis under Add PC (+)."
         : "Join the same home network on your phone and PC. In Artemis, select Add PC (+) and enter the address below for that network.";
+    public string? HotspotNetworkName => _hotspotCredentials?.NetworkName;
+    public string? HotspotPassword => _hotspotCredentials?.Password;
+    public bool HotspotCredentialsVisible => _hotspotCredentials.HasValue;
+    public string HotspotCredentialsButtonText => HotspotCredentialsVisible ? "Hide hotspot password" : "Show hotspot password";
+    private bool CanShowHotspotCredentials => UsesHotspot && _host?.HotspotAddress is not null && _readHotspotCredentials is not null;
     public string Addresses => UsesHotspot
         ? _host?.HotspotAddress ?? "Start the hotspot to get its address."
         : _host is { Addresses.Count: > 0 } host
@@ -130,7 +143,9 @@ public sealed class ApolloSettingsViewModel : ViewModelBase
         CommandManager.InvalidateRequerySuggested();
         try
         {
-            _host = await Task.Run(_inspect);
+            var host = await Task.Run(_inspect);
+            if (host.HotspotAddress != _host?.HotspotAddress) HideHotspotCredentials();
+            _host = host;
             OnPropertyChanged(nameof(Addresses));
             OnPropertyChanged(nameof(StartHostLabel));
             HostStatus = HostReady
@@ -151,6 +166,7 @@ public sealed class ApolloSettingsViewModel : ViewModelBase
             Win32Exception or InvalidOperationException)
         {
             _host = null;
+            HideHotspotCredentials();
             OnPropertyChanged(nameof(Addresses));
             OnPropertyChanged(nameof(StartHostLabel));
             HostStatus = "Apollo status unavailable. Select Refresh to try again.";
@@ -241,12 +257,54 @@ public sealed class ApolloSettingsViewModel : ViewModelBase
         try
         {
             _copy(address);
-            ActionStatus = $"Copied {address}. Enter it in Artemis under Add PC.";
+            ActionStatus = UsesHotspot
+                ? "Address copied. Join the PC hotspot on your phone first, then add the address in Artemis."
+                : $"Copied {address}. Enter it in Artemis under Add PC.";
         }
         catch (System.Runtime.InteropServices.ExternalException)
         {
             ActionStatus = "Couldn’t copy the address. Enter it manually in Artemis.";
         }
+    }
+
+    internal async Task ToggleHotspotCredentialsAsync()
+    {
+        if (!CanShowHotspotCredentials) return;
+        if (HotspotCredentialsVisible)
+        {
+            HideHotspotCredentials();
+            return;
+        }
+
+        int requestEpoch = _hotspotCredentialsEpoch;
+        try
+        {
+            var credentials = await _readHotspotCredentials!();
+            if (requestEpoch != _hotspotCredentialsEpoch) return;
+            _hotspotCredentials = credentials;
+            NotifyHotspotCredentialsChanged();
+        }
+        catch (Exception exception) when (exception is Win32Exception or InvalidOperationException or System.IO.IOException or UnauthorizedAccessException)
+        {
+            if (requestEpoch == _hotspotCredentialsEpoch)
+                ActionStatus = "Couldn’t read the hotspot password. Open Hotspot settings to view it.";
+        }
+    }
+
+    internal void HideHotspotCredentials()
+    {
+        _hotspotCredentialsEpoch++;
+        if (_hotspotCredentials is null) return;
+        _hotspotCredentials = null;
+        NotifyHotspotCredentialsChanged();
+    }
+
+    private void NotifyHotspotCredentialsChanged()
+    {
+        OnPropertyChanged(nameof(HotspotNetworkName));
+        OnPropertyChanged(nameof(HotspotPassword));
+        OnPropertyChanged(nameof(HotspotCredentialsVisible));
+        OnPropertyChanged(nameof(HotspotCredentialsButtonText));
     }
 
     private void Open(Uri uri)

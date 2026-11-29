@@ -19,7 +19,7 @@ if (!$Payload) {
 }
 $Payload = (Resolve-Path -LiteralPath $Payload).Path
 $appExe = if ($AppVersion -eq '1.3.17') { 'Razer DualSense Installer.exe' } else { 'HapticBridge.exe' }
-if ($SetupRevision -eq 0) { $SetupRevision = if ($AppVersion -eq '1.4.1') { 5 } elseif ($Windows10Test) { 4 } else { 1 } }
+if ($SetupRevision -eq 0) { $SetupRevision = if ($AppVersion -in '1.4.1','1.4.2') { 5 } elseif ($Windows10Test) { 4 } else { 1 } }
 $setupVersion = "$AppVersion.$SetupRevision"
 $minimumWindows = if ($unified -or $Windows10Test) { '10.0.19045' } else { '10.0.22000' }
 $productVersion = (Get-Item -LiteralPath (Join-Path $Payload $appExe)).VersionInfo.ProductVersion.Trim()

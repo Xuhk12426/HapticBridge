@@ -175,6 +175,63 @@ public sealed class ApolloSettingsTests
     }
 
     [TestMethod]
+    public async Task HotspotCredentialsAreReadOnlyOnDemandAndHiddenWhenTheHotspotStops()
+    {
+        var host = new ApolloHostStatus(new Uri("https://localhost:47990/"), ApolloAudioMode.Unsupported, true)
+        {
+            HotspotAddress = "192.168.137.1"
+        };
+        int reads = 0;
+        var model = new ApolloSettingsViewModel(() => Task.FromResult(host), _ => { }, readHotspotCredentials: () =>
+        {
+            reads++;
+            return Task.FromResult(("Test hotspot", "test-passphrase"));
+        });
+        await model.RefreshAsync();
+        Assert.IsTrue(model.ToggleHotspotCredentialsCommand.CanExecute(null));
+        Assert.AreEqual(0, reads);
+        Assert.IsNull(model.HotspotPassword);
+        StringAssert.Contains(model.ConnectionInstructions, "Connect your phone to the PC hotspot first");
+
+        await model.ToggleHotspotCredentialsAsync();
+        Assert.AreEqual(1, reads);
+        Assert.AreEqual("Test hotspot", model.HotspotNetworkName);
+        Assert.AreEqual("test-passphrase", model.HotspotPassword);
+        Assert.AreEqual("Hide hotspot password", model.HotspotCredentialsButtonText);
+
+        await model.ToggleHotspotCredentialsAsync();
+        Assert.AreEqual(1, reads);
+        Assert.IsFalse(model.HotspotCredentialsVisible);
+
+        await model.ToggleHotspotCredentialsAsync();
+        host = host with { HotspotAddress = null };
+        await model.RefreshAsync();
+        Assert.IsNull(model.HotspotNetworkName);
+        Assert.IsNull(model.HotspotPassword);
+        Assert.IsFalse(model.ToggleHotspotCredentialsCommand.CanExecute(null));
+    }
+
+    [TestMethod]
+    public async Task SwitchingAwayWhileReadingCredentialsDiscardsTheResult()
+    {
+        var host = new ApolloHostStatus(new Uri("https://localhost:47990/"), ApolloAudioMode.Unsupported, true)
+        {
+            HotspotAddress = "192.168.137.1"
+        };
+        var read = new TaskCompletionSource<(string, string)>();
+        var model = new ApolloSettingsViewModel(() => Task.FromResult(host), _ => { },
+            readHotspotCredentials: () => read.Task);
+        await model.RefreshAsync();
+        var revealing = model.ToggleHotspotCredentialsAsync();
+        model.ConnectionMode = ApolloConnectionMode.LocalNetwork;
+        Assert.IsFalse(model.ToggleHotspotCredentialsCommand.CanExecute(null));
+        model.ConnectionMode = ApolloConnectionMode.PcHotspot;
+        read.SetResult(("Test hotspot", "test-passphrase"));
+        await revealing;
+        Assert.IsNull(model.HotspotPassword);
+    }
+
+    [TestMethod]
     public async Task OpensTheFocusedSettingOnlyOnTheCustomHost()
     {
         var webUi = new Uri("https://localhost:47990/");

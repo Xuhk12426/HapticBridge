@@ -319,18 +319,28 @@
                             <ComboBoxItem Content="PC hotspot (offline play)" Tag="{x:Static vm:ApolloConnectionMode.PcHotspot}" />
                             <ComboBoxItem Content="Home Wi-Fi / Ethernet" Tag="{x:Static vm:ApolloConnectionMode.LocalNetwork}" />
                         </ComboBox>
+                        <TextBlock Text="{Binding ApolloSettings.ConnectionInstructions}"
+                                   Style="{StaticResource Body}" FontWeight="SemiBold" Margin="0,8,0,3" />
                         <StackPanel Visibility="{Binding ApolloSettings.UsesHotspot, Converter={StaticResource BoolToVisConverter}}">
                             <TextBlock Text="The stream goes directly from PC to phone, so it can be more stable when home Wi-Fi drops. Streaming is local. Windows may need a connected network to start its hotspot."
                                        Style="{StaticResource Body}" Margin="0,7,0,5" />
                             <WrapPanel>
                                 <Button Content="Start hotspot" Command="{Binding ApolloSettings.StartHotspotCommand}"
                                         Style="{StaticResource PrimaryButtonStyle}" Margin="0,0,8,6" />
+                                <Button Content="{Binding ApolloSettings.HotspotCredentialsButtonText}"
+                                        Command="{Binding ApolloSettings.ToggleHotspotCredentialsCommand}"
+                                        Style="{StaticResource Action}" Margin="0,0,8,6" />
                                 <Button Content="Hotspot settings" Command="{Binding ApolloSettings.OpenHotspotSettingsCommand}"
                                         Style="{StaticResource Action}" Margin="0,0,8,6" />
                             </WrapPanel>
+                            <StackPanel Margin="0,4,0,8"
+                                        Visibility="{Binding ApolloSettings.HotspotCredentialsVisible, Converter={StaticResource BoolToVisConverter}}">
+                                <TextBlock Text="{Binding ApolloSettings.HotspotNetworkName, StringFormat='Wi-Fi network: {0}'}"
+                                           FontWeight="SemiBold" TextWrapping="Wrap" />
+                                <TextBlock Text="{Binding ApolloSettings.HotspotPassword, StringFormat='Password: {0}'}"
+                                           Margin="0,2,0,0" FontWeight="SemiBold" TextWrapping="Wrap" />
+                            </StackPanel>
                         </StackPanel>
-                        <TextBlock Text="{Binding ApolloSettings.ConnectionInstructions}"
-                                   Style="{StaticResource Body}" Margin="0,5,0,4" />
                         <TextBlock Text="PC address for Artemis" Style="{StaticResource SectionTitle}" Margin="0,5,0,3" />
                         <TextBlock Text="{Binding ApolloSettings.Addresses}" TextWrapping="Wrap" FontWeight="SemiBold" />
                         <TextBlock Text="Once Apollo is ready, select this PC in Artemis for a PIN, then open Pair or manage devices. Set up your Apollo account through Open Apollo web UI if this is your first sign-in."

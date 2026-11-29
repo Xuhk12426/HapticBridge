@@ -379,6 +379,7 @@ public class DashboardViewModel : ViewModelBase
         if (!CanSwitchPage(page)) return;
         bool usedExternalTools = UsesExternalTools;
         if (IsTesting) Testing.Stop();
+        if (IsApollo) ApolloSettings?.HideHotspotCredentials();
         if (page == DashboardPage.Apollo) _externalToolsBeforeApollo = usedExternalTools;
         _page = page;
         if (usedExternalTools != UsesExternalTools)
