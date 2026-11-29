@@ -79,6 +79,16 @@ Controller input and haptic feedback are separate checks. If your controller or 
 
 ## Development Roadmap
 
+### HapticBridge 1.x — DualSense Haptics Integration
+- [x] Game-authored DualSense haptics on the Razer Kishi V2 Pro through Android Audio to Haptics.
+- [x] Automated dependency setup and configuration.
+- [x] Apollo and Artemis controller input integration.
+- [x] Audio-capable virtual DualSense emulation through VIIPER.
+- [x] Integrated controller relay and PC audio routing without requiring Voicemeeter, VB-CABLE, SoundSync, or a running DS4Windows process.
+- [x] Built-in controller and haptic testing.
+- [x] Direct PC hotspot connectivity for offline controller use.
+- [x] Windows 10 and Windows 11 installer support.
+
 ### HapticBridge 2.x — Direct Haptics
 - [ ] Lower latency through direct haptic waveform transmission.
 - [ ] More faithful reproduction of native DualSense haptics.
