@@ -34,6 +34,10 @@ The original workflow is also available for users who need it. It uses DS4Window
 4. Start a stream in Artemis (launched through Razer Cortex). Close DS4Windows if it is running, then open **DualSense Haptics** in HapticBridge, enable haptics, and press a controller button.
 5. Run the built-in haptics test before starting a compatible game.
 
+### PC hotspot for offline controller use
+
+The PC hotspot was much more stable than home Wi-Fi in my testing. The direct connection lets Artemis send controller input and receive haptics without internet access once the hotspot is running. Windows may need a connected network to start Mobile hotspot.
+
 ### Android setup (Razer Kishi)
 
 1. Install Razer Cortex and Artemis on your Android device.
