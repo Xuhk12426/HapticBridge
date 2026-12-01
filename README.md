@@ -8,8 +8,8 @@ HapticBridge 2.x introduces **DualSense Wireless**, turning an Android phone and
 
 | Release | Status | Downloads |
 | --- | --- | --- |
-| 1.4.2 | Latest stable — Apollo/Artemis integration | [Windows installer](https://github.com/Xuhk12426/HapticBridge/releases/tag/v1.4.2) |
-| 2.2.7 Alpha 1 | Public prerelease — DualSense Wireless | [Windows 2.2.7 ZIP + Mobile 2.2.6 APK](https://github.com/Xuhk12426/HapticBridge/releases/tag/v2.2.7-alpha.1) |
+| 1.4.2 | Latest stable — Apollo/Artemis integration | [Windows installer](https://github.com/Xuhk12426/HapticBridge/releases/download/v1.4.2/HapticBridge-Setup-1.4.2.5-x64.exe) · [Release notes](https://github.com/Xuhk12426/HapticBridge/releases/tag/v1.4.2) · [Checksum](https://github.com/Xuhk12426/HapticBridge/releases/download/v1.4.2/HapticBridge-Setup-1.4.2.5-x64.exe.sha256) |
+| 2.2.7 Alpha 1 | Public prerelease — DualSense Wireless | [Windows 2.2.7 ZIP](https://github.com/Xuhk12426/HapticBridge/releases/download/v2.2.7-alpha.1/HapticBridge-2.2.7-alpha.1-windows-x64.zip) · [Signed Mobile 2.2.6 APK](https://github.com/Xuhk12426/HapticBridge/releases/download/v2.2.7-alpha.1/HapticBridge-Mobile-2.2.6.apk) · [Release notes](https://github.com/Xuhk12426/HapticBridge/releases/tag/v2.2.7-alpha.1) · [Checksums](https://github.com/Xuhk12426/HapticBridge/releases/download/v2.2.7-alpha.1/SHA256SUMS.txt) |
 
 **[Project website](https://xuhk12426.github.io/HapticBridge/)**
 

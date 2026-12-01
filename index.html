@@ -1,4 +1,162 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>HapticBridge · DualSense haptics over streaming</title><style>body{margin:0;background:#0e1518;color:#f2f7f4;font:1rem/1.65 system-ui,sans-serif}main,header,footer{width:min(960px,calc(100% - 3rem));margin:auto}header,footer,section{padding:1.4rem 0;border-top:1px solid #314347}a{color:#94f1c5;text-underline-offset:.2em}nav{display:flex;flex-wrap:wrap;gap:1rem}h1{max-width:15ch;font-size:clamp(2.7rem,8vw,6rem);letter-spacing:-.06em;line-height:1;margin:.6rem 0 1.2rem}h2{font-size:2rem}.hero{padding:clamp(2rem,8vw,6rem) 0 3rem}.version{color:#94f1c5;font-weight:bold}.intro{max-width:54ch;font-size:1.2rem}p,li,footer{color:#bdcbc9}.button{display:inline-block;background:#94f1c5;color:#13251e;border-radius:.5rem;padding:.6rem 1rem;text-decoration:none;font-weight:bold}ol{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:1.5rem;padding-left:1.25rem}</style>
-<header><nav aria-label="Main navigation"><strong>HapticBridge</strong><a href="#setup">Setup</a><a href="#release">Release</a><a href="https://github.com/Xuhk12426/HapticBridge">GitHub</a></nav></header><main><div class="hero"><p class="version">VERSION 1.4.2 · WINDOWS x64</p><h1>Feel your PC games on your handheld.</h1><p class="intro">HapticBridge brings DualSense haptics from compatible Windows games to supported Android controllers, including compatible Razer Kishi models. Pair through Apollo and Artemis, then test haptics before launching a game.</p><a class="button" href="https://github.com/Xuhk12426/HapticBridge/releases/download/v1.4.2/HapticBridge-Setup-1.4.2.5-x64.exe">Download for Windows x64</a><p>One installer for Windows 10 22H2 and Windows 11.</p></div>
-<section id="setup"><h2>Get connected</h2><ol><li><strong>Check the PC</strong><p>Open Apollo in HapticBridge. Use Check PC setup for missing tools, then Set up Apollo to configure DualShock 4 and start the host.</p></li><li><strong>Pair Artemis</strong><p>PC hotspot is selected by default. Start it if needed and select <strong>Show hotspot password</strong> for the Wi-Fi name and password. Connect your phone to the hotspot first, then add the displayed PC address in Artemis and enter the PIN under Pair or manage devices. Home Wi-Fi / Ethernet is also available.</p></li><li><strong>Try haptics</strong><p>Start a stream and turn on Audio to Haptics on the phone. Enable haptics in HapticBridge and run the built-in test.</p></li></ol><p>The PC hotspot was much more stable than home Wi-Fi on the tested setup. Controller input and haptics can work without internet access once the hotspot is running. Windows may need a connected network to start Mobile hotspot.</p><p>Game and controller support varies. Controller + Audio with a blank display requires a compatible Apollo build.</p></section>
-<section id="release"><h2>Changes in 1.4.2</h2><ul><li>Show or hide the PC hotspot name and password directly in HapticBridge.</li><li>A reminder puts joining the hotspot before adding the PC address in Artemis.</li></ul><a href="https://github.com/Xuhk12426/HapticBridge/releases/tag/v1.4.2">Read release notes and get the SHA-256 checksum</a></section></main><footer>HapticBridge is an independent project. Razer and DualSense are named to describe compatibility.</footer></html>
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#10141d">
+  <title>HapticBridge | DualSense Wireless for PC gaming</title>
+  <meta name="description" content="Use an Android phone and Razer Kishi V2 Pro as a wireless DualSense for PC gaming. Explore the HapticBridge 2.x alpha and the stable 1.x Apollo and Artemis workflow.">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="HapticBridge">
+  <meta property="og:title" content="HapticBridge | DualSense Wireless for PC gaming">
+  <meta property="og:description" content="Standalone wireless controller input, native game haptics, touchpad, motion and optional phone audio. Explore the 2.x alpha and the 1.x stable release.">
+  <meta property="og:image" content="https://xuhk12426.github.io/HapticBridge/assets/site/testing.png">
+  <meta property="og:image:alt" content="HapticBridge Windows Testing tab showing simulated controller input">
+  <meta property="og:url" content="https://xuhk12426.github.io/HapticBridge/">
+  <link rel="canonical" href="https://xuhk12426.github.io/HapticBridge/">
+  <link rel="icon" type="image/png" href="assets/site/favicon.png">
+  <link rel="stylesheet" href="assets/site/site.css">
+</head>
+<body>
+  <a class="skip" href="#main-content">Skip to content</a>
+  <header class="site-header" id="top">
+    <div class="shell header-inner">
+      <a class="brand" href="#top"><img src="assets/site/logo.png" width="40" height="40" alt=""> HapticBridge</a>
+      <nav aria-label="Main navigation">
+        <a href="#downloads">Downloads</a>
+        <a href="#features">Features</a>
+        <a href="#setup">Setup</a>
+        <a href="https://github.com/Xuhk12426/HapticBridge">GitHub</a>
+      </nav>
+    </div>
+  </header>
+  <main id="main-content">
+    <section class="hero shell" aria-labelledby="hero-title">
+      <div class="hero-copy">
+        <p class="tag alpha">DualSense Wireless · Alpha</p>
+        <h1 id="hero-title">Your phone.<br>Your controller.<br><span>Wireless DualSense.</span></h1>
+        <p class="intro">Use your Android phone and Kishi V2 Pro as a wireless virtual DualSense on Windows. Play on your monitor with game-authored haptics, touchpad, motion controls, and optional phone audio.</p>
+        <p class="quiet">Standalone play requires no video streaming, Apollo, Artemis, or Razer Cortex.</p>
+        <div class="actions">
+          <a class="button primary" href="#alpha">Get the 2.x alpha</a>
+          <a class="button outline" href="#stable">Get stable 1.x</a>
+        </div>
+      </div>
+      <figure class="hero-image">
+        <img src="assets/site/testing.png" width="712" height="571" alt="HapticBridge Testing tab with highlighted buttons, two touch trails and live motion readouts">
+        <figcaption><strong>Windows Testing tab</strong><span>Simulated controller input</span></figcaption>
+      </figure>
+    </section>
+
+    <section class="section release-section" id="downloads" aria-labelledby="downloads-title">
+      <div class="shell">
+        <h2 id="downloads-title">Choose your release</h2>
+        <p class="section-intro">Try standalone controller play in 2.x, or use the established Apollo and Artemis workflow in 1.x.</p>
+        <!-- Update each release card's versions and verified asset URLs together. -->
+        <div class="release-grid">
+          <article class="release release-alpha" id="alpha">
+            <div class="release-header"><p class="channel">HapticBridge 2.x</p><p class="tag alpha">Public alpha</p></div>
+            <h3>DualSense Wireless</h3>
+            <p class="version">Windows 2.2.7 · Android Mobile 2.2.6</p>
+            <p>Use both apps for standalone controller input, direct HyperSense haptics, touchscreen controls, motion, and optional phone audio.</p>
+            <div class="actions">
+              <a class="button primary" href="https://github.com/Xuhk12426/HapticBridge/releases/download/v2.2.7-alpha.1/HapticBridge-2.2.7-alpha.1-windows-x64.zip">Windows ZIP</a>
+              <a class="button outline" href="https://github.com/Xuhk12426/HapticBridge/releases/download/v2.2.7-alpha.1/HapticBridge-Mobile-2.2.6.apk">Signed Android APK</a>
+            </div>
+            <div class="minor-links"><a href="https://github.com/Xuhk12426/HapticBridge/releases/tag/v2.2.7-alpha.1">Alpha release notes</a><a href="https://github.com/Xuhk12426/HapticBridge/releases/download/v2.2.7-alpha.1/SHA256SUMS.txt">Alpha SHA-256 checksums</a></div>
+          </article>
+          <article class="release" id="stable">
+            <div class="release-header"><p class="channel">HapticBridge 1.x</p><p class="tag stable">Latest stable</p></div>
+            <h3>DualSense Haptics</h3>
+            <p class="version">Version 1.4.2 · Windows x64</p>
+            <p>Use this release for the established Apollo and Artemis workflow with Razer Cortex Audio to Haptics on Android.</p>
+            <div class="actions">
+              <a class="button outline" href="https://github.com/Xuhk12426/HapticBridge/releases/download/v1.4.2/HapticBridge-Setup-1.4.2.5-x64.exe">Windows installer</a>
+            </div>
+            <div class="minor-links"><a href="https://github.com/Xuhk12426/HapticBridge/releases/tag/v1.4.2">Stable release notes</a><a href="https://github.com/Xuhk12426/HapticBridge/releases/download/v1.4.2/HapticBridge-Setup-1.4.2.5-x64.exe.sha256">Stable SHA-256 checksum</a></div>
+          </article>
+        </div>
+        <aside class="alpha-note" aria-labelledby="alpha-note-title">
+          <h3 id="alpha-note-title">Alpha limitation</h3>
+          <p><strong>Some game haptics may feel weaker than in HapticBridge 1.x.</strong> Strength and fidelity are still being refined. Core standalone functions passed initial hands-on testing. All 137 Windows tests and the Mobile host suite passed at release. Wider physical testing is pending.</p>
+        </aside>
+      </div>
+    </section>
+
+    <section class="section shell" id="features" aria-labelledby="features-title">
+      <div class="feature-lead">
+        <div>
+          <h2 id="features-title">From pairing to play</h2>
+          <p class="section-intro">A phone, a Kishi, and one virtual DualSense on Windows.</p>
+          <dl class="facts">
+            <div><dt>Wireless controller</dt><dd>Discover your PC on the local network, pair with a six-digit PIN, and reconnect to saved devices. VIIPER and USB/IP present the virtual DualSense to Windows.</dd></div>
+            <div><dt>Direct stereo HyperSense</dt><dd>Compatible games send dedicated DualSense waveforms to independent left and right Kishi V2 Pro actuators. Standalone mode uses direct playback without Cortex Audio to Haptics.</dd></div>
+            <div><dt>USB readiness</dt><dd>Mobile checks controller detection, USB permission and HyperSense initialization separately. It requests USB permission in the foreground, confirms OTG when a USB host peripheral is detected, and can open manufacturer USB settings where supported.</dd></div>
+          </dl>
+        </div>
+        <figure class="feature-image">
+          <img src="assets/site/wireless.png" width="712" height="561" loading="lazy" alt="HapticBridge DualSense Wireless tab ready to pair, with separate status for controller, haptics and audio">
+          <figcaption><strong>DualSense Wireless</strong><span>Ready to pair on Windows</span></figcaption>
+        </figure>
+      </div>
+      <dl class="feature-list">
+        <div><dt>Touchpad and controls</dt><dd>Use the Kishi’s buttons, sticks and triggers alongside virtual DualSense buttons, touchpad click and two simultaneous touchscreen contacts.</dd></div>
+        <div><dt>Phone motion</dt><dd>Send gyroscope and accelerometer data as native DualSense motion reports. Game support for motion varies.</dd></div>
+        <div><dt>Optional phone audio</dt><dd>Listen to ordinary PC game audio through your phone with independent volume and separate haptic processing.</dd></div>
+        <div><dt>Graphical controller testing</dt><dd>See live sticks, buttons, triggers, fading touch trails and separate motion telemetry. Test stereo haptics and inspect Windows HID readback where available. The tester dims and clears old input on disconnect.</dd></div>
+      </dl>
+    </section>
+
+    <section class="section setup-section" id="setup" aria-labelledby="setup-title">
+      <div class="shell">
+        <h2 id="setup-title">Get connected</h2>
+        <div class="setup-grid">
+          <article>
+            <p class="tag alpha">2.x · Alpha</p>
+            <h3>Standalone setup</h3>
+            <ol>
+              <li>Extract the Windows ZIP and keep all published files together. Install the .NET 10 Desktop Runtime and set up VIIPER with its USB/IP driver.</li>
+              <li>Install the signed Mobile APK. Open both apps on the same local network and select the PC on Mobile.</li>
+              <li>Enter the phone’s six-digit PIN on Windows and confirm the match on Mobile. Saved PCs can reconnect without repeating pairing.</li>
+              <li>Attach the Kishi and grant USB access. Use the phone’s system settings to turn on OTG if your device requires it.</li>
+              <li>Open <strong>Testing</strong> to check input and haptics before launching a compatible PC game.</li>
+            </ol>
+            <a href="https://github.com/Xuhk12426/HapticBridge#getting-started-with-2x">Detailed 2.x setup</a>
+          </article>
+          <article>
+            <p class="tag stable">1.x · Stable</p>
+            <h3>Apollo and Artemis setup</h3>
+            <ol>
+              <li>Install HapticBridge, run <strong>Check PC setup</strong>, then use <strong>Set up Apollo</strong> to configure the host for DualShock 4 input.</li>
+              <li>Connect the phone to the PC hotspot or use the same home network. Pair through Artemis using the PC address and PIN.</li>
+              <li>Enable Android OTG if needed, connect the controller, and enable <strong>Audio to Haptics</strong> in Razer Cortex. Launch Artemis from Cortex and start a stream.</li>
+              <li>Open <strong>DualSense Haptics</strong> on Windows, enable haptics and run the built-in test. Controller + Audio without video needs a compatible Apollo build.</li>
+            </ol>
+            <a href="https://github.com/Xuhk12426/HapticBridge#getting-started-with-1x">Detailed 1.x setup and PC hotspot guidance</a>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section shell" id="compatibility" aria-labelledby="compatibility-title">
+      <h2 id="compatibility-title">Compatibility</h2>
+      <div class="compat-grid">
+        <div><h3>2.x alpha requirements</h3><p>Windows 11 x64, .NET 10 Desktop Runtime, VIIPER and its USB/IP driver, Android 10 or later, and a shared local network.</p><p>The Kishi V2 Pro is the initial direct HyperSense target. The Kishi Ultra, Kishi V3 Pro and other models remain unverified for direct playback. Adaptive triggers are unavailable.</p></div>
+        <div><h3>1.x stable testing</h3><p>The x64 installer supports Windows 10 22H2 and Windows 11. Haptics and audio worked in <cite>DEATH STRANDING 2: ON THE BEACH</cite> and <cite>Horizon Forbidden West</cite> on 1.3.2 with Apollo, Artemis and the Kishi V2 Pro. Those results apply to the 1.x setup.</p><a href="https://github.com/Xuhk12426/HapticBridge#1x-compatibility">Full 1.x compatibility notes</a></div>
+      </div>
+    </section>
+
+    <section class="feedback" aria-labelledby="feedback-title">
+      <div class="shell feedback-inner">
+        <div><h2 id="feedback-title">Report an alpha issue</h2><p>Include your controller and phone models, Android and Windows versions, HapticBridge versions, and what happened. Keep pairing files, PINs and credentials private.</p></div>
+        <a class="button outline" href="https://github.com/Xuhk12426/HapticBridge/issues">GitHub Issues</a>
+      </div>
+    </section>
+  </main>
+
+  <footer class="shell site-footer">
+    <div><a class="brand" href="#top"><img src="assets/site/logo.png" width="32" height="32" alt=""> HapticBridge</a><p>An independent project. No affiliation or endorsement by Sony, Razer, or any credited project or vendor.</p></div>
+    <div><h2>Credits and licensing</h2><p>Thanks to VIIPER and usbip-win2, DS4Windows, Apollo and Artemis, Sunshine and Moonlight, and the Windows, Android and audio tool maintainers. RetroRazer / XipleETH provided a protocol reference. Xuezhou Dai created the MIT-licensed controller artwork. PlayStation Controller Tester was a visualization reference. Development used OpenAI Codex and Google Antigravity.</p><div class="minor-links"><a href="https://github.com/Xuhk12426/HapticBridge#third-party-projects-and-acknowledgments">Full acknowledgments</a><a href="assets/site/DualSense-MIT.txt">Controller artwork license</a><a href="https://github.com/Xuhk12426/HapticBridge/blob/main/LICENSE">Project license</a></div></div>
+  </footer>
+</body>
+</html>
