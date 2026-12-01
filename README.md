@@ -2,15 +2,56 @@
 
 <img src="src/HapticBridge.UI/Assets/RazerDualSenseInstaller.png" alt="HapticBridge logo" width="160">
 
-Bring game-authored DualSense haptics from compatible Windows games to supported Android-connected controllers, such as the Razer Kishi V2 Pro, using Apollo and Artemis.
+Bring game-authored DualSense haptics from compatible Windows games to supported Android-connected controllers, such as the Razer Kishi V2 Pro. HapticBridge lets compatible games recognize an audio-capable virtual DualSense and generate dedicated haptic feedback rather than deriving vibration solely from the ordinary game soundtrack.
 
-Instead of deriving vibrations from the ordinary game soundtrack alone, HapticBridge lets compatible games recognize an audio-capable virtual DualSense and generate their own dedicated haptic feedback. The Android controller's Audio to Haptics feature provides the physical feedback.
+HapticBridge 2.x introduces **DualSense Wireless**, turning an Android phone and Kishi V2 Pro into a standalone wireless virtual DualSense for PC gaming. Play on your PC display while the phone provides touchpad, motion controls, optional audio and direct HyperSense feedback. The existing 1.x Apollo/Artemis workflow remains available.
 
-**[Download HapticBridge 1.4.2](https://github.com/Xuhk12426/HapticBridge/releases/tag/v1.4.2) · [Project website](https://xuhk12426.github.io/HapticBridge/)**
+| Release | Status | Downloads |
+| --- | --- | --- |
+| 1.4.2 | Latest stable — Apollo/Artemis integration | [Windows installer](https://github.com/Xuhk12426/HapticBridge/releases/tag/v1.4.2) |
+| 2.2.7 Alpha 1 | Public prerelease — DualSense Wireless | [Windows 2.2.7 ZIP + Mobile 2.2.6 APK](https://github.com/Xuhk12426/HapticBridge/releases/tag/v2.2.7-alpha.1) |
 
-## How it works
+**[Project website](https://xuhk12426.github.io/HapticBridge/)**
 
-### DualSense Haptics (native path, recommended)
+## HapticBridge 2.x — DualSense Wireless (alpha)
+
+### Features
+
+- Standalone wireless controller input over the local network, with an audio-capable virtual USB DualSense provided by VIIPER/USB-IP.
+- Direct stereo playback of game-authored haptic waveforms on the Kishi V2 Pro through HyperSense; no Apollo, Artemis, Razer Cortex, or virtual audio cables are required in standalone mode.
+- Automatic PC discovery, six-digit PIN pairing, saved-device reconnection and device management.
+- Dedicated Windows DualSense Wireless tab with separate phone and controller readiness indicators.
+- Native two-contact touchscreen touchpad, touchpad click, virtual DualSense buttons, and phone gyroscope and accelerometer input.
+- Optional phone listening audio with separate volume control.
+- Graphical Testing tab with live buttons, sticks, triggers, fading touch trails, motion telemetry, stereo haptic cues and listening tones. Windows HID readback is preferred, with a labeled generated-report fallback.
+- Automatic Android USB permission requests, controller readiness checks, and OTG setup assistance.
+- Separate Apollo/Artemis compatibility mode.
+
+Standalone mode does not stream video or provide physical adaptive triggers.
+
+### Getting started with 2.x
+
+1. Download the [alpha release](https://github.com/Xuhk12426/HapticBridge/releases/tag/v2.2.7-alpha.1). Extract the Windows ZIP and keep all published files together. The alpha requires Windows 11 x64, the .NET 10 Desktop Runtime, and a working VIIPER/USB-IP setup.
+2. Install the signed Mobile 2.2.6 APK on Android 10 or later. Open both applications on the same local network (home Wi-Fi or a PC hotspot).
+3. On Mobile, select the PC, enter the phone's six-digit PIN in the Windows pairing dialog, then confirm the match on Mobile. Saved PCs can reconnect without repeating pairing.
+4. Attach the Kishi and grant USB access when prompted. If your phone requires manual OTG activation, use the USB setup shortcut. Mobile waits for controller readiness before opening the connected companion screen.
+5. Open **Testing** in Windows to verify inputs, touchpad, motion and haptics before launching a compatible game.
+
+### Alpha testing and known limitations
+
+The core standalone features passed initial hands-on testing on the project owner's hardware. Not every feature, hardware combination or subsequent change has been physically verified. The release passed all 137 Windows automated tests and the Mobile host suite; automated tests do not guarantee physical compatibility.
+
+**Known issue:** Some game haptics feel weaker than in 1.x. Haptic strength and fidelity remain unresolved. Wider hardware testing, tuning, and compatibility feedback are welcome. The release includes SHA-256 checksums. Keep using 1.4.2 if you prefer the established stable workflow.
+
+The Kishi V2 Pro is the initial 2.x hardware target. Other controller models are not confirmed compatible with direct HyperSense playback.
+
+
+
+## HapticBridge 1.x — Stable Apollo/Artemis integration
+
+The following setup and compatibility information describes the stable 1.x release.
+
+### DualSense Haptics (native path, recommended for 1.x)
 
 HapticBridge manages the controller relay and PC listening audio directly, replacing much of the original external-tools workflow.
 
@@ -26,7 +67,7 @@ The native path does not require Voicemeeter Banana, VB-CABLE, SoundSync, or a r
 
 The original workflow is also available for users who need it. It uses DS4Windows with VIIPER for virtual DualSense emulation, Voicemeeter Banana and VB-CABLE for audio routing, and SoundSync to deliver the haptic audio to Android.
 
-## Getting started
+## Getting started with 1.x
 
 1. Download and install HapticBridge from the GitHub releases page.
 2. Open **Check PC setup** and follow the prompts to install or verify the required dependencies.
@@ -54,7 +95,7 @@ For playing on the PC display without streaming game visuals, the optional Contr
 
 The same x64 installer supports Windows 10 22H2 and Windows 11. I verified installation, setup, and working haptics with 1.4.0 on an Intel Mac running Windows through Boot Camp.
 
-## Compatibility
+## 1.x compatibility
 
 HapticBridge is intended to work with Windows games that support DualSense haptics and Razer Kishi controllers with advanced haptics and Audio to Haptics support on Android. The tables below show what I’ve verified so far; untested combinations are not guaranteed.
 
@@ -89,14 +130,19 @@ Controller input and haptic feedback are separate checks. If your controller or 
 - [x] Direct PC hotspot connectivity for offline controller use.
 - [x] Windows 10 and Windows 11 installer support.
 
-### HapticBridge 2.x — Direct Haptics
-- [ ] Lower latency through direct haptic waveform transmission.
-- [ ] More faithful reproduction of native DualSense haptics.
-- [ ] Direct stereo waveform playback without intermediate audio-to-haptics conversion.
-- [ ] Hardware-specific frequency response calibration.
-- [ ] Dedicated Android companion app.
-- [ ] Reduced third-party software dependencies.
-- [ ] Streaming-client independence.
+### HapticBridge 2.x — DualSense Wireless (public alpha)
+- [x] Direct stereo waveform playback without intermediate audio-to-haptics conversion.
+- [x] Dedicated Android companion app.
+- [x] Standalone wireless controller input and reduced third-party dependencies.
+- [x] Local discovery, PIN pairing and saved-device reconnection.
+- [x] Native touchpad, motion controls and optional phone audio.
+- [x] Dedicated Windows interface and graphical controller tester.
+- [ ] Restore and improve haptic strength and fidelity relative to 1.x.
+- [ ] Measure end-to-end latency and refine real-time performance.
+- [ ] Validate hardware-specific calibration and wider Android/controller compatibility.
+- [ ] Complete extended physical testing and stabilize the release.
+
+Checked items indicate implementation in the alpha, not exhaustive hardware verification.
 
 ### HapticBridge 3.x — Cross-Platform Support
 - [ ] Experimental iOS compatibility.
@@ -110,6 +156,8 @@ Controller input and haptic feedback are separate checks. If your controller or 
 *Roadmap features are subject to technical feasibility, hardware compatibility, and testing.*
 
 ## Build from source
+
+The following Windows build instructions apply to the stable source on the main branch. For the 2.x alpha binaries, see the linked prerelease above.
 
 Use the .NET 10 SDK on Windows x64.
 
@@ -140,6 +188,13 @@ HapticBridge would not be possible without the work of these projects and their 
 - [ViGEmBus](https://github.com/nefarius/ViGEmBus) — virtual gamepad driver used by Apollo.
 - [usbip-win2](https://github.com/nefarius/usbip-win2) — Windows USB/IP driver used by VIIPER.
 - [HidHide](https://github.com/nefarius/HidHide) — controller visibility and access management.
+
+**Direct HyperSense and controller visualization (2.x)**
+
+- [RetroRazer / XipleETH](https://github.com/XipleETH/RetroRazer-) — direct Kishi V2 Pro haptics protocol reference, particularly [RRSensa.java](https://github.com/XipleETH/RetroRazer-/blob/60f05d8642f9b6e00885be4612372c649571089f/patches/retroarch-sensa/RRSensa.java).
+- [DualSense Tester / Xuezhou Dai (daidr)](https://github.com/daidr/dualsense-tester) — original layered DualSense vector artwork used in the Windows graphical tester, under the MIT License (copyright © 2023 Xuezhou Dai).
+- [PlayStation Controller Tester](https://github.com/hammadxcm/playstation-controller-tester) — graphical testing reference and source of the [controller artwork attribution and license notice](https://github.com/hammadxcm/playstation-controller-tester/blob/main/LICENSES.md#controller-artwork).
+- Sunshine and Moonlight contributors — upstream streaming and pairing workflow references; Apollo/Artemis remain separate compatibility integrations.
 
 **External-tools path**
 
