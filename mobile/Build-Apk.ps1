@@ -1,0 +1,96 @@
+[CmdletBinding()]
+param([string]$Toolchain, [string]$DebugKey)
+
+$ErrorActionPreference = 'Stop'
+if (!$Toolchain) {
+    $Toolchain = $env:HAPTICBRIDGE_ANDROID_TOOLCHAIN
+    if (!$Toolchain) { $Toolchain = Join-Path $PSScriptRoot '../../kishi-android-toolchain' }
+}
+$tools = (Resolve-Path -LiteralPath $Toolchain).Path
+$javac = Get-ChildItem (Join-Path $tools 'jdk17') -Recurse -File -Filter javac.exe | Select-Object -First 1
+$jar = Get-ChildItem (Join-Path $tools 'platform29') -Recurse -File -Filter android.jar | Select-Object -First 1
+$aapt = Get-ChildItem (Join-Path $tools 'buildtools35') -Recurse -File -Filter aapt2.exe | Select-Object -First 1
+if (!$javac -or !$jar -or !$aapt) { throw 'JDK 17, Android platform 29, and Android build-tools 35.0.0 are required.' }
+
+$java = Join-Path $javac.DirectoryName 'java.exe'
+$jarTool = Join-Path $javac.DirectoryName 'jar.exe'
+$keyTool = Join-Path $javac.DirectoryName 'keytool.exe'
+$buildTools = $aapt.DirectoryName
+$out = New-Item -ItemType Directory -Force (Join-Path $PSScriptRoot 'build')
+$work = New-Item -ItemType Directory (Join-Path $out.FullName ("work-" + [guid]::NewGuid().ToString('N')))
+try {
+    $classes = New-Item -ItemType Directory (Join-Path $work.FullName 'classes')
+    $testClasses = New-Item -ItemType Directory (Join-Path $work.FullName 'test-classes')
+    $assets = New-Item -ItemType Directory (Join-Path $work.FullName 'assets')
+    $dex = New-Item -ItemType Directory (Join-Path $work.FullName 'dex')
+    $sources = Get-ChildItem -LiteralPath (Join-Path $PSScriptRoot 'src'),(Join-Path $PSScriptRoot 'hypersense/src') -Recurse -File -Filter '*.java' | Select-Object -ExpandProperty FullName
+    $manifestPath = Join-Path $PSScriptRoot 'AndroidManifest.xml'
+    $manifest = [xml](Get-Content -LiteralPath $manifestPath -Raw)
+    $version = $manifest.DocumentElement.GetAttribute('versionName', 'http://schemas.android.com/apk/res/android')
+    if ($version -notmatch '^\d+\.\d+\.\d+$') { throw 'The manifest must declare a numeric version name.' }
+
+    & $javac.FullName --release 8 -encoding UTF-8 -classpath $jar.FullName -d $classes.FullName @sources
+    if ($LASTEXITCODE -ne 0) { throw 'Java compilation failed.' }
+    $testSources = Get-ChildItem -LiteralPath (Join-Path $PSScriptRoot 'tests') -File -Filter '*.java' | Select-Object -ExpandProperty FullName
+    & $javac.FullName --release 8 -encoding UTF-8 -classpath $classes.FullName -d $testClasses.FullName @testSources (Join-Path $PSScriptRoot 'fixtures/LabPcmFixtures.java')
+    if ($LASTEXITCODE -ne 0) { throw 'Protocol test compilation failed.' }
+    & $java -cp "$($classes.FullName);$($testClasses.FullName)" dev.kishilab.diagnostics.ProtocolTests
+    if ($LASTEXITCODE -ne 0) { throw 'Protocol test failed.' }
+    & $java -cp "$($classes.FullName);$($testClasses.FullName)" dev.kishilab.diagnostics.LivePcmTests
+    if ($LASTEXITCODE -ne 0) { throw 'Live PCM buffer tests failed.' }
+    & $java -cp "$($classes.FullName);$($testClasses.FullName)" dev.hapticbridge.mobile.WirelessFrameTests
+    if ($LASTEXITCODE -ne 0) { throw 'Wireless frame tests failed.' }
+    & $java -cp "$($classes.FullName);$($testClasses.FullName)" dev.hapticbridge.mobile.ControllerReportTests
+    if ($LASTEXITCODE -ne 0) { throw 'Controller report tests failed.' }
+    & $java -cp "$($classes.FullName);$($testClasses.FullName)" dev.hapticbridge.mobile.ListeningAudioTests
+    if ($LASTEXITCODE -ne 0) { throw 'Listening audio drain test failed.' }
+    & $java -cp "$($classes.FullName);$($testClasses.FullName)" dev.hapticbridge.mobile.MotionValuesTests
+    if ($LASTEXITCODE -ne 0) { throw 'Motion or calibration tests failed.' }
+    & $java -cp "$($classes.FullName);$($testClasses.FullName)" dev.hapticbridge.mobile.HidProbeTranscriptTests
+    if ($LASTEXITCODE -ne 0) { throw 'USB input probe transcript tests failed.' }
+    $fixture = Join-Path $work.FullName 'stereo-fixture.wav'
+    & $java -cp "$($classes.FullName);$($testClasses.FullName)" dev.kishilab.diagnostics.LabPcmFixtures $fixture
+    if ($LASTEXITCODE -ne 0) { throw 'WAV fixture generation failed.' }
+    & $java -cp "$($classes.FullName);$($testClasses.FullName)" dev.kishilab.diagnostics.PcmTests $fixture
+    if ($LASTEXITCODE -ne 0) { throw 'PCM playback test failed.' }
+    & $java -cp "$($classes.FullName);$($testClasses.FullName)" dev.hapticbridge.mobile.SessionTests
+    if ($LASTEXITCODE -ne 0) { throw 'Mobile session tests failed.' }
+    Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'assets/RetroRazer-LICENSE.txt') -Destination $assets.FullName
+    Copy-Item -LiteralPath (Join-Path $PSScriptRoot '../src/HapticBridge.UI/Assets/RazerDualSenseInstaller.png') -Destination (Join-Path $assets.FullName 'logo.png')
+    $classFiles = Get-ChildItem $classes.FullName -Recurse -File -Filter '*.class' | Select-Object -ExpandProperty FullName
+    & $java -cp (Join-Path $buildTools 'lib/d8.jar') com.android.tools.r8.D8 --min-api 29 --lib $jar.FullName --output $dex.FullName @classFiles
+    if ($LASTEXITCODE -ne 0) { throw 'DEX compilation failed.' }
+
+    $unsigned = Join-Path $work.FullName 'unsigned.apk'
+    & $aapt.FullName link -I $jar.FullName --manifest $manifestPath -A $assets.FullName -o $unsigned
+    if ($LASTEXITCODE -ne 0) { throw 'APK manifest linking failed.' }
+    & $jarTool uf $unsigned -C $dex.FullName classes.dex
+    if ($LASTEXITCODE -ne 0) { throw 'DEX packaging failed.' }
+    $aligned = Join-Path $work.FullName 'aligned.apk'
+    & (Join-Path $buildTools 'zipalign.exe') 4 $unsigned $aligned
+    if ($LASTEXITCODE -ne 0) { throw 'APK alignment failed.' }
+
+    if (!$DebugKey) { $DebugKey = Join-Path $tools 'hapticbridge-mobile-local-debug.jks' }
+    $key = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($DebugKey)
+    if (!(Test-Path -LiteralPath $key)) {
+        & $keyTool -genkeypair -keystore $key -storetype JKS -alias hapticbridge -storepass android -keypass android -keyalg RSA -keysize 2048 -validity 3650 -dname 'CN=HapticBridge Mobile Local Test' -noprompt
+        if ($LASTEXITCODE -ne 0) { throw 'Local debug signing key creation failed.' }
+    }
+    $signer = Join-Path $buildTools 'lib/apksigner.jar'
+    $apk = Join-Path $out.FullName "hapticbridge-mobile-$version.apk"
+    & $java -jar $signer sign --ks $key --ks-key-alias hapticbridge --ks-pass pass:android --key-pass pass:android --out $apk $aligned
+    if ($LASTEXITCODE -ne 0) { throw 'APK signing failed.' }
+    & $java -jar $signer verify --min-sdk-version 29 --verbose $apk
+    if ($LASTEXITCODE -ne 0) { throw 'APK signature verification failed.' }
+    $digest = (Get-FileHash -LiteralPath $apk -Algorithm SHA256).Hash.ToLowerInvariant()
+    "$digest  $([IO.Path]::GetFileName($apk))" | Set-Content -LiteralPath "$apk.sha256" -Encoding ascii
+    Copy-Item -LiteralPath $fixture -Destination (Join-Path $out.FullName 'stereo-fixture.wav')
+    "Built $apk"
+
+} finally {
+    $buildPath = (Resolve-Path -LiteralPath $out.FullName).Path
+    $workPath = (Resolve-Path -LiteralPath $work.FullName).Path
+    if ((Split-Path $workPath -Parent) -eq $buildPath -and $work.Name -match '^work-[0-9a-f]{32}$') {
+        Remove-Item -LiteralPath $workPath -Recurse -Force
+    }
+}

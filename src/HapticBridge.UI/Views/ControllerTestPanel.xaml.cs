@@ -1,0 +1,159 @@
+using System.Diagnostics;
+using System.IO;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Threading;
+using System.Windows.Media.Animation;
+using HapticBridge.Audio.Wasapi;
+using HapticBridge.Integrations.VIIPER;
+using HapticBridge.UI.ViewModels;
+
+namespace HapticBridge.UI.Views;
+
+public partial class ControllerTestPanel : System.Windows.Controls.UserControl
+{
+    private readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromMilliseconds(16) };
+    private ControllerTestDisplayState? _state;
+    private Action<DualSenseDiagnosticReport?>? _generated;
+    private CancellationTokenSource? _hid;
+    private CancellationTokenSource? _audio;
+    private string? _audioError;
+    private bool _drawingAvailable, _wirelessWasReady, _testActionsAvailable;
+    internal DualSenseWirelessPanel? WirelessPanel { get; set; }
+    internal Func<bool>? HasLocalController { get; set; }
+    internal Action? ShowWireless { get; set; }
+
+    public ControllerTestPanel()
+    {
+        InitializeComponent();
+        _timer.Tick += (_, _) => RenderLive();
+        Loaded += (_, _) => SetObserving(IsVisible);
+        Unloaded += (_, _) => SetObserving(false);
+        IsVisibleChanged += (_, _) => SetObserving(IsLoaded && IsVisible);
+        SizeChanged += (_, change) =>
+        {
+            if (!change.WidthChanged) return;
+            bool compact = change.NewSize.Width < 610;
+            VisualPanel.Height = compact ? 180 : 255;
+            Motion.Height = compact ? 130 : 175;
+            MotionStatus.Visibility = compact ? Visibility.Collapsed : Visibility.Visible;
+        };
+    }
+
+    private void SetObserving(bool observe)
+    {
+        if (observe && _state is null)
+        {
+            var state = _state = new ControllerTestDisplayState();
+            _generated = value => state.Update(ControllerTestSource.Generated, value, Stopwatch.GetTimestamp());
+            ViiperControllerTest.DiagnosticReport += _generated;
+            var stop = _hid = new CancellationTokenSource();
+            _ = WatchAsync(state, stop);
+            _timer.Start();
+            RenderLive();
+        }
+        else if (!observe && _state is not null)
+        {
+            _timer.Stop();
+            ViiperControllerTest.DiagnosticReport -= _generated;
+            _generated = null;
+            _hid?.Cancel();
+            _hid = null;
+            _audio?.Cancel();
+            WirelessPanel?.StopTest();
+            _state = null;
+        }
+    }
+
+    private static async Task WatchAsync(ControllerTestDisplayState state, CancellationTokenSource stop)
+    {
+        try
+        {
+            await DualSenseHidMonitor.WatchAsync(value =>
+                state.Update(ControllerTestSource.WindowsHid, value, Stopwatch.GetTimestamp()), stop.Token);
+        }
+        catch (OperationCanceledException) when (stop.IsCancellationRequested) { }
+        finally { stop.Dispose(); }
+    }
+
+    private void RenderLive()
+    {
+        if (_state is not { } state) return;
+        var status = WirelessPanel?.TestStatus() ?? default;
+
+        RenderSample(state, status, Stopwatch.GetTimestamp());
+    }
+
+    internal void RenderSample(ControllerTestDisplayState state, WirelessTestStatus status, long now)
+    {
+        bool local = HasLocalController?.Invoke() == true;
+        bool waitingForWirelessController = status.Independent && (status.Paired || status.VirtualReady) && !status.ControllerReady;
+        if (!local && (waitingForWirelessController || (_wirelessWasReady && !status.ControllerReady))) state.Reset();
+        _wirelessWasReady = status.ControllerReady;
+        Drawing.Display(state, now);
+        var frame = Drawing.Frame;
+        bool available = frame.Source != ControllerTestSource.None;
+        if (_drawingAvailable != available)
+        {
+            _drawingAvailable = available;
+            Drawing.BeginAnimation(OpacityProperty,
+                new DoubleAnimation(available ? 1.0 : 0.34, TimeSpan.FromMilliseconds(150)));
+        }
+        Motion.Display(frame.Report, available);
+        Update(Source, frame.Source switch
+        {
+            ControllerTestSource.WindowsHid => "Source · Windows HID readback",
+            ControllerTestSource.Generated => "Source · Report sent to VIIPER · HID readback unavailable",
+            _ => status.Paired && status.Independent ? "Phone connected · waiting for controller input" : "Controller not connected"
+        });
+        Update(MotionStatus, available ? "Reported values · nominal units" : "Motion unavailable");
+        string mobile = status.Paired ? "Mobile paired" : status.Running ? "Waiting for Mobile" : "Mobile disconnected";
+        string controller = status.Independent ? status.Physical ? "Kishi detected" : "Kishi input unavailable" : "Kishi status unavailable";
+        string virtualDs = status.VirtualReady || available ? "Virtual DualSense available" : "Virtual DualSense unavailable";
+        Update(Connection, $"{mobile}  ·  {controller}  ·  {virtualDs}");
+        if (_testActionsAvailable && !status.CanPlayWirelessTests)
+        {
+            WirelessPanel?.StopTest();
+            _audio?.Cancel();
+        }
+        _testActionsAvailable = HapticActions.IsEnabled = status.CanPlayWirelessTests;
+        LeftPeak.Value = status.LeftPeak;
+        RightPeak.Value = status.RightPeak;
+        Update(HapticStatus, status.Generating ? "Cue generating · meters show PCM sent"
+            : status.CanPlayWirelessTests ? "Meters show PCM sent · Mobile playback unconfirmed"
+            : status.Paired ? "Waiting for the controller to test haptics" : "Connect Mobile to test wireless haptics");
+        AudioButton.IsEnabled = status.CanPlayWirelessTests && status.Listening && _audio is null;
+        Update(AudioStatus, _audioError ?? status.AudioError ??
+            (status.Listening ? "Game audio enabled · volume on Mobile" : "Game audio off"));
+    }
+
+    private static void Update(TextBlock label, string text)
+    {
+        if (label.Text != text) label.Text = text;
+    }
+
+    private void OpenWireless(object sender, RoutedEventArgs args) => ShowWireless?.Invoke();
+    private void StopCue(object sender, RoutedEventArgs args)
+    {
+        _audio?.Cancel();
+        WirelessPanel?.StopTest();
+    }
+
+    private void PlayCue(object sender, RoutedEventArgs args)
+    {
+        if (sender is System.Windows.Controls.Button { Tag: string value } &&
+            Enum.TryParse<WirelessDiagnosticCue>(value, out var cue)) WirelessPanel?.PlayCue(cue);
+    }
+
+    private async void PlayAudio(object sender, RoutedEventArgs args)
+    {
+        if (_audio is not null || WirelessPanel is not { } wireless) return;
+        using var stop = _audio = new CancellationTokenSource();
+        _audioError = null;
+        try { await wireless.PlayAudioTestAsync(stop.Token); }
+        catch (OperationCanceledException) when (stop.IsCancellationRequested) { }
+        catch (Exception error) when (error is IOException or InvalidOperationException or NotSupportedException or
+            System.Runtime.InteropServices.COMException) { _audioError = error.Message; }
+        finally { _audio = null; }
+    }
+}

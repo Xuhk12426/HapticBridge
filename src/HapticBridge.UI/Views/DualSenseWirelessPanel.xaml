@@ -1,0 +1,121 @@
+<UserControl x:Class="HapticBridge.UI.Views.DualSenseWirelessPanel"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <UserControl.Resources>
+        <Style x:Key="WirelessCard" TargetType="Border" BasedOn="{StaticResource DashboardCardStyle}">
+            <Setter Property="CornerRadius" Value="12" />
+            <Setter Property="Padding" Value="16,11" />
+        </Style>
+        <Style x:Key="WirelessCaption" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+        </Style>
+        <Style x:Key="StatusTile" TargetType="Border">
+            <Setter Property="Background" Value="{DynamicResource BgBrush}" />
+            <Setter Property="CornerRadius" Value="8" />
+            <Setter Property="Margin" Value="0,0,7,7" />
+            <Setter Property="Padding" Value="10,8" />
+        </Style>
+        <Style x:Key="WirelessAction" TargetType="Button" BasedOn="{StaticResource SecondaryButtonStyle}">
+            <Setter Property="Background" Value="#253146" />
+            <Setter Property="BorderBrush" Value="#41506A" />
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="Padding" Value="10,6" />
+            <Setter Property="Margin" Value="0,0,6,5" />
+            <Style.Triggers>
+                <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.5" /></Trigger>
+            </Style.Triggers>
+        </Style>
+    </UserControl.Resources>
+    <StackPanel>
+        <Border Style="{StaticResource WirelessCard}">
+            <Border.Background>
+                <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                    <GradientStop Offset="0" Color="#21324D" />
+                    <GradientStop Offset="1" Color="#181F2C" />
+                </LinearGradientBrush>
+            </Border.Background>
+            <StackPanel>
+                <TextBlock Text="DualSense Wireless" FontSize="24" FontWeight="SemiBold" />
+                <TextBlock x:Name="HeroDescription" Style="{StaticResource WirelessCaption}" Margin="0,4,0,8"
+                           Text="Use your phone and Kishi as a standalone wireless DualSense without Apollo, Artemis, or Razer Cortex." />
+                <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
+                    <Ellipse x:Name="StatusDot" Width="8" Height="8" Margin="1,0,8,0" VerticalAlignment="Center" />
+                    <TextBlock x:Name="ConnectionHeadline" FontSize="16" FontWeight="SemiBold"
+                               AutomationProperties.LiveSetting="Polite" />
+                </StackPanel>
+                <TextBlock x:Name="ConnectionDetails" Style="{StaticResource WirelessCaption}" Margin="17,0,0,7" />
+                <WrapPanel>
+                    <Button x:Name="SessionButton" Style="{StaticResource WirelessAction}" Click="ToggleSession" />
+                    <Button x:Name="DevicesButton" Content="Paired devices" Style="{StaticResource WirelessAction}" Click="OpenDevices" />
+                </WrapPanel>
+                <TextBlock x:Name="ConnectionError" Style="{StaticResource WirelessCaption}" Foreground="#FFB3AA" />
+            </StackPanel>
+        </Border>
+        <Border Style="{StaticResource WirelessCard}">
+            <StackPanel>
+                <DockPanel Margin="0,0,0,7">
+                    <Button Content="Open Testing" Click="OpenTesting" DockPanel.Dock="Right"
+                            Style="{StaticResource WirelessAction}" Margin="8,0,0,0" />
+                    <TextBlock Text="Session readiness" FontSize="17" FontWeight="SemiBold" VerticalAlignment="Center" />
+                </DockPanel>
+                <UniformGrid Columns="3">
+                    <Border Style="{StaticResource StatusTile}"><StackPanel>
+                        <TextBlock Text="Physical controller" FontWeight="SemiBold" />
+                        <TextBlock x:Name="PhysicalStatus" Style="{StaticResource WirelessCaption}" />
+                    </StackPanel></Border>
+                    <Border Style="{StaticResource StatusTile}"><StackPanel>
+                        <TextBlock Text="Virtual DualSense" FontWeight="SemiBold" />
+                        <TextBlock x:Name="VirtualStatus" Style="{StaticResource WirelessCaption}" />
+                    </StackPanel></Border>
+                    <Border Style="{StaticResource StatusTile}"><StackPanel>
+                        <TextBlock Text="HyperSense haptics" FontWeight="SemiBold" />
+                        <TextBlock x:Name="HapticStatus" Style="{StaticResource WirelessCaption}" />
+                    </StackPanel></Border>
+                    <Border Style="{StaticResource StatusTile}"><StackPanel>
+                        <TextBlock Text="Touchpad and motion" FontWeight="SemiBold" />
+                        <TextBlock x:Name="CompanionStatus" Style="{StaticResource WirelessCaption}" />
+                    </StackPanel></Border>
+                    <Border Style="{StaticResource StatusTile}"><StackPanel>
+                        <TextBlock Text="Phone audio" FontWeight="SemiBold" />
+                        <TextBlock x:Name="AudioStatus" Style="{StaticResource WirelessCaption}" />
+                    </StackPanel></Border>
+                    <Border Style="{StaticResource StatusTile}"><StackPanel>
+                        <TextBlock Text="Operating mode" FontWeight="SemiBold" />
+                        <TextBlock x:Name="OperatingStatus" Style="{StaticResource WirelessCaption}" />
+                    </StackPanel></Border>
+                </UniformGrid>
+            </StackPanel>
+        </Border>
+        <Border Style="{StaticResource WirelessCard}">
+            <Expander Header="Connection settings" Foreground="{DynamicResource TextPrimaryBrush}">
+                <StackPanel Margin="0,9,0,0">
+                    <TextBlock Text="Operating mode" FontWeight="SemiBold" Margin="0,0,0,5" />
+                    <ComboBox x:Name="ModePicker" SelectedIndex="0" SelectionChanged="ModeChanged">
+                        <ComboBoxItem Content="DualSense Wireless" />
+                        <ComboBoxItem Content="Apollo / Artemis compatibility" />
+                        <ComboBoxItem Content="Haptic testing only" />
+                    </ComboBox>
+                    <TextBlock x:Name="ModeDescription" Style="{StaticResource WirelessCaption}" Margin="0,5,0,9" />
+                    <CheckBox x:Name="PhoneAudio" Content="Send Windows game audio to Mobile"
+                              Foreground="{DynamicResource TextPrimaryBrush}" Margin="0,0,0,10" />
+                    <TextBlock Text="Network interface" FontWeight="SemiBold" Margin="0,0,0,5" />
+                    <ComboBox x:Name="AddressPicker" />
+                    <TextBlock Text="Automatic uses the local network. Applying changes restarts the listener."
+                               Style="{StaticResource WirelessCaption}" Margin="0,5,0,8" />
+                    <Button x:Name="ApplyButton" Content="Apply settings" Click="ApplySettings"
+                            Style="{StaticResource WirelessAction}" HorizontalAlignment="Left" />
+                    <Expander Header="Pairing file recovery" Foreground="{DynamicResource TextPrimaryBrush}" Margin="0,6,0,0">
+                        <StackPanel Margin="0,6,0,0">
+                            <TextBlock Style="{StaticResource WirelessCaption}"
+                                       Text="To export a pairing file, select a specific network address and apply it. Use the PIN on Mobile for everyday pairing." />
+                            <Button x:Name="SavePairing" Content="Export pairing file" Click="ExportPairing"
+                                    Style="{StaticResource WirelessAction}" HorizontalAlignment="Left" Margin="0,6,0,0" />
+                        </StackPanel>
+                    </Expander>
+                </StackPanel>
+            </Expander>
+        </Border>
+    </StackPanel>
+</UserControl>

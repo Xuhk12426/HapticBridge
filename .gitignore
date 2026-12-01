@@ -1,0 +1,11 @@
+# Build and tool directories
+bin/
+obj/
+.tools/
+.cache/
+/build/phase3-windows/
+/build/phase3-pairing/
+/build/phase3-direct-test/
+*.user
+*.suo
+.vs/

@@ -1,0 +1,256 @@
+package dev.hapticbridge.mobile;
+
+import dev.kishilab.diagnostics.PcmClip;
+import dev.kishilab.diagnostics.PcmPlayback;
+import java.io.IOException;
+import java.util.ArrayDeque;
+import java.util.Queue;
+
+public final class SessionTests {
+    private final Queue<Runnable> work = new ArrayDeque<>();
+    private final PcmClip clip = PcmClip.fromStereo(new short[24]);
+    private final PlaybackSession<String> session =
+            new PlaybackSession<>(work::add, this::run, () -> 7, PcmPlayback.PACKETS_PER_SECOND);
+    private Runnable duringPlayback = () -> { };
+    private boolean fail;
+    private int handles;
+    private int runs;
+    private PcmPlayback.Stop lastStop;
+
+    public static void main(String[] args) {
+        new SessionTests().testLifecycle();
+        testControllerReadiness();
+        testOtgReadiness();
+        System.out.println("Mobile session tests passed.");
+    }
+
+    private static void testOtgReadiness() {
+        equal(OtgReadiness.UNKNOWN, OtgReadiness.resolve(false, OtgReadiness.UNKNOWN));
+        equal(OtgReadiness.ENABLED, OtgReadiness.resolve(false, OtgReadiness.ENABLED));
+        equal(OtgReadiness.DISABLED, OtgReadiness.resolve(false, OtgReadiness.DISABLED));
+        for (OtgReadiness switchState : OtgReadiness.values())
+            equal(OtgReadiness.ENABLED, OtgReadiness.resolve(true, switchState));
+        equal("USB setup", OtgReadiness.UNKNOWN.action);
+        equal("Enable OTG", OtgReadiness.DISABLED.action);
+        equal(true, OtgReadiness.ENABLED.action == null);
+    }
+
+    private static void testControllerReadiness() {
+        testPermissionAndCompanionGate();
+        StreamingUsbState<String> live = new StreamingUsbState<>();
+        PcmPlayback.Stop first = new PcmPlayback.Stop();
+        live.begin("Kishi", first);
+        equal(false, live.ready("Kishi"));
+        live.initialized(first);
+        equal(true, live.ready("Kishi"));
+        equal(false, live.ready("other"));
+        live.detach("other", 12);
+        equal(true, live.ready("Kishi"));
+        live.detach("Kishi", 13);
+        equal(13L, first.requestedAt());
+        live.initialized(first);
+        equal(false, live.ready("Kishi"));
+        PcmPlayback.Stop second = new PcmPlayback.Stop();
+        live.begin("Kishi", second); // USB addresses may be reused after reconnect.
+        live.finish(first);
+        live.initialized(first);
+        equal(false, live.ready("Kishi"));
+        live.initialized(second);
+        equal(true, live.ready("Kishi"));
+        live.finish(second);
+        equal(false, live.ready("Kishi"));
+    }
+
+    private static void testPermissionAndCompanionGate() {
+        PlaybackSession.Permission granted = PlaybackSession.Permission.GRANTED;
+        equal(false, ControllerReadiness.canOpenCompanion(false, true, true, granted, true));
+        equal(false, ControllerReadiness.canOpenCompanion(true, false, true, granted, true));
+        equal(false, ControllerReadiness.canOpenCompanion(true, true, false, granted, true));
+        equal(false, ControllerReadiness.canOpenCompanion(true, true, true, granted, false));
+        for (PlaybackSession.Permission permission : PlaybackSession.Permission.values()) {
+            equal(permission == granted,
+                    ControllerReadiness.canOpenCompanion(true, true, true, permission, true));
+            equal(permission == PlaybackSession.Permission.REQUIRED,
+                    ControllerReadiness.shouldRequestUsb(true, true, permission));
+            equal(false, ControllerReadiness.shouldRequestUsb(false, true, permission));
+            equal(false, ControllerReadiness.shouldRequestUsb(true, false, permission));
+        }
+    }
+
+    private void run(String target, PcmClip pcm, int rate, PcmPlayback.Stop stop,
+            PlaybackSession.Events events) throws IOException {
+        equal(PcmPlayback.PACKETS_PER_SECOND, rate);
+        equal(0, handles);
+        handles++;
+        runs++;
+        lastStop = stop;
+        try {
+            if (fail) {
+                events.transferFailed();
+                throw new IOException("Simulated USB loss");
+            }
+            events.initialized();
+            if (pcm != null) {
+                equal(PlaybackSession.Playback.PLAYING, session.status().playback);
+                events.progress(49, 1, 48_000_001);
+                equal(1_000L, session.status().packetsPerSecond);
+                equal(12_000L, session.status().deliveredPairsPerSecond);
+                duringPlayback.run();
+            }
+        } finally {
+            handles--;
+        }
+    }
+
+    private void testLifecycle() {
+        equal(PlaybackSession.Connection.DETACHED, session.status().connection);
+        equal(false, session.connect());
+        session.setForeground(true);
+        session.observeDevice("first", false);
+        equal(PlaybackSession.Permission.REQUIRED, session.status().permission);
+        equal(true, session.requestPermission());
+        equal(false, session.requestPermission());
+        session.permissionResult("wrong", true, null);
+        equal(PlaybackSession.Permission.REQUESTING, session.status().permission);
+        session.permissionResult("first", false, "Denied");
+        equal(PlaybackSession.Permission.DENIED, session.status().permission);
+        equal("Denied", session.status().error);
+        equal(false, session.connect());
+        equal(true, session.requestPermission());
+        session.permissionResult("first", true, null);
+        checkConnect();
+
+        equal(false, session.start());
+        long canceled = session.beginSubmission();
+        session.stop();
+        equal(false, session.submit(canceled, clip));
+        long old = session.beginSubmission();
+        long current = session.beginSubmission();
+        equal(false, session.submit(old, clip));
+        invalid(() -> session.submitStereo(current, null));
+        invalid(() -> session.submitStereo(current, new short[3]));
+        invalid(() -> session.submitStereo(current, new short[192_002]));
+        invalid(() -> session.setStrength(101));
+        equal(true, session.submitStereo(current, new short[192_000]));
+        equal(false, session.submit(current, clip));
+        equal(96_000, session.status().bufferedPairs);
+        equal(PlaybackSession.Playback.BUFFERED, session.status().playback);
+        session.setStrength(50);
+
+        duringPlayback = () -> {
+            session.stop();
+            session.stop();
+            equal(PlaybackSession.Playback.STOPPING, session.status().playback);
+            equal(false, session.start());
+            equal(false, session.connect());
+        };
+        startAndDrain();
+        equal(7L, lastStop.requestedAt());
+        equal(PlaybackSession.Playback.IDLE, session.status().playback);
+        equal(PlaybackSession.Connection.READY, session.status().connection);
+        equal(false, session.start());
+
+        queue();
+        int before = runs;
+        equal(true, session.start());
+        session.stop();
+        drain();
+        equal(before, runs);
+        queue();
+
+        duringPlayback = () -> {
+            session.observeDevice(null, false);
+            equal(PlaybackSession.Connection.DETACHED, session.status().connection);
+            session.observeDevice("first", true); // The USB address may be reused.
+            equal(PlaybackSession.Connection.DISCONNECTED, session.status().connection);
+            equal(false, session.connect());
+        };
+        startAndDrain();
+        equal(7L, lastStop.requestedAt());
+        checkConnect();
+        equal(0, session.status().bufferedPairs);
+        equal(false, session.start());
+
+        long foregroundTicket = session.beginSubmission();
+        session.setForeground(false);
+        session.setForeground(true);
+        equal(false, session.submit(foregroundTicket, clip));
+        queue();
+        duringPlayback = () -> session.setForeground(false);
+        startAndDrain();
+        equal(7L, lastStop.requestedAt());
+        equal(PlaybackSession.Connection.DISCONNECTED, session.status().connection);
+        equal(false, session.connect());
+        session.setForeground(true);
+        checkConnect();
+
+        queue();
+        fail = true;
+        startAndDrain();
+        equal(PlaybackSession.Connection.FAILED, session.status().connection);
+        equal("Simulated USB loss", session.status().error);
+        equal(1, session.status().transferFailures);
+        fail = false;
+        checkConnect();
+        equal(false, session.start());
+        queue();
+        duringPlayback = () -> {
+            session.disconnect();
+            session.disconnect();
+            equal(false, session.connect());
+        };
+        startAndDrain();
+        equal(PlaybackSession.Connection.DISCONNECTED, session.status().connection);
+        checkConnect();
+        queue();
+        duringPlayback = session::close;
+        startAndDrain();
+        equal(7L, lastStop.requestedAt());
+        session.close();
+        equal(false, session.connect());
+        equal(0L, session.beginSubmission());
+        equal(false, session.status().busy);
+        equal(0, handles);
+    }
+
+    private void checkConnect() {
+        equal(true, session.connect());
+        equal(false, session.connect());
+        equal(PlaybackSession.Connection.INITIALIZING, session.status().connection);
+        drain();
+        equal(PlaybackSession.Connection.READY, session.status().connection);
+        equal(true, session.connect());
+        equal(0, work.size());
+    }
+
+    private void queue() {
+        equal(true, session.submit(session.beginSubmission(), clip));
+    }
+
+    private void startAndDrain() {
+        equal(true, session.start());
+        equal(false, session.start());
+        equal(PlaybackSession.Playback.STARTING, session.status().playback);
+        drain();
+        equal(false, session.status().busy);
+        equal(0, handles);
+    }
+
+    private void drain() {
+        equal(1, work.size());
+        work.remove().run();
+    }
+
+    private static void invalid(Runnable action) {
+        try {
+            action.run();
+        } catch (IllegalArgumentException expected) {
+            return;
+        }
+        throw new AssertionError("Expected malformed data to be rejected.");
+    }
+
+    private static void equal(Object expected, Object actual) {
+        if (!expected.equals(actual)) throw new AssertionError("Expected " + expected + ", got " + actual);
+    }
+}

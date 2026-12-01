@@ -1,0 +1,263 @@
+package dev.hapticbridge.mobile;
+
+import dev.kishilab.diagnostics.LivePcmBuffer;
+import java.io.DataInputStream;
+import java.io.IOException;
+import java.net.InetAddress;
+import java.net.InetSocketAddress;
+import java.net.Socket;
+import java.security.GeneralSecurityException;
+import java.security.MessageDigest;
+import java.security.cert.CertificateException;
+import java.security.cert.X509Certificate;
+import javax.net.ssl.SSLContext;
+import javax.net.ssl.SSLSocket;
+import javax.net.ssl.TrustManager;
+import javax.net.ssl.X509TrustManager;
+
+/** TLS receiver. The certificate fingerprint and authorization token are paired out of band. */
+public final class WirelessReceiver implements AutoCloseable {
+    interface Attempt { boolean retry(); }
+
+    static void reconnect(java.util.function.BooleanSupplier enabled, Attempt attempt) {
+        while (enabled.getAsBoolean() && attempt.retry()) {
+            if (!enabled.getAsBoolean()) return;
+            try { Thread.sleep(1000); }
+            catch (InterruptedException error) { Thread.currentThread().interrupt(); return; }
+        }
+    }
+    static final class PairingException extends IOException {
+        PairingException(String message) { super(message); }
+    }
+    private Socket socket;
+    private volatile boolean closed;
+    java.util.function.Consumer<byte[]> listening;
+    volatile long receivedPackets;
+    volatile long latePackets;
+    volatile long missingPackets;
+
+    void receive(String host, String fingerprint, String token, LivePcmBuffer output) throws IOException {
+        receive(host, fingerprint, token, output, () -> { });
+    }
+
+    void receive(String host, String fingerprint, String token, LivePcmBuffer output, Runnable paired)
+            throws IOException {
+        receive(host, fingerprint, token, output, paired, null);
+    }
+
+    void receive(String host, String fingerprint, String token, LivePcmBuffer output, Runnable paired,
+            ControllerReports reports)
+            throws IOException {
+        receive(localAddress(host), 37843, fingerprint, token, output, paired, reports);
+    }
+
+    static InetAddress localAddress(String host) throws IOException {
+        if (!host.matches("[0-9]{1,3}(\\.[0-9]{1,3}){3}"))
+            throw new PairingException("Enter the Windows local IPv4 address.");
+        InetAddress address;
+        try { address = InetAddress.getByName(host); }
+        catch (java.net.UnknownHostException error) { throw new PairingException("Invalid Windows IP address."); }
+        if (!address.isSiteLocalAddress() && !address.isLinkLocalAddress())
+            throw new PairingException("Enter the Windows local IPv4 address.");
+        return address;
+    }
+
+    void receive(InetAddress address, int port, String fingerprint, String token, LivePcmBuffer output)
+            throws IOException {
+        receive(address, port, fingerprint, token, output, () -> { }, null);
+    }
+
+    void receive(InetAddress address, int port, String fingerprint, String token, LivePcmBuffer output,
+            Runnable paired, ControllerReports reports) throws IOException {
+        if (closed) throw new IOException("Receiver is closed.");
+        byte[] expected = decodeHex(fingerprint);
+        byte[] secret = decodeHex(token);
+        if (expected.length != 32 || secret.length != 32) throw new PairingException("Pairing values must contain 64 hex digits.");
+        try (Socket raw = new Socket()) {
+            SSLContext context = SSLContext.getInstance("TLS");
+            context.init(null, new TrustManager[]{new X509TrustManager() {
+                @Override public void checkClientTrusted(X509Certificate[] chain, String authType)
+                        throws CertificateException { throw new CertificateException("Client certificates unsupported."); }
+                @Override public void checkServerTrusted(X509Certificate[] chain, String authType)
+                        throws CertificateException {
+                    try {
+                        if (chain == null || chain.length != 1 ||
+                                !MessageDigest.isEqual(expected, MessageDigest.getInstance("SHA-256").digest(chain[0].getEncoded())))
+                            throw new CertificateException("Host fingerprint mismatch.");
+                        chain[0].checkValidity();
+                    } catch (GeneralSecurityException error) {
+                        throw new CertificateException("Host certificate rejected.", error);
+                    }
+                }
+                @Override public X509Certificate[] getAcceptedIssuers() { return new X509Certificate[0]; }
+            }}, null);
+            synchronized (this) {
+                if (closed) {
+                    raw.close();
+                    throw new IOException("Receiver is closed.");
+                }
+                socket = raw;
+            }
+            raw.connect(new InetSocketAddress(address, port), 5000);
+            raw.setSoTimeout(5000);
+            raw.setTcpNoDelay(true);
+            try (SSLSocket tls = (SSLSocket) context.getSocketFactory().createSocket(raw, address.getHostAddress(), port, true)) {
+                synchronized (this) {
+                    if (closed) throw new IOException("Receiver is closed.");
+                    socket = raw;
+                }
+                tls.setEnabledProtocols(new String[]{"TLSv1.2"});
+                try { tls.startHandshake(); }
+                catch (javax.net.ssl.SSLHandshakeException error) {
+                    for (Throwable cause = error; cause != null; cause = cause.getCause()) {
+                        if (cause instanceof CertificateException)
+                            throw new PairingException("Host certificate rejected. Check the Windows fingerprint.");
+                    }
+                    throw error;
+                }
+                tls.getOutputStream().write(secret);
+                tls.getOutputStream().flush();
+                DataInputStream input = new DataInputStream(tls.getInputStream());
+                int version = readVersion(input, reports != null);
+                if (reports != null) reports.standalone = version == 0x48423035;
+                paired.run();
+                tls.setSoTimeout(600);
+                if (version == 0x48423033) {
+                    if (reports != null) reports.status = "Windows is in haptics-only mode";
+                    try { readFrames(input, output, () -> System.nanoTime() / 1_000_000); }
+                    finally { if (reports != null) reports.status = "Input disconnected"; }
+                } else {
+                    boolean companion = version == 0x48423035;
+                    Thread writer = new Thread(() -> {
+                        try { reports.write(tls.getOutputStream(), companion); }
+                        catch (InterruptedException error) { Thread.currentThread().interrupt(); }
+                        catch (IOException error) { try { raw.close(); } catch (IOException ignored) { } }
+                    }, "haptic-controller-input");
+                    writer.start();
+                    try { readFrames(input, output, () -> System.nanoTime() / 1_000_000, companion ? reports : null); }
+                    finally {
+                        reports.loseCompanion();
+                        writer.interrupt();
+                        try { raw.close(); }
+                        finally {
+                            try { writer.join(); }
+                            catch (InterruptedException error) { Thread.currentThread().interrupt(); }
+                        }
+                    }
+                }
+            }
+        } catch (GeneralSecurityException error) {
+            throw new IOException("TLS setup failed.", error);
+        } finally {
+            if (reports != null) reports.standalone = false;
+            synchronized (this) { socket = null; }
+            java.util.Arrays.fill(secret, (byte)0);
+        }
+    }
+
+    void readFrames(DataInputStream input, LivePcmBuffer output, java.util.function.LongSupplier clock) throws IOException {
+        readFrames(input, output, clock, null);
+    }
+
+    private void readFrames(DataInputStream input, LivePcmBuffer output, java.util.function.LongSupplier clock,
+            ControllerReports companion) throws IOException {
+        byte[] payload = new byte[960];
+        short[] samples = new short[480];
+        long previous = -1;
+        long lastAccepted = -1;
+        long lateSince = Long.MIN_VALUE;
+        long previousTime = -1;
+        long offset = Long.MAX_VALUE;
+        long windowStart = 0;
+        long audioOffset = Long.MAX_VALUE, audioWindow = 0, previousAudioTime = -1;
+        while (!closed) {
+            long sequence = input.readLong();
+            long sent = input.readLong();
+            input.readFully(payload);
+            long now = clock.getAsLong();
+            if (sequence == -2 && companion != null) {
+                if (payload[0] != 0 && payload[0] != 1) throw new IOException("Invalid controller status.");
+                if (payload[0] == 1) companion.companionReady = true;
+                else companion.loseCompanion();
+                continue;
+            }
+            if (sequence == -3 && companion != null) {
+                if (sent < previousAudioTime || sent < 0 || sent > 86_400_000)
+                    throw new IOException("Invalid listening sound timestamp.");
+                previousAudioTime = sent;
+                long observed = now - sent;
+                if (audioOffset == Long.MAX_VALUE) { audioOffset = observed; audioWindow = now; }
+                long drift = (now - audioWindow) / 1000;
+                if (observed - audioOffset <= 100 + drift) {
+                    audioOffset = Math.min(audioOffset + drift, observed);
+                    if (drift > 0) audioWindow = now;
+                    if (listening != null) listening.accept(payload);
+                }
+                continue;
+            }
+            if (sequence < -1 || sent < 0 || sent > 86_400_000)
+                throw new IOException("Invalid or stale PCM frame.");
+            if (sequence == -1) {
+                output.markIdle();
+                lastAccepted = -1;
+                lateSince = Long.MIN_VALUE;
+                continue;
+            }
+            if (sequence <= previous || sent < previousTime)
+                throw new IOException("Invalid or stale PCM frame.");
+            previousTime = sent;
+            if (previous >= 0) missingPackets += sequence - previous - 1;
+            previous = sequence;
+            long observed = now - sent;
+            if (offset == Long.MAX_VALUE) { offset = observed; windowStart = now; }
+            long driftAllowance = (now - windowStart) / 1000;
+            if (observed - offset > 60 + driftAllowance) {
+                // Preserve already-queued PCM, but never play this delayed record.
+                if (lateSince == Long.MIN_VALUE) lateSince = now;
+                if (now - lateSince >= 500) throw new IOException("Windows PCM remained late for 500 ms.");
+                latePackets++;
+                continue;
+            }
+            lateSince = Long.MIN_VALUE;
+            offset = Math.min(offset + driftAllowance, observed);
+            if (driftAllowance > 0) windowStart = now;
+            if (lastAccepted >= 0) output.concealGap(sequence - lastAccepted - 1);
+            decodePayload(payload, samples);
+            output.submit(samples);
+            receivedPackets++;
+            lastAccepted = sequence;
+        }
+    }
+
+    static int readVersion(DataInputStream input, boolean controller) throws IOException {
+        int version = input.readInt();
+        if (version == 0x48424e4f) throw new PairingException("Pairing rejected. Check the Windows token.");
+        if (version != 0x48423033 && ((version != 0x48423034 && version != 0x48423035) || !controller))
+            throw new PairingException("Windows and Mobile need compatible HapticBridge versions.");
+        return version;
+    }
+
+    public static void decodePayload(byte[] payload, short[] samples) {
+        for (int i = 0; i < samples.length; i++)
+            samples[i] = (short)((payload[i * 2] & 255) | (payload[i * 2 + 1] << 8));
+    }
+
+    private static byte[] decodeHex(String value) throws IOException {
+        if (value == null || (value.length() & 1) != 0 || value.length() > 64)
+            throw new PairingException("Invalid pairing value.");
+        byte[] bytes = new byte[value.length() / 2];
+        for (int i = 0; i < bytes.length; i++) {
+            int high = Character.digit(value.charAt(i * 2), 16);
+            int low = Character.digit(value.charAt(i * 2 + 1), 16);
+            if (high < 0 || low < 0) throw new PairingException("Invalid pairing value.");
+            bytes[i] = (byte)((high << 4) | low);
+        }
+        return bytes;
+    }
+
+    @Override public synchronized void close() {
+        closed = true;
+        Socket current = socket;
+        if (current != null) try { current.close(); } catch (IOException ignored) { }
+    }
+}
