@@ -137,12 +137,21 @@ Controller input and haptic feedback are separate checks. If your controller or 
 - [x] Local discovery, PIN pairing and saved-device reconnection.
 - [x] Native touchpad, motion controls and optional phone audio.
 - [x] Dedicated Windows interface and graphical controller tester.
-- [ ] Restore and improve haptic strength and fidelity relative to 1.x.
-- [ ] Measure end-to-end latency and refine real-time performance.
+- [ ] Restore haptic strength relative to 1.x while preserving the original waveform character and quieter effects.
+- [ ] Validate stage-by-stage input and haptic latency diagnostics on Windows and Android (implemented in development builds; physical validation pending).
+- [ ] Improve virtual controller attachment and reconnection reliability.
 - [ ] Validate hardware-specific calibration and wider Android/controller compatibility.
 - [ ] Complete extended physical testing and stabilize the release.
 
-Checked items indicate implementation in the alpha, not exhaustive hardware verification.
+Checked items indicate implementation in the public alpha, not exhaustive hardware verification.
+
+### HapticBridge 2.x — Remote play compatibility (planned)
+- [ ] Validate simultaneous game audio on the phone or headphones and direct game-authored Kishi haptics without audio interference.
+- [ ] Improve coexistence with Apollo/Artemis so existing streaming software can provide video and game audio while HapticBridge handles native haptics.
+- [ ] Resolve controller input routing, conflicting rumble commands, USB access and Android background operation when both apps are used together.
+- [ ] Simplify setup and connection for users playing away from their PC display.
+
+HapticBridge will remain focused on controller input and native haptic feedback. Video streaming will be handled by existing streaming applications rather than a new HapticBridge video streaming engine. A more integrated Artemis-based experience may be explored later, depending on demand and technical feasibility.
 
 ### HapticBridge 3.x — Cross-Platform Support
 - [ ] Experimental iOS compatibility.
