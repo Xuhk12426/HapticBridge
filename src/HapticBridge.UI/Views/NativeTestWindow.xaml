@@ -3,29 +3,19 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="Controller and audio tests"
         Width="580" Height="560" MinWidth="450" MinHeight="480"
-        Background="{StaticResource BgBrush}" Foreground="{StaticResource TextPrimaryBrush}"
+        Background="{DynamicResource BgBrush}" Foreground="{DynamicResource TextPrimaryBrush}"
         FontFamily="Segoe UI Variable Text, Segoe UI" WindowStartupLocation="CenterOwner">
     <Window.Resources>
         <Style x:Key="TestPrimaryButton" TargetType="Button" BasedOn="{StaticResource PrimaryButtonStyle}">
-            <Style.Triggers>
-                <Trigger Property="IsEnabled" Value="False">
-                    <Setter Property="Opacity" Value="0.45" />
-                </Trigger>
-            </Style.Triggers>
         </Style>
         <Style x:Key="TestSecondaryButton" TargetType="Button" BasedOn="{StaticResource SecondaryButtonStyle}">
-            <Style.Triggers>
-                <Trigger Property="IsEnabled" Value="False">
-                    <Setter Property="Opacity" Value="0.45" />
-                </Trigger>
-            </Style.Triggers>
         </Style>
     </Window.Resources>
     <DockPanel Margin="20">
         <StackPanel DockPanel.Dock="Top" Margin="0,0,0,14">
             <TextBlock x:Name="TestHeading" Text="Controller and audio tests" FontSize="22" FontWeight="SemiBold" />
             <TextBlock x:Name="TestDescription" Text="The virtual DualSense stays connected while the app is open. The audio test runs for up to 60 seconds."
-                       Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap" Margin="0,5,0,0" />
+                       Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" Margin="0,5,0,0" />
         </StackPanel>
         <Button DockPanel.Dock="Bottom" HorizontalAlignment="Right" Content="Close" Click="Close_Click"
                 Style="{StaticResource TestSecondaryButton}" Margin="0,8,0,0" />
@@ -35,7 +25,7 @@
                     <StackPanel>
                         <TextBlock Text="Virtual DualSense" FontSize="16" FontWeight="SemiBold" />
                         <TextBlock Text="{Binding Controller.Status}" TextWrapping="Wrap" Margin="0,6,0,10"
-                                   Foreground="{StaticResource TextSecondaryBrush}" AutomationProperties.LiveSetting="Polite" />
+                                   Foreground="{DynamicResource TextSecondaryBrush}" AutomationProperties.LiveSetting="Polite" />
                         <WrapPanel>
                             <Button x:Name="StartControllerButton" Content="Enable DualSense haptics" Command="{Binding Controller.StartCommand}"
                                     Style="{StaticResource TestPrimaryButton}" Margin="0,0,8,4" />
@@ -57,15 +47,15 @@
                                 <RowDefinition Height="Auto" />
                                 <RowDefinition Height="Auto" />
                             </Grid.RowDefinitions>
-                            <Label Target="{Binding ElementName=SourcePicker}" Content="DualSense" Foreground="{StaticResource TextPrimaryBrush}" />
+                            <Label Target="{Binding ElementName=SourcePicker}" Content="DualSense" Foreground="{DynamicResource TextPrimaryBrush}" />
                             <ComboBox x:Name="SourcePicker" Grid.Column="1" ItemsSource="{Binding Sources}"
                                       DisplayMemberPath="FriendlyName" SelectedItem="{Binding Source}" Margin="4,0,0,5" />
-                            <Label Grid.Row="1" Target="{Binding ElementName=CablePicker}" Content="VB-CABLE" Foreground="{StaticResource TextPrimaryBrush}" />
+                            <Label Grid.Row="1" Target="{Binding ElementName=CablePicker}" Content="VB-CABLE" Foreground="{DynamicResource TextPrimaryBrush}" />
                             <ComboBox x:Name="CablePicker" Grid.Row="1" Grid.Column="1" ItemsSource="{Binding Cables}"
                                       DisplayMemberPath="FriendlyName" SelectedItem="{Binding Cable}" Margin="4,0,0,5" />
                         </Grid>
                         <TextBlock Text="{Binding AudioStatus}" TextWrapping="Wrap" Margin="0,6,0,10"
-                                   Foreground="{StaticResource TextSecondaryBrush}" AutomationProperties.LiveSetting="Polite" />
+                                   Foreground="{DynamicResource TextSecondaryBrush}" AutomationProperties.LiveSetting="Polite" />
                         <WrapPanel>
                             <Button x:Name="StartAudioButton" Content="Start audio test" Command="{Binding StartAudioCommand}"
                                     Style="{StaticResource TestPrimaryButton}" Margin="0,0,8,4" />

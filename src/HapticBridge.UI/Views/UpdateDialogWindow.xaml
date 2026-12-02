@@ -6,8 +6,8 @@
         mc:Ignorable="d"
         Title="Update confirmation"
         Height="480" Width="520"
-        Background="{StaticResource BgBrush}"
-        Foreground="{StaticResource TextPrimaryBrush}"
+        Background="{DynamicResource BgBrush}"
+        Foreground="{DynamicResource TextPrimaryBrush}"
         FontFamily="Segoe UI Variable Text, Segoe UI, sans-serif"
         WindowStartupLocation="CenterOwner">
 
@@ -24,13 +24,13 @@
                    Text="Component Update Proposed"
                    FontSize="18"
                    FontWeight="Bold"
-                   Foreground="{StaticResource TextPrimaryBrush}"
+                   Foreground="{DynamicResource TextPrimaryBrush}"
                    Margin="0,0,0,12" />
 
         <!-- Details Card -->
         <Border Grid.Row="1"
-                Background="{StaticResource CardBgBrush}"
-                BorderBrush="{StaticResource CardBorderBrush}"
+                Background="{DynamicResource CardBgBrush}"
+                BorderBrush="{DynamicResource CardBorderBrush}"
                 BorderThickness="1"
                 CornerRadius="8"
                 Padding="16"
@@ -42,8 +42,8 @@
                             <ColumnDefinition Width="150" />
                             <ColumnDefinition Width="*" />
                         </Grid.ColumnDefinitions>
-                        <TextBlock Grid.Column="0" Text="Application Name:" Foreground="{StaticResource TextSecondaryBrush}" FontWeight="SemiBold" />
-                        <TextBlock Grid.Column="1" Text="{Binding ApplicationName}" Foreground="{StaticResource TextPrimaryBrush}" FontWeight="Bold" />
+                        <TextBlock Grid.Column="0" Text="Application Name:" Foreground="{DynamicResource TextSecondaryBrush}" FontWeight="SemiBold" />
+                        <TextBlock Grid.Column="1" Text="{Binding ApplicationName}" Foreground="{DynamicResource TextPrimaryBrush}" FontWeight="Bold" />
                     </Grid>
 
                     <Grid Margin="0,0,0,8">
@@ -51,8 +51,8 @@
                             <ColumnDefinition Width="150" />
                             <ColumnDefinition Width="*" />
                         </Grid.ColumnDefinitions>
-                        <TextBlock Grid.Column="0" Text="Installed Version:" Foreground="{StaticResource TextSecondaryBrush}" />
-                        <TextBlock Grid.Column="1" Text="{Binding InstalledVersion}" Foreground="{StaticResource TextPrimaryBrush}" />
+                        <TextBlock Grid.Column="0" Text="Installed Version:" Foreground="{DynamicResource TextSecondaryBrush}" />
+                        <TextBlock Grid.Column="1" Text="{Binding InstalledVersion}" Foreground="{DynamicResource TextPrimaryBrush}" />
                     </Grid>
 
                     <Grid Margin="0,0,0,8">
@@ -60,8 +60,8 @@
                             <ColumnDefinition Width="150" />
                             <ColumnDefinition Width="*" />
                         </Grid.ColumnDefinitions>
-                        <TextBlock Grid.Column="0" Text="Proposed Version:" Foreground="{StaticResource TextSecondaryBrush}" />
-                        <TextBlock Grid.Column="1" Text="{Binding ProposedVersion}" Foreground="#38BDF8" FontWeight="SemiBold" />
+                        <TextBlock Grid.Column="0" Text="Proposed Version:" Foreground="{DynamicResource TextSecondaryBrush}" />
+                        <TextBlock Grid.Column="1" Text="{Binding ProposedVersion}" Foreground="{DynamicResource AccentBrush}" FontWeight="SemiBold" />
                     </Grid>
 
                     <Grid Margin="0,0,0,8">
@@ -69,8 +69,8 @@
                             <ColumnDefinition Width="150" />
                             <ColumnDefinition Width="*" />
                         </Grid.ColumnDefinitions>
-                        <TextBlock Grid.Column="0" Text="Download Source:" Foreground="{StaticResource TextSecondaryBrush}" />
-                        <TextBlock Grid.Column="1" Text="{Binding OfficialSourceUrl}" Foreground="#60A5FA" TextWrapping="Wrap" />
+                        <TextBlock Grid.Column="0" Text="Download Source:" Foreground="{DynamicResource TextSecondaryBrush}" />
+                        <TextBlock Grid.Column="1" Text="{Binding OfficialSourceUrl}" Foreground="{DynamicResource AccentBrush}" TextWrapping="Wrap" />
                     </Grid>
 
                     <Grid Margin="0,0,0,8">
@@ -78,8 +78,8 @@
                             <ColumnDefinition Width="150" />
                             <ColumnDefinition Width="*" />
                         </Grid.ColumnDefinitions>
-                        <TextBlock Grid.Column="0" Text="Recommendation:" Foreground="{StaticResource TextSecondaryBrush}" />
-                        <TextBlock Grid.Column="1" Text="{Binding RecommendationReason}" Foreground="{StaticResource TextPrimaryBrush}" TextWrapping="Wrap" />
+                        <TextBlock Grid.Column="0" Text="Recommendation:" Foreground="{DynamicResource TextSecondaryBrush}" />
+                        <TextBlock Grid.Column="1" Text="{Binding RecommendationReason}" Foreground="{DynamicResource TextPrimaryBrush}" TextWrapping="Wrap" />
                     </Grid>
 
                     <Grid Margin="0,0,0,8">
@@ -87,8 +87,8 @@
                             <ColumnDefinition Width="150" />
                             <ColumnDefinition Width="*" />
                         </Grid.ColumnDefinitions>
-                        <TextBlock Grid.Column="0" Text="Classification:" Foreground="{StaticResource TextSecondaryBrush}" />
-                        <TextBlock Grid.Column="1" Text="{Binding RequirementType}" Foreground="#F59E0B" FontWeight="SemiBold" />
+                        <TextBlock Grid.Column="0" Text="Classification:" Foreground="{DynamicResource TextSecondaryBrush}" />
+                        <TextBlock Grid.Column="1" Text="{Binding RequirementType}" Foreground="{DynamicResource WarningBrush}" FontWeight="SemiBold" />
                     </Grid>
 
                     <Grid Margin="0,0,0,8">
@@ -96,8 +96,8 @@
                             <ColumnDefinition Width="150" />
                             <ColumnDefinition Width="*" />
                         </Grid.ColumnDefinitions>
-                        <TextBlock Grid.Column="0" Text="Compatibility:" Foreground="{StaticResource TextSecondaryBrush}" />
-                        <TextBlock Grid.Column="1" Text="{Binding CompatibilityNotes}" Foreground="{StaticResource TextPrimaryBrush}" TextWrapping="Wrap" />
+                        <TextBlock Grid.Column="0" Text="Compatibility:" Foreground="{DynamicResource TextSecondaryBrush}" />
+                        <TextBlock Grid.Column="1" Text="{Binding CompatibilityNotes}" Foreground="{DynamicResource TextPrimaryBrush}" TextWrapping="Wrap" />
                     </Grid>
 
                     <Grid Margin="0,0,0,8">
@@ -105,8 +105,8 @@
                             <ColumnDefinition Width="150" />
                             <ColumnDefinition Width="*" />
                         </Grid.ColumnDefinitions>
-                        <TextBlock Grid.Column="0" Text="Backup Status:" Foreground="{StaticResource TextSecondaryBrush}" />
-                        <TextBlock Grid.Column="1" Text="{Binding BackupStatus}" Foreground="#34D399" TextWrapping="Wrap" />
+                        <TextBlock Grid.Column="0" Text="Backup Status:" Foreground="{DynamicResource TextSecondaryBrush}" />
+                        <TextBlock Grid.Column="1" Text="{Binding BackupStatus}" Foreground="{DynamicResource SuccessBrush}" TextWrapping="Wrap" />
                     </Grid>
 
                     <Grid Margin="0,0,0,8">
@@ -114,8 +114,8 @@
                             <ColumnDefinition Width="150" />
                             <ColumnDefinition Width="*" />
                         </Grid.ColumnDefinitions>
-                        <TextBlock Grid.Column="0" Text="Restart Required:" Foreground="{StaticResource TextSecondaryBrush}" />
-                        <TextBlock Grid.Column="1" Text="{Binding RestartNecessity}" Foreground="{StaticResource TextPrimaryBrush}" />
+                        <TextBlock Grid.Column="0" Text="Restart Required:" Foreground="{DynamicResource TextSecondaryBrush}" />
+                        <TextBlock Grid.Column="1" Text="{Binding RestartNecessity}" Foreground="{DynamicResource TextPrimaryBrush}" />
                     </Grid>
                 </StackPanel>
             </ScrollViewer>
@@ -126,7 +126,7 @@
                    Text="{Binding ConfirmationQuestion}"
                    FontSize="14"
                    FontWeight="SemiBold"
-                   Foreground="{StaticResource TextPrimaryBrush}"
+                   Foreground="{DynamicResource TextPrimaryBrush}"
                    Margin="0,0,0,14" />
 
         <!-- Two Buttons: Update & Not now -->

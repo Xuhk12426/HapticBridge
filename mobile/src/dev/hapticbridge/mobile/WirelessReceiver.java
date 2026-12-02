@@ -32,6 +32,7 @@ public final class WirelessReceiver implements AutoCloseable {
     private Socket socket;
     private volatile boolean closed;
     java.util.function.Consumer<byte[]> listening;
+    Runnable readinessChanged = () -> { };
     volatile long receivedPackets;
     volatile long latePackets;
     volatile long missingPackets;
@@ -179,6 +180,7 @@ public final class WirelessReceiver implements AutoCloseable {
                 if (payload[0] != 0 && payload[0] != 1) throw new IOException("Invalid controller status.");
                 if (payload[0] == 1) companion.companionReady = true;
                 else companion.loseCompanion();
+                readinessChanged.run();
                 continue;
             }
             if (sequence == -3 && companion != null) {

@@ -17,11 +17,33 @@ public final class SessionTests {
     private int runs;
     private PcmPlayback.Stop lastStop;
 
-    public static void main(String[] args) {
+    public static void main(String[] args) throws IOException {
         new SessionTests().testLifecycle();
         testControllerReadiness();
+        testCompanionNavigation();
         testOtgReadiness();
+        testHapticDiagnosticRotation();
         System.out.println("Mobile session tests passed.");
+    }
+
+    private static void testHapticDiagnosticRotation() throws IOException {
+        java.nio.file.Path folder = java.nio.file.Files.createTempDirectory("haptic-diagnostics-test");
+        try {
+            char[] data = new char[3500];
+            java.util.Arrays.fill(data, 'x');
+            for (int i = 0; i < 90; i++)
+                HapticDiagnosticLog.append(folder.toFile(), i, new String(data));
+            byte[] saved = HapticDiagnosticLog.snapshot(folder.toFile());
+            String content = new String(saved, java.nio.charset.StandardCharsets.UTF_8);
+            if (saved.length > 2 * HapticDiagnosticLog.LIMIT || content.startsWith("0 ")
+                    || !content.contains("\n89 ") || !content.endsWith("\n"))
+                throw new AssertionError("Diagnostic rollover lost recent data or exceeded its bound");
+        } finally {
+            try (java.nio.file.DirectoryStream<java.nio.file.Path> files = java.nio.file.Files.newDirectoryStream(folder)) {
+                for (java.nio.file.Path file : files) java.nio.file.Files.delete(file);
+            }
+            java.nio.file.Files.delete(folder);
+        }
     }
 
     private static void testOtgReadiness() {
@@ -33,6 +55,27 @@ public final class SessionTests {
         equal("USB setup", OtgReadiness.UNKNOWN.action);
         equal("Enable OTG", OtgReadiness.DISABLED.action);
         equal(true, OtgReadiness.ENABLED.action == null);
+    }
+
+    private static void testCompanionNavigation() {
+        CompanionNavigation navigation = new CompanionNavigation();
+        equal(CompanionNavigation.Screen.DASHBOARD, navigation.target(false, false));
+        equal(CompanionNavigation.Screen.DASHBOARD, navigation.target(true, false));
+        equal(CompanionNavigation.Screen.LOADING, navigation.target(true, true));
+        equal(CompanionNavigation.Screen.DASHBOARD, navigation.target(true, false)); // USB detached during loading.
+        equal(CompanionNavigation.Screen.LOADING, navigation.target(true, true));
+        navigation.prepared();
+        equal(CompanionNavigation.Screen.CONTROLLER, navigation.target(true, true));
+        navigation.showDashboard();
+        equal(CompanionNavigation.Screen.DASHBOARD, navigation.target(true, true));
+        equal(CompanionNavigation.Screen.DASHBOARD, navigation.target(true, false));
+        equal(CompanionNavigation.Screen.DASHBOARD, navigation.target(true, true));
+        navigation.showController();
+        equal(CompanionNavigation.Screen.LOADING, navigation.target(true, true));
+        navigation.prepared();
+        equal(CompanionNavigation.Screen.CONTROLLER, navigation.target(true, true));
+        equal(CompanionNavigation.Screen.DASHBOARD, navigation.target(false, false));
+        equal(CompanionNavigation.Screen.LOADING, navigation.target(true, true));
     }
 
     private static void testControllerReadiness() {

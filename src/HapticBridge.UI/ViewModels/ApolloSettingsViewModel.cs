@@ -3,6 +3,7 @@ using System.Diagnostics;
 using System.Windows;
 using System.Windows.Input;
 using HapticBridge.Integrations.Apollo;
+using HapticBridge.UI.Views;
 
 namespace HapticBridge.UI.ViewModels;
 
@@ -48,9 +49,9 @@ public sealed class ApolloSettingsViewModel : ViewModelBase
         _open = open;
         _start = start;
         _configureHost = configureHost;
-        _confirmRestart = confirmRestart ?? (() => MessageBox.Show(
+        _confirmRestart = confirmRestart ?? (() => NoticeWindow.Confirm(Application.Current?.MainWindow, "Set up Apollo",
             "Apollo setup needs to restart the host. End any active streams before continuing.",
-            "Set up Apollo", MessageBoxButton.OKCancel, MessageBoxImage.Information, MessageBoxResult.Cancel) == MessageBoxResult.OK);
+            "Continue"));
         _startHotspot = startHotspot;
         _readHotspotCredentials = readHotspotCredentials;
         _copy = copy ?? Clipboard.SetText;
@@ -67,6 +68,8 @@ public sealed class ApolloSettingsViewModel : ViewModelBase
         OpenWebUiCommand = new RelayCommand(() => Open(_host!.WebUi), () => !_checking && _host is not null &&
             (_host.IsInstalled || _host.AudioMode != ApolloAudioMode.Unreachable));
     }
+
+    internal bool HasHostMutation => _starting || _startingHotspot;
 
     public ICommand OpenModeSettingsCommand { get; }
     public ICommand OpenWebUiCommand { get; }

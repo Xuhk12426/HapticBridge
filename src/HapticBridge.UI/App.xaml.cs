@@ -15,11 +15,15 @@ using HapticBridge.Setup.HidHide;
 using HapticBridge.Setup.Prerequisites;
 using HapticBridge.UI.ViewModels;
 using HapticBridge.UI.Views;
+using HapticBridge.UI.Themes;
+using Microsoft.Win32;
 
 namespace HapticBridge.UI;
 
 public partial class App : Application
 {
+    internal Appearance Appearance { get; } = new();
+
     private void Application_Startup(object sender, StartupEventArgs e)
     {
         if (e.Args is [ApolloDs4Setup.Command])
@@ -32,6 +36,10 @@ public partial class App : Application
             Shutdown(ApolloDs4Setup.RunHelper(restart: true));
             return;
         }
+
+        Appearance.Apply();
+        SystemEvents.UserPreferenceChanged += WindowsPreferenceChanged;
+        Exit += (_, _) => SystemEvents.UserPreferenceChanged -= WindowsPreferenceChanged;
 
         // 1. Initialize services
         var audioService = new WindowsAudioEndpointService();
@@ -160,5 +168,12 @@ public partial class App : Application
         mainWindow.Show();
 
         dashboardVm.StartMonitoring();
+    }
+
+    private void WindowsPreferenceChanged(object sender, UserPreferenceChangedEventArgs args)
+    {
+        if (args.Category is UserPreferenceCategory.General or UserPreferenceCategory.Color or
+            UserPreferenceCategory.VisualStyle or UserPreferenceCategory.Accessibility)
+            _ = Dispatcher.BeginInvoke(Appearance.Apply);
     }
 }

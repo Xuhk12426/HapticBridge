@@ -23,13 +23,49 @@ public sealed class DualSenseDrawing : FrameworkElement
     private readonly TouchSegment[] _trail = new TouchSegment[ControllerTestDisplayState.TrailCapacity];
     private readonly ControllerArt _art = ControllerArt.Shared;
     private ControllerTestFrame _frame = new(DualSenseDiagnosticReport.Neutral, ControllerTestSource.None, 0, 0, 0);
-    private long _now;
+    private const double RippleSeconds = .24;
+    private static readonly long RippleLifetime = (long)(System.Diagnostics.Stopwatch.Frequency * RippleSeconds);
+    private readonly long[] _down = new long[2];
+    private readonly DiagnosticTouch[] _origins = new DiagnosticTouch[2];
+    private long _now, _clickAt;
 
     internal void Display(ControllerTestDisplayState source, long now)
     {
         var next = source.Sample(now, _trail);
         bool redraw = next != _frame || next.Segments > 0;
+        if (next.Source != _frame.Source || next.Source == ControllerTestSource.None)
+        {
+            Array.Clear(_down);
+            _clickAt = 0;
+        }
+        if (next.Source != ControllerTestSource.None)
+        {
+            TrackDown(0, _frame.Report.First, next.Report.First);
+            TrackDown(1, _frame.Report.Second, next.Report.Second);
+            if ((next.Pressed & 0x20000) != 0) _clickAt = now;
+            if (_clickAt != 0)
+            {
+                redraw = true;
+                if (now - _clickAt >= RippleLifetime) _clickAt = 0;
+            }
+        }
         _frame = next;
+        void TrackDown(int slot, DiagnosticTouch previous, DiagnosticTouch current)
+        {
+            if (!current.Active) { _down[slot] = 0; return; }
+            if (next.Source != _frame.Source || !previous.Active || previous.Id != current.Id)
+            {
+                _down[slot] = now;
+                _origins[slot] = current;
+            }
+            if (_down[slot] != 0 && now - _down[slot] <= RippleLifetime)
+                redraw = true;
+            else if (_down[slot] != 0)
+            {
+                _down[slot] = 0;
+                redraw = true;
+            }
+        }
         _now = now;
         if (redraw) InvalidateVisual();
     }
@@ -45,8 +81,9 @@ public sealed class DualSenseDrawing : FrameworkElement
         d.PushTransform(new ScaleTransform(scale, scale));
         var accent = TryFindResource("AccentBrush") as Brush ?? Brushes.DodgerBlue;
         var accentEdge = Stroke(accent, 8);
-        var firstTrail = Stroke(accent, 5);
-        var secondTrail = Stroke(SecondFinger, 5);
+        // Quantize width, leaving the opacity continuous without allocating a pen per segment.
+        Pen[] firstTrail = [Stroke(accent, 2), Stroke(accent, 3.5), Stroke(accent, 5)];
+        Pen[] secondTrail = [Stroke(SecondFinger, 2), Stroke(SecondFinger, 3.5), Stroke(SecondFinger, 5)];
         var state = _frame.Report;
 
         Fill("border1", null, Border);
@@ -71,18 +108,25 @@ public sealed class DualSenseDrawing : FrameworkElement
 
         Geometry pad = _art["touchpad"];
         Rect padBounds = pad.Bounds;
-        Fill("touchpad", Shadow, IsPressed(0x20000) ? accentEdge : Border);
+        Fill("touchpad", Shadow, Border);
+        if (_clickAt != 0)
+        {
+            d.PushOpacity(Math.Clamp(1 - (_now - _clickAt) / (double)RippleLifetime, 0, 1));
+            d.DrawGeometry(null, accentEdge, pad);
+            d.Pop();
+        }
         d.PushClip(pad);
         for (int i = 0; i < _frame.Segments; i++)
         {
             var mark = _trail[i];
             double opacity = Math.Clamp(1 - (_now - mark.At) / (double)ControllerTestDisplayState.TrailLifetime, 0, 1);
             d.PushOpacity(opacity);
-            d.DrawLine(mark.Slot == 0 ? firstTrail : secondTrail, Position(mark.From), Position(mark.To));
+            Pen[] pens = mark.Slot == 0 ? firstTrail : secondTrail;
+            d.DrawLine(pens[Math.Min(2, (int)(opacity * 3))], Position(mark.From), Position(mark.To));
             d.Pop();
         }
-        Contact(state.First, accent);
-        Contact(state.Second, SecondFinger);
+        Contact(0, state.First, accent);
+        Contact(1, state.Second, SecondFinger);
         d.Pop(); d.Pop(); d.Pop();
 
         bool IsPressed(uint mask) => (_frame.Pressed & mask) != 0;
@@ -111,9 +155,22 @@ public sealed class DualSenseDrawing : FrameworkElement
         }
         Point Position(DiagnosticTouch touch) => new(padBounds.Left + 14 + touch.X / 1919.0 * (padBounds.Width - 28),
             padBounds.Top + 14 + touch.Y / 1079.0 * (padBounds.Height - 28));
-        void Contact(DiagnosticTouch touch, Brush color)
+        void Contact(int slot, DiagnosticTouch touch, Brush color)
         {
-            if (touch.Active) d.DrawEllipse(color, null, Position(touch), 10, 10);
+            if (!touch.Active) return;
+            Point position = Position(touch);
+            if (_down[slot] != 0)
+            {
+                double progress = Math.Clamp((_now - _down[slot]) / (double)RippleLifetime, 0, 1);
+                double radius = 12 + 30 * progress;
+                d.PushOpacity(.7 * (1 - progress));
+                d.DrawEllipse(null, Stroke(color, 3), Position(_origins[slot]), radius, radius);
+                d.Pop();
+            }
+            d.PushOpacity(.20);
+            d.DrawEllipse(color, null, position, 19, 19);
+            d.Pop();
+            d.DrawEllipse(color, null, position, 8, 8);
         }
     }
 

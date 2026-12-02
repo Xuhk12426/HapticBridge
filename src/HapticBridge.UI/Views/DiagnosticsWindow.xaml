@@ -5,9 +5,9 @@
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         mc:Ignorable="d"
         Title="Diagnostics &amp; Inspection"
-        Height="560" Width="640"
-        Background="{StaticResource BgBrush}"
-        Foreground="{StaticResource TextPrimaryBrush}"
+        Height="560" Width="640" MinHeight="350" MinWidth="420"
+        Background="{DynamicResource BgBrush}"
+        Foreground="{DynamicResource TextPrimaryBrush}"
         FontFamily="Segoe UI Variable Text, Segoe UI, sans-serif"
         WindowStartupLocation="CenterOwner">
 
@@ -24,33 +24,20 @@
                 <TextBlock Text="Diagnostic report"
                            FontSize="18"
                            FontWeight="Bold"
-                           Foreground="{StaticResource TextPrimaryBrush}" />
+                           Foreground="{DynamicResource TextPrimaryBrush}" />
                 <TextBlock Text="Review the device names and file paths in this local report before sharing it." TextWrapping="Wrap"
                            FontSize="12"
-                           Foreground="{StaticResource TextSecondaryBrush}"
+                           Foreground="{DynamicResource TextSecondaryBrush}"
                            Margin="0,2,0,0" />
             </StackPanel>
         </Grid>
 
         <!-- Body: Scrollable Report Text -->
-        <Border Grid.Row="1"
-                Background="#0F172A"
-                BorderBrush="{StaticResource CardBorderBrush}"
-                BorderThickness="1"
-                CornerRadius="6"
-                Padding="12"
-                Margin="0,0,0,12">
-            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto">
-                <TextBox Text="{Binding ReportContent, Mode=OneWay}"
-                         IsReadOnly="True"
-                         Background="Transparent"
-                         Foreground="#E2E8F0"
-                         BorderThickness="0"
-                         FontFamily="Cascadia Mono, Consolas, Courier New"
-                         FontSize="12"
-                         TextWrapping="NoWrap" />
-            </ScrollViewer>
-        </Border>
+        <TextBox Grid.Row="1" Text="{Binding ReportContent, Mode=OneWay}"
+                 IsReadOnly="True" IsUndoEnabled="False" Margin="0,0,0,12"
+                 AutomationProperties.Name="Diagnostic report"
+                 FontFamily="Cascadia Mono, Consolas, Courier New" FontSize="12"
+                 HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto" />
 
         <!-- Footer Actions -->
         <StackPanel Grid.Row="2">
@@ -64,7 +51,7 @@
             </WrapPanel>
             <TextBlock Text="{Binding ExportStatusMessage}"
                        FontSize="12"
-                       Foreground="#38BDF8"
+                       Foreground="{DynamicResource AccentBrush}"
                        Margin="0,6,0,0" AutomationProperties.LiveSetting="Polite" TextWrapping="Wrap" />
         </StackPanel>
     </Grid>

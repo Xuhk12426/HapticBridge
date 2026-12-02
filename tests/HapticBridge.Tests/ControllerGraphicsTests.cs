@@ -70,6 +70,28 @@ public sealed class ControllerGraphicsTests
     }
 
     [TestMethod]
+    public void ReleasedTrailsExpireWhileSourceRemainsConnected()
+    {
+        var display = new ControllerTestDisplayState();
+        var marks = new TouchSegment[ControllerTestDisplayState.TrailCapacity];
+        var neutral = DualSenseDiagnosticReport.Neutral;
+        var contact = new DiagnosticTouch(true, 7, 120, 190);
+        long now = Stopwatch.Frequency;
+        display.Update(ControllerTestSource.WindowsHid, neutral with { First = contact }, now - 1);
+        display.Update(ControllerTestSource.WindowsHid, neutral with { First = contact with { X = 200 } }, now);
+        display.Update(ControllerTestSource.WindowsHid, neutral, now + 1);
+        display.Update(ControllerTestSource.WindowsHid, neutral, now + Stopwatch.Frequency * 4 / 10);
+        display.Update(ControllerTestSource.WindowsHid, neutral, now + Stopwatch.Frequency * 8 / 10);
+        long expiration = now + ControllerTestDisplayState.TrailLifetime;
+        var fading = display.Sample(expiration - 1, marks);
+        Assert.AreEqual(1, fading.Segments);
+        Assert.IsFalse(fading.Report.First.Active);
+        var expired = display.Sample(expiration, marks);
+        Assert.AreEqual(0, expired.Segments);
+        Assert.AreEqual(ControllerTestSource.WindowsHid, expired.Source);
+    }
+
+    [TestMethod]
     public void DiagnosticStereoAndCalibrationCuesKeepChannelsIndependent()
     {
         byte[] left = WirelessHapticCueSource.BuildCue(WirelessDiagnosticCue.Left);

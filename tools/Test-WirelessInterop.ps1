@@ -14,7 +14,7 @@ try {
     $env:HB_INTEROP_JAVA = Join-Path (Split-Path (Resolve-Path -LiteralPath $JavaCompiler).Path) 'java.exe'
     $env:HB_INTEROP_CLASSES = $classes.FullName
     $module = Join-Path $root 'mobile/hypersense/src/dev/kishilab/diagnostics'
-    $portable = @('HyperSenseProtocol', 'PcmClip', 'PcmPlayback', 'LivePcmBuffer') |
+    $portable = @('HyperSenseProtocol', 'PcmClip', 'PcmPlayback', 'LivePcmBuffer', 'StereoDecimator', 'HapticSignalStats') |
         ForEach-Object { Join-Path $module "$_.java" }
     & $JavaCompiler --release 8 -d $classes.FullName @portable (Join-Path $root 'mobile/src/dev/hapticbridge/mobile/WirelessReceiver.java') (Join-Path $root 'mobile/src/dev/hapticbridge/mobile/ControllerReports.java') (Join-Path $root 'mobile/src/dev/hapticbridge/mobile/PinPairing.java') (Join-Path $root 'mobile/tests/WirelessInterop.java')
     if ($LASTEXITCODE -ne 0) { throw 'Java interoperability fixture compilation failed.' }

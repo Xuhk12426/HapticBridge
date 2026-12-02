@@ -21,6 +21,9 @@ public final class HyperSenseOutput {
         void initialized();
         void progress(int packets, long firstNs, long lastNs);
         void transferFailed();
+        default void finished(PcmPlayback.Result result) { }
+        default void configurationTransfer(String command, boolean complete) { }
+        default void intervals(int subHalf, int halfToOne, int oneToTwo, int twoPlus, long maxNs) { }
     }
 
     private HyperSenseOutput() { }
@@ -34,17 +37,19 @@ public final class HyperSenseOutput {
     /** A null clip initializes with one silent frame. Every operation owns and releases its USB claims. */
     public static void run(UsbManager usb, UsbDevice device, PcmClip clip, int rate,
             PcmPlayback.Stop stop, Events events) throws IOException {
-        run(usb, device, clip, null, rate, stop, events);
+        run(usb, device, clip, null, rate, null, stop, events);
     }
 
     public static void runLive(UsbManager usb, UsbDevice device, LivePcmBuffer live,
-            PcmPlayback.Stop stop, Events events) throws IOException {
+            CortexConfiguration configuration, PcmPlayback.Stop stop, Events events) throws IOException {
         if (live == null) throw new IllegalArgumentException("Live buffer is required.");
-        run(usb, device, null, live, PcmPlayback.PACKETS_PER_SECOND, stop, events);
+        if (configuration != null && live.sampleRate() != LivePcmBuffer.CORTEX_RATE)
+            throw new IllegalArgumentException("Cortex configuration needs the 4 kHz playback profile.");
+        run(usb, device, null, live, PcmPlayback.PACKETS_PER_SECOND, configuration, stop, events);
     }
 
     private static synchronized void run(UsbManager usb, UsbDevice device, PcmClip clip, LivePcmBuffer live, int rate,
-            PcmPlayback.Stop stop, Events events) throws IOException {
+            CortexConfiguration configuration, PcmPlayback.Stop stop, Events events) throws IOException {
         if (!isCompatible(device)) throw new IOException("Unsupported Kishi USB profile.");
         if (!usb.hasPermission(device)) throw new IOException("Grant Kishi USB permission first.");
         UsbInterface control = findInterface(device, 3, 0x02, 16);
@@ -60,24 +65,12 @@ public final class HyperSenseOutput {
             if (stop.requestedAt() >= 0) return;
             controlClaimed = claim(connection, control);
             if (!controlClaimed) throw new IOException("Could not claim haptics control interface 3.");
-            int reportNumber = 0;
-            for (byte[] command : HyperSenseProtocol.startupReports()) {
-                if (stop.requestedAt() >= 0) return;
-                reportNumber++;
-                int sent;
-                try {
-                    sent = connection.controlTransfer(0x21, 0x09, 0x0300, 3,
-                            command, command.length, CONTROL_TIMEOUT_MS);
-                } catch (SecurityException exception) {
-                    events.transferFailed();
-                    throw exception;
-                }
-                if (sent != command.length) {
-                    events.transferFailed();
-                    throw new IOException("Initialization report " + reportNumber + " was incomplete.");
-                }
-            }
+            if (configuration != null) {
+                if (!configuration.apply(stop, report -> writeControl(connection, control, report),
+                        events::configurationTransfer)) return;
+            } else if (!initializeLegacy(connection, control, stop, events)) return;
             if (!connection.releaseInterface(control)) {
+
                 throw new IOException("Could not release haptics control interface 3.");
             }
             controlClaimed = false;
@@ -108,7 +101,16 @@ public final class HyperSenseOutput {
             };
 
             if (live != null) {
-                PcmPlayback.Result result = PcmPlayback.playLive(live, CLOCK, writer, stop, events::progress, false);
+                PcmPlayback.Progress progress = new PcmPlayback.Progress() {
+                    @Override public void update(int completed, long firstNs, long lastNs) {
+                        events.progress(completed, firstNs, lastNs);
+                    }
+                    @Override public void intervals(int subHalf, int halfToOne, int oneToTwo, int twoPlus, long maxNs) {
+                        events.intervals(subHalf, halfToOne, oneToTwo, twoPlus, maxNs);
+                    }
+                };
+                PcmPlayback.Result result = PcmPlayback.playLive(live, CLOCK, writer, stop, progress, false);
+                events.finished(result);
                 if (result.error != null) throw new IOException(result.error);
             } else if (clip == null) {
                 if (writer.write(HyperSenseProtocol.silentFrame()) != HyperSenseProtocol.FRAME_BYTES) {
@@ -130,6 +132,32 @@ public final class HyperSenseOutput {
             }
         }
         if (!outputReleased) throw new IOException("Android could not release haptics output interface 4.");
+    }
+
+    private static boolean initializeLegacy(UsbDeviceConnection connection, UsbInterface control,
+            PcmPlayback.Stop stop, Events events) throws IOException {
+        int reportNumber = 0;
+        for (byte[] command : HyperSenseProtocol.startupReports()) {
+            if (stop.requestedAt() >= 0) return false;
+            reportNumber++;
+            int sent;
+            try {
+                sent = writeControl(connection, control, command);
+            } catch (SecurityException exception) {
+                events.transferFailed();
+                throw exception;
+            }
+            if (sent != command.length) {
+                events.transferFailed();
+                throw new IOException("Initialization report " + reportNumber + " was incomplete.");
+            }
+        }
+        return true;
+    }
+
+    private static int writeControl(UsbDeviceConnection connection, UsbInterface control, byte[] report) {
+        return connection.controlTransfer(0x21, 0x09, 0x0300, control.getId(),
+                report, report.length, CONTROL_TIMEOUT_MS);
     }
 
     private static boolean claim(UsbDeviceConnection connection, UsbInterface face) {

@@ -53,6 +53,23 @@ public class DashboardViewModel : ViewModelBase
     public bool IsNative => _page == DashboardPage.Native;
     public bool IsExternalTools => _page == DashboardPage.ExternalTools;
     public bool IsTesting => _page == DashboardPage.Testing;
+    public bool WirelessOwnsController { get; private set; }
+    internal bool HasLegacyMaintenance => _repairingHidHide || Testing.UsesControllerDuringTest;
+    public bool LegacyControlsAvailable => !WirelessOwnsController;
+    public bool LegacyOwnershipNoticeVisible => WirelessOwnsController && (IsApollo || IsNative || IsExternalTools);
+    public bool ListeningControlsAvailable => !WirelessOwnsController || !UsesExternalTools;
+
+    internal void SetWirelessOwnership(bool owned)
+    {
+        if (WirelessOwnsController == owned) return;
+        WirelessOwnsController = owned;
+        OnPropertyChanged(nameof(WirelessOwnsController));
+        OnPropertyChanged(nameof(LegacyControlsAvailable));
+        OnPropertyChanged(nameof(LegacyOwnershipNoticeVisible));
+        OnPropertyChanged(nameof(ListeningControlsAvailable));
+        CommandManager.InvalidateRequerySuggested();
+    }
+
     public bool IsWireless => _page == DashboardPage.Wireless;
     public bool IsApollo => _page == DashboardPage.Apollo;
     public ApolloSettingsViewModel? ApolloSettings { get; }
@@ -259,14 +276,14 @@ public class DashboardViewModel : ViewModelBase
             };
         }
 
-        SetupRepairCommand = new RelayCommand(() => RequestOpenSetup?.Invoke(), () => IsExternalTools);
+        SetupRepairCommand = new RelayCommand(() => RequestOpenSetup?.Invoke(), () => IsExternalTools && LegacyControlsAvailable);
         OpenPrerequisitesCommand = new RelayCommand(
             () => RequestOpenPrerequisites?.Invoke(IsExternalTools ? SetupRoute.ExternalTools : SetupRoute.DualSenseHaptics),
-            () => !IsTesting && ControllerSession?.IsRunning != true);
-        OpenVoicemeeterCommand = new RelayCommand(() => _voicemeeter.LaunchVoicemeeter(), () => IsExternalTools);
-        OpenDiagnosticsCommand = new RelayCommand(() => RequestOpenDiagnostics?.Invoke(), () => IsExternalTools);
+            () => LegacyControlsAvailable && !IsTesting && ControllerSession?.IsRunning != true);
+        OpenVoicemeeterCommand = new RelayCommand(() => _voicemeeter.LaunchVoicemeeter(), () => IsExternalTools && LegacyControlsAvailable);
+        OpenDiagnosticsCommand = new RelayCommand(() => RequestOpenDiagnostics?.Invoke());
         RefreshCommand = new AsyncRelayCommand(() => IsApollo ? ApolloSettings!.RefreshAsync() : RefreshAllAsync());
-        RepairHidHideCommand = new AsyncRelayCommand(RepairHidHideAsync, () => !_repairingHidHide && _hidHidePlan is { HasHidHideRepair: true });
+        RepairHidHideCommand = new AsyncRelayCommand(RepairHidHideAsync, () => LegacyControlsAvailable && !_repairingHidHide && _hidHidePlan is { HasHidHideRepair: true });
         ShowNativeCommand = new AsyncRelayCommand(() => SwitchPageAsync(DashboardPage.Native), () => CanSwitchPage(DashboardPage.Native));
         ShowExternalToolsCommand = new AsyncRelayCommand(() => SwitchPageAsync(DashboardPage.ExternalTools), () => CanSwitchPage(DashboardPage.ExternalTools));
         ShowWirelessCommand = new AsyncRelayCommand(() => SwitchPageAsync(DashboardPage.Wireless), () => CanSwitchPage(DashboardPage.Wireless));
@@ -404,6 +421,8 @@ public class DashboardViewModel : ViewModelBase
         OnPropertyChanged(nameof(IsTesting));
         OnPropertyChanged(nameof(IsApollo));
         OnPropertyChanged(nameof(IsWireless));
+        OnPropertyChanged(nameof(LegacyOwnershipNoticeVisible));
+        OnPropertyChanged(nameof(ListeningControlsAvailable));
         CommandManager.InvalidateRequerySuggested();
         if (IsApollo) await ApolloSettings!.RefreshAsync();
         else await RefreshAllAsync();

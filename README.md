@@ -1,28 +1,19 @@
-# HapticBridge 2.2.7 Alpha 1
-
-**Windows 2.2.7 + Android Mobile 2.2.6** · Public prerelease
-
-HapticBridge turns an Android phone and Razer Kishi V2 Pro into a wireless virtual DualSense for Windows PC games. Play on your PC monitor while the phone provides touchpad, motion controls, and the connection to the controller.
+HapticBridge 2.3.3 Alpha 2 pairs the Windows desktop app with the signed Android Mobile 2.3.3 APK for DualSense Wireless testing. Stable users can continue with [HapticBridge 1.4.2](https://github.com/Xuhk12426/HapticBridge/releases/tag/v1.4.2) and its Apollo/Artemis setup.
 
 ## What’s new
 
-- **DualSense Wireless** is a main Windows tab with automatic pairing readiness, phone and controller status, and saved-device management.
-- **Standalone controller input and native stereo game haptics** use VIIPER/USB-IP and direct HyperSense playback. Standalone mode needs no Apollo, Artemis, Razer Cortex, or virtual audio cables.
-- **PIN pairing** works over your local network. Saved PCs reconnect with their existing trust. Apollo / Artemis compatibility is available separately.
-- **Touchpad, virtual DualSense buttons, phone motion, and optional game audio** share the wireless session. Phone audio has separate volume control.
-- **Testing** shows live input, touch trails, and motion, and can send left and right haptic cues. The controller dims and clears stale input when disconnected.
-- **Mobile USB setup** requests access when the Kishi is detected. An attached USB host peripheral shows OTG enabled. On Vivo, USB setup can open the system OTG page.
+- **Windows design system.** Theme-aware username and secure password fields, dropdowns, menus, dialogs, and focus states. Windows includes Light, Dark, and System themes with six accents.
+- **Android interface.** Clearer setup and connection status, a touchpad that adapts to portrait and landscape, and improved layouts for larger text and display cutouts.
+- **Haptic profile access.** Choose A, B, or C in Mobile settings before connecting. Profile C exposes controller sensitivity and master volume. **Profile D is available for offline replay only.**
 
-## Getting started
+## Verification and hardware status
 
-1. Extract the Windows ZIP and keep the files together. Windows 11 x64 needs the .NET 10 Desktop Runtime and a working VIIPER/USB-IP setup.
-2. Install the Mobile APK on Android 10 or later. Attach the Kishi V2 Pro and grant USB access when Android asks.
-3. Open HapticBridge on both devices on the same Wi-Fi network. Select the PC on Mobile, enter the phone’s PIN on Windows, then confirm the match on the phone. Open **Testing** to check the controller.
+All 138 Windows and Java interoperability tests, the Mobile host suites, and 59 Android 10 emulator checks passed. The signed APK completed PIN confirmation, authenticated over TLS, saved the pairing, and reconnected after an app restart. A separate hardware preview verified two touch contacts, a separate click, and connection recovery using simulated controller readiness.
 
-## Initial testing and known issue
+**Physical Kishi operation, actuator strength, hardware sensitivity, motion accuracy, and real-device compatibility remain pending verification for Alpha 2.** Some haptic effects may feel weaker than in 1.x.
 
-The project owner passed initial hands-on checks of the basic features. The Windows regression suite passed all 137 tests, including cross-language TLS interoperability. The Mobile host suite also passed.
+## Downloads
 
-**Haptic strength is still unresolved.** Some game effects can feel weaker than on HapticBridge 1.x. Further haptic tuning and wider hardware testing are pending.
-
-The Windows and Mobile artifacts were built from local checkpoint `e0cdd9f`. SHA-256 checksums are included with the downloads.
+- Extract the Windows ZIP and keep its files together. Use Windows 11 x64 with the .NET 10 Desktop Runtime and a working VIIPER/USB-IP setup for standalone play.
+- Install the signed Mobile APK on Android 10 or later. Connect both devices to the same local network and follow the six-digit PIN prompts.
+- Use `SHA256SUMS.txt` to verify both downloads. The release tag contains the corresponding application source from verified development checkpoint `0a2ade1`.

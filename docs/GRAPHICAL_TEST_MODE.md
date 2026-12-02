@@ -8,6 +8,4 @@ The grip controls use the existing paired connection. During a cue, the diagnost
 
 The layered DualSense illustration is Xuezhou Dai's MIT-licensed artwork. The native WPF reader uses its component geometry. The license ships in the Windows output next to the assets. [Artwork attribution](https://github.com/hammadxcm/playstation-controller-tester/blob/main/LICENSES.md#controller-artwork) · [Upstream project](https://github.com/daidr/dualsense-tester)
 
-The Windows 2.2.7 Release files are in `.cache/hb-2.2.7/windows` relative to the workspace. Use the signed Mobile 2.2.6 APK. For physical validation, pair Mobile, check that Windows switches to HID readback, then move both sticks and triggers, tap and swipe with two fingers, press the touchpad click button, and tilt the phone. Play the grip cues, stop a cue halfway through, and verify local and phone audio separately.
-
-All 137 Windows tests passed, including Java-to-Windows TLS interoperability. WPF rendered the DualSense Wireless and Testing tabs at 760 and 590 pixels wide. Connected states use simulated input. Screenshots are in `.cache/hb-2.2.7/screenshots`. Verify actual HID readback, phone audio, and physical haptic playback with the paired hardware.
+Use the Windows and Mobile 2.3.3 pair. Check HID readback, controller input, motion, game audio, and both grip cues with the paired hardware.

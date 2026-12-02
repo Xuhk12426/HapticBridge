@@ -32,6 +32,7 @@ public final class MainActivity extends Activity {
     private static final int OPEN_WAV = 1;
     private static final int OPEN_PAIRING = 2;
     private static final int EXPORT_USB_PROBE = 3;
+    private static final int EXPORT_HAPTIC_TRACE = 4;
     private final Handler main = new Handler(Looper.getMainLooper());
     private final ExecutorService sourceWorker =
             Executors.newSingleThreadExecutor(task -> new Thread(task, "hapticbridge-source"));
@@ -63,7 +64,13 @@ public final class MainActivity extends Activity {
     private String usbProbeResult;
     private CompanionScreen companion;
     private View diagnosticsPage;
-    private boolean showDiagnostics, panel, currentScreenPanel, companionVisible, scanning;
+    private boolean showDiagnostics, panel, companionVisible, scanning;
+    private final CompanionNavigation navigation = new CompanionNavigation();
+    private CompanionNavigation.Screen displayed;
+    private View loadingView;
+    private boolean needsBiasReset = true;
+    private String interfaceError;
+    private final Runnable refreshReadiness = () -> main.post(this::renderIfActive);
     PhoneMotion motion;
     private int motionRotation = -1;
     private SavedHosts savedHosts;
@@ -153,6 +160,7 @@ public final class MainActivity extends Activity {
 
         text(page, "Diagnostics", 19);
         diagnostics = text(page, "", 15);
+        button(page, "Export haptic diagnostics", this::exportHapticTrace);
         text(page, "Controller input", 19);
         input = text(page, "", 15);
         addUsbProbe(page);
@@ -238,25 +246,118 @@ public final class MainActivity extends Activity {
         rebuildCompanion();
     }
 
+    void showDashboard() {
+        navigation.showDashboard();
+        rebuildCompanion();
+    }
+
+    void returnToController() {
+        interfaceError = null;
+        navigation.showController();
+        rebuildCompanion();
+    }
+
+    private CompanionNavigation.Screen targetScreen() {
+        boolean ready = companionReady();
+        if (!ready) needsBiasReset = true;
+        return navigation.target(StreamingService.running || startingService, ready);
+    }
+
+    private boolean controllerVisible() { return displayed == CompanionNavigation.Screen.CONTROLLER; }
+
+    private void renderIfActive() {
+        if (resumed && !destroyed) render();
+    }
+
     void rebuildCompanion() {
-        if (showDiagnostics) return;
-        boolean connected = companionReady();
+        if (showDiagnostics || destroyed) return;
+        CompanionNavigation.Screen next = targetScreen();
+        if (next == CompanionNavigation.Screen.LOADING && companionVisible && loadingView != null) return;
+        if (loadingView != null) motion.stop();
+        loadingView = null;
         if (panel) {
             panel = false;
             reports().setPanel(false);
             motion.stop();
         }
-        setContentView(connected ? companion.connected() : companion.dashboard());
-        currentScreenPanel = connected;
+        if (next == CompanionNavigation.Screen.LOADING) {
+            View loading = companion.loading();
+            loadingView = loading;
+            showScreen(next, loading);
+            android.view.ViewTreeObserver observer = loading.getViewTreeObserver();
+            observer.addOnDrawListener(new android.view.ViewTreeObserver.OnDrawListener() {
+                private boolean posted;
+                @Override public void onDraw() {
+                    if (posted) return;
+                    posted = true;
+                    main.post(() -> {
+                        if (observer.isAlive()) observer.removeOnDrawListener(this);
+                        finishLoading(loading);
+                    });
+                }
+            });
+        } else if (next == CompanionNavigation.Screen.CONTROLLER) {
+            openController();
+        } else {
+            showScreen(next, companion.dashboard());
+        }
+    }
+
+    private void finishLoading(View loading) {
+        if (destroyed || loadingView != loading || showDiagnostics) return;
+        if (!resumed || targetScreen() != CompanionNavigation.Screen.LOADING) {
+            loadingView = null;
+            companionVisible = false;
+            if (resumed) rebuildCompanion();
+            return;
+        }
+        if (needsBiasReset) {
+            motion.clearBias();
+            needsBiasReset = false;
+        }
+        motion.calibrate(companion.prefs.getBoolean("gyro", true), companion.prefs.getBoolean("accel", true), valid -> {
+            if (destroyed || loadingView != loading || showDiagnostics) return;
+            loadingView = null;
+            if (!valid) android.widget.Toast.makeText(this,
+                    "Motion calibration timed out. Continuing with the available sensor calibration.",
+                    android.widget.Toast.LENGTH_LONG).show();
+            if (targetScreen() == CompanionNavigation.Screen.LOADING) openController();
+            else rebuildCompanion();
+        });
+    }
+
+    private void openController() {
+        try {
+            View controllerView = companion.connected();
+            if (targetScreen() == CompanionNavigation.Screen.DASHBOARD) {
+                showScreen(CompanionNavigation.Screen.DASHBOARD, companion.dashboard());
+                return;
+            }
+            navigation.prepared();
+            showScreen(CompanionNavigation.Screen.CONTROLLER, controllerView);
+        } catch (RuntimeException error) {
+            android.util.Log.e("HapticBridge", "Controller interface failed to open", error);
+            interfaceError = "Could not open the controller interface. Tap Return to controller to retry.";
+            showDashboard();
+        }
+    }
+
+    private void showScreen(CompanionNavigation.Screen screen, View view) {
+        displayed = screen;
         companionVisible = true;
-        updateImmersion(connected);
+        setContentView(view);
+        updateImmersion(controllerVisible());
         refreshMotion();
         renderCompanion();
     }
 
     private void updateImmersion(boolean connected) {
-        getWindow().getDecorView().setSystemUiVisibility(connected ? View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY |
-                View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION : 0);
+        int systemUi = companion.systemBarFlags();
+        if (connected) systemUi |= View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY |
+                View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION;
+        getWindow().getDecorView().setSystemUiVisibility(systemUi);
+        getWindow().setStatusBarColor(companion.systemBarColor());
+        getWindow().setNavigationBarColor(companion.systemBarColor());
         if (connected) getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         else getWindow().clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         updateBrightness();
@@ -265,13 +366,13 @@ public final class MainActivity extends Activity {
     void updateBrightness() {
         android.view.WindowManager.LayoutParams attributes = getWindow().getAttributes();
         int brightness = companion.prefs.getInt("brightness", 100);
-        attributes.screenBrightness = currentScreenPanel && !showDiagnostics && brightness < 100
+        attributes.screenBrightness = controllerVisible() && !showDiagnostics && brightness < 100
                 ? Math.max(0.03f, brightness / 100f) : -1;
         getWindow().setAttributes(attributes);
     }
 
     void refreshMotion() {
-        boolean active = !showDiagnostics && currentScreenPanel && companionReady() && resumed && hasWindowFocus();
+        boolean active = !showDiagnostics && controllerVisible() && companionReady() && resumed && hasWindowFocus();
         reports().setPanel(active);
         int rotation = getWindowManager().getDefaultDisplay().getRotation();
         if (active && (!panel || motionRotation != rotation)) {
@@ -283,8 +384,9 @@ public final class MainActivity extends Activity {
     }
 
     void requestGyroZero() {
-        motion.requestZero();
-        android.widget.Toast.makeText(this, "Keep the controller still after closing Settings", android.widget.Toast.LENGTH_LONG).show();
+        if (!companionReady()) return;
+        navigation.prepareAgain();
+        rebuildCompanion();
     }
 
     void setStrength(int percent) {
@@ -359,10 +461,15 @@ public final class MainActivity extends Activity {
             labels.add("Saved PC · " + host.address);
             choices.add(() -> connectSaved(host.id, host.address));
         }
-        new android.app.AlertDialog.Builder(companion.dialogContext()).setTitle("Select PC")
-                .setItems(labels.toArray(new String[0]), (dialog, index) -> choices.get(index).run())
-                .setNeutralButton("Advanced", (dialog, choice) -> manualPair())
-                .setPositiveButton("Scan again", (dialog, choice) -> scanHosts()).show();
+        android.app.AlertDialog.Builder dialog = new android.app.AlertDialog.Builder(companion.dialogContext()).setTitle("Select PC")
+                .setNeutralButton("Advanced", (popup, choice) -> manualPair())
+                .setPositiveButton(scanning ? "Close" : "Scan network", (popup, choice) -> {
+                    if (!scanning) scanHosts();
+                });
+        if (labels.isEmpty()) dialog.setMessage(scanning ? "Searching the local network…" :
+                "Open HapticBridge on your PC and connect both devices to the same network. Then scan for the PC.");
+        else dialog.setItems(labels.toArray(new String[0]), (popup, index) -> choices.get(index).run());
+        companion.showDialog(dialog);
     }
 
     private void startPinPairing(String address, String name) {
@@ -376,6 +483,8 @@ public final class MainActivity extends Activity {
         content.setPadding(padding, padding, padding, padding);
         TextView message = new TextView(context);
         message.setText("Contacting HapticBridge on " + address + "…");
+        message.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+        message.setTextSize(15);
         TextView digits = new TextView(context);
         digits.setTextSize(44);
         digits.setGravity(android.view.Gravity.CENTER);
@@ -394,6 +503,7 @@ public final class MainActivity extends Activity {
             attempt.close();
         });
         dialog.show();
+        companion.styleDialog(dialog);
         dialog.getButton(android.app.AlertDialog.BUTTON_POSITIVE).setVisibility(View.GONE);
         android.widget.Button retry = dialog.getButton(android.app.AlertDialog.BUTTON_NEUTRAL);
         retry.setVisibility(View.GONE);
@@ -456,7 +566,11 @@ public final class MainActivity extends Activity {
         entry.setHint("Windows IPv4 address or pairing code");
         entry.setSingleLine(true);
         entry.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD);
-        new android.app.AlertDialog.Builder(companion.dialogContext()).setTitle("Advanced connection").setView(entry)
+        LinearLayout form = new LinearLayout(companion.dialogContext());
+        int padding = Math.round(20 * getResources().getDisplayMetrics().density);
+        form.setPadding(padding, 0, padding, 0);
+        form.addView(entry, new LinearLayout.LayoutParams(-1, -2));
+        companion.showDialog(new android.app.AlertDialog.Builder(companion.dialogContext()).setTitle("Advanced connection").setView(form)
                 .setPositiveButton("Connect", (dialog, choice) -> {
                     String value = entry.getText().toString().trim();
                     if (!value.matches("[0-9]{1,3}(\\.[0-9]{1,3}){3}")) {
@@ -472,11 +586,11 @@ public final class MainActivity extends Activity {
                 })
                 .setNeutralButton("Import file", (dialog, choice) -> startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT)
                         .addCategory(Intent.CATEGORY_OPENABLE).setType("text/plain"), OPEN_PAIRING))
-                .setNegativeButton("Cancel", null).show();
+                .setNegativeButton("Cancel", null));
     }
 
     void connectionSettings() {
-        new android.app.AlertDialog.Builder(companion.dialogContext())
+        companion.showDialog(new android.app.AlertDialog.Builder(companion.dialogContext())
                 .setTitle("Connections").setItems(new String[]{"Forget a saved PC",
                         "Automatic reconnect " + (StreamingService.autoReconnect ? "on" : "off"),
                         "Connect to last PC on launch " + (companion.prefs.getBoolean("autoconnect", false) ? "on" : "off")},
@@ -492,23 +606,27 @@ public final class MainActivity extends Activity {
                         java.util.List<SavedHosts.Host> entries = saved;
                         String[] hosts = entries.stream().map(host -> host.address + " · " +
                                 host.id.substring(0, Math.min(8, host.id.length()))).toArray(String[]::new);
-                        if (hosts.length != 0) new android.app.AlertDialog.Builder(companion.dialogContext())
+                        if (hosts.length == 0) {
+                            companion.showDialog(new android.app.AlertDialog.Builder(companion.dialogContext())
+                                    .setTitle("Saved PCs").setMessage("Your paired PCs will appear here.")
+                                    .setPositiveButton("Done", null));
+                            return;
+                        }
+                        companion.showDialog(new android.app.AlertDialog.Builder(companion.dialogContext())
                                 .setTitle("Forget saved pairing").setItems(hosts, (list, index) -> sourceWorker.execute(() -> {
                                     savedHosts.remove(entries.get(index).id);
                                     refreshSavedHosts();
-                                })).show();
+                                })));
                     }
-                }).show();
+                }));
     }
 
     @Override public void onBackPressed() {
         if (showDiagnostics) {
             showDiagnostics = false;
             rebuildCompanion();
-        } else if (currentScreenPanel) {
-            new android.app.AlertDialog.Builder(companion.dialogContext()).setMessage("Disconnect from Windows?")
-                    .setPositiveButton("Disconnect", (dialog, choice) -> disconnectCompanion())
-                    .setNegativeButton("Keep playing", null).show();
+        } else if (controllerVisible() || displayed == CompanionNavigation.Screen.LOADING) {
+            showDashboard();
         } else super.onBackPressed();
     }
 
@@ -517,6 +635,11 @@ public final class MainActivity extends Activity {
         if (companion == null) return;
         if (showDiagnostics) companion.styleDiagnostics(diagnosticsPage);
         else rebuildCompanion();
+    }
+
+    void exportHapticTrace() {
+        startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
+                .setType("text/plain").putExtra(Intent.EXTRA_TITLE, "hapticbridge-haptic-diagnostics.txt"), EXPORT_HAPTIC_TRACE);
     }
 
     private void addUsbProbe(LinearLayout page) {
@@ -567,6 +690,7 @@ public final class MainActivity extends Activity {
     @Override protected void onResume() {
         super.onResume();
         resumed = true;
+        StreamingService.readinessObserver = refreshReadiness;
         usb.refresh();
         session.setForeground(true);
         refreshInput();
@@ -577,6 +701,12 @@ public final class MainActivity extends Activity {
 
     @Override protected void onPause() {
         resumed = false;
+        if (loadingView != null) {
+            motion.stop();
+            loadingView = null;
+            companionVisible = false;
+        }
+        if (StreamingService.readinessObserver == refreshReadiness) StreamingService.readinessObserver = null;
         refreshInput();
         refreshMotion();
         main.removeCallbacks(tick);
@@ -586,6 +716,7 @@ public final class MainActivity extends Activity {
 
     @Override protected void onDestroy() {
         destroyed = true;
+        motion.stop();
         if (pinPairing != null) pinPairing.close();
         inputManager.unregisterInputDeviceListener(inputTopology);
         usb.close();
@@ -643,6 +774,31 @@ public final class MainActivity extends Activity {
 
     @Override protected void onActivityResult(int request, int result, Intent data) {
         super.onActivityResult(request, result, data);
+        if (request == EXPORT_HAPTIC_TRACE) {
+            if (result == RESULT_OK && data != null && data.getData() != null) {
+                Uri destination = data.getData();
+                sourceWorker.execute(() -> {
+                    String message;
+                    try {
+                        java.io.File directory = getExternalFilesDir(null);
+                        if (directory == null) throw new IOException("Local diagnostics are unavailable");
+                        byte[] snapshot = HapticDiagnosticLog.snapshot(directory);
+                        try (java.io.OutputStream stream = getContentResolver().openOutputStream(destination)) {
+                            if (stream == null) throw new IOException("Export is unavailable");
+                            stream.write(snapshot);
+                        }
+                        message = snapshot.length == 0 ? "There are no haptic diagnostics yet." : "Haptic diagnostics exported.";
+                    } catch (IOException | SecurityException error) {
+                        message = "Haptic diagnostics export failed.";
+                    }
+                    String status = message;
+                    main.post(() -> {
+                        if (!destroyed) android.widget.Toast.makeText(this, status, android.widget.Toast.LENGTH_LONG).show();
+                    });
+                });
+            }
+            return;
+        }
         if (request == EXPORT_USB_PROBE) {
             if (result == RESULT_OK && data != null && data.getData() != null && usbProbeResult != null) {
                 try (java.io.OutputStream stream = getContentResolver().openOutputStream(data.getData())) {
@@ -746,8 +902,7 @@ public final class MainActivity extends Activity {
         }
         boolean usbReady = StreamingService.hyperSenseReady(usb.attached());
         if (inputUsbReady != (!reports().standalone || usbReady)) refreshInput();
-        boolean readyPanel = companionReady();
-        if (!showDiagnostics && (!companionVisible || readyPanel != currentScreenPanel)) rebuildCompanion();
+        if (!showDiagnostics && (!companionVisible || targetScreen() != displayed)) rebuildCompanion();
         renderCompanion();
         wirelessStatus.setText(pairingError == null ? StreamingService.status + "\n" +
                 StreamingService.controllerReports.status : pairingError);
@@ -783,37 +938,35 @@ public final class MainActivity extends Activity {
     }
 
     private void renderCompanion() {
-        if (!companionVisible) return;
-        String network = StreamingService.authenticated ?
+        if (!companionVisible || displayed == CompanionNavigation.Screen.LOADING) return;
+        String network = scanning ? "Searching the local network…" : StreamingService.authenticated ?
                 (selectedHost == null ? "Connected to Windows" : "Connected to " + selectedHost) :
-                pairingError != null ? pairingError : scanning ? "Scanning local network…" : StreamingService.status;
+                pairingError != null ? pairingError : startingService ? "Starting connection…" :
+                !StreamingService.running && "Disconnected".equals(StreamingService.status) ?
+                        "Open HapticBridge on your PC, then connect both devices to the same network." : StreamingService.status;
         if (!StreamingService.running && !discovered.isEmpty()) network += "\n" + discovered.size() + " PC listeners found";
         PlaybackSession.Status state = session.status();
         boolean detected = usb.attached() != null;
         boolean hyperSenseReady = StreamingService.hyperSenseReady(usb.attached());
         String usbMessage;
         switch (state.permission) {
-            case REQUIRED: usbMessage = "Grant USB access"; break;
-            case REQUESTING: usbMessage = "USB access · awaiting your approval"; break;
-            case DENIED: usbMessage = "USB access denied · tap Grant USB access to retry"; break;
-            case GRANTED: usbMessage = "USB access granted"; break;
-            default: usbMessage = "USB access · waiting for Kishi"; break;
+            case REQUIRED: usbMessage = "Grant USB access to use the controller."; break;
+            case REQUESTING: usbMessage = "Approve USB access in the Android prompt."; break;
+            case DENIED: usbMessage = "USB access denied. Tap Grant USB access to retry."; break;
+            default: usbMessage = ""; break;
         }
         String hyperSenseError = StreamingService.hyperSenseError();
-        String hyperSense = !detected || state.permission != PlaybackSession.Permission.GRANTED ?
-                "HyperSense · waiting for USB setup" : hyperSenseReady ? "HyperSense initialized" :
-                !StreamingService.authenticated ? "HyperSense · waiting for PC connection" :
-                hyperSenseError == null ? "HyperSense initializing…" : "HyperSense retrying · " + hyperSenseError;
-        String features = (reports().companionReady ? "Virtual DualSense ready" :
-                StreamingService.authenticated && !reports().standalone ? "Virtual DualSense status unavailable in this mode" :
-                "Waiting for virtual DualSense") + "\n" +
-                (detected ? usb.controllerName() + " detected" : "Connect your controller") + "\n" +
-                usbMessage + "\n" + hyperSense +
-                "\nTouchpad available in standalone mode\n" +
-                (motion.hasGyroscope() ? "Gyroscope available" : "Gyroscope unavailable") + " · " +
-                (motion.hasAccelerometer() ? "Accelerometer available" : "Accelerometer unavailable") + "\n" +
-                ListeningAudio.playbackStatus();
-        companion.render(currentScreenPanel, network, features, usb.otgReadiness(), state.permission);
+        String features = detected ? usb.controllerName() + " detected" : "Connect your Kishi to this phone.";
+        if (!usbMessage.isEmpty()) features += "\n" + usbMessage;
+        if (StreamingService.authenticated && detected && state.permission == PlaybackSession.Permission.GRANTED) {
+            String preparation = hyperSenseReady ? "Haptics ready" : hyperSenseError == null ?
+                    "Preparing haptics…" : hyperSenseError;
+            if (reports().standalone && !reports().companionReady) preparation = "Preparing virtual DualSense…\n" + preparation;
+            features += "\n" + preparation;
+        }
+        if (!StreamingService.running) interfaceError = null;
+        if (interfaceError != null) network += "\n" + interfaceError;
+        companion.render(controllerVisible(), companionReady(), network, features, usb.otgReadiness(), state.permission);
     }
 
     private static String label(Enum<?> value) {

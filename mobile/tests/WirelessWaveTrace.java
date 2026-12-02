@@ -19,7 +19,9 @@ public final class WirelessWaveTrace {
 
     public static void main(String[] args) throws Exception {
         ByteBuffer input = ByteBuffer.wrap(Files.readAllBytes(Paths.get(args[0]))).order(ByteOrder.LITTLE_ENDIAN);
-        byte[] wire = Files.readAllBytes(Paths.get(args[1]));
+        String profile = args.length > 6 ? args[6] : "Legacy";
+        boolean transparent = profile.startsWith("Transparent");
+        byte[] wire = transparent ? null : Files.readAllBytes(Paths.get(args[1]));
         if (input.getInt(0) != 0x46464952 || input.getInt(8) != 0x45564157)
             throw new IOException("Expected a RIFF/WAVE capture.");
         input.position(12);
@@ -35,8 +37,26 @@ public final class WirelessWaveTrace {
             }
             if (id == 0x61746164 && format) {
                 input.limit(start + size);
-                if (size / 2 != wire.length) throw new IOException("The wire payload does not match the source length.");
-                trace(input, wire, args[2], Integer.parseInt(args[3]), Integer.parseInt(args[4]), Boolean.parseBoolean(args[5]));
+                if (size < 32 || size % 8 != 0) throw new IOException("Expected complete stereo float samples.");
+                if (transparent) {
+                    try (OutputStream output = Files.newOutputStream(Paths.get(args[2] + ".usb.bin"))) {
+                        TransparentWaveReference.Summary m = TransparentWaveReference.write(input, output,
+                                profile.equals("Transparent4k") ? LivePcmBuffer.CORTEX_RATE : PcmClip.RATE);
+                        double rms = Math.sqrt((m.powerL + m.powerR) / (2 * m.pairs));
+                        System.out.printf(Locale.ROOT,
+                                "transparent pairs=%d duration_ms=%.3f peak=%.6f rms=%.6f crest=%.3f clipped=%d stereo_cosine=%.6f shape_cosine=%.9f%n",
+                                m.pairs, m.pairs * 1000d / m.rate, m.peak / 32768, rms / 32768, m.peak / rms, m.clipped,
+                                m.stereoDot / Math.sqrt(m.powerL * m.powerR), m.refDot / Math.sqrt(m.refPower * (m.powerL + m.powerR)));
+                        System.out.printf(Locale.ROOT,
+                                "transparent maximum rolling 100ms RMS L/R=%.0f/%.0f PCM codes, over legacy peak L/R=%.1f/%.1f ms%n",
+                                m.maximumRollingRms(0), m.maximumRollingRms(1),
+                                m.overLegacyPeak[0] * 1000d / m.rate, m.overLegacyPeak[1] * 1000d / m.rate);
+                    }
+                } else {
+                    if (size / 2 != wire.length) throw new IOException("The wire payload does not match the source length.");
+                    trace(input, wire, args[2], Integer.parseInt(args[3]), Integer.parseInt(args[4]),
+                            Boolean.parseBoolean(args[5]), profile.equals("Comparison"), profile.startsWith("Cortex"));
+                }
                 return;
             }
             input.position(start + size + (size & 1));
@@ -44,12 +64,14 @@ public final class WirelessWaveTrace {
         throw new IOException("Expected a 48 kHz float32 stereo capture.");
     }
 
-    private static void trace(ByteBuffer input, byte[] wire, String path, int peak, int strength, boolean jitter)
+    private static void trace(ByteBuffer input, byte[] wire, String path, int peak, int strength, boolean jitter, boolean comparison, boolean cortex)
             throws IOException {
         Metric original = new Metric("wasapi"), sent = new Metric("wire_sent"), received = new Metric("wire_received");
         Metric resampled = new Metric("resampled"), dc = new Metric("dc_filtered");
         Metric scaled = new Metric("strength"), peakLimited = new Metric("peak_limited"), limited = new Metric("limited");
         Metric usb = new Metric("usb_pcm");
+        LimiterImpact leftImpact = new LimiterImpact(), rightImpact = new LimiterImpact();
+        int rate = cortex ? LivePcmBuffer.CORTEX_RATE : PcmClip.RATE;
         int frameCount = wire.length / WIRE_PACKET_BYTES;
         int trailingPairs = input.remaining() % FLOAT_PACKET_BYTES / 8;
         if (frameCount < 3) throw new IOException("Use at least 15 ms of capture.");
@@ -58,7 +80,7 @@ public final class WirelessWaveTrace {
         try (PrintWriter csv = new PrintWriter(Files.newBufferedWriter(Paths.get(path)));
              OutputStream packets = Files.newOutputStream(Paths.get(path + ".usb.bin"))) {
             csv.println("stage,pair,time_ns,left,right");
-            ReplayClock clock = new ReplayClock(input, wire, frameCount, jitter, csv, original, sent, received);
+            ReplayClock clock = new ReplayClock(input, wire, frameCount, jitter, cortex, csv, original, sent, received);
             LivePcmBuffer buffer = new LivePcmBuffer(new LivePcmBuffer.Observer() {
                 public void resampled(double l, double r) { resampled.addCodes(csv, clock.now(), l, r); }
                 public void dcFiltered(int l, int r) { dc.addCodes(csv, clock.now(), l, r); }
@@ -66,13 +88,16 @@ public final class WirelessWaveTrace {
                     scaled.addCodes(csv, clock.now(), sl, sr);
                     peakLimited.addCodes(csv, clock.now(), pl, pr);
                     limited.addCodes(csv, clock.now(), l, r);
+                    leftImpact.add(sl, pl, l);
+                    rightImpact.add(sr, pr, r);
                 }
-            }, clock::now, peak);
+            }, clock::now, peak, comparison, null, rate);
             clock.buffer = buffer;
             buffer.setStrength(strength);
-            clock.advance(2 * NETWORK_NS);
+            clock.advance((cortex ? 3 : 2) * NETWORK_NS);
             final int[] writes = {0};
             final long[] schedule = {-1, Long.MAX_VALUE, 0}; // previous packet, shortest gap, longest gap
+            final int[] intervalTotals = new int[4];
             PcmPlayback.Result result = PcmPlayback.playLive(buffer, clock, frame -> {
                 packets.write(frame);
                 csv.println("usb_packet," + writes[0] + "," + clock.now() + ",,");
@@ -88,10 +113,22 @@ public final class WirelessWaveTrace {
                         usb.addCodes(csv, clock.now(), words.getShort(10 + 4 * j), words.getShort(12 + 4 * j));
                 }
                 return frame.length;
-            }, stop, (completed, first, last) -> { });
+            }, stop, new PcmPlayback.Progress() {
+                @Override public void update(int completed, long first, long last) { }
+                @Override public void intervals(int subHalf, int halfToOne, int oneToTwo, int twoPlus, long maxNs) {
+                    intervalTotals[0] += subHalf;
+                    intervalTotals[1] += halfToOne;
+                    intervalTotals[2] += oneToTwo;
+                    intervalTotals[3] += twoPlus;
+                    if (!jitter && (maxNs != buffer.packetPeriodNs() || subHalf + halfToOne + twoPlus != 0))
+                        throw new AssertionError("Unexpected virtual USB interval bucket");
+                }
+            });
             if (result.error != null || result.stopWrites != 3) throw new IOException("USB replay failed: " + result.error);
             for (Metric metric : new Metric[]{original, sent, received, resampled, dc, scaled, peakLimited, limited, usb})
                 metric.report();
+            leftImpact.report("left", rate);
+            rightImpact.report("right", rate);
             if (sent.hash != received.hash || sent.pairs != received.pairs)
                 throw new IOException("PCM received by Mobile differed from the Windows payload.");
             if (limited.pairs != 0 && (limited.hash != usb.hash || limited.pairs != usb.pairs))
@@ -100,7 +137,10 @@ public final class WirelessWaveTrace {
                     result.completed, (result.lastFrameNs - result.firstFrameNs) / 1e6,
                     buffer.underrunPairs(), buffer.droppedPairs(), buffer.timingRecoveries(), trailingPairs);
             System.out.printf(Locale.ROOT, "Waveform packet intervals: %.3f to %.3f ms%n", schedule[1] / 1e6, schedule[2] / 1e6);
-            if (!jitter && (buffer.underrunPairs() != 0 || buffer.droppedPairs() != 0 || result.completed != frameCount * 5))
+            if (result.completed >= 960 && java.util.Arrays.stream(intervalTotals).sum() != result.completed / 960 * 960 - 1)
+                throw new IOException("Incorrect count of USB interval samples.");
+            System.out.println("USB interval bucket totals (completed 960-packet windows): " + java.util.Arrays.toString(intervalTotals));
+            if ((!jitter || cortex) && (buffer.underrunPairs() != 0 || buffer.droppedPairs() != 0 || result.completed != (frameCount * (rate / 200) + 11) / 12))
                 throw new IOException("The ideal network replay lost PCM or changed duration.");
             if (csv.checkError()) throw new IOException("Could not write the stage trace.");
         }
@@ -111,7 +151,7 @@ public final class WirelessWaveTrace {
         final byte[] wire, payload = new byte[WIRE_PACKET_BYTES];
         final short[] decoded = new short[480];
         final int frames;
-        final boolean jitter;
+        final boolean jitter, padEnd;
         final PrintWriter csv;
         final Metric original, sent, received;
         long now;
@@ -120,17 +160,18 @@ public final class WirelessWaveTrace {
         int nextFrame;
         LivePcmBuffer buffer;
 
-        ReplayClock(ByteBuffer source, byte[] wire, int frames, boolean jitter, PrintWriter csv,
+        ReplayClock(ByteBuffer source, byte[] wire, int frames, boolean jitter, boolean padEnd, PrintWriter csv,
                 Metric original, Metric sent, Metric received) {
             this.source = source;
             this.wire = wire;
             this.frames = frames;
             this.jitter = jitter;
+            this.padEnd = padEnd;
             this.csv = csv;
             this.original = original;
             this.sent = sent;
             this.received = received;
-            finish = (frames + 2L) * NETWORK_NS + (jitter ? SCHEDULER_STALL_NS : 0);
+            finish = (frames + (padEnd ? 3L : 2L)) * NETWORK_NS + (jitter ? SCHEDULER_STALL_NS : 0);
         }
 
         @Override public long now() { return now; }
@@ -165,8 +206,42 @@ public final class WirelessWaveTrace {
                     received.addCodes(csv, now, decoded[i], decoded[i + 1]);
                 buffer.submit(decoded);
                 nextFrame++;
+                if (padEnd && nextFrame == frames) buffer.markIdle();
             }
             now = deadline;
+        }
+    }
+
+    private static final class LimiterImpact {
+        long active, peakReduced, rmsReduced;
+        double minPeakGain = 1, minRmsGain = 1, inputPower, outputPower, dot;
+        int peakRun, rmsRun, maxPeakRun, maxRmsRun;
+
+        void add(double input, double peak, short output) {
+            if (Math.abs(input) < 1) { peakRun = rmsRun = 0; return; }
+            active++;
+            inputPower += input * input;
+            outputPower += (double)output * output;
+            dot += input * output;
+            double peakGain = Math.abs(peak / input);
+            if (Math.abs(input) - Math.abs(peak) > 1) {
+                peakReduced++;
+                minPeakGain = Math.min(minPeakGain, peakGain);
+                maxPeakRun = Math.max(maxPeakRun, ++peakRun);
+            } else peakRun = 0;
+            // Ignore output rounding when attributing changes to sustained limiting.
+            if (Math.abs(peak) - Math.abs(output) > 1) {
+                rmsReduced++;
+                minRmsGain = Math.min(minRmsGain, Math.abs(output / peak));
+                maxRmsRun = Math.max(maxRmsRun, ++rmsRun);
+            } else rmsRun = 0;
+        }
+
+        void report(String grip, int rate) {
+            double cosine = inputPower * outputPower == 0 ? Double.NaN : dot / Math.sqrt(inputPower * outputPower);
+            System.out.printf(Locale.ROOT,
+                    "%s active=%d peak_reduced=%d rms_reduced=%d min_peak_gain=%.4f min_rms_gain=%.4f waveform_cosine=%.6f longest_peak_ms=%.2f longest_rms_ms=%.2f%n",
+                    grip, active, peakReduced, rmsReduced, minPeakGain, minRmsGain, cosine, maxPeakRun * 1000d / rate, maxRmsRun * 1000d / rate);
         }
     }
 
@@ -174,18 +249,25 @@ public final class WirelessWaveTrace {
         final String name;
         long pairs;
         long hash = 1;
-        double peak, power;
+        double peakLeft, peakRight, powerLeft, powerRight, product;
         Metric(String name) { this.name = name; }
         void addCodes(PrintWriter csv, long now, double left, double right) { add(csv, now, left / 32768, right / 32768); }
         void add(PrintWriter csv, long now, double left, double right) {
             csv.println(name + "," + pairs++ + "," + now + "," + left + "," + right);
             hash = 31 * (31 * hash + Double.doubleToLongBits(left)) + Double.doubleToLongBits(right);
-            peak = Math.max(peak, Math.max(Math.abs(left), Math.abs(right)));
-            power += left * left + right * right;
+            peakLeft = Math.max(peakLeft, Math.abs(left));
+            peakRight = Math.max(peakRight, Math.abs(right));
+            powerLeft += left * left;
+            powerRight += right * right;
+            product += left * right;
         }
         void report() {
-            System.out.printf(Locale.ROOT, "%-14s pairs=%d peak=%.6f rms=%.6f%n",
-                    name, pairs, peak, pairs == 0 ? 0 : Math.sqrt(power / (2 * pairs)));
+            double count = Math.max(1, pairs);
+            System.out.printf(Locale.ROOT,
+                    "%-14s pairs=%d peak=%.6f rms=%.6f L peak=%.6f rms=%.6f R peak=%.6f rms=%.6f stereo_cosine=%.6f%n",
+                    name, pairs, Math.max(peakLeft, peakRight), Math.sqrt((powerLeft + powerRight) / (2 * count)),
+                    peakLeft, Math.sqrt(powerLeft / count), peakRight, Math.sqrt(powerRight / count),
+                    powerLeft * powerRight == 0 ? Double.NaN : product / Math.sqrt(powerLeft * powerRight));
         }
     }
 }

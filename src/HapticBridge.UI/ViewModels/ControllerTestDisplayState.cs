@@ -13,7 +13,7 @@ internal readonly record struct ControllerTestFrame(DualSenseDiagnosticReport Re
 internal sealed class ControllerTestDisplayState
 {
     internal const int TrailCapacity = 192;
-    internal static readonly long TrailLifetime = Stopwatch.Frequency * 3 / 4;
+    internal static readonly long TrailLifetime = Stopwatch.Frequency * 85 / 100;
     private static readonly long StaleAfter = Stopwatch.Frequency / 2;
     private readonly object _gate = new();
     private readonly DisplayInput _generated = new();

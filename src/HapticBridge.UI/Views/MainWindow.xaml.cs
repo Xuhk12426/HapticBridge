@@ -8,7 +8,14 @@ namespace HapticBridge.UI.Views;
 
 public partial class MainWindow : Window
 {
+    private bool _audioHostBusy;
     internal Task ShutdownWirelessAsync() => WirelessPanel.ShutdownAsync();
+
+    private void OpenSettings(object sender, RoutedEventArgs args)
+    {
+        if (Application.Current is App app)
+            new AppearanceWindow(app.Appearance) { Owner = this }.ShowDialog();
+    }
 
     public MainWindow(DashboardViewModel viewModel)
     {
@@ -17,6 +24,12 @@ public partial class MainWindow : Window
         ControllerTester.HasLocalController = () => viewModel.ControllerSession?.IsRunning == true;
         ControllerTester.ShowWireless = () => viewModel.ShowWirelessCommand.Execute(null);
         WirelessPanel.ShowTesting = () => viewModel.ShowTestingCommand.Execute(null);
+        WirelessPanel.HasLegacySession = () => viewModel.ControllerSession?.IsRunning == true ||
+            viewModel.ApolloSettings?.HasHostMutation == true || viewModel.HasLegacyMaintenance || _audioHostBusy ||
+            OwnedWindows.Cast<Window>().Any(window => window is SetupRepairWindow or PrerequisitesWindow or ApolloManagementWindow);
+        WirelessPanel.ControllerOwnershipChanged = viewModel.SetWirelessOwnership;
+        if (viewModel.ControllerSession is { } legacy)
+            legacy.BlockStart = () => viewModel.WirelessOwnsController;
         Loaded += (_, _) => WirelessPanel.StartListener();
 
         DataContext = viewModel;
@@ -31,8 +44,8 @@ public partial class MainWindow : Window
 
         void OnPageChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs args)
         {
-            if ((args.PropertyName == nameof(viewModel.IsWireless) && viewModel.IsWireless) ||
-                (args.PropertyName == nameof(viewModel.IsTesting) && viewModel.IsTesting))
+            if (args.PropertyName is nameof(viewModel.IsWireless) or nameof(viewModel.IsTesting) or
+                nameof(viewModel.IsApollo) or nameof(viewModel.IsNative) or nameof(viewModel.IsExternalTools))
                 DashboardScroll.ScrollToTop();
         }
 
@@ -40,8 +53,8 @@ public partial class MainWindow : Window
         {
             if (host.CertificatePath is null && host.TrustedInstalledExecutable is null)
             {
-                MessageBox.Show(this, "HapticBridge could not find the running Apollo host’s local certificate. Check its configuration or use Open Apollo web UI.",
-                    "Apollo", MessageBoxButton.OK, MessageBoxImage.Information);
+                NoticeWindow.Inform(this, "Apollo certificate unavailable",
+                    "Check the Apollo host configuration or open Apollo web UI.");
                 return;
             }
 
@@ -52,8 +65,8 @@ public partial class MainWindow : Window
             }
             catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or CryptographicException or ArgumentException)
             {
-                MessageBox.Show(this, "HapticBridge could not read Apollo’s local certificate. Check the host configuration, then try again.",
-                    "Apollo", MessageBoxButton.OK, MessageBoxImage.Warning);
+                NoticeWindow.Inform(this, "Could not read the Apollo certificate",
+                    "Check the Apollo host configuration, then try again.");
                 return;
             }
 
@@ -96,6 +109,7 @@ public partial class MainWindow : Window
 
     private async Task RunAudioHostActionAsync(string progress, Action action, string success)
     {
+        _audioHostBusy = true;
         ImportAudioHostButton.IsEnabled = StartAudioHostButton.IsEnabled = false;
         AudioHostNotice.Text = progress;
         try
@@ -108,6 +122,6 @@ public partial class MainWindow : Window
         {
             AudioHostNotice.Text = exception.Message;
         }
-        finally { RefreshAudioHostButtons(); }
+        finally { _audioHostBusy = false; RefreshAudioHostButtons(); }
     }
 }

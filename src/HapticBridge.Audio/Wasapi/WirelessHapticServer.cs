@@ -24,6 +24,7 @@ public sealed class WirelessHapticServer : IAsyncDisposable
     private long _lastPairRequest;
     public event Action<WirelessPinPairing>? PairingRequested;
     public event Action? Authenticated;
+    public Func<CancellationToken, Task<Func<Task>>>? AcquireControllerSession { get; init; }
     public IReadOnlyList<(string Id, string Name)> PairedDevices => _devices.List()
         .Where(device => device.Id != "legacy").Select(device => (device.Id, device.Name)).ToArray();
     public bool LegacyPairingEnabled => _devices.LegacyEnabled;
@@ -214,6 +215,7 @@ public sealed class WirelessHapticServer : IAsyncDisposable
                         throw new AuthenticationException("Pairing code rejected.");
                     }
                     using var active = CancellationTokenSource.CreateLinkedTokenSource(stop);
+                    Func<Task>? releaseController = null;
                     try
                     {
                         lock (_sessionGate)
@@ -222,6 +224,8 @@ public sealed class WirelessHapticServer : IAsyncDisposable
                             _activeDevice = device;
                             _activeSession = active;
                         }
+                        if (AcquireControllerSession is { } acquire)
+                            releaseController = await acquire(active.Token).ConfigureAwait(false);
                         await stream.WriteAsync(_controller is null ? "HB03"u8.ToArray() :
                             _companionReady is null ? "HB04"u8.ToArray() : "HB05"u8.ToArray(),
                             handshakeTimeout.Token).ConfigureAwait(false);
@@ -240,6 +244,7 @@ public sealed class WirelessHapticServer : IAsyncDisposable
                         _paired = false;
                         _connectedPhone = null;
                         Interlocked.Exchange(ref _hapticSentAt, 0);
+                        if (releaseController is not null) await releaseController().ConfigureAwait(false);
                     }
                 }
                 catch (Exception error) when (!stop.IsCancellationRequested &&

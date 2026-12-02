@@ -21,6 +21,7 @@ public final class PcmPlayback {
 
     public interface Progress {
         void update(int completed, long firstNs, long lastNs);
+        default void intervals(int subHalf, int halfToOne, int oneToTwo, int twoPlus, long maxNs) { }
     }
 
     public static final class Stop {
@@ -57,12 +58,14 @@ public final class PcmPlayback {
         byte[] silence = HyperSenseProtocol.silentFrame();
         byte[] packet = new byte[HyperSenseProtocol.FRAME_BYTES];
         short[] samples = new short[PAIRS_PER_PACKET * 2];
+        int subHalf = 0, halfToOne = 0, oneToTwo = 0, twoPlus = 0;
+        long maxGap = 0;
         boolean started = false;
         try {
             if (stop.requestedAt() >= 0) return result;
             result.startBytes = writer.write(silence);
             if (result.startBytes != silence.length) throw new IOException("The initial silent packet was incomplete.");
-            long period = 1_000_000_000L / PACKETS_PER_SECOND;
+            long period = source.packetPeriodNs();
             long due = clock.now();
             while (stop.requestedAt() < 0) {
                 clock.waitUntil(due, stop);
@@ -84,9 +87,23 @@ public final class PcmPlayback {
                 started = true;
                 if (writer.write(packet) != packet.length) throw new IOException("USB returned an incomplete waveform packet.");
                 long done = clock.now();
-                if (result.completed == 0) result.firstFrameNs = done;
+                if (result.completed == 0) {
+                    result.firstFrameNs = done;
+                } else {
+                    long gap = done - result.lastFrameNs;
+                    maxGap = Math.max(maxGap, gap);
+                    if (gap < period / 2) subHalf++;
+                    else if (gap < period) halfToOne++;
+                    else if (gap < period * 2) oneToTwo++;
+                    else twoPlus++;
+                }
                 result.lastFrameNs = done;
                 result.completed++;
+                if (result.completed % 960 == 0) {
+                    progress.intervals(subHalf, halfToOne, oneToTwo, twoPlus, maxGap);
+                    subHalf = halfToOne = oneToTwo = twoPlus = 0;
+                    maxGap = 0;
+                }
                 if (result.completed % 48 == 0) progress.update(result.completed, result.firstFrameNs, done);
                 due = Math.max(due + period, start);
             }

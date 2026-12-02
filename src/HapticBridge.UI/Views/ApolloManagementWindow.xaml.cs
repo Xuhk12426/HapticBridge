@@ -76,6 +76,9 @@ public partial class ApolloManagementWindow : Window
         if (username.Length == 0 || password.Length == 0)
         {
             Notice.Text = "Enter your Apollo username and password.";
+            Notice.SetResourceReference(ForegroundProperty, "ErrorBrush");
+            if (username.Length == 0) Username.Focus();
+            else Password.Focus();
             return;
         }
 
@@ -105,7 +108,7 @@ public partial class ApolloManagementWindow : Window
     private async void Disconnect_Click(object sender, RoutedEventArgs args)
     {
         if (DeviceList.SelectedItem is not ApolloPairedDevice { Connected: true } device ||
-            !Confirm($"End the stream for {device.Name}? The device will stay paired.")) return;
+            !NoticeWindow.Confirm(this, "Disconnect device", $"End the stream for {device.Name}? The device will stay paired.", "Disconnect")) return;
         await RunAsync("Disconnecting device…", async () =>
         {
             await _client.DisconnectAsync(device.Id);
@@ -116,7 +119,7 @@ public partial class ApolloManagementWindow : Window
     private async void Forget_Click(object sender, RoutedEventArgs args)
     {
         if (DeviceList.SelectedItem is not ApolloPairedDevice device ||
-            !Confirm($"Forget {device.Name}? You’ll need to pair it again to stream.")) return;
+            !NoticeWindow.Confirm(this, "Forget device", $"Forget {device.Name}? You’ll need to pair it again to stream.", "Forget device")) return;
         await RunAsync("Removing pairing…", async () =>
         {
             await _client.ForgetAsync(device.Id);
@@ -174,14 +177,12 @@ public partial class ApolloManagementWindow : Window
     private void ControllerAudio_Changed(object sender, RoutedEventArgs args) =>
         SeparateGrips.IsEnabled = ControllerAudio.IsChecked == true;
 
-    private bool Confirm(string message) =>
-        MessageBox.Show(this, message, Title, MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) == MessageBoxResult.Yes;
-
     private async Task RunAsync(string progress, Func<Task> action, bool offerSignIn = false)
     {
         if (_busy) return;
         _busy = true;
         ContentPanel.IsEnabled = false;
+        Notice.SetResourceReference(ForegroundProperty, "TextSecondaryBrush");
         Notice.Text = progress;
         try
         {
@@ -194,9 +195,11 @@ public partial class ApolloManagementWindow : Window
             SignInPanel.Visibility = exception.RequiresSetup ? Visibility.Collapsed : Visibility.Visible;
             Notice.Text = offerSignIn && !exception.RequiresSetup ? "Sign in to continue. For a new Apollo account, choose Open Apollo web UI on the dashboard first."
                 : exception.Message;
+            if (!offerSignIn || exception.RequiresSetup) Notice.SetResourceReference(ForegroundProperty, "ErrorBrush");
         }
         catch (HttpRequestException exception)
         {
+            Notice.SetResourceReference(ForegroundProperty, "ErrorBrush");
             Notice.Text = exception.InnerException is IOException peerError &&
                 exception.HttpRequestError == HttpRequestError.ConnectionError
                 ? peerError.Message
@@ -206,15 +209,18 @@ public partial class ApolloManagementWindow : Window
         }
         catch (OperationCanceledException)
         {
+            Notice.SetResourceReference(ForegroundProperty, "ErrorBrush");
             Notice.Text = "Apollo took too long to respond. Check the current status and try again.";
         }
         catch (JsonException)
         {
+            Notice.SetResourceReference(ForegroundProperty, "ErrorBrush");
             Notice.Text = "Apollo returned an unexpected response.";
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or
             InvalidOperationException or ArgumentException or CryptographicException)
         {
+            Notice.SetResourceReference(ForegroundProperty, "ErrorBrush");
             Notice.Text = exception.Message;
         }
         finally

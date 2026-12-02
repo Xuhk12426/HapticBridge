@@ -15,9 +15,11 @@ final class PhoneMotion implements SensorEventListener {
     private long lastSent, lastGyro, lastAccel;
     private int rotation;
     private boolean gyroActive, accelActive;
-    private final float[] bias = new float[3], zeroSum = new float[3];
-    private int zeroCount;
-    private boolean zeroRequested;
+    private final float[] bias = new float[3];
+    private final android.os.Handler main = new android.os.Handler(android.os.Looper.getMainLooper());
+    private StationaryMotion calibration;
+    private java.util.function.Consumer<Boolean> completion;
+    private final Runnable timeout = () -> finishCalibration(false);
 
     PhoneMotion(Context context, ControllerReports reports) {
         manager = (SensorManager)context.getSystemService(Context.SENSOR_SERVICE);
@@ -37,6 +39,9 @@ final class PhoneMotion implements SensorEventListener {
     }
 
     void stop() {
+        main.removeCallbacks(timeout);
+        calibration = null;
+        completion = null;
         manager.unregisterListener(this);
         gyroActive = accelActive = false;
         gyro = accel = zero;
@@ -44,29 +49,37 @@ final class PhoneMotion implements SensorEventListener {
         reports.motion(zero, zero);
     }
 
-    void requestZero() {
-        java.util.Arrays.fill(zeroSum, 0);
-        zeroCount = 0;
-        zeroRequested = true;
+    void clearBias() { java.util.Arrays.fill(bias, 0); }
+
+    void calibrate(boolean gyroEnabled, boolean accelEnabled, java.util.function.Consumer<Boolean> done) {
+        start(gyroEnabled, accelEnabled || gyroEnabled, 0);
+        if (!gyroActive && !accelActive) { done.accept(true); return; }
+        calibration = new StationaryMotion(gyroActive, accelActive);
+        completion = done;
+        main.postDelayed(timeout, 3500);
+    }
+
+    private void finishCalibration(boolean valid) {
+        if (calibration == null) return;
+        if (valid) calibration.applyBias(bias);
+        java.util.function.Consumer<Boolean> done = completion;
+        stop();
+        done.accept(valid);
     }
 
     @Override public void onSensorChanged(SensorEvent event) {
         float[] values = event.values;
+        if (calibration != null) {
+            boolean accepted = event.sensor == gyroSensor
+                    ? calibration.gyroscope(values, event.timestamp)
+                    : calibration.acceleration(values, event.timestamp);
+            if (accepted) finishCalibration(true);
+            return;
+        }
         if (event.sensor.getType() == Sensor.TYPE_GYROSCOPE && gyroActive) {
             if (event.timestamp <= lastGyro) return;
             lastGyro = event.timestamp;
-            if (zeroRequested) {
-                if (!Float.isFinite(values[0]) || !Float.isFinite(values[1]) || !Float.isFinite(values[2]) ||
-                        Math.abs(values[0]) > 0.2f || Math.abs(values[1]) > 0.2f || Math.abs(values[2]) > 0.2f)
-                    requestZero();
-                else {
-                    for (int i = 0; i < 3; i++) zeroSum[i] += values[i];
-                    if (++zeroCount == 30) {
-                        for (int i = 0; i < 3; i++) bias[i] = zeroSum[i] / zeroCount;
-                        zeroRequested = false;
-                    }
-                }
-            }
+
             gyro = MotionValues.convert(values[0] - bias[0], values[1] - bias[1], values[2] - bias[2], rotation, true);
         } else if (event.sensor.getType() == Sensor.TYPE_ACCELEROMETER && accelActive) {
             if (event.timestamp <= lastAccel) return;

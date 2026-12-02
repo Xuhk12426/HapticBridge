@@ -4,7 +4,7 @@ import android.view.MotionEvent;
 import android.view.View;
 
 final class ControllerTouchpad implements View.OnTouchListener {
-    private final View pad;
+    private final TouchFeedbackView pad;
     private final ControllerReports reports;
     private final boolean tapToClick;
     private final int[] pointers = {-1, -1};
@@ -16,7 +16,7 @@ final class ControllerTouchpad implements View.OnTouchListener {
     private float downX, downY;
     private Runnable releaseClick;
 
-    ControllerTouchpad(View pad, ControllerReports reports, boolean tapToClick) {
+    ControllerTouchpad(TouchFeedbackView pad, ControllerReports reports, boolean tapToClick) {
         this.pad = pad;
         this.reports = reports;
         this.tapToClick = tapToClick;
@@ -29,7 +29,7 @@ final class ControllerTouchpad implements View.OnTouchListener {
             generation = current;
             pointers[0] = pointers[1] = -1;
             gesture = tap = false;
-            pad.setPressed(false);
+            pad.clear();
         }
         if (action == MotionEvent.ACTION_DOWN) gesture = true;
         if (!gesture) return true;
@@ -59,15 +59,18 @@ final class ControllerTouchpad implements View.OnTouchListener {
                 break;
             }
         }
-        reports.contacts(contact(event, 0), contact(event, 1), generation);
+        ControllerReports.Contact first = contact(event, 0), second = contact(event, 1);
+        reports.contacts(first, second, generation);
+        pad.contacts(first, second);
         if (action == MotionEvent.ACTION_UP && tap && event.getEventTime() - event.getDownTime() <= 200) {
             if (releaseClick != null) pad.removeCallbacks(releaseClick);
             int clickedGeneration = generation;
             releaseClick = () -> reports.tapClick(false, clickedGeneration);
             reports.tapClick(true, clickedGeneration);
+            pad.flashClick();
             pad.postDelayed(releaseClick, 55);
         }
-        pad.setPressed(pointers[0] >= 0 || pointers[1] >= 0);
+
         return true;
     }
 

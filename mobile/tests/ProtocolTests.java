@@ -3,7 +3,7 @@ package dev.kishilab.diagnostics;
 import java.util.Arrays;
 
 public final class ProtocolTests {
-    public static void main(String[] args) {
+    public static void main(String[] args) throws java.io.IOException {
         byte[] quiet = HyperSenseProtocol.silentFrame();
         check(quiet.length == 64, "frame size");
         check("55aa000000000030fe79".equals(LabPcmFixtures.hex(quiet, 10)), "header");
@@ -33,6 +33,8 @@ public final class ProtocolTests {
             check((reports[i][88] & 255) == checksums[i], "report checksum");
         }
         check(reports[0][9] == 0x21 && reports[0][5] == 2 && reports[1][5] == 1, "report arguments");
+
+        checkCortexConfiguration(reports[0]);
 
         short[] a = HyperSenseProtocol.cue(true, false);
         short[] b = HyperSenseProtocol.cue(false, true);
@@ -76,6 +78,70 @@ public final class ProtocolTests {
         checkRejects(new short[1]);
         checkRejects(new short[HyperSenseProtocol.MAX_FRAMES * 24 + 2]);
         System.out.println("HyperSense protocol fixtures passed.");
+    }
+
+    private static void checkCortexConfiguration(byte[] legacyVolume) throws java.io.IOException {
+        CortexConfiguration config = new CortexConfiguration(CortexConfiguration.Sensitivity.MEDIUM, 33);
+        PcmPlayback.Stop stop = new PcmPlayback.Stop();
+        java.util.List<byte[]> reports = new java.util.ArrayList<>();
+        java.util.List<String> completed = new java.util.ArrayList<>();
+        check(config.apply(stop, report -> { reports.add(report); return report.length; },
+                (name, full) -> completed.add(name + ":" + full)), "complete configuration");
+        check(completed.equals(Arrays.asList("master-volume:true", "startup-report-2:true", "startup-report-3:true",
+                "startup-report-4:true", "startup-report-5:true", "startup-report-6:true",
+                "left-sensitivity:true", "right-sensitivity:true")), "configuration sequence and transport result reporting");
+        check(Arrays.equals(legacyVolume, reports.get(0)), "master volume 33 matches startup report");
+        for (int i = 1; i < 6; i++)
+            check(Arrays.equals(HyperSenseProtocol.startupReports()[i], reports.get(i)), "legacy startup checks unchanged");
+        for (int i = 0; i < 2; i++) {
+            byte[] report = reports.get(i + 6);
+            String expected = i == 0 ? "0000000000031102000142" : "0000000000031102000242";
+            check(report.length == 90 && LabPcmFixtures.hex(report, 11).equals(expected), "grip sensitivity report");
+            check((report[88] & 255) == (i == 0 ? 0x53 : 0x50) &&
+                    (report[88] & 255) == crc8(report, 2, 88) && report[89] == 0, "grip report checksum");
+        }
+
+        completed.clear();
+        try {
+            config.apply(stop, report -> 89, (name, full) -> completed.add(name + ":" + full));
+            throw new AssertionError("Accepted short configuration transfer");
+        } catch (CortexConfiguration.TransferFailure expected) {
+            check(completed.equals(Arrays.asList("master-volume:false")), "no later writes after failure");
+        }
+
+        completed.clear();
+        final int[] transfers = {0};
+        try {
+            config.apply(stop, report -> ++transfers[0] == 7 ? 89 : report.length,
+                    (name, full) -> completed.add(name + ":" + full));
+            throw new AssertionError("Accepted incomplete sensitivity transfer");
+        } catch (CortexConfiguration.TransferFailure expected) {
+            check(completed.size() == 7 && completed.get(6).equals("left-sensitivity:false"),
+                    "right sensitivity stopped after left transfer failed");
+        }
+
+        completed.clear();
+        check(!config.apply(stop, report -> { stop.request(0); return report.length; },
+                (name, full) -> completed.add(name + ":" + full)), "configuration cancellation");
+        check(completed.equals(Arrays.asList("master-volume:true")), "no later writes after cancellation");
+
+        for (CortexConfiguration.Sensitivity sensitivity : CortexConfiguration.Sensitivity.values()) {
+            for (int volume : new int[] {0, 100}) {
+                reports.clear();
+                CortexConfiguration boundary = new CortexConfiguration(sensitivity, volume);
+                check(boundary.apply(new PcmPlayback.Stop(), report -> { reports.add(report); return report.length; },
+                        (name, full) -> { }), "supported configuration boundary");
+                check((reports.get(6)[10] & 255) == sensitivity.value &&
+                        (reports.get(7)[10] & 255) == sensitivity.value &&
+                        (reports.get(0)[9] & 255) == volume, "configuration value encoding");
+            }
+        }
+        for (int invalid : new int[]{-1, 101}) {
+            try {
+                new CortexConfiguration(CortexConfiguration.Sensitivity.LOW, invalid);
+                throw new AssertionError("Accepted out-of-range master volume");
+            } catch (IllegalArgumentException expected) { }
+        }
     }
 
     private static int sample(byte[] frame, int word) {

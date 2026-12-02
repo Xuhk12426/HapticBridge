@@ -1,7 +1,7 @@
 package dev.kishilab.diagnostics;
 
 public final class LivePcmTests {
-    public static void main(String[] args) {
+    public static void main(String[] args) throws java.io.IOException {
         short[] input = new short[480 * 2];
         for (int i = 0; i < 480; i++) input[i * 2] = (short)(32000 * Math.sin(i * 0.1));
         LivePcmBuffer one = new LivePcmBuffer();
@@ -46,7 +46,11 @@ public final class LivePcmTests {
         }, stop, (completed, first, last) -> { });
         if (result.completed != 3 || result.stopWrites != 3 || result.error != null || live.bufferedPairs() != 0)
             throw new AssertionError("Live USB cancellation or cleanup failed.");
-        checkRollingLimit();
+        checkRollingLimit(false);
+        checkRollingLimit(true);
+        checkComparisonDetail();
+        checkCortexRate();
+        checkTransparentReference();
         checkLateWakeRecovery(input);
         checkJitterBuffer(input);
         checkSteadyDcRejected();
@@ -199,8 +203,120 @@ public final class LivePcmTests {
         if (brief.bufferedPairs() != 48) throw new AssertionError("Short cue never escaped priming.");
     }
 
-    private static void checkRollingLimit() {
-        LivePcmBuffer live = new LivePcmBuffer();
+    private static void checkComparisonDetail() {
+        HapticSignalStats stats = new HapticSignalStats();
+        LivePcmBuffer legacy = new LivePcmBuffer(), comparison = new LivePcmBuffer(true, stats);
+        short[] input = new short[480];
+        short[] a = new short[24], b = new short[24];
+        for (int i = 30; i < 65; i++)
+            input[2 * i] = (short)(29000 * Math.sin(i * .4));
+        legacy.submit(input);
+        comparison.submit(input);
+        boolean restored = false;
+        for (int packet = 0; packet < 5; packet++) {
+            legacy.read(a);
+            comparison.read(b);
+            for (int i = 0; i < a.length; i += 2) {
+                if (Math.abs((int)b[i]) > LivePcmBuffer.LIVE_PEAK_LIMIT || b[i + 1] != 0)
+                    throw new AssertionError("Comparison changed the peak cap or quiet grip");
+                restored |= Math.abs(b[i]) > Math.abs(a[i]);
+            }
+        }
+        if (!restored) throw new AssertionError("An isolated peak suppressed all nearby detail as before");
+        String window = comparison.takeSignalStats();
+        if (!window.contains("received48k[n/peakL/peakR/rmsL/rmsR]=240/")
+                || !window.contains("usbPrepared12k[n/peakL/peakR/rmsL/rmsR]=60/")
+                || !comparison.takeSignalStats().contains("received48k=none"))
+            throw new AssertionError("Signal stats did not report and reset the sampling window");
+    }
+
+    private static void checkTransparentReference() throws java.io.IOException {
+        java.nio.ByteBuffer input = java.nio.ByteBuffer.allocate(96 * 4 * 8).order(java.nio.ByteOrder.LITTLE_ENDIAN);
+        while (input.remaining() >= 8) input.putFloat(1.125f).putFloat(-.75f);
+        input.flip();
+        java.io.ByteArrayOutputStream bytes = new java.io.ByteArrayOutputStream();
+        TransparentWaveReference.Summary summary = TransparentWaveReference.write(input, bytes);
+        byte[] frames = bytes.toByteArray();
+        int tail = frames.length - HyperSenseProtocol.FRAME_BYTES;
+        java.nio.ByteBuffer encoded = java.nio.ByteBuffer.wrap(frames).order(java.nio.ByteOrder.LITTLE_ENDIAN);
+        if (summary.pairs != 96 || summary.clipped == 0 || frames.length != 8 * 64
+                || encoded.getShort(tail + 10) != Short.MAX_VALUE || encoded.getShort(tail + 12) != -24576)
+            throw new AssertionError("Offline reference lost numerical range, channel ordering or duration");
+        byte crc = 0;
+        for (int i = 2; i < 62; i++) crc ^= frames[tail + i];
+        if (crc != frames[tail + 62]) throw new AssertionError("Reference CRC differs from packet protocol");
+        byte[] physical = new byte[HyperSenseProtocol.FRAME_BYTES];
+        HyperSenseProtocol.encode(physical, new short[] {Short.MAX_VALUE, Short.MIN_VALUE}, 0);
+        if (java.nio.ByteBuffer.wrap(physical).order(java.nio.ByteOrder.LITTLE_ENDIAN).getShort(10) != HyperSenseProtocol.PEAK_LIMIT)
+            throw new AssertionError("Offline output relaxed hardware packet protection");
+    }
+
+    private static void checkCortexRate() {
+        StereoDecimator filter = new StereoDecimator(LivePcmBuffer.CORTEX_RATE);
+        double pass = 0, stopPower = 0;
+        int count = 0;
+        for (int i = 0; i < 4800; i++) {
+            double t = i / 48000.0;
+            if (filter.push(10000 * Math.sin(2 * Math.PI * 240 * t),
+                    10000 * Math.sin(2 * Math.PI * 3500 * t)) && ++count > 40) {
+                pass += filter.left * filter.left;
+                stopPower += filter.right * filter.right;
+            }
+        }
+        if (count != 400 || Math.abs(Math.sqrt(pass / 360) / (10000 / Math.sqrt(2)) - 1) > .01 ||
+                Math.sqrt(stopPower / 360) > 100)
+            throw new AssertionError("4 kHz filter lost passband, ordering or alias protection");
+
+        final long[] clock = {0};
+        LivePcmBuffer live = new LivePcmBuffer(null, () -> clock[0], PcmClip.PEAK_LIMIT, false, null,
+                LivePcmBuffer.CORTEX_RATE);
+        short[] slab = new short[480];
+        for (int i = 0; i < 240; i++) slab[2 * i] = (short)(30000 * Math.sin(2 * Math.PI * 400 * i / 48000));
+        for (int i = 0; i < 4; i++) live.submit(slab);
+        int[] nextMs = {5};
+        PcmPlayback.Stop stop = new PcmPlayback.Stop();
+        PcmPlayback.Clock scheduler = new PcmPlayback.Clock() {
+            public long now() { return clock[0]; }
+            public void waitUntil(long deadline, PcmPlayback.Stop token) {
+                for (; nextMs[0] <= 280 && nextMs[0] * 1_000_000L <= deadline; nextMs[0] += 5) {
+                    clock[0] = nextMs[0] * 1_000_000L;
+                    live.submit(slab);
+                }
+                clock[0] = deadline;
+                if (deadline == 300_000_000L) token.request(deadline);
+            }
+        };
+        long[] energy = new long[400];
+        long[] sum = {0};
+        int[] writes = {0}, position = {0};
+        PcmPlayback.Result result = PcmPlayback.playLive(live, scheduler, frame -> {
+            int write = writes[0]++;
+            if (write == 0 || write > 100) {
+                if (!java.util.Arrays.equals(frame, HyperSenseProtocol.silentFrame()))
+                    throw new AssertionError("4 kHz playback did not start or stop with silence");
+                return frame.length;
+            }
+            if (clock[0] != (write - 1) * 3_000_000L) throw new AssertionError("4 kHz cadence mismatch");
+            for (int i = 10; i < 58; i += 4) {
+                int l = (short)((frame[i] & 255) | ((frame[i + 1] & 255) << 8));
+                if (Math.abs(l) > PcmClip.PEAK_LIMIT || frame[i + 2] != 0 || frame[i + 3] != 0)
+                    throw new AssertionError("4 kHz packet exceeded peak or mixed channels");
+                int slot = position[0]++ % energy.length;
+                long square = (long)l * l;
+                sum[0] += square - energy[slot];
+                energy[slot] = square;
+                if (sum[0] > (long)energy.length * PcmClip.RMS_LIMIT * PcmClip.RMS_LIMIT)
+                    throw new AssertionError("4 kHz packet exceeded 100 ms RMS");
+            }
+            return frame.length;
+        }, stop, (completed, first, last) -> { });
+        if (result.completed != 100 || result.stopWrites != 3 || live.droppedPairs() != 0 ||
+                live.underrunPairs() != 0 || result.error != null || position[0] != 1200)
+            throw new AssertionError("4 kHz pacing, shutdown or buffer continuity regressed");
+    }
+
+    private static void checkRollingLimit(boolean comparison) {
+        LivePcmBuffer live = new LivePcmBuffer(comparison, null);
         short[] usb = new short[24];
         live.read(usb);
         if (live.idlePairs() != 12 || live.underrunPairs() != 0) throw new AssertionError("Idle counted as loss.");

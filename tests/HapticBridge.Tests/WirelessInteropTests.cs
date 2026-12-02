@@ -21,11 +21,25 @@ public sealed class WirelessInteropTests
             return;
         }
         int captures = 0;
+        int reserved = 0;
+        var released = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         await using var server = new WirelessHapticServer(IPAddress.Loopback, 0, (_, stop) =>
         {
             Interlocked.Increment(ref captures);
             return Task.Delay(Timeout.Infinite, stop);
-        });
+        })
+        {
+            AcquireControllerSession = _ =>
+            {
+                Interlocked.Increment(ref reserved);
+                return Task.FromResult<Func<Task>>(() =>
+                {
+                    Interlocked.Decrement(ref reserved);
+                    released.TrySetResult();
+                    return Task.CompletedTask;
+                });
+            }
+        };
         var requests = System.Threading.Channels.Channel.CreateUnbounded<WirelessPinPairing>();
         server.PairingRequested += request => requests.Writer.TryWrite(request);
         int authentications = 0;
@@ -41,8 +55,11 @@ public sealed class WirelessInteropTests
         await RejectTamperedCommitmentAsync();
         Assert.AreEqual(0, Volatile.Read(ref captures));
         Assert.AreEqual(0, Volatile.Read(ref authentications));
+        Assert.AreEqual(0, Volatile.Read(ref reserved));
         Assert.AreEqual(0, server.PairedDevices.Count);
         await RunAsync(true);
+        await released.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        Assert.AreEqual(0, Volatile.Read(ref reserved));
         Assert.AreEqual(1, Volatile.Read(ref captures));
         Assert.AreEqual(1, Volatile.Read(ref authentications));
         Assert.AreEqual(new WirelessHapticServer.PhoneConnection("Test phone", "127.0.0.1"), connectedPhone);

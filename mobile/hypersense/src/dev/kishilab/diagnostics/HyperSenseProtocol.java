@@ -52,6 +52,16 @@ final class HyperSenseProtocol {
         return reports;
     }
 
+    static byte[] featureReport(int commandClass, int commandId, int... arguments) {
+        byte[] bytes = new byte[90];
+        bytes[5] = (byte) arguments.length;
+        bytes[6] = (byte) commandClass;
+        bytes[7] = (byte) commandId;
+        for (int i = 0; i < arguments.length; i++) bytes[8 + i] = (byte) arguments[i];
+        bytes[88] = xor(bytes, 2, 88);
+        return bytes;
+    }
+
     static byte[] silentFrame() {
         byte[] frame = new byte[FRAME_BYTES];
         encode(frame, new short[0], 0);
@@ -59,10 +69,16 @@ final class HyperSenseProtocol {
     }
 
     static void encode(byte[] frame, short[] stereo, int offset) {
+        framePcm(frame, stereo, offset, -PEAK_LIMIT, PEAK_LIMIT);
+    }
+
+    // The host reference uses the same framing but supplies the numerical PCM range.
+    // All hardware writers go through encode(), which retains the transport guard.
+    static void framePcm(byte[] frame, short[] stereo, int offset, int minimum, int maximum) {
         System.arraycopy(HEADER, 0, frame, 0, HEADER.length);
         for (int i = 0; i < PAIRS_PER_FRAME * 2; i++) {
             int value = offset + i < stereo.length ? stereo[offset + i] : 0;
-            value = Math.max(-PEAK_LIMIT, Math.min(PEAK_LIMIT, value));
+            value = Math.max(minimum, Math.min(maximum, value));
             frame[10 + i * 2] = (byte) value;
             frame[11 + i * 2] = (byte) (value >> 8);
         }

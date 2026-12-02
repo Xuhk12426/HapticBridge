@@ -345,7 +345,8 @@ public sealed class SetupRepairTests
             Assert.IsNotNull(disconnect);
             Assert.IsNotNull(pulseTrail);
             Assert.IsNotNull(beat);
-            Assert.AreEqual("DualSense Haptics", hapticsTab.Content);
+            Assert.AreEqual("Streaming Haptics", hapticsTab.Content);
+            Assert.AreEqual("Remote Play", apolloTab.Content);
             Assert.AreSame(dashboard.ShowNativeCommand, hapticsTab.Command);
             Assert.AreSame(dashboard.OpenPrerequisitesCommand, nativeSetup.Command);
             Assert.AreSame(dashboard.OpenPrerequisitesCommand, externalSetup.Command);
@@ -390,6 +391,18 @@ public sealed class SetupRepairTests
             Assert.IsTrue(dashboard.IsTesting);
             var panel = (ControllerTestPanel)mainWindow.FindName("ControllerTester");
             PreviewControllerTester(mainWindow, panel);
+            dashboard.SetWirelessOwnership(true);
+            Assert.IsFalse(controller.StartCommand.CanExecute(null));
+            Assert.IsTrue(dashboard.OpenDiagnosticsCommand.CanExecute(null));
+            Navigate(DashboardViewModel.DashboardPage.Apollo);
+            Assert.IsTrue(dashboard.LegacyOwnershipNoticeVisible);
+            Assert.IsFalse(apolloMode.IsEnabled);
+            Assert.IsTrue(dashboard.ShowTestingCommand.CanExecute(null));
+            RenderWindowPreview(mainWindow, "remote-play-wireless-active", 760, 640);
+            RenderWindowPreview(mainWindow, "remote-play-wireless-active-compact", 590, 490);
+            dashboard.SetWirelessOwnership(false);
+            Assert.IsFalse(dashboard.LegacyOwnershipNoticeVisible);
+            Assert.IsTrue(controller.StartCommand.CanExecute(null));
 
             void Navigate(DashboardViewModel.DashboardPage destination)
             {

@@ -37,7 +37,7 @@ public sealed class ControllerSessionViewModel : ViewModelBase
         _ds4WindowsRunning = ds4WindowsRunning;
         _run = run;
         _prepareAccess = prepareAccess;
-        StartCommand = new AsyncRelayCommand(StartAsync, () => !IsRunning);
+        StartCommand = new AsyncRelayCommand(StartAsync, () => !IsRunning && BlockStart?.Invoke() != true);
         StopCommand = new AsyncRelayCommand(StopAsync, () => IsRunning);
     }
 
@@ -45,6 +45,7 @@ public sealed class ControllerSessionViewModel : ViewModelBase
     public ICommand StopCommand { get; }
     public event Action<string>? UnexpectedDisconnect;
     public bool IsRunning => _stop is not null;
+    internal Func<bool>? BlockStart { get; set; }
     public string Status { get => _status; private set => SetProperty(ref _status, value); }
     public bool HasInput => TestInput.HasValue;
     public string ConnectionTitle => HasInput ? "Controller connected" :
@@ -66,6 +67,7 @@ public sealed class ControllerSessionViewModel : ViewModelBase
     internal Task StartAsync()
     {
         if (IsRunning) return _session ?? Task.CompletedTask;
+        if (BlockStart?.Invoke() == true) return Task.CompletedTask;
         var stop = new CancellationTokenSource();
         _stop = stop;
         RunningChanged();
