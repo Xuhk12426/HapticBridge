@@ -9,7 +9,7 @@ HapticBridge 2.x introduces **DualSense Wireless**, turning an Android phone and
 | Release | Status | Downloads |
 | --- | --- | --- |
 | 1.4.2 | Latest stable — Apollo/Artemis integration | [Windows installer](https://github.com/Xuhk12426/HapticBridge/releases/download/v1.4.2/HapticBridge-Setup-1.4.2.5-x64.exe) · [Release notes](https://github.com/Xuhk12426/HapticBridge/releases/tag/v1.4.2) · [Checksum](https://github.com/Xuhk12426/HapticBridge/releases/download/v1.4.2/HapticBridge-Setup-1.4.2.5-x64.exe.sha256) |
-| 2.2.7 Alpha 1 | Public prerelease — DualSense Wireless | [Windows 2.2.7 ZIP](https://github.com/Xuhk12426/HapticBridge/releases/download/v2.2.7-alpha.1/HapticBridge-2.2.7-alpha.1-windows-x64.zip) · [Signed Mobile 2.2.6 APK](https://github.com/Xuhk12426/HapticBridge/releases/download/v2.2.7-alpha.1/HapticBridge-Mobile-2.2.6.apk) · [Release notes](https://github.com/Xuhk12426/HapticBridge/releases/tag/v2.2.7-alpha.1) · [Checksums](https://github.com/Xuhk12426/HapticBridge/releases/download/v2.2.7-alpha.1/SHA256SUMS.txt) |
+| 2.3.3 Alpha 2 | Public prerelease — DualSense Wireless | [Windows 2.3.3 ZIP](https://github.com/Xuhk12426/HapticBridge/releases/download/v2.3.3-alpha.2/HapticBridge-2.3.3-alpha.2-windows-x64.zip) · [Signed Mobile 2.3.3 APK](https://github.com/Xuhk12426/HapticBridge/releases/download/v2.3.3-alpha.2/HapticBridge-Mobile-2.3.3.apk) · [Release notes](https://github.com/Xuhk12426/HapticBridge/releases/tag/v2.3.3-alpha.2) · [Checksums](https://github.com/Xuhk12426/HapticBridge/releases/download/v2.3.3-alpha.2/SHA256SUMS.txt) |
 
 **[Project website](https://xuhk12426.github.io/HapticBridge/)**
 
@@ -31,17 +31,17 @@ Standalone mode does not stream video or provide physical adaptive triggers.
 
 ### Getting started with 2.x
 
-1. Download the [alpha release](https://github.com/Xuhk12426/HapticBridge/releases/tag/v2.2.7-alpha.1). Extract the Windows ZIP and keep all published files together. The alpha requires Windows 11 x64, the .NET 10 Desktop Runtime, and a working VIIPER/USB-IP setup.
-2. Install the signed Mobile 2.2.6 APK on Android 10 or later. Open both applications on the same local network (home Wi-Fi or a PC hotspot).
+1. Download the [alpha release](https://github.com/Xuhk12426/HapticBridge/releases/tag/v2.3.3-alpha.2). Extract the Windows ZIP and keep all published files together. The alpha requires Windows 11 x64, the .NET 10 Desktop Runtime, and a working VIIPER/USB-IP setup.
+2. Install the signed Mobile 2.3.3 APK on Android 10 or later. Open both applications on the same local network (home Wi-Fi or a PC hotspot).
 3. On Mobile, select the PC, enter the phone's six-digit PIN in the Windows pairing dialog, then confirm the match on Mobile. Saved PCs can reconnect without repeating pairing.
 4. Attach the Kishi and grant USB access when prompted. If your phone requires manual OTG activation, use the USB setup shortcut. Mobile waits for controller readiness before opening the connected companion screen.
 5. Open **Testing** in Windows to verify inputs, touchpad, motion and haptics before launching a compatible game.
 
 ### Alpha testing and known limitations
 
-The core standalone features passed initial hands-on testing on the project owner's hardware. Not every feature, hardware combination or subsequent change has been physically verified. The release passed all 137 Windows automated tests and the Mobile host suite; automated tests do not guarantee physical compatibility.
+Alpha 2 adds themed Windows controls, a clearer Android interface, and easier access to haptic profiles A, B, and C. Profile D is available for offline replay only. All 138 Windows and Java interoperability tests, the Mobile host suites, and 59 Android 10 emulator checks passed, including authenticated pairing and saved-device reconnection.
 
-**Known issue:** Some game haptics feel weaker than in 1.x. Haptic strength and fidelity remain unresolved. Wider hardware testing, tuning, and compatibility feedback are welcome. The release includes SHA-256 checksums. Keep using 1.4.2 if you prefer the established stable workflow.
+**Physical verification is pending** for Kishi operation, actuator strength, hardware sensitivity, motion accuracy, and real-device compatibility. Some game haptics may feel weaker than in 1.x. Use 1.4.2 for the stable Apollo/Artemis workflow.
 
 The Kishi V2 Pro is the initial 2.x hardware target. Other controller models are not confirmed compatible with direct HyperSense playback.
 
