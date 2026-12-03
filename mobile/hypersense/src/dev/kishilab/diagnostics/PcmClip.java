@@ -21,6 +21,7 @@ public final class PcmClip {
     final int sourcePeak;
     final int outputPeak;
     final double gain;
+    final boolean firmwareNative;
 
     private PcmClip(short[] samples, int sourcePeak, int outputPeak, double gain) {
         this(samples, sourcePeak, outputPeak, gain, RATE);
@@ -32,12 +33,18 @@ public final class PcmClip {
 
     PcmClip(short[] samples, int sourcePeak, int outputPeak, double gain, int rate,
             CortexConfiguration configuration) {
+        this(samples, sourcePeak, outputPeak, gain, rate, configuration, false);
+    }
+
+    PcmClip(short[] samples, int sourcePeak, int outputPeak, double gain, int rate,
+            CortexConfiguration configuration, boolean firmwareNative) {
         this.samples = samples;
         this.rate = rate;
         this.configuration = configuration;
         this.sourcePeak = sourcePeak;
         this.outputPeak = outputPeak;
         this.gain = gain;
+        this.firmwareNative = firmwareNative;
     }
 
     public int sampleRate() { return rate; }
@@ -68,7 +75,7 @@ public final class PcmClip {
             scaled[i] = (short) (samples[i] * percent / 100);
             peak = Math.max(peak, Math.abs((int) scaled[i]));
         }
-        return new PcmClip(scaled, sourcePeak, peak, gain * percent / 100, rate, configuration);
+        return new PcmClip(scaled, sourcePeak, peak, gain * percent / 100, rate, configuration, firmwareNative);
     }
 
     public static PcmClip readWave(InputStream input) throws IOException {

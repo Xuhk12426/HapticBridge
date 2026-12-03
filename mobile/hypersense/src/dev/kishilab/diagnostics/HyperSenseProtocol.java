@@ -72,8 +72,11 @@ final class HyperSenseProtocol {
         framePcm(frame, stereo, offset, -PEAK_LIMIT, PEAK_LIMIT);
     }
 
-    // The host reference uses the same framing but supplies the numerical PCM range.
-    // All hardware writers go through encode(), which retains the transport guard.
+    // The firmware reads signed PCM16 words. Keep the legacy guard on existing profiles.
+    static void encodeFirmwareNative(byte[] frame, short[] stereo, int offset) {
+        framePcm(frame, stereo, offset, Short.MIN_VALUE, Short.MAX_VALUE);
+    }
+
     static void framePcm(byte[] frame, short[] stereo, int offset, int minimum, int maximum) {
         System.arraycopy(HEADER, 0, frame, 0, HEADER.length);
         for (int i = 0; i < PAIRS_PER_FRAME * 2; i++) {

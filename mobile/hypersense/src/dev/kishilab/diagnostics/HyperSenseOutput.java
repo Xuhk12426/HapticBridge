@@ -118,6 +118,7 @@ public final class HyperSenseOutput {
                 }
             } else {
                 PcmPlayback.Result result = PcmPlayback.play(clip, rate, CLOCK, writer, stop, events::progress);
+                events.finished(result);
                 if (result.error != null) throw new IOException(result.error);
             }
         } finally {

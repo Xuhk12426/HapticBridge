@@ -4,7 +4,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.util.Locale;
 
-/** Bounded immutable input retained for replay. Physical variants use the existing limiters. */
+/** Bounded immutable input retained for replay. */
 public final class LocalHapticSource {
     final short[] samples;
     private final int rate;
@@ -38,6 +38,12 @@ public final class LocalHapticSource {
     }
 
     public String statistics() { return statistics(samples); }
+
+    int peak() {
+        int peak = 0;
+        for (short value : samples) peak = Math.max(peak, Math.abs((int)value));
+        return peak;
+    }
 
     static String statistics(short[] pcm) {
         int[] peaks = new int[2];

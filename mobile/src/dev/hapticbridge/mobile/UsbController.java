@@ -52,6 +52,7 @@ final class UsbController implements AutoCloseable {
                         events.progress(packets, firstNs, lastNs);
                     }
                     @Override public void transferFailed() { events.transferFailed(); }
+                    @Override public void finished(PcmPlayback.Result result) { events.finished(result); }
                 }), SystemClock::elapsedRealtimeNanos, PcmPlayback.PACKETS_PER_SECOND);
         UsbPermissionReceiver.owner = this;
         IntentFilter filter = new IntentFilter(UsbManager.ACTION_USB_DEVICE_ATTACHED);

@@ -89,8 +89,8 @@ public final class PcmTests {
             expect(Math.abs(filtered[i]) < 100, "E suppresses aliases before 4 kHz conversion");
 
         LocalHapticSource ref = new LocalHapticSource(new short[]{-16384, 16000, 50, -1}, 4000);
-        expect(FirmwareNativePreview.compare(nativeSource, 100, ref).contains("50.0% of E"),
-                "E stock comparison bounds both grips with one constant gain");
+        expect(FirmwareNativePreview.compare(nativeSource, 100, ref).contains("50.0%. Diagnostic only."),
+                "E stock comparison is diagnostic");
         expect(FirmwareNativePreview.compare(nativeSource, 100, local).contains("same duration"),
                 "E rejects mismatched stock references");
         expect(FirmwareNativePreview.compare(nativeSource, 100, null).contains("Import an aligned"),
@@ -100,11 +100,7 @@ public final class PcmTests {
                  java.io.InputStream stock = Files.newInputStream(Paths.get(args[2]))) {
                 LocalHapticSource archive = LocalHapticSource.read(cue);
                 System.out.println(FirmwareNativePreview.compare(archive, 100, LocalHapticSource.read(stock)));
-                for (boolean causal : new boolean[]{true, false}) {
-                    PcmClip bounded = FixedGainHaptics.prepare(archive, causal, 100);
-                    System.out.printf(java.util.Locale.ROOT, "Playable %s %.2f%% of source, %s%n",
-                            causal ? "D" : "E", bounded.gainFraction() * 100, bounded.statistics());
-                }
+                verifyFirmwareNativePackets(FirmwareNativePreview.prepare(archive, 100, matched));
             }
         }
 
@@ -114,24 +110,25 @@ public final class PcmTests {
             highAmplitude[frame * 2 + 1] = (short)(10000 * Math.sin(2 * Math.PI * frame / 20));
         }
         LocalHapticSource strong = new LocalHapticSource(highAmplitude, 4000);
-        for (boolean transparent : new boolean[]{true, false}) {
-            PcmClip bound = FixedGainHaptics.prepare(strong, transparent, 100);
-            PcmClip quarter = FixedGainHaptics.prepare(strong, transparent, 25);
-            expect(bound.configuration == FixedGainHaptics.INTENSITY && bound.sampleRate() == 4000,
-                    "D/E use the shared physical configuration and 4 kHz cadence");
-            expect(bound.gainFraction() > .2 && bound.gainFraction() < .3 && bound.outputPeak <= 8500,
-                    "strong D/E cue survives within the legacy peak and RMS limits");
-            expect(quarter.gainFraction() == bound.gainFraction() * .25 &&
-                    bound.samples[10] == (short)(30000 * bound.gainFraction()) &&
-                    bound.samples[11] == (short)(10000 * bound.gainFraction()),
-                    "one fixed gain preserves stereo ratios and entire waveform");
-            verifyExperimentalPackets(bound);
-        }
+        PcmClip bound = FixedGainHaptics.prepare(strong, 100);
+        PcmClip quarter = FixedGainHaptics.prepare(strong, 25);
+        expect(bound.configuration == FixedGainHaptics.INTENSITY && bound.sampleRate() == 4000,
+                "D keeps its matched settings and 4 kHz cadence");
+        expect(bound.gainFraction() > .2 && bound.gainFraction() < .3 && bound.outputPeak <= 8500,
+                "D retains legacy peak and RMS bounds");
+        expect(quarter.gainFraction() == bound.gainFraction() * .25 &&
+                bound.samples[10] == (short)(30000 * bound.gainFraction()) &&
+                bound.samples[11] == (short)(10000 * bound.gainFraction()),
+                "D retains one fixed gain across the clip and both grips");
+        verifyExperimentalPackets(bound);
         short[] offset = new short[16000];
         Arrays.fill(offset, (short)16000);
-        PcmClip dc = FixedGainHaptics.prepare(new LocalHapticSource(offset, 4000), false, 100);
-        expect(dc.outputPeak < 1000, "fixed gain protects against sustained DC");
-        expect(FixedGainHaptics.prepare(strong, true, 0).outputPeak == 0, "zero experimental gain is silent");
+        LocalHapticSource bias = new LocalHapticSource(offset, 4000);
+        expect(FixedGainHaptics.prepare(bias, 100).outputPeak < 1000, "D fixed gain bounds sustained DC");
+        expect(Arrays.equals(offset, FirmwareNativePreview.prepare(bias, 100, matched).samples),
+                "E preserves native offsets and sustained levels in host simulation");
+        expect(FixedGainHaptics.prepare(strong, 0).outputPeak == 0, "zero D gain is silent");
+        verifyFirmwareNative(strong, matched);
         PcmClip matchingA = local.prepare(true, FixedGainHaptics.INTENSITY, true);
         expect(matchingA.configuration == FixedGainHaptics.INTENSITY, "matched A uses explicit firmware settings");
         expect(Arrays.equals(matchingA.samples, fixture.samples), "matched A preserves legacy PCM");
@@ -246,6 +243,82 @@ public final class PcmTests {
         long ns;
         @Override public long now() { return ns; }
         @Override public void waitUntil(long deadline, PcmPlayback.Stop stop) { ns = Math.max(ns, deadline); }
+    }
+
+    private static void verifyFirmwareNative(LocalHapticSource strong, CortexConfiguration configuration) {
+        short[] rails = {-32768, -20000, -12001, -12000, -8501, -6001, 0, 6001, 8501, 12000, 12001, 20000, 32767};
+        short[] input = new short[rails.length * 2];
+        for (int i = 0; i < rails.length; i++) {
+            input[i * 2] = rails[i];
+            input[i * 2 + 1] = rails[rails.length - 1 - i];
+        }
+        LocalHapticSource nativeSource = new LocalHapticSource(input, 4000);
+        for (int level : new int[]{100, 75, 50, 25, 0}) {
+            PcmClip nativeClip = FirmwareNativePreview.prepare(nativeSource, level, configuration);
+            expect(nativeClip.configuration == configuration && nativeClip.gainFraction() == level / 100.0,
+                    "E preserves the requested gain and firmware settings");
+            for (int i = 0; i < input.length; i++)
+                expect(nativeClip.samples[i] == Math.round(input[i] * level / 100.0), "E signed PCM16 linear scaling");
+            verifyFirmwareNativePackets(nativeClip);
+        }
+        PcmClip unity = FirmwareNativePreview.prepare(strong, 100, configuration);
+        expect(Arrays.equals(strong.samples, unity.samples), "E preserves sustained RMS above 6000 across both grips");
+        verifyExperimentalPackets(unity);
+        short[] composite = Arrays.copyOf(strong.samples, strong.samples.length + 800);
+        short[] quiet = new short[800];
+        for (int i = 0; i < quiet.length; i++) quiet[i] = (short)(i % 20 - 10);
+        System.arraycopy(quiet, 0, composite, strong.samples.length, quiet.length);
+        LocalHapticSource loudThenQuiet = new LocalHapticSource(composite, 4000);
+        PcmClip before = FirmwareNativePreview.prepare(loudThenQuiet, 75, configuration);
+        FirmwareNativePreview.compare(loudThenQuiet, 25, null);
+        FirmwareNativePreview.compare(loudThenQuiet, 100, loudThenQuiet);
+        PcmClip after = FirmwareNativePreview.prepare(loudThenQuiet, 75, configuration);
+        expect(Arrays.equals(before.samples, after.samples), "E RMS and reference analysis cannot affect playback");
+        expect(Arrays.equals(Arrays.copyOfRange(after.samples, strong.samples.length, after.samples.length),
+                FirmwareNativePreview.prepare(new LocalHapticSource(quiet, 4000), 75, configuration).samples),
+                "E quiet section is independent of clip peak and limiter recovery");
+
+        for (int rate : new int[]{12000, 48000}) {
+            int factor = rate / 4000;
+            short[] step = new short[400 * factor * 2];
+            for (int frame = 0; frame < step.length / 2; frame++) {
+                step[frame * 2] = frame < 200 * factor ? Short.MIN_VALUE : Short.MAX_VALUE;
+                step[frame * 2 + 1] = 321;
+            }
+            short[] resampled = FirmwareNativePreview.render(new LocalHapticSource(step, rate), 100);
+            expect(resampled.length == 800 && resampled[398] < 0 && resampled[400] > 0,
+                    "E centered FIR aligns the zero crossing at the source step");
+            expect(resampled[396] == Short.MIN_VALUE && resampled[402] == Short.MAX_VALUE,
+                    "E FIR overshoot saturates to the signed rails without wrapping");
+            for (int i = 1; i < resampled.length; i += 2)
+                expect(resampled[i] == 321, "E has unity DC response and independent stereo");
+        }
+        System.out.println("Profile E signed rails, gain, diagnostic independence, anti-alias alignment and USB lifecycle passed.");
+    }
+
+    private static void verifyFirmwareNativePackets(PcmClip clip) {
+        int[] writes = {0};
+        int[] peak = {0, 0};
+        int packets = (clip.samples.length + 23) / 24;
+        PcmPlayback.Result result = PcmPlayback.play(clip, 1000, new FakeClock(), packet -> {
+            int write = writes[0]++;
+            if (write == 0 || write > packets) {
+                expect(Arrays.equals(packet, HyperSenseProtocol.silentFrame()), "E uses the existing silence frames");
+                return packet.length;
+            }
+            for (int word = 0; word < 24; word++) {
+                int index = (write - 1) * 24 + word;
+                short sample = index < clip.samples.length ? clip.samples[index] : 0;
+                expect(packet[10 + 2 * word] == (byte)sample && packet[11 + 2 * word] == (byte)(sample >> 8),
+                        "E USB bytes match every rendered signed PCM16 word including frame padding");
+                peak[word & 1] = Math.max(peak[word & 1], Math.abs((int)sample));
+            }
+            return packet.length;
+        }, new PcmPlayback.Stop());
+        expect(result.error == null && result.completed == packets && result.stopWrites == 3 &&
+                result.encodedPeakLeft == peak[0] && result.encodedPeakRight == peak[1] &&
+                result.lastFrameNs - result.firstFrameNs == (packets - 1L) * 3_000_000L,
+                "E preserves frame cadence and reports peaks from completed serialized packets");
     }
 
     private static void verifyExperimentalPackets(PcmClip clip) {

@@ -22,6 +22,7 @@ public final class PlaybackSession<D> implements AutoCloseable {
         void initialized();
         void progress(int packets, long firstNs, long lastNs);
         void transferFailed();
+        void finished(PcmPlayback.Result result);
     }
 
     public static final class Status {
@@ -31,6 +32,7 @@ public final class PlaybackSession<D> implements AutoCloseable {
         public final int bufferedPairs;
         public final int playbackPairsRemaining;
         public final int completedPackets;
+        public final int encodedPeakLeft, encodedPeakRight;
         public final long packetsPerSecond;
         public final long deliveredPairsPerSecond;
         public final int transferFailures;
@@ -39,7 +41,8 @@ public final class PlaybackSession<D> implements AutoCloseable {
         public final String error;
 
         private Status(Permission permission, Connection connection, Playback playback, int bufferedPairs,
-                int remainingPairs, int completedPackets, long packetsPerSecond, int transferFailures,
+                int remainingPairs, int completedPackets, int encodedPeakLeft, int encodedPeakRight,
+                long packetsPerSecond, int transferFailures,
                 int strength, boolean busy, String error) {
             this.permission = permission;
             this.connection = connection;
@@ -47,6 +50,8 @@ public final class PlaybackSession<D> implements AutoCloseable {
             this.bufferedPairs = bufferedPairs;
             this.playbackPairsRemaining = remainingPairs;
             this.completedPackets = completedPackets;
+            this.encodedPeakLeft = encodedPeakLeft;
+            this.encodedPeakRight = encodedPeakRight;
             this.packetsPerSecond = packetsPerSecond;
             this.deliveredPairsPerSecond = packetsPerSecond * PcmPlayback.PAIRS_PER_PACKET;
             this.transferFailures = transferFailures;
@@ -70,6 +75,7 @@ public final class PlaybackSession<D> implements AutoCloseable {
     private Run active;
     private int strength = 100;
     private int completedPackets;
+    private int encodedPeakLeft, encodedPeakRight;
     private long packetsPerSecond;
     private int transferFailures;
     private String error;
@@ -201,7 +207,8 @@ public final class PlaybackSession<D> implements AutoCloseable {
             }
         }
         return new Status(permission, connection, playback, queued == null ? 0 : queued.pairCount(),
-                remainingPairs, completedPackets, packetsPerSecond, transferFailures, strength, active != null, error);
+                remainingPairs, completedPackets, encodedPeakLeft, encodedPeakRight, packetsPerSecond,
+                transferFailures, strength, active != null, error);
     }
 
     @Override public synchronized void close() {
@@ -227,6 +234,7 @@ public final class PlaybackSession<D> implements AutoCloseable {
             connection = Connection.INITIALIZING;
         } else {
             completedPackets = 0;
+            encodedPeakLeft = encodedPeakRight = 0;
             packetsPerSecond = 0;
         }
         try {
@@ -297,6 +305,13 @@ public final class PlaybackSession<D> implements AutoCloseable {
         @Override public void transferFailed() {
             synchronized (PlaybackSession.this) {
                 transferFailures++;
+            }
+        }
+
+        @Override public void finished(PcmPlayback.Result result) {
+            synchronized (PlaybackSession.this) {
+                encodedPeakLeft = result.encodedPeakLeft;
+                encodedPeakRight = result.encodedPeakRight;
             }
         }
     }

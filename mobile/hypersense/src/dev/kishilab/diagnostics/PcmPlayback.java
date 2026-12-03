@@ -34,6 +34,8 @@ public final class PcmPlayback {
     public static final class Result {
         public int planned;
         public int completed;
+        public int encodedPeakLeft;
+        public int encodedPeakRight;
         public int startBytes = -1;
         public int stopWrites;
         public long firstFrameNs = -1;
@@ -172,12 +174,19 @@ public final class PcmPlayback {
                 if (stop.requestedAt() >= 0) break;
                 long start = clock.now();
                 if (start > limit || start - due > MAX_LATE_NS) throw new IOException("Playback missed its timing deadline.");
-                HyperSenseProtocol.encode(packet, clip.samples, frame * words);
+                if (clip.firmwareNative) HyperSenseProtocol.encodeFirmwareNative(packet, clip.samples, frame * words);
+                else HyperSenseProtocol.encode(packet, clip.samples, frame * words);
                 boolean nonzero = false;
                 for (int i = 10; i < 58; i++) nonzero |= packet[i] != 0;
                 started = true;
                 if (writer.write(packet) != packet.length) throw new IOException("USB returned an incomplete waveform packet.");
                 long done = clock.now();
+                if (clip.firmwareNative) {
+                    for (int offset = 10; offset < 58; offset += 4) {
+                        result.encodedPeakLeft = Math.max(result.encodedPeakLeft, magnitude(packet, offset));
+                        result.encodedPeakRight = Math.max(result.encodedPeakRight, magnitude(packet, offset + 2));
+                    }
+                }
                 if (result.completed == 0) result.firstFrameNs = done;
                 result.lastFrameNs = done;
                 if (nonzero) result.lastNonzeroNs = done;
@@ -206,5 +215,9 @@ public final class PcmPlayback {
             progress.update(result.completed, result.firstFrameNs, result.lastFrameNs);
         }
         return result;
+    }
+
+    private static int magnitude(byte[] packet, int offset) {
+        return Math.abs((short)((packet[offset] & 255) | packet[offset + 1] << 8));
     }
 }

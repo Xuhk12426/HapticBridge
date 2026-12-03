@@ -1,5 +1,7 @@
 # Profile E · Firmware-native haptics
 
+This is the Alpha 3.2 rollback record. [Current firmware-native Profile E playback](PROFILE_E_ALPHA34.md)
+
 Profile E is an offline experiment in HapticBridge Mobile 2.5.0 Alpha 3.2. It preserves a native 4 kHz stereo input at full strength. It converts 12 or 48 kHz PCM16 with a centered, unity-gain low-pass FIR and rounds once to signed PCM16 with saturation. E uses the selected linear strength without peak compression, rolling RMS conditioning, DC removal, edge fades, or automatic normalization. The analysis result is separate from the USB playback type. A, B, C and their cancellation and disconnect handling continue to use the existing playback path.
 
 ## Compare in Diagnostics

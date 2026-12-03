@@ -1,6 +1,6 @@
 package dev.kishilab.diagnostics;
 
-/** Finite Profile D/E playback with one preset gain across all samples and both grips. */
+/** Finite Profile D playback with one preset gain across all samples and both grips. */
 public final class FixedGainHaptics {
     private static final int RATE = LivePcmBuffer.CORTEX_RATE;
     private static final int RMS_WINDOW = RATE / 10;
@@ -10,10 +10,10 @@ public final class FixedGainHaptics {
 
     private FixedGainHaptics() { }
 
-    public static PcmClip prepare(LocalHapticSource source, boolean transparent, int percent) {
+    public static PcmClip prepare(LocalHapticSource source, int percent) {
         if (percent < 0 || percent > 100)
             throw new IllegalArgumentException("Fixed gain must be 0–100% of the clip limit.");
-        short[] pcm = FirmwareNativePreview.render(source, 100, transparent);
+        short[] pcm = FirmwareNativePreview.render(source, 100, true);
         if (pcm.length == 0 || pcm.length > RATE * PcmClip.MAX_SECONDS * 2)
             throw new IllegalArgumentException("Experimental playback is limited to eight seconds.");
 

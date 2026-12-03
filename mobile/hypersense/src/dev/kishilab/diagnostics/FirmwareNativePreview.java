@@ -2,13 +2,21 @@ package dev.kishilab.diagnostics;
 
 import java.util.Locale;
 
-/** Computational Profile D/E waveform and comparison. */
+/** Profile E renderer and offline Profile D/E comparisons. */
 public final class FirmwareNativePreview {
     private static final int RATE = 4000;
     private static final int[] WINDOWS = {40, 400, 4000};
     private static final String[] LABELS = {"peak", "10 ms RMS", "100 ms RMS", "1 s RMS"};
 
     private FirmwareNativePreview() { }
+
+    /** Prepare the same Profile E waveform for the finite local USB session. */
+    public static PcmClip prepare(LocalHapticSource source, int strength, CortexConfiguration configuration) {
+        short[] pcm = render(source, strength);
+        int peak = 0;
+        for (short value : pcm) peak = Math.max(peak, Math.abs((int)value));
+        return new PcmClip(pcm, source.peak(), peak, strength / 100.0, RATE, configuration, true);
+    }
 
     public static String compare(LocalHapticSource source, int strength, LocalHapticSource reference) {
         return compare(source, strength, reference, false);
@@ -25,6 +33,7 @@ public final class FirmwareNativePreview {
                 candidate.length / (2.0 * RATE), strength));
         append(report, "B/C", baseline);
         append(report, profile, nativeMetrics);
+        if (!transparent) report.append("E digital ").append(LocalHapticSource.statistics(candidate)).append('\n');
         if (reference == null)
             return report.append("Import an aligned 4 kHz stock Cortex WAV to compare exposure.").toString();
         if (reference.sampleRate() != RATE || reference.samples.length != candidate.length)
@@ -42,9 +51,12 @@ public final class FirmwareNativePreview {
                     gain = Math.min(gain, stock[metric][grip] / nativeMetrics[metric][grip]);
             }
         }
+        if (transparent) return report.append(String.format(Locale.ROOT,
+                "Shared gain ceiling for these digital peaks and windows: %.1f%% of D. Computational estimate only.",
+                Math.floor(gain * 1000) / 10)).toString();
         return report.append(String.format(Locale.ROOT,
-                "Shared gain ceiling for these digital peaks and windows: %.1f%% of %s. Computational estimate only.",
-                Math.floor(gain * 1000) / 10, profile)).toString();
+                "Stock-to-E minimum peak/RMS ratio (capped at 100%%): %.1f%%. Diagnostic only.",
+                Math.floor(gain * 1000) / 10)).toString();
     }
 
     static short[] render(LocalHapticSource source, int strength) { return render(source, strength, false); }

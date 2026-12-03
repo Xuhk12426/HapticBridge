@@ -1,5 +1,7 @@
 # Alpha 3.3 · Controlled Profile D and E tests
 
+This is the Alpha 3.3 rollback record. Alpha 3.4 keeps D bounded and uses a full-range linear E playback path. [Current Profile E](PROFILE_E_ALPHA34.md)
+
 Android Diagnostics plays bounded Profile D and E clips over the Kishi USB interface. Both use 4 kHz stereo. **D · Transparent** retains the causal anti-alias FIR and zero history of the transparent 4 kHz host reference. **E · Firmware-native** compensates FIR delay and extends the source edges, with bit-preserving input at native 4 kHz and unity strength in the offline renderer. For already-native 4 kHz input the two algorithms produce the same waveform. Their different phase and edge treatment applies to resampled input.
 
 The playable modes apply one fixed multiplier to the whole clip and both grips. The possible maximum is computed before playback using the legacy limits of 8,500 PCM peak and 6,000 PCM rolling RMS over 100 ms on each grip. A clip's maximum one-second mean magnitude is also held to that of the same source through existing B/C DC rejection to limit sustained bias. The slider selects 0–100% of the allowed multiplier, defaulting to 25%. Starts and stops remain bounded by the existing USB session, including cancellation and attempted silence after a write fault. Playback accepts one cue or imported WAV of up to eight seconds at a time.
