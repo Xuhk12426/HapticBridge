@@ -20,6 +20,7 @@ import android.widget.SeekBar;
 import android.widget.TextView;
 import android.widget.EditText;
 import dev.kishilab.diagnostics.HyperSenseOutput;
+import dev.kishilab.diagnostics.FirmwareNativePreview;
 import dev.kishilab.diagnostics.CortexConfiguration;
 import dev.kishilab.diagnostics.LocalHapticSource;
 import dev.kishilab.diagnostics.PcmClip;
@@ -37,6 +38,8 @@ public final class MainActivity extends Activity {
     private static final int EXPORT_HAPTIC_TRACE = 4;
     private static final int EXPORT_LATENCY = 5;
     private static final int EXPORT_LOCAL = 6;
+    private static final int OPEN_STOCK_WAV = 7;
+    private static final int PROFILE_E = 3;
     private final Handler main = new Handler(Looper.getMainLooper());
     private final ExecutorService sourceWorker =
             Executors.newSingleThreadExecutor(task -> new Thread(task, "hapticbridge-source"));
@@ -48,6 +51,7 @@ public final class MainActivity extends Activity {
     private boolean usbCaptureRunning;
     private SeekBar strength;
     private Uri pendingWav;
+    private boolean pendingStockReference;
     private boolean resumed;
     private boolean inputUsbReady;
     private final KishiInput kishiInput = new KishiInput(StreamingService.controllerReports);
@@ -75,6 +79,11 @@ public final class MainActivity extends Activity {
     private TextView localMotion, inputSource, levels;
     private Button localLatency, replay, advancedButton;
     private android.widget.Spinner localProfile;
+    private LinearLayout firmwarePreview;
+    private Button compareFirmware, importStock;
+    private TextView firmwareDetails;
+    private LocalHapticSource stockReference;
+    private String firmwareReport = "";
     private android.widget.ProgressBar[] outputMeters, sourceMeters;
     private LocalHapticSource retainedSource;
     private PcmClip lastPlayedClip;
@@ -182,16 +191,26 @@ public final class MainActivity extends Activity {
         importWav = button(signals, "Import WAV", this::openWav);
         button(localTests, "Test frequency", this::chooseLocalFrequency);
         localProfile = companion.picker("Local haptic profile", new String[]{"A · 12 kHz legacy test",
-                "B · 4 kHz matched intensity", "C · 4 kHz matched intensity"});
+                "B · 4 kHz matched intensity", "C · 4 kHz matched intensity", "E · Firmware-native (offline)"});
         localProfile.setSelection(companion.prefs.getInt("localProfile", 0));
         localProfile.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener() {
             @Override public void onItemSelected(android.widget.AdapterView<?> parent, View view, int index, long id) {
                 companion.prefs.edit().putInt("localProfile", index).apply();
+                render();
             }
             @Override public void onNothingSelected(android.widget.AdapterView<?> parent) { }
         });
         localTests.addView(localProfile);
         text(localTests, "B and C share PCM processing and use matched firmware settings here.", 13);
+        firmwarePreview = new LinearLayout(this);
+        firmwarePreview.setOrientation(LinearLayout.VERTICAL);
+        firmwarePreview.setVisibility(View.GONE);
+        localTests.addView(firmwarePreview);
+        text(firmwarePreview, "Profile E USB playback unavailable pending hardware qualification.", 14);
+        LinearLayout comparisonActions = row(firmwarePreview);
+        compareFirmware = button(comparisonActions, "Compare B/C with E", this::compareFirmware);
+        importStock = button(comparisonActions, "Import stock WAV", () -> openWav(OPEN_STOCK_WAV));
+        firmwareDetails = text(firmwarePreview, "", 14);
         selection = text(localTests, "", 15);
         sourceMeters = addMeters(localTests, "Source PCM", 32768);
         outputMeters = addMeters(localTests, "USB PCM", PcmClip.PEAK_LIMIT);
@@ -203,6 +222,7 @@ public final class MainActivity extends Activity {
         strength.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
             @Override public void onProgressChanged(SeekBar bar, int percent, boolean fromUser) {
                 session.setStrength(percent);
+                if (fromUser) firmwareReport = "";
                 if (fromUser) {
                     companion.prefs.edit().putInt("strength", percent).apply();
                     if (StreamingService.running) StreamingService.updateStrength(percent);
@@ -985,12 +1005,14 @@ public final class MainActivity extends Activity {
                 }).setNegativeButton("Cancel", null).show();
     }
 
-    private void openWav() {
+    private void openWav() { openWav(OPEN_WAV); }
+
+    private void openWav(int request) {
         Intent picker = new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
                 .setType("*/*").putExtra(Intent.EXTRA_MIME_TYPES,
                         new String[] {"audio/wav", "audio/x-wav", "audio/vnd.wave", "audio/wave", "application/octet-stream"});
         try {
-            startActivityForResult(picker, OPEN_WAV);
+            startActivityForResult(picker, request);
         } catch (android.content.ActivityNotFoundException exception) {
             localError = "Android has no document picker.";
             render();
@@ -1085,14 +1107,17 @@ public final class MainActivity extends Activity {
             });
             return;
         }
-        if (request != OPEN_WAV || result != RESULT_OK || data == null) return;
+        if ((request != OPEN_WAV && request != OPEN_STOCK_WAV) || result != RESULT_OK || data == null) return;
+        pendingStockReference = request == OPEN_STOCK_WAV;
         pendingWav = data.getData();
         if (resumed) loadPendingWav();
     }
 
     private void loadPendingWav() {
         Uri uri = pendingWav;
+        boolean stock = pendingStockReference;
         pendingWav = null;
+        pendingStockReference = false;
         if (uri == null || preparing) return;
         long job = ++sourceWork;
         preparing = true;
@@ -1111,7 +1136,11 @@ public final class MainActivity extends Activity {
             main.post(() -> {
                 if (destroyed || job != sourceWork) return;
                 preparing = false;
-                if (next != null) selectLocal("Imported WAV", next);
+                if (next != null && stock) {
+                    stockReference = next;
+                    firmwareReport = "Stock reference loaded. Run Compare B/C with E.";
+                    render();
+                } else if (next != null) selectLocal("Imported WAV", next);
                 else { localError = reason; render(); }
             });
         });
@@ -1120,6 +1149,8 @@ public final class MainActivity extends Activity {
     private void selectLocal(String name, LocalHapticSource source) {
         if (session.status().busy || preparing) return;
         retainedSource = source;
+        stockReference = null;
+        firmwareReport = "";
         sourceLabel = name;
         sourceDescription = source.description();
         sourceStats = source.statistics();
@@ -1132,7 +1163,35 @@ public final class MainActivity extends Activity {
         render();
     }
 
+    private boolean firmwareSelected() { return localProfile.getSelectedItemPosition() == PROFILE_E; }
+
+    private void compareFirmware() {
+        if (!firmwareSelected() || retainedSource == null || preparing || session.status().busy) return;
+        long job = ++sourceWork;
+        LocalHapticSource source = retainedSource, reference = stockReference;
+        int level = strength.getProgress();
+        preparing = true;
+        localError = "";
+        sourceWorker.execute(() -> {
+            String report;
+            try {
+                report = FirmwareNativePreview.compare(source, level, reference);
+            } catch (RuntimeException error) {
+                report = "Could not compare the selected PCM.";
+            }
+            String result = report;
+            main.post(() -> {
+                if (destroyed || job != sourceWork) return;
+                preparing = false;
+                firmwareReport = result;
+                render();
+            });
+        });
+        render();
+    }
+
     private void playLocal() {
+        if (firmwareSelected()) return;
         if (retainedSource == null || preparing || startingService || StreamingService.running) return;
         long ticket = session.beginSubmission();
         if (ticket == 0) return;
@@ -1191,6 +1250,7 @@ public final class MainActivity extends Activity {
                 + "\nLast playback profile: " + lastProfile + "\nFirmware intensity request: " + lastIntensity
                 + "\nSource: " + sourceLabel + " " + sourceDescription + "\nSource PCM: " + sourceStats
                 + "\nProcessed USB PCM at " + processedStrength + "%: " + processedStats
+                + (firmwareReport.isEmpty() ? "" : "\nProfile E offline analysis\n" + firmwareReport + "\n")
                 + "\nCompleted packets: " + state.completedPackets + "\nAverage packets/s: " + state.packetsPerSecond
                 + "\nUSB transfer errors: " + state.transferFailures + "\n" + usbStatus + motion.calibrationResult()
                 + "\n" + motion.localReading() + "\nDigital PCM and USB timing only. Windows latency and physical actuator response are unavailable offline.\n";
@@ -1261,11 +1321,16 @@ public final class MainActivity extends Activity {
         usbCapture.setEnabled(canCaptureUsb(state));
         motionMeasure.setEnabled(motion.hasGyroscope());
         motionDelivery.setEnabled(companionReady() && (motion.hasGyroscope() || motion.hasAccelerometer()));
-        start.setEnabled(ready && canSelect && retainedSource != null);
+        boolean offline = firmwareSelected();
+        firmwarePreview.setVisibility(offline ? View.VISIBLE : View.GONE);
+        compareFirmware.setEnabled(canSelect && retainedSource != null && offline);
+        importStock.setEnabled(canSelect && retainedSource != null && offline);
+        if (!firmwareReport.contentEquals(firmwareDetails.getText())) firmwareDetails.setText(firmwareReport);
+        start.setEnabled(!offline && ready && canSelect && retainedSource != null);
         replay.setEnabled(start.isEnabled() && localProfile.getSelectedItemPosition() > 0);
         stop.setEnabled(state.busy || preparing || state.bufferedPairs > 0);
         strength.setEnabled(canSelect);
-        String prerequisite = ready ? "" : "\nInitialize Kishi USB to play.";
+        String prerequisite = ready || offline ? "" : "\nInitialize Kishi USB to play.";
         selection.setText(preparing ? "Preparing PCM…" : !localError.isEmpty() ? localError : retainedSource == null
                 ? "Choose a cue or import a stereo PCM16 WAV (4, 12 or 48 kHz, up to 8 seconds)." + prerequisite
                 : sourceLabel + " · " + sourceDescription + prerequisite);

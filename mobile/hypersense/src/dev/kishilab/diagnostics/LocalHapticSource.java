@@ -22,6 +22,8 @@ public final class LocalHapticSource {
         return PcmClip.readSource(stream, true);
     }
 
+    int sampleRate() { return rate; }
+
     public String description() {
         return String.format(Locale.ROOT, "%d Hz stereo PCM16 · %.3f s", rate, samples.length / (2.0 * rate));
     }

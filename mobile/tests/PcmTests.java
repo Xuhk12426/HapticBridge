@@ -70,6 +70,39 @@ public final class PcmTests {
         expect(localRun.completed == 1000 && localRun.lastFrameNs - localRun.firstFrameNs == 2_997_000_000L &&
                 localRun.stopWrites == 3, "local 4 kHz packet rate and final silence");
 
+        short[] nativeInput = {Short.MIN_VALUE, 32000, 100, -2};
+        LocalHapticSource nativeSource = new LocalHapticSource(nativeInput, 4000);
+        expect(Arrays.equals(nativeInput, FirmwareNativePreview.render(nativeSource, 100)),
+                "E preserves native stereo PCM16 and the rails");
+        expect(Arrays.equals(new short[]{-16384, 16000, 50, -1}, FirmwareNativePreview.render(nativeSource, 50)),
+                "E applies only requested linear attenuation");
+        short[] tone = new short[4800 * 2];
+        for (int frame = 0; frame < tone.length / 2; frame++)
+            tone[frame * 2] = (short)(14000 * Math.sin(2 * Math.PI * 240 * frame / 48000));
+        short[] nativeTone = FirmwareNativePreview.render(new LocalHapticSource(tone, 48000), 100);
+        expect(nativeTone.length == 800 && Math.abs(nativeTone[42]) > 8500, "E preserves a strong in-band transient");
+        for (int i = 1; i < nativeTone.length; i += 2) expect(nativeTone[i] == 0, "E stereo isolation");
+        for (int frame = 0; frame < tone.length / 2; frame++)
+            tone[frame * 2] = (short)(16000 * Math.sin(2 * Math.PI * 6000 * frame / 48000));
+        short[] filtered = FirmwareNativePreview.render(new LocalHapticSource(tone, 48000), 100);
+        for (int i = 20; i < filtered.length - 20; i += 2)
+            expect(Math.abs(filtered[i]) < 100, "E suppresses aliases before 4 kHz conversion");
+
+        LocalHapticSource ref = new LocalHapticSource(new short[]{-16384, 16000, 50, -1}, 4000);
+        expect(FirmwareNativePreview.compare(nativeSource, 100, ref).contains("50.0% of E"),
+                "E stock comparison bounds both grips with one constant gain");
+        expect(FirmwareNativePreview.compare(nativeSource, 100, local).contains("same duration"),
+                "E rejects mismatched stock references");
+        expect(FirmwareNativePreview.compare(nativeSource, 100, null).contains("Import an aligned"),
+                "E provides digital comparison without a reference");
+        if (args.length == 3) {
+            try (java.io.InputStream cue = Files.newInputStream(Paths.get(args[1]));
+                 java.io.InputStream stock = Files.newInputStream(Paths.get(args[2]))) {
+                System.out.println(FirmwareNativePreview.compare(LocalHapticSource.read(cue), 100,
+                        LocalHapticSource.read(stock)));
+            }
+        }
+
         FakeClock clock = new FakeClock();
         MessageDigest fixtureWire = MessageDigest.getInstance("SHA-256");
         int[] progress = {0};
