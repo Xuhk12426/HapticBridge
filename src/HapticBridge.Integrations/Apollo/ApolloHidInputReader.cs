@@ -8,6 +8,7 @@ namespace HapticBridge.Integrations.Apollo;
 /// </summary>
 public class Ds4ReportEx
 {
+    internal HapticBridge.Audio.Wasapi.WirelessInputTiming? Timing { get; set; }
     // Analog Sticks (0 - 255, 128 = Center)
     public byte ThumbLX { get; set; } = 128;
     public byte ThumbLY { get; set; } = 128;

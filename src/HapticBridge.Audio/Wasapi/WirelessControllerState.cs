@@ -9,6 +9,7 @@ public readonly record struct WirelessMotion(short X, short Y, short Z);
 public readonly record struct WirelessControllerState(bool Attached, ushort Buttons, byte Hat,
     byte LeftX, byte LeftY, byte RightX, byte RightY, byte LeftTrigger, byte RightTrigger)
 {
+    public WirelessInputTiming? Timing { get; init; }
     public byte SpecialButtons { get; init; }
     public bool PhysicalAttached { get; init; }
     public WirelessTouch Touch1 { get; init; }
@@ -21,9 +22,11 @@ public readonly record struct WirelessControllerState(bool Attached, ushort Butt
 internal static class WirelessControllerReader
 {
     internal static async Task RunAsync(Stream stream, Action<WirelessControllerState> apply, CancellationToken stop,
-        bool companion = false)
+        bool companion = false, Action? firstReport = null, WirelessLatency? latency = null, WirelessClock sync = default)
     {
-        byte[] frame = new byte[companion ? 42 : 20];
+        int payload = companion ? 42 : 20;
+        byte[] frame = new byte[payload + (latency is null ? 0 : 1)];
+        byte[] extension = latency is null ? [] : new byte[WirelessLatency.Bytes];
         long minimumOffset = long.MaxValue;
         uint previousTime = 0;
         uint expectedSequence = 0;
@@ -35,6 +38,11 @@ internal static class WirelessControllerReader
             {
                 deadline.CancelAfter(350);
                 await stream.ReadExactlyAsync(frame, deadline.Token).ConfigureAwait(false);
+                long received = latency is null ? 0 : await ReadTelemetryAsync(stream, frame[payload],
+                    extension, latency, deadline.Token).ConfigureAwait(false);
+                // Receipt aggregation is local processing, outside the network deadline.
+                deadline.CancelAfter(Timeout.Infinite);
+                if (received != 0) latency!.CaptureHaptic(extension, sync);
                 uint sequence = BinaryPrimitives.ReadUInt32BigEndian(frame);
                 uint sent = BinaryPrimitives.ReadUInt32BigEndian(frame.AsSpan(4));
                 var state = new WirelessControllerState(frame[8] == 1,
@@ -62,17 +70,49 @@ internal static class WirelessControllerReader
                 minimumOffset = Math.Min(minimumOffset, offset);
                 if (offset - minimumOffset > 200)
                     throw new IOException("Wireless controller reports became stale.");
+                if (expectedSequence == 1) firstReport?.Invoke();
+                if (received != 0 && latency!.Enabled(WirelessLatency.Input) && WirelessLatency.Read(extension, 4) != 0)
+                {
+                    state = state with { Timing = new WirelessInputTiming(latency!, latency!.Bound(sync), sequence,
+                        WirelessLatency.Read(extension, 0), WirelessLatency.Read(extension, 1),
+                        WirelessLatency.Read(extension, 2), WirelessLatency.Read(extension, 3),
+                        WirelessLatency.Read(extension, 4), received, WirelessLatency.Now) };
+                }
                 apply(state);
             }
         }
         catch (OperationCanceledException) when (!stop.IsCancellationRequested)
         {
-            throw new IOException("Wireless controller input timed out.");
+            throw new IOException($"Wireless controller input timed out after {expectedSequence} reports.");
         }
         finally
         {
             apply(WirelessControllerState.Unavailable);
         }
+    }
+
+    internal static async Task RunTelemetryAsync(Stream stream, WirelessLatency latency, WirelessClock sync, CancellationToken stop)
+    {
+        byte[] flag = new byte[1], extension = new byte[WirelessLatency.Bytes];
+        // A receive-only diagnostic channel does not impose a second liveness
+        // deadline on the haptic sender. Session cancellation joins this reader.
+        while (!stop.IsCancellationRequested)
+        {
+            await stream.ReadExactlyAsync(flag, stop).ConfigureAwait(false);
+            if (await ReadTelemetryAsync(stream, flag[0], extension, latency, stop).ConfigureAwait(false) != 0)
+                latency.CaptureHaptic(extension, sync);
+        }
+    }
+
+    private static async ValueTask<long> ReadTelemetryAsync(Stream stream, byte flags, byte[] extension,
+        WirelessLatency latency, CancellationToken stop)
+    {
+        if ((flags & ~31) != 0) throw new IOException("Invalid Mobile latency flags.");
+        Volatile.Write(ref latency.Remote, flags & 3);
+        Volatile.Write(ref latency.Profile, (flags >> 3) & 3);
+        if ((flags & WirelessLatency.Data) == 0) return 0;
+        await stream.ReadExactlyAsync(extension, stop).ConfigureAwait(false);
+        return WirelessLatency.Now;
     }
 
     private static WirelessTouch ReadTouch(ReadOnlySpan<byte> bytes)

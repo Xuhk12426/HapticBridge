@@ -26,9 +26,11 @@ public partial class DualSenseWirelessPanel : System.Windows.Controls.UserContro
 {
     private readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromMilliseconds(300) };
     private WirelessHapticCueSource? _cues;
+    internal WirelessLatency Latency { get; } = new();
     private WirelessHapticServer? _server;
     private volatile ViiperControllerBridge? _bridge;
     private Task? _controllerTask, _stopping;
+    private string[] _previousDiagnostics = [];
     private Window? _pairingDialog;
     private bool _shuttingDown;
     private string? _startupError;
@@ -109,6 +111,19 @@ public partial class DualSenseWirelessPanel : System.Windows.Controls.UserContro
         var dialog = new Microsoft.Win32.SaveFileDialog { FileName = "hapticbridge-pairing.txt", Filter = "Pairing text (*.txt)|*.txt" };
         if (dialog.ShowDialog(Window.GetWindow(this)) != true) return;
         try { System.IO.File.WriteAllText(dialog.FileName, $"HB3/{_listenAddress}/{server.Fingerprint}/{server.PairingToken}"); }
+        catch (Exception error) when (error is System.IO.IOException or UnauthorizedAccessException)
+        { _startupError = error.Message; Refresh(); }
+    }
+
+    private void ExportSessionDiagnostics(object sender, RoutedEventArgs args)
+    {
+        string[] entries = _server?.SessionDiagnostics() ?? _previousDiagnostics;
+        var dialog = new Microsoft.Win32.SaveFileDialog
+        {
+            FileName = "hapticbridge-wireless-sessions.txt", Filter = "Diagnostic text (*.txt)|*.txt"
+        };
+        if (dialog.ShowDialog(Window.GetWindow(this)) != true) return;
+        try { System.IO.File.WriteAllLines(dialog.FileName, entries); }
         catch (Exception error) when (error is System.IO.IOException or UnauthorizedAccessException)
         { _startupError = error.Message; Refresh(); }
     }
@@ -196,7 +211,7 @@ public partial class DualSenseWirelessPanel : System.Windows.Controls.UserContro
             if (listening is not { IsActive: true, EndpointType: AudioEndpointType.PhysicalPlayback }) listening = null;
             bool cuesOnly = _mode == WirelessMode.HapticTesting;
             _cues = new WirelessHapticCueSource();
-            _server = new WirelessHapticServer(_listenAddress) { ListeningEndpoint = listening,
+            _server = new WirelessHapticServer(_listenAddress) { ListeningEndpoint = listening, Latency = Latency,
                 DiagnosticCues = cuesOnly ? null : _cues,
                 AcquireControllerSession = _mode == WirelessMode.Standalone ? AcquireControllerAsync : null };
             var server = _server;
@@ -239,9 +254,9 @@ public partial class DualSenseWirelessPanel : System.Windows.Controls.UserContro
         Refresh();
     }
 
-    private async Task<Func<Task>> AcquireControllerAsync(CancellationToken stop)
+    private async Task<WirelessHapticServer.ControllerSession> AcquireControllerAsync(CancellationToken stop)
     {
-        await Dispatcher.InvokeAsync(() =>
+        return await Dispatcher.InvokeAsync(() =>
         {
             stop.ThrowIfCancellationRequested();
             if (HasLegacySession?.Invoke() == true || ActiveDualSenseEndpoints().Length != 0)
@@ -250,38 +265,47 @@ public partial class DualSenseWirelessPanel : System.Windows.Controls.UserContro
                 throw new InvalidOperationException(_startupError);
             }
             _startupError = null;
-            _bridge = new ViiperControllerBridge();
+            var bridge = _bridge = new ViiperControllerBridge();
             try
             {
                 ControllerOwnershipChanged?.Invoke(true);
-                _controllerTask = _bridge.StartAsync();
+                Task controller = _controllerTask = bridge.StartAsync();
+                return new WirelessHapticServer.ControllerSession(
+                    () => Dispatcher.InvokeAsync(() => ReleaseControllerAsync(bridge, controller)).Task.Unwrap(),
+                    ObserveControllerAsync(bridge, controller));
             }
             catch
             {
-                _bridge.Dispose();
+                bridge.Dispose();
                 _bridge = null;
                 ControllerOwnershipChanged?.Invoke(false);
                 throw;
             }
-        });
-        return () => Dispatcher.InvokeAsync(ReleaseControllerAsync).Task.Unwrap();
+        }, DispatcherPriority.Normal, stop);
     }
 
-    private async Task ReleaseControllerAsync()
+    private static async Task<string> ObserveControllerAsync(ViiperControllerBridge bridge, Task controller)
     {
-        var bridge = _bridge;
-        var controllerTask = _controllerTask;
+        await controller.ConfigureAwait(false);
+        return bridge.Status;
+    }
+
+    private async Task ReleaseControllerAsync(ViiperControllerBridge bridge, Task controller)
+    {
         try
         {
-            bridge?.Dispose();
-            if (controllerTask is not null) await controllerTask;
+            bridge.Dispose();
+            await controller;
         }
         finally
         {
-            _bridge = null;
-            _controllerTask = null;
-            _mobileController = false;
-            ControllerOwnershipChanged?.Invoke(false);
+            if (ReferenceEquals(_bridge, bridge))
+            {
+                _bridge = null;
+                _controllerTask = null;
+                _mobileController = false;
+                ControllerOwnershipChanged?.Invoke(false);
+            }
         }
     }
 
@@ -413,6 +437,7 @@ public partial class DualSenseWirelessPanel : System.Windows.Controls.UserContro
             if (server is not null) await server.DisposeAsync();
         }
         catch (Exception error) { _startupError = error.Message; }
+        finally { if (server is not null) _previousDiagnostics = server.SessionDiagnostics(); }
     }
 
     internal WirelessTestStatus TestStatus()

@@ -37,7 +37,7 @@ public final class HyperSenseOutput {
     /** A null clip initializes with one silent frame. Every operation owns and releases its USB claims. */
     public static void run(UsbManager usb, UsbDevice device, PcmClip clip, int rate,
             PcmPlayback.Stop stop, Events events) throws IOException {
-        run(usb, device, clip, null, rate, null, stop, events);
+        run(usb, device, clip, null, rate, clip == null ? null : clip.configuration, stop, events);
     }
 
     public static void runLive(UsbManager usb, UsbDevice device, LivePcmBuffer live,

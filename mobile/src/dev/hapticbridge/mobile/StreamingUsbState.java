@@ -14,8 +14,10 @@ final class StreamingUsbState<D> {
         initialized = false;
     }
 
-    synchronized void initialized(PcmPlayback.Stop source) {
-        if (attempt == source && source.requestedAt() < 0) initialized = true;
+    synchronized boolean initialized(PcmPlayback.Stop source) {
+        if (attempt != source || source.requestedAt() >= 0) return false;
+        initialized = true;
+        return true;
     }
 
     synchronized boolean ready(D attached) {

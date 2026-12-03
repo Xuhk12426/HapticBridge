@@ -8,6 +8,69 @@ import java.io.IOException;
 import java.net.InetAddress;
 
 public final class WirelessInterop {
+    private static void latency(String[] args, boolean input) throws Exception {
+        dev.kishilab.diagnostics.LiveLatency trace = new dev.kishilab.diagnostics.LiveLatency();
+        trace.selected = input ? 3 : 2;
+        trace.profileId = 2;
+        LivePcmBuffer buffer = LivePcmBuffer.cortexRate(null);
+        ControllerReports reports = input ? new ControllerReports() : null;
+        PcmPlayback.Stop playbackStop = new PcmPlayback.Stop();
+        java.util.concurrent.atomic.AtomicReference<Throwable> failure = new java.util.concurrent.atomic.AtomicReference<>();
+        try (WirelessReceiver receiver = new WirelessReceiver()) {
+            receiver.latency = trace;
+            Thread worker = new Thread(() -> {
+                try {
+                    while (!trace.connected) Thread.sleep(1);
+                    PcmPlayback.playLive(buffer, new PcmPlayback.Clock() {
+                        public long now() { return System.nanoTime(); }
+                        public void waitUntil(long deadline, PcmPlayback.Stop stop) {
+                            long left;
+                            while ((left = deadline - now()) > 0 && stop.requestedAt() < 0)
+                                java.util.concurrent.locks.LockSupport.parkNanos(left);
+                        }
+                    }, frame -> {
+                        // Known additional transfer duration in this fixture.
+                        java.util.concurrent.locks.LockSupport.parkNanos(1_000_000);
+                        return frame.length;
+                    }, playbackStop, (count, first, last) -> { });
+                } catch (Throwable error) { failure.set(error); receiver.close(); }
+            });
+            worker.start();
+            Thread publisher = new Thread(() -> {
+                try {
+                    for (int i = 0; i < (input ? 90 : 50); i++) {
+                        if (input && i == 20) {
+                            trace.reset();
+                            System.out.println("MOBILE RESET");
+                        }
+                        if (input) reports.update(new ControllerReports.State(true, (i & 1) * 0x20, 8,
+                                128, 128, 128, 128, 0, 0), System.nanoTime(), 2_000_000);
+                        Thread.sleep(18);
+                    }
+                    playbackStop.request(System.nanoTime());
+                    receiver.close();
+                } catch (Throwable error) { failure.set(error); receiver.close(); }
+            });
+            try {
+                receiver.receive(InetAddress.getLoopbackAddress(), Integer.parseInt(args[1]),
+                        args[2], args[3], buffer, publisher::start, reports);
+            } catch (IOException closed) {
+                if (playbackStop.requestedAt() < 0) throw closed;
+            } finally {
+                playbackStop.request(System.nanoTime());
+                worker.interrupt();
+                worker.join(2000);
+                if (publisher.isAlive()) publisher.join(2000);
+            }
+            if (failure.get() != null) throw new AssertionError(failure.get());
+            String export = trace.summary(true);
+            if (!export.contains("USB transfer,") || !export.contains("TCP/TLS delivery,") ||
+                    (input && (!export.contains("Android event to callback,") || !export.contains("VIIPER stream submission,"))))
+                throw new AssertionError(export);
+            System.out.println("LATENCY OK");
+        }
+    }
+
     public static void main(String[] args) throws Exception {
         String mode = args[0];
         if ("pin".equals(mode) || "pin-abandon".equals(mode)) {
@@ -31,8 +94,39 @@ public final class WirelessInterop {
             } catch (IOException error) { System.out.println("REJECTED"); }
             return;
         }
+        if ("latency".equals(mode) || "latency-input".equals(mode)) {
+            latency(args, "latency-input".equals(mode));
+            return;
+        }
         if ("duplex".equals(mode) || "companion".equals(mode)) {
             duplex(args, "companion".equals(mode));
+            return;
+        }
+        if ("cycles".equals(mode)) {
+            int cycles = Integer.parseInt(args[4]);
+            ControllerReports reports = new ControllerReports();
+            for (int i = 0; i < cycles; i++) {
+                LivePcmBuffer pcm = new LivePcmBuffer();
+                boolean[] ready = {false};
+                try (WirelessReceiver receiver = new WirelessReceiver()) {
+                    receiver.readinessChanged = () -> {
+                        if (!reports.companionReady) return;
+                        ready[0] = true;
+                        receiver.close();
+                    };
+                    try {
+                        receiver.receive(InetAddress.getLoopbackAddress(), Integer.parseInt(args[1]),
+                                args[2], args[3], pcm, () -> { }, reports);
+                    } catch (IOException error) {
+                        if (!ready[0]) throw error;
+                    } finally {
+                        pcm.close();
+                    }
+                }
+                if (!ready[0] || reports.companionReady || reports.standalone)
+                    throw new AssertionError("Readiness was not published and cleared on cycle " + i);
+            }
+            System.out.println("CYCLES " + cycles);
             return;
         }
         if ("retry".equals(mode)) {

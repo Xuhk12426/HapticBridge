@@ -89,7 +89,7 @@ public final class ProtocolTests {
                 (name, full) -> completed.add(name + ":" + full)), "complete configuration");
         check(completed.equals(Arrays.asList("master-volume:true", "startup-report-2:true", "startup-report-3:true",
                 "startup-report-4:true", "startup-report-5:true", "startup-report-6:true",
-                "left-sensitivity:true", "right-sensitivity:true")), "configuration sequence and transport result reporting");
+                "sensitivity-selector-1:true", "sensitivity-selector-2:true")), "configuration sequence and transport result reporting");
         check(Arrays.equals(legacyVolume, reports.get(0)), "master volume 33 matches startup report");
         for (int i = 1; i < 6; i++)
             check(Arrays.equals(HyperSenseProtocol.startupReports()[i], reports.get(i)), "legacy startup checks unchanged");
@@ -116,7 +116,7 @@ public final class ProtocolTests {
                     (name, full) -> completed.add(name + ":" + full));
             throw new AssertionError("Accepted incomplete sensitivity transfer");
         } catch (CortexConfiguration.TransferFailure expected) {
-            check(completed.size() == 7 && completed.get(6).equals("left-sensitivity:false"),
+            check(completed.size() == 7 && completed.get(6).equals("sensitivity-selector-1:false"),
                     "right sensitivity stopped after left transfer failed");
         }
 

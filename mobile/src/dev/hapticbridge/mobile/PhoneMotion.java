@@ -20,6 +20,10 @@ final class PhoneMotion implements SensorEventListener {
     private StationaryMotion calibration;
     private java.util.function.Consumer<Boolean> completion;
     private final Runnable timeout = () -> finishCalibration(false);
+    private ControllerReports.MotionDelivery delivery;
+    private java.util.function.Consumer<String> deliveryComplete;
+    private final Runnable deliveryTimeout = this::finishMotionDelivery;
+    private String result = "No calibration recorded.";
 
     PhoneMotion(Context context, ControllerReports reports) {
         manager = (SensorManager)context.getSystemService(Context.SENSOR_SERVICE);
@@ -30,6 +34,19 @@ final class PhoneMotion implements SensorEventListener {
 
     boolean hasGyroscope() { return gyroSensor != null; }
     boolean hasAccelerometer() { return accelSensor != null; }
+    String calibrationResult() { return result; }
+    boolean isCalibrating() { return calibration != null; }
+    boolean isSampling() { return gyroActive || accelActive; }
+
+    String localReading() {
+        String degrees = gyroActive && lastGyro > 0 ? String.format(java.util.Locale.ROOT,
+                "%+.1f  %+.1f  %+.1f", gyro[0] / 16f, gyro[1] / 16f, gyro[2] / 16f) : "Unavailable";
+        String acceleration = accelActive && lastAccel > 0 ? String.format(java.util.Locale.ROOT,
+                "%+.2f  %+.2f  %+.2f", accel[0] / 8192f, accel[1] / 8192f, accel[2] / 8192f) : "Unavailable";
+        String tilt = accelActive && lastAccel > 0 ? String.format(java.util.Locale.ROOT,
+                "  ·  Tilt %.0f°", Math.toDegrees(Math.atan2(Math.hypot(accel[0], accel[1]), accel[2]))) : "";
+        return "Phone motion · X / Y / Z\nGyro °/s  " + degrees + "\nAccel g  " + acceleration + tilt;
+    }
 
     void start(boolean gyroscope, boolean accelerometer, int displayRotation) {
         stop();
@@ -40,6 +57,8 @@ final class PhoneMotion implements SensorEventListener {
 
     void stop() {
         main.removeCallbacks(timeout);
+        finishMotionDelivery();
+        if (calibration != null) result = "Calibration interrupted. " + calibration.summary(bias);
         calibration = null;
         completion = null;
         manager.unregisterListener(this);
@@ -51,9 +70,40 @@ final class PhoneMotion implements SensorEventListener {
 
     void clearBias() { java.util.Arrays.fill(bias, 0); }
 
+    void recordMotionDelivery(java.util.function.Consumer<String> done) {
+        finishMotionDelivery();
+        delivery = reports.beginMotionDelivery();
+        deliveryComplete = done;
+        main.postDelayed(deliveryTimeout, 3000);
+    }
+
+    private void finishMotionDelivery() {
+        if (delivery == null) return;
+        main.removeCallbacks(deliveryTimeout);
+        reports.endMotionDelivery(delivery);
+        String summary = delivery.summary();
+        delivery = null;
+        java.util.function.Consumer<String> done = deliveryComplete;
+        deliveryComplete = null;
+        done.accept(summary);
+    }
+
     void calibrate(boolean gyroEnabled, boolean accelEnabled, java.util.function.Consumer<Boolean> done) {
-        start(gyroEnabled, accelEnabled || gyroEnabled, 0);
-        if (!gyroActive && !accelActive) { done.accept(true); return; }
+        boolean requireAccel = accelEnabled || (gyroEnabled && hasAccelerometer());
+        start(gyroEnabled, requireAccel, 0);
+        if ((gyroEnabled && !gyroActive) || (requireAccel && !accelActive)) {
+            result = "Calibration unavailable. " + (gyroEnabled && !gyroActive ?
+                    "Gyroscope registration failed." : "Accelerometer registration failed.");
+            stop();
+            done.accept(false);
+            return;
+        }
+        if (!gyroActive && !accelActive) {
+            result = "Calibration skipped. Motion sensors are disabled.";
+            done.accept(true);
+            return;
+        }
+        result = "Collecting stationary Android motion samples…";
         calibration = new StationaryMotion(gyroActive, accelActive);
         completion = done;
         main.postDelayed(timeout, 3500);
@@ -62,14 +112,22 @@ final class PhoneMotion implements SensorEventListener {
     private void finishCalibration(boolean valid) {
         if (calibration == null) return;
         if (valid) calibration.applyBias(bias);
+        result = (valid ? "Calibration accepted. " : "Calibration timed out. ") + calibration.summary(bias);
+        calibration = null;
         java.util.function.Consumer<Boolean> done = completion;
         stop();
         done.accept(valid);
     }
 
     @Override public void onSensorChanged(SensorEvent event) {
+        long callback = dev.kishilab.diagnostics.LiveLatency.INSTANCE.enabled(
+                dev.kishilab.diagnostics.LiveLatency.INPUT) ? System.nanoTime() : 0;
+        long age = callback == 0 ? -1 : android.os.SystemClock.elapsedRealtimeNanos() - event.timestamp;
         float[] values = event.values;
         if (calibration != null) {
+            if ((event.sensor != gyroSensor || !gyroActive) && (event.sensor != accelSensor || !accelActive))
+                return;
+            calibration.recordDispatchLag(android.os.SystemClock.elapsedRealtimeNanos() - event.timestamp);
             boolean accepted = event.sensor == gyroSensor
                     ? calibration.gyroscope(values, event.timestamp)
                     : calibration.acceleration(values, event.timestamp);
@@ -79,16 +137,19 @@ final class PhoneMotion implements SensorEventListener {
         if (event.sensor.getType() == Sensor.TYPE_GYROSCOPE && gyroActive) {
             if (event.timestamp <= lastGyro) return;
             lastGyro = event.timestamp;
+            if (delivery != null) delivery.observed(true);
 
             gyro = MotionValues.convert(values[0] - bias[0], values[1] - bias[1], values[2] - bias[2], rotation, true);
         } else if (event.sensor.getType() == Sensor.TYPE_ACCELEROMETER && accelActive) {
             if (event.timestamp <= lastAccel) return;
             lastAccel = event.timestamp;
+            if (delivery != null) delivery.observed(false);
             accel = MotionValues.convert(values[0], values[1], values[2], rotation, false);
         } else return;
         if (event.timestamp - lastSent >= 16_000_000) {
             lastSent = event.timestamp;
-            reports.motion(gyro, accel);
+            reports.motion(gyro, accel, callback, age);
+            if (delivery != null) delivery.published();
         }
     }
 

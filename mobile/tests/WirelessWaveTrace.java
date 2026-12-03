@@ -55,7 +55,8 @@ public final class WirelessWaveTrace {
                 } else {
                     if (size / 2 != wire.length) throw new IOException("The wire payload does not match the source length.");
                     trace(input, wire, args[2], Integer.parseInt(args[3]), Integer.parseInt(args[4]),
-                            Boolean.parseBoolean(args[5]), profile.equals("Comparison"), profile.startsWith("Cortex"));
+                            Boolean.parseBoolean(args[5]), profile.equals("Comparison"), profile.startsWith("Cortex"),
+                            args.length > 7 ? Integer.parseInt(args[7]) : -1, profile);
                 }
                 return;
             }
@@ -64,7 +65,8 @@ public final class WirelessWaveTrace {
         throw new IOException("Expected a 48 kHz float32 stereo capture.");
     }
 
-    private static void trace(ByteBuffer input, byte[] wire, String path, int peak, int strength, boolean jitter, boolean comparison, boolean cortex)
+    private static void trace(ByteBuffer input, byte[] wire, String path, int peak, int strength, boolean jitter,
+            boolean comparison, boolean cortex, int missingFrame, String profile)
             throws IOException {
         Metric original = new Metric("wasapi"), sent = new Metric("wire_sent"), received = new Metric("wire_received");
         Metric resampled = new Metric("resampled"), dc = new Metric("dc_filtered");
@@ -74,13 +76,18 @@ public final class WirelessWaveTrace {
         int rate = cortex ? LivePcmBuffer.CORTEX_RATE : PcmClip.RATE;
         int frameCount = wire.length / WIRE_PACKET_BYTES;
         int trailingPairs = input.remaining() % FLOAT_PACKET_BYTES / 8;
-        if (frameCount < 3) throw new IOException("Use at least 15 ms of capture.");
+        if (frameCount < 3 || missingFrame >= frameCount - 1 || (missingFrame >= 0 && missingFrame < 3))
+            throw new IOException("Use at least 15 ms of capture and choose an interior gap after priming.");
         PcmPlayback.Stop stop = new PcmPlayback.Stop();
 
         try (PrintWriter csv = new PrintWriter(Files.newBufferedWriter(Paths.get(path)));
              OutputStream packets = Files.newOutputStream(Paths.get(path + ".usb.bin"))) {
             csv.println("stage,pair,time_ns,left,right");
-            ReplayClock clock = new ReplayClock(input, wire, frameCount, jitter, cortex, csv, original, sent, received);
+            ReplayClock clock = new ReplayClock(input, wire, frameCount, jitter, cortex, missingFrame, csv, original, sent, received);
+            boolean noPeak = profile.contains("NoPeak") || profile.contains("NoLimits");
+            boolean noRms = profile.contains("NoRms") || profile.contains("NoLimits");
+            short[] offlineWords = noPeak || noRms ? new short[2 * PcmPlayback.PAIRS_PER_PACKET] : null;
+            int[] offlineIndex = {0};
             LivePcmBuffer buffer = new LivePcmBuffer(new LivePcmBuffer.Observer() {
                 public void resampled(double l, double r) { resampled.addCodes(csv, clock.now(), l, r); }
                 public void dcFiltered(int l, int r) { dc.addCodes(csv, clock.now(), l, r); }
@@ -90,8 +97,12 @@ public final class WirelessWaveTrace {
                     limited.addCodes(csv, clock.now(), l, r);
                     leftImpact.add(sl, pl, l);
                     rightImpact.add(sr, pr, r);
+                    if (offlineWords != null) {
+                        offlineWords[offlineIndex[0]++] = l;
+                        offlineWords[offlineIndex[0]++] = r;
+                    }
                 }
-            }, clock::now, peak, comparison, null, rate);
+            }, clock::now, noPeak ? 32768 : peak, comparison, null, rate, !noRms);
             clock.buffer = buffer;
             buffer.setStrength(strength);
             clock.advance((cortex ? 3 : 2) * NETWORK_NS);
@@ -99,6 +110,10 @@ public final class WirelessWaveTrace {
             final long[] schedule = {-1, Long.MAX_VALUE, 0}; // previous packet, shortest gap, longest gap
             final int[] intervalTotals = new int[4];
             PcmPlayback.Result result = PcmPlayback.playLive(buffer, clock, frame -> {
+                if (offlineWords != null && offlineIndex[0] == offlineWords.length) {
+                    HyperSenseProtocol.framePcm(frame, offlineWords, 0, Short.MIN_VALUE, Short.MAX_VALUE);
+                    offlineIndex[0] = 0;
+                }
                 packets.write(frame);
                 csv.println("usb_packet," + writes[0] + "," + clock.now() + ",,");
                 if (writes[0]++ > 0 && stop.requestedAt() < 0) {
@@ -129,7 +144,8 @@ public final class WirelessWaveTrace {
                 metric.report();
             leftImpact.report("left", rate);
             rightImpact.report("right", rate);
-            if (sent.hash != received.hash || sent.pairs != received.pairs)
+            if (missingFrame < 0 ? sent.hash != received.hash || sent.pairs != received.pairs :
+                    sent.pairs - received.pairs != 240 || buffer.concealedPairs() != rate / 200)
                 throw new IOException("PCM received by Mobile differed from the Windows payload.");
             if (limited.pairs != 0 && (limited.hash != usb.hash || limited.pairs != usb.pairs))
                 throw new IOException("USB packet words differed from the limiter output.");
@@ -158,15 +174,17 @@ public final class WirelessWaveTrace {
         final long finish;
         boolean delayedWake;
         int nextFrame;
+        final int missingFrame;
         LivePcmBuffer buffer;
 
-        ReplayClock(ByteBuffer source, byte[] wire, int frames, boolean jitter, boolean padEnd, PrintWriter csv,
+        ReplayClock(ByteBuffer source, byte[] wire, int frames, boolean jitter, boolean padEnd, int missingFrame, PrintWriter csv,
                 Metric original, Metric sent, Metric received) {
             this.source = source;
             this.wire = wire;
             this.frames = frames;
             this.jitter = jitter;
             this.padEnd = padEnd;
+            this.missingFrame = missingFrame;
             this.csv = csv;
             this.original = original;
             this.sent = sent;
@@ -201,11 +219,12 @@ public final class WirelessWaveTrace {
                     original.add(csv, now, source.getFloat(), source.getFloat());
                     sent.addCodes(csv, now, bytes.getShort(), bytes.getShort());
                 }
+                if (nextFrame++ == missingFrame) continue;
                 WirelessReceiver.decodePayload(payload, decoded);
+                if (nextFrame - 2 == missingFrame && missingFrame >= 0) buffer.concealGap(1);
                 for (int i = 0; i < decoded.length; i += 2)
                     received.addCodes(csv, now, decoded[i], decoded[i + 1]);
                 buffer.submit(decoded);
-                nextFrame++;
                 if (padEnd && nextFrame == frames) buffer.markIdle();
             }
             now = deadline;

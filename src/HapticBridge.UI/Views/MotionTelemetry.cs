@@ -14,6 +14,18 @@ public sealed class MotionTelemetry : FrameworkElement
     private static readonly Typeface Number = new("Consolas");
     private (DiagnosticAxes Gyro, DiagnosticAxes Accel, bool Available) _state;
 
+    public MotionTelemetry()
+    {
+        ToolTip = "Motion report";
+        ToolTipOpening += (_, _) =>
+        {
+            ToolTip = _state.Available
+                ? $"Encoded counts (X, Y, Z)\nGyroscope {_state.Gyro.X}, {_state.Gyro.Y}, {_state.Gyro.Z}" +
+                  $"\nAcceleration {_state.Accel.X}, {_state.Accel.Y}, {_state.Accel.Z}"
+                : "Motion report unavailable";
+        };
+    }
+
     internal void Display(DualSenseDiagnosticReport report, bool available)
     {
         var next = (report.Gyroscope, report.Accelerometer, available);
@@ -28,7 +40,7 @@ public sealed class MotionTelemetry : FrameworkElement
         Brush muted = TryFindResource("TextSecondaryBrush") as Brush ?? Brushes.LightGray;
         Brush track = TryFindResource("CardBgBrush") as Brush ?? Brushes.DarkSlateGray;
         Group("Gyroscope · °/s", 0, _state.Gyro, 16, 720);
-        Group("Accelerometer · g", ActualHeight / 2, _state.Accel, 8192, 2);
+        Group("Acceleration with gravity · g", ActualHeight / 2, _state.Accel, 8192, 2);
 
         void Group(string title, double top, DiagnosticAxes values, int denominator, int range)
         {

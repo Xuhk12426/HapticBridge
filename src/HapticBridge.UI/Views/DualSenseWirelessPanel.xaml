@@ -98,6 +98,8 @@
                                Style="{StaticResource WirelessCaption}" Margin="0,5,0,8" />
                     <Button x:Name="ApplyButton" Content="Apply settings" Click="ApplySettings"
                             Style="{StaticResource WirelessAction}" HorizontalAlignment="Left" />
+                    <Button Content="Export session diagnostics" Click="ExportSessionDiagnostics"
+                            Style="{StaticResource WirelessAction}" HorizontalAlignment="Left" />
                     <Expander Header="Pairing file recovery" Foreground="{DynamicResource TextPrimaryBrush}" Margin="0,6,0,0">
                         <StackPanel Margin="0,6,0,0">
                             <TextBlock Style="{StaticResource WirelessCaption}"

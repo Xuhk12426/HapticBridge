@@ -28,10 +28,16 @@ final class StereoDecimator {
         if (++phase != factor) return false;
         phase = 0;
         left = right = 0;
-        for (int tap = 0; tap < taps; tap++) {
-            int index = (position + tap) % taps;
-            left += history[0][index] * coefficients[tap];
-            right += history[1][index] * coefficients[tap];
+        double[] leftHistory = history[0], rightHistory = history[1];
+        int tap = 0;
+        // Consume both contiguous spans in the original coefficient order.
+        for (int index = position; index < taps; index++, tap++) {
+            left += leftHistory[index] * coefficients[tap];
+            right += rightHistory[index] * coefficients[tap];
+        }
+        for (int index = 0; index < position; index++, tap++) {
+            left += leftHistory[index] * coefficients[tap];
+            right += rightHistory[index] * coefficients[tap];
         }
         return true;
     }

@@ -55,7 +55,7 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'PCM playback test failed.' }
     & $java -cp "$($classes.FullName);$($testClasses.FullName)" dev.hapticbridge.mobile.SessionTests
     if ($LASTEXITCODE -ne 0) { throw 'Mobile session tests failed.' }
-    Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'assets/RetroRazer-LICENSE.txt') -Destination $assets.FullName
+    Get-ChildItem -LiteralPath (Join-Path $PSScriptRoot 'assets') -File | Copy-Item -Destination $assets.FullName
     Copy-Item -LiteralPath (Join-Path $PSScriptRoot '../src/HapticBridge.UI/Assets/RazerDualSenseInstaller.png') -Destination (Join-Path $assets.FullName 'logo.png')
     $classFiles = Get-ChildItem $classes.FullName -Recurse -File -Filter '*.class' | Select-Object -ExpandProperty FullName
     & $java -cp (Join-Path $buildTools 'lib/d8.jar') com.android.tools.r8.D8 --min-api 29 --lib $jar.FullName --output $dex.FullName @classFiles

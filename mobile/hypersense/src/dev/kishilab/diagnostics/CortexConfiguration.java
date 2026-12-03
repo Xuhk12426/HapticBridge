@@ -41,9 +41,11 @@ public final class CortexConfiguration {
         for (int i = 1; i < baseline.length; i++) {
             if (!send(stop, writer, observer, "startup-report-" + (i + 1), baseline[i])) return false;
         }
-        return send(stop, writer, observer, "left-sensitivity",
+        // The 02.02.00.00 firmware uses one shared gain. Preserve both Cortex writes
+        // for older firmware, always sending the same value for both report selectors.
+        return send(stop, writer, observer, "sensitivity-selector-1",
                     HyperSenseProtocol.featureReport(0x11, 0x02, 0, 1, sensitivity.value))
-                && send(stop, writer, observer, "right-sensitivity",
+                && send(stop, writer, observer, "sensitivity-selector-2",
                     HyperSenseProtocol.featureReport(0x11, 0x02, 0, 2, sensitivity.value))
 
                 && stop.requestedAt() < 0;

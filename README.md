@@ -1,19 +1,27 @@
-HapticBridge 2.3.3 Alpha 2 pairs the Windows desktop app with the signed Android Mobile 2.3.3 APK for DualSense Wireless testing. Stable users can continue with [HapticBridge 1.4.2](https://github.com/Xuhk12426/HapticBridge/releases/tag/v1.4.2) and its Apollo/Artemis setup.
+# HapticBridge 2.5.0 — Alpha 3
 
-## What’s new
+Alpha 3 pairs the Windows portable app and signed HapticBridge Mobile. Android Diagnostics can also run on its own with a compatible Razer Kishi V2 Pro.
 
-- **Windows design system.** Theme-aware username and secure password fields, dropdowns, menus, dialogs, and focus states. Windows includes Light, Dark, and System themes with six accents.
-- **Android interface.** Clearer setup and connection status, a touchpad that adapts to portrait and landscape, and improved layouts for larger text and display cutouts.
-- **Haptic profile access.** Choose A, B, or C in Mobile settings before connecting. Profile C exposes controller sensitivity and master volume. **Profile D is available for offline replay only.**
+## Install or update
 
-## Verification and hardware status
+- **Android** uses Android 10 or later with USB host support. Download the signed APK and install it over the existing HapticBridge Mobile package. On the Vivo S7e, enable OTG if Android does not see the attached Kishi.
+- **Windows** uses Windows 11 x64 with the .NET 10 Desktop Runtime. Unpack the complete ZIP to a new folder and run HapticBridge.exe. Keep the previous folder for rollback. The standalone virtual DualSense still needs the supported VIIPER and USB/IP setup. Follow existing prerequisites before connecting a game.
+- Install matching Windows and Mobile versions for routine use. For Android rollback, Android may require uninstalling the newer APK, which can remove saved app data and pairings.
 
-All 138 Windows and Java interoperability tests, the Mobile host suites, and 59 Android 10 emulator checks passed. The signed APK completed PIN confirmation, authenticated over TLS, saved the pairing, and reconnected after an app restart. A separate hardware preview verified two touch contacts, a separate click, and connection recovery using simulated controller readiness.
+## Changes
 
-**Physical Kishi operation, actuator strength, hardware sensitivity, motion accuracy, and real-device compatibility remain pending verification for Alpha 2.** Some haptic effects may feel weaker than in 1.x.
+- Dashboard keeps Controller, Game Streaming and Diagnostics in view and reports their requirements. The combined Artemis experiment remains private. The standalone release keeps game launch unavailable.
+- Offline Diagnostics uses the same component artwork and PlayStation button conventions as the Windows Testing tab. It shows live Kishi input, local touchscreen contacts and phone motion. Local cues include left, right and stereo grip patterns, pulse, sweep and selectable test frequencies. Import stereo PCM16 WAV at 4, 12 or 48 kHz for up to eight seconds and replay the same source. Stop is always visible during diagnostics.
+- Local playback offers legacy A and 4 kHz B/C replay. B and C use the same host PCM processing and matched sensitivity and master settings during local comparison. Meters indicate digital PCM activity. The local export includes source and USB PCM metrics, USB state and timing, and motion calibration. Controller firmware is reported as unverified.
+- Android has compact and expandable latency views. Windows uses simpler input and haptic panels. Reset establishes a fresh peer-clock exchange to reject old observations. Per-stage statistics include all accepted observations since Reset and retain recent raw rows for export. Software endpoints and clock uncertainty are shown.
+- Windows checks a returned VIIPER bus identifier before removing a device registration. Native USB/IP import rejection 0xe1020001 can still require a paired trace. Docked motion calibration needs physical follow-up.
+- Firmware research identified native filtering, envelope rendering, conditional attenuation and driver command saturation. The experimental amplitude comparisons run offline. Playable paths stay within the existing guardrails. [Firmware findings](KISHI_FIRMWARE_02.02.md)
 
-## Downloads
+## Test locally on the Vivo
 
-- Extract the Windows ZIP and keep its files together. Use Windows 11 x64 with the .NET 10 Desktop Runtime and a working VIIPER/USB-IP setup for standalone play.
-- Install the signed Mobile APK on Android 10 or later. Connect both devices to the same local network and follow the six-digit PIN prompts.
-- Use `SHA256SUMS.txt` to verify both downloads. The release tag contains the corresponding application source from verified development checkpoint `0a2ade1`.
+1. Open **Diagnostics** with Wi-Fi off. Attach the Kishi, grant USB permission and select **Connect** inside Diagnostics to initialize HyperSense. Check face buttons, D-pad, sticks and clicks, shoulders, triggers and menus. Test two fingers on the illustrated touchpad. Hold the phone still and run **Measure stationary motion**.
+2. Start with **Left grip**, then **Right grip**, **Stereo**, **Pulse** and **Sweep**. Check which grip moves. Stop a pattern midway. Unplug during another pattern, then reconnect and initialize again. Check that playback waits for a new action.
+3. Import an eight-second-or-shorter stereo PCM16 WAV containing quiet effects, a transient and a sustained segment. Compare A and B at the same app strength. Replay with B/C matched, with the understanding that both now share firmware settings for this local control. Note texture, perceived strength, relative strengths, sharpness, decay and stereo separation. Export the local report with your impressions.
+4. When the Windows PC is available, pair to standalone, rotate and return to Controller, check Windows Testing and reset the latency panel during activity. Record router or hotspot topology with the results.
+
+The standalone software and test suite cover emulator and simulated runs. Alpha 3 needs a fresh physical Vivo/Kishi session for USB cadence, tactile output, reconnection and docked sensor validation. The latency views report software delivery endpoints and cannot time actuator movement or button-to-display response.

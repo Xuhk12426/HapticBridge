@@ -8,7 +8,8 @@ param(
     [ValidateSet(8500, 12000)] [int]$Peak = 8500,
     [ValidateRange(0, 100)] [int]$Strength = 100,
     [switch]$Jitter,
-    [ValidateSet('Legacy','Comparison','CortexRate','CortexConfig','Transparent','Transparent4k')] [string]$Profile = 'Legacy'
+    [int]$DropFrame = -1,
+    [ValidateSet('Legacy','Comparison','CortexRate','CortexConfig','CortexNoPeak','CortexNoRms','CortexNoLimits','Transparent','Transparent4k')] [string]$Profile = 'Legacy'
 )
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
@@ -26,12 +27,12 @@ try {
         if ($LASTEXITCODE -ne 0) { throw 'Windows PCM conversion failed.' }
     }
     $module = Join-Path $root 'mobile/hypersense/src/dev/kishilab/diagnostics'
-    $portable = @('HyperSenseProtocol', 'PcmClip', 'PcmPlayback', 'LivePcmBuffer', 'StereoDecimator', 'HapticSignalStats') |
+    $portable = @('HyperSenseProtocol', 'PcmClip', 'PcmPlayback', 'LivePcmBuffer', 'StereoDecimator', 'HapticSignalStats', 'LiveLatency', 'LocalHapticSource', 'CortexConfiguration') |
         ForEach-Object { Join-Path $module "$_.java" }
     & $JavaCompiler --release 8 -d $classes.FullName @portable (Join-Path $root 'mobile/src/dev/hapticbridge/mobile/WirelessReceiver.java') (Join-Path $root 'mobile/src/dev/hapticbridge/mobile/ControllerReports.java') (Join-Path $root 'mobile/tests/WirelessWaveTrace.java') (Join-Path $root 'mobile/tests/TransparentWaveReference.java')
     if ($LASTEXITCODE -ne 0) { throw 'Trace compilation failed.' }
     $java = Join-Path (Split-Path (Resolve-Path -LiteralPath $JavaCompiler).Path) 'java.exe'
-    & $java -cp $classes.FullName dev.kishilab.diagnostics.WirelessWaveTrace $Capture $wire $OutputCsv $Peak $Strength $Jitter.IsPresent.ToString() $Profile
+    & $java -cp $classes.FullName dev.kishilab.diagnostics.WirelessWaveTrace $Capture $wire $OutputCsv $Peak $Strength $Jitter.IsPresent.ToString() $Profile $DropFrame
     if ($LASTEXITCODE -ne 0) { throw 'Waveform trace failed.' }
 } finally {
     $target = (Resolve-Path -LiteralPath $classes.FullName).Path

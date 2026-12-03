@@ -44,6 +44,32 @@ public final class PcmTests {
             expect(power <= 1200L * 6000 * 6000, "sustained RMS limit");
         }
 
+        LocalHapticSource local = LocalHapticSource.read(new ByteArrayInputStream(wav));
+        CortexConfiguration matched = new CortexConfiguration(CortexConfiguration.Sensitivity.MEDIUM, 35);
+        PcmClip localB = local.prepare(false, matched), localC = local.prepare(false, matched);
+        expect(Arrays.equals(local.prepare(true, matched).samples, fixture.samples), "local A preserves the lab WAV");
+        expect(localB.sampleRate() == 4000 && localB.pairCount() == 12000 &&
+                Arrays.equals(localB.samples, localC.samples) && localB.configuration == matched,
+                "B/C reuse the recording, duration and matched firmware settings");
+        long rolling = 0;
+        for (int frame = 0; frame < localB.pairCount(); frame++) {
+            int leftSample = localB.samples[frame * 2];
+            expect(Math.abs(leftSample) <= PcmClip.PEAK_LIMIT, "local 4 kHz peak");
+            rolling += (long)leftSample * leftSample;
+            if (frame >= 400) {
+                int expired = localB.samples[(frame - 400) * 2];
+                rolling -= (long)expired * expired;
+            }
+            expect(rolling <= 400L * PcmClip.RMS_LIMIT * PcmClip.RMS_LIMIT, "local 4 kHz rolling energy");
+        }
+        for (int frame = 0; frame < 800; frame++)
+            expect(localB.samples[frame * 2 + 1] == 0, "local conditioning preserves inactive right grip");
+        FakeClock localClock = new FakeClock();
+        PcmPlayback.Result localRun = PcmPlayback.play(localB, 1000, localClock, packet -> packet.length,
+                new PcmPlayback.Stop());
+        expect(localRun.completed == 1000 && localRun.lastFrameNs - localRun.firstFrameNs == 2_997_000_000L &&
+                localRun.stopWrites == 3, "local 4 kHz packet rate and final silence");
+
         FakeClock clock = new FakeClock();
         MessageDigest fixtureWire = MessageDigest.getInstance("SHA-256");
         int[] progress = {0};

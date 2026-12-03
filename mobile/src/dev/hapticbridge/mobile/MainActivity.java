@@ -20,6 +20,8 @@ import android.widget.SeekBar;
 import android.widget.TextView;
 import android.widget.EditText;
 import dev.kishilab.diagnostics.HyperSenseOutput;
+import dev.kishilab.diagnostics.CortexConfiguration;
+import dev.kishilab.diagnostics.LocalHapticSource;
 import dev.kishilab.diagnostics.PcmClip;
 import dev.kishilab.diagnostics.TestSignals;
 import java.io.IOException;
@@ -33,6 +35,8 @@ public final class MainActivity extends Activity {
     private static final int OPEN_PAIRING = 2;
     private static final int EXPORT_USB_PROBE = 3;
     private static final int EXPORT_HAPTIC_TRACE = 4;
+    private static final int EXPORT_LATENCY = 5;
+    private static final int EXPORT_LOCAL = 6;
     private final Handler main = new Handler(Looper.getMainLooper());
     private final ExecutorService sourceWorker =
             Executors.newSingleThreadExecutor(task -> new Thread(task, "hapticbridge-source"));
@@ -40,6 +44,8 @@ public final class MainActivity extends Activity {
     private PlaybackSession<UsbDevice> session;
     private TextView controller, diagnostics, selection, strengthLabel, input;
     private Button permission, connect, disconnect, left, right, stereo, importWav, start, stop;
+    private Button pulse, sweep, usbCapture, motionMeasure, motionDelivery;
+    private boolean usbCaptureRunning;
     private SeekBar strength;
     private Uri pendingWav;
     private boolean resumed;
@@ -63,7 +69,21 @@ public final class MainActivity extends Activity {
     private Button wirelessConnect, wirelessDisconnect;
     private String usbProbeResult;
     private CompanionScreen companion;
-    private View diagnosticsPage;
+    private ScrollView diagnosticsPage;
+    private LinearLayout diagnosticsRoot, diagnosticColumns, inputTests, localTests;
+    private LocalControllerDrawing localDrawing;
+    private TextView localMotion, inputSource, levels;
+    private Button localLatency, replay, advancedButton;
+    private android.widget.Spinner localProfile;
+    private android.widget.ProgressBar[] outputMeters, sourceMeters;
+    private LocalHapticSource retainedSource;
+    private PcmClip lastPlayedClip;
+    private String sourceDescription = "", sourceStats = "", processedStats = "", localError = "";
+    private String lastProfile = "None", lastIntensity = "Unknown", exportSnapshot;
+    private CortexConfiguration comparisonIntensity;
+    private int processedStrength = 100;
+    private long sourceWork;
+    private boolean advancedVisible;
     private boolean showDiagnostics, panel, companionVisible, scanning;
     private final CompanionNavigation navigation = new CompanionNavigation();
     private CompanionNavigation.Screen displayed;
@@ -76,7 +96,10 @@ public final class MainActivity extends Activity {
     private SavedHosts savedHosts;
     private java.util.List<SavedHosts.Host> saved = java.util.Collections.emptyList();
     private java.util.List<HostDiscovery.Host> discovered = java.util.Collections.emptyList();
-    private String pendingPairing, selectedHost;
+    private String pendingPairing;
+    private TextView motionProbeStatus;
+    private TextView motionDeliveryStatus;
+    private boolean recordMotionOnReturn;
     private PinPairing pinPairing;
     private boolean startingService;
 
@@ -103,38 +126,77 @@ public final class MainActivity extends Activity {
         page.setPadding(dp(18), dp(12), dp(18), dp(20));
         scroll.addView(page);
         diagnosticsPage = scroll;
-        text(page, "HapticBridge Mobile", 24);
-        text(page, "Controller", 19);
-        controller = text(page, "", 15);
-        LinearLayout connectionActions = row(page);
+        diagnosticsRoot = new LinearLayout(this);
+        diagnosticsRoot.setOrientation(LinearLayout.VERTICAL);
+        LinearLayout top = row(diagnosticsRoot);
+        button(top, "Dashboard", this::leaveDiagnostics);
+        text(top, "Diagnostics", 20);
+        stop = button(top, "Stop", this::stopLocal);
+        diagnosticsRoot.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
+        diagnosticColumns = new LinearLayout(this);
+        page.addView(diagnosticColumns);
+        inputTests = new LinearLayout(this);
+        inputTests.setOrientation(LinearLayout.VERTICAL);
+        localTests = new LinearLayout(this);
+        localTests.setOrientation(LinearLayout.VERTICAL);
+        diagnosticColumns.addView(inputTests);
+        diagnosticColumns.addView(localTests);
+        text(inputTests, "DualSense test", 23);
+        inputSource = text(inputTests, "", 14);
+        localDrawing = new LocalControllerDrawing(this);
+        inputTests.addView(localDrawing);
+        localMotion = text(inputTests, "", 15);
+        updateDiagnosticLayout();
+        text(inputTests, "Touch the diagram pad to test two local contacts.", 13);
+        controller = text(inputTests, "", 15);
+        LinearLayout connectionActions = row(inputTests);
         permission = button(connectionActions, "Grant USB", () -> usb.requestPermission());
         connect = button(connectionActions, "Connect", () -> {
             usb.refresh();
             session.connect();
         });
-        disconnect = button(connectionActions, "Disconnect", () -> session.disconnect());
+        disconnect = button(connectionActions, "Disconnect", () -> { stopLocal(); session.disconnect(); render(); });
 
-        text(page, "Wireless haptics and input", 19);
-        pairing = field(page, "Paste the Windows pairing code");
+        LinearLayout advanced = new LinearLayout(this);
+        advanced.setOrientation(LinearLayout.VERTICAL);
+        advanced.setVisibility(View.GONE);
+        text(advanced, "Wireless haptics and input", 19);
+        pairing = field(advanced, "Paste the Windows pairing code");
         pairing.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD);
         pairing.setSaveEnabled(false);
-        button(page, "Import pairing file", () -> startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT)
+        button(advanced, "Import pairing file", () -> startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT)
                 .addCategory(Intent.CATEGORY_OPENABLE).setType("text/plain"), OPEN_PAIRING));
-        wirelessStatus = text(page, "", 15);
-        LinearLayout wirelessActions = row(page);
+        wirelessStatus = text(advanced, "", 15);
+        LinearLayout wirelessActions = row(advanced);
         wirelessConnect = button(wirelessActions, "Connect", () -> connectCode(pairing.getText().toString()));
         wirelessDisconnect = button(wirelessActions, "Disconnect", this::stopWireless);
 
-        text(page, "Haptic testing", 19);
-        LinearLayout cues = row(page);
-        left = button(cues, "Left test", () -> cue("Left test", true, false));
-        right = button(cues, "Right test", () -> cue("Right test", false, true));
-        stereo = button(cues, "Stereo test", () -> cue("Stereo test", true, true));
-        importWav = button(page, "Import stereo WAV", this::openWav);
-        button(page, "Short stereo pulse", () -> prepareDiagnostic("Short stereo pulse", false));
-        button(page, "Left/right sweep", () -> prepareDiagnostic("Left/right sweep", true));
-        selection = text(page, "", 15);
-        strengthLabel = text(page, "Output strength 100%", 15);
+        text(localTests, "Haptic testing", 19);
+        LinearLayout cues = row(localTests);
+        left = button(cues, "Left grip", () -> cue("Left grip", true, false));
+        right = button(cues, "Right grip", () -> cue("Right grip", false, true));
+        stereo = button(cues, "Stereo", () -> cue("Stereo", true, true));
+        LinearLayout signals = row(localTests);
+        pulse = button(signals, "Pulse", () -> prepareDiagnostic("Stereo pulse", false));
+        sweep = button(signals, "Sweep", () -> prepareDiagnostic("Left/right sweep", true));
+        importWav = button(signals, "Import WAV", this::openWav);
+        button(localTests, "Test frequency", this::chooseLocalFrequency);
+        localProfile = companion.picker("Local haptic profile", new String[]{"A · 12 kHz legacy test",
+                "B · 4 kHz matched intensity", "C · 4 kHz matched intensity"});
+        localProfile.setSelection(companion.prefs.getInt("localProfile", 0));
+        localProfile.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener() {
+            @Override public void onItemSelected(android.widget.AdapterView<?> parent, View view, int index, long id) {
+                companion.prefs.edit().putInt("localProfile", index).apply();
+            }
+            @Override public void onNothingSelected(android.widget.AdapterView<?> parent) { }
+        });
+        localTests.addView(localProfile);
+        text(localTests, "B and C share PCM processing and use matched firmware settings here.", 13);
+        selection = text(localTests, "", 15);
+        sourceMeters = addMeters(localTests, "Source PCM", 32768);
+        outputMeters = addMeters(localTests, "USB PCM", PcmClip.PEAK_LIMIT);
+        levels = text(localTests, "", 13);
+        strengthLabel = text(localTests, "Output strength 100%", 15);
         strength = new SeekBar(this);
         strength.setMax(100);
         strength.setProgress(StreamingService.running ? StreamingService.strength : companion.prefs.getInt("strength", 100));
@@ -150,24 +212,41 @@ public final class MainActivity extends Activity {
             @Override public void onStartTrackingTouch(SeekBar bar) { }
             @Override public void onStopTrackingTouch(SeekBar bar) { }
         });
-        page.addView(strength);
+        localTests.addView(strength);
         strengthLabel.setText("Output strength " + strength.getProgress() + "%");
-        LinearLayout playbackActions = row(page);
-        start = button(playbackActions, "Start", () -> {
-            if (session.start()) playbackInputEvents = 0;
+        LinearLayout playbackActions = row(localTests);
+        start = button(playbackActions, "Play selected", this::playLocal);
+        replay = button(playbackActions, "Switch B/C and replay", () -> {
+            localProfile.setSelection(localProfile.getSelectedItemPosition() == 1 ? 2 : 1);
+            playLocal();
         });
-        stop = button(playbackActions, "Stop", () -> { session.stop(); stopWireless(); });
-
-        text(page, "Diagnostics", 19);
-        diagnostics = text(page, "", 15);
-        button(page, "Export haptic diagnostics", this::exportHapticTrace);
-        text(page, "Controller input", 19);
-        input = text(page, "", 15);
-        addUsbProbe(page);
+        diagnostics = text(advanced, "", 15);
+        button(advanced, "Export wireless haptic diagnostics", this::exportHapticTrace);
+        motionMeasure = button(inputTests, "Measure stationary motion", this::measureMotion);
+        motionProbeStatus = text(inputTests, motion.calibrationResult(), 13);
+        motionDeliveryStatus = text(advanced, "No live motion recorded.", 15);
+        motionDelivery = button(advanced, "Record motion on controller return", () -> {
+            recordMotionOnReturn = true;
+            motionDeliveryStatus.setText("Return to a ready controller to record three seconds of live motion.");
+        });
+        localLatency = button(page, "Wireless latency", () -> companion.latency());
+        text(page, "Windows connection required for latency measurements.", 13);
+        button(page, "Export local test report", this::saveLocalReport);
+        advancedButton = button(page, "Advanced diagnostics", () -> {
+            advancedVisible = !advancedVisible;
+            advanced.setVisibility(advancedVisible ? View.VISIBLE : View.GONE);
+            advancedButton.setText(advancedVisible ? "Hide advanced diagnostics" : "Advanced diagnostics");
+        });
+        page.addView(advanced);
+        input = text(advanced, "", 15);
+        addUsbProbe(advanced);
         usb = new UsbController(this, this::render);
         session = usb.session;
         session.setStrength(strength.getProgress());
         setGripStrength();
+        usb.refresh();
+        if (saved != null && saved.getBoolean("diagnostics")) showDiagnostics();
+        else if (saved != null && saved.getBoolean("controller") && companionReady()) navigation.showController();
         render();
         sourceWorker.execute(() -> {
             savedHosts.migrate();
@@ -176,8 +255,18 @@ public final class MainActivity extends Activity {
         startScan(false);
     }
 
+    @Override protected void onSaveInstanceState(Bundle state) {
+        super.onSaveInstanceState(state);
+        state.putBoolean("diagnostics", showDiagnostics);
+        state.putBoolean("controller", controllerVisible() || displayed == CompanionNavigation.Screen.LOADING);
+    }
+
     private void connectCode(String code) {
-            if (startingService || StreamingService.running) return;
+        connectCode(code, false);
+    }
+
+    private void connectCode(String code, boolean resolveSavedAddress) {
+            if (startingService || StreamingService.running || usbCaptureRunning) return;
             usb.refresh();
             String[] values = code.trim().split("/", -1);
             if (values.length != 4 || !values[0].equals("HB3") ||
@@ -189,11 +278,11 @@ public final class MainActivity extends Activity {
             }
             pairingError = null;
             pendingPairing = code.trim();
-            selectedHost = values[1];
             session.disconnect();
             Intent service = new Intent(this, StreamingService.class)
                     .putExtra("host", values[1])
                     .putExtra("fingerprint", values[2]).putExtra("token", values[3])
+                    .putExtra("resolveSavedAddress", resolveSavedAddress)
                     .putExtra("strength", strength.getProgress());
             try {
                 startingService = true;
@@ -223,19 +312,43 @@ public final class MainActivity extends Activity {
         }
     }
 
-    private boolean companionReady() {
+    boolean companionReady() {
         UsbDevice attached = usb.attached();
         return ControllerReadiness.canOpenCompanion(StreamingService.authenticated, reports().companionReady,
                 attached != null, session.status().permission, StreamingService.hyperSenseReady(attached));
     }
 
+    private android.content.Intent artemisLibraryIntent() {
+        return new android.content.Intent().setClassName(getPackageName(), "com.limelight.PcView");
+    }
+
+    boolean hasIntegratedLibrary() {
+        try {
+            return getPackageManager().getActivityInfo(artemisLibraryIntent().getComponent(), 0).enabled;
+        } catch (android.content.pm.PackageManager.NameNotFoundException unavailable) {
+            return false;
+        }
+    }
+
+    void openIntegratedLibrary() {
+        if (!hasIntegratedLibrary()) return;
+        showDashboard();
+        startActivity(artemisLibraryIntent());
+    }
+
     void showDiagnostics() {
+        navigation.showDashboard();
+        refreshMotion();
         showDiagnostics = true;
         companionVisible = false;
-        setContentView(diagnosticsPage);
-        companion.styleDiagnostics(diagnosticsPage);
+        setContentView(diagnosticsRoot);
+        diagnosticsPage.scrollTo(0, 0);
+        companion.styleDiagnostics(diagnosticsRoot);
+        motionProbeStatus.setText(motion.calibrationResult());
         updateImmersion(false);
         refreshMotion();
+        refreshInput();
+        render();
     }
 
     void disconnectCompanion() {
@@ -252,6 +365,7 @@ public final class MainActivity extends Activity {
     }
 
     void returnToController() {
+        if (!companionReady()) return;
         interfaceError = null;
         navigation.showController();
         rebuildCompanion();
@@ -273,7 +387,7 @@ public final class MainActivity extends Activity {
         if (showDiagnostics || destroyed) return;
         CompanionNavigation.Screen next = targetScreen();
         if (next == CompanionNavigation.Screen.LOADING && companionVisible && loadingView != null) return;
-        if (loadingView != null) motion.stop();
+        if (loadingView != null) stopLoadingMotion();
         loadingView = null;
         if (panel) {
             panel = false;
@@ -303,6 +417,12 @@ public final class MainActivity extends Activity {
         }
     }
 
+    private void stopLoadingMotion() {
+        boolean collecting = motion.isCalibrating();
+        motion.stop();
+        if (collecting) StreamingService.recordMotion(this, motion.calibrationResult());
+    }
+
     private void finishLoading(View loading) {
         if (destroyed || loadingView != loading || showDiagnostics) return;
         if (!resumed || targetScreen() != CompanionNavigation.Screen.LOADING) {
@@ -318,12 +438,25 @@ public final class MainActivity extends Activity {
         motion.calibrate(companion.prefs.getBoolean("gyro", true), companion.prefs.getBoolean("accel", true), valid -> {
             if (destroyed || loadingView != loading || showDiagnostics) return;
             loadingView = null;
+            StreamingService.recordMotion(this, motion.calibrationResult());
+            refreshMotion();
             if (!valid) android.widget.Toast.makeText(this,
-                    "Motion calibration timed out. Continuing with the available sensor calibration.",
+                    motion.calibrationResult().startsWith("Calibration timed out") ?
+                            "Motion calibration timed out. The previous gyro bias is still in use." :
+                            "Motion calibration could not start. See Motion diagnostics.",
                     android.widget.Toast.LENGTH_LONG).show();
             if (targetScreen() == CompanionNavigation.Screen.LOADING) openController();
             else rebuildCompanion();
         });
+    }
+
+    private void measureMotion() {
+        motion.calibrate(motion.hasGyroscope(), motion.hasAccelerometer(), valid -> {
+            motionProbeStatus.setText(motion.calibrationResult());
+            StreamingService.recordMotion(this, motion.calibrationResult());
+            refreshMotion();
+        });
+        motionProbeStatus.setText(motion.calibrationResult());
     }
 
     private void openController() {
@@ -374,13 +507,27 @@ public final class MainActivity extends Activity {
     void refreshMotion() {
         boolean active = !showDiagnostics && controllerVisible() && companionReady() && resumed && hasWindowFocus();
         reports().setPanel(active);
+        dev.kishilab.diagnostics.LiveLatency.INSTANCE.overlaySelected =
+                active && companion.prefs.getBoolean("latencyOverlay", false) ? 3 : 0;
         int rotation = getWindowManager().getDefaultDisplay().getRotation();
         if (active && (!panel || motionRotation != rotation)) {
             motion.start(companion.prefs.getBoolean("gyro", true), companion.prefs.getBoolean("accel", true), rotation);
             motionRotation = rotation;
         }
+        if (active && recordMotionOnReturn) {
+            recordMotionOnReturn = false;
+            motion.recordMotionDelivery(summary -> {
+                motionDeliveryStatus.setText(summary);
+                StreamingService.recordMotion(this, summary);
+            });
+        }
         if (!active && panel) motion.stop();
         panel = active;
+        if (showDiagnostics && resumed && hasWindowFocus() && !motion.isCalibrating() &&
+                (!motion.isSampling() || motionRotation != rotation)) {
+            motion.start(motion.hasGyroscope(), motion.hasAccelerometer(), rotation);
+            motionRotation = rotation;
+        }
     }
 
     void requestGyroZero() {
@@ -459,7 +606,7 @@ public final class MainActivity extends Activity {
         for (SavedHosts.Host host : saved) {
             if (visible.contains(host.id)) continue;
             labels.add("Saved PC · " + host.address);
-            choices.add(() -> connectSaved(host.id, host.address));
+            choices.add(() -> connectSaved(host.id, host.address, true));
         }
         android.app.AlertDialog.Builder dialog = new android.app.AlertDialog.Builder(companion.dialogContext()).setTitle("Select PC")
                 .setNeutralButton("Advanced", (popup, choice) -> manualPair())
@@ -548,13 +695,19 @@ public final class MainActivity extends Activity {
     }
 
     private void connectSaved(String id, String address) {
+        connectSaved(id, address, false);
+    }
+
+    private void connectSaved(String id, String address, boolean resolveSavedAddress) {
         sourceWorker.execute(() -> {
             try {
                 String code = savedHosts.read(id);
                 if (code == null) return;
                 String[] parts = code.split("/", -1);
                 String relocated = "HB3/" + address + "/" + parts[2] + "/" + parts[3];
-                main.post(() -> { if (!destroyed && resumed && pinPairing == null) connectCode(relocated); });
+                main.post(() -> {
+                    if (!destroyed && resumed && pinPairing == null) connectCode(relocated, resolveSavedAddress);
+                });
             } catch (Exception error) {
                 main.post(() -> pairingError = "Saved pairing is unavailable. Retry or forget this PC and pair again.");
             }
@@ -623,8 +776,7 @@ public final class MainActivity extends Activity {
 
     @Override public void onBackPressed() {
         if (showDiagnostics) {
-            showDiagnostics = false;
-            rebuildCompanion();
+            leaveDiagnostics();
         } else if (controllerVisible() || displayed == CompanionNavigation.Screen.LOADING) {
             showDashboard();
         } else super.onBackPressed();
@@ -633,8 +785,14 @@ public final class MainActivity extends Activity {
     @Override public void onConfigurationChanged(android.content.res.Configuration configuration) {
         super.onConfigurationChanged(configuration);
         if (companion == null) return;
-        if (showDiagnostics) companion.styleDiagnostics(diagnosticsPage);
+        if (showDiagnostics) { updateDiagnosticLayout(); companion.styleDiagnostics(diagnosticsRoot); }
         else rebuildCompanion();
+    }
+
+    void exportLatency() {
+        startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
+                .setType("text/plain").putExtra(Intent.EXTRA_TITLE, "hapticbridge-latency-" +
+                        System.currentTimeMillis() + ".txt"), EXPORT_LATENCY);
     }
 
     void exportHapticTrace() {
@@ -658,13 +816,12 @@ public final class MainActivity extends Activity {
                 new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
                         .setType("text/plain").putExtra(Intent.EXTRA_TITLE, "kishi-usb-input.txt"), EXPORT_USB_PROBE));
         export.setEnabled(false);
-        Button capture = new Button(this);
-        capture.setText("Capture USB input");
-        page.addView(capture);
-        capture.setOnClickListener(view -> {
+        usbCapture = button(page, "Capture USB input", () -> {
+            if (!canCaptureUsb(session.status())) return;
             int number = routes.getSelectedItemPosition();
             boolean takeover = allowTakeover.isChecked();
-            capture.setEnabled(false);
+            usbCaptureRunning = true;
+            render();
             export.setEnabled(false);
             status.setText("Switch apps now to test capture without Mobile in focus.");
             android.hardware.usb.UsbManager manager =
@@ -672,7 +829,8 @@ public final class MainActivity extends Activity {
             sourceWorker.execute(() -> {
                 try { Thread.sleep(5000); }
                 catch (InterruptedException canceled) { Thread.currentThread().interrupt(); return; }
-                String transcript = KishiUsbInputProbe.capture(manager, number, takeover);
+                String transcript = StreamingService.running ? "error=Disconnect wireless before capturing USB input."
+                        : KishiUsbInputProbe.capture(manager, number, takeover);
                 main.post(() -> {
                     if (destroyed) return;
                     usbProbeResult = transcript;
@@ -680,11 +838,18 @@ public final class MainActivity extends Activity {
                     for (String line : lines) {
                         if (line.startsWith("error=") || line.startsWith("reports=")) status.setText(line);
                     }
-                    capture.setEnabled(true);
+                    usbCaptureRunning = false;
                     export.setEnabled(true);
+                    render();
                 });
             });
         });
+    }
+
+    private boolean canCaptureUsb(PlaybackSession.Status state) {
+        return !usbCaptureRunning && !StreamingService.running && !startingService && !state.busy &&
+                state.permission == PlaybackSession.Permission.GRANTED &&
+                state.connection != PlaybackSession.Connection.READY;
     }
 
     @Override protected void onResume() {
@@ -702,14 +867,21 @@ public final class MainActivity extends Activity {
     @Override protected void onPause() {
         resumed = false;
         if (loadingView != null) {
-            motion.stop();
+            stopLoadingMotion();
             loadingView = null;
             companionVisible = false;
+        }
+        if (showDiagnostics) {
+            motion.stop();
+            motionProbeStatus.setText(motion.calibrationResult());
         }
         if (StreamingService.readinessObserver == refreshReadiness) StreamingService.readinessObserver = null;
         refreshInput();
         refreshMotion();
         main.removeCallbacks(tick);
+        if (localDrawing != null) { localDrawing.clearTouches(); localDrawing.systemButton(false); }
+        sourceWork++;
+        preparing = false;
         session.setForeground(false);
         super.onPause();
     }
@@ -745,20 +917,72 @@ public final class MainActivity extends Activity {
     private void refreshInput() {
         inputUsbReady = !reports().standalone || (usb != null &&
                 usb.attached() != null && StreamingService.hyperSenseReady(usb.attached()));
-        kishiInput.refresh(resumed && hasWindowFocus() && inputUsbReady);
+        kishiInput.refresh(resumed && hasWindowFocus() && (showDiagnostics || inputUsbReady));
+        if (localDrawing != null) localDrawing.display(reports().physicalState());
+    }
+
+    private android.widget.ProgressBar[] addMeters(LinearLayout page, String name, int maximum) {
+        LinearLayout meters = row(page);
+        text(meters, name + "  ", 13);
+        android.widget.ProgressBar[] result = new android.widget.ProgressBar[2];
+        for (int i = 0; i < result.length; i++) {
+            String grip = i == 0 ? "L" : "R";
+            text(meters, grip, 13);
+            android.widget.ProgressBar meter = new android.widget.ProgressBar(this, null,
+                    android.R.attr.progressBarStyleHorizontal);
+            meter.setMax(maximum);
+            meter.setContentDescription(grip + " " + name + " activity");
+            meters.addView(meter, new LinearLayout.LayoutParams(0, dp(24), 1));
+            result[i] = meter;
+        }
+        return result;
+    }
+
+    private void updateDiagnosticLayout() {
+        boolean wide = getResources().getConfiguration().orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE;
+        diagnosticColumns.setOrientation(wide ? LinearLayout.HORIZONTAL : LinearLayout.VERTICAL);
+        inputTests.setLayoutParams(new LinearLayout.LayoutParams(wide ? 0 : -1, -2, wide ? 1 : 0));
+        localTests.setLayoutParams(new LinearLayout.LayoutParams(wide ? 0 : -1, -2, wide ? 1 : 0));
+        localTests.setPadding(dp(wide ? 16 : 0), 0, 0, 0);
+        localDrawing.setLayoutParams(new LinearLayout.LayoutParams(-1, dp(wide ? 152 : 220)));
+    }
+
+    private void leaveDiagnostics() {
+        stopLocal();
+        localDrawing.clearTouches();
+        motion.stop();
+        showDiagnostics = false;
+        refreshInput();
+        showDashboard();
+    }
+
+    private void stopLocal() {
+        sourceWork++;
+        preparing = false;
+        if (session != null) session.stop();
+        render();
     }
 
     private void cue(String name, boolean left, boolean right) {
-        usb.refresh();
-        long ticket = session.beginSubmission();
-        if (ticket == 0 || preparing) return;
-        prepare(ticket, name, () -> PcmClip.fromStereo(TestSignals.sustained(left, right)));
+        selectLocal(name, LocalHapticSource.test(TestSignals.sustained(left, right)));
+        if (start.isEnabled()) playLocal();
     }
 
     private void prepareDiagnostic(String name, boolean sweep) {
-        long ticket = session.beginSubmission();
-        if (ticket == 0 || preparing) return;
-        prepare(ticket, name, () -> PcmClip.fromStereo(TestSignals.calibration(sweep)));
+        selectLocal(name, LocalHapticSource.test(TestSignals.calibration(sweep)));
+        if (start.isEnabled()) playLocal();
+    }
+
+    private void chooseLocalFrequency() {
+        if (preparing || session.status().busy) return;
+        String[] labels = {"65 Hz", "120 Hz", "170 Hz", "240 Hz", "300 Hz"};
+        int[] frequencies = {65, 120, 170, 240, 300};
+        new android.app.AlertDialog.Builder(this).setTitle("Left and right test pulse")
+                .setItems(labels, (dialog, selected) -> {
+                    selectLocal(labels[selected] + " pulse", LocalHapticSource.test(
+                            TestSignals.calibration(false, frequencies[selected])));
+                    if (start.isEnabled()) playLocal();
+                }).setNegativeButton("Cancel", null).show();
     }
 
     private void openWav() {
@@ -768,12 +992,37 @@ public final class MainActivity extends Activity {
         try {
             startActivityForResult(picker, OPEN_WAV);
         } catch (android.content.ActivityNotFoundException exception) {
-            session.reject(session.beginSubmission(), "Android has no document picker.");
+            localError = "Android has no document picker.";
+            render();
         }
     }
 
     @Override protected void onActivityResult(int request, int result, Intent data) {
         super.onActivityResult(request, result, data);
+        if (request == EXPORT_LOCAL) {
+            if (result == RESULT_OK && data != null && data.getData() != null && exportSnapshot != null) {
+                try (java.io.OutputStream output = getContentResolver().openOutputStream(data.getData())) {
+                    if (output == null) throw new IOException("Export is unavailable.");
+                    output.write(exportSnapshot.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                } catch (IOException | SecurityException error) {
+                    android.widget.Toast.makeText(this, "Local export failed", android.widget.Toast.LENGTH_LONG).show();
+                }
+            }
+            exportSnapshot = null;
+            return;
+        }
+        if (request == EXPORT_LATENCY) {
+            if (result == RESULT_OK && data != null && data.getData() != null) {
+                try (java.io.OutputStream output = getContentResolver().openOutputStream(data.getData())) {
+                    if (output == null) throw new java.io.IOException("No export destination");
+                    output.write(dev.kishilab.diagnostics.LiveLatency.INSTANCE.summary(true)
+                            .getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                } catch (java.io.IOException | SecurityException error) {
+                    android.widget.Toast.makeText(this, "Latency export failed", android.widget.Toast.LENGTH_LONG).show();
+                }
+            }
+            return;
+        }
         if (request == EXPORT_HAPTIC_TRACE) {
             if (result == RESULT_OK && data != null && data.getData() != null) {
                 Uri destination = data.getData();
@@ -845,51 +1094,122 @@ public final class MainActivity extends Activity {
         Uri uri = pendingWav;
         pendingWav = null;
         if (uri == null || preparing) return;
-        long ticket = session.beginSubmission();
-        if (ticket == 0) return;
-        prepare(ticket, "Imported WAV", () -> {
+        long job = ++sourceWork;
+        preparing = true;
+        localError = "";
+        sourceWorker.execute(() -> {
+            LocalHapticSource loaded = null;
+            String failure = "";
             try (InputStream stream = getContentResolver().openInputStream(uri)) {
                 if (stream == null) throw new IOException("Android could not open the selected WAV.");
-                return PcmClip.readWave(stream);
+                loaded = LocalHapticSource.read(stream);
+            } catch (IOException | SecurityException error) {
+                failure = error.getMessage() == null ? "WAV import failed." : error.getMessage();
             }
-        });
-    }
-
-    private interface ClipLoader { PcmClip load() throws IOException; }
-
-    private void prepare(long ticket, String name, ClipLoader loader) {
-        preparing = true;
-        sourceWorker.execute(() -> {
-            String failure = null;
-            boolean accepted = false;
-            try {
-                accepted = session.submit(ticket, loader.load());
-            } catch (IOException | RuntimeException exception) {
-                failure = exception.getMessage();
-                if (failure == null) failure = "Could not prepare stereo PCM.";
-            }
-            final boolean queued = accepted;
-            final String error = failure;
+            LocalHapticSource next = loaded;
+            String reason = failure;
             main.post(() -> {
-                if (destroyed) return;
+                if (destroyed || job != sourceWork) return;
                 preparing = false;
-                if (error != null) session.reject(ticket, error);
-                if (queued) sourceLabel = name;
-                render();
+                if (next != null) selectLocal("Imported WAV", next);
+                else { localError = reason; render(); }
             });
         });
     }
 
+    private void selectLocal(String name, LocalHapticSource source) {
+        if (session.status().busy || preparing) return;
+        retainedSource = source;
+        sourceLabel = name;
+        sourceDescription = source.description();
+        sourceStats = source.statistics();
+        processedStats = "";
+        localError = "";
+        lastProfile = "None";
+        lastIntensity = "Unknown";
+        lastPlayedClip = null;
+        comparisonIntensity = new CortexConfiguration(StreamingService.nextSensitivity, StreamingService.nextMasterVolume);
+        render();
+    }
+
+    private void playLocal() {
+        if (retainedSource == null || preparing || startingService || StreamingService.running) return;
+        long ticket = session.beginSubmission();
+        if (ticket == 0) return;
+        long job = ++sourceWork;
+        int profile = localProfile.getSelectedItemPosition();
+        int level = strength.getProgress();
+        CortexConfiguration intensity = comparisonIntensity;
+        LocalHapticSource source = retainedSource;
+        preparing = true;
+        localError = "";
+        sourceWorker.execute(() -> {
+            PcmClip clip = null;
+            String failure = "";
+            try {
+                clip = source.prepare(profile <= 0, intensity).atStrength(level);
+            } catch (RuntimeException error) {
+                failure = "Could not prepare stereo PCM.";
+            }
+            PcmClip prepared = clip;
+            String reason = failure;
+            String statistics = clip == null ? "" : clip.statistics();
+            main.post(() -> {
+                if (destroyed || job != sourceWork) return;
+                preparing = false;
+                localError = reason;
+                if (prepared != null && !StreamingService.running && !startingService && session.submit(ticket, prepared)) {
+                    // The worker applied the captured level once. The session starts with unity.
+                    session.setStrength(100);
+                    if (session.start()) {
+                        playbackInputEvents = 0;
+                        lastPlayedClip = prepared;
+                        processedStats = statistics;
+                        processedStrength = level;
+                        lastProfile = profile <= 0 ? "A" : profile == 1 ? "B" : "C";
+                        lastIntensity = profile <= 0 ? "Legacy initialization" :
+                                "Shared " + intensity.sensitivity.value + "%, master setting " + intensity.masterVolume;
+                    }
+                    session.setStrength(strength.getProgress());
+                }
+                render();
+            });
+        });
+        render();
+    }
+
+    private void saveLocalReport() {
+        PlaybackSession.Status state = session.status();
+        UsbDevice device = usb.attached();
+        String version = "Unknown";
+        try { version = getPackageManager().getPackageInfo(getPackageName(), 0).versionName; }
+        catch (android.content.pm.PackageManager.NameNotFoundException ignored) { }
+        String hardware = device == null ? "Detached" : String.format(Locale.ROOT, "%04X:%04X", device.getVendorId(), device.getProductId());
+        String usbStatus = state.error == null ? "" : "USB status: " + state.error + "\n";
+        exportSnapshot = "HapticBridge Mobile " + version + "\nController: Razer Kishi V2 Pro compatible profile " + hardware
+                + "\nInstalled firmware: Unverified\nUSB permission: " + state.permission + "\nInitialization: " + state.connection
+                + "\nLast playback profile: " + lastProfile + "\nFirmware intensity request: " + lastIntensity
+                + "\nSource: " + sourceLabel + " " + sourceDescription + "\nSource PCM: " + sourceStats
+                + "\nProcessed USB PCM at " + processedStrength + "%: " + processedStats
+                + "\nCompleted packets: " + state.completedPackets + "\nAverage packets/s: " + state.packetsPerSecond
+                + "\nUSB transfer errors: " + state.transferFailures + "\n" + usbStatus + motion.calibrationResult()
+                + "\n" + motion.localReading() + "\nDigital PCM and USB timing only. Windows latency and physical actuator response are unavailable offline.\n";
+        startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
+                .setType("text/plain").putExtra(Intent.EXTRA_TITLE, "hapticbridge-local-test.txt"), EXPORT_LOCAL);
+    }
+
     private void render() {
         if (session == null) return;
-        if (StreamingService.authenticated && pendingPairing != null && selectedHost != null) {
-            String code = pendingPairing;
-            String address = selectedHost;
+        if (StreamingService.running) startingService = false;
+        String connectedAddress = StreamingService.connectedAddress;
+        if (StreamingService.authenticated && connectedAddress != null && pendingPairing != null) {
+            String[] parts = pendingPairing.split("/", -1);
+            String code = "HB3/" + connectedAddress + "/" + parts[2] + "/" + parts[3];
             pendingPairing = null;
-            companion.prefs.edit().putString("recentHost", code.split("/", -1)[2].toLowerCase(Locale.ROOT)).apply();
+            companion.prefs.edit().putString("recentHost", parts[2].toLowerCase(Locale.ROOT)).apply();
             sourceWorker.execute(() -> {
                 try {
-                    savedHosts.save(address, code);
+                    savedHosts.save(connectedAddress, code);
                     refreshSavedHosts();
                 }
                 catch (Exception error) { main.post(() -> pairingError = "Connected. Android could not save this pairing."); }
@@ -904,9 +1224,10 @@ public final class MainActivity extends Activity {
         if (inputUsbReady != (!reports().standalone || usbReady)) refreshInput();
         if (!showDiagnostics && (!companionVisible || targetScreen() != displayed)) rebuildCompanion();
         renderCompanion();
+        if (!showDiagnostics) return;
         wirelessStatus.setText(pairingError == null ? StreamingService.status + "\n" +
                 StreamingService.controllerReports.status : pairingError);
-        wirelessConnect.setEnabled(!StreamingService.running);
+        wirelessConnect.setEnabled(!StreamingService.running && !usbCaptureRunning);
         wirelessDisconnect.setEnabled(StreamingService.running);
         controller.setText(usb.controllerName() + "\nUSB permission  " + label(state.permission)
                 + "\nConnection  " + label(state.connection)
@@ -916,18 +1237,41 @@ public final class MainActivity extends Activity {
         boolean ready = state.connection == PlaybackSession.Connection.READY;
         permission.setEnabled(state.permission == PlaybackSession.Permission.REQUIRED
                 || state.permission == PlaybackSession.Permission.DENIED);
-        connect.setEnabled(!StreamingService.running && state.permission == PlaybackSession.Permission.GRANTED && !ready && !state.busy);
+        connect.setEnabled(!usbCaptureRunning && !StreamingService.running &&
+                state.permission == PlaybackSession.Permission.GRANTED && !ready && !state.busy);
         disconnect.setEnabled(!StreamingService.running && (ready || state.busy || state.connection == PlaybackSession.Connection.FAILED));
-        boolean canSelect = ready && !state.busy && !preparing && !StreamingService.running;
+        boolean canSelect = !state.busy && !preparing && !StreamingService.running && !startingService;
         left.setEnabled(canSelect);
         right.setEnabled(canSelect);
         stereo.setEnabled(canSelect);
         importWav.setEnabled(canSelect);
-        start.setEnabled(canSelect && state.bufferedPairs > 0);
-        stop.setEnabled(state.busy || state.bufferedPairs > 0 || preparing || StreamingService.running);
-        strength.setEnabled(!state.busy);
-        selection.setText(preparing ? "Preparing PCM…" : state.bufferedPairs > 0
-                ? sourceLabel + " · ready to start" : "Select a test or a 12 kHz, 16-bit stereo PCM WAV (up to 8 seconds).");
+        pulse.setEnabled(canSelect);
+        sweep.setEnabled(canSelect);
+        localProfile.setEnabled(canSelect);
+        localLatency.setEnabled(StreamingService.authenticated);
+        localDrawing.display(reports().physicalState());
+        inputSource.setText(reports().physicalState().attached ? "Live Kishi input" : "Waiting for Kishi input");
+        localMotion.setText(motion.localReading());
+        boolean playing = lastPlayedClip != null && state.playback == PlaybackSession.Playback.PLAYING;
+        for (int i = 0; i < outputMeters.length; i++) {
+            outputMeters[i].setProgress(playing ? lastPlayedClip.peakInPacket(state.completedPackets, i) : 0);
+            sourceMeters[i].setProgress(playing && retainedSource != null ? retainedSource.peakInPacket(
+                    state.completedPackets, lastPlayedClip.sampleRate(), i) : 0);
+        }
+        usbCapture.setEnabled(canCaptureUsb(state));
+        motionMeasure.setEnabled(motion.hasGyroscope());
+        motionDelivery.setEnabled(companionReady() && (motion.hasGyroscope() || motion.hasAccelerometer()));
+        start.setEnabled(ready && canSelect && retainedSource != null);
+        replay.setEnabled(start.isEnabled() && localProfile.getSelectedItemPosition() > 0);
+        stop.setEnabled(state.busy || preparing || state.bufferedPairs > 0);
+        strength.setEnabled(canSelect);
+        String prerequisite = ready ? "" : "\nInitialize Kishi USB to play.";
+        selection.setText(preparing ? "Preparing PCM…" : !localError.isEmpty() ? localError : retainedSource == null
+                ? "Choose a cue or import a stereo PCM16 WAV (4, 12 or 48 kHz, up to 8 seconds)." + prerequisite
+                : sourceLabel + " · " + sourceDescription + prerequisite);
+        String activity = "USB PCM activity · " + label(state.playback);
+        levels.setText(activity + (!sourceStats.isEmpty() ? "\nSource " + sourceStats : "")
+                + (!processedStats.isEmpty() ? "\n" + lastProfile + " processed " + processedStats : ""));
         diagnostics.setText(String.format(Locale.ROOT,
                 "%s  ·  %d packets sent\nUSB delivery  %d packets/s  ·  %d stereo pairs/s\n"
                         + "PCM buffer  %,d / 96,000 pairs  ·  %,d left in playback\nUSB transfer errors  %d%s",
@@ -940,7 +1284,8 @@ public final class MainActivity extends Activity {
     private void renderCompanion() {
         if (!companionVisible || displayed == CompanionNavigation.Screen.LOADING) return;
         String network = scanning ? "Searching the local network…" : StreamingService.authenticated ?
-                (selectedHost == null ? "Connected to Windows" : "Connected to " + selectedHost) :
+                (StreamingService.connectedAddress == null ? "Connected to Windows" :
+                        "Connected to " + StreamingService.connectedAddress) :
                 pairingError != null ? pairingError : startingService ? "Starting connection…" :
                 !StreamingService.running && "Disconnected".equals(StreamingService.status) ?
                         "Open HapticBridge on your PC, then connect both devices to the same network." : StreamingService.status;
@@ -978,6 +1323,11 @@ public final class MainActivity extends Activity {
         if (isKishi(event.getDevice()) && (event.isFromSource(InputDevice.SOURCE_GAMEPAD) ||
                 event.isFromSource(InputDevice.SOURCE_DPAD))) {
             kishiInput.key(event);
+            if (showDiagnostics) {
+                localDrawing.display(reports().physicalState());
+                if (event.getKeyCode() == KeyEvent.KEYCODE_BUTTON_MODE)
+                    localDrawing.systemButton(event.getAction() == KeyEvent.ACTION_DOWN);
+            }
             if (event.getRepeatCount() == 0) recordInput(KeyEvent.keyCodeToString(event.getKeyCode()) +
                     (event.getAction() == KeyEvent.ACTION_DOWN ? " down" : " up"));
             return true;
@@ -988,6 +1338,7 @@ public final class MainActivity extends Activity {
     @Override public boolean dispatchGenericMotionEvent(MotionEvent event) {
         if (isKishi(event.getDevice()) && event.isFromSource(InputDevice.SOURCE_JOYSTICK)) {
             kishiInput.motion(event);
+            if (showDiagnostics) localDrawing.display(reports().physicalState());
             long now = SystemClock.elapsedRealtime();
             if (now - lastMotion >= 40) {
                 lastMotion = now;

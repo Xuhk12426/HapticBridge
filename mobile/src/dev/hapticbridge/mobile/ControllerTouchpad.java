@@ -2,6 +2,7 @@ package dev.hapticbridge.mobile;
 
 import android.view.MotionEvent;
 import android.view.View;
+import dev.kishilab.diagnostics.LiveLatency;
 
 final class ControllerTouchpad implements View.OnTouchListener {
     private final TouchFeedbackView pad;
@@ -23,6 +24,8 @@ final class ControllerTouchpad implements View.OnTouchListener {
     }
 
     @Override public boolean onTouch(View view, MotionEvent event) {
+        long callback = LiveLatency.INSTANCE.enabled(LiveLatency.INPUT) ? System.nanoTime() : 0;
+        long age = callback == 0 ? -1 : (android.os.SystemClock.uptimeMillis() - event.getEventTime()) * 1_000_000L;
         int action = event.getActionMasked();
         int current = reports.panelGeneration();
         if (generation != current) {
@@ -60,7 +63,7 @@ final class ControllerTouchpad implements View.OnTouchListener {
             }
         }
         ControllerReports.Contact first = contact(event, 0), second = contact(event, 1);
-        reports.contacts(first, second, generation);
+        reports.contacts(first, second, generation, callback, age);
         pad.contacts(first, second);
         if (action == MotionEvent.ACTION_UP && tap && event.getEventTime() - event.getDownTime() <= 200) {
             if (releaseClick != null) pad.removeCallbacks(releaseClick);

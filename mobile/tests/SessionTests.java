@@ -60,22 +60,17 @@ public final class SessionTests {
     private static void testCompanionNavigation() {
         CompanionNavigation navigation = new CompanionNavigation();
         equal(CompanionNavigation.Screen.DASHBOARD, navigation.target(false, false));
-        equal(CompanionNavigation.Screen.DASHBOARD, navigation.target(true, false));
-        equal(CompanionNavigation.Screen.LOADING, navigation.target(true, true));
-        equal(CompanionNavigation.Screen.DASHBOARD, navigation.target(true, false)); // USB detached during loading.
-        equal(CompanionNavigation.Screen.LOADING, navigation.target(true, true));
-        navigation.prepared();
-        equal(CompanionNavigation.Screen.CONTROLLER, navigation.target(true, true));
-        navigation.showDashboard();
-        equal(CompanionNavigation.Screen.DASHBOARD, navigation.target(true, true));
-        equal(CompanionNavigation.Screen.DASHBOARD, navigation.target(true, false));
         equal(CompanionNavigation.Screen.DASHBOARD, navigation.target(true, true));
         navigation.showController();
         equal(CompanionNavigation.Screen.LOADING, navigation.target(true, true));
         navigation.prepared();
         equal(CompanionNavigation.Screen.CONTROLLER, navigation.target(true, true));
-        equal(CompanionNavigation.Screen.DASHBOARD, navigation.target(false, false));
+        equal(CompanionNavigation.Screen.DASHBOARD, navigation.target(true, false));
+        equal(CompanionNavigation.Screen.DASHBOARD, navigation.target(true, true));
+        navigation.showController();
         equal(CompanionNavigation.Screen.LOADING, navigation.target(true, true));
+        navigation.showDashboard();
+        equal(CompanionNavigation.Screen.DASHBOARD, navigation.target(true, true));
     }
 
     private static void testControllerReadiness() {

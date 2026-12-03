@@ -108,10 +108,20 @@ final class ListeningAudio implements AutoCloseable {
         return status.equals("Game audio off") ? "Waiting for PC audio" : status;
     }
 
-    @Override public synchronized void close() {
-        closed = true;
-        frames.clear();
-        if (worker != null) worker.interrupt();
+    @Override public void close() {
+        Thread active;
+        synchronized (this) {
+            closed = true;
+            frames.clear();
+            active = worker;
+            if (active != null) active.interrupt();
+        }
+        boolean interrupted = false;
+        while (active != null && active.isAlive()) {
+            try { active.join(); }
+            catch (InterruptedException error) { interrupted = true; }
+        }
         status = enabled ? "Waiting for PC audio" : "Game audio off";
+        if (interrupted) Thread.currentThread().interrupt();
     }
 }

@@ -14,10 +14,33 @@ public final class LivePcmBuffer {
     private static final int MAX_CONCEALED_PACKETS = 4;
     private final int[] ring;
     private final long[] arrival;
+    private LiveLatency.Mark[] timingMarks;
+    private int[] timingIndices;
+    private volatile LiveLatency latency;
+    private LiveLatency.Mark firstMark, lastMark;
+    private int firstIndex;
+
+    public synchronized void setLatency(LiveLatency timing) {
+        timingMarks = new LiveLatency.Mark[capacity];
+        timingIndices = new int[capacity];
+        latency = timing;
+    }
+
+    LiveLatency activeLatency() {
+        LiveLatency current = latency;
+        return current != null && current.enabled(LiveLatency.HAPTIC) ? current : null;
+    }
+
+    boolean hasTimedPacket() { return firstMark != null && lastMark != null; }
+
+    LiveLatency.Receipt receipt(long dequeue, long processed, long submit, long complete, long schedulingLate) {
+        return new LiveLatency.Receipt(firstMark, lastMark, firstIndex, dequeue, processed, submit, complete, schedulingLate);
+    }
     private final int[] pending = new int[PcmPlayback.PAIRS_PER_PACKET * 2];
     private final Observer observer;
     private final java.util.function.LongSupplier now;
     private final int peakLimit;
+    private final boolean sustainedConditioning;
     private final boolean comparison;
     private final HapticSignalStats signalStats;
     private final double[] detailBlend = new double[2];
@@ -28,6 +51,7 @@ public final class LivePcmBuffer {
     private final double[] sums = new double[2];
     private int read;
     private int count;
+    private long lastInputAt = Long.MIN_VALUE;
 
     private int energyPosition;
     private boolean closed;
@@ -83,11 +107,20 @@ public final class LivePcmBuffer {
 
     LivePcmBuffer(Observer observer, java.util.function.LongSupplier now, int peakLimit,
             boolean comparison, HapticSignalStats signalStats, int rate) {
-        if (peakLimit < 1 || peakLimit > HyperSenseProtocol.PEAK_LIMIT)
+        this(observer, now, peakLimit, comparison, signalStats, rate, true);
+    }
+
+    // Offline traces can bypass either conditioning stage. The playback encoder still
+    // imposes its own transport ceiling before any hardware write.
+    LivePcmBuffer(Observer observer, java.util.function.LongSupplier now, int peakLimit,
+            boolean comparison, HapticSignalStats signalStats, int rate, boolean sustainedConditioning) {
+        if (peakLimit < 1 || peakLimit > (observer == null ? HyperSenseProtocol.PEAK_LIMIT : 32768)
+                || (!sustainedConditioning && observer == null))
             throw new IllegalArgumentException("Invalid USB peak ceiling.");
         this.observer = observer;
         this.now = now;
         this.peakLimit = peakLimit;
+        this.sustainedConditioning = sustainedConditioning;
         this.comparison = comparison;
         this.signalStats = signalStats;
         this.rate = rate;
@@ -106,30 +139,38 @@ public final class LivePcmBuffer {
     }
 
     /** Input is interleaved signed 16-bit stereo at 48 kHz. */
-    public synchronized void submit(short[] samples) {
+    public void submit(short[] samples) { submit(samples, null); }
+
+    public synchronized void submit(short[] samples, LiveLatency.Mark mark) {
         if (samples == null || (samples.length & 1) != 0) throw new IllegalArgumentException("Incomplete stereo PCM.");
         if (closed) return;
         if (samples.length != 0) idle = false;
         long receivedAt = now.getAsLong();
+        if (samples.length != 0) lastInputAt = receivedAt;
         if (signalStats != null) signalStats.received(samples);
         for (int i = 0; i < samples.length; i += 2) {
             if (!decimator.push(samples[i], samples[i + 1])) continue;
             double left = decimator.left, right = decimator.right;
             int filteredLeft = filter(left, 0), filteredRight = filter(right, 1);
-            enqueue(filteredLeft, filteredRight, receivedAt);
+            enqueue(filteredLeft, filteredRight, receivedAt, mark, i / 2);
             if (observer != null) {
                 observer.resampled(left, right);
                 observer.dcFiltered(filteredLeft, filteredRight);
             }
         }
+        if (mark != null) mark.decoded = System.nanoTime();
     }
 
-    private void enqueue(int left, int right, long receivedAt) {
+    private void enqueue(int left, int right, long receivedAt, LiveLatency.Mark mark, int position) {
         if (count == capacity) skip(1);
         int write = (read + count) % capacity;
         ring[2 * write] = left;
         ring[2 * write + 1] = right;
         arrival[write] = receivedAt;
+        if (timingMarks != null) {
+            timingMarks[write] = mark;
+            if (mark != null) timingIndices[write] = position;
+        }
         count++;
     }
 
@@ -147,7 +188,8 @@ public final class LivePcmBuffer {
     private int filter(double input, int channel) {
         filtered[channel] = dcAlpha * (filtered[channel] + input - previous[channel]);
         previous[channel] = input;
-        return (int)filtered[channel];
+        // Avoid a second truncation dead zone after 48 kHz PCM16 conversion.
+        return (int)(rate == CORTEX_RATE ? Math.rint(filtered[channel]) : filtered[channel]);
     }
 
     private void account(short sample, int channel) {
@@ -175,12 +217,25 @@ public final class LivePcmBuffer {
             throw new IllegalArgumentException("Expected one complete stereo USB frame.");
         int pairs = output.length / 2;
         int available = closed ? 0 : Math.min(readyPairs, pairs);
+        firstMark = lastMark = null;
+        boolean correlate = timingMarks != null && available == pairs && activeLatency() != null;
+        if (correlate) {
+            firstMark = timingMarks[read];
+            firstIndex = timingIndices[read];
+        }
         for (int pair = 0; pair < available; pair++) {
+            if (correlate) {
+                LiveLatency.Mark next = timingMarks[read];
+                if (next == null || firstMark == null || next.controlled != firstMark.controlled ||
+                        (lastMark != null && (next.sequence < lastMark.sequence || next.sequence > lastMark.sequence + 1))) correlate = false;
+                else lastMark = next;
+            }
             pending[2 * pair] = ring[2 * read];
             pending[2 * pair + 1] = ring[2 * read + 1];
             read = (read + 1) % capacity;
         }
         count -= available;
+        if (!correlate) firstMark = lastMark = null;
         java.util.Arrays.fill(pending, available * 2, pending.length, 0);
         if (idle || closed) idlePairs += pairs - available;
         else underruns += pairs - available;
@@ -193,12 +248,12 @@ public final class LivePcmBuffer {
         for (int pair = 0; pair < pairs; pair++) {
             if (pair % blockPairs == 0) {
                 int active = Math.max(0, Math.min(blockPairs, available - pair));
-                updateLevelEnvelope(pair, active, available);
+                if (sustainedConditioning) updateLevelEnvelope(pair, active, available);
                 calculateGains(pair, active);
             }
             int i = 2 * pair;
-            short left = (short)(pending[i] * sustainedGain[0]);
-            short right = (short)(pending[i + 1] * sustainedGain[1]);
+            short left = limitPcm(pending[i] * sustainedGain[0]);
+            short right = limitPcm(pending[i + 1] * sustainedGain[1]);
             double peakLeft = pending[i] * peakGain[0];
             double peakRight = pending[i + 1] * peakGain[1];
             if (comparison) {
@@ -220,6 +275,12 @@ public final class LivePcmBuffer {
             }
             energyPosition = (energyPosition + 1) % window;
         }
+    }
+
+    private short limitPcm(double sample) {
+        // Normal playback is already in range. Experimental trace input can overshoot after filtering.
+        if (peakLimit <= HyperSenseProtocol.PEAK_LIMIT) return (short)sample;
+        return (short)Math.max(Short.MIN_VALUE, Math.min(Short.MAX_VALUE, sample));
     }
 
     private void updateLevelEnvelope(int offset, int pairs, int available) {
@@ -270,6 +331,10 @@ public final class LivePcmBuffer {
                 peak = Math.max(peak, Math.abs(pending[2 * (offset + pair) + channel]));
             double gain = peak > peakLimit ? (double)peakLimit / peak : 1;
             peakGain[channel] = gain;
+            if (!sustainedConditioning) {
+                sustainedGain[channel] = gain;
+                continue;
+            }
             // Distribute the budget across the effect before enforcing every exact RMS boundary.
             double used = sums[channel] / budget;
             double blend = Math.max(0, Math.min(1, (used - 0.25) / 0.40));
@@ -314,6 +379,7 @@ public final class LivePcmBuffer {
     }
 
     private void resetFilter() {
+        lastInputAt = Long.MIN_VALUE;
         decimator.reset();
         java.util.Arrays.fill(previous, 0);
         java.util.Arrays.fill(filtered, 0);
@@ -329,15 +395,20 @@ public final class LivePcmBuffer {
     public synchronized void concealGap(long packets) {
         if (closed || packets <= 0) return;
         expire(MAX_AGE_NS);
-        resetFilter();
         if (packets > MAX_CONCEALED_PACKETS) {
             discard();
             return;
         }
         long receivedAt = now.getAsLong();
-        int pairs = (int)packets * (rate / 200);
-        for (int i = 0; i < pairs; i++) enqueue(0, 0, receivedAt);
-        concealedPairs += pairs;
+        if (lastInputAt != Long.MIN_VALUE && receivedAt - lastInputAt > MAX_AGE_NS) resetFilter();
+        // A lost record represents 5 ms of missing input, including filter history.
+        // Run silence through the same filters so queued peaks retain their decaying tail.
+        int inputPairs = (int)packets * 240;
+        for (int i = 0; i < inputPairs; i++) {
+            if (decimator.push(0, 0))
+                enqueue(filter(decimator.left, 0), filter(decimator.right, 1), receivedAt, null, 0);
+        }
+        concealedPairs += packets * (rate / 200);
     }
 
     synchronized void recoverTiming(short[] silence) {

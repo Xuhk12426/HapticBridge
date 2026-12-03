@@ -9,6 +9,60 @@ namespace HapticBridge.UI.Views;
 public partial class MainWindow : Window
 {
     private bool _audioHostBusy;
+    private void StartLatency(object sender, RoutedEventArgs args)
+    {
+        WirelessPanel.Latency.Selected = (MeasureInputLatency.IsChecked == true ? 1 : 0) |
+            (MeasureHapticLatency.IsChecked == true ? 2 : 0);
+        RefreshLatency();
+    }
+
+    private void StopLatency(object sender, RoutedEventArgs args)
+    {
+        WirelessPanel.Latency.Selected = 0;
+        RefreshLatency();
+    }
+
+    private void ResetLatency(object sender, RoutedEventArgs args)
+    {
+        WirelessPanel.Latency.Reset();
+        RefreshLatency();
+    }
+
+    private void PlayLatencyCue(object sender, RoutedEventArgs args)
+    {
+        if (!WirelessPanel.TestStatus().CanPlayWirelessTests)
+        {
+            HapticLatencyHeadline.Text = "Connect Mobile to a Standalone or Haptic Testing Only session first.";
+            return;
+        }
+        WirelessPanel.PlayCue(HapticBridge.Audio.Wasapi.WirelessDiagnosticCue.Pulse);
+    }
+
+    private void ExportLatency(object sender, RoutedEventArgs args)
+    {
+        var dialog = new Microsoft.Win32.SaveFileDialog
+        {
+            FileName = $"hapticbridge-latency-{DateTime.Now:yyyyMMdd-HHmmss}.txt",
+            Filter = "Text files (*.txt)|*.txt"
+        };
+        if (dialog.ShowDialog(this) != true) return;
+        try { File.WriteAllText(dialog.FileName, WirelessPanel.Latency.Summary(export: true)); }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            NoticeWindow.Inform(this, "Latency export failed", error.Message);
+        }
+    }
+
+    private void RefreshLatency()
+    {
+        var latency = WirelessPanel.Latency;
+        LatencyCue.IsEnabled = WirelessPanel.TestStatus().CanPlayWirelessTests;
+        InputLatencyHeadline.Text = latency.Headline(haptic: false);
+        HapticLatencyHeadline.Text = latency.Headline(haptic: true);
+        if (LatencyStages.IsExpanded) LatencyBreakdown.Text = latency.StageBreakdown();
+        if (LatencyAdvanced.IsExpanded) LatencyResults.Text = latency.Summary();
+    }
+
     internal Task ShutdownWirelessAsync() => WirelessPanel.ShutdownAsync();
 
     private void OpenSettings(object sender, RoutedEventArgs args)
@@ -21,6 +75,10 @@ public partial class MainWindow : Window
     {
         InitializeComponent();
         ControllerTester.WirelessPanel = WirelessPanel;
+        var latencyTimer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
+        latencyTimer.Tick += (_, _) => { if (viewModel.IsTesting) RefreshLatency(); };
+        latencyTimer.Start();
+        Closed += (_, _) => latencyTimer.Stop();
         ControllerTester.HasLocalController = () => viewModel.ControllerSession?.IsRunning == true;
         ControllerTester.ShowWireless = () => viewModel.ShowWirelessCommand.Execute(null);
         WirelessPanel.ShowTesting = () => viewModel.ShowTestingCommand.Execute(null);

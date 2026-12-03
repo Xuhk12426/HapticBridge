@@ -11,6 +11,7 @@ import android.os.BatteryManager;
 import android.view.ContextThemeWrapper;
 import android.view.Gravity;
 import android.view.MotionEvent;
+import dev.kishilab.diagnostics.LiveLatency;
 import android.view.View;
 import android.widget.Button;
 import android.widget.FrameLayout;
@@ -33,7 +34,10 @@ final class CompanionScreen {
     private boolean dark;
     private int background, surface, border, ink, secondary, accent;
 
-    private Button recalibrate;
+    private Button recalibrate, controllerMode, streamingMode;
+    private TextView controllerRequirement, streamingRequirement;
+    private TextView latencyOverlay;
+    private boolean expandedLatency;
     private TouchFeedbackView padVisual;
 
     CompanionScreen(MainActivity activity) {
@@ -74,7 +78,9 @@ final class CompanionScreen {
         connection = subtitle("");
         connection.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         network.addView(connection);
-        start = button("Connect", activity::chooseHost, true);
+        start = button("Connect", () -> {
+            if (!StreamingService.running) activity.chooseHost();
+        }, true);
         LinearLayout actions = sideBySide ? row() : column();
         actions.addView(start);
         scan = button("Scan network", activity::scanHosts, false);
@@ -99,7 +105,7 @@ final class CompanionScreen {
         usbSetup = button("USB setup", activity::openUsbSetup, false);
         extras.addView(grantUsb);
         extras.addView(usbSetup);
-        extras.addView(button("Diagnostics", activity::showDiagnostics, false));
+
         if (sideBySide) {
             for (int i = 0; i < extras.getChildCount(); i++) {
                 LinearLayout.LayoutParams action = (LinearLayout.LayoutParams)extras.getChildAt(i).getLayoutParams();
@@ -119,6 +125,18 @@ final class CompanionScreen {
         shortcuts.addView(button("Haptics", this::haptics, false));
         shortcuts.addView(button("Game audio", this::audio, false));
         page.addView(shortcuts);
+        LinearLayout modes = card();
+        controllerMode = button("Controller", activity::returnToController, false);
+        streamingMode = button("Game Streaming", activity::openIntegratedLibrary, false);
+        controllerRequirement = subtitle("");
+        streamingRequirement = subtitle("");
+        modes.addView(controllerMode);
+        modes.addView(controllerRequirement);
+        modes.addView(streamingMode);
+        modes.addView(streamingRequirement);
+        modes.addView(button("Diagnostics", activity::showDiagnostics, false));
+        modes.addView(subtitle("Latency, USB, controller and stationary motion tests."));
+        page.addView(modes);
         return scroll;
     }
 
@@ -176,6 +194,31 @@ final class CompanionScreen {
         navigation.addView(button("Disconnect", activity::disconnectCompanion, false));
         if (!sideBySide) header.addView(navigation);
         page.addView(header);
+        latencyOverlay = subtitle("");
+        latencyOverlay.setMaxLines(8);
+        latencyOverlay.setVisibility(prefs.getBoolean("latencyOverlay", false) ? View.VISIBLE : View.GONE);
+        LinearLayout latencyActions = row();
+        Button latencyDetails = button(expandedLatency ? "Compact latency" : "Latency details", null, false);
+        latencyDetails.setEnabled(latencyOverlay.getVisibility() == View.VISIBLE);
+        latencyDetails.setOnClickListener(view -> {
+            expandedLatency = !expandedLatency;
+            setText(latencyDetails, expandedLatency ? "Compact latency" : "Latency details");
+            nextOverlayUpdate = 0;
+            updateOverlay();
+        });
+        latencyActions.addView(button("Latency overlay", () -> {
+            boolean enabled = !prefs.getBoolean("latencyOverlay", false);
+            prefs.edit().putBoolean("latencyOverlay", enabled).apply();
+            latencyOverlay.setVisibility(enabled ? View.VISIBLE : View.GONE);
+            latencyDetails.setEnabled(enabled);
+            activity.refreshMotion();
+            nextOverlayUpdate = 0;
+            updateOverlay();
+        }, false));
+        latencyActions.addView(latencyDetails);
+        page.addView(latencyActions);
+        page.addView(latencyOverlay);
+        updateOverlay();
         LinearLayout controls = sideBySide ? row() : column();
         controls.setGravity(Gravity.CENTER_VERTICAL);
         LinearLayout left = sideBySide ? column() : row();
@@ -215,6 +258,7 @@ final class CompanionScreen {
         int percent = power == null ? -1 : power.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY);
         if (battery != null) setText(battery, percent >= 0 && percent <= 100 ? "Phone " + percent + "%" : "");
         if (connected && controllerStatus != null) {
+            updateOverlay();
             String status = StreamingService.status;
             String haptics = status.startsWith("Streaming") ? "Haptics active" :
                     status.startsWith("Paired.") ? "Preparing haptics" : status;
@@ -230,17 +274,31 @@ final class CompanionScreen {
             otgStatus.setVisibility(permission == PlaybackSession.Permission.GRANTED ? View.GONE : View.VISIBLE);
             otgStatus.setTextColor(otg == OtgReadiness.ENABLED ? accent : secondary);
             usbSetup.setVisibility(otg.action == null ? View.GONE : View.VISIBLE);
-            if (otg.action != null) usbSetup.setText(otg.action);
-            setText(start, ready ? "Return to controller" : "Connect");
-            start.setVisibility(ready || !StreamingService.running ? View.VISIBLE : View.GONE);
+            if (otg.action != null) setText(usbSetup, otg.action);
+            boolean library = activity.hasIntegratedLibrary();
+            controllerMode.setEnabled(ready);
+            streamingMode.setEnabled(library);
+            setText(controllerRequirement, ready ? "Open the touchscreen controls and touchpad." :
+                    "Touchscreen controls and touchpad · " + features);
+            setText(streamingRequirement, library ?
+                    "Browse and pair with Apollo hosts. Game launch requires controller coordination." :
+                    "Apollo game streaming requires the experimental Artemis integration.");
+            setText(start, "Connect");
+            start.setVisibility(!StreamingService.running ? View.VISIBLE : View.GONE);
             start.setEnabled(ready || !StreamingService.running);
             scan.setVisibility(StreamingService.running ? View.GONE : View.VISIBLE);
             dashboardDisconnect.setVisibility(StreamingService.running ? View.VISIBLE : View.GONE);
-            start.setOnClickListener(view -> {
-                if (ready) activity.returnToController();
-                else if (!StreamingService.running) activity.chooseHost();
-            });
+
         }
+    }
+
+    private long nextOverlayUpdate;
+    private void updateOverlay() {
+        if (latencyOverlay == null || latencyOverlay.getVisibility() != View.VISIBLE) return;
+        long now = android.os.SystemClock.uptimeMillis();
+        if (now < nextOverlayUpdate) return;
+        nextOverlayUpdate = now + 750;
+        setText(latencyOverlay, LiveLatency.INSTANCE.headlines(expandedLatency));
     }
 
     private static void setText(TextView view, String value) {
@@ -260,7 +318,7 @@ final class CompanionScreen {
 
     private void settings() {
         showDialog(new AlertDialog.Builder(dialogContext()).setTitle("Settings").setItems(
-                new String[]{"Appearance", "Motion", "Haptics", "Game audio", "Connections", "Controller"}, (dialog, choice) -> {
+                new String[]{"Appearance", "Motion", "Haptics", "Game audio", "Connections", "Controller", "Wireless latency"}, (dialog, choice) -> {
                     switch (choice) {
                         case 0: appearance(); break;
                         case 1: motion(); break;
@@ -268,9 +326,49 @@ final class CompanionScreen {
                         case 3: audio(); break;
                         case 4: activity.connectionSettings(); break;
                         case 5: controller(); break;
+                        case 6: latency(); break;
                         default: break;
                     }
                 }));
+    }
+
+    void latency() {
+        LinearLayout content = settingsContent();
+        LiveLatency timing = LiveLatency.INSTANCE;
+        android.widget.CheckBox input = new android.widget.CheckBox(dialogContext());
+        input.setText("Controller input");
+        input.setChecked(timing.selected == 0 || (timing.selected & LiveLatency.INPUT) != 0);
+        content.addView(input);
+        android.widget.CheckBox haptic = new android.widget.CheckBox(dialogContext());
+        haptic.setText("Haptic output");
+        haptic.setChecked(timing.selected == 0 || (timing.selected & LiveLatency.HAPTIC) != 0);
+        content.addView(haptic);
+        TextView result = subtitle(timing.summary(false));
+        content.addView(button("Start measurement", () -> {
+            timing.selected = (input.isChecked() ? LiveLatency.INPUT : 0) | (haptic.isChecked() ? LiveLatency.HAPTIC : 0);
+            result.setText(timing.summary(false));
+        }, false));
+        content.addView(button("Stop measurement", () -> { timing.selected = 0; result.setText(timing.summary(false)); }, false));
+        content.addView(button("Reset", () -> { timing.reset(); result.setText(timing.summary(false)); }, false));
+        content.addView(button("Export results", activity::exportLatency, false));
+        content.addView(subtitle("Close this panel to measure touch or controller input. Play a controlled pulse from Windows Testing."));
+        content.addView(result);
+        ScrollView scroll = new ScrollView(dialogContext());
+        scroll.addView(content);
+        AlertDialog dialog = new AlertDialog.Builder(dialogContext()).setTitle("Wireless latency")
+                .setView(scroll).setPositiveButton("Done", null).create();
+        android.os.Handler handler = new android.os.Handler(android.os.Looper.getMainLooper());
+        Runnable refresh = new Runnable() {
+            @Override public void run() {
+                if (!dialog.isShowing()) return;
+                setText(result, timing.summary(false));
+                handler.postDelayed(this, 1500);
+            }
+        };
+        dialog.setOnDismissListener(ignored -> handler.removeCallbacks(refresh));
+        dialog.show();
+        styleDialog(dialog);
+        handler.postDelayed(refresh, 1500);
     }
 
     private void controller() {
@@ -376,7 +474,7 @@ final class CompanionScreen {
         sensitivityColumn.addView(subtitle("Controller sensitivity for both grips"));
         dev.kishilab.diagnostics.CortexConfiguration.Sensitivity[] levels =
                 dev.kishilab.diagnostics.CortexConfiguration.Sensitivity.values();
-        android.widget.Spinner sensitivity = picker("Controller sensitivity", new String[]{"Low", "Medium", "High"});
+        android.widget.Spinner sensitivity = picker("Controller sensitivity for both grips", new String[]{"Low", "Medium", "High"});
         sensitivity.setSelection(StreamingService.nextSensitivity.ordinal());
         sensitivity.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener() {
             @Override public void onItemSelected(android.widget.AdapterView<?> parent, View view, int position, long id) {
@@ -411,7 +509,7 @@ final class CompanionScreen {
         });
     }
 
-    private android.widget.Spinner picker(String label, String[] values) {
+    android.widget.Spinner picker(String label, String[] values) {
         Context context = dialogContext();
         android.widget.Spinner spinner = new android.widget.Spinner(context, android.widget.Spinner.MODE_DROPDOWN);
         spinner.setContentDescription(label);
@@ -492,21 +590,26 @@ final class CompanionScreen {
 
     private Button padButton(String label, int mask, boolean special) {
         Button button = button(label, () -> {
-            activity.reports().panelButton(mask, special, true);
+            long callback = LiveLatency.INSTANCE.enabled(LiveLatency.INPUT) ? System.nanoTime() : 0;
+            activity.reports().panelButton(mask, special, true, callback, -1);
             if (special && mask == 2 && padVisual != null) padVisual.flashClick();
             activity.getWindow().getDecorView().postDelayed(() -> activity.reports().panelButton(mask, special, false), 60);
         }, false);
         button.setOnTouchListener((target, event) -> {
             int action = event.getActionMasked();
+            if (action != MotionEvent.ACTION_DOWN && action != MotionEvent.ACTION_UP &&
+                    action != MotionEvent.ACTION_CANCEL) return true;
+            long callback = LiveLatency.INSTANCE.enabled(LiveLatency.INPUT) ? System.nanoTime() : 0;
+            long age = callback == 0 ? -1 : (android.os.SystemClock.uptimeMillis() - event.getEventTime()) * 1_000_000L;
             if (action == MotionEvent.ACTION_DOWN) {
                 target.setPressed(true);
                 if (special && mask == 2 && padVisual != null) padVisual.setClickHeld(true);
-                activity.reports().panelButton(mask, special, true);
+                activity.reports().panelButton(mask, special, true, callback, age);
             }
             if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
                 target.setPressed(false);
                 if (special && mask == 2 && padVisual != null) padVisual.setClickHeld(false);
-                activity.reports().panelButton(mask, special, false);
+                activity.reports().panelButton(mask, special, false, callback, age);
             }
             return true;
         });
@@ -546,11 +649,19 @@ final class CompanionScreen {
     }
 
     private void paintDiagnostics(View view) {
+        if (view instanceof LocalControllerDrawing) ((LocalControllerDrawing)view).accent(accent);
+        if (view instanceof android.widget.Spinner) {
+            android.widget.Spinner spinner = (android.widget.Spinner)view;
+            spinner.setBackgroundTintList(android.content.res.ColorStateList.valueOf(accent));
+            spinner.setPopupBackgroundDrawable(shape(surface, border, 8));
+        }
         if (view instanceof Button && !(view instanceof android.widget.CompoundButton)) {
             Button button = (Button)view;
             button.setAllCaps(false);
-            button.setTextColor(accent);
-            button.setBackgroundTintList(android.content.res.ColorStateList.valueOf(surface));
+            button.setTextColor(buttonColors(accent));
+            button.setBackgroundTintList(new android.content.res.ColorStateList(
+                    new int[][]{new int[]{-android.R.attr.state_enabled}, new int[]{}},
+                    new int[]{background, surface}));
         } else if (view instanceof TextView) {
             TextView text = (TextView)view;
             text.setTextColor(ink);
@@ -616,9 +727,7 @@ final class CompanionScreen {
         Button button = new Button(activity);
         button.setText(label);
         button.setAllCaps(false);
-        button.setTextColor(new android.content.res.ColorStateList(
-                new int[][]{new int[]{-android.R.attr.state_enabled}, new int[]{}},
-                new int[]{secondary, primary ? (dark ? 0xff1a1721 : 0xffffffff) : accent}));
+        button.setTextColor(buttonColors(primary ? (dark ? 0xff1a1721 : 0xffffffff) : accent));
         button.setMinimumHeight(dp(48));
         button.setMinWidth(0);
         button.setPadding(dp(12), 0, dp(12), 0);
@@ -629,8 +738,14 @@ final class CompanionScreen {
         LinearLayout.LayoutParams layout = new LinearLayout.LayoutParams(-2, -2);
         layout.setMargins(dp(3), dp(3), dp(3), dp(3));
         button.setLayoutParams(layout);
-        button.setOnClickListener(view -> click.run());
+        if (click != null) button.setOnClickListener(view -> click.run());
         return button;
+    }
+
+    private android.content.res.ColorStateList buttonColors(int enabledColor) {
+        return new android.content.res.ColorStateList(
+                new int[][]{new int[]{-android.R.attr.state_enabled}, new int[]{}},
+                new int[]{secondary, enabledColor});
     }
 
     private GradientDrawable shape(int fill, int stroke, int radius) {

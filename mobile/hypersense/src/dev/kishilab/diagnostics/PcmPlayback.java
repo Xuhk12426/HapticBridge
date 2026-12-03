@@ -71,6 +71,9 @@ public final class PcmPlayback {
                 clock.waitUntil(due, stop);
                 if (stop.requestedAt() >= 0) break;
                 long start = clock.now();
+                LiveLatency timing = source.activeLatency();
+                long dequeued = timing == null ? 0 : System.nanoTime();
+                long schedulingLate = Math.max(0, start - due);
                 if (start - due > MAX_LATE_NS) {
                     // The Android worker can resume after a scheduling pause. Drop the old
                     // queue, send silence and resume at the normal cadence.
@@ -83,9 +86,19 @@ public final class PcmPlayback {
                     source.readForPlayback(samples);
                 }
                 if (stop.requestedAt() >= 0) break;
+                boolean measured = timing != null && source.hasTimedPacket();
+                long processed = measured ? System.nanoTime() : 0;
                 HyperSenseProtocol.encode(packet, samples, 0);
                 started = true;
+                long submitted = measured ? System.nanoTime() : 0;
                 if (writer.write(packet) != packet.length) throw new IOException("USB returned an incomplete waveform packet.");
+                if (measured) {
+                    long completed = System.nanoTime();
+                    timing.buffered = source.bufferedPairs();
+                    timing.discarded = source.droppedPairs();
+                    timing.underruns = source.underrunPairs();
+                    timing.completed(source.receipt(dequeued, processed, submitted, completed, schedulingLate));
+                }
                 long done = clock.now();
                 if (result.completed == 0) {
                     result.firstFrameNs = done;
@@ -150,7 +163,8 @@ public final class PcmPlayback {
             if (stop.requestedAt() >= 0) return result;
             result.startBytes = writer.write(silence);
             if (result.startBytes != silence.length) throw new IOException("The initial silent packet was incomplete.");
-            long period = 1_000_000_000L / packetRate;
+            long period = clip.sampleRate() == PcmClip.RATE ? 1_000_000_000L / packetRate
+                    : 1_000_000_000L * PAIRS_PER_PACKET / clip.sampleRate();
             long due = clock.now();
             long limit = due + result.planned * period + 1_000_000_000L;
             for (int frame = 0; frame < result.planned; frame++) {

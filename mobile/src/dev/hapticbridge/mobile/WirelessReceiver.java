@@ -1,6 +1,7 @@
 package dev.hapticbridge.mobile;
 
 import dev.kishilab.diagnostics.LivePcmBuffer;
+import dev.kishilab.diagnostics.LiveLatency;
 import java.io.DataInputStream;
 import java.io.IOException;
 import java.net.InetAddress;
@@ -18,11 +19,16 @@ import javax.net.ssl.X509TrustManager;
 /** TLS receiver. The certificate fingerprint and authorization token are paired out of band. */
 public final class WirelessReceiver implements AutoCloseable {
     interface Attempt { boolean retry(); }
+    interface RetryWait { boolean await() throws InterruptedException; }
 
     static void reconnect(java.util.function.BooleanSupplier enabled, Attempt attempt) {
+        reconnect(enabled, attempt, () -> { Thread.sleep(1000); return true; });
+    }
+
+    static void reconnect(java.util.function.BooleanSupplier enabled, Attempt attempt, RetryWait delay) {
         while (enabled.getAsBoolean() && attempt.retry()) {
             if (!enabled.getAsBoolean()) return;
-            try { Thread.sleep(1000); }
+            try { if (!delay.await()) return; }
             catch (InterruptedException error) { Thread.currentThread().interrupt(); return; }
         }
     }
@@ -32,7 +38,10 @@ public final class WirelessReceiver implements AutoCloseable {
     private Socket socket;
     private volatile boolean closed;
     java.util.function.Consumer<byte[]> listening;
+    LiveLatency latency;
     Runnable readinessChanged = () -> { };
+    java.util.function.Consumer<String> stageChanged = ignored -> { };
+    String stage = "Local address";
     volatile long receivedPackets;
     volatile long latePackets;
     volatile long missingPackets;
@@ -99,6 +108,7 @@ public final class WirelessReceiver implements AutoCloseable {
                 }
                 socket = raw;
             }
+            stage("TCP connect");
             raw.connect(new InetSocketAddress(address, port), 5000);
             raw.setSoTimeout(5000);
             raw.setTcpNoDelay(true);
@@ -108,6 +118,12 @@ public final class WirelessReceiver implements AutoCloseable {
                     socket = raw;
                 }
                 tls.setEnabledProtocols(new String[]{"TLSv1.2"});
+                if (latency != null) {
+                    javax.net.ssl.SSLParameters parameters = tls.getSSLParameters();
+                    parameters.setApplicationProtocols(new String[]{LiveLatency.PROTOCOL});
+                    tls.setSSLParameters(parameters);
+                }
+                stage("TLS handshake");
                 try { tls.startHandshake(); }
                 catch (javax.net.ssl.SSLHandshakeException error) {
                     for (Throwable cause = error; cause != null; cause = cause.getCause()) {
@@ -118,24 +134,44 @@ public final class WirelessReceiver implements AutoCloseable {
                 }
                 tls.getOutputStream().write(secret);
                 tls.getOutputStream().flush();
+                stage("Windows authorization");
                 DataInputStream input = new DataInputStream(tls.getInputStream());
                 int version = readVersion(input, reports != null);
+                LiveLatency timing = latency != null && LiveLatency.PROTOCOL.equals(tls.getApplicationProtocol()) ? latency : null;
+                if (latency != null) latency.begin(version != 0x48423033, timing != null);
+                if (timing != null) {
+                    timing.synchronize(input, new java.io.DataOutputStream(tls.getOutputStream()));
+                    output.setLatency(timing);
+                }
                 if (reports != null) reports.standalone = version == 0x48423035;
+                stage("Streaming");
                 paired.run();
                 tls.setSoTimeout(600);
                 if (version == 0x48423033) {
                     if (reports != null) reports.status = "Windows is in haptics-only mode";
-                    try { readFrames(input, output, () -> System.nanoTime() / 1_000_000); }
-                    finally { if (reports != null) reports.status = "Input disconnected"; }
+                    Thread telemetry = timing != null ? startHeartbeat(tls, timing) : null;
+                    try { readFrames(input, output, () -> System.nanoTime() / 1_000_000, null, timing); }
+                    finally {
+                        if (reports != null) reports.status = "Input disconnected";
+                        if (telemetry != null) {
+                            telemetry.interrupt();
+                            try { raw.close(); }
+                            finally { join(telemetry); }
+                        }
+                    }
                 } else {
                     boolean companion = version == 0x48423035;
                     Thread writer = new Thread(() -> {
-                        try { reports.write(tls.getOutputStream(), companion); }
+                        try {
+                            reports.write(tls.getOutputStream(), companion,
+                                    () -> stageChanged.accept("First controller report flushed"),
+                                    count -> stageChanged.accept("Controller writer ended reports=" + count), timing);
+                        }
                         catch (InterruptedException error) { Thread.currentThread().interrupt(); }
                         catch (IOException error) { try { raw.close(); } catch (IOException ignored) { } }
                     }, "haptic-controller-input");
                     writer.start();
-                    try { readFrames(input, output, () -> System.nanoTime() / 1_000_000, companion ? reports : null); }
+                    try { readFrames(input, output, () -> System.nanoTime() / 1_000_000, companion ? reports : null, timing); }
                     finally {
                         reports.loseCompanion();
                         writer.interrupt();
@@ -150,18 +186,53 @@ public final class WirelessReceiver implements AutoCloseable {
         } catch (GeneralSecurityException error) {
             throw new IOException("TLS setup failed.", error);
         } finally {
+            if (latency != null) latency.end();
             if (reports != null) reports.standalone = false;
             synchronized (this) { socket = null; }
             java.util.Arrays.fill(secret, (byte)0);
         }
     }
 
+    private static Thread startHeartbeat(javax.net.ssl.SSLSocket tls, LiveLatency timing) throws IOException {
+        java.io.OutputStream stream = tls.getOutputStream();
+        Thread thread = new Thread(() -> {
+            java.nio.ByteBuffer buffer = java.nio.ByteBuffer.allocate(1 + LiveLatency.BYTES);
+            try {
+                while (!Thread.currentThread().isInterrupted()) {
+                    buffer.clear();
+                    timing.append(buffer, false, 0, 0, 0, 0, 0);
+                    stream.write(buffer.array(), 0, buffer.position());
+                    stream.flush();
+                    Thread.sleep(timing.enabled(LiveLatency.HAPTIC) ? 50 : 150);
+                }
+            } catch (InterruptedException stopped) {
+                Thread.currentThread().interrupt();
+            } catch (IOException error) {
+                try { tls.close(); } catch (IOException ignored) { }
+            }
+        }, "haptic-latency-receipts");
+        thread.start();
+        return thread;
+    }
+
+    private static void join(Thread thread) {
+        try { thread.join(); }
+        catch (InterruptedException error) { Thread.currentThread().interrupt(); }
+    }
+
+    private void stage(String next) {
+        stage = next;
+        stageChanged.accept(next);
+    }
+
     void readFrames(DataInputStream input, LivePcmBuffer output, java.util.function.LongSupplier clock) throws IOException {
-        readFrames(input, output, clock, null);
+        readFrames(input, output, clock, null, null);
     }
 
     private void readFrames(DataInputStream input, LivePcmBuffer output, java.util.function.LongSupplier clock,
-            ControllerReports companion) throws IOException {
+            ControllerReports companion, LiveLatency timing) throws IOException {
+        byte[] extension = timing == null ? null : new byte[LiveLatency.BYTES];
+        java.nio.ByteBuffer metadata = extension == null ? null : java.nio.ByteBuffer.wrap(extension);
         byte[] payload = new byte[960];
         short[] samples = new short[480];
         long previous = -1;
@@ -175,6 +246,21 @@ public final class WirelessReceiver implements AutoCloseable {
             long sequence = input.readLong();
             long sent = input.readLong();
             input.readFully(payload);
+            LiveLatency.Mark mark = null;
+            if (timing != null) {
+                int flags = input.readUnsignedByte();
+                if ((flags & ~7) != 0) throw new IOException("Invalid Windows latency flags.");
+                timing.remote = flags & 3;
+                if ((flags & LiveLatency.DATA) != 0) {
+                    input.readFully(extension);
+                    long received = System.nanoTime();
+                    timing.updateClock(metadata, received);
+                    timing.inputEcho(metadata);
+                    if (sequence >= 0 && metadata.getLong(8) != 0 && timing.enabled(LiveLatency.HAPTIC))
+                        mark = new LiveLatency.Mark(sequence, metadata.getLong(0), metadata.getLong(8),
+                                metadata.getLong(16), metadata.getLong(24), received, metadata.getLong(32) != 0);
+                }
+            }
             long now = clock.getAsLong();
             if (sequence == -2 && companion != null) {
                 if (payload[0] != 0 && payload[0] != 1) throw new IOException("Invalid controller status.");
@@ -209,6 +295,7 @@ public final class WirelessReceiver implements AutoCloseable {
                 throw new IOException("Invalid or stale PCM frame.");
             previousTime = sent;
             if (previous >= 0) missingPackets += sequence - previous - 1;
+            if (timing != null && timing.enabled(LiveLatency.HAPTIC)) timing.missing = missingPackets;
             previous = sequence;
             long observed = now - sent;
             if (offset == Long.MAX_VALUE) { offset = observed; windowStart = now; }
@@ -218,6 +305,7 @@ public final class WirelessReceiver implements AutoCloseable {
                 if (lateSince == Long.MIN_VALUE) lateSince = now;
                 if (now - lateSince >= 500) throw new IOException("Windows PCM remained late for 500 ms.");
                 latePackets++;
+                if (timing != null && timing.enabled(LiveLatency.HAPTIC)) timing.late = latePackets;
                 continue;
             }
             lateSince = Long.MIN_VALUE;
@@ -225,7 +313,8 @@ public final class WirelessReceiver implements AutoCloseable {
             if (driftAllowance > 0) windowStart = now;
             if (lastAccepted >= 0) output.concealGap(sequence - lastAccepted - 1);
             decodePayload(payload, samples);
-            output.submit(samples);
+            if (mark == null) output.submit(samples);
+            else output.submit(samples, mark);
             receivedPackets++;
             lastAccepted = sequence;
         }

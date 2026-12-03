@@ -24,7 +24,24 @@ public sealed class WirelessHapticServer : IAsyncDisposable
     private long _lastPairRequest;
     public event Action<WirelessPinPairing>? PairingRequested;
     public event Action? Authenticated;
-    public Func<CancellationToken, Task<Func<Task>>>? AcquireControllerSession { get; init; }
+    public sealed record ControllerSession(Func<Task> Release, Task<string>? Ended = null);
+    public Func<CancellationToken, Task<ControllerSession>>? AcquireControllerSession { get; init; }
+    private readonly Queue<string> _transitions = new();
+    private long _connectionCount;
+
+    public string[] SessionDiagnostics()
+    {
+        lock (_transitions) return _transitions.ToArray();
+    }
+
+    private void Record(long attempt, string message)
+    {
+        lock (_transitions)
+        {
+            if (_transitions.Count == 128) _transitions.Dequeue();
+            _transitions.Enqueue($"{DateTimeOffset.UtcNow:O} connection={attempt} {message}");
+        }
+    }
     public IReadOnlyList<(string Id, string Name)> PairedDevices => _devices.List()
         .Where(device => device.Id != "legacy").Select(device => (device.Id, device.Name)).ToArray();
     public bool LegacyPairingEnabled => _devices.LegacyEnabled;
@@ -44,6 +61,8 @@ public sealed class WirelessHapticServer : IAsyncDisposable
     private Task? _run;
     private Task? _discovery;
     private Action<WirelessControllerState>? _controller;
+    public WirelessLatency Latency { get; init; } = new();
+    private static readonly SslApplicationProtocol LatencyProtocol = new(WirelessLatency.Protocol);
     private Func<bool>? _companionReady;
     public AudioEndpointModel? ListeningEndpoint { get; init; }
     public WirelessHapticCueSource? DiagnosticCues { get; init; }
@@ -126,7 +145,12 @@ public sealed class WirelessHapticServer : IAsyncDisposable
             ? CaptureWhenAvailableAsync(endpoint, submit, stop)
             : _testCapture(submit, stop), controller, companionReady);
 
-    public Task StartCueTestAsync(WirelessHapticCueSource cues) => Start((submit, stop) => cues.RunAsync(submit, stop));
+    private bool _cueOnly;
+    public Task StartCueTestAsync(WirelessHapticCueSource cues)
+    {
+        _cueOnly = true;
+        return Start((submit, stop) => cues.RunAsync(submit, stop));
+    }
 
     private async Task CaptureWhenAvailableAsync(Func<AudioEndpointModel> findEndpoint, HapticPcmHandler submit,
         CancellationToken stop)
@@ -171,6 +195,9 @@ public sealed class WirelessHapticServer : IAsyncDisposable
                 using var client = await _listener.AcceptTcpClientAsync(stop).ConfigureAwait(false);
                 if (_testCapture is null && (client.Client.RemoteEndPoint is not IPEndPoint peer ||
                     !IsLocalAddress(peer.Address))) continue;
+                long attempt = ++_connectionCount;
+                string stage = "TLS handshake";
+                Record(attempt, "TCP accepted");
                 client.NoDelay = true;
                 client.SendBufferSize = 4096;
                 using var handshakeTimeout = CancellationTokenSource.CreateLinkedTokenSource(stop);
@@ -181,10 +208,13 @@ public sealed class WirelessHapticServer : IAsyncDisposable
                     await stream.AuthenticateAsServerAsync(new SslServerAuthenticationOptions
                     {
                         ServerCertificate = _certificate,
+                        ApplicationProtocols = [LatencyProtocol],
                         EnabledSslProtocols = SslProtocols.Tls12 | SslProtocols.Tls13
                     }, handshakeTimeout.Token).ConfigureAwait(false);
+                    Record(attempt, "TLS established");
 
                     // The random session token provides client authorization after certificate pinning.
+                    stage = "Windows authorization";
                     byte[] request = new byte[32];
                     await stream.ReadExactlyAsync(request, handshakeTimeout.Token).ConfigureAwait(false);
                     string? device = _devices.Match(request);
@@ -196,6 +226,7 @@ public sealed class WirelessHapticServer : IAsyncDisposable
                     var notice = PairingRequested;
                     if (pinPairing && notice is not null)
                     {
+                        stage = "PIN pairing";
                         if (_testCapture is null && _lastPairRequest != 0 &&
                             Stopwatch.GetElapsedTime(_lastPairRequest) < TimeSpan.FromSeconds(5))
                             throw new AuthenticationException("Too many pairing requests. Wait five seconds and retry.");
@@ -215,7 +246,9 @@ public sealed class WirelessHapticServer : IAsyncDisposable
                         throw new AuthenticationException("Pairing code rejected.");
                     }
                     using var active = CancellationTokenSource.CreateLinkedTokenSource(stop);
-                    Func<Task>? releaseController = null;
+                    ControllerSession? controllerSession = null;
+                    bool timed = stream.NegotiatedApplicationProtocol == LatencyProtocol;
+                    WirelessClock timingClock = default;
                     try
                     {
                         lock (_sessionGate)
@@ -224,27 +257,48 @@ public sealed class WirelessHapticServer : IAsyncDisposable
                             _activeDevice = device;
                             _activeSession = active;
                         }
-                        if (AcquireControllerSession is { } acquire)
-                            releaseController = await acquire(active.Token).ConfigureAwait(false);
-                        await stream.WriteAsync(_controller is null ? "HB03"u8.ToArray() :
-                            _companionReady is null ? "HB04"u8.ToArray() : "HB05"u8.ToArray(),
-                            handshakeTimeout.Token).ConfigureAwait(false);
-                        active.Token.ThrowIfCancellationRequested();
+                        Record(attempt, "Phone authorized");
+                        using (var startup = CancellationTokenSource.CreateLinkedTokenSource(active.Token, handshakeTimeout.Token))
+                        {
+                            if (AcquireControllerSession is { } acquire)
+                            {
+                                stage = "Virtual DualSense acquisition";
+                                controllerSession = await acquire(startup.Token).ConfigureAwait(false);
+                                Record(attempt, "Virtual DualSense starting");
+                            }
+                            startup.Token.ThrowIfCancellationRequested();
+                            stage = "Protocol acknowledgement";
+                            await stream.WriteAsync(_controller is null ? "HB03"u8.ToArray() :
+                                _companionReady is null ? "HB04"u8.ToArray() : "HB05"u8.ToArray(),
+                                startup.Token).ConfigureAwait(false);
+                            if (timed) timingClock = await WirelessLatency.SynchronizeAsync(stream, startup.Token).ConfigureAwait(false);
+                            startup.Token.ThrowIfCancellationRequested();
+                        }
+                        Latency.Begin(timingClock.Session, _controller is not null, timed);
+                        handshakeTimeout.CancelAfter(Timeout.Infinite);
                         _error = null;
                         _status = $"Connected to {client.Client.RemoteEndPoint}";
                         string address = (client.Client.RemoteEndPoint as IPEndPoint)?.Address.ToString() ?? "";
                         _connectedPhone = new(_devices.NameFor(device) ?? "HapticBridge Mobile", address);
                         _paired = true;
+                        stage = "Streaming";
+                        Record(attempt, "Streaming started");
                         Authenticated?.Invoke();
-                        await StreamAsync(captureSource, stream, active.Token).ConfigureAwait(false);
+                        await StreamAsync(captureSource, stream, active.Token, controllerSession?.Ended,
+                            ready => Record(attempt, ready ? "Virtual DualSense ready" : "Virtual DualSense unavailable"),
+                            () => Record(attempt, "First controller report accepted"), timed, timingClock)
+                            .ConfigureAwait(false);
                     }
                     finally
                     {
+                        Latency.Connected = false;
                         lock (_sessionGate) { _activeDevice = null; _activeSession = null; }
                         _paired = false;
                         _connectedPhone = null;
                         Interlocked.Exchange(ref _hapticSentAt, 0);
-                        if (releaseController is not null) await releaseController().ConfigureAwait(false);
+                        if (controllerSession is not null)
+                            await controllerSession.Release().ConfigureAwait(false);
+                        Record(attempt, "Session resources released");
                     }
                 }
                 catch (Exception error) when (!stop.IsCancellationRequested &&
@@ -252,6 +306,7 @@ public sealed class WirelessHapticServer : IAsyncDisposable
                     System.Runtime.InteropServices.COMException or NotSupportedException or SocketException or InvalidOperationException or UnauthorizedAccessException)
                 {
                     _error = error.InnerException is { } cause ? $"{error.Message} {cause.Message}" : error.Message;
+                    Record(attempt, $"{stage} ended ({error.GetType().Name}): {_error}");
                 }
             }
         }
@@ -275,7 +330,9 @@ public sealed class WirelessHapticServer : IAsyncDisposable
         ? (short)Math.Clamp((int)Math.Round(Math.Clamp(sample, -1, 1) * 32768), -32768, 32767)
         : (short)0;
 
-    private async Task StreamAsync(Func<HapticPcmHandler, CancellationToken, Task> captureSource, SslStream stream, CancellationToken stop)
+    private async Task StreamAsync(Func<HapticPcmHandler, CancellationToken, Task> captureSource, SslStream stream,
+        CancellationToken stop, Task<string>? controllerEnded, Action<bool> readinessChanged, Action firstInput,
+        bool timed, WirelessClock timingClock)
     {
         using var session = CancellationTokenSource.CreateLinkedTokenSource(stop);
         var queue = Channel.CreateBounded<byte[]>(new BoundedChannelOptions(4)
@@ -288,6 +345,8 @@ public sealed class WirelessHapticServer : IAsyncDisposable
         var clock = Stopwatch.StartNew();
         var pending = new byte[960];
         int used = 0;
+        long sourceNs = 0, captureNs = 0;
+        bool controlled = _cueOnly || _testCapture is not null;
         HapticPcmHandler onPacket = (format, packet, bytes) =>
         {
             if (format.SampleRate != 48000 || format.BitsPerSample is not (16 or 32) ||
@@ -299,8 +358,16 @@ public sealed class WirelessHapticServer : IAsyncDisposable
                 sequence++;
             }
             int sourceBytes = format.BitsPerSample / 8;
+            long availableAt = timed && Latency.Enabled(WirelessLatency.Haptic) ? WirelessLatency.Now : 0;
             for (int offset = 0; offset < bytes.Length; offset += sourceBytes)
             {
+                if (used == 0)
+                {
+                    captureNs = availableAt;
+                    sourceNs = availableAt != 0 && packet.QpcTime100Ns != 0 &&
+                        (packet.Flags & WasapiCaptureFlags.TimestampError) == 0
+                        ? (long)packet.QpcTime100Ns * 100 + offset / (2 * sourceBytes) * 1_000_000_000L / 48000 : 0;
+                }
                 short value;
                 if (format.Encoding == WasapiSampleEncoding.Float)
                 {
@@ -310,10 +377,19 @@ public sealed class WirelessHapticServer : IAsyncDisposable
                 BinaryPrimitives.WriteInt16LittleEndian(pending.AsSpan(used), value);
                 used += 2;
                 if (used != pending.Length) continue;
-                byte[] frame = new byte[976];
+                bool trace = captureNs != 0;
+                byte[] frame = new byte[976 + (timed ? 1 : 0) + (trace ? WirelessLatency.Bytes : 0)];
                 BinaryPrimitives.WriteInt64BigEndian(frame, sequence++);
                 BinaryPrimitives.WriteInt64BigEndian(frame.AsSpan(8), clock.ElapsedMilliseconds);
                 pending.CopyTo(frame, 16);
+                if (trace)
+                {
+                    var option = frame.AsSpan(977);
+                    WirelessLatency.Write(option, 0, sourceNs);
+                    WirelessLatency.Write(option, 1, captureNs);
+                    WirelessLatency.Write(option, 2, WirelessLatency.Now);
+                    WirelessLatency.Write(option, 4, controlled ? 1 : 0);
+                }
                 queue.Writer.TryWrite(frame);
                 used = 0;
             }
@@ -334,7 +410,7 @@ public sealed class WirelessHapticServer : IAsyncDisposable
         {
             lock (hapticGate)
             {
-                diagnosticsOwnOutput = owns;
+                diagnosticsOwnOutput = controlled = owns;
                 used = 0;
                 while (queue.Reader.TryRead(out _)) { }
             }
@@ -351,8 +427,17 @@ public sealed class WirelessHapticServer : IAsyncDisposable
         {
             sender = SendAsync();
             if (_controller is { } controller)
-                input = WirelessControllerReader.RunAsync(stream, controller, session.Token, _companionReady is not null);
-            Task completed = await Task.WhenAny(capture, sender, input ?? capture).ConfigureAwait(false);
+                input = WirelessControllerReader.RunAsync(stream, controller, session.Token, _companionReady is not null,
+                    firstInput, timed ? Latency : null, timingClock);
+            else if (timed)
+                input = WirelessControllerReader.RunTelemetryAsync(stream, Latency, timingClock, session.Token);
+            Task completed = await Task.WhenAny(capture, sender, input ?? capture, (Task?)controllerEnded ?? capture)
+                .ConfigureAwait(false);
+            if (controllerEnded is not null && completed == controllerEnded)
+            {
+                stop.ThrowIfCancellationRequested();
+                throw new InvalidOperationException(await controllerEnded.ConfigureAwait(false));
+            }
             await completed.ConfigureAwait(false);
         }
         finally
@@ -377,9 +462,12 @@ public sealed class WirelessHapticServer : IAsyncDisposable
                     }
                     finally
                     {
-                        if (listening is not null) await listening.ConfigureAwait(false);
-                        try { if (diagnostic is not null) await diagnostic.ConfigureAwait(false); }
-                        catch (OperationCanceledException) when (session.IsCancellationRequested) { }
+                        try { if (listening is not null) await listening.ConfigureAwait(false); }
+                        finally
+                        {
+                            try { if (diagnostic is not null) await diagnostic.ConfigureAwait(false); }
+                            catch (OperationCanceledException) when (session.IsCancellationRequested) { }
+                        }
                     }
                 }
             }
@@ -427,6 +515,8 @@ public sealed class WirelessHapticServer : IAsyncDisposable
         {
             byte[] idle = new byte[976];
             byte[] readiness = new byte[976];
+            byte[] meta = timed ? new byte[977 + WirelessLatency.Bytes] : [];
+            long lastInputEcho = -1, lastProbe = 0, lastSyncEcho = 0;
             BinaryPrimitives.WriteInt64BigEndian(readiness, -2);
             bool? ready = null;
             long lastHaptic = -100;
@@ -439,6 +529,7 @@ public sealed class WirelessHapticServer : IAsyncDisposable
                     ready = current;
                     readiness[16] = ready.Value ? (byte)1 : (byte)0;
                     await WriteAsync(readiness).ConfigureAwait(false);
+                    readinessChanged(ready.Value);
                 }
                 byte[] frame;
                 using (var idleTimeout = CancellationTokenSource.CreateLinkedTokenSource(session.Token))
@@ -479,7 +570,70 @@ public sealed class WirelessHapticServer : IAsyncDisposable
             {
                 using var deadline = CancellationTokenSource.CreateLinkedTokenSource(session.Token);
                 deadline.CancelAfter(TimeSpan.FromMilliseconds(350));
-                try { await stream.WriteAsync(frame, deadline.Token).ConfigureAwait(false); }
+                int bytes = frame.Length;
+                long send = 0, id = -1;
+                byte[] outgoing = frame;
+                if (timed)
+                {
+                    bool traced = bytes > 977;
+                    var echo = Volatile.Read(ref Latency.CompletedInput);
+                    bool echoReady = echo is not null && echo.Id != lastInputEcho && Latency.Enabled(WirelessLatency.Input);
+                    var clockReply = Latency.LatestSync;
+                    bool refresh = Latency.Enabled(WirelessLatency.Input | WirelessLatency.Haptic) &&
+                        (lastProbe == 0 || lastProbe < Latency.ResetAt || WirelessLatency.Now - lastProbe >= 5_000_000_000);
+                    bool syncEcho = clockReply is not null && clockReply.WindowsSend != lastSyncEcho;
+                    bool extended = traced || echoReady || refresh || syncEcho;
+                    if (!traced)
+                    {
+                        frame.AsSpan(0, 976).CopyTo(meta);
+                        outgoing = meta;
+                        if (extended) meta.AsSpan(977).Clear();
+                    }
+                    if (echoReady)
+                    {
+                        lastInputEcho = echo!.Id;
+                        var data = outgoing.AsSpan(977);
+                        WirelessLatency.Write(data, 5, echo.Id + 1);
+                        WirelessLatency.Write(data, 6, echo.Received);
+                        WirelessLatency.Write(data, 7, echo.Decoded);
+                        WirelessLatency.Write(data, 8, echo.Queued);
+                        WirelessLatency.Write(data, 9, echo.Dequeued);
+                        WirelessLatency.Write(data, 10, echo.Submitted);
+                        WirelessLatency.Write(data, 11, echo.Completed);
+                        WirelessLatency.Write(data, 12, echo.Callback);
+                        WirelessLatency.Write(data, 18, echo.Send);
+                        if (echo.EventAge is >= 0 and <= 10_000_000_000)
+                            WirelessLatency.Write(data, 19, echo.EventAge + 1);
+                    }
+                    if (refresh)
+                    {
+                        lastProbe = WirelessLatency.Now;
+                        Volatile.Write(ref Latency.ProbeSent, lastProbe);
+                        WirelessLatency.Write(outgoing.AsSpan(977), 13, lastProbe);
+                    }
+                    if (syncEcho)
+                    {
+                        lastSyncEcho = clockReply!.WindowsSend;
+                        var fields = outgoing.AsSpan(977);
+                        WirelessLatency.Write(fields, 14, clockReply.WindowsSend);
+                        WirelessLatency.Write(fields, 15, clockReply.AndroidReceive);
+                        WirelessLatency.Write(fields, 16, clockReply.AndroidSend);
+                        WirelessLatency.Write(fields, 17, clockReply.WindowsReceive);
+                    }
+                    outgoing[976] = (byte)(Latency.Selected | (extended ? WirelessLatency.Data : 0));
+                    bytes = extended ? meta.Length : 977;
+                    if (traced)
+                    {
+                        send = WirelessLatency.Now;
+                        id = BinaryPrimitives.ReadInt64BigEndian(frame);
+                        WirelessLatency.Write(outgoing.AsSpan(977), 3, send);
+                    }
+                }
+                try
+                {
+                    await stream.WriteAsync(outgoing.AsMemory(0, bytes), deadline.Token).ConfigureAwait(false);
+                    if (send != 0) Latency.Add(timingClock.Session, "Windows socket write", id, WirelessLatency.Now - send, origin: WirelessLatency.Read(outgoing.AsSpan(977), 1));
+                }
                 catch (OperationCanceledException error) when (!session.IsCancellationRequested)
                 {
                     throw new IOException("Wi-Fi write blocked for 350 ms.", error);
@@ -491,7 +645,7 @@ public sealed class WirelessHapticServer : IAsyncDisposable
     private void RecordHapticPeak(ReadOnlySpan<byte> packet)
     {
         int left = 0, right = 0;
-        for (int i = 16; i < packet.Length; i += 4)
+        for (int i = 16; i < 976; i += 4)
         {
             left = Math.Max(left, Math.Abs((int)BinaryPrimitives.ReadInt16LittleEndian(packet[i..])));
             right = Math.Max(right, Math.Abs((int)BinaryPrimitives.ReadInt16LittleEndian(packet[(i + 2)..])));
@@ -537,8 +691,7 @@ public sealed class WirelessHapticServer : IAsyncDisposable
         _listener.Stop();
         try
         {
-            if (_run is not null) await _run.ConfigureAwait(false);
-            if (_discovery is not null) await _discovery.ConfigureAwait(false);
+            await Task.WhenAll(_run ?? Task.CompletedTask, _discovery ?? Task.CompletedTask).ConfigureAwait(false);
         }
         finally
         {

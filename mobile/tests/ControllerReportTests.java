@@ -62,6 +62,20 @@ public final class ControllerReportTests {
         reports.panelButton(1, true, true);
         reports.motion(new short[]{1, 2, 3}, new short[]{10, 20, 30});
         if (firstFrame(reports)[24] != (byte)0x83) throw new AssertionError("Touch fixture did not set a contact.");
+        ControllerReports.MotionDelivery motion = reports.beginMotionDelivery();
+        firstFrame(reports); // The fixture throws from write before the report can be sent.
+        if (!motion.summary().contains("No motion transmitted")) throw new AssertionError("Counted a failed write");
+        try {
+            reports.write(new OutputStream() {
+                @Override public void write(int value) { throw new AssertionError("Expected a block write."); }
+                @Override public void write(byte[] data, int offset, int length) { Thread.currentThread().interrupt(); }
+            }, true);
+        } finally {
+            Thread.interrupted();
+            reports.endMotionDelivery(motion);
+        }
+        if (!motion.summary().contains("counts gyro [1, 2, 3], acceleration with gravity [10, 20, 30]"))
+            throw new AssertionError("Missing the actual transmitted motion counts");
 
         reports.loseCompanion();
         reports.setPanel(true);

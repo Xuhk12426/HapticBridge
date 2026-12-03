@@ -1,6 +1,7 @@
 package dev.hapticbridge.mobile;
 
 import java.io.DataOutputStream;
+import dev.kishilab.diagnostics.LiveLatency;
 import java.io.IOException;
 import java.io.OutputStream;
 import java.util.ArrayDeque;
@@ -70,17 +71,64 @@ final class ControllerReports {
     volatile boolean standalone;
     private boolean sending, overflow;
     volatile String status = "Input disconnected";
+    private volatile MotionDelivery motionDelivery;
+
+    static final class MotionDelivery {
+        private final long started = System.nanoTime();
+        private short[] sentGyro, sentAccel;
+        private int gyroEvents, accelEvents, publications, frames;
+
+        void observed(boolean gyroscope) {
+            if (gyroscope) gyroEvents++;
+            else accelEvents++;
+        }
+
+        void published() { publications++; }
+
+        synchronized void sent(State state) {
+            if (state.gyro == sentGyro && state.accel == sentAccel) return;
+            if (state.gyro == ZERO && state.accel == ZERO) return;
+            sentGyro = state.gyro;
+            sentAccel = state.accel;
+            frames++;
+        }
+
+        synchronized String summary() {
+            double seconds = Math.max(.001, (System.nanoTime() - started) / 1e9);
+            return String.format(java.util.Locale.ROOT,
+                    "%.2f s live motion. Android gyro %.1f Hz, accelerometer %.1f Hz, " +
+                    "motion publications %.1f Hz, HB05 reports carrying new motion %.1f Hz.%s",
+                    seconds, gyroEvents / seconds, accelEvents / seconds, publications / seconds, frames / seconds,
+                    sentGyro == null ? " No motion transmitted." : " Last transmitted counts gyro " +
+                            java.util.Arrays.toString(sentGyro) + ", acceleration with gravity " +
+                            java.util.Arrays.toString(sentAccel) + ".");
+        }
+    }
+
+    MotionDelivery beginMotionDelivery() { return motionDelivery = new MotionDelivery(); }
+
+    void endMotionDelivery(MotionDelivery delivery) {
+        if (motionDelivery == delivery) motionDelivery = null;
+    }
 
     private static final class Pending {
         final State state;
         final long created = System.nanoTime();
-        Pending(State state) { this.state = state; }
+        final long callback, eventAge;
+        Pending(State state) { this(state, 0, -1); }
+        Pending(State state, long callback, long eventAge) {
+            this.state = state; this.callback = callback; this.eventAge = eventAge;
+        }
     }
 
-    synchronized void update(State next) {
+    synchronized State physicalState() { return physical; }
+
+    void update(State next) { update(next, 0, -1); }
+
+    synchronized void update(State next, long callback, long eventAge) {
         if (physical.attached && !next.attached) clearPanelInput();
         physical = next;
-        combine();
+        combine(callback, eventAge);
     }
 
     synchronized void setPanel(boolean active) {
@@ -115,45 +163,58 @@ final class ControllerReports {
     }
 
     synchronized void panelButton(int mask, boolean isSpecial, boolean down) {
+        panelButton(mask, isSpecial, down, 0, -1);
+    }
+
+    synchronized void panelButton(int mask, boolean isSpecial, boolean down, long callback, long eventAge) {
         if (!panel) return;
         if (isSpecial) special = down ? special | mask : special & ~mask;
         else buttons = down ? buttons | mask : buttons & ~mask;
-        combine();
+        combine(callback, eventAge);
     }
 
-    synchronized void contacts(Contact a, Contact b, int generation) {
+    synchronized void contacts(Contact a, Contact b, int generation) { contacts(a, b, generation, 0, -1); }
+
+    synchronized void contacts(Contact a, Contact b, int generation, long callback, long age) {
         if (!panel || generation != panelGeneration) return;
         first = a;
         second = b;
-        combine();
+        combine(callback, age);
     }
 
     synchronized void contacts(Contact a, Contact b) {
         contacts(a, b, panelGeneration);
     }
 
-    synchronized void motion(short[] gyro, short[] accel) {
+    synchronized void motion(short[] gyro, short[] accel) { motion(gyro, accel, 0, -1); }
+
+    synchronized void motion(short[] gyro, short[] accel, long callback, long age) {
         if (!panel) return;
         this.gyro = gyro;
         this.accel = accel;
-        combine();
+        combine(callback, age);
     }
 
-    private void combine() {
+    private void combine() { combine(0, -1); }
+
+    private void combine(long callback, long eventAge) {
         State p = physical;
         enqueue(panel ? new State(true, p.buttons | buttons, p.hat, p.lx, p.ly, p.rx, p.ry, p.lt, p.rt,
-                special | (tapClick ? 2 : 0), first, second, gyro, accel, p.attached) : p);
+                special | (tapClick ? 2 : 0), first, second, gyro, accel, p.attached) : p, callback, eventAge);
     }
 
-    private void enqueue(State next) {
+    private void enqueue(State next, long callback, long eventAge) {
         current = next;
         if (!sending || overflow) return;
         if (!next.attached) queue.clear();
-        if (!queue.isEmpty() && queue.peekLast().state.sameDigital(next)) queue.removeLast();
+        if (!queue.isEmpty() && queue.peekLast().state.sameDigital(next)) {
+            queue.removeLast();
+            if (LiveLatency.INSTANCE.enabled(LiveLatency.INPUT)) LiveLatency.INSTANCE.coalesced++;
+        }
         if (queue.size() == CAPACITY) {
             overflow = true;
         } else {
-            queue.addLast(new Pending(next));
+            queue.addLast(new Pending(next, callback, eventAge));
         }
         notifyAll();
     }
@@ -163,6 +224,16 @@ final class ControllerReports {
     }
 
     void write(OutputStream stream, boolean companion) throws IOException, InterruptedException {
+        write(stream, companion, () -> { }, ignored -> { });
+    }
+
+    void write(OutputStream stream, boolean companion, Runnable firstReport,
+            java.util.function.IntConsumer finished) throws IOException, InterruptedException {
+        write(stream, companion, firstReport, finished, null);
+    }
+
+    void write(OutputStream stream, boolean companion, Runnable firstReport,
+            java.util.function.IntConsumer finished, LiveLatency timing) throws IOException, InterruptedException {
         synchronized (this) {
             sending = true;
             overflow = false;
@@ -170,10 +241,15 @@ final class ControllerReports {
         }
         DataOutputStream output = new DataOutputStream(stream);
         long start = System.nanoTime();
+        int written = 0;
         try {
-            java.nio.ByteBuffer report = java.nio.ByteBuffer.allocate(companion ? 42 : 20);
+            int payload = companion ? 42 : 20;
+            java.nio.ByteBuffer report = java.nio.ByteBuffer.allocate(payload + (timing == null ? 0 : 1 + LiveLatency.BYTES));
             for (int sequence = 0; !Thread.currentThread().isInterrupted(); sequence++) {
-                State state = next(sequence == 0);
+                Pending pending = next(sequence == 0);
+                State state = pending.state;
+                boolean trace = timing != null && timing.enabled(LiveLatency.INPUT) && pending.callback != 0;
+                long dequeued = trace ? System.nanoTime() : 0;
                 report.clear();
                 report.putInt(sequence).putInt((int)((System.nanoTime() - start) / 1_000_000));
                 report.put((byte)(state.attached ? 1 : 0)).put((byte)state.hat).putShort((short)state.buttons);
@@ -186,8 +262,24 @@ final class ControllerReports {
                     for (short axis : state.gyro) report.putShort(axis);
                     for (short axis : state.accel) report.putShort(axis);
                 }
-                output.write(report.array());
+                long send = trace ? System.nanoTime() : 0;
+                if (timing != null)
+                    timing.append(report, trace, pending.eventAge, pending.callback, pending.created, dequeued, send);
+                output.write(report.array(), 0, report.position());
                 output.flush();
+                if (trace) {
+                    long completed = System.nanoTime();
+                    if (pending.eventAge >= 0) timing.add("Android event to callback", sequence, pending.eventAge,
+                            LiveLatency.EVENT_TIMESTAMP_UNCERTAINTY,
+                            pending.callback - pending.eventAge - LiveLatency.EVENT_TIMESTAMP_UNCERTAINTY);
+                    timing.add("Android acquisition / queue-in", sequence, pending.created - pending.callback, 0, pending.callback);
+                    timing.add("Android input queue", sequence, dequeued - pending.created, 0, pending.callback);
+                    timing.add("Android report serialization", sequence, send - dequeued, 0, pending.callback);
+                    timing.add("Android socket write", sequence, completed - send, 0, pending.callback);
+                }
+                if (written++ == 0) firstReport.run();
+                MotionDelivery delivery = motionDelivery;
+                if (companion && delivery != null) delivery.sent(state);
                 status = state.attached ? "Sending controller input" : "Waiting for a focused Kishi gamepad";
             }
         } finally {
@@ -196,6 +288,7 @@ final class ControllerReports {
                 queue.clear();
                 status = "Input disconnected";
             }
+            finished.accept(written);
         }
     }
 
@@ -204,7 +297,7 @@ final class ControllerReports {
         else contact.write(report);
     }
 
-    private synchronized State next(boolean initial) throws InterruptedException, IOException {
+    private synchronized Pending next(boolean initial) throws InterruptedException, IOException {
         long deadline = System.nanoTime() + 50_000_000;
         while (!initial && !overflow && queue.isEmpty()) {
             long remaining = deadline - System.nanoTime();
@@ -213,10 +306,10 @@ final class ControllerReports {
         }
         if (overflow) throw new IOException("The controller input queue overflowed.");
         Pending pending = queue.pollFirst();
-        if (pending == null) return current;
+        if (pending == null) return new Pending(current);
         if (System.nanoTime() - pending.created > 150_000_000)
             throw new IOException("Pending controller input became stale.");
-        return pending.state;
+        return pending;
     }
 
     static int stick(float value) {

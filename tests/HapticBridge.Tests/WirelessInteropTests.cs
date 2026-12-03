@@ -11,6 +11,226 @@ namespace HapticBridge.Tests;
 public sealed class WirelessInteropTests
 {
     [TestMethod]
+    public void RetentionProtectsHapticRowsAndResetRejectsOldOrigins()
+    {
+        var recorder = new WirelessLatency();
+        recorder.Begin(11, true, true);
+        recorder.Add(11, "Haptic USB transfer", 1, 100);
+        for (int id = 1; id <= 1500; id++)
+            recorder.Add(11, "Android input queue", id, id <= 1372 ? 20_000_000 : 100);
+        string export = recorder.Summary(true);
+        StringAssert.Contains(export, "Haptic USB transfer,1,100,");
+        StringAssert.Contains(export, "retained 129");
+        StringAssert.Contains(export, "n=1500");
+        StringAssert.Contains(export, "max 0.00/20.00");
+        Assert.IsFalse(export.Contains("Android input queue,1372,"));
+        var before = WirelessLatency.Now;
+        recorder.Reset();
+        recorder.Add(11, "Android input queue", 1501, 100, origin: before - 1);
+        Assert.IsFalse(recorder.Summary(true).Contains("1501"));
+    }
+
+    [TestMethod]
+    public void WindowsResetRequiresCausalPeerBarrierAndKeepsFirstCutoff()
+    {
+        var recorder = new WirelessLatency();
+        recorder.Begin(11, true, true);
+        recorder.Reset();
+        long reset = recorder.ResetAt;
+        recorder.LatestSync = new(reset - 1, 10, 10, reset + 1, default);
+        recorder.Add(11, "Input queue", 1, 100, androidOrigin: 999);
+        recorder.LatestSync = new(reset + 1, 20, 20, reset + 10, default);
+        recorder.Add(11, "Input queue", 2, 100, androidOrigin: 19);
+        recorder.Add(11, "Input queue", 3, 100, androidOrigin: 20);
+        recorder.LatestSync = new(reset + 50, 70, 70, reset + 100, default);
+        recorder.Add(11, "Input queue", 4, 100, androidOrigin: 25);
+        string export = recorder.Summary(true);
+        Assert.IsFalse(export.Contains("Input queue,1,"));
+        Assert.IsFalse(export.Contains("Input queue,2,"));
+        StringAssert.Contains(export, "Input queue,3,");
+        StringAssert.Contains(export, "Input queue,4,");
+    }
+
+    [TestMethod]
+    public void LatencyClockBoundsCoverAsymmetryAndExpireWithDrift()
+    {
+        const long offset = 30_000_000;
+        var bounds = default(WirelessClock).Choose(1, 100_000_000, 101_000_000 + offset,
+            104_000_000 + offset, 109_000_000);
+        Assert.AreEqual((1_000_000L, 1_000_000L), WirelessLatency.NonnegativeEstimate(-1_000_000, 3_000_000));
+        Assert.AreEqual((2_000_000L, 2_000_000L), WirelessLatency.NonnegativeEstimate(1_000_000, 3_000_000));
+        Assert.AreEqual(1L, bounds.Session);
+        Assert.AreEqual(28_000_000L, bounds.Midpoint);
+        Assert.AreEqual(3_000_000L, bounds.HalfWidth);
+        Assert.IsTrue(Math.Abs(bounds.Midpoint - offset) < bounds.At(109_000_000)!.Value.Error);
+        Assert.AreEqual(3_500_100L, bounds.At(1_109_000_000)!.Value.Error);
+        Assert.IsNull(bounds.At(61_109_000_000));
+    }
+
+    [TestMethod]
+    [DataRow(false)]
+    [DataRow(true)]
+    public async Task ProductionLatencyTrailersCorrelateJavaUsbReceiptsAndControllerReports(bool input)
+    {
+        string? java = Environment.GetEnvironmentVariable("HB_INTEROP_JAVA");
+        string? classes = Environment.GetEnvironmentVariable("HB_INTEROP_CLASSES");
+        if (java is null || classes is null) { Assert.Inconclusive("Run Test-WirelessInterop.ps1."); return; }
+        await using var server = new WirelessHapticServer(IPAddress.Loopback, 0, async (submit, stop) =>
+        {
+            byte[] pcm = new byte[960];
+            for (int i = 0; i < 240; i++)
+                BinaryPrimitives.WriteInt16LittleEndian(pcm.AsSpan(i * 4), (short)(4000 * Math.Sin(i * Math.PI / 30)));
+            for (ulong index = 0; !stop.IsCancellationRequested; index += 240)
+            {
+                ulong source = (ulong)(WirelessLatency.Now / 100 - 50000);
+                submit(new(48000, WasapiSampleEncoding.Pcm, 16), new(240, index, source, WasapiCaptureFlags.None), pcm);
+                await Task.Delay(5, stop);
+            }
+        });
+        server.Latency.Selected = input ? 3 : 2;
+        _ = server.StartAsync(() => new(), input ? state =>
+        {
+            if (state.Timing is not { } sample) return;
+            sample.Queued = sample.Dequeued = WirelessLatency.Now;
+            long begin = WirelessLatency.Now;
+            sample.Complete(begin, begin + 1_000_000);
+        } : null, input ? () => true : null);
+        var info = new ProcessStartInfo(java) { RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false };
+        foreach (string argument in new[] { "-cp", classes, "dev.hapticbridge.mobile.WirelessInterop",
+                    input ? "latency-input" : "latency", server.BoundPort.ToString(), server.Fingerprint, server.PairingToken })
+            info.ArgumentList.Add(argument);
+        using var process = Process.Start(info)!;
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(15));
+        try
+        {
+            Task<string> errors = process.StandardError.ReadToEndAsync(timeout.Token);
+            if (input)
+            {
+                string? marker = await process.StandardOutput.ReadLineAsync(timeout.Token);
+                Assert.AreEqual("MOBILE RESET", marker);
+                // Reset both live endpoints. Windows sends a fresh challenge and Android
+                // must accept current haptics again within the same connection.
+                server.Latency.Reset();
+            }
+            Task<string> output = process.StandardOutput.ReadToEndAsync(timeout.Token);
+            await process.WaitForExitAsync(timeout.Token);
+            Assert.AreEqual(0, process.ExitCode, (await errors) + string.Join(Environment.NewLine, server.SessionDiagnostics()));
+            StringAssert.Contains(await output, "LATENCY OK");
+            string export = server.Latency.Summary(true);
+            StringAssert.Contains(export, "USB transfer,");
+            StringAssert.Contains(export, "TCP/TLS delivery,");
+            if (input)
+            {
+                StringAssert.Contains(export, "Android event to callback,");
+                StringAssert.Contains(export, "Android event to VIIPER completion,");
+                StringAssert.Contains(export, "VIIPER stream submission");
+                Assert.IsTrue(export.Split('\n').Any(line => line.StartsWith("VIIPER stream submission,") && line.Contains(",1000000,0,")));
+            }
+        }
+        finally { if (!process.HasExited) process.Kill(); }
+    }
+
+    [TestMethod]
+    public async Task HundredAuthenticatedSessionsRecoverFromFailedControllerStartupAndReleaseBeforeReuse()
+    {
+        string? java = Environment.GetEnvironmentVariable("HB_INTEROP_JAVA");
+        string? classes = Environment.GetEnvironmentVariable("HB_INTEROP_CLASSES");
+        if (java is null || classes is null)
+        {
+            Assert.Inconclusive("Set the Java fixture paths and run with local loopback access.");
+            return;
+        }
+        const int cycles = 100;
+        int reservations = 0, captures = 0, released = 0, acquired = 0, reports = 0, port = 0;
+        using var windows = Process.GetCurrentProcess();
+        var samples = new List<string> { "phase,handles,threads,leases,captures,established" };
+        var failed = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
+        await using var server = new WirelessHapticServer(IPAddress.Loopback, 0, async (_, stop) =>
+        {
+            Interlocked.Increment(ref captures);
+            try { await Task.Delay(Timeout.Infinite, stop); }
+            finally { Interlocked.Decrement(ref captures); }
+        })
+        {
+            AcquireControllerSession = _ =>
+            {
+                Assert.AreEqual(1, Interlocked.Increment(ref reservations));
+                int session = Interlocked.Increment(ref acquired);
+                Volatile.Write(ref reports, 0);
+                return Task.FromResult(new WirelessHapticServer.ControllerSession(async () =>
+                {
+                    Assert.AreEqual(0, Volatile.Read(ref captures));
+                    await Task.Yield();
+                    Assert.AreEqual(0, Interlocked.Decrement(ref reservations));
+                    if (session is 2 or 21 or cycles + 1) Sample($"release-{session - 1}");
+                    Interlocked.Increment(ref released);
+                }, session == 1 ? failed.Task : null));
+            }
+        };
+        _ = server.StartAsync(() => new(), _ =>
+        {
+            if (Interlocked.Increment(ref reports) == 1 && (Volatile.Read(ref acquired) is 2 or 21 or cycles + 1))
+                Sample($"input-{Volatile.Read(ref acquired) - 1}");
+        }, () => Volatile.Read(ref reports) != 0);
+        port = server.BoundPort;
+        Sample("listener");
+        using var stop = new CancellationTokenSource(TimeSpan.FromSeconds(75));
+        using (var client = new System.Net.Sockets.TcpClient())
+        {
+            await client.ConnectAsync(IPAddress.Loopback, server.BoundPort, stop.Token);
+            using var tls = new System.Net.Security.SslStream(client.GetStream(), false, (_, cert, _, _) =>
+                cert is not null && Convert.ToHexString(cert.GetCertHash(System.Security.Cryptography.HashAlgorithmName.SHA256))
+                    == server.Fingerprint);
+            await tls.AuthenticateAsClientAsync("HapticBridge").WaitAsync(stop.Token);
+            await tls.WriteAsync(Convert.FromHexString(server.PairingToken), stop.Token);
+            byte[] marker = new byte[4];
+            await tls.ReadExactlyAsync(marker, stop.Token);
+            Assert.IsTrue(marker.AsSpan().SequenceEqual("HB05"u8));
+            failed.SetResult("Simulated virtual DualSense initialization failure");
+            while (Volatile.Read(ref released) == 0 ||
+                   !server.SessionDiagnostics().Any(line => line.Contains("Simulated virtual DualSense initialization failure")))
+                await Task.Delay(5, stop.Token);
+            Assert.AreEqual(0, Volatile.Read(ref reservations));
+        }
+
+        var info = new ProcessStartInfo(java) { RedirectStandardOutput = true, UseShellExecute = false };
+        foreach (string argument in new[] { "-cp", classes, "dev.hapticbridge.mobile.WirelessInterop",
+                     "cycles", server.BoundPort.ToString(), server.Fingerprint, server.PairingToken, cycles.ToString() })
+            info.ArgumentList.Add(argument);
+        using var process = Process.Start(info)!;
+        try
+        {
+            Assert.AreEqual($"CYCLES {cycles}", await process.StandardOutput.ReadLineAsync(stop.Token));
+            await process.WaitForExitAsync(stop.Token);
+            Assert.AreEqual(0, process.ExitCode);
+            while (Volatile.Read(ref released) < cycles + 1) await Task.Delay(5, stop.Token);
+            Assert.AreEqual(cycles + 1, Volatile.Read(ref acquired));
+            Assert.AreEqual(0, Volatile.Read(ref reservations));
+            Assert.AreEqual(0, Volatile.Read(ref captures));
+            Assert.IsFalse(server.IsPaired);
+            Assert.IsTrue(server.SessionDiagnostics().Length <= 128);
+            var settle = Stopwatch.StartNew();
+            while (Established() != 0) await Task.Delay(10, stop.Token);
+            await Task.Delay(TimeSpan.FromSeconds(1), stop.Token);
+            Sample("settled");
+            Console.WriteLine($"Socket cleanup observed after {settle.ElapsedMilliseconds} ms including settle window.");
+            if (Environment.GetEnvironmentVariable("HB_INTEROP_RESOURCE_CSV") is { } output)
+                File.WriteAllLines(output, samples);
+        }
+        finally { if (!process.HasExited) process.Kill(); }
+
+        int Established() => System.Net.NetworkInformation.IPGlobalProperties.GetIPGlobalProperties()
+            .GetActiveTcpConnections().Count(row => row.LocalEndPoint.Port == port &&
+                row.State == System.Net.NetworkInformation.TcpState.Established);
+
+        void Sample(string phase)
+        {
+            windows.Refresh();
+            samples.Add($"{phase},{windows.HandleCount},{windows.Threads.Count},{reservations},{captures},{Established()}");
+        }
+    }
+
+    [TestMethod]
     public async Task PinRequestsAppearAutomaticallyAndOnlyApprovedPhonesCanConnect()
     {
         string? java = Environment.GetEnvironmentVariable("HB_INTEROP_JAVA");
@@ -32,12 +252,12 @@ public sealed class WirelessInteropTests
             AcquireControllerSession = _ =>
             {
                 Interlocked.Increment(ref reserved);
-                return Task.FromResult<Func<Task>>(() =>
+                return Task.FromResult(new WirelessHapticServer.ControllerSession(() =>
                 {
                     Interlocked.Decrement(ref reserved);
                     released.TrySetResult();
                     return Task.CompletedTask;
-                });
+                }));
             }
         };
         var requests = System.Threading.Channels.Channel.CreateUnbounded<WirelessPinPairing>();

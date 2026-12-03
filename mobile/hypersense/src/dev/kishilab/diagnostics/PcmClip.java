@@ -16,16 +16,42 @@ public final class PcmClip {
     private static final int WINDOW = RATE / 10;
 
     final short[] samples;
+    final int rate;
+    final CortexConfiguration configuration;
     final int sourcePeak;
     final int outputPeak;
     final double gain;
 
     private PcmClip(short[] samples, int sourcePeak, int outputPeak, double gain) {
+        this(samples, sourcePeak, outputPeak, gain, RATE);
+    }
+
+    PcmClip(short[] samples, int sourcePeak, int outputPeak, double gain, int rate) {
+        this(samples, sourcePeak, outputPeak, gain, rate, null);
+    }
+
+    PcmClip(short[] samples, int sourcePeak, int outputPeak, double gain, int rate,
+            CortexConfiguration configuration) {
         this.samples = samples;
+        this.rate = rate;
+        this.configuration = configuration;
         this.sourcePeak = sourcePeak;
         this.outputPeak = outputPeak;
         this.gain = gain;
     }
+
+    public int sampleRate() { return rate; }
+
+    public int peakInPacket(int packet, int channel) {
+        int peak = 0;
+        int start = Math.max(0, (packet - 1) * PcmPlayback.PAIRS_PER_PACKET);
+        int end = Math.min(pairCount(), start + PcmPlayback.PAIRS_PER_PACKET);
+        for (int frame = start; frame < end; frame++)
+            peak = Math.max(peak, Math.abs((int)samples[frame * 2 + channel]));
+        return peak;
+    }
+
+    public String statistics() { return LocalHapticSource.statistics(samples); }
 
     public int pairCount() {
         return samples.length / 2;
@@ -41,11 +67,15 @@ public final class PcmClip {
             scaled[i] = (short) (samples[i] * percent / 100);
             peak = Math.max(peak, Math.abs((int) scaled[i]));
         }
-        return new PcmClip(scaled, sourcePeak, peak, gain * percent / 100);
+        return new PcmClip(scaled, sourcePeak, peak, gain * percent / 100, rate, configuration);
     }
 
     public static PcmClip readWave(InputStream input) throws IOException {
-        final int maxBytes = MAX_WORDS * 2 + 65_536;
+        return fromStereo(readSource(input, false).samples);
+    }
+
+    static LocalHapticSource readSource(InputStream input, boolean commonRates) throws IOException {
+        final int maxBytes = (commonRates ? 48_000 * MAX_SECONDS * 4 : MAX_WORDS * 2) + 65_536;
         ByteArrayOutputStream bytes = new ByteArrayOutputStream();
         byte[] buffer = new byte[4096];
         for (int n; (n = input.read(buffer)) != -1;) {
@@ -55,7 +85,7 @@ public final class PcmClip {
         byte[] wav = bytes.toByteArray();
         if (wav.length < 12 || !tag(wav, 0, "RIFF") || !tag(wav, 8, "WAVE") ||
                 uint(wav, 4) + 8 != wav.length) throw new IOException("Invalid or incomplete RIFF/WAVE file.");
-        boolean format = false;
+        int rate = 0;
         short[] pcm = null;
         for (int offset = 12; offset < wav.length;) {
             if (wav.length - offset < 8) throw new IOException("Incomplete WAV chunk header.");
@@ -64,14 +94,17 @@ public final class PcmClip {
             long end = contents + length + (length & 1);
             if (end > wav.length) throw new IOException("Incomplete WAV chunk.");
             if (tag(wav, offset, "fmt ")) {
-                if (format || length < 16 || ushort(wav, contents) != 1 || ushort(wav, contents + 2) != 2 ||
-                        uint(wav, contents + 4) != RATE || uint(wav, contents + 8) != RATE * 4 ||
+                long requested = length < 16 ? 0 : uint(wav, contents + 4);
+                boolean supported = requested == RATE || (commonRates && (requested == 4000 || requested == 48000));
+                if (rate != 0 || length < 16 || !supported || ushort(wav, contents) != 1 ||
+                        ushort(wav, contents + 2) != 2 || uint(wav, contents + 8) != requested * 4 ||
                         ushort(wav, contents + 12) != 4 || ushort(wav, contents + 14) != 16) {
-                    throw new IOException("Choose a 12 kHz stereo 16-bit PCM WAV file.");
+                    throw new IOException(commonRates ? "Choose a 4, 12 or 48 kHz stereo 16-bit PCM WAV file."
+                            : "Choose a 12 kHz stereo 16-bit PCM WAV file.");
                 }
-                format = true;
+                rate = (int)requested;
             } else if (tag(wav, offset, "data")) {
-                if (!format || pcm != null || length == 0 || length % 4 != 0 || length > MAX_WORDS * 2L) {
+                if (rate == 0 || pcm != null || length == 0 || length % 4 != 0 || length > rate * MAX_SECONDS * 4L) {
                     throw new IOException("Use one complete stereo PCM clip, from one sample pair to 8 seconds.");
                 }
                 pcm = new short[(int) length / 2];
@@ -80,7 +113,7 @@ public final class PcmClip {
             offset = (int) end;
         }
         if (pcm == null) throw new IOException("The WAV has no stereo PCM data.");
-        return fromStereo(pcm);
+        return new LocalHapticSource(pcm, rate);
     }
 
     public static PcmClip fromStereo(short[] pcm) {

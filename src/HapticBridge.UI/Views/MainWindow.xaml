@@ -186,6 +186,35 @@
                 <Border Style="{StaticResource Surface}"
                         Visibility="{Binding IsTesting, Converter={StaticResource BoolToVisConverter}}">
                     <StackPanel>
+                        <TextBlock Text="Wireless latency" Style="{StaticResource SectionTitle}" />
+                        <TextBlock Text="Measure the live connection, or play a controlled pulse without a game."
+                                   Style="{StaticResource Body}" Margin="0,5,0,8" />
+                        <WrapPanel Margin="0,0,0,8">
+                            <CheckBox x:Name="MeasureInputLatency" Content="Controller input" IsChecked="True" Margin="0,0,12,0" />
+                            <CheckBox x:Name="MeasureHapticLatency" Content="Haptic output" IsChecked="True" />
+                        </WrapPanel>
+                        <WrapPanel>
+                            <Button Content="Start measurement" Click="StartLatency" Style="{StaticResource Action}" Margin="0,0,6,6" />
+                            <Button Content="Stop measurement" Click="StopLatency" Style="{StaticResource Action}" Margin="0,0,6,6" />
+                            <Button x:Name="LatencyCue" IsEnabled="False" Content="Play controlled pulse" Click="PlayLatencyCue" Style="{StaticResource Action}" Margin="0,0,6,6" />
+                            <Button Content="Reset" Click="ResetLatency" Style="{StaticResource Action}" Margin="0,0,6,6" />
+                            <Button Content="Export results" Click="ExportLatency" Style="{StaticResource Action}" Margin="0,0,6,6" />
+                        </WrapPanel>
+                        <TextBlock Text="Controller Input Latency" Style="{StaticResource SectionTitle}" Margin="0,6,0,3" />
+                        <TextBlock x:Name="InputLatencyHeadline" Style="{StaticResource Body}" />
+                        <TextBlock Text="Haptic Output Latency" Style="{StaticResource SectionTitle}" Margin="0,12,0,3" />
+                        <TextBlock x:Name="HapticLatencyHeadline" Style="{StaticResource Body}" />
+                        <Expander Header="Stage breakdown" Margin="0,8,0,0" x:Name="LatencyStages">
+                            <TextBlock x:Name="LatencyBreakdown" Style="{StaticResource Body}" Margin="0,4,0,0" />
+                        </Expander>
+                        <Expander Header="Advanced diagnostics" Margin="0,8,0,0" x:Name="LatencyAdvanced">
+                            <TextBlock x:Name="LatencyResults" Style="{StaticResource Body}" Margin="0,4,0,0" />
+                        </Expander>
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource Surface}"
+                        Visibility="{Binding IsTesting, Converter={StaticResource BoolToVisConverter}}">
+                    <StackPanel>
                         <TextBlock Text="PC playback tests" Style="{StaticResource SectionTitle}" />
                         <TextBlock Style="{StaticResource Body}" Margin="0,5,0,12"
                                    Text="Choose a listening output below to hear two tones on the PC. Connect your controller in DualSense Haptics to try Pulse Trail or feel the beat." />

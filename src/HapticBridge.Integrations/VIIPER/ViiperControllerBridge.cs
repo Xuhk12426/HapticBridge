@@ -49,11 +49,16 @@ public sealed class ViiperControllerBridge : IViiperControllerBridge
             {
                 try
                 {
-                    await _controller.RunFromStatesAsync(ReadAsync, new ProgressSink(update =>
+                    var result = await _controller.RunFromStatesAsync(ReadAsync, new ProgressSink(update =>
                     {
-                        _status = update.Detail;
-                        if (update.Detail.StartsWith("Virtual DualSense connected.", StringComparison.Ordinal)) _ready = true;
+                        lock (_gate)
+                        {
+                            if (stop.IsCancellationRequested) return;
+                            _status = update.Detail;
+                            if (update.Detail.StartsWith("Virtual DualSense connected.", StringComparison.Ordinal)) _ready = true;
+                        }
                     }), stop.Token).ConfigureAwait(false);
+                    _status = result.Detail;
                 }
                 catch (OperationCanceledException) when (stop.IsCancellationRequested) { }
                 catch (Exception error) { _status = error.Message; }
@@ -121,7 +126,11 @@ public sealed class ViiperControllerBridge : IViiperControllerBridge
     public bool SubmitDs4Report(Ds4ReportEx report)
     {
         if (report.DPad > 8 || (report.SpecialButtons & ~3) != 0) return false;
-        lock (_gate) return _ready && _reports.Writer.TryWrite(report.Snapshot());
+        lock (_gate)
+        {
+            if (report.Timing is { } timing) timing.Queued = WirelessLatency.Now;
+            return _ready && _reports.Writer.TryWrite(report.Snapshot());
+        }
     }
 
     public void ApplyWirelessState(WirelessControllerState state)
@@ -137,6 +146,7 @@ public sealed class ViiperControllerBridge : IViiperControllerBridge
             if (!_ready) return;
             if (!SubmitDs4Report(new Ds4ReportEx
             {
+                Timing = state.Timing,
                 Buttons = (ushort)(state.Buttons | state.Hat),
                 SpecialButtons = state.SpecialButtons,
                 ThumbLX = state.LeftX, ThumbLY = state.LeftY, ThumbRX = state.RightX, ThumbRY = state.RightY,
@@ -157,7 +167,14 @@ public sealed class ViiperControllerBridge : IViiperControllerBridge
     {
         using var keepAlive = CancellationTokenSource.CreateLinkedTokenSource(stop);
         keepAlive.CancelAfter(100);
-        try { return _last = await _reports.Reader.ReadAsync(keepAlive.Token).ConfigureAwait(false); }
+        try
+        {
+            var next = await _reports.Reader.ReadAsync(keepAlive.Token).ConfigureAwait(false);
+            if (next.Timing is { } timing) timing.Dequeued = WirelessLatency.Now;
+            _last = next.Timing is null ? next : next.Snapshot();
+            _last.Timing = null;
+            return next;
+        }
         catch (OperationCanceledException) when (!stop.IsCancellationRequested) { return _last; }
     }
 

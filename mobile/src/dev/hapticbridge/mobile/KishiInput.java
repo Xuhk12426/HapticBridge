@@ -1,6 +1,8 @@
 package dev.hapticbridge.mobile;
 
 import android.view.InputDevice;
+import android.os.SystemClock;
+import dev.kishilab.diagnostics.LiveLatency;
 import android.view.KeyEvent;
 import android.view.MotionEvent;
 import dev.kishilab.diagnostics.HyperSenseOutput;
@@ -39,6 +41,8 @@ final class KishiInput {
     boolean matches(int id) { return deviceId != -1 && id == deviceId; }
 
     void key(KeyEvent event) {
+        long callback = callback();
+        long age = callback == 0 ? -1 : (SystemClock.uptimeMillis() - event.getEventTime()) * 1_000_000L;
         if (!matches(event.getDeviceId())) return;
         boolean down = event.getAction() == KeyEvent.ACTION_DOWN;
         if (down ? event.getRepeatCount() != 0 : event.getAction() != KeyEvent.ACTION_UP) return;
@@ -56,22 +60,23 @@ final class KishiInput {
             case KeyEvent.KEYCODE_BUTTON_START: bit = 0x2000; break;
             case KeyEvent.KEYCODE_BUTTON_THUMBL: bit = 0x4000; break;
             case KeyEvent.KEYCODE_BUTTON_THUMBR: bit = 0x8000; break;
-            case KeyEvent.KEYCODE_DPAD_UP: arrow(1, down); return;
-            case KeyEvent.KEYCODE_DPAD_RIGHT: arrow(2, down); return;
-            case KeyEvent.KEYCODE_DPAD_DOWN: arrow(4, down); return;
-            case KeyEvent.KEYCODE_DPAD_LEFT: arrow(8, down); return;
+            case KeyEvent.KEYCODE_DPAD_UP: arrow(1, down, callback, age); return;
+            case KeyEvent.KEYCODE_DPAD_RIGHT: arrow(2, down, callback, age); return;
+            case KeyEvent.KEYCODE_DPAD_DOWN: arrow(4, down, callback, age); return;
+            case KeyEvent.KEYCODE_DPAD_LEFT: arrow(8, down, callback, age); return;
             default: return;
         }
         buttons = down ? buttons | bit : buttons & ~bit;
-        publish();
+        publish(callback, age);
     }
 
-    private void arrow(int bit, boolean down) {
+    private void arrow(int bit, boolean down, long callback, long age) {
         arrows = down ? arrows | bit : arrows & ~bit;
-        publish();
+        publish(callback, age);
     }
 
     void motion(MotionEvent event) {
+        long callback = callback(), uptime = callback == 0 ? 0 : SystemClock.uptimeMillis();
         if (!matches(event.getDeviceId()) || event.getActionMasked() != MotionEvent.ACTION_MOVE) return;
         for (int sample = 0; sample <= event.getHistorySize(); sample++) {
             lx = ControllerReports.stick(axis(event, MotionEvent.AXIS_X, sample));
@@ -84,7 +89,8 @@ final class KishiInput {
                     axis(event, MotionEvent.AXIS_GAS, sample)));
             hatX = Math.round(axis(event, MotionEvent.AXIS_HAT_X, sample));
             hatY = Math.round(axis(event, MotionEvent.AXIS_HAT_Y, sample));
-            publish();
+            long eventTime = sample == event.getHistorySize() ? event.getEventTime() : event.getHistoricalEventTime(sample);
+            publish(callback, callback == 0 ? -1 : (uptime - eventTime) * 1_000_000L);
         }
     }
 
@@ -97,13 +103,17 @@ final class KishiInput {
         return device != null && device.getMotionRange(axis, InputDevice.SOURCE_JOYSTICK) != null;
     }
 
-    private void publish() {
+    private static long callback() { return LiveLatency.INSTANCE.enabled(LiveLatency.INPUT) ? System.nanoTime() : 0; }
+
+    private void publish() { publish(0, -1); }
+
+    private void publish(long callback, long age) {
         int x = Integer.signum(hatX + ((arrows & 2) != 0 ? 1 : 0) - ((arrows & 8) != 0 ? 1 : 0));
         int y = Integer.signum(hatY + ((arrows & 4) != 0 ? 1 : 0) - ((arrows & 1) != 0 ? 1 : 0));
         int left = analogLeft ? lt : (buttons & 0x400) != 0 ? 255 : 0;
         int right = analogRight ? rt : (buttons & 0x800) != 0 ? 255 : 0;
         int pressed = buttons | (left > 12 ? 0x400 : 0) | (right > 12 ? 0x800 : 0);
         reports.update(deviceId == -1 ? ControllerReports.UNAVAILABLE : new ControllerReports.State(true,
-                pressed, ControllerReports.hat(x, y), lx, ly, rx, ry, left, right));
+                pressed, ControllerReports.hat(x, y), lx, ly, rx, ry, left, right), callback, age);
     }
 }

@@ -34,6 +34,58 @@ public sealed class WirelessControllerTests
     }
 
     [TestMethod]
+    public async Task BufferedReportsSurviveSlowLocalInputHandling()
+    {
+        byte[] data = new byte[40];
+        for (int offset = 0; offset < data.Length; offset += 20)
+        {
+            data[offset + 8] = 1;
+            data[offset + 9] = 8;
+        }
+        BinaryPrimitives.WriteUInt32BigEndian(data.AsSpan(20), 1);
+        BinaryPrimitives.WriteUInt32BigEndian(data.AsSpan(24), 500);
+        using var stream = new MemoryStream(data);
+        var states = new List<WirelessControllerState>();
+        await Assert.ThrowsExceptionAsync<EndOfStreamException>(() =>
+            WirelessControllerReader.RunAsync(stream, state =>
+            {
+                states.Add(state);
+                if (states.Count == 1) Thread.Sleep(500);
+            }, CancellationToken.None));
+        Assert.AreEqual(3, states.Count);
+        Assert.IsTrue(states[1].Attached);
+        Assert.AreEqual(WirelessControllerState.Unavailable, states[2]);
+    }
+
+    [TestMethod]
+    public async Task PartialReportTimesOutWithoutPublishingIt()
+    {
+        using var stream = new PartialReportStream();
+        using var stop = new CancellationTokenSource(TimeSpan.FromSeconds(3));
+        var states = new List<WirelessControllerState>();
+        var error = await Assert.ThrowsExceptionAsync<IOException>(() =>
+            WirelessControllerReader.RunAsync(stream, states.Add, stop.Token, companion: true));
+        StringAssert.Contains(error.Message, "after 0 reports");
+        CollectionAssert.AreEqual(new[] { WirelessControllerState.Unavailable }, states);
+    }
+
+    private sealed class PartialReportStream : MemoryStream
+    {
+        private bool _sent;
+        public override async ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken cancellationToken = default)
+        {
+            if (!_sent)
+            {
+                _sent = true;
+                buffer.Span[..7].Clear();
+                return 7;
+            }
+            await Task.Delay(Timeout.Infinite, cancellationToken);
+            return 0;
+        }
+    }
+
+    [TestMethod]
     public async Task SilenceTimesOutEvenWhenPeerKeepsStreamOpen()
     {
         using var stream = new UnresponsiveStream();
