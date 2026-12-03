@@ -52,6 +52,10 @@ public final class LocalHapticSource {
     }
 
     public PcmClip prepare(boolean legacy, CortexConfiguration matchedSettings) {
+        return prepare(legacy, matchedSettings, false);
+    }
+
+    public PcmClip prepare(boolean legacy, CortexConfiguration matchedSettings, boolean configureLegacy) {
         if (legacy) {
             int frames = Math.max(1, (int)Math.round(samples.length / 2.0 * PcmClip.RATE / rate));
             short[] pcm = new short[frames * 2];
@@ -59,7 +63,9 @@ public final class LocalHapticSource {
                 pcm[frame * 2] = sample(frame, PcmClip.RATE, 0);
                 pcm[frame * 2 + 1] = sample(frame, PcmClip.RATE, 1);
             }
-            return PcmClip.fromStereo(pcm);
+            PcmClip clip = PcmClip.fromStereo(pcm);
+            return configureLegacy ? new PcmClip(clip.samples, clip.sourcePeak, clip.outputPeak,
+                    clip.gain, clip.sampleRate(), matchedSettings) : clip;
         }
 
         // Supply the same 48 kHz input representation as live playback. Prime the

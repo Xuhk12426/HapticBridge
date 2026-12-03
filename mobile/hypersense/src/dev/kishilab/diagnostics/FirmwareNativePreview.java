@@ -2,7 +2,7 @@ package dev.kishilab.diagnostics;
 
 import java.util.Locale;
 
-/** Profile E analysis. The public API returns measurements only. */
+/** Computational Profile D/E waveform and comparison. */
 public final class FirmwareNativePreview {
     private static final int RATE = 4000;
     private static final int[] WINDOWS = {40, 400, 4000};
@@ -11,7 +11,12 @@ public final class FirmwareNativePreview {
     private FirmwareNativePreview() { }
 
     public static String compare(LocalHapticSource source, int strength, LocalHapticSource reference) {
-        short[] candidate = render(source, strength);
+        return compare(source, strength, reference, false);
+    }
+
+    public static String compare(LocalHapticSource source, int strength, LocalHapticSource reference, boolean transparent) {
+        short[] candidate = render(source, strength, transparent);
+        String profile = transparent ? "D" : "E";
         double[][] nativeMetrics = measure(candidate);
         // B and C use identical PCM. Their configuration takes effect on the controller.
         double[][] baseline = measure(source.prepare(false, null).atStrength(strength).samples);
@@ -19,7 +24,7 @@ public final class FirmwareNativePreview {
                 "Offline PCM comparison · 4 kHz stereo · %.3f s · %d%% app strength%n",
                 candidate.length / (2.0 * RATE), strength));
         append(report, "B/C", baseline);
-        append(report, "E", nativeMetrics);
+        append(report, profile, nativeMetrics);
         if (reference == null)
             return report.append("Import an aligned 4 kHz stock Cortex WAV to compare exposure.").toString();
         if (reference.sampleRate() != RATE || reference.samples.length != candidate.length)
@@ -38,11 +43,13 @@ public final class FirmwareNativePreview {
             }
         }
         return report.append(String.format(Locale.ROOT,
-                "Shared gain ceiling for these digital peaks and windows: %.1f%% of E. Computational estimate only.",
-                Math.floor(gain * 1000) / 10)).toString();
+                "Shared gain ceiling for these digital peaks and windows: %.1f%% of %s. Computational estimate only.",
+                Math.floor(gain * 1000) / 10, profile)).toString();
     }
 
-    static short[] render(LocalHapticSource source, int strength) {
+    static short[] render(LocalHapticSource source, int strength) { return render(source, strength, false); }
+
+    static short[] render(LocalHapticSource source, int strength, boolean transparent) {
         int inputRate = source.sampleRate();
         if (strength < 0 || strength > 100) throw new IllegalArgumentException("Strength must be 0–100%.");
         if (inputRate == RATE && strength == 100) return source.samples.clone();
@@ -51,11 +58,14 @@ public final class FirmwareNativePreview {
         int count = Math.max(1, (frames + factor / 2) / factor);
         short[] output = new short[count * 2];
         double[] coefficients = StereoDecimator.cortexPreviewCoefficients(inputRate);
-        int half = coefficients.length / 2;
+        int alignment = transparent ? coefficients.length - factor : coefficients.length / 2;
         for (int frame = 0; frame < count; frame++) {
             double left = 0, right = 0;
             for (int tap = 0; tap < coefficients.length; tap++) {
-                int offset = frame * factor + tap - half;
+                int offset = frame * factor + tap - alignment;
+                // D uses the original streaming FIR's zero history and decimation phase.
+                // E compensates the filter delay and extends the first and last pair.
+                if (transparent && (offset < 0 || offset >= frames)) continue;
                 int at = Math.max(0, Math.min(frames - 1, offset)) * 2;
                 left += source.samples[at] * coefficients[tap];
                 right += source.samples[at + 1] * coefficients[tap];

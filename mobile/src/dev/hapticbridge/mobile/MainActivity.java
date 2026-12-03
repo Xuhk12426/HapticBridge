@@ -21,6 +21,7 @@ import android.widget.TextView;
 import android.widget.EditText;
 import dev.kishilab.diagnostics.HyperSenseOutput;
 import dev.kishilab.diagnostics.FirmwareNativePreview;
+import dev.kishilab.diagnostics.FixedGainHaptics;
 import dev.kishilab.diagnostics.CortexConfiguration;
 import dev.kishilab.diagnostics.LocalHapticSource;
 import dev.kishilab.diagnostics.PcmClip;
@@ -39,7 +40,8 @@ public final class MainActivity extends Activity {
     private static final int EXPORT_LATENCY = 5;
     private static final int EXPORT_LOCAL = 6;
     private static final int OPEN_STOCK_WAV = 7;
-    private static final int PROFILE_E = 3;
+    private static final int PROFILE_D = 3;
+    private static final int PROFILE_E = 4;
     private final Handler main = new Handler(Looper.getMainLooper());
     private final ExecutorService sourceWorker =
             Executors.newSingleThreadExecutor(task -> new Thread(task, "hapticbridge-source"));
@@ -81,7 +83,10 @@ public final class MainActivity extends Activity {
     private android.widget.Spinner localProfile;
     private LinearLayout firmwarePreview;
     private Button compareFirmware, importStock;
-    private TextView firmwareDetails;
+    private TextView firmwareDetails, fixedGainLabel;
+    private SeekBar fixedGain;
+    private android.widget.CheckBox matchedIntensity;
+    private String lastFixedGain = "";
     private LocalHapticSource stockReference;
     private String firmwareReport = "";
     private android.widget.ProgressBar[] outputMeters, sourceMeters;
@@ -191,26 +196,45 @@ public final class MainActivity extends Activity {
         importWav = button(signals, "Import WAV", this::openWav);
         button(localTests, "Test frequency", this::chooseLocalFrequency);
         localProfile = companion.picker("Local haptic profile", new String[]{"A · 12 kHz legacy test",
-                "B · 4 kHz matched intensity", "C · 4 kHz matched intensity", "E · Firmware-native (offline)"});
-        localProfile.setSelection(companion.prefs.getInt("localProfile", 0));
+                "B · 4 kHz matched intensity", "C · 4 kHz matched intensity", "D · Transparent (experimental)", "E · Firmware-native (experimental)"});
+        int oldProfile = companion.prefs.getInt("localProfile", 0);
+        localProfile.setSelection(companion.prefs.getInt("localProfileAlpha33", oldProfile == 3 ? PROFILE_E : oldProfile));
         localProfile.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener() {
             @Override public void onItemSelected(android.widget.AdapterView<?> parent, View view, int index, long id) {
-                companion.prefs.edit().putInt("localProfile", index).apply();
+                companion.prefs.edit().putInt("localProfileAlpha33", index).apply();
+                firmwareReport = "";
                 render();
             }
             @Override public void onNothingSelected(android.widget.AdapterView<?> parent) { }
         });
         localTests.addView(localProfile);
-        text(localTests, "B and C share PCM processing and use matched firmware settings here.", 13);
+        matchedIntensity = new android.widget.CheckBox(this);
+        matchedIntensity.setText("Match A–E firmware settings (66 / 33)");
+        matchedIntensity.setChecked(companion.prefs.getBoolean("matchLocalIntensity", false));
+        matchedIntensity.setOnCheckedChangeListener((button, checked) ->
+                companion.prefs.edit().putBoolean("matchLocalIntensity", checked).apply());
+        localTests.addView(matchedIntensity);
         firmwarePreview = new LinearLayout(this);
         firmwarePreview.setOrientation(LinearLayout.VERTICAL);
         firmwarePreview.setVisibility(View.GONE);
         localTests.addView(firmwarePreview);
-        text(firmwarePreview, "Profile E USB playback unavailable pending hardware qualification.", 14);
+        text(firmwarePreview, "Experimental. Fixed gain within the clip limit. Firmware settings 66 / 33.", 14);
+        fixedGainLabel = text(firmwarePreview, "Fixed gain 25% of clip limit", 14);
+        fixedGain = new SeekBar(this);
+        fixedGain.setContentDescription("Experimental fixed gain");
+        fixedGain.setMax(100);
+        fixedGain.setProgress(25);
+        fixedGain.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            @Override public void onProgressChanged(SeekBar bar, int percent, boolean fromUser) {
+                fixedGainLabel.setText("Fixed gain " + percent + "% of clip limit");
+            }
+            @Override public void onStartTrackingTouch(SeekBar bar) { }
+            @Override public void onStopTrackingTouch(SeekBar bar) { }
+        });
+        firmwarePreview.addView(fixedGain);
         LinearLayout comparisonActions = row(firmwarePreview);
-        compareFirmware = button(comparisonActions, "Compare B/C with E", this::compareFirmware);
+        compareFirmware = button(comparisonActions, "Compare offline", this::compareFirmware);
         importStock = button(comparisonActions, "Import stock WAV", () -> openWav(OPEN_STOCK_WAV));
-        firmwareDetails = text(firmwarePreview, "", 14);
         selection = text(localTests, "", 15);
         sourceMeters = addMeters(localTests, "Source PCM", 32768);
         outputMeters = addMeters(localTests, "USB PCM", PcmClip.PEAK_LIMIT);
@@ -236,10 +260,11 @@ public final class MainActivity extends Activity {
         strengthLabel.setText("Output strength " + strength.getProgress() + "%");
         LinearLayout playbackActions = row(localTests);
         start = button(playbackActions, "Play selected", this::playLocal);
-        replay = button(playbackActions, "Switch B/C and replay", () -> {
-            localProfile.setSelection(localProfile.getSelectedItemPosition() == 1 ? 2 : 1);
+        replay = button(playbackActions, "Next profile and replay", () -> {
+            localProfile.setSelection((localProfile.getSelectedItemPosition() + 1) % localProfile.getCount());
             playLocal();
         });
+        firmwareDetails = text(localTests, "", 14);
         diagnostics = text(advanced, "", 15);
         button(advanced, "Export wireless haptic diagnostics", this::exportHapticTrace);
         motionMeasure = button(inputTests, "Measure stationary motion", this::measureMotion);
@@ -1158,24 +1183,25 @@ public final class MainActivity extends Activity {
         localError = "";
         lastProfile = "None";
         lastIntensity = "Unknown";
+        lastFixedGain = "";
         lastPlayedClip = null;
         comparisonIntensity = new CortexConfiguration(StreamingService.nextSensitivity, StreamingService.nextMasterVolume);
         render();
     }
 
-    private boolean firmwareSelected() { return localProfile.getSelectedItemPosition() == PROFILE_E; }
+    private boolean firmwareSelected() { return localProfile.getSelectedItemPosition() >= PROFILE_D; }
 
     private void compareFirmware() {
         if (!firmwareSelected() || retainedSource == null || preparing || session.status().busy) return;
         long job = ++sourceWork;
         LocalHapticSource source = retainedSource, reference = stockReference;
-        int level = strength.getProgress();
+        boolean transparent = localProfile.getSelectedItemPosition() == PROFILE_D;
         preparing = true;
         localError = "";
         sourceWorker.execute(() -> {
             String report;
             try {
-                report = FirmwareNativePreview.compare(source, level, reference);
+                report = FirmwareNativePreview.compare(source, 100, reference, transparent);
             } catch (RuntimeException error) {
                 report = "Could not compare the selected PCM.";
             }
@@ -1191,14 +1217,15 @@ public final class MainActivity extends Activity {
     }
 
     private void playLocal() {
-        if (firmwareSelected()) return;
         if (retainedSource == null || preparing || startingService || StreamingService.running) return;
         long ticket = session.beginSubmission();
         if (ticket == 0) return;
         long job = ++sourceWork;
         int profile = localProfile.getSelectedItemPosition();
-        int level = strength.getProgress();
-        CortexConfiguration intensity = comparisonIntensity;
+        boolean experimental = profile >= PROFILE_D;
+        boolean matched = matchedIntensity.isChecked();
+        int level = experimental ? fixedGain.getProgress() : strength.getProgress();
+        CortexConfiguration intensity = experimental || matched ? FixedGainHaptics.INTENSITY : comparisonIntensity;
         LocalHapticSource source = retainedSource;
         preparing = true;
         localError = "";
@@ -1206,7 +1233,8 @@ public final class MainActivity extends Activity {
             PcmClip clip = null;
             String failure = "";
             try {
-                clip = source.prepare(profile <= 0, intensity).atStrength(level);
+                clip = experimental ? FixedGainHaptics.prepare(source, profile == PROFILE_D, level)
+                        : source.prepare(profile == 0, intensity, matched).atStrength(level);
             } catch (RuntimeException error) {
                 failure = "Could not prepare stereo PCM.";
             }
@@ -1225,8 +1253,10 @@ public final class MainActivity extends Activity {
                         lastPlayedClip = prepared;
                         processedStats = statistics;
                         processedStrength = level;
-                        lastProfile = profile <= 0 ? "A" : profile == 1 ? "B" : "C";
-                        lastIntensity = profile <= 0 ? "Legacy initialization" :
+                        lastProfile = "ABCDE".substring(profile, profile + 1);
+                        lastFixedGain = experimental ? String.format(Locale.ROOT,
+                                "%.2f%% of source (%d%% of clip limit)", prepared.gainFraction() * 100, level) : "";
+                        lastIntensity = profile == 0 && !matched ? "Legacy initialization" :
                                 "Shared " + intensity.sensitivity.value + "%, master setting " + intensity.masterVolume;
                     }
                     session.setStrength(strength.getProgress());
@@ -1250,7 +1280,8 @@ public final class MainActivity extends Activity {
                 + "\nLast playback profile: " + lastProfile + "\nFirmware intensity request: " + lastIntensity
                 + "\nSource: " + sourceLabel + " " + sourceDescription + "\nSource PCM: " + sourceStats
                 + "\nProcessed USB PCM at " + processedStrength + "%: " + processedStats
-                + (firmwareReport.isEmpty() ? "" : "\nProfile E offline analysis\n" + firmwareReport + "\n")
+                + (lastFixedGain.isEmpty() ? "" : "\nExperimental fixed gain: " + lastFixedGain)
+                + (firmwareReport.isEmpty() ? "" : "\nOffline D/E analysis\n" + firmwareReport + "\n")
                 + "\nCompleted packets: " + state.completedPackets + "\nAverage packets/s: " + state.packetsPerSecond
                 + "\nUSB transfer errors: " + state.transferFailures + "\n" + usbStatus + motion.calibrationResult()
                 + "\n" + motion.localReading() + "\nDigital PCM and USB timing only. Windows latency and physical actuator response are unavailable offline.\n";
@@ -1321,22 +1352,28 @@ public final class MainActivity extends Activity {
         usbCapture.setEnabled(canCaptureUsb(state));
         motionMeasure.setEnabled(motion.hasGyroscope());
         motionDelivery.setEnabled(companionReady() && (motion.hasGyroscope() || motion.hasAccelerometer()));
-        boolean offline = firmwareSelected();
-        firmwarePreview.setVisibility(offline ? View.VISIBLE : View.GONE);
-        compareFirmware.setEnabled(canSelect && retainedSource != null && offline);
-        importStock.setEnabled(canSelect && retainedSource != null && offline);
+        boolean experimental = firmwareSelected();
+        firmwarePreview.setVisibility(experimental ? View.VISIBLE : View.GONE);
+        firmwareDetails.setVisibility(experimental && !firmwareReport.isEmpty() ? View.VISIBLE : View.GONE);
         if (!firmwareReport.contentEquals(firmwareDetails.getText())) firmwareDetails.setText(firmwareReport);
-        start.setEnabled(!offline && ready && canSelect && retainedSource != null);
-        replay.setEnabled(start.isEnabled() && localProfile.getSelectedItemPosition() > 0);
+        compareFirmware.setEnabled(canSelect && retainedSource != null && experimental);
+        importStock.setEnabled(canSelect && retainedSource != null && experimental);
+        fixedGain.setEnabled(canSelect);
+        matchedIntensity.setEnabled(canSelect);
+        start.setEnabled(ready && canSelect && retainedSource != null);
+        replay.setEnabled(start.isEnabled());
         stop.setEnabled(state.busy || preparing || state.bufferedPairs > 0);
+        strength.setVisibility(experimental ? View.GONE : View.VISIBLE);
+        strengthLabel.setVisibility(experimental ? View.GONE : View.VISIBLE);
         strength.setEnabled(canSelect);
-        String prerequisite = ready || offline ? "" : "\nInitialize Kishi USB to play.";
+        String prerequisite = ready ? "" : "\nInitialize Kishi USB to play.";
         selection.setText(preparing ? "Preparing PCM…" : !localError.isEmpty() ? localError : retainedSource == null
                 ? "Choose a cue or import a stereo PCM16 WAV (4, 12 or 48 kHz, up to 8 seconds)." + prerequisite
                 : sourceLabel + " · " + sourceDescription + prerequisite);
         String activity = "USB PCM activity · " + label(state.playback);
         levels.setText(activity + (!sourceStats.isEmpty() ? "\nSource " + sourceStats : "")
-                + (!processedStats.isEmpty() ? "\n" + lastProfile + " processed " + processedStats : ""));
+                + (!processedStats.isEmpty() ? "\n" + lastProfile + " processed " + processedStats : "")
+                + (lastFixedGain.isEmpty() ? "" : "\nApplied fixed gain " + lastFixedGain));
         diagnostics.setText(String.format(Locale.ROOT,
                 "%s  ·  %d packets sent\nUSB delivery  %d packets/s  ·  %d stereo pairs/s\n"
                         + "PCM buffer  %,d / 96,000 pairs  ·  %,d left in playback\nUSB transfer errors  %d%s",

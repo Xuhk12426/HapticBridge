@@ -1,6 +1,9 @@
 package dev.hapticbridge.mobile;
 
 import dev.kishilab.diagnostics.PcmClip;
+import dev.kishilab.diagnostics.FixedGainHaptics;
+import dev.kishilab.diagnostics.LocalHapticSource;
+import dev.kishilab.diagnostics.TestSignals;
 import dev.kishilab.diagnostics.PcmPlayback;
 import java.io.IOException;
 import java.util.ArrayDeque;
@@ -19,6 +22,7 @@ public final class SessionTests {
 
     public static void main(String[] args) throws IOException {
         new SessionTests().testLifecycle();
+        new SessionTests().testExperimentalDetach();
         testControllerReadiness();
         testCompanionNavigation();
         testOtgReadiness();
@@ -137,6 +141,30 @@ public final class SessionTests {
             }
         } finally {
             handles--;
+        }
+    }
+
+    private void testExperimentalDetach() {
+        LocalHapticSource source = LocalHapticSource.test(TestSignals.calibration(false));
+        session.setForeground(true);
+        session.observeDevice("Kishi", true);
+        checkConnect();
+        for (boolean transparent : new boolean[]{true, false}) {
+            PcmClip experimental = FixedGainHaptics.prepare(source, transparent, 25);
+            if (experimental.peakInPacket(10, 0) == 0.0 && experimental.gainFraction() == 0.0)
+                throw new AssertionError("Experimental calibration cue was muted");
+            equal(true, session.submit(session.beginSubmission(), experimental));
+            duringPlayback = () -> {
+                equal(false, session.start());
+                session.observeDevice(null, false);
+                equal(PlaybackSession.Connection.DETACHED, session.status().connection);
+            };
+            startAndDrain();
+            equal(7L, lastStop.requestedAt());
+            equal(0, handles);
+            session.observeDevice("Kishi", true);
+            checkConnect();
+            equal(false, session.start());
         }
     }
 

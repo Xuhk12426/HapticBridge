@@ -98,8 +98,52 @@ public final class PcmTests {
         if (args.length == 3) {
             try (java.io.InputStream cue = Files.newInputStream(Paths.get(args[1]));
                  java.io.InputStream stock = Files.newInputStream(Paths.get(args[2]))) {
-                System.out.println(FirmwareNativePreview.compare(LocalHapticSource.read(cue), 100,
-                        LocalHapticSource.read(stock)));
+                LocalHapticSource archive = LocalHapticSource.read(cue);
+                System.out.println(FirmwareNativePreview.compare(archive, 100, LocalHapticSource.read(stock)));
+                for (boolean causal : new boolean[]{true, false}) {
+                    PcmClip bounded = FixedGainHaptics.prepare(archive, causal, 100);
+                    System.out.printf(java.util.Locale.ROOT, "Playable %s %.2f%% of source, %s%n",
+                            causal ? "D" : "E", bounded.gainFraction() * 100, bounded.statistics());
+                }
+            }
+        }
+
+        short[] highAmplitude = new short[4000 * 2];
+        for (int frame = 0; frame < 4000; frame++) {
+            highAmplitude[frame * 2] = (short)(30000 * Math.sin(2 * Math.PI * frame / 20));
+            highAmplitude[frame * 2 + 1] = (short)(10000 * Math.sin(2 * Math.PI * frame / 20));
+        }
+        LocalHapticSource strong = new LocalHapticSource(highAmplitude, 4000);
+        for (boolean transparent : new boolean[]{true, false}) {
+            PcmClip bound = FixedGainHaptics.prepare(strong, transparent, 100);
+            PcmClip quarter = FixedGainHaptics.prepare(strong, transparent, 25);
+            expect(bound.configuration == FixedGainHaptics.INTENSITY && bound.sampleRate() == 4000,
+                    "D/E use the shared physical configuration and 4 kHz cadence");
+            expect(bound.gainFraction() > .2 && bound.gainFraction() < .3 && bound.outputPeak <= 8500,
+                    "strong D/E cue survives within the legacy peak and RMS limits");
+            expect(quarter.gainFraction() == bound.gainFraction() * .25 &&
+                    bound.samples[10] == (short)(30000 * bound.gainFraction()) &&
+                    bound.samples[11] == (short)(10000 * bound.gainFraction()),
+                    "one fixed gain preserves stereo ratios and entire waveform");
+            verifyExperimentalPackets(bound);
+        }
+        short[] offset = new short[16000];
+        Arrays.fill(offset, (short)16000);
+        PcmClip dc = FixedGainHaptics.prepare(new LocalHapticSource(offset, 4000), false, 100);
+        expect(dc.outputPeak < 1000, "fixed gain protects against sustained DC");
+        expect(FixedGainHaptics.prepare(strong, true, 0).outputPeak == 0, "zero experimental gain is silent");
+        PcmClip matchingA = local.prepare(true, FixedGainHaptics.INTENSITY, true);
+        expect(matchingA.configuration == FixedGainHaptics.INTENSITY, "matched A uses explicit firmware settings");
+        expect(Arrays.equals(matchingA.samples, fixture.samples), "matched A preserves legacy PCM");
+        StereoDecimator causal = new StereoDecimator(4000);
+        LocalHapticSource delayedSource = new LocalHapticSource(tone, 48000);
+        short[] d = FirmwareNativePreview.render(delayedSource, 100, true);
+        int outWord = 0;
+        for (int i = 0; i < tone.length; i += 2) {
+            if (causal.push(tone[i], tone[i + 1])) {
+                expect(d[outWord] == Math.round(causal.left) && d[outWord + 1] == 0,
+                        "D matches the transparent causal resampler");
+                outWord += 2;
             }
         }
 
@@ -202,6 +246,38 @@ public final class PcmTests {
         long ns;
         @Override public long now() { return ns; }
         @Override public void waitUntil(long deadline, PcmPlayback.Stop stop) { ns = Math.max(ns, deadline); }
+    }
+
+    private static void verifyExperimentalPackets(PcmClip clip) {
+        FakeClock clock = new FakeClock();
+        PcmPlayback.Stop stop = new PcmPlayback.Stop();
+        int[] writes = {0};
+        boolean[] output = {false};
+        PcmPlayback.Result result = PcmPlayback.play(clip, 1000, clock, packet -> {
+            int write = writes[0]++;
+            if (write > 0 && write <= 6) {
+                for (int word = 0; word < 24; word++) {
+                    short actual = (short)((packet[10 + 2 * word] & 255) | packet[11 + 2 * word] << 8);
+                    expect(actual == clip.samples[(write - 1) * 24 + word], "bounded PCM is unchanged by the USB encoder");
+                    output[0] |= actual != 0;
+                }
+                if (write == 6) stop.request(clock.now());
+            } else {
+                expect(Arrays.equals(packet, HyperSenseProtocol.silentFrame()), "D/E cancel sends only silence");
+            }
+            return packet.length;
+        }, stop);
+        expect(output[0] && result.completed == 6 && result.stopWrites == 3 && result.error == null &&
+                result.lastFrameNs - result.firstFrameNs == 15_000_000L,
+                "D/E uses USB waveform playback, 3 ms pacing and immediate cancellation");
+        int[] attempted = {0};
+        PcmPlayback.Result fault = PcmPlayback.play(clip, 1000, new FakeClock(), packet -> {
+            if (++attempted[0] == 2) return 0;
+            expect(Arrays.equals(packet, HyperSenseProtocol.silentFrame()), "USB fault sends only silence");
+            return packet.length;
+        }, new PcmPlayback.Stop());
+        expect(fault.error != null && fault.completed == 0 && fault.stopWrites == 3,
+                "D/E short USB writes stop playback");
     }
 
     private static void expect(boolean condition, String field) {

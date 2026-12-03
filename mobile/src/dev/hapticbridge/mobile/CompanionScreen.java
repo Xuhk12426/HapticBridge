@@ -437,7 +437,7 @@ final class CompanionScreen {
             activity.setGripStrength();
         }, false));
         content.addView(heading("Diagnostics"));
-        content.addView(subtitle("Export the session log, or open grip tests and offline replay. Profile D is an offline reference."));
+        content.addView(subtitle("Export the session log or open grip tests, experimental D/E playback, and offline comparisons."));
         content.addView(button("Export haptic diagnostics", activity::exportHapticTrace, false));
         content.addView(button("Grip tests and waveform replay", activity::showDiagnostics, false));
         ScrollView scroll = new ScrollView(dialogContext());
@@ -650,6 +650,8 @@ final class CompanionScreen {
 
     private void paintDiagnostics(View view) {
         if (view instanceof LocalControllerDrawing) ((LocalControllerDrawing)view).accent(accent);
+        if (view instanceof android.widget.CheckBox)
+            ((android.widget.CheckBox)view).setButtonTintList(buttonColors(accent));
         if (view instanceof android.widget.Spinner) {
             android.widget.Spinner spinner = (android.widget.Spinner)view;
             spinner.setBackgroundTintList(android.content.res.ColorStateList.valueOf(accent));

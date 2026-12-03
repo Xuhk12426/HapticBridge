@@ -41,6 +41,7 @@ public final class PcmClip {
     }
 
     public int sampleRate() { return rate; }
+    public double gainFraction() { return gain; }
 
     public int peakInPacket(int packet, int channel) {
         int peak = 0;
