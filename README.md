@@ -9,7 +9,7 @@ HapticBridge 2.x introduces **DualSense Wireless**, turning an Android phone and
 | Release | Status | Downloads |
 | --- | --- | --- |
 | 1.4.2 | Latest stable — Apollo/Artemis integration | [Windows installer](https://github.com/Xuhk12426/HapticBridge/releases/download/v1.4.2/HapticBridge-Setup-1.4.2.5-x64.exe) · [Release notes](https://github.com/Xuhk12426/HapticBridge/releases/tag/v1.4.2) · [Checksum](https://github.com/Xuhk12426/HapticBridge/releases/download/v1.4.2/HapticBridge-Setup-1.4.2.5-x64.exe.sha256) |
-| 2.5.0 Alpha 3.3 | Latest Android prerelease — standalone Diagnostics and profiles A–E | [Signed Android APK](https://github.com/Xuhk12426/HapticBridge/releases/download/v2.5.0-alpha.3.3/HapticBridge-Mobile-2.5.0.apk) · [Release notes](https://github.com/Xuhk12426/HapticBridge/releases/tag/v2.5.0-alpha.3.3) · [Checksums](https://github.com/Xuhk12426/HapticBridge/releases/download/v2.5.0-alpha.3.3/SHA256SUMS.txt) |
+| 2.5.0 Alpha 3.4 | Latest Android prerelease — firmware-native Profile E | [Signed Android APK](https://github.com/Xuhk12426/HapticBridge/releases/download/v2.5.0-alpha.3.4/HapticBridge-Mobile-2.5.0.apk) · [Release notes](https://github.com/Xuhk12426/HapticBridge/releases/tag/v2.5.0-alpha.3.4) · [Checksums](https://github.com/Xuhk12426/HapticBridge/releases/download/v2.5.0-alpha.3.4/SHA256SUMS.txt) |
 | 2.5.0 Alpha 3.1 | Matching Windows prerelease — DualSense Wireless | [Windows portable ZIP](https://github.com/Xuhk12426/HapticBridge/releases/download/v2.5.0-alpha.3.1/HapticBridge-2.5.0-alpha.3.1-windows-x64.zip) · [Release notes](https://github.com/Xuhk12426/HapticBridge/releases/tag/v2.5.0-alpha.3.1) · [Checksums](https://github.com/Xuhk12426/HapticBridge/releases/download/v2.5.0-alpha.3.1/SHA256SUMS.txt) |
 
 **[Project website](https://xuhk12426.github.io/HapticBridge/)**
@@ -37,7 +37,7 @@ Standalone mode does not stream video or provide physical adaptive triggers. The
 ### Getting started with 2.x
 
 1. Download the [Windows Alpha 3.1 portable release](https://github.com/Xuhk12426/HapticBridge/releases/tag/v2.5.0-alpha.3.1). Extract the ZIP and keep all published files together. Standalone wireless play requires Windows 11 x64, the .NET 10 Desktop Runtime and a working VIIPER/USB-IP setup.
-2. Install the [signed Mobile Alpha 3.3 APK](https://github.com/Xuhk12426/HapticBridge/releases/tag/v2.5.0-alpha.3.3) on Android 10 or later with USB host support. For wireless play, open both applications on the same local network (home Wi-Fi or a PC hotspot).
+2. Install the [signed Mobile Alpha 3.4 APK](https://github.com/Xuhk12426/HapticBridge/releases/tag/v2.5.0-alpha.3.4) on Android 10 or later with USB host support. For wireless play, open both applications on the same local network (home Wi-Fi or a PC hotspot).
 3. On Mobile, select the PC, enter the phone's six-digit PIN in the Windows pairing dialog, then confirm the match on Mobile. Saved PCs can reconnect without repeating pairing.
 4. Attach the Kishi and grant USB access. Enable OTG if required by your phone. The dashboard keeps Controller, Game Streaming and Diagnostics visible and reports missing prerequisites.
 5. Select **Controller** for standalone wireless play, or open **Diagnostics** on Mobile and **Testing** on Windows to verify input, motion and haptics. Integrated game launch is not available in the public alpha.
@@ -51,7 +51,7 @@ Open **Diagnostics**, attach the Kishi V2 Pro, grant USB access and select **Con
 - Enable **Match A–E firmware settings (66 / 33)** and use **Next profile and replay** for a more consistent local comparison.
 - Use **Stop** to cancel playback. Export a local report for PCM metrics, applied gain, USB status, packet timing and calibration information.
 
-No Windows connection is needed for these local tests. See the [Alpha 3.3 physical test procedure](https://github.com/Xuhk12426/HapticBridge/blob/v2.5.0-alpha.3.3/docs/PROFILE_DE.md).
+No Windows connection is needed for these local tests. See the [Alpha 3.4 physical test procedure](https://github.com/Xuhk12426/HapticBridge/blob/v2.5.0-alpha.3.4/docs/PROFILE_E_ALPHA34.md).
 
 ### Haptic processing profiles
 
@@ -61,16 +61,16 @@ No Windows connection is needed for these local tests. See the [Alpha 3.3 physic
 | B | 4 kHz | Existing conditioned waveform playback. |
 | C | 4 kHz | Same host PCM processing as B; additional firmware configuration in wireless use. Local matched comparisons use the same settings. |
 | D — Transparent | 4 kHz | Experimental local playback using causal resampling and a single fixed clip-wide gain. |
-| E — Firmware-native | 4 kHz | Experimental local playback with bit-preserving native-rate input and delay-compensated resampling for higher-rate files; single fixed clip-wide gain. |
+| E — Firmware-native | 4 kHz | Local playback with bit-preserving native-rate input at unity, delay-compensated resampling for higher-rate files, and full-range USB PCM16. |
 
-D and E are physically playable in Android Diagnostics as of Alpha 3.3, but remain bounded by the existing 8,500 PCM peak and 6,000 per-grip rolling RMS guardrails, plus a sustained-bias constraint. Their slider selects a percentage of the allowed gain for that recording, starting at 25%. **Compare offline** evaluates unrestricted D/E computationally without sending those waveforms to USB. A/B/C wireless playback is unchanged.
+Profile D retains its fixed clip limit. Profile E plays built-in cues and selected gameplay WAVs through full-range PCM16 USB encoding. Its separate strength slider starts at 25% and sets the linear gain directly. At 100%, native 4 kHz stereo PCM16 passes sample for sample. **Compare offline** evaluates waveforms and stock reference captures, including stress WAVs.
 
-Research into official Kishi V2 Pro firmware 2.2 identified internal filtering, envelope rendering, conditional attenuation and output saturation. The host guardrails are development limits, not verified manufacturer electrical ratings. Higher operating levels and physical actuator strength remain unqualified. See the [firmware research](https://github.com/Xuhk12426/HapticBridge/blob/v2.5.0-alpha.3.3/docs/KISHI_FIRMWARE_02.02.md) and [profile operating limits](https://github.com/Xuhk12426/HapticBridge/blob/v2.5.0-alpha.3.3/docs/PROFILE_DE.md).
+Research into official Kishi V2 Pro firmware 2.2 identified internal filtering, envelope rendering, conditional attenuation and output saturation. Profile E uses the existing controller processing and output regulation. Physical actuator response and sustained stress workloads remain unverified. See the [firmware research](https://github.com/Xuhk12426/HapticBridge/blob/v2.5.0-alpha.3.4/docs/KISHI_FIRMWARE_02.02.md) and [Profile E engineering and validation](https://github.com/Xuhk12426/HapticBridge/blob/v2.5.0-alpha.3.4/docs/PROFILE_E_ALPHA34.md).
 
 ### Alpha testing and known limitations
 
 - Alpha 3.1 introduced the standalone Android graphical tester, improved dashboard, latency diagnostics and VIIPER registration cleanup. The reported validation included 155 Windows/JVM tests and 68 release-candidate emulator checks.
-- Alpha 3.3 adds controlled local D/E playback and profile comparison; Android host and emulator checks cover digital playback, pacing, Stop, simulated detach and USB faults.
+- Alpha 3.3 added controlled local D/E playback and profile comparison. Alpha 3.4 removes automatic Profile E attenuation and verifies full-range PCM16 packets, Stop, simulated detach, USB faults and an in-place Android upgrade.
 - Fresh physical verification of the published candidate remains pending for actuator strength, USB playback, native reconnection reliability and docked motion calibration. Some haptic effects may still feel weaker than 1.x.
 - Latency values measure software delivery endpoints, not physical actuator motion or button-to-display response.
 - Integrated Artemis Game Streaming remains a private experiment. Host entry, PIN pairing and game library navigation have been tested, but exclusive controller/USB ownership, gameplay launch, video, audio, native haptics and distribution compliance are not yet complete.
@@ -170,7 +170,7 @@ Controller input and haptic feedback are separate checks. If your controller or 
 - [ ] Restore haptic strength relative to 1.x while preserving the original waveform character and quieter effects.
 - [x] Implement live stage-by-stage input and haptic latency diagnostics on Windows and Android.
 - [x] Add offline Android graphical controller testing, WAV playback and controlled A–E comparison.
-- [x] Investigate Kishi V2 Pro firmware processing and implement experimental fixed-gain D/E playback.
+- [x] Investigate Kishi V2 Pro firmware processing and implement fixed-gain D and firmware-native E playback.
 - [ ] Physically validate latency diagnostics and qualify improved haptic operating levels.
 - [ ] Improve virtual controller attachment and reconnection reliability.
 - [ ] Validate hardware-specific calibration and wider Android/controller compatibility.
