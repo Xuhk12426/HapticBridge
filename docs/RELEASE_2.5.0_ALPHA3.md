@@ -1,4 +1,6 @@
-# HapticBridge 2.5.0 — Alpha 3
+# HapticBridge 2.5.0 — Alpha 3.1
+
+Alpha 3.1 fixes reversed left/right D-pad highlights in the shared controller artwork. It supersedes the first Alpha 3 build and preserves the existing Android signing identity.
 
 Alpha 3 pairs the Windows portable app and signed HapticBridge Mobile. Android Diagnostics can also run on its own with a compatible Razer Kishi V2 Pro.
 
