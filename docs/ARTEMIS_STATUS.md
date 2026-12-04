@@ -1,8 +1,8 @@
 # Integrated Artemis development status
 
-**Work in Progress — Implemented, Not Yet Verified in Live Gameplay**
+**Work in Progress — Integrated Gameplay Emulator-Tested; Physical Verification Pending**
 
-Status as of December 4, 2026, based on the private 2.5.0-artemis.1 candidate and its reported validation. This is a development update, not a public binary release.
+Status as of December 4, 2026, based on the private Artemis.2 candidate and its reported validation. This is a development update, not a public binary release.
 
 ## Available today
 
@@ -22,7 +22,7 @@ Status as of December 4, 2026, based on the private 2.5.0-artemis.1 candidate an
 
 The private candidate advertises zero gamepads to Apollo during integrated sessions and suppresses Artemis gamepad reports, controller arrivals, USB driver binding and conventional rumble. This is intended to avoid competing DS4/Xbox 360 emulation without changing Apollo's global settings. Launch requires an authenticated host association, confirmed VIIPER ownership and active haptic capture; failure blocks launch without falling back to Apollo emulation. Session termination neutralizes input and releases ownership.
 
-The candidate also selects the native or legacy route automatically, retains an established legacy configuration, and sends bounded event-driven Android controller status to Windows. Phone connection, physical controller detection, input readiness, virtual controller ownership and HyperSense readiness are distinct states. First-time setup of an unconfigured legacy host is not yet fully automated.
+The candidate also selects the native or legacy route automatically, retains an established legacy configuration, and sends bounded event-driven Android controller status to Windows. Phone connection, physical controller detection, input readiness, virtual controller ownership and HyperSense readiness are distinct states. First-time Legacy/Cortex setup instructions are provided; an established legacy route is retained rather than automatically rewriting Apollo's global settings.
 
 ## Verification
 
@@ -33,16 +33,32 @@ The candidate also selects the native or legacy route automatically, retains an 
 | Automatic mode selection and controller metadata | Automated fixtures, including attach/detach, older-peer compatibility, failed acquisition and rapid reconnect |
 | Windows/JVM and Mobile host tests | Private candidate reports 157 passing Windows/JVM tests and nine passing Mobile host suites |
 | Invalid gameplay launch | API 29 emulator verified rejection without ownership |
-| Successful gameplay launch and simultaneous video, audio, input and haptics | Not yet demonstrated in the reported integrated tests |
+| Successful integrated gameplay | API 29 emulator completed an Apollo H.264 video session with an active 48 kHz ordinary audio track, simulated VIIPER ownership/capture and USB, and simultaneous stereo Firmware Native writes |
+| Motion during focused gameplay | Fixture observed 74 reports containing each of gyro and accelerometer data |
+| Teardown | Back delivered neutral input, three USB silence writes and lease release in the fixture; failed launch also released ownership |
+| Navigation and controller loading | Emulator checked dashboard return, Android Back and cancellation; explicit Controller selection alone triggers a two-second minimum transition |
+| Lab package upgrade | Same-signer API 29 upgrade from code 57 to 58 retained an appearance setting and saved Apollo fixture record |
 | Physical Windows gamepad count, one response per Kishi input, latency and USB cadence under streaming load | Pending hardware verification |
 | Stable Firmware Native local playback | Physically verified on Alpha 3.5 with Vivo S7e and Kishi V2 Pro at 100%; stable local/wireless waveform parity tested with simulated USB |
 
+## Artemis.2 test conditions and user experience
+
+The direct emulator connection received a truncated encrypted RTSP DESCRIBE response. The successful integrated test used a loopback-only relay to forward the complete response. Neither the relay nor the simulated devices are included in the staged APK. Direct-network gameplay still needs verification. The simulated USB writer averaged approximately 314 writes/second during the sampled playback interval; this is not a physical USB measurement or proof of sustained cadence.
+
+The private candidate forwards Android's calibrated motion sensors during focused Artemis gameplay. Standalone Controller preparation starts only on explicit Controller selection, has a two-second visual minimum, and uses optional stationary residual gyro calibration without extending preparation solely for calibration. Artemis uses its own launch transition. Dashboard return controls are present in the host browser, library, streaming settings and in-game menu. Diagnostics remains available when disconnected.
+
+## Package and distribution
+
+Artemis.2 is staged privately with the unchanged Artemis.1 Windows companion. The Android lab package is separate from stable Mobile, with a different signer and independent app data; it is not an in-place upgrade from stable 2.5.0. The reported lab version code is 58, with signed builds for four ABIs. The stable pair remains the rollback option.
+
+The prepared-source archive records pinned upstream revisions, dependencies, native hashes, notices and build steps. Public distribution is still blocked pending verified native-prebuilt build provenance and a confirmed linking exception or validated replacement for the pinned OpenSSL 1.1.1q archive. See the [GNU license compatibility reference](https://www.gnu.org/licenses/license-list.html#OpenSSL).
+
 ## Remaining work
 
-- Exercise the positive launch path and shared lifecycle under streaming load; validate cleanup, interruption recovery and reconnection.
-- Finish any outstanding dashboard return navigation, motion input while Artemis has focus, and controller-entry preparation UX.
-- Verify combined APK package/signing and upgrade compatibility; complete applicable corresponding-source, dependency licensing, attribution and build instructions before public distribution.
-- Physically test integrated gameplay and confirm that the intended VIIPER device is the only session-created gamepad.
+- Verify direct-network gameplay on physical hardware, without the emulator relay.
+- Confirm the intended VIIPER device is the only session-created Windows gamepad, actual Kishi identity and one response per physical input.
+- Measure sustained stereo haptics, actuator response, input latency and USB cadence under media load; test USB detach, Wi-Fi loss and recovery.
+- Resolve the native-prebuilt provenance and OpenSSL licensing blockers before public distribution.
 
 The private implementation is not a compatibility guarantee or a downloadable release. Additional controllers and Android models require separate qualification. The existing standalone Firmware Native renderer and published stable assets remain unchanged.
 
