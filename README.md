@@ -4,7 +4,7 @@
 
 Bring game-authored DualSense haptics from compatible Windows games to supported Android-connected controllers, such as the Razer Kishi V2 Pro. HapticBridge lets compatible games recognize an audio-capable virtual DualSense and generate dedicated haptic feedback rather than deriving vibration solely from the ordinary game soundtrack.
 
-HapticBridge 2.x introduces **DualSense Wireless**, turning an Android phone and Kishi V2 Pro into a standalone wireless virtual DualSense for PC gaming. Play on your PC display while the phone provides touchpad, motion controls, optional audio and direct HyperSense feedback. The existing 1.x Apollo/Artemis workflow remains available. Mobile 2.5.0 also includes a standalone controller and haptic testing laboratory that works without a PC connection.
+HapticBridge 2.x introduces **DualSense Wireless**, turning an Android phone and Kishi V2 Pro into a standalone wireless virtual DualSense for PC gaming. Play on your PC display while the phone provides touchpad, motion controls, optional audio and direct HyperSense feedback. The existing 1.x external Apollo/Artemis/Cortex workflow remains available. Integrated Artemis game streaming is in private development and is not included in the stable 2.5.0 APK. Mobile 2.5.0 also includes a standalone controller and haptic testing laboratory that works without a PC connection.
 
 | Release | Status | Downloads |
 | --- | --- | --- |
@@ -29,7 +29,7 @@ HapticBridge 2.x introduces **DualSense Wireless**, turning an Android phone and
 - Offline Android Diagnostics with a PlayStation-style graphical controller tester, live inputs, touchpad and motion feedback, stereo haptic cues, WAV import, profile comparison and local diagnostic export.
 - Optional compact and expanded Android latency overlay; simplified Windows input and haptic latency panels with stage breakdowns, percentiles, uncertainty and exports.
 - Independent per-stage latency trace retention and improved Reset behavior.
-- **Artemis — Work in Progress — Implemented, Not Yet Verified.** The separate test build implements the host browser, pairing and library. Integrated gameplay remains gated. The 1.x external Apollo/Artemis workflow is still available. [Integration status](https://github.com/Xuhk12426/HapticBridge/blob/v2.5.0/docs/ARTEMIS_WIP.md)
+- **Artemis — Work in Progress — Implemented, Not Yet Verified in Live Gameplay.** The private integration now includes exclusive HapticBridge controller ownership, automatic legacy/native mode selection and Android-to-Windows controller status. Gameplay requires confirmed VIIPER ownership and haptic capture. Successful simultaneous gameplay has not yet been demonstrated; this is not a feature of the stable APK. [Current development status](docs/ARTEMIS_STATUS.md)
 
 Standalone mode does not stream video or provide physical adaptive triggers. The Android-only Diagnostics mode can be used without Windows, Apollo, Artemis or internet access.
 
@@ -54,7 +54,7 @@ No Windows connection is needed for these local tests. See the [cue comparison a
 
 ### Firmware Native and compatibility
 
-Firmware Native (Profile E) uses full-range stereo PCM16 in Diagnostics and standalone wireless. The owner physically verified local Alpha 3.5 playback on a Vivo S7e and Razer Kishi V2 Pro at 100%. Software tests found byte-identical USB payloads for identical 48 kHz input under equivalent settings. Physical wireless verification is pending. Profiles A–D are local legacy comparisons.
+Firmware Native (Profile E) is the default renderer on every launch for Diagnostics and standalone wireless. Fresh installs start at 100% unity gain; deliberately saved strength settings are preserved. It delivers full-range stereo PCM16 without the historical host peak/RMS or clip-wide attenuation, while retaining the controller's native firmware protections. The owner physically verified local Alpha 3.5 playback on a Vivo S7e and Razer Kishi V2 Pro at 100%. Software tests found byte-identical USB payloads for identical 48 kHz input under equivalent settings. Physical wireless verification is pending. Profiles A–D remain available as optional local legacy comparisons, not production wireless renderers. Nine Mobile host suites, 138 Windows/JVM checks and 128 API 29 emulator checks passed in the reported stable-release validation.
 
 Android requires 10 or later and compatible USB host/OTG. Standalone PC play uses the Windows 11 x64 counterpart, .NET 10 Desktop Runtime and an audio-capable VIIPER/USB-IP setup. Other Kishi product lines have distinct USB profiles. The compatibility matrix lists phones, controllers, Windows, games and integration status by evidence. [Compatibility matrix](https://github.com/Xuhk12426/HapticBridge/blob/v2.5.0/docs/COMPATIBILITY_2.5.0.md) · [Setup and troubleshooting](https://github.com/Xuhk12426/HapticBridge/blob/v2.5.0/docs/RELEASE_2.5.0.md) · [Wireless parity measurements](https://github.com/Xuhk12426/HapticBridge/blob/v2.5.0/docs/FIRMWARE_NATIVE_2.5.0.md)
 
@@ -148,27 +148,35 @@ Controller input and haptic feedback are separate checks. If your controller or 
 - [x] Local discovery, PIN pairing and saved-device reconnection.
 - [x] Native touchpad, motion controls and optional phone audio.
 - [x] Dedicated Windows interface and graphical controller tester.
-- [ ] Restore haptic strength relative to 1.x while preserving the original waveform character and quieter effects.
+- [x] Restore local haptic strength relative to 1.x with Firmware Native; owner reported comparable punch at 100% on Alpha 3.5. Wireless physical verification remains pending.
 - [x] Implement live stage-by-stage input and haptic latency diagnostics on Windows and Android.
 - [x] Add offline Android graphical controller testing, WAV playback and controlled A–E comparison.
-- [x] Investigate Kishi V2 Pro firmware processing and implement fixed-gain D and firmware-native E playback.
-- [ ] Physically validate latency diagnostics and qualify improved haptic operating levels.
-- [ ] Improve virtual controller attachment and reconnection reliability.
-- [ ] Validate hardware-specific calibration and wider Android/controller compatibility.
-- [ ] Complete extended physical testing and stabilize the release.
+- [x] Investigate Kishi V2 Pro firmware processing and make Firmware Native (E) the production renderer for local and wireless playback.
+- [x] Verify local/wireless USB waveform parity under matched input and settings in automated tests.
+- [x] Publish standalone 2.5.0 as the latest stable release with signed Mobile APK and matching Windows counterpart.
+- [ ] Physically verify wireless Firmware Native playback, latency and extended reconnect reliability.
+- [ ] Validate hardware-specific motion behavior and wider Android/controller compatibility.
 
 Checked items indicate public implementation. See the compatibility matrix for hardware verification.
 
-### HapticBridge 2.x — Integrated Game Streaming (in development)
-- [ ] Validate simultaneous game audio on the phone or headphones and direct game-authored Kishi haptics without audio interference.
-- [x] Add a visible Game Streaming entry point to the Android dashboard.
-- [ ] Integrate the original Artemis host browser, pairing, game library and streaming engine into HapticBridge Mobile (private prototype; host entry, pairing and library tested).
-- [ ] Complete authenticated host association and exclusive controller ownership for actual game launch.
-- [ ] Automatically coordinate video, game audio on Android and direct native haptics.
-- [ ] Resolve controller input routing, conflicting rumble commands, USB access and Android background operation when both apps are used together.
-- [ ] Simplify setup and connection for users playing away from their PC display.
+### HapticBridge 2.x — Integrated Game Streaming (private development)
 
-The intended experience is an integrated Artemis-based Game Streaming mode with the original Artemis interface, return navigation to the HapticBridge dashboard and an optional latency overlay. The existing streaming engine will be reused rather than building a new video streaming protocol or decoder. The private prototype is not a completed public feature; distribution must satisfy upstream licensing and corresponding-source requirements.
+**Work in Progress — Implemented, Not Yet Verified in Live Gameplay.** The following private-development milestones are distinct from the published stable release.
+
+| Milestone | Current status |
+| --- | --- |
+| Game Streaming dashboard entry | Available in stable 2.5.0 |
+| Artemis host browser, manual entry, pairing and library | Private implementation; emulator-tested |
+| Authenticated host association and launch readiness gate | Private implementation; invalid-launch rejection tested |
+| Exclusive HapticBridge controller ownership, VIIPER DualSense and per-session Apollo gamepad suppression | Private implementation; automated fixture-tested |
+| Automatic legacy/native route selection and Android-to-Windows controller status | Private implementation; automated fixture-tested |
+| First-time legacy configuration, return navigation, focused motion input and controller-entry preparation | Remaining integration work / validation |
+| Successful simultaneous video, ordinary audio, controller input and Firmware Native haptics | Integrated positive launch and physical verification pending |
+| Combined APK upgrade/signing and corresponding-source/licensing readiness | Pending verification/completion |
+
+The intended architecture uses Artemis and Apollo for video and ordinary game audio, HapticBridge for physical controller input and haptic capture, VIIPER for the virtual DualSense, and Firmware Native for direct haptic playback. Integrated sessions suppress Apollo's competing gamepads without changing its global configuration. The established legacy workflow remains separate.
+
+The private 2.5.0-artemis.1 candidate is not a public download. See [current Artemis development status](docs/ARTEMIS_STATUS.md) for the evidence, limitations and remaining work.
 
 ### HapticBridge 3.x — Cross-Platform Support
 - [ ] Experimental iOS compatibility.
