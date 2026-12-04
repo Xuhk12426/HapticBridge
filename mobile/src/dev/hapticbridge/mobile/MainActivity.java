@@ -22,6 +22,7 @@ import android.widget.EditText;
 import dev.kishilab.diagnostics.HyperSenseOutput;
 import dev.kishilab.diagnostics.FirmwareNativePreview;
 import dev.kishilab.diagnostics.FixedGainHaptics;
+import dev.kishilab.diagnostics.GameplayCue;
 import dev.kishilab.diagnostics.CortexConfiguration;
 import dev.kishilab.diagnostics.LocalHapticSource;
 import dev.kishilab.diagnostics.PcmClip;
@@ -49,7 +50,7 @@ public final class MainActivity extends Activity {
     private PlaybackSession<UsbDevice> session;
     private TextView controller, diagnostics, selection, strengthLabel, input;
     private Button permission, connect, disconnect, left, right, stereo, importWav, start, stop;
-    private Button pulse, sweep, usbCapture, motionMeasure, motionDelivery;
+    private Button pulse, swing, scanCue, sweep, usbCapture, motionMeasure, motionDelivery;
     private boolean usbCaptureRunning;
     private SeekBar strength;
     private Uri pendingWav;
@@ -88,7 +89,7 @@ public final class MainActivity extends Activity {
     private android.widget.CheckBox gameplayWav;
     private boolean localWavImported;
     private android.widget.CheckBox matchedIntensity;
-    private String lastFixedGain = "";
+    private String lastDigitalGain = "";
     private LocalHapticSource stockReference;
     private String firmwareReport = "";
     private android.widget.ProgressBar[] outputMeters, sourceMeters;
@@ -189,14 +190,20 @@ public final class MainActivity extends Activity {
 
         text(localTests, "Haptic testing", 19);
         LinearLayout cues = row(localTests);
-        left = button(cues, "Left grip", () -> cue("Left grip", true, false));
-        right = button(cues, "Right grip", () -> cue("Right grip", false, true));
-        stereo = button(cues, "Stereo", () -> cue("Stereo", true, true));
+        left = gameplayButton(cues, GameplayCue.LEFT_GRIP);
+        right = gameplayButton(cues, GameplayCue.RIGHT_GRIP);
+        stereo = gameplayButton(cues, GameplayCue.STEREO);
         LinearLayout signals = row(localTests);
-        pulse = button(signals, "Pulse", () -> prepareDiagnostic("Stereo pulse", false));
-        sweep = button(signals, "Sweep", () -> prepareDiagnostic("Left/right sweep", true));
-        importWav = button(signals, "Import WAV", this::openWav);
-        button(localTests, "Test frequency", this::chooseLocalFrequency);
+        swing = gameplayButton(signals, GameplayCue.SWING);
+        scanCue = gameplayButton(signals, GameplayCue.SCAN);
+        pulse = gameplayButton(signals, GameplayCue.PULSE);
+        LinearLayout utilityCues = row(localTests);
+        sweep = button(utilityCues, "Sweep", () -> {
+            selectLocal("Sweep · 65–300 Hz frequency test", LocalHapticSource.test(TestSignals.calibration(true)));
+            if (start.isEnabled()) playLocal();
+        });
+        button(utilityCues, "Test frequency", this::chooseLocalFrequency);
+        importWav = button(localTests, "Import WAV", this::openWav);
         localProfile = companion.picker("Local haptic profile", new String[]{"A · 12 kHz legacy test",
                 "B · 4 kHz matched intensity", "C · 4 kHz matched intensity", "D · Transparent (experimental)", "E · Firmware-native"});
         int oldProfile = companion.prefs.getInt("localProfile", 0);
@@ -1030,14 +1037,11 @@ public final class MainActivity extends Activity {
         render();
     }
 
-    private void cue(String name, boolean left, boolean right) {
-        selectLocal(name, LocalHapticSource.test(TestSignals.sustained(left, right)));
-        if (start.isEnabled()) playLocal();
-    }
-
-    private void prepareDiagnostic(String name, boolean sweep) {
-        selectLocal(name, LocalHapticSource.test(TestSignals.calibration(sweep)));
-        if (start.isEnabled()) playLocal();
+    private Button gameplayButton(LinearLayout parent, GameplayCue cue) {
+        return button(parent, cue.label, () -> {
+            selectLocal(cue.label + " · Original gameplay-style cue", cue.source());
+            if (start.isEnabled()) playLocal();
+        });
     }
 
     private void chooseLocalFrequency() {
@@ -1211,7 +1215,7 @@ public final class MainActivity extends Activity {
         localError = "";
         lastProfile = "None";
         lastIntensity = "Unknown";
-        lastFixedGain = "";
+        lastDigitalGain = "";
         lastPlayedClip = null;
         comparisonIntensity = new CortexConfiguration(StreamingService.nextSensitivity, StreamingService.nextMasterVolume);
         render();
@@ -1301,10 +1305,7 @@ public final class MainActivity extends Activity {
                         processedStats = statistics;
                         processedStrength = level;
                         lastProfile = "ABCDE".substring(profile, profile + 1);
-                        lastFixedGain = profile == PROFILE_E ? String.format(Locale.ROOT,
-                                "%.2f (%d%% of source)", prepared.gainFraction(), level)
-                                : profile == PROFILE_D ? String.format(Locale.ROOT,
-                                "%.2f%% of source (%d%% of clip limit)", prepared.gainFraction() * 100, level) : "";
+                        lastDigitalGain = gainDescription(profile, level, prepared);
                         lastIntensity = profile == 0 && !matched ? "Legacy initialization" :
                                 "Shared " + intensity.sensitivity.value + "%, master setting " + intensity.masterVolume;
                     }
@@ -1314,6 +1315,21 @@ public final class MainActivity extends Activity {
             });
         });
         render();
+    }
+
+    private static String gainDescription(int profile, int level, PcmClip clip) {
+        switch (profile) {
+            case 0:
+                return String.format(Locale.ROOT, "%.2f%% of filtered PCM (%d%% strength)",
+                        clip.gainFraction() * 100, level);
+            case PROFILE_D:
+                return String.format(Locale.ROOT, "%.2f%% of resampled PCM (%d%% of clip limit)",
+                        clip.gainFraction() * 100, level);
+            case PROFILE_E:
+                return String.format(Locale.ROOT, "%.2f (%d%% strength)", clip.gainFraction(), level);
+            default:
+                return "Variable block gain × " + level + "% strength";
+        }
     }
 
     private void saveLocalReport() {
@@ -1329,7 +1345,7 @@ public final class MainActivity extends Activity {
                 + "\nLast playback profile: " + lastProfile + "\nFirmware intensity request: " + lastIntensity
                 + "\nSource: " + sourceLabel + " " + sourceDescription + "\nSource PCM: " + sourceStats
                 + "\nProcessed PCM at " + processedStrength + "%: " + processedStats
-                + (lastFixedGain.isEmpty() ? "" : "\nApplied digital gain: " + lastFixedGain)
+                + (lastDigitalGain.isEmpty() ? "" : "\nApplied digital gain: " + lastDigitalGain)
                 + ("E".equals(lastProfile) ? "\nProfile E uses full-range PCM16 for built-in cues and confirmed gameplay WAVs."
                         + "\n" + encodedPeak(state) : "")
                 + (firmwareReport.isEmpty() ? "" : "\nOffline D/E analysis\n" + firmwareReport + "\n")
@@ -1393,6 +1409,8 @@ public final class MainActivity extends Activity {
         stereo.setEnabled(canSelect);
         importWav.setEnabled(canSelect);
         pulse.setEnabled(canSelect);
+        swing.setEnabled(canSelect);
+        scanCue.setEnabled(canSelect);
         sweep.setEnabled(canSelect);
         localProfile.setEnabled(canSelect);
         localLatency.setEnabled(StreamingService.authenticated);
@@ -1448,8 +1466,9 @@ public final class MainActivity extends Activity {
         String activity = "USB PCM activity · " + label(state.playback);
         levels.setText(activity + (!sourceStats.isEmpty() ? "\nSource " + sourceStats : "")
                 + (!processedStats.isEmpty() ? "\n" + lastProfile + " processed " + processedStats : "")
-                + (lastFixedGain.isEmpty() ? "" : "\nApplied digital gain " + lastFixedGain)
-                + ("E".equals(lastProfile) ? "\n" + encodedPeak(state) + "\nFirmware request: " + lastIntensity : ""));
+                + (lastDigitalGain.isEmpty() ? "" : "\nApplied digital gain " + lastDigitalGain)
+                + (lastPlayedClip == null ? "" : "\nFirmware request: " + lastIntensity)
+                + ("E".equals(lastProfile) ? "\n" + encodedPeak(state) : ""));
         diagnostics.setText(String.format(Locale.ROOT,
                 "%s  ·  %d packets sent\nUSB delivery  %d packets/s  ·  %d stereo pairs/s\n"
                         + "PCM buffer  %,d / 96,000 pairs  ·  %,d left in playback\nUSB transfer errors  %d%s",

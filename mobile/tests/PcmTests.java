@@ -129,6 +129,7 @@ public final class PcmTests {
                 "E preserves native offsets and sustained levels in host simulation");
         expect(FixedGainHaptics.prepare(strong, 0).outputPeak == 0, "zero D gain is silent");
         verifyFirmwareNative(strong, matched);
+        verifyGameplayCues();
         PcmClip matchingA = local.prepare(true, FixedGainHaptics.INTENSITY, true);
         expect(matchingA.configuration == FixedGainHaptics.INTENSITY, "matched A uses explicit firmware settings");
         expect(Arrays.equals(matchingA.samples, fixture.samples), "matched A preserves legacy PCM");
@@ -243,6 +244,55 @@ public final class PcmTests {
         long ns;
         @Override public long now() { return ns; }
         @Override public void waitUntil(long deadline, PcmPlayback.Stop stop) { ns = Math.max(ns, deadline); }
+    }
+
+    private static void verifyGameplayCues() {
+        CortexConfiguration config = FixedGainHaptics.INTENSITY;
+        short[] left = GameplayCue.LEFT_GRIP.source().samples;
+        short[] right = GameplayCue.RIGHT_GRIP.source().samples;
+        expect(left.length == right.length, "Grip cue durations match");
+        for (int i = 0; i < left.length; i += 2) {
+            expect(left[i] == right[i + 1] && left[i + 1] == 0 && right[i] == 0,
+                    "Grip cues place the exact same waveform on the selected side");
+        }
+        for (GameplayCue cue : GameplayCue.values()) {
+            LocalHapticSource source = cue.source();
+            short[] retained = source.samples.clone();
+            expect(source.sampleRate() == PcmClip.RATE && Arrays.equals(retained, cue.source().samples),
+                    "A selected cue has deterministic source PCM");
+            expect(source.peak() >= 10000 && source.peak() < Short.MAX_VALUE,
+                    "Gameplay cues have a distinct strong transient with numerical headroom");
+            expect(retained.length < 2 * PcmClip.RATE * 2, "Gameplay cues are finite");
+            expect(retained[0] == 0 && retained[1] == 0 &&
+                    retained[retained.length - 2] == 0 && retained[retained.length - 1] == 0,
+                    "Cue begins and ends at silence");
+            PcmClip a = source.prepare(true, config, true);
+            PcmClip b = source.prepare(false, config);
+            PcmClip c = source.prepare(false, config);
+            PcmClip d = FixedGainHaptics.prepare(source, 100);
+            PcmClip e = FirmwareNativePreview.prepare(source, 100, config);
+            PcmClip eQuarter = FirmwareNativePreview.prepare(source, 25, config);
+            expect(Arrays.equals(b.samples, c.samples), "Matched B/C cues have identical PCM");
+            expect(Arrays.equals(retained, source.samples), "All five renderers leave the retained source unchanged");
+            expect(e.outputPeak > HyperSenseProtocol.PEAK_LIMIT && eQuarter.gainFraction() == .25,
+                    "E preserves full peaks at unity and applies the explicit default gain");
+            for (PcmClip clip : new PcmClip[]{a, b, c, d, e, eQuarter}) {
+                if (cue != GameplayCue.RIGHT_GRIP && cue != GameplayCue.LEFT_GRIP) continue;
+                int silentGrip = cue == GameplayCue.LEFT_GRIP ? 1 : 0;
+                for (int i = silentGrip; i < clip.samples.length; i += 2)
+                    expect(clip.samples[i] == 0, "All five profiles preserve the silent grip");
+            }
+            verifyFirmwareNativePackets(e);
+            verifyFirmwareNativePackets(eQuarter);
+        }
+        short[] stereo = GameplayCue.STEREO.source().samples;
+        int activeLeft = 0, activeRight = 0;
+        for (int i = 0; i < stereo.length; i += 2) {
+            if (Math.abs(stereo[i]) > 1000 && stereo[i + 1] == 0) activeLeft++;
+            if (Math.abs(stereo[i + 1]) > 1000 && stereo[i] == 0) activeRight++;
+        }
+        expect(activeLeft > 200 && activeRight > 200, "Stereo events have independently active grips");
+        System.out.println("Gameplay cue strength, stereo isolation, shared source and E packets passed.");
     }
 
     private static void verifyFirmwareNative(LocalHapticSource strong, CortexConfiguration configuration) {
