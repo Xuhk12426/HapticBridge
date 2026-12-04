@@ -29,7 +29,7 @@ HapticBridge 2.x introduces **DualSense Wireless**, turning an Android phone and
 - Offline Android Diagnostics with a PlayStation-style graphical controller tester, live inputs, touchpad and motion feedback, stereo haptic cues, WAV import, profile comparison and local diagnostic export.
 - Optional compact and expanded Android latency overlay; simplified Windows input and haptic latency panels with stage breakdowns, percentiles, uncertainty and exports.
 - Independent per-stage latency trace retention and improved Reset behavior.
-- **Artemis — Work in Progress — Implemented, Not Yet Verified in Live Gameplay.** The private integration now includes exclusive HapticBridge controller ownership, automatic legacy/native mode selection and Android-to-Windows controller status. Gameplay requires confirmed VIIPER ownership and haptic capture. Successful simultaneous gameplay has not yet been demonstrated; this is not a feature of the stable APK. [Current development status](docs/ARTEMIS_STATUS.md)
+- **Artemis — Work in Progress — Integrated Gameplay Emulator-Tested; Physical Verification Pending.** Private Artemis.2 completed an Apollo video/audio session with simulated controller ownership and USB, forwarded motion input and simultaneous Firmware Native stereo writes. The emulator required a loopback RTSP relay; direct-network gameplay, physical controller behavior and distribution readiness remain unverified or incomplete. This is not a feature of the stable APK. [Current development status](docs/ARTEMIS_STATUS.md)
 
 Standalone mode does not stream video or provide physical adaptive triggers. The Android-only Diagnostics mode can be used without Windows, Apollo, Artemis or internet access.
 
@@ -161,22 +161,22 @@ Checked items indicate public implementation. See the compatibility matrix for h
 
 ### HapticBridge 2.x — Integrated Game Streaming (private development)
 
-**Work in Progress — Implemented, Not Yet Verified in Live Gameplay.** The following private-development milestones are distinct from the published stable release.
+**Work in Progress — Integrated Gameplay Emulator-Tested; Physical Verification Pending.** The following private-development milestones are distinct from the published stable release.
 
 | Milestone | Current status |
 | --- | --- |
 | Game Streaming dashboard entry | Available in stable 2.5.0 |
 | Artemis host browser, manual entry, pairing and library | Private implementation; emulator-tested |
-| Authenticated host association and launch readiness gate | Private implementation; invalid-launch rejection tested |
+| Authenticated host association and launch readiness gate | Private implementation; positive and negative paths emulator-tested with simulated ownership |
 | Exclusive HapticBridge controller ownership, VIIPER DualSense and per-session Apollo gamepad suppression | Private implementation; automated fixture-tested |
 | Automatic legacy/native route selection and Android-to-Windows controller status | Private implementation; automated fixture-tested |
-| First-time legacy configuration, return navigation, focused motion input and controller-entry preparation | Remaining integration work / validation |
-| Successful simultaneous video, ordinary audio, controller input and Firmware Native haptics | Integrated positive launch and physical verification pending |
-| Combined APK upgrade/signing and corresponding-source/licensing readiness | Pending verification/completion |
+| Legacy setup guidance, return navigation, focused motion input and controller-entry preparation | Private implementation; motion and navigation emulator-tested; first-time legacy setup guidance available |
+| Simultaneous video, ordinary audio, controller input and Firmware Native haptics | Integrated emulator session passed using an RTSP relay and simulated controller/USB; direct-network and physical verification pending |
+| Combined APK upgrade/signing and corresponding-source/licensing readiness | Same-signer lab upgrade tested; separate stable package; public distribution blocked by native-prebuilt provenance and OpenSSL licensing |
 
 The intended architecture uses Artemis and Apollo for video and ordinary game audio, HapticBridge for physical controller input and haptic capture, VIIPER for the virtual DualSense, and Firmware Native for direct haptic playback. Integrated sessions suppress Apollo's competing gamepads without changing its global configuration. The established legacy workflow remains separate.
 
-The private 2.5.0-artemis.1 candidate is not a public download. See [current Artemis development status](docs/ARTEMIS_STATUS.md) for the evidence, limitations and remaining work.
+The private Artemis.2 candidate uses the matching Artemis.1 Windows companion and is not a public download. See [current Artemis development status](docs/ARTEMIS_STATUS.md) for the evidence, limitations and remaining work.
 
 ### HapticBridge 3.x — Cross-Platform Support
 - [ ] Experimental iOS compatibility.
