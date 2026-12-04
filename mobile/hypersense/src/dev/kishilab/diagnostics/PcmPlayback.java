@@ -90,7 +90,8 @@ public final class PcmPlayback {
                 if (stop.requestedAt() >= 0) break;
                 boolean measured = timing != null && source.hasTimedPacket();
                 long processed = measured ? System.nanoTime() : 0;
-                HyperSenseProtocol.encode(packet, samples, 0);
+                if (source.isFirmwareNative()) HyperSenseProtocol.encodeFirmwareNative(packet, samples, 0);
+                else HyperSenseProtocol.encode(packet, samples, 0);
                 started = true;
                 long submitted = measured ? System.nanoTime() : 0;
                 if (writer.write(packet) != packet.length) throw new IOException("USB returned an incomplete waveform packet.");

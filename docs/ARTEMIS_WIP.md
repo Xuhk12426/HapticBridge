@@ -1,0 +1,7 @@
+# Artemis — Work in Progress — Implemented, Not Yet Verified
+
+The separate integration prototype embeds the Artemis host browser, pairing flow and game library. It binds an Apollo host identity to the authenticated HapticBridge host and preserves normal Artemis PIN pairing. Earlier private builds exercised the UI, manual host entry, normal PIN pairing, library browsing and return navigation with an isolated host. This release's production APK is the standalone build.
+
+The game launch gate remains active in the prototype. Playable video, listening audio, exclusive controller and USB ownership, and simultaneous native haptics need an integrated physical test. Standalone wireless continues to carry controller reports, haptic PCM and optional listening audio independently. The external 1.x Apollo/Artemis/Cortex workflow has its own [legacy setup](https://github.com/Xuhk12426/HapticBridge/tree/v1.4.2#hapticbridge-1x--stable-apolloartemis-integration).
+
+For development, use a clean checkout of Artemis at the revision pinned by [the lab preparation recipe](../tools/ArtemisLab/prepare.py), with its pinned submodules. Run the recipe with your local Artemis checkout and a new output folder. The recipe prepares the separate `dev.hapticbridge.artemislab` source. The prototype's binary and its third-party dependencies have a separate licensing and corresponding-source audit before distribution.

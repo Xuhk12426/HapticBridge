@@ -37,18 +37,8 @@ public final class StreamingService extends Service {
     static volatile boolean running;
     static volatile int strength = 100;
     static volatile boolean autoReconnect = true;
-    enum HapticProfile {
-        LEGACY("A · Legacy 12 kHz"), CORTEX_RATE("B · Cortex rate, limited"),
-        CORTEX_CONFIGURATION("C · Cortex rate and configuration");
-
-        final String label;
-        HapticProfile(String label) { this.label = label; }
-        @Override public String toString() { return label; }
-    }
-
-    static HapticProfile nextHapticProfile = HapticProfile.LEGACY;
+    static final String FIRMWARE_NATIVE = "Firmware Native — Recommended";
     static CortexConfiguration.Sensitivity nextSensitivity = CortexConfiguration.Sensitivity.MEDIUM;
-    static int nextMasterVolume = 33;
     static volatile String activeProfile = "";
     private static volatile int leftStrength = 100, rightStrength = 100;
     private volatile boolean stopping;
@@ -61,6 +51,18 @@ public final class StreamingService extends Service {
     private int serviceStartId;
     private boolean destroyed;
     private long sessionId;
+
+    static CortexConfiguration nativeConfiguration(android.content.Context context) {
+        if (context.getSharedPreferences("appearance_and_features", MODE_PRIVATE)
+                .getBoolean("matchLocalIntensity", false))
+            return dev.kishilab.diagnostics.FixedGainHaptics.INTENSITY;
+        android.media.AudioManager audio = context.getSystemService(android.media.AudioManager.class);
+        int stream = android.media.AudioManager.STREAM_MUSIC;
+        int minimum = audio.getStreamMinVolume(stream);
+        int range = audio.getStreamMaxVolume(stream) - minimum;
+        int master = range > 0 ? 100 * (audio.getStreamVolume(stream) - minimum) / range : 0;
+        return new CortexConfiguration(nextSensitivity, Math.max(0, Math.min(100, master)));
+    }
 
     private static final java.util.concurrent.ThreadPoolExecutor DIAGNOSTICS =
             new java.util.concurrent.ThreadPoolExecutor(1, 1, 15, java.util.concurrent.TimeUnit.SECONDS,
@@ -150,22 +152,20 @@ public final class StreamingService extends Service {
             stopSelf();
             return START_NOT_STICKY;
         }
-        HapticProfile selected = nextHapticProfile;
-        nextHapticProfile = HapticProfile.LEGACY;
-        CortexConfiguration configuration = selected == HapticProfile.CORTEX_CONFIGURATION
-                ? new CortexConfiguration(nextSensitivity, nextMasterVolume) : null;
-        boolean cortexRate = selected != HapticProfile.LEGACY;
-        String profile = selected.label;
-        dev.kishilab.diagnostics.LiveLatency.INSTANCE.profileId = selected.ordinal() + 1;
-        activeProfile = configuration == null ? profile : profile + " · " +
+        CortexConfiguration configuration = nativeConfiguration(this);
+        String profile = FIRMWARE_NATIVE;
+        // Windows Alpha 3.1 reserves only two bits for A/B/C. Use its
+        // unspecified value so the desktop trace cannot report Native as A.
+        dev.kishilab.diagnostics.LiveLatency.INSTANCE.profileId = 0;
+        activeProfile = profile + " · " +
                 "requested " + configuration.sensitivity + " sensitivity · master " + configuration.masterVolume;
         dev.kishilab.diagnostics.LiveLatency.INSTANCE.profile = activeProfile +
                 " · strength " + strength + " · grip trims " + leftStrength + "/" + rightStrength;
         long sessionStarted = SystemClock.elapsedRealtime();
         sessionId = sessionStarted;
-        diagnostic("Wireless session start profile=" + profile + " targetPairsPerSec=" + (cortexRate ? 4000 : 12000) +
-                " commandedMasterVolume=" + (configuration == null ? 33 : configuration.masterVolume) +
-                " commandedSensitivity=" + (configuration == null ? "unchanged" : configuration.sensitivity.value));
+        diagnostic("Wireless session start profile=" + profile + " targetPairsPerSec=4000" +
+                " commandedMasterVolume=" + configuration.masterVolume +
+                " commandedSensitivity=" + configuration.sensitivity.value);
         owner = this;
         status = "Connecting";
         running = true;
@@ -180,7 +180,7 @@ public final class StreamingService extends Service {
                 WirelessReceiver.reconnect(() -> !stopping, () -> {
                     int attempt = ++attempts[0];
                     HapticSignalStats stats = new HapticSignalStats();
-                    LivePcmBuffer current = cortexRate ? LivePcmBuffer.cortexRate(stats) : new LivePcmBuffer(false, stats);
+                    LivePcmBuffer current = LivePcmBuffer.firmwareNative(stats);
                     buffer = current;
                     current.setStrength(strength);
                     current.setGripStrength(leftStrength, rightStrength);
@@ -323,7 +323,7 @@ public final class StreamingService extends Service {
                             } catch (CortexConfiguration.TransferFailure error) {
                                 rejectedConfiguration = attached;
                                 usbError = error.getMessage();
-                                status = "Configuration transfer failed. Reconnect the Kishi or select Profile B.";
+                                status = "Configuration transfer failed. Reconnect the Kishi.";
                             } catch (java.io.IOException | SecurityException error) {
                                 if (!stopping && !networkEnded.get()) {
                                     usbError = error.getMessage() == null ? "USB transfer failed" : error.getMessage();

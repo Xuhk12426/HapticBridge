@@ -8,13 +8,12 @@ HapticBridge 2.x introduces **DualSense Wireless**, turning an Android phone and
 
 | Release | Status | Downloads |
 | --- | --- | --- |
-| 1.4.2 | Latest stable — Apollo/Artemis integration | [Windows installer](https://github.com/Xuhk12426/HapticBridge/releases/download/v1.4.2/HapticBridge-Setup-1.4.2.5-x64.exe) · [Release notes](https://github.com/Xuhk12426/HapticBridge/releases/tag/v1.4.2) · [Checksum](https://github.com/Xuhk12426/HapticBridge/releases/download/v1.4.2/HapticBridge-Setup-1.4.2.5-x64.exe.sha256) |
-| 2.5.0 Alpha 3.5 | Latest Android prerelease — gameplay-style Diagnostics cues | [Signed Android APK](https://github.com/Xuhk12426/HapticBridge/releases/download/v2.5.0-alpha.3.5/HapticBridge-Mobile-2.5.0.apk) · [Release notes](https://github.com/Xuhk12426/HapticBridge/releases/tag/v2.5.0-alpha.3.5) · [Checksums](https://github.com/Xuhk12426/HapticBridge/releases/download/v2.5.0-alpha.3.5/SHA256SUMS.txt) |
-| 2.5.0 Alpha 3.1 | Matching Windows prerelease — DualSense Wireless | [Windows portable ZIP](https://github.com/Xuhk12426/HapticBridge/releases/download/v2.5.0-alpha.3.1/HapticBridge-2.5.0-alpha.3.1-windows-x64.zip) · [Release notes](https://github.com/Xuhk12426/HapticBridge/releases/tag/v2.5.0-alpha.3.1) · [Checksums](https://github.com/Xuhk12426/HapticBridge/releases/download/v2.5.0-alpha.3.1/SHA256SUMS.txt) |
+| 2.5.0 | Latest stable — Firmware Native haptics | [Signed Android APK](https://github.com/Xuhk12426/HapticBridge/releases/download/v2.5.0/HapticBridge-Mobile-2.5.0.apk) · [Windows Alpha 3.1 counterpart](https://github.com/Xuhk12426/HapticBridge/releases/download/v2.5.0/HapticBridge-2.5.0-alpha.3.1-windows-x64.zip) · [Release notes](https://github.com/Xuhk12426/HapticBridge/releases/tag/v2.5.0) · [SHA-256](https://github.com/Xuhk12426/HapticBridge/releases/download/v2.5.0/SHA256SUMS.txt) |
+| 1.4.2 | Legacy — external Apollo/Artemis setup | [Windows installer](https://github.com/Xuhk12426/HapticBridge/releases/download/v1.4.2/HapticBridge-Setup-1.4.2.5-x64.exe) · [Release notes](https://github.com/Xuhk12426/HapticBridge/releases/tag/v1.4.2) · [Checksum](https://github.com/Xuhk12426/HapticBridge/releases/download/v1.4.2/HapticBridge-Setup-1.4.2.5-x64.exe.sha256) |
 
 **[Project website](https://xuhk12426.github.io/HapticBridge/)**
 
-## HapticBridge 2.x — DualSense Wireless (alpha)
+## HapticBridge 2.x — DualSense Wireless
 
 ### Features
 
@@ -30,17 +29,17 @@ HapticBridge 2.x introduces **DualSense Wireless**, turning an Android phone and
 - Offline Android Diagnostics with a PlayStation-style graphical controller tester, live inputs, touchpad and motion feedback, stereo haptic cues, WAV import, profile comparison and local diagnostic export.
 - Optional compact and expanded Android latency overlay; simplified Windows input and haptic latency panels with stage breakdowns, percentiles, uncertainty and exports.
 - Independent per-stage latency trace retention and improved Reset behavior.
-- Existing Apollo/Artemis compatibility workflow; integrated Game Streaming is still experimental and not enabled in the public standalone release.
+- **Artemis — Work in Progress — Implemented, Not Yet Verified.** The separate test build implements the host browser, pairing and library. Integrated gameplay remains gated. The 1.x external Apollo/Artemis workflow is still available. [Integration status](https://github.com/Xuhk12426/HapticBridge/blob/v2.5.0/docs/ARTEMIS_WIP.md)
 
 Standalone mode does not stream video or provide physical adaptive triggers. The Android-only Diagnostics mode can be used without Windows, Apollo, Artemis or internet access.
 
 ### Getting started with 2.x
 
 1. Download the [Windows Alpha 3.1 portable release](https://github.com/Xuhk12426/HapticBridge/releases/tag/v2.5.0-alpha.3.1). Extract the ZIP and keep all published files together. Standalone wireless play requires Windows 11 x64, the .NET 10 Desktop Runtime and a working VIIPER/USB-IP setup.
-2. Install the [signed Mobile Alpha 3.5 APK](https://github.com/Xuhk12426/HapticBridge/releases/tag/v2.5.0-alpha.3.5) on Android 10 or later with USB host support. For wireless play, open both applications on the same local network (home Wi-Fi or a PC hotspot).
+2. Install the [signed Mobile 2.5.0 APK](https://github.com/Xuhk12426/HapticBridge/releases/download/v2.5.0/HapticBridge-Mobile-2.5.0.apk) on Android 10 or later with USB host support. For wireless play, open both applications on the same local network (home Wi-Fi or a PC hotspot).
 3. On Mobile, select the PC, enter the phone's six-digit PIN in the Windows pairing dialog, then confirm the match on Mobile. Saved PCs can reconnect without repeating pairing.
 4. Attach the Kishi and grant USB access. Enable OTG if required by your phone. The dashboard keeps Controller, Game Streaming and Diagnostics visible and reports missing prerequisites.
-5. Select **Controller** for standalone wireless play, or open **Diagnostics** on Mobile and **Testing** on Windows to verify input, motion and haptics. Integrated game launch is not available in the public alpha.
+5. Select **Controller** for standalone wireless play, or open **Diagnostics** on Mobile and **Testing** on Windows to verify input, motion and haptics. See the compatibility guide for game and USB requirements.
 
 ### Test your controller without a PC
 
@@ -48,38 +47,20 @@ Open **Diagnostics**, attach the Kishi V2 Pro, grant USB access and select **Con
 
 - Test left, right and stereo grip output with original gameplay-style cues. Swing, Scan and Pulse cover impact and texture. Sweep and Test frequency provide technical checks.
 - Import a stereo PCM16 WAV (4, 12 or 48 kHz, up to eight seconds) and replay the same source.
-- Enable **Match A–E firmware settings (66 / 33)** and use **Next profile and replay** for a more consistent local comparison.
+- Firmware Native is selected automatically and starts at 100% unless you have a saved strength. For legacy comparisons, enable **Show legacy profiles** and optionally **Match A–E firmware settings (66 / 33)**.
 - Use **Stop** to cancel playback. Export a local report for PCM metrics, applied gain, USB status, packet timing and calibration information.
 
 No Windows connection is needed for these local tests. See the [cue comparison and phone test procedure](https://github.com/Xuhk12426/HapticBridge/blob/v2.5.0-alpha.3.5/docs/DIAGNOSTICS_CUES_ALPHA35.md).
 
-### Haptic processing profiles
+### Firmware Native and compatibility
 
-| Profile | Output rate | Processing and availability |
-| --- | --- | --- |
-| A — Legacy | 12 kHz | Original playable processing path. |
-| B | 4 kHz | Existing conditioned waveform playback. |
-| C | 4 kHz | Same host PCM processing as B; additional firmware configuration in wireless use. Local matched comparisons use the same settings. |
-| D — Transparent | 4 kHz | Experimental local playback using causal resampling and a single fixed clip-wide gain. |
-| E — Firmware-native | 4 kHz | Local playback with bit-preserving native-rate input at unity, delay-compensated resampling for higher-rate files, and full-range USB PCM16. |
+Firmware Native (Profile E) uses full-range stereo PCM16 in Diagnostics and standalone wireless. The owner physically verified local Alpha 3.5 playback on a Vivo S7e and Razer Kishi V2 Pro at 100%. Software tests found byte-identical USB payloads for identical 48 kHz input under equivalent settings. Physical wireless verification is pending. Profiles A–D are local legacy comparisons.
 
-Profile D retains its fixed clip limit. Profile E plays built-in cues and selected gameplay WAVs through full-range PCM16 USB encoding. Its separate strength slider starts at 25% and sets the linear gain directly. At 100%, native 4 kHz stereo PCM16 passes sample for sample. **Compare offline** evaluates waveforms and stock reference captures, including stress WAVs.
-
-Research into official Kishi V2 Pro firmware 2.2 identified internal filtering, envelope rendering, conditional attenuation and output saturation. Profile E uses the existing controller processing and output regulation. Physical actuator response and sustained stress workloads remain unverified. See the [firmware research](https://github.com/Xuhk12426/HapticBridge/blob/v2.5.0-alpha.3.4/docs/KISHI_FIRMWARE_02.02.md) and [Profile E engineering and validation](https://github.com/Xuhk12426/HapticBridge/blob/v2.5.0-alpha.3.4/docs/PROFILE_E_ALPHA34.md).
-
-### Alpha testing and known limitations
-
-- Alpha 3.1 introduced the standalone Android graphical tester, improved dashboard, latency diagnostics and VIIPER registration cleanup. The reported validation included 155 Windows/JVM tests and 68 release-candidate emulator checks.
-- Alpha 3.3 added controlled local D/E playback and profile comparison. Alpha 3.4 removes automatic Profile E attenuation and verifies full-range PCM16 packets, Stop, simulated detach, USB faults and an in-place Android upgrade.
-- Fresh physical verification of the published candidate remains pending for actuator strength, USB playback, native reconnection reliability and docked motion calibration. Some haptic effects may still feel weaker than 1.x.
-- Latency values measure software delivery endpoints, not physical actuator motion or button-to-display response.
-- Integrated Artemis Game Streaming remains a private experiment. Host entry, PIN pairing and game library navigation have been tested, but exclusive controller/USB ownership, gameplay launch, video, audio, native haptics and distribution compliance are not yet complete.
-
-The Kishi V2 Pro is the initial 2.x hardware target. Other controller models are not confirmed compatible with direct HyperSense playback. Use 1.4.2 for the stable Apollo/Artemis workflow.
+Android requires 10 or later and compatible USB host/OTG. Standalone PC play uses the Windows 11 x64 counterpart, .NET 10 Desktop Runtime and an audio-capable VIIPER/USB-IP setup. Other Kishi product lines have distinct USB profiles. The compatibility matrix lists phones, controllers, Windows, games and integration status by evidence. [Compatibility matrix](https://github.com/Xuhk12426/HapticBridge/blob/v2.5.0/docs/COMPATIBILITY_2.5.0.md) · [Setup and troubleshooting](https://github.com/Xuhk12426/HapticBridge/blob/v2.5.0/docs/RELEASE_2.5.0.md) · [Wireless parity measurements](https://github.com/Xuhk12426/HapticBridge/blob/v2.5.0/docs/FIRMWARE_NATIVE_2.5.0.md)
 
 ## HapticBridge 1.x — Stable Apollo/Artemis integration
 
-The following setup and compatibility information describes the stable 1.x release.
+The following setup and compatibility information describes the legacy 1.x release.
 
 ### DualSense Haptics (native path, recommended for 1.x)
 
@@ -160,7 +141,7 @@ Controller input and haptic feedback are separate checks. If your controller or 
 - [x] Direct PC hotspot connectivity for offline controller use.
 - [x] Windows 10 and Windows 11 installer support.
 
-### HapticBridge 2.x — DualSense Wireless (public alpha)
+### HapticBridge 2.x — DualSense Wireless
 - [x] Direct stereo waveform playback without intermediate audio-to-haptics conversion.
 - [x] Dedicated Android companion app.
 - [x] Standalone wireless controller input and reduced third-party dependencies.
@@ -176,7 +157,7 @@ Controller input and haptic feedback are separate checks. If your controller or 
 - [ ] Validate hardware-specific calibration and wider Android/controller compatibility.
 - [ ] Complete extended physical testing and stabilize the release.
 
-Checked items indicate implementation in the public alpha, not exhaustive hardware verification.
+Checked items indicate public implementation. See the compatibility matrix for hardware verification.
 
 ### HapticBridge 2.x — Integrated Game Streaming (in development)
 - [ ] Validate simultaneous game audio on the phone or headphones and direct game-authored Kishi haptics without audio interference.
@@ -202,7 +183,7 @@ The intended experience is an integrated Artemis-based Game Streaming mode with 
 
 ## Build from source
 
-The following Windows build instructions apply to the stable source on the main branch. For the 2.x alpha binaries and corresponding source, see the linked prerelease tags above.
+The following Windows build instructions apply to the stable source on the main branch. For the 2.5.0 binaries and corresponding source, use the release links above.
 
 Use the .NET 10 SDK on Windows x64.
 

@@ -12,7 +12,8 @@ public final class LivePcmBuffer {
     private static final long MAX_AGE_NS = 40_000_000;
 
     private static final int MAX_CONCEALED_PACKETS = 4;
-    private final int[] ring;
+    private final double[] ring;
+    private final NativeStereoStream nativeStream;
     private final long[] arrival;
     private LiveLatency.Mark[] timingMarks;
     private int[] timingIndices;
@@ -86,6 +87,16 @@ public final class LivePcmBuffer {
         return new LivePcmBuffer(null, System::nanoTime, LIVE_PEAK_LIMIT, false, signalStats, CORTEX_RATE);
     }
 
+    public static LivePcmBuffer firmwareNative(HapticSignalStats signalStats) {
+        return firmwareNative(signalStats, System::nanoTime);
+    }
+
+    public static LivePcmBuffer firmwareNative(HapticSignalStats signalStats, java.util.function.LongSupplier now) {
+        return new LivePcmBuffer(null, now, LIVE_PEAK_LIMIT, false, signalStats, CORTEX_RATE, true, new NativeStereoStream());
+    }
+
+    boolean isFirmwareNative() { return nativeStream != null; }
+
     public int sampleRate() { return rate; }
     public long packetPeriodNs() { return 1_000_000_000L * PcmPlayback.PAIRS_PER_PACKET / rate; }
 
@@ -114,6 +125,12 @@ public final class LivePcmBuffer {
     // imposes its own transport ceiling before any hardware write.
     LivePcmBuffer(Observer observer, java.util.function.LongSupplier now, int peakLimit,
             boolean comparison, HapticSignalStats signalStats, int rate, boolean sustainedConditioning) {
+        this(observer, now, peakLimit, comparison, signalStats, rate, sustainedConditioning, null);
+    }
+
+    private LivePcmBuffer(Observer observer, java.util.function.LongSupplier now, int peakLimit,
+            boolean comparison, HapticSignalStats signalStats, int rate, boolean sustainedConditioning,
+            NativeStereoStream nativeStream) {
         if (peakLimit < 1 || peakLimit > (observer == null ? HyperSenseProtocol.PEAK_LIMIT : 32768)
                 || (!sustainedConditioning && observer == null))
             throw new IllegalArgumentException("Invalid USB peak ceiling.");
@@ -124,14 +141,15 @@ public final class LivePcmBuffer {
         this.comparison = comparison;
         this.signalStats = signalStats;
         this.rate = rate;
-        decimator = new StereoDecimator(rate);
+        this.nativeStream = nativeStream;
+        decimator = nativeStream == null ? new StereoDecimator(rate) : null;
         capacity = rate * 40 / 1000;
         highWaterPairs = rate * 30 / 1000;
         // Leave one extra coarse USB slot of headroom across short TCP bursts.
         primePairs = rate * (rate == CORTEX_RATE ? 18 : 15) / 1000;
         window = rate / 10;
         energyBudget = (double) PcmClip.RMS_LIMIT * PcmClip.RMS_LIMIT * window;
-        ring = new int[capacity * 2];
+        ring = new double[capacity * 2];
         arrival = new long[capacity];
         energy = new double[2][window];
 
@@ -149,6 +167,11 @@ public final class LivePcmBuffer {
         if (samples.length != 0) lastInputAt = receivedAt;
         if (signalStats != null) signalStats.received(samples);
         for (int i = 0; i < samples.length; i += 2) {
+            if (nativeStream != null) {
+                if (nativeStream.push(samples[i], samples[i + 1]))
+                    enqueue(nativeStream.left, nativeStream.right, receivedAt, mark, i / 2);
+                continue;
+            }
             if (!decimator.push(samples[i], samples[i + 1])) continue;
             double left = decimator.left, right = decimator.right;
             int filteredLeft = filter(left, 0), filteredRight = filter(right, 1);
@@ -161,7 +184,7 @@ public final class LivePcmBuffer {
         if (mark != null) mark.decoded = System.nanoTime();
     }
 
-    private void enqueue(int left, int right, long receivedAt, LiveLatency.Mark mark, int position) {
+    private void enqueue(double left, double right, long receivedAt, LiveLatency.Mark mark, int position) {
         if (count == capacity) skip(1);
         int write = (read + count) % capacity;
         ring[2 * write] = left;
@@ -206,6 +229,13 @@ public final class LivePcmBuffer {
     synchronized void readForPlayback(short[] output) {
         expire(MAX_AGE_NS);
         if (count > highWaterPairs) skip(count - highWaterPairs);
+        // The Windows idle marker can arrive well after the queue drains.
+        // Close the native FIR segment before sending underrun silence so its
+        // last few samples cannot play later as a detached tail.
+        if (nativeStream != null && !needsPrime && count < PcmPlayback.PAIRS_PER_PACKET && !idle) {
+            finishNativeSegment();
+            idle = true;
+        }
         if (count < PcmPlayback.PAIRS_PER_PACKET) needsPrime = true;
         if (count > 0 && (idle || count >= primePairs || now.getAsLong() - arrival[read] >= PRIME_WAIT_NS))
             needsPrime = false;
@@ -230,15 +260,31 @@ public final class LivePcmBuffer {
                         (lastMark != null && (next.sequence < lastMark.sequence || next.sequence > lastMark.sequence + 1))) correlate = false;
                 else lastMark = next;
             }
-            pending[2 * pair] = ring[2 * read];
-            pending[2 * pair + 1] = ring[2 * read + 1];
+            if (nativeStream != null) {
+                double left = ring[2 * read], right = ring[2 * read + 1];
+                int i = 2 * pair;
+                output[i] = FirmwareNativePreview.encodeSample(left, strength, leftStrength);
+                output[i + 1] = FirmwareNativePreview.encodeSample(right, strength, rightStrength);
+                if (signalStats != null) {
+                    double gainedLeft = left * strength / 100 * leftStrength / 100;
+                    double gainedRight = right * strength / 100 * rightStrength / 100;
+                    signalStats.processed(gainedLeft, gainedRight, gainedLeft, gainedRight, output[i], output[i + 1]);
+                }
+            } else {
+                pending[2 * pair] = (int)ring[2 * read];
+                pending[2 * pair + 1] = (int)ring[2 * read + 1];
+            }
             read = (read + 1) % capacity;
         }
         count -= available;
         if (!correlate) firstMark = lastMark = null;
-        java.util.Arrays.fill(pending, available * 2, pending.length, 0);
         if (idle || closed) idlePairs += pairs - available;
         else underruns += pairs - available;
+        if (nativeStream != null) {
+            java.util.Arrays.fill(output, available * 2, output.length, (short)0);
+            return;
+        }
+        java.util.Arrays.fill(pending, available * 2, pending.length, 0);
 
         // Limit in 1 ms blocks at both output rates. A 3 ms USB packet carries three blocks at 4 kHz.
         double strengthGain = strength / 100.0;
@@ -380,15 +426,24 @@ public final class LivePcmBuffer {
 
     private void resetFilter() {
         lastInputAt = Long.MIN_VALUE;
-        decimator.reset();
+        if (nativeStream == null) decimator.reset();
+        else nativeStream.reset();
         java.util.Arrays.fill(previous, 0);
         java.util.Arrays.fill(filtered, 0);
     }
 
     public synchronized void markIdle() {
+        if (closed) return;
         expire(MAX_AGE_NS);
-        resetFilter();
+        if (nativeStream != null) finishNativeSegment();
+        else resetFilter();
         idle = true;
+    }
+
+    private void finishNativeSegment() {
+        long endedAt = now.getAsLong();
+        while (nativeStream.finish()) enqueue(nativeStream.left, nativeStream.right, endedAt, null, 0);
+        resetFilter();
     }
 
     /** Keep valid queued PCM around brief gaps. Preserve the duration of missing network frames. */
@@ -405,7 +460,10 @@ public final class LivePcmBuffer {
         // Run silence through the same filters so queued peaks retain their decaying tail.
         int inputPairs = (int)packets * 240;
         for (int i = 0; i < inputPairs; i++) {
-            if (decimator.push(0, 0))
+            if (nativeStream != null) {
+                if (nativeStream.push((short)0, (short)0))
+                    enqueue(nativeStream.left, nativeStream.right, receivedAt, null, 0);
+            } else if (decimator.push(0, 0))
                 enqueue(filter(decimator.left, 0), filter(decimator.right, 1), receivedAt, null, 0);
         }
         concealedPairs += packets * (rate / 200);

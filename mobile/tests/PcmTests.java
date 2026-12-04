@@ -6,6 +6,7 @@ import java.nio.file.Files;
 import java.nio.file.Paths;
 import java.security.MessageDigest;
 import java.util.Arrays;
+import dev.hapticbridge.mobile.WirelessReceiver;
 
 public final class PcmTests {
     public static void main(String[] args) throws Exception {
@@ -101,6 +102,7 @@ public final class PcmTests {
                 LocalHapticSource archive = LocalHapticSource.read(cue);
                 System.out.println(FirmwareNativePreview.compare(archive, 100, LocalHapticSource.read(stock)));
                 verifyFirmwareNativePackets(FirmwareNativePreview.prepare(archive, 100, matched));
+                verifyNativeWireless(archive.samples, 100, "archived gameplay");
             }
         }
 
@@ -130,6 +132,13 @@ public final class PcmTests {
         expect(FixedGainHaptics.prepare(strong, 0).outputPeak == 0, "zero D gain is silent");
         verifyFirmwareNative(strong, matched);
         verifyGameplayCues();
+        short[] fullRange = new short[4800 * 2];
+        for (int i = 0; i < fullRange.length; i += 2) {
+            fullRange[i] = Short.MIN_VALUE;
+            fullRange[i + 1] = Short.MAX_VALUE;
+        }
+        for (int strength : new int[]{100, 75, 50, 25, 0})
+            verifyNativeWireless(fullRange, strength, "asymmetric signed rails");
         PcmClip matchingA = local.prepare(true, FixedGainHaptics.INTENSITY, true);
         expect(matchingA.configuration == FixedGainHaptics.INTENSITY, "matched A uses explicit firmware settings");
         expect(Arrays.equals(matchingA.samples, fixture.samples), "matched A preserves legacy PCM");
@@ -284,6 +293,17 @@ public final class PcmTests {
             }
             verifyFirmwareNativePackets(e);
             verifyFirmwareNativePackets(eQuarter);
+            // Wireless input is native Windows 48 kHz PCM. Supply the same
+            // explicitly mapped source to both renderers at that wire rate.
+            short[] wireInput = new short[((retained.length / 2 * 4 + 239) / 240) * 480];
+            for (int i = 0; i < retained.length / 2 * 4; i++) {
+                int at = i / 4 * 2;
+                int next = Math.min(retained.length - 2, at + 2);
+                for (int grip = 0; grip < 2; grip++)
+                    wireInput[2 * i + grip] = (short)Math.round(retained[at + grip]
+                            + (retained[next + grip] - retained[at + grip]) * ((i % 4) / 4.0));
+            }
+            verifyNativeWireless(wireInput, 100, cue.label);
         }
         short[] stereo = GameplayCue.STEREO.source().samples;
         int activeLeft = 0, activeRight = 0;
@@ -293,6 +313,57 @@ public final class PcmTests {
         }
         expect(activeLeft > 200 && activeRight > 200, "Stereo events have independently active grips");
         System.out.println("Gameplay cue strength, stereo isolation, shared source and E packets passed.");
+    }
+
+    private static void verifyNativeWireless(short[] input, int strength, String label) {
+        expect(input.length % 480 == 0, "Windows records contain 240 pairs");
+        PcmClip finite = FirmwareNativePreview.prepare(new LocalHapticSource(input, 48000),
+                strength, FixedGainHaptics.INTENSITY);
+        java.util.List<byte[]> reference = new java.util.ArrayList<>();
+        PcmPlayback.Result finiteRun = PcmPlayback.play(finite, 1000, new FakeClock(), packet -> {
+            reference.add(packet.clone());
+            return packet.length;
+        }, new PcmPlayback.Stop());
+        long[] time = {0};
+        int[] submitted = {0}, writes = {-1};
+        LivePcmBuffer live = LivePcmBuffer.firmwareNative(null, () -> time[0]);
+        live.setStrength(strength);
+        PcmPlayback.Stop stop = new PcmPlayback.Stop();
+        byte[] payload = new byte[960];
+        short[] decoded = new short[480];
+        PcmPlayback.Result result = PcmPlayback.playLive(live, new PcmPlayback.Clock() {
+            @Override public long now() { return time[0]; }
+            @Override public void waitUntil(long deadline, PcmPlayback.Stop ignored) {
+                time[0] = deadline;
+                while (submitted[0] * 5_000_000L <= deadline && submitted[0] < input.length / 480) {
+                    int first = submitted[0]++ * 480;
+                    for (int i = 0; i < decoded.length; i++) {
+                        short word = input[first + i];
+                        payload[2 * i] = (byte)word;
+                        payload[2 * i + 1] = (byte)(word >> 8);
+                    }
+                    WirelessReceiver.decodePayload(payload, decoded);
+                    live.submit(decoded);
+                }
+            }
+        }, packet -> {
+            int index = writes[0]++;
+            if (index < 5 || index >= 5 + finiteRun.planned) {
+                expect(Arrays.equals(packet, HyperSenseProtocol.silentFrame()), "USB priming or stop silence");
+            } else {
+                expect(Arrays.equals(packet, reference.get(index - 5 + 1)),
+                        label + " local/wireless packet mismatch at " + (index - 5));
+                if (index == 5 + finiteRun.planned - 1) stop.request(time[0]);
+            }
+            return packet.length;
+        }, stop, (completed, first, last) -> { });
+        expect(result.error == null && finiteRun.error == null && result.stopWrites == 3 &&
+                        live.droppedPairs() == 0 && result.completed == finiteRun.planned + 5 &&
+                        result.lastFrameNs - result.firstFrameNs == (result.completed - 1L) * 3_000_000L,
+                label + " wireless complete with 3 ms cadence and no sample loss");
+        System.out.printf(java.util.Locale.ROOT,
+                "%s %d%%: %d exact waveform packets; %s%n",
+                label, strength, finiteRun.planned, finite.statistics());
     }
 
     private static void verifyFirmwareNative(LocalHapticSource strong, CortexConfiguration configuration) {

@@ -1,5 +1,7 @@
 # HapticBridge Mobile architecture
 
+Mobile 2.5.0 defaults to Firmware Native in Diagnostics and live wireless sessions. [Current rendering path and verification](../docs/FIRMWARE_NATIVE_2.5.0.md) · [Device compatibility](../docs/COMPATIBILITY_2.5.0.md)
+
 Mobile uses Java 8-compatible source and targets Android 10/API 29. Android owns controller input interfaces 0–2 throughout playback. The finite playback API below describes the Phase 1 path. See [2.3.3 wireless playback](#233-wireless-playback) for the connected path.
 
 | Layer | Source and responsibility |

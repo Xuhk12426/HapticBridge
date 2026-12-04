@@ -2,8 +2,11 @@ package dev.kishilab.diagnostics;
 
 public final class LivePcmTests {
     private static void checkGapFilterContinuity(int rate) {
-        LivePcmBuffer expected = new LivePcmBuffer(null, () -> 0, 8500, false, null, rate);
-        LivePcmBuffer lost = new LivePcmBuffer(null, () -> 0, 8500, false, null, rate);
+        checkGapFilterContinuity(new LivePcmBuffer(null, () -> 0, 8500, false, null, rate),
+                new LivePcmBuffer(null, () -> 0, 8500, false, null, rate));
+    }
+
+    private static void checkGapFilterContinuity(LivePcmBuffer expected, LivePcmBuffer lost) {
         short[] burst = new short[480];
         for (int i = 0; i < 240; i++) burst[2 * i] = (short)(18000 * Math.sin(i * .06));
         for (LivePcmBuffer buffer : new LivePcmBuffer[]{expected, lost}) buffer.submit(burst);
@@ -25,6 +28,8 @@ public final class LivePcmTests {
     public static void main(String[] args) throws java.io.IOException {
         checkGapFilterContinuity(PcmClip.RATE);
         checkGapFilterContinuity(LivePcmBuffer.CORTEX_RATE);
+        checkGapFilterContinuity(LivePcmBuffer.firmwareNative(null, () -> 0),
+                LivePcmBuffer.firmwareNative(null, () -> 0));
         short[] input = new short[480 * 2];
         for (int i = 0; i < 480; i++) input[i * 2] = (short)(32000 * Math.sin(i * 0.1));
         LivePcmBuffer one = new LivePcmBuffer();

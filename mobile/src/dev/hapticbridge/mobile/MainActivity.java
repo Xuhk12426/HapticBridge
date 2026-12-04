@@ -82,6 +82,9 @@ public final class MainActivity extends Activity {
     private TextView localMotion, inputSource, levels;
     private Button localLatency, replay, advancedButton;
     private android.widget.Spinner localProfile;
+    private android.widget.CheckBox showLegacyProfiles;
+    private boolean localUsbWasAttached;
+    private TextView rendererLabel;
     private LinearLayout firmwarePreview;
     private Button compareFirmware, importStock;
     private TextView firmwareDetails, fixedGainLabel, boundedDetails, nativeDetails;
@@ -204,19 +207,28 @@ public final class MainActivity extends Activity {
         });
         button(utilityCues, "Test frequency", this::chooseLocalFrequency);
         importWav = button(localTests, "Import WAV", this::openWav);
-        localProfile = companion.picker("Local haptic profile", new String[]{"A · 12 kHz legacy test",
-                "B · 4 kHz matched intensity", "C · 4 kHz matched intensity", "D · Transparent (experimental)", "E · Firmware-native"});
-        int oldProfile = companion.prefs.getInt("localProfile", 0);
-        localProfile.setSelection(companion.prefs.getInt("localProfileAlpha33", oldProfile == 3 ? PROFILE_E : oldProfile));
+        rendererLabel = text(localTests, StreamingService.FIRMWARE_NATIVE, 15);
+        showLegacyProfiles = new android.widget.CheckBox(this);
+        showLegacyProfiles.setText("Show legacy profiles");
+        localTests.addView(showLegacyProfiles);
+        localProfile = companion.picker("Local haptic profile", new String[]{"A — Deprecated: Weak Output",
+                "B — Legacy: Amplitude Limited", "C — Legacy: Amplitude Limited", "D — Deprecated: Ineffective Output",
+                StreamingService.FIRMWARE_NATIVE});
+        localProfile.setSelection(PROFILE_E);
+        localProfile.setVisibility(View.GONE);
+        localProfile.setSaveEnabled(false);
         localProfile.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener() {
             @Override public void onItemSelected(android.widget.AdapterView<?> parent, View view, int index, long id) {
-                companion.prefs.edit().putInt("localProfileAlpha33", index).apply();
                 firmwareReport = "";
                 render();
             }
             @Override public void onNothingSelected(android.widget.AdapterView<?> parent) { }
         });
         localTests.addView(localProfile);
+        showLegacyProfiles.setOnCheckedChangeListener((button, checked) -> {
+            if (!checked) localProfile.setSelection(PROFILE_E);
+            render();
+        });
         matchedIntensity = new android.widget.CheckBox(this);
         matchedIntensity.setText("Match A–E firmware settings (66 / 33)");
         matchedIntensity.setChecked(companion.prefs.getBoolean("matchLocalIntensity", false));
@@ -247,9 +259,13 @@ public final class MainActivity extends Activity {
         nativeStrength = new SeekBar(this);
         nativeStrength.setContentDescription("Profile E strength");
         nativeStrength.setMax(100);
-        nativeStrength.setProgress(25);
+        nativeStrength.setProgress(StreamingService.running ? StreamingService.strength : companion.prefs.getInt("strength", 100));
         nativeStrength.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
             @Override public void onProgressChanged(SeekBar bar, int percent, boolean fromUser) {
+                if (fromUser) {
+                    companion.prefs.edit().putInt("strength", percent).apply();
+                    setStrength(percent);
+                }
                 firmwareReport = "";
                 render();
             }
@@ -278,6 +294,7 @@ public final class MainActivity extends Activity {
                 if (fromUser) firmwareReport = "";
                 if (fromUser) {
                     companion.prefs.edit().putInt("strength", percent).apply();
+                    nativeStrength.setProgress(percent);
                     if (StreamingService.running) StreamingService.updateStrength(percent);
                 }
                 strengthLabel.setText("Output strength " + percent + "%");
@@ -289,8 +306,9 @@ public final class MainActivity extends Activity {
         strengthLabel.setText("Output strength " + strength.getProgress() + "%");
         LinearLayout playbackActions = row(localTests);
         start = button(playbackActions, "Play selected", this::playLocal);
-        replay = button(playbackActions, "Next profile and replay", () -> {
-            localProfile.setSelection((localProfile.getSelectedItemPosition() + 1) % localProfile.getCount());
+        replay = button(playbackActions, "Replay", () -> {
+            if (showLegacyProfiles.isChecked())
+                localProfile.setSelection((localProfile.getSelectedItemPosition() + 1) % localProfile.getCount());
             playLocal();
         });
         firmwareDetails = text(localTests, "", 14);
@@ -612,6 +630,7 @@ public final class MainActivity extends Activity {
 
     void setStrength(int percent) {
         strength.setProgress(percent);
+        nativeStrength.setProgress(percent);
         StreamingService.updateStrength(percent);
     }
 
@@ -928,6 +947,7 @@ public final class MainActivity extends Activity {
 
     @Override protected void onResume() {
         super.onResume();
+        showLegacyProfiles.setChecked(false);
         resumed = true;
         StreamingService.readinessObserver = refreshReadiness;
         usb.refresh();
@@ -1217,20 +1237,14 @@ public final class MainActivity extends Activity {
         lastIntensity = "Unknown";
         lastDigitalGain = "";
         lastPlayedClip = null;
-        comparisonIntensity = new CortexConfiguration(StreamingService.nextSensitivity, StreamingService.nextMasterVolume);
+        comparisonIntensity = new CortexConfiguration(StreamingService.nextSensitivity, 33);
         render();
     }
 
     private boolean firmwareSelected() { return localProfile.getSelectedItemPosition() >= PROFILE_D; }
 
     private CortexConfiguration nativeIntensity() {
-        if (matchedIntensity.isChecked()) return FixedGainHaptics.INTENSITY;
-        android.media.AudioManager audio = getSystemService(android.media.AudioManager.class);
-        int stream = android.media.AudioManager.STREAM_MUSIC;
-        int minimum = audio.getStreamMinVolume(stream);
-        int range = audio.getStreamMaxVolume(stream) - minimum;
-        int master = range > 0 ? 100 * (audio.getStreamVolume(stream) - minimum) / range : 0;
-        return new CortexConfiguration(StreamingService.nextSensitivity, Math.max(0, Math.min(100, master)));
+        return StreamingService.nativeConfiguration(this);
     }
 
     private boolean localPlaybackAllowed() {
@@ -1398,6 +1412,10 @@ public final class MainActivity extends Activity {
                 ? "Verified for this attachment" : state.connection == PlaybackSession.Connection.INITIALIZING
                 ? "Initializing" : "Awaiting initialization"));
         boolean ready = state.connection == PlaybackSession.Connection.READY;
+        boolean attached = state.connection != PlaybackSession.Connection.DETACHED;
+        boolean resetLegacy = localUsbWasAttached && !attached;
+        localUsbWasAttached = attached;
+        if (resetLegacy) showLegacyProfiles.setChecked(false);
         permission.setEnabled(state.permission == PlaybackSession.Permission.REQUIRED
                 || state.permission == PlaybackSession.Permission.DENIED);
         connect.setEnabled(!usbCaptureRunning && !StreamingService.running &&
@@ -1413,6 +1431,10 @@ public final class MainActivity extends Activity {
         scanCue.setEnabled(canSelect);
         sweep.setEnabled(canSelect);
         localProfile.setEnabled(canSelect);
+        showLegacyProfiles.setEnabled(canSelect);
+        localProfile.setVisibility(showLegacyProfiles.isChecked() ? View.VISIBLE : View.GONE);
+        rendererLabel.setVisibility(showLegacyProfiles.isChecked() ? View.GONE : View.VISIBLE);
+        replay.setText(showLegacyProfiles.isChecked() ? "Next profile and replay" : "Replay");
         localLatency.setEnabled(StreamingService.authenticated);
         localDrawing.display(reports().physicalState());
         inputSource.setText(reports().physicalState().attached ? "Live Kishi input" : "Waiting for Kishi input");
@@ -1442,7 +1464,7 @@ public final class MainActivity extends Activity {
             CortexConfiguration requested = nativeIntensity();
             int level = nativeStrength.getProgress();
             nativeDetails.setText(String.format(Locale.ROOT,
-                    "E strength %d%% · digital gain %.2f\nFull-range USB PCM16 · use stress WAVs offline\nFirmware request: shared %d%%, master %d",
+                    "Firmware Native strength %d%% · digital gain %.2f\nFull-range USB PCM16 · use stress WAVs offline\nFirmware request: shared %d%%, master %d",
                     level, level / 100.0, requested.sensitivity.value, requested.masterVolume));
         }
         firmwareDetails.setVisibility(experimental && !firmwareReport.isEmpty() ? View.VISIBLE : View.GONE);

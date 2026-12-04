@@ -82,13 +82,15 @@ public final class FirmwareNativePreview {
                 left += source.samples[at] * coefficients[tap];
                 right += source.samples[at + 1] * coefficients[tap];
             }
-            output[frame * 2] = pcm16(left * strength / 100);
-            output[frame * 2 + 1] = pcm16(right * strength / 100);
+            output[frame * 2] = encodeSample(left, strength, 100);
+            output[frame * 2 + 1] = encodeSample(right, strength, 100);
         }
         return output;
     }
 
-    private static short pcm16(double value) {
+    static short encodeSample(double sample, int strength, int trim) {
+        double value = sample * strength / 100;
+        if (trim != 100) value *= trim / 100.0;
         return (short)Math.max(Short.MIN_VALUE, Math.min(Short.MAX_VALUE, Math.round(value)));
     }
 

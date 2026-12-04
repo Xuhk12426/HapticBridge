@@ -11,8 +11,7 @@ public final class WirelessInterop {
     private static void latency(String[] args, boolean input) throws Exception {
         dev.kishilab.diagnostics.LiveLatency trace = new dev.kishilab.diagnostics.LiveLatency();
         trace.selected = input ? 3 : 2;
-        trace.profileId = 2;
-        LivePcmBuffer buffer = LivePcmBuffer.cortexRate(null);
+        LivePcmBuffer buffer = LivePcmBuffer.firmwareNative(null);
         ControllerReports reports = input ? new ControllerReports() : null;
         PcmPlayback.Stop playbackStop = new PcmPlayback.Stop();
         java.util.concurrent.atomic.AtomicReference<Throwable> failure = new java.util.concurrent.atomic.AtomicReference<>();
@@ -150,7 +149,7 @@ public final class WirelessInterop {
             if (attempts[0] != 2) throw new AssertionError("Automatic retry did not run.");
             return;
         }
-        LivePcmBuffer buffer = new LivePcmBuffer();
+        LivePcmBuffer buffer = LivePcmBuffer.firmwareNative(null);
         boolean pcm = "pcm".equals(mode) || "right".equals(mode);
         int expectedChannel = "right".equals(mode) ? 1 : 0;
         try (WirelessReceiver receiver = new WirelessReceiver()) {
@@ -199,7 +198,7 @@ public final class WirelessInterop {
     }
 
     private static void duplex(String[] args, boolean companion) throws Exception {
-        LivePcmBuffer buffer = new LivePcmBuffer();
+        LivePcmBuffer buffer = LivePcmBuffer.firmwareNative(null);
         ControllerReports reports = new ControllerReports();
         PcmPlayback.Stop stop = new PcmPlayback.Stop();
         java.util.concurrent.atomic.AtomicInteger listening = new java.util.concurrent.atomic.AtomicInteger();

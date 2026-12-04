@@ -280,9 +280,9 @@ final class CompanionScreen {
             streamingMode.setEnabled(library);
             setText(controllerRequirement, ready ? "Open the touchscreen controls and touchpad." :
                     "Touchscreen controls and touchpad · " + features);
-            setText(streamingRequirement, library ?
-                    "Browse and pair with Apollo hosts. Game launch requires controller coordination." :
-                    "Apollo game streaming requires the experimental Artemis integration.");
+            setText(streamingRequirement, "Artemis · Work in Progress — Implemented, Not Yet Verified\n" +
+                    (library ? "Browse and pair with Apollo hosts in this test build." :
+                            "The integrated library is available in the separate test build."));
             setText(start, "Connect");
             start.setVisibility(!StreamingService.running ? View.VISIBLE : View.GONE);
             start.setEnabled(ready || !StreamingService.running);
@@ -417,14 +417,10 @@ final class CompanionScreen {
     private void haptics() {
         LinearLayout content = settingsContent();
         boolean connected = StreamingService.running;
-        content.addView(heading(connected ? "Session profile" : "Playback profile"));
-        if (connected) {
-            content.addView(subtitle("Active profile · " + StreamingService.activeProfile));
-            content.addView(subtitle("Disconnect to choose a profile for the next connection."));
-        } else {
-            content.addView(subtitle("Applies to the next connection. Future connections default to A."));
-            addHapticProfileControls(content);
-        }
+        content.addView(heading("Playback renderer"));
+        content.addView(subtitle(connected ? StreamingService.activeProfile : StreamingService.FIRMWARE_NATIVE));
+        if (!connected) addSensitivityControl(content);
+
         content.addView(heading("Strength and grip balance"));
         slider(content, "Strength", "strength", 100, value -> activity.setStrength(value));
         slider(content, "Left grip", "left", 100, value -> activity.setGripStrength());
@@ -437,7 +433,7 @@ final class CompanionScreen {
             activity.setGripStrength();
         }, false));
         content.addView(heading("Diagnostics"));
-        content.addView(subtitle("Export the session log or open grip tests, experimental D/E playback, and offline comparisons."));
+        content.addView(subtitle("Export the session log or open grip tests and offline waveform comparisons."));
         content.addView(button("Export haptic diagnostics", activity::exportHapticTrace, false));
         content.addView(button("Grip tests and waveform replay", activity::showDiagnostics, false));
         ScrollView scroll = new ScrollView(dialogContext());
@@ -446,32 +442,8 @@ final class CompanionScreen {
         showDialog(new AlertDialog.Builder(dialogContext()).setTitle("Haptics").setView(scroll).setPositiveButton("Done", null));
     }
 
-    private void addHapticProfileControls(LinearLayout content) {
-        final StreamingService.HapticProfile[] profiles = StreamingService.HapticProfile.values();
-        android.widget.Spinner profile = picker("Playback profile", new String[]{
-                "A · Legacy", "B · Cortex rate", "C · Cortex configuration"});
-        profile.setSelection(StreamingService.nextHapticProfile.ordinal());
-        content.addView(profile);
-        TextView profileDetail = subtitle("");
-        content.addView(profileDetail);
-        String[] details = {"Default HapticBridge playback.", "Experimental Cortex-rate playback with standard controller settings.",
-                "Experimental Cortex-rate playback with adjustable hardware settings."};
-        profileDetail.setText(details[StreamingService.nextHapticProfile.ordinal()]);
-        boolean columns = wide();
-        LinearLayout config = columns ? row() : column();
-        content.addView(config);
-        LinearLayout sensitivityColumn = column();
-        LinearLayout volumeColumn = column();
-        if (columns) {
-            config.addView(sensitivityColumn, new LinearLayout.LayoutParams(0, -2, 1));
-            LinearLayout.LayoutParams rightColumn = new LinearLayout.LayoutParams(0, -2, 1);
-            rightColumn.setMarginStart(dp(14));
-            config.addView(volumeColumn, rightColumn);
-        } else {
-            config.addView(sensitivityColumn);
-            config.addView(volumeColumn);
-        }
-        sensitivityColumn.addView(subtitle("Controller sensitivity for both grips"));
+    private void addSensitivityControl(LinearLayout content) {
+        content.addView(subtitle("Controller sensitivity for both grips"));
         dev.kishilab.diagnostics.CortexConfiguration.Sensitivity[] levels =
                 dev.kishilab.diagnostics.CortexConfiguration.Sensitivity.values();
         android.widget.Spinner sensitivity = picker("Controller sensitivity for both grips", new String[]{"Low", "Medium", "High"});
@@ -482,31 +454,8 @@ final class CompanionScreen {
             }
             @Override public void onNothingSelected(android.widget.AdapterView<?> parent) { }
         });
-        sensitivityColumn.addView(sensitivity);
-        TextView volume = subtitle("Controller master volume · " + StreamingService.nextMasterVolume + "%");
-        volumeColumn.addView(volume);
-        SeekBar master = seekBar("Controller master volume");
-        master.setProgress(StreamingService.nextMasterVolume);
-        master.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
-            @Override public void onProgressChanged(SeekBar bar, int value, boolean user) {
-                if (user) StreamingService.nextMasterVolume = value;
-                volume.setText("Controller master volume · " + value + "%");
-            }
-            @Override public void onStartTrackingTouch(SeekBar bar) { }
-            @Override public void onStopTrackingTouch(SeekBar bar) { }
-        });
-        volumeColumn.addView(master);
-        config.setVisibility(StreamingService.nextHapticProfile == StreamingService.HapticProfile.CORTEX_CONFIGURATION
-                ? View.VISIBLE : View.GONE);
-        profile.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener() {
-            @Override public void onItemSelected(android.widget.AdapterView<?> parent, View view, int position, long id) {
-                StreamingService.nextHapticProfile = profiles[position];
-                profileDetail.setText(details[position]);
-                config.setVisibility(profiles[position] == StreamingService.HapticProfile.CORTEX_CONFIGURATION
-                        ? View.VISIBLE : View.GONE);
-            }
-            @Override public void onNothingSelected(android.widget.AdapterView<?> parent) { }
-        });
+        content.addView(sensitivity);
+        content.addView(subtitle("Firmware master follows Android media volume at connection. Matched Diagnostics mode requests 66 / 33 for both local and wireless playback."));
     }
 
     android.widget.Spinner picker(String label, String[] values) {

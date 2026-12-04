@@ -1,5 +1,7 @@
 # Profile E in Mobile 2.5.0 Alpha 3.4
 
+Firmware Native is now the default local and wireless renderer in 2.5.0. This page records the older local-only Alpha 3.4 implementation. [Current production renderer](FIRMWARE_NATIVE_2.5.0.md)
+
 Profile E plays built-in cues and game-authored WAVs locally on the Kishi V2 Pro. At 100% strength the host gain is 1.0 and a native 4 kHz stereo PCM16 clip survives both rendering and USB encoding word for word. The USB path uses the same packet framing, finite playback session and controller configuration commands as before. [Alpha 3.3 rollback](PROFILE_DE.md) · [Alpha 3.2 offline renderer](PROFILE_E.md)
 
 ## Signal path
