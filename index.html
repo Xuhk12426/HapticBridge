@@ -58,7 +58,7 @@
             <div class="release-header"><p class="channel">HapticBridge 2.x</p><p class="tag alpha">Stable release</p></div>
             <h3>Firmware-Native Haptics</h3>
             <p class="version">Android 2.5.0 · Windows Alpha 3.1 counterpart</p>
-            <p>Firmware Native is selected automatically for local and standalone wireless playback. The built-in Diagnostics cues cover impacts, stereo separation and texture.</p>
+            <p>Firmware Native is selected automatically for local and standalone wireless playback, with 100% unity gain on fresh installs. Full-range stereo PCM16 preserves game-authored effects without the historical host amplitude conditioning. The built-in Diagnostics cues cover impacts, stereo separation and texture.</p>
             <div class="actions">
               <a class="button primary" href="https://github.com/Xuhk12426/HapticBridge/releases/download/v2.5.0/HapticBridge-2.5.0-alpha.3.1-windows-x64.zip">Windows ZIP</a>
               <a class="button outline" href="https://github.com/Xuhk12426/HapticBridge/releases/download/v2.5.0/HapticBridge-Mobile-2.5.0.apk">Signed Android APK</a>
@@ -78,8 +78,8 @@
         </div>
         <aside class="alpha-note" aria-labelledby="alpha-note-title">
           <h3 id="alpha-note-title">Firmware Native verification</h3>
-          <p>The owner physically verified local playback on the Vivo S7e and Kishi V2 Pro. Local and wireless USB payloads matched in host tests. Physical wireless verification is pending.</p>
-          <p><strong>Artemis — Work in Progress — Implemented, Not Yet Verified.</strong> <a href="https://github.com/Xuhk12426/HapticBridge/blob/v2.5.0/docs/ARTEMIS_WIP.md">Integration status</a></p>
+          <p>The owner physically verified local Alpha 3.5 playback at 100% on the Vivo S7e and Kishi V2 Pro. Local and wireless USB payloads matched in stable-release host tests under equivalent settings. Physical wireless verification is pending. <a href="https://github.com/Xuhk12426/HapticBridge/blob/v2.5.0/docs/FIRMWARE_NATIVE_2.5.0.md">Read the waveform parity evidence.</a></p>
+          <p><strong>Artemis — Work in Progress — Implemented, Not Yet Verified in Live Gameplay.</strong> The private candidate adds exclusive VIIPER controller ownership, automatic legacy/native selection and Android controller status on Windows. Successful integrated gameplay and physical verification are pending. The combined build is not part of the stable download. <a href="https://github.com/Xuhk12426/HapticBridge/blob/main/docs/ARTEMIS_STATUS.md">Current integration status</a></p>
         </aside>
       </div>
     </section>
@@ -120,7 +120,7 @@
               <li>Install the signed Mobile APK. Open both apps on the same local network and select the PC on Mobile.</li>
               <li>Enter the phone’s six-digit PIN on Windows and confirm the match on Mobile. Saved PCs can reconnect without repeating pairing.</li>
               <li>Attach the Kishi and grant USB access. Use the phone’s system settings to turn on OTG if your device requires it.</li>
-              <li>Open <strong>Testing</strong> to check input and haptics before launching a compatible PC game.</li>
+              <li>Select <strong>Controller</strong> on Mobile for standalone play. Open <strong>Diagnostics</strong> on Mobile or <strong>Testing</strong> on Windows to check input and haptics before launching a compatible PC game.</li>
             </ol>
             <a href="https://github.com/Xuhk12426/HapticBridge#getting-started-with-2x">Detailed 2.x setup</a>
           </article>
