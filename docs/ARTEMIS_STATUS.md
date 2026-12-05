@@ -12,7 +12,7 @@ The sections below record the Artemis.2 development checkpoint and its reported 
 
 - [HapticBridge 2.5.0](https://github.com/Xuhk12426/HapticBridge/releases/tag/v2.5.0) is the latest stable public release, with standalone wireless DualSense input and Firmware Native direct stereo haptics. Its Windows counterpart is Alpha 3.1.
 - [HapticBridge 1.4.2](https://github.com/Xuhk12426/HapticBridge/releases/tag/v1.4.2) remains available for the established external Apollo/Artemis/Razer Cortex workflow.
-- The combined Artemis candidate is private; it is not included in the stable 2.5.0 APK.
+- [HapticBridge 2.5.1-pre.1](https://github.com/Xuhk12426/HapticBridge/releases/tag/v2.5.1-pre.1) is the public experimental integrated streaming release, not included in the stable 2.5.0 APK.
 
 ## Integrated architecture in development
 
@@ -24,7 +24,7 @@ The sections below record the Artemis.2 development checkpoint and its reported 
 | Game-authored haptic audio capture | HapticBridge Windows |
 | Direct stereo haptic playback | Firmware Native |
 
-The private candidate advertises zero gamepads to Apollo during integrated sessions and suppresses Artemis gamepad reports, controller arrivals, USB driver binding and conventional rumble. This is intended to avoid competing DS4/Xbox 360 emulation without changing Apollo's global settings. Launch requires an authenticated host association, confirmed VIIPER ownership and active haptic capture; failure blocks launch without falling back to Apollo emulation. Session termination neutralizes input and releases ownership.
+The integrated design advertises zero gamepads to Apollo during integrated sessions and suppresses Artemis gamepad reports, controller arrivals, USB driver binding and conventional rumble. This is intended to avoid competing DS4/Xbox 360 emulation without changing Apollo's global settings. Launch requires an authenticated host association, confirmed VIIPER ownership and active haptic capture; failure blocks launch without falling back to Apollo emulation. Session termination neutralizes input and releases ownership.
 
 The candidate also selects the native or legacy route automatically, retains an established legacy configuration, and sends bounded event-driven Android controller status to Windows. Phone connection, physical controller detection, input readiness, virtual controller ownership and HyperSense readiness are distinct states. First-time Legacy/Cortex setup instructions are provided; an established legacy route is retained rather than automatically rewriting Apollo's global settings.
 
@@ -47,15 +47,19 @@ The candidate also selects the native or legacy route automatically, retains an 
 
 ## Artemis.2 test conditions and user experience
 
-The direct emulator connection received a truncated encrypted RTSP DESCRIBE response. The successful integrated test used a loopback-only relay to forward the complete response. Neither the relay nor the simulated devices are included in the staged APK. Direct-network gameplay still needs verification. The simulated USB writer averaged approximately 314 writes/second during the sampled playback interval; this is not a physical USB measurement or proof of sustained cadence.
+The direct emulator connection received a truncated encrypted RTSP DESCRIBE response. The successful integrated test used a loopback-only relay to forward the complete response. Neither the relay nor the simulated devices are included in the published APKs. Direct-network gameplay still needs verification. The simulated USB writer averaged approximately 314 writes/second during the sampled playback interval; this is not a physical USB measurement or proof of sustained cadence.
 
-The private candidate forwards Android's calibrated motion sensors during focused Artemis gameplay. Standalone Controller preparation starts only on explicit Controller selection, has a two-second visual minimum, and uses optional stationary residual gyro calibration without extending preparation solely for calibration. Artemis uses its own launch transition. Dashboard return controls are present in the host browser, library, streaming settings and in-game menu. Diagnostics remains available when disconnected.
+The integrated app forwards Android's calibrated motion sensors during focused Artemis gameplay. Standalone Controller preparation starts only on explicit Controller selection, has a two-second visual minimum, and uses optional stationary residual gyro calibration without extending preparation solely for calibration. Artemis uses its own launch transition. Dashboard return controls are present in the host browser, library, streaming settings and in-game menu. Diagnostics remains available when disconnected.
 
 ## Package and distribution
 
-Artemis.2 is staged privately with the unchanged Artemis.1 Windows companion. The Android lab package is separate from stable Mobile, with a different signer and independent app data; it is not an in-place upgrade from stable 2.5.0. The reported lab version code is 58, with signed builds for four ABIs. The stable pair remains the rollback option.
+The public 2.5.1-pre.1 includes a matching Windows x64 companion and signed Android APKs for arm64-v8a, armeabi-v7a, x86 and x86_64. The Android lab package is separate from stable Mobile, with a different signer and independent app data; it is not an in-place upgrade from stable 2.5.0. The lab version code is 58. The stable pair remains the rollback option.
 
-The prepared-source archive records pinned upstream revisions, dependencies, native hashes, notices and build steps. OpenSSL 1.1.1q blocked distribution of the original private build. The experimental release uses OpenSSL 4.0.2 and IPP-free OpenCV for x86 and x86_64. See the [GNU license compatibility reference](https://www.gnu.org/licenses/license-list.html#OpenSSL).
+The prepared-source archive records pinned upstream revisions, dependencies, native hashes, notices and build steps. OpenSSL 1.1.1q blocked distribution of the original private build. The experimental release uses upstream Moonlight OpenSSL 4.0.2 (Apache-2.0) and IPP-free OpenCV 4.12.0 for x86 and x86_64. The reported publication audit matched all nine asset digests against verified local files. [SHA-256 checksums](https://github.com/Xuhk12426/HapticBridge/releases/download/v2.5.1-pre.1/SHA256SUMS.txt) · [Corresponding source](https://github.com/Xuhk12426/HapticBridge/releases/download/v2.5.1-pre.1/HapticBridge-2.5.1-pre.1-Corresponding-Source.zip) · [Third-party notices](https://github.com/Xuhk12426/HapticBridge/releases/download/v2.5.1-pre.1/THIRD-PARTY-NOTICES.md). See the [GNU license compatibility reference](https://www.gnu.org/licenses/license-list.html#OpenSSL).
+
+## Follow-up runtime investigation
+
+The earlier capture fixture delivered about 64 frames/s instead of its configured 200 frames/s because of timer scheduling. A high-resolution fixture timer restored approximately 200 frames/s; matched standalone simulated USB windows then delivered 331.8–333.0 writes/s with zero underrun pairs. These were standalone fixture measurements, not physical or sustained integrated streaming measurements. The original gameplay TLS disconnect was not conclusively explained. The replacement OpenSSL candidate subsequently passed integrated emulator gameplay using isolated forwarding, but physical direct-network behavior remains unverified.
 
 ## Remaining work
 
