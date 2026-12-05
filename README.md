@@ -6,12 +6,12 @@ Bring game-authored DualSense haptics from compatible Windows games to supported
 
 HapticBridge 2.x introduces **DualSense Wireless**, turning an Android phone and Kishi V2 Pro into a standalone wireless virtual DualSense for PC gaming. Play on your PC display while the phone provides touchpad, motion controls, optional audio and direct HyperSense feedback. The existing 1.x external Apollo/Artemis/Cortex workflow remains available. HapticBridge 2.5.1 is the latest recommended release, including experimental integrated Artemis game streaming and an offline controller and haptic testing laboratory.
 
-| Release | Status | Downloads |
-| --- | --- | --- |
-| 2.5.1 | Latest recommended — V2 Pro-tuned native haptics; experimental Artemis | [Windows x64](https://github.com/Xuhk12426/HapticBridge/releases/download/v2.5.1/HapticBridge-2.5.1-Windows-x64.zip) · [Android ARM64](https://github.com/Xuhk12426/HapticBridge/releases/download/v2.5.1/HapticBridge-Mobile-2.5.1-arm64-v8a.apk) · [All downloads](https://github.com/Xuhk12426/HapticBridge/releases/tag/v2.5.1) · [Release notes](docs/RELEASE_2.5.1.md) · [SHA-256](https://github.com/Xuhk12426/HapticBridge/releases/download/v2.5.1/SHA256SUMS.txt) |
-| 2.5.0 | Previous release — rollback option | [Signed Android APK](https://github.com/Xuhk12426/HapticBridge/releases/download/v2.5.0/HapticBridge-Mobile-2.5.0.apk) · [Windows Alpha 3.1 counterpart](https://github.com/Xuhk12426/HapticBridge/releases/download/v2.5.0/HapticBridge-2.5.0-alpha.3.1-windows-x64.zip) · [Release notes](https://github.com/Xuhk12426/HapticBridge/releases/tag/v2.5.0) · [SHA-256](https://github.com/Xuhk12426/HapticBridge/releases/download/v2.5.0/SHA256SUMS.txt) |
-| 2.5.1-pre.1 | Previous experimental streaming build | [Prerelease downloads](https://github.com/Xuhk12426/HapticBridge/releases/tag/v2.5.1-pre.1) · [Compatibility and verification](docs/COMPATIBILITY_2.5.1_PRE1.md) · [Artemis status](docs/ARTEMIS_STATUS.md) |
-| 1.4.2 | Legacy — external Apollo/Artemis setup | [Windows installer](https://github.com/Xuhk12426/HapticBridge/releases/download/v1.4.2/HapticBridge-Setup-1.4.2.5-x64.exe) · [Release notes](https://github.com/Xuhk12426/HapticBridge/releases/tag/v1.4.2) · [Checksum](https://github.com/Xuhk12426/HapticBridge/releases/download/v1.4.2/HapticBridge-Setup-1.4.2.5-x64.exe.sha256) |
+| Release | Downloads |
+| --- | --- |
+| **2.5.1 — Latest** | [Windows x64](https://github.com/Xuhk12426/HapticBridge/releases/download/v2.5.1/HapticBridge-2.5.1-Windows-x64.zip) · [Android ARM64](https://github.com/Xuhk12426/HapticBridge/releases/download/v2.5.1/HapticBridge-Mobile-2.5.1-arm64-v8a.apk) · [All assets](https://github.com/Xuhk12426/HapticBridge/releases/tag/v2.5.1) |
+| 1.4.2 — Legacy | [Windows installer](https://github.com/Xuhk12426/HapticBridge/releases/download/v1.4.2/HapticBridge-Setup-1.4.2.5-x64.exe) · [Release details](https://github.com/Xuhk12426/HapticBridge/releases/tag/v1.4.2) |
+
+[2.5.1 release notes](docs/RELEASE_2.5.1.md) · [SHA-256 checksums](https://github.com/Xuhk12426/HapticBridge/releases/download/v2.5.1/SHA256SUMS.txt) · [Previous releases](https://github.com/Xuhk12426/HapticBridge/releases)
 
 **[Project website](https://xuhk12426.github.io/HapticBridge/)** · [2.5.1 compatibility](docs/COMPATIBILITY_2.5.1.md)
 
