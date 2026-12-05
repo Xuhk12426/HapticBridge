@@ -1,8 +1,12 @@
 # Integrated Artemis development status
 
+## 2.5.1-pre.1 experimental release
+
+Artemis remains **Work in Progress**. The OpenSSL 4.0.2 candidate passed integrated emulator gameplay with isolated forwarding and simulated controller and USB hardware. The Windows hotspot picker now refreshes as adapters appear. Stable 2.5.0 remains available separately. See the [prerelease downloads](https://github.com/Xuhk12426/HapticBridge/releases/tag/v2.5.1-pre.1), [corresponding source](https://github.com/Xuhk12426/HapticBridge/releases/download/v2.5.1-pre.1/HapticBridge-2.5.1-pre.1-Corresponding-Source.zip) and [experimental compatibility matrix](COMPATIBILITY_2.5.1_PRE1.md).
+
 **Work in Progress — Integrated Gameplay Emulator-Tested; Physical Verification Pending**
 
-Status as of December 4, 2026, based on the private Artemis.2 candidate and its reported validation. This is a development update, not a public binary release.
+The sections below record the Artemis.2 development checkpoint and its reported validation as of December 4, 2026.
 
 ## Available today
 
@@ -51,15 +55,15 @@ The private candidate forwards Android's calibrated motion sensors during focuse
 
 Artemis.2 is staged privately with the unchanged Artemis.1 Windows companion. The Android lab package is separate from stable Mobile, with a different signer and independent app data; it is not an in-place upgrade from stable 2.5.0. The reported lab version code is 58, with signed builds for four ABIs. The stable pair remains the rollback option.
 
-The prepared-source archive records pinned upstream revisions, dependencies, native hashes, notices and build steps. Public distribution is still blocked pending verified native-prebuilt build provenance and a confirmed linking exception or validated replacement for the pinned OpenSSL 1.1.1q archive. See the [GNU license compatibility reference](https://www.gnu.org/licenses/license-list.html#OpenSSL).
+The prepared-source archive records pinned upstream revisions, dependencies, native hashes, notices and build steps. OpenSSL 1.1.1q blocked distribution of the original private build. The experimental release uses OpenSSL 4.0.2 and IPP-free OpenCV for x86 and x86_64. See the [GNU license compatibility reference](https://www.gnu.org/licenses/license-list.html#OpenSSL).
 
 ## Remaining work
 
 - Verify direct-network gameplay on physical hardware, without the emulator relay.
 - Confirm the intended VIIPER device is the only session-created Windows gamepad, actual Kishi identity and one response per physical input.
 - Measure sustained stereo haptics, actuator response, input latency and USB cadence under media load; test USB detach, Wi-Fi loss and recovery.
-- Resolve the native-prebuilt provenance and OpenSSL licensing blockers before public distribution.
 
-The private implementation is not a compatibility guarantee or a downloadable release. Additional controllers and Android models require separate qualification. The existing standalone Firmware Native renderer and published stable assets remain unchanged.
+
+Additional controllers and Android models require separate qualification. The existing standalone Firmware Native renderer and published stable assets remain unchanged.
 
 For the original release snapshot, see [Artemis status at v2.5.0](https://github.com/Xuhk12426/HapticBridge/blob/v2.5.0/docs/ARTEMIS_WIP.md). For the stable release, see [setup and troubleshooting](https://github.com/Xuhk12426/HapticBridge/blob/v2.5.0/docs/RELEASE_2.5.0.md), [compatibility](https://github.com/Xuhk12426/HapticBridge/blob/v2.5.0/docs/COMPATIBILITY_2.5.0.md) and [Firmware Native parity evidence](https://github.com/Xuhk12426/HapticBridge/blob/v2.5.0/docs/FIRMWARE_NATIVE_2.5.0.md).

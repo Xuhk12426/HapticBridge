@@ -9,6 +9,7 @@ HapticBridge 2.x introduces **DualSense Wireless**, turning an Android phone and
 | Release | Status | Downloads |
 | --- | --- | --- |
 | 2.5.0 | Latest stable — Firmware Native haptics | [Signed Android APK](https://github.com/Xuhk12426/HapticBridge/releases/download/v2.5.0/HapticBridge-Mobile-2.5.0.apk) · [Windows Alpha 3.1 counterpart](https://github.com/Xuhk12426/HapticBridge/releases/download/v2.5.0/HapticBridge-2.5.0-alpha.3.1-windows-x64.zip) · [Release notes](https://github.com/Xuhk12426/HapticBridge/releases/tag/v2.5.0) · [SHA-256](https://github.com/Xuhk12426/HapticBridge/releases/download/v2.5.0/SHA256SUMS.txt) |
+| 2.5.1-pre.1 | Experimental integrated game streaming | [Prerelease downloads](https://github.com/Xuhk12426/HapticBridge/releases/tag/v2.5.1-pre.1) · [Compatibility and verification](docs/COMPATIBILITY_2.5.1_PRE1.md) · [Artemis status](docs/ARTEMIS_STATUS.md) |
 | 1.4.2 | Legacy — external Apollo/Artemis setup | [Windows installer](https://github.com/Xuhk12426/HapticBridge/releases/download/v1.4.2/HapticBridge-Setup-1.4.2.5-x64.exe) · [Release notes](https://github.com/Xuhk12426/HapticBridge/releases/tag/v1.4.2) · [Checksum](https://github.com/Xuhk12426/HapticBridge/releases/download/v1.4.2/HapticBridge-Setup-1.4.2.5-x64.exe.sha256) |
 
 **[Project website](https://xuhk12426.github.io/HapticBridge/)**
@@ -176,7 +177,7 @@ Checked items indicate public implementation. See the compatibility matrix for h
 
 The intended architecture uses Artemis and Apollo for video and ordinary game audio, HapticBridge for physical controller input and haptic capture, VIIPER for the virtual DualSense, and Firmware Native for direct haptic playback. Integrated sessions suppress Apollo's competing gamepads without changing its global configuration. The established legacy workflow remains separate.
 
-The private Artemis.2 candidate uses the matching Artemis.1 Windows companion and is not a public download. See [current Artemis development status](docs/ARTEMIS_STATUS.md) for the evidence, limitations and remaining work.
+The experimental prerelease uses a matching Windows companion and a separate Android package. See the [prerelease downloads](https://github.com/Xuhk12426/HapticBridge/releases/tag/v2.5.1-pre.1), [corresponding source](https://github.com/Xuhk12426/HapticBridge/releases/download/v2.5.1-pre.1/HapticBridge-2.5.1-pre.1-Corresponding-Source.zip) and [Artemis development status](docs/ARTEMIS_STATUS.md).
 
 ### HapticBridge 3.x — Cross-Platform Support
 - [ ] Experimental iOS compatibility.
