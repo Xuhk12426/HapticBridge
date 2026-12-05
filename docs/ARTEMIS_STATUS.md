@@ -1,8 +1,14 @@
 # Integrated Artemis development status
 
-## 2.5.1-pre.1 experimental release
+## 2.5.1 — current release
 
-Artemis remains **Work in Progress**. The OpenSSL 4.0.2 candidate passed integrated emulator gameplay with isolated forwarding and simulated controller and USB hardware. The Windows hotspot picker now refreshes as adapters appear. Stable 2.5.0 remains available separately. See the [prerelease downloads](https://github.com/Xuhk12426/HapticBridge/releases/tag/v2.5.1-pre.1), [corresponding source](https://github.com/Xuhk12426/HapticBridge/releases/download/v2.5.1-pre.1/HapticBridge-2.5.1-pre.1-Corresponding-Source.zip) and [experimental compatibility matrix](COMPATIBILITY_2.5.1_PRE1.md).
+[HapticBridge 2.5.1](https://github.com/Xuhk12426/HapticBridge/releases/tag/v2.5.1) is the latest recommended regular release, including experimental integrated Artemis. The revised candidate reported 157 consolidated tests passing and improved preparation, launch readiness, in-game settings and Windows status presentation. Physical integrated gameplay, ARM runtime, direct hotspot operation, actuator latency and recovery remain unverified. See [current release notes](RELEASE_2.5.1.md) and [compatibility](COMPATIBILITY_2.5.1.md).
+
+The new 2.x native haptics implementation is tuned for and has prior physical local-playback verification on the Razer Kishi V2 Pro (HyperSense). Compatibility with newer Razer Sensa HD controllers, including the Kishi Ultra and V3 Pro, has not been established: their haptic communication protocols and firmware processing may differ. Other controllers may be tried where existing device and protocol checks permit, but recognition, input support and native haptic playback are separate, and functionality, strength and fidelity are not guaranteed.
+
+## Historical 2.5.1-pre.1 experimental release
+
+Artemis remains **Work in Progress**. The OpenSSL 4.0.2 candidate passed integrated emulator gameplay with isolated forwarding and simulated controller and USB hardware. The Windows hotspot picker now refreshes as adapters appear. 2.5.0 remains available for rollback. See the [prerelease downloads](https://github.com/Xuhk12426/HapticBridge/releases/tag/v2.5.1-pre.1), [corresponding source](https://github.com/Xuhk12426/HapticBridge/releases/download/v2.5.1-pre.1/HapticBridge-2.5.1-pre.1-Corresponding-Source.zip) and [experimental compatibility matrix](COMPATIBILITY_2.5.1_PRE1.md).
 
 **Work in Progress — Integrated Gameplay Emulator-Tested; Physical Verification Pending**
 
@@ -10,9 +16,10 @@ The sections below record the Artemis.2 development checkpoint and its reported 
 
 ## Available today
 
-- [HapticBridge 2.5.0](https://github.com/Xuhk12426/HapticBridge/releases/tag/v2.5.0) is the latest stable public release, with standalone wireless DualSense input and Firmware Native direct stereo haptics. Its Windows counterpart is Alpha 3.1.
+- [HapticBridge 2.5.1](https://github.com/Xuhk12426/HapticBridge/releases/tag/v2.5.1) is the latest recommended release, with standalone wireless input, V2 Pro-tuned native haptics and experimental integrated streaming.
+- [HapticBridge 2.5.0](https://github.com/Xuhk12426/HapticBridge/releases/tag/v2.5.0) is the previous standalone release and rollback option.
 - [HapticBridge 1.4.2](https://github.com/Xuhk12426/HapticBridge/releases/tag/v1.4.2) remains available for the established external Apollo/Artemis/Razer Cortex workflow.
-- [HapticBridge 2.5.1-pre.1](https://github.com/Xuhk12426/HapticBridge/releases/tag/v2.5.1-pre.1) is the public experimental integrated streaming release, not included in the stable 2.5.0 APK.
+- [HapticBridge 2.5.1-pre.1](https://github.com/Xuhk12426/HapticBridge/releases/tag/v2.5.1-pre.1) is the earlier experimental integrated streaming release.
 
 ## Integrated architecture in development
 
@@ -51,7 +58,7 @@ The direct emulator connection received a truncated encrypted RTSP DESCRIBE resp
 
 The integrated app forwards Android's calibrated motion sensors during focused Artemis gameplay. Standalone Controller preparation starts only on explicit Controller selection, has a two-second visual minimum, and uses optional stationary residual gyro calibration without extending preparation solely for calibration. Artemis uses its own launch transition. Dashboard return controls are present in the host browser, library, streaming settings and in-game menu. Diagnostics remains available when disconnected.
 
-## Package and distribution
+## Historical pre.1 package and distribution
 
 The public 2.5.1-pre.1 includes a matching Windows x64 companion and signed Android APKs for arm64-v8a, armeabi-v7a, x86 and x86_64. The Android lab package is separate from stable Mobile, with a different signer and independent app data; it is not an in-place upgrade from stable 2.5.0. The lab version code is 58. The stable pair remains the rollback option.
 
@@ -68,6 +75,6 @@ The earlier capture fixture delivered about 64 frames/s instead of its configure
 - Measure sustained stereo haptics, actuator response, input latency and USB cadence under media load; test USB detach, Wi-Fi loss and recovery.
 
 
-Additional controllers and Android models require separate qualification. The existing standalone Firmware Native renderer and published stable assets remain unchanged.
+Additional controllers and Android models require separate qualification. The 2.5.1 Firmware Native renderer remains unchanged from the approved candidate; previous published assets remain available.
 
 For the original release snapshot, see [Artemis status at v2.5.0](https://github.com/Xuhk12426/HapticBridge/blob/v2.5.0/docs/ARTEMIS_WIP.md). For the stable release, see [setup and troubleshooting](https://github.com/Xuhk12426/HapticBridge/blob/v2.5.0/docs/RELEASE_2.5.0.md), [compatibility](https://github.com/Xuhk12426/HapticBridge/blob/v2.5.0/docs/COMPATIBILITY_2.5.0.md) and [Firmware Native parity evidence](https://github.com/Xuhk12426/HapticBridge/blob/v2.5.0/docs/FIRMWARE_NATIVE_2.5.0.md).
