@@ -37,6 +37,7 @@
         <h1 id="hero-title">Your phone.<br>Your controller.<br><span>Wireless DualSense.</span></h1>
         <p class="intro">Use your Android phone and Kishi V2 Pro as a wireless virtual DualSense on Windows. Play on your monitor with game-authored haptics, touchpad, motion controls, and optional phone audio.</p>
         <p class="quiet">Standalone play requires no video streaming, Apollo, Artemis, or Razer Cortex.</p>
+        <p class="quiet"><strong>Native haptics compatibility:</strong> 2.x native haptics currently target HyperSense-compatible Razer Kishi controllers and have only been physically tested on the Kishi V2 Pro. Newer Sensa HD controllers (Kishi Ultra and V3 Pro) may not work properly or may produce no haptic output because their protocols may differ. Compatibility is unverified.</p>
         <div class="actions">
           <a class="button primary" href="#alpha">Get 2.5.1</a>
           <a class="button outline" href="#stable">Get legacy 1.x</a>
@@ -151,7 +152,7 @@
     <section class="section shell" id="compatibility" aria-labelledby="compatibility-title">
       <h2 id="compatibility-title">Compatibility</h2>
       <div class="compat-grid">
-        <div><h3>2.5.1 requirements</h3><p>Windows 11 x64, .NET 10 Desktop Runtime, VIIPER and its USB/IP driver, Android 10 or later, and a shared local network.</p><p>The new 2.x native haptics implementation is tuned for and has prior physical local-playback verification on the Razer Kishi V2 Pro (HyperSense). Compatibility with newer Razer Sensa HD controllers, including the Kishi Ultra and V3 Pro, has not been established: their haptic communication protocols and firmware processing may differ. Other controllers may be tried where existing device and protocol checks permit, but recognition, input support and native haptic playback are separate, and functionality, strength and fidelity are not guaranteed. <a href="https://github.com/Xuhk12426/HapticBridge/blob/main/docs/COMPATIBILITY_2.5.1.md">Check the device compatibility matrix</a>.</p></div>
+        <div><h3>2.5.1 requirements</h3><p>Windows 11 x64, .NET 10 Desktop Runtime, VIIPER and its USB/IP driver, Android 10 or later, and a shared local network.</p><p>HapticBridge 2.x native haptics currently target HyperSense-compatible Razer Kishi controllers, with prior physical local-playback verification only on the Kishi V2 Pro. Newer Razer Sensa HD controllers, including the Kishi Ultra and V3 Pro, may not work properly or may produce no haptic output because their communication protocols and firmware processing may differ. Sensa HD compatibility has not been established. Users may experiment where existing hardware checks permit; controller input support is separate from native haptic compatibility. <a href="https://github.com/Xuhk12426/HapticBridge/blob/main/docs/COMPATIBILITY_2.5.1.md">Check the device compatibility matrix</a>.</p></div>
         <div><h3>1.x stable testing</h3><p>The x64 installer supports Windows 10 22H2 and Windows 11. Haptics and audio worked in <cite>DEATH STRANDING 2: ON THE BEACH</cite> and <cite>Horizon Forbidden West</cite> on 1.3.2 with Apollo, Artemis and the Kishi V2 Pro. Those results apply to the 1.x setup.</p><a href="https://github.com/Xuhk12426/HapticBridge#1x-compatibility">Full 1.x compatibility notes</a></div>
       </div>
     </section>

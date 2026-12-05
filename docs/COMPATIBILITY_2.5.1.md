@@ -4,7 +4,7 @@
 
 2.5.1 is the latest recommended release. Experimental features and hardware verification are distinguished from release classification.
 
-The new 2.x native haptics implementation is tuned for and has prior physical local-playback verification on the Razer Kishi V2 Pro (HyperSense). Compatibility with newer Razer Sensa HD controllers, including the Kishi Ultra and V3 Pro, has not been established: their haptic communication protocols and firmware processing may differ. Other controllers may be tried where existing device and protocol checks permit, but recognition, input support and native haptic playback are separate, and functionality, strength and fidelity are not guaranteed.
+HapticBridge 2.x native haptics currently target HyperSense-compatible Razer Kishi controllers, with prior physical local-playback verification only on the Kishi V2 Pro. Newer Razer Sensa HD controllers, including the Kishi Ultra and V3 Pro, may not work properly or may produce no haptic output because their communication protocols and firmware processing may differ. Sensa HD compatibility has not been established. Users may experiment where existing hardware checks permit; controller input support is separate from native haptic compatibility.
 
 | Controller | 2.x native haptics |
 | --- | --- |
