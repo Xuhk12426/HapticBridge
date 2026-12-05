@@ -2,11 +2,11 @@
 
 <img src="src/HapticBridge.UI/Assets/RazerDualSenseInstaller.png" alt="HapticBridge logo" width="160">
 
-Bring game-authored DualSense haptics from compatible Windows games to supported Android-connected controllers, such as the Razer Kishi V2 Pro. HapticBridge lets compatible games recognize an audio-capable virtual DualSense and generate dedicated haptic feedback rather than deriving vibration solely from the ordinary game soundtrack.
+Bring game-authored DualSense haptics from compatible Windows games to compatible Razer Kishi controllers connected to Android. HapticBridge lets compatible games recognize an audio-capable virtual DualSense and generate dedicated haptic feedback rather than deriving vibration solely from the ordinary game soundtrack.
 
 HapticBridge 2.x introduces **DualSense Wireless**, turning an Android phone and a compatible Razer Kishi controller into a standalone wireless virtual DualSense for PC gaming. Play on your PC display while the phone provides touchpad, motion controls, optional audio and direct HyperSense feedback. The existing 1.x external Apollo/Artemis/Cortex workflow remains available. HapticBridge 2.5.1 is the latest recommended release, including experimental integrated Artemis game streaming and an offline controller and haptic testing laboratory.
 
-**Newer Razer Kishi controllers with Sensa HD Haptics may not work with HapticBridge 2.x native haptics because they may use a different protocol. I'm working on improving compatibility.**
+**Newer Razer Kishi controllers with Sensa HD Haptics may use a different haptic protocol and might not work properly with HapticBridge 2.x. I'm working on compatibility.**
 
 | Release | Downloads |
 | --- | --- |
@@ -24,7 +24,7 @@ HapticBridge 2.x introduces **DualSense Wireless**, turning an Android phone and
 ### Features
 
 - Standalone wireless controller input over the local network, with an audio-capable virtual USB DualSense provided by VIIPER/USB-IP.
-- Direct stereo playback of game-authored haptic waveforms on the Kishi V2 Pro through HyperSense; no Apollo, Artemis, Razer Cortex, or virtual audio cables are required in standalone mode.
+- Direct stereo playback of game-authored haptic waveforms on compatible Razer Kishi controllers through HyperSense; no Apollo, Artemis, Razer Cortex, or virtual audio cables are required in standalone mode.
 - Automatic PC discovery, six-digit PIN pairing, saved-device reconnection and device management.
 - Dedicated Windows DualSense Wireless tab with separate phone and controller readiness indicators.
 - Native two-contact touchscreen touchpad, touchpad click, virtual DualSense buttons, and phone gyroscope and accelerometer input.
@@ -57,7 +57,7 @@ Standalone mode does not stream video or provide physical adaptive triggers. The
 
 ### Test your controller without a PC
 
-Open **Diagnostics**, attach the Kishi V2 Pro, grant USB access and select **Connect** inside Diagnostics. The PlayStation-style controller visualization shows live buttons, D-pad, sticks, triggers, local touchpad contacts and phone motion.
+Open **Diagnostics**, attach a compatible Razer Kishi controller, grant USB access and select **Connect** inside Diagnostics. The PlayStation-style controller visualization shows live buttons, D-pad, sticks, triggers, local touchpad contacts and phone motion.
 
 - Test left, right and stereo grip output with original gameplay-style cues. Swing, Scan and Pulse cover impact and texture. Sweep and Test frequency provide technical checks.
 - Import a stereo PCM16 WAV (4, 12 or 48 kHz, up to eight seconds) and replay the same source.
@@ -79,7 +79,7 @@ Android requires 10 or later and compatible USB host/OTG. Standalone PC play use
 1. Download the matching Windows companion and the APK for your Android device's architecture from the [2.5.1 release page](https://github.com/Xuhk12426/HapticBridge/releases/tag/v2.5.1). Most modern Android phones use arm64-v8a. Android 10 or later, Windows 11 x64, .NET 10 Desktop Runtime, VIIPER/USB-IP and a compatible Apollo host are required.
 2. Install the 2.5.1 Mobile APK and use its matching Windows companion. Do not run competing controller sessions.
 3. Start the laptop hotspot and connect your phone to it. Use the hotspot address and Apollo port displayed by Windows. This is the recommended initial network based on earlier 1.x physical testing, not a verified 2.5.1 integrated hardware result.
-4. Pair HapticBridge and connect the supported Kishi V2 Pro. Open Game Streaming, pair the Apollo host if needed and select a game. Integrated launch requires authenticated host association, virtual DualSense ownership and active haptic capture.
+4. Pair HapticBridge and connect a compatible Razer Kishi controller. Open Game Streaming, pair the Apollo host if needed and select a game. Integrated launch requires authenticated host association, virtual DualSense ownership and active haptic capture.
 5. Check ordinary audio, video, controller input, motion and stereo haptics. Report any connection or recovery problems, with versions and device models, in [GitHub Issues](https://github.com/Xuhk12426/HapticBridge/issues). Never include pairing secrets.
 
 [Compatibility and verification](docs/COMPATIBILITY_2.5.1.md) · [SHA-256 checksums](https://github.com/Xuhk12426/HapticBridge/releases/download/v2.5.1/SHA256SUMS.txt) · [Corresponding source](https://github.com/Xuhk12426/HapticBridge/releases/download/v2.5.1/HapticBridge-2.5.1-Corresponding-Source.zip) · [Third-party notices](https://github.com/Xuhk12426/HapticBridge/releases/download/v2.5.1/THIRD-PARTY-NOTICES.md)
