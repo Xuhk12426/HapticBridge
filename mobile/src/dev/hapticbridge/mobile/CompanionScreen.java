@@ -153,6 +153,9 @@ final class CompanionScreen {
         return image;
     }
 
+    private TextView preparationSteps;
+    private android.widget.ProgressBar preparationProgress;
+
     View loading() {
         palette(true);
         LinearLayout page = column();
@@ -160,18 +163,35 @@ final class CompanionScreen {
         page.setGravity(Gravity.CENTER);
         page.addView(logo(), new LinearLayout.LayoutParams(dp(64), dp(64)));
         page.setPadding(dp(24), dp(16), dp(24), dp(16));
-        TextView message = text("Calibrating motion sensors", 22, true);
+        TextView message = text("Preparing Controller", 22, true);
         message.setGravity(Gravity.CENTER);
         message.setPadding(0, dp(12), 0, 0);
         message.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         page.addView(message);
-        TextView instruction = subtitle("Hold your controller still for a moment.");
-        instruction.setGravity(Gravity.CENTER);
-        page.addView(instruction);
-        android.widget.ProgressBar progress = new android.widget.ProgressBar(activity);
-        progress.setIndeterminateTintList(android.content.res.ColorStateList.valueOf(accent));
-        page.addView(progress, new LinearLayout.LayoutParams(dp(25), dp(25)));
+        preparationSteps = subtitle("");
+        preparationSteps.setGravity(Gravity.CENTER);
+        preparationSteps.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+        page.addView(preparationSteps);
+        preparationProgress = new android.widget.ProgressBar(activity);
+        preparationProgress.setIndeterminateTintList(android.content.res.ColorStateList.valueOf(accent));
+        page.addView(preparationProgress, new LinearLayout.LayoutParams(dp(25), dp(25)));
+        page.addView(button("Cancel", activity::showDashboard, false));
         return page;
+    }
+
+    void preparationStatus(boolean windows, boolean physical, boolean virtual, boolean haptics,
+            boolean motion, boolean ready) {
+        setText(preparationSteps, (windows ? "Windows connected" : "Waiting for Windows") + "\n" +
+                (physical ? "Controller detected" : "Waiting for controller") + "\n" +
+                (virtual ? "Virtual DualSense ready" : "Waiting for virtual DualSense") + "\n" +
+                (haptics ? "HyperSense initialized" : "Waiting for HyperSense initialization") + "\n" +
+                (motion ? "Checking for stationary motion (optional)" : "Android motion sensors available as configured"));
+        if (ready && preparationProgress.getAlpha() == 1f)
+            preparationProgress.animate().alpha(0.4f).setDuration(360).start();
+        else if (!ready) {
+            preparationProgress.animate().cancel();
+            preparationProgress.setAlpha(1f);
+        }
     }
 
     View connected() {
@@ -276,7 +296,7 @@ final class CompanionScreen {
             usbSetup.setVisibility(otg.action == null ? View.GONE : View.VISIBLE);
             if (otg.action != null) setText(usbSetup, otg.action);
             boolean library = activity.hasIntegratedLibrary();
-            controllerMode.setEnabled(ready);
+            controllerMode.setEnabled(StreamingService.authenticated && activity.reports().standalone);
             streamingMode.setEnabled(library);
             setText(controllerRequirement, ready ? "Open the touchscreen controls and touchpad." :
                     "Touchscreen controls and touchpad · " + features);

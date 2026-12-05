@@ -30,7 +30,7 @@
             <StackPanel>
                 <TextBlock Text="DualSense Wireless" FontSize="24" FontWeight="SemiBold" />
                 <TextBlock Style="{StaticResource WirelessCaption}" Margin="0,4,0,12"
-                           Text="Use your phone and Kishi as a wireless DualSense." />
+                           Text="Connect Mobile for Native DualSense or stream through your existing Legacy / Cortex setup." />
                 <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
                     <Ellipse x:Name="StatusDot" Width="8" Height="8" Margin="1,0,8,0" VerticalAlignment="Center" />
                     <TextBlock x:Name="ConnectionHeadline" FontSize="16" FontWeight="SemiBold" TextWrapping="Wrap"
@@ -57,7 +57,7 @@
                         <TextBlock x:Name="PhysicalStatus" Style="{StaticResource WirelessCaption}" />
                     </StackPanel></Border>
                     <Border Style="{StaticResource StatusTile}"><StackPanel>
-                        <TextBlock Text="Virtual DualSense" FontWeight="SemiBold" />
+                        <TextBlock Text="Virtual controller and owner" FontWeight="SemiBold" />
                         <TextBlock x:Name="VirtualStatus" Style="{StaticResource WirelessCaption}" />
                     </StackPanel></Border>
                     <Border Style="{StaticResource StatusTile}"><StackPanel>
@@ -85,8 +85,7 @@
                     <TextBlock x:Name="ModeLabel" Text="Operating mode" FontWeight="SemiBold" Margin="0,0,0,5" />
                     <ComboBox x:Name="ModePicker" AutomationProperties.LabeledBy="{Binding ElementName=ModeLabel}"
                               SelectedIndex="0" SelectionChanged="ModeChanged">
-                        <ComboBoxItem Content="DualSense Wireless" />
-                        <ComboBoxItem Content="Apollo / Artemis compatibility" />
+                        <ComboBoxItem Content="Automatic" />
                         <ComboBoxItem Content="Haptic testing only" />
                     </ComboBox>
                     <TextBlock x:Name="ModeDescription" Style="{StaticResource WirelessCaption}" Margin="0,5,0,9" />

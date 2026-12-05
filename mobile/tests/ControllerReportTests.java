@@ -49,7 +49,28 @@ public final class ControllerReportTests {
         if (!(error instanceof IOException) || !error.getMessage().contains("overflowed"))
             throw new AssertionError("Congestion did not close the bounded controller stream.", error);
         checkCompanionRelease();
+        checkGameplayMotionRelease();
         System.out.println("Controller mapping and congestion tests passed.");
+    }
+
+    private static void checkGameplayMotionRelease() throws Exception {
+        ControllerReports reports = new ControllerReports();
+        reports.update(new ControllerReports.State(true, 0x20, 8, 128, 128, 128, 128, 0, 0));
+        reports.setGameplayMotion(true);
+        reports.motion(new short[]{12, -24, 30}, new short[]{64, 128, 8192});
+        java.nio.ByteBuffer packet = java.nio.ByteBuffer.wrap(firstFrame(reports));
+        if (packet.getShort(30) != 12 || packet.getShort(32) != -24 || packet.getShort(40) != 8192)
+            throw new AssertionError("Gameplay reports omitted calibrated motion or acceleration with gravity.");
+        reports.setGameplayMotion(false);
+        reports.motion(new short[]{12, -24, 30}, new short[]{64, 128, 8192});
+        packet = java.nio.ByteBuffer.wrap(firstFrame(reports));
+        for (int i = 30; i < 42; i++) if (packet.get(i) != 0)
+            throw new AssertionError("A former gameplay owner reintroduced motion.");
+        float[] bias = new float[3];
+        int epoch = reports.readMotionCalibration(bias);
+        reports.resetMotionCalibration();
+        if (reports.saveMotionCalibration(epoch, new float[]{1, 1, 1}))
+            throw new AssertionError("The previous connection published stale calibration.");
     }
 
     private static void checkCompanionRelease() throws Exception {

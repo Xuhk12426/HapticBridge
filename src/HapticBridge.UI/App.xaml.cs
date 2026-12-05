@@ -8,6 +8,7 @@ using HapticBridge.Integrations.Components;
 using HapticBridge.Integrations.Controllers;
 using HapticBridge.Integrations.DS4Windows;
 using HapticBridge.Integrations.SoundSync;
+using HapticBridge.Integrations.VIIPER;
 using HapticBridge.Setup.Backups;
 using HapticBridge.Setup.Diagnostics;
 using HapticBridge.Setup.Engine;
@@ -92,6 +93,7 @@ public partial class App : Application
         };
 
         // 2. Initialize ViewModels
+        var apolloHost = new ApolloHostClient(apolloIntegration);
         var dashboardVm = new DashboardViewModel(
             audioService,
             voicemeeterManager,
@@ -100,7 +102,7 @@ public partial class App : Application
             setupEngine,
             controllerSession,
             stereoPlayback,
-            new ApolloSettingsViewModel(new ApolloHostClient(apolloIntegration)));
+            new ApolloSettingsViewModel(apolloHost));
 
         dashboardVm.RequestOpenSetup += () =>
         {
@@ -142,7 +144,7 @@ public partial class App : Application
         };
 
         // 3. Create & show MainWindow
-        var mainWindow = new MainWindow(dashboardVm);
+        var mainWindow = new MainWindow(dashboardVm, DetectLegacyAsync);
         mainWindow.Title = $"{AppBranding.Name} {typeof(App).Assembly.GetName().Version?.ToString(3)}";
         MainWindow = mainWindow;
         ShutdownMode = ShutdownMode.OnMainWindowClose;
@@ -160,6 +162,22 @@ public partial class App : Application
             _ = mainWindow.Dispatcher.BeginInvoke(new Action(mainWindow.Close));
         };
         mainWindow.Closed += (_, _) => dashboardVm.StopMonitoring();
+
+        async Task<LegacyConnection> DetectLegacyAsync()
+        {
+            var source = await Task.Run(() =>
+            {
+                if (!apolloIntegration.IsRunning) return LegacyConnection.None;
+                if (ViiperControllerTest.HasLegacyXbox360Gamepad()) return LegacyConnection.External;
+                bool hasDs4 = ViiperControllerTest.HasLegacyGamepad();
+                if (ds4Integration.IsRunning)
+                    return hasDs4 || audioService.GetVirtualDualSenseEndpoint() is { IsActive: true }
+                        ? LegacyConnection.External : LegacyConnection.None;
+                return hasDs4 ? LegacyConnection.ApolloGamepad : LegacyConnection.None;
+            });
+            if (source == LegacyConnection.None) return source;
+            return (await apolloHost.InspectAsync()).HasRunningApp ? source : LegacyConnection.None;
+        }
         Exit += (_, _) =>
         {
             stereoPlayback.Dispose();

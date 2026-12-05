@@ -45,6 +45,9 @@ public sealed class ViiperControllerTest
     private readonly ViiperSpeakerPcmHandler? _speakerPcm;
     private static readonly SemaphoreSlim LocalOwnership = new(1, 1);
     public static event Action<DualSenseDiagnosticReport?>? DiagnosticReport;
+    public static bool HasLegacyGamepad() => ViGEmDs4Hid.HasReadableLegacyGamepad();
+    public static bool HasLegacyGamepadCandidate() => ViGEmDs4Hid.HasLegacyGamepadCandidate();
+    public static bool HasLegacyXbox360Gamepad() => ViGEmDs4Hid.HasXbox360Gamepad();
 
     public ViiperControllerTest(ViiperSpeakerPcmHandler? speakerPcm = null)
         : this(ConnectLocalAsync, () => RandomNumberGenerator.GetInt32(16384, 65536), ViiperTestBackend.Start, speakerPcm) { }

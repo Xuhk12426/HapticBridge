@@ -43,9 +43,9 @@ public final class HostAssociation {
         return hex.toString();
     }
 
-    public static String status(android.content.Context context, String uuid, X509Certificate apollo) {
+    static String launchError(android.content.Context context, String uuid, X509Certificate apollo) {
         String hapticPin = StreamingService.authenticatedHostPin();
-        if (hapticPin == null) return "Connect HapticBridge to the PC before launching.";
+        if (hapticPin == null) return StreamingService.artemisUnavailable();
         if (uuid == null || apollo == null) return "Pair this Apollo host in Artemis before launching.";
         String proof = context.getSharedPreferences("artemis_associations", 0).getString(hapticPin, null);
         if (proof == null) return "Import the matching host association in HapticBridge Diagnostics.";
@@ -56,7 +56,7 @@ public final class HostAssociation {
         } catch (Exception exception) {
             return "Host association could not be verified. Re-export it from the intended PC.";
         }
-        return "Host verified. Game launch requires exclusive HapticBridge controller ownership.";
+        return null;
     }
 
     static void importDocument(android.app.Activity activity, android.net.Uri uri) throws Exception {

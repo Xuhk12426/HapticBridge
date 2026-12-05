@@ -108,7 +108,6 @@ public final class MainActivity extends Activity {
     private final CompanionNavigation navigation = new CompanionNavigation();
     private CompanionNavigation.Screen displayed;
     private View loadingView;
-    private boolean needsBiasReset = true;
     private String interfaceError;
     private final Runnable refreshReadiness = () -> main.post(this::renderIfActive);
     PhoneMotion motion;
@@ -338,7 +337,7 @@ public final class MainActivity extends Activity {
         setGripStrength();
         usb.refresh();
         if (saved != null && saved.getBoolean("diagnostics")) showDiagnostics();
-        else if (saved != null && saved.getBoolean("controller") && companionReady()) navigation.showController();
+        else if (saved != null && saved.getBoolean("controller") && companionReady()) navigation.restoreController();
         render();
         sourceWorker.execute(() -> {
             savedHosts.migrate();
@@ -350,7 +349,18 @@ public final class MainActivity extends Activity {
     @Override protected void onSaveInstanceState(Bundle state) {
         super.onSaveInstanceState(state);
         state.putBoolean("diagnostics", showDiagnostics);
-        state.putBoolean("controller", controllerVisible() || displayed == CompanionNavigation.Screen.LOADING);
+        state.putBoolean("controller", controllerVisible());
+    }
+
+    static final String ACTION_SHOW_DASHBOARD = "dev.hapticbridge.mobile.SHOW_DASHBOARD";
+
+    @Override protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        if (ACTION_SHOW_DASHBOARD.equals(intent.getAction())) {
+            showDiagnostics = false;
+            showDashboard();
+        }
     }
 
     private void connectCode(String code) {
@@ -457,15 +467,14 @@ public final class MainActivity extends Activity {
     }
 
     void returnToController() {
-        if (!companionReady()) return;
+        if (!StreamingService.authenticated || !reports().standalone) return;
         interfaceError = null;
-        navigation.showController();
+        navigation.showController(android.os.SystemClock.uptimeMillis());
         rebuildCompanion();
     }
 
     private CompanionNavigation.Screen targetScreen() {
         boolean ready = companionReady();
-        if (!ready) needsBiasReset = true;
         return navigation.target(StreamingService.running || startingService, ready);
     }
 
@@ -478,7 +487,10 @@ public final class MainActivity extends Activity {
     void rebuildCompanion() {
         if (showDiagnostics || destroyed) return;
         CompanionNavigation.Screen next = targetScreen();
-        if (next == CompanionNavigation.Screen.LOADING && companionVisible && loadingView != null) return;
+        if (next == CompanionNavigation.Screen.LOADING && companionVisible && loadingView != null) {
+            updatePreparation();
+            return;
+        }
         if (loadingView != null) stopLoadingMotion();
         loadingView = null;
         if (panel) {
@@ -490,18 +502,8 @@ public final class MainActivity extends Activity {
             View loading = companion.loading();
             loadingView = loading;
             showScreen(next, loading);
-            android.view.ViewTreeObserver observer = loading.getViewTreeObserver();
-            observer.addOnDrawListener(new android.view.ViewTreeObserver.OnDrawListener() {
-                private boolean posted;
-                @Override public void onDraw() {
-                    if (posted) return;
-                    posted = true;
-                    main.post(() -> {
-                        if (observer.isAlive()) observer.removeOnDrawListener(this);
-                        finishLoading(loading);
-                    });
-                }
-            });
+            startOptionalCalibration(loading);
+            main.postDelayed(preparationUpdate, navigation.remaining(android.os.SystemClock.uptimeMillis()));
         } else if (next == CompanionNavigation.Screen.CONTROLLER) {
             openController();
         } else {
@@ -510,36 +512,35 @@ public final class MainActivity extends Activity {
     }
 
     private void stopLoadingMotion() {
-        boolean collecting = motion.isCalibrating();
+        main.removeCallbacks(preparationUpdate);
         motion.stop();
-        if (collecting) StreamingService.recordMotion(this, motion.calibrationResult());
     }
 
-    private void finishLoading(View loading) {
+    private final Runnable preparationUpdate = this::updatePreparation;
+
+    private void startOptionalCalibration(View loading) {
         if (destroyed || loadingView != loading || showDiagnostics) return;
-        if (!resumed || targetScreen() != CompanionNavigation.Screen.LOADING) {
-            loadingView = null;
-            companionVisible = false;
-            if (resumed) rebuildCompanion();
-            return;
+        motion.clearBias();
+        if (companion.prefs.getBoolean("gyro", true) && motion.hasGyroscope()) {
+            motion.calibrate(true, motion.hasAccelerometer(), valid -> {
+                if (loadingView != loading || destroyed) return;
+                if (valid) StreamingService.recordMotion(this, motion.calibrationResult());
+                updatePreparation();
+            });
         }
-        if (needsBiasReset) {
-            motion.clearBias();
-            needsBiasReset = false;
-        }
-        motion.calibrate(companion.prefs.getBoolean("gyro", true), companion.prefs.getBoolean("accel", true), valid -> {
-            if (destroyed || loadingView != loading || showDiagnostics) return;
-            loadingView = null;
-            StreamingService.recordMotion(this, motion.calibrationResult());
-            refreshMotion();
-            if (!valid) android.widget.Toast.makeText(this,
-                    motion.calibrationResult().startsWith("Calibration timed out") ?
-                            "Motion calibration timed out. The previous gyro bias is still in use." :
-                            "Motion calibration could not start. See Motion diagnostics.",
-                    android.widget.Toast.LENGTH_LONG).show();
-            if (targetScreen() == CompanionNavigation.Screen.LOADING) openController();
-            else rebuildCompanion();
-        });
+        updatePreparation();
+    }
+
+    private void updatePreparation() {
+        if (loadingView == null || !resumed || destroyed) return;
+        boolean ready = companionReady();
+        companion.preparationStatus(StreamingService.authenticated, usb.attached() != null,
+                reports().companionReady, StreamingService.hyperSenseReady(usb.attached()),
+                motion.isCalibrating(), ready);
+        if (!navigation.complete(android.os.SystemClock.uptimeMillis(), ready)) return;
+        stopLoadingMotion();
+        loadingView = null;
+        openController();
     }
 
     private void measureMotion() {
@@ -558,7 +559,6 @@ public final class MainActivity extends Activity {
                 showScreen(CompanionNavigation.Screen.DASHBOARD, companion.dashboard());
                 return;
             }
-            navigation.prepared();
             showScreen(CompanionNavigation.Screen.CONTROLLER, controllerView);
         } catch (RuntimeException error) {
             android.util.Log.e("HapticBridge", "Controller interface failed to open", error);
@@ -623,9 +623,8 @@ public final class MainActivity extends Activity {
     }
 
     void requestGyroZero() {
-        if (!companionReady()) return;
-        navigation.prepareAgain();
-        rebuildCompanion();
+        showDiagnostics();
+        measureMotion();
     }
 
     void setStrength(int percent) {
@@ -961,6 +960,7 @@ public final class MainActivity extends Activity {
     @Override protected void onPause() {
         resumed = false;
         if (loadingView != null) {
+            navigation.showDashboard();
             stopLoadingMotion();
             loadingView = null;
             companionVisible = false;
@@ -1501,7 +1501,11 @@ public final class MainActivity extends Activity {
     }
 
     private void renderCompanion() {
-        if (!companionVisible || displayed == CompanionNavigation.Screen.LOADING) return;
+        if (!companionVisible) return;
+        if (displayed == CompanionNavigation.Screen.LOADING) {
+            updatePreparation();
+            return;
+        }
         String network = scanning ? "Searching the local network…" : StreamingService.authenticated ?
                 (StreamingService.connectedAddress == null ? "Connected to Windows" :
                         "Connected to " + StreamingService.connectedAddress) :

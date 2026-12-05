@@ -97,8 +97,8 @@ public final class WirelessInterop {
             latency(args, "latency-input".equals(mode));
             return;
         }
-        if ("duplex".equals(mode) || "companion".equals(mode)) {
-            duplex(args, "companion".equals(mode));
+        if ("duplex".equals(mode) || "companion".equals(mode) || "exclusive".equals(mode)) {
+            duplex(args, "companion".equals(mode), "exclusive".equals(mode));
             return;
         }
         if ("cycles".equals(mode)) {
@@ -108,8 +108,10 @@ public final class WirelessInterop {
                 LivePcmBuffer pcm = new LivePcmBuffer();
                 boolean[] ready = {false};
                 try (WirelessReceiver receiver = new WirelessReceiver()) {
+                    receiver.latency = new dev.kishilab.diagnostics.LiveLatency();
+                    receiver.requestControllerDiagnostics = true;
                     receiver.readinessChanged = () -> {
-                        if (!reports.companionReady) return;
+                        if (!reports.companionReady || !receiver.controllerDiagnostics) return;
                         ready[0] = true;
                         receiver.close();
                     };
@@ -197,12 +199,17 @@ public final class WirelessInterop {
         }
     }
 
-    private static void duplex(String[] args, boolean companion) throws Exception {
+    private static void duplex(String[] args, boolean companion, boolean exclusive) throws Exception {
         LivePcmBuffer buffer = LivePcmBuffer.firmwareNative(null);
         ControllerReports reports = new ControllerReports();
         PcmPlayback.Stop stop = new PcmPlayback.Stop();
         java.util.concurrent.atomic.AtomicInteger listening = new java.util.concurrent.atomic.AtomicInteger();
         try (WirelessReceiver receiver = new WirelessReceiver()) {
+            if (exclusive) {
+                receiver.latency = new dev.kishilab.diagnostics.LiveLatency();
+                receiver.requestControllerDiagnostics = true;
+                receiver.controllerMetadata = new byte[]{1, 1, 1, 0, 2, 1, 100, 3, 1, 0};
+            }
             receiver.listening = pcm -> {
                 ByteBuffer samples = ByteBuffer.wrap(pcm).order(ByteOrder.LITTLE_ENDIAN);
                 while (samples.hasRemaining()) {
@@ -215,10 +222,15 @@ public final class WirelessInterop {
                 try {
                     long expires = System.nanoTime() + 4_000_000_000L;
                     while (!"Waiting for a focused Kishi gamepad".equals(reports.status) ||
-                            (companion && !reports.companionReady)) {
+                            ((companion || exclusive) && !reports.companionReady)) {
                         if (System.nanoTime() > expires) throw new AssertionError("Controller writer did not start.");
                         Thread.sleep(2);
                     }
+                    if (exclusive && !receiver.controllerDiagnostics)
+                        throw new AssertionError("Integrated ownership acknowledgement unavailable.");
+                    if (exclusive) receiver.controllerMetadata = new byte[]{
+                        1, 1, 1, 15, 2, 1, 75, 3, 1, 2, 4, 4, 0x15, 0x32, 7, 23,
+                        10, 4, 'T', 'e', 's', 't', 11, 3, 'P', 'a', 'd', 12, 3, 'U', 'S', 'B'};
                     reports.update(new ControllerReports.State(true, 0x8120, 1, 0, 255, 128, 255, 0, 255));
                     if (companion) {
                         reports.setPanel(true);
@@ -249,6 +261,12 @@ public final class WirelessInterop {
                     if (active[0] <= 200 || result.stopWrites != 3 || result.error != null ||
                             (companion && listening.get() <= 5))
                         throw new AssertionError("Production HyperSense replay did not complete.");
+                    if (exclusive) {
+                        Thread.sleep(200);
+                        reports.update(ControllerReports.UNAVAILABLE);
+                        receiver.controllerMetadata = new byte[]{1, 1, 1, 0, 2, 1, 75, 3, 1, 2};
+                        Thread.sleep(200);
+                    }
                     System.out.println("DUPLEX PCM");
                     receiver.close();
                 } catch (Throwable error) {

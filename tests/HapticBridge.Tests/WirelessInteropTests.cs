@@ -11,6 +11,79 @@ namespace HapticBridge.Tests;
 public sealed class WirelessInteropTests
 {
     [TestMethod]
+    public void ControllerMetadataValidationAndOwnershipTransitions()
+    {
+        var metadata = WirelessControllerMetadata.Parse([1, 1, 1, 0, 2, 1, 70, 3, 1, 0, 99, 2, 42, 24]);
+        Assert.IsFalse(metadata.Attached);
+        Assert.IsNull(metadata.Model);
+        Assert.AreEqual(70, metadata.Strength);
+        Assert.ThrowsExactly<IOException>(() => WirelessControllerMetadata.Parse([1, 1, 1, 2, 2, 1, 70, 3, 1, 0]));
+        Assert.ThrowsExactly<IOException>(() => WirelessControllerMetadata.Parse([1, 1, 1, 0, 2, 1, 101, 3, 1, 0]));
+        Assert.ThrowsExactly<IOException>(() => WirelessControllerMetadata.Parse([1, 1, 1, 0, 2, 1, 70, 3, 1, 0, 2, 1, 70]));
+        var owner = new HapticBridge.UI.ControllerModeOwnership();
+        var legacy = owner.TryAcquire(HapticBridge.UI.ControllerMode.LegacyCortex);
+        Assert.IsNotNull(legacy);
+        Assert.IsNull(owner.TryAcquire(HapticBridge.UI.ControllerMode.NativeDualSense));
+        legacy.Dispose();
+        using var native = owner.TryAcquire(HapticBridge.UI.ControllerMode.NativeDualSense);
+        Assert.IsNotNull(native);
+        legacy.Dispose();
+        Assert.AreEqual(HapticBridge.UI.ControllerMode.NativeDualSense, owner.Mode);
+        Assert.IsNull(owner.TryAcquire(HapticBridge.UI.ControllerMode.LegacyCortex));
+    }
+
+    [TestMethod]
+    public async Task IntegratedControllerFailureIsSentOnlyAfterAuthentication()
+    {
+        const string reason = "VIIPER backend unavailable (simulated)";
+        int acquisitions = 0;
+        int captures = 0;
+        await using var server = new WirelessHapticServer(IPAddress.Loopback, 0, (_, _) =>
+        {
+            Interlocked.Increment(ref captures);
+            return Task.CompletedTask;
+        })
+        {
+            AcquireControllerSession = _ =>
+            {
+                Interlocked.Increment(ref acquisitions);
+                throw new InvalidOperationException(reason);
+            }
+        };
+        _ = server.StartAsync(() => new(), _ => Assert.Fail("Controller input without a lease"), () => true);
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+        await CheckAsync(new byte[32], "HBNO");
+        Assert.AreEqual(0, Volatile.Read(ref acquisitions));
+        await CheckAsync(Convert.FromHexString(server.PairingToken), "HBCE");
+        Assert.AreEqual(1, Volatile.Read(ref acquisitions));
+        Assert.AreEqual(0, Volatile.Read(ref captures));
+
+        async Task CheckAsync(byte[] token, string expected)
+        {
+            using var client = new System.Net.Sockets.TcpClient();
+            await client.ConnectAsync(IPAddress.Loopback, server.BoundPort, timeout.Token);
+            using var tls = new System.Net.Security.SslStream(client.GetStream(), false, (_, cert, _, _) =>
+                cert is not null && Convert.ToHexString(cert.GetCertHash(System.Security.Cryptography.HashAlgorithmName.SHA256))
+                    == server.Fingerprint);
+            await tls.AuthenticateAsClientAsync(new System.Net.Security.SslClientAuthenticationOptions
+            {
+                TargetHost = "HapticBridge",
+                ApplicationProtocols = [WirelessHapticServer.ControllerProtocol]
+            }, timeout.Token);
+            await tls.WriteAsync(token, timeout.Token);
+            byte[] header = new byte[4];
+            await tls.ReadExactlyAsync(header, timeout.Token);
+            Assert.AreEqual(expected, System.Text.Encoding.ASCII.GetString(header));
+            if (expected != "HBCE") return;
+            byte[] length = new byte[2];
+            await tls.ReadExactlyAsync(length, timeout.Token);
+            byte[] message = new byte[BinaryPrimitives.ReadUInt16BigEndian(length)];
+            await tls.ReadExactlyAsync(message, timeout.Token);
+            Assert.AreEqual(reason, System.Text.Encoding.UTF8.GetString(message));
+        }
+    }
+
+    [TestMethod]
     public void RetentionProtectsHapticRowsAndResetRejectsOldOrigins()
     {
         var recorder = new WirelessLatency();
@@ -574,9 +647,21 @@ public sealed class WirelessInteropTests
             }
             await server.DisposeAsync();
 
+            int lease = 0;
+            int released = 0;
             server = new WirelessHapticServer(IPAddress.Loopback, 0, (send, stop) => Tone(send, stop, false))
             {
-                TestListeningCapture = (send, stop) => Tone(send, stop, true)
+                TestListeningCapture = (send, stop) => Tone(send, stop, true),
+                AcquireControllerSession = _ =>
+                {
+                    Assert.AreEqual(1, Interlocked.Increment(ref lease));
+                    return Task.FromResult(new WirelessHapticServer.ControllerSession(() =>
+                    {
+                        Assert.AreEqual(0, Interlocked.Decrement(ref lease));
+                        Interlocked.Increment(ref released);
+                        return Task.CompletedTask;
+                    }));
+                }
             };
             _ = server.StartAsync(() => new(), states.Enqueue, () => true);
             port = server.BoundPort;
@@ -587,6 +672,32 @@ public sealed class WirelessInteropTests
                 state.Touch2 == new WirelessTouch(2, 5, 12, true) && state.SpecialButtons == 1 &&
                 state.Gyroscope == new WirelessMotion(-100, 200, -300) &&
                 state.Accelerometer == new WirelessMotion(400, -500, 8192) && state.PhysicalAttached));
+            Assert.AreEqual(WirelessControllerState.Unavailable, states.Last());
+            using (var settle = new CancellationTokenSource(TimeSpan.FromSeconds(2)))
+                while (Volatile.Read(ref released) != 1) await Task.Delay(5, settle.Token);
+            states.Clear();
+            Task exclusive = Run("exclusive", server.Fingerprint, server.PairingToken, "DUPLEX PCM");
+            using (var observe = new CancellationTokenSource(TimeSpan.FromSeconds(5)))
+            {
+                while (server.ControllerMetadata is not { Model: "Pad" } && !exclusive.IsCompleted)
+                    await Task.Delay(2, observe.Token);
+                Assert.IsTrue(server.ControllerMetadata is
+                {
+                    Manufacturer: "Test", Model: "Pad", VendorId: 0x1532, ProductId: 0x0717, Connection: "USB",
+                    InputReady: true, HyperSenseSupported: true, HapticsInitialized: true, Strength: 75,
+                    Artemis: ArtemisSessionStage.Streaming
+                });
+                while (server.ControllerMetadata is not { Attached: false, Strength: 75 } && !exclusive.IsCompleted)
+                    await Task.Delay(2, observe.Token);
+                Assert.IsTrue(server.ControllerMetadata is { Attached: false, InputReady: false, Model: null });
+            }
+            await exclusive;
+            using (var settle = new CancellationTokenSource(TimeSpan.FromSeconds(2)))
+                while (Volatile.Read(ref released) != 2) await Task.Delay(5, settle.Token);
+            Assert.AreEqual(0, Volatile.Read(ref lease));
+            Assert.IsNull(server.ControllerMetadata);
+            Assert.AreEqual(1, states.Count(state => state.Buttons == 0x8120),
+                "A Kishi press must reach one controller sink exactly once.");
             Assert.AreEqual(WirelessControllerState.Unavailable, states.Last());
 
             static async Task Tone(HapticPcmHandler send, CancellationToken stop, bool audio)

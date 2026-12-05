@@ -7,6 +7,8 @@ import android.hardware.SensorEventListener;
 import android.hardware.SensorManager;
 
 final class PhoneMotion implements SensorEventListener {
+    // Sensor ownership is confined to the main looper, including callbacks.
+    private static PhoneMotion owner;
     private final SensorManager manager;
     private final Sensor gyroSensor, accelSensor;
     private final ControllerReports reports;
@@ -16,6 +18,8 @@ final class PhoneMotion implements SensorEventListener {
     private int rotation;
     private boolean gyroActive, accelActive;
     private final float[] bias = new float[3];
+    private int calibrationEpoch;
+    private long registrationTime;
     private final android.os.Handler main = new android.os.Handler(android.os.Looper.getMainLooper());
     private StationaryMotion calibration;
     private java.util.function.Consumer<Boolean> completion;
@@ -49,7 +53,11 @@ final class PhoneMotion implements SensorEventListener {
     }
 
     void start(boolean gyroscope, boolean accelerometer, int displayRotation) {
+        if (owner != null && owner != this) owner.stop();
         stop();
+        owner = this;
+        registrationTime = android.os.SystemClock.elapsedRealtimeNanos();
+        calibrationEpoch = reports.readMotionCalibration(bias);
         rotation = displayRotation;
         gyroActive = gyroscope && gyroSensor != null && manager.registerListener(this, gyroSensor, 15000);
         accelActive = accelerometer && accelSensor != null && manager.registerListener(this, accelSensor, 15000);
@@ -65,10 +73,16 @@ final class PhoneMotion implements SensorEventListener {
         gyroActive = accelActive = false;
         gyro = accel = zero;
         lastSent = lastGyro = lastAccel = 0;
-        reports.motion(zero, zero);
+        if (owner == this) {
+            owner = null;
+            reports.motion(zero, zero);
+        }
     }
 
-    void clearBias() { java.util.Arrays.fill(bias, 0); }
+    void clearBias() {
+        reports.resetMotionCalibration();
+        calibrationEpoch = reports.readMotionCalibration(bias);
+    }
 
     void recordMotionDelivery(java.util.function.Consumer<String> done) {
         finishMotionDelivery();
@@ -111,7 +125,10 @@ final class PhoneMotion implements SensorEventListener {
 
     private void finishCalibration(boolean valid) {
         if (calibration == null) return;
-        if (valid) calibration.applyBias(bias);
+        if (valid) {
+            calibration.applyBias(bias);
+            valid = reports.saveMotionCalibration(calibrationEpoch, bias);
+        }
         result = (valid ? "Calibration accepted. " : "Calibration timed out. ") + calibration.summary(bias);
         calibration = null;
         java.util.function.Consumer<Boolean> done = completion;
@@ -120,6 +137,7 @@ final class PhoneMotion implements SensorEventListener {
     }
 
     @Override public void onSensorChanged(SensorEvent event) {
+        if (owner != this || event.timestamp < registrationTime) return;
         long callback = dev.kishilab.diagnostics.LiveLatency.INSTANCE.enabled(
                 dev.kishilab.diagnostics.LiveLatency.INPUT) ? System.nanoTime() : 0;
         long age = callback == 0 ? -1 : android.os.SystemClock.elapsedRealtimeNanos() - event.timestamp;

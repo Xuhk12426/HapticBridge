@@ -1,4 +1,5 @@
 using System.IO;
+using System.Net;
 using System.Text.Json;
 using System.Windows.Controls;
 using System.Windows.Threading;
@@ -386,6 +387,18 @@ public sealed class SetupRepairTests
             Assert.IsTrue(dashboard.IsWireless);
             Assert.IsTrue(dashboard.UsesExternalTools, "Opening wireless status must preserve the current PC audio route.");
             var wireless = (DualSenseWirelessPanel)mainWindow.FindName("WirelessPanel");
+            var interfaces = (ComboBox)wireless.FindName("AddressPicker");
+            var lan = IPAddress.Parse("192.168.1.20");
+            var hotspot = IPAddress.Parse("172.26.81.1");
+            wireless.SetAddressOptions([lan]);
+            Assert.IsFalse(interfaces.Items.Contains(hotspot));
+            wireless.SetAddressOptions([lan, hotspot]);
+            Assert.IsTrue(interfaces.Items.Contains(hotspot));
+            interfaces.SelectedItem = hotspot;
+            wireless.SetAddressOptions([hotspot, lan]);
+            Assert.AreEqual(hotspot, interfaces.SelectedItem);
+            wireless.SetAddressOptions([lan]);
+            Assert.AreEqual(0, interfaces.SelectedIndex);
             PreviewWireless(mainWindow, wireless);
             Navigate(DashboardViewModel.DashboardPage.Testing);
             Assert.IsTrue(dashboard.IsTesting);

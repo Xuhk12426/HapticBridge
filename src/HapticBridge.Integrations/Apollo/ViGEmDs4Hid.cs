@@ -18,6 +18,32 @@ internal static class ViGEmDs4Hid
     public static FileStream OpenSingleGamepad()
         => OpenSingleGamepad(false);
 
+    internal static bool HasReadableLegacyGamepad()
+    {
+        try
+        {
+            using var device = OpenSingleGamepad();
+            return true;
+        }
+        catch (IOException) { return false; }
+    }
+
+    internal static bool HasLegacyGamepadCandidate()
+    {
+        HidD_GetHidGuid(out var hidClass);
+        return ReadPresentPaths(hidClass).Any(path => (IsDs4(path) || IsXbox360(path)) && HasExpectedAncestry(path, false));
+    }
+
+    internal static bool HasXbox360Gamepad()
+    {
+        HidD_GetHidGuid(out var hidClass);
+        return ReadPresentPaths(hidClass).Any(path => IsXbox360(path) && HasExpectedAncestry(path, false));
+    }
+
+    private static bool IsDs4(string path) => path.Contains("VID_054C&PID_05C4", StringComparison.OrdinalIgnoreCase) ||
+        path.Contains("VID_054C&PID_09CC", StringComparison.OrdinalIgnoreCase);
+    private static bool IsXbox360(string path) => path.Contains("VID_045E&PID_028E", StringComparison.OrdinalIgnoreCase);
+
     internal static FileStream OpenVirtualDualSense() => OpenSingleGamepad(true);
 
     private static FileStream OpenSingleGamepad(bool dualSense)
@@ -26,8 +52,7 @@ internal static class ViGEmDs4Hid
         bool hidAccessDenied = false;
         var paths = ReadPresentPaths(hidClass)
             .Where(path => dualSense ? path.Contains("VID_054C&PID_0CE6", StringComparison.OrdinalIgnoreCase) :
-                path.Contains("VID_054C&PID_05C4", StringComparison.OrdinalIgnoreCase) ||
-                path.Contains("VID_054C&PID_09CC", StringComparison.OrdinalIgnoreCase))
+                IsDs4(path))
             .Where(path => HasExpectedAncestry(path, dualSense))
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .Where(path =>

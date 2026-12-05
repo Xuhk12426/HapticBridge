@@ -9,6 +9,8 @@ namespace HapticBridge.UI.Views;
 public partial class MainWindow : Window
 {
     private bool _audioHostBusy;
+    private bool _closingControllerMonitoring;
+    private ControllerModeOwnership.Lease? _externalLegacyLease;
     private void StartLatency(object sender, RoutedEventArgs args)
     {
         WirelessPanel.Latency.Selected = (MeasureInputLatency.IsChecked == true ? 1 : 0) |
@@ -63,7 +65,13 @@ public partial class MainWindow : Window
         if (LatencyAdvanced.IsExpanded) LatencyResults.Text = latency.Summary();
     }
 
-    internal Task ShutdownWirelessAsync() => WirelessPanel.ShutdownAsync();
+    internal Task ShutdownWirelessAsync()
+    {
+        _closingControllerMonitoring = true;
+        _externalLegacyLease?.Dispose();
+        _externalLegacyLease = null;
+        return WirelessPanel.ShutdownAsync();
+    }
 
     private void OpenSettings(object sender, RoutedEventArgs args)
     {
@@ -71,7 +79,9 @@ public partial class MainWindow : Window
             new AppearanceWindow(app.Appearance) { Owner = this }.ShowDialog();
     }
 
-    public MainWindow(DashboardViewModel viewModel)
+    public MainWindow(DashboardViewModel viewModel) : this(viewModel, null) { }
+
+    internal MainWindow(DashboardViewModel viewModel, Func<Task<LegacyConnection>>? detectLegacy)
     {
         InitializeComponent();
         ControllerTester.WirelessPanel = WirelessPanel;
@@ -85,9 +95,52 @@ public partial class MainWindow : Window
         WirelessPanel.HasLegacySession = () => viewModel.ControllerSession?.IsRunning == true ||
             viewModel.ApolloSettings?.HasHostMutation == true || viewModel.HasLegacyMaintenance || _audioHostBusy ||
             OwnedWindows.Cast<Window>().Any(window => window is SetupRepairWindow or PrerequisitesWindow or ApolloManagementWindow);
+        var ownership = new ControllerModeOwnership();
+        WirelessPanel.Ownership = ownership;
         WirelessPanel.ControllerOwnershipChanged = viewModel.SetWirelessOwnership;
         if (viewModel.ControllerSession is { } legacy)
-            legacy.BlockStart = () => viewModel.WirelessOwnsController;
+        {
+            legacy.Ownership = ownership;
+            legacy.BlockStart = () => ownership.Mode != ControllerMode.Idle || viewModel.WirelessOwnsController;
+            WirelessPanel.LegacyStatus = () => (legacy.HasInput || _externalLegacyLease is not null,
+                _externalLegacyLease is not null);
+            if (detectLegacy is not null)
+            {
+                var timer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(2) };
+                bool probing = false, handled = false;
+                timer.Tick += async (_, _) =>
+                {
+                    if (probing || _closingControllerMonitoring || ownership.Mode == ControllerMode.NativeDualSense) return;
+                    probing = true;
+                    try
+                    {
+                        LegacyConnection source = await detectLegacy();
+                        if (_closingControllerMonitoring || ownership.Mode == ControllerMode.NativeDualSense) return;
+                        if (source != LegacyConnection.External)
+                        {
+                            _externalLegacyLease?.Dispose();
+                            _externalLegacyLease = null;
+                        }
+                        if (source == LegacyConnection.None) handled = false;
+                        else if (source == LegacyConnection.External && _externalLegacyLease is null)
+                            _externalLegacyLease = ownership.TryAcquire(ControllerMode.LegacyCortex);
+                        else if (source == LegacyConnection.ApolloGamepad && !handled && !legacy.IsRunning &&
+                                 ownership.Mode == ControllerMode.Idle && WirelessPanel.HasLegacySession?.Invoke() != true)
+                        {
+                            handled = true;
+                            _ = legacy.StartAsync(automatic: true);
+                        }
+                    }
+                    catch (Exception error) when (error is IOException or InvalidOperationException or UnauthorizedAccessException)
+                    {
+                        System.Diagnostics.Trace.TraceWarning("Legacy controller observation failed: {0}", error.Message);
+                    }
+                    finally { probing = false; }
+                };
+                Loaded += (_, _) => timer.Start();
+                Closed += (_, _) => timer.Stop();
+            }
+        }
         Loaded += (_, _) => WirelessPanel.StartListener();
 
         DataContext = viewModel;
@@ -137,6 +190,7 @@ public partial class MainWindow : Window
             }) { Owner = this }.ShowDialog();
         }
     }
+
 
     private void RefreshAudioHostButtons()
     {

@@ -35,6 +35,13 @@ public final class WirelessReceiver implements AutoCloseable {
     static final class PairingException extends IOException {
         PairingException(String message) { super(message); }
     }
+    private static final String CONTROLLER_PROTOCOL = "hb-controller-1";
+    private static final String CONTROLLER_METADATA_PROTOCOL = "hb-controller-2";
+    boolean requestControllerDiagnostics;
+    volatile boolean controllerDiagnostics;
+    private boolean controllerMetadataSupported;
+    volatile byte[] controllerMetadata;
+    volatile String controllerError;
     private Socket socket;
     private volatile boolean closed;
     java.util.function.Consumer<byte[]> listening;
@@ -120,7 +127,9 @@ public final class WirelessReceiver implements AutoCloseable {
                 tls.setEnabledProtocols(new String[]{"TLSv1.2"});
                 if (latency != null) {
                     javax.net.ssl.SSLParameters parameters = tls.getSSLParameters();
-                    parameters.setApplicationProtocols(new String[]{LiveLatency.PROTOCOL});
+                    parameters.setApplicationProtocols(requestControllerDiagnostics
+                            ? new String[]{CONTROLLER_METADATA_PROTOCOL, CONTROLLER_PROTOCOL, LiveLatency.PROTOCOL}
+                            : new String[]{CONTROLLER_METADATA_PROTOCOL, LiveLatency.PROTOCOL});
                     tls.setSSLParameters(parameters);
                 }
                 stage("TLS handshake");
@@ -136,8 +145,11 @@ public final class WirelessReceiver implements AutoCloseable {
                 tls.getOutputStream().flush();
                 stage("Windows authorization");
                 DataInputStream input = new DataInputStream(tls.getInputStream());
-                int version = readVersion(input, reports != null);
-                LiveLatency timing = latency != null && LiveLatency.PROTOCOL.equals(tls.getApplicationProtocol()) ? latency : null;
+                controllerMetadataSupported = CONTROLLER_METADATA_PROTOCOL.equals(tls.getApplicationProtocol());
+                controllerDiagnostics = controllerMetadataSupported || CONTROLLER_PROTOCOL.equals(tls.getApplicationProtocol());
+                int version = readVersion(input, reports != null, controllerDiagnostics);
+                LiveLatency timing = latency != null &&
+                        (controllerDiagnostics || LiveLatency.PROTOCOL.equals(tls.getApplicationProtocol())) ? latency : null;
                 if (latency != null) latency.begin(version != 0x48423033, timing != null);
                 if (timing != null) {
                     timing.synchronize(input, new java.io.DataOutputStream(tls.getOutputStream()));
@@ -165,7 +177,8 @@ public final class WirelessReceiver implements AutoCloseable {
                         try {
                             reports.write(tls.getOutputStream(), companion,
                                     () -> stageChanged.accept("First controller report flushed"),
-                                    count -> stageChanged.accept("Controller writer ended reports=" + count), timing);
+                                    count -> stageChanged.accept("Controller writer ended reports=" + count), timing,
+                                    () -> controllerMetadataSupported ? controllerMetadata : null);
                         }
                         catch (InterruptedException error) { Thread.currentThread().interrupt(); }
                         catch (IOException error) { try { raw.close(); } catch (IOException ignored) { } }
@@ -193,14 +206,20 @@ public final class WirelessReceiver implements AutoCloseable {
         }
     }
 
-    private static Thread startHeartbeat(javax.net.ssl.SSLSocket tls, LiveLatency timing) throws IOException {
+    private Thread startHeartbeat(javax.net.ssl.SSLSocket tls, LiveLatency timing) throws IOException {
         java.io.OutputStream stream = tls.getOutputStream();
         Thread thread = new Thread(() -> {
-            java.nio.ByteBuffer buffer = java.nio.ByteBuffer.allocate(1 + LiveLatency.BYTES);
+            java.nio.ByteBuffer buffer = java.nio.ByteBuffer.allocate(1 + LiveLatency.BYTES + 514);
+            byte[] previousMetadata = null;
             try {
                 while (!Thread.currentThread().isInterrupted()) {
                     buffer.clear();
                     timing.append(buffer, false, 0, 0, 0, 0, 0);
+                    byte[] snapshot = controllerMetadataSupported ? controllerMetadata : null;
+                    if (snapshot != null && snapshot != previousMetadata) {
+                        ControllerReports.appendMetadata(buffer, 0, snapshot);
+                        previousMetadata = snapshot;
+                    }
                     stream.write(buffer.array(), 0, buffer.position());
                     stream.flush();
                     Thread.sleep(timing.enabled(LiveLatency.HAPTIC) ? 50 : 150);
@@ -269,6 +288,14 @@ public final class WirelessReceiver implements AutoCloseable {
                 readinessChanged.run();
                 continue;
             }
+            if (sequence == -4 && companion != null && controllerDiagnostics) {
+                int length = (payload[0] & 255) << 8 | (payload[1] & 255);
+                if (length > payload.length - 2) throw new IOException("Invalid Windows controller diagnostic.");
+                controllerError = length == 0 ? null :
+                        new String(payload, 2, length, java.nio.charset.StandardCharsets.UTF_8);
+                readinessChanged.run();
+                continue;
+            }
             if (sequence == -3 && companion != null) {
                 if (sent < previousAudioTime || sent < 0 || sent > 86_400_000)
                     throw new IOException("Invalid listening sound timestamp.");
@@ -321,8 +348,19 @@ public final class WirelessReceiver implements AutoCloseable {
     }
 
     static int readVersion(DataInputStream input, boolean controller) throws IOException {
+        return readVersion(input, controller, false);
+    }
+
+    static int readVersion(DataInputStream input, boolean controller, boolean diagnostics) throws IOException {
         int version = input.readInt();
         if (version == 0x48424e4f) throw new PairingException("Pairing rejected. Check the Windows token.");
+        if (version == 0x48424345 && diagnostics) {
+            int length = input.readUnsignedShort();
+            if (length == 0 || length > 958) throw new IOException("Invalid Windows controller diagnostic.");
+            byte[] text = new byte[length];
+            input.readFully(text);
+            throw new PairingException(new String(text, java.nio.charset.StandardCharsets.UTF_8));
+        }
         if (version != 0x48423033 && ((version != 0x48423034 && version != 0x48423035) || !controller))
             throw new PairingException("Windows and Mobile need compatible HapticBridge versions.");
         return version;

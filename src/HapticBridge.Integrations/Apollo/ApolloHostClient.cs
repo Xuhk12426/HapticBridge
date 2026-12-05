@@ -16,6 +16,7 @@ public sealed record ApolloHostStatus(Uri WebUi, ApolloAudioMode AudioMode, bool
     public bool IsRunning { get; init; }
     public bool CanStart { get; init; }
     public bool UsesDualShock4 { get; init; }
+    public bool HasRunningApp { get; init; }
     public IReadOnlyList<string> Addresses { get; init; } = [];
     public string? HotspotAddress { get; init; }
     public string? HostName { get; init; }
@@ -69,6 +70,9 @@ public sealed class ApolloHostClient(ApolloIntegration apollo)
             {
                 AudioMode = mode,
                 IsRunning = running || mode != ApolloAudioMode.Unreachable,
+                HasRunningApp = string.Equals((string?)root?.Element("state"), "SUNSHINE_SERVER_BUSY",
+                    StringComparison.OrdinalIgnoreCase) ||
+                    (int.TryParse((string?)root?.Element("currentgame"), out int game) && game != 0),
                 HostName = mode == ApolloAudioMode.Unreachable ? null : (string?)root?.Element("hostname")
             };
         }

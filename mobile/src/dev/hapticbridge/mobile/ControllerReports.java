@@ -62,6 +62,9 @@ final class ControllerReports {
     private State current = UNAVAILABLE;
     private State physical = UNAVAILABLE;
     private boolean panel;
+    private boolean gameplayMotion;
+    private int calibrationEpoch;
+    private final float[] gyroBias = new float[3];
     private int panelGeneration;
     private boolean tapClick;
     private int buttons, special;
@@ -72,6 +75,7 @@ final class ControllerReports {
     private boolean sending, overflow;
     volatile String status = "Input disconnected";
     private volatile MotionDelivery motionDelivery;
+    volatile Runnable physicalReadinessChanged = () -> { };
 
     static final class MotionDelivery {
         private final long started = System.nanoTime();
@@ -126,9 +130,11 @@ final class ControllerReports {
     void update(State next) { update(next, 0, -1); }
 
     synchronized void update(State next, long callback, long eventAge) {
+        boolean changed = physical.attached != next.attached;
         if (physical.attached && !next.attached) clearPanelInput();
         physical = next;
         combine(callback, eventAge);
+        if (changed) physicalReadinessChanged.run();
     }
 
     synchronized void setPanel(boolean active) {
@@ -141,6 +147,7 @@ final class ControllerReports {
     synchronized void loseCompanion() {
         companionReady = false;
         panel = false;
+        gameplayMotion = false;
         clearPanelInput();
         combine();
     }
@@ -189,7 +196,7 @@ final class ControllerReports {
     synchronized void motion(short[] gyro, short[] accel) { motion(gyro, accel, 0, -1); }
 
     synchronized void motion(short[] gyro, short[] accel, long callback, long age) {
-        if (!panel) return;
+        if (!panel && !gameplayMotion) return;
         this.gyro = gyro;
         this.accel = accel;
         combine(callback, age);
@@ -200,7 +207,32 @@ final class ControllerReports {
     private void combine(long callback, long eventAge) {
         State p = physical;
         enqueue(panel ? new State(true, p.buttons | buttons, p.hat, p.lx, p.ly, p.rx, p.ry, p.lt, p.rt,
-                special | (tapClick ? 2 : 0), first, second, gyro, accel, p.attached) : p, callback, eventAge);
+                special | (tapClick ? 2 : 0), first, second, gyro, accel, p.attached) :
+                gameplayMotion && p.attached ? new State(true, p.buttons, p.hat, p.lx, p.ly, p.rx, p.ry, p.lt, p.rt,
+                        p.special, null, null, gyro, accel, true) : p, callback, eventAge);
+    }
+
+    synchronized void setGameplayMotion(boolean active) {
+        if (gameplayMotion == active) return;
+        gameplayMotion = active;
+        gyro = accel = ZERO;
+        combine();
+    }
+
+    synchronized void resetMotionCalibration() {
+        calibrationEpoch++;
+        java.util.Arrays.fill(gyroBias, 0);
+    }
+
+    synchronized int readMotionCalibration(float[] target) {
+        System.arraycopy(gyroBias, 0, target, 0, 3);
+        return calibrationEpoch;
+    }
+
+    synchronized boolean saveMotionCalibration(int epoch, float[] source) {
+        if (epoch != calibrationEpoch) return false;
+        System.arraycopy(source, 0, gyroBias, 0, 3);
+        return true;
     }
 
     private void enqueue(State next, long callback, long eventAge) {
@@ -234,6 +266,12 @@ final class ControllerReports {
 
     void write(OutputStream stream, boolean companion, Runnable firstReport,
             java.util.function.IntConsumer finished, LiveLatency timing) throws IOException, InterruptedException {
+        write(stream, companion, firstReport, finished, timing, () -> null);
+    }
+
+    void write(OutputStream stream, boolean companion, Runnable firstReport,
+            java.util.function.IntConsumer finished, LiveLatency timing,
+            java.util.function.Supplier<byte[]> metadata) throws IOException, InterruptedException {
         synchronized (this) {
             sending = true;
             overflow = false;
@@ -244,7 +282,8 @@ final class ControllerReports {
         int written = 0;
         try {
             int payload = companion ? 42 : 20;
-            java.nio.ByteBuffer report = java.nio.ByteBuffer.allocate(payload + (timing == null ? 0 : 1 + LiveLatency.BYTES));
+            java.nio.ByteBuffer report = java.nio.ByteBuffer.allocate(payload + (timing == null ? 0 : 1 + LiveLatency.BYTES + 514));
+            byte[] previousMetadata = null;
             for (int sequence = 0; !Thread.currentThread().isInterrupted(); sequence++) {
                 Pending pending = next(sequence == 0);
                 State state = pending.state;
@@ -263,8 +302,14 @@ final class ControllerReports {
                     for (short axis : state.accel) report.putShort(axis);
                 }
                 long send = trace ? System.nanoTime() : 0;
-                if (timing != null)
+                if (timing != null) {
                     timing.append(report, trace, pending.eventAge, pending.callback, pending.created, dequeued, send);
+                    byte[] snapshot = metadata.get();
+                    if (snapshot != null && snapshot != previousMetadata) {
+                        appendMetadata(report, payload, snapshot);
+                        previousMetadata = snapshot;
+                    }
+                }
                 output.write(report.array(), 0, report.position());
                 output.flush();
                 if (trace) {
@@ -290,6 +335,11 @@ final class ControllerReports {
             }
             finished.accept(written);
         }
+    }
+
+    static void appendMetadata(java.nio.ByteBuffer frame, int flagsAt, byte[] snapshot) {
+        frame.put(flagsAt, (byte)(frame.get(flagsAt) | 32));
+        frame.putShort((short)snapshot.length).put(snapshot);
     }
 
     private static void writeContact(java.nio.ByteBuffer report, Contact contact) {

@@ -66,16 +66,27 @@ public final class SessionTests {
         CompanionNavigation navigation = new CompanionNavigation();
         equal(CompanionNavigation.Screen.DASHBOARD, navigation.target(false, false));
         equal(CompanionNavigation.Screen.DASHBOARD, navigation.target(true, true));
-        navigation.showController();
+        navigation.showController(100);
         equal(CompanionNavigation.Screen.LOADING, navigation.target(true, true));
-        navigation.prepared();
+        equal(CompanionNavigation.Screen.LOADING, navigation.target(true, false));
+        equal(false, navigation.complete(2099, true));
+        equal(false, navigation.complete(2100, false));
+        equal(true, navigation.complete(2100, true));
         equal(CompanionNavigation.Screen.CONTROLLER, navigation.target(true, true));
         equal(CompanionNavigation.Screen.DASHBOARD, navigation.target(true, false));
-        equal(CompanionNavigation.Screen.DASHBOARD, navigation.target(true, true));
-        navigation.showController();
+        equal(CompanionNavigation.Screen.CONTROLLER, navigation.target(true, true));
+        navigation.showController(3000);
         equal(CompanionNavigation.Screen.LOADING, navigation.target(true, true));
         navigation.showDashboard();
+        equal(false, navigation.complete(6000, true));
         equal(CompanionNavigation.Screen.DASHBOARD, navigation.target(true, true));
+        navigation.restoreController();
+        equal(CompanionNavigation.Screen.CONTROLLER, navigation.target(true, true));
+        navigation.showController(7000);
+        equal(CompanionNavigation.Screen.LOADING, navigation.target(true, false));
+        equal(CompanionNavigation.Screen.DASHBOARD, navigation.target(false, false));
+        equal(CompanionNavigation.Screen.DASHBOARD, navigation.target(true, true));
+        equal(false, navigation.complete(10000, true));
     }
 
     private static void testControllerReadiness() {

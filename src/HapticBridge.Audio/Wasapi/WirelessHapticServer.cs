@@ -63,11 +63,15 @@ public sealed class WirelessHapticServer : IAsyncDisposable
     private Action<WirelessControllerState>? _controller;
     public WirelessLatency Latency { get; init; } = new();
     private static readonly SslApplicationProtocol LatencyProtocol = new(WirelessLatency.Protocol);
+    internal static readonly SslApplicationProtocol ControllerProtocol = new("hb-controller-1");
+    internal static readonly SslApplicationProtocol ControllerMetadataProtocol = new("hb-controller-2");
     private Func<bool>? _companionReady;
     public AudioEndpointModel? ListeningEndpoint { get; init; }
     public WirelessHapticCueSource? DiagnosticCues { get; init; }
     public sealed record PhoneConnection(string Name, string Address);
     public PhoneConnection? ConnectedPhone => _paired ? _connectedPhone : null;
+    private volatile WirelessControllerMetadata? _controllerMetadata;
+    public WirelessControllerMetadata? ControllerMetadata => _paired ? _controllerMetadata : null;
     public bool HapticCaptureActive => _paired && _capture.Status.State == HapticCaptureState.Capturing;
     private PhoneConnection? _connectedPhone;
     public bool IsPaired => _paired;
@@ -208,7 +212,7 @@ public sealed class WirelessHapticServer : IAsyncDisposable
                     await stream.AuthenticateAsServerAsync(new SslServerAuthenticationOptions
                     {
                         ServerCertificate = _certificate,
-                        ApplicationProtocols = [LatencyProtocol],
+                        ApplicationProtocols = [ControllerMetadataProtocol, ControllerProtocol, LatencyProtocol],
                         EnabledSslProtocols = SslProtocols.Tls12 | SslProtocols.Tls13
                     }, handshakeTimeout.Token).ConfigureAwait(false);
                     Record(attempt, "TLS established");
@@ -247,7 +251,9 @@ public sealed class WirelessHapticServer : IAsyncDisposable
                     }
                     using var active = CancellationTokenSource.CreateLinkedTokenSource(stop);
                     ControllerSession? controllerSession = null;
-                    bool timed = stream.NegotiatedApplicationProtocol == LatencyProtocol;
+                    bool controllerMetadata = stream.NegotiatedApplicationProtocol == ControllerMetadataProtocol;
+                    bool controllerDiagnostics = controllerMetadata || stream.NegotiatedApplicationProtocol == ControllerProtocol;
+                    bool timed = controllerDiagnostics || stream.NegotiatedApplicationProtocol == LatencyProtocol;
                     WirelessClock timingClock = default;
                     try
                     {
@@ -263,7 +269,16 @@ public sealed class WirelessHapticServer : IAsyncDisposable
                             if (AcquireControllerSession is { } acquire)
                             {
                                 stage = "Virtual DualSense acquisition";
-                                controllerSession = await acquire(startup.Token).ConfigureAwait(false);
+                                try { controllerSession = await acquire(startup.Token).ConfigureAwait(false); }
+                                catch (Exception error) when (controllerDiagnostics &&
+                                    error is InvalidOperationException or UnauthorizedAccessException or System.Runtime.InteropServices.COMException)
+                                {
+                                    byte[] message = new byte[964];
+                                    "HBCE"u8.CopyTo(message);
+                                    int bytes = EncodeControllerDiagnostic(message.AsSpan(4), error.Message);
+                                    await stream.WriteAsync(message.AsMemory(0, 4 + bytes), startup.Token).ConfigureAwait(false);
+                                    throw;
+                                }
                                 Record(attempt, "Virtual DualSense starting");
                             }
                             startup.Token.ThrowIfCancellationRequested();
@@ -284,9 +299,10 @@ public sealed class WirelessHapticServer : IAsyncDisposable
                         stage = "Streaming";
                         Record(attempt, "Streaming started");
                         Authenticated?.Invoke();
-                        await StreamAsync(captureSource, stream, active.Token, controllerSession?.Ended,
+                        await StreamAsync(captureSource, stream, active.Token, controllerSession,
                             ready => Record(attempt, ready ? "Virtual DualSense ready" : "Virtual DualSense unavailable"),
-                            () => Record(attempt, "First controller report accepted"), timed, timingClock)
+                            () => Record(attempt, "First controller report accepted"), timed, timingClock,
+                            controllerDiagnostics, controllerMetadata)
                             .ConfigureAwait(false);
                     }
                     finally
@@ -294,6 +310,7 @@ public sealed class WirelessHapticServer : IAsyncDisposable
                         Latency.Connected = false;
                         lock (_sessionGate) { _activeDevice = null; _activeSession = null; }
                         _paired = false;
+                        _controllerMetadata = null;
                         _connectedPhone = null;
                         Interlocked.Exchange(ref _hapticSentAt, 0);
                         if (controllerSession is not null)
@@ -330,9 +347,27 @@ public sealed class WirelessHapticServer : IAsyncDisposable
         ? (short)Math.Clamp((int)Math.Round(Math.Clamp(sample, -1, 1) * 32768), -32768, 32767)
         : (short)0;
 
+    private static byte[] ControllerDiagnostic(string? message)
+    {
+        byte[] frame = new byte[976];
+        BinaryPrimitives.WriteInt64BigEndian(frame, -4);
+        EncodeControllerDiagnostic(frame.AsSpan(16), message);
+        return frame;
+    }
+
+    private static int EncodeControllerDiagnostic(Span<byte> payload, string? message)
+    {
+        int length = 0;
+        if (!string.IsNullOrWhiteSpace(message))
+            System.Text.Encoding.UTF8.GetEncoder().Convert(message.AsSpan(), payload[2..],
+                true, out _, out length, out _);
+        BinaryPrimitives.WriteUInt16BigEndian(payload, (ushort)length);
+        return 2 + length;
+    }
+
     private async Task StreamAsync(Func<HapticPcmHandler, CancellationToken, Task> captureSource, SslStream stream,
-        CancellationToken stop, Task<string>? controllerEnded, Action<bool> readinessChanged, Action firstInput,
-        bool timed, WirelessClock timingClock)
+        CancellationToken stop, ControllerSession? controllerSession, Action<bool> readinessChanged, Action firstInput,
+        bool timed, WirelessClock timingClock, bool controllerDiagnostics, bool controllerMetadata)
     {
         using var session = CancellationTokenSource.CreateLinkedTokenSource(stop);
         var queue = Channel.CreateBounded<byte[]>(new BoundedChannelOptions(4)
@@ -423,22 +458,26 @@ public sealed class WirelessHapticServer : IAsyncDisposable
             ? CaptureListeningAsync() : null;
         Task? sender = null;
         Task? input = null;
+        Task<string>? controllerEnded = controllerSession?.Ended;
+        string? controllerFailure = null;
         try
         {
             sender = SendAsync();
             if (_controller is { } controller)
                 input = WirelessControllerReader.RunAsync(stream, controller, session.Token, _companionReady is not null,
-                    firstInput, timed ? Latency : null, timingClock);
+                    firstInput, timed ? Latency : null, timingClock,
+                    controllerMetadata ? metadata => _controllerMetadata = metadata : null);
             else if (timed)
-                input = WirelessControllerReader.RunTelemetryAsync(stream, Latency, timingClock, session.Token);
+                input = WirelessControllerReader.RunTelemetryAsync(stream, Latency, timingClock, session.Token,
+                    controllerMetadata ? metadata => _controllerMetadata = metadata : null);
             Task completed = await Task.WhenAny(capture, sender, input ?? capture, (Task?)controllerEnded ?? capture)
                 .ConfigureAwait(false);
             if (controllerEnded is not null && completed == controllerEnded)
             {
                 stop.ThrowIfCancellationRequested();
-                throw new InvalidOperationException(await controllerEnded.ConfigureAwait(false));
+                controllerFailure = await controllerEnded.ConfigureAwait(false);
             }
-            await completed.ConfigureAwait(false);
+            else await completed.ConfigureAwait(false);
         }
         finally
         {
@@ -471,6 +510,19 @@ public sealed class WirelessHapticServer : IAsyncDisposable
                     }
                 }
             }
+        }
+        if (controllerFailure is not null)
+        {
+            if (controllerDiagnostics)
+            {
+                using var deadline = CancellationTokenSource.CreateLinkedTokenSource(stop);
+                deadline.CancelAfter(350);
+                // The final zero byte is the negotiated latency flags field.
+                byte[] record = new byte[977];
+                ControllerDiagnostic(controllerFailure).CopyTo(record, 0);
+                await stream.WriteAsync(record, deadline.Token).ConfigureAwait(false);
+            }
+            throw new InvalidOperationException(controllerFailure);
         }
 
         async Task CaptureListeningAsync()
@@ -519,11 +571,23 @@ public sealed class WirelessHapticServer : IAsyncDisposable
             long lastInputEcho = -1, lastProbe = 0, lastSyncEcho = 0;
             BinaryPrimitives.WriteInt64BigEndian(readiness, -2);
             bool? ready = null;
+            string? reportedError = null;
             long lastHaptic = -100;
             BinaryPrimitives.WriteInt64BigEndian(idle, -1);
             while (!session.IsCancellationRequested)
             {
                 bool? current = _companionReady?.Invoke();
+                if (controllerDiagnostics && current.HasValue)
+                {
+                    current = current.Value && controllerSession is not null &&
+                        (HapticCaptureActive || _testCapture is not null);
+                    string? error = current.Value ? null : _error;
+                    if (!string.Equals(error, reportedError, StringComparison.Ordinal))
+                    {
+                        await WriteAsync(ControllerDiagnostic(error)).ConfigureAwait(false);
+                        reportedError = error;
+                    }
+                }
                 if (current.HasValue && current != ready)
                 {
                     ready = current;

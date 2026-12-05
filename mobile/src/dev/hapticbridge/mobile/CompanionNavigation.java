@@ -3,21 +3,25 @@ package dev.hapticbridge.mobile;
 /** Keeps display preference separate from the lifetime of the network session. */
 final class CompanionNavigation {
     enum Screen { DASHBOARD, LOADING, CONTROLLER }
-    private boolean stayOnDashboard = true;
-    private boolean prepared;
+    static final long MINIMUM_PREPARATION_MS = 2000;
+    private Screen selected = Screen.DASHBOARD;
+    private long selectedAt;
 
     Screen target(boolean sessionRunning, boolean ready) {
-        if (!sessionRunning || !ready) {
-            stayOnDashboard = true;
-            prepared = false;
-            return Screen.DASHBOARD;
+        if (selected == Screen.LOADING) {
+            if (sessionRunning) return Screen.LOADING;
+            showDashboard();
         }
-        if (!ready || stayOnDashboard) return Screen.DASHBOARD;
-        return prepared ? Screen.CONTROLLER : Screen.LOADING;
+        return sessionRunning && ready && selected == Screen.CONTROLLER ? Screen.CONTROLLER : Screen.DASHBOARD;
     }
 
-    void showDashboard() { stayOnDashboard = true; }
-    void showController() { stayOnDashboard = false; }
-    void prepareAgain() { prepared = false; stayOnDashboard = false; }
-    void prepared() { prepared = true; }
+    void showDashboard() { selected = Screen.DASHBOARD; }
+    void showController(long now) { selected = Screen.LOADING; selectedAt = now; }
+    void restoreController() { selected = Screen.CONTROLLER; }
+    long remaining(long now) { return Math.max(0, MINIMUM_PREPARATION_MS - (now - selectedAt)); }
+    boolean complete(long now, boolean ready) {
+        if (selected != Screen.LOADING || !ready || remaining(now) != 0) return false;
+        selected = Screen.CONTROLLER;
+        return true;
+    }
 }

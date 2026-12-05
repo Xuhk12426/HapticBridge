@@ -9,6 +9,7 @@ import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
+import android.hardware.input.InputManager;
 import android.hardware.usb.UsbDevice;
 import android.hardware.usb.UsbManager;
 import android.os.IBinder;
@@ -30,6 +31,8 @@ public final class StreamingService extends Service {
     static volatile Runnable readinessObserver;
 
     private static void notifyReadiness() {
+        StreamingService service = owner;
+        if (service != null) service.requestMetadata();
         Runnable observer = readinessObserver;
         if (observer != null) observer.run();
     }
@@ -51,6 +54,33 @@ public final class StreamingService extends Service {
     private int serviceStartId;
     private boolean destroyed;
     private long sessionId;
+    private InputManager inputDevices;
+    private int artemisStage;
+    private final Runnable publishMetadata = () -> {
+        WirelessReceiver network = receiver;
+        if (network == null || stopping) return;
+        UsbManager usb = getSystemService(UsbManager.class);
+        UsbDevice device = UsbController.findCompatible(usb);
+        byte[] snapshot = ControllerMetadata.snapshot(inputDevices, usb, device,
+                controllerReports.physicalState().attached, usbState.ready(device),
+                "Firmware Native", strength, artemisStage);
+        if (!java.util.Arrays.equals(snapshot, network.controllerMetadata)) network.controllerMetadata = snapshot;
+    };
+
+    private void requestMetadata() {
+        if (!main.hasCallbacks(publishMetadata)) main.post(publishMetadata);
+    }
+
+    void setArtemisStage(int stage) {
+        artemisStage = stage;
+        requestMetadata();
+    }
+
+    private final InputManager.InputDeviceListener controllerTopology = new InputManager.InputDeviceListener() {
+        @Override public void onInputDeviceAdded(int id) { requestMetadata(); }
+        @Override public void onInputDeviceChanged(int id) { requestMetadata(); }
+        @Override public void onInputDeviceRemoved(int id) { requestMetadata(); }
+    };
 
     static CortexConfiguration nativeConfiguration(android.content.Context context) {
         if (context.getSharedPreferences("appearance_and_features", MODE_PRIVATE)
@@ -102,6 +132,10 @@ public final class StreamingService extends Service {
     private final BroadcastReceiver detach = new BroadcastReceiver() {
         @Override public void onReceive(Context context, Intent intent) {
             UsbDevice removed = intent.getParcelableExtra(UsbManager.EXTRA_DEVICE);
+            if (UsbManager.ACTION_USB_DEVICE_ATTACHED.equals(intent.getAction())) {
+                requestMetadata();
+                return;
+            }
             if (removed != null && usbState.ready(removed)) diagnostic("Kishi USB detached");
             usbState.detach(removed, SystemClock.elapsedRealtimeNanos());
             notifyReadiness();
@@ -114,6 +148,7 @@ public final class StreamingService extends Service {
         manager.createNotificationChannel(new NotificationChannel("haptics", "Haptic streaming",
                 NotificationManager.IMPORTANCE_LOW));
         Intent open = new Intent(this, MainActivity.class)
+                .setAction(MainActivity.ACTION_SHOW_DASHBOARD)
                 .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
         PendingIntent content = PendingIntent.getActivity(this, 0, open, PendingIntent.FLAG_IMMUTABLE);
         Intent stop = new Intent(this, StreamingService.class).setAction("stop");
@@ -126,7 +161,13 @@ public final class StreamingService extends Service {
                 .addAction(new Notification.Action.Builder(null, "Stop", stopAction).build())
                 .setOngoing(true).build();
         startForeground(1, notification);
-        registerReceiver(detach, new IntentFilter(UsbManager.ACTION_USB_DEVICE_DETACHED));
+        IntentFilter topology = new IntentFilter(UsbManager.ACTION_USB_DEVICE_DETACHED);
+        topology.addAction(UsbManager.ACTION_USB_DEVICE_ATTACHED);
+        if (android.os.Build.VERSION.SDK_INT >= 33)
+            registerReceiver(detach, topology, 4); // RECEIVER_NOT_EXPORTED
+        else registerReceiver(detach, topology);
+        inputDevices = getSystemService(InputManager.class);
+        if (inputDevices != null) inputDevices.registerInputDeviceListener(controllerTopology, main);
     }
 
     @Override public int onStartCommand(Intent intent, int flags, int startId) {
@@ -167,6 +208,7 @@ public final class StreamingService extends Service {
                 " commandedMasterVolume=" + configuration.masterVolume +
                 " commandedSensitivity=" + configuration.sensitivity.value);
         owner = this;
+        controllerReports.physicalReadinessChanged = this::requestMetadata;
         status = "Connecting";
         running = true;
         notifyReadiness();
@@ -178,6 +220,7 @@ public final class StreamingService extends Service {
                 String[] address = { host };
                 int[] attempts = { 0 };
                 WirelessReceiver.reconnect(() -> !stopping, () -> {
+                    controllerReports.resetMotionCalibration();
                     int attempt = ++attempts[0];
                     HapticSignalStats stats = new HapticSignalStats();
                     LivePcmBuffer current = LivePcmBuffer.firmwareNative(stats);
@@ -369,6 +412,7 @@ public final class StreamingService extends Service {
         connectedAddress = null;
         activeProfile = "";
         owner = null;
+        controllerReports.physicalReadinessChanged = () -> { };
         running = false;
         notifyReadiness();
     }
@@ -414,6 +458,7 @@ public final class StreamingService extends Service {
         strength = value;
         StreamingService service = owner;
         if (service != null) {
+            service.requestMetadata();
             LivePcmBuffer current = service.buffer;
             if (current != null) current.setStrength(value);
         }
@@ -432,6 +477,8 @@ public final class StreamingService extends Service {
     @Override public void onDestroy() {
         destroyed = true;
         stopSession();
+        main.removeCallbacks(publishMetadata);
+        if (inputDevices != null) inputDevices.unregisterInputDeviceListener(controllerTopology);
         unregisterReceiver(detach);
         if (owner == this && !status.equals("Controller detached")) status = "Disconnected";
         super.onDestroy();
