@@ -47,6 +47,28 @@ HapticBridge 2.x introduces **DualSense Wireless**, turning an Android phone and
 
 Standalone mode does not stream video or provide physical adaptive triggers. The Android-only Diagnostics mode can be used without Windows, Apollo, Artemis or internet access.
 
+### Screenshots
+
+Representative captures from the approved revised 2.5.1 candidate. Android screenshots use an emulator; Windows readiness and latency values are simulated fixtures, not measured physical-device results.
+
+**Android — dashboard and offline diagnostics**
+
+<p>
+  <img src="assets/site/screenshots/2.5.1/android-dashboard.png" alt="Android dashboard with Controller, Game Streaming, Diagnostics and settings" width="225">
+  <img src="assets/site/screenshots/2.5.1/android-diagnostics.png" alt="Offline Android controller diagnostics with five categories" width="225">
+</p>
+
+**Windows — standalone controller readiness and latency diagnostics**
+
+<p>
+  <img src="assets/site/screenshots/2.5.1/windows-standalone.png" alt="Windows standalone readiness with model-specific controller artwork" width="720">
+  <img src="assets/site/screenshots/2.5.1/windows-latency.png" alt="Windows wireless latency panel with simulated input and haptic timing samples" width="720">
+</p>
+
+**Experimental Artemis — in-game haptic settings**
+
+<img src="assets/site/screenshots/2.5.1/android-artemis-haptics.png" alt="Landscape Artemis haptic settings in an emulator with simulated USB hardware" width="720">
+
 ### Getting started with 2.x
 
 1. Download the [Windows 2.5.1 portable release](https://github.com/Xuhk12426/HapticBridge/releases/download/v2.5.1/HapticBridge-2.5.1-Windows-x64.zip). Extract the ZIP and keep all published files together. Standalone wireless play requires Windows 11 x64, the .NET 10 Desktop Runtime and a working VIIPER/USB-IP setup.
