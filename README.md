@@ -4,7 +4,7 @@
 
 Bring game-authored DualSense haptics from compatible Windows games to supported Android-connected controllers, such as the Razer Kishi V2 Pro. HapticBridge lets compatible games recognize an audio-capable virtual DualSense and generate dedicated haptic feedback rather than deriving vibration solely from the ordinary game soundtrack.
 
-HapticBridge 2.x introduces **DualSense Wireless**, turning an Android phone and Kishi V2 Pro into a standalone wireless virtual DualSense for PC gaming. Play on your PC display while the phone provides touchpad, motion controls, optional audio and direct HyperSense feedback. The existing 1.x external Apollo/Artemis/Cortex workflow remains available. HapticBridge 2.5.1 is the latest recommended release, including experimental integrated Artemis game streaming and an offline controller and haptic testing laboratory.
+HapticBridge 2.x introduces **DualSense Wireless**, turning an Android phone and a compatible Razer Kishi controller into a standalone wireless virtual DualSense for PC gaming. Play on your PC display while the phone provides touchpad, motion controls, optional audio and direct HyperSense feedback. The existing 1.x external Apollo/Artemis/Cortex workflow remains available. HapticBridge 2.5.1 is the latest recommended release, including experimental integrated Artemis game streaming and an offline controller and haptic testing laboratory.
 
 | Release | Downloads |
 | --- | --- |
