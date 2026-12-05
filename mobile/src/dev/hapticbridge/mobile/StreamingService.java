@@ -27,7 +27,7 @@ import dev.kishilab.diagnostics.PcmPlayback;
 public final class StreamingService extends Service {
     static volatile String status = "Disconnected";
     static volatile boolean authenticated;
-    static volatile String connectedAddress;
+    static volatile String connectedAddress, connectedName;
     static volatile Runnable readinessObserver;
 
     private static void notifyReadiness() {
@@ -40,8 +40,7 @@ public final class StreamingService extends Service {
     static volatile boolean running;
     static volatile int strength = 100;
     static volatile boolean autoReconnect = true;
-    static final String FIRMWARE_NATIVE = "Firmware Native — Recommended";
-    static CortexConfiguration.Sensitivity nextSensitivity = CortexConfiguration.Sensitivity.MEDIUM;
+    static final String FIRMWARE_NATIVE = "Firmware Native — Kishi V2 Pro Tuned";
     static volatile String activeProfile = "";
     private static volatile int leftStrength = 100, rightStrength = 100;
     private volatile boolean stopping;
@@ -63,7 +62,7 @@ public final class StreamingService extends Service {
         UsbDevice device = UsbController.findCompatible(usb);
         byte[] snapshot = ControllerMetadata.snapshot(inputDevices, usb, device,
                 controllerReports.physicalState().attached, usbState.ready(device),
-                "Firmware Native", strength, artemisStage);
+                FIRMWARE_NATIVE, strength, artemisStage);
         if (!java.util.Arrays.equals(snapshot, network.controllerMetadata)) network.controllerMetadata = snapshot;
     };
 
@@ -82,16 +81,30 @@ public final class StreamingService extends Service {
         @Override public void onInputDeviceRemoved(int id) { requestMetadata(); }
     };
 
-    static CortexConfiguration nativeConfiguration(android.content.Context context) {
-        if (context.getSharedPreferences("appearance_and_features", MODE_PRIVATE)
-                .getBoolean("matchLocalIntensity", false))
+    static final int DEFAULT_NATIVE_MASTER = 33;
+
+    static CortexConfiguration.Sensitivity nativeSensitivity(Context context) {
+        int value = context.getSharedPreferences("appearance_and_features", MODE_PRIVATE)
+                .getInt("nativeSensitivity", CortexConfiguration.Sensitivity.MEDIUM.ordinal());
+        CortexConfiguration.Sensitivity[] choices = CortexConfiguration.Sensitivity.values();
+        return value >= 0 && value < choices.length ? choices[value] : CortexConfiguration.Sensitivity.MEDIUM;
+    }
+
+    static CortexConfiguration nativeConfiguration(Context context, boolean localComparison) {
+        android.content.SharedPreferences settings = context.getSharedPreferences("appearance_and_features", MODE_PRIVATE);
+        if (localComparison && settings.getBoolean("matchLocalIntensity", false))
             return dev.kishilab.diagnostics.FixedGainHaptics.INTENSITY;
-        android.media.AudioManager audio = context.getSystemService(android.media.AudioManager.class);
-        int stream = android.media.AudioManager.STREAM_MUSIC;
-        int minimum = audio.getStreamMinVolume(stream);
-        int range = audio.getStreamMaxVolume(stream) - minimum;
-        int master = range > 0 ? 100 * (audio.getStreamVolume(stream) - minimum) / range : 0;
-        return new CortexConfiguration(nextSensitivity, Math.max(0, Math.min(100, master)));
+        int master = DEFAULT_NATIVE_MASTER;
+        if (settings.getBoolean("linkNativeMasterToMedia", false)) {
+            android.media.AudioManager audio = context.getSystemService(android.media.AudioManager.class);
+            if (audio != null) {
+                int stream = android.media.AudioManager.STREAM_MUSIC;
+                int minimum = audio.getStreamMinVolume(stream);
+                int range = audio.getStreamMaxVolume(stream) - minimum;
+                master = range > 0 ? 100 * (audio.getStreamVolume(stream) - minimum) / range : 0;
+            }
+        }
+        return new CortexConfiguration(nativeSensitivity(context), Math.max(0, Math.min(100, master)));
     }
 
     private static final java.util.concurrent.ThreadPoolExecutor DIAGNOSTICS =
@@ -184,6 +197,7 @@ public final class StreamingService extends Service {
         }
         String host = intent.getStringExtra("host");
         String fingerprint = intent.getStringExtra("fingerprint");
+        String hostName = intent.getStringExtra("hostName");
         String token = intent.getStringExtra("token");
         boolean resolveSavedAddress = intent.getBooleanExtra("resolveSavedAddress", false);
         strength = Math.max(0, Math.min(100, intent.getIntExtra("strength", 100)));
@@ -193,7 +207,7 @@ public final class StreamingService extends Service {
             stopSelf();
             return START_NOT_STICKY;
         }
-        CortexConfiguration configuration = nativeConfiguration(this);
+        CortexConfiguration configuration = nativeConfiguration(this, false);
         String profile = FIRMWARE_NATIVE;
         // Windows Alpha 3.1 reserves only two bits for A/B/C. Use its
         // unspecified value so the desktop trace cannot report Native as A.
@@ -258,6 +272,7 @@ public final class StreamingService extends Service {
                                 if (stopping) return;
                                 diagnostic("attempt=" + attempt + " Authenticated Windows Wi-Fi session");
                                 connectedAddress = address[0];
+                                connectedName = hostName;
                                 authenticated = true;
                                 status = "Paired. Waiting for haptics";
                                 paired.set(true);
@@ -410,6 +425,7 @@ public final class StreamingService extends Service {
         if (!destroyed) stopSelfResult(serviceStartId);
         authenticated = false;
         connectedAddress = null;
+        connectedName = null;
         activeProfile = "";
         owner = null;
         controllerReports.physicalReadinessChanged = () -> { };

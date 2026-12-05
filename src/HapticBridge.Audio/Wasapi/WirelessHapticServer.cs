@@ -72,6 +72,12 @@ public sealed class WirelessHapticServer : IAsyncDisposable
     public PhoneConnection? ConnectedPhone => _paired ? _connectedPhone : null;
     private volatile WirelessControllerMetadata? _controllerMetadata;
     public WirelessControllerMetadata? ControllerMetadata => _paired ? _controllerMetadata : null;
+    private void UpdateControllerMetadata(WirelessControllerMetadata metadata)
+    {
+        _controllerMetadata = metadata;
+        Latency.Renderer = metadata.Renderer;
+    }
+
     public bool HapticCaptureActive => _paired && _capture.Status.State == HapticCaptureState.Capturing;
     private PhoneConnection? _connectedPhone;
     public bool IsPaired => _paired;
@@ -466,10 +472,10 @@ public sealed class WirelessHapticServer : IAsyncDisposable
             if (_controller is { } controller)
                 input = WirelessControllerReader.RunAsync(stream, controller, session.Token, _companionReady is not null,
                     firstInput, timed ? Latency : null, timingClock,
-                    controllerMetadata ? metadata => _controllerMetadata = metadata : null);
+                    controllerMetadata ? UpdateControllerMetadata : null);
             else if (timed)
                 input = WirelessControllerReader.RunTelemetryAsync(stream, Latency, timingClock, session.Token,
-                    controllerMetadata ? metadata => _controllerMetadata = metadata : null);
+                    controllerMetadata ? UpdateControllerMetadata : null);
             Task completed = await Task.WhenAny(capture, sender, input ?? capture, (Task?)controllerEnded ?? capture)
                 .ConfigureAwait(false);
             if (controllerEnded is not null && completed == controllerEnded)

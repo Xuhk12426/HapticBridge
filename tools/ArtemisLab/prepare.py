@@ -42,43 +42,101 @@ def dashboard_controls(output):
     java = main / "java/com/limelight"
     layouts = main / "res/layout"
     (main / "res/values/hapticbridge.xml").write_text(
-        '<resources><string name="hb_dashboard">HapticBridge dashboard</string></resources>\n', encoding="utf-8")
-    button = """    <Button
+        """<resources>
+    <style name="HapticBridgeArtemisLight" parent="Theme.Material3.Light.NoActionBar">
+        <item name="android:colorBackground">#F3F2F6</item>
+        <item name="android:windowBackground">#F3F2F6</item>
+        <item name="android:statusBarColor">#F3F2F6</item>
+        <item name="android:navigationBarColor">#F3F2F6</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar">true</item>
+        <item name="android:forceDarkAllowed">false</item>
+    </style>
+    <string name="hb_dashboard">HapticBridge dashboard</string>
+    <string name="hb_dashboard_nav">‹  HapticBridge dashboard</string>
+    <string name="hb_stream_settings">Streaming settings</string>
+    <string name="hb_host_help">Artemis help</string>
+    <string name="hb_add_pc">Add PC</string>
+    <string name="hb_haptics">HapticBridge haptics</string>
+    <string name="hb_latency">HapticBridge latency overlay</string>
+    <string name="hb_input_managed">Controller input, motion, USB and haptics are managed by HapticBridge during integrated sessions.</string>
+    <string name="hb_launch_ready">Host association verified\\nVirtual DualSense acquired\\nUSB haptic interface initialized</string>
+</resources>
+""", encoding="utf-8")
+    ns = """xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    xmlns:app="http://schemas.android.com/apk/res-auto" """
+    header = """    <TextView
         android:id="@+id/hapticBridgeDashboard"
-        android:layout_width="wrap_content"
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="@string/hb_dashboard" />
+        android:minHeight="48dp"
+        android:paddingStart="16dp"
+        android:paddingEnd="16dp"
+        android:gravity="center_vertical"
+        android:background="?android:attr/selectableItemBackground"
+        android:textAppearance="?android:attr/textAppearanceMedium"
+        android:text="@string/hb_dashboard_nav"
+        android:contentDescription="@string/hb_dashboard"
+        android:focusable="true"
+        android:clickable="true" />
 """
-    host = layouts / "activity_pc_view.xml"
-    replace_once(host, 'android:layout_below="@+id/settingsButton"',
-                 'android:layout_below="@+id/hapticBridgeDashboard"')
-    for name, anchor in (("activity_pc_view.xml", "@+id/settingsButton"), ("activity_app_view.xml", None)):
-        layout = layouts / name
-        text = layout.read_text(encoding="utf-8")
-        root_end = text.rindex("</RelativeLayout>")
-        placement = 'android:layout_centerHorizontal="true"'
-        if anchor:
-            placement += f' android:layout_below="{anchor}"'
-        if not anchor:
-            text = text.replace('android:layout_alignParentTop="true"', 'android:layout_below="@+id/hapticBridgeDashboard"', 1)
-            root_end = text.rindex("</RelativeLayout>")
-        layout.write_text(text[:root_end] + button.replace('android:text=', placement + ' android:text=') +
-                          text[root_end:], encoding="utf-8")
-    settings = layouts / "activity_stream_settings.xml"
-    settings.write_text("""<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    shell = f"""<LinearLayout {ns}
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:orientation="vertical">
-""" + button + """    <FrameLayout android:id="@+id/stream_settings"
+    android:orientation="vertical"
+    android:background="?android:attr/colorBackground">
+{header}"""
+    hosts = sorted(layouts.parent.glob("layout*/activity_pc_view.xml"))
+    library = layouts / "activity_app_view.xml"
+    for path in (*hosts, library):
+        text = path.read_text(encoding="utf-8")
+        root = text.index("<RelativeLayout")
+        begin = text.index(">", root)
+        body = text[begin + 1:]
+        attrs = text[root:begin].replace(ns, "")
+        for attribute in ('xmlns:android="http://schemas.android.com/apk/res/android"',
+                          'xmlns:tools="http://schemas.android.com/tools"',
+                          'xmlns:app="http://schemas.android.com/apk/res-auto"'):
+            attrs = attrs.replace(attribute, "")
+        attrs = attrs.replace('android:layout_height="match_parent"',
+                              'android:layout_height="0dp" android:layout_weight="1"')
+        path.write_text(shell + attrs + ">" + body + "</LinearLayout>\n", encoding="utf-8")
+    for host in hosts:
+        replace_once(host, 'android:background="#1A1A1A"', 'android:background="?android:attr/colorBackground"')
+        for control, label in (("settingsButton", "hb_stream_settings"), ("helpButton", "hb_host_help"),
+                               ("manuallyAddPc", "hb_add_pc")):
+            anchor = f'android:id="@+id/{control}"'
+            replace_once(host, anchor, anchor + f'\n        android:contentDescription="@string/{label}" android:tint="?android:attr/textColorPrimary"')
+    host_tile = layouts / "pc_grid_item.xml"
+    for control in ("grid_image", "grid_overlay"):
+        anchor = f'android:id="@+id/{control}"'
+        replace_once(host_tile, anchor, anchor + '\n            android:tint="?android:attr/textColorPrimary"')
+
+    replace_once(library, 'android:textSize="28sp" />',
+                 'android:textSize="22sp" android:maxLines="2" android:ellipsize="end" android:paddingHorizontal="16dp" />')
+    (layouts / "activity_stream_settings.xml").write_text(shell + """    <FrameLayout android:id="@+id/stream_settings"
         android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" />
 </LinearLayout>
 """, encoding="utf-8")
     for activity, layout in (("PcView", "pc_view"), ("AppView", "app_view"),
                              ("preferences/StreamSettings", "stream_settings")):
         anchor = f"        setContentView(R.layout.activity_{layout});"
-        replace_once(java / f"{activity}.java", anchor, anchor +
-                     "\n        findViewById(R.id.hapticBridgeDashboard).setOnClickListener(" +
-                     "view -> dev.hapticbridge.mobile.ArtemisSession.dashboard(this));")
+        source = java / f"{activity}.java"
+        replace_once(source, anchor, anchor +
+                     "\n        dev.hapticbridge.mobile.ArtemisSession.configureDashboard(this, R.id.hapticBridgeDashboard);")
+        replace_once(source, "        super.onCreate(savedInstanceState);",
+                     "        dev.hapticbridge.mobile.ArtemisSession.applyAppearance(this, R.style.HapticBridgeArtemisLight);\n"
+                     "        super.onCreate(savedInstanceState);")
+
+    helper = java / "utils/UiHelper.java"
+    replace_once(helper,
+                 "            activity.getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LAYOUT_STABLE | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION);",
+                 """            View decor = activity.getWindow().getDecorView();
+            int appearanceFlags = decor.getSystemUiVisibility() &
+                    (View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
+            decor.setSystemUiVisibility(View.SYSTEM_UI_FLAG_LAYOUT_STABLE |
+                    View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION | appearanceFlags);""")
 
 
 def main():
@@ -165,10 +223,8 @@ def main():
     gradle = output / "app/build.gradle"
     replace_once(gradle, 'applicationId "com.limelight"', 'applicationId "dev.hapticbridge.artemislab"')
     replace_once(gradle, "minSdk 21", "minSdk 29")
-    replace_once(gradle, "versionCode = 57", "versionCode = 58")
-    host_layout = output / "app/src/main/res/layout/activity_pc_view.xml"
-    replace_once(host_layout, 'android:id="@+id/manuallyAddPc"',
-                 'android:id="@+id/manuallyAddPc"\n        android:contentDescription="@string/title_add_pc"')
+    replace_once(gradle, "versionCode = 57", "versionCode = 61")
+    replace_once(gradle, 'versionName "20.2.6"', 'versionName "2.5.1"')
     mobile = output / "app/src/main/java/dev/hapticbridge/mobile"
     for name in ("HostAssociation.java", "ArtemisSession.java"):
         shutil.copyfile(root / "tools/ArtemisLab" / name, mobile / name)
@@ -180,7 +236,7 @@ def main():
                  "                                authenticated = true;")
     replace_once(service, "        connectedAddress = null;",
                  "        connectedAddress = null;\n        authenticatedFingerprint = null;")
-    replace_once(service, "    static CortexConfiguration.Sensitivity nextSensitivity", """
+    replace_once(service, "    static final int DEFAULT_NATIVE_MASTER", """
     private static volatile String authenticatedFingerprint;
 
     static String authenticatedHostPin() {
@@ -218,7 +274,7 @@ def main():
         stopSelf();
     }
 
-    static CortexConfiguration.Sensitivity nextSensitivity""")
+    static final int DEFAULT_NATIVE_MASTER""")
     replace_once(service, "WirelessReceiver.reconnect(() -> !stopping,",
                  "WirelessReceiver.reconnect(() -> !stopping && !ArtemisSession.holds(this),")
     replace_once(service, "                    return !rejected.get() && autoReconnect;",
@@ -241,12 +297,10 @@ def main():
                      "    private static boolean isEnabled() { return enabled && !ArtemisSession.playing(); }\n\n" +
                      tail, encoding="utf-8")
     activity = mobile / "MainActivity.java"
-    replace_once(mobile / "CompanionScreen.java", "Browse and pair with Apollo hosts in this test build.",
-                 "Apollo streams video and audio. Connect to Windows DualSense Wireless for Kishi input and haptics.")
     replace_once(activity, "kishiInput.refresh(resumed && hasWindowFocus()",
                  "kishiInput.refresh(!ArtemisSession.playing() && resumed && hasWindowFocus()")
-    replace_once(activity, '        text(advanced, "Wireless haptics and input", 19);', """        text(advanced, "Wireless haptics and input", 19);
-        button(advanced, "Import Apollo host association", () -> startActivityForResult(
+    replace_once(activity, '        text(association, "Wireless haptics and input", 19);', """        text(association, "Wireless haptics and input", 19);
+        button(association, "Import Apollo host association", () -> startActivityForResult(
                 new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
                         .setType("text/plain"), 701));""")
     replace_once(activity, "        super.onActivityResult(request, result, data);", """        super.onActivityResult(request, result, data);

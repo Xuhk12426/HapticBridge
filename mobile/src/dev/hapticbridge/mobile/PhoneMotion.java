@@ -27,6 +27,7 @@ final class PhoneMotion implements SensorEventListener {
     private ControllerReports.MotionDelivery delivery;
     private java.util.function.Consumer<String> deliveryComplete;
     private final Runnable deliveryTimeout = this::finishMotionDelivery;
+    private String lastValid = "";
     private String result = "No calibration recorded.";
 
     PhoneMotion(Context context, ControllerReports reports) {
@@ -39,17 +40,28 @@ final class PhoneMotion implements SensorEventListener {
     boolean hasGyroscope() { return gyroSensor != null; }
     boolean hasAccelerometer() { return accelSensor != null; }
     String calibrationResult() { return result; }
+    String lastValidCalibration() { return lastValid; }
     boolean isCalibrating() { return calibration != null; }
     boolean isSampling() { return gyroActive || accelActive; }
 
     String localReading() {
+        if (calibration != null) {
+            return "Gyroscope: " + sensorReading(gyroSensor, gyroActive) +
+                    "\nAccelerometer: " + sensorReading(accelSensor, accelActive);
+        }
         String degrees = gyroActive && lastGyro > 0 ? String.format(java.util.Locale.ROOT,
-                "%+.1f  %+.1f  %+.1f", gyro[0] / 16f, gyro[1] / 16f, gyro[2] / 16f) : "Unavailable";
+                "%+.1f  %+.1f  %+.1f", gyro[0] / 16f, gyro[1] / 16f, gyro[2] / 16f) : sensorReading(gyroSensor, gyroActive);
         String acceleration = accelActive && lastAccel > 0 ? String.format(java.util.Locale.ROOT,
-                "%+.2f  %+.2f  %+.2f", accel[0] / 8192f, accel[1] / 8192f, accel[2] / 8192f) : "Unavailable";
+                "%+.2f  %+.2f  %+.2f", accel[0] / 8192f, accel[1] / 8192f, accel[2] / 8192f) : sensorReading(accelSensor, accelActive);
         String tilt = accelActive && lastAccel > 0 ? String.format(java.util.Locale.ROOT,
                 "  ·  Tilt %.0f°", Math.toDegrees(Math.atan2(Math.hypot(accel[0], accel[1]), accel[2]))) : "";
         return "Phone motion · X / Y / Z\nGyro °/s  " + degrees + "\nAccel g  " + acceleration + tilt;
+    }
+
+    private String sensorReading(Sensor sensor, boolean active) {
+        if (sensor == null) return "Sensor unavailable";
+        if (!active) return calibration == null ? "Sensor inactive" : "Sensor unavailable for calibration";
+        return calibration == null ? "Waiting for sensor samples" : "Measuring stationary motion";
     }
 
     void start(boolean gyroscope, boolean accelerometer, int displayRotation) {
@@ -130,6 +142,7 @@ final class PhoneMotion implements SensorEventListener {
             valid = reports.saveMotionCalibration(calibrationEpoch, bias);
         }
         result = (valid ? "Calibration accepted. " : "Calibration timed out. ") + calibration.summary(bias);
+        if (valid) lastValid = "\nLast valid calibration: " + calibration.summary(bias);
         calibration = null;
         java.util.function.Consumer<Boolean> done = completion;
         stop();

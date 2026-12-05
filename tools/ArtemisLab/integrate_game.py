@@ -38,13 +38,49 @@ def integrate_game(output, replace):
 """, "")
     replace(java / "GameMenu.java", "        options.add(new MenuOption(getString(R.string.game_menu_quit_session), game::quit));",
             """        options.add(new MenuOption(getString(R.string.game_menu_quit_session), game::quit));
+        options.add(new MenuOption(getString(R.string.hb_haptics), game::openHapticBridgeHaptics));
+        options.add(new MenuOption(getString(R.string.hb_latency) + " · " + game.hapticBridgeLatencyMode(),
+                game::openHapticBridgeLatency));
         options.add(new MenuOption(getString(R.string.hb_dashboard),
                 () -> dev.hapticbridge.mobile.ArtemisSession.dashboard(game)));""")
+    replace(game, "    private void setPreferredOrientationForActivity()", """    void openHapticBridgeHaptics() { hapticBridge.openHaptics(); }
+    void openHapticBridgeLatency() { hapticBridge.openLatency(); }
+    String hapticBridgeLatencyMode() { return hapticBridge.latencyModeLabel(); }
+
+    private void setPreferredOrientationForActivity()""")
+    decoder = java / "binding/video/MediaCodecDecoderRenderer.java"
+    replace(decoder, """                                long receiveTimeMs, long enqueueTimeMs) {
+        if (stopping) {""", """                                long receiveTimeMs, long enqueueTimeMs) {
+        try {
+            return submitActiveDecodeUnit(decodeUnitData, decodeUnitLength, decodeUnitType, frameNumber,
+                    frameType, frameHostProcessingLatency, receiveTimeMs, enqueueTimeMs);
+        } catch (IllegalStateException codecDisposed) {
+            // MediaCodec can invalidate an already dequeued ByteBuffer during teardown.
+            if (stopping) return MoonBridge.DR_OK;
+            throw codecDisposed;
+        }
+    }
+
+    private int submitActiveDecodeUnit(byte[] decodeUnitData, int decodeUnitLength, int decodeUnitType,
+                                       int frameNumber, int frameType, char frameHostProcessingLatency,
+                                       long receiveTimeMs, long enqueueTimeMs) {
+        if (stopping) {""")
+    replace(game, "        performanceOverlayView = findViewById(R.id.performanceOverlay);",
+            "        performanceOverlayView = findViewById(R.id.performanceOverlay);\n"
+            "        hapticBridge.installOverlay((FrameLayout) rootView, performanceOverlayView);")
+    replace(game, 'getResources().getString(R.string.conn_establishing_msg), true);',
+            'getString(R.string.hb_launch_ready) + "\\n" + getString(R.string.conn_establishing_msg), true);')
+    replace(game, 'spinner.setMessage(getResources().getString(R.string.conn_starting) + " " + stage);',
+            'spinner.setMessage(getString(R.string.hb_launch_ready) + "\\n" + '
+            'getString(R.string.conn_starting) + " " + stage);')
     replace(java / "preferences/StreamSettings.java", "            // Check custom resolution",
             """            for (String key : new String[]{"category_gamepad_settings", "category_onscreen_controls",
                     "checkbox_enable_pip"}) {
                 Preference preference = findPreference(key);
-                if (preference != null) preference.setVisible(false);
+                if (preference != null) {
+                    preference.setEnabled(false);
+                    preference.setSummary(R.string.hb_input_managed);
+                }
             }
 
             // Check custom resolution""")

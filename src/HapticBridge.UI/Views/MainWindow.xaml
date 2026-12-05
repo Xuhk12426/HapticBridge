@@ -189,26 +189,92 @@
                         <TextBlock Text="Wireless latency" Style="{StaticResource SectionTitle}" />
                         <TextBlock Text="Measure the live connection, or play a controlled pulse without a game."
                                    Style="{StaticResource Body}" Margin="0,5,0,8" />
+                        <TextBlock x:Name="LatencyMeasurementState" Style="{StaticResource Body}" Margin="0,0,0,8"
+                                   AutomationProperties.LiveSetting="Polite" />
                         <WrapPanel Margin="0,0,0,8">
-                            <CheckBox x:Name="MeasureInputLatency" Content="Controller input" IsChecked="True" Margin="0,0,12,0" />
-                            <CheckBox x:Name="MeasureHapticLatency" Content="Haptic output" IsChecked="True" />
+                            <CheckBox x:Name="MeasureInputLatency" Content="Controller input" IsChecked="True" Margin="0,0,12,0" Click="ChangeLatencySelection" />
+                            <CheckBox x:Name="MeasureHapticLatency" Content="Haptic output" IsChecked="True" Click="ChangeLatencySelection" />
                         </WrapPanel>
                         <WrapPanel>
-                            <Button Content="Start measurement" Click="StartLatency" Style="{StaticResource Action}" Margin="0,0,6,6" />
-                            <Button Content="Stop measurement" Click="StopLatency" Style="{StaticResource Action}" Margin="0,0,6,6" />
+                            <Button x:Name="LatencyStart" Content="Start measurement" Click="StartLatency" Style="{StaticResource Action}" Margin="0,0,6,6" />
+                            <Button x:Name="LatencyStop" Content="Stop measurement" Click="StopLatency" Style="{StaticResource Action}" Margin="0,0,6,6" />
                             <Button x:Name="LatencyCue" IsEnabled="False" Content="Play controlled pulse" Click="PlayLatencyCue" Style="{StaticResource Action}" Margin="0,0,6,6" />
                             <Button Content="Reset" Click="ResetLatency" Style="{StaticResource Action}" Margin="0,0,6,6" />
                             <Button Content="Export results" Click="ExportLatency" Style="{StaticResource Action}" Margin="0,0,6,6" />
                         </WrapPanel>
-                        <TextBlock Text="Controller Input Latency" Style="{StaticResource SectionTitle}" Margin="0,6,0,3" />
-                        <TextBlock x:Name="InputLatencyHeadline" Style="{StaticResource Body}" />
-                        <TextBlock Text="Haptic Output Latency" Style="{StaticResource SectionTitle}" Margin="0,12,0,3" />
-                        <TextBlock x:Name="HapticLatencyHeadline" Style="{StaticResource Body}" />
-                        <Expander Header="Stage breakdown" Margin="0,8,0,0" x:Name="LatencyStages">
-                            <TextBlock x:Name="LatencyBreakdown" Style="{StaticResource Body}" Margin="0,4,0,0" />
+                        <UniformGrid x:Name="LatencySummaryGrid" Columns="2" SizeChanged="ResizeLatencySummary" Margin="0,8,0,0">
+                            <StackPanel Margin="0,4,12,8">
+                                <TextBlock Text="Controller input latency" Style="{StaticResource SectionTitle}" />
+                                <TextBlock x:Name="InputLatencyHeadline" FontSize="25" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,4,0,3" />
+                                <TextBlock x:Name="InputLatencyDetails" Style="{StaticResource Body}" />
+                                <TextBlock x:Name="InputLatencyBoundary" Style="{StaticResource Body}" Margin="0,2,0,0" />
+                            </StackPanel>
+                            <StackPanel Margin="0,4,0,8">
+                                <TextBlock Text="Haptic output latency" Style="{StaticResource SectionTitle}" />
+                                <TextBlock x:Name="HapticLatencyHeadline" FontSize="25" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,4,0,3" />
+                                <TextBlock x:Name="HapticLatencyDetails" Style="{StaticResource Body}" />
+                                <TextBlock x:Name="HapticLatencyBoundary" Style="{StaticResource Body}" Margin="0,2,0,0" />
+                            </StackPanel>
+                        </UniformGrid>
+                        <TextBlock x:Name="LatencyScope" Text="Overview uses the last 5 seconds of retained samples." Style="{StaticResource Body}" />
+                        <Expander Header="Stage breakdown" Margin="0,8,0,0" x:Name="LatencyStages" Expanded="RefreshLatencyDetails">
+                            <StackPanel Margin="0,4,0,0">
+                                <TextBlock Text="All accepted samples since reset or session start." Style="{StaticResource Body}" />
+                                <Grid Margin="0,6,0,4">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="70" />
+                                        <ColumnDefinition Width="66" />
+                                        <ColumnDefinition Width="58" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="Stage" FontWeight="SemiBold" />
+                                    <TextBlock Grid.Column="1" Text="Median (ms)" FontWeight="SemiBold" TextAlignment="Right" />
+                                    <TextBlock Grid.Column="2" Text="P95 (ms)" FontWeight="SemiBold" TextAlignment="Right" />
+                                    <TextBlock Grid.Column="3" Text="Samples" FontWeight="SemiBold" TextAlignment="Right" />
+                                </Grid>
+                                <ItemsControl x:Name="LatencyBreakdown">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Grid Margin="0,2">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="70" />
+                                                    <ColumnDefinition Width="66" />
+                                                    <ColumnDefinition Width="58" />
+                                                </Grid.ColumnDefinitions>
+                                                <StackPanel Margin="0,0,4,0">
+                                                    <TextBlock Text="{Binding Stage}" Style="{StaticResource Body}" />
+                                                    <TextBlock Text="{Binding Uncertainty, StringFormat='±{0} ms max uncertainty'}" Style="{StaticResource Body}" FontSize="11" />
+                                                </StackPanel>
+                                                <TextBlock Grid.Column="1" Text="{Binding Median}" Style="{StaticResource Body}" TextAlignment="Right" />
+                                                <TextBlock Grid.Column="2" Text="{Binding P95}" Style="{StaticResource Body}" TextAlignment="Right" />
+                                                <TextBlock Grid.Column="3" Text="{Binding Count}" Style="{StaticResource Body}" TextAlignment="Right" />
+                                            </Grid>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
                         </Expander>
-                        <Expander Header="Advanced diagnostics" Margin="0,8,0,0" x:Name="LatencyAdvanced">
-                            <TextBlock x:Name="LatencyResults" Style="{StaticResource Body}" Margin="0,4,0,0" />
+                        <Expander Header="Advanced diagnostics" Margin="0,8,0,0" x:Name="LatencyAdvanced" Expanded="RefreshLatencyDetails">
+                            <StackPanel Margin="0,5,0,0">
+                                <TextBlock x:Name="LatencyResults" Style="{StaticResource Body}" />
+                                <TextBlock Text="Per-stage timing and uncertainty" FontWeight="SemiBold" Margin="0,12,0,4" />
+                                <TextBlock Text="USB and VIIPER completion are software measurement boundaries." Style="{StaticResource Body}" />
+                                <ItemsControl x:Name="LatencyTechnical">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Border BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="0,1,0,0" Padding="0,7,0,6">
+                                                <StackPanel>
+                                                    <TextBlock Text="{Binding Stage}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                                    <TextBlock Text="{Binding Percentiles}" Style="{StaticResource Body}" />
+                                                    <TextBlock Text="{Binding Range}" Style="{StaticResource Body}" />
+                                                    <TextBlock Text="{Binding Context}" Style="{StaticResource Body}" />
+                                                </StackPanel>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
                         </Expander>
                     </StackPanel>
                 </Border>
@@ -271,7 +337,7 @@
                         <TextBlock Text="{Binding ApolloSettings.HostStatus}" FontWeight="SemiBold" TextWrapping="Wrap"
                                    AutomationProperties.LiveSetting="Polite" Margin="0,6,0,10" />
                         <WrapPanel>
-                            <Button Content="{Binding ApolloSettings.StartHostLabel}" Command="{Binding ApolloSettings.StartHostCommand}"
+                            <Button Content="Start Apollo" Command="{Binding ApolloSettings.StartIntegratedHostCommand}"
                                     Style="{StaticResource PrimaryButtonStyle}" Margin="0,0,8,6" />
                             <Button Content="Stop Apollo" Command="{Binding ApolloSettings.StopHostCommand}"
                                     Style="{StaticResource Action}" Margin="0,0,8,6" />
@@ -287,7 +353,7 @@
                         <TextBlock Text="{Binding ApolloSettings.ConnectionInstructions}"
                                    Style="{StaticResource Body}" FontWeight="SemiBold" Margin="0,8,0,3" />
                         <StackPanel Visibility="{Binding ApolloSettings.UsesHotspot, Converter={StaticResource BoolToVisConverter}}">
-                            <TextBlock Text="The stream goes directly from PC to phone, so it can be more stable when home Wi-Fi drops. Streaming is local. Windows may need a connected network to start its hotspot."
+                            <TextBlock Text="Earlier physical testing favored the PC hotspot. Windows may need a connected network to start it."
                                        Style="{StaticResource Body}" Margin="0,7,0,5" />
                             <WrapPanel>
                                 <Button Content="Start hotspot" Command="{Binding ApolloSettings.StartHotspotCommand}"
@@ -306,25 +372,52 @@
                                            Margin="0,2,0,0" FontWeight="SemiBold" TextWrapping="Wrap" />
                             </StackPanel>
                         </StackPanel>
-                        <TextBlock Text="PC address for Artemis" Style="{StaticResource SectionTitle}" Margin="0,5,0,3" />
-                        <TextBlock Text="{Binding ApolloSettings.Addresses}" TextWrapping="Wrap" FontWeight="SemiBold" />
-                        <TextBlock Text="Once Apollo is ready, select this PC in Artemis for a PIN, then open Pair or manage devices. Set up your Apollo account through Open Apollo web UI if this is your first sign-in."
+                        <TextBlock Text="PC addresses for Artemis" Style="{StaticResource SectionTitle}" Margin="0,5,0,3" />
+                        <TextBlock Text="{Binding ApolloSettings.AddressHint}" Style="{StaticResource Body}" />
+                        <ItemsControl ItemsSource="{Binding ApolloSettings.AddressRows}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border BorderThickness="0,0,0,1" BorderBrush="{DynamicResource CardBorderBrush}" Padding="4,8" Margin="0,2">
+                                    <DockPanel>
+                                        <Button DockPanel.Dock="Right" Content="Copy" VerticalAlignment="Center" Margin="10,0,0,0"
+                                                AutomationProperties.Name="{Binding Endpoint, StringFormat='Copy {0}'}"
+                                                Style="{StaticResource Action}" CommandParameter="{Binding}"
+                                                Command="{Binding DataContext.ApolloSettings.CopyAddressCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" />
+                                        <StackPanel VerticalAlignment="Center">
+                                            <TextBlock Text="{Binding Adapter}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                            <TextBox Text="{Binding Endpoint, Mode=OneWay}" IsReadOnly="True" BorderThickness="0"
+                                                     Background="Transparent" Padding="0,2,0,0" FontSize="17" FontWeight="SemiBold"
+                                                     TextWrapping="Wrap" AutomationProperties.Name="Apollo address" />
+                                        </StackPanel>
+                                    </DockPanel>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <TextBlock Text="Select the PC in Artemis for a PIN, then open Pair or manage devices. For a first sign-in, set up your account in the Apollo web UI."
                                    Style="{StaticResource Body}" Margin="0,5,0,10" />
-                        <WrapPanel>
-                            <Button Content="Copy address" Command="{Binding ApolloSettings.CopyAddressCommand}"
-                                    Style="{StaticResource Action}" Margin="0,0,8,6" />
-                            <Button Content="Pair or manage devices" Command="{Binding ApolloSettings.OpenPairingCommand}"
-                                    Style="{StaticResource Action}" Margin="0,0,8,6" />
-                        </WrapPanel>
+                        <Button Content="Pair or manage devices" Command="{Binding ApolloSettings.OpenIntegratedPairingCommand}"
+                                Style="{StaticResource Action}" HorizontalAlignment="Left" Margin="0,0,0,6" />
                         <TextBlock Text="{Binding ApolloSettings.ActionStatus}" Style="{StaticResource Body}"
                                    AutomationProperties.LiveSetting="Polite" />
-                        <TextBlock Text="Once paired, start a stream in Artemis, then enable haptics and press a controller button."
-                                   Style="{StaticResource Body}" Margin="0,8,0,7" />
-                        <TextBlock Text="Controller input is reaching HapticBridge." FontWeight="SemiBold" Margin="0,0,0,7"
-                                   AutomationProperties.LiveSetting="Polite"
-                                   Visibility="{Binding ControllerSession.HasInput, Converter={StaticResource BoolToVisConverter}}" />
-                        <Button Content="Continue to Streaming Haptics" Command="{Binding ShowNativeCommand}"
-                                Style="{StaticResource Action}" HorizontalAlignment="Left" />
+                        <TextBlock Text="Integrated Game Streaming" Style="{StaticResource SectionTitle}" Margin="0,12,0,3" />
+                        <TextBlock Text="Connect Mobile to DualSense Wireless, then open Game Streaming. HapticBridge coordinates Virtual DualSense ownership and native haptic routing during launch."
+                                   Style="{StaticResource Body}" />
+                        <Expander Header="Legacy / Cortex setup" Margin="0,10,0,0">
+                            <StackPanel Margin="0,5,0,0">
+                                <TextBlock Text="Use external Artemis with Apollo and Cortex. Start the stream, enable haptics on the client, and press a controller button."
+                                           Style="{StaticResource Body}" Margin="0,0,0,7" />
+                                <TextBlock Text="Controller input is reaching HapticBridge." FontWeight="SemiBold" Margin="0,0,0,7"
+                                           AutomationProperties.LiveSetting="Polite"
+                                           Visibility="{Binding ControllerSession.HasInput, Converter={StaticResource BoolToVisConverter}}" />
+                                <WrapPanel>
+                                    <Button Content="{Binding ApolloSettings.StartHostLabel}" Command="{Binding ApolloSettings.StartHostCommand}"
+                                            Style="{StaticResource Action}" Margin="0,0,8,6" />
+                                    <Button Content="Continue to Streaming Haptics" Command="{Binding ShowNativeCommand}"
+                                            Style="{StaticResource Action}" />
+                                </WrapPanel>
+                            </StackPanel>
+                        </Expander>
                     </StackPanel>
                 </Border>
 

@@ -9,6 +9,12 @@ import android.view.InputDevice;
 import android.view.KeyEvent;
 import android.view.MotionEvent;
 import android.widget.Toast;
+import android.widget.FrameLayout;
+import android.widget.TextView;
+import android.view.Gravity;
+import android.view.View;
+import android.view.DisplayCutout;
+import dev.kishilab.diagnostics.LiveLatency;
 import java.security.cert.X509Certificate;
 
 /** Binds one Artemis activity to the exact HapticBridge connection that authorized it. */
@@ -23,6 +29,11 @@ public final class ArtemisSession implements InputManager.InputDeviceListener {
     private final KishiInput input = new KishiInput(StreamingService.controllerReports);
     private final Handler main = new Handler(Looper.getMainLooper());
     private final Runnable check = this::checkOwnership;
+    private static final String OVERLAY_MODE = "artemisLatencyDisplay";
+    private CompanionScreen settings;
+    private TextView latencyOverlay;
+    private long streamStartedAt;
+    private final Runnable refreshOverlay = this::updateOverlay;
     private Activity game;
     private InputManager devices;
     private boolean focused;
@@ -73,12 +84,99 @@ public final class ArtemisSession implements InputManager.InputDeviceListener {
             return null;
         }
         session.game = game;
+        session.settings = new CompanionScreen(game);
         session.sensors = new PhoneMotion(game, StreamingService.controllerReports);
         session.devices = game.getSystemService(InputManager.class);
         session.devices.registerInputDeviceListener(session, session.main);
         session.main.removeCallbacks(session.check);
         session.main.post(session.check);
         return session;
+    }
+
+    public static void applyAppearance(Activity activity, int lightTheme) {
+        int appearance = activity.getSharedPreferences("appearance_and_features", Activity.MODE_PRIVATE)
+                .getInt("appearance", 0);
+        int night = activity.getResources().getConfiguration().uiMode &
+                android.content.res.Configuration.UI_MODE_NIGHT_MASK;
+        if (appearance == 1 || (appearance == 0 && night == android.content.res.Configuration.UI_MODE_NIGHT_NO))
+            activity.setTheme(lightTheme);
+    }
+
+    public static void configureDashboard(Activity from, int controlId) {
+        View navigation = from.findViewById(controlId);
+        navigation.setOnClickListener(view -> dashboard(from));
+    }
+
+    public void installOverlay(FrameLayout parent, View artemisStats) {
+        latencyOverlay = new TextView(game);
+        latencyOverlay.setTextSize(12);
+        latencyOverlay.setTextColor(android.graphics.Color.WHITE);
+        latencyOverlay.setPadding(dp(8), dp(4), dp(8), dp(4));
+        android.graphics.drawable.GradientDrawable background = new android.graphics.drawable.GradientDrawable();
+        background.setColor(0xdc19171e);
+        background.setCornerRadius(dp(8));
+        latencyOverlay.setBackground(background);
+        latencyOverlay.setVisibility(View.GONE);
+        latencyOverlay.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        latencyOverlay.setClickable(false);
+        latencyOverlay.setFocusable(false);
+        latencyOverlay.setMaxWidth(dp(410));
+        FrameLayout.LayoutParams position = new FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM | Gravity.END);
+        position.setMargins(dp(12), dp(8), dp(12), dp(12));
+        parent.addView(latencyOverlay, position);
+        artemisStats.addOnLayoutChangeListener((view, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom) ->
+                latencyOverlay.requestApplyInsets());
+        latencyOverlay.setOnApplyWindowInsetsListener((view, insets) -> {
+            DisplayCutout cutout = insets.getDisplayCutout();
+            int left = Math.max(insets.getSystemWindowInsetLeft(), cutout == null ? 0 : cutout.getSafeInsetLeft());
+            int right = Math.max(insets.getSystemWindowInsetRight(), cutout == null ? 0 : cutout.getSafeInsetRight());
+            int bottom = Math.max(insets.getSystemWindowInsetBottom(), cutout == null ? 0 : cutout.getSafeInsetBottom());
+            boolean statsAtBottom = artemisStats.isShown() &&
+                    artemisStats.getLayoutParams() instanceof FrameLayout.LayoutParams &&
+                    ((((FrameLayout.LayoutParams) artemisStats.getLayoutParams()).gravity &
+                            Gravity.VERTICAL_GRAVITY_MASK) == Gravity.BOTTOM);
+            int statsClearance = statsAtBottom ? artemisStats.getHeight() + dp(6) : 0;
+            position.setMargins(left + dp(12), dp(8), right + dp(12), bottom + dp(12) + statsClearance);
+            view.setLayoutParams(position);
+            return insets;
+        });
+        latencyOverlay.requestApplyInsets();
+        updateOverlay();
+    }
+
+    private int dp(int amount) {
+        return Math.round(amount * game.getResources().getDisplayMetrics().density);
+    }
+
+    public void openHaptics() {
+        if (ready()) settings.haptics();
+    }
+
+    public String latencyModeLabel() {
+        int mode = settings == null ? 0 : settings.latencyMode(OVERLAY_MODE);
+        return mode == 2 ? "Detailed" : mode == 1 ? "Compact" : "Off";
+    }
+
+    public void openLatency() {
+        if (ready()) settings.chooseLatencyMode(OVERLAY_MODE, this::updateOverlay);
+    }
+
+    private void updateOverlay() {
+        main.removeCallbacks(refreshOverlay);
+        int mode = settings == null ? 0 : settings.latencyMode(OVERLAY_MODE);
+        boolean visible = latencyOverlay != null && streamStartedAt != 0 && ready() && mode != 0;
+        LiveLatency timing = LiveLatency.INSTANCE;
+        timing.gameplayOverlaySelected = visible ? LiveLatency.INPUT | LiveLatency.HAPTIC : 0;
+        if (latencyOverlay == null) return;
+        latencyOverlay.setVisibility(visible ? View.VISIBLE : View.GONE);
+        if (!visible) {
+            latencyOverlay.setText("");
+            return;
+        }
+        String readings = timing.headlines(mode == 2, streamStartedAt);
+        if (mode == 1) readings = readings.replace("\n", " · ");
+        if (!readings.contentEquals(latencyOverlay.getText())) latencyOverlay.setText(readings);
+        main.postDelayed(refreshOverlay, 1000);
     }
 
     public static void dashboard(Activity from) {
@@ -98,7 +196,10 @@ public final class ArtemisSession implements InputManager.InputDeviceListener {
     public boolean ready() { return active == this && service.artemisConnection() == connection; }
 
     public void connected() {
-        if (ready()) service.setArtemisStage(2);
+        if (!ready()) return;
+        service.setArtemisStage(2);
+        streamStartedAt = System.nanoTime();
+        updateOverlay();
     }
 
     private void checkOwnership() {
@@ -152,6 +253,8 @@ public final class ArtemisSession implements InputManager.InputDeviceListener {
         if (active != this) return;
         focus(false);
         main.removeCallbacks(check);
+        streamStartedAt = 0;
+        updateOverlay();
         if (devices != null) devices.unregisterInputDeviceListener(this);
         service.endArtemis();
         active = null;

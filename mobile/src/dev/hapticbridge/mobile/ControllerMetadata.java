@@ -71,7 +71,7 @@ final class ControllerMetadata {
         if (value == null) return;
         StringBuilder clean = new StringBuilder();
         value.codePoints().filter(codepoint -> !Character.isISOControl(codepoint))
-                .limit(24).forEach(clean::appendCodePoint);
+                .limit(id == 13 ? 48 : 24).forEach(clean::appendCodePoint);
         byte[] bytes = clean.toString().trim().getBytes(StandardCharsets.UTF_8);
         if (bytes.length == 0) return;
         out.put((byte)id).put((byte)bytes.length).put(bytes);

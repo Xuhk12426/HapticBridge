@@ -2,6 +2,7 @@ using System.IO;
 using System.Security.Cryptography;
 using System.Windows;
 using HapticBridge.Integrations.Apollo;
+using HapticBridge.Audio.Wasapi;
 using HapticBridge.UI.ViewModels;
 
 namespace HapticBridge.UI.Views;
@@ -11,16 +12,36 @@ public partial class MainWindow : Window
     private bool _audioHostBusy;
     private bool _closingControllerMonitoring;
     private ControllerModeOwnership.Lease? _externalLegacyLease;
+    private WirelessLatency? _overviewSource;
+    private long _overviewGeneration = -1;
+    private WirelessLatency.OverviewReading? _stoppedInput, _stoppedHaptic;
+
     private void StartLatency(object sender, RoutedEventArgs args)
     {
-        WirelessPanel.Latency.Selected = (MeasureInputLatency.IsChecked == true ? 1 : 0) |
-            (MeasureHapticLatency.IsChecked == true ? 2 : 0);
+        var latency = WirelessPanel.Latency;
+        latency.Selected = (latency.CanMeasureInput && MeasureInputLatency.IsChecked == true ? 1 : 0) |
+            (latency.MeasurementAvailable && MeasureHapticLatency.IsChecked == true ? 2 : 0);
         RefreshLatency();
     }
 
+    private void ChangeLatencySelection(object sender, RoutedEventArgs args)
+    {
+        if (WirelessPanel.Latency.Selected != 0) StartLatency(sender, args);
+        else RefreshLatency();
+    }
+
+    private void RefreshLatencyDetails(object sender, RoutedEventArgs args) => RefreshLatency();
+
+    private void ResizeLatencySummary(object sender, SizeChangedEventArgs args) =>
+        LatencySummaryGrid.Columns = args.NewSize.Width >= 560 ? 2 : 1;
+
     private void StopLatency(object sender, RoutedEventArgs args)
     {
-        WirelessPanel.Latency.Selected = 0;
+        var latency = WirelessPanel.Latency;
+        SyncOverviewWindow(latency);
+        _stoppedInput = LastRecorded(latency, haptic: false);
+        _stoppedHaptic = LastRecorded(latency, haptic: true);
+        latency.Selected = 0;
         RefreshLatency();
     }
 
@@ -55,14 +76,58 @@ public partial class MainWindow : Window
         }
     }
 
+    private void SyncOverviewWindow(WirelessLatency latency)
+    {
+        long generation = latency.DisplayWindow;
+        if (_overviewSource == latency && _overviewGeneration == generation && latency.MeasurementAvailable) return;
+        _overviewSource = latency;
+        _overviewGeneration = generation;
+        _stoppedInput = _stoppedHaptic = null;
+    }
+
+    private static WirelessLatency.OverviewReading? LastRecorded(WirelessLatency latency, bool haptic)
+    {
+        if (!latency.IsMeasuring(haptic ? WirelessLatency.Haptic : WirelessLatency.Input)) return null;
+        var result = latency.Overview(haptic, stoppedWindow: true);
+        return result.Boundary.Length == 0 ? null : result;
+    }
+
     private void RefreshLatency()
     {
         var latency = WirelessPanel.Latency;
+        int selected = latency.Selected;
+        MeasureInputLatency.IsEnabled = latency.CanMeasureInput;
+        MeasureHapticLatency.IsEnabled = latency.MeasurementAvailable;
+        LatencyStart.IsEnabled = selected == 0 && (
+            latency.CanMeasureInput && MeasureInputLatency.IsChecked == true ||
+            latency.MeasurementAvailable && MeasureHapticLatency.IsChecked == true);
+        LatencyStop.IsEnabled = selected != 0;
+        LatencyMeasurementState.Text = latency.MeasurementState;
         LatencyCue.IsEnabled = WirelessPanel.TestStatus().CanPlayWirelessTests;
-        InputLatencyHeadline.Text = latency.Headline(haptic: false);
-        HapticLatencyHeadline.Text = latency.Headline(haptic: true);
-        if (LatencyStages.IsExpanded) LatencyBreakdown.Text = latency.StageBreakdown();
-        if (LatencyAdvanced.IsExpanded) LatencyResults.Text = latency.Summary();
+        SyncOverviewWindow(latency);
+        bool stopped = selected == 0 && !latency.IsMeasuring(WirelessLatency.Input) && !latency.IsMeasuring(WirelessLatency.Haptic);
+        if (stopped && (_stoppedInput is not null || _stoppedHaptic is not null))
+            LatencyMeasurementState.Text = "Measurement stopped · Last recorded results";
+        var input = stopped && _stoppedInput is not null ? _stoppedInput : latency.Overview(haptic: false);
+        var haptic = stopped && _stoppedHaptic is not null ? _stoppedHaptic : latency.Overview(haptic: true);
+        InputLatencyHeadline.Text = input.Value;
+        InputLatencyDetails.Text = input.Statistics;
+        InputLatencyBoundary.Text = input.Boundary;
+        HapticLatencyHeadline.Text = haptic.Value;
+        HapticLatencyDetails.Text = haptic.Statistics;
+        HapticLatencyBoundary.Text = haptic.Boundary;
+        LatencyScope.Text = stopped && (_stoppedInput is not null || _stoppedHaptic is not null)
+            ? "Last recorded five-second window for each measurement."
+            : "Overview uses the last 5 seconds of retained samples.";
+        if (LatencyStages.IsExpanded) LatencyBreakdown.ItemsSource = latency.StageBreakdown();
+        if (LatencyAdvanced.IsExpanded)
+        {
+            LatencyTechnical.ItemsSource = latency.AdvancedTiming();
+            string text = latency.Summary();
+            const string timing = "Timing statistics and uncertainty";
+            int boundary = text.IndexOf(timing, StringComparison.Ordinal);
+            LatencyResults.Text = boundary < 0 ? text : text[..boundary].TrimEnd();
+        }
     }
 
     internal Task ShutdownWirelessAsync()

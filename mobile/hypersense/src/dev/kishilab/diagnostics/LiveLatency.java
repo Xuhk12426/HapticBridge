@@ -15,7 +15,7 @@ public final class LiveLatency {
     public static final String PROTOCOL = "hb-latency-1";
     public static final int INPUT = 1, HAPTIC = 2, DATA = 4, FIELDS = 26, BYTES = FIELDS * 8;
     public static final LiveLatency INSTANCE = new LiveLatency();
-    public volatile int selected, remote, overlaySelected;
+    public volatile int selected, remote, overlaySelected, gameplayOverlaySelected;
     public volatile long session;
     public volatile boolean connected, inputAvailable, peerSupported;
     public volatile String profile = "";
@@ -109,7 +109,7 @@ public final class LiveLatency {
     }
 
     public boolean enabled(int path) {
-        return connected && peerSupported && ((selected | overlaySelected | remote) & path) != 0;
+        return connected && peerSupported && ((selected | overlaySelected | gameplayOverlaySelected | remote) & path) != 0;
     }
 
     public void reset() {
@@ -292,7 +292,7 @@ public final class LiveLatency {
     public void append(java.nio.ByteBuffer frame, boolean withInput,
             long eventAge, long callback, long enqueue, long dequeue, long send) {
         Receipt sample = enabled(HAPTIC) ? receipt : null;
-        int flags = selected | overlaySelected | (profileId << 3);
+        int flags = selected | overlaySelected | gameplayOverlaySelected | (profileId << 3);
         Probe ping = probe;
         boolean hasData = withInput || sample != null || ping != null;
         frame.put((byte)(flags | (hasData ? DATA : 0)));
@@ -318,13 +318,16 @@ public final class LiveLatency {
         return snapshot;
     }
 
-    public String headlines(boolean expanded) {
+    public String headlines(boolean expanded) { return headlines(expanded, 0); }
+
+    public String headlines(boolean expanded, long since) {
         if (!connected) return "Input — inactive · Haptics — inactive";
         if (!peerSupported) return "Input — unavailable · Haptics — unavailable";
         ArrayList<Row> samples;
         lock.lock();
         try { samples = snapshotLocked(); }
         finally { lock.unlock(); }
+        if (since != 0) samples.removeIf(row -> row.loggedAt < since);
         String input = inputAvailable ? headline(samples, "Input", "Android event to VIIPER completion", expanded) :
                 "Input — inactive";
         if (inputAvailable && lacksRecentSamples(input)) {
@@ -405,7 +408,7 @@ public final class LiveLatency {
                 .append('/').append(late).append(" · queued PCM pairs ").append(buffered)
                 .append(" · discarded ").append(discarded).append(" · underruns ").append(underruns);
         out.append(selected != 0 ? "\nLocal measurement requested." :
-                overlaySelected != 0 ? "\nThe controller overlay is requesting measurements." :
+                (overlaySelected | gameplayOverlaySelected) != 0 ? "\nThe controller overlay is requesting measurements." :
                 remote != 0 && connected ? "\nPeer measurement requested." : "\nMeasurement stopped.");
         Clock sync = clock;
         if (connected && peerSupported && (sync == null || sync.error(System.nanoTime() - sync.offset) < 0))

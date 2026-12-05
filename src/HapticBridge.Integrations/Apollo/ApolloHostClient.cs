@@ -8,6 +8,11 @@ namespace HapticBridge.Integrations.Apollo;
 
 public enum ApolloAudioMode { Unreachable, Unsupported, Available, Enabled }
 
+public sealed record ApolloNetworkAddress(string Adapter, string Address, int Port)
+{
+    public string Endpoint => $"{Address}:{Port}";
+}
+
 public sealed record ApolloHostStatus(Uri WebUi, ApolloAudioMode AudioMode, bool IsInstalled)
 {
     public string? ConfigurationPath { get; init; }
@@ -19,6 +24,8 @@ public sealed record ApolloHostStatus(Uri WebUi, ApolloAudioMode AudioMode, bool
     public bool HasRunningApp { get; init; }
     public IReadOnlyList<string> Addresses { get; init; } = [];
     public string? HotspotAddress { get; init; }
+    public IReadOnlyList<ApolloNetworkAddress> NetworkAddresses { get; init; } = [];
+    public ApolloNetworkAddress? HotspotNetworkAddress { get; init; }
     public string? HostName { get; init; }
 }
 
@@ -58,8 +65,10 @@ public sealed class ApolloHostClient(ApolloIntegration apollo)
             TrustedInstalledExecutable = TrustedInstalledExecutable(installedExecutable, runningExecutable),
             CanStart = Path.IsPathFullyQualified(installedExecutable) && File.Exists(installedExecutable),
             UsesDualShock4 = string.Equals(config.Gamepad, "ds4", StringComparison.OrdinalIgnoreCase),
-            Addresses = lanAddresses,
-            HotspotAddress = hotspotAddress
+            Addresses = lanAddresses.Select(address => FormatLanAddress(IPAddress.Parse(address.Address), address.Port)).ToArray(),
+            HotspotAddress = hotspotAddress is null ? null : FormatLanAddress(IPAddress.Parse(hotspotAddress.Address), hotspotAddress.Port),
+            NetworkAddresses = lanAddresses,
+            HotspotNetworkAddress = hotspotAddress
         };
         try
         {
@@ -125,7 +134,7 @@ public sealed class ApolloHostClient(ApolloIntegration apollo)
         public override string ConfigurationPath => Path.Combine(Path.GetDirectoryName(executable)!, "config", "sunshine.conf");
     }
 
-    private static (IReadOnlyList<string> Lan, string? Hotspot) ReadAddresses(int port)
+    private static (IReadOnlyList<ApolloNetworkAddress> Lan, ApolloNetworkAddress? Hotspot) ReadAddresses(int port)
     {
         try
         {
@@ -135,20 +144,20 @@ public sealed class ApolloHostClient(ApolloIntegration apollo)
                 .Where(adapter => adapter.OperationalStatus == OperationalStatus.Up &&
                     adapter.NetworkInterfaceType is NetworkInterfaceType.Wireless80211 or NetworkInterfaceType.Ethernet)
                 .Where(adapter => !WindowsMobileHotspot.IsHotspotAdapter(adapter))
-                .Select(adapter => adapter.GetIPProperties())
+                .Select(adapter => (adapter.Name, Ip: adapter.GetIPProperties()))
                 .ToArray();
-            var routed = adapters.Where(properties => properties.GatewayAddresses.Any(gateway =>
+            var routed = adapters.Where(adapter => adapter.Ip.GatewayAddresses.Any(gateway =>
                 gateway.Address.AddressFamily == AddressFamily.InterNetwork && !gateway.Address.Equals(IPAddress.Any))).ToArray();
             var lan = (routed.Length > 0 ? routed : adapters)
-                .SelectMany(properties => properties.UnicastAddresses.Select(address => address.Address))
-                .Where(address => address.AddressFamily == AddressFamily.InterNetwork &&
-                    !IPAddress.IsLoopback(address) && !address.Equals(IPAddress.Any) &&
-                    !address.ToString().StartsWith("169.254.", StringComparison.Ordinal))
-                .Distinct()
-                .Take(4)
-                .Select(address => FormatLanAddress(address, port))
+                .SelectMany(adapter => adapter.Ip.UnicastAddresses
+                    .Select(address => (adapter.Name, address.Address)))
+                .Where(entry => entry.Address.AddressFamily == AddressFamily.InterNetwork &&
+                    !IPAddress.IsLoopback(entry.Address) && !entry.Address.Equals(IPAddress.Any) &&
+                    !entry.Address.ToString().StartsWith("169.254.", StringComparison.Ordinal))
+                .DistinctBy(entry => entry.Address)
+                .Select(entry => new ApolloNetworkAddress(entry.Name, entry.Address.ToString(), port))
                 .ToArray();
-            return (lan, hotspot is null ? null : FormatLanAddress(hotspot, port));
+            return (lan, hotspot is null ? null : new ApolloNetworkAddress("PC hotspot", hotspot.ToString(), port));
         }
         catch (NetworkInformationException) { return ([], null); }
     }

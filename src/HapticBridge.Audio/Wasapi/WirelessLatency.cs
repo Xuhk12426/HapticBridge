@@ -27,8 +27,15 @@ public sealed class WirelessLatency
     private long _session;
     internal int Remote;
     internal WirelessInputTiming? CompletedInput;
+    public bool IsMeasuring(int path) => Enabled(path);
     internal bool Enabled(int path) => ((Selected | Volatile.Read(ref Remote)) & path) != 0;
     internal int Profile;
+    internal volatile string? Renderer;
+    public bool MeasurementAvailable => Connected && PeerSupported;
+    public bool CanMeasureInput => MeasurementAvailable && InputAvailable;
+    public string MeasurementState => !MeasurementAvailable ? "Measurement unavailable"
+        : Selected != 0 ? "Measurement running"
+        : Volatile.Read(ref Remote) != 0 ? "Mobile measurement running" : "Measurement stopped";
     private long _lastReceipt;
 
     internal volatile bool Connected;
@@ -99,6 +106,7 @@ public sealed class WirelessLatency
             _lastReceipt = 0;
             Remote = 0;
             Profile = 0;
+            Renderer = null;
             CompletedInput = null;
             LatestSync = null;
             ProbeSent = AndroidLostPcm = AndroidUnderruns = AndroidCoalesced = AndroidBuffered = 0;
@@ -112,8 +120,12 @@ public sealed class WirelessLatency
 
     public void Reset() { lock (_gate) ClearWindow(); }
 
+    private long _displayWindow;
+    public long DisplayWindow => Interlocked.Read(ref _displayWindow);
+
     private void ClearWindow()
     {
+        Interlocked.Increment(ref _displayWindow);
         Volatile.Write(ref _resetAt, Now);
         _androidResetCutoff = null;
         _rows.Clear();
@@ -143,34 +155,67 @@ public sealed class WirelessLatency
         finally { Monitor.Exit(_gate); }
     }
 
-    public string Headline(bool haptic)
+    public sealed record OverviewReading(string Value, string Statistics, string Boundary);
+    public OverviewReading Overview(bool haptic, bool stoppedWindow = false)
     {
         var stages = haptic
             ? new[] { "Haptic sample to USB completion", "Haptic callback to USB completion", "Cue callback to USB completion" }
             : new[] { "Android event to VIIPER completion", "Android callback to VIIPER completion" };
         Row[] snapshot;
         lock (_gate) snapshot = _rows.Values.SelectMany(x => x.Rows).ToArray();
-        if (!Connected) return "Inactive";
-        if (!PeerSupported) return "Unavailable on this Mobile version";
-        if (!haptic && !InputAvailable) return "Inactive in this mode";
+        if (!Connected) return new("Inactive", "", "");
+        if (!PeerSupported) return new("Unavailable", "Mobile does not support latency telemetry.", "");
+        if (!haptic && !InputAvailable) return new("Unavailable", "Controller input is unavailable in this mode.", "");
+        if (!stoppedWindow && !Enabled(haptic ? Haptic : Input)) return new("Stopped", "", "");
         long now = Now;
         var latest = snapshot.Where(r => stages.Contains(r.Stage)).OrderByDescending(r => r.LoggedAt).FirstOrDefault();
-        var rows = snapshot.Where(r => r.Stage == latest.Stage && now - r.LoggedAt <= 5_000_000_000)
+        long end = stoppedWindow ? latest.LoggedAt : now;
+        var rows = snapshot.Where(r => r.Stage == latest.Stage && end - r.LoggedAt <= 5_000_000_000)
             .OrderBy(r => r.Ns).ToArray();
-        if (rows.Length == 0) return latest.Stage is null ? "Waiting for samples" : "Stale";
-        if (rows.Length < 3) return "Insufficient samples";
+        if (rows.Length == 0) return new(latest.Stage is null ? "Waiting for samples" : "Samples stale", "", "");
+        if (rows.Length < 3) return new("Insufficient samples", "", "");
         double median = rows[(rows.Length - 1) / 2].Ns / 1e6;
         double p95 = rows[(int)Math.Ceiling(rows.Length * .95) - 1].Ns / 1e6;
         double uncertainty = rows.Max(r => r.Uncertainty) / 1e6;
-        return FormattableString.Invariant($"{median:F1} ms median · {p95:F1} ms P95 · ±{uncertainty:F1} ms max uncertainty\n{latest.Stage}");
+        return new(FormattableString.Invariant($"{median:F1} ms"),
+            FormattableString.Invariant($"Median · P95 {p95:F1} ms · ±{uncertainty:F1} ms max uncertainty"),
+            latest.Stage);
     }
 
-    public string StageBreakdown()
+    public string Headline(bool haptic)
+    {
+        var reading = Overview(haptic);
+        return string.Join("\n", new[] { reading.Value, reading.Statistics, reading.Boundary }
+            .Where(value => value.Length > 0));
+    }
+
+    public sealed record StageReading(string Stage, string Median, string P95, long Count, string Uncertainty);
+
+    public StageReading[] StageBreakdown()
     {
         KeyValuePair<string, StageStatistics>[] stages;
         lock (_gate) stages = _rows.Select(x => KeyValuePair.Create(x.Key, x.Value.Snapshot())).ToArray();
-        return string.Join(Environment.NewLine, stages.Select(stage =>
-            FormattableString.Invariant($"{stage.Key}   {stage.Value.P50 / 1e6:F2} ms median   n={stage.Value.Count}")));
+        return stages.OrderBy(stage => stage.Key, StringComparer.Ordinal).Select(stage => new StageReading(
+            stage.Key, (stage.Value.P50 / 1e6).ToString("F1", CultureInfo.InvariantCulture),
+            (stage.Value.P95 / 1e6).ToString("F1", CultureInfo.InvariantCulture), stage.Value.Count,
+            (stage.Value.Uncertainty / 1e6).ToString("F1", CultureInfo.InvariantCulture))).ToArray();
+    }
+
+    public sealed record TimingDetails(string Stage, string Percentiles, string Range, string Context);
+
+    public TimingDetails[] AdvancedTiming()
+    {
+        KeyValuePair<string, StageStatistics>[] stages;
+        lock (_gate) stages = _rows.Select(x => KeyValuePair.Create(x.Key, x.Value.Snapshot())).ToArray();
+        return stages.OrderBy(stage => stage.Key, StringComparer.Ordinal).Select(stage =>
+        {
+            var stat = stage.Value;
+            return new TimingDetails(stage.Key,
+                FormattableString.Invariant($"Median {stat.P50 / 1e6:F2} · P95 {stat.P95 / 1e6:F2} · P99 {stat.P99 / 1e6:F2} ms"),
+                FormattableString.Invariant($"Latest {stat.Latest / 1e6:F2} · Mean {stat.Mean / 1e6:F2} · Range {stat.Min / 1e6:F2}–{stat.Max / 1e6:F2} ms"),
+                FormattableString.Invariant($"{stat.Count:N0} samples · ±{stat.Uncertainty / 1e6:F2} ms max uncertainty") +
+                (stat.Count < 1000 ? " · Limited samples for P99" : ""));
+        }).ToArray();
     }
 
     public string Summary(bool export = false)
@@ -193,11 +238,13 @@ public sealed class WirelessLatency
         string state = !Connected ? "No active wireless session." : PeerSupported ?
             (InputAvailable ? "Standalone input and haptics." : "Haptics active. No input path in this mode.") :
             "Mobile does not support latency telemetry.";
-        var output = new StringBuilder(state).AppendLine().Append("Session ").Append(session)
-            .Append(" · Profile ").Append(Profile == 0 ? "unknown" : ((char)(64 + Profile)).ToString()).AppendLine(". Rows with ± include timing uncertainty. USB/relay completion is a software boundary.");
-        output.Append("Android missing/late PCM ").Append(AndroidLostPcm).Append(" · underrun pairs ").AppendLine(AndroidUnderruns.ToString(CultureInfo.InvariantCulture));
+        string renderer = Renderer ?? (Profile == 0 ? "Unknown" : $"Profile {(char)(64 + Profile)}");
+        var output = new StringBuilder("Session and renderer").AppendLine().AppendLine(state).Append("Session ").Append(session)
+            .Append(" · Renderer ").AppendLine(renderer).AppendLine();
+        output.AppendLine("PCM delivery and input").Append("Android missing/late PCM ").Append(AndroidLostPcm).Append(" · underrun pairs ").AppendLine(AndroidUnderruns.ToString(CultureInfo.InvariantCulture));
         output.Append("Android queued PCM pairs ").AppendLine(AndroidBuffered.ToString(CultureInfo.InvariantCulture));
         output.Append("Android coalesced input ").AppendLine(AndroidCoalesced.ToString(CultureInfo.InvariantCulture));
+        output.AppendLine().AppendLine("Measurement retention");
         output.AppendLine(Selected != 0 ? "Local measurement requested." :
             Remote != 0 && Connected ? "Peer measurement requested." : "Measurement stopped.");
         if (waitingForReset && Connected && PeerSupported && InputAvailable && Enabled(Input))
@@ -206,6 +253,8 @@ public sealed class WirelessLatency
         output.AppendLine($"Stage rows collected {collected} · retained {retained} · evicted {collected - retained}");
         output.AppendLine(StatisticalCoverage);
         if (retained == 0) output.AppendLine("Waiting for measured input or haptic data.");
+        output.AppendLine().AppendLine("Timing statistics and uncertainty")
+            .AppendLine("USB and VIIPER completion are software measurement boundaries.");
         foreach (var stage in stages)
         {
             var stat = stage.Value;

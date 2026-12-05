@@ -29,39 +29,47 @@
         <Border Style="{StaticResource WirelessCard}">
             <StackPanel>
                 <TextBlock Text="DualSense Wireless" FontSize="24" FontWeight="SemiBold" />
-                <TextBlock Style="{StaticResource WirelessCaption}" Margin="0,4,0,12"
-                           Text="Connect Mobile for Native DualSense or stream through your existing Legacy / Cortex setup." />
-                <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
+
+                <StackPanel Orientation="Horizontal" Margin="0,8,0,4">
                     <Ellipse x:Name="StatusDot" Width="8" Height="8" Margin="1,0,8,0" VerticalAlignment="Center" />
                     <TextBlock x:Name="ConnectionHeadline" FontSize="16" FontWeight="SemiBold" TextWrapping="Wrap"
                                AutomationProperties.LiveSetting="Polite" />
                 </StackPanel>
-                <TextBlock x:Name="ConnectionDetails" Style="{StaticResource WirelessCaption}" Margin="17,0,0,7" />
-                <WrapPanel>
-                    <Button x:Name="SessionButton" Click="ToggleSession" Margin="0,0,6,5" />
-                    <Button x:Name="DevicesButton" Content="Paired devices" Style="{StaticResource WirelessAction}" Click="OpenDevices" />
-                </WrapPanel>
+                <TextBlock x:Name="OperatingStatus" FontSize="19" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,3,0,2" />
+                <TextBlock x:Name="OperatingDetails" Style="{StaticResource WirelessCaption}" Margin="0,0,0,4" />
+                <TextBlock x:Name="ConnectionDetails" Style="{StaticResource WirelessCaption}" Margin="0,0,0,4" />
                 <TextBlock x:Name="ConnectionError" Style="{StaticResource WirelessCaption}" Foreground="{DynamicResource ErrorBrush}" />
             </StackPanel>
         </Border>
         <Border Style="{StaticResource WirelessCard}">
             <StackPanel>
-                <DockPanel Margin="0,0,0,7">
-                    <Button Content="Open Testing" Click="OpenTesting" DockPanel.Dock="Right"
-                            Style="{StaticResource WirelessAction}" Margin="8,0,0,0" />
-                    <TextBlock Text="Session readiness" FontSize="17" FontWeight="SemiBold" VerticalAlignment="Center" />
-                </DockPanel>
-                <UniformGrid Columns="3">
+                <TextBlock Text="Session readiness" FontSize="17" FontWeight="SemiBold" Margin="0,0,0,8" />
+                <UniformGrid x:Name="ReadinessGrid" Columns="3" SizeChanged="ResizeReadiness">
                     <Border Style="{StaticResource StatusTile}"><StackPanel>
                         <TextBlock Text="Physical controller" FontWeight="SemiBold" />
-                        <TextBlock x:Name="PhysicalStatus" Style="{StaticResource WirelessCaption}" />
+                        <Grid Margin="0,4,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="43*" MaxWidth="118" />
+                                <ColumnDefinition Width="57*" />
+                            </Grid.ColumnDefinitions>
+                            <Image x:Name="PhysicalArtwork" Stretch="Uniform" VerticalAlignment="Center"
+                                   Margin="0,0,8,0" />
+                            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                <TextBlock x:Name="PhysicalName" TextWrapping="Wrap" FontWeight="SemiBold" />
+                                <TextBlock x:Name="PhysicalStatus" Style="{StaticResource WirelessCaption}" />
+                            </StackPanel>
+                        </Grid>
                     </StackPanel></Border>
                     <Border Style="{StaticResource StatusTile}"><StackPanel>
                         <TextBlock Text="Virtual controller and owner" FontWeight="SemiBold" />
                         <TextBlock x:Name="VirtualStatus" Style="{StaticResource WirelessCaption}" />
                     </StackPanel></Border>
                     <Border Style="{StaticResource StatusTile}"><StackPanel>
-                        <TextBlock Text="HyperSense haptics" FontWeight="SemiBold" />
+                        <TextBlock Text="Windows haptic capture" FontWeight="SemiBold" TextWrapping="Wrap" />
+                        <TextBlock x:Name="CaptureStatus" Style="{StaticResource WirelessCaption}" />
+                    </StackPanel></Border>
+                    <Border Style="{StaticResource StatusTile}"><StackPanel>
+                        <TextBlock Text="Haptic feedback" FontWeight="SemiBold" />
                         <TextBlock x:Name="HapticStatus" Style="{StaticResource WirelessCaption}" />
                     </StackPanel></Border>
                     <Border Style="{StaticResource StatusTile}"><StackPanel>
@@ -69,14 +77,15 @@
                         <TextBlock x:Name="CompanionStatus" Style="{StaticResource WirelessCaption}" />
                     </StackPanel></Border>
                     <Border Style="{StaticResource StatusTile}"><StackPanel>
-                        <TextBlock Text="Phone audio" FontWeight="SemiBold" />
+                        <TextBlock Text="Game audio" FontWeight="SemiBold" />
                         <TextBlock x:Name="AudioStatus" Style="{StaticResource WirelessCaption}" />
                     </StackPanel></Border>
-                    <Border Style="{StaticResource StatusTile}"><StackPanel>
-                        <TextBlock Text="Operating mode" FontWeight="SemiBold" />
-                        <TextBlock x:Name="OperatingStatus" Style="{StaticResource WirelessCaption}" />
-                    </StackPanel></Border>
                 </UniformGrid>
+                <WrapPanel>
+                    <Button x:Name="SessionButton" Click="ToggleSession" Margin="0,0,6,5" />
+                    <Button x:Name="DevicesButton" Content="Paired devices" Style="{StaticResource WirelessAction}" Click="OpenDevices" />
+                    <Button Content="Open Testing" Click="OpenTesting" Style="{StaticResource WirelessAction}" />
+                </WrapPanel>
             </StackPanel>
         </Border>
         <Border Style="{StaticResource WirelessCard}">
@@ -89,7 +98,7 @@
                         <ComboBoxItem Content="Haptic testing only" />
                     </ComboBox>
                     <TextBlock x:Name="ModeDescription" Style="{StaticResource WirelessCaption}" Margin="0,5,0,9" />
-                    <CheckBox x:Name="PhoneAudio" Content="Send Windows game audio to Mobile"
+                    <CheckBox x:Name="PhoneAudio" Content="Enable standalone Mobile listening audio"
                               Foreground="{DynamicResource TextPrimaryBrush}" Margin="0,0,0,10" />
                     <TextBlock x:Name="AddressLabel" Text="Network interface" FontWeight="SemiBold" Margin="0,0,0,5" />
                     <ComboBox x:Name="AddressPicker" AutomationProperties.LabeledBy="{Binding ElementName=AddressLabel}" />
