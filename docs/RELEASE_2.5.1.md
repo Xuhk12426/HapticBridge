@@ -13,16 +13,27 @@
 
 ## Compatibility and verification
 
-HapticBridge 2.x native haptics currently target HyperSense-compatible Razer Kishi controllers, with prior physical local-playback verification only on the Kishi V2 Pro. Newer Razer Sensa HD controllers, including the Kishi Ultra and V3 Pro, may not work properly or may produce no haptic output because their communication protocols and firmware processing may differ. Sensa HD compatibility has not been established. Users may experiment where existing hardware checks permit; controller input support is separate from native haptic compatibility.
+HapticBridge 2.5.1 native haptics support the Razer Kishi V2 Pro (HyperSense), with prior physical local-playback verification. The current native USB driver does not support the Kishi Ultra, V3 Pro or V3 Pro XL (Sensa HD). Dedicated Sensa HD support and legacy PCM firmware compatibility are under investigation. Controller input support is separate from native haptic compatibility. See the [README compatibility table](../README.md#firmware-native-and-compatibility) for details.
 
 Earlier local playback was physically verified on the Vivo S7e and Kishi V2 Pro. The revised private candidate reported 157 passing consolidated tests and emulator validation; 23 revised screenshots were reviewed. Emulator and simulated hardware results are not physical gameplay verification. Physical strength on 2.5.1, direct hotspot gameplay, sustained wireless haptics, end-to-end actuator latency, integrated ARM runtime and extended recovery remain pending. **Artemis remains experimental / Work in Progress.**
 
 ## Downloads and setup
 
 - [Windows x64 ZIP](https://github.com/Xuhk12426/HapticBridge/releases/download/v2.5.1/HapticBridge-2.5.1-Windows-x64.zip)
-- [Android ARM64 (recommended for most phones)](https://github.com/Xuhk12426/HapticBridge/releases/download/v2.5.1/HapticBridge-Mobile-2.5.1-arm64-v8a.apk)
-- Other Android ABIs: [armeabi-v7a](https://github.com/Xuhk12426/HapticBridge/releases/download/v2.5.1/HapticBridge-Mobile-2.5.1-armeabi-v7a.apk), [x86](https://github.com/Xuhk12426/HapticBridge/releases/download/v2.5.1/HapticBridge-Mobile-2.5.1-x86.apk), [x86_64](https://github.com/Xuhk12426/HapticBridge/releases/download/v2.5.1/HapticBridge-Mobile-2.5.1-x86_64.apk).
-- Windows 11 x64, .NET 10 Desktop Runtime, VIIPER/USB-IP and Android 10+ with USB host support are required for standalone PC play. Integrated streaming also requires a compatible Apollo host.
+### Which Android APK should I download?
+
+All four APKs require **Android 10 (API 29) or later**. The ABI in the filename identifies the processor architecture, not the Android OS version.
+
+| APK | Intended devices |
+| --- | --- |
+| [arm64-v8a](https://github.com/Xuhk12426/HapticBridge/releases/download/v2.5.1/HapticBridge-Mobile-2.5.1-arm64-v8a.apk) | **Recommended for most users.** Modern 64-bit ARM Android phones and tablets, including most Snapdragon, MediaTek, Exynos and Tensor devices running a 64-bit Android OS. |
+| [armeabi-v7a](https://github.com/Xuhk12426/HapticBridge/releases/download/v2.5.1/HapticBridge-Mobile-2.5.1-armeabi-v7a.apk) | Older or legacy devices running 32-bit ARM Android. Must still meet the Android 10+ requirement. |
+| [x86_64](https://github.com/Xuhk12426/HapticBridge/releases/download/v2.5.1/HapticBridge-Mobile-2.5.1-x86_64.apk) | Primarily 64-bit x86 Android emulators and development/testing environments; also architecture-compatible Intel/AMD Android devices. |
+| [x86](https://github.com/Xuhk12426/HapticBridge/releases/download/v2.5.1/HapticBridge-Mobile-2.5.1-x86.apk) | Primarily 32-bit x86 Android emulators and legacy x86 testing environments. |
+
+**If you are installing HapticBridge on a normal modern Android phone, choose `arm64-v8a`.** The x86 builds are primarily provided for testing and emulation, not typical ARM phones. If unsure, check your device's supported ABIs (for example, `adb shell getprop ro.product.cpu.abilist`). Emulator availability does not imply physical USB haptics verification.
+
+Windows 11 x64, .NET 10 Desktop Runtime, VIIPER/USB-IP and Android 10+ with USB host support are required for standalone PC play. Integrated streaming also requires a compatible Apollo host.
 
 Windows binaries use a self-signed Authenticode certificate, which Windows does not trust by default. Windows may display an unknown-publisher or trust warning. Verify the downloaded archive against the published SHA-256 checksums; do not disable Windows security protections.
 
