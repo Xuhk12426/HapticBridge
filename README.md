@@ -6,7 +6,7 @@ Bring game-authored DualSense haptics from compatible Windows games to compatibl
 
 HapticBridge 2.x introduces **DualSense Wireless**, turning an Android phone and a compatible Razer Kishi controller into a standalone wireless virtual DualSense for PC gaming. Play on your PC display while the phone provides touchpad, motion controls, optional audio and direct HyperSense feedback. The existing 1.x external Apollo/Artemis/Cortex workflow remains available. HapticBridge 2.5.1 is the latest recommended release, including experimental integrated Artemis game streaming and an offline controller and haptic testing laboratory.
 
-**Newer Razer Kishi controllers with Sensa HD Haptics may use a different haptic protocol and might not work properly with HapticBridge 2.x. I'm working on compatibility.**
+**Controller compatibility (2.5.1): Native haptics currently support the Razer Kishi V2 Pro (HyperSense). The Kishi Ultra, V3 Pro and V3 Pro XL (Sensa HD Haptics) are not supported by the current native haptic driver. I'm investigating backward compatibility and dedicated Sensa HD support.** See the [controller compatibility table](#firmware-native-and-compatibility) below. Controller input compatibility is separate from haptic compatibility.
 
 | Release | Downloads |
 | --- | --- |
@@ -24,7 +24,7 @@ HapticBridge 2.x introduces **DualSense Wireless**, turning an Android phone and
 ### Features
 
 - Standalone wireless controller input over the local network, with an audio-capable virtual USB DualSense provided by VIIPER/USB-IP.
-- Direct stereo playback of game-authored haptic waveforms on compatible Razer Kishi controllers through HyperSense; no Apollo, Artemis, Razer Cortex, or virtual audio cables are required in standalone mode.
+- Direct stereo playback of game-authored haptic waveforms through the Kishi V2 Pro's native HyperSense protocol; no Apollo, Artemis, Razer Cortex, or virtual audio cables are required in standalone mode.
 - Automatic PC discovery, six-digit PIN pairing, saved-device reconnection and device management.
 - Dedicated Windows DualSense Wireless tab with separate phone and controller readiness indicators.
 - Native two-contact touchscreen touchpad, touchpad click, virtual DualSense buttons, and phone gyroscope and accelerometer input.
@@ -92,7 +92,21 @@ No Windows connection is needed for these local tests. See the [cue comparison a
 
 **Firmware Native — Kishi V2 Pro Tuned (Profile E)** is the default renderer on every launch for Diagnostics and standalone wireless. Fresh installs start at 100% unity gain; deliberately saved strength settings are preserved. It delivers full-range stereo PCM16 without the historical host peak/RMS or clip-wide attenuation, while retaining the controller's native firmware protections. The owner physically verified local Alpha 3.5 playback on a Vivo S7e and Razer Kishi V2 Pro at 100%. Software tests found byte-identical USB payloads for identical 48 kHz input under equivalent settings. Physical wireless verification is pending. Profiles A–D remain available as optional local legacy comparisons, not production wireless renderers. Nine Mobile host suites, 138 Windows/JVM checks and 128 API 29 emulator checks passed in the reported stable-release validation.
 
-Android requires 10 or later and compatible USB host/OTG. Standalone PC play uses the Windows 11 x64 counterpart, .NET 10 Desktop Runtime and an audio-capable VIIPER/USB-IP setup. HapticBridge 2.x native haptics currently target HyperSense-compatible Razer Kishi controllers, with prior physical local-playback verification only on the Kishi V2 Pro. Newer Razer Sensa HD controllers, including the Kishi Ultra and V3 Pro, may not work properly or may produce no haptic output because their communication protocols and firmware processing may differ. Sensa HD compatibility has not been established. Users may experiment where existing hardware checks permit; controller input support is separate from native haptic compatibility. See the [2.5.1 compatibility matrix](docs/COMPATIBILITY_2.5.1.md) for current requirements and verification boundaries. The following links describe earlier 2.5.0 evidence. [Compatibility matrix](https://github.com/Xuhk12426/HapticBridge/blob/v2.5.0/docs/COMPATIBILITY_2.5.0.md) · [Setup and troubleshooting](https://github.com/Xuhk12426/HapticBridge/blob/v2.5.0/docs/RELEASE_2.5.0.md) · [Wireless parity measurements](https://github.com/Xuhk12426/HapticBridge/blob/v2.5.0/docs/FIRMWARE_NATIVE_2.5.0.md)
+Android requires 10 or later and compatible USB host/OTG. Standalone PC play uses the Windows 11 x64 counterpart, .NET 10 Desktop Runtime and an audio-capable VIIPER/USB-IP setup. HapticBridge 2.5.1 communicates directly with controller firmware over USB, bypassing the Razer Cortex/Nexus software compatibility layer. The current native haptic driver targets the Kishi V2 Pro (`1532:0717`) and its USB endpoint layout. Native haptic support is not interchangeable with general controller input support.
+
+| Controller | Haptic technology | Native haptics in 2.5.1 | Protocol research |
+| --- | --- | --- | --- |
+| Razer Kishi V2 Pro | HyperSense | Supported; local playback physically verified | Legacy stereo PCM16 (`55 AA … FE 79`) |
+| Razer Kishi Ultra | Sensa HD | Not supported | Third-party `0x0E` playback demonstrated; legacy PCM probes reportedly silent |
+| Razer Kishi V3 Pro | Sensa HD | Not supported | Third-party `0x0E` playback demonstrated; legacy PCM acceptance unverified |
+| Razer Kishi V3 Pro XL | Sensa HD | Not supported | Third-party Sensa playback demonstrated; legacy PCM acceptance unverified |
+| Other controllers | Device-dependent | Not established | Further investigation required |
+
+**Sensa HD compatibility is under investigation.** The demonstrated newer-controller playback paths use host-side conversion of PCM into encoded amplitude/frequency effects rather than the V2 Pro's raw PCM streaming protocol. The same game-authored haptic source can be used, but USB protocol compatibility cannot be assumed. Whether newer firmware retains a legacy PCM decoder remains unconfirmed. Third-party results are not HapticBridge hardware validation, and no dedicated Sensa HD renderer is included in 2.5.1.
+
+Research references: [RetroRazer](https://github.com/XipleETH/RetroRazer-/blob/claude/razer-sense-vibration-qswmy8/patches/retroarch-sensa/HAPTICS_RESEARCH.md) (V2 Pro), [Moonlight V+ R](https://github.com/peterHPY/moonlight-vplus-r/blob/rebuilt/app/src/main/java/com/limelight/binding/input/haptics/RazerKishiHapticsSink0E.kt) (Ultra), [Rumblebridge](https://github.com/Mokomis/rumblebridge#the-haptics-protocol-briefly) (V3 Pro), and [Moonlight V+ PR #636](https://github.com/qiin2333/moonlight-vplus/pull/636) (V3 Pro XL).
+
+See the [2.5.1 compatibility matrix](docs/COMPATIBILITY_2.5.1.md) for release requirements and verification boundaries. The following links describe earlier 2.5.0 evidence. [Compatibility matrix](https://github.com/Xuhk12426/HapticBridge/blob/v2.5.0/docs/COMPATIBILITY_2.5.0.md) · [Setup and troubleshooting](https://github.com/Xuhk12426/HapticBridge/blob/v2.5.0/docs/RELEASE_2.5.0.md) · [Wireless parity measurements](https://github.com/Xuhk12426/HapticBridge/blob/v2.5.0/docs/FIRMWARE_NATIVE_2.5.0.md)
 
 ## Getting started with integrated game streaming (2.5.1)
 
@@ -174,6 +188,9 @@ Both games were verified in HapticBridge 1.3.2 using Apollo, Artemis, and the Ra
 | Razer Kishi V2 Pro | Tested through Android with Artemis and Audio to Haptics |
 | Razer Kishi Ultra | Unverified |
 | Razer Kishi V3 Pro | Unverified |
+| Razer Kishi V3 Pro XL | Unverified |
+
+The legacy 1.x workflow relies on Razer's Audio to Haptics software. Its compatibility with Sensa HD devices is separate from the 2.x native USB driver and has not been verified in HapticBridge.
 
 Controller input and haptic feedback are separate checks. If your controller or game is unlisted, use HapticBridge’s built-in haptics test to check the controller, then test audio and haptics in the game.
 
@@ -233,7 +250,7 @@ The intended architecture uses Artemis and Apollo for video and ordinary game au
 - [ ] Consistent functionality across Android and iOS.
 
 ### HapticBridge 4.x — Controller Expansion
-- [ ] Investigate Razer Sensa HD protocol and firmware compatibility; expand support to additional controllers with compatible haptic hardware.
+- [ ] Investigate legacy HyperSense PCM acceptance on Sensa HD controllers (Kishi Ultra, V3 Pro and V3 Pro XL), develop a separate Sensa HD backend if needed, and physically verify support before declaring compatibility.
 
 *Roadmap features are subject to technical feasibility, hardware compatibility, and testing.*
 
