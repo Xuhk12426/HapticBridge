@@ -168,7 +168,7 @@ public final class StreamingService extends Service {
         PendingIntent stopAction = PendingIntent.getService(this, 0, stop, PendingIntent.FLAG_IMMUTABLE);
         Notification notification = new Notification.Builder(this, "haptics")
                 .setSmallIcon(android.R.drawable.stat_sys_data_bluetooth)
-                .setContentTitle("HapticBridge Mobile")
+                .setContentTitle(getApplicationInfo().loadLabel(getPackageManager()))
                 .setContentText("Wireless haptic streaming active")
                 .setContentIntent(content)
                 .addAction(new Notification.Action.Builder(null, "Stop", stopAction).build())

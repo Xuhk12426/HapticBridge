@@ -23,6 +23,37 @@ def replace_once(path, before, after):
     path.write_text(text.replace(before, after), encoding="utf-8")
 
 
+def apply_branding(output, app_name):
+    app = output / "app"
+    gradle = app / "build.gradle"
+    replace_once(gradle, "    defaultConfig {", f"""    defaultConfig {{
+        resValue "string", "hapticbridge_app_label", "{app_name}"
+        buildConfigField "String", "STREAMING_CLIENT_NAME", '"{app_name}"'""")
+    for flavor, upstream_label in (("nonRoot_game", "app_label"), ("root", "app_label_root"),
+                                   ("game", "app_label_game")):
+        replace_once(app / "src" / flavor / "AndroidManifest.xml",
+                     f'android:label="@string/{upstream_label}"',
+                     'android:label="@string/hapticbridge_app_label"')
+
+    manifest = app / "src/main/AndroidManifest.xml"
+    tree = ET.parse(manifest)
+    application = tree.find("application")
+    application.set(ANDROID + "label", "@string/hapticbridge_app_label")
+    launcher = application.find(f'activity[@{ANDROID}name="dev.hapticbridge.mobile.MainActivity"]')
+    launcher.attrib.pop(ANDROID + "label", None)
+    tree.write(manifest, encoding="utf-8", xml_declaration=True)
+
+    # Keep the installed package suffix while disabling Android debugging for distribution.
+    replace_once(gradle, 'applicationIdSuffix ".noirdebug"',
+                 'applicationIdSuffix ".noirdebug"\n            debuggable false')
+
+    # Apollo reads devicename when pairing. The client ID and certificate stay the same.
+    http = app / "src/main/java/com/limelight/nvstream/http/NvHTTP.java"
+    replace_once(http, "import com.limelight.utils.DeviceUtils;\n", "")
+    replace_once(http, "this.deviceName = DeviceUtils.getModel();",
+                 "this.deviceName = BuildConfig.STREAMING_CLIENT_NAME;")
+
+
 def apply_openssl_replacement(output, archive):
     destination = output / NATIVE_CORE / "openssl"
     prefix = f"moonlight-android-{OPENSSL_MOONLIGHT_PIN}/{NATIVE_CORE.as_posix()}/openssl/"
@@ -216,15 +247,15 @@ def main():
         component.set(ANDROID + "name", "dev.hapticbridge.mobile" + component.get(ANDROID + "name"))
         if component.tag == "activity":
             component.set(ANDROID + "theme", "@android:style/Theme.Material.Light.NoActionBar")
-            component.set(ANDROID + "label", "HapticBridge Streaming Lab")
         app.append(component)
     merged.write(manifest, encoding="utf-8", xml_declaration=True)
 
     gradle = output / "app/build.gradle"
     replace_once(gradle, 'applicationId "com.limelight"', 'applicationId "dev.hapticbridge.artemislab"')
     replace_once(gradle, "minSdk 21", "minSdk 29")
-    replace_once(gradle, "versionCode = 57", "versionCode = 61")
-    replace_once(gradle, 'versionName "20.2.6"', 'versionName "2.5.1"')
+    replace_once(gradle, "versionCode = 57", f'versionCode = {hb.get(ANDROID + "versionCode")}')
+    replace_once(gradle, 'versionName "20.2.6"', f'versionName "{hb.get(ANDROID + "versionName")}"')
+    apply_branding(output, hb.find("application").get(ANDROID + "label"))
     mobile = output / "app/src/main/java/dev/hapticbridge/mobile"
     for name in ("HostAssociation.java", "ArtemisSession.java"):
         shutil.copyfile(root / "tools/ArtemisLab" / name, mobile / name)

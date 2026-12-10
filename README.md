@@ -1,5 +1,7 @@
 # HapticBridge
 
+[HapticBridge 2.5.2 release and downloads](docs/RELEASE_2.5.2.md) · [Android application identity](docs/ANDROID_BRANDING.md)
+
 <img src="src/HapticBridge.UI/Assets/RazerDualSenseInstaller.png" alt="HapticBridge logo" width="160">
 
 Bring game-authored DualSense haptics from compatible Windows games to supported Android-connected controllers, such as the Razer Kishi V2 Pro. HapticBridge lets compatible games recognize an audio-capable virtual DualSense and generate dedicated haptic feedback rather than deriving vibration solely from the ordinary game soundtrack.
@@ -8,7 +10,8 @@ HapticBridge 2.x introduces **DualSense Wireless**, turning an Android phone and
 
 | Release | Status | Downloads |
 | --- | --- | --- |
-| 2.5.0 | Latest stable — Firmware Native haptics | [Signed Android APK](https://github.com/Xuhk12426/HapticBridge/releases/download/v2.5.0/HapticBridge-Mobile-2.5.0.apk) · [Windows Alpha 3.1 counterpart](https://github.com/Xuhk12426/HapticBridge/releases/download/v2.5.0/HapticBridge-2.5.0-alpha.3.1-windows-x64.zip) · [Release notes](https://github.com/Xuhk12426/HapticBridge/releases/tag/v2.5.0) · [SHA-256](https://github.com/Xuhk12426/HapticBridge/releases/download/v2.5.0/SHA256SUMS.txt) |
+| 2.5.2 | Latest stable — Android branding fix | [Windows x64](https://github.com/Xuhk12426/HapticBridge/releases/download/v2.5.2/HapticBridge-2.5.2-Windows-x64.zip) · [Android ARM64](https://github.com/Xuhk12426/HapticBridge/releases/download/v2.5.2/HapticBridge-Mobile-2.5.2-arm64-v8a.apk) · [All downloads](https://github.com/Xuhk12426/HapticBridge/releases/tag/v2.5.2) · [SHA-256](https://github.com/Xuhk12426/HapticBridge/releases/download/v2.5.2/SHA256SUMS.txt) |
+| 2.5.0 | Previous release — Firmware Native haptics | [Signed Android APK](https://github.com/Xuhk12426/HapticBridge/releases/download/v2.5.0/HapticBridge-Mobile-2.5.0.apk) · [Windows Alpha 3.1 counterpart](https://github.com/Xuhk12426/HapticBridge/releases/download/v2.5.0/HapticBridge-2.5.0-alpha.3.1-windows-x64.zip) · [Release notes](https://github.com/Xuhk12426/HapticBridge/releases/tag/v2.5.0) · [SHA-256](https://github.com/Xuhk12426/HapticBridge/releases/download/v2.5.0/SHA256SUMS.txt) |
 | 1.4.2 | Legacy — external Apollo/Artemis setup | [Windows installer](https://github.com/Xuhk12426/HapticBridge/releases/download/v1.4.2/HapticBridge-Setup-1.4.2.5-x64.exe) · [Release notes](https://github.com/Xuhk12426/HapticBridge/releases/tag/v1.4.2) · [Checksum](https://github.com/Xuhk12426/HapticBridge/releases/download/v1.4.2/HapticBridge-Setup-1.4.2.5-x64.exe.sha256) |
 
 **[Project website](https://xuhk12426.github.io/HapticBridge/)**
@@ -29,14 +32,14 @@ HapticBridge 2.x introduces **DualSense Wireless**, turning an Android phone and
 - Offline Android Diagnostics with a PlayStation-style graphical controller tester, live inputs, touchpad and motion feedback, stereo haptic cues, WAV import, profile comparison and local diagnostic export.
 - Optional compact and expanded Android latency overlay; simplified Windows input and haptic latency panels with stage breakdowns, percentiles, uncertainty and exports.
 - Independent per-stage latency trace retention and improved Reset behavior.
-- **Artemis — Work in Progress — Implemented, Not Yet Verified.** The separate test build implements the host browser, pairing and library. Integrated gameplay remains gated. The 1.x external Apollo/Artemis workflow is still available. [Integration status](https://github.com/Xuhk12426/HapticBridge/blob/v2.5.0/docs/ARTEMIS_WIP.md)
+- **Artemis — Work in Progress.** Integrated game streaming is available with existing launch requirements. The 1.x external Apollo/Artemis workflow is still available. [Integration status](https://github.com/Xuhk12426/HapticBridge/blob/main/docs/ARTEMIS_STATUS.md)
 
 Standalone mode does not stream video or provide physical adaptive triggers. The Android-only Diagnostics mode can be used without Windows, Apollo, Artemis or internet access.
 
 ### Getting started with 2.x
 
-1. Download the [Windows Alpha 3.1 portable release](https://github.com/Xuhk12426/HapticBridge/releases/tag/v2.5.0-alpha.3.1). Extract the ZIP and keep all published files together. Standalone wireless play requires Windows 11 x64, the .NET 10 Desktop Runtime and a working VIIPER/USB-IP setup.
-2. Install the [signed Mobile 2.5.0 APK](https://github.com/Xuhk12426/HapticBridge/releases/download/v2.5.0/HapticBridge-Mobile-2.5.0.apk) on Android 10 or later with USB host support. For wireless play, open both applications on the same local network (home Wi-Fi or a PC hotspot).
+1. Download the [Windows 2.5.2 portable release](https://github.com/Xuhk12426/HapticBridge/releases/download/v2.5.2/HapticBridge-2.5.2-Windows-x64.zip). Extract the ZIP and keep all published files together. Standalone wireless play requires Windows 11 x64, the .NET 10 Desktop Runtime and a working VIIPER/USB-IP setup.
+2. Install the [signed Mobile 2.5.2 ARM64 APK](https://github.com/Xuhk12426/HapticBridge/releases/download/v2.5.2/HapticBridge-Mobile-2.5.2-arm64-v8a.apk) on Android 10 or later with USB host support. For wireless play, open both applications on the same local network (home Wi-Fi or a PC hotspot).
 3. On Mobile, select the PC, enter the phone's six-digit PIN in the Windows pairing dialog, then confirm the match on Mobile. Saved PCs can reconnect without repeating pairing.
 4. Attach the Kishi and grant USB access. Enable OTG if required by your phone. The dashboard keeps Controller, Game Streaming and Diagnostics visible and reports missing prerequisites.
 5. Select **Controller** for standalone wireless play, or open **Diagnostics** on Mobile and **Testing** on Windows to verify input, motion and haptics. See the compatibility guide for game and USB requirements.
