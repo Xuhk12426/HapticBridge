@@ -1,6 +1,6 @@
 # HapticBridge 2.5.1
 
-**Previous stable release.** Replaces 2.5.0 with the revised interface and integrated experimental Artemis streaming. Older releases remain available for rollback.
+**Previous stable release.** Replaced 2.5.0 with the revised interface and integrated experimental Artemis streaming. [2.5.2](https://github.com/Xuhk12426/HapticBridge/releases/tag/v2.5.2) is now recommended and corrects Android branding. Older releases remain available for rollback.
 
 ## What's new
 
@@ -13,9 +13,13 @@
 
 ## Compatibility and verification
 
-HapticBridge 2.5.1 native haptics support the Razer Kishi V2 Pro (HyperSense), with prior physical local-playback verification. The current native USB driver does not support the Kishi Ultra, V3 Pro or V3 Pro XL (Sensa HD). Dedicated Sensa HD support and legacy PCM firmware compatibility are under investigation. Controller input support is separate from native haptic compatibility. See the [README compatibility table](../README.md#firmware-native-and-compatibility) for details.
+HapticBridge 2.5.1 native haptics support the Razer Kishi V2 Pro (HyperSense), with prior physical local-playback and subsequent 2.5.1 in-game verification. The current native USB driver does not support the Kishi Ultra, V3 Pro or V3 Pro XL (Sensa HD). Dedicated Sensa HD support and legacy PCM firmware compatibility are under investigation. Controller input support is separate from native haptic compatibility. See the [README compatibility table](../README.md#firmware-native-and-compatibility) for details.
 
-Earlier local playback was physically verified on the Vivo S7e and Kishi V2 Pro. The revised private candidate reported 157 passing consolidated tests and emulator validation; 23 revised screenshots were reviewed. Emulator and simulated hardware results are not physical gameplay verification. Physical strength on 2.5.1, direct hotspot gameplay, sustained wireless haptics, end-to-end actuator latency, integrated ARM runtime and extended recovery remain pending. **Artemis remains experimental / Work in Progress.**
+Earlier local playback was physically verified on the Vivo S7e and Kishi V2 Pro. The revised private candidate reported 157 passing consolidated tests and emulator validation; 23 revised screenshots were reviewed. Emulator and simulated hardware results are not physical gameplay verification. Controlled strength measurements, direct hotspot gameplay, sustained wireless haptics, end-to-end actuator latency, integrated ARM runtime and extended recovery remain pending. **Artemis remains experimental / Work in Progress.**
+
+## Physical verification update — December 9, 2026
+
+On December 9, 2026, the owner physically verified Firmware Native (Profile E) in Ace Combat 8 and Horizon Forbidden West on a Razer Kishi V2 Pro using 2.5.1. Haptics worked in both games; Ace Combat 8 performance was reported comparable to previous versions. The gameplay transport was not recorded, so these results do not establish controlled wireless or integrated Artemis gameplay verification.
 
 ## Downloads and setup
 

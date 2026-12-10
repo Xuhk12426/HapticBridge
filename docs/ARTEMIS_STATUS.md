@@ -1,10 +1,10 @@
 # Integrated Artemis development status
 
-## 2.5.1 — current release
+## 2.5.2 — current release
 
-[HapticBridge 2.5.1](https://github.com/Xuhk12426/HapticBridge/releases/tag/v2.5.1) is the latest recommended regular release, including experimental integrated Artemis. The revised candidate reported 157 consolidated tests passing and improved preparation, launch readiness, in-game settings and Windows status presentation. Physical integrated gameplay, ARM runtime, direct hotspot operation, actuator latency and recovery remain unverified. See [current release notes](RELEASE_2.5.1.md) and [compatibility](COMPATIBILITY_2.5.1.md).
+[HapticBridge 2.5.2](https://github.com/Xuhk12426/HapticBridge/releases/tag/v2.5.2) is the latest recommended regular release. It corrects Android application branding and the display name sent for new Apollo pairings, without changing the experimental streaming architecture or haptic processing. Clean installation, upgrade and Apollo pairing were verified on an Android 10 emulator. Physical integrated gameplay, ARM runtime, direct hotspot operation, actuator latency and recovery remain unverified. Physical USB permission, controller and gameplay verification on 2.5.2 remain pending. Automatic host discovery and Sunshine pairing were not included in the 2.5.2 emulator checks. See [current release notes](RELEASE_2.5.2.md), [2.5.1 release notes](RELEASE_2.5.1.md) and [compatibility](COMPATIBILITY_2.5.1.md).
 
-HapticBridge 2.x native haptics currently target HyperSense-compatible Razer Kishi controllers, with prior physical local-playback verification only on the Kishi V2 Pro. Newer Razer Sensa HD controllers, including the Kishi Ultra and V3 Pro, may not work properly or may produce no haptic output because their communication protocols and firmware processing may differ. Sensa HD compatibility has not been established. Users may experiment where existing hardware checks permit; controller input support is separate from native haptic compatibility.
+HapticBridge 2.x native haptics currently target HyperSense-compatible Razer Kishi controllers, with physical local-playback and 2.5.1 in-game verification limited to the Kishi V2 Pro. Newer Razer Sensa HD controllers, including the Kishi Ultra and V3 Pro, may not work properly or may produce no haptic output because their communication protocols and firmware processing may differ. Sensa HD compatibility has not been established. Users may experiment where existing hardware checks permit; controller input support is separate from native haptic compatibility.
 
 ## Historical 2.5.1-pre.1 experimental release
 
@@ -14,9 +14,10 @@ Artemis remains **Work in Progress**. The OpenSSL 4.0.2 candidate passed integra
 
 The sections below record the Artemis.2 development checkpoint and its reported validation as of December 4, 2026.
 
-## Available today
+## Releases available today
 
-- [HapticBridge 2.5.1](https://github.com/Xuhk12426/HapticBridge/releases/tag/v2.5.1) is the latest recommended release, with standalone wireless input, V2 Pro-tuned native haptics and experimental integrated streaming.
+- [HapticBridge 2.5.2](https://github.com/Xuhk12426/HapticBridge/releases/tag/v2.5.2) is the latest recommended release, with corrected branding, standalone wireless input, V2 Pro-tuned native haptics and experimental integrated streaming.
+- [HapticBridge 2.5.1](https://github.com/Xuhk12426/HapticBridge/releases/tag/v2.5.1) is the previous stable release.
 - [HapticBridge 2.5.0](https://github.com/Xuhk12426/HapticBridge/releases/tag/v2.5.0) is the previous standalone release and rollback option.
 - [HapticBridge 1.4.2](https://github.com/Xuhk12426/HapticBridge/releases/tag/v1.4.2) remains available for the established external Apollo/Artemis/Razer Cortex workflow.
 - [HapticBridge 2.5.1-pre.1](https://github.com/Xuhk12426/HapticBridge/releases/tag/v2.5.1-pre.1) is the earlier experimental integrated streaming release.
@@ -68,7 +69,13 @@ The prepared-source archive records pinned upstream revisions, dependencies, nat
 
 The earlier capture fixture delivered about 64 frames/s instead of its configured 200 frames/s because of timer scheduling. A high-resolution fixture timer restored approximately 200 frames/s; matched standalone simulated USB windows then delivered 331.8–333.0 writes/s with zero underrun pairs. These were standalone fixture measurements, not physical or sustained integrated streaming measurements. The original gameplay TLS disconnect was not conclusively explained. The replacement OpenSSL candidate subsequently passed integrated emulator gameplay using isolated forwarding, but physical direct-network behavior remains unverified.
 
+## Subsequent physical native-haptic verification
+
+On December 9, 2026, the owner physically verified Firmware Native (Profile E) in Ace Combat 8 and Horizon Forbidden West on a Razer Kishi V2 Pro using 2.5.1. Haptics worked in both games; Ace Combat 8 performance was reported comparable to previous versions. The gameplay transport was not recorded, so these results do not establish controlled wireless or integrated Artemis gameplay verification.
+
 ## Remaining work
+
+- Physically verify the 2.5.2 Android USB permission prompt, controller and gameplay; separately validate automatic host discovery and Sunshine pairing.
 
 - Verify direct-network gameplay on physical hardware, without the emulator relay.
 - Confirm the intended VIIPER device is the only session-created Windows gamepad, actual Kishi identity and one response per physical input.
