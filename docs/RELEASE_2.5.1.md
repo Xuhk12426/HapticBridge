@@ -1,6 +1,6 @@
 # HapticBridge 2.5.1
 
-**Latest recommended release.** Replaces 2.5.0 with the revised interface and integrated experimental Artemis streaming. Older releases remain available for rollback.
+**Previous stable release.** Replaces 2.5.0 with the revised interface and integrated experimental Artemis streaming. Older releases remain available for rollback.
 
 ## What's new
 
