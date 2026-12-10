@@ -90,13 +90,13 @@ No Windows connection is needed for these local tests. See the [cue comparison a
 
 ### Firmware Native and compatibility
 
-**Firmware Native — Kishi V2 Pro Tuned (Profile E)** is the default renderer on every launch for Diagnostics and standalone wireless. Fresh installs start at 100% unity gain; deliberately saved strength settings are preserved. It delivers full-range stereo PCM16 without the historical host peak/RMS or clip-wide attenuation, while retaining the controller's native firmware protections. The owner physically verified local Alpha 3.5 playback on a Vivo S7e and Razer Kishi V2 Pro at 100%. Software tests found byte-identical USB payloads for identical 48 kHz input under equivalent settings. Physical wireless verification is pending. Profiles A–D remain available as optional local legacy comparisons, not production wireless renderers. Nine Mobile host suites, 138 Windows/JVM checks and 128 API 29 emulator checks passed in the reported stable-release validation.
+**Firmware Native — Kishi V2 Pro Tuned (Profile E)** is the default renderer on every launch for Diagnostics and standalone wireless. Fresh installs start at 100% unity gain; deliberately saved strength settings are preserved. It delivers full-range stereo PCM16 without the historical host peak/RMS or clip-wide attenuation, while retaining the controller's native firmware protections. The owner physically verified local Alpha 3.5 playback on a Vivo S7e and Razer Kishi V2 Pro at 100%. Software tests found byte-identical USB payloads for identical 48 kHz input under equivalent settings. The owner also physically verified in-game Profile E haptics on 2.5.1 with a Kishi V2 Pro in Ace Combat 8, reporting performance comparable to previous versions. The gameplay transport mode was not recorded; controlled wireless latency, reconnect and integrated Artemis verification remain pending. Profiles A–D remain available as optional local legacy comparisons, not production wireless renderers. Nine Mobile host suites, 138 Windows/JVM checks and 128 API 29 emulator checks passed in the reported stable-release validation.
 
 Android requires 10 or later and compatible USB host/OTG. Standalone PC play uses the Windows 11 x64 counterpart, .NET 10 Desktop Runtime and an audio-capable VIIPER/USB-IP setup. HapticBridge 2.5.1 communicates directly with controller firmware over USB, bypassing the Razer Cortex/Nexus software compatibility layer. The current native haptic driver targets the Kishi V2 Pro (`1532:0717`) and its USB endpoint layout. Native haptic support is not interchangeable with general controller input support.
 
 | Controller | Haptic technology | Native haptics in 2.5.1 | Protocol research |
 | --- | --- | --- | --- |
-| Razer Kishi V2 Pro | HyperSense | Supported; local playback physically verified | Legacy stereo PCM16 (`55 AA … FE 79`) |
+| Razer Kishi V2 Pro | HyperSense | Supported; local playback and 2.5.1 in-game Profile E haptics physically verified | Legacy stereo PCM16 (`55 AA … FE 79`) |
 | Razer Kishi Ultra | Sensa HD | Not supported | Third-party `0x0E` playback demonstrated; legacy PCM probes reportedly silent |
 | Razer Kishi V3 Pro | Sensa HD | Not supported | Third-party `0x0E` playback demonstrated; legacy PCM acceptance unverified |
 | Razer Kishi V3 Pro XL | Sensa HD | Not supported | Third-party Sensa playback demonstrated; legacy PCM acceptance unverified |
@@ -105,6 +105,14 @@ Android requires 10 or later and compatible USB host/OTG. Standalone PC play use
 **Sensa HD compatibility is under investigation.** The demonstrated newer-controller playback paths use host-side conversion of PCM into encoded amplitude/frequency effects rather than the V2 Pro's raw PCM streaming protocol. The same game-authored haptic source can be used, but USB protocol compatibility cannot be assumed. Whether newer firmware retains a legacy PCM decoder remains unconfirmed. Third-party results are not HapticBridge hardware validation, and no dedicated Sensa HD renderer is included in 2.5.1.
 
 Research references: [RetroRazer](https://github.com/XipleETH/RetroRazer-/blob/claude/razer-sense-vibration-qswmy8/patches/retroarch-sensa/HAPTICS_RESEARCH.md) (V2 Pro), [Moonlight V+ R](https://github.com/peterHPY/moonlight-vplus-r/blob/rebuilt/app/src/main/java/com/limelight/binding/input/haptics/RazerKishiHapticsSink0E.kt) (Ultra), [Rumblebridge](https://github.com/Mokomis/rumblebridge#the-haptics-protocol-briefly) (V3 Pro), and [Moonlight V+ PR #636](https://github.com/qiin2333/moonlight-vplus/pull/636) (V3 Pro XL).
+
+#### Physically tested games — 2.x native haptics
+
+| Windows game | HapticBridge version | Controller | Profile | Hands-on result |
+| --- | --- | --- | --- | --- |
+| Ace Combat 8 | 2.5.1 | Razer Kishi V2 Pro | E — Firmware Native | Passed; haptic performance comparable to previous versions (December 9, 2026) |
+
+This is an owner-reported physical gameplay result, not an automated test or a measured latency/strength comparison. It confirms native haptic playback for the tested combination only; the gameplay transport mode was not recorded, and integrated Artemis streaming and other controllers are not verified by this test. Earlier 1.x game results remain listed separately below.
 
 See the [2.5.1 compatibility matrix](docs/COMPATIBILITY_2.5.1.md) for release requirements and verification boundaries. The following links describe earlier 2.5.0 evidence. [Compatibility matrix](https://github.com/Xuhk12426/HapticBridge/blob/v2.5.0/docs/COMPATIBILITY_2.5.0.md) · [Setup and troubleshooting](https://github.com/Xuhk12426/HapticBridge/blob/v2.5.0/docs/RELEASE_2.5.0.md) · [Wireless parity measurements](https://github.com/Xuhk12426/HapticBridge/blob/v2.5.0/docs/FIRMWARE_NATIVE_2.5.0.md)
 
@@ -213,13 +221,14 @@ Controller input and haptic feedback are separate checks. If your controller or 
 - [x] Local discovery, PIN pairing and saved-device reconnection.
 - [x] Native touchpad, motion controls and optional phone audio.
 - [x] Dedicated Windows interface and graphical controller tester.
-- [x] Restore local haptic strength relative to 1.x with Firmware Native; owner reported comparable punch at 100% on Alpha 3.5. Wireless physical verification remains pending.
+- [x] Restore local haptic strength relative to 1.x with Firmware Native; owner reported comparable punch at 100% on Alpha 3.5. 2.5.1 in-game Profile E haptics also physically verified in Ace Combat 8; controlled wireless verification remains pending.
 - [x] Implement live stage-by-stage input and haptic latency diagnostics on Windows and Android.
 - [x] Add offline Android graphical controller testing, WAV playback and controlled A–E comparison.
 - [x] Investigate Kishi V2 Pro firmware processing and make Firmware Native (E) the production renderer for local and wireless playback.
 - [x] Verify local/wireless USB waveform parity under matched input and settings in automated tests.
 - [x] Publish 2.5.1 as the latest recommended release with signed Mobile APKs and matching Windows counterpart.
-- [ ] Physically verify wireless Firmware Native playback, latency and extended reconnect reliability.
+- [x] Physically verify in-game Firmware Native haptics in 2.5.1 on Kishi V2 Pro (Ace Combat 8).
+- [ ] Complete controlled physical wireless Firmware Native playback, latency and extended reconnect reliability verification.
 - [ ] Validate hardware-specific motion behavior and wider Android/controller compatibility.
 
 Checked items indicate public implementation. See the compatibility matrix for hardware verification.
