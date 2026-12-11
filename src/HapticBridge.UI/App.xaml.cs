@@ -8,6 +8,7 @@ using HapticBridge.Integrations.Components;
 using HapticBridge.Integrations.Controllers;
 using HapticBridge.Integrations.DS4Windows;
 using HapticBridge.Integrations.SoundSync;
+using HapticBridge.Integrations.VIIPER;
 using HapticBridge.Setup.Backups;
 using HapticBridge.Setup.Diagnostics;
 using HapticBridge.Setup.Engine;
@@ -15,11 +16,15 @@ using HapticBridge.Setup.HidHide;
 using HapticBridge.Setup.Prerequisites;
 using HapticBridge.UI.ViewModels;
 using HapticBridge.UI.Views;
+using HapticBridge.UI.Themes;
+using Microsoft.Win32;
 
 namespace HapticBridge.UI;
 
 public partial class App : Application
 {
+    internal Appearance Appearance { get; } = new();
+
     private void Application_Startup(object sender, StartupEventArgs e)
     {
         if (e.Args is [ApolloDs4Setup.Command])
@@ -32,6 +37,10 @@ public partial class App : Application
             Shutdown(ApolloDs4Setup.RunHelper(restart: true));
             return;
         }
+
+        Appearance.Apply();
+        SystemEvents.UserPreferenceChanged += WindowsPreferenceChanged;
+        Exit += (_, _) => SystemEvents.UserPreferenceChanged -= WindowsPreferenceChanged;
 
         // 1. Initialize services
         var audioService = new WindowsAudioEndpointService();
@@ -84,6 +93,7 @@ public partial class App : Application
         };
 
         // 2. Initialize ViewModels
+        var apolloHost = new ApolloHostClient(apolloIntegration);
         var dashboardVm = new DashboardViewModel(
             audioService,
             voicemeeterManager,
@@ -92,7 +102,7 @@ public partial class App : Application
             setupEngine,
             controllerSession,
             stereoPlayback,
-            new ApolloSettingsViewModel(new ApolloHostClient(apolloIntegration)));
+            new ApolloSettingsViewModel(apolloHost));
 
         dashboardVm.RequestOpenSetup += () =>
         {
@@ -134,21 +144,40 @@ public partial class App : Application
         };
 
         // 3. Create & show MainWindow
-        var mainWindow = new MainWindow(dashboardVm);
+        var mainWindow = new MainWindow(dashboardVm, DetectLegacyAsync, apolloHost);
         mainWindow.Title = $"{AppBranding.Name} {typeof(App).Assembly.GetName().Version?.ToString(3)}";
         MainWindow = mainWindow;
         ShutdownMode = ShutdownMode.OnMainWindowClose;
         bool stoppingBeforeClose = false;
+        bool readyToClose = false;
         mainWindow.Closing += async (_, args) =>
         {
-            if (!controllerSession.IsRunning) return;
+            if (readyToClose) return;
             args.Cancel = true;
             if (stoppingBeforeClose) return;
             stoppingBeforeClose = true;
-            await controllerSession.StopAsync();
+            await mainWindow.ShutdownWirelessAsync();
+            if (controllerSession.IsRunning) await controllerSession.StopAsync();
+            readyToClose = true;
             _ = mainWindow.Dispatcher.BeginInvoke(new Action(mainWindow.Close));
         };
         mainWindow.Closed += (_, _) => dashboardVm.StopMonitoring();
+
+        async Task<LegacyConnection> DetectLegacyAsync()
+        {
+            var source = await Task.Run(() =>
+            {
+                if (!apolloIntegration.IsRunning) return LegacyConnection.None;
+                if (ViiperControllerTest.HasLegacyXbox360Gamepad()) return LegacyConnection.External;
+                bool hasDs4 = ViiperControllerTest.HasLegacyGamepad();
+                if (ds4Integration.IsRunning)
+                    return hasDs4 || audioService.GetVirtualDualSenseEndpoint() is { IsActive: true }
+                        ? LegacyConnection.External : LegacyConnection.None;
+                return hasDs4 ? LegacyConnection.ApolloGamepad : LegacyConnection.None;
+            });
+            if (source == LegacyConnection.None) return source;
+            return (await apolloHost.InspectAsync()).HasRunningApp ? source : LegacyConnection.None;
+        }
         Exit += (_, _) =>
         {
             stereoPlayback.Dispose();
@@ -157,5 +186,12 @@ public partial class App : Application
         mainWindow.Show();
 
         dashboardVm.StartMonitoring();
+    }
+
+    private void WindowsPreferenceChanged(object sender, UserPreferenceChangedEventArgs args)
+    {
+        if (args.Category is UserPreferenceCategory.General or UserPreferenceCategory.Color or
+            UserPreferenceCategory.VisualStyle or UserPreferenceCategory.Accessibility)
+            _ = Dispatcher.BeginInvoke(Appearance.Apply);
     }
 }

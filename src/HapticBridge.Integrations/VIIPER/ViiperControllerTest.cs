@@ -36,12 +36,18 @@ public sealed class ViiperControllerDisconnectedException(string message, Except
 public sealed class ViiperControllerTest
 {
     private const int DefaultApiPort = 3242;
+    private const string DeviceUnavailable = "winapi error #3775004673"; // USBIP_ERROR_ST_NA
     public const string TestedVersion = "0.1.9-rc4.6.6";
     internal const string DeviceType = "dualsensecombinedaudioduplexv5";
     private readonly Func<int, CancellationToken, Task<Stream>> _connect;
     private readonly Func<int> _busNumber;
     private readonly Func<IViiperTestBackend>? _startBackend;
     private readonly ViiperSpeakerPcmHandler? _speakerPcm;
+    private static readonly SemaphoreSlim LocalOwnership = new(1, 1);
+    public static event Action<DualSenseDiagnosticReport?>? DiagnosticReport;
+    public static bool HasLegacyGamepad() => ViGEmDs4Hid.HasReadableLegacyGamepad();
+    public static bool HasLegacyGamepadCandidate() => ViGEmDs4Hid.HasLegacyGamepadCandidate();
+    public static bool HasLegacyXbox360Gamepad() => ViGEmDs4Hid.HasXbox360Gamepad();
 
     public ViiperControllerTest(ViiperSpeakerPcmHandler? speakerPcm = null)
         : this(ConnectLocalAsync, () => RandomNumberGenerator.GetInt32(16384, 65536), ViiperTestBackend.Start, speakerPcm) { }
@@ -69,6 +75,15 @@ public sealed class ViiperControllerTest
             using var input = await WaitForInitialControllerAsync(ViGEmDs4Hid.OpenSingleGamepad, progress, stop).ConfigureAwait(false);
             return await RunFromHidAsync(input, progress, stop, ViGEmDs4Hid.OpenSingleGamepad, testInput).ConfigureAwait(false);
         }, stop);
+
+    /// <summary>Owns a virtual DualSense while consuming independently supplied complete input states.</summary>
+    public Task<ViiperTestUpdate> RunFromStatesAsync(
+        Func<CancellationToken, ValueTask<Ds4ReportEx>> readState,
+        IProgress<ViiperTestUpdate> progress, CancellationToken stop)
+    {
+        ArgumentNullException.ThrowIfNull(readState);
+        return RunFromHidAsync(Stream.Null, progress, stop, readState: readState);
+    }
 
     private static DualSenseTestInput ReadTestInput(Ds4ReportEx input)
     {
@@ -100,7 +115,20 @@ public sealed class ViiperControllerTest
     }
 
     internal async Task<ViiperTestUpdate> RunFromHidAsync(Stream input, IProgress<ViiperTestUpdate> progress,
-        CancellationToken stop, Func<Stream>? reopenInput = null, IProgress<DualSenseTestInput?>? testInput = null)
+        CancellationToken stop, Func<Stream>? reopenInput = null, IProgress<DualSenseTestInput?>? testInput = null,
+        Func<CancellationToken, ValueTask<Ds4ReportEx>>? readState = null)
+    {
+        if (_startBackend is null)
+            return await RunOwnedAsync(input, progress, stop, reopenInput, testInput, readState).ConfigureAwait(false);
+        if (!LocalOwnership.Wait(0, stop))
+            throw new InvalidOperationException("Another HapticBridge session already owns the virtual DualSense.");
+        try { return await RunOwnedAsync(input, progress, stop, reopenInput, testInput, readState).ConfigureAwait(false); }
+        finally { LocalOwnership.Release(); }
+    }
+
+    private async Task<ViiperTestUpdate> RunOwnedAsync(Stream input, IProgress<ViiperTestUpdate> progress,
+        CancellationToken stop, Func<Stream>? reopenInput, IProgress<DualSenseTestInput?>? testInput,
+        Func<CancellationToken, ValueTask<Ds4ReportEx>>? readState)
     {
         using var backend = await PrepareBackendAsync(progress, stop).ConfigureAwait(false);
         int port = backend?.ApiPort ?? DefaultApiPort;
@@ -112,12 +140,9 @@ public sealed class ViiperControllerTest
         }
 
         int bus = _busNumber();
-        using (var created = await RequestAsync(port, $"bus/create {bus}", stop).ConfigureAwait(false))
-        {
-            if (created.RootElement.GetProperty("busId").GetInt32() != bus)
-                throw new IOException("VIIPER did not confirm the test bus.");
-        }
-
+        stop.ThrowIfCancellationRequested();
+        bool createdBus = false;
+        bool addingDevice = false;
         string? deviceId = null;
         ViiperTestUpdate? summary = null;
         Exception? testFailure = null;
@@ -125,17 +150,30 @@ public sealed class ViiperControllerTest
         bool attached = false;
         try
         {
+            // Finish a sent transaction so cancellation can still clean up its result.
+            using (var created = await RequestAsync(port, $"bus/create {bus}", CancellationToken.None).ConfigureAwait(false))
+            {
+                if (created.RootElement.GetProperty("busId").GetInt32() != bus)
+                    throw new IOException("VIIPER did not confirm the test bus.");
+                createdBus = true;
+            }
+
+            stop.ThrowIfCancellationRequested();
             progress.Report(new(0, 0, "Connecting the virtual DualSense…"));
+            addingDevice = true;
+            // Once sent, finish the bounded add transaction so cleanup has its device ID.
             using var added = await RequestAsync(port, $"bus/{bus}/add {{\"type\":\"{DeviceType}\"}}",
-                stop, TimeSpan.FromSeconds(10)).ConfigureAwait(false);
-            deviceId = added.RootElement.GetProperty("devId").GetString();
-            if (added.RootElement.GetProperty("busId").GetInt32() != bus || !uint.TryParse(deviceId, out uint device) || device == 0 ||
+                CancellationToken.None, TimeSpan.FromSeconds(10)).ConfigureAwait(false);
+            string? addedId = added.RootElement.GetProperty("devId").GetString();
+            if (added.RootElement.GetProperty("busId").GetInt32() != bus || !uint.TryParse(addedId, out uint device) || device == 0 ||
                 added.RootElement.GetProperty("type").GetString() != DeviceType)
                 throw new IOException("VIIPER did not confirm an audio-capable DualSense on the test bus.");
+            deviceId = addedId;
             if (backend is not null && (!added.RootElement.TryGetProperty("usbipPort", out var usbPort) ||
                 !usbPort.TryGetInt32(out int attachedPort) || attachedPort < 1))
                 throw new IOException("VIIPER created the DualSense but Windows USB/IP did not attach it. Check the USB/IP driver.");
 
+            stop.ThrowIfCancellationRequested();
             await using var stream = await OpenAsync(port, stop).ConfigureAwait(false);
             using (var handshake = CancellationTokenSource.CreateLinkedTokenSource(stop))
             {
@@ -144,7 +182,7 @@ public sealed class ViiperControllerTest
             }
             attached = true;
             progress.Report(new(0, 0, "Virtual DualSense connected. You can now launch the game."));
-            summary = await RelayAsync(input, stream, progress, stop, reopenInput, _speakerPcm, testInput).ConfigureAwait(false);
+            summary = await RelayAsync(input, stream, progress, stop, reopenInput, _speakerPcm, testInput, readState).ConfigureAwait(false);
         }
         catch (OperationCanceledException) when (stop.IsCancellationRequested)
         {
@@ -156,41 +194,67 @@ public sealed class ViiperControllerTest
         }
         finally
         {
-            using var cleanup = new CancellationTokenSource(TimeSpan.FromSeconds(3));
-            try
+            if (createdBus || backend is not null)
             {
-                using var listed = await RequestAsync(port, $"bus/{bus}/list", cleanup.Token).ConfigureAwait(false);
-                var devices = listed.RootElement.GetProperty("devices");
-                if (devices.ValueKind == JsonValueKind.Array &&
-                    devices.EnumerateArray().All(entry => deviceId is not null &&
-                        entry.GetProperty("devId").GetString() == deviceId &&
-                        entry.GetProperty("type").GetString() == DeviceType))
-                {
-                    using var removed = await RequestAsync(port, $"bus/remove {bus}", cleanup.Token).ConfigureAwait(false);
-                    if (removed.RootElement.GetProperty("busId").GetInt32() != bus)
-                        throw new IOException("VIIPER returned an unexpected cleanup response.");
-                }
-                else
-                {
-                    throw new IOException("The test bus no longer contains only the expected device.");
-                }
-            }
-            catch (Exception exception)
-            {
-                Trace.TraceWarning("VIIPER test cleanup could not be confirmed: {0}", exception);
-                cleanupDetail = " VIIPER cleanup could not be confirmed. The server's stream timeout may still remove the test device.";
+                cleanupDetail = await RemoveOwnedBusAsync(port, bus, deviceId,
+                    backend is not null, addingDevice).ConfigureAwait(false);
             }
         }
 
         if (testFailure is not null)
         {
-            string detail = testFailure.Message + cleanupDetail;
+            string detail = testFailure.Message;
+            if (detail.Contains(DeviceUnavailable, StringComparison.Ordinal))
+            {
+                detail += " The USB/IP server rejected the import (device not available).";
+                if (backend?.ImportFailure is { } importFailure) detail += " VIIPER: " + importFailure;
+            }
+            detail += cleanupDetail;
             throw attached
                 ? new ViiperControllerDisconnectedException(detail, testFailure)
                 : new IOException(detail, testFailure);
         }
         var result = summary ?? throw new InvalidOperationException("The controller test ended without a result.");
         return result with { Detail = result.Detail + cleanupDetail };
+    }
+
+    private async Task<string> RemoveOwnedBusAsync(int port, int bus, string? deviceId,
+        bool privateBackend, bool addingDevice)
+    {
+        using var cleanup = new CancellationTokenSource(TimeSpan.FromSeconds(3));
+        try
+        {
+            using var listed = await RequestAsync(port, $"bus/{bus}/list", cleanup.Token).ConfigureAwait(false);
+            var devices = listed.RootElement.GetProperty("devices");
+            int count = devices.GetArrayLength();
+            if (count > 1 || (count == 1 && !IsOwnedDevice(devices[0])))
+                throw new IOException("The test bus no longer contains only the expected device.");
+
+            using var removed = await RequestAsync(port, $"bus/remove {bus}", cleanup.Token).ConfigureAwait(false);
+            if (removed.RootElement.GetProperty("busId").GetInt32() != bus)
+                throw new IOException("VIIPER returned an unexpected cleanup response.");
+            return string.Empty;
+        }
+        catch (Exception exception)
+        {
+            Trace.TraceWarning("VIIPER test cleanup could not be confirmed: {0}", exception);
+            return " VIIPER cleanup could not be confirmed.";
+        }
+
+        bool IsOwnedDevice(JsonElement entry)
+        {
+            if (entry.GetProperty("type").GetString() != DeviceType) return false;
+            var listedId = entry.GetProperty("devId").GetString();
+            if (entry.TryGetProperty("busId", out var listedBus) && (!listedBus.TryGetInt32(out int busId) || busId != bus))
+                return false;
+            if (deviceId is not null) return listedId == deviceId;
+
+            // This VIIPER registers the device before attaching it. An attach failure
+            // omits its device ID. Only our private server can prove ownership in that case.
+            return privateBackend && addingDevice &&
+                entry.GetProperty("busId").GetInt32() == bus &&
+                uint.TryParse(listedId, out uint id) && id > 0;
+        }
     }
 
     private async Task<IViiperTestBackend?> PrepareBackendAsync(IProgress<ViiperTestUpdate> progress, CancellationToken stop)
@@ -246,7 +310,7 @@ public sealed class ViiperControllerTest
 
     private static async Task<ViiperTestUpdate> RelayAsync(Stream hid, Stream output, IProgress<ViiperTestUpdate> progress,
         CancellationToken stop, Func<Stream>? reopenInput, ViiperSpeakerPcmHandler? speakerPcm,
-        IProgress<DualSenseTestInput?>? testInput)
+        IProgress<DualSenseTestInput?>? testInput, Func<CancellationToken, ValueTask<Ds4ReportEx>>? readState)
     {
         using var session = CancellationTokenSource.CreateLinkedTokenSource(stop);
         var token = session.Token;
@@ -270,9 +334,9 @@ public sealed class ViiperControllerTest
             try { await Task.WhenAll(send, receive).ConfigureAwait(false); }
             catch (OperationCanceledException) { }
             catch (Exception exception) { failure ??= exception; }
+            DiagnosticReport?.Invoke(null);
         }
 
-        if (failure is not null) throw new IOException(failure.Message, failure);
         // Closing the stream also starts VIIPER's device teardown. Try to release held buttons first.
         try
         {
@@ -281,6 +345,7 @@ public sealed class ViiperControllerTest
             await output.WriteAsync(frame, neutral.Token).ConfigureAwait(false);
         }
         catch (Exception exception) when (exception is IOException or OperationCanceledException) { }
+        if (failure is not null) throw new IOException(failure.Message, failure);
         return new(sent, received, "Virtual DualSense disconnected.");
 
         async Task SendInputAsync()
@@ -293,6 +358,16 @@ public sealed class ViiperControllerTest
             {
                 while (true)
                 {
+                    if (readState is not null)
+                    {
+                        var state = await readState(token).ConfigureAwait(false)
+                            ?? throw new IOException("The input state source returned no state.");
+                        if (state.DPad > 8 || (state.SpecialButtons & ~3) != 0)
+                            throw new IOException("The input state source returned an invalid state.");
+                        await WriteInputAsync(state).ConfigureAwait(false);
+                        sent++;
+                        continue;
+                    }
                     int read;
                     try { read = await source.ReadAsync(bytes, token).ConfigureAwait(false); }
                     catch (Exception exception) when (reopenInput is not null && !token.IsCancellationRequested &&
@@ -352,9 +427,16 @@ public sealed class ViiperControllerTest
         async Task WriteInputAsync(Ds4ReportEx input)
         {
             using var writeTimeout = CancellationTokenSource.CreateLinkedTokenSource(token);
-            writeTimeout.CancelAfter(TimeSpan.FromSeconds(2));
+            writeTimeout.CancelAfter(readState is null ? TimeSpan.FromSeconds(2) : TimeSpan.FromMilliseconds(150));
             ViiperV5InputFrame.Write(input, ++sequence, frame);
-            try { await output.WriteAsync(frame, writeTimeout.Token).ConfigureAwait(false); }
+            long submitted = input.Timing is null ? 0 : HapticBridge.Audio.Wasapi.WirelessLatency.Now;
+            try
+            {
+                await output.WriteAsync(frame, writeTimeout.Token).ConfigureAwait(false);
+                if (input.Timing is { } timing)
+                    timing.Complete(submitted, HapticBridge.Audio.Wasapi.WirelessLatency.Now);
+                if (DiagnosticReport is { } report) report(ViiperV5InputFrame.Describe(frame));
+            }
             catch (OperationCanceledException exception) when (!token.IsCancellationRequested)
             {
                 throw new IOException("VIIPER stopped accepting controller input.", exception);

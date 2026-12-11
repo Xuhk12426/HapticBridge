@@ -17,6 +17,71 @@ public sealed class NativeTestSessionTests
     private const string Identity = """{"server":"VIIPER","version":"0.1.9-rc4.6.6"}""";
 
     [TestMethod]
+    public async Task IndependentStatesUseVirtualControllerLifecycleAndReleaseOnStop()
+    {
+        using var stop = new CancellationTokenSource(TimeSpan.FromSeconds(3));
+        var transport = new ScriptedApi(Identity, """{"buses":[]}""", """{"busId":23124}""",
+            """{"busId":23124,"devId":"7","type":"dualsensecombinedaudioduplexv5"}""", null,
+            """{"devices":[{"devId":"7","type":"dualsensecombinedaudioduplexv5"}]}""", """{"busId":23124}""");
+        transport.AfterWireWrite = bytes =>
+        {
+            if (bytes.Length == ViiperV5InputFrame.Size && !stop.IsCancellationRequested) stop.Cancel();
+        };
+        var test = new ViiperControllerTest(transport.ConnectAsync, () => 23124);
+        var input = Ds4ReportEx.CreateDefault();
+        input.ThumbLX = 250;
+        input.Buttons = 0x28;
+        var result = await test.RunFromStatesAsync(_ => ValueTask.FromResult(input), new InlineProgress(), stop.Token);
+        Assert.AreEqual(1L, result.InputReports);
+        byte[] written = transport.Streams[4].Written.ToArray();
+        int offset = Encoding.ASCII.GetByteCount("bus/23124/7\0");
+        Assert.AreEqual((byte)122, written[offset + 16]);
+        Assert.AreEqual("bus/remove 23124\0", transport.Requests()[^1]);
+    }
+
+    [TestMethod]
+    public async Task WirelessBridgeMapsInputsAndNeutralizesWithoutRemovingDevice()
+    {
+        var transport = new ScriptedApi(Identity, """{"buses":[]}""", """{"busId":23124}""",
+            """{"busId":23124,"devId":"7","type":"dualsensecombinedaudioduplexv5"}""", null,
+            """{"devices":[{"devId":"7","type":"dualsensecombinedaudioduplexv5"}]}""", """{"busId":23124}""");
+        var pressed = new TaskCompletionSource<byte[]>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var neutral = new TaskCompletionSource<byte[]>(TaskCreationOptions.RunContinuationsAsynchronously);
+        transport.AfterWireWrite = bytes =>
+        {
+            if (bytes.Length != ViiperV5InputFrame.Size) return;
+            if (bytes[24] == 9) pressed.TrySetResult(bytes.ToArray());
+            if (pressed.Task.IsCompleted && bytes[24] == 0) neutral.TrySetResult(bytes.ToArray());
+        };
+        using var bridge = new ViiperControllerBridge(new ViiperControllerTest(transport.ConnectAsync, () => 23124));
+        var session = bridge.StartAsync();
+        using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(3));
+        while (!bridge.IsConnected) await Task.Delay(5, deadline.Token);
+        bridge.ApplyWirelessState(new(true, 0x8120, 1, 0, 255, 128, 255, 0, 255)
+        {
+            SpecialButtons = 3,
+            Touch1 = new(1919, 1079, 7, true), Touch2 = new(2, 5, 12, true),
+            Gyroscope = new(-100, 200, -300), Accelerometer = new(400, -500, 8192)
+        });
+        byte[] frame = await pressed.Task.WaitAsync(deadline.Token);
+        CollectionAssert.AreEqual(new byte[] { 128, 127, 0, 127 }, frame[16..20]);
+        Assert.AreEqual(0x38120u, BinaryPrimitives.ReadUInt32LittleEndian(frame.AsSpan(20)));
+        Assert.AreEqual((byte)255, frame[26]);
+        CollectionAssert.AreEqual(new byte[] { 0x7F, 7, 0x37, 4, 7, 2, 0, 5, 0, 12 }, frame[27..37]);
+        Assert.AreEqual((short)-100, BinaryPrimitives.ReadInt16LittleEndian(frame.AsSpan(37)));
+        Assert.AreEqual((short)8192, BinaryPrimitives.ReadInt16LittleEndian(frame.AsSpan(47)));
+        bridge.ApplyWirelessState(HapticBridge.Audio.Wasapi.WirelessControllerState.Unavailable);
+        frame = await neutral.Task.WaitAsync(deadline.Token);
+        CollectionAssert.AreEqual(new byte[11], frame[16..27]);
+        Assert.AreEqual((byte)0x80, frame[31]);
+        Assert.AreEqual((byte)0x80, frame[36]);
+        Assert.IsTrue(bridge.IsConnected);
+        bridge.Disconnect();
+        await session.WaitAsync(deadline.Token);
+        Assert.AreEqual("bus/remove 23124\0", transport.Requests()[^1]);
+    }
+
+    [TestMethod]
     public async Task InitialConnectionWaitsForApolloToPublishTheController()
     {
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(3));
@@ -87,6 +152,95 @@ public sealed class NativeTestSessionTests
             "ping\0", "bus/list\0", "bus/create 23124\0", "bus/23124/add {\"type\":\"dualsensecombinedaudioduplexv5\"}\0",
             "bus/23124/list\0", "bus/remove 23124\0"
         }, transport.Requests());
+    }
+
+    [TestMethod]
+    [DataRow(true, 23124, "dualsensecombinedaudioduplexv5", true)]
+    [DataRow(false, 23124, "dualsensecombinedaudioduplexv5", false)]
+    [DataRow(true, 23125, "dualsensecombinedaudioduplexv5", false)]
+    [DataRow(true, 23124, "keyboard", false)]
+    public async Task NativeAttachRejectionCleansUpOnlyTheRegisteredDeviceOnItsOwnBackend(
+        bool ownBackend, int listedBus, string listedType, bool removed)
+    {
+        var api = new ScriptedApi(Identity, """{"buses":[]}""", """{"busId":23124}""",
+            """{"status":409,"detail":"Failed to auto-attach device: IOControl: winapi error #3775004673"}""",
+            $$"""{"devices":[{"busId":{{listedBus}},"devId":"7","type":"{{listedType}}"}]}""",
+            """{"busId":23124}""");
+        var child = new OwnedBackend();
+        var test = new ViiperControllerTest((port, token) => ownBackend && port == 3242
+            ? Task.FromException<Stream>(new SocketException((int)SocketError.ConnectionRefused))
+            : api.ConnectAsync(token), () => 23124, () => child);
+
+        var exception = await Assert.ThrowsExceptionAsync<IOException>(() =>
+            test.RunFromHidAsync(Stream.Null, new InlineProgress(), CancellationToken.None));
+
+        StringAssert.Contains(exception.Message, "device not available");
+        Assert.AreEqual(removed, api.Requests().Contains("bus/remove 23124\0"));
+        Assert.AreEqual(!removed, exception.Message.Contains("cleanup could not be confirmed"));
+        Assert.AreEqual(ownBackend, child.HasExited);
+    }
+
+    [TestMethod]
+    public async Task ConflictingBusNumberPreventsCleanupOfReusedDeviceId()
+    {
+        var api = new ScriptedApi(Identity, """{"buses":[]}""", """{"busId":23124}""",
+            """{"busId":23124,"devId":"7","type":"dualsensecombinedaudioduplexv5"}""",
+            """{"devices":[{"busId":23125,"devId":"7","type":"dualsensecombinedaudioduplexv5"}]}""");
+        var child = new OwnedBackend();
+        var test = new ViiperControllerTest((port, token) => port == 3242
+            ? Task.FromException<Stream>(new SocketException((int)SocketError.ConnectionRefused))
+            : api.ConnectAsync(token), () => 23124, () => child);
+
+        var error = await Assert.ThrowsExceptionAsync<IOException>(() =>
+            test.RunFromHidAsync(Stream.Null, new InlineProgress(), CancellationToken.None));
+        StringAssert.Contains(error.Message, "cleanup could not be confirmed");
+        Assert.IsFalse(api.Requests().Contains("bus/remove 23124\0"));
+    }
+
+    [TestMethod]
+    [DataRow(true)]
+    [DataRow(false)]
+    public async Task LostBusCreationReplyCanOnlyBeRecoveredOnItsPrivateBackend(bool ownBackend)
+    {
+        var api = new ScriptedApi(Identity, """{"buses":[]}""", """{}""",
+            """{"devices":[]}""", """{"busId":23124}""");
+        var child = new OwnedBackend();
+        var test = new ViiperControllerTest((port, token) => ownBackend && port == 3242
+            ? Task.FromException<Stream>(new SocketException((int)SocketError.ConnectionRefused))
+            : api.ConnectAsync(token), () => 23124, () => child);
+
+        await Assert.ThrowsExceptionAsync<IOException>(() =>
+            test.RunFromHidAsync(Stream.Null, new InlineProgress(), CancellationToken.None));
+
+        Assert.AreEqual(ownBackend, api.Requests().Contains("bus/remove 23124\0"));
+        Assert.AreEqual(ownBackend, child.HasExited);
+    }
+
+    [TestMethod]
+    [DataRow(false)]
+    [DataRow(true)]
+    public async Task CancellationAfterWritingStartupCommandStillRemovesTheConfirmedBus(bool addingDevice)
+    {
+        using var stop = new CancellationTokenSource();
+        var transport = addingDevice
+            ? new ScriptedApi(Identity, """{"buses":[]}""", """{"busId":23124}""",
+                """{"busId":23124,"devId":"7","type":"dualsensecombinedaudioduplexv5"}""",
+                """{"devices":[{"devId":"7","type":"dualsensecombinedaudioduplexv5"}]}""", """{"busId":23124}""")
+            : new ScriptedApi(Identity, """{"buses":[]}""", """{"busId":23124}""",
+                """{"devices":[]}""", """{"busId":23124}""");
+        var test = new ViiperControllerTest(async token =>
+        {
+            var stream = (WaitingStream)await transport.ConnectAsync(token);
+            if (transport.Streams.Count == (addingDevice ? 4 : 3))
+                stream.AfterWrite = _ => stop.Cancel();
+            return stream;
+        }, () => 23124);
+
+        await test.RunFromHidAsync(Stream.Null, new InlineProgress(), stop.Token);
+
+        string[] requests = transport.Requests();
+        Assert.AreEqual(addingDevice ? 6 : 5, requests.Length);
+        CollectionAssert.AreEqual(new[] { "bus/23124/list\0", "bus/remove 23124\0" }, requests[^2..]);
     }
 
     [TestMethod]

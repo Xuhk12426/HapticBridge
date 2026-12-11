@@ -52,6 +52,19 @@ internal static class ViiperV5InputFrame
         target[4] = (byte)((tracking & 0x7F) | (active ? 0 : 0x80));
     }
 
+    internal static DualSenseDiagnosticReport Describe(ReadOnlySpan<byte> frame)
+    {
+        var data = frame[HeaderSize..];
+        return new(BinaryPrimitives.ReadUInt32LittleEndian(data[4..]), (byte)Array.IndexOf(DPadValues, data[8]),
+            (byte)((sbyte)data[0] + 128), (byte)((sbyte)data[1] + 128),
+            (byte)((sbyte)data[2] + 128), (byte)((sbyte)data[3] + 128), data[9], data[10],
+            ReadTouch(data[11..]), ReadTouch(data[16..]), DualSenseDiagnosticReport.ReadAxes(data[21..]),
+            DualSenseDiagnosticReport.ReadAxes(data[27..]));
+    }
+
+    private static DiagnosticTouch ReadTouch(ReadOnlySpan<byte> data) => new((data[4] & 128) == 0,
+        (byte)(data[4] & 127), BinaryPrimitives.ReadUInt16LittleEndian(data), BinaryPrimitives.ReadUInt16LittleEndian(data[2..]));
+
     internal static uint Checksum(ReadOnlySpan<byte> header, ReadOnlySpan<byte> payload) =>
         ~AppendCrc32(AppendCrc32(uint.MaxValue, header), payload);
 

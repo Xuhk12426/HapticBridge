@@ -3,6 +3,7 @@ using System.Diagnostics;
 using System.Windows;
 using System.Windows.Input;
 using HapticBridge.Integrations.Apollo;
+using HapticBridge.UI.Views;
 
 namespace HapticBridge.UI.ViewModels;
 
@@ -48,9 +49,9 @@ public sealed class ApolloSettingsViewModel : ViewModelBase
         _open = open;
         _start = start;
         _configureHost = configureHost;
-        _confirmRestart = confirmRestart ?? (() => MessageBox.Show(
+        _confirmRestart = confirmRestart ?? (() => NoticeWindow.Confirm(Application.Current?.MainWindow, "Set up Apollo",
             "Apollo setup needs to restart the host. End any active streams before continuing.",
-            "Set up Apollo", MessageBoxButton.OKCancel, MessageBoxImage.Information, MessageBoxResult.Cancel) == MessageBoxResult.OK);
+            "Continue"));
         _startHotspot = startHotspot;
         _readHotspotCredentials = readHotspotCredentials;
         _copy = copy ?? Clipboard.SetText;
@@ -58,7 +59,13 @@ public sealed class ApolloSettingsViewModel : ViewModelBase
         OpenPairingCommand = new RelayCommand(() => Manage(ApolloManagementPage.Devices),
             () => HostReady && ControllerReady && !_starting);
         StopHostCommand = new RelayCommand(() => Manage(ApolloManagementPage.Stop), () => HostReady);
-        CopyAddressCommand = new RelayCommand(CopyAddress, () => SelectedAddress is not null);
+        CopyAddressCommand = new RelayCommand(CopyAddress, parameter => parameter is ApolloNetworkAddress || SelectedAddress is not null);
+        StartIntegratedHostCommand = new AsyncRelayCommand(StartIntegratedHostAsync, () =>
+            !_starting && _start is not null && _host is { CanStart: true, IsRunning: false });
+        OpenIntegratedPairingCommand = new RelayCommand(() =>
+        {
+            if (HostReady) ManagementRequested?.Invoke(_host!, ApolloManagementPage.Devices);
+        }, () => HostReady && !_starting);
         StartHotspotCommand = new AsyncRelayCommand(StartHotspotAsync, () => CanStartHotspot);
         ToggleHotspotCredentialsCommand = new AsyncRelayCommand(ToggleHotspotCredentialsAsync, () => CanShowHotspotCredentials);
         OpenHotspotSettingsCommand = new RelayCommand(() => Open(new Uri("ms-settings:network-mobilehotspot")));
@@ -68,12 +75,16 @@ public sealed class ApolloSettingsViewModel : ViewModelBase
             (_host.IsInstalled || _host.AudioMode != ApolloAudioMode.Unreachable));
     }
 
+    internal bool HasHostMutation => _starting || _startingHotspot;
+
     public ICommand OpenModeSettingsCommand { get; }
     public ICommand OpenWebUiCommand { get; }
     public ICommand StartHostCommand { get; }
     public ICommand StopHostCommand { get; }
     public ICommand OpenPairingCommand { get; }
     public ICommand CopyAddressCommand { get; }
+    public ICommand StartIntegratedHostCommand { get; }
+    public ICommand OpenIntegratedPairingCommand { get; }
     public ICommand StartHotspotCommand { get; }
     public ICommand ToggleHotspotCredentialsCommand { get; }
     public ICommand OpenHotspotSettingsCommand { get; }
@@ -90,6 +101,8 @@ public sealed class ApolloSettingsViewModel : ViewModelBase
             OnPropertyChanged(nameof(UsesHotspot));
             OnPropertyChanged(nameof(ConnectionInstructions));
             OnPropertyChanged(nameof(Addresses));
+            OnPropertyChanged(nameof(AddressRows));
+            OnPropertyChanged(nameof(AddressHint));
             CommandManager.InvalidateRequerySuggested();
         }
     }
@@ -108,6 +121,20 @@ public sealed class ApolloSettingsViewModel : ViewModelBase
         : _host is { Addresses.Count: > 0 } host
             ? string.Join("  •  ", host.Addresses)
             : "No Wi-Fi or Ethernet IPv4 address found.";
+    public string AddressHint => AddressRows.Count == 0 ? Addresses : "";
+    public IReadOnlyList<ApolloNetworkAddress> AddressRows => _host is not { } host ? [] : UsesHotspot
+        ? host.HotspotNetworkAddress is { } hotspot ? [hotspot] : host.HotspotAddress is { } fallback
+            ? [ParseAddress(fallback, "PC hotspot", host.WebUi.Port - 1)] : []
+        : host.NetworkAddresses.Count > 0 ? host.NetworkAddresses
+            : host.Addresses.Select(address => ParseAddress(address, "Home network", host.WebUi.Port - 1)).ToArray();
+
+    private static ApolloNetworkAddress ParseAddress(string value, string adapter, int port)
+    {
+        if (System.Net.IPEndPoint.TryParse(value, out var endpoint) && endpoint.Port != 0)
+            return new(adapter, endpoint.Address.ToString(), endpoint.Port);
+        return new(adapter, value, port);
+    }
+
     private string? SelectedAddress => UsesHotspot ? _host?.HotspotAddress : _host?.Addresses.FirstOrDefault();
     private bool CanStartHotspot => UsesHotspot && !_startingHotspot && _startHotspot is not null &&
         _host?.HotspotAddress is null;
@@ -147,13 +174,14 @@ public sealed class ApolloSettingsViewModel : ViewModelBase
             if (host.HotspotAddress != _host?.HotspotAddress) HideHotspotCredentials();
             _host = host;
             OnPropertyChanged(nameof(Addresses));
+            OnPropertyChanged(nameof(AddressRows));
+            OnPropertyChanged(nameof(AddressHint));
             OnPropertyChanged(nameof(StartHostLabel));
             HostStatus = HostReady
-                ? !ControllerReady ? "Finish Apollo setup before pairing Artemis."
-                    : string.IsNullOrWhiteSpace(_host.HostName) ? "Apollo is ready to pair" : $"Apollo is online · {_host.HostName}"
+                ? string.IsNullOrWhiteSpace(_host.HostName) ? "Apollo is ready to pair" : $"Apollo is online · {_host.HostName}"
                 : _host.IsRunning ? "Apollo is running but hasn’t responded"
                 : !_host.CanStart ? "Apollo wasn’t found"
-                : ControllerReady ? "Apollo is stopped" : "Set up Apollo to prepare the controller and start the host.";
+                : "Apollo is stopped";
             Status = _host.AudioMode switch
             {
                 ApolloAudioMode.Enabled => "Controller + Audio is on. Launch Remote Input in Artemis.",
@@ -168,6 +196,8 @@ public sealed class ApolloSettingsViewModel : ViewModelBase
             _host = null;
             HideHotspotCredentials();
             OnPropertyChanged(nameof(Addresses));
+            OnPropertyChanged(nameof(AddressRows));
+            OnPropertyChanged(nameof(AddressHint));
             OnPropertyChanged(nameof(StartHostLabel));
             HostStatus = "Apollo status unavailable. Select Refresh to try again.";
             Status = string.Empty;
@@ -175,6 +205,28 @@ public sealed class ApolloSettingsViewModel : ViewModelBase
         finally
         {
             _checking = false;
+            CommandManager.InvalidateRequerySuggested();
+        }
+    }
+
+    private async Task StartIntegratedHostAsync()
+    {
+        if (!StartIntegratedHostCommand.CanExecute(null)) return;
+        _starting = true;
+        ActionStatus = "Starting Apollo…";
+        try
+        {
+            await Task.Run(_start!);
+            await RefreshAsync();
+            ActionStatus = HostReady ? "" : "Apollo is starting. Refresh if its status stays unavailable.";
+        }
+        catch (Exception exception) when (exception is Win32Exception or InvalidOperationException or System.IO.IOException or UnauthorizedAccessException)
+        {
+            ActionStatus = $"Apollo could not start. {exception.Message}";
+        }
+        finally
+        {
+            _starting = false;
             CommandManager.InvalidateRequerySuggested();
         }
     }
@@ -251,9 +303,13 @@ public sealed class ApolloSettingsViewModel : ViewModelBase
         }
     }
 
-    private void CopyAddress()
+    private void CopyAddress(object? parameter)
     {
-        if (SelectedAddress is not string address) return;
+        if ((parameter as ApolloNetworkAddress)?.Endpoint is not string address)
+        {
+            if (SelectedAddress is not string selected) return;
+            address = selected;
+        }
         try
         {
             _copy(address);

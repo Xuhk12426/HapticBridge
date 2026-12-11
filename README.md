@@ -35,11 +35,15 @@ HapticBridge 2.x introduces **DualSense Wireless**, turning an Android phone and
 - Offline Android Diagnostics with a PlayStation-style graphical controller tester, live inputs, touchpad and motion feedback, stereo haptic cues, WAV import, profile comparison and local diagnostic export.
 - Optional compact and expanded Android latency overlay; simplified Windows input and haptic latency panels with stage breakdowns, percentiles, uncertainty and exports.
 - Independent per-stage latency trace retention and improved Reset behavior.
-- **Artemis — Work in Progress — Integrated Gameplay Emulator-Tested; Physical Verification Pending.** Version 2.5.1 includes integrated Apollo video/audio, exclusive VIIPER controller ownership, forwarded motion and Firmware Native stereo haptics. Integrated emulator testing used isolated forwarding and simulated controller/USB hardware. Direct physical hotspot gameplay, ARM runtime, latency and recovery remain unverified. [Current development status](docs/ARTEMIS_STATUS.md)
+- **Artemis — Work in Progress — Integrated Gameplay Emulator-Tested; Physical Verification Pending.** Version 2.5.2 includes integrated Apollo video/audio, exclusive VIIPER controller ownership, forwarded motion and Firmware Native stereo haptics. Integrated emulator testing used isolated forwarding and simulated controller/USB hardware. Direct physical hotspot gameplay, ARM runtime, latency and recovery remain unverified. [Current development status](docs/ARTEMIS_STATUS.md)
 
 ### New in 2.5.2
 
 Android uses HapticBridge as the application name, and compatible hosts receive HapticBridge as the display name for new pairings. Existing host records may retain their saved name. Clean installation and in-place upgrade were verified on an Android 10 emulator; new physical USB and gameplay verification remains pending. [2.5.2 release notes](docs/RELEASE_2.5.2.md) · [Android branding developer note](docs/ANDROID_BRANDING.md).
+
+### 2.5.3 candidate development
+
+The latest recommended release remains 2.5.2. The unpublished 2.5.3 development branch adds automatic Apollo host association after the existing authenticated HapticBridge pairing and Apollo PIN pairing. Final Windows/mobile regression suites passed; the signed 2.5.3 Artemis APK installed and launched on the API 29 emulator, and an in-place 2.5.2-to-2.5.3 upgrade passed. No Apollo host or physical controller was available, so association through real gameplay remains unverified. Sensa HD research has a model-specific evidence report, but HapticBridge still has no qualified Sensa HD renderer. See the [2.5.3 development checkpoint](docs/DEVELOPMENT_CHECKPOINT_2.5.3.md), [candidate release notes](docs/RELEASE_2.5.3_CANDIDATE.md) and [Sensa HD research](docs/SENSA_HD_RESEARCH_2.5.3.md).
 
 ### New in 2.5.1
 

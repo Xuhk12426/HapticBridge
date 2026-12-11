@@ -1,4 +1,5 @@
 using System.IO;
+using System.Net;
 using System.Text.Json;
 using System.Windows.Controls;
 using System.Windows.Threading;
@@ -6,6 +7,7 @@ using HapticBridge.Core.Models;
 using HapticBridge.Integrations.Apollo;
 using HapticBridge.Integrations.DS4Windows;
 using HapticBridge.Integrations.SoundSync;
+using HapticBridge.Integrations.VIIPER;
 using HapticBridge.Setup.Prerequisites;
 using HapticBridge.Setup.Backups;
 using HapticBridge.Setup.Engine;
@@ -344,7 +346,8 @@ public sealed class SetupRepairTests
             Assert.IsNotNull(disconnect);
             Assert.IsNotNull(pulseTrail);
             Assert.IsNotNull(beat);
-            Assert.AreEqual("DualSense Haptics", hapticsTab.Content);
+            Assert.AreEqual("Streaming Haptics", hapticsTab.Content);
+            Assert.AreEqual("Remote Play", apolloTab.Content);
             Assert.AreSame(dashboard.ShowNativeCommand, hapticsTab.Command);
             Assert.AreSame(dashboard.OpenPrerequisitesCommand, nativeSetup.Command);
             Assert.AreSame(dashboard.OpenPrerequisitesCommand, externalSetup.Command);
@@ -378,11 +381,164 @@ public sealed class SetupRepairTests
             Assert.IsTrue(dashboard.IsApollo);
             Assert.IsFalse(apolloTab.Command.CanExecute(null), "Apollo is the initial tab.");
             Assert.IsTrue(dashboard.UsesExternalTools, "Opening Apollo settings must preserve the audio route.");
+            var wirelessTab = (Button)mainWindow.FindName("WirelessTabButton");
+            Assert.AreSame(dashboard.ShowWirelessCommand, wirelessTab.Command);
+            Navigate(DashboardViewModel.DashboardPage.Wireless);
+            Assert.IsTrue(dashboard.IsWireless);
+            Assert.IsTrue(dashboard.UsesExternalTools, "Opening wireless status must preserve the current PC audio route.");
+            var wireless = (DualSenseWirelessPanel)mainWindow.FindName("WirelessPanel");
+            var interfaces = (ComboBox)wireless.FindName("AddressPicker");
+            var lan = IPAddress.Parse("192.168.1.20");
+            var hotspot = IPAddress.Parse("172.26.81.1");
+            wireless.SetAddressOptions([lan]);
+            Assert.IsFalse(interfaces.Items.Contains(hotspot));
+            wireless.SetAddressOptions([lan, hotspot]);
+            Assert.IsTrue(interfaces.Items.Contains(hotspot));
+            interfaces.SelectedItem = hotspot;
+            wireless.SetAddressOptions([hotspot, lan]);
+            Assert.AreEqual(hotspot, interfaces.SelectedItem);
+            wireless.SetAddressOptions([lan]);
+            Assert.AreEqual(0, interfaces.SelectedIndex);
+            PreviewWireless(mainWindow, wireless);
+            Navigate(DashboardViewModel.DashboardPage.Testing);
+            Assert.IsTrue(dashboard.IsTesting);
+            var panel = (ControllerTestPanel)mainWindow.FindName("ControllerTester");
+            PreviewControllerTester(mainWindow, panel);
+            dashboard.SetWirelessOwnership(true);
+            Assert.IsFalse(controller.StartCommand.CanExecute(null));
+            Assert.IsTrue(dashboard.OpenDiagnosticsCommand.CanExecute(null));
+            Navigate(DashboardViewModel.DashboardPage.Apollo);
+            Assert.IsTrue(dashboard.LegacyOwnershipNoticeVisible);
+            Assert.IsFalse(apolloMode.IsEnabled);
+            Assert.IsTrue(dashboard.ShowTestingCommand.CanExecute(null));
+            RenderWindowPreview(mainWindow, "remote-play-wireless-active", 760, 640);
+            RenderWindowPreview(mainWindow, "remote-play-wireless-active-compact", 590, 490);
+            dashboard.SetWirelessOwnership(false);
+            Assert.IsFalse(dashboard.LegacyOwnershipNoticeVisible);
+            Assert.IsTrue(controller.StartCommand.CanExecute(null));
+
+            void Navigate(DashboardViewModel.DashboardPage destination)
+            {
+                var oldContext = SynchronizationContext.Current;
+                SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext(mainWindow.Dispatcher));
+                try
+                {
+                    Task navigation = dashboard.SwitchPageAsync(destination);
+                    var frame = new DispatcherFrame();
+                    _ = navigation.ContinueWith(_ => mainWindow.Dispatcher.BeginInvoke(
+                        new Action(() => frame.Continue = false)), TaskScheduler.Default);
+                    Dispatcher.PushFrame(frame);
+                    navigation.GetAwaiter().GetResult();
+                }
+                finally { SynchronizationContext.SetSynchronizationContext(oldContext); }
+            }
         }
         finally
         {
             mainWindow.Close();
         }
+    }
+
+    private static void PreviewWireless(MainWindow window, DualSenseWirelessPanel panel)
+    {
+        var waiting = new WirelessTestStatus(true, false, true, false, false, false, 0, 0, false, null);
+        var paired = waiting with { Paired = true, VirtualReady = true };
+        var active = paired with { Physical = true, Listening = true };
+        var headline = (TextBlock)panel.FindName("ConnectionHeadline");
+        panel.RenderStatus(new(default, WirelessMode.Standalone));
+        Assert.AreEqual("Wireless paused", headline.Text);
+        RenderWindowPreview(window, "wireless-paused", 760, 640);
+        panel.RenderStatus(new(waiting, WirelessMode.Standalone));
+        Assert.AreEqual("Ready to pair", headline.Text);
+        RenderWindowPreview(window, "wireless-ready-to-pair", 760, 640);
+        panel.RenderStatus(new(paired, WirelessMode.Standalone, "Vivo S7e (simulated)", "192.168.1.25"));
+        Assert.AreEqual("Phone connected", headline.Text);
+        RenderWindowPreview(window, "wireless-waiting-for-controller", 760, 640);
+        panel.RenderStatus(new(active, WirelessMode.Standalone, "Vivo S7e (simulated)", "192.168.1.25", Capturing: true));
+        Assert.AreEqual("Controller ready", headline.Text);
+        RenderWindowPreview(window, "wireless-connected", 760, 640);
+        RenderWindowPreview(window, "wireless-compact", 590, 490);
+        panel.RenderStatus(new(paired with { Independent = false }, WirelessMode.ApolloCompatibility));
+        Assert.AreEqual("Handled by Apollo / Artemis", ((TextBlock)panel.FindName("PhysicalStatus")).Text);
+    }
+
+    private static void PreviewControllerTester(MainWindow window, ControllerTestPanel panel)
+    {
+        var state = new ControllerTestDisplayState();
+        long now = System.Diagnostics.Stopwatch.GetTimestamp();
+        for (int i = 0; i < 30; i++)
+        {
+            double position = i / 29.0;
+            var report = DualSenseDiagnosticReport.Neutral with
+            {
+                Buttons = 0x24320, Hat = 1, LeftX = 55, LeftY = 170, RightX = 224, RightY = 60,
+                LeftTrigger = 85, RightTrigger = 222,
+                First = new(true, 7, (ushort)(130 + 880 * position), (ushort)(300 + 90 * Math.Sin(position * 6))),
+                Second = new(true, 12, (ushort)(1770 - 620 * position), (ushort)(890 - 260 * position)),
+                Gyroscope = new(5600, -2160, 340), Accelerometer = new(1900, -4600, 8192)
+            };
+            state.Update(ControllerTestSource.Generated, report,
+                now - (29 - i) * System.Diagnostics.Stopwatch.Frequency / 80);
+        }
+        var active = new WirelessTestStatus(true, true, true, true, true, true, 13500, 22000, true, null);
+        var latest = (DualSenseDrawing)panel.FindName("Drawing");
+        var haptics = (WrapPanel)panel.FindName("HapticActions");
+        panel.RenderSample(state, active, now);
+        Assert.IsTrue(haptics.IsEnabled);
+        Assert.AreEqual(ControllerTestSource.Generated, latest.Frame.Source);
+        Assert.IsTrue(latest.Frame.Segments > 0);
+        var source = (TextBlock)panel.FindName("Source");
+        Assert.IsTrue(source.Text.Contains("Report sent to VIIPER"));
+        source.Text = "Simulated input · generated VIIPER report";
+        WaitForDisplayTransition();
+        RenderWindowPreview(window, "testing-connected", 760, 640);
+        RenderWindowPreview(window, "testing-connected-compact", 590, 490);
+        Assert.IsTrue(panel.ActualWidth > 400);
+        Assert.IsTrue(latest.ActualWidth > 180 && latest.ActualHeight > 155);
+
+        panel.RenderSample(state, active with { Physical = false, Generating = false, LeftPeak = 0, RightPeak = 0 }, now);
+        Assert.IsFalse(haptics.IsEnabled, "Phone authentication alone does not enable controller tests.");
+        Assert.AreEqual(ControllerTestSource.None, latest.Frame.Source);
+        Assert.AreEqual(DualSenseDiagnosticReport.Neutral, latest.Frame.Report);
+        Assert.AreEqual(0, latest.Frame.Segments);
+        Assert.AreEqual("Motion unavailable", ((TextBlock)panel.FindName("MotionStatus")).Text);
+        panel.RenderSample(state, default, now);
+        Assert.AreEqual("Controller not connected", source.Text);
+        WaitForDisplayTransition();
+        RenderWindowPreview(window, "testing-disconnected", 760, 640);
+
+        state.Update(ControllerTestSource.WindowsHid, DualSenseDiagnosticReport.Neutral, now);
+        panel.RenderSample(state, default, now);
+        Assert.AreEqual("Source · Windows HID readback", source.Text);
+    }
+
+    private static void WaitForDisplayTransition()
+    {
+        var frame = new DispatcherFrame();
+        var pause = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(180) };
+        pause.Tick += (_, _) => { pause.Stop(); frame.Continue = false; };
+        pause.Start();
+        Dispatcher.PushFrame(frame);
+    }
+
+    private static void RenderWindowPreview(MainWindow window, string name, int width, int height)
+    {
+        var root = (System.Windows.Controls.Panel)window.Content;
+        root.Background = (System.Windows.Media.Brush)window.FindResource("BgBrush");
+        string? folder = Environment.GetEnvironmentVariable("HB_TEST_SCREENSHOTS");
+        var size = new System.Windows.Size(width, height);
+        root.Measure(size);
+        root.Arrange(new System.Windows.Rect(size));
+        root.UpdateLayout();
+        if (string.IsNullOrWhiteSpace(folder)) return;
+        var bitmap = new System.Windows.Media.Imaging.RenderTargetBitmap(width, height, 96, 96,
+            System.Windows.Media.PixelFormats.Pbgra32);
+        bitmap.Render(root);
+        Directory.CreateDirectory(folder);
+        var png = new System.Windows.Media.Imaging.PngBitmapEncoder();
+        png.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(bitmap));
+        using var output = File.Create(Path.Combine(folder, name + ".png"));
+        png.Save(output);
     }
 
     private static string NewFixtureDirectory() => Directory.CreateTempSubdirectory("HapticBridge-setup-").FullName;

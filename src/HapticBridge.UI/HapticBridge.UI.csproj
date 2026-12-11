@@ -4,6 +4,8 @@
     <AssemblyName>HapticBridge</AssemblyName>
     <RootNamespace>HapticBridge.UI</RootNamespace>
     <Product>$(AssemblyName)</Product>
+    <Version>2.5.3</Version>
+    <FileVersion>2.5.3.0</FileVersion>
     <AssemblyTitle>$(AssemblyName)</AssemblyTitle>
     <Description>DualSense haptics for compatible controllers on Windows.</Description>
     <Copyright>Copyright (c) 2026 HapticBridge contributors</Copyright>
@@ -19,6 +21,9 @@
   <ItemGroup>
     <Resource Include="Assets\RazerDualSenseInstaller.ico" />
     <Resource Include="Assets\RazerDualSenseInstaller.png" />
+    <Resource Include="Assets\DualSense.svg" />
+    <None Update="Assets\DualSense-MIT.txt" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <None Update="Assets\PhysicalControllerArtwork-NOTICE.txt" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <Using Remove="System.Drawing" />
     <Using Remove="System.Windows.Forms" />
     <InternalsVisibleTo Include="HapticBridge.Tests" />

@@ -1,0 +1,504 @@
+package dev.hapticbridge.mobile;
+
+import android.app.Notification;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.app.PendingIntent;
+import android.app.Service;
+import android.content.BroadcastReceiver;
+import android.content.Context;
+import android.content.Intent;
+import android.content.IntentFilter;
+import android.hardware.input.InputManager;
+import android.hardware.usb.UsbDevice;
+import android.hardware.usb.UsbManager;
+import android.os.IBinder;
+import android.os.Handler;
+import android.os.Looper;
+import android.os.PowerManager;
+import android.os.SystemClock;
+import dev.kishilab.diagnostics.HyperSenseOutput;
+import dev.kishilab.diagnostics.CortexConfiguration;
+import dev.kishilab.diagnostics.HapticSignalStats;
+import dev.kishilab.diagnostics.LivePcmBuffer;
+import dev.kishilab.diagnostics.PcmPlayback;
+
+/** Owns the streaming session independently of the foreground Activity. */
+public final class StreamingService extends Service {
+    static volatile String status = "Disconnected";
+    static volatile boolean authenticated;
+    static volatile String connectedAddress, connectedName;
+    static volatile Runnable readinessObserver;
+
+    private static void notifyReadiness() {
+        StreamingService service = owner;
+        if (service != null) service.requestMetadata();
+        Runnable observer = readinessObserver;
+        if (observer != null) observer.run();
+    }
+    static final ControllerReports controllerReports = new ControllerReports();
+    static volatile boolean running;
+    static volatile int strength = 100;
+    static volatile boolean autoReconnect = true;
+    static final String FIRMWARE_NATIVE = "Firmware Native — Kishi V2 Pro Tuned";
+    static volatile String activeProfile = "";
+    private static volatile int leftStrength = 100, rightStrength = 100;
+    private volatile boolean stopping;
+    private volatile WirelessReceiver receiver;
+    private final StreamingUsbState<UsbDevice> usbState = new StreamingUsbState<>();
+    private volatile String usbError;
+    private volatile LivePcmBuffer buffer;
+    private final Handler main = new Handler(Looper.getMainLooper());
+    private final java.util.concurrent.CountDownLatch stopRequested = new java.util.concurrent.CountDownLatch(1);
+    private int serviceStartId;
+    private boolean destroyed;
+    private long sessionId;
+    private InputManager inputDevices;
+    private int artemisStage;
+    private final Runnable publishMetadata = () -> {
+        WirelessReceiver network = receiver;
+        if (network == null || stopping) return;
+        UsbManager usb = getSystemService(UsbManager.class);
+        UsbDevice device = UsbController.findCompatible(usb);
+        byte[] snapshot = ControllerMetadata.snapshot(inputDevices, usb, device,
+                controllerReports.physicalState().attached, usbState.ready(device),
+                FIRMWARE_NATIVE, strength, artemisStage);
+        if (!java.util.Arrays.equals(snapshot, network.controllerMetadata)) network.controllerMetadata = snapshot;
+    };
+
+    private void requestMetadata() {
+        if (!main.hasCallbacks(publishMetadata)) main.post(publishMetadata);
+    }
+
+    void setArtemisStage(int stage) {
+        artemisStage = stage;
+        requestMetadata();
+    }
+
+    private final InputManager.InputDeviceListener controllerTopology = new InputManager.InputDeviceListener() {
+        @Override public void onInputDeviceAdded(int id) { requestMetadata(); }
+        @Override public void onInputDeviceChanged(int id) { requestMetadata(); }
+        @Override public void onInputDeviceRemoved(int id) { requestMetadata(); }
+    };
+
+    static final int DEFAULT_NATIVE_MASTER = 33;
+
+    static CortexConfiguration.Sensitivity nativeSensitivity(Context context) {
+        int value = context.getSharedPreferences("appearance_and_features", MODE_PRIVATE)
+                .getInt("nativeSensitivity", CortexConfiguration.Sensitivity.MEDIUM.ordinal());
+        CortexConfiguration.Sensitivity[] choices = CortexConfiguration.Sensitivity.values();
+        return value >= 0 && value < choices.length ? choices[value] : CortexConfiguration.Sensitivity.MEDIUM;
+    }
+
+    static CortexConfiguration nativeConfiguration(Context context, boolean localComparison) {
+        android.content.SharedPreferences settings = context.getSharedPreferences("appearance_and_features", MODE_PRIVATE);
+        if (localComparison && settings.getBoolean("matchLocalIntensity", false))
+            return dev.kishilab.diagnostics.FixedGainHaptics.INTENSITY;
+        int master = DEFAULT_NATIVE_MASTER;
+        if (settings.getBoolean("linkNativeMasterToMedia", false)) {
+            android.media.AudioManager audio = context.getSystemService(android.media.AudioManager.class);
+            if (audio != null) {
+                int stream = android.media.AudioManager.STREAM_MUSIC;
+                int minimum = audio.getStreamMinVolume(stream);
+                int range = audio.getStreamMaxVolume(stream) - minimum;
+                master = range > 0 ? 100 * (audio.getStreamVolume(stream) - minimum) / range : 0;
+            }
+        }
+        return new CortexConfiguration(nativeSensitivity(context), Math.max(0, Math.min(100, master)));
+    }
+
+    private static final java.util.concurrent.ThreadPoolExecutor DIAGNOSTICS =
+            new java.util.concurrent.ThreadPoolExecutor(1, 1, 15, java.util.concurrent.TimeUnit.SECONDS,
+                    new java.util.concurrent.ArrayBlockingQueue<>(16), task -> {
+                Thread thread = new Thread(task, "haptic-diagnostics");
+                thread.setDaemon(true);
+                return thread;
+            }, new java.util.concurrent.ThreadPoolExecutor.DiscardOldestPolicy());
+
+    private void diagnostic(String message) {
+        String entry = "session=" + sessionId + " " + message;
+        android.util.Log.i("HapticBridgeStream", entry);
+        saveDiagnostic(this, entry);
+    }
+
+    static void recordMotion(Context context, String result) {
+        StreamingService service = owner;
+        String entry = "session=" + (service == null ? "none" : service.sessionId) + " Motion " +
+                result.replace('\n', ' ');
+        android.util.Log.i("HapticBridgeMotion", entry);
+        saveDiagnostic(context.getApplicationContext(), entry);
+    }
+
+    private static void saveDiagnostic(Context context, String entry) {
+        long timestamp = System.currentTimeMillis();
+        DIAGNOSTICS.execute(() -> {
+            try {
+                java.io.File directory = context.getExternalFilesDir(null);
+                if (directory == null) return;
+                HapticDiagnosticLog.append(directory, timestamp, entry);
+            } catch (java.io.IOException | SecurityException error) {
+                android.util.Log.w("HapticBridgeStream", "Could not save streaming diagnostics", error);
+            }
+        });
+    }
+
+    private final BroadcastReceiver detach = new BroadcastReceiver() {
+        @Override public void onReceive(Context context, Intent intent) {
+            UsbDevice removed = intent.getParcelableExtra(UsbManager.EXTRA_DEVICE);
+            if (UsbManager.ACTION_USB_DEVICE_ATTACHED.equals(intent.getAction())) {
+                requestMetadata();
+                return;
+            }
+            if (removed != null && usbState.ready(removed)) diagnostic("Kishi USB detached");
+            usbState.detach(removed, SystemClock.elapsedRealtimeNanos());
+            notifyReadiness();
+        }
+    };
+
+    @Override public void onCreate() {
+        super.onCreate();
+        NotificationManager manager = (NotificationManager)getSystemService(NOTIFICATION_SERVICE);
+        manager.createNotificationChannel(new NotificationChannel("haptics", "Haptic streaming",
+                NotificationManager.IMPORTANCE_LOW));
+        Intent open = new Intent(this, MainActivity.class)
+                .setAction(MainActivity.ACTION_SHOW_DASHBOARD)
+                .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+        PendingIntent content = PendingIntent.getActivity(this, 0, open, PendingIntent.FLAG_IMMUTABLE);
+        Intent stop = new Intent(this, StreamingService.class).setAction("stop");
+        PendingIntent stopAction = PendingIntent.getService(this, 0, stop, PendingIntent.FLAG_IMMUTABLE);
+        Notification notification = new Notification.Builder(this, "haptics")
+                .setSmallIcon(android.R.drawable.stat_sys_data_bluetooth)
+                .setContentTitle(getApplicationInfo().loadLabel(getPackageManager()))
+                .setContentText("Wireless haptic streaming active")
+                .setContentIntent(content)
+                .addAction(new Notification.Action.Builder(null, "Stop", stopAction).build())
+                .setOngoing(true).build();
+        startForeground(1, notification);
+        IntentFilter topology = new IntentFilter(UsbManager.ACTION_USB_DEVICE_DETACHED);
+        topology.addAction(UsbManager.ACTION_USB_DEVICE_ATTACHED);
+        if (android.os.Build.VERSION.SDK_INT >= 33)
+            registerReceiver(detach, topology, 4); // RECEIVER_NOT_EXPORTED
+        else registerReceiver(detach, topology);
+        inputDevices = getSystemService(InputManager.class);
+        if (inputDevices != null) inputDevices.registerInputDeviceListener(controllerTopology, main);
+    }
+
+    @Override public int onStartCommand(Intent intent, int flags, int startId) {
+        serviceStartId = startId;
+        if (intent == null) { stopSelfResult(startId); return START_NOT_STICKY; }
+        if ("stop".equals(intent.getAction())) {
+            stopSession();
+            stopSelf();
+            return START_NOT_STICKY;
+        }
+        if (owner != null) {
+            if (owner != this) stopSelfResult(startId);
+            return START_NOT_STICKY;
+        }
+        String host = intent.getStringExtra("host");
+        String fingerprint = intent.getStringExtra("fingerprint");
+        String hostName = intent.getStringExtra("hostName");
+        String token = intent.getStringExtra("token");
+        boolean resolveSavedAddress = intent.getBooleanExtra("resolveSavedAddress", false);
+        strength = Math.max(0, Math.min(100, intent.getIntExtra("strength", 100)));
+        UsbManager usb = (UsbManager)getSystemService(USB_SERVICE);
+        if (host == null || fingerprint == null || token == null) {
+            status = "Pairing information unavailable";
+            stopSelf();
+            return START_NOT_STICKY;
+        }
+        CortexConfiguration configuration = nativeConfiguration(this, false);
+        String profile = FIRMWARE_NATIVE;
+        // Windows Alpha 3.1 reserves only two bits for A/B/C. Use its
+        // unspecified value so the desktop trace cannot report Native as A.
+        dev.kishilab.diagnostics.LiveLatency.INSTANCE.profileId = 0;
+        activeProfile = profile + " · " +
+                "requested " + configuration.sensitivity + " sensitivity · master " + configuration.masterVolume;
+        dev.kishilab.diagnostics.LiveLatency.INSTANCE.profile = activeProfile +
+                " · strength " + strength + " · grip trims " + leftStrength + "/" + rightStrength;
+        long sessionStarted = SystemClock.elapsedRealtime();
+        sessionId = sessionStarted;
+        diagnostic("Wireless session start profile=" + profile + " targetPairsPerSec=4000" +
+                " commandedMasterVolume=" + configuration.masterVolume +
+                " commandedSensitivity=" + configuration.sensitivity.value);
+        owner = this;
+        controllerReports.physicalReadinessChanged = this::requestMetadata;
+        status = "Connecting";
+        running = true;
+        notifyReadiness();
+        PowerManager power = (PowerManager)getSystemService(POWER_SERVICE);
+        PowerManager.WakeLock wake = power.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "HapticBridge:stream");
+        wake.acquire();
+        Thread worker = new Thread(() -> {
+            try {
+                String[] address = { host };
+                int[] attempts = { 0 };
+                WirelessReceiver.reconnect(() -> !stopping, () -> {
+                    controllerReports.resetMotionCalibration();
+                    int attempt = ++attempts[0];
+                    HapticSignalStats stats = new HapticSignalStats();
+                    LivePcmBuffer current = LivePcmBuffer.firmwareNative(stats);
+                    buffer = current;
+                    current.setStrength(strength);
+                    current.setGripStrength(leftStrength, rightStrength);
+                    WirelessReceiver network = new WirelessReceiver();
+                    network.latency = dev.kishilab.diagnostics.LiveLatency.INSTANCE;
+                    network.readinessChanged = StreamingService::notifyReadiness;
+                    network.stageChanged = stage -> diagnostic("attempt=" + attempt + " " + stage);
+                    receiver = network;
+                    if (stopping) {
+                        network.close();
+                        current.close();
+                        receiver = null;
+                        buffer = null;
+                        return false;
+                    }
+                    status = "Connecting";
+                    authenticated = false;
+                    java.util.concurrent.atomic.AtomicBoolean networkEnded = new java.util.concurrent.atomic.AtomicBoolean();
+                    java.util.concurrent.atomic.AtomicBoolean rejected = new java.util.concurrent.atomic.AtomicBoolean();
+                    java.util.concurrent.atomic.AtomicBoolean paired = new java.util.concurrent.atomic.AtomicBoolean();
+                    Thread receive = new Thread(() -> {
+                        try (ListeningAudio listening = new ListeningAudio()) {
+                            network.listening = listening::offer;
+                            if (attempt > 1 || resolveSavedAddress) {
+                                diagnostic("attempt=" + attempt + " Rediscovering Windows");
+                                String relocated = HostDiscovery.locate(fingerprint, address[0]);
+                                if (!relocated.equals(address[0])) diagnostic("attempt=" + attempt + " Saved address relocated");
+                                address[0] = relocated;
+                            }
+                            if (stopping) return;
+                            network.receive(address[0], fingerprint, token, current, () -> {
+                                if (stopping) return;
+                                diagnostic("attempt=" + attempt + " Authenticated Windows Wi-Fi session");
+                                connectedAddress = address[0];
+                                connectedName = hostName;
+                                authenticated = true;
+                                status = "Paired. Waiting for haptics";
+                                paired.set(true);
+                                notifyReadiness();
+                            }, controllerReports);
+                        }
+                        catch (WirelessReceiver.PairingException error) {
+                            rejected.set(true);
+                            if (!stopping) diagnostic("attempt=" + attempt + " Pairing rejected stage=" + network.stage);
+                            if (!stopping) status = error.getMessage();
+                        }
+                        catch (java.io.EOFException error) {
+                            if (!stopping) logLoss("Windows closed the stream. Reconnecting.",
+                                    "attempt=" + attempt + " Peer closed stage=" + network.stage);
+                        }
+                        catch (java.net.SocketTimeoutException error) {
+                            if (!stopping) logLoss("Windows stopped responding. Reconnecting.",
+                                    "attempt=" + attempt + " Timeout stage=" + network.stage);
+                        }
+                        catch (Exception error) {
+                            if (!stopping) logLoss("Connection lost: " +
+                                    (error.getMessage() == null ? error.getClass().getSimpleName() : error.getMessage()),
+                                    "attempt=" + attempt + " Failure stage=" + network.stage +
+                                            " error=" + error.getClass().getSimpleName());
+                        }
+                        finally {
+                            authenticated = false;
+                            networkEnded.set(true);
+                            current.close();
+                            usbState.stop(SystemClock.elapsedRealtimeNanos());
+                            notifyReadiness();
+                        }
+                    }, "haptic-network");
+                    receive.start();
+                    UsbDevice rejectedConfiguration = null;
+                    try {
+                        while (!stopping && !networkEnded.get()) {
+                            if (!paired.get()) {
+                                Thread.sleep(25);
+                                continue;
+                            }
+                            UsbDevice attached = UsbController.findCompatible(usb);
+                            if (attached == null || !usb.hasPermission(attached)) {
+                                rejectedConfiguration = null;
+                                usbError = null;
+                                if (!networkEnded.get())
+                                    status = "Paired. Waiting for Kishi USB · " + network.receivedPackets + " PCM packets received";
+                                Thread.sleep(50);
+                                continue;
+                            }
+                            if (attached.equals(rejectedConfiguration)) {
+                                Thread.sleep(50);
+                                continue;
+                            }
+                            long usbStarted = SystemClock.elapsedRealtime();
+                            PcmPlayback.Stop stop = new PcmPlayback.Stop();
+                            usbState.begin(attached, stop);
+                            try {
+                                if (stopping || networkEnded.get()) break;
+                                if (!attached.equals(usb.getDeviceList().get(attached.getDeviceName()))) continue;
+                                HyperSenseOutput.runLive(usb, attached, current, configuration, stop, new HyperSenseOutput.Events() {
+                                    private String usbGaps = "";
+                                    private int lastReported;
+                                    @Override public void initialized() {
+                                        if (stopping || networkEnded.get() || !usbState.initialized(stop)) return;
+                                        usbError = null;
+                                        status = "Streaming";
+                                        notifyReadiness();
+                                        diagnostic("HyperSense USB initialized");
+                                    }
+                                    @Override public void progress(int packets, long first, long last) {
+                                        if (!stopping && !networkEnded.get()) status = "Streaming · " + current.underrunPairs() +
+                                                " underrun pairs · " + current.timingRecoveries() + " timing recoveries · " +
+                                                network.latePackets + " late packets";
+                                        if (packets > lastReported && packets % 960 == 0 && last > first) {
+                                            lastReported = packets;
+                                            long usbWriteHz = Math.round((packets - 1) * 1e9 / (last - first));
+                                            diagnostic(streamStats(current, network, packets) + " usbHostWriteHz=" + usbWriteHz +
+                                                    " usbEffectivePairsPerSec=" + Math.round((packets - 1) * 1e9 * PcmPlayback.PAIRS_PER_PACKET / (last - first)) + usbGaps + current.takeSignalStats());
+                                        }
+                                    }
+                                    @Override public void intervals(int subHalf, int halfToOne, int oneToTwo, int twoPlus, long maxNs) {
+                                        usbGaps = " usbTargetPairsPerSec=" + current.sampleRate() +
+                                                " usbTargetPeriodUs=" + current.packetPeriodNs() / 1000 +
+                                                " usbGapBuckets[<halfPeriod,<period,<2period,>=2period]=" +
+                                                subHalf + "," + halfToOne + "," + oneToTwo + "," + twoPlus +
+                                                " usbMaxGapUs=" + maxNs / 1000;
+                                    }
+                                    @Override public void finished(PcmPlayback.Result result) {
+                                        long span = result.lastFrameNs - result.firstFrameNs;
+                                        diagnostic("USB waveform completed packets=" + result.completed +
+                                                " stopSilenceWrites=" + result.stopWrites +
+                                                " playbackFault=" + (result.error != null) +
+                                                (result.completed > 1 && span > 0 ?
+                                                        " usbHostWriteHz=" + Math.round((result.completed - 1) * 1e9 / span) : ""));
+                                    }
+                                    @Override public void configurationTransfer(String command, boolean complete) {
+                                        diagnostic("Kishi configuration command=" + command +
+                                                " usbTransfer=" + (complete ? "complete" : "failed") + " stateReadback=unavailable");
+                                    }
+                                    @Override public void transferFailed() {
+                                        status = "USB transfer failed";
+                                        diagnostic(status);
+                                    }
+                                });
+                            } catch (CortexConfiguration.TransferFailure error) {
+                                rejectedConfiguration = attached;
+                                usbError = error.getMessage();
+                                status = "Configuration transfer failed. Reconnect the Kishi.";
+                            } catch (java.io.IOException | SecurityException error) {
+                                if (!stopping && !networkEnded.get()) {
+                                    usbError = error.getMessage() == null ? "USB transfer failed" : error.getMessage();
+                                    usbState.stop(SystemClock.elapsedRealtimeNanos());
+                                    logLoss("USB playback paused. " + usbError);
+                                    Thread.sleep(250);
+                                }
+                            } finally {
+                                diagnostic("USB playback end elapsedMs=" + (SystemClock.elapsedRealtime() - usbStarted) +
+                                        current.takeSignalStats());
+                                current.discard();
+                                usbState.finish(stop);
+                                notifyReadiness();
+                            }
+                        }
+                    } catch (Exception error) {
+                        if (!stopping) logLoss("Playback stopped: " + error.getMessage());
+                    } finally {
+                        if (paired.get()) diagnostic("Wireless connection end " + streamStats(current, network, -1) + current.takeSignalStats());
+                        network.close();
+                        current.close();
+                        try { receive.join(); } catch (InterruptedException ignored) { Thread.currentThread().interrupt(); }
+                        receiver = null;
+                        buffer = null;
+                    }
+                    return !rejected.get() && autoReconnect;
+                }, () -> !stopRequested.await(1000, java.util.concurrent.TimeUnit.MILLISECONDS));
+            } finally {
+                wake.release();
+                diagnostic("Wireless session end durationMs=" + (SystemClock.elapsedRealtime() - sessionStarted) +
+                        " profile=" + profile);
+                main.post(this::finishSession);
+            }
+        }, "haptic-stream");
+        worker.start();
+        return START_NOT_STICKY;
+    }
+
+    private void finishSession() {
+        if (owner != this) return;
+        if (!destroyed) stopSelfResult(serviceStartId);
+        authenticated = false;
+        connectedAddress = null;
+        connectedName = null;
+        activeProfile = "";
+        owner = null;
+        controllerReports.physicalReadinessChanged = () -> { };
+        running = false;
+        notifyReadiness();
+    }
+
+    static boolean hyperSenseReady(UsbDevice controller) {
+        StreamingService service = owner;
+        return service != null && service.usbState.ready(controller);
+    }
+
+    static String hyperSenseError() {
+        StreamingService service = owner;
+        return service == null ? null : service.usbError;
+    }
+
+    private void logLoss(String message) {
+        logLoss(message, "USB playback interrupted");
+    }
+
+    private void logLoss(String message, String event) {
+        status = message;
+        diagnostic(event);
+    }
+
+    private static String streamStats(LivePcmBuffer output, WirelessReceiver network, int usbPackets) {
+        return "usbPackets=" + usbPackets + " receivedPackets=" + network.receivedPackets +
+                " latePackets=" + network.latePackets + " gapPackets=" + network.missingPackets +
+                " queueDiscardedPairs=" + output.droppedPairs() + " underrunPairs=" + output.underrunPairs() +
+                " idleSilencePairs=" + output.idlePairs() + " timingRecoveries=" + output.timingRecoveries() +
+                " concealedGapPairs=" + output.concealedPairs();
+    }
+
+    private void stopSession() {
+        stopping = true;
+        stopRequested.countDown();
+        WirelessReceiver network = receiver;
+        if (network != null) network.close();
+        LivePcmBuffer current = buffer;
+        if (current != null) current.close();
+        usbState.stop(SystemClock.elapsedRealtimeNanos());
+    }
+
+    static void updateStrength(int value) {
+        strength = value;
+        StreamingService service = owner;
+        if (service != null) {
+            service.requestMetadata();
+            LivePcmBuffer current = service.buffer;
+            if (current != null) current.setStrength(value);
+        }
+    }
+
+    static void updateGrips(int left, int right) {
+        leftStrength = left;
+        rightStrength = right;
+        StreamingService service = owner;
+        LivePcmBuffer current = service == null ? null : service.buffer;
+        if (current != null) current.setGripStrength(left, right);
+    }
+
+    private static volatile StreamingService owner;
+
+    @Override public void onDestroy() {
+        destroyed = true;
+        stopSession();
+        main.removeCallbacks(publishMetadata);
+        if (inputDevices != null) inputDevices.unregisterInputDeviceListener(controllerTopology);
+        unregisterReceiver(detach);
+        if (owner == this && !status.equals("Controller detached")) status = "Disconnected";
+        super.onDestroy();
+    }
+
+    @Override public IBinder onBind(Intent intent) { return null; }
+}

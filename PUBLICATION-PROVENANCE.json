@@ -1,0 +1,6 @@
+{
+  "allowlist_sha256": "5bf1a4b05bbb5b407e24c2aef4c658b0bc31f7a2f1a6b61a82c9e6f4eb37f8f7",
+  "candidate_binary_implementation_commit": "a23c71d418b1cb3232d988692457a0c0d8f87c01",
+  "canonical_development_commit": "e5bae59cf1801d72563d8a3a8ef7ab5c16e9bae6",
+  "template_sha256": "30e0d0e406e59e73ceb56a23ce33204abccf714d4044cf4ef5c44bb5dd48cfdb"
+}
