@@ -339,7 +339,8 @@ public final class StreamingService extends Service {
                             try {
                                 if (stopping || networkEnded.get()) break;
                                 if (!attached.equals(usb.getDeviceList().get(attached.getDeviceName()))) continue;
-                                boolean sensa = UsbController.approvedSensa(attached);
+                                SensaHdProtocol.Mode sensaMode = UsbController.sensaMode(attached);
+                                boolean sensa = sensaMode != null;
                                 String renderer = rendererFor(attached);
                                 activeProfile = profileDescription(renderer, configuration);
                                 dev.kishilab.diagnostics.LiveLatency.INSTANCE.profile = activeProfile +
@@ -393,7 +394,7 @@ public final class StreamingService extends Service {
                                         diagnostic(status);
                                     }
                                 };
-                                if (sensa) SensaHdOutput.run(usb, attached, null, current, stop, events);
+                                if (sensa) SensaHdOutput.run(usb, attached, null, current, sensaMode, stop, events);
                                 else HyperSenseOutput.runLive(usb, attached, current, configuration, stop, events);
                             } catch (CortexConfiguration.TransferFailure error) {
                                 rejectedConfiguration = attached;

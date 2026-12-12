@@ -28,7 +28,7 @@ try {
     $manifestPath = Join-Path $PSScriptRoot 'AndroidManifest.xml'
     $manifest = [xml](Get-Content -LiteralPath $manifestPath -Raw)
     $version = $manifest.DocumentElement.GetAttribute('versionName', 'http://schemas.android.com/apk/res/android')
-    if ($version -notmatch '^\d+\.\d+\.\d+$') { throw 'The manifest must declare a numeric version name.' }
+    if ($version -notmatch '^\d+\.\d+\.\d+(-[a-z0-9]+(\.[a-z0-9]+)*)?$') { throw 'The manifest must declare a release or prerelease version name.' }
 
     & $javac.FullName --release 8 -encoding UTF-8 -classpath $jar.FullName -d $classes.FullName @sources
     if ($LASTEXITCODE -ne 0) { throw 'Java compilation failed.' }

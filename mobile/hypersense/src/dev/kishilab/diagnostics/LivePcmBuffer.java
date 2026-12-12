@@ -227,19 +227,29 @@ public final class LivePcmBuffer {
     }
 
     synchronized void readForPlayback(short[] output) {
+        readForPlayback(output, PcmPlayback.PAIRS_PER_PACKET);
+    }
+
+    private boolean readForPlayback(short[] output, int pairs) {
         expire(MAX_AGE_NS);
         if (count > highWaterPairs) skip(count - highWaterPairs);
         // The Windows idle marker can arrive well after the queue drains.
         // Close the native FIR segment before sending underrun silence so its
         // last few samples cannot play later as a detached tail.
-        if (nativeStream != null && !needsPrime && count < PcmPlayback.PAIRS_PER_PACKET && !idle) {
+        if (nativeStream != null && !needsPrime && count < pairs && !idle) {
             finishNativeSegment();
             idle = true;
         }
-        if (count < PcmPlayback.PAIRS_PER_PACKET) needsPrime = true;
+        if (count < pairs) needsPrime = true;
         if (count > 0 && (idle || count >= primePairs || now.getAsLong() - arrival[read] >= PRIME_WAIT_NS))
             needsPrime = false;
-        readFrame(output, needsPrime ? 0 : count);
+        int ready = needsPrime ? 0 : count;
+        readFrame(output, ready);
+        return !closed && ready >= pairs;
+    }
+
+    synchronized boolean readExtendedSensa(short[] frame) {
+        return readForPlayback(frame, frame.length / 2);
     }
 
     synchronized void readForSensa(short[] frame, short[] scratch) {
@@ -255,8 +265,6 @@ public final class LivePcmBuffer {
     }
 
     private void readFrame(short[] output, int readyPairs) {
-        if (output == null || output.length != PcmPlayback.PAIRS_PER_PACKET * 2)
-            throw new IllegalArgumentException("Expected one complete stereo USB frame.");
         int pairs = output.length / 2;
         int available = closed ? 0 : Math.min(readyPairs, pairs);
         firstMark = lastMark = null;

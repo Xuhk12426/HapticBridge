@@ -10,50 +10,71 @@ final class SensaHdPlayback {
     interface Source {
         void read(short[] stereo, int frame);
         default void recover() { }
+        default boolean continuous() { return true; }
     }
 
     private SensaHdPlayback() { }
 
     static PcmPlayback.Result play(Source source, int frames, PcmPlayback.Clock clock,
             PcmPlayback.Writer writer, PcmPlayback.Stop stop, PcmPlayback.Progress progress) {
+        return play(SensaHdProtocol.Mode.BASELINE, source, frames, clock, writer, stop, progress);
+    }
+
+    static PcmPlayback.Result play(SensaHdProtocol.Mode mode, Source source, int frames, PcmPlayback.Clock clock,
+            PcmPlayback.Writer writer, PcmPlayback.Stop stop, PcmPlayback.Progress progress) {
+        boolean extended = mode != SensaHdProtocol.Mode.BASELINE;
+        long period = mode.periodMs * 1_000_000L;
         PcmPlayback.Result result = new PcmPlayback.Result();
         result.planned = Math.max(0, frames);
-        byte[] report = new byte[SensaHdProtocol.REPORT_BYTES];
+        byte[] report = new byte[extended ? SensaExtendedReport.USB_REPORT_BYTES : SensaHdProtocol.REPORT_BYTES];
         byte[] silence = new byte[report.length];
         int[] amplitudes = new int[2 * SensaHdProtocol.POINTS], frequencies = new int[2];
-        SensaHdProtocol.encode(silence, amplitudes, frequencies);
+        SensaExtendedReport.Frame frameData = extended ? new SensaExtendedReport.Frame(mode.duration) : null;
+        if (extended) SensaExtendedReport.encode(frameData, silence);
+        else SensaHdProtocol.encode(silence, amplitudes, frequencies);
         if (stop.requestedAt() >= 0) return result;
         boolean effectOutstanding = false;
         try {
             result.startBytes = writer.write(silence);
-            requireComplete(result.startBytes);
+            requireComplete(result.startBytes, silence.length);
             if (source == null) return result;
 
             boolean live = frames < 0;
-            SensaHdRenderer renderer = new SensaHdRenderer();
-            short[] stereo = new short[2 * SensaHdRenderer.PAIRS];
-            long deadline = clock.now() + (live ? PERIOD_NS : 0);
+            SensaHdRenderer renderer = extended ? null : new SensaHdRenderer();
+            SensaSpectralRenderer spectral = extended ? new SensaSpectralRenderer() : null;
+            short[] stereo = new short[2 * mode.pairs()];
+            long deadline = clock.now() + ((live || extended) ? period : 0);
             for (int frame = 0; live || frame < frames; frame++) {
                 clock.waitUntil(deadline, stop);
                 if (stop.requestedAt() >= 0) break;
                 long start = clock.now();
-                if (start - deadline >= PERIOD_NS) {
+                if (start - deadline >= period) {
                     if (!live) throw new IOException("Profile F missed a playback deadline.");
                     source.recover();
+                    if (extended) spectral.reset();
                     Arrays.fill(stereo, (short)0);
                 } else {
                     source.read(stereo, frame);
                 }
                 if (stop.requestedAt() >= 0) break;
-                renderer.render(stereo, amplitudes, frequencies);
-                if (stop.requestedAt() >= 0) break;
                 boolean audible = false;
-                for (int amplitude : amplitudes) audible |= amplitude != 0;
+                if (extended) {
+                    if (!source.continuous()) spectral.reset();
+                    spectral.render(stereo, frameData);
+                    if (!source.continuous()) spectral.reset();
+                    for (SensaExtendedReport.Grip grip : frameData.grips)
+                        audible |= grip.bandCount != 0 || grip.transientCount != 0;
+                } else {
+                    renderer.render(stereo, amplitudes, frequencies);
+                    for (int amplitude : amplitudes) audible |= amplitude != 0;
+                }
+                if (stop.requestedAt() >= 0) break;
                 // One silence frame ends a prior effect. No repeated idle traffic keeps the Kishi awake.
                 if (!live || audible || effectOutstanding) {
-                    SensaHdProtocol.encode(report, amplitudes, frequencies);
+                    if (extended) SensaExtendedReport.encode(frameData, report);
+                    else SensaHdProtocol.encode(report, amplitudes, frequencies);
                     effectOutstanding = true;
-                    requireComplete(writer.write(report));
+                    requireComplete(writer.write(report), report.length);
                     effectOutstanding = audible;
                     long done = clock.now();
                     if (result.completed == 0) result.firstFrameNs = done;
@@ -62,7 +83,7 @@ final class SensaHdPlayback {
                     result.completed++;
                 }
                 // Use the actual slot start so an overrun never sends a catch-up burst.
-                deadline = Math.max(deadline + PERIOD_NS, start + PERIOD_NS / 2);
+                deadline = Math.max(deadline + period, start + (extended ? period : period / 2));
                 if (!live) progress.update(frame + 1, result.firstFrameNs, result.lastFrameNs);
                 else if (frame % 32 == 31) progress.update(result.completed, result.firstFrameNs, result.lastFrameNs);
             }
@@ -73,7 +94,7 @@ final class SensaHdPlayback {
             result.stopRequestNs = stop.requestedAt();
             if (effectOutstanding) {
                 try {
-                    requireComplete(writer.write(silence));
+                    requireComplete(writer.write(silence), silence.length);
                     result.stopWrites = 1;
                     result.firstSilenceNs = clock.now();
                 } catch (IOException | SecurityException error) {
@@ -84,7 +105,7 @@ final class SensaHdPlayback {
         return result;
     }
 
-    private static void requireComplete(int count) throws IOException {
-        if (count != SensaHdProtocol.REPORT_BYTES) throw new IOException("Profile F USB frame was not acknowledged. Reconnect the Kishi.");
+    private static void requireComplete(int count, int expected) throws IOException {
+        if (count != expected) throw new IOException("Profile F USB frame was not acknowledged. Reconnect the Kishi.");
     }
 }

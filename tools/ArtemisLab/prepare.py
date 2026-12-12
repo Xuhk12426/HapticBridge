@@ -7,6 +7,7 @@ import subprocess
 import xml.etree.ElementTree as ET
 from pathlib import Path
 from zipfile import ZipFile
+from PIL import Image
 
 PIN = "c5cf27f4dc822db0e863c4691e7a70c74bea977a"
 OPENSSL_MOONLIGHT_PIN = "31b700304a9eb2827516f52c33d9da0845fc1ece"
@@ -21,6 +22,84 @@ def replace_once(path, before, after):
     if text.count(before) != 1:
         raise RuntimeError(f"Unexpected upstream layout in {path}")
     path.write_text(text.replace(before, after), encoding="utf-8")
+
+
+def install_hapticbridge_icons(app, logo):
+    """Render deterministic density assets from the original transparent artwork."""
+    res = app / "src/main/res"
+    with Image.open(logo) as source:
+        original = source.convert("RGBA")
+        # Android adaptive foreground safe zone is 66% of the 108dp canvas.
+        adaptive = Image.new("RGBA", (432, 432), (0, 0, 0, 0))
+        artwork = original.copy()
+        artwork.thumbnail((276, 276), Image.Resampling.LANCZOS)
+        adaptive.alpha_composite(artwork, ((432-artwork.width)//2, (432-artwork.height)//2))
+        for folder, size in (("mipmap-mdpi", 108), ("mipmap-hdpi", 162),
+                             ("mipmap-xhdpi", 216), ("mipmap-xxhdpi", 324),
+                             ("mipmap-xxxhdpi", 432)):
+            target = res / folder
+            target.mkdir(parents=True, exist_ok=True)
+            foreground = adaptive.resize((size, size), Image.Resampling.LANCZOS)
+            foreground.save(target / "ic_launcher_foreground.png", format="PNG", optimize=False)
+            legacy = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+            legacy_art = original.copy()
+            legacy_art.thumbnail((size, size), Image.Resampling.LANCZOS)
+            legacy.alpha_composite(legacy_art, ((size-legacy_art.width)//2, (size-legacy_art.height)//2))
+            legacy.save(target / "ic_launcher.png", format="PNG", optimize=False)
+    adaptive_xml = res / "mipmap-anydpi-v26/ic_launcher.xml"
+    text = adaptive_xml.read_text(encoding="utf-8")
+    text = text.replace('@color/ic_launcher_background', '@android:color/transparent')
+    text = text.replace('@mipmap/ic_launcher_foreground', '@mipmap/ic_launcher_foreground')
+    adaptive_xml.write_text(text, encoding="utf-8")
+    values = res / "values"
+    values.mkdir(exist_ok=True)
+    (values / "hapticbridge_icon.xml").write_text(
+        '''<resources>
+    <color name="hapticbridge_splash_background">#000000</color>
+    <style name="HapticBridgeMobileTheme" parent="@android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@drawable/hapticbridge_splash</item>
+    </style>
+</resources>
+''', encoding="utf-8")
+    drawable = res / "drawable/hapticbridge_splash.xml"
+    drawable.parent.mkdir(parents=True, exist_ok=True)
+    drawable.write_text('''<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:drawable="@android:color/black" />
+    <item android:drawable="@mipmap/ic_launcher" android:gravity="center" />
+</layer-list>
+''', encoding="utf-8")
+    # Android 10 and 11 use the launch window background instead of the API 31
+    # system splash attributes. Use the same unmodified logo on both surfaces.
+    styles = ET.parse(values / "styles.xml")
+    app_theme = styles.find("style[@name='AppTheme']")
+    if app_theme is None:
+        raise RuntimeError("Expected Artemis AppTheme for the legacy launch screen")
+    item = app_theme.find("item[@name='android:windowBackground']")
+    if item is None:
+        item = ET.SubElement(app_theme, "item", {"name": "android:windowBackground"})
+    item.text = "@drawable/hapticbridge_splash"
+    styles.write(values / "styles.xml", encoding="utf-8", xml_declaration=True)
+    v31 = res / "values-v31"
+    v31.mkdir(exist_ok=True)
+    (v31 / "hapticbridge_splash.xml").write_text('''<resources>
+    <style name="AppTheme" parent="AppBaseTheme">
+        <item name="android:windowSplashScreenAnimatedIcon">@mipmap/ic_launcher</item>
+        <item name="android:windowSplashScreenBackground">@color/hapticbridge_splash_background</item>
+    </style>
+</resources>
+''', encoding="utf-8")
+    (v31 / "hapticbridge_mobile_theme.xml").write_text('''<resources>
+    <style name="HapticBridgeMobileTheme" parent="@android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:windowSplashScreenAnimatedIcon">@mipmap/ic_launcher</item>
+        <item name="android:windowSplashScreenBackground">@color/hapticbridge_splash_background</item>
+    </style>
+</resources>
+''', encoding="utf-8")
+    manifest = app / "src/main/AndroidManifest.xml"
+    tree = ET.parse(manifest)
+    tree.find("application").set(ANDROID + "icon", "@mipmap/ic_launcher")
+    tree.find("application").set(ANDROID + "roundIcon", "@mipmap/ic_launcher")
+    tree.write(manifest, encoding="utf-8", xml_declaration=True)
 
 
 def apply_branding(output, app_name):
@@ -219,6 +298,7 @@ def main():
     assets = output / "app/src/main/assets"
     assets.mkdir(exist_ok=True)
     shutil.copyfile(hb_logo, assets / "logo.png")
+    install_hapticbridge_icons(output / "app", hb_logo)
     for asset in (root / "mobile/assets").iterdir():
         if asset.is_file():
             shutil.copyfile(asset, assets / asset.name)
@@ -246,7 +326,10 @@ def main():
     for component in hb.find("application"):
         component.set(ANDROID + "name", "dev.hapticbridge.mobile" + component.get(ANDROID + "name"))
         if component.tag == "activity":
-            component.set(ANDROID + "theme", "@android:style/Theme.Material.Light.NoActionBar")
+            theme = ("@style/HapticBridgeMobileTheme"
+                     if component.get(ANDROID + "name") == "dev.hapticbridge.mobile.MainActivity"
+                     else "@android:style/Theme.Material.Light.NoActionBar")
+            component.set(ANDROID + "theme", theme)
         app.append(component)
     merged.write(manifest, encoding="utf-8", xml_declaration=True)
 

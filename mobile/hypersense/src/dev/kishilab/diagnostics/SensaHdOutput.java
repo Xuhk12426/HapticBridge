@@ -12,7 +12,6 @@ import java.util.concurrent.locks.LockSupport;
 
 /** Dedicated HID haptics interface. Does not claim the gamepad input interface. */
 public final class SensaHdOutput {
-    public static final int PAIRS_PER_FRAME = SensaHdRenderer.PAIRS;
     private static final int TRANSFER_TIMEOUT_MS = 30;
 
     private SensaHdOutput() { }
@@ -25,7 +24,7 @@ public final class SensaHdOutput {
     }
 
     public static synchronized void run(UsbManager manager, UsbDevice device, PcmClip clip, LivePcmBuffer live,
-            PcmPlayback.Stop stop, HyperSenseOutput.Events events) throws IOException {
+            SensaHdProtocol.Mode mode, PcmPlayback.Stop stop, HyperSenseOutput.Events events) throws IOException {
         UsbInterface face = findInterface(device);
         if (face == null || !manager.hasPermission(device) ||
                 !device.equals(manager.getDeviceList().get(device.getDeviceName())))
@@ -49,8 +48,12 @@ public final class SensaHdOutput {
                 @Override public int write(byte[] packet) {
                     try {
                         int sent = connection.bulkTransfer(out, packet, packet.length, TRANSFER_TIMEOUT_MS);
-                        if (sent == packet.length && SensaHdProtocol.acknowledges(packet, reply,
-                                connection.bulkTransfer(in, reply, reply.length, TRANSFER_TIMEOUT_MS))) {
+                        int received = sent == packet.length ?
+                                connection.bulkTransfer(in, reply, reply.length, TRANSFER_TIMEOUT_MS) : -1;
+                        boolean acknowledged = mode == SensaHdProtocol.Mode.BASELINE ?
+                                SensaHdProtocol.acknowledges(packet, reply, received) :
+                                SensaExtendedReport.acknowledges(packet, reply, received);
+                        if (acknowledged) {
                             if (!ready) {
                                 ready = true;
                                 events.initialized();
@@ -72,19 +75,24 @@ public final class SensaHdOutput {
                 short[] scratch = new short[2 * PcmPlayback.PAIRS_PER_PACKET];
                 live.discard();
                 source = new SensaHdPlayback.Source() {
-                    @Override public void read(short[] stereo, int frame) { live.readForSensa(stereo, scratch); }
+                    private boolean continuous = true;
+                    @Override public void read(short[] stereo, int frame) {
+                        if (mode == SensaHdProtocol.Mode.BASELINE) live.readForSensa(stereo, scratch);
+                        else continuous = live.readExtendedSensa(stereo);
+                    }
+                    @Override public boolean continuous() { return continuous; }
                     @Override public void recover() { live.recoverSensa(scratch); }
                 };
                 frames = -1;
             } else if (clip != null) {
-                frames = (clip.pairCount() + PAIRS_PER_FRAME - 1) / PAIRS_PER_FRAME;
+                frames = (clip.pairCount() + mode.pairs() - 1) / mode.pairs();
                 source = (stereo, frame) -> {
                     Arrays.fill(stereo, (short)0);
                     int offset = frame * stereo.length;
                     System.arraycopy(clip.samples, offset, stereo, 0, Math.min(stereo.length, clip.samples.length - offset));
                 };
             }
-            PcmPlayback.Result result = SensaHdPlayback.play(source, frames, CLOCK, writer, stop, events::progress);
+            PcmPlayback.Result result = SensaHdPlayback.play(mode, source, frames, CLOCK, writer, stop, events::progress);
             events.finished(result);
             if (result.error != null) throw new IOException(result.error);
         } finally {

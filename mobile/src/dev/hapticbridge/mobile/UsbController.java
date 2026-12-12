@@ -13,6 +13,7 @@ import android.os.SystemClock;
 import dev.kishilab.diagnostics.HyperSenseOutput;
 import dev.kishilab.diagnostics.PcmPlayback;
 import dev.kishilab.diagnostics.SensaHdOutput;
+import dev.kishilab.diagnostics.SensaHdProtocol.Mode;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.UUID;
@@ -25,7 +26,17 @@ final class UsbController implements AutoCloseable {
             Executors.newSingleThreadExecutor(task -> new Thread(task, "hapticbridge-usb"));
     private static final String PERMISSION_ACTION = "dev.hapticbridge.mobile.USB_PERMISSION";
 
-    private static volatile UsbDevice confirmedSensa;
+    private static volatile SensaApproval confirmedSensa;
+
+    private static final class SensaApproval {
+        final UsbDevice device;
+        final Mode mode;
+
+        SensaApproval(UsbDevice device, Mode mode) {
+            this.device = device;
+            this.mode = mode;
+        }
+    }
 
     private final Context context;
     private final UsbManager usb;
@@ -59,10 +70,11 @@ final class UsbController implements AutoCloseable {
                 @Override public void transferFailed() { events.transferFailed(); }
                 @Override public void finished(PcmPlayback.Result result) { events.finished(result); }
             };
-            if (approvedSensa(device)) SensaHdOutput.run(usb, device, clip, null, stop, callbacks);
+            Mode mode = sensaMode(device);
+            if (mode != null) SensaHdOutput.run(usb, device, clip, null, mode, stop, callbacks);
             else HyperSenseOutput.run(usb, device, clip, rate, stop, callbacks);
         }, SystemClock::elapsedRealtimeNanos, PcmPlayback.PACKETS_PER_SECOND,
-                device -> SensaHdOutput.isCandidate(device) ? SensaHdOutput.PAIRS_PER_FRAME : PcmPlayback.PAIRS_PER_PACKET);
+                this::pairsPerFrame);
         UsbPermissionReceiver.owner = this;
         IntentFilter filter = new IntentFilter(UsbManager.ACTION_USB_DEVICE_ATTACHED);
         filter.addAction(UsbManager.ACTION_USB_DEVICE_DETACHED);
@@ -109,7 +121,7 @@ final class UsbController implements AutoCloseable {
     }
 
     UsbDevice sensaCandidate() {
-        if (controller != null) return null;
+        if (controller != null && !approvedSensa(controller)) return null;
         UsbDevice candidate = null;
         for (UsbDevice device : hostPeripherals(usb)) {
             if (!SensaHdOutput.isCandidate(device)) continue;
@@ -119,24 +131,36 @@ final class UsbController implements AutoCloseable {
         return candidate;
     }
 
-    void confirmSensa(UsbDevice device) {
+    void confirmSensa(UsbDevice device, Mode mode) {
         if (device != null && device.equals(sensaCandidate())) {
-            confirmedSensa = device;
+            session.disconnect();
+            confirmedSensa = new SensaApproval(device, mode);
             refresh();
         }
     }
 
     static boolean approvedSensa(UsbDevice device) {
-        return device != null && device.equals(confirmedSensa) && SensaHdOutput.isCandidate(device);
+        return sensaMode(device) != null;
+    }
+
+    static Mode sensaMode(UsbDevice device) {
+        SensaApproval approval = confirmedSensa;
+        return approval != null && approval.device.equals(device) && SensaHdOutput.isCandidate(device) ? approval.mode : null;
+    }
+
+    int pairsPerFrame(UsbDevice device) {
+        Mode mode = sensaMode(device);
+        return mode == null ? PcmPlayback.PAIRS_PER_PACKET : mode.pairs();
     }
 
     static boolean approvedSensaInput(int vendor, int product) {
-        UsbDevice device = confirmedSensa;
-        return device != null && device.getVendorId() == vendor && device.getProductId() == product;
+        SensaApproval approval = confirmedSensa;
+        return approval != null && approval.device.getVendorId() == vendor && approval.device.getProductId() == product;
     }
 
     static void forgetSensa(UsbDevice removed) {
-        if (removed != null && removed.equals(confirmedSensa)) confirmedSensa = null;
+        SensaApproval approval = confirmedSensa;
+        if (removed != null && approval != null && removed.equals(approval.device)) confirmedSensa = null;
     }
 
 

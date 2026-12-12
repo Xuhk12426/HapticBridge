@@ -2,7 +2,7 @@ package dev.kishilab.diagnostics;
 
 import java.util.Arrays;
 
-/** Offline codec for the Interhaptics StreamBodyType 1 candidate. No USB API is used. */
+/** Codec for the Interhaptics StreamBodyType 1 candidate. No USB API is used. */
 final class SensaExtendedReport {
     static final int GRIPS = 2, BANDS = 3, POINTS = 4, TRANSIENTS = 2;
     static final int USB_REPORT_BYTES = 64;
@@ -109,9 +109,13 @@ final class SensaExtendedReport {
     }
 
     static boolean acknowledges(byte[] report, byte[] reply) {
-        if (report.length < 7 || reply.length < 7 || reply.length > USB_REPORT_BYTES || reply[0] != 1) return false;
+        return acknowledges(report, reply, reply.length);
+    }
+
+    static boolean acknowledges(byte[] report, byte[] reply, int length) {
+        if (report.length < 7 || length < 7 || length > reply.length || reply[0] != 1) return false;
         int end = (report[1] & 255) + 1;
-        if (end < 7 || end > report.length || end > reply.length) return false;
+        if (end < 7 || end > report.length || end > length) return false;
         for (int i = 1; i < end; i++) if (report[i] != reply[i]) return false;
         return true;
     }

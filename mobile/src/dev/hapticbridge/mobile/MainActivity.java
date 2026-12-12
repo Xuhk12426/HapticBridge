@@ -455,8 +455,16 @@ public final class MainActivity extends Activity {
                 .setNegativeButton("Cancel", null)
                 .setPositiveButton("Confirm firmware 2.0.0.0", (dialog, which) -> {
                     if (!StreamingService.running && !startingService) {
-                        usb.confirmSensa(candidate);
-                        refreshInput();
+                        SensaHdProtocol.Mode[] modes = SensaHdProtocol.Mode.values();
+                        String[] labels = new String[modes.length];
+                        for (int i = 0; i < modes.length; i++) labels[i] = modes[i].label;
+                        new android.app.AlertDialog.Builder(this).setTitle("Choose experimental Profile F timing")
+                                .setItems(labels, (choice, index) -> {
+                                    if (StreamingService.running || startingService || usb.session.status().busy) return;
+                                    usb.confirmSensa(candidate, modes[index]);
+                                    refreshInput();
+                                    render();
+                                }).setNegativeButton("Cancel", null).show();
                     }
                     render();
                 }).show();
@@ -1576,7 +1584,9 @@ public final class MainActivity extends Activity {
         showLegacyProfiles.setVisibility(sensa ? View.GONE : View.VISIBLE);
         matchedIntensity.setVisibility(sensa ? View.GONE : View.VISIBLE);
         localProfile.setVisibility(!sensa && showLegacyProfiles.isChecked() ? View.VISIBLE : View.GONE);
-        rendererLabel.setText(sensa ? SensaHdProtocol.PROFILE : localProfile.getSelectedItem().toString());
+        SensaHdProtocol.Mode mode = UsbController.sensaMode(usb.attached());
+        rendererLabel.setText(mode == null ? localProfile.getSelectedItem().toString() :
+                SensaHdProtocol.PROFILE + "\n" + mode.label);
         advancedReplay.setText(!sensa && showLegacyProfiles.isChecked() ? "Next profile and replay" : "Replay");
         diagnosticHardware.setText(StreamingService.running ? "USB reserved by the wireless session." :
                 ready ? (sensa ? "Sensa HD acknowledged the test frame." : "HyperSense ready for playback.") :
@@ -1592,7 +1602,7 @@ public final class MainActivity extends Activity {
         localMotion.setText(motion.localReading());
         boolean playing = lastPlayedClip != null && state.playback == PlaybackSession.Playback.PLAYING;
         boolean nativeProfile = sensa || localProfile.getSelectedItemPosition() == PROFILE_E;
-        int framePairs = "F".equals(lastProfile) ? SensaHdOutput.PAIRS_PER_FRAME : PcmPlayback.PAIRS_PER_PACKET;
+        int framePairs = "F".equals(lastProfile) ? usb.pairsPerFrame(usb.attached()) : PcmPlayback.PAIRS_PER_PACKET;
         for (int i = 0; i < outputMeters.length; i++) {
             int max = (playing ? "EF".contains(lastProfile) : nativeProfile) ? 32768 : PcmClip.PEAK_LIMIT;
             if (outputMeters[i].getMax() != max) outputMeters[i].setMax(max);

@@ -18,6 +18,7 @@ public final class SensaHdTests {
         signals();
         buffer();
         timingAndReconnect();
+        extendedPlayback();
         benchmark();
         System.out.println("Sensa HD tests passed");
     }
@@ -181,6 +182,63 @@ public final class SensaHdTests {
             @Override public void recover() { recovered[0]++; }
         }, -1, delayed, bytes -> bytes.length, new PcmPlayback.Stop(), (packets, first, last) -> { });
         check(result.error == null && recovered[0] == 1, "One recovery drops the late window");
+    }
+
+    private static void extendedPlayback() {
+        for (SensaHdProtocol.Mode mode : new SensaHdProtocol.Mode[]{
+                SensaHdProtocol.Mode.SDK_10, SensaHdProtocol.Mode.OPENNOW_10}) {
+            FakeClock clock = new FakeClock();
+            List<Long> writes = new ArrayList<>();
+            SensaHdPlayback.Source impulse = (stereo, frame) -> stereo[12] = Short.MAX_VALUE;
+            PcmPlayback.Result result = SensaHdPlayback.play(mode, impulse, 1, clock, report -> {
+                SensaExtendedReport.Frame decoded = SensaExtendedReport.decode(report);
+                check(decoded.duration == mode.duration && report.length == 64, "Candidate framing");
+                check(decoded.grips[1].bandCount == 0 && decoded.grips[1].transientCount == 0, "Grip isolation");
+                if (writes.size() == 1) {
+                    check(decoded.grips[0].transientCount == 1, "Finite playback encodes dedicated transient");
+                    check(decoded.grips[0].transients[0].amplitude == 63, "No transient attenuation");
+                } else {
+                    check(decoded.grips[0].bandCount == 0 && decoded.grips[0].transientCount == 0, "Startup and stop silence");
+                }
+                byte[] echo = report.clone();
+                echo[0] = 1;
+                int logical = (report[1] & 255) + 1;
+                check(SensaExtendedReport.acknowledges(report, echo, logical), "Logical-length echo");
+                check(!SensaExtendedReport.acknowledges(report, echo, logical - 1), "Reject truncated echo");
+                writes.add(clock.now());
+                return report.length;
+            }, new PcmPlayback.Stop(), (packets, first, last) -> { });
+            check(result.error == null && result.completed == 1 && result.stopWrites == 1, "Extended finite result");
+            check(writes.equals(Arrays.asList(0L, 10_000_000L, 20_000_000L)), "10 ms finite cadence");
+
+            FakeClock liveClock = new FakeClock();
+            liveClock.stopAt = 60_000_000L;
+            LivePcmBuffer buffer = LivePcmBuffer.firmwareNative(null, liveClock::now);
+            short[] input = new short[2 * 480];
+            int[] active = {0};
+            result = SensaHdPlayback.play(mode, new SensaHdPlayback.Source() {
+                private boolean contiguous;
+                @Override public void read(short[] stereo, int frame) {
+                    if (frame < 3) {
+                        for (int i = 0; i < 480; i++) {
+                            double angle = (frame * 480 + i) * 2 * Math.PI / 48000;
+                            input[i * 2] = (short)(7000 * (Math.sin(100 * angle) +
+                                    Math.sin(200 * angle) + Math.sin(320 * angle)));
+                        }
+                        buffer.submit(input);
+                    }
+                    contiguous = buffer.readExtendedSensa(stereo);
+                }
+                @Override public boolean continuous() { return contiguous; }
+            }, -1, liveClock, report -> {
+                SensaExtendedReport.Frame decoded = SensaExtendedReport.decode(report);
+                check(decoded.grips[1].bandCount == 0 && decoded.grips[1].transientCount == 0, "Live grip isolation");
+                if (decoded.grips[0].bandCount == 3) active[0]++;
+                return report.length;
+            }, new PcmPlayback.Stop(), (packets, first, last) -> { });
+            check(result.error == null && active[0] > 0, "Live 48 kHz PCM uses three bands");
+            check(result.firstFrameNs >= 10_000_000L && result.stopRequestNs == 60_000_000L, "Live slot and stop");
+        }
     }
 
     private static void benchmark() {

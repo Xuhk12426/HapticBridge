@@ -8,6 +8,23 @@ public final class SensaHdProtocol {
     static final int REPORT_BYTES = 20, DURATION_FIELD = 30, POINTS = 4;
     static final int MAX_AMPLITUDE = 63, MAX_FREQUENCY = 127;
 
+    public enum Mode {
+        BASELINE("30 ms single-band comparison", 30, 30),
+        SDK_10("10 ms three-band + transients (SDK duration 10)", 10, 10),
+        OPENNOW_10("10 ms three-band + transients (OpenNOW duration 40)", 10, 40);
+
+        public final String label;
+        final int periodMs, duration;
+
+        Mode(String label, int periodMs, int duration) {
+            this.label = label;
+            this.periodMs = periodMs;
+            this.duration = duration;
+        }
+
+        public int pairs() { return SensaHdRenderer.RATE * periodMs / 1000; }
+    }
+
     private SensaHdProtocol() { }
 
     public static boolean isV3Pro(int vendor, int product) {
