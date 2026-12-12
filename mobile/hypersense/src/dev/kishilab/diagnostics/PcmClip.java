@@ -51,9 +51,13 @@ public final class PcmClip {
     public double gainFraction() { return gain; }
 
     public int peakInPacket(int packet, int channel) {
+        return peakInPacket(packet, channel, PcmPlayback.PAIRS_PER_PACKET);
+    }
+
+    public int peakInPacket(int packet, int channel, int pairsPerPacket) {
         int peak = 0;
-        int start = Math.max(0, (packet - 1) * PcmPlayback.PAIRS_PER_PACKET);
-        int end = Math.min(pairCount(), start + PcmPlayback.PAIRS_PER_PACKET);
+        int start = Math.max(0, (packet - 1) * pairsPerPacket);
+        int end = Math.min(pairCount(), start + pairsPerPacket);
         for (int frame = start; frame < end; frame++)
             peak = Math.max(peak, Math.abs((int)samples[frame * 2 + channel]));
         return peak;

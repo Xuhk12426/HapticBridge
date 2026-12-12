@@ -242,6 +242,18 @@ public final class LivePcmBuffer {
         readFrame(output, needsPrime ? 0 : count);
     }
 
+    synchronized void readForSensa(short[] frame, short[] scratch) {
+        for (int offset = 0; offset < frame.length; offset += scratch.length) {
+            readForPlayback(scratch);
+            System.arraycopy(scratch, 0, frame, offset, scratch.length);
+        }
+    }
+
+    synchronized void recoverSensa(short[] scratch) {
+        recoverTiming(scratch);
+        discard();
+    }
+
     private void readFrame(short[] output, int readyPairs) {
         if (output == null || output.length != PcmPlayback.PAIRS_PER_PACKET * 2)
             throw new IllegalArgumentException("Expected one complete stereo USB frame.");

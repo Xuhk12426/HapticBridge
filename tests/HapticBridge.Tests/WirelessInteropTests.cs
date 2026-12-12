@@ -126,6 +126,24 @@ public sealed class WirelessInteropTests
     }
 
     [TestMethod]
+    public void SensaReadinessUsesAnIndependentOptionalField()
+    {
+        var sensa = WirelessControllerMetadata.Parse([1, 1, 1, 3, 2, 1, 100, 3, 1, 0, 15, 1, 3]);
+        Assert.IsTrue(sensa.SensaHdSupported);
+        Assert.IsTrue(sensa.SensaHdInitialized);
+        Assert.IsFalse(sensa.HyperSenseSupported);
+        Assert.IsFalse(sensa.HapticsInitialized);
+        var hyperSense = WirelessControllerMetadata.Parse([1, 1, 1, 15, 2, 1, 100, 3, 1, 0]);
+        Assert.IsTrue(hyperSense.HyperSenseSupported);
+        Assert.IsTrue(hyperSense.HapticsInitialized);
+        Assert.IsFalse(hyperSense.SensaHdSupported);
+        Assert.ThrowsExactly<IOException>(() => WirelessControllerMetadata.Parse(
+            [1, 1, 1, 3, 2, 1, 100, 3, 1, 0, 15, 1, 2]));
+        Assert.ThrowsExactly<IOException>(() => WirelessControllerMetadata.Parse(
+            [1, 1, 1, 0, 2, 1, 100, 3, 1, 0, 15, 1, 1]));
+    }
+
+    [TestMethod]
     public async Task IntegratedControllerFailureIsSentOnlyAfterAuthentication()
     {
         const string reason = "VIIPER backend unavailable (simulated)";

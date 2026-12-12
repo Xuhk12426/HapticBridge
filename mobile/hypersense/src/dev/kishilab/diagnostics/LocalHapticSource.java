@@ -29,8 +29,12 @@ public final class LocalHapticSource {
     }
 
     public int peakInPacket(int packet, int outputRate, int channel) {
-        int start = Math.max(0, packet - 1) * PcmPlayback.PAIRS_PER_PACKET * rate / outputRate;
-        int end = Math.min(samples.length / 2, start + PcmPlayback.PAIRS_PER_PACKET * rate / outputRate);
+        return peakInPacket(packet, outputRate, channel, PcmPlayback.PAIRS_PER_PACKET);
+    }
+
+    public int peakInPacket(int packet, int outputRate, int channel, int pairsPerPacket) {
+        int start = Math.max(0, packet - 1) * pairsPerPacket * rate / outputRate;
+        int end = Math.min(samples.length / 2, start + pairsPerPacket * rate / outputRate);
         int peak = 0;
         for (int frame = start; frame < end; frame++)
             peak = Math.max(peak, Math.abs((int)samples[frame * 2 + channel]));

@@ -39,6 +39,8 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'Protocol test failed.' }
     & $java -cp "$($classes.FullName);$($testClasses.FullName)" dev.kishilab.diagnostics.LivePcmTests
     if ($LASTEXITCODE -ne 0) { throw 'Live PCM buffer tests failed.' }
+    & $java -cp "$($classes.FullName);$($testClasses.FullName)" dev.kishilab.diagnostics.SensaHdTests
+    if ($LASTEXITCODE -ne 0) { throw 'Sensa HD protocol, renderer or playback test failed.' }
     & $java -cp "$($classes.FullName);$($testClasses.FullName)" dev.hapticbridge.mobile.WirelessFrameTests
     if ($LASTEXITCODE -ne 0) { throw 'Wireless frame tests failed.' }
     & $java -cp "$($classes.FullName);$($testClasses.FullName)" dev.hapticbridge.mobile.ControllerReportTests

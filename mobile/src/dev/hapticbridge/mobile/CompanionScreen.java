@@ -279,7 +279,7 @@ final class CompanionScreen {
         preparationStage(1, "Physical controller", input ? "Input ready" :
                 attached ? "Waiting for input" : "Waiting for USB", input, false);
         preparationStage(2, "Virtual DualSense", virtual ? "Acquired" : "Waiting", virtual, false);
-        preparationStage(3, "HyperSense", haptics ? "Initialized" : failure != null ? failure :
+        preparationStage(3, "USB haptics", haptics ? "Initialized" : failure != null ? failure :
                 attached ? "Waiting for initialization" : "Pending USB", haptics, failure != null && !haptics);
         boolean calibrated = calibrationResult.startsWith("Calibration accepted");
         preparationStage(4, "Motion calibration (optional)", calibrating ? "Measuring" :
@@ -593,7 +593,8 @@ final class CompanionScreen {
             content.addView(settings);
         }
         primary.addView(heading("Playback renderer"));
-        primary.addView(text(StreamingService.FIRMWARE_NATIVE, 16, true));
+        String renderer = activity == null ? StreamingService.FIRMWARE_NATIVE : activity.currentRenderer();
+        primary.addView(text(renderer, 16, true));
         primary.addView(subtitle("Direct stereo game-authored haptics."));
         addSection(primary, heading("Strength"), 12);
         slider(primary, "Digital strength", "strength", 100, value -> {
@@ -602,7 +603,7 @@ final class CompanionScreen {
         });
         primary.addView(subtitle("100% is unity digital gain."));
 
-        addSection(adjustments, heading("Controller sensitivity"), 12);
+        addSection(adjustments, heading("Profile E controller sensitivity"), 12);
         adjustments.addView(subtitle("Both grips · applies on next session or local playback."));
         android.widget.Spinner sensitivity = picker("Controller sensitivity", new String[]{"Low", "Medium", "High"});
         sensitivity.setSelection(StreamingService.nativeSensitivity(ui).ordinal());
@@ -636,7 +637,7 @@ final class CompanionScreen {
         content.addView(advanced);
         advanced.addView(subtitle("Independent firmware master request: " + StreamingService.DEFAULT_NATIVE_MASTER +
                 ". Matched 66 / 33 is available for local waveform comparisons."));
-        toggle(advanced, "Use Android media volume for firmware master", "linkNativeMasterToMedia", false, () -> { });
+        toggle(advanced, "Use Android media volume for Profile E firmware master", "linkNativeMasterToMedia", false, () -> { });
         advanced.addView(subtitle("Compatibility mode samples media volume at wireless session start or local playback start."));
         if (activity != null) {
             advanced.addView(button("Export haptic diagnostics", activity::exportHapticTrace, false));

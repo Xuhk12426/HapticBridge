@@ -1,0 +1,57 @@
+package dev.kishilab.diagnostics;
+
+/** V3 Pro HID stream subset observed by rumblebridge on firmware 2.0.0.0. */
+public final class SensaHdProtocol {
+    public static final String PROFILE = "Profile F — Sensa HD Native (experimental)";
+    public static final int VENDOR = 0x1532, V3_PRO = 0x0724;
+    static final int INTERFACE = 4, OUT = 0x04, IN = 0x84, ENDPOINT_BYTES = 64;
+    static final int REPORT_BYTES = 20, DURATION_FIELD = 30, POINTS = 4;
+    static final int MAX_AMPLITUDE = 63, MAX_FREQUENCY = 127;
+
+    private SensaHdProtocol() { }
+
+    public static boolean isV3Pro(int vendor, int product) {
+        return vendor == VENDOR && product == V3_PRO;
+    }
+
+    static boolean matchesInterface(int id, int alt, int classId, int count,
+            int outAddress, int outType, int outSize, int inAddress, int inType, int inSize) {
+        return id == INTERFACE && alt == 0 && classId == 3 && count == 2 &&
+                outAddress == OUT && outType == 3 && outSize == ENDPOINT_BYTES &&
+                inAddress == IN && inType == 3 && inSize == ENDPOINT_BYTES;
+    }
+
+    static void encode(byte[] packet, int[] amplitudes, int[] frequencies) {
+        java.util.Arrays.fill(packet, (byte)0);
+        packet[0] = 2;
+        packet[1] = REPORT_BYTES - 1;
+        packet[3] = 1;
+        packet[4] = 0x0e;
+        int bit = write(packet, 40, DURATION_FIELD, 7);
+        for (int channel = 0; channel < 2; channel++) {
+            bit = write(packet, bit, 1, 1); // One band per grip.
+            for (int point = 0; point < POINTS; point++) {
+                bit = write(packet, bit, amplitudes[channel * POINTS + point], 6);
+                bit = write(packet, bit, frequencies[channel], 7);
+            }
+            bit += 2; // No additional bands or transients.
+        }
+    }
+
+    private static int write(byte[] packet, int at, int value, int width) {
+        if (value < 0 || value >= 1 << width) throw new IllegalArgumentException("Sensa field outside its wire range.");
+        for (int shift = width - 1; shift >= 0; shift--, at++) {
+            packet[at / 8] |= ((value >>> shift) & 1) << (7 - at % 8);
+        }
+        return at;
+    }
+
+    static boolean acknowledges(byte[] sent, byte[] received, int count) {
+        if (count < REPORT_BYTES || received[0] != 1) return false;
+        // OpenNOW observed a report-1 echo of the stream body. USB write completion alone is insufficient.
+        for (int i = 1; i < REPORT_BYTES; i++) {
+            if (sent[i] != received[i]) return false;
+        }
+        return true;
+    }
+}

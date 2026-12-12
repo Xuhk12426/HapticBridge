@@ -12,6 +12,7 @@ import android.os.Build;
 import android.os.SystemClock;
 import dev.kishilab.diagnostics.HyperSenseOutput;
 import dev.kishilab.diagnostics.PcmPlayback;
+import dev.kishilab.diagnostics.SensaHdOutput;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.UUID;
@@ -23,6 +24,8 @@ final class UsbController implements AutoCloseable {
     private static final ExecutorService USB_WORKER =
             Executors.newSingleThreadExecutor(task -> new Thread(task, "hapticbridge-usb"));
     private static final String PERMISSION_ACTION = "dev.hapticbridge.mobile.USB_PERMISSION";
+
+    private static volatile UsbDevice confirmedSensa;
 
     private final Context context;
     private final UsbManager usb;
@@ -36,7 +39,9 @@ final class UsbController implements AutoCloseable {
     private final BroadcastReceiver topology = new BroadcastReceiver() {
         @Override public void onReceive(Context context, Intent intent) {
             UsbDevice event = intent.getParcelableExtra(UsbManager.EXTRA_DEVICE);
-            refresh(UsbManager.ACTION_USB_DEVICE_DETACHED.equals(intent.getAction()) ? event : null);
+            UsbDevice removed = UsbManager.ACTION_USB_DEVICE_DETACHED.equals(intent.getAction()) ? event : null;
+            forgetSensa(removed);
+            refresh(removed);
             changed.run();
         }
     };
@@ -45,15 +50,19 @@ final class UsbController implements AutoCloseable {
         this.context = context.getApplicationContext();
         this.changed = changed;
         usb = (UsbManager) this.context.getSystemService(Context.USB_SERVICE);
-        session = new PlaybackSession<>(USB_WORKER, (device, clip, rate, stop, events) ->
-                HyperSenseOutput.run(usb, device, clip, rate, stop, new HyperSenseOutput.Events() {
-                    @Override public void initialized() { events.initialized(); }
-                    @Override public void progress(int packets, long firstNs, long lastNs) {
-                        events.progress(packets, firstNs, lastNs);
-                    }
-                    @Override public void transferFailed() { events.transferFailed(); }
-                    @Override public void finished(PcmPlayback.Result result) { events.finished(result); }
-                }), SystemClock::elapsedRealtimeNanos, PcmPlayback.PACKETS_PER_SECOND);
+        session = new PlaybackSession<>(USB_WORKER, (device, clip, rate, stop, events) -> {
+            HyperSenseOutput.Events callbacks = new HyperSenseOutput.Events() {
+                @Override public void initialized() { events.initialized(); }
+                @Override public void progress(int packets, long firstNs, long lastNs) {
+                    events.progress(packets, firstNs, lastNs);
+                }
+                @Override public void transferFailed() { events.transferFailed(); }
+                @Override public void finished(PcmPlayback.Result result) { events.finished(result); }
+            };
+            if (approvedSensa(device)) SensaHdOutput.run(usb, device, clip, null, stop, callbacks);
+            else HyperSenseOutput.run(usb, device, clip, rate, stop, callbacks);
+        }, SystemClock::elapsedRealtimeNanos, PcmPlayback.PACKETS_PER_SECOND,
+                device -> SensaHdOutput.isCandidate(device) ? SensaHdOutput.PAIRS_PER_FRAME : PcmPlayback.PAIRS_PER_PACKET);
         UsbPermissionReceiver.owner = this;
         IntentFilter filter = new IntentFilter(UsbManager.ACTION_USB_DEVICE_ATTACHED);
         filter.addAction(UsbManager.ACTION_USB_DEVICE_DETACHED);
@@ -92,8 +101,44 @@ final class UsbController implements AutoCloseable {
             if (device.equals(removed) || !HyperSenseOutput.isCompatible(device)) continue;
             if (found == null || device.getDeviceName().compareTo(found.getDeviceName()) < 0) found = device;
         }
-        return found;
+        if (found != null) return found; // Keep Profile E preferred when both are docked.
+        for (UsbDevice device : peripherals) {
+            if (!device.equals(removed) && approvedSensa(device)) return device;
+        }
+        return null;
     }
+
+    UsbDevice sensaCandidate() {
+        if (controller != null) return null;
+        UsbDevice candidate = null;
+        for (UsbDevice device : hostPeripherals(usb)) {
+            if (!SensaHdOutput.isCandidate(device)) continue;
+            if (candidate != null) return null;
+            candidate = device;
+        }
+        return candidate;
+    }
+
+    void confirmSensa(UsbDevice device) {
+        if (device != null && device.equals(sensaCandidate())) {
+            confirmedSensa = device;
+            refresh();
+        }
+    }
+
+    static boolean approvedSensa(UsbDevice device) {
+        return device != null && device.equals(confirmedSensa) && SensaHdOutput.isCandidate(device);
+    }
+
+    static boolean approvedSensaInput(int vendor, int product) {
+        UsbDevice device = confirmedSensa;
+        return device != null && device.getVendorId() == vendor && device.getProductId() == product;
+    }
+
+    static void forgetSensa(UsbDevice removed) {
+        if (removed != null && removed.equals(confirmedSensa)) confirmedSensa = null;
+    }
+
 
     private void update(UsbDevice device) {
         if (controller != null && !controller.equals(device)) cancelPermissionCallback();
@@ -104,9 +149,10 @@ final class UsbController implements AutoCloseable {
     UsbDevice attached() { return controller; }
 
     String controllerName() {
-        if (controller == null) return "No compatible Kishi V2 Pro detected";
+        if (controller == null) return "No supported Kishi haptics attachment";
         String name = controller.getProductName();
-        return name == null || name.isEmpty() ? "Razer Kishi V2 Pro" : name;
+        if (name != null && !name.isEmpty()) return name;
+        return approvedSensa(controller) ? "Razer Kishi V3 Pro" : "Razer Kishi V2 Pro";
     }
 
     void requestPermission() {
@@ -147,6 +193,7 @@ final class UsbController implements AutoCloseable {
 
     @Override public void close() {
         session.close();
+        if (!StreamingService.running) forgetSensa(controller);
         cancelPermissionCallback();
         if (UsbPermissionReceiver.owner == this) UsbPermissionReceiver.owner = null;
         context.unregisterReceiver(topology);

@@ -18,6 +18,8 @@ import android.os.Looper;
 import android.os.PowerManager;
 import android.os.SystemClock;
 import dev.kishilab.diagnostics.HyperSenseOutput;
+import dev.kishilab.diagnostics.SensaHdOutput;
+import dev.kishilab.diagnostics.SensaHdProtocol;
 import dev.kishilab.diagnostics.CortexConfiguration;
 import dev.kishilab.diagnostics.HapticSignalStats;
 import dev.kishilab.diagnostics.LivePcmBuffer;
@@ -62,7 +64,7 @@ public final class StreamingService extends Service {
         UsbDevice device = UsbController.findCompatible(usb);
         byte[] snapshot = ControllerMetadata.snapshot(inputDevices, usb, device,
                 controllerReports.physicalState().attached, usbState.ready(device),
-                FIRMWARE_NATIVE, strength, artemisStage);
+                rendererFor(device), strength, artemisStage);
         if (!java.util.Arrays.equals(snapshot, network.controllerMetadata)) network.controllerMetadata = snapshot;
     };
 
@@ -150,6 +152,7 @@ public final class StreamingService extends Service {
                 return;
             }
             if (removed != null && usbState.ready(removed)) diagnostic("Kishi USB detached");
+            UsbController.forgetSensa(removed);
             usbState.detach(removed, SystemClock.elapsedRealtimeNanos());
             notifyReadiness();
         }
@@ -208,19 +211,22 @@ public final class StreamingService extends Service {
             return START_NOT_STICKY;
         }
         CortexConfiguration configuration = nativeConfiguration(this, false);
-        String profile = FIRMWARE_NATIVE;
+        String profile = rendererFor(UsbController.findCompatible(usb));
         // Windows Alpha 3.1 reserves only two bits for A/B/C. Use its
         // unspecified value so the desktop trace cannot report Native as A.
         dev.kishilab.diagnostics.LiveLatency.INSTANCE.profileId = 0;
-        activeProfile = profile + " · " +
-                "requested " + configuration.sensitivity + " sensitivity · master " + configuration.masterVolume;
+        activeProfile = profileDescription(profile, configuration);
         dev.kishilab.diagnostics.LiveLatency.INSTANCE.profile = activeProfile +
                 " · strength " + strength + " · grip trims " + leftStrength + "/" + rightStrength;
         long sessionStarted = SystemClock.elapsedRealtime();
         sessionId = sessionStarted;
-        diagnostic("Wireless session start profile=" + profile + " targetPairsPerSec=4000" +
-                " commandedMasterVolume=" + configuration.masterVolume +
-                " commandedSensitivity=" + configuration.sensitivity.value);
+        if (SensaHdProtocol.PROFILE.equals(profile)) {
+            diagnostic("Wireless session start profile=" + profile + " inputPairsPerSec=4000");
+        } else {
+            diagnostic("Wireless session start profile=" + profile + " targetPairsPerSec=4000" +
+                    " commandedMasterVolume=" + configuration.masterVolume +
+                    " commandedSensitivity=" + configuration.sensitivity.value);
+        }
         owner = this;
         controllerReports.physicalReadinessChanged = this::requestMetadata;
         status = "Connecting";
@@ -333,7 +339,12 @@ public final class StreamingService extends Service {
                             try {
                                 if (stopping || networkEnded.get()) break;
                                 if (!attached.equals(usb.getDeviceList().get(attached.getDeviceName()))) continue;
-                                HyperSenseOutput.runLive(usb, attached, current, configuration, stop, new HyperSenseOutput.Events() {
+                                boolean sensa = UsbController.approvedSensa(attached);
+                                String renderer = rendererFor(attached);
+                                activeProfile = profileDescription(renderer, configuration);
+                                dev.kishilab.diagnostics.LiveLatency.INSTANCE.profile = activeProfile +
+                                        " · strength " + strength + " · grip trims " + leftStrength + "/" + rightStrength;
+                                HyperSenseOutput.Events events = new HyperSenseOutput.Events() {
                                     private String usbGaps = "";
                                     private int lastReported;
                                     @Override public void initialized() {
@@ -341,13 +352,17 @@ public final class StreamingService extends Service {
                                         usbError = null;
                                         status = "Streaming";
                                         notifyReadiness();
-                                        diagnostic("HyperSense USB initialized");
+                                        diagnostic(sensa ? "Profile F USB stream ACK received" : "HyperSense USB initialized");
                                     }
                                     @Override public void progress(int packets, long first, long last) {
                                         if (!stopping && !networkEnded.get()) status = "Streaming · " + current.underrunPairs() +
                                                 " underrun pairs · " + current.timingRecoveries() + " timing recoveries · " +
                                                 network.latePackets + " late packets";
-                                        if (packets > lastReported && packets % 960 == 0 && last > first) {
+                                        if (sensa && packets - lastReported >= 32) {
+                                            lastReported = packets;
+                                            diagnostic(streamStats(current, network, packets) + " profile=F targetFrameUs=30000"
+                                                    + current.takeSignalStats());
+                                        } else if (!sensa && packets > lastReported && packets % 960 == 0 && last > first) {
                                             lastReported = packets;
                                             long usbWriteHz = Math.round((packets - 1) * 1e9 / (last - first));
                                             diagnostic(streamStats(current, network, packets) + " usbHostWriteHz=" + usbWriteHz +
@@ -377,13 +392,16 @@ public final class StreamingService extends Service {
                                         status = "USB transfer failed";
                                         diagnostic(status);
                                     }
-                                });
+                                };
+                                if (sensa) SensaHdOutput.run(usb, attached, null, current, stop, events);
+                                else HyperSenseOutput.runLive(usb, attached, current, configuration, stop, events);
                             } catch (CortexConfiguration.TransferFailure error) {
                                 rejectedConfiguration = attached;
                                 usbError = error.getMessage();
                                 status = "Configuration transfer failed. Reconnect the Kishi.";
                             } catch (java.io.IOException | SecurityException error) {
                                 if (!stopping && !networkEnded.get()) {
+                                    if (UsbController.approvedSensa(attached)) rejectedConfiguration = attached;
                                     usbError = error.getMessage() == null ? "USB transfer failed" : error.getMessage();
                                     usbState.stop(SystemClock.elapsedRealtimeNanos());
                                     logLoss("USB playback paused. " + usbError);
@@ -433,12 +451,21 @@ public final class StreamingService extends Service {
         notifyReadiness();
     }
 
-    static boolean hyperSenseReady(UsbDevice controller) {
+    static String rendererFor(UsbDevice device) {
+        return UsbController.approvedSensa(device) ? SensaHdProtocol.PROFILE : FIRMWARE_NATIVE;
+    }
+
+    private static String profileDescription(String profile, CortexConfiguration configuration) {
+        return SensaHdProtocol.PROFILE.equals(profile) ? profile :
+                profile + " · requested " + configuration.sensitivity + " sensitivity · master " + configuration.masterVolume;
+    }
+
+    static boolean hapticsReady(UsbDevice controller) {
         StreamingService service = owner;
         return service != null && service.usbState.ready(controller);
     }
 
-    static String hyperSenseError() {
+    static String hapticsError() {
         StreamingService service = owner;
         return service == null ? null : service.usbError;
     }

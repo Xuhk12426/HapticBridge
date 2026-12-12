@@ -502,7 +502,9 @@ public partial class DualSenseWirelessPanel : System.Windows.Controls.UserContro
             : session.Paired ? "Waiting for capture endpoint" : "Waiting for Mobile";
         HapticStatus.Text = legacy ? "Cortex · playback managed by external client"
             : controller is { Attached: true }
-            ? (controller.HapticsInitialized ? "HyperSense initialized" :
+            ? (controller.SensaHdSupported
+                ? controller.SensaHdInitialized ? "Sensa HD frame acknowledged" : "Waiting for Sensa HD initialization"
+                : controller.HapticsInitialized ? "HyperSense initialized" :
                 controller.HyperSenseSupported ? "Waiting for HyperSense initialization" : "HyperSense unavailable") +
                 (controller.Renderer is { } renderer ? $"\n{renderer} · {controller.Strength}%" : "")
             : view.Capturing || session.Generating ? "Mobile delivery status unavailable"

@@ -7,6 +7,7 @@ import java.util.Objects;
 import java.util.concurrent.Executor;
 import java.util.concurrent.RejectedExecutionException;
 import java.util.function.LongSupplier;
+import java.util.function.ToIntFunction;
 
 /** Owns one USB operation and one finite, single-use PCM buffer. */
 public final class PlaybackSession<D> implements AutoCloseable {
@@ -42,7 +43,7 @@ public final class PlaybackSession<D> implements AutoCloseable {
 
         private Status(Permission permission, Connection connection, Playback playback, int bufferedPairs,
                 int remainingPairs, int completedPackets, int encodedPeakLeft, int encodedPeakRight,
-                long packetsPerSecond, int transferFailures,
+                long packetsPerSecond, int pairsPerPacket, int transferFailures,
                 int strength, boolean busy, String error) {
             this.permission = permission;
             this.connection = connection;
@@ -53,7 +54,7 @@ public final class PlaybackSession<D> implements AutoCloseable {
             this.encodedPeakLeft = encodedPeakLeft;
             this.encodedPeakRight = encodedPeakRight;
             this.packetsPerSecond = packetsPerSecond;
-            this.deliveredPairsPerSecond = packetsPerSecond * PcmPlayback.PAIRS_PER_PACKET;
+            this.deliveredPairsPerSecond = packetsPerSecond * pairsPerPacket;
             this.transferFailures = transferFailures;
             this.strength = strength;
             this.busy = busy;
@@ -65,6 +66,7 @@ public final class PlaybackSession<D> implements AutoCloseable {
     private final Backend<D> backend;
     private final LongSupplier clock;
     private final int packetRate;
+    private final ToIntFunction<D> pairsPerPacket;
     private D device;
     private Permission permission = Permission.NONE;
     private Connection connection = Connection.DETACHED;
@@ -81,7 +83,13 @@ public final class PlaybackSession<D> implements AutoCloseable {
     private String error;
 
     PlaybackSession(Executor worker, Backend<D> backend, LongSupplier clock, int packetRate) {
+        this(worker, backend, clock, packetRate, device -> PcmPlayback.PAIRS_PER_PACKET);
+    }
+
+    PlaybackSession(Executor worker, Backend<D> backend, LongSupplier clock, int packetRate,
+            ToIntFunction<D> pairsPerPacket) {
         this.worker = worker;
+        this.pairsPerPacket = pairsPerPacket;
         this.backend = backend;
         this.clock = clock;
         this.packetRate = packetRate;
@@ -203,11 +211,11 @@ public final class PlaybackSession<D> implements AutoCloseable {
             } else {
                 playback = active.initialized ? Playback.PLAYING : Playback.STARTING;
                 remainingPairs = Math.max(0, active.clip.pairCount() -
-                        completedPackets * PcmPlayback.PAIRS_PER_PACKET);
+                        completedPackets * pairsPerPacket.applyAsInt(active.target));
             }
         }
         return new Status(permission, connection, playback, queued == null ? 0 : queued.pairCount(),
-                remainingPairs, completedPackets, encodedPeakLeft, encodedPeakRight, packetsPerSecond,
+                remainingPairs, completedPackets, encodedPeakLeft, encodedPeakRight, packetsPerSecond, pairsPerPacket.applyAsInt(device),
                 transferFailures, strength, active != null, error);
     }
 
@@ -275,7 +283,7 @@ public final class PlaybackSession<D> implements AutoCloseable {
                     if (stop.requestedAt() < 0) {
                         if (failure != null || !initialized) {
                             connection = Connection.FAILED;
-                            error = failure != null ? failure : "HyperSense did not confirm initialization.";
+                            error = failure != null ? failure : "The haptic renderer did not confirm initialization.";
                         } else {
                             connection = Connection.READY;
                         }

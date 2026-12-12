@@ -19,13 +19,15 @@ import android.widget.ScrollView;
 import android.widget.SeekBar;
 import android.widget.TextView;
 import android.widget.EditText;
-import dev.kishilab.diagnostics.HyperSenseOutput;
+import dev.kishilab.diagnostics.SensaHdOutput;
+import dev.kishilab.diagnostics.SensaHdProtocol;
 import dev.kishilab.diagnostics.FirmwareNativePreview;
 import dev.kishilab.diagnostics.FixedGainHaptics;
 import dev.kishilab.diagnostics.GameplayCue;
 import dev.kishilab.diagnostics.CortexConfiguration;
 import dev.kishilab.diagnostics.LocalHapticSource;
 import dev.kishilab.diagnostics.PcmClip;
+import dev.kishilab.diagnostics.PcmPlayback;
 import dev.kishilab.diagnostics.TestSignals;
 import java.io.IOException;
 import java.io.InputStream;
@@ -42,13 +44,14 @@ public final class MainActivity extends Activity {
     private static final int EXPORT_LOCAL = 6;
     private static final int OPEN_STOCK_WAV = 7;
     private static final int PROFILE_D = 3;
-    private static final int PROFILE_E = 4;
+    private static final int PROFILE_E = 4, PROFILE_F = 5;
     private final Handler main = new Handler(Looper.getMainLooper());
     private final ExecutorService sourceWorker =
             Executors.newSingleThreadExecutor(task -> new Thread(task, "hapticbridge-source"));
     private UsbController usb;
     private PlaybackSession<UsbDevice> session;
     private TextView controller, diagnostics, selection, strengthLabel, input;
+    private Button enableSensa;
     private Button permission, connect, disconnect, left, right, stereo, importWav, start, stop;
     private Button pulse, swing, scanCue, sweep, usbCapture, motionMeasure, motionDelivery;
     private boolean usbCaptureRunning;
@@ -200,6 +203,9 @@ public final class MainActivity extends Activity {
         });
         disconnect = button(connectionActions, "Disconnect", () -> { stopLocal(); session.disconnect(); render(); });
 
+        enableSensa = button(inputTests, "Enable experimental Profile F", this::confirmSensa);
+        enableSensa.setVisibility(View.GONE);
+
         LinearLayout association = diagnosticGroup(advanced, "Connection and host association");
         LinearLayout renderers = diagnosticGroup(advanced, "Renderer comparison");
         LinearLayout waveforms = diagnosticGroup(advanced, "WAV and waveform tools");
@@ -287,7 +293,7 @@ public final class MainActivity extends Activity {
         firmwarePreview.addView(fixedGain);
         nativeDetails = text(firmwarePreview, "", 14);
         nativeStrength = new SeekBar(this);
-        nativeStrength.setContentDescription("Profile E strength");
+        nativeStrength.setContentDescription("Haptic strength");
         nativeStrength.setMax(100);
         nativeStrength.setProgress(StreamingService.running ? StreamingService.strength : companion.prefs.getInt("strength", 100));
         nativeStrength.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
@@ -344,7 +350,7 @@ public final class MainActivity extends Activity {
         LinearLayout advancedPlayback = row(renderers);
         advancedPlay = button(advancedPlayback, "Play selected", this::playLocal);
         advancedReplay = button(advancedPlayback, "Replay", () -> {
-            if (showLegacyProfiles.isChecked())
+            if (!sensaSelected() && showLegacyProfiles.isChecked())
                 localProfile.setSelection((localProfile.getSelectedItemPosition() + 1) % localProfile.getCount());
             playLocal();
         });
@@ -440,6 +446,22 @@ public final class MainActivity extends Activity {
 
     ControllerReports reports() { return StreamingService.controllerReports; }
 
+    private void confirmSensa() {
+        UsbDevice candidate = usb.sensaCandidate();
+        if (candidate == null || StreamingService.running || startingService) return;
+        new android.app.AlertDialog.Builder(this).setTitle("Profile F — Sensa HD Native")
+                .setMessage("Confirm this Kishi V3 Pro is in HID mode and runs firmware 2.0.0.0. "
+                        + "Use Razer Nexus to check the installed version, then close Nexus to free the haptics interface.")
+                .setNegativeButton("Cancel", null)
+                .setPositiveButton("Confirm firmware 2.0.0.0", (dialog, which) -> {
+                    if (!StreamingService.running && !startingService) {
+                        usb.confirmSensa(candidate);
+                        refreshInput();
+                    }
+                    render();
+                }).show();
+    }
+
     void grantController() {
         usb.requestPermission();
         render();
@@ -457,7 +479,7 @@ public final class MainActivity extends Activity {
     boolean companionReady() {
         UsbDevice attached = usb.attached();
         return ControllerReadiness.canOpenCompanion(StreamingService.authenticated, reports().companionReady,
-                attached != null, session.status().permission, StreamingService.hyperSenseReady(attached));
+                attached != null, session.status().permission, StreamingService.hapticsReady(attached));
     }
 
     private android.content.Intent artemisLibraryIntent() {
@@ -580,7 +602,7 @@ public final class MainActivity extends Activity {
         boolean attached = usb.attached() != null;
         companion.preparationStatus(StreamingService.authenticated, attached,
                 attached && reports().physicalState().attached, reports().companionReady,
-                StreamingService.hyperSenseReady(usb.attached()), StreamingService.hyperSenseError(),
+                StreamingService.hapticsReady(usb.attached()), StreamingService.hapticsError(),
                 preparationMotionRequested && motion.isCalibrating(),
                 preparationMotionRequested ? motion.calibrationResult() : "", ready);
         if (!navigation.complete(android.os.SystemClock.uptimeMillis(), ready)) return;
@@ -995,7 +1017,7 @@ public final class MainActivity extends Activity {
     }
 
     private boolean canCaptureUsb(PlaybackSession.Status state) {
-        return !usbCaptureRunning && !StreamingService.running && !startingService && !state.busy &&
+        return !sensaSelected() && !usbCaptureRunning && !StreamingService.running && !startingService && !state.busy &&
                 state.permission == PlaybackSession.Permission.GRANTED &&
                 state.connection != PlaybackSession.Connection.READY;
     }
@@ -1066,7 +1088,7 @@ public final class MainActivity extends Activity {
 
     private void refreshInput() {
         inputUsbReady = !reports().standalone || (usb != null &&
-                usb.attached() != null && StreamingService.hyperSenseReady(usb.attached()));
+                usb.attached() != null && StreamingService.hapticsReady(usb.attached()));
         kishiInput.refresh(resumed && hasWindowFocus() && (showDiagnostics || inputUsbReady));
         if (localDrawing != null) localDrawing.display(reports().physicalState());
     }
@@ -1347,14 +1369,21 @@ public final class MainActivity extends Activity {
         render();
     }
 
-    private boolean firmwareSelected() { return localProfile.getSelectedItemPosition() >= PROFILE_D; }
+    String currentRenderer() {
+        return StreamingService.rendererFor(usb == null ? null : usb.attached());
+    }
+
+    private boolean sensaSelected() { return usb != null && UsbController.approvedSensa(usb.attached()); }
+
+    private boolean firmwareSelected() { return !sensaSelected() && localProfile.getSelectedItemPosition() >= PROFILE_D; }
 
     private CortexConfiguration nativeIntensity() {
         return StreamingService.nativeConfiguration(this, true);
     }
 
     private boolean localPlaybackAllowed() {
-        return localProfile.getSelectedItemPosition() != PROFILE_E || !localWavImported || gameplayWav.isChecked();
+        return (!sensaSelected() && localProfile.getSelectedItemPosition() != PROFILE_E)
+                || !localWavImported || gameplayWav.isChecked();
     }
 
     private void compareFirmware() {
@@ -1388,9 +1417,9 @@ public final class MainActivity extends Activity {
         long ticket = session.beginSubmission();
         if (ticket == 0) return;
         long job = ++sourceWork;
-        int profile = localProfile.getSelectedItemPosition();
+        int profile = sensaSelected() ? PROFILE_F : localProfile.getSelectedItemPosition();
         boolean matched = matchedIntensity.isChecked();
-        int level = profile == PROFILE_E ? nativeStrength.getProgress()
+        int level = profile >= PROFILE_E ? nativeStrength.getProgress()
                 : profile == PROFILE_D ? fixedGain.getProgress() : strength.getProgress();
         CortexConfiguration intensity = profile == PROFILE_E ? nativeIntensity()
                 : profile == PROFILE_D || matched ? FixedGainHaptics.INTENSITY : comparisonIntensity;
@@ -1402,6 +1431,7 @@ public final class MainActivity extends Activity {
             String failure = "";
             try {
                 switch (profile) {
+                    case PROFILE_F: clip = SensaHdOutput.prepare(source, level); break;
                     case PROFILE_E: clip = FirmwareNativePreview.prepare(source, level, intensity); break;
                     case PROFILE_D: clip = FixedGainHaptics.prepare(source, level); break;
                     default: clip = source.prepare(profile == 0, intensity, matched).atStrength(level);
@@ -1424,9 +1454,9 @@ public final class MainActivity extends Activity {
                         lastPlayedClip = prepared;
                         processedStats = statistics;
                         processedStrength = level;
-                        lastProfile = "ABCDE".substring(profile, profile + 1);
+                        lastProfile = "ABCDEF".substring(profile, profile + 1);
                         lastDigitalGain = gainDescription(profile, level, prepared);
-                        lastIntensity = profile == 0 && !matched ? "Legacy initialization" :
+                        lastIntensity = profile == PROFILE_F ? "Existing device settings" : profile == 0 && !matched ? "Legacy initialization" :
                                 "Shared " + intensity.sensitivity.value + "%, master setting " + intensity.masterVolume;
                     }
                     session.setStrength(strength.getProgress());
@@ -1446,6 +1476,7 @@ public final class MainActivity extends Activity {
                 return String.format(Locale.ROOT, "%.2f%% of resampled PCM (%d%% of clip limit)",
                         clip.gainFraction() * 100, level);
             case PROFILE_E:
+            case PROFILE_F:
                 return String.format(Locale.ROOT, "%.2f (%d%% strength)", clip.gainFraction(), level);
             default:
                 return "Variable block gain × " + level + "% strength";
@@ -1460,8 +1491,9 @@ public final class MainActivity extends Activity {
         catch (android.content.pm.PackageManager.NameNotFoundException ignored) { }
         String hardware = device == null ? "Detached" : String.format(Locale.ROOT, "%04X:%04X", device.getVendorId(), device.getProductId());
         String usbStatus = state.error == null ? "" : "USB status: " + state.error + "\n";
-        exportSnapshot = "HapticBridge Mobile " + version + "\nController: Razer Kishi V2 Pro compatible profile " + hardware
-                + "\nInstalled firmware: Unverified\nUSB permission: " + state.permission + "\nInitialization: " + state.connection
+        exportSnapshot = "HapticBridge Mobile " + version + "\nController: " + usb.controllerName() + " " + hardware
+                + (sensaSelected() ? "\nInstalled firmware: 2.0.0.0 (operator confirmed)" : "\nInstalled firmware: Unverified")
+                + "\nUSB permission: " + state.permission + "\nInitialization: " + state.connection
                 + "\nLast playback profile: " + lastProfile + "\nFirmware intensity request: " + lastIntensity
                 + "\nSource: " + sourceLabel + " " + sourceDescription + "\nSource PCM: " + sourceStats
                 + "\nProcessed PCM at " + processedStrength + "%: " + processedStats
@@ -1503,7 +1535,7 @@ public final class MainActivity extends Activity {
             usb.requestPermission();
             state = session.status();
         }
-        boolean usbReady = StreamingService.hyperSenseReady(usb.attached());
+        boolean usbReady = StreamingService.hapticsReady(usb.attached());
         if (inputUsbReady != (!reports().standalone || usbReady)) refreshInput();
         if (!showDiagnostics && (!companionVisible || targetScreen() != displayed)) rebuildCompanion();
         renderCompanion();
@@ -1512,9 +1544,12 @@ public final class MainActivity extends Activity {
                 StreamingService.controllerReports.status : pairingError);
         wirelessConnect.setEnabled(!StreamingService.running && !usbCaptureRunning);
         wirelessDisconnect.setEnabled(StreamingService.running);
+        boolean sensa = sensaSelected();
+        enableSensa.setVisibility(usb.sensaCandidate() == null ? View.GONE : View.VISIBLE);
+        enableSensa.setEnabled(!state.busy && !StreamingService.running && !startingService);
         controller.setText(usb.controllerName() + "\nUSB permission  " + label(state.permission)
                 + "\nConnection  " + label(state.connection)
-                + "\nHyperSense  " + (state.connection == PlaybackSession.Connection.READY
+                + (sensa ? "\nSensa HD  " : "\nHyperSense  ") + (state.connection == PlaybackSession.Connection.READY
                 ? "Verified for this attachment" : state.connection == PlaybackSession.Connection.INITIALIZING
                 ? "Initializing" : "Awaiting initialization"));
         boolean ready = state.connection == PlaybackSession.Connection.READY;
@@ -1537,12 +1572,14 @@ public final class MainActivity extends Activity {
         scanCue.setEnabled(canSelect);
         sweep.setEnabled(canSelect);
         localProfile.setEnabled(canSelect);
-        showLegacyProfiles.setEnabled(canSelect);
-        localProfile.setVisibility(showLegacyProfiles.isChecked() ? View.VISIBLE : View.GONE);
-        rendererLabel.setText(localProfile.getSelectedItem().toString());
-        advancedReplay.setText(showLegacyProfiles.isChecked() ? "Next profile and replay" : "Replay");
+        showLegacyProfiles.setEnabled(canSelect && !sensa);
+        showLegacyProfiles.setVisibility(sensa ? View.GONE : View.VISIBLE);
+        matchedIntensity.setVisibility(sensa ? View.GONE : View.VISIBLE);
+        localProfile.setVisibility(!sensa && showLegacyProfiles.isChecked() ? View.VISIBLE : View.GONE);
+        rendererLabel.setText(sensa ? SensaHdProtocol.PROFILE : localProfile.getSelectedItem().toString());
+        advancedReplay.setText(!sensa && showLegacyProfiles.isChecked() ? "Next profile and replay" : "Replay");
         diagnosticHardware.setText(StreamingService.running ? "USB reserved by the wireless session." :
-                ready ? "HyperSense ready for playback." :
+                ready ? (sensa ? "Sensa HD acknowledged the test frame." : "HyperSense ready for playback.") :
                 !attached ? "Connect a supported USB controller for physical playback." :
                 state.permission != PlaybackSession.Permission.GRANTED ? "Grant access in the Controller category." :
                 "Initialize USB from the Controller category to play.");
@@ -1554,13 +1591,14 @@ public final class MainActivity extends Activity {
         inputSource.setText(reports().physicalState().attached ? "Live Kishi input" : "Waiting for Kishi input");
         localMotion.setText(motion.localReading());
         boolean playing = lastPlayedClip != null && state.playback == PlaybackSession.Playback.PLAYING;
-        boolean nativeProfile = localProfile.getSelectedItemPosition() == PROFILE_E;
+        boolean nativeProfile = sensa || localProfile.getSelectedItemPosition() == PROFILE_E;
+        int framePairs = "F".equals(lastProfile) ? SensaHdOutput.PAIRS_PER_FRAME : PcmPlayback.PAIRS_PER_PACKET;
         for (int i = 0; i < outputMeters.length; i++) {
-            int max = (playing ? "E".equals(lastProfile) : nativeProfile) ? 32768 : PcmClip.PEAK_LIMIT;
+            int max = (playing ? "EF".contains(lastProfile) : nativeProfile) ? 32768 : PcmClip.PEAK_LIMIT;
             if (outputMeters[i].getMax() != max) outputMeters[i].setMax(max);
-            outputMeters[i].setProgress(playing ? lastPlayedClip.peakInPacket(state.completedPackets, i) : 0);
+            outputMeters[i].setProgress(playing ? lastPlayedClip.peakInPacket(state.completedPackets, i, framePairs) : 0);
             sourceMeters[i].setProgress(playing && retainedSource != null ? retainedSource.peakInPacket(
-                    state.completedPackets, lastPlayedClip.sampleRate(), i) : 0);
+                    state.completedPackets, lastPlayedClip.sampleRate(), i, framePairs) : 0);
         }
         usbCapture.setEnabled(canCaptureUsb(state));
         motionMeasure.setEnabled(!motion.isCalibrating() && (motion.hasGyroscope() || motion.hasAccelerometer()));
@@ -1568,7 +1606,7 @@ public final class MainActivity extends Activity {
         motionProbeStatus.setText(motion.calibrationResult() + motion.lastValidCalibration());
         motionDelivery.setEnabled(companionReady() && (motion.hasGyroscope() || motion.hasAccelerometer()));
         boolean experimental = firmwareSelected();
-        firmwarePreview.setVisibility(experimental ? View.VISIBLE : View.GONE);
+        firmwarePreview.setVisibility(experimental || sensa ? View.VISIBLE : View.GONE);
         int boundedVisibility = experimental && !nativeProfile ? View.VISIBLE : View.GONE;
         boundedDetails.setVisibility(boundedVisibility);
         fixedGainLabel.setVisibility(boundedVisibility);
@@ -1577,8 +1615,12 @@ public final class MainActivity extends Activity {
         nativeStrengthLabel.setVisibility(nativeProfile ? View.VISIBLE : View.GONE);
         nativeStrengthLabel.setText("Strength " + nativeStrength.getProgress() + "%");
         nativeDetails.setVisibility(nativeProfile ? View.VISIBLE : View.GONE);
+        gameplayWav.setText(sensa ? "Use this gameplay WAV for Profile F USB playback"
+                : "Use this gameplay WAV for Profile E USB playback");
         gameplayWav.setVisibility(nativeProfile && localWavImported ? View.VISIBLE : View.GONE);
-        if (nativeProfile) {
+        if (sensa) {
+            nativeDetails.setText("Stereo envelope output · firmware 2.0.0.0 (operator confirmed)");
+        } else if (nativeProfile) {
             CortexConfiguration requested = nativeIntensity();
             int level = nativeStrength.getProgress();
             nativeDetails.setText(String.format(Locale.ROOT,
@@ -1598,8 +1640,8 @@ public final class MainActivity extends Activity {
         advancedPlay.setEnabled(start.isEnabled());
         advancedReplay.setEnabled(ready && canSelect && retainedSource != null);
         stop.setEnabled(state.busy || preparing || state.bufferedPairs > 0);
-        strength.setVisibility(experimental ? View.GONE : View.VISIBLE);
-        strengthLabel.setVisibility(experimental ? View.GONE : View.VISIBLE);
+        strength.setVisibility(experimental || sensa ? View.GONE : View.VISIBLE);
+        strengthLabel.setVisibility(experimental || sensa ? View.GONE : View.VISIBLE);
         strength.setEnabled(canSelect);
         int separator = sourceLabel.indexOf(" · ");
         String selectedName = separator < 0 ? sourceLabel : sourceLabel.substring(0, separator);
@@ -1612,14 +1654,16 @@ public final class MainActivity extends Activity {
         selection.setVisibility(selection.length() == 0 ? View.GONE : View.VISIBLE);
         waveformDetails.setText(retainedSource == null ? "Select a cue or import a stereo PCM16 WAV." :
                 sourceLabel + " · " + sourceDescription);
-        String activity = "USB PCM activity · " + label(state.playback);
+        String activity = (sensa ? "Sensa source PCM · " : "USB PCM activity · ") + label(state.playback);
         levels.setText(activity + (!sourceStats.isEmpty() ? "\nSource " + sourceStats : "")
                 + (!processedStats.isEmpty() ? "\n" + lastProfile + " processed " + processedStats : "")
                 + (lastDigitalGain.isEmpty() ? "" : "\nApplied digital gain " + lastDigitalGain)
                 + (lastPlayedClip == null ? "" : "\nFirmware request: " + lastIntensity)
                 + ("E".equals(lastProfile) ? "\n" + encodedPeak(state) : ""));
+        String rateLabel = sensa ? "USB envelope delivery  %d reports/s  ·  %d source pairs/s\n" :
+                "USB delivery  %d packets/s  ·  %d stereo pairs/s\n";
         diagnostics.setText(String.format(Locale.ROOT,
-                "%s  ·  %d packets sent\nUSB delivery  %d packets/s  ·  %d stereo pairs/s\n"
+                "%s  ·  %d packets sent\n" + rateLabel
                         + "PCM buffer  %,d / 96,000 pairs  ·  %,d left in playback\nUSB transfer errors  %d%s",
                 label(state.playback), state.completedPackets, state.packetsPerSecond, state.deliveredPairsPerSecond,
                 state.bufferedPairs, state.playbackPairsRemaining, state.transferFailures,
@@ -1652,7 +1696,7 @@ public final class MainActivity extends Activity {
         if (!StreamingService.running && !discovered.isEmpty()) network += "\n" + discovered.size() + " PC listeners found";
         PlaybackSession.Status state = session.status();
         boolean detected = usb.attached() != null;
-        boolean hyperSenseReady = StreamingService.hyperSenseReady(usb.attached());
+        boolean hapticsReady = StreamingService.hapticsReady(usb.attached());
         String usbMessage;
         switch (state.permission) {
             case REQUIRED: usbMessage = "USB access required."; break;
@@ -1660,14 +1704,14 @@ public final class MainActivity extends Activity {
             case DENIED: usbMessage = "USB access denied."; break;
             default: usbMessage = ""; break;
         }
-        String hyperSenseError = StreamingService.hyperSenseError();
+        String hapticsError = StreamingService.hapticsError();
         boolean inputReady = reports().physicalState().attached;
         String physical = detected ? usb.controllerName() : "No controller attached";
         String features = detected ? "USB · " + (!usbMessage.isEmpty() ? usbMessage :
                 inputReady ? "Input ready" : "Waiting for input") : "";
         if (StreamingService.authenticated && detected && state.permission == PlaybackSession.Permission.GRANTED) {
-            String preparation = hyperSenseReady ? "Haptics ready" : hyperSenseError == null ?
-                    "Preparing haptics…" : hyperSenseError;
+            String preparation = hapticsReady ? "Haptics ready" : hapticsError == null ?
+                    "Preparing haptics…" : hapticsError;
             if (reports().standalone && !reports().companionReady) preparation = "Preparing virtual DualSense…\n" + preparation;
             features += "\n" + preparation;
         }
@@ -1678,10 +1722,10 @@ public final class MainActivity extends Activity {
                 !detected ? "Connect a supported controller." :
                 state.permission != PlaybackSession.Permission.GRANTED ? "USB permission required." :
                 !reports().companionReady ? "Waiting for virtual DualSense." :
-                !hyperSenseReady ? (hyperSenseError == null ? "Waiting for HyperSense." : hyperSenseError) :
+                !hapticsReady ? (hapticsError == null ? "Waiting for USB haptics." : hapticsError) :
                 "Waiting for controller input.";
         if (controllerVisible()) features = (inputReady ? "Input ready" : "Waiting for input") + " · " +
-                (hyperSenseReady ? "Haptics ready" : hyperSenseError != null ? "Haptic hardware unavailable" :
+                (hapticsReady ? "Haptics ready" : hapticsError != null ? "Haptic hardware unavailable" :
                         "Haptics initializing");
         String identity = StreamingService.authenticated && host != null ? host : "PC connection";
         companion.render(controllerVisible(), companionReady(), identity, network, physical, features, controllerPrerequisite,
@@ -1729,8 +1773,7 @@ public final class MainActivity extends Activity {
     }
 
     private boolean isKishi(InputDevice device) {
-        return session != null && device != null && device.getVendorId() == HyperSenseOutput.VENDOR_ID
-                && device.getProductId() == HyperSenseOutput.PRODUCT_ID;
+        return session != null && KishiInput.isSupported(device);
     }
 
     private void recordInput(String value) {

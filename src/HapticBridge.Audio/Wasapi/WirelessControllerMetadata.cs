@@ -10,6 +10,9 @@ public sealed record WirelessControllerMetadata(bool Attached, bool InputReady, 
     bool HapticsInitialized, int Strength, ArtemisSessionStage Artemis, ushort? VendorId, ushort? ProductId,
     string? Manufacturer, string? Model, string? Connection, string? Renderer, string? Firmware)
 {
+    public bool SensaHdSupported { get; init; }
+    public bool SensaHdInitialized { get; init; }
+
     internal const int MaxBytes = 512;
     private static readonly UTF8Encoding StrictUtf8 = new(false, true);
 
@@ -17,7 +20,7 @@ public sealed record WirelessControllerMetadata(bool Attached, bool InputReady, 
     {
         if (payload.Length is < 1 or > MaxBytes || payload[0] != 1) throw Invalid();
         payload = payload[1..];
-        int flags = -1, strength = -1, stage = -1;
+        int flags = -1, strength = -1, stage = -1, sensa = 0;
         ushort? vid = null, pid = null;
         string? manufacturer = null, model = null, connection = null, renderer = null, firmware = null;
         Span<bool> seen = stackalloc bool[256];
@@ -44,14 +47,20 @@ public sealed record WirelessControllerMetadata(bool Attached, bool InputReady, 
                 case 12: connection = Text(field); break;
                 case 13: renderer = Text(field); break;
                 case 14: firmware = Text(field); break;
+                case 15: sensa = Byte(field, 3); break;
             }
             payload = payload[(2 + length)..];
         }
         if (flags < 0 || strength < 0 || stage < 0 || ((flags & 1) == 0 && (flags != 0 ||
                 vid.HasValue || manufacturer is not null || model is not null || connection is not null ||
-                firmware is not null)) || ((flags & 8) != 0 && (flags & 4) == 0)) throw Invalid();
+                firmware is not null)) || ((flags & 8) != 0 && (flags & 4) == 0) ||
+                sensa == 2 || (sensa != 0 && ((flags & 1) == 0 || (flags & 4) != 0))) throw Invalid();
         return new((flags & 1) != 0, (flags & 2) != 0, (flags & 4) != 0, (flags & 8) != 0,
-            strength, (ArtemisSessionStage)stage, vid, pid, manufacturer, model, connection, renderer, firmware);
+            strength, (ArtemisSessionStage)stage, vid, pid, manufacturer, model, connection, renderer, firmware)
+        {
+            SensaHdSupported = (sensa & 1) != 0,
+            SensaHdInitialized = (sensa & 2) != 0
+        };
     }
 
     private static int Byte(ReadOnlySpan<byte> field, int maximum) =>

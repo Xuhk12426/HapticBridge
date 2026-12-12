@@ -39,6 +39,9 @@ final class ControllerMetadata {
             text(out, 12, usb != null ? "USB" : null);
         }
         text(out, 13, renderer);
+        // Optional field so 2.5.3 hosts still parse the envelope without treating Profile F as HyperSense.
+        if (UsbController.approvedSensa(usb))
+            out.put((byte)15).put((byte)1).put((byte)(hapticsReady ? 3 : 1));
         // UsbDevice.getVersion() returns bcdDevice. It does not identify the installed firmware.
         return Arrays.copyOf(out.array(), out.position());
     }

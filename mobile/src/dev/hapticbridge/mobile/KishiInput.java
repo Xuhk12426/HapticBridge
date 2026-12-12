@@ -21,9 +21,7 @@ final class KishiInput {
         if (focused) {
             for (int id : InputDevice.getDeviceIds()) {
                 InputDevice device = InputDevice.getDevice(id);
-                if (device == null || device.getVendorId() != HyperSenseOutput.VENDOR_ID ||
-                        device.getProductId() != HyperSenseOutput.PRODUCT_ID ||
-                        !device.supportsSource(InputDevice.SOURCE_GAMEPAD)) continue;
+                if (!isSupported(device) || !device.supportsSource(InputDevice.SOURCE_GAMEPAD)) continue;
                 if (selected != -1) { selected = -1; break; }
                 selected = id;
             }
@@ -36,6 +34,12 @@ final class KishiInput {
         analogLeft = hasAxis(device, MotionEvent.AXIS_LTRIGGER) || hasAxis(device, MotionEvent.AXIS_BRAKE);
         analogRight = hasAxis(device, MotionEvent.AXIS_RTRIGGER) || hasAxis(device, MotionEvent.AXIS_GAS);
         publish();
+    }
+
+    static boolean isSupported(InputDevice device) {
+        return device != null && ((device.getVendorId() == HyperSenseOutput.VENDOR_ID &&
+                device.getProductId() == HyperSenseOutput.PRODUCT_ID) ||
+                UsbController.approvedSensaInput(device.getVendorId(), device.getProductId()));
     }
 
     boolean matches(int id) { return deviceId != -1 && id == deviceId; }
