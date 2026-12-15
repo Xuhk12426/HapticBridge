@@ -1996,7 +1996,7 @@ public final class MainActivity extends Activity {
 
     private void finishDownload(UpdateRelease release, File apk) {
         if (destroyed) return;
-        UpdateInstaller.install(this, apk, (message, success) -> {
+        updateWorker.execute(() -> UpdateInstaller.install(this, apk, (message, success) -> main.post(() -> {
             if (destroyed) return;
             updateStatus.setText(message);
             android.app.AlertDialog.Builder builder = new android.app.AlertDialog.Builder(this)
@@ -2004,7 +2004,7 @@ public final class MainActivity extends Activity {
                     .setMessage(message)
                     .setPositiveButton("Close", null);
             builder.show();
-        });
+        })));
     }
 
     private LinearLayout row(LinearLayout page) {

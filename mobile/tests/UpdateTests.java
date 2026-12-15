@@ -18,6 +18,7 @@ public final class UpdateTests {
         jsonFeed();
         settings();
         progressHelpers();
+        installerStatus();
         System.out.println("Automatic update tests passed.");
     }
 
@@ -167,6 +168,19 @@ public final class UpdateTests {
         expect(UpdateDownloader.formatBytes(2048).equals("2.0 KB"), "Kilobyte formatting failed.");
         expect(UpdateDownloader.formatBytes(5L * 1024 * 1024).equals("5.0 MB"), "Megabyte formatting failed.");
         expect(UpdateDownloader.formatBytes(-1).equals("unknown"), "Unknown sizes must read as unknown.");
+    }
+
+    private static void installerStatus() {
+        expect(UpdateInstallStatus.behavior(UpdateInstallStatus.SUCCESS) == UpdateInstallStatus.Behavior.COMPLETE,
+                "Success must complete the install report.");
+        expect(UpdateInstallStatus.behavior(UpdateInstallStatus.PENDING_USER_ACTION) == UpdateInstallStatus.Behavior.CONFIRM,
+                "Pending user action must launch the system confirmation, not fail the install.");
+        expect(UpdateInstallStatus.behavior(8) == UpdateInstallStatus.Behavior.FAIL,
+                "Failure codes must fail the install report.");
+        expect(UpdateInstallStatus.behavior(-2) == UpdateInstallStatus.Behavior.FAIL,
+                "Unknown negative codes must fail the install report.");
+        expect(UpdateInstallStatus.behavior(Integer.MIN_VALUE) == UpdateInstallStatus.Behavior.FAIL,
+                "A missing status must fail the install report.");
     }
 
     private static int order(String left, String right) {

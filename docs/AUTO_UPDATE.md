@@ -15,7 +15,7 @@ Feed: `https://api.github.com/repos/Xuhk12426/HapticBridge/releases?per_page=30`
 | [UpdateSettings.java](../mobile/src/dev/hapticbridge/mobile/UpdateSettings.java) | Persisted channel, last check time, last result and dismissed tag. The default channel follows the installed version's prerelease suffix. Checks are due when never run or six hours elapsed. |
 | [UpdateChecker.java](../mobile/src/dev/hapticbridge/mobile/UpdateChecker.java) | HTTP fetch with 10 s connect and 20 s read timeouts. Maps HTTP failures, rate limits and malformed feeds to user-facing messages. |
 | [UpdateDownloader.java](../mobile/src/dev/hapticbridge/mobile/UpdateDownloader.java) | Downloads to cache with resume via Range requests, three attempts with backoff, mandatory SHA-256 verification, atomic rename, and cooperative cancellation. |
-| [UpdateInstaller.java](../mobile/src/dev/hapticbridge/mobile/UpdateInstaller.java) | API 29 PackageInstaller session install, unknown-sources consent handling, and a status broadcast that maps installer statuses to messages. |
+| [UpdateInstaller.java](../mobile/src/dev/hapticbridge/mobile/UpdateInstaller.java) | PackageInstaller session install on a worker thread, unknown-sources consent handling, the Android 11+ pending-user-action confirmation launch, and a status broadcast that maps installer statuses to messages. [UpdateInstallStatus.java](../mobile/src/dev/hapticbridge/mobile/UpdateInstallStatus.java) holds the framework-free status decision. |
 
 MainActivity wires these together: an "Updates" group in advanced settings with channel selector, status line and **Check for updates**; an automatic check on startup and in the resume tick loop; one offer dialog per new tag; download progress with cancel and retry; and the install result.
 
@@ -31,14 +31,14 @@ Automatic checks run at most every six hours while the app is resumed. A newer r
 
 Download runs on a single-threaded worker with a progress dialog and cancel. The partial file resumes across attempts and cancellations. A completed download must match the release digest or it is rejected; an empty digest fails the install rather than skipping verification. Retries are offered on failure; cancel stops cleanly and leaves the partial file for a later resume.
 
-Install uses `PackageInstaller` with `MODE_FULL_INSTALL` and requires the unknown-sources permission, directing the user to the system settings screen when it is missing. On API 29 the system shows its own confirmation; the final status arrives by broadcast and is reported with a plain-language message. Two known failure modes are surfaced explicitly:
+Install uses `PackageInstaller` with `MODE_FULL_INSTALL` and requires the unknown-sources permission, directing the user to the system settings screen when it is missing. The session stream runs on the update worker so the UI never blocks. On Android 10 the system shows its own confirmation and the final status arrives by broadcast; on Android 11 and newer the first broadcast is `STATUS_PENDING_USER_ACTION`, and the app launches the confirmation intent from `Intent.EXTRA_INTENT` while keeping the receiver registered for the final status. Both paths report the outcome with a plain-language message. Two known failure modes are surfaced explicitly:
 
 - **Signature mismatch**: release APKs are signed with the release key, while local debug builds use the local debug key. Installing a release over a debug build fails; both directions are reported clearly. The same applies in reverse for release-signed builds receiving debug APKs.
 - **Artemis-integrated builds**: the integrated build shares this package name and adds the PcView activity. A public update replaces the package, removing the integrated library. The offer dialog warns about this when the integrated build is detected.
 
 ## Testing
 
-[UpdateTests.java](../mobile/tests/UpdateTests.java) runs inside [Build-Apk.ps1](../mobile/Build-Apk.ps1) and covers version parsing and ordering, channel selection, published-time tiebreaks, ABI asset selection boundaries, the JSON parser against a feed fixture with escapes and malformed entries, settings round-trips and the check interval, plus progress percentage and byte formatting. The parser was additionally smoke-tested against the live release feed during implementation.
+[UpdateTests.java](../mobile/tests/UpdateTests.java) runs inside [Build-Apk.ps1](../mobile/Build-Apk.ps1) and covers version parsing and ordering, channel selection, published-time tiebreaks, ABI asset selection boundaries, the JSON parser against a feed fixture with escapes and malformed entries, settings round-trips and the check interval, the installer status decision (success, pending user action, failure), plus progress percentage and byte formatting. The parser was additionally smoke-tested against the live release feed during implementation.
 
 ## Operator notes
 

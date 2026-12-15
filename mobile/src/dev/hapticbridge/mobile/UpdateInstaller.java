@@ -39,9 +39,11 @@ final class UpdateInstaller {
 
     /**
      * Streams {@code apk} into a full-install session and commits it with a status broadcast.
-     * On API 29 the system shows its own confirmation dialog, so the broadcast carries the
-     * final status. The receiver stays registered until the status arrives; {@link #detach}
-     * removes it if the activity dies first.
+     * Call it from a worker thread; the stream is blocking. On Android 10 the broadcast carries
+     * the final status directly. On Android 11 and newer the first broadcast is
+     * {@code STATUS_PENDING_USER_ACTION}: launch the confirmation intent from {@code EXTRA_INTENT}
+     * and keep the receiver registered until the final status arrives. {@link #detach} removes
+     * the receiver if the activity dies first.
      */
     static void install(Activity activity, File apk, Callback callback) {
         Context context = activity.getApplicationContext();
@@ -97,26 +99,39 @@ final class UpdateInstaller {
         }
 
         @Override public void onReceive(Context context, Intent intent) {
+            int status = intent.getIntExtra(PackageInstaller.EXTRA_STATUS, Integer.MIN_VALUE);
+            UpdateInstallStatus.Behavior behavior = UpdateInstallStatus.behavior(status);
+            if (behavior == UpdateInstallStatus.Behavior.CONFIRM) {
+                Intent confirm = intent.getParcelableExtra(Intent.EXTRA_INTENT);
+                if (confirm == null) {
+                    unregister(context);
+                    callback.result("The system did not provide an installation confirmation.", false);
+                    return;
+                }
+                confirm.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                context.startActivity(confirm);
+                return;
+            }
+            unregister(context);
+            String message = intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE);
+            if (behavior == UpdateInstallStatus.Behavior.COMPLETE)
+                callback.result("Update installed. Close and reopen HapticBridge to run the new version.", true);
+            else
+                callback.result(describe(status, message), false);
+        }
+
+        private void unregister(Context context) {
             try {
                 context.unregisterReceiver(this);
             } catch (IllegalArgumentException ignored) {
                 // Already unregistered.
-            }
-            int status = intent.getIntExtra(PackageInstaller.EXTRA_STATUS, Integer.MIN_VALUE);
-            String message = intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE);
-            if (status == PackageInstaller.STATUS_SUCCESS) {
-                callback.result("Update installed. Close and reopen HapticBridge to run the new version.", true);
-            } else {
-                callback.result(describe(status, message), false);
             }
         }
     }
 
     static String describe(int status, String message) {
         String reason;
-        if (status == PackageInstaller.STATUS_PENDING_USER_ACTION)
-            reason = "Confirm the installation in the system dialog.";
-        else if (status == PackageInstaller.STATUS_FAILURE_BLOCKED)
+        if (status == PackageInstaller.STATUS_FAILURE_BLOCKED)
             reason = "The system blocked the update. Check the install restrictions for this app.";
         else if (status == PackageInstaller.STATUS_FAILURE_INVALID)
             reason = "The package is not a valid update for this app. Its signature may not match the installed build.";
