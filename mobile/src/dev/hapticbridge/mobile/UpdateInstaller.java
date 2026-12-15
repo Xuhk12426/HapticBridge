@@ -1,0 +1,136 @@
+package dev.hapticbridge.mobile;
+
+import android.app.Activity;
+import android.app.PendingIntent;
+import android.content.BroadcastReceiver;
+import android.content.Context;
+import android.content.Intent;
+import android.content.IntentFilter;
+import android.content.pm.PackageInstaller;
+import android.net.Uri;
+import android.provider.Settings;
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
+
+/** Hands a downloaded package to the system installer and reports its outcome. */
+final class UpdateInstaller {
+    static final String STATUS_ACTION = "dev.hapticbridge.mobile.UPDATE_STATUS";
+    private static final int REQUEST = 4711;
+
+    interface Callback {
+        void result(String message, boolean success);
+    }
+
+    private static StatusReceiver active;
+
+    private UpdateInstaller() { }
+
+    static boolean installAllowed(Context context) {
+        return context.getPackageManager().canRequestPackageInstalls();
+    }
+
+    static Intent unknownSourcesSettings(Context context) {
+        return new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                Uri.parse("package:" + context.getPackageName()));
+    }
+
+    /**
+     * Streams {@code apk} into a full-install session and commits it with a status broadcast.
+     * On API 29 the system shows its own confirmation dialog, so the broadcast carries the
+     * final status. The receiver stays registered until the status arrives; {@link #detach}
+     * removes it if the activity dies first.
+     */
+    static void install(Activity activity, File apk, Callback callback) {
+        Context context = activity.getApplicationContext();
+        PackageInstaller installer = activity.getPackageManager().getPackageInstaller();
+        PackageInstaller.SessionParams params = new PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL);
+        PackageInstaller.Session session = null;
+        try {
+            detach(context);
+            int sessionId = installer.createSession(params);
+            session = installer.openSession(sessionId);
+            PendingIntent pending = PendingIntent.getBroadcast(context, REQUEST,
+                    new Intent(STATUS_ACTION), PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+            StatusReceiver receiver = new StatusReceiver(callback);
+            active = receiver;
+            context.registerReceiver(receiver, new IntentFilter(STATUS_ACTION));
+            InputStream input = new FileInputStream(apk);
+            try {
+                OutputStream output = session.openWrite("hapticbridge-update.apk", 0, apk.length());
+                try {
+                    byte[] buffer = new byte[65536];
+                    int count;
+                    while ((count = input.read(buffer)) >= 0) output.write(buffer, 0, count);
+                    session.fsync(output);
+                } finally {
+                    output.close();
+                }
+            } finally {
+                input.close();
+            }
+            session.commit(pending.getIntentSender());
+        } catch (IOException | RuntimeException failure) {
+            if (session != null) try { session.abandon(); } catch (RuntimeException ignored) { }
+            callback.result("The package could not be handed to the installer.", false);
+        }
+    }
+
+    /** Removes the status receiver when the installing activity is gone before the status arrives. */
+    static void detach(Context context) {
+        if (active == null) return;
+        try {
+            context.unregisterReceiver(active);
+        } catch (IllegalArgumentException ignored) {
+            // Already unregistered by a delivered status.
+        }
+        active = null;
+    }
+
+    static final class StatusReceiver extends BroadcastReceiver {
+        private final Callback callback;
+
+        StatusReceiver(Callback callback) {
+            this.callback = callback;
+        }
+
+        @Override public void onReceive(Context context, Intent intent) {
+            try {
+                context.unregisterReceiver(this);
+            } catch (IllegalArgumentException ignored) {
+                // Already unregistered.
+            }
+            int status = intent.getIntExtra(PackageInstaller.EXTRA_STATUS, Integer.MIN_VALUE);
+            String message = intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE);
+            if (status == PackageInstaller.STATUS_SUCCESS) {
+                callback.result("Update installed. Close and reopen HapticBridge to run the new version.", true);
+            } else {
+                callback.result(describe(status, message), false);
+            }
+        }
+    }
+
+    static String describe(int status, String message) {
+        String reason;
+        if (status == PackageInstaller.STATUS_PENDING_USER_ACTION)
+            reason = "Confirm the installation in the system dialog.";
+        else if (status == PackageInstaller.STATUS_FAILURE_BLOCKED)
+            reason = "The system blocked the update. Check the install restrictions for this app.";
+        else if (status == PackageInstaller.STATUS_FAILURE_INVALID)
+            reason = "The package is not a valid update for this app. Its signature may not match the installed build.";
+        else if (status == PackageInstaller.STATUS_FAILURE_CONFLICT)
+            reason = "The package conflicts with the installed app. An integrated Artemis build cannot be replaced by a standalone update.";
+        else if (status == PackageInstaller.STATUS_FAILURE_STORAGE)
+            reason = "There is not enough storage to install the update.";
+        else if (status == PackageInstaller.STATUS_FAILURE_ABORTED)
+            reason = "The system cancelled the installation.";
+        else if (status == PackageInstaller.STATUS_FAILURE_INCOMPATIBLE)
+            reason = "The package is not compatible with this device.";
+        else
+            reason = "The installation failed.";
+        if (message != null && !message.isEmpty() && !message.equals(reason)) reason = reason + " (" + message + ")";
+        return reason;
+    }
+}

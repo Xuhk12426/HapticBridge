@@ -12,6 +12,7 @@ Mobile uses Java 8-compatible source and targets Android 10/API 29. Android owns
 | USB transport | [HyperSenseOutput.java](hypersense/src/dev/kishilab/diagnostics/HyperSenseOutput.java) checks the profile and endpoint layout, claims interface 3 with regular then forced fallback, writes the six reports, releases 3, claims 4 and writes to endpoint 0x03. Every operation releases claims and closes its connection. |
 | Wire format | [HyperSenseProtocol.java](hypersense/src/dev/kishilab/diagnostics/HyperSenseProtocol.java) is byte-identical to the Phase 0 baseline. The first signed PCM word drives the left grip and the second drives the right on that rig. This class owns startup commands, packet framing and checksum. |
 | PCM engine | [PcmClip.java](hypersense/src/dev/kishilab/diagnostics/PcmClip.java) validates and conditions finite PCM. [PcmPlayback.java](hypersense/src/dev/kishilab/diagnostics/PcmPlayback.java) schedules waveform packets at the internal default of 1,000 packets/s, checks complete writes and attempts three silent packets after waveform playback began. [TestSignals.java](hypersense/src/dev/kishilab/diagnostics/TestSignals.java) supplies the lab's bounded sustained cue and left/right isolation variants. |
+| Update channel | [UpdateChecker.java](src/dev/hapticbridge/mobile/UpdateChecker.java) fetches the GitHub Releases feed, [UpdateVersion.java](src/dev/hapticbridge/mobile/UpdateVersion.java) parses and compares semver, [UpdatePolicy.java](src/dev/hapticbridge/mobile/UpdatePolicy.java) picks the newest release per channel, [UpdateDownloader.java](src/dev/hapticbridge/mobile/UpdateDownloader.java) downloads with resume and SHA-256 verification and [UpdateInstaller.java](src/dev/hapticbridge/mobile/UpdateInstaller.java) installs through PackageInstaller. [Automatic updates](../docs/AUTO_UPDATE.md) |
 
 ## Playback API
 
@@ -66,3 +67,9 @@ ffmpeg -i native-raw.wav -af aresample=12000 -t 8 -ac 2 -c:a pcm_s16le -map_meta
 ```
 
 The check uses the original left/right cues and speaker tones on the selected DualSense endpoint. The record command waits up to 45 seconds for rear-channel activity and saves up to eight seconds. Run it while the game is ready and the built-in cues are idle. Import the converted WAV in Mobile and start playback. FFmpeg is only needed for this offline preview.
+
+## Automatic updates
+
+Mobile checks the GitHub Releases feed for `Xuhk12426/HapticBridge` at startup and at least every six hours while resumed. [UpdateSettings.java](src/dev/hapticbridge/mobile/UpdateSettings.java) persists the channel, last check and last result; the default channel follows the installed version's prerelease suffix. The stable channel ignores prereleases and compares core versions only; the prerelease channel compares full semver, with prerelease tails ranked below the same core release. A newer release prompts once per tag; dismissing records the tag.
+
+Download runs on a worker thread with progress and cancel, resumes partial files, retries three times and requires the release's SHA-256 digest before install. Install uses a PackageInstaller session on API 29 with unknown-sources consent and reports the installer's final status. Signature mismatches between release and local debug builds fail with an explicit message, and the offer warns that updating replaces an Artemis-integrated build. [Automatic updates](../docs/AUTO_UPDATE.md) · [UpdateTests.java](tests/UpdateTests.java) runs in the build script.

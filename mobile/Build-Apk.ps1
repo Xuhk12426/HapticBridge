@@ -57,6 +57,8 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'Motion or calibration tests failed.' }
     & $java -cp "$($classes.FullName);$($testClasses.FullName)" dev.hapticbridge.mobile.HidProbeTranscriptTests
     if ($LASTEXITCODE -ne 0) { throw 'USB input probe transcript tests failed.' }
+    & $java -cp "$($classes.FullName);$($testClasses.FullName)" dev.hapticbridge.mobile.UpdateTests
+    if ($LASTEXITCODE -ne 0) { throw 'Automatic update tests failed.' }
     $fixture = Join-Path $work.FullName 'stereo-fixture.wav'
     & $java -cp "$($classes.FullName);$($testClasses.FullName)" dev.kishilab.diagnostics.LabPcmFixtures $fixture
     if ($LASTEXITCODE -ne 0) { throw 'WAV fixture generation failed.' }

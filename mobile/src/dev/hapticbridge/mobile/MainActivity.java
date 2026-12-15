@@ -29,6 +29,7 @@ import dev.kishilab.diagnostics.LocalHapticSource;
 import dev.kishilab.diagnostics.PcmClip;
 import dev.kishilab.diagnostics.PcmPlayback;
 import dev.kishilab.diagnostics.TestSignals;
+import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.Locale;
@@ -126,9 +127,20 @@ public final class MainActivity extends Activity {
     private boolean recordMotionOnReturn;
     private PinPairing pinPairing;
     private boolean startingService;
+    private final ExecutorService updateWorker =
+            Executors.newSingleThreadExecutor(task -> new Thread(task, "hapticbridge-updates"));
+    private TextView updateStatus;
+    private Button updateCheck;
+    private android.widget.Spinner updateChannel;
+    private android.app.AlertDialog updateDialog;
+    private UpdateSettings.Store updateStore;
+    private boolean updateBusy, downloadCancelled;
+    private long updateLastCheck;
+    private String updatePrompted;
 
     private final Runnable tick = new Runnable() {
         @Override public void run() {
+            maybeAutoCheck();
             render();
             main.postDelayed(this, 200);
         }
@@ -211,6 +223,29 @@ public final class MainActivity extends Activity {
         LinearLayout waveforms = diagnosticGroup(advanced, "WAV and waveform tools");
         LinearLayout transport = diagnosticGroup(advanced, "USB, PCM and transport monitoring");
         LinearLayout exports = diagnosticGroup(advanced, "Diagnostic export");
+        LinearLayout updates = diagnosticGroup(advanced, "App updates");
+        updateStore = new UpdateSettings.Store() {
+            @Override public String get(String key) { return companion.prefs.getString(key, null); }
+            @Override public void put(String key, String value) { companion.prefs.edit().putString(key, value).apply(); }
+        };
+        updateStatus = text(updates, "", 14);
+        LinearLayout updateActions = row(updates);
+        updateCheck = button(updateActions, "Check for updates", () -> checkForUpdates(true));
+        updateChannel = new android.widget.Spinner(this);
+        updateChannel.setAdapter(new android.widget.ArrayAdapter<String>(this,
+                android.R.layout.simple_spinner_item, new String[] { "Stable releases", "Stable and prereleases" }));
+        updateChannel.setSelection(UpdateSettings.channel(updateStore, installedVersion()) == UpdateSettings.CHANNEL_PRERELEASE ? 1 : 0);
+        updateChannel.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener() {
+            @Override public void onItemSelected(android.widget.AdapterView<?> parent, View view, int position, long id) {
+                UpdateSettings.setChannel(updateStore, position);
+                updatePrompted = null;
+            }
+            @Override public void onNothingSelected(android.widget.AdapterView<?> parent) { }
+        });
+        updates.addView(updateChannel);
+        updateLastCheck = UpdateSettings.lastCheck(updateStore);
+        String previousUpdate = UpdateSettings.lastResult(updateStore);
+        if (previousUpdate != null) updateStatus.setText(previousUpdate);
 
         text(association, "Wireless haptics and input", 19);
         pairing = field(association, "Paste the Windows pairing code");
@@ -1073,6 +1108,9 @@ public final class MainActivity extends Activity {
         inputManager.unregisterInputDeviceListener(inputTopology);
         usb.close();
         sourceWorker.shutdownNow();
+        updateWorker.shutdownNow();
+        if (updateDialog != null) try { updateDialog.dismiss(); } catch (RuntimeException ignored) { }
+        UpdateInstaller.detach(this);
         super.onDestroy();
     }
 
@@ -1790,6 +1828,183 @@ public final class MainActivity extends Activity {
         lastInput = value;
         if (session.status().playback == PlaybackSession.Playback.PLAYING) playbackInputEvents++;
         input.setText(lastInput + "\nEvents during playback  " + playbackInputEvents);
+    }
+
+    private UpdateVersion installedVersion() {
+        try {
+            return UpdateVersion.parse(getPackageManager().getPackageInfo(getPackageName(), 0).versionName);
+        } catch (android.content.pm.PackageManager.NameNotFoundException ignored) {
+            return null;
+        }
+    }
+
+    private void maybeAutoCheck() {
+        if (updateBusy || !resumed) return;
+        if (!UpdateSettings.checkDue(updateStore, SystemClock.uptimeMillis())) return;
+        checkForUpdates(false);
+    }
+
+    private void checkForUpdates(final boolean manual) {
+        if (updateBusy) return;
+        updateBusy = true;
+        updateCheck.setEnabled(false);
+        updateStatus.setText("Checking for updates...");
+        final UpdateVersion installed = installedVersion();
+        final boolean prereleaseChannel = UpdateSettings.channel(updateStore, installed) == UpdateSettings.CHANNEL_PRERELEASE;
+        final String userAgent = "HapticBridge-Mobile/" + (installed == null ? "unknown" : installed.toString())
+                + " (+https://github.com/Xuhk12426/HapticBridge)";
+        updateWorker.execute(() -> {
+            java.util.List<UpdateRelease> fetched;
+            String error;
+            try {
+                fetched = UpdateChecker.check(userAgent);
+                error = null;
+            } catch (UpdateChecker.UpdateException failure) {
+                fetched = java.util.Collections.emptyList();
+                error = failure.userMessage;
+            }
+            final java.util.List<UpdateRelease> releases = fetched;
+            final String failure = error;
+            final UpdateRelease chosen = failure == null ? UpdatePolicy.pick(releases, installed, prereleaseChannel) : null;
+            main.post(() -> {
+                updateBusy = false;
+                updateCheck.setEnabled(true);
+                updateLastCheck = SystemClock.uptimeMillis();
+                UpdateSettings.setLastCheck(updateStore, updateLastCheck);
+                if (failure != null) {
+                    updateStatus.setText(failure);
+                    if (manual) android.widget.Toast.makeText(this, "Update check failed", android.widget.Toast.LENGTH_LONG).show();
+                    return;
+                }
+                if (chosen == null) {
+                    String summary = installed == null ? "The installed version could not be compared."
+                            : "Up to date on " + installed + (prereleaseChannel ? " (prerelease channel)" : " (stable channel)") + ".";
+                    updateStatus.setText(summary);
+                    UpdateSettings.setLastResult(updateStore, summary);
+                    if (manual) android.widget.Toast.makeText(this, "No newer release", android.widget.Toast.LENGTH_LONG).show();
+                    return;
+                }
+                String summary = "Update available: " + chosen.tag;
+                updateStatus.setText(summary);
+                UpdateSettings.setLastResult(updateStore, summary);
+                boolean dismissed = chosen.tag.equals(UpdateSettings.dismissed(updateStore));
+                if (manual || (!dismissed && !chosen.tag.equals(updatePrompted))) showUpdateDialog(chosen);
+            });
+        });
+    }
+
+    private void showUpdateDialog(UpdateRelease release) {
+        updatePrompted = release.tag;
+        StringBuilder message = new StringBuilder();
+        if (hasIntegratedLibrary())
+            message.append("This build includes the integrated Artemis library. Published updates are standalone packages, so updating replaces the app without the Artemis integration.\n\n");
+        message.append("Version ").append(release.tag).append("\n");
+        if (release.title != null && !release.title.equals(release.tag)) message.append(release.title).append("\n");
+        String notes = release.body == null ? "" : release.body.trim();
+        if (!notes.isEmpty()) message.append("\nRelease notes\n").append(notes);
+        ScrollView scroll = new ScrollView(this);
+        TextView body = new TextView(this);
+        body.setText(message.toString());
+        body.setTextSize(14);
+        body.setPadding(dp(16), dp(8), dp(16), dp(8));
+        scroll.addView(body);
+        updateDialog = new android.app.AlertDialog.Builder(this)
+                .setTitle("Update available")
+                .setView(scroll)
+                .setPositiveButton("Download and install", (ignored, which) -> startDownload(release))
+                .setNegativeButton("Release page", (ignored, which) -> openReleasePage(release))
+                .setNeutralButton("Later", (ignored, which) -> UpdateSettings.dismiss(updateStore, release.tag))
+                .show();
+    }
+
+    private void openReleasePage(UpdateRelease release) {
+        if (release.htmlUrl == null) return;
+        try {
+            startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(release.htmlUrl)));
+        } catch (android.content.ActivityNotFoundException missing) {
+            android.widget.Toast.makeText(this, "No browser is available for the release page.", android.widget.Toast.LENGTH_LONG).show();
+        }
+    }
+
+    private void startDownload(UpdateRelease release) {
+        if (!UpdateInstaller.installAllowed(this)) {
+            android.app.AlertDialog.Builder builder = new android.app.AlertDialog.Builder(this)
+                    .setTitle("Installation blocked")
+                    .setMessage("Android blocks updates from outside the store until this app is allowed to install unknown apps.")
+                    .setPositiveButton("Open settings", (ignored, which) -> startActivity(UpdateInstaller.unknownSourcesSettings(this)))
+                    .setNegativeButton("Close", null);
+            builder.show();
+            return;
+        }
+        String abi = android.os.Build.SUPPORTED_ABIS.length > 0 ? android.os.Build.SUPPORTED_ABIS[0] : null;
+        UpdateRelease.Asset asset = release.pickApk(abi);
+        if (asset == null) {
+            android.app.AlertDialog.Builder builder = new android.app.AlertDialog.Builder(this)
+                    .setTitle("No package available")
+                    .setMessage("No Android package for " + abi + " is published for " + release.tag + ".")
+                    .setNegativeButton("Close", null);
+            builder.show();
+            return;
+        }
+        android.widget.ProgressBar bar = new android.widget.ProgressBar(this);
+        bar.setMax(100);
+        TextView progress = new TextView(this);
+        progress.setPadding(0, dp(6), 0, 0);
+        LinearLayout content = new LinearLayout(this);
+        content.setOrientation(LinearLayout.VERTICAL);
+        content.setPadding(dp(16), dp(8), dp(16), dp(4));
+        content.addView(bar, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+        content.addView(progress);
+        downloadCancelled = false;
+        android.app.AlertDialog dialog = new android.app.AlertDialog.Builder(this)
+                .setTitle("Downloading " + release.tag)
+                .setView(content)
+                .setCancelable(false)
+                .setNeutralButton("Cancel", (ignored, which) -> downloadCancelled = true)
+                .show();
+        updateDialog = dialog;
+        final File target = new File(getCacheDir(), "hapticbridge-update-" + release.tag + "-" + abi + ".apk");
+        File[] stale = getCacheDir().listFiles();
+        if (stale != null) for (File file : stale)
+            if (file.isFile() && file.getName().startsWith("hapticbridge-update-") && !file.equals(target)) file.delete();
+        updateWorker.execute(() -> {
+            try {
+                UpdateDownloader.download(asset, target, (done, total) -> main.post(() -> {
+                    if (total < 0) bar.setIndeterminate(true);
+                    else {
+                        bar.setIndeterminate(false);
+                        bar.setProgress(UpdateDownloader.percent(done, total));
+                    }
+                    progress.setText(UpdateDownloader.formatBytes(done) + " of " + UpdateDownloader.formatBytes(total));
+                }), () -> downloadCancelled);
+                main.post(() -> { dialog.dismiss(); finishDownload(release, target); });
+            } catch (UpdateDownloader.Failure failure) {
+                main.post(() -> {
+                    dialog.dismiss();
+                    updateStatus.setText(failure.userMessage);
+                    android.app.AlertDialog.Builder builder = new android.app.AlertDialog.Builder(this)
+                            .setTitle(failure instanceof UpdateDownloader.Cancelled ? "Download cancelled" : "Download failed")
+                            .setMessage(failure.userMessage)
+                            .setNegativeButton("Close", null);
+                    if (!(failure instanceof UpdateDownloader.Cancelled))
+                        builder.setPositiveButton("Retry", (ignored, which) -> startDownload(release));
+                    builder.show();
+                });
+            }
+        });
+    }
+
+    private void finishDownload(UpdateRelease release, File apk) {
+        if (destroyed) return;
+        UpdateInstaller.install(this, apk, (message, success) -> {
+            if (destroyed) return;
+            updateStatus.setText(message);
+            android.app.AlertDialog.Builder builder = new android.app.AlertDialog.Builder(this)
+                    .setTitle(success ? "Update ready" : "Installation failed")
+                    .setMessage(message)
+                    .setPositiveButton("Close", null);
+            builder.show();
+        });
     }
 
     private LinearLayout row(LinearLayout page) {
