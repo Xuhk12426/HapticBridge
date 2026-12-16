@@ -73,6 +73,7 @@ public class DashboardViewModel : ViewModelBase
     public bool IsWireless => _page == DashboardPage.Wireless;
     public bool IsApollo => _page == DashboardPage.Apollo;
     public ApolloSettingsViewModel? ApolloSettings { get; }
+    public UpdatesViewModel? Updates { get; }
     public GameFreeTestingViewModel Testing { get; }
     public string ConnectButtonText => _hidHidePlan?.HasHidHideRepair == true
         ? "Repair access and enable"
@@ -247,7 +248,8 @@ public class DashboardViewModel : ViewModelBase
         SetupRepairEngine? setup = null,
         ControllerSessionViewModel? controllerSession = null,
         WasapiStereoPlayback? stereoPlayback = null,
-        ApolloSettingsViewModel? apolloSettings = null)
+        ApolloSettingsViewModel? apolloSettings = null,
+        UpdatesViewModel? updates = null)
     {
         _audioService = audioService;
         _voicemeeter = voicemeeter;
@@ -256,6 +258,7 @@ public class DashboardViewModel : ViewModelBase
         _setup = setup;
         _stereoPlayback = stereoPlayback;
         ApolloSettings = apolloSettings;
+        Updates = updates;
         _externalToolsBeforeApollo = stereoPlayback is null;
         _page = apolloSettings is not null ? DashboardPage.Apollo :
             stereoPlayback is null ? DashboardPage.ExternalTools : DashboardPage.Native;

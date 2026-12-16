@@ -584,6 +584,54 @@
                         </ItemsControl>
                     </StackPanel>
                 </Border>
+
+                <Border Style="{StaticResource Surface}">
+                    <StackPanel>
+                        <DockPanel Margin="0,0,0,7">
+                            <TextBlock DockPanel.Dock="Right" Text="{Binding Updates.StatusText}"
+                                       Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap"
+                                       TextAlignment="Right" MaxWidth="380" Margin="12,0,0,0"
+                                       AutomationProperties.LiveSetting="Polite" />
+                            <TextBlock Text="Updates" Style="{StaticResource SectionTitle}" />
+                        </DockPanel>
+                        <WrapPanel>
+                            <TextBlock Text="Version: " Style="{StaticResource Body}" VerticalAlignment="Center" />
+                            <TextBlock Text="{Binding Updates.CurrentVersion}" FontWeight="SemiBold"
+                                       VerticalAlignment="Center" Margin="0,0,16,0" />
+                            <RadioButton Content="Stable" GroupName="UpdateChannel"
+                                         IsChecked="{Binding Updates.IsStableChannel, Mode=OneWay}"
+                                         Command="{Binding Updates.SetChannelCommand}" CommandParameter="0"
+                                         VerticalAlignment="Center" Margin="0,0,10,0" />
+                            <RadioButton Content="Stable + Pre-release" GroupName="UpdateChannel"
+                                         IsChecked="{Binding Updates.IsPrereleaseChannel, Mode=OneWay}"
+                                         Command="{Binding Updates.SetChannelCommand}" CommandParameter="1"
+                                         VerticalAlignment="Center" />
+                        </WrapPanel>
+                        <TextBlock Style="{StaticResource Body}" Margin="0,6,0,0" TextWrapping="Wrap">
+                            <Run Text="Latest: " /><Run Text="{Binding Updates.LatestText, Mode=OneWay}" />
+                            <Run Text="   ·   Last check: " /><Run Text="{Binding Updates.LastCheckText, Mode=OneWay}" />
+                        </TextBlock>
+                        <TextBlock Text="{Binding Updates.ReleaseNotes}" Style="{StaticResource Body}"
+                                   Margin="0,6,0,0" TextWrapping="Wrap" MaxHeight="96"
+                                   Visibility="{Binding Updates.HasUpdate, Converter={StaticResource BoolToVisConverter}}" />
+                        <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                            <Button Content="Check for updates" Command="{Binding Updates.CheckCommand}"
+                                    Style="{StaticResource Action}" />
+                            <Button Content="Download and install" Command="{Binding Updates.InstallCommand}"
+                                    Style="{StaticResource Action}" Margin="10,0,0,0"
+                                    Visibility="{Binding Updates.HasUpdate, Converter={StaticResource BoolToVisConverter}}" />
+                            <Button Content="Cancel" Command="{Binding Updates.CancelCommand}"
+                                    Style="{StaticResource Action}" Margin="10,0,0,0"
+                                    Visibility="{Binding Updates.IsDownloading, Converter={StaticResource BoolToVisConverter}}" />
+                            <Button Content="Dismiss" Command="{Binding Updates.DismissCommand}"
+                                    Style="{StaticResource Action}" Margin="10,0,0,0"
+                                    Visibility="{Binding Updates.HasUpdate, Converter={StaticResource BoolToVisConverter}}" />
+                        </StackPanel>
+                        <ProgressBar Value="{Binding Updates.ProgressPercent, Mode=OneWay}" Maximum="100" Height="6"
+                                     Margin="0,10,0,0"
+                                     Visibility="{Binding Updates.IsDownloading, Converter={StaticResource BoolToVisConverter}}" />
+                    </StackPanel>
+                </Border>
             </StackPanel>
         </ScrollViewer>
     </DockPanel>
