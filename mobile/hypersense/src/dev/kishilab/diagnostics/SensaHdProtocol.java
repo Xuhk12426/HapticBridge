@@ -64,7 +64,8 @@ public final class SensaHdProtocol {
     }
 
     static boolean acknowledges(byte[] sent, byte[] received, int count) {
-        if (count < REPORT_BYTES || received[0] != 1) return false;
+        if (sent.length != REPORT_BYTES || count < REPORT_BYTES || count > received.length ||
+                count > ENDPOINT_BYTES || sent[0] != 2 || received[0] != 1) return false;
         // OpenNOW observed a report-1 echo of the stream body. USB write completion alone is insufficient.
         for (int i = 1; i < REPORT_BYTES; i++) {
             if (sent[i] != received[i]) return false;

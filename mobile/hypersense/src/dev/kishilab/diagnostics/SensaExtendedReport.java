@@ -113,7 +113,8 @@ final class SensaExtendedReport {
     }
 
     static boolean acknowledges(byte[] report, byte[] reply, int length) {
-        if (report.length < 7 || length < 7 || length > reply.length || reply[0] != 1) return false;
+        if (report.length < 7 || report.length > USB_REPORT_BYTES || report[0] != 2 ||
+                length < 7 || length > USB_REPORT_BYTES || length > reply.length || reply[0] != 1) return false;
         int end = (report[1] & 255) + 1;
         if (end < 7 || end > report.length || end > length) return false;
         for (int i = 1; i < end; i++) if (report[i] != reply[i]) return false;

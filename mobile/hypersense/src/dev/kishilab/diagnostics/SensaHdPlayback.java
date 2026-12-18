@@ -69,6 +69,19 @@ final class SensaHdPlayback {
                     for (int amplitude : amplitudes) audible |= amplitude != 0;
                 }
                 if (stop.requestedAt() >= 0) break;
+                // A blocked source or a scheduler pause can expire a slot after the wake-up check.
+                long prepared = clock.now();
+                if (prepared - start >= period) {
+                    if (!live) throw new IOException("Profile F missed a render deadline.");
+                    source.recover();
+                    if (extended) spectral.reset();
+                    if (effectOutstanding) {
+                        requireComplete(writer.write(silence), silence.length);
+                        effectOutstanding = false;
+                    }
+                    deadline = prepared + period;
+                    continue;
+                }
                 // One silence frame ends a prior effect. No repeated idle traffic keeps the Kishi awake.
                 if (!live || audible || effectOutstanding) {
                     if (extended) SensaExtendedReport.encode(frameData, report);

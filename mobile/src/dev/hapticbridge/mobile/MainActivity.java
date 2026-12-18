@@ -484,8 +484,8 @@ public final class MainActivity extends Activity {
     private void confirmSensa() {
         UsbDevice candidate = usb.sensaCandidate();
         if (candidate == null || StreamingService.running || startingService) return;
-        new android.app.AlertDialog.Builder(this).setTitle("Profile F — Sensa HD Native")
-                .setMessage("Confirm this Kishi V3 Pro is in HID mode and runs firmware 2.0.0.0. "
+        new android.app.AlertDialog.Builder(this).setTitle("Experimental Sensa HD · Profile F")
+                .setMessage("Physical output and sustained operating limits are unverified. Start with a short test. Confirm this Kishi V3 Pro is in HID mode and runs firmware 2.0.0.0. "
                         + "Use Razer Nexus to check the installed version, then close Nexus to free the haptics interface.")
                 .setNegativeButton("Cancel", null)
                 .setPositiveButton("Confirm firmware 2.0.0.0", (dialog, which) -> {

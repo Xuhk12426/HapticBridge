@@ -70,12 +70,12 @@ final class SensaSpectralRenderer {
             double[] history = histories[side];
             System.arraycopy(history, SLOT_PAIRS, history, 0, START);
             for (int i = 0; i < SLOT_PAIRS; i++) history[START + i] = stereo[2 * i + side] / 32768.0;
-            System.arraycopy(history, 0, signal, 0, WINDOW);
             SensaExtendedReport.Grip grip = frame.grips[side];
             if (isSilent(history)) {
                 grip.bandCount = grip.transientCount = 0;
                 continue;
             }
+            System.arraycopy(history, 0, signal, 0, WINDOW);
             fit();
             int count = findAttacks(history);
             if (count > 0) fit();
@@ -135,7 +135,14 @@ final class SensaSpectralRenderer {
         double bestPower = 0;
         for (int code = first; code <= last; code++) {
             if (contains(code, replace)) continue;
-            double even = dot(weighted, EVEN[code]), odd = dot(weighted, ODD[code]);
+            // Share each residual load across quadratures, preserving accumulation order.
+            double[] cosine = EVEN[code], sine = ODD[code];
+            double even = 0, odd = 0;
+            for (int i = 0; i < WINDOW; i++) {
+                double sample = weighted[i];
+                even += sample * cosine[i];
+                odd += sample * sine[i];
+            }
             double x = (even * NORM_ODD[code] - odd * CROSS[code]) * INVERSE_DET[code];
             double y = (odd * NORM_EVEN[code] - even * CROSS[code]) * INVERSE_DET[code];
             double power = even * x + odd * y;
@@ -281,11 +288,5 @@ final class SensaSpectralRenderer {
 
     private static int level(double value) {
         return (int)Math.max(0, Math.min(AMPLITUDE_MAX, Math.round(AMPLITUDE_MAX * value)));
-    }
-
-    private static double dot(double[] first, double[] second) {
-        double result = 0;
-        for (int i = 0; i < WINDOW; i++) result += first[i] * second[i];
-        return result;
     }
 }

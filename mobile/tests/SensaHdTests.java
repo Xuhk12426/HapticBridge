@@ -51,6 +51,9 @@ public final class SensaHdTests {
         check(SensaHdProtocol.acknowledges(report, reply, SIZE), "Short HID reply with full echo");
         check(SensaHdProtocol.acknowledges(report, reply, 64), "Padded HID reply with full echo");
         check(!SensaHdProtocol.acknowledges(report, reply, SIZE - 1), "Short ACK fails");
+        check(!SensaHdProtocol.acknowledges(report, reply, 65), "Impossible transfer count");
+        check(!SensaHdProtocol.acknowledges(report, new byte[]{1}, SIZE), "Short receive buffer");
+        check(!SensaHdProtocol.acknowledges(new byte[]{2}, reply, SIZE), "Short send buffer");
         reply[12] ^= 4;
         check(!SensaHdProtocol.acknowledges(report, reply, 64), "Mismatched body fails");
     }
@@ -205,11 +208,34 @@ public final class SensaHdTests {
                 int logical = (report[1] & 255) + 1;
                 check(SensaExtendedReport.acknowledges(report, echo, logical), "Logical-length echo");
                 check(!SensaExtendedReport.acknowledges(report, echo, logical - 1), "Reject truncated echo");
+                check(!SensaExtendedReport.acknowledges(report, Arrays.copyOf(echo, 65), 65), "Oversize ACK");
+                for (int i = 0; i < logical; i++) {
+                    echo[i] ^= 1;
+                    check(!SensaExtendedReport.acknowledges(report, echo, logical), "Corrupt echo byte " + i);
+                    echo[i] ^= 1;
+                }
                 writes.add(clock.now());
                 return report.length;
             }, new PcmPlayback.Stop(), (packets, first, last) -> { });
             check(result.error == null && result.completed == 1 && result.stopWrites == 1, "Extended finite result");
             check(writes.equals(Arrays.asList(0L, 10_000_000L, 20_000_000L)), "10 ms finite cadence");
+
+            FakeClock stalled = new FakeClock();
+            stalled.stopAt = 60_000_000L;
+            int[] recovery = {0};
+            List<Boolean> effects = new ArrayList<>();
+            result = SensaHdPlayback.play(mode, new SensaHdPlayback.Source() {
+                @Override public void read(short[] pcm, int frame) {
+                    impulse.read(pcm, frame);
+                    if (frame == 1) stalled.time += 20_000_000L;
+                }
+                @Override public void recover() { recovery[0]++; }
+            }, -1, stalled, report -> {
+                effects.add(SensaExtendedReport.decode(report).grips[0].transientCount != 0);
+                return report.length;
+            }, new PcmPlayback.Stop(), (packets, first, last) -> { });
+            check(result.error == null && recovery[0] == 1, "Recover after a blocked source");
+            check(effects.equals(Arrays.asList(false, true, false, true, false)), "Drop stale effect, silence and resume");
 
             FakeClock liveClock = new FakeClock();
             liveClock.stopAt = 60_000_000L;
