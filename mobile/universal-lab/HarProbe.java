@@ -21,6 +21,17 @@ public final class HarProbe {
             em.getMemory().setLibraryResolver(new AndroidResolver(23));
             em.loadLibrary(new File(args[0]));
             com.github.unidbg.Module game = em.loadLibrary(new File(args[1]));
+            if (args.length > 2 && args[2].equals("--init-only")) {
+                int result = game.callFunction(em,"simulate_engine_restarts").intValue();
+                System.out.println("Three Init/Quit cycles: "+result);
+                return;
+            }
+            if (args.length > 2 && args[2].equals("--reinit")) {
+                int result = game.callFunction(em,"simulate_material_restarts").intValue();
+                System.out.println("Three create-stop-delete-Quit-reinit cycles: "+result);
+                if(result != 1) throw new AssertionError("Reinit failed " + result);
+                return;
+            }
             var data = em.getMemory().malloc(8*UniversalEffects.STRIDE*6,true).getPointer();
             var out = em.getMemory().malloc(16,true).getPointer();
             int[] updates = {0};

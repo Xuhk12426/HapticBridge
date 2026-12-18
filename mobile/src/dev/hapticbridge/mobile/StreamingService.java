@@ -210,8 +210,8 @@ public final class StreamingService extends Service {
         }
         CortexConfiguration configuration = nativeConfiguration(this);
         String profile = rendererFor(UsbController.findCompatible(usb));
-        // Windows Alpha 3.1 reserves only two bits for A/B/C. Use its
-        // unspecified value so the desktop trace cannot report Native as A.
+        // Keep the compact legacy renderer field unspecified. The session metadata
+        // carries the current HyperSense or Sensa HD renderer name.
         dev.kishilab.diagnostics.LiveLatency.INSTANCE.profileId = 0;
         activeProfile = profileDescription(profile, configuration);
         dev.kishilab.diagnostics.LiveLatency.INSTANCE.profile = activeProfile +

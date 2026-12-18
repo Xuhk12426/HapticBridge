@@ -66,6 +66,15 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'PCM playback test failed.' }
     & $java -cp "$($classes.FullName);$($testClasses.FullName)" dev.hapticbridge.mobile.SessionTests
     if ($LASTEXITCODE -ne 0) { throw 'Mobile session tests failed.' }
+    $universalTests = @(
+        (Join-Path $PSScriptRoot 'universal-lab/UniversalEffects.java'),
+        (Join-Path $PSScriptRoot 'universal-lab/GamePcm.java'),
+        (Join-Path $PSScriptRoot 'universal-lab/UniversalEffectsTests.java')
+    )
+    & $javac.FullName --release 8 -encoding UTF-8 -classpath "$($classes.FullName);$($testClasses.FullName)" -d $testClasses.FullName @universalTests
+    if ($LASTEXITCODE -ne 0) { throw 'Universal effects host tests failed to compile.' }
+    & $java -cp "$($classes.FullName);$($testClasses.FullName)" dev.kishilab.diagnostics.UniversalEffectsTests
+    if ($LASTEXITCODE -ne 0) { throw 'Universal effects host tests failed.' }
     Get-ChildItem -LiteralPath (Join-Path $PSScriptRoot 'assets') -File | Copy-Item -Destination $assets.FullName
     Copy-Item -LiteralPath (Join-Path $PSScriptRoot '../src/HapticBridge.UI/Assets/RazerDualSenseInstaller.png') -Destination (Join-Path $assets.FullName 'logo.png')
     $classFiles = Get-ChildItem $classes.FullName -Recurse -File -Filter '*.class' | Select-Object -ExpandProperty FullName
