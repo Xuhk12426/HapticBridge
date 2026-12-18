@@ -1,14 +1,17 @@
 # HapticBridge
 
-**Development build · 2.6.0-alpha.5** · [Review notes and controller evidence](docs/RELEASE_2.6.0-alpha.5.md) · [Developer guide](AGENTS.md)
+**Development build · 2.6.0-alpha.6** · [Review notes and controller evidence](docs/RELEASE_2.6.0-alpha.6.md) · [Developer guide](AGENTS.md)
 
 On Windows open **Wireless** to pair, **Remote Play** to configure Apollo or **Studio** to check input, grip playback and latency. On Android use **Play** to connect, **Studio** for mixing, presets and local diagnostics, and **Devices** for USB permissions, paired PCs and experimental transport review.
 
-Profile E remains the default on Kishi V2 Pro. Profile F now has attachment-specific experiments for Ultra `071a`, V3 Pro `0724` and V3 Pro XL `0727` and `0729`. There is no HapticBridge physical qualification for these routes. The two XL identities use different protocols. See [the route table and limits](docs/RELEASE_2.6.0-alpha.5.md#profile-f). The release instructions below cover stable 2.5.3.
+**HyperSense Native (E)** starts automatically on Kishi V2 Pro. **Sensa HD Direct (F)** requires experimental approval on each attachment for Ultra `071a`, V3 Pro `0724` and V3 Pro XL `0727` or `0729`. The two XL identities use different protocols. See [route evidence and limits](docs/RELEASE_2.6.0-alpha.5.md#profile-f).
+
+**Sensa HD Universal (G) is unavailable in the app.** The [native SDK experiment](docs/RELEASE_2.6.0-alpha.6.md) converts live-format stereo PCM into Interhaptics parametric effects and tests the Android ARM64 engine with virtual palms. No Android Sensa controller provider has been established. No Sensa route has been physically qualified by HapticBridge. The release instructions below cover stable 2.5.3.
 
 <a href="docs/screenshots/alpha5-play.png"><img src="docs/screenshots/alpha5-play.png" width="200" alt="Mobile Play on Android 10"></a>
 <a href="docs/screenshots/alpha5-studio.png"><img src="docs/screenshots/alpha5-studio.png" width="200" alt="Studio"></a>
-<a href="docs/screenshots/alpha5-devices.png"><img src="docs/screenshots/alpha5-devices.png" width="200" alt="Devices"></a>
+<a href="docs/screenshots/alpha6-devices.png"><img src="docs/screenshots/alpha6-devices.png" width="200" alt="Devices"></a>
+<a href="docs/screenshots/alpha6-cues.png"><img src="docs/screenshots/alpha6-cues.png" width="200" alt="Local playback"></a>
 
 <img src="src/HapticBridge.UI/Assets/RazerDualSenseInstaller.png" alt="HapticBridge logo" width="160">
 
@@ -42,7 +45,7 @@ HapticBridge 2.x introduces **DualSense Wireless**, turning an Android phone and
 - Graphical Testing tab with live buttons, sticks, triggers, fading touch trails, motion telemetry, stereo haptic cues and listening tones. Windows HID readback is preferred, with a labeled generated-report fallback.
 - Automatic Android USB permission requests, controller readiness checks, and OTG setup assistance.
 - Android connection dashboard with visible Controller, Game Streaming and Diagnostics entry points and readiness-based access.
-- Offline Android Diagnostics with a PlayStation-style graphical controller tester, live inputs, touchpad and motion feedback, stereo haptic cues, WAV import, profile comparison and local diagnostic export.
+- Offline Android Diagnostics with a PlayStation-style graphical controller tester, live inputs, touchpad and motion feedback, stereo haptic cues, WAV import, and local diagnostic export.
 - Optional compact and expanded Android latency overlay; simplified Windows input and haptic latency panels with stage breakdowns, percentiles, uncertainty and exports.
 - Independent per-stage latency trace retention and improved Reset behavior.
 - **Artemis — Work in Progress — Integrated Gameplay Emulator-Tested; Physical Verification Pending.** Version 2.5.1 includes integrated Apollo video/audio, exclusive VIIPER controller ownership, forwarded motion and Firmware Native stereo haptics. Integrated emulator testing used isolated forwarding and simulated controller/USB hardware. Direct physical hotspot gameplay, ARM runtime, latency and recovery remain unverified. [Current development status](docs/ARTEMIS_STATUS.md)
@@ -97,14 +100,14 @@ Open **Diagnostics**, attach a compatible Razer Kishi controller, grant USB acce
 
 - Test left, right and stereo grip output with original gameplay-style cues. Swing, Scan and Pulse cover impact and texture. Sweep and Test frequency provide technical checks.
 - Import a stereo PCM16 WAV (4, 12 or 48 kHz, up to eight seconds) and replay the same source.
-- **Firmware Native — Kishi V2 Pro Tuned** is selected automatically and starts at 100% unless you have a saved strength. For legacy comparisons, enable **Show legacy profiles** and optionally **Match A–E firmware settings (66 / 33)**.
+- **HyperSense Native** (called Firmware Native in 2.5.3) starts at 100% unless you have a saved strength. Confirm that an imported WAV is gameplay material before playback.
 - Use **Stop** to cancel playback. Export a local report for PCM metrics, applied gain, USB status, packet timing and calibration information.
 
-No Windows connection is needed for these local tests. See the [cue comparison and phone test procedure](https://github.com/Xuhk12426/HapticBridge/blob/v2.5.0-alpha.3.5/docs/DIAGNOSTICS_CUES_ALPHA35.md).
+No Windows connection is needed for local tests. In Alpha 6 open **Studio → Local playback**. Go to **Devices** to review experimental Sensa HD Direct.
 
 ### Firmware Native and compatibility
 
-**Firmware Native — Kishi V2 Pro Tuned (Profile E)** is the default renderer on every launch for Diagnostics and standalone wireless. Fresh installs start at 100% unity gain; deliberately saved strength settings are preserved. It delivers full-range stereo PCM16 without the historical host peak/RMS or clip-wide attenuation, while retaining the controller's native firmware protections. The owner physically verified local Alpha 3.5 playback on a Vivo S7e and Razer Kishi V2 Pro at 100%. Software tests found byte-identical USB payloads for identical 48 kHz input under equivalent settings. The owner also physically verified in-game Profile E haptics on 2.5.1 with a Kishi V2 Pro in Ace Combat 8 and Horizon Forbidden West, reporting working haptics in both and performance comparable to previous versions in Ace Combat 8. The gameplay transport mode was not recorded; controlled wireless latency, reconnect and integrated Artemis verification remain pending. Profiles A–D remain available as optional local legacy comparisons, not production wireless renderers. Nine Mobile host suites, 138 Windows/JVM checks and 128 API 29 emulator checks passed in the reported stable-release validation.
+**Firmware Native — Kishi V2 Pro Tuned (Profile E)** is the default renderer on every launch for Diagnostics and standalone wireless. Fresh installs start at 100% unity gain; deliberately saved strength settings are preserved. It delivers full-range stereo PCM16 without the historical host peak/RMS or clip-wide attenuation, while retaining the controller's native firmware protections. The owner physically verified local Alpha 3.5 playback on a Vivo S7e and Razer Kishi V2 Pro at 100%. Software tests found byte-identical USB payloads for identical 48 kHz input under equivalent settings. The owner also physically verified in-game Profile E haptics on 2.5.1 with a Kishi V2 Pro in Ace Combat 8 and Horizon Forbidden West, reporting working haptics in both and performance comparable to previous versions in Ace Combat 8. The gameplay transport mode was not recorded; controlled wireless latency, reconnect and integrated Artemis verification remain pending. Nine Mobile host suites, 138 Windows/JVM checks and 128 API 29 emulator checks passed in the reported stable-release validation.
 
 Android requires 10 or later and compatible USB host/OTG. Standalone PC play uses the Windows 11 x64 counterpart, .NET 10 Desktop Runtime and an audio-capable VIIPER/USB-IP setup. HapticBridge 2.5.3 communicates directly with controller firmware over USB, bypassing the Razer Cortex/Nexus software compatibility layer. The 2.5.3 native haptic driver targets the Kishi V2 Pro (`1532:0717`) and its USB endpoint layout. Native haptic support is not interchangeable with general controller input support.
 
@@ -238,7 +241,7 @@ Controller input and haptic feedback are separate checks. If your controller or 
 - [x] Dedicated Windows interface and graphical controller tester.
 - [x] Restore local haptic strength relative to 1.x with Firmware Native; owner reported comparable punch at 100% on Alpha 3.5. 2.5.1 in-game Profile E haptics also physically verified in Ace Combat 8 and Horizon Forbidden West; controlled wireless verification remains pending.
 - [x] Implement live stage-by-stage input and haptic latency diagnostics on Windows and Android.
-- [x] Add offline Android graphical controller testing, WAV playback and controlled A–E comparison.
+- [x] Add offline Android graphical controller testing and WAV playback.
 - [x] Investigate Kishi V2 Pro firmware processing and make Firmware Native (E) the production renderer for local and wireless playback.
 - [x] Verify local/wireless USB waveform parity under matched input and settings in automated tests.
 - [x] Publish 2.5.1 with signed Mobile APKs and matching Windows counterpart.

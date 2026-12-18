@@ -1,8 +1,8 @@
 # HapticBridge Mobile architecture
 
-> For the current native workspaces and per-attachment Sensa HD routes, read [Alpha 5 implementation notes](../docs/RELEASE_2.6.0-alpha.5.md). The material below records earlier milestones.
+> [Alpha 6 architecture and SDK experiment](../docs/RELEASE_2.6.0-alpha.6.md) · [Alpha 5 native workspaces and Direct route table](../docs/RELEASE_2.6.0-alpha.5.md). Earlier milestone notes follow.
 
-Mobile 2.5.0 defaults to Firmware Native in Diagnostics and live wireless sessions. [Current rendering path and verification](../docs/FIRMWARE_NATIVE_2.5.0.md) · [Device compatibility](../docs/COMPATIBILITY_2.5.0.md)
+HyperSense Native is automatic on Kishi V2 Pro. Sensa HD Direct requires per-attachment approval and model-specific validation. Sensa HD Universal is an isolated developer experiment. It shares the native PCM front end and pre-quantization spectral fit, with no APK provider, hardware transport or user setting. [Historical Profile E verification](../docs/FIRMWARE_NATIVE_2.5.0.md) · [Device compatibility](../docs/COMPATIBILITY_2.5.0.md)
 
 Mobile uses Java 8-compatible source and targets Android 10/API 29. Android owns controller input interfaces 0–2 throughout playback. The finite playback API below describes the Phase 1 path. See [2.3.3 wireless playback](#233-wireless-playback) for the connected path.
 
@@ -50,7 +50,7 @@ Windows listens on TCP 37843 for a local client. In the standard flow Mobile dis
 
 Each TLS connection is a distinct stream. A fixed 976-byte record contains a signed 64-bit big-endian sequence, a 64-bit big-endian sender elapsed time in milliseconds, and 960 bytes of 48 kHz signed little-endian stereo PCM. Each waveform record carries 240 frame pairs. Sequence -1 represents idle silence. The capture callback queues at most four records and the sender skips records older than 40 ms. An idle record is sent after 100 ms without waveform packets. The receiver validates ordering and rejects packets delayed by more than 60 ms relative to its observed baseline, with limited clock drift adjustment. TCP head-of-line delays can cause dropped PCM or a reconnect.
 
-Mobile decimates Profile A to 12 kHz with a nominal 1 ms USB packet interval and B/C to 4 kHz with a nominal 3 ms interval. All use 12 stereo pairs per USB packet. The live buffer targets 15 ms for A or 18 ms for B/C. A 15 ms age escape allows a short refill. It discards samples older than 40 ms and trims toward 30 ms. Idle messages let fresh buffered PCM drain. Small sequence gaps insert silence and large gaps discard the queue. The live ceiling is 8,500 peak codes and 6,000 RMS codes per grip across a rolling 100 ms window. C applies sensitivity and master volume at initialization. D is offline replay only. [Profile commands and evidence](RELEASE_2.3.2.md)
+Current Mobile maps 48 kHz PCM to 4 kHz through a centered stereo FIR. HyperSense Native sends 12 pairs per 3 ms USB packet. Live playback targets an 18 ms refill, with a 15 ms escape for short cues. The queue trims toward 30 ms and discards samples and filter history older than 40 ms. Idle messages let fresh buffered PCM drain. Small sequence gaps insert silence and large gaps discard the queue. Direct uses a separate per-model envelope cadence.
 
 The connected-device foreground service keeps the live session active across Activity pauses, including switching to Artemis. It authenticates with or without the Kishi and initializes permitted USB hardware with silence once pairing and the controller are available. A 600 ms read timeout cancels the current stream and USB playback. The service can retry temporary failures with a fresh buffer. USB detach cancels playback, and local playback and the service share serialized USB ownership. The connected UI waits for readiness. The [Vivo reconnect and motion observations](../PROGRESS.md#233-alpha-2-hardware-handoff) identify open physical lifecycle issues.
 

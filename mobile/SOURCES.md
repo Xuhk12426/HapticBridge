@@ -1,6 +1,6 @@
 # Sources and attribution
 
-For the current implementation see [Alpha 5 routing, source links and verification limits](../docs/RELEASE_2.6.0-alpha.5.md).
+For the current implementation see [Alpha 6 SDK evidence and profile status](../docs/RELEASE_2.6.0-alpha.6.md) and [Alpha 5 routing, source links and verification limits](../docs/RELEASE_2.6.0-alpha.5.md).
 
 ## Earlier sources and attribution
 
