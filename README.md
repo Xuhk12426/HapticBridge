@@ -1,5 +1,10 @@
 # HapticBridge
 
+**Development build · 2.6.0-alpha.4**
+[Revision notes, benchmarks and verification limits](docs/RELEASE_2.6.0-alpha.4.md) · [Developer guide](AGENTS.md)
+
+Use **Play** for the PC connection and streaming. Open **Signal** on Android for grip presets, audio and diagnostics. On Windows, **Testing** separates controller checks, latency and PC playback. Profile E remains the default. Profile F is an opt-in V3 Pro HID experiment for confirmed firmware 2.0.0.0. Physical output and sustained limits remain unverified. Ultra and XL transports are disabled. The release instructions below cover stable 2.5.3.
+
 <img src="src/HapticBridge.UI/Assets/RazerDualSenseInstaller.png" alt="HapticBridge logo" width="160">
 
 Bring game-authored DualSense haptics from compatible Windows games to compatible Razer Kishi controllers connected to Android. HapticBridge lets compatible games recognize an audio-capable virtual DualSense and generate dedicated haptic feedback rather than deriving vibration solely from the ordinary game soundtrack.
@@ -101,9 +106,9 @@ Android requires 10 or later and compatible USB host/OTG. Standalone PC play use
 | Controller | Haptic technology | Native haptics in 2.5.3 (physical evidence from 2.5.1) | Protocol research |
 | --- | --- | --- | --- |
 | Razer Kishi V2 Pro | HyperSense | Supported; local playback and 2.5.1 in-game Profile E haptics physically verified | Legacy stereo PCM16 (`55 AA … FE 79`) |
-| Razer Kishi Ultra | Sensa HD | Not supported | Third-party `0x0E` playback demonstrated; legacy PCM probes reportedly silent |
+| Razer Kishi Ultra | Sensa HD | Not supported | SDK playback plots and PCM source exist. Model-specific USB qualification pending |
 | Razer Kishi V3 Pro | Sensa HD | Not supported | Third-party `0x0E` playback demonstrated; legacy PCM acceptance unverified |
-| Razer Kishi V3 Pro XL | Sensa HD | Not supported | Third-party Sensa playback demonstrated; legacy PCM acceptance unverified |
+| Razer Kishi V3 Pro XL | Sensa HD | Not supported | Descriptor lead only. Independent XL playback verification pending |
 | Other controllers | Device-dependent | Not established | Further investigation required |
 
 **Sensa HD compatibility is under investigation.** The demonstrated newer-controller playback paths use host-side conversion of PCM into encoded amplitude/frequency effects rather than the V2 Pro's raw PCM streaming protocol. The same game-authored haptic source can be used, but USB protocol compatibility cannot be assumed. Whether newer firmware retains a legacy PCM decoder remains unconfirmed. Third-party results are not HapticBridge hardware validation, and no dedicated Sensa HD renderer is included in 2.5.3.

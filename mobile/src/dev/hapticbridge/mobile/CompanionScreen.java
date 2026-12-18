@@ -156,9 +156,9 @@ final class CompanionScreen {
         modeCard(tools, UiIcon.Kind.WAVE, "Haptics", "Adjust strength and save grip balance.", null, this::haptics);
         modeCard(tools, UiIcon.Kind.AUDIO, "Game audio", "Choose where to listen during play.", null, this::audio);
         addSection(tools, heading("Testing"), 16);
-        modeCard(tools, UiIcon.Kind.CONTROLLER, "Diagnostics", "Check input, play local cues or inspect USB.", null,
+        modeCard(tools, UiIcon.Kind.CONTROLLER, "Diagnostics", "Test input, local cues and USB.", null,
                 activity::showDiagnostics);
-        modeCard(tools, UiIcon.Kind.PC, "Wireless latency", "Inspect timing between this phone and Windows.", null,
+        modeCard(tools, UiIcon.Kind.PC, "Wireless latency", "Measure input and haptic delay.", null,
                 this::latency);
         return scroll;
     }
@@ -179,7 +179,7 @@ final class CompanionScreen {
 
     private void connectionActions(LinearLayout overview, LinearLayout status, Button first, Button second) {
         Configuration config = ui.getResources().getConfiguration();
-        if (config.fontScale >= 1.3f || config.screenWidthDp < 380) {
+        if (config.fontScale >= 1.3f || config.screenWidthDp < 350) {
             LinearLayout actions = row();
             actions.setGravity(Gravity.END);
             actions.addView(first);
@@ -207,13 +207,6 @@ final class CompanionScreen {
         return icon;
     }
 
-    private Button iconButton(String label, UiIcon.Kind kind, Runnable action) {
-        Button control = button(label, action, false);
-        control.setCompoundDrawablesRelative(new UiIcon(kind, accent, dp(20)), null, null, null);
-        control.setCompoundDrawablePadding(dp(8));
-        return control;
-    }
-
     private LinearLayout modeCard(LinearLayout parent, UiIcon.Kind icon, String title, String description,
             TextView status, Runnable action) {
         LinearLayout card = row();
@@ -236,11 +229,11 @@ final class CompanionScreen {
         }
         card.addView(copy, new LinearLayout.LayoutParams(0, -2, 1));
         ImageView arrow = addIcon(card, UiIcon.Kind.CHEVRON, secondary, 18);
-        if (icon == UiIcon.Kind.CONTROLLER) {
+        if (status != null && status == controllerRequirement) {
             controllerIcon = symbol;
             controllerArrow = arrow;
         }
-        if (icon == UiIcon.Kind.STREAMING) streamingArrow = arrow;
+        if (status != null && status == streamingRequirement) streamingArrow = arrow;
         card.setFocusable(true);
         card.setScreenReaderFocusable(true);
         card.setOnClickListener(view -> action.run());
@@ -424,7 +417,7 @@ final class CompanionScreen {
         }
         if (!connected && connection != null) {
             setText(guidance, ready ? "Ready to play on your PC" :
-                    !StreamingService.running ? "Connect to a PC on the same network" :
+                    !StreamingService.running ? "Choose a PC on your local network" :
                     !StreamingService.authenticated ? "Check the connection on your PC" :
                     !activity.reports().standalone ? "PC connected" :
                     permission == PlaybackSession.Permission.NONE ? "Attach your USB controller" :
@@ -459,7 +452,7 @@ final class CompanionScreen {
             streamingArrow.setVisibility(library ? View.VISIBLE : View.INVISIBLE);
             streamingRequirement.setContentDescription(library ? "Experimental. Emulator tested. Physical verification pending." : null);
             setText(streamingRequirement, library ? "Experimental · Emulator tested" :
-                    "Available in the experimental streaming app.");
+                    "Requires the Artemis preview.");
             start.setVisibility(!StreamingService.running ? View.VISIBLE : View.GONE);
             dashboardDisconnect.setVisibility(StreamingService.running ? View.VISIBLE : View.GONE);
 
@@ -652,18 +645,6 @@ final class CompanionScreen {
         });
         primary.addView(subtitle("100% is unity digital gain."));
 
-        addSection(adjustments, heading("Profile E controller sensitivity"), 12);
-        adjustments.addView(subtitle("Both grips · applies on next session or local playback."));
-        android.widget.Spinner sensitivity = picker("Controller sensitivity", new String[]{"Low", "Medium", "High"});
-        sensitivity.setSelection(StreamingService.nativeSensitivity(ui).ordinal());
-        sensitivity.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener() {
-            @Override public void onItemSelected(android.widget.AdapterView<?> parent, View view, int position, long id) {
-                prefs.edit().putInt("nativeSensitivity", position).apply();
-            }
-            @Override public void onNothingSelected(android.widget.AdapterView<?> parent) { }
-        });
-        adjustments.addView(sensitivity);
-
         addSection(adjustments, heading("Grip balance"), 12);
         SeekBar left = slider(adjustments, "Left grip", "left", 100, value -> applyGripBalance());
         SeekBar right = slider(adjustments, "Right grip", "right", 100, value -> applyGripBalance());
@@ -678,10 +659,25 @@ final class CompanionScreen {
         adjustments.addView(subtitle("Save strength and both grip levels. Firmware settings stay unchanged."));
         LinearLayout slots = row();
         for (String name : new String[]{"A", "B", "C"}) {
-            slots.addView(button(name, () -> preset(name, master, left, right), false),
-                    new LinearLayout.LayoutParams(0, -2, 1));
+            Button slot = button(name, () -> preset(name, master, left, right), false);
+            slot.setContentDescription("Digital preset " + name);
+            LinearLayout.LayoutParams layout = new LinearLayout.LayoutParams(0, -2, 1);
+            layout.setMargins(dp(2), dp(4), dp(2), 0);
+            slots.addView(slot, layout);
         }
         adjustments.addView(slots);
+
+        addSection(adjustments, heading("Profile E controller sensitivity"), 12);
+        adjustments.addView(subtitle("Both grips · applies on next session or local playback."));
+        android.widget.Spinner sensitivity = picker("Controller sensitivity", new String[]{"Low", "Medium", "High"});
+        sensitivity.setSelection(StreamingService.nativeSensitivity(ui).ordinal());
+        sensitivity.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener() {
+            @Override public void onItemSelected(android.widget.AdapterView<?> parent, View view, int position, long id) {
+                prefs.edit().putInt("nativeSensitivity", position).apply();
+            }
+            @Override public void onNothingSelected(android.widget.AdapterView<?> parent) { }
+        });
+        adjustments.addView(sensitivity);
 
         LinearLayout advanced = column();
         advanced.setVisibility(View.GONE);
