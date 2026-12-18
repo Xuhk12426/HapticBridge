@@ -14,7 +14,7 @@ From a separate checkout of the 2.x branch, pass your toolchain's absolute path:
 & ./mobile/Build-Apk.ps1 -Toolchain 'C:/path/to/kishi-android-toolchain'
 ```
 
-The script compiles Java, runs every suite in mobile/tests including ProtocolTests, PcmTests, SessionTests and the UpdateTests automatic-update suite, produces DEX, aligns the APK, signs with a dedicated local debug key and verifies the v3 signature for API 29. The key stays under the toolchain unless overridden with -DebugKey. Use the same local key to install an update over a previous Mobile build. Keep keystores outside Git. The APK, SHA-256 sidecar and generated stereo fixture are in mobile/build/.
+The script compiles Java, runs the Android host regression suites including Profile G PCM translation and timeline tests, produces DEX, aligns the APK, signs with a dedicated local debug key and verifies the v3 signature for API 29. The key stays under the toolchain unless overridden with -DebugKey. Use the same local key to install an update over a previous Mobile build. Keep keystores outside Git. The APK, SHA-256 sidecar and generated stereo fixture are in mobile/build/.
 
 From the 2.x checkout, with the Vivo connected by wired debugging and no other wired ADB device:
 
