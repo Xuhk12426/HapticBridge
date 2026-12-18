@@ -22,9 +22,79 @@ public final class LivePcmTests {
     }
     public static void main(String[] args) {
         checkGapFilterContinuity(new LivePcmBuffer(), new LivePcmBuffer());
+        short[] signal = new short[960];
+        java.util.Arrays.fill(signal, Short.MAX_VALUE);
+        checkLateWakeRecovery(signal);
+        checkJitterBuffer(signal);
         checkLatencyCorrelation();
         checkRemoteLatencyReset();
         System.out.println("Native PCM gap continuity and latency tests passed.");
+    }
+
+    private static void checkLateWakeRecovery(short[] input) {
+        long[] elapsed = {0};
+        LivePcmBuffer source = new LivePcmBuffer(null, () -> elapsed[0]);
+        source.submit(input);
+        PcmPlayback.Stop stop = new PcmPlayback.Stop();
+        PcmPlayback.Clock clock = new PcmPlayback.Clock() {
+            long now;
+            boolean first = true;
+            @Override public long now() { return now; }
+            @Override public void waitUntil(long deadline, PcmPlayback.Stop token) {
+                now = first ? deadline + 40_000_000 : deadline;
+                elapsed[0] = now;
+                first = false;
+            }
+        };
+        byte[] silence = HyperSenseProtocol.silentFrame();
+        int[] writes = {0};
+        PcmPlayback.Result result = PcmPlayback.playLive(source, clock, packet -> {
+            if (++writes[0] == 2) {
+                if (!java.util.Arrays.equals(silence, packet) || source.bufferedPairs() != 0)
+                    throw new AssertionError("Late wake replayed stale PCM.");
+                source.submit(input);
+                source.submit(input);
+            } else if (writes[0] == 3) {
+                if (java.util.Arrays.equals(silence, packet))
+                    throw new AssertionError("Fresh PCM did not resume after a late wake.");
+                stop.request(clock.now());
+            }
+            return packet.length;
+        }, stop, (completed, first, last) -> { });
+        if (result.error != null || result.completed != 2 || result.stopWrites != 3 || source.timingRecoveries() != 1)
+            throw new AssertionError("Late USB wake did not recover within its original session.");
+    }
+
+    private static void checkJitterBuffer(short[] input) {
+        long[] now = {0};
+        LivePcmBuffer buffer = new LivePcmBuffer(null, () -> now[0]);
+        short[] pcm = new short[24];
+        for (int n = 0; n < 3; n++) buffer.submit(input);
+        if (buffer.bufferedPairs() != 113) throw new AssertionError("Expected 30 ms of PCM minus FIR delay.");
+        buffer.readForPlayback(pcm);
+        if (buffer.bufferedPairs() != 101 || buffer.droppedPairs() != 0)
+            throw new AssertionError("Jitter buffer discarded a usable burst.");
+        now[0] = 45_000_000;
+        buffer.readForPlayback(pcm);
+        if (buffer.droppedPairs() != 101 || buffer.bufferedPairs() != 0 || pcm[0] != 0)
+            throw new AssertionError("Expired waveform remained playable.");
+        buffer.submit(input);
+        buffer.readForPlayback(pcm);
+        if (buffer.bufferedPairs() != 33) throw new AssertionError("Rebuffer consumed an incomplete refill.");
+        buffer.submit(input);
+        buffer.readForPlayback(pcm);
+        if (buffer.bufferedPairs() != 61) throw new AssertionError("Rebuffer did not resume.");
+        now[0] += 5_000_000;
+        buffer.recoverTiming(pcm);
+        if (buffer.bufferedPairs() != 61) throw new AssertionError("Recovery discarded freshly received PCM.");
+
+        LivePcmBuffer brief = new LivePcmBuffer(null, () -> now[0]);
+        brief.submit(java.util.Arrays.copyOf(input, 480)); // a single 5 ms packet
+        brief.readForPlayback(pcm);
+        if (brief.bufferedPairs() != 13) throw new AssertionError("Short cue did not prebuffer.");
+        now[0] += 15_000_000;
+        brief.readForPlayback(pcm);
+        if (brief.bufferedPairs() != 1) throw new AssertionError("Short cue never escaped priming.");
     }
 
     private static void checkLatencyCorrelation() {

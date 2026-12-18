@@ -26,7 +26,7 @@ public final class SessionTests {
 
     public static void main(String[] args) throws IOException {
         new SessionTests().testLifecycle();
-        new SessionTests().testExperimentalDetach();
+        new SessionTests().testNativeDetach();
         testControllerReadiness();
         testCompanionNavigation();
         testOtgReadiness();
@@ -159,27 +159,26 @@ public final class SessionTests {
         }
     }
 
-    private void testExperimentalDetach() {
+    private void testNativeDetach() {
         LocalHapticSource source = LocalHapticSource.test(TestSignals.calibration(false));
         session.setForeground(true);
         session.observeDevice("Kishi", true);
         checkConnect();
-        for (PcmClip experimental : new PcmClip[]{FirmwareNativePreview.prepare(source, 75, null)}) {
-            if (experimental.peakInPacket(10, 0) == 0.0 && experimental.gainFraction() == 0.0)
-                throw new AssertionError("Experimental calibration cue was muted");
-            equal(true, session.submit(session.beginSubmission(), experimental));
-            duringPlayback = () -> {
-                equal(false, session.start());
-                session.observeDevice(null, false);
-                equal(PlaybackSession.Connection.DETACHED, session.status().connection);
-            };
-            startAndDrain();
-            equal(7L, lastStop.requestedAt());
-            equal(0, handles);
-            session.observeDevice("Kishi", true);
-            checkConnect();
+        PcmClip nativeCue = FirmwareNativePreview.prepare(source, 75, null);
+        if (nativeCue.peakInPacket(10, 0) == 0.0 && nativeCue.gainFraction() == 0.0)
+            throw new AssertionError("Native calibration cue was muted");
+        equal(true, session.submit(session.beginSubmission(), nativeCue));
+        duringPlayback = () -> {
             equal(false, session.start());
-        }
+            session.observeDevice(null, false);
+            equal(PlaybackSession.Connection.DETACHED, session.status().connection);
+        };
+        startAndDrain();
+        equal(7L, lastStop.requestedAt());
+        equal(0, handles);
+        session.observeDevice("Kishi", true);
+        checkConnect();
+        equal(false, session.start());
     }
 
     private void testLifecycle() {

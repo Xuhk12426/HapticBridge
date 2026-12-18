@@ -11,7 +11,7 @@ public final class FirmwareNativePreview {
         short[] pcm = render(source, strength);
         int peak = 0;
         for (short value : pcm) peak = Math.max(peak, Math.abs((int)value));
-        return new PcmClip(pcm, source.peak(), peak, strength / 100.0, RATE, configuration, true);
+        return new PcmClip(pcm, source.peak(), peak, strength / 100.0, RATE, configuration);
     }
     static short[] render(LocalHapticSource source, int strength) {
         int inputRate = source.sampleRate();

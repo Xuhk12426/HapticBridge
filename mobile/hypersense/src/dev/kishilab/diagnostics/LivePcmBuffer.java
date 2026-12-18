@@ -86,7 +86,10 @@ public final class LivePcmBuffer {
         if (closed) return;
         if (samples.length != 0) idle = false;
         long receivedAt = now.getAsLong();
-        if (samples.length != 0) lastInputAt = receivedAt;
+        if (samples.length != 0) {
+            discardExpiredHistory(receivedAt);
+            lastInputAt = receivedAt;
+        }
         if (signalStats != null) signalStats.received(samples);
         for (int i = 0; i < samples.length; i += 2) {
             if (nativeStream.push(samples[i], samples[i + 1]))
@@ -187,7 +190,7 @@ public final class LivePcmBuffer {
             if (signalStats != null) {
                 double gainedLeft = left * strength / 100 * leftStrength / 100;
                 double gainedRight = right * strength / 100 * rightStrength / 100;
-                signalStats.processed(gainedLeft, gainedRight, gainedLeft, gainedRight, output[i], output[i + 1]);
+                signalStats.processed(gainedLeft, gainedRight, output[i], output[i + 1]);
             }
             read = (read + 1) % capacity;
         }
@@ -222,6 +225,11 @@ public final class LivePcmBuffer {
         resetFilter();
     }
 
+    // The FIR retains seven pairs outside the timed queue. Never re-stamp a stale tail as fresh input.
+    private void discardExpiredHistory(long time) {
+        if (lastInputAt != Long.MIN_VALUE && time - lastInputAt > MAX_AGE_NS) resetFilter();
+    }
+
     private void resetFilter() {
         lastInputAt = Long.MIN_VALUE;
         nativeStream.reset();
@@ -236,6 +244,7 @@ public final class LivePcmBuffer {
 
     private void finishNativeSegment() {
         long endedAt = now.getAsLong();
+        discardExpiredHistory(endedAt);
         while (nativeStream.finish()) enqueue(nativeStream.left, nativeStream.right, endedAt, null, 0);
         resetFilter();
     }
@@ -249,7 +258,7 @@ public final class LivePcmBuffer {
             return;
         }
         long receivedAt = now.getAsLong();
-        if (lastInputAt != Long.MIN_VALUE && receivedAt - lastInputAt > MAX_AGE_NS) resetFilter();
+        discardExpiredHistory(receivedAt);
         // A lost record represents 5 ms of missing input, including filter history.
         // Run silence through the same filters so queued peaks retain their decaying tail.
         int inputPairs = (int)packets * 240;

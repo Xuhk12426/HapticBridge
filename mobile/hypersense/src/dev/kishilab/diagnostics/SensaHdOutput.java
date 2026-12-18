@@ -33,7 +33,7 @@ public final class SensaHdOutput {
                 device.getVendorId() != current.getVendorId() || device.getProductId() != current.getProductId() ||
                 !device.getVersion().equals(current.getVersion()) || !manager.hasPermission(current))
             throw new IOException("The approved Profile F attachment is unavailable.");
-        if (clip != null && (!clip.firmwareNative || clip.configuration != null || clip.sampleRate() != SensaHdRenderer.RATE))
+        if (clip != null && (clip.configuration != null || clip.sampleRate() != SensaHdRenderer.RATE))
             throw new IOException("Profile F requires full-range 4 kHz stereo PCM.");
         if (stop.requestedAt() >= 0) return;
         UsbDeviceConnection connection = manager.openDevice(current);

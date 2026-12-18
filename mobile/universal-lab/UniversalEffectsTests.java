@@ -3,12 +3,13 @@ package dev.kishilab.diagnostics;
 import static dev.kishilab.diagnostics.UniversalEffects.*;
 
 public final class UniversalEffectsTests implements Sink {
-    private int stops;
+    private int stops, submitted;
     private boolean fail;
     private double[] frame;
 
     public void submit(double[] effects, long slot) {
         if (fail) throw new IllegalStateException("Provider lost");
+        submitted++;
         frame = effects.clone();
         for (int voice = 0; voice < VOICES; voice++) {
             int base = voice * STRIDE;
@@ -66,6 +67,26 @@ public final class UniversalEffectsTests implements Sink {
             game.accept(mix,10);
         }
         check(monitor.stops==5, "close");
+        UniversalEffectsTests stream = new UniversalEffectsTests();
+        short[] packet = new short[480];
+        try (GamePcm pcm = new GamePcm(stream)) {
+            for (int k=0; k<10; k++) {
+                for (int i=0; i<240; i++) {
+                    double t = (i+k*240)*2*Math.PI/48000;
+                    packet[2*i] = (short)Math.round(24576*Math.sin(100*t));
+                    packet[2*i+1] = (short)Math.round(16384*Math.sin(300*t));
+                }
+                pcm.submit(packet);
+            }
+            pcm.finish();
+            check(stream.frame[21] < .02, "no large synthetic impact at FIR tail");
+            check(stream.submitted==5 && stream.contains(0,100,.75) && stream.contains(1,300,.5),
+                    "48 kHz record framing and FIR flush");
+            pcm.submit(packet);
+            pcm.cancel();
+            pcm.finish();
+            check(stream.submitted==5 && stream.stops==1, "no stale tail on cancellation");
+        }
         System.out.println("Universal effect mix, transients, timeline, stop and recovery passed.");
     }
 }

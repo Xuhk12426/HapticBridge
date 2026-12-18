@@ -1,5 +1,5 @@
 // Minimal C ABI used by the test application. No controller discovery or provider emulation.
-#include <stdbool.h>
+#include "har_game.h"
 extern bool Init(void), DeleteHM(int);
 extern void Quit(void);
 extern int AddParametricEffect(double*,int,double*,int,double,double,double*,int,bool);
@@ -13,21 +13,13 @@ extern void GetOutputBuffer(double*,int,int,int,int,int,int,int,int);
 
 enum { LEFT = 216, RIGHT = 116, VIBRATION = 2, CLIPS = 1, PALM = 400, VALUES = 10, STRIDE = 27 };
 static int ids[6], active[6], avatar[2];
-static bool initialized;
-static int last_slot;
+static bool initialized, retired;
+static int last_slot, submitted;
 
-// A licensed Android provider must supply these documented callbacks. No bundled provider.
-typedef struct {
-    bool (*init)(void);
-    bool (*present)(void);
-    void (*render)(void);
-    bool (*clean)(void);
-} Provider;
 static const Provider *device;
-int game_close(void);
 
 static int start(const Provider *provider) {
-    if (initialized || !Init()) return 0;
+    if (initialized || retired || !Init()) return 0;
     initialized = true;
     for (int i=0; i<6; i++) ids[i] = -1;
     last_slot = -1;
@@ -69,14 +61,15 @@ int game_stop(void) {
 int game_frame(double *data, int slot) {
     if (!initialized || !data || slot <= last_slot || (device && !device->present())) goto fail;
     last_slot = slot;
-    double now = slot * .01;
+    // Stop clears the buffers. Never ask HAR to backfill a long silent interval.
+    double now = submitted++ * .01;
     int updated = 0;
     // Clips may select the last active voice. Submit the dominant partial last.
     for (int i=5; i>=0; i--) {
         double *voice = data + i*STRIDE;
         double *pitch = voice + VALUES, *hits = pitch + VALUES;
+        if (hits[6] != 0 && hits[6] != 3 && hits[6] != 6) goto fail;
         int n = (int) hits[6];
-        if (n != 0 && n != 3 && n != 6) goto fail;
         bool audible = n != 0;
         for (int j=1; j<VALUES; j+=2) audible |= voice[j] > 0;
         stop_voice(i);
@@ -125,5 +118,6 @@ int game_close(void) {
     device = 0;
     Quit();
     initialized = false;
+    retired = true; // The probe uses a single engine lifetime per process.
     return ok;
 }

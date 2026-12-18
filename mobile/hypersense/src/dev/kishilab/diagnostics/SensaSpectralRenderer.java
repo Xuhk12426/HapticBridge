@@ -111,7 +111,7 @@ final class SensaSpectralRenderer {
             }
             System.arraycopy(history, 0, signal, 0, WINDOW);
             fit(limit);
-            int count = allowEvents ? findAttacks(history) : 0;
+            int count = allowEvents ? findAttacks(history, analysis != null) : 0;
             if (count > 0) fit(limit);
             writeTransients(grip, count, analysis, side);
             writeAmplitudes(grip, pairs, analysis, side);
@@ -240,7 +240,7 @@ final class SensaSpectralRenderer {
         }
     }
 
-    private int findAttacks(double[] history) {
+    private int findAttacks(double[] history, boolean parametric) {
         int found = 0;
         Arrays.fill(attacks, -1);
         while (found < attacks.length) {
@@ -265,7 +265,10 @@ final class SensaSpectralRenderer {
             while (end < WINDOW && attackTick(end) == tick) end++;
             double before = history[first - 1], after = end < WINDOW ? history[end] : before;
             for (int i = first; i < end; i++) {
+                // At the right edge, a held sample can create a spurious low-frequency
+                // voice on a clean FIR tail. Preserve the fitted carrier under the hit.
                 double repaired = before + (after - before) * (i - first + 1) / (end - first + 1);
+                if (parametric && end == WINDOW) repaired = signal[i] - residual[i];
                 // Interpolate the narrow hole for later fits without replaying the same attack.
                 signal[i] = history[i] = repaired;
                 residual[i] = 0;
