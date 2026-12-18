@@ -287,7 +287,9 @@ public sealed class WirelessHapticServer : IAsyncDisposable
                                     "HBCE"u8.CopyTo(message);
                                     int bytes = EncodeControllerDiagnostic(message.AsSpan(4), error.Message);
                                     await stream.WriteAsync(message.AsMemory(0, 4 + bytes), startup.Token).ConfigureAwait(false);
-                                    throw;
+                                    // The peer can close immediately after reading HBCE, racing server disposal.
+                                    // Classify this reported acquisition failure as a failed session even then.
+                                    throw new IOException("Controller acquisition failed.", error);
                                 }
                                 Record(attempt, "Virtual DualSense starting");
                             }
