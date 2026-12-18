@@ -3,7 +3,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <UserControl.Resources>
         <Style x:Key="WirelessCard" TargetType="Border" BasedOn="{StaticResource DashboardCardStyle}">
-            <Setter Property="CornerRadius" Value="12" />
+            <Setter Property="CornerRadius" Value="5" />
             <Setter Property="Padding" Value="16,11" />
         </Style>
         <Style x:Key="WirelessCaption" TargetType="TextBlock">
@@ -13,7 +13,7 @@
         </Style>
         <Style x:Key="StatusTile" TargetType="Border">
             <Setter Property="Background" Value="{DynamicResource BgBrush}" />
-            <Setter Property="CornerRadius" Value="8" />
+            <Setter Property="CornerRadius" Value="2" />
             <Setter Property="Margin" Value="0,0,7,7" />
             <Setter Property="Padding" Value="10,8" />
         </Style>
@@ -30,12 +30,17 @@
             <StackPanel>
                 <TextBlock Text="DualSense Wireless" FontSize="24" FontWeight="SemiBold" />
 
-                <StackPanel Orientation="Horizontal" Margin="0,8,0,4">
+                <DockPanel Margin="0,8,0,4">
                     <Ellipse x:Name="StatusDot" Width="8" Height="8" Margin="1,0,8,0" VerticalAlignment="Center" />
-                    <TextBlock x:Name="ConnectionHeadline" FontSize="16" FontWeight="SemiBold" TextWrapping="Wrap"
+                    <TextBlock x:Name="ConnectionHeadline" FontSize="19" FontWeight="SemiBold" TextWrapping="Wrap"
                                AutomationProperties.LiveSetting="Polite" />
-                </StackPanel>
-                <TextBlock x:Name="OperatingStatus" FontSize="19" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,3,0,2" />
+                </DockPanel>
+                <WrapPanel>
+                    <Button x:Name="SessionButton" Click="ToggleSession" Margin="0,0,6,5" />
+                    <Button x:Name="DevicesButton" Content="Paired devices" Style="{StaticResource WirelessAction}" Click="OpenDevices" />
+                    <Button Content="Test input and haptics" Click="OpenTesting" Style="{StaticResource WirelessAction}" />
+                </WrapPanel>
+                <TextBlock x:Name="OperatingStatus" FontSize="14" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,3,0,2" />
                 <TextBlock x:Name="OperatingDetails" Style="{StaticResource WirelessCaption}" Margin="0,0,0,4" />
                 <TextBlock x:Name="ConnectionDetails" Style="{StaticResource WirelessCaption}" Margin="0,0,0,4" />
                 <TextBlock x:Name="ConnectionError" Style="{StaticResource WirelessCaption}" Foreground="{DynamicResource ErrorBrush}" />
@@ -43,7 +48,7 @@
         </Border>
         <Border Style="{StaticResource WirelessCard}">
             <StackPanel>
-                <TextBlock Text="Session readiness" FontSize="17" FontWeight="SemiBold" Margin="0,0,0,8" />
+                <TextBlock Text="Signal path" FontSize="17" FontWeight="SemiBold" Margin="0,0,0,8" />
                 <UniformGrid x:Name="ReadinessGrid" Columns="3" SizeChanged="ResizeReadiness">
                     <Border Style="{StaticResource StatusTile}"><StackPanel>
                         <TextBlock Text="Physical controller" FontWeight="SemiBold" />
@@ -81,11 +86,7 @@
                         <TextBlock x:Name="AudioStatus" Style="{StaticResource WirelessCaption}" />
                     </StackPanel></Border>
                 </UniformGrid>
-                <WrapPanel>
-                    <Button x:Name="SessionButton" Click="ToggleSession" Margin="0,0,6,5" />
-                    <Button x:Name="DevicesButton" Content="Paired devices" Style="{StaticResource WirelessAction}" Click="OpenDevices" />
-                    <Button Content="Open Testing" Click="OpenTesting" Style="{StaticResource WirelessAction}" />
-                </WrapPanel>
+
             </StackPanel>
         </Border>
         <Border Style="{StaticResource WirelessCard}">

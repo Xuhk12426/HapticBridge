@@ -110,6 +110,15 @@ public partial class MainWindow : Window
             LatencyMeasurementState.Text = "Measurement stopped · Last recorded results";
         var input = stopped && _stoppedInput is not null ? _stoppedInput : latency.Overview(haptic: false);
         var haptic = stopped && _stoppedHaptic is not null ? _stoppedHaptic : latency.Overview(haptic: true);
+        double peak = Math.Max(input.P95Ms, haptic.P95Ms);
+        double scale = Math.Max(20, Math.Ceiling(peak / 20) * 20);
+        ScaleLabel.Text = peak > 0 ? $"0–{scale:0} ms   ·   Solid shows median, tint extends to P95" : "";
+        InputMeter.Visibility = input.P95Ms > 0 ? Visibility.Visible : Visibility.Collapsed;
+        HapticMeter.Visibility = haptic.P95Ms > 0 ? Visibility.Visible : Visibility.Collapsed;
+        InputMedian.ScaleX = input.MedianMs / scale;
+        InputTail.ScaleX = input.P95Ms / scale;
+        HapticMedian.ScaleX = haptic.MedianMs / scale;
+        HapticTail.ScaleX = haptic.P95Ms / scale;
         InputLatencyHeadline.Text = input.Value;
         InputLatencyDetails.Text = input.Statistics;
         InputLatencyBoundary.Text = input.Boundary;
@@ -153,6 +162,17 @@ public partial class MainWindow : Window
         ApolloHostClient? apolloHost)
     {
         InitializeComponent();
+        SizeChanged += (_, e) =>
+        {
+            bool rail = e.NewSize.Width >= 850 && e.NewSize.Height >= 540;
+            if (rail == (Routes.Orientation == System.Windows.Controls.Orientation.Vertical)) return;
+            System.Windows.Controls.DockPanel.SetDock(Navigation, rail ? System.Windows.Controls.Dock.Left : System.Windows.Controls.Dock.Top);
+            Routes.Orientation = rail ? System.Windows.Controls.Orientation.Vertical : System.Windows.Controls.Orientation.Horizontal;
+            Routes.ItemWidth = rail ? 178 : double.NaN;
+            PlayLabel.Visibility = SignalLabel.Visibility = rail ? Visibility.Visible : Visibility.Collapsed;
+            Navigation.Margin = rail ? new Thickness(0,0,16,0) : new Thickness(0,0,0,10);
+            Navigation.BorderThickness = rail ? new Thickness(0,0,1,0) : new Thickness(0,0,0,1);
+        };
         ControllerTester.WirelessPanel = WirelessPanel;
         var latencyTimer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
         latencyTimer.Tick += (_, _) => { if (viewModel.IsTesting) RefreshLatency(); };

@@ -155,18 +155,22 @@ public sealed class WirelessLatency
         finally { Monitor.Exit(_gate); }
     }
 
-    public sealed record OverviewReading(string Value, string Statistics, string Boundary);
+    public sealed record OverviewReading(string Value, string Statistics, string Boundary)
+    {
+        public double MedianMs { get; init; }
+        public double P95Ms { get; init; }
+    }
     public OverviewReading Overview(bool haptic, bool stoppedWindow = false)
     {
+        if (!Connected) return new("Inactive", "", "");
+        if (!PeerSupported) return new("Unavailable", "Mobile does not support latency telemetry.", "");
+        if (!haptic && !InputAvailable) return new("Unavailable", "Controller input is unavailable in this mode.", "");
+        if (!stoppedWindow && !Enabled(haptic ? Haptic : Input)) return new("Stopped", "", "");
         var stages = haptic
             ? new[] { "Haptic sample to USB completion", "Haptic callback to USB completion", "Cue callback to USB completion" }
             : new[] { "Android event to VIIPER completion", "Android callback to VIIPER completion" };
         Row[] snapshot;
         lock (_gate) snapshot = _rows.Values.SelectMany(x => x.Rows).ToArray();
-        if (!Connected) return new("Inactive", "", "");
-        if (!PeerSupported) return new("Unavailable", "Mobile does not support latency telemetry.", "");
-        if (!haptic && !InputAvailable) return new("Unavailable", "Controller input is unavailable in this mode.", "");
-        if (!stoppedWindow && !Enabled(haptic ? Haptic : Input)) return new("Stopped", "", "");
         long now = Now;
         var latest = snapshot.Where(r => stages.Contains(r.Stage)).OrderByDescending(r => r.LoggedAt).FirstOrDefault();
         long end = stoppedWindow ? latest.LoggedAt : now;
@@ -179,7 +183,7 @@ public sealed class WirelessLatency
         double uncertainty = rows.Max(r => r.Uncertainty) / 1e6;
         return new(FormattableString.Invariant($"{median:F1} ms"),
             FormattableString.Invariant($"Median · P95 {p95:F1} ms · ±{uncertainty:F1} ms max uncertainty"),
-            latest.Stage);
+            latest.Stage) { MedianMs = median, P95Ms = p95 };
     }
 
     public string Headline(bool haptic)

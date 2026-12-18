@@ -49,6 +49,24 @@ final class CompanionScreen {
         palette(false);
     }
 
+    private boolean signalSelected;
+    private TextView guidance;
+    private long nextBatteryRead;
+
+    private void selectWorkspace(boolean signal, Button playTab, Button signalTab, View play, View tools) {
+        signalSelected = signal;
+        play.setVisibility(signal ? View.GONE : View.VISIBLE);
+        tools.setVisibility(signal ? View.VISIBLE : View.GONE);
+        for (Button tab : new Button[]{playTab, signalTab}) {
+            boolean selected = (tab == signalTab) == signal;
+            tab.setSelected(selected);
+            tab.setTextColor(selected ? accent : secondary);
+            tab.setBackground(new android.graphics.drawable.RippleDrawable(
+                    android.content.res.ColorStateList.valueOf(dark ? 0x33ffffff : 0x22000000),
+                    shape(selected ? surface : background, selected ? accent : background, 6), null));
+        }
+    }
+
     View dashboard() {
         palette(false);
         ScrollView scroll = new ScrollView(activity);
@@ -68,10 +86,28 @@ final class CompanionScreen {
         header.addView(button("Settings", this::settings, false));
         page.addView(header);
 
+        LinearLayout tabs = row();
+        Button play = button("Play", null, false);
+        Button signal = button("Signal", null, false);
+        tabs.addView(play, new LinearLayout.LayoutParams(0, -2, 1));
+        tabs.addView(signal, new LinearLayout.LayoutParams(0, -2, 1));
+        addSection(page, tabs, 8);
+        LinearLayout session = column();
+        LinearLayout tools = column();
+        addSection(page, session, 12);
+        addSection(page, tools, 12);
+        play.setOnClickListener(v -> selectWorkspace(false, play, signal, session, tools));
+        signal.setOnClickListener(v -> selectWorkspace(true, play, signal, session, tools));
+        selectWorkspace(signalSelected, play, signal, session, tools);
+        guidance = text("", 17, true);
+        guidance.setAccessibilityHeading(true);
+        guidance.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+        session.addView(guidance);
+
         boolean landscape = wide() && ui.getResources().getConfiguration().orientation ==
                 Configuration.ORIENTATION_LANDSCAPE;
         LinearLayout panels = landscape ? row() : column();
-        addSection(page, panels, 12);
+        addSection(session, panels, 10);
         LinearLayout overview = card();
         LinearLayout pc = statusRow(overview, UiIcon.Kind.PC);
         LinearLayout pcCopy = column();
@@ -116,12 +152,14 @@ final class CompanionScreen {
         streamingRequirement = subtitle("");
         streamingMode = modeCard(modes, UiIcon.Kind.STREAMING, "Game Streaming",
                 "Stream games with native haptics.", streamingRequirement, activity::openIntegratedLibrary);
-        modeCard(modes, UiIcon.Kind.WAVE, "Diagnostics", "Test input, haptics, motion and latency.", null,
+        tools.addView(heading("Playback"));
+        modeCard(tools, UiIcon.Kind.WAVE, "Haptics", "Adjust strength and save grip balance.", null, this::haptics);
+        modeCard(tools, UiIcon.Kind.AUDIO, "Game audio", "Choose where to listen during play.", null, this::audio);
+        addSection(tools, heading("Testing"), 16);
+        modeCard(tools, UiIcon.Kind.CONTROLLER, "Diagnostics", "Check input, play local cues or inspect USB.", null,
                 activity::showDiagnostics);
-        LinearLayout shortcuts = row();
-        shortcuts.addView(iconButton("Haptics", UiIcon.Kind.WAVE, this::haptics), new LinearLayout.LayoutParams(0, -2, 1));
-        shortcuts.addView(iconButton("Audio", UiIcon.Kind.AUDIO, this::audio), new LinearLayout.LayoutParams(0, -2, 1));
-        addSection(modes, shortcuts, 8);
+        modeCard(tools, UiIcon.Kind.PC, "Wireless latency", "Inspect timing between this phone and Windows.", null,
+                this::latency);
         return scroll;
     }
 
@@ -141,7 +179,7 @@ final class CompanionScreen {
 
     private void connectionActions(LinearLayout overview, LinearLayout status, Button first, Button second) {
         Configuration config = ui.getResources().getConfiguration();
-        if (config.fontScale >= 1.3f || config.screenWidthDp < 320) {
+        if (config.fontScale >= 1.3f || config.screenWidthDp < 380) {
             LinearLayout actions = row();
             actions.setGravity(Gravity.END);
             actions.addView(first);
@@ -184,7 +222,7 @@ final class CompanionScreen {
         card.setMinimumHeight(dp(48));
         card.setBackground(new android.graphics.drawable.RippleDrawable(
                 android.content.res.ColorStateList.valueOf(dark ? 0x33ffffff : 0x22000000),
-                shape(surface, border, 14), null));
+                shape(surface, surface, 6), null));
         ImageView symbol = addIcon(card, icon, accent, 24);
         LinearLayout copy = column();
         TextView name = text(title, 16, true);
@@ -206,7 +244,7 @@ final class CompanionScreen {
         card.setFocusable(true);
         card.setScreenReaderFocusable(true);
         card.setOnClickListener(view -> action.run());
-        addSection(parent, card, parent.getChildCount() == 0 ? 0 : 8);
+        addSection(parent, card, parent.getChildCount() == 0 ? 0 : 2);
         return card;
     }
 
@@ -316,6 +354,7 @@ final class CompanionScreen {
         controllerStatus.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         header.addView(controllerStatus, sideBySide ? new LinearLayout.LayoutParams(0, -2, 1) :
                 new LinearLayout.LayoutParams(-1, -2));
+        nextBatteryRead = 0;
         battery = subtitle("");
         header.addView(battery);
         LinearLayout navigation = sideBySide ? header : row();
@@ -373,14 +412,24 @@ final class CompanionScreen {
 
     void render(boolean connected, boolean ready, String host, String network, String physical, String features, String controllerPrerequisite, OtgReadiness otg,
             PlaybackSession.Permission permission) {
-        BatteryManager power = (BatteryManager)activity.getSystemService(Context.BATTERY_SERVICE);
-        int percent = power == null ? -1 : power.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY);
-        if (battery != null) setText(battery, percent >= 0 && percent <= 100 ? "Battery " + percent + "%" : "");
+        if (connected && battery != null && android.os.SystemClock.elapsedRealtime() >= nextBatteryRead) {
+            nextBatteryRead = android.os.SystemClock.elapsedRealtime() + 30000;
+            BatteryManager power = (BatteryManager)activity.getSystemService(Context.BATTERY_SERVICE);
+            int percent = power == null ? -1 : power.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY);
+            setText(battery, percent >= 0 && percent <= 100 ? "Battery " + percent + "%" : "");
+        }
         if (connected && controllerStatus != null) {
             updateOverlay();
             setText(controllerStatus, features);
         }
         if (!connected && connection != null) {
+            setText(guidance, ready ? "Ready to play on your PC" :
+                    !StreamingService.running ? "Connect to a PC on the same network" :
+                    !StreamingService.authenticated ? "Check the connection on your PC" :
+                    !activity.reports().standalone ? "PC connected" :
+                    permission == PlaybackSession.Permission.NONE ? "Attach your USB controller" :
+                    permission != PlaybackSession.Permission.GRANTED ? "Allow USB access on this phone" :
+                    "Check controller readiness");
             setText(pcIdentity, host);
             setText(connection, network);
             connection.setVisibility(network.isEmpty() ? View.GONE : View.VISIBLE);
@@ -597,7 +646,7 @@ final class CompanionScreen {
         primary.addView(text(renderer, 16, true));
         primary.addView(subtitle("Direct stereo game-authored haptics."));
         addSection(primary, heading("Strength"), 12);
-        slider(primary, "Digital strength", "strength", 100, value -> {
+        SeekBar master = slider(primary, "Digital strength", "strength", 100, value -> {
             if (activity != null) activity.setStrength(value);
             else StreamingService.updateStrength(value);
         });
@@ -625,6 +674,15 @@ final class CompanionScreen {
             applyGripBalance();
         }, false));
 
+        addSection(adjustments, heading("Digital presets"), 12);
+        adjustments.addView(subtitle("Save strength and both grip levels. Firmware settings stay unchanged."));
+        LinearLayout slots = row();
+        for (String name : new String[]{"A", "B", "C"}) {
+            slots.addView(button(name, () -> preset(name, master, left, right), false),
+                    new LinearLayout.LayoutParams(0, -2, 1));
+        }
+        adjustments.addView(slots);
+
         LinearLayout advanced = column();
         advanced.setVisibility(View.GONE);
         Button disclosure = button("Advanced ▸", null, false);
@@ -644,6 +702,36 @@ final class CompanionScreen {
             advanced.addView(button("Open Diagnostics", activity::showDiagnostics, false));
         }
         showSettingsPanel("Haptics", content);
+    }
+
+    private void preset(String name, SeekBar master, SeekBar left, SeekBar right) {
+        String key = "digitalPreset" + name;
+        int saved = prefs.getInt(key, -1);
+        int strength = saved >> 16, l = (saved >> 8) & 255, r = saved & 255;
+        boolean valid = saved >= 0 && strength <= 100 && l <= 100 && r <= 100;
+        String current = levels(master.getProgress(), left.getProgress(), right.getProgress());
+        AlertDialog.Builder dialog = new AlertDialog.Builder(dialogContext()).setTitle("Preset " + name)
+                .setMessage((valid ? "Saved   " + levels(strength, l, r) : "Empty") + "\nCurrent   " + current)
+                .setNegativeButton("Cancel", null)
+                .setNeutralButton(valid ? "Overwrite" : "Save", (d, which) -> {
+                    int value = master.getProgress() << 16 | left.getProgress() << 8 | right.getProgress();
+                    prefs.edit().putInt(key, value).apply();
+                    android.widget.Toast.makeText(ui, "Preset " + name + " saved", android.widget.Toast.LENGTH_SHORT).show();
+                });
+        if (valid) dialog.setPositiveButton("Apply", (d, which) -> {
+            prefs.edit().putInt("strength", strength).putInt("left", l).putInt("right", r).apply();
+            master.setProgress(strength);
+            left.setProgress(l);
+            right.setProgress(r);
+            applyGripBalance();
+            if (activity != null) activity.setStrength(strength);
+            else StreamingService.updateStrength(strength);
+        });
+        showDialog(dialog);
+    }
+
+    private static String levels(int strength, int left, int right) {
+        return strength + "%   ·   L " + left + "%   R " + right + "%";
     }
 
     private void applyGripBalance() {
@@ -865,7 +953,7 @@ final class CompanionScreen {
 
     private LinearLayout card() {
         LinearLayout card = settingsContent();
-        card.setBackground(shape(surface, border, 14));
+        card.setBackground(shape(surface, surface, 6));
         return card;
     }
 

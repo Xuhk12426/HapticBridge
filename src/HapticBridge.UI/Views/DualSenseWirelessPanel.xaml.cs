@@ -439,7 +439,7 @@ public partial class DualSenseWirelessPanel : System.Windows.Controls.UserContro
             : view.Error is not null ? "Controller acquisition needs attention"
             : !acquired ? "Waiting for virtual DualSense"
             : !view.Capturing ? "Waiting for capture endpoint"
-            : controller is { HapticsInitialized: false } ? "Waiting for HyperSense initialization"
+            : controller is { HapticsInitialized: false } ? "Waiting for haptic initialization"
             : "Ready";
         ConnectionHeadline.Text = !session.Running && view.Error is not null ? "Wireless could not start"
             : legacy && view.LegacyInput ? "Legacy controller connected"
@@ -453,7 +453,7 @@ public partial class DualSenseWirelessPanel : System.Windows.Controls.UserContro
             ? string.Join("  ·  ", new[] { "Authenticated phone", view.PhoneName ?? "HapticBridge Mobile", view.PhoneAddress }
                 .Where(text => !string.IsNullOrWhiteSpace(text)))
             : legacy ? "Legacy / Cortex uses the external Artemis client."
-            : session.Running ? "Open HapticBridge Mobile on the same network and select this PC."
+            : session.Running ? "On the same network, open Mobile → Connect. Select this PC and follow the PIN prompt."
             : "Resume wireless to accept a connection from Mobile.";
         SessionButton.Content = session.Running ? "Pause wireless" : "Resume wireless";
         var actionStyle = session.Running ? "SecondaryButtonStyle" : "PrimaryButtonStyle";
@@ -505,7 +505,7 @@ public partial class DualSenseWirelessPanel : System.Windows.Controls.UserContro
             ? (controller.SensaHdSupported
                 ? controller.SensaHdInitialized ? "Sensa HD frame acknowledged" : "Waiting for Sensa HD initialization"
                 : controller.HapticsInitialized ? "HyperSense initialized" :
-                controller.HyperSenseSupported ? "Waiting for HyperSense initialization" : "HyperSense unavailable") +
+                controller.HyperSenseSupported ? "Waiting for haptic initialization" : "HyperSense unavailable") +
                 (controller.Renderer is { } renderer ? $"\n{renderer} · {controller.Strength}%" : "")
             : view.Capturing || session.Generating ? "Mobile delivery status unavailable"
             : view.Mode == WirelessMode.HapticTesting && session.Paired ? "Play a cue from Testing"

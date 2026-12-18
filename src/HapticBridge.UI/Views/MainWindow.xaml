@@ -5,14 +5,14 @@
         xmlns:vm="clr-namespace:HapticBridge.UI.ViewModels"
         xmlns:views="clr-namespace:HapticBridge.UI.Views"
         Title="{x:Static core:AppBranding.Name}" Icon="../Assets/RazerDualSenseInstaller.ico"
-        Width="760" Height="670" MinWidth="590" MinHeight="500"
+        Width="952" Height="720" UseLayoutRounding="True" MinWidth="590" MinHeight="500"
         Background="{DynamicResource BgBrush}" Foreground="{DynamicResource TextPrimaryBrush}"
         FontFamily="Segoe UI Variable Text, Segoe UI" WindowStartupLocation="CenterScreen">
     <Window.Resources>
         <Style x:Key="Surface" TargetType="Border" BasedOn="{StaticResource DashboardCardStyle}">
             <Setter Property="Background" Value="{DynamicResource CardBgBrush}" />
             <Setter Property="BorderBrush" Value="{DynamicResource CardBorderBrush}" />
-            <Setter Property="CornerRadius" Value="12" />
+            <Setter Property="CornerRadius" Value="5" />
             <Setter Property="Padding" Value="18,15" />
         </Style>
         <Style x:Key="LegacySurface" TargetType="Border" BasedOn="{StaticResource Surface}">
@@ -36,7 +36,7 @@
             <Setter Property="Background" Value="{DynamicResource BgBrush}" />
             <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
             <Setter Property="BorderBrush" Value="Transparent" />
-            <Setter Property="Padding" Value="8,8" />
+            <Setter Property="Padding" Value="9,9" />
             <Style.Triggers>
                 <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource Self}}" Value="True">
                     <Setter Property="Background" Value="{DynamicResource SelectionBrush}" />
@@ -49,18 +49,15 @@
         </Style>
     </Window.Resources>
 
-    <DockPanel Margin="24,16,24,16">
+    <DockPanel Margin="18,14,18,14">
         <Grid DockPanel.Dock="Top" Margin="0,0,0,14">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
             <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,12,0">
-                <Image Width="32" Height="32" Margin="0,0,10,0" RenderOptions.BitmapScalingMode="Fant">
-                    <Image.Source>
-                        <BitmapImage UriSource="../Assets/RazerDualSenseInstaller.png" DecodePixelWidth="96" />
-                    </Image.Source>
-                </Image>
+                <Path Data="M1,15 V19 M7,8 V26 M13,2 V32 M19,11 V23 M25,5 V29 M31,14 V20"
+                      StrokeThickness="3" Stroke="{DynamicResource AccentBrush}" Margin="1,0,12,0" VerticalAlignment="Center" />
                 <TextBlock Text="{x:Static core:AppBranding.Name}" FontSize="22"
                            FontWeight="SemiBold" VerticalAlignment="Center" />
             </StackPanel>
@@ -71,12 +68,17 @@
             </StackPanel>
         </Grid>
 
-        <Border DockPanel.Dock="Top" BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="0,0,0,1" Margin="0,0,0,15">
-            <WrapPanel Margin="0,0,0,8">
+        <Border x:Name="Navigation" DockPanel.Dock="Top" BorderBrush="{DynamicResource CardBorderBrush}"
+                BorderThickness="0,0,0,1" Margin="0,0,0,10">
+            <WrapPanel x:Name="Routes" AutomationProperties.Name="Workspaces" Margin="0,0,0,6">
+                <TextBlock x:Name="PlayLabel" Text="PLAY" Visibility="Collapsed" FontWeight="SemiBold"
+                           Foreground="{DynamicResource TextSecondaryBrush}" Margin="9,12,0,10" />
                 <Button x:Name="WirelessTabButton" Content="DualSense Wireless" Tag="{Binding IsWireless}"
                         Command="{Binding ShowWirelessCommand}" Style="{StaticResource PathTab}" Margin="0,0,6,0" />
                 <Button x:Name="ApolloTabButton" Content="Remote Play" Tag="{Binding IsApollo}"
                         Command="{Binding ShowApolloCommand}" Style="{StaticResource PathTab}" Margin="0,0,6,0" />
+                <TextBlock x:Name="SignalLabel" Text="SIGNAL" Visibility="Collapsed" FontWeight="SemiBold"
+                           Foreground="{DynamicResource TextSecondaryBrush}" Margin="9,22,0,10" />
                 <Button x:Name="NativePathButton" Content="Streaming Haptics" Tag="{Binding IsNative}"
                         Command="{Binding ShowNativeCommand}" Style="{StaticResource PathTab}" Margin="0,0,6,0" />
                 <Button x:Name="ExternalToolsPathButton" Content="External Audio" Tag="{Binding IsExternalTools}"
@@ -91,7 +93,7 @@
                         </Style>
                     </Button.Style>
                 </Button>
-                <Button x:Name="TestingPathButton" Content="Testing" Tag="{Binding IsTesting}"
+                <Button x:Name="TestingPathButton" Content="Testing" ToolTip="Latency, playback and button mapping" Tag="{Binding IsTesting}"
                         Command="{Binding ShowTestingCommand}" Style="{StaticResource PathTab}" Margin="0,0,6,0" />
             </WrapPanel>
         </Border>
@@ -206,16 +208,33 @@
                             <StackPanel Margin="0,4,12,8">
                                 <TextBlock Text="Controller input latency" Style="{StaticResource SectionTitle}" />
                                 <TextBlock x:Name="InputLatencyHeadline" FontSize="25" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,4,0,3" />
+                                <Grid Height="6" Margin="0,3,8,7" Background="{DynamicResource ControlBrush}" x:Name="InputMeter">
+                                    <Rectangle Fill="{DynamicResource AccentBrush}" Opacity="0.38" RenderTransformOrigin="0,0">
+                                        <Rectangle.RenderTransform><ScaleTransform x:Name="InputTail" ScaleX="0"/></Rectangle.RenderTransform>
+                                    </Rectangle>
+                                    <Rectangle Fill="{DynamicResource AccentBrush}">
+                                        <Rectangle.RenderTransform><ScaleTransform x:Name="InputMedian" ScaleX="0"/></Rectangle.RenderTransform>
+                                    </Rectangle>
+                                </Grid>
                                 <TextBlock x:Name="InputLatencyDetails" Style="{StaticResource Body}" />
                                 <TextBlock x:Name="InputLatencyBoundary" Style="{StaticResource Body}" Margin="0,2,0,0" />
                             </StackPanel>
                             <StackPanel Margin="0,4,0,8">
                                 <TextBlock Text="Haptic output latency" Style="{StaticResource SectionTitle}" />
                                 <TextBlock x:Name="HapticLatencyHeadline" FontSize="25" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,4,0,3" />
+                                <Grid Height="6" Margin="0,3,8,7" Background="{DynamicResource ControlBrush}" x:Name="HapticMeter">
+                                    <Rectangle Fill="{DynamicResource AccentBrush}" Opacity="0.38" RenderTransformOrigin="0,0">
+                                        <Rectangle.RenderTransform><ScaleTransform x:Name="HapticTail" ScaleX="0"/></Rectangle.RenderTransform>
+                                    </Rectangle>
+                                    <Rectangle Fill="{DynamicResource AccentBrush}">
+                                        <Rectangle.RenderTransform><ScaleTransform x:Name="HapticMedian" ScaleX="0"/></Rectangle.RenderTransform>
+                                    </Rectangle>
+                                </Grid>
                                 <TextBlock x:Name="HapticLatencyDetails" Style="{StaticResource Body}" />
                                 <TextBlock x:Name="HapticLatencyBoundary" Style="{StaticResource Body}" Margin="0,2,0,0" />
                             </StackPanel>
                         </UniformGrid>
+                        <TextBlock x:Name="ScaleLabel" Style="{StaticResource Body}" />
                         <TextBlock x:Name="LatencyScope" Text="Overview uses the last 5 seconds of retained samples." Style="{StaticResource Body}" />
                         <Expander Header="Stage breakdown" Margin="0,8,0,0" x:Name="LatencyStages" Expanded="RefreshLatencyDetails">
                             <StackPanel Margin="0,4,0,0">
