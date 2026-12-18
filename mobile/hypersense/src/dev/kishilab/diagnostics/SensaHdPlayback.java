@@ -22,16 +22,20 @@ final class SensaHdPlayback {
 
     static PcmPlayback.Result play(SensaHdProtocol.Mode mode, Source source, int frames, PcmPlayback.Clock clock,
             PcmPlayback.Writer writer, PcmPlayback.Stop stop, PcmPlayback.Progress progress) {
-        boolean extended = mode != SensaHdProtocol.Mode.BASELINE;
+        boolean ultra = mode == SensaHdProtocol.Mode.ULTRA;
+        boolean design = mode == SensaHdProtocol.Mode.XL_DESIGN;
+        boolean spectralMode = mode.periodMs == 10 && !ultra;
+        boolean padded = spectralMode || mode == SensaHdProtocol.Mode.XL_STREAM;
         long period = mode.periodMs * 1_000_000L;
         PcmPlayback.Result result = new PcmPlayback.Result();
         result.planned = Math.max(0, frames);
-        byte[] report = new byte[extended ? SensaExtendedReport.USB_REPORT_BYTES : SensaHdProtocol.REPORT_BYTES];
+        byte[] report = new byte[padded ? SensaExtendedReport.USB_REPORT_BYTES : SensaHdProtocol.REPORT_BYTES];
         byte[] silence = new byte[report.length];
         int[] amplitudes = new int[2 * SensaHdProtocol.POINTS], frequencies = new int[2];
-        SensaExtendedReport.Frame frameData = extended ? new SensaExtendedReport.Frame(mode.duration) : null;
-        if (extended) SensaExtendedReport.encode(frameData, silence);
-        else SensaHdProtocol.encode(silence, amplitudes, frequencies);
+        SensaExtendedReport.Frame frameData = spectralMode ? new SensaExtendedReport.Frame(mode.duration) : null;
+        if (design) frameData.grips[0].bandCount = frameData.grips[1].bandCount = 1;
+        if (spectralMode) SensaExtendedReport.encode(frameData, silence);
+        else SensaHdProtocol.encode(silence, amplitudes, frequencies, mode.duration);
         if (stop.requestedAt() >= 0) return result;
         boolean effectOutstanding = false;
         try {
@@ -40,10 +44,10 @@ final class SensaHdPlayback {
             if (source == null) return result;
 
             boolean live = frames < 0;
-            SensaHdRenderer renderer = extended ? null : new SensaHdRenderer();
-            SensaSpectralRenderer spectral = extended ? new SensaSpectralRenderer() : null;
+            SensaHdRenderer renderer = spectralMode ? null : new SensaHdRenderer();
+            SensaSpectralRenderer spectral = spectralMode ? new SensaSpectralRenderer() : null;
             short[] stereo = new short[2 * mode.pairs()];
-            long deadline = clock.now() + ((live || extended) ? period : 0);
+            long deadline = clock.now() + ((live || mode.periodMs == 10) ? period : 0);
             for (int frame = 0; live || frame < frames; frame++) {
                 clock.waitUntil(deadline, stop);
                 if (stop.requestedAt() >= 0) break;
@@ -51,21 +55,23 @@ final class SensaHdPlayback {
                 if (start - deadline >= period) {
                     if (!live) throw new IOException("Profile F missed a playback deadline.");
                     source.recover();
-                    if (extended) spectral.reset();
+                    if (spectralMode) spectral.reset();
+                    if (ultra) renderer.resetUltra();
                     Arrays.fill(stereo, (short)0);
                 } else {
                     source.read(stereo, frame);
                 }
                 if (stop.requestedAt() >= 0) break;
                 boolean audible = false;
-                if (extended) {
+                if (spectralMode) {
                     if (!source.continuous()) spectral.reset();
-                    spectral.render(stereo, frameData);
+                    spectral.render(stereo, frameData, !design);
                     if (!source.continuous()) spectral.reset();
                     for (SensaExtendedReport.Grip grip : frameData.grips)
                         audible |= grip.bandCount != 0 || grip.transientCount != 0;
                 } else {
-                    renderer.render(stereo, amplitudes, frequencies);
+                    if (ultra) renderer.renderUltra(stereo, amplitudes, frequencies, source.continuous());
+                    else renderer.render(stereo, amplitudes, frequencies);
                     for (int amplitude : amplitudes) audible |= amplitude != 0;
                 }
                 if (stop.requestedAt() >= 0) break;
@@ -74,7 +80,8 @@ final class SensaHdPlayback {
                 if (prepared - start >= period) {
                     if (!live) throw new IOException("Profile F missed a render deadline.");
                     source.recover();
-                    if (extended) spectral.reset();
+                    if (spectralMode) spectral.reset();
+                    if (ultra) renderer.resetUltra();
                     if (effectOutstanding) {
                         requireComplete(writer.write(silence), silence.length);
                         effectOutstanding = false;
@@ -84,8 +91,9 @@ final class SensaHdPlayback {
                 }
                 // One silence frame ends a prior effect. No repeated idle traffic keeps the Kishi awake.
                 if (!live || audible || effectOutstanding) {
-                    if (extended) SensaExtendedReport.encode(frameData, report);
-                    else SensaHdProtocol.encode(report, amplitudes, frequencies);
+                    if (!audible) System.arraycopy(silence, 0, report, 0, report.length);
+                    else if (spectralMode) SensaExtendedReport.encode(frameData, report);
+                    else SensaHdProtocol.encode(report, amplitudes, frequencies, mode.duration);
                     effectOutstanding = true;
                     requireComplete(writer.write(report), report.length);
                     effectOutstanding = audible;
@@ -96,7 +104,7 @@ final class SensaHdPlayback {
                     result.completed++;
                 }
                 // Use the actual slot start so an overrun never sends a catch-up burst.
-                deadline = Math.max(deadline + period, start + (extended ? period : period / 2));
+                deadline = Math.max(deadline + period, start + (mode == SensaHdProtocol.Mode.BASELINE ? period / 2 : period));
                 if (!live) progress.update(frame + 1, result.firstFrameNs, result.lastFrameNs);
                 else if (frame % 32 == 31) progress.update(result.completed, result.firstFrameNs, result.lastFrameNs);
             }

@@ -11,7 +11,10 @@ public final class SensaHdProtocol {
     public enum Mode {
         BASELINE("30 ms single-band comparison", 30, 30),
         SDK_10("10 ms three-band + transients (SDK duration 10)", 10, 10),
-        OPENNOW_10("10 ms three-band + transients (OpenNOW duration 40)", 10, 40);
+        OPENNOW_10("10 ms three-band + transients (OpenNOW duration 40)", 10, 40),
+        ULTRA("Ultra · 10 ms stereo envelopes", 10, 10),
+        XL_DESIGN("XL HID · 10 ms negotiated three-band", 10, 40),
+        XL_STREAM("XL · 30 ms stream only", 30, 30);
 
         public final String label;
         final int periodMs, duration;
@@ -25,6 +28,46 @@ public final class SensaHdProtocol {
         public int pairs() { return SensaHdRenderer.RATE * periodMs / 1000; }
     }
 
+    /** Routes are attachment identities, never fallback choices for failed transfers. */
+    public enum Route {
+        PRO(0x0724, "Kishi V3 Pro", 4, Mode.BASELINE, Mode.SDK_10, Mode.OPENNOW_10),
+        ULTRA(0x071a, "Kishi Ultra", 5, Mode.ULTRA),
+        XL_HID(0x0727, "Kishi V3 Pro XL · HID", 4, Mode.XL_DESIGN),
+        XL_ANDROID(0x0729, "Kishi V3 Pro XL · Android", 0, Mode.XL_STREAM);
+
+        public final int pid;
+        public final String title;
+        private final int endpoint;
+        private final Mode[] choices;
+
+        Route(int pid, String title, int endpoint, Mode... choices) {
+            this.pid = pid;
+            this.title = title;
+            this.endpoint = endpoint;
+            this.choices = choices;
+        }
+
+        public Mode[] modes() { return choices.clone(); }
+
+        public boolean accepts(Mode mode) {
+            for (Mode choice : choices) if (choice == mode) return true;
+            return false;
+        }
+
+        public static Route identify(int vendor, int pid) {
+            if (vendor == VENDOR) for (Route route : values()) if (route.pid == pid) return route;
+            return null;
+        }
+
+        boolean matches(String name, int id, int alt, int cls, int count,
+                int out, int outType, int outSize, int in, int inType, int inSize) {
+            if (this == XL_ANDROID && !"Razer HD Haptics Specifications".equals(name)) return false;
+            return id == INTERFACE && alt == 0 && cls == 3 && count == 2 &&
+                    out >= 1 && out <= 15 && (endpoint == 0 || out == endpoint) && in == (out | 128) &&
+                    outType == 3 && inType == 3 && outSize == ENDPOINT_BYTES && inSize == ENDPOINT_BYTES;
+        }
+    }
+
     private SensaHdProtocol() { }
 
     public static boolean isV3Pro(int vendor, int product) {
@@ -33,18 +76,21 @@ public final class SensaHdProtocol {
 
     static boolean matchesInterface(int id, int alt, int classId, int count,
             int outAddress, int outType, int outSize, int inAddress, int inType, int inSize) {
-        return id == INTERFACE && alt == 0 && classId == 3 && count == 2 &&
-                outAddress == OUT && outType == 3 && outSize == ENDPOINT_BYTES &&
-                inAddress == IN && inType == 3 && inSize == ENDPOINT_BYTES;
+        return Route.PRO.matches(null, id, alt, classId, count, outAddress, outType, outSize,
+                inAddress, inType, inSize);
     }
 
     static void encode(byte[] packet, int[] amplitudes, int[] frequencies) {
+        encode(packet, amplitudes, frequencies, DURATION_FIELD);
+    }
+
+    static void encode(byte[] packet, int[] amplitudes, int[] frequencies, int duration) {
         java.util.Arrays.fill(packet, (byte)0);
         packet[0] = 2;
         packet[1] = REPORT_BYTES - 1;
         packet[3] = 1;
         packet[4] = 0x0e;
-        int bit = write(packet, 40, DURATION_FIELD, 7);
+        int bit = write(packet, 40, duration, 7);
         for (int channel = 0; channel < 2; channel++) {
             bit = write(packet, bit, 1, 1); // One band per grip.
             for (int point = 0; point < POINTS; point++) {

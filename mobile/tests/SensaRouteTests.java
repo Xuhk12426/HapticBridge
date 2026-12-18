@@ -1,0 +1,114 @@
+package dev.kishilab.diagnostics;
+
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+import dev.kishilab.diagnostics.SensaHdProtocol.Mode;
+import dev.kishilab.diagnostics.SensaHdProtocol.Route;
+
+final class SensaRouteTests {
+    private static final String GRIP = "{\"BodypartID\":216,\"StreamCharacteristics\":{\"Bands\":3,\"Points\":4,\"Transients\":2}," +
+            "\"Characteristics\":{\"ValueReport\":[{\"FrequencyMin\":30,\"FrequencyMax\":400}]}}";
+    private static final String DATA = "{\"StreamBodyType\":1,\"Bodypart\":[" + GRIP + "," + GRIP.replace("216","116") + "]}";
+
+    static void run() throws IOException {
+        for (int pid : new int[]{0x719,0x37,0x728,0x721}) check(Route.identify(0x1532, pid) == null);
+        for (Route route : Route.values()) {
+            check(Route.identify(0x1532, route.pid) == route && Route.identify(0, route.pid) == null);
+            int ep = route == Route.ULTRA ? 5 : 4;
+            String name = "Razer HD Haptics Specifications";
+            check(route.matches(name,4,0,3,2,ep,3,64,128+ep,3,64));
+            check(!route.matches(name,4,0,3,2,ep,3,64,129+ep,3,64));
+            check(!route.matches(name,4,1,3,2,ep,3,64,128+ep,3,64));
+            check(!route.matches(name,4,0,3,2,ep,3,32,128+ep,3,64));
+            for (Mode m : Mode.values()) check(route.accepts(m) == Arrays.asList(route.modes()).contains(m));
+        }
+        check(!Route.XL_ANDROID.matches(null,4,0,3,2,4,3,64,132,3,64));
+        check(!Route.ULTRA.matches(null,4,0,3,2,4,3,64,132,3,64));
+        check(!Route.XL_HID.accepts(Mode.XL_STREAM) && !Route.PRO.accepts(Mode.ULTRA));
+        for (Mode mode : new Mode[]{Mode.ULTRA, Mode.XL_STREAM, Mode.XL_DESIGN}) {
+            for (int side = 0; side < 2; side++) playback(mode, side);
+        }
+        for (String invalid : new String[]{DATA.replace("216","116"), DATA.replace("400","401"),
+                DATA.replace("\"Bands\":3","\"Bands\":3,\"Bands\":3"), DATA.replace("30,", "30.0,"),
+                "{}", DATA+"!", DATA.replace("Points",""), "[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[["}) {
+            try { SensaDesignSession.validate(invalid); throw new AssertionError(); }
+            catch (IOException expected) { }
+        }
+        for (int fault = 0; fault < 7; fault++) {
+            Peer peer = new Peer(fault);
+            boolean failed = false;
+            try (SensaDesignSession session = new SensaDesignSession(peer, peer.stop)) { session.open(); }
+            catch (IOException expected) { failed = true; }
+            check(failed == (fault != 0 && fault != 6));
+            check(peer.modes.equals(fault == 0 || fault == 4 ? Arrays.asList(0,2) : new ArrayList<Integer>()));
+        }
+        System.out.println("Sensa route isolation, stereo, cadence, metadata, cancellation and mode recovery passed.");
+    }
+
+    private static final class Peer implements SensaDesignSession.Exchange {
+        final byte[] data = DATA.getBytes(StandardCharsets.UTF_8);
+        final List<Integer> modes = new ArrayList<>();
+        final PcmPlayback.Stop stop = new PcmPlayback.Stop();
+        final int fault;
+        Peer(int fault) { this.fault = fault; }
+        public int transfer(byte[] out, byte[] in) {
+            check(out.length == 64 && out[0] == 2 && out[2] == 0 && out[3] == 1);
+            System.arraycopy(out, 0, in, 0, 64);
+            in[0] = 1;
+            switch (out[4] & 255) {
+                case 0x90:
+                    in[5] = (byte)(data.length >> 8);
+                    in[6] = (byte)data.length;
+                    if (fault == 1) in[5] = 127;
+                    break;
+                case 0x91:
+                    int start = (out[5] & 255)*256 + (out[6] & 255);
+                    check(out[7] > 0 && out[7] <= 50 && out[1] == 9);
+                    System.arraycopy(data, start, in, 8, out[7]);
+                    in[1] = (byte)(7 + out[7]);
+                    if (fault == 2) in[6]++;
+                    if (fault == 5) stop.request(1);
+                    break;
+                case 0x87: in[5] = (byte)(fault == 3 ? 1 : fault == 6 ? 0 : 2); break;
+                case 7:
+                    modes.add((int)out[5]);
+                    if (fault == 4 && out[5] == 0) return -1;
+                    break;
+                default: throw new AssertionError();
+            }
+            return 64;
+        }
+    }
+
+    private static void playback(Mode mode, int side) {
+        long[] time = {0};
+        List<byte[]> frames = new ArrayList<>();
+        PcmPlayback.Clock clock = new PcmPlayback.Clock() {
+            public long now() { return time[0]; }
+            public void waitUntil(long deadline, PcmPlayback.Stop stop) { time[0] = deadline; }
+        };
+        PcmPlayback.Result result = SensaHdPlayback.play(mode, (pcm, n) -> {
+            for (int i = 0; i < mode.pairs(); i++)
+                pcm[i*2+side] = (short)(31500*Math.sin(i*Math.PI/10));
+        }, 5, clock, report -> {
+            frames.add(report.clone());
+            return report.length;
+        }, new PcmPlayback.Stop(), (n,a,b) -> {});
+        check(result.error == null && result.completed == 5 && result.stopWrites == 1);
+        check(result.lastFrameNs-result.firstFrameNs == mode.periodMs*4_000_000L);
+        check(Arrays.equals(frames.get(0),frames.get(6)));
+        byte[] packet = frames.get(5);
+        check(packet.length == (mode == Mode.ULTRA ? 20 : 64));
+        SensaExtendedReport.Frame decoded = SensaExtendedReport.decode(packet);
+        check(decoded.duration == mode.duration && decoded.grips[side].bandCount > 0);
+        check(decoded.grips[side].bands[0].amplitudes[2] > 50);
+        for (SensaExtendedReport.Grip grip : decoded.grips) check(grip.transientCount == 0);
+        for (int i=0;i<decoded.grips[1-side].bandCount;i++)
+            for (int level : decoded.grips[1-side].bands[i].amplitudes) check(level == 0);
+    }
+
+    private static void check(boolean condition) { if (!condition) throw new AssertionError(); }
+}

@@ -64,6 +64,10 @@ final class SensaSpectralRenderer {
     }
 
     void render(short[] stereo, SensaExtendedReport.Frame frame) {
+        render(stereo, frame, true);
+    }
+
+    void render(short[] stereo, SensaExtendedReport.Frame frame, boolean allowEvents) {
         if (stereo.length != SLOT_PAIRS * 2 || frame.duration < SLOT_MS)
             throw new IllegalArgumentException("Expected a 10 ms slot of 4 kHz stereo.");
         for (int side = 0; side < histories.length; side++) {
@@ -77,7 +81,7 @@ final class SensaSpectralRenderer {
             }
             System.arraycopy(history, 0, signal, 0, WINDOW);
             fit();
-            int count = findAttacks(history);
+            int count = allowEvents ? findAttacks(history) : 0;
             if (count > 0) fit();
             writeTransients(grip, count);
             writeAmplitudes(grip);

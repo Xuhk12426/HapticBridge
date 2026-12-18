@@ -12,7 +12,8 @@ public final class SensaHdTests {
     private static final long PERIOD = SensaHdPlayback.PERIOD_NS;
     private static final SensaHdRenderer RENDERER = new SensaHdRenderer();
 
-    public static void main(String[] args) {
+    public static void main(String[] args) throws java.io.IOException {
+        SensaRouteTests.run();
         descriptors();
         wire();
         signals();

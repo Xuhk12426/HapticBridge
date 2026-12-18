@@ -45,22 +45,44 @@ final class SensaHdRenderer {
         for (int i = 0; i < PAIRS; i++) basis[i] *= WINDOW[i] / norm;
     }
 
+    private short[] history;
+
+    void resetUltra() {
+        if (history != null) java.util.Arrays.fill(history, (short)0);
+    }
+
+    // Track pitch across 30 ms, but use only the current 10 ms for the four envelope points.
+    void renderUltra(short[] slot, int[] amplitudes, int[] frequencies, boolean continuous) {
+        if (history == null) history = new short[PAIRS * 2];
+        if (!continuous) resetUltra();
+        int start = history.length - slot.length;
+        System.arraycopy(history, slot.length, history, 0, start);
+        System.arraycopy(slot, 0, history, start, slot.length);
+        renderWindow(history, start, amplitudes, frequencies);
+        if (!continuous) resetUltra();
+    }
+
     void render(short[] stereo, int[] amplitudes, int[] frequencies) {
+        renderWindow(stereo, 0, amplitudes, frequencies);
+    }
+
+    private void renderWindow(short[] stereo, int first, int[] amplitudes, int[] frequencies) {
+        int segment = (stereo.length - first) / (2 * SensaHdProtocol.POINTS);
         for (int channel = 0; channel < 2; channel++) {
             int peak = 0;
             int mean = 0;
-            for (int i = channel; i < stereo.length; i += 2) mean += stereo[i];
-            double offset = (double)mean / PAIRS;
+            for (int i = first + channel; i < stereo.length; i += 2) mean += stereo[i];
+            double offset = (double)mean / (segment * 4);
             int base = channel * SensaHdProtocol.POINTS;
             for (int point = 0; point < SensaHdProtocol.POINTS; point++) {
                 double power = 0;
-                int start = point * SEGMENT * 2 + channel;
-                for (int i = start; i < start + SEGMENT * 2; i += 2) {
+                int start = first + point * segment * 2 + channel;
+                for (int i = start; i < start + segment * 2; i += 2) {
                     double centered = stereo[i] - offset;
                     power += centered * centered;
                 }
                 // A sine with peak A has RMS A/sqrt(2). Quantize only at the protocol boundary.
-                int amplitude = (int)Math.round(Math.sqrt(2 * power / SEGMENT) * SensaHdProtocol.MAX_AMPLITUDE / 32768);
+                int amplitude = (int)Math.round(Math.sqrt(2 * power / segment) * SensaHdProtocol.MAX_AMPLITUDE / 32768);
                 amplitudes[base + point] = Math.min(SensaHdProtocol.MAX_AMPLITUDE, amplitude);
                 peak = Math.max(peak, amplitude);
             }

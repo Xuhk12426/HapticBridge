@@ -484,25 +484,44 @@ public final class MainActivity extends Activity {
     private void confirmSensa() {
         UsbDevice candidate = usb.sensaCandidate();
         if (candidate == null || StreamingService.running || startingService) return;
-        new android.app.AlertDialog.Builder(this).setTitle("Experimental Sensa HD · Profile F")
-                .setMessage("Physical output and sustained operating limits are unverified. Start with a short test. Confirm this Kishi V3 Pro is in HID mode and runs firmware 2.0.0.0. "
-                        + "Use Razer Nexus to check the installed version, then close Nexus to free the haptics interface.")
-                .setNegativeButton("Cancel", null)
-                .setPositiveButton("Confirm firmware 2.0.0.0", (dialog, which) -> {
-                    if (!StreamingService.running && !startingService) {
-                        SensaHdProtocol.Mode[] modes = SensaHdProtocol.Mode.values();
-                        String[] labels = new String[modes.length];
-                        for (int i = 0; i < modes.length; i++) labels[i] = modes[i].label;
-                        new android.app.AlertDialog.Builder(this).setTitle("Choose experimental Profile F timing")
-                                .setItems(labels, (choice, index) -> {
-                                    if (StreamingService.running || startingService || usb.session.status().busy) return;
-                                    usb.confirmSensa(candidate, modes[index]);
-                                    refreshInput();
-                                    render();
-                                }).setNegativeButton("Cancel", null).show();
-                    }
-                    render();
-                }).show();
+        SensaHdProtocol.Route route = SensaHdProtocol.Route.identify(candidate.getVendorId(), candidate.getProductId());
+        if (route == null) return;
+        EditText firmware = new EditText(this);
+        firmware.setHint(route == SensaHdProtocol.Route.PRO ? "2.0.0.0" : "Firmware version from Nexus");
+        firmware.setSingleLine();
+        firmware.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(19)});
+        String setup = route == SensaHdProtocol.Route.XL_HID ?
+                "Checks the firmware layout, temporarily switches to design mode if needed, and attempts to restore it on exit." :
+                "Sends stream reports only. The first silent report must receive a matching echo.";
+        android.app.AlertDialog dialog = new android.app.AlertDialog.Builder(this)
+                .setTitle(route.title + " · Experimental")
+                .setMessage(String.format(Locale.ROOT, "USB 1532:%04X · Interface 4\n", route.pid) +
+                        "Check the model and firmware in Razer Nexus, then close Nexus. " +
+                        (route == SensaHdProtocol.Route.PRO ? "Requires HID firmware 2.0.0.0. " :
+                        "No firmware revision has been physically verified by HapticBridge. ") +
+                        setup + "\n\nPhysical output and sustained limits are unknown. Start with a short test. " +
+                        "Approval lasts for this attachment only. Enter the installed firmware version.")
+                .setView(firmware).setNegativeButton("Cancel", null)
+                .setPositiveButton("Review transport", null).show();
+        dialog.getButton(android.app.AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+            String revision = firmware.getText().toString().trim();
+            if (!revision.matches("[0-9]{1,4}(\\.[0-9]{1,4}){1,3}") ||
+                    (route == SensaHdProtocol.Route.PRO && !revision.equals("2.0.0.0"))) {
+                firmware.setError("Check the numeric firmware version in Nexus.");
+                return;
+            }
+            dialog.dismiss();
+            SensaHdProtocol.Mode[] modes = route.modes();
+            String[] labels = new String[modes.length];
+            for (int i = 0; i < modes.length; i++) labels[i] = modes[i].label;
+            new android.app.AlertDialog.Builder(this).setTitle("Enable Profile F · " + revision)
+                    .setItems(labels, (choice, index) -> {
+                        if (StreamingService.running || startingService || usb.session.status().busy) return;
+                        usb.confirmSensa(candidate, modes[index]);
+                        refreshInput();
+                        render();
+                    }).setNegativeButton("Cancel", null).show();
+        });
     }
 
     void grantController() {

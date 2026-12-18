@@ -14,6 +14,7 @@ import dev.kishilab.diagnostics.HyperSenseOutput;
 import dev.kishilab.diagnostics.PcmPlayback;
 import dev.kishilab.diagnostics.SensaHdOutput;
 import dev.kishilab.diagnostics.SensaHdProtocol.Mode;
+import dev.kishilab.diagnostics.SensaHdProtocol.Route;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.UUID;
@@ -131,8 +132,16 @@ final class UsbController implements AutoCloseable {
         return candidate;
     }
 
+    private static boolean matches(UsbDevice original, UsbDevice current, Mode mode) {
+        if (current == null || !original.equals(current) || original.getVendorId() != current.getVendorId()
+                || original.getProductId() != current.getProductId() || !original.getVersion().equals(current.getVersion()))
+            return false;
+        Route route = Route.identify(current.getVendorId(), current.getProductId());
+        return route != null && route.accepts(mode) && SensaHdOutput.isCandidate(current);
+    }
+
     void confirmSensa(UsbDevice device, Mode mode) {
-        if (device != null && device.equals(sensaCandidate())) {
+        if (device != null && matches(device, sensaCandidate(), mode)) {
             session.disconnect();
             confirmedSensa = new SensaApproval(device, mode);
             refresh();
@@ -145,7 +154,7 @@ final class UsbController implements AutoCloseable {
 
     static Mode sensaMode(UsbDevice device) {
         SensaApproval approval = confirmedSensa;
-        return approval != null && approval.device.equals(device) && SensaHdOutput.isCandidate(device) ? approval.mode : null;
+        return approval != null && matches(approval.device, device, approval.mode) ? approval.mode : null;
     }
 
     int pairsPerFrame(UsbDevice device) {
@@ -176,7 +185,7 @@ final class UsbController implements AutoCloseable {
         if (controller == null) return "No supported Kishi haptics attachment";
         String name = controller.getProductName();
         if (name != null && !name.isEmpty()) return name;
-        return approvedSensa(controller) ? "Razer Kishi V3 Pro" : "Razer Kishi V2 Pro";
+        return approvedSensa(controller) ? "Razer " + Route.identify(controller.getVendorId(), controller.getProductId()).title : "Razer Kishi V2 Pro";
     }
 
     void requestPermission() {

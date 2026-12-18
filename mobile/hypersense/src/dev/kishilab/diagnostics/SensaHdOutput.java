@@ -1,6 +1,7 @@
 package dev.kishilab.diagnostics;
 
 import android.hardware.usb.UsbDevice;
+import dev.kishilab.diagnostics.SensaHdProtocol.Route;
 import android.hardware.usb.UsbDeviceConnection;
 import android.hardware.usb.UsbEndpoint;
 import android.hardware.usb.UsbInterface;
@@ -26,31 +27,35 @@ public final class SensaHdOutput {
     public static synchronized void run(UsbManager manager, UsbDevice device, PcmClip clip, LivePcmBuffer live,
             SensaHdProtocol.Mode mode, PcmPlayback.Stop stop, HyperSenseOutput.Events events) throws IOException {
         UsbInterface face = findInterface(device);
-        if (face == null || !manager.hasPermission(device) ||
+        Route route = device == null ? null : Route.identify(device.getVendorId(), device.getProductId());
+        if (face == null || route == null || !route.accepts(mode) || !manager.hasPermission(device) ||
                 !device.equals(manager.getDeviceList().get(device.getDeviceName())))
-            throw new IOException("The confirmed V3 Pro HID attachment is unavailable.");
+            throw new IOException("The approved Profile F attachment is unavailable.");
         if (clip != null && (!clip.firmwareNative || clip.configuration != null || clip.sampleRate() != SensaHdRenderer.RATE))
             throw new IOException("Profile F requires full-range 4 kHz stereo PCM.");
         if (live != null && !live.isFirmwareNative()) throw new IOException("Profile F requires the full-range live PCM buffer.");
         if (stop.requestedAt() >= 0) return;
         UsbDeviceConnection connection = manager.openDevice(device);
-        if (connection == null) throw new IOException("Android could not open the V3 Pro.");
+        if (connection == null) throw new IOException("Android could not open the Kishi.");
 
         boolean claimed = false;
         try {
             claimed = connection.claimInterface(face, false) || connection.claimInterface(face, true);
-            if (!claimed) throw new IOException("Could not claim the V3 Pro haptics interface.");
-            UsbEndpoint out = endpoint(face, SensaHdProtocol.OUT), in = endpoint(face, SensaHdProtocol.IN);
+            if (!claimed) throw new IOException("Could not claim the Kishi haptics interface.");
+            UsbEndpoint out = endpoint(face, 0), in = endpoint(face, 128);
+            SensaDesignSession.Exchange exchange = (packet, response) -> {
+                int timeout = packet[4] == 14 ? TRANSFER_TIMEOUT_MS : 100;
+                if (connection.bulkTransfer(out, packet, packet.length, timeout) != packet.length) return -1;
+                return connection.bulkTransfer(in, response, response.length, timeout);
+            };
             byte[] reply = new byte[SensaHdProtocol.ENDPOINT_BYTES];
             PcmPlayback.Writer writer = new PcmPlayback.Writer() {
                 private boolean ready;
 
-                @Override public int write(byte[] packet) {
+                @Override public int write(byte[] packet) throws IOException {
                     try {
-                        int sent = connection.bulkTransfer(out, packet, packet.length, TRANSFER_TIMEOUT_MS);
-                        int received = sent == packet.length ?
-                                connection.bulkTransfer(in, reply, reply.length, TRANSFER_TIMEOUT_MS) : -1;
-                        boolean acknowledged = mode == SensaHdProtocol.Mode.BASELINE ?
+                        int received = exchange.transfer(packet, reply);
+                        boolean acknowledged = packet.length == SensaHdProtocol.REPORT_BYTES ?
                                 SensaHdProtocol.acknowledges(packet, reply, received) :
                                 SensaExtendedReport.acknowledges(packet, reply, received);
                         if (acknowledged) {
@@ -58,7 +63,7 @@ public final class SensaHdOutput {
                                 ready = true;
                                 events.initialized();
                             }
-                            return sent;
+                            return packet.length;
                         }
                     } catch (SecurityException error) {
                         events.transferFailed();
@@ -77,7 +82,7 @@ public final class SensaHdOutput {
                 source = new SensaHdPlayback.Source() {
                     private boolean continuous = true;
                     @Override public void read(short[] stereo, int frame) {
-                        if (mode == SensaHdProtocol.Mode.BASELINE) live.readForSensa(stereo, scratch);
+                        if (mode.periodMs == 30) live.readForSensa(stereo, scratch);
                         else continuous = live.readExtendedSensa(stereo);
                     }
                     @Override public boolean continuous() { return continuous; }
@@ -92,9 +97,12 @@ public final class SensaHdOutput {
                     System.arraycopy(clip.samples, offset, stereo, 0, Math.min(stereo.length, clip.samples.length - offset));
                 };
             }
-            PcmPlayback.Result result = SensaHdPlayback.play(mode, source, frames, CLOCK, writer, stop, events::progress);
-            events.finished(result);
-            if (result.error != null) throw new IOException(result.error);
+            try (SensaDesignSession design = route == Route.XL_HID ? new SensaDesignSession(exchange, stop) : null) {
+                if (design != null) design.open();
+                PcmPlayback.Result result = SensaHdPlayback.play(mode, source, frames, CLOCK, writer, stop, events::progress);
+                events.finished(result);
+                if (result.error != null) throw new IOException(result.error);
+            }
         } finally {
             try {
                 if (claimed) connection.releaseInterface(face);
@@ -105,22 +113,27 @@ public final class SensaHdOutput {
     }
 
     private static UsbInterface findInterface(UsbDevice device) {
-        if (device == null || !SensaHdProtocol.isV3Pro(device.getVendorId(), device.getProductId()) ||
-                device.getConfigurationCount() != 1) return null;
+        if (device == null || device.getConfigurationCount() != 1) return null;
+        Route route = Route.identify(device.getVendorId(), device.getProductId());
+        if (route == null) return null;
+        UsbInterface match = null;
         for (int i = 0; i < device.getInterfaceCount(); i++) {
             UsbInterface face = device.getInterface(i);
-            UsbEndpoint out = endpoint(face, SensaHdProtocol.OUT), in = endpoint(face, SensaHdProtocol.IN);
-            if (out != null && in != null && SensaHdProtocol.matchesInterface(face.getId(), face.getAlternateSetting(),
-                    face.getInterfaceClass(), face.getEndpointCount(), out.getAddress(), out.getType(), out.getMaxPacketSize(),
-                    in.getAddress(), in.getType(), in.getMaxPacketSize())) return face;
+            if (face.getId() != SensaHdProtocol.INTERFACE) continue;
+            UsbEndpoint out = endpoint(face, 0), in = endpoint(face, 128);
+            if (match != null || out == null || in == null || !route.matches(face.getName(), face.getId(),
+                    face.getAlternateSetting(), face.getInterfaceClass(), face.getEndpointCount(),
+                    out.getAddress(), out.getType(), out.getMaxPacketSize(),
+                    in.getAddress(), in.getType(), in.getMaxPacketSize())) return null;
+            match = face;
         }
-        return null;
+        return match;
     }
 
-    private static UsbEndpoint endpoint(UsbInterface face, int address) {
+    private static UsbEndpoint endpoint(UsbInterface face, int direction) {
         for (int i = 0; i < face.getEndpointCount(); i++) {
             UsbEndpoint endpoint = face.getEndpoint(i);
-            if (endpoint.getAddress() == address) return endpoint;
+            if (endpoint.getDirection() == direction) return endpoint;
         }
         return null;
     }
