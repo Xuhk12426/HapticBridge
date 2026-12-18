@@ -55,6 +55,21 @@ final class SensaSpectralRenderer {
     private int bands;
     private double mean;
 
+    // An effect author can consume the fit before any Direct USB quantization.
+    interface Analysis {
+        void carrier(int side, int band, int point, double amplitude, double hz);
+        void impulse(int side, double seconds, double amplitude);
+    }
+
+    private double threshold = HALF_LEVEL;
+
+    void analyze(short[] stereo, Analysis sink) {
+        if (stereo.length != 2 * SLOT_PAIRS || sink == null) throw new IllegalArgumentException();
+        threshold = 0.5 / 32768;
+        try { decompose(stereo, null, true, SLOT_PAIRS, 3, sink); }
+        finally { threshold = HALF_LEVEL; }
+    }
+
     void reset() {
         for (double[] history : histories) Arrays.fill(history, 0);
     }
@@ -70,7 +85,7 @@ final class SensaSpectralRenderer {
     void render(short[] stereo, SensaExtendedReport.Frame frame, boolean allowEvents) {
         if (stereo.length != SLOT_PAIRS * 2 || frame.duration < SLOT_MS)
             throw new IllegalArgumentException("Expected a 10 ms slot of 4 kHz stereo.");
-        decompose(stereo, frame, allowEvents, SLOT_PAIRS, 3);
+        decompose(stereo, frame, allowEvents, SLOT_PAIRS, 3, null);
     }
 
     // 0729 uses four 7.5 ms keyframes. Fit at most two actual carriers, without
@@ -78,27 +93,28 @@ final class SensaSpectralRenderer {
     void renderXlStream(short[] stereo, SensaExtendedReport.Frame frame) {
         if (stereo.length != 2 * SensaHdRenderer.PAIRS || frame.duration != 30)
             throw new IllegalArgumentException("Expected a 30 ms XL stream frame.");
-        decompose(stereo, frame, false, SensaHdRenderer.PAIRS, 2);
+        decompose(stereo, frame, false, SensaHdRenderer.PAIRS, 2, null);
     }
 
     private void decompose(short[] stereo, SensaExtendedReport.Frame frame, boolean allowEvents,
-                           int pairs, int limit) {
+                           int pairs, int limit, Analysis analysis) {
         int start = WINDOW - pairs;
         for (int side = 0; side < histories.length; side++) {
             double[] history = histories[side];
             System.arraycopy(history, pairs, history, 0, start);
             for (int i = 0; i < pairs; i++) history[start + i] = stereo[2 * i + side] / 32768.0;
-            SensaExtendedReport.Grip grip = frame.grips[side];
+            SensaExtendedReport.Grip grip = frame == null ? null : frame.grips[side];
             if (isSilent(history, start)) {
-                grip.bandCount = grip.transientCount = 0;
+                if (grip != null) grip.bandCount = grip.transientCount = 0;
+                else Arrays.fill(history, 0);
                 continue;
             }
             System.arraycopy(history, 0, signal, 0, WINDOW);
             fit(limit);
             int count = allowEvents ? findAttacks(history) : 0;
             if (count > 0) fit(limit);
-            writeTransients(grip, count);
-            writeAmplitudes(grip, pairs);
+            writeTransients(grip, count, analysis, side);
+            writeAmplitudes(grip, pairs, analysis, side);
         }
     }
 
@@ -164,7 +180,7 @@ final class SensaSpectralRenderer {
             double x = (even * NORM_ODD[code] - odd * CROSS[code]) * INVERSE_DET[code];
             double y = (odd * NORM_EVEN[code] - even * CROSS[code]) * INVERSE_DET[code];
             double power = even * x + odd * y;
-            if (power > bestPower && x * x + y * y >= HALF_LEVEL * HALF_LEVEL) {
+            if (power > bestPower && x * x + y * y >= threshold * threshold) {
                 best = code;
                 bestPower = power;
             }
@@ -240,7 +256,7 @@ final class SensaSpectralRenderer {
                 }
             }
             // A crest test classifies sparse attacks. Their encoded strength uses the peak.
-            if (peak < HALF_LEVEL || peak * peak * SLOT_PAIRS <= 16 * power) break;
+            if (peak < threshold || peak * peak * SLOT_PAIRS <= 16 * power) break;
             attackPeaks[found] = history[index];
             attacks[found++] = index;
             int tick = attackTick(index);
@@ -258,14 +274,19 @@ final class SensaSpectralRenderer {
         return found;
     }
 
-    private void writeTransients(SensaExtendedReport.Grip grip, int count) {
-        grip.transientCount = 0;
+    private void writeTransients(SensaExtendedReport.Grip grip, int count, Analysis analysis, int side) {
+        if (grip != null) grip.transientCount = 0;
         int first = count == 2 && attacks[0] > attacks[1] ? 1 : 0;
         for (int t = 0; t < count; t++) {
             int at = (first + t) % count;
             int sample = attacks[at];
             // Measure the original peak against the refitted tonal background, without averaging.
-            int amplitude = level(Math.abs(attackPeaks[at] - signal[sample] + residual[sample]));
+            double peak = Math.abs(attackPeaks[at] - signal[sample] + residual[sample]);
+            if (analysis != null) {
+                analysis.impulse(side, (sample - START) / (double)RATE, peak);
+                continue;
+            }
+            int amplitude = level(peak);
             if (amplitude == 0) continue;
             SensaExtendedReport.Transient out = grip.transients[grip.transientCount++];
             out.frequency = IMPACT_FREQUENCY;
@@ -278,13 +299,13 @@ final class SensaSpectralRenderer {
         return Math.min(SLOT_MS - 1, (index - START + 2) / 4);
     }
 
-    private void writeAmplitudes(SensaExtendedReport.Grip grip, int pairs) {
-        grip.bandCount = 0;
+    private void writeAmplitudes(SensaExtendedReport.Grip grip, int pairs, Analysis analysis, int side) {
+        if (grip != null) grip.bandCount = 0;
         for (int band = 0; band < bands; band++) {
-            SensaExtendedReport.Band out = grip.bands[grip.bandCount];
+            SensaExtendedReport.Band out = grip == null ? null : grip.bands[grip.bandCount];
             double x = coefficients[2 * band], y = coefficients[2 * band + 1];
             double magnitude = Math.hypot(x, y);
-            if (magnitude < HALF_LEVEL) continue;
+            if (magnitude < threshold) continue;
             boolean audible = false;
             for (int p = 0; p < SensaExtendedReport.POINTS; p++) {
                 int segment = pairs / SensaExtendedReport.POINTS;
@@ -296,7 +317,12 @@ final class SensaSpectralRenderer {
                     norm += carrier * carrier;
                 }
                 // Require one equivalent sample of carrier energy before resolving a local amplitude.
-                out.amplitudes[p] = level(magnitude + (norm >= 1 ? projection / norm : 0));
+                double value = magnitude + (norm >= 1 ? projection / norm : 0);
+                if (analysis != null) {
+                    analysis.carrier(side, band, p, value, hertz(selected[band]));
+                    continue;
+                }
+                out.amplitudes[p] = level(value);
                 out.frequencies[p] = selected[band];
                 audible |= out.amplitudes[p] != 0;
             }

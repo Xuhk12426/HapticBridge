@@ -7,7 +7,6 @@ final class HyperSenseProtocol {
     static final int NOMINAL_RATE = 18_000;
     static final int TARGET_PACKET_RATE = NOMINAL_RATE / PAIRS_PER_FRAME;
     static final int MAX_FRAMES = TARGET_PACKET_RATE / 2;
-    static final int PEAK_LIMIT = 12_000;
 
     enum ReferenceTrial {
         BASELINE(NOMINAL_RATE, 8500, 0, 0),
@@ -64,24 +63,14 @@ final class HyperSenseProtocol {
 
     static byte[] silentFrame() {
         byte[] frame = new byte[FRAME_BYTES];
-        encode(frame, new short[0], 0);
+        encodeFirmwareNative(frame, new short[0], 0);
         return frame;
     }
 
-    static void encode(byte[] frame, short[] stereo, int offset) {
-        framePcm(frame, stereo, offset, -PEAK_LIMIT, PEAK_LIMIT);
-    }
-
-    // The firmware reads signed PCM16 words. Keep the legacy guard on existing profiles.
     static void encodeFirmwareNative(byte[] frame, short[] stereo, int offset) {
-        framePcm(frame, stereo, offset, Short.MIN_VALUE, Short.MAX_VALUE);
-    }
-
-    static void framePcm(byte[] frame, short[] stereo, int offset, int minimum, int maximum) {
         System.arraycopy(HEADER, 0, frame, 0, HEADER.length);
         for (int i = 0; i < PAIRS_PER_FRAME * 2; i++) {
             int value = offset + i < stereo.length ? stereo[offset + i] : 0;
-            value = Math.max(minimum, Math.min(maximum, value));
             frame[10 + i * 2] = (byte) value;
             frame[11 + i * 2] = (byte) (value >> 8);
         }

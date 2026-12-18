@@ -14,12 +14,12 @@ public final class ProtocolTests {
         byte[] frame = new byte[64];
         Arrays.fill(frame, (byte) 0x7f);
         short[] input = {Short.MAX_VALUE, Short.MIN_VALUE, 0x1234, -1};
-        HyperSenseProtocol.encode(frame, input, 0);
-        check(sample(frame, 0) == 12000 && sample(frame, 1) == -12000, "peak limit");
+        HyperSenseProtocol.encodeFirmwareNative(frame, input, 0);
+        check(sample(frame, 0) == 32767 && sample(frame, 1) == -32768, "signed rails");
         check(sample(frame, 2) == 0x1234 && sample(frame, 3) == -1, "signed little-endian stereo");
         for (int i = 18; i < 62; i++) check(frame[i] == 0, "unused bytes cleared");
         check(frame[63] == 0 && (frame[62] & 255) == crc8(frame, 2, 62), "waveform CRC and trailer");
-        HyperSenseProtocol.encode(frame, input, input.length);
+        HyperSenseProtocol.encodeFirmwareNative(frame, input, input.length);
         check(Arrays.equals(quiet, frame), "frame reuse and tail silence");
 
         byte[][] reports = HyperSenseProtocol.startupReports();

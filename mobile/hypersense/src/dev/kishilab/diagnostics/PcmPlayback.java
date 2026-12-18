@@ -90,8 +90,7 @@ public final class PcmPlayback {
                 if (stop.requestedAt() >= 0) break;
                 boolean measured = timing != null && source.hasTimedPacket();
                 long processed = measured ? System.nanoTime() : 0;
-                if (source.isFirmwareNative()) HyperSenseProtocol.encodeFirmwareNative(packet, samples, 0);
-                else HyperSenseProtocol.encode(packet, samples, 0);
+                HyperSenseProtocol.encodeFirmwareNative(packet, samples, 0);
                 started = true;
                 long submitted = measured ? System.nanoTime() : 0;
                 if (writer.write(packet) != packet.length) throw new IOException("USB returned an incomplete waveform packet.");
@@ -150,12 +149,7 @@ public final class PcmPlayback {
 
     public static Result play(PcmClip clip, int packetRate, Clock clock, Writer writer, Stop stop,
             Progress progress) {
-        if (packetRate != PACKETS_PER_SECOND && packetRate != PACKETS_PER_SECOND / 2) {
-            throw new IllegalArgumentException("Choose the verified cadence or the half-rate comparison.");
-        }
-        if (packetRate != PACKETS_PER_SECOND && clip.samples.length > 2 * PcmClip.RATE * 2) {
-            throw new IllegalArgumentException("Half-rate timing trials are limited to two seconds of PCM.");
-        }
+        if (packetRate != PACKETS_PER_SECOND) throw new IllegalArgumentException("Unsupported packet cadence.");
         Result result = new Result();
         int words = HyperSenseProtocol.PAIRS_PER_FRAME * 2;
         result.planned = (clip.samples.length + words - 1) / words;
@@ -166,27 +160,24 @@ public final class PcmPlayback {
             if (stop.requestedAt() >= 0) return result;
             result.startBytes = writer.write(silence);
             if (result.startBytes != silence.length) throw new IOException("The initial silent packet was incomplete.");
-            long period = clip.sampleRate() == PcmClip.RATE ? 1_000_000_000L / packetRate
-                    : 1_000_000_000L * PAIRS_PER_PACKET / clip.sampleRate();
+            long period = 1_000_000_000L * PAIRS_PER_PACKET / clip.sampleRate();
             long due = clock.now();
             long limit = due + result.planned * period + 1_000_000_000L;
             for (int frame = 0; frame < result.planned; frame++) {
+                if (stop.requestedAt() >= 0) break;
                 clock.waitUntil(due, stop);
                 if (stop.requestedAt() >= 0) break;
                 long start = clock.now();
                 if (start > limit || start - due > MAX_LATE_NS) throw new IOException("Playback missed its timing deadline.");
-                if (clip.firmwareNative) HyperSenseProtocol.encodeFirmwareNative(packet, clip.samples, frame * words);
-                else HyperSenseProtocol.encode(packet, clip.samples, frame * words);
+                HyperSenseProtocol.encodeFirmwareNative(packet, clip.samples, frame * words);
                 boolean nonzero = false;
                 for (int i = 10; i < 58; i++) nonzero |= packet[i] != 0;
                 started = true;
                 if (writer.write(packet) != packet.length) throw new IOException("USB returned an incomplete waveform packet.");
                 long done = clock.now();
-                if (clip.firmwareNative) {
-                    for (int offset = 10; offset < 58; offset += 4) {
-                        result.encodedPeakLeft = Math.max(result.encodedPeakLeft, magnitude(packet, offset));
-                        result.encodedPeakRight = Math.max(result.encodedPeakRight, magnitude(packet, offset + 2));
-                    }
+                for (int offset = 10; offset < 58; offset += 4) {
+                    result.encodedPeakLeft = Math.max(result.encodedPeakLeft, magnitude(packet, offset));
+                    result.encodedPeakRight = Math.max(result.encodedPeakRight, magnitude(packet, offset + 2));
                 }
                 if (result.completed == 0) result.firstFrameNs = done;
                 result.lastFrameNs = done;

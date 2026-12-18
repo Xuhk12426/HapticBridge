@@ -42,7 +42,7 @@ public final class StreamingService extends Service {
     static volatile boolean running;
     static volatile int strength = 100;
     static volatile boolean autoReconnect = true;
-    static final String FIRMWARE_NATIVE = "Firmware Native — Kishi V2 Pro Tuned";
+    static final String FIRMWARE_NATIVE = "HyperSense Native";
     static volatile String activeProfile = "";
     private static volatile int leftStrength = 100, rightStrength = 100;
     private volatile boolean stopping;
@@ -92,10 +92,8 @@ public final class StreamingService extends Service {
         return value >= 0 && value < choices.length ? choices[value] : CortexConfiguration.Sensitivity.MEDIUM;
     }
 
-    static CortexConfiguration nativeConfiguration(Context context, boolean localComparison) {
+    static CortexConfiguration nativeConfiguration(Context context) {
         android.content.SharedPreferences settings = context.getSharedPreferences("appearance_and_features", MODE_PRIVATE);
-        if (localComparison && settings.getBoolean("matchLocalIntensity", false))
-            return dev.kishilab.diagnostics.FixedGainHaptics.INTENSITY;
         int master = DEFAULT_NATIVE_MASTER;
         if (settings.getBoolean("linkNativeMasterToMedia", false)) {
             android.media.AudioManager audio = context.getSystemService(android.media.AudioManager.class);
@@ -210,7 +208,7 @@ public final class StreamingService extends Service {
             stopSelf();
             return START_NOT_STICKY;
         }
-        CortexConfiguration configuration = nativeConfiguration(this, false);
+        CortexConfiguration configuration = nativeConfiguration(this);
         String profile = rendererFor(UsbController.findCompatible(usb));
         // Windows Alpha 3.1 reserves only two bits for A/B/C. Use its
         // unspecified value so the desktop trace cannot report Native as A.
@@ -455,7 +453,7 @@ public final class StreamingService extends Service {
 
     static String rendererLabel(UsbDevice device) {
         SensaHdProtocol.Mode selected = UsbController.sensaMode(device);
-        return selected == null ? FIRMWARE_NATIVE : "Experimental F · " + selected.display;
+        return selected == null ? FIRMWARE_NATIVE : "Sensa HD Direct · Experimental";
     }
 
     static String rendererFor(UsbDevice device) {

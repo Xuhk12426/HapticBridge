@@ -44,6 +44,8 @@ final class CompanionScreen {
         this.ui = ui;
         activity = ui instanceof MainActivity ? (MainActivity)ui : null;
         prefs = ui.getSharedPreferences("appearance_and_features", Context.MODE_PRIVATE);
+        // The obsolete local picker was transient. Drop its comparison override only.
+        if (prefs.contains("matchLocalIntensity")) prefs.edit().remove("matchLocalIntensity").apply();
         palette(false);
     }
 
@@ -200,13 +202,15 @@ final class CompanionScreen {
         equipment = text("",16,true);
         equipment.setLineSpacing(dp(3),1);
         hardware.addView(equipment);
-        approval = button("Review experimental Profile F",activity::confirmSensa,false);
+        approval = button("Review Sensa HD Direct",activity::confirmSensa,false);
         approval.setVisibility(View.GONE);
         hardware.addView(approval);
-        revoke = button("Disable Profile F",activity::disableSensa,false);
+        revoke = button("Disable Sensa HD Direct",activity::disableSensa,false);
         revoke.setVisibility(View.GONE);
         hardware.addView(revoke);
-        hardware.addView(subtitle("HyperSense uses Profile E automatically. Sensa HD requires an eligible USB interface and approval each time you attach it."));
+        hardware.addView(subtitle("HyperSense Native starts automatically on Kishi V2 Pro."));
+        hardware.addView(subtitle("Sensa HD Universal is unavailable. This build has no Android controller provider."));
+        hardware.addView(subtitle("For a supported Kishi, approve experimental Sensa HD Direct each time you connect it."));
         modeCard(hardware,UiIcon.Kind.CONTROLLER,"Check controller","Permissions and live input",null,() -> activity.openLab(0));
         network.addView(label("PC and streaming"));
         modeCard(network,UiIcon.Kind.PC,"Paired PCs","Manage saved hosts and reconnect",null,activity::connectionSettings);
@@ -767,7 +771,7 @@ final class CompanionScreen {
         }
         adjustments.addView(slots);
 
-        addSection(adjustments, heading("Profile E controller sensitivity"), 12);
+        addSection(adjustments, heading("HyperSense controller sensitivity"), 12);
         adjustments.addView(subtitle("Both grips · applies on next session or local playback."));
         android.widget.Spinner sensitivity = picker("Controller sensitivity", new String[]{"Low", "Medium", "High"});
         sensitivity.setSelection(StreamingService.nativeSensitivity(ui).ordinal());
@@ -790,8 +794,8 @@ final class CompanionScreen {
         addSection(content, disclosure, 12);
         content.addView(advanced);
         advanced.addView(subtitle("Independent firmware master request: " + StreamingService.DEFAULT_NATIVE_MASTER +
-                ". Matched 66 / 33 is available for local waveform comparisons."));
-        toggle(advanced, "Use Android media volume for Profile E firmware master", "linkNativeMasterToMedia", false, () -> { });
+                "."));
+        toggle(advanced, "Use Android media volume for HyperSense firmware master", "linkNativeMasterToMedia", false, () -> { });
         advanced.addView(subtitle("Compatibility mode samples media volume at wireless session start or local playback start."));
         if (activity != null) {
             advanced.addView(button("Export haptic diagnostics", activity::exportHapticTrace, false));

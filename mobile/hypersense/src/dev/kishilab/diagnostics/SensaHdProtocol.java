@@ -2,7 +2,7 @@ package dev.kishilab.diagnostics;
 
 /** Experimental HID reports. Each model exposes only the modes in its own route. */
 public final class SensaHdProtocol {
-    public static final String PROFILE = "Profile F — Sensa HD Native (experimental)";
+    public static final String PROFILE = "Sensa HD Direct (experimental)";
     public static final int VENDOR = 0x1532, V3_PRO = 0x0724;
     static final int INTERFACE = 4, OUT = 0x04, IN = 0x84, ENDPOINT_BYTES = 64;
     static final int REPORT_BYTES = 20, DURATION_FIELD = 30, POINTS = 4;

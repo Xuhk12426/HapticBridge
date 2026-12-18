@@ -1,54 +1,11 @@
 package dev.kishilab.diagnostics;
 
-/** Stateful, unity-DC-gain anti-alias filter for the two supported haptic rates. */
+/** Unity-gain low-pass kernels for 4 kHz stereo output. */
 final class StereoDecimator {
-    private static final double[] STANDARD = lowPass(63, 5000);
     private static final double[] CORTEX_RATE = lowPass(181, 1500);
     private static final double[] CORTEX_PREVIEW_12K = lowPass(45, 1500, 12000);
     private static final double[] UNITY = {1};
-    private final double[] coefficients;
-    private final double[][] history;
-    private final int factor;
-    private int position, phase;
-    double left, right;
-
-    StereoDecimator() { this(PcmClip.RATE); }
-
-    StereoDecimator(int rate) {
-        if (rate != PcmClip.RATE && rate != LivePcmBuffer.CORTEX_RATE)
-            throw new IllegalArgumentException("Unsupported haptic PCM rate");
-        coefficients = rate == PcmClip.RATE ? STANDARD : CORTEX_RATE;
-        factor = 48000 / rate;
-        history = new double[2][coefficients.length];
-    }
-
-    boolean push(double l, double r) {
-        int taps = coefficients.length;
-        history[0][position] = l;
-        history[1][position] = r;
-        position = (position + 1) % taps;
-        if (++phase != factor) return false;
-        phase = 0;
-        left = right = 0;
-        double[] leftHistory = history[0], rightHistory = history[1];
-        int tap = 0;
-        // Consume both contiguous spans in the original coefficient order.
-        for (int index = position; index < taps; index++, tap++) {
-            left += leftHistory[index] * coefficients[tap];
-            right += rightHistory[index] * coefficients[tap];
-        }
-        for (int index = 0; index < position; index++, tap++) {
-            left += leftHistory[index] * coefficients[tap];
-            right += rightHistory[index] * coefficients[tap];
-        }
-        return true;
-    }
-
-    void reset() {
-        position = phase = 0;
-        left = right = 0;
-        for (double[] channel : history) java.util.Arrays.fill(channel, 0);
-    }
+    private StereoDecimator() { }
 
     static double[] cortexPreviewCoefficients(int sourceRate) {
         switch (sourceRate) {

@@ -35,7 +35,6 @@ public final class SensaHdOutput {
             throw new IOException("The approved Profile F attachment is unavailable.");
         if (clip != null && (!clip.firmwareNative || clip.configuration != null || clip.sampleRate() != SensaHdRenderer.RATE))
             throw new IOException("Profile F requires full-range 4 kHz stereo PCM.");
-        if (live != null && !live.isFirmwareNative()) throw new IOException("Profile F requires the full-range live PCM buffer.");
         if (stop.requestedAt() >= 0) return;
         UsbDeviceConnection connection = manager.openDevice(current);
         if (connection == null) throw new IOException("Android could not open the Kishi.");

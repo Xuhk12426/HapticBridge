@@ -22,7 +22,6 @@ import android.widget.EditText;
 import dev.kishilab.diagnostics.SensaHdOutput;
 import dev.kishilab.diagnostics.SensaHdProtocol;
 import dev.kishilab.diagnostics.FirmwareNativePreview;
-import dev.kishilab.diagnostics.FixedGainHaptics;
 import dev.kishilab.diagnostics.GameplayCue;
 import dev.kishilab.diagnostics.CortexConfiguration;
 import dev.kishilab.diagnostics.LocalHapticSource;
@@ -43,22 +42,17 @@ public final class MainActivity extends Activity {
     private static final int EXPORT_HAPTIC_TRACE = 4;
     private static final int EXPORT_LATENCY = 5;
     private static final int EXPORT_LOCAL = 6;
-    private static final int OPEN_STOCK_WAV = 7;
-    private static final int PROFILE_D = 3;
-    private static final int PROFILE_E = 4, PROFILE_F = 5;
     private final Handler main = new Handler(Looper.getMainLooper());
     private final ExecutorService sourceWorker =
             Executors.newSingleThreadExecutor(task -> new Thread(task, "hapticbridge-source"));
     private UsbController usb;
     private PlaybackSession<UsbDevice> session;
-    private TextView controller, diagnostics, selection, strengthLabel, input;
+    private TextView controller, diagnostics, selection, input;
     private Button enableSensa;
     private Button permission, connect, disconnect, left, right, stereo, importWav, start, stop;
     private Button pulse, swing, scanCue, sweep, usbCapture, motionMeasure, motionDelivery;
     private boolean usbCaptureRunning;
-    private SeekBar strength;
     private Uri pendingWav;
-    private boolean pendingStockReference;
     private boolean resumed;
     private boolean inputUsbReady;
     private final KishiInput kishiInput = new KishiInput(StreamingService.controllerReports);
@@ -88,26 +82,17 @@ public final class MainActivity extends Activity {
     private LocalControllerDrawing localDrawing;
     private TextView localMotion, inputSource, levels;
     private Button localLatency, replay, advancedPlay, advancedReplay;
-    private android.widget.Spinner localProfile;
-    private android.widget.CheckBox showLegacyProfiles;
-    private boolean localUsbWasAttached;
     private TextView rendererLabel;
-    private LinearLayout firmwarePreview;
-    private Button compareFirmware, importStock;
-    private TextView firmwareDetails, fixedGainLabel, boundedDetails, nativeDetails;
-    private SeekBar fixedGain, nativeStrength;
+    private TextView nativeDetails;
+    private SeekBar nativeStrength;
     private android.widget.CheckBox gameplayWav;
     private boolean localWavImported;
-    private android.widget.CheckBox matchedIntensity;
     private String lastDigitalGain = "";
-    private LocalHapticSource stockReference;
-    private String firmwareReport = "";
     private android.widget.ProgressBar[] outputMeters, sourceMeters;
     private LocalHapticSource retainedSource;
     private PcmClip lastPlayedClip;
     private String sourceDescription = "", sourceStats = "", processedStats = "", localError = "";
     private String lastProfile = "None", lastIntensity = "Unknown", exportSnapshot;
-    private CortexConfiguration comparisonIntensity;
     private int processedStrength = 100;
     private long sourceWork;
     private boolean showDiagnostics, panel, companionVisible, scanning;
@@ -215,11 +200,11 @@ public final class MainActivity extends Activity {
         });
         disconnect = button(connectionActions, "Disconnect", () -> { stopLocal(); session.disconnect(); render(); });
 
-        enableSensa = button(inputTests, "Enable experimental Profile F", this::confirmSensa);
+        enableSensa = button(inputTests, "Enable Sensa HD Direct", this::confirmSensa);
         enableSensa.setVisibility(View.GONE);
 
         LinearLayout association = diagnosticGroup(advanced, "Connection and host association");
-        LinearLayout renderers = diagnosticGroup(advanced, "Renderer comparison");
+        LinearLayout renderers = diagnosticGroup(advanced, "Renderer details");
         LinearLayout waveforms = diagnosticGroup(advanced, "WAV and waveform tools");
         LinearLayout transport = diagnosticGroup(advanced, "USB, PCM and transport monitoring");
         LinearLayout exports = diagnosticGroup(advanced, "Diagnostic export");
@@ -254,7 +239,7 @@ public final class MainActivity extends Activity {
         button(association, "Import pairing file", () -> startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT)
                 .addCategory(Intent.CATEGORY_OPENABLE).setType("text/plain"), OPEN_PAIRING));
         wirelessStatus = text(association, "", 15);
-        LinearLayout wirelessActions = row(renderers);
+        LinearLayout wirelessActions = row(association);
         wirelessConnect = button(wirelessActions, "Connect", () -> connectCode(pairing.getText().toString()));
         wirelessDisconnect = button(wirelessActions, "Disconnect", this::stopWireless);
 
@@ -279,54 +264,7 @@ public final class MainActivity extends Activity {
         });
         frequencyCue = button(utilityCues, "Test frequency", this::chooseLocalFrequency);
         importWav = button(waveforms, "Import WAV", this::openWav);
-        showLegacyProfiles = new android.widget.CheckBox(this);
-        showLegacyProfiles.setText("Show legacy profiles");
-        renderers.addView(showLegacyProfiles);
-        localProfile = companion.picker("Local haptic profile", new String[]{"A — Deprecated: Weak Output",
-                "B — Legacy: Amplitude Limited", "C — Legacy: Amplitude Limited", "D — Deprecated: Ineffective Output",
-                StreamingService.FIRMWARE_NATIVE});
-        localProfile.setSelection(PROFILE_E);
-        localProfile.setVisibility(View.GONE);
-        localProfile.setSaveEnabled(false);
-        localProfile.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener() {
-            @Override public void onItemSelected(android.widget.AdapterView<?> parent, View view, int index, long id) {
-                firmwareReport = "";
-                render();
-            }
-            @Override public void onNothingSelected(android.widget.AdapterView<?> parent) { }
-        });
-        renderers.addView(localProfile);
-        showLegacyProfiles.setOnCheckedChangeListener((button, checked) -> {
-            if (!checked) localProfile.setSelection(PROFILE_E);
-            render();
-        });
-        matchedIntensity = new android.widget.CheckBox(this);
-        matchedIntensity.setText("Match A–E firmware settings (66 / 33)");
-        matchedIntensity.setChecked(companion.prefs.getBoolean("matchLocalIntensity", false));
-        matchedIntensity.setOnCheckedChangeListener((button, checked) -> {
-            companion.prefs.edit().putBoolean("matchLocalIntensity", checked).apply();
-            render();
-        });
-        renderers.addView(matchedIntensity);
-        firmwarePreview = new LinearLayout(this);
-        firmwarePreview.setOrientation(LinearLayout.VERTICAL);
-        firmwarePreview.setVisibility(View.GONE);
-        renderers.addView(firmwarePreview);
-        boundedDetails = text(firmwarePreview, "Experimental. Fixed gain within the clip limit. Firmware settings 66 / 33.", 14);
-        fixedGainLabel = text(firmwarePreview, "Fixed gain 25% of clip limit", 14);
-        fixedGain = new SeekBar(this);
-        fixedGain.setContentDescription("Experimental fixed gain");
-        fixedGain.setMax(100);
-        fixedGain.setProgress(25);
-        fixedGain.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
-            @Override public void onProgressChanged(SeekBar bar, int percent, boolean fromUser) {
-                fixedGainLabel.setText("Fixed gain " + percent + "% of clip limit");
-            }
-            @Override public void onStartTrackingTouch(SeekBar bar) { }
-            @Override public void onStopTrackingTouch(SeekBar bar) { }
-        });
-        firmwarePreview.addView(fixedGain);
-        nativeDetails = text(firmwarePreview, "", 14);
+        nativeDetails = text(renderers, "", 14);
         nativeStrength = new SeekBar(this);
         nativeStrength.setContentDescription("Haptic strength");
         nativeStrength.setMax(100);
@@ -337,7 +275,6 @@ public final class MainActivity extends Activity {
                     companion.prefs.edit().putInt("strength", percent).apply();
                     setStrength(percent);
                 }
-                firmwareReport = "";
                 render();
             }
             @Override public void onStartTrackingTouch(SeekBar bar) { }
@@ -345,51 +282,23 @@ public final class MainActivity extends Activity {
         });
         localTests.addView(nativeStrength, 3);
         gameplayWav = new android.widget.CheckBox(this);
-        gameplayWav.setText("Use this gameplay WAV for Profile E USB playback");
+        gameplayWav.setText("Use this gameplay WAV for HyperSense playback");
         gameplayWav.setOnCheckedChangeListener((button, checked) -> render());
         waveforms.addView(gameplayWav);
-        LinearLayout comparisonActions = row(firmwarePreview);
-        compareFirmware = button(comparisonActions, "Compare offline", this::compareFirmware);
-        importStock = button(waveforms, "Import stock WAV", () -> openWav(OPEN_STOCK_WAV));
         selectedCue = text(localTests, "", 17);
         selectedCue.setTypeface(android.graphics.Typeface.DEFAULT, android.graphics.Typeface.BOLD);
         selection = text(localTests, "", 14);
         waveformDetails = text(waveforms, "", 14);
 
         sourceMeters = addMeters(transport, "Source PCM", 32768);
-        outputMeters = addMeters(transport, "USB PCM", PcmClip.PEAK_LIMIT);
+        outputMeters = addMeters(transport, "USB PCM", 32768);
         levels = text(transport, "", 13);
-        strengthLabel = text(localTests, "Output strength 100%", 15);
-        strength = new SeekBar(this);
-        strength.setMax(100);
-        strength.setProgress(StreamingService.running ? StreamingService.strength : companion.prefs.getInt("strength", 100));
-        strength.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
-            @Override public void onProgressChanged(SeekBar bar, int percent, boolean fromUser) {
-                session.setStrength(percent);
-                if (fromUser) firmwareReport = "";
-                if (fromUser) {
-                    companion.prefs.edit().putInt("strength", percent).apply();
-                    nativeStrength.setProgress(percent);
-                    if (StreamingService.running) StreamingService.updateStrength(percent);
-                }
-                strengthLabel.setText("Output strength " + percent + "%");
-            }
-            @Override public void onStartTrackingTouch(SeekBar bar) { }
-            @Override public void onStopTrackingTouch(SeekBar bar) { }
-        });
-        localTests.addView(strength);
-        strengthLabel.setText("Output strength " + strength.getProgress() + "%");
         LinearLayout playbackActions = row(localTests);
         start = button(playbackActions, "Play selected", this::playLocal);
         replay = button(playbackActions, "Replay", this::playLocal);
         LinearLayout advancedPlayback = row(renderers);
         advancedPlay = button(advancedPlayback, "Play selected", this::playLocal);
-        advancedReplay = button(advancedPlayback, "Replay", () -> {
-            if (!sensaSelected() && showLegacyProfiles.isChecked())
-                localProfile.setSelection((localProfile.getSelectedItemPosition() + 1) % localProfile.getCount());
-            playLocal();
-        });
-        firmwareDetails = text(renderers, "", 14);
+        advancedReplay = button(advancedPlayback, "Replay", this::playLocal);
         diagnostics = text(transport, "", 15);
         button(exports, "Export wireless haptic diagnostics", this::exportHapticTrace);
         text(motionTests, "Stationary calibration is optional. Set your phone on a stable surface to calibrate.", 14);
@@ -408,7 +317,6 @@ public final class MainActivity extends Activity {
         addUsbProbe(transport);
         usb = new UsbController(this, this::render);
         session = usb.session;
-        session.setStrength(strength.getProgress());
         setGripStrength();
         usb.refresh();
         if (saved != null && saved.getBoolean("diagnostics")) showDiagnostics();
@@ -466,7 +374,7 @@ public final class MainActivity extends Activity {
                     .putExtra("hostName", hostName)
                     .putExtra("fingerprint", values[2]).putExtra("token", values[3])
                     .putExtra("resolveSavedAddress", resolveSavedAddress)
-                    .putExtra("strength", strength.getProgress());
+                    .putExtra("strength", nativeStrength.getProgress());
             try {
                 startingService = true;
                 startForegroundService(service);
@@ -543,7 +451,7 @@ public final class MainActivity extends Activity {
             SensaHdProtocol.Mode[] modes = route.modes();
             String[] labels = new String[modes.length];
             for (int i = 0; i < modes.length; i++) labels[i] = modes[i].label;
-            new android.app.AlertDialog.Builder(this).setTitle("Enable Profile F · " + revision)
+            new android.app.AlertDialog.Builder(this).setTitle("Enable experimental Direct · " + revision)
                     .setItems(labels, (choice, index) -> {
                         if (!canChangeSensa()) return;
                         usb.confirmSensa(candidate, modes[index], revision);
@@ -788,7 +696,6 @@ public final class MainActivity extends Activity {
     }
 
     void setStrength(int percent) {
-        strength.setProgress(percent);
         nativeStrength.setProgress(percent);
         StreamingService.updateStrength(percent);
     }
@@ -1115,7 +1022,6 @@ public final class MainActivity extends Activity {
 
     @Override protected void onResume() {
         super.onResume();
-        showLegacyProfiles.setChecked(false);
         resumed = true;
         StreamingService.readinessObserver = refreshReadiness;
         usb.refresh();
@@ -1400,17 +1306,14 @@ public final class MainActivity extends Activity {
             });
             return;
         }
-        if ((request != OPEN_WAV && request != OPEN_STOCK_WAV) || result != RESULT_OK || data == null) return;
-        pendingStockReference = request == OPEN_STOCK_WAV;
+        if (request != OPEN_WAV || result != RESULT_OK || data == null) return;
         pendingWav = data.getData();
         if (resumed) loadPendingWav();
     }
 
     private void loadPendingWav() {
         Uri uri = pendingWav;
-        boolean stock = pendingStockReference;
         pendingWav = null;
-        pendingStockReference = false;
         if (uri == null || preparing) return;
         long job = ++sourceWork;
         preparing = true;
@@ -1429,11 +1332,7 @@ public final class MainActivity extends Activity {
             main.post(() -> {
                 if (destroyed || job != sourceWork) return;
                 preparing = false;
-                if (next != null && stock) {
-                    stockReference = next;
-                    firmwareReport = "Stock reference loaded. Run Compare B/C with E.";
-                    render();
-                } else if (next != null) selectLocal("Imported WAV", next, true);
+                if (next != null) selectLocal("Imported WAV", next, true);
                 else { localError = reason; render(); }
             });
         });
@@ -1448,8 +1347,6 @@ public final class MainActivity extends Activity {
         localWavImported = imported;
         gameplayWav.setChecked(false);
         retainedSource = source;
-        stockReference = null;
-        firmwareReport = "";
         sourceLabel = name;
         sourceDescription = source.description();
         sourceStats = source.statistics();
@@ -1459,7 +1356,6 @@ public final class MainActivity extends Activity {
         lastIntensity = "Unknown";
         lastDigitalGain = "";
         lastPlayedClip = null;
-        comparisonIntensity = new CortexConfiguration(StreamingService.nativeSensitivity(this), 33);
         render();
     }
 
@@ -1469,41 +1365,13 @@ public final class MainActivity extends Activity {
 
     boolean sensaSelected() { return usb != null && UsbController.approvedSensa(usb.attached()); }
 
-    private boolean firmwareSelected() { return !sensaSelected() && localProfile.getSelectedItemPosition() >= PROFILE_D; }
 
     private CortexConfiguration nativeIntensity() {
-        return StreamingService.nativeConfiguration(this, true);
+        return StreamingService.nativeConfiguration(this);
     }
 
     private boolean localPlaybackAllowed() {
-        return (!sensaSelected() && localProfile.getSelectedItemPosition() != PROFILE_E)
-                || !localWavImported || gameplayWav.isChecked();
-    }
-
-    private void compareFirmware() {
-        if (!firmwareSelected() || retainedSource == null || preparing || session.status().busy) return;
-        long job = ++sourceWork;
-        LocalHapticSource source = retainedSource, reference = stockReference;
-        boolean transparent = localProfile.getSelectedItemPosition() == PROFILE_D;
-        int level = transparent ? 100 : nativeStrength.getProgress();
-        preparing = true;
-        localError = "";
-        sourceWorker.execute(() -> {
-            String report;
-            try {
-                report = FirmwareNativePreview.compare(source, level, reference, transparent);
-            } catch (RuntimeException error) {
-                report = "Could not compare the selected PCM.";
-            }
-            String result = report;
-            main.post(() -> {
-                if (destroyed || job != sourceWork) return;
-                preparing = false;
-                firmwareReport = result;
-                render();
-            });
-        });
-        render();
+        return !localWavImported || gameplayWav.isChecked();
     }
 
     private void playLocal() {
@@ -1511,12 +1379,9 @@ public final class MainActivity extends Activity {
         long ticket = session.beginSubmission();
         if (ticket == 0) return;
         long job = ++sourceWork;
-        int profile = sensaSelected() ? PROFILE_F : localProfile.getSelectedItemPosition();
-        boolean matched = matchedIntensity.isChecked();
-        int level = profile >= PROFILE_E ? nativeStrength.getProgress()
-                : profile == PROFILE_D ? fixedGain.getProgress() : strength.getProgress();
-        CortexConfiguration intensity = profile == PROFILE_E ? nativeIntensity()
-                : profile == PROFILE_D || matched ? FixedGainHaptics.INTENSITY : comparisonIntensity;
+        boolean direct = sensaSelected();
+        int level = nativeStrength.getProgress();
+        CortexConfiguration intensity = direct ? null : nativeIntensity();
         LocalHapticSource source = retainedSource;
         preparing = true;
         localError = "";
@@ -1524,12 +1389,8 @@ public final class MainActivity extends Activity {
             PcmClip clip = null;
             String failure = "";
             try {
-                switch (profile) {
-                    case PROFILE_F: clip = SensaHdOutput.prepare(source, level); break;
-                    case PROFILE_E: clip = FirmwareNativePreview.prepare(source, level, intensity); break;
-                    case PROFILE_D: clip = FixedGainHaptics.prepare(source, level); break;
-                    default: clip = source.prepare(profile == 0, intensity, matched).atStrength(level);
-                }
+                clip = direct ? SensaHdOutput.prepare(source, level)
+                        : FirmwareNativePreview.prepare(source, level, intensity);
             } catch (RuntimeException error) {
                 failure = "Could not prepare stereo PCM.";
             }
@@ -1548,12 +1409,11 @@ public final class MainActivity extends Activity {
                         lastPlayedClip = prepared;
                         processedStats = statistics;
                         processedStrength = level;
-                        lastProfile = "ABCDEF".substring(profile, profile + 1);
-                        lastDigitalGain = gainDescription(profile, level, prepared);
-                        lastIntensity = profile == PROFILE_F ? "Existing device settings" : profile == 0 && !matched ? "Legacy initialization" :
+                        lastProfile = direct ? "F" : "E";
+                        lastDigitalGain = level + "%";
+                        lastIntensity = direct ? "Existing device settings" :
                                 "Shared " + intensity.sensitivity.value + "%, master setting " + intensity.masterVolume;
                     }
-                    session.setStrength(strength.getProgress());
                 }
                 render();
             });
@@ -1561,21 +1421,6 @@ public final class MainActivity extends Activity {
         render();
     }
 
-    private static String gainDescription(int profile, int level, PcmClip clip) {
-        switch (profile) {
-            case 0:
-                return String.format(Locale.ROOT, "%.2f%% of filtered PCM (%d%% strength)",
-                        clip.gainFraction() * 100, level);
-            case PROFILE_D:
-                return String.format(Locale.ROOT, "%.2f%% of resampled PCM (%d%% of clip limit)",
-                        clip.gainFraction() * 100, level);
-            case PROFILE_E:
-            case PROFILE_F:
-                return String.format(Locale.ROOT, "%.2f (%d%% strength)", clip.gainFraction(), level);
-            default:
-                return "Variable block gain × " + level + "% strength";
-        }
-    }
 
     private void saveLocalReport() {
         PlaybackSession.Status state = session.status();
@@ -1594,7 +1439,6 @@ public final class MainActivity extends Activity {
                 + (lastDigitalGain.isEmpty() ? "" : "\nApplied digital gain: " + lastDigitalGain)
                 + ("E".equals(lastProfile) ? "\nProfile E uses full-range PCM16 for built-in cues and confirmed gameplay WAVs."
                         + "\n" + encodedPeak(state) : "")
-                + (firmwareReport.isEmpty() ? "" : "\nOffline D/E analysis\n" + firmwareReport + "\n")
                 + "\nCompleted packets: " + state.completedPackets + "\nAverage packets/s: " + state.packetsPerSecond
                 + "\nUSB transfer errors: " + state.transferFailures + "\n" + usbStatus + motion.calibrationResult()
                 + "\n" + motion.localReading() + "\nDigital PCM and USB timing only. Windows latency and physical actuator response are unavailable offline.\n";
@@ -1648,9 +1492,6 @@ public final class MainActivity extends Activity {
                 ? "Initializing" : "Awaiting initialization"));
         boolean ready = state.connection == PlaybackSession.Connection.READY;
         boolean attached = state.connection != PlaybackSession.Connection.DETACHED;
-        boolean resetLegacy = localUsbWasAttached && !attached;
-        localUsbWasAttached = attached;
-        if (resetLegacy) showLegacyProfiles.setChecked(false);
         permission.setEnabled(state.permission == PlaybackSession.Permission.REQUIRED
                 || state.permission == PlaybackSession.Permission.DENIED);
         connect.setEnabled(!usbCaptureRunning && !StreamingService.running &&
@@ -1665,15 +1506,7 @@ public final class MainActivity extends Activity {
         swing.setEnabled(canSelect);
         scanCue.setEnabled(canSelect);
         sweep.setEnabled(canSelect);
-        localProfile.setEnabled(canSelect);
-        showLegacyProfiles.setEnabled(canSelect && !sensa);
-        showLegacyProfiles.setVisibility(sensa ? View.GONE : View.VISIBLE);
-        matchedIntensity.setVisibility(sensa ? View.GONE : View.VISIBLE);
-        localProfile.setVisibility(!sensa && showLegacyProfiles.isChecked() ? View.VISIBLE : View.GONE);
-        SensaHdProtocol.Mode mode = UsbController.sensaMode(usb.attached());
-        rendererLabel.setText(mode == null ? localProfile.getSelectedItem().toString() :
-                SensaHdProtocol.PROFILE + "\n" + mode.label);
-        advancedReplay.setText(!sensa && showLegacyProfiles.isChecked() ? "Next profile and replay" : "Replay");
+        rendererLabel.setText(currentRenderer());
         diagnosticHardware.setText(StreamingService.running ? "USB reserved by the wireless session." :
                 ready ? (sensa ? "Sensa HD acknowledged the test frame." : "HyperSense ready for playback.") :
                 !attached ? "Connect a supported USB controller for physical playback." :
@@ -1687,11 +1520,8 @@ public final class MainActivity extends Activity {
         inputSource.setText(reports().physicalState().attached ? "Live Kishi input" : "Waiting for Kishi input");
         localMotion.setText(motion.localReading());
         boolean playing = lastPlayedClip != null && state.playback == PlaybackSession.Playback.PLAYING;
-        boolean nativeProfile = sensa || localProfile.getSelectedItemPosition() == PROFILE_E;
         int framePairs = "F".equals(lastProfile) ? usb.pairsPerFrame(usb.attached()) : PcmPlayback.PAIRS_PER_PACKET;
         for (int i = 0; i < outputMeters.length; i++) {
-            int max = (playing ? "EF".contains(lastProfile) : nativeProfile) ? 32768 : PcmClip.PEAK_LIMIT;
-            if (outputMeters[i].getMax() != max) outputMeters[i].setMax(max);
             outputMeters[i].setProgress(playing ? lastPlayedClip.peakInPacket(state.completedPackets, i, framePairs) : 0);
             sourceMeters[i].setProgress(playing && retainedSource != null ? retainedSource.peakInPacket(
                     state.completedPackets, lastPlayedClip.sampleRate(), i, framePairs) : 0);
@@ -1701,44 +1531,26 @@ public final class MainActivity extends Activity {
         motionMeasure.setText(motion.isCalibrating() ? "Measuring stationary motion…" : "Measure stationary motion");
         motionProbeStatus.setText(motion.calibrationResult() + motion.lastValidCalibration());
         motionDelivery.setEnabled(companionReady() && (motion.hasGyroscope() || motion.hasAccelerometer()));
-        boolean experimental = firmwareSelected();
-        firmwarePreview.setVisibility(experimental || sensa ? View.VISIBLE : View.GONE);
-        int boundedVisibility = experimental && !nativeProfile ? View.VISIBLE : View.GONE;
-        boundedDetails.setVisibility(boundedVisibility);
-        fixedGainLabel.setVisibility(boundedVisibility);
-        fixedGain.setVisibility(boundedVisibility);
-        nativeStrength.setVisibility(nativeProfile ? View.VISIBLE : View.GONE);
-        nativeStrengthLabel.setVisibility(nativeProfile ? View.VISIBLE : View.GONE);
         nativeStrengthLabel.setText("Strength " + nativeStrength.getProgress() + "%");
-        nativeDetails.setVisibility(nativeProfile ? View.VISIBLE : View.GONE);
-        gameplayWav.setText(sensa ? "Use this gameplay WAV for Profile F USB playback"
-                : "Use this gameplay WAV for Profile E USB playback");
-        gameplayWav.setVisibility(nativeProfile && localWavImported ? View.VISIBLE : View.GONE);
+        gameplayWav.setText(sensa ? "Use this gameplay WAV for Sensa HD Direct playback"
+                : "Use this gameplay WAV for HyperSense playback");
+        gameplayWav.setVisibility(localWavImported ? View.VISIBLE : View.GONE);
         if (sensa) {
             nativeDetails.setText(usb.approvalSummary());
-        } else if (nativeProfile) {
+        } else {
             CortexConfiguration requested = nativeIntensity();
             int level = nativeStrength.getProgress();
             nativeDetails.setText(String.format(Locale.ROOT,
                     StreamingService.FIRMWARE_NATIVE + " strength %d%% · digital gain %.2f\nFull-range USB PCM16 · use stress WAVs offline\nFirmware request: shared %d%%, master %d",
                     level, level / 100.0, requested.sensitivity.value, requested.masterVolume));
         }
-        firmwareDetails.setVisibility(experimental && !firmwareReport.isEmpty() ? View.VISIBLE : View.GONE);
-        if (!firmwareReport.contentEquals(firmwareDetails.getText())) firmwareDetails.setText(firmwareReport);
-        compareFirmware.setEnabled(canSelect && retainedSource != null && experimental);
-        importStock.setEnabled(canSelect && retainedSource != null && experimental);
-        fixedGain.setEnabled(canSelect);
         nativeStrength.setEnabled(canSelect);
         gameplayWav.setEnabled(canSelect);
-        matchedIntensity.setEnabled(canSelect);
         start.setEnabled(ready && canSelect && retainedSource != null && localPlaybackAllowed());
         replay.setEnabled(start.isEnabled());
         advancedPlay.setEnabled(start.isEnabled());
-        advancedReplay.setEnabled(ready && canSelect && retainedSource != null);
+        advancedReplay.setEnabled(start.isEnabled());
         stop.setEnabled(state.busy || preparing || state.bufferedPairs > 0);
-        strength.setVisibility(experimental || sensa ? View.GONE : View.VISIBLE);
-        strengthLabel.setVisibility(experimental || sensa ? View.GONE : View.VISIBLE);
-        strength.setEnabled(canSelect);
         int separator = sourceLabel.indexOf(" · ");
         String selectedName = separator < 0 ? sourceLabel : sourceLabel.substring(0, separator);
         cueButtons.forEach((cue, control) -> showCueSelection(control, cue.label.equals(selectedName)));

@@ -1,7 +1,6 @@
 package dev.hapticbridge.mobile;
 
 import dev.kishilab.diagnostics.PcmClip;
-import dev.kishilab.diagnostics.FixedGainHaptics;
 import dev.kishilab.diagnostics.FirmwareNativePreview;
 import dev.kishilab.diagnostics.LocalHapticSource;
 import dev.kishilab.diagnostics.TestSignals;
@@ -12,7 +11,11 @@ import java.util.Queue;
 
 public final class SessionTests {
     private final Queue<Runnable> work = new ArrayDeque<>();
-    private final PcmClip clip = PcmClip.fromStereo(new short[24]);
+    private final PcmClip clip = nativeClip(new short[72]);
+
+    private static PcmClip nativeClip(short[] pcm) {
+        return FirmwareNativePreview.prepare(LocalHapticSource.test(pcm), 100, null);
+    }
     private final PlaybackSession<String> session =
             new PlaybackSession<>(work::add, this::run, () -> 7, PcmPlayback.PACKETS_PER_SECOND);
     private Runnable duringPlayback = () -> { };
@@ -161,8 +164,7 @@ public final class SessionTests {
         session.setForeground(true);
         session.observeDevice("Kishi", true);
         checkConnect();
-        for (PcmClip experimental : new PcmClip[]{FixedGainHaptics.prepare(source, 25),
-                FirmwareNativePreview.prepare(source, 75, FixedGainHaptics.INTENSITY)}) {
+        for (PcmClip experimental : new PcmClip[]{FirmwareNativePreview.prepare(source, 75, null)}) {
             if (experimental.peakInPacket(10, 0) == 0.0 && experimental.gainFraction() == 0.0)
                 throw new AssertionError("Experimental calibration cue was muted");
             equal(true, session.submit(session.beginSubmission(), experimental));
@@ -205,13 +207,13 @@ public final class SessionTests {
         long old = session.beginSubmission();
         long current = session.beginSubmission();
         equal(false, session.submit(old, clip));
-        invalid(() -> session.submitStereo(current, null));
-        invalid(() -> session.submitStereo(current, new short[3]));
-        invalid(() -> session.submitStereo(current, new short[192_002]));
+        invalid(() -> session.submit(current, nativeClip(null)));
+        invalid(() -> session.submit(current, nativeClip(new short[3])));
+        invalid(() -> session.submit(current, nativeClip(new short[192_002])));
         invalid(() -> session.setStrength(101));
-        equal(true, session.submitStereo(current, new short[192_000]));
+        equal(true, session.submit(current, nativeClip(new short[192_000])));
         equal(false, session.submit(current, clip));
-        equal(96_000, session.status().bufferedPairs);
+        equal(32_000, session.status().bufferedPairs);
         equal(PlaybackSession.Playback.BUFFERED, session.status().playback);
         session.setStrength(50);
 

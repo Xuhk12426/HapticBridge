@@ -1,0 +1,13 @@
+<project xmlns="http://maven.apache.org/POM/4.0.0">
+  <modelVersion>4.0.0</modelVersion>
+  <groupId>dev.hapticbridge</groupId>
+  <artifactId>har-probe</artifactId>
+  <version>1</version>
+  <dependencies>
+    <dependency>
+      <groupId>com.github.zhkl0228</groupId>
+      <artifactId>unidbg-android</artifactId>
+      <version>0.9.8</version>
+    </dependency>
+  </dependencies>
+</project>

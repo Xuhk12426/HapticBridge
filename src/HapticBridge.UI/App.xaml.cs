@@ -218,7 +218,7 @@ public partial class App : Application
         _ = updatesVm.RunStartupCheckAsync(() => controllerSession.IsRunning);
     }
 
-    /// <summary>Reads the installed version from the assembly, preferring the informational version ("2.6.0-alpha.5").</summary>
+    /// <summary>Reads the installed version from the assembly, preferring the informational version ("2.6.0-alpha.6").</summary>
     private static UpdateVersion? ResolveInstalledVersion()
     {
         string text = typeof(App).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion

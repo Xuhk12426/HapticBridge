@@ -158,10 +158,6 @@ public final class PlaybackSession<D> implements AutoCloseable {
         return ++sourceRevision;
     }
 
-    public boolean submitStereo(long ticket, short[] stereo) {
-        return submit(ticket, PcmClip.fromStereo(stereo));
-    }
-
     public synchronized boolean submit(long ticket, PcmClip clip) {
         Objects.requireNonNull(clip, "clip");
         if (!accepts(ticket)) return false;

@@ -14,14 +14,15 @@ public final class WirelessFrameTests {
         try {
             read(idle, new long[]{0, -1}, new long[]{0, 100}, new long[]{999, 1099});
         } catch (EOFException expected) {
-            if (idle.bufferedPairs() != 60) throw new AssertionError("Idle discarded the pending waveform tail.");
+            if (idle.bufferedPairs() != 20) throw new AssertionError("Idle discarded the pending waveform tail.");
         }
         rejected(new long[]{0, 0}, new long[]{0, 5}, new long[]{1000, 1005}, "Invalid");
         LivePcmBuffer late = new LivePcmBuffer();
         try {
             read(late, new long[]{0, 1, 2}, new long[]{0, 5, 95}, new long[]{1000, 1090, 1095});
         } catch (EOFException expected) {
-            if (late.bufferedPairs() != 180 || late.concealedPairs() != 60)
+            late.markIdle();
+            if (late.bufferedPairs() != 60 || late.concealedPairs() != 20)
                 throw new AssertionError("A late packet erased valid samples or lost its silence interval.");
         }
         rejected(new long[]{-2}, new long[]{0}, new long[]{1000}, "Invalid");
@@ -31,7 +32,8 @@ public final class WirelessFrameTests {
         try {
             read(gap, new long[]{0, 2}, new long[]{0, 10}, new long[]{1000, 1010});
         } catch (EOFException expected) {
-            if (gap.bufferedPairs() != 180 || gap.concealedPairs() != 60)
+            gap.markIdle();
+            if (gap.bufferedPairs() != 60 || gap.concealedPairs() != 20)
                 throw new AssertionError("A brief gap erased valid samples or lost its silence interval.");
         }
         System.out.println("Wireless frame tests passed.");

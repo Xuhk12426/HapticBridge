@@ -10,10 +10,6 @@ import java.util.Arrays;
 public final class PcmClip {
     public static final int RATE = 12_000;
     public static final int MAX_SECONDS = 8;
-    public static final int PEAK_LIMIT = 8500;
-    public static final int RMS_LIMIT = 6000;
-    private static final int MAX_WORDS = RATE * MAX_SECONDS * 2;
-    private static final int WINDOW = RATE / 10;
 
     final short[] samples;
     final int rate;
@@ -22,19 +18,6 @@ public final class PcmClip {
     final int outputPeak;
     final double gain;
     final boolean firmwareNative;
-
-    private PcmClip(short[] samples, int sourcePeak, int outputPeak, double gain) {
-        this(samples, sourcePeak, outputPeak, gain, RATE);
-    }
-
-    PcmClip(short[] samples, int sourcePeak, int outputPeak, double gain, int rate) {
-        this(samples, sourcePeak, outputPeak, gain, rate, null);
-    }
-
-    PcmClip(short[] samples, int sourcePeak, int outputPeak, double gain, int rate,
-            CortexConfiguration configuration) {
-        this(samples, sourcePeak, outputPeak, gain, rate, configuration, false);
-    }
 
     PcmClip(short[] samples, int sourcePeak, int outputPeak, double gain, int rate,
             CortexConfiguration configuration, boolean firmwareNative) {
@@ -69,7 +52,7 @@ public final class PcmClip {
         return samples.length / 2;
     }
 
-    /** Attenuate a conditioned clip without reapplying the filter or raising its safety limits. */
+    /** Apply a user strength adjustment once. */
     public PcmClip atStrength(int percent) {
         if (percent < 0 || percent > 100) throw new IllegalArgumentException("Strength must be 0–100%.");
         if (percent == 100) return this;
@@ -82,12 +65,8 @@ public final class PcmClip {
         return new PcmClip(scaled, sourcePeak, peak, gain * percent / 100, rate, configuration, firmwareNative);
     }
 
-    public static PcmClip readWave(InputStream input) throws IOException {
-        return fromStereo(readSource(input, false).samples);
-    }
-
-    static LocalHapticSource readSource(InputStream input, boolean commonRates) throws IOException {
-        final int maxBytes = (commonRates ? 48_000 * MAX_SECONDS * 4 : MAX_WORDS * 2) + 65_536;
+    static LocalHapticSource readSource(InputStream input) throws IOException {
+        final int maxBytes = 48000 * MAX_SECONDS * 4 + 65536;
         ByteArrayOutputStream bytes = new ByteArrayOutputStream();
         byte[] buffer = new byte[4096];
         for (int n; (n = input.read(buffer)) != -1;) {
@@ -107,12 +86,11 @@ public final class PcmClip {
             if (end > wav.length) throw new IOException("Incomplete WAV chunk.");
             if (tag(wav, offset, "fmt ")) {
                 long requested = length < 16 ? 0 : uint(wav, contents + 4);
-                boolean supported = requested == RATE || (commonRates && (requested == 4000 || requested == 48000));
+                boolean supported = requested == RATE || requested == 4000 || requested == 48000;
                 if (rate != 0 || length < 16 || !supported || ushort(wav, contents) != 1 ||
                         ushort(wav, contents + 2) != 2 || uint(wav, contents + 8) != requested * 4 ||
                         ushort(wav, contents + 12) != 4 || ushort(wav, contents + 14) != 16) {
-                    throw new IOException(commonRates ? "Choose a 4, 12 or 48 kHz stereo 16-bit PCM WAV file."
-                            : "Choose a 12 kHz stereo 16-bit PCM WAV file.");
+                    throw new IOException("Choose a 4, 12 or 48 kHz stereo 16-bit PCM WAV file.");
                 }
                 rate = (int)requested;
             } else if (tag(wav, offset, "data")) {
@@ -126,48 +104,6 @@ public final class PcmClip {
         }
         if (pcm == null) throw new IOException("The WAV has no stereo PCM data.");
         return new LocalHapticSource(pcm, rate);
-    }
-
-    public static PcmClip fromStereo(short[] pcm) {
-        if (pcm == null || pcm.length == 0 || (pcm.length & 1) != 0 || pcm.length > MAX_WORDS) {
-            throw new IllegalArgumentException("PCM must contain 1 to 96,000 complete stereo pairs.");
-        }
-        // Reject persistent DC through a per-channel high-pass. Apply one gain to retain stereo balance.
-        double[] shaped = new double[pcm.length];
-        double[] state = new double[2];
-        int pairs = pcm.length / 2;
-        int sourcePeak = 0;
-        double peak = 0;
-        double rms = 0;
-        double[] energy = new double[2];
-        double alpha = Math.exp(-2 * Math.PI * 25 / RATE);
-        for (int frame = 0; frame < pairs; frame++) {
-            double fade = Math.min(1, Math.min(frame, pairs - 1 - frame) / 180.0);
-            for (int channel = 0; channel < 2; channel++) {
-                int i = frame * 2 + channel;
-                sourcePeak = Math.max(sourcePeak, Math.abs((int) pcm[i]));
-                int previous = frame == 0 ? pcm[i] : pcm[i - 2];
-                state[channel] = alpha * (state[channel] + pcm[i] - previous);
-                double sample = state[channel] * fade;
-                shaped[i] = sample;
-                peak = Math.max(peak, Math.abs(sample));
-                energy[channel] += sample * sample;
-                if (frame >= WINDOW) {
-                    double expired = shaped[i - WINDOW * 2];
-                    energy[channel] -= expired * expired;
-                }
-                rms = Math.max(rms, Math.sqrt(Math.max(0, energy[channel]) / Math.min(frame + 1, WINDOW)));
-            }
-        }
-        double gain = Math.min(1, Math.min(PEAK_LIMIT / peak, RMS_LIMIT / rms));
-        short[] output = new short[pcm.length];
-        int outputPeak = 0;
-        for (int i = 0; i < output.length; i++) {
-            // Truncate toward zero so quantization cannot increase peak or RMS.
-            output[i] = (short) (shaped[i] * gain);
-            outputPeak = Math.max(outputPeak, Math.abs((int) output[i]));
-        }
-        return new PcmClip(output, sourcePeak, outputPeak, gain);
     }
 
     private static boolean tag(byte[] data, int at, String tag) {

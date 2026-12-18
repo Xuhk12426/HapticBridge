@@ -108,6 +108,7 @@
                     <Border Style="{StaticResource StatusTile}"><StackPanel>
                         <TextBlock Text="Haptic feedback" FontWeight="SemiBold" />
                         <TextBlock x:Name="HapticStatus" Style="{StaticResource WirelessCaption}" />
+                        <TextBlock Style="{StaticResource WirelessCaption}" Text="On Mobile, HyperSense starts automatically. Sensa HD Direct needs approval on each connection. Universal is unavailable in this build." />
                     </StackPanel></Border>
                     <Border Style="{StaticResource StatusTile}"><StackPanel>
                         <TextBlock Text="Touchpad and motion" FontWeight="SemiBold" />
