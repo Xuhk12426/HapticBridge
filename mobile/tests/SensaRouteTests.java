@@ -28,9 +28,10 @@ final class SensaRouteTests {
         check(!Route.XL_ANDROID.matches(null,4,0,3,2,4,3,64,132,3,64));
         check(!Route.ULTRA.matches(null,4,0,3,2,4,3,64,132,3,64));
         check(!Route.XL_HID.accepts(Mode.XL_STREAM) && !Route.PRO.accepts(Mode.ULTRA));
-        for (Mode mode : new Mode[]{Mode.ULTRA, Mode.XL_STREAM, Mode.XL_DESIGN}) {
+        for (Mode mode : new Mode[]{Mode.ULTRA, Mode.XL_STREAM, Mode.XL_DUAL, Mode.XL_DESIGN}) {
             for (int side = 0; side < 2; side++) playback(mode, side);
         }
+        dualTone();
         for (String invalid : new String[]{DATA.replace("216","116"), DATA.replace("400","401"),
                 DATA.replace("\"Bands\":3","\"Bands\":3,\"Bands\":3"), DATA.replace("30,", "30.0,"),
                 "{}", DATA+"!", DATA.replace("Points",""), "[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[["}) {
@@ -81,6 +82,31 @@ final class SensaRouteTests {
             }
             return 64;
         }
+    }
+
+    private static void dualTone() {
+        SensaSpectralRenderer renderer = new SensaSpectralRenderer();
+        SensaExtendedReport.Frame frame = new SensaExtendedReport.Frame(30);
+        short[] pcm = new short[240];
+        for (int n = 0; n < 4; n++) {
+            for (int i = 0; i < 120; i++) {
+                double phase = 2 * Math.PI * (120*n+i) / 4000;
+                pcm[2*i] = (short)(16000*Math.sin(80*phase) + 13000*Math.sin(260*phase));
+            }
+            renderer.renderXlStream(pcm, frame);
+        }
+        check(frame.grips[0].bandCount == 2 && frame.grips[1].bandCount == 0);
+        for (int hz : new int[]{80,260}) {
+            boolean found = false;
+            for (int band = 0; band < 2; band++) {
+                SensaExtendedReport.Band b = frame.grips[0].bands[band];
+                if (Math.abs(SensaHdRenderer.hertz(b.frequencies[0])-hz) < 4 && b.amplitudes[0] > 20)
+                    found = true;
+            }
+            check(found);
+        }
+        renderer.renderXlStream(new short[240], frame);
+        check(frame.grips[0].bandCount == 0 && frame.grips[1].bandCount == 0);
     }
 
     private static void playback(Mode mode, int side) {

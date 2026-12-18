@@ -1,6 +1,6 @@
 package dev.kishilab.diagnostics;
 
-/** V3 Pro HID stream subset observed by rumblebridge on firmware 2.0.0.0. */
+/** Experimental HID reports. Each model exposes only the modes in its own route. */
 public final class SensaHdProtocol {
     public static final String PROFILE = "Profile F — Sensa HD Native (experimental)";
     public static final int VENDOR = 0x1532, V3_PRO = 0x0724;
@@ -14,7 +14,8 @@ public final class SensaHdProtocol {
         OPENNOW_10("10 ms three-band + transients (OpenNOW duration 40)", 10, 40),
         ULTRA("Ultra · 10 ms stereo envelopes", 10, 10),
         XL_DESIGN("XL HID · 10 ms negotiated three-band", 10, 40),
-        XL_STREAM("XL · 30 ms stream only", 30, 30);
+        XL_STREAM("XL · 30 ms single-band stream", 30, 30),
+        XL_DUAL("XL · 30 ms two-band stream (experimental)", 30, 30);
 
         public final String label;
         final int periodMs, duration;
@@ -33,7 +34,7 @@ public final class SensaHdProtocol {
         PRO(0x0724, "Kishi V3 Pro", 4, Mode.BASELINE, Mode.SDK_10, Mode.OPENNOW_10),
         ULTRA(0x071a, "Kishi Ultra", 5, Mode.ULTRA),
         XL_HID(0x0727, "Kishi V3 Pro XL · HID", 4, Mode.XL_DESIGN),
-        XL_ANDROID(0x0729, "Kishi V3 Pro XL · Android", 0, Mode.XL_STREAM);
+        XL_ANDROID(0x0729, "Kishi V3 Pro XL · Android", 0, Mode.XL_STREAM, Mode.XL_DUAL);
 
         public final int pid;
         public final String title;

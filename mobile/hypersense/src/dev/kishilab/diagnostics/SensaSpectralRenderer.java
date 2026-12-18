@@ -2,7 +2,7 @@ package dev.kishilab.diagnostics;
 
 import java.util.Arrays;
 
-/** Three-carrier decomposition of game-authored PCM. The newest 10 ms is ready without lookahead. */
+/** Two or three carriers fitted to game PCM without lookahead. */
 final class SensaSpectralRenderer {
     static final int RATE = 4000, SLOT_MS = 10, SLOT_PAIRS = RATE * SLOT_MS / 1000;
     private static final int WINDOW = 4 * SLOT_PAIRS, START = WINDOW - SLOT_PAIRS;
@@ -70,36 +70,50 @@ final class SensaSpectralRenderer {
     void render(short[] stereo, SensaExtendedReport.Frame frame, boolean allowEvents) {
         if (stereo.length != SLOT_PAIRS * 2 || frame.duration < SLOT_MS)
             throw new IllegalArgumentException("Expected a 10 ms slot of 4 kHz stereo.");
+        decompose(stereo, frame, allowEvents, SLOT_PAIRS, 3);
+    }
+
+    // 0729 uses four 7.5 ms keyframes. Fit at most two actual carriers, without
+    // fabricating a bass band or applying another device's response correction.
+    void renderXlStream(short[] stereo, SensaExtendedReport.Frame frame) {
+        if (stereo.length != 2 * SensaHdRenderer.PAIRS || frame.duration != 30)
+            throw new IllegalArgumentException("Expected a 30 ms XL stream frame.");
+        decompose(stereo, frame, false, SensaHdRenderer.PAIRS, 2);
+    }
+
+    private void decompose(short[] stereo, SensaExtendedReport.Frame frame, boolean allowEvents,
+                           int pairs, int limit) {
+        int start = WINDOW - pairs;
         for (int side = 0; side < histories.length; side++) {
             double[] history = histories[side];
-            System.arraycopy(history, SLOT_PAIRS, history, 0, START);
-            for (int i = 0; i < SLOT_PAIRS; i++) history[START + i] = stereo[2 * i + side] / 32768.0;
+            System.arraycopy(history, pairs, history, 0, start);
+            for (int i = 0; i < pairs; i++) history[start + i] = stereo[2 * i + side] / 32768.0;
             SensaExtendedReport.Grip grip = frame.grips[side];
-            if (isSilent(history)) {
+            if (isSilent(history, start)) {
                 grip.bandCount = grip.transientCount = 0;
                 continue;
             }
             System.arraycopy(history, 0, signal, 0, WINDOW);
-            fit();
+            fit(limit);
             int count = allowEvents ? findAttacks(history) : 0;
-            if (count > 0) fit();
+            if (count > 0) fit(limit);
             writeTransients(grip, count);
-            writeAmplitudes(grip);
+            writeAmplitudes(grip, pairs);
         }
     }
 
-    private static boolean isSilent(double[] history) {
-        for (int i = START; i < WINDOW; i++) if (history[i] != 0) return false;
+    private static boolean isSilent(double[] history, int start) {
+        for (int i = start; i < WINDOW; i++) if (history[i] != 0) return false;
         return true;
     }
 
-    private void fit() {
+    private void fit(int limit) {
         mean = 0;
         for (int i = 0; i < WINDOW; i++) mean += WEIGHT[i] * signal[i];
         mean /= SUM_WEIGHT;
         bands = 0;
         updateResidual();
-        while (bands < selected.length) {
+        while (bands < limit) {
             int next = strongest(-1);
             if (next < 0) break;
             selected[bands++] = next;
@@ -264,7 +278,7 @@ final class SensaSpectralRenderer {
         return Math.min(SLOT_MS - 1, (index - START + 2) / 4);
     }
 
-    private void writeAmplitudes(SensaExtendedReport.Grip grip) {
+    private void writeAmplitudes(SensaExtendedReport.Grip grip, int pairs) {
         grip.bandCount = 0;
         for (int band = 0; band < bands; band++) {
             SensaExtendedReport.Band out = grip.bands[grip.bandCount];
@@ -273,8 +287,8 @@ final class SensaSpectralRenderer {
             if (magnitude < HALF_LEVEL) continue;
             boolean audible = false;
             for (int p = 0; p < SensaExtendedReport.POINTS; p++) {
-                int segment = SLOT_PAIRS / SensaExtendedReport.POINTS;
-                int start = START + p * segment;
+                int segment = pairs / SensaExtendedReport.POINTS;
+                int start = WINDOW - pairs + p * segment;
                 double projection = 0, norm = 0;
                 for (int i = start; i < start + segment; i++) {
                     double carrier = (basis[2 * band][i] * x + basis[2 * band + 1][i] * y) / magnitude;

@@ -24,7 +24,8 @@ final class SensaHdPlayback {
             PcmPlayback.Writer writer, PcmPlayback.Stop stop, PcmPlayback.Progress progress) {
         boolean ultra = mode == SensaHdProtocol.Mode.ULTRA;
         boolean design = mode == SensaHdProtocol.Mode.XL_DESIGN;
-        boolean spectralMode = mode.periodMs == 10 && !ultra;
+        boolean dual = mode == SensaHdProtocol.Mode.XL_DUAL;
+        boolean spectralMode = dual || (mode.periodMs == 10 && !ultra);
         boolean padded = spectralMode || mode == SensaHdProtocol.Mode.XL_STREAM;
         long period = mode.periodMs * 1_000_000L;
         PcmPlayback.Result result = new PcmPlayback.Result();
@@ -33,7 +34,7 @@ final class SensaHdPlayback {
         byte[] silence = new byte[report.length];
         int[] amplitudes = new int[2 * SensaHdProtocol.POINTS], frequencies = new int[2];
         SensaExtendedReport.Frame frameData = spectralMode ? new SensaExtendedReport.Frame(mode.duration) : null;
-        if (design) frameData.grips[0].bandCount = frameData.grips[1].bandCount = 1;
+        if (design || dual) frameData.grips[0].bandCount = frameData.grips[1].bandCount = 1;
         if (spectralMode) SensaExtendedReport.encode(frameData, silence);
         else SensaHdProtocol.encode(silence, amplitudes, frequencies, mode.duration);
         if (stop.requestedAt() >= 0) return result;
@@ -65,10 +66,18 @@ final class SensaHdPlayback {
                 boolean audible = false;
                 if (spectralMode) {
                     if (!source.continuous()) spectral.reset();
-                    spectral.render(stereo, frameData, !design);
+                    if (dual) spectral.renderXlStream(stereo, frameData);
+                    else spectral.render(stereo, frameData, !design);
                     if (!source.continuous()) spectral.reset();
-                    for (SensaExtendedReport.Grip grip : frameData.grips)
+                    for (SensaExtendedReport.Grip grip : frameData.grips) {
                         audible |= grip.bandCount != 0 || grip.transientCount != 0;
+                        // Stream-only XL always carries at least one band per side.
+                        if (dual && grip.bandCount == 0) {
+                            grip.bandCount = 1;
+                            Arrays.fill(grip.bands[0].amplitudes, 0);
+                            Arrays.fill(grip.bands[0].frequencies, 0);
+                        }
+                    }
                 } else {
                     if (ultra) renderer.renderUltra(stereo, amplitudes, frequencies, source.continuous());
                     else renderer.render(stereo, amplitudes, frequencies);

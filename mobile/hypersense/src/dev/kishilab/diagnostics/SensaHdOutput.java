@@ -84,7 +84,7 @@ public final class SensaHdOutput {
                 source = new SensaHdPlayback.Source() {
                     private boolean continuous = true;
                     @Override public void read(short[] stereo, int frame) {
-                        if (mode.periodMs == 30) live.readForSensa(stereo, scratch);
+                        if (mode.periodMs == 30) continuous = live.readForSensa(stereo, scratch);
                         else continuous = live.readExtendedSensa(stereo);
                     }
                     @Override public boolean continuous() { return continuous; }

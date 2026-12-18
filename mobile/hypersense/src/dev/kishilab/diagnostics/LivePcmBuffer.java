@@ -252,11 +252,13 @@ public final class LivePcmBuffer {
         return readForPlayback(frame, frame.length / 2);
     }
 
-    synchronized void readForSensa(short[] frame, short[] scratch) {
+    synchronized boolean readForSensa(short[] frame, short[] scratch) {
+        boolean continuous = true;
         for (int offset = 0; offset < frame.length; offset += scratch.length) {
-            readForPlayback(scratch);
+            continuous &= readForPlayback(scratch, PcmPlayback.PAIRS_PER_PACKET);
             System.arraycopy(scratch, 0, frame, offset, scratch.length);
         }
+        return continuous;
     }
 
     synchronized void recoverSensa(short[] scratch) {
