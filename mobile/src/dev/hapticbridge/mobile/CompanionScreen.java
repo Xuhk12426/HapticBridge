@@ -34,7 +34,7 @@ final class CompanionScreen {
     private boolean dark;
     private int background, surface, border, ink, secondary, accent;
 
-    private LinearLayout controllerMode, streamingMode;
+    private LinearLayout controllerMode;
     private TextView controllerRequirement, streamingRequirement;
     private TextView latencyOverlay, latencyStages;
     private LinearLayout latencyBar;
@@ -50,7 +50,7 @@ final class CompanionScreen {
     private int workspace;
     private TextView guidance, routeStatus, equipment;
     private GripMap map;
-    private Button approval;
+    private Button approval, revoke, reviewDevice;
     private long nextBatteryRead, nextDeviceScan;
 
     private TextView label(String value) {
@@ -168,13 +168,19 @@ final class CompanionScreen {
         grantUsb = button("Grant USB",activity::grantController,false);
         usbSetup = button("USB setup",activity::openUsbSetup,false);
         connectionActions(modes,physical,grantUsb,usbSetup);
+        reviewDevice = button("Review Sensa HD in Devices", () -> selectWorkspace(2,tabs,screens,scroll,true),false);
+        reviewDevice.setVisibility(View.GONE);
+        modes.addView(reviewDevice);
         modes.addView(label("Choose a display"));
         controllerRequirement = subtitle("");
         controllerMode = modeCard(modes,UiIcon.Kind.CONTROLLER,"PC display",
                 "Use your phone as a touchpad.",controllerRequirement,activity::returnToController);
         streamingRequirement = subtitle("");
-        streamingMode = modeCard(modes,UiIcon.Kind.STREAMING,"Stream to phone",
-                "Open the Artemis game library.",streamingRequirement,activity::openIntegratedLibrary);
+        modeCard(modes,UiIcon.Kind.STREAMING,"Stream to phone",
+                "Open the Artemis game library.",streamingRequirement,() -> {
+                    if (activity.hasIntegratedLibrary()) activity.openIntegratedLibrary();
+                    else option(8);
+                });
 
         LinearLayout tune = column(), lab = column();
         addPair(studio,tune,lab,landscape);
@@ -195,7 +201,11 @@ final class CompanionScreen {
         equipment.setLineSpacing(dp(3),1);
         hardware.addView(equipment);
         approval = button("Review experimental Profile F",activity::confirmSensa,false);
+        approval.setVisibility(View.GONE);
         hardware.addView(approval);
+        revoke = button("Disable Profile F",activity::disableSensa,false);
+        revoke.setVisibility(View.GONE);
+        hardware.addView(revoke);
         hardware.addView(subtitle("HyperSense uses Profile E automatically. Sensa HD requires an eligible USB interface and approval each time you attach it."));
         modeCard(hardware,UiIcon.Kind.CONTROLLER,"Check controller","Permissions and live input",null,() -> activity.openLab(0));
         network.addView(label("PC and streaming"));
@@ -466,11 +476,18 @@ final class CompanionScreen {
             map.state(linked, permission == PlaybackSession.Permission.GRANTED, ready);
             setText(routeStatus, ready ? "READY" : linked ? "PC LINKED" :
                     StreamingService.running ? "CONNECTING" : "DUALSENSE WIRELESS");
-            if (workspace == 2 && android.os.SystemClock.elapsedRealtime() >= nextDeviceScan) {
+            if (workspace != 1 && android.os.SystemClock.elapsedRealtime() >= nextDeviceScan) {
                 nextDeviceScan = android.os.SystemClock.elapsedRealtime() + 1000;
-                setText(equipment, activity.deviceDetails());
-                approval.setVisibility(activity.canReviewSensa() ? View.VISIBLE : View.GONE);
-                approval.setEnabled(!StreamingService.running);
+                boolean approved = activity.sensaSelected();
+                boolean candidate = activity.canReviewSensa();
+                reviewDevice.setVisibility(candidate && !approved ? View.VISIBLE : View.GONE);
+                if (workspace == 2) {
+                    setText(equipment, activity.deviceDetails());
+                    approval.setVisibility(candidate ? View.VISIBLE : View.GONE);
+                    approval.setEnabled(activity.canChangeSensa());
+                    revoke.setVisibility(approved ? View.VISIBLE : View.GONE);
+                    revoke.setEnabled(activity.canChangeSensa());
+                }
             }
             setText(guidance, ready ? "Ready to play on your PC" :
                     !StreamingService.running ? "Connect to your PC" :
@@ -482,7 +499,7 @@ final class CompanionScreen {
             setText(pcIdentity, linked ? host : "Local network");
             setText(connection, network);
             connection.setVisibility(network.isEmpty() ? View.GONE : View.VISIBLE);
-            setText(physicalIdentity, physical);
+            setText(physicalIdentity, reviewDevice.getVisibility() == View.VISIBLE ? "Sensa HD detected" : physical);
             readiness.setVisibility(features.isEmpty() ? View.GONE : View.VISIBLE);
             setText(readiness, features);
             grantUsb.setVisibility(permission == PlaybackSession.Permission.REQUIRED ||
@@ -502,8 +519,7 @@ final class CompanionScreen {
                 controllerArrow.setImageDrawable(new UiIcon(controllerIndicator, secondary, dp(18)));
                 controllerIcon.setImageDrawable(new UiIcon(UiIcon.Kind.CONTROLLER, ready ? accent : secondary, dp(24)));
             }
-            streamingMode.setEnabled(true);
-            if (!library) streamingMode.setOnClickListener(v -> option(8));
+
             setText(controllerRequirement, ready ? "Ready" : controllerPrerequisite);
             controllerRequirement.setTextColor(ready ? (dark ? 0xffa3d6bb : 0xff225b40) : secondary);
             streamingArrow.setVisibility(View.VISIBLE);
@@ -1098,7 +1114,7 @@ final class CompanionScreen {
         Button button = new Button(ui);
         button.setText(label);
         button.setAllCaps(false);
-            button.setLetterSpacing(0);
+        button.setLetterSpacing(0);
         button.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         button.setTextColor(buttonColors(primary ? (dark ? 0xff1a1721 : 0xffffffff) : accent));
         button.setMinimumHeight(dp(48));

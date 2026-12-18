@@ -239,7 +239,7 @@ public partial class App : Application
             release.HtmlUrl,
             release.Title.Length > 0 ? release.Title : release.Tag);
         var confirmation = new UpdateConfirmationViewModel(proposal);
-        var dialog = new UpdateDialogWindow(confirmation) { Owner = MainWindow };
+        var dialog = new UpdateDialogWindow(confirmation) { Owner = Windows.OfType<AppearanceWindow>().FirstOrDefault() ?? MainWindow };
         dialog.ShowDialog();
         if (!confirmation.UserApproved) return;
         if (!await viewModel.DownloadAndStageAsync()) return;

@@ -488,15 +488,24 @@ public final class MainActivity extends Activity {
 
     boolean canReviewSensa() { return usb.sensaCandidate() != null; }
 
+    boolean canChangeSensa() { return !StreamingService.running && !startingService && !preparing && !usb.session.status().busy; }
+
+    void disableSensa() {
+        if (!canChangeSensa()) return;
+        usb.revokeSensa();
+        refreshInput();
+        render();
+    }
+
     String deviceDetails() {
         UsbDevice active = usb.attached();
         UsbDevice device = active != null ? active : usb.sensaCandidate();
         if (device == null) return usb.unavailableReason();
         SensaHdProtocol.Route route = SensaHdProtocol.Route.identify(device.getVendorId(), device.getProductId());
-        SensaHdProtocol.Mode selected = UsbController.sensaMode(device);
+        String selected = usb.approvalSummary();
         String profile = route == null ? "Profile E · HyperSense" : selected == null ?
                 (StreamingService.running ? "Disconnect the PC before approval" : "Awaiting experimental approval") :
-                "Profile F · " + selected.label;
+                "Profile F · " + selected;
         return (route == null ? usb.controllerName() : route.title) + "\n" +
                 String.format(Locale.ROOT, "USB %04X:%04X", device.getVendorId(), device.getProductId()) + "\n" + profile;
     }
@@ -536,8 +545,8 @@ public final class MainActivity extends Activity {
             for (int i = 0; i < modes.length; i++) labels[i] = modes[i].label;
             new android.app.AlertDialog.Builder(this).setTitle("Enable Profile F · " + revision)
                     .setItems(labels, (choice, index) -> {
-                        if (StreamingService.running || startingService || usb.session.status().busy) return;
-                        usb.confirmSensa(candidate, modes[index]);
+                        if (!canChangeSensa()) return;
+                        usb.confirmSensa(candidate, modes[index], revision);
                         refreshInput();
                         render();
                     }).setNegativeButton("Cancel", null).show();
@@ -857,7 +866,7 @@ public final class MainActivity extends Activity {
                     if (!scanning) scanHosts();
                 });
         if (labels.isEmpty()) dialog.setMessage(scanning ? "Searching the local network…" :
-                "1   Open DualSense Wireless on Windows.\n\n2   Join the same network on this phone.\n\n3   Scan, choose the PC and approve the PIN.");
+                "1   Open Wireless on Windows.\n\n2   Join the same network on this phone.\n\n3   Scan, choose the PC and approve the PIN.");
         else dialog.setItems(labels.toArray(new String[0]), (popup, index) -> choices.get(index).run());
         companion.showDialog(dialog);
     }
@@ -1455,10 +1464,10 @@ public final class MainActivity extends Activity {
     }
 
     String currentRenderer() {
-        return StreamingService.rendererFor(usb == null ? null : usb.attached());
+        return StreamingService.rendererLabel(usb == null ? null : usb.attached());
     }
 
-    private boolean sensaSelected() { return usb != null && UsbController.approvedSensa(usb.attached()); }
+    boolean sensaSelected() { return usb != null && UsbController.approvedSensa(usb.attached()); }
 
     private boolean firmwareSelected() { return !sensaSelected() && localProfile.getSelectedItemPosition() >= PROFILE_D; }
 
@@ -1577,7 +1586,7 @@ public final class MainActivity extends Activity {
         String hardware = device == null ? "Detached" : String.format(Locale.ROOT, "%04X:%04X", device.getVendorId(), device.getProductId());
         String usbStatus = state.error == null ? "" : "USB status: " + state.error + "\n";
         exportSnapshot = "HapticBridge Mobile " + version + "\nController: " + usb.controllerName() + " " + hardware
-                + (sensaSelected() ? "\nInstalled firmware: 2.0.0.0 (operator confirmed)" : "\nInstalled firmware: Unverified")
+                + (sensaSelected() ? "\nExperimental Profile F · " + usb.approvalSummary() : "\nInstalled firmware: Unverified")
                 + "\nUSB permission: " + state.permission + "\nInitialization: " + state.connection
                 + "\nLast playback profile: " + lastProfile + "\nFirmware intensity request: " + lastIntensity
                 + "\nSource: " + sourceLabel + " " + sourceDescription + "\nSource PCM: " + sourceStats
@@ -1668,8 +1677,8 @@ public final class MainActivity extends Activity {
         diagnosticHardware.setText(StreamingService.running ? "USB reserved by the wireless session." :
                 ready ? (sensa ? "Sensa HD acknowledged the test frame." : "HyperSense ready for playback.") :
                 !attached ? "Connect a supported USB controller for physical playback." :
-                state.permission != PlaybackSession.Permission.GRANTED ? "Grant access in the Controller category." :
-                "Initialize USB from the Controller category to play.");
+                state.permission != PlaybackSession.Permission.GRANTED ? "Grant USB access in Input." :
+                "In Input, tap Connect to initialize USB.");
         if (diagnosticCategory == 3) diagnosticLatency.setText(StreamingService.authenticated ?
                 dev.kishilab.diagnostics.LiveLatency.INSTANCE.summary(false) :
                 "Connect to HapticBridge on Windows to measure wireless latency.");
@@ -1706,7 +1715,7 @@ public final class MainActivity extends Activity {
                 : "Use this gameplay WAV for Profile E USB playback");
         gameplayWav.setVisibility(nativeProfile && localWavImported ? View.VISIBLE : View.GONE);
         if (sensa) {
-            nativeDetails.setText("Stereo envelope output · firmware 2.0.0.0 (operator confirmed)");
+            nativeDetails.setText(usb.approvalSummary());
         } else if (nativeProfile) {
             CortexConfiguration requested = nativeIntensity();
             int level = nativeStrength.getProgress();

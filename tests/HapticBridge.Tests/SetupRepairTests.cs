@@ -4,6 +4,7 @@ using System.Text.Json;
 using System.Windows.Controls;
 using System.Windows.Threading;
 using HapticBridge.Core.Models;
+using HapticBridge.Audio.Wasapi;
 using HapticBridge.Integrations.Apollo;
 using HapticBridge.Integrations.DS4Windows;
 using HapticBridge.Integrations.SoundSync;
@@ -458,6 +459,17 @@ public sealed class SetupRepairTests
         Assert.AreEqual("Controller ready", headline.Text);
         RenderWindowPreview(window, "wireless-connected", 760, 640);
         RenderWindowPreview(window, "wireless-compact", 590, 490);
+        var xl = new WirelessControllerMetadata(true, true, false, false, 100, ArtemisSessionStage.Standalone,
+            0x1532, 0x0729, "Razer", "Gamepad", "USB", "Experimental F", null) { SensaHdSupported = true };
+        panel.RenderStatus(new(active, WirelessMode.Standalone, Capturing: true, Controller: xl));
+        Assert.AreEqual("Razer Kishi V3 Pro XL", ((TextBlock)panel.FindName("PhysicalName")).Text);
+        var feedback = (TextBlock)panel.FindName("FeedbackStep");
+        StringAssert.Contains(feedback.Text, "Check haptics");
+        panel.RenderStatus(new(active, WirelessMode.Standalone, Capturing: true,
+            Controller: xl with { SensaHdInitialized = true }));
+        StringAssert.Contains(feedback.Text, "initialized");
+        StringAssert.Contains(((TextBlock)panel.FindName("HapticStatus")).Text, "acknowledged");
+        RenderWindowPreview(window, "wireless-xl-experimental", 952, 720);
         panel.RenderStatus(new(paired with { Independent = false }, WirelessMode.ApolloCompatibility));
         Assert.AreEqual("Handled by Apollo / Artemis", ((TextBlock)panel.FindName("PhysicalStatus")).Text);
     }

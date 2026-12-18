@@ -12,11 +12,15 @@ internal static class PhysicalControllerArtwork
     private static readonly DrawingImage Generic = DrawGeneric(Outline);
     private static readonly DrawingImage Disconnected = DrawGeneric(BrushFrom("#64758A"));
 
-    // Matches the supported controller ID in Android HyperSenseOutput.
+    // A model illustration identifies the USB device, independent of playback approval.
     private static readonly IReadOnlyDictionary<(ushort Vendor, ushort Product), DrawingImage> Models =
         new Dictionary<(ushort Vendor, ushort Product), DrawingImage>
         {
-            [(0x1532, 0x0717)] = DrawKishiV2Pro()
+            [(0x1532, 0x0717)] = DrawKishiV2Pro(),
+            [(0x1532, 0x071a)] = DrawSplitGrips(58),
+            [(0x1532, 0x0724)] = DrawSplitGrips(58),
+            [(0x1532, 0x0727)] = DrawSplitGrips(90),
+            [(0x1532, 0x0729)] = DrawSplitGrips(90)
         };
 
     public static DrawingImage Resolve(bool present, ushort? vendor, ushort? product)
@@ -24,6 +28,21 @@ internal static class PhysicalControllerArtwork
         if (!present) return Disconnected;
         return vendor is { } vid && product is { } pid && Models.TryGetValue((vid, pid), out var artwork)
             ? artwork : Generic;
+    }
+
+    private static DrawingImage DrawSplitGrips(int span)
+    {
+        var drawing = new DrawingGroup();
+        int right = 39 + span;
+        Add(drawing, $"M30,10 H{right+9} V46 H30 Z", Interior, Outline);
+        Add(drawing, "M39,8 H19 Q2,8 2,38 L4,53 Q8,64 18,58 L28,48 H39 Z", Shell, Outline);
+        Add(drawing, $"M{right},8 h20 q17,0 17,30 l-2,15 q-4,11 -14,5 l-10,-10 h-11 Z", Shell, Outline);
+        Stick(drawing, 16, 21);
+        Stick(drawing, right + 15, 38);
+        Add(drawing, "M20,31 h5 v5 h5 v5 h-5 v5 h-5 v-5 h-5 v-5 h5 Z", Controls);
+        foreach (var (x, y) in new[] { (20, 15), (26, 21), (14, 21), (20, 27) })
+            Dot(drawing, right + x, y, 2.2, Controls);
+        return Finish(drawing);
     }
 
     private static DrawingImage DrawKishiV2Pro()

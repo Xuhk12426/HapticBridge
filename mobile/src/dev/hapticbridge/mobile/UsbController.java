@@ -32,10 +32,12 @@ final class UsbController implements AutoCloseable {
     private static final class SensaApproval {
         final UsbDevice device;
         final Mode mode;
+        final String reportedFirmware;
 
-        SensaApproval(UsbDevice device, Mode mode) {
+        SensaApproval(UsbDevice device, Mode mode, String revision) {
             this.device = device;
             this.mode = mode;
+            reportedFirmware = revision;
         }
     }
 
@@ -149,12 +151,25 @@ final class UsbController implements AutoCloseable {
         return route != null && route.accepts(mode) && SensaHdOutput.isCandidate(current);
     }
 
-    void confirmSensa(UsbDevice device, Mode mode) {
+    void confirmSensa(UsbDevice device, Mode mode, String revision) {
         if (device != null && matches(device, sensaCandidate(), mode)) {
             session.disconnect();
-            confirmedSensa = new SensaApproval(device, mode);
+            confirmedSensa = new SensaApproval(device, mode, revision);
             refresh();
         }
+    }
+
+    String approvalSummary() {
+        SensaApproval approval = confirmedSensa;
+        if (approval == null || !matches(approval.device, controller, approval.mode)) return null;
+        return approval.mode.label + "\nFirmware " + approval.reportedFirmware + " · user entered";
+    }
+
+    void revokeSensa() {
+        if (session.status().busy || !approvedSensa(controller)) return;
+        session.disconnect();
+        forgetSensa(controller);
+        refresh();
     }
 
     static boolean approvedSensa(UsbDevice device) {

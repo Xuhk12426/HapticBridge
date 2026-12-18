@@ -64,7 +64,7 @@ public final class StreamingService extends Service {
         UsbDevice device = UsbController.findCompatible(usb);
         byte[] snapshot = ControllerMetadata.snapshot(inputDevices, usb, device,
                 controllerReports.physicalState().attached, usbState.ready(device),
-                rendererFor(device), strength, artemisStage);
+                rendererLabel(device), strength, artemisStage);
         if (!java.util.Arrays.equals(snapshot, network.controllerMetadata)) network.controllerMetadata = snapshot;
     };
 
@@ -361,7 +361,8 @@ public final class StreamingService extends Service {
                                                 network.latePackets + " late packets";
                                         if (sensa && packets - lastReported >= 32) {
                                             lastReported = packets;
-                                            diagnostic(streamStats(current, network, packets) + " profile=F targetFrameUs=30000"
+                                            diagnostic(streamStats(current, network, packets) + " profile=F mode=" + sensaMode.name() +
+                                                    " targetFrameUs=" + sensaMode.pairs() * 250
                                                     + current.takeSignalStats());
                                         } else if (!sensa && packets > lastReported && packets % 960 == 0 && last > first) {
                                             lastReported = packets;
@@ -450,6 +451,11 @@ public final class StreamingService extends Service {
         controllerReports.physicalReadinessChanged = () -> { };
         running = false;
         notifyReadiness();
+    }
+
+    static String rendererLabel(UsbDevice device) {
+        SensaHdProtocol.Mode selected = UsbController.sensaMode(device);
+        return selected == null ? FIRMWARE_NATIVE : "Experimental F · " + selected.display;
     }
 
     static String rendererFor(UsbDevice device) {

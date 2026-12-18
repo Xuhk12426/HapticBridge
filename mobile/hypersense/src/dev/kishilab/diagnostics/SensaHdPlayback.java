@@ -26,7 +26,8 @@ final class SensaHdPlayback {
         boolean design = mode == SensaHdProtocol.Mode.XL_DESIGN;
         boolean dual = mode == SensaHdProtocol.Mode.XL_DUAL;
         boolean spectralMode = dual || (mode.periodMs == 10 && !ultra);
-        boolean padded = spectralMode || mode == SensaHdProtocol.Mode.XL_STREAM;
+        boolean streamOnlyXl = dual || mode == SensaHdProtocol.Mode.XL_STREAM;
+        boolean padded = spectralMode || streamOnlyXl;
         long period = mode.periodMs * 1_000_000L;
         PcmPlayback.Result result = new PcmPlayback.Result();
         result.planned = Math.max(0, frames);
@@ -99,7 +100,7 @@ final class SensaHdPlayback {
                     continue;
                 }
                 // One silence frame ends a prior effect. No repeated idle traffic keeps the Kishi awake.
-                if (!live || audible || effectOutstanding) {
+                if ((!live && !streamOnlyXl) || audible || effectOutstanding) {
                     if (!audible) System.arraycopy(silence, 0, report, 0, report.length);
                     else if (spectralMode) SensaExtendedReport.encode(frameData, report);
                     else SensaHdProtocol.encode(report, amplitudes, frequencies, mode.duration);

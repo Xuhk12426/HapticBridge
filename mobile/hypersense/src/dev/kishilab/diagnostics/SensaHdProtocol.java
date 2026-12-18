@@ -9,19 +9,20 @@ public final class SensaHdProtocol {
     static final int MAX_AMPLITUDE = 63, MAX_FREQUENCY = 127;
 
     public enum Mode {
-        BASELINE("30 ms single-band comparison", 30, 30),
-        SDK_10("10 ms three-band + transients (SDK duration 10)", 10, 10),
-        OPENNOW_10("10 ms three-band + transients (OpenNOW duration 40)", 10, 40),
-        ULTRA("Ultra · 10 ms stereo envelopes", 10, 10),
-        XL_DESIGN("XL HID · 10 ms negotiated three-band", 10, 40),
-        XL_STREAM("XL · 30 ms single-band stream", 30, 30),
-        XL_DUAL("XL · 30 ms two-band stream (experimental)", 30, 30);
+        BASELINE("30 ms single-band comparison", "Pro · 30 ms", 30, 30),
+        SDK_10("10 ms three-band + transients (SDK duration 10)", "Pro · SDK 10 ms", 10, 10),
+        OPENNOW_10("10 ms three-band + transients (OpenNOW duration 40)", "Pro · OpenNOW 10 ms", 10, 40),
+        ULTRA("Ultra · 10 ms stereo envelopes", "Ultra · 10 ms", 10, 10),
+        XL_DESIGN("XL HID · 10 ms negotiated three-band", "XL HID · 10 ms", 10, 40),
+        XL_STREAM("XL · 30 ms single-band stream", "XL · 30 ms, 1 band", 30, 30),
+        XL_DUAL("XL · 30 ms two-band stream (experimental)", "XL · 30 ms, 2 bands", 30, 30);
 
-        public final String label;
+        public final String label, display;
         final int periodMs, duration;
 
-        Mode(String label, int periodMs, int duration) {
+        Mode(String label, String display, int periodMs, int duration) {
             this.label = label;
+            this.display = display;
             this.periodMs = periodMs;
             this.duration = duration;
         }

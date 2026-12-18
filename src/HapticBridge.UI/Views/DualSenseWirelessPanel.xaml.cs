@@ -115,7 +115,7 @@ public partial class DualSenseWirelessPanel : System.Windows.Controls.UserContro
         ModeDescription.Text = SelectedMode switch
         {
             WirelessMode.ApolloCompatibility => "Apollo and Artemis handle video and controller input. HapticBridge sends native haptics to Mobile. Keep one virtual DualSense active.",
-            WirelessMode.HapticTesting => "Send cues from the Testing tab without creating a virtual controller.",
+            WirelessMode.HapticTesting => "Send cues from Studio without creating a virtual controller.",
             _ => "Authenticated Mobile connections use Native DualSense. Legacy / Cortex uses its existing Apollo controller route."
         };
     }
@@ -445,9 +445,19 @@ public partial class DualSenseWirelessPanel : System.Windows.Controls.UserContro
             light.Stroke = (System.Windows.Media.Brush)new System.Windows.Media.BrushConverter()
                 .ConvertFromString(ready ? "#5BEACA" : "#49616F")!;
         }
-        Step(PairStep, LinkLight, session.Paired, "Phone paired", "01   Pair phone");
-        Step(InputStep, GripLights, inputReady, "Input live", "02   Attach USB");
-        Step(FeedbackStep, SignalLight, feedback, "Haptics initialized", "03   Check haptics");
+        if (legacy)
+        {
+            Step(PairStep, LinkLight, view.LegacyInput, "Artemis", "01   Open Artemis");
+            Step(InputStep, GripLights, view.LegacyInput, "Input live", "02   Press a button");
+            Step(FeedbackStep, SignalLight, false, "", "External Cortex");
+        }
+        else
+        {
+            Step(PairStep, LinkLight, session.Paired, "Phone paired", "01   Pair phone");
+            Step(InputStep, GripLights, inputReady, "Input live",
+                controller is { Attached: true } ? "02   Check input" : "02   Attach USB");
+            Step(FeedbackStep, SignalLight, feedback, "Haptics initialized", "03   Check haptics");
+        }
         string missing = !session.Paired ? (session.Running ? "Awaiting an authenticated phone" : "Wireless paused")
             : controller is { Attached: false } ? "Waiting for controller"
             : controller is { Attached: true, InputReady: false } ? "Waiting for controller input or USB permission"
@@ -486,7 +496,7 @@ public partial class DualSenseWirelessPanel : System.Windows.Controls.UserContro
             : integrated ? streaming ? "Artemis streaming · Apollo gamepads suppressed for this stream"
                 : "Artemis is establishing the stream"
             : native ? $"HapticBridge input · {missing}"
-            : view.Mode == WirelessMode.HapticTesting ? "Controlled haptic playback from Testing"
+            : view.Mode == WirelessMode.HapticTesting ? "Controlled haptic playback from Studio"
             : missing;
         bool attached = controller is { Attached: true };
         bool physicalPresent = legacy ? view.LegacyInput : attached || inputReady;
@@ -523,7 +533,7 @@ public partial class DualSenseWirelessPanel : System.Windows.Controls.UserContro
                 controller.HyperSenseSupported ? "Waiting for haptic initialization" : "HyperSense unavailable") +
                 (controller.Renderer is { } renderer ? $"\n{renderer} · {controller.Strength}%" : "")
             : view.Capturing || session.Generating ? "Mobile delivery status unavailable"
-            : view.Mode == WirelessMode.HapticTesting && session.Paired ? "Play a cue from Testing"
+            : view.Mode == WirelessMode.HapticTesting && session.Paired ? "Play a cue from Studio"
             : session.Paired ? controller is null ? "Mobile readiness unavailable" : "Waiting for a USB controller"
             : "Waiting for Mobile";
         CompanionStatus.Text = legacy ? "Managed by external client"
@@ -546,7 +556,13 @@ public partial class DualSenseWirelessPanel : System.Windows.Controls.UserContro
 
     private static string ControllerName(WirelessControllerMetadata controller)
     {
-        string model = controller.Model ?? "Physical model unknown";
+        string model = (controller.VendorId, controller.ProductId) switch
+        {
+            (0x1532, 0x071a) => "Kishi Ultra",
+            (0x1532, 0x0724) => "Kishi V3 Pro",
+            (0x1532, 0x0727 or 0x0729) => "Kishi V3 Pro XL",
+            _ => controller.Model ?? "Physical model unknown"
+        };
         return controller.Manufacturer is { } maker && !model.StartsWith(maker, StringComparison.OrdinalIgnoreCase)
             ? $"{maker} {model}" : model;
     }

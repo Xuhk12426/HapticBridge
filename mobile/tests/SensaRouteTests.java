@@ -30,6 +30,8 @@ final class SensaRouteTests {
         check(!Route.XL_HID.accepts(Mode.XL_STREAM) && !Route.PRO.accepts(Mode.ULTRA));
         for (Mode mode : new Mode[]{Mode.ULTRA, Mode.XL_STREAM, Mode.XL_DUAL, Mode.XL_DESIGN}) {
             for (int side = 0; side < 2; side++) playback(mode, side);
+            failedExchange(mode);
+            if (Route.XL_ANDROID.accepts(mode)) idleStream(mode);
         }
         dualTone();
         for (String invalid : new String[]{DATA.replace("216","116"), DATA.replace("400","401"),
@@ -38,13 +40,13 @@ final class SensaRouteTests {
             try { SensaDesignSession.validate(invalid); throw new AssertionError(); }
             catch (IOException expected) { }
         }
-        for (int fault = 0; fault < 7; fault++) {
+        for (int fault = 0; fault < 9; fault++) {
             Peer peer = new Peer(fault);
             boolean failed = false;
             try (SensaDesignSession session = new SensaDesignSession(peer, peer.stop)) { session.open(); }
             catch (IOException expected) { failed = true; }
             check(failed == (fault != 0 && fault != 6));
-            check(peer.modes.equals(fault == 0 || fault == 4 ? Arrays.asList(0,2) : new ArrayList<Integer>()));
+            check(peer.modes.equals(fault == 0 || fault == 4 || fault == 7 ? Arrays.asList(0,2) : new ArrayList<Integer>()));
         }
         System.out.println("Sensa route isolation, stereo, cadence, metadata, cancellation and mode recovery passed.");
     }
@@ -64,6 +66,7 @@ final class SensaRouteTests {
                     in[5] = (byte)(data.length >> 8);
                     in[6] = (byte)data.length;
                     if (fault == 1) in[5] = 127;
+                    if (fault == 8) return 6;
                     break;
                 case 0x91:
                     int start = (out[5] & 255)*256 + (out[6] & 255);
@@ -76,12 +79,48 @@ final class SensaRouteTests {
                 case 0x87: in[5] = (byte)(fault == 3 ? 1 : fault == 6 ? 0 : 2); break;
                 case 7:
                     modes.add((int)out[5]);
-                    if (fault == 4 && out[5] == 0) return -1;
+                    if (fault == 4 && out[5] == 0 || fault == 7 && out[5] == 2) return -1;
                     break;
                 default: throw new AssertionError();
             }
             return 64;
         }
+    }
+
+    private static void failedExchange(Mode mode) {
+        List<byte[]> sent = new ArrayList<>();
+        PcmPlayback.Result result = SensaHdPlayback.play(mode, (pcm, n) -> {
+            for (int i = 0; i < mode.pairs(); i++)
+                pcm[2*i] = (short)(27000*Math.sin(i*Math.PI/10));
+        }, 4, new SlotClock(), bytes -> {
+            sent.add(bytes.clone());
+            return sent.size() == 2 ? -1 : bytes.length;
+        }, new PcmPlayback.Stop(), (n,a,b) -> {});
+        check(result.error != null && result.completed == 0 && result.stopWrites == 1);
+        check(sent.size() == 3 && Arrays.equals(sent.get(0), sent.get(2)));
+        check(!Arrays.equals(sent.get(0), sent.get(1)));
+    }
+
+    private static void idleStream(Mode mode) {
+        List<byte[]> sent = new ArrayList<>();
+        SlotClock clock = new SlotClock();
+        PcmPlayback.Result result = SensaHdPlayback.play(mode, (pcm, n) -> {
+            Arrays.fill(pcm, (short)0);
+            if (n == 2) for (int i = 0; i < mode.pairs(); i++)
+                pcm[2*i+1] = (short)(27000*Math.sin(i*Math.PI/10));
+        }, 10, clock, bytes -> {
+            sent.add(bytes.clone());
+            return bytes.length;
+        }, new PcmPlayback.Stop(), (n,a,b) -> {});
+        check(result.error == null && clock.now() == 300_000_000L);
+        check(sent.size() == 3 && Arrays.equals(sent.get(0), sent.get(2)));
+        check(result.firstFrameNs == 90_000_000L && result.lastFrameNs == 120_000_000L);
+    }
+
+    private static final class SlotClock implements PcmPlayback.Clock {
+        private long time;
+        public long now() { return time; }
+        public void waitUntil(long deadline, PcmPlayback.Stop stop) { time = deadline; }
     }
 
     private static void dualTone() {
@@ -110,12 +149,8 @@ final class SensaRouteTests {
     }
 
     private static void playback(Mode mode, int side) {
-        long[] time = {0};
         List<byte[]> frames = new ArrayList<>();
-        PcmPlayback.Clock clock = new PcmPlayback.Clock() {
-            public long now() { return time[0]; }
-            public void waitUntil(long deadline, PcmPlayback.Stop stop) { time[0] = deadline; }
-        };
+        SlotClock clock = new SlotClock();
         PcmPlayback.Result result = SensaHdPlayback.play(mode, (pcm, n) -> {
             for (int i = 0; i < mode.pairs(); i++)
                 pcm[i*2+side] = (short)(31500*Math.sin(i*Math.PI/10));
