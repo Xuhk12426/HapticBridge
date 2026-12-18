@@ -83,7 +83,6 @@ final class CompanionScreen {
         title.setPadding(dp(8), 0, dp(4), 0);
         title.setAccessibilityHeading(true);
         header.addView(title, new LinearLayout.LayoutParams(0, -2, 1));
-        header.addView(button("Settings", this::settings, false));
         page.addView(header);
 
         LinearLayout tabs = row();
@@ -91,7 +90,14 @@ final class CompanionScreen {
         Button signal = button("Signal", null, false);
         tabs.addView(play, new LinearLayout.LayoutParams(0, -2, 1));
         tabs.addView(signal, new LinearLayout.LayoutParams(0, -2, 1));
-        addSection(page, tabs, 8);
+        Configuration config = ui.getResources().getConfiguration();
+        boolean landscape = wide() && config.orientation == Configuration.ORIENTATION_LANDSCAPE;
+        if (landscape && config.fontScale <= 1.2f) {
+            LinearLayout.LayoutParams tabLayout = new LinearLayout.LayoutParams(dp(204), -2);
+            tabLayout.setMarginEnd(dp(8));
+            header.addView(tabs, tabLayout);
+        } else addSection(page, tabs, 8);
+        header.addView(button("Settings", this::settings, false));
         LinearLayout session = column();
         LinearLayout tools = column();
         addSection(page, session, 12);
@@ -104,8 +110,6 @@ final class CompanionScreen {
         guidance.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         session.addView(guidance);
 
-        boolean landscape = wide() && ui.getResources().getConfiguration().orientation ==
-                Configuration.ORIENTATION_LANDSCAPE;
         LinearLayout panels = landscape ? row() : column();
         addSection(session, panels, 10);
         LinearLayout overview = card();
@@ -137,30 +141,38 @@ final class CompanionScreen {
         grantUsb = button("Grant USB", activity::grantController, false);
         usbSetup = button("USB setup", activity::openUsbSetup, false);
         connectionActions(overview, physical, grantUsb, usbSetup);
-        panels.addView(overview, landscape ? new LinearLayout.LayoutParams(0, -2, 1) :
-                new LinearLayout.LayoutParams(-1, -2));
-
         LinearLayout modes = column();
-        if (landscape) {
-            LinearLayout.LayoutParams twoColumn = new LinearLayout.LayoutParams(0, -2, 1);
-            twoColumn.setMarginStart(dp(12));
-            panels.addView(modes, twoColumn);
-        } else addSection(panels, modes, 12);
+        addPair(panels, overview, modes, landscape);
         controllerRequirement = subtitle("");
         controllerMode = modeCard(modes, UiIcon.Kind.CONTROLLER, "Controller",
                 "Play on your PC display.", controllerRequirement, activity::returnToController);
         streamingRequirement = subtitle("");
         streamingMode = modeCard(modes, UiIcon.Kind.STREAMING, "Game Streaming",
                 "Stream games with native haptics.", streamingRequirement, activity::openIntegratedLibrary);
-        tools.addView(heading("Playback"));
-        modeCard(tools, UiIcon.Kind.WAVE, "Haptics", "Adjust strength and save grip balance.", null, this::haptics);
-        modeCard(tools, UiIcon.Kind.AUDIO, "Game audio", "Choose where to listen during play.", null, this::audio);
-        addSection(tools, heading("Testing"), 16);
-        modeCard(tools, UiIcon.Kind.CONTROLLER, "Diagnostics", "Test input, local cues and USB.", null,
+        LinearLayout playback = column(), testing = column();
+        if (landscape) tools.setOrientation(LinearLayout.HORIZONTAL);
+        addPair(tools, playback, testing, landscape);
+        playback.addView(heading("Playback"));
+        modeCard(playback, UiIcon.Kind.WAVE, "Haptics", "Adjust strength and save grip balance.", null, this::haptics);
+        modeCard(playback, UiIcon.Kind.AUDIO, "Game audio", "Choose where to listen during play.", null, this::audio);
+        testing.addView(heading("Testing"));
+        modeCard(testing, UiIcon.Kind.CONTROLLER, "Diagnostics", "Test input, local cues and USB.", null,
                 activity::showDiagnostics);
-        modeCard(tools, UiIcon.Kind.PC, "Wireless latency", "Measure input and haptic delay.", null,
+        modeCard(testing, UiIcon.Kind.PC, "Wireless latency", "Measure input and haptic delay.", null,
                 this::latency);
         return scroll;
+    }
+
+    private void addPair(LinearLayout parent, View first, View second, boolean horizontal) {
+        if (horizontal) {
+            parent.addView(first, new LinearLayout.LayoutParams(0, -2, 1));
+            LinearLayout.LayoutParams layout = new LinearLayout.LayoutParams(0, -2, 1);
+            layout.setMarginStart(dp(12));
+            parent.addView(second, layout);
+        } else {
+            addSection(parent, first, 0);
+            addSection(parent, second, 12);
+        }
     }
 
     private void addSection(LinearLayout parent, View child, int gap) {

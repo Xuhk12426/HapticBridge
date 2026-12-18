@@ -34,7 +34,7 @@ For the signed local test APK use [Mobile build](../mobile/BUILD.md) with build-
 | Mixed-slot CRC32 | 0f700db3 | 0f700db3 |
 | Overview allocation, stopped / active, bytes per read | 36,660 / 49,580 | 56 / 360 |
 | Windows UI debug DLL bytes | 2,294,784 | 2,298,880 |
-| Standalone DEX bytes | 391,580 | 396,908 |
+| Standalone DEX bytes | 391,580 | 397,092 |
 | Local v3-signed APK bytes | 1,897,119 | 1,897,119 |
 
 RenderBench reports the median of three JVM runs here, 2,000 warmup plus 8,000 timed 10 ms slots each. Compile the same fixture against the historical renderer for comparison. Timings vary with CPU load. For allocation, compile WirelessLatency.cs alone in a .NET 10 Release console, Begin(1,true,true), add 128 samples of 1–128 ms to each of the five Overview endpoints plus Android input queue and Haptic USB transfer. Warm 50 reads then measure GC.GetAllocatedBytesForCurrentThread over 1,000 alternating Overview calls with Selected 0 and 3. The UI copies one endpoint window to stack storage and sorts outside the lock. These are allocation counts, not working set or gameplay latency.
@@ -47,3 +47,17 @@ The existing synthetic checks retained 504/504 carrier matches, ideal phase-alig
 * Four updater cases attempted separately require Windows. Two failed loading PresentationCore, one needs cmd.exe and the locked-file rollback assertion failed under Linux file semantics. They are explicitly excluded from the Linux command. Recheck all four plus real installer elevation, signature verification and process restart on Windows.
 * The Mobile script compiles both source trees and runs 14 Java host suites, offline Sensa experiments and three Python tests. Archived Profile E digest, signed rails, stereo isolation and strength checks passed. All four generated TSV streams matched the alpha.3 fixtures byte for byte. Both local APKs passed v3 signature verification with a disposable test key.
 * Still needed on Windows are WPF rendering, scaling, focus order, assistive technology, theme contrast, VIIPER ownership, real WASAPI capture, idle CPU, GPU load and active gameplay memory. Check standalone and bundled Artemis on real phones including motion, sleep/wake, roaming, permission denial and firmware-specific detach/reconnect. Collect USB OUT/IN and accelerometer traces on a common clock before promoting any Profile F mode.
+
+## Emulator observations
+
+On Android 10 AOSP x86_64 revision 8, 720 × 1440 at 320 dpi, installed code 66, upgraded in place to 67 and installed the refined code 67 with the same disposable certificate. Initial ADB install clients hung after Package Manager registered the versions. The final streamed install with `adb install --no-incremental -r` reported success. Use this option if the client hangs. Verify the installed version with `adb shell dumpsys package dev.hapticbridge.mobile`.
+
+| Play | Signal | Haptics |
+|---|---|---|
+| ![Local PC and USB readiness](screenshots/alpha4-play.png) | ![Audio, haptics and testing](screenshots/alpha4-signal.png) | ![Digital strength and presets](screenshots/alpha4-haptics.png) |
+
+The first render exposed a lock on Diagnostics caused by sharing controller status references. Binding status to the specific row fixed it. Reduced wrapping at 360 dp and moved presets above firmware sensitivity. System UI stalled in the baseline capture. One cold launch per build reported 13,912 → 8,536 ms and process PSS samples of 30,111 → 32,053 KiB. The earlier alpha.4 layout also sampled 29,061 KiB. Software CPU emulation, different system load and unaligned sampling make these inconclusive. Repeat on a phone with a steady foreground session before attributing a startup improvement or memory regression.
+
+Preset interaction check passed. In Signal → Haptics, save A at 100/100/100, change master to 54% and left to 27%, then reopen A. The [confirmation dialog](screenshots/alpha4-recall.png) shows both sets of values. Apply restored all three sliders to 100%. This checks the UI and preferences path only.
+
+After the portrait pass, the first landscape inspection showed testing below the fold. The final layout puts tabs in the header at regular font sizes on wide devices, with two columns for [Play](screenshots/alpha4-play-wide.png) and [Signal](screenshots/alpha4-signal-wide.png). Both were inspected after rotation. The final install launched in 5,745 ms under software emulation. A sample during launch reached 41,103 KiB PSS and a later sample was 31,615 KiB. The variation reinforces the need for repeated device profiling. Night mode did not activate in this emulator.
