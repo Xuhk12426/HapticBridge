@@ -175,12 +175,26 @@ public partial class MainWindow : Window
         };
         ControllerTester.WirelessPanel = WirelessPanel;
         var latencyTimer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
-        latencyTimer.Tick += (_, _) => { if (viewModel.IsTesting) RefreshLatency(); };
-        latencyTimer.Start();
+        latencyTimer.Tick += (_, _) => RefreshLatency();
+        void SyncLatencyView()
+        {
+            bool visible = IsVisible && WindowState != WindowState.Minimized &&
+                viewModel.IsTesting && TimingChoice.IsChecked == true;
+            latencyTimer.IsEnabled = visible;
+            if (visible) RefreshLatency();
+        }
+        TimingChoice.Checked += (_, _) => SyncLatencyView();
+        TimingChoice.Unchecked += (_, _) => SyncLatencyView();
+        IsVisibleChanged += (_, _) => SyncLatencyView();
+        StateChanged += (_, _) => SyncLatencyView();
         Closed += (_, _) => latencyTimer.Stop();
         ControllerTester.HasLocalController = () => viewModel.ControllerSession?.IsRunning == true;
         ControllerTester.ShowWireless = () => viewModel.ShowWirelessCommand.Execute(null);
-        WirelessPanel.ShowTesting = () => viewModel.ShowTestingCommand.Execute(null);
+        WirelessPanel.ShowTesting = () =>
+        {
+            PadChoice.IsChecked = true;
+            viewModel.ShowTestingCommand.Execute(null);
+        };
         if (apolloHost is not null) WirelessPanel.ReadLocalApolloIdentity = apolloHost.ReadLocalIdentityAsync;
         WirelessPanel.HasLegacySession = () => viewModel.ControllerSession?.IsRunning == true ||
             viewModel.ApolloSettings?.HasHostMutation == true || viewModel.HasLegacyMaintenance || _audioHostBusy ||
@@ -245,6 +259,7 @@ public partial class MainWindow : Window
 
         void OnPageChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs args)
         {
+            if (args.PropertyName == nameof(viewModel.IsTesting)) SyncLatencyView();
             if (args.PropertyName is nameof(viewModel.IsWireless) or nameof(viewModel.IsTesting) or
                 nameof(viewModel.IsApollo) or nameof(viewModel.IsNative) or nameof(viewModel.IsExternalTools))
                 DashboardScroll.ScrollToTop();

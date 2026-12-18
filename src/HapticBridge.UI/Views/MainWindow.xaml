@@ -183,171 +183,179 @@
                     </StackPanel>
                 </Border>
 
-                <views:ControllerTestPanel x:Name="ControllerTester"
-                    Visibility="{Binding IsTesting, Converter={StaticResource BoolToVisConverter}}" />
-                <Border Style="{StaticResource Surface}"
-                        Visibility="{Binding IsTesting, Converter={StaticResource BoolToVisConverter}}">
-                    <StackPanel>
-                        <TextBlock Text="Wireless latency" Style="{StaticResource SectionTitle}" />
-                        <TextBlock Text="Measure the live connection, or play a controlled pulse without a game."
-                                   Style="{StaticResource Body}" Margin="0,5,0,8" />
-                        <TextBlock x:Name="LatencyMeasurementState" Style="{StaticResource Body}" Margin="0,0,0,8"
-                                   AutomationProperties.LiveSetting="Polite" />
-                        <WrapPanel Margin="0,0,0,8">
-                            <CheckBox x:Name="MeasureInputLatency" Content="Controller input" IsChecked="True" Margin="0,0,12,0" Click="ChangeLatencySelection" />
-                            <CheckBox x:Name="MeasureHapticLatency" Content="Haptic output" IsChecked="True" Click="ChangeLatencySelection" />
-                        </WrapPanel>
-                        <WrapPanel>
-                            <Button x:Name="LatencyStart" Content="Start measurement" Click="StartLatency" Style="{StaticResource Action}" Margin="0,0,6,6" />
-                            <Button x:Name="LatencyStop" Content="Stop measurement" Click="StopLatency" Style="{StaticResource Action}" Margin="0,0,6,6" />
-                            <Button x:Name="LatencyCue" IsEnabled="False" Content="Play controlled pulse" Click="PlayLatencyCue" Style="{StaticResource Action}" Margin="0,0,6,6" />
-                            <Button Content="Reset" Click="ResetLatency" Style="{StaticResource Action}" Margin="0,0,6,6" />
-                            <Button Content="Export results" Click="ExportLatency" Style="{StaticResource Action}" Margin="0,0,6,6" />
-                        </WrapPanel>
-                        <UniformGrid x:Name="LatencySummaryGrid" Columns="2" SizeChanged="ResizeLatencySummary" Margin="0,8,0,0">
-                            <StackPanel Margin="0,4,12,8">
-                                <TextBlock Text="Controller input latency" Style="{StaticResource SectionTitle}" />
-                                <TextBlock x:Name="InputLatencyHeadline" FontSize="25" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,4,0,3" />
-                                <Grid Height="6" Margin="0,3,8,7" Background="{DynamicResource ControlBrush}" x:Name="InputMeter">
-                                    <Rectangle Fill="{DynamicResource AccentBrush}" Opacity="0.38" RenderTransformOrigin="0,0">
-                                        <Rectangle.RenderTransform><ScaleTransform x:Name="InputTail" ScaleX="0"/></Rectangle.RenderTransform>
-                                    </Rectangle>
-                                    <Rectangle Fill="{DynamicResource AccentBrush}">
-                                        <Rectangle.RenderTransform><ScaleTransform x:Name="InputMedian" ScaleX="0"/></Rectangle.RenderTransform>
-                                    </Rectangle>
-                                </Grid>
-                                <TextBlock x:Name="InputLatencyDetails" Style="{StaticResource Body}" />
-                                <TextBlock x:Name="InputLatencyBoundary" Style="{StaticResource Body}" Margin="0,2,0,0" />
-                            </StackPanel>
-                            <StackPanel Margin="0,4,0,8">
-                                <TextBlock Text="Haptic output latency" Style="{StaticResource SectionTitle}" />
-                                <TextBlock x:Name="HapticLatencyHeadline" FontSize="25" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,4,0,3" />
-                                <Grid Height="6" Margin="0,3,8,7" Background="{DynamicResource ControlBrush}" x:Name="HapticMeter">
-                                    <Rectangle Fill="{DynamicResource AccentBrush}" Opacity="0.38" RenderTransformOrigin="0,0">
-                                        <Rectangle.RenderTransform><ScaleTransform x:Name="HapticTail" ScaleX="0"/></Rectangle.RenderTransform>
-                                    </Rectangle>
-                                    <Rectangle Fill="{DynamicResource AccentBrush}">
-                                        <Rectangle.RenderTransform><ScaleTransform x:Name="HapticMedian" ScaleX="0"/></Rectangle.RenderTransform>
-                                    </Rectangle>
-                                </Grid>
-                                <TextBlock x:Name="HapticLatencyDetails" Style="{StaticResource Body}" />
-                                <TextBlock x:Name="HapticLatencyBoundary" Style="{StaticResource Body}" Margin="0,2,0,0" />
-                            </StackPanel>
-                        </UniformGrid>
-                        <TextBlock x:Name="ScaleLabel" Style="{StaticResource Body}" />
-                        <TextBlock x:Name="LatencyScope" Text="Overview uses the last 5 seconds of retained samples." Style="{StaticResource Body}" />
-                        <Expander Header="Stage breakdown" Margin="0,8,0,0" x:Name="LatencyStages" Expanded="RefreshLatencyDetails">
-                            <StackPanel Margin="0,4,0,0">
-                                <TextBlock Text="All accepted samples since reset or session start." Style="{StaticResource Body}" />
-                                <Grid Margin="0,6,0,4">
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="*" />
-                                        <ColumnDefinition Width="70" />
-                                        <ColumnDefinition Width="66" />
-                                        <ColumnDefinition Width="58" />
-                                    </Grid.ColumnDefinitions>
-                                    <TextBlock Text="Stage" FontWeight="SemiBold" />
-                                    <TextBlock Grid.Column="1" Text="Median (ms)" FontWeight="SemiBold" TextAlignment="Right" />
-                                    <TextBlock Grid.Column="2" Text="P95 (ms)" FontWeight="SemiBold" TextAlignment="Right" />
-                                    <TextBlock Grid.Column="3" Text="Samples" FontWeight="SemiBold" TextAlignment="Right" />
-                                </Grid>
-                                <ItemsControl x:Name="LatencyBreakdown">
-                                    <ItemsControl.ItemTemplate>
-                                        <DataTemplate>
-                                            <Grid Margin="0,2">
-                                                <Grid.ColumnDefinitions>
-                                                    <ColumnDefinition Width="*" />
-                                                    <ColumnDefinition Width="70" />
-                                                    <ColumnDefinition Width="66" />
-                                                    <ColumnDefinition Width="58" />
-                                                </Grid.ColumnDefinitions>
-                                                <StackPanel Margin="0,0,4,0">
-                                                    <TextBlock Text="{Binding Stage}" Style="{StaticResource Body}" />
-                                                    <TextBlock Text="{Binding Uncertainty, StringFormat='±{0} ms max uncertainty'}" Style="{StaticResource Body}" FontSize="11" />
-                                                </StackPanel>
-                                                <TextBlock Grid.Column="1" Text="{Binding Median}" Style="{StaticResource Body}" TextAlignment="Right" />
-                                                <TextBlock Grid.Column="2" Text="{Binding P95}" Style="{StaticResource Body}" TextAlignment="Right" />
-                                                <TextBlock Grid.Column="3" Text="{Binding Count}" Style="{StaticResource Body}" TextAlignment="Right" />
-                                            </Grid>
-                                        </DataTemplate>
-                                    </ItemsControl.ItemTemplate>
-                                </ItemsControl>
-                            </StackPanel>
-                        </Expander>
-                        <Expander Header="Advanced diagnostics" Margin="0,8,0,0" x:Name="LatencyAdvanced" Expanded="RefreshLatencyDetails">
-                            <StackPanel Margin="0,5,0,0">
-                                <TextBlock x:Name="LatencyResults" Style="{StaticResource Body}" />
-                                <TextBlock Text="Per-stage timing and uncertainty" FontWeight="SemiBold" Margin="0,12,0,4" />
-                                <TextBlock Text="USB and VIIPER completion are software measurement boundaries." Style="{StaticResource Body}" />
-                                <ItemsControl x:Name="LatencyTechnical">
-                                    <ItemsControl.ItemTemplate>
-                                        <DataTemplate>
-                                            <Border BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="0,1,0,0" Padding="0,7,0,6">
-                                                <StackPanel>
-                                                    <TextBlock Text="{Binding Stage}" FontWeight="SemiBold" TextWrapping="Wrap" />
-                                                    <TextBlock Text="{Binding Percentiles}" Style="{StaticResource Body}" />
-                                                    <TextBlock Text="{Binding Range}" Style="{StaticResource Body}" />
-                                                    <TextBlock Text="{Binding Context}" Style="{StaticResource Body}" />
-                                                </StackPanel>
-                                            </Border>
-                                        </DataTemplate>
-                                    </ItemsControl.ItemTemplate>
-                                </ItemsControl>
-                            </StackPanel>
-                        </Expander>
-                    </StackPanel>
-                </Border>
-                <Border Style="{StaticResource Surface}"
-                        Visibility="{Binding IsTesting, Converter={StaticResource BoolToVisConverter}}">
-                    <StackPanel>
-                        <TextBlock Text="PC playback tests" Style="{StaticResource SectionTitle}" />
-                        <TextBlock Style="{StaticResource Body}" Margin="0,5,0,12"
-                                   Text="Choose a listening output below to hear two tones on the PC. Connect your controller in DualSense Haptics to try Pulse Trail or feel the beat." />
-                        <WrapPanel>
-                            <Button x:Name="StartPulseTrailButton" Content="Start Pulse Trail"
-                                    Command="{Binding Testing.StartChallengeCommand}" Style="{StaticResource Action}" Margin="0,0,8,7" />
-                            <Button x:Name="PlaySpeakerTestButton" Content="Play speaker tones"
-                                    Command="{Binding Testing.PlaySpeakersCommand}" Style="{StaticResource Action}" Margin="0,0,8,7" />
-                            <Button x:Name="PlayDualSenseBeatButton" Content="Play DualSense beat" Command="{Binding Testing.PlayDualSenseCommand}"
-                                    Style="{StaticResource Action}" Margin="0,0,8,7" />
-                            <Button Content="Stop test" Command="{Binding Testing.StopCommand}"
-                                    Style="{StaticResource Action}" Margin="0,0,0,7" />
-                        </WrapPanel>
-                        <TextBlock Text="{Binding Testing.Status}" Style="{StaticResource Body}"
-                                   AutomationProperties.LiveSetting="Polite" />
-                        <ProgressBar Height="5" Margin="0,10,0,0" Minimum="0"
-                                     Maximum="{Binding Testing.CueCount, Mode=OneWay}"
-                                     Value="{Binding Testing.CompletedCues, Mode=OneWay}"
-                                     Visibility="{Binding Testing.IsChallengeActive, Converter={StaticResource BoolToVisConverter}}"
-                                     AutomationProperties.Name="Pulse Trail cues completed" />
-                    </StackPanel>
-                </Border>
+                <StackPanel Visibility="{Binding IsTesting, Converter={StaticResource BoolToVisConverter}}">
+                    <WrapPanel Margin="0,0,0,10" KeyboardNavigation.DirectionalNavigation="Cycle">
+                        <RadioButton x:Name="PadChoice" IsChecked="True" Content="Controller" Padding="5,4" Margin="0,0,14,0" Foreground="{DynamicResource TextPrimaryBrush}" />
+                        <RadioButton x:Name="TimingChoice" Content="Latency" Padding="5,4" Margin="0,0,14,0" Foreground="{DynamicResource TextPrimaryBrush}" />
+                        <RadioButton x:Name="PlaybackChoice" Content="PC playback" Padding="5,4" Foreground="{DynamicResource TextPrimaryBrush}" />
+                    </WrapPanel>
+                    <views:ControllerTestPanel x:Name="ControllerTester"
+                        Visibility="{Binding IsChecked, ElementName=PadChoice, Converter={StaticResource BoolToVisConverter}}" />
+                    <Border Style="{StaticResource Surface}"
+                            Visibility="{Binding IsChecked, ElementName=TimingChoice, Converter={StaticResource BoolToVisConverter}}">
+                        <StackPanel>
+                            <TextBlock Text="Wireless latency" Style="{StaticResource SectionTitle}" />
+                            <TextBlock Text="Measure the live connection, or play a controlled pulse without a game."
+                                       Style="{StaticResource Body}" Margin="0,5,0,8" />
+                            <TextBlock x:Name="LatencyMeasurementState" Style="{StaticResource Body}" Margin="0,0,0,8"
+                                       AutomationProperties.LiveSetting="Polite" />
+                            <WrapPanel Margin="0,0,0,8">
+                                <CheckBox x:Name="MeasureInputLatency" Content="Controller input" IsChecked="True" Margin="0,0,12,0" Click="ChangeLatencySelection" />
+                                <CheckBox x:Name="MeasureHapticLatency" Content="Haptic output" IsChecked="True" Click="ChangeLatencySelection" />
+                            </WrapPanel>
+                            <WrapPanel>
+                                <Button x:Name="LatencyStart" Content="Start measurement" Click="StartLatency" Style="{StaticResource Action}" Margin="0,0,6,6" />
+                                <Button x:Name="LatencyStop" Content="Stop measurement" Click="StopLatency" Style="{StaticResource Action}" Margin="0,0,6,6" />
+                                <Button x:Name="LatencyCue" IsEnabled="False" Content="Play controlled pulse" Click="PlayLatencyCue" Style="{StaticResource Action}" Margin="0,0,6,6" />
+                                <Button Content="Reset" Click="ResetLatency" Style="{StaticResource Action}" Margin="0,0,6,6" />
+                                <Button Content="Export results" Click="ExportLatency" Style="{StaticResource Action}" Margin="0,0,6,6" />
+                            </WrapPanel>
+                            <UniformGrid x:Name="LatencySummaryGrid" Columns="2" SizeChanged="ResizeLatencySummary" Margin="0,8,0,0">
+                                <StackPanel Margin="0,4,12,8">
+                                    <TextBlock Text="Controller input latency" Style="{StaticResource SectionTitle}" />
+                                    <TextBlock x:Name="InputLatencyHeadline" FontSize="25" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,4,0,3" />
+                                    <Grid Height="6" Margin="0,3,8,7" Background="{DynamicResource ControlBrush}" x:Name="InputMeter">
+                                        <Rectangle Fill="{DynamicResource AccentBrush}" Opacity="0.38" RenderTransformOrigin="0,0">
+                                            <Rectangle.RenderTransform><ScaleTransform x:Name="InputTail" ScaleX="0"/></Rectangle.RenderTransform>
+                                        </Rectangle>
+                                        <Rectangle Fill="{DynamicResource AccentBrush}">
+                                            <Rectangle.RenderTransform><ScaleTransform x:Name="InputMedian" ScaleX="0"/></Rectangle.RenderTransform>
+                                        </Rectangle>
+                                    </Grid>
+                                    <TextBlock x:Name="InputLatencyDetails" Style="{StaticResource Body}" />
+                                    <TextBlock x:Name="InputLatencyBoundary" Style="{StaticResource Body}" Margin="0,2,0,0" />
+                                </StackPanel>
+                                <StackPanel Margin="0,4,0,8">
+                                    <TextBlock Text="Haptic output latency" Style="{StaticResource SectionTitle}" />
+                                    <TextBlock x:Name="HapticLatencyHeadline" FontSize="25" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,4,0,3" />
+                                    <Grid Height="6" Margin="0,3,8,7" Background="{DynamicResource ControlBrush}" x:Name="HapticMeter">
+                                        <Rectangle Fill="{DynamicResource AccentBrush}" Opacity="0.38" RenderTransformOrigin="0,0">
+                                            <Rectangle.RenderTransform><ScaleTransform x:Name="HapticTail" ScaleX="0"/></Rectangle.RenderTransform>
+                                        </Rectangle>
+                                        <Rectangle Fill="{DynamicResource AccentBrush}">
+                                            <Rectangle.RenderTransform><ScaleTransform x:Name="HapticMedian" ScaleX="0"/></Rectangle.RenderTransform>
+                                        </Rectangle>
+                                    </Grid>
+                                    <TextBlock x:Name="HapticLatencyDetails" Style="{StaticResource Body}" />
+                                    <TextBlock x:Name="HapticLatencyBoundary" Style="{StaticResource Body}" Margin="0,2,0,0" />
+                                </StackPanel>
+                            </UniformGrid>
+                            <TextBlock x:Name="ScaleLabel" Style="{StaticResource Body}" />
+                            <TextBlock x:Name="LatencyScope" Text="Overview uses the last 5 seconds of retained samples." Style="{StaticResource Body}" />
+                            <Expander Header="Stage breakdown" Margin="0,8,0,0" x:Name="LatencyStages" Expanded="RefreshLatencyDetails">
+                                <StackPanel Margin="0,4,0,0">
+                                    <TextBlock Text="All accepted samples since reset or session start." Style="{StaticResource Body}" />
+                                    <Grid Margin="0,6,0,4">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="70" />
+                                            <ColumnDefinition Width="66" />
+                                            <ColumnDefinition Width="58" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Text="Stage" FontWeight="SemiBold" />
+                                        <TextBlock Grid.Column="1" Text="Median (ms)" FontWeight="SemiBold" TextAlignment="Right" />
+                                        <TextBlock Grid.Column="2" Text="P95 (ms)" FontWeight="SemiBold" TextAlignment="Right" />
+                                        <TextBlock Grid.Column="3" Text="Samples" FontWeight="SemiBold" TextAlignment="Right" />
+                                    </Grid>
+                                    <ItemsControl x:Name="LatencyBreakdown">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Grid Margin="0,2">
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="*" />
+                                                        <ColumnDefinition Width="70" />
+                                                        <ColumnDefinition Width="66" />
+                                                        <ColumnDefinition Width="58" />
+                                                    </Grid.ColumnDefinitions>
+                                                    <StackPanel Margin="0,0,4,0">
+                                                        <TextBlock Text="{Binding Stage}" Style="{StaticResource Body}" />
+                                                        <TextBlock Text="{Binding Uncertainty, StringFormat='±{0} ms max uncertainty'}" Style="{StaticResource Body}" FontSize="11" />
+                                                    </StackPanel>
+                                                    <TextBlock Grid.Column="1" Text="{Binding Median}" Style="{StaticResource Body}" TextAlignment="Right" />
+                                                    <TextBlock Grid.Column="2" Text="{Binding P95}" Style="{StaticResource Body}" TextAlignment="Right" />
+                                                    <TextBlock Grid.Column="3" Text="{Binding Count}" Style="{StaticResource Body}" TextAlignment="Right" />
+                                                </Grid>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+                            </Expander>
+                            <Expander Header="Advanced diagnostics" Margin="0,8,0,0" x:Name="LatencyAdvanced" Expanded="RefreshLatencyDetails">
+                                <StackPanel Margin="0,5,0,0">
+                                    <TextBlock x:Name="LatencyResults" Style="{StaticResource Body}" />
+                                    <TextBlock Text="Per-stage timing and uncertainty" FontWeight="SemiBold" Margin="0,12,0,4" />
+                                    <TextBlock Text="USB and VIIPER completion are software measurement boundaries." Style="{StaticResource Body}" />
+                                    <ItemsControl x:Name="LatencyTechnical">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Border BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="0,1,0,0" Padding="0,7,0,6">
+                                                    <StackPanel>
+                                                        <TextBlock Text="{Binding Stage}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                                        <TextBlock Text="{Binding Percentiles}" Style="{StaticResource Body}" />
+                                                        <TextBlock Text="{Binding Range}" Style="{StaticResource Body}" />
+                                                        <TextBlock Text="{Binding Context}" Style="{StaticResource Body}" />
+                                                    </StackPanel>
+                                                </Border>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+                            </Expander>
+                        </StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource Surface}"
+                            Visibility="{Binding IsChecked, ElementName=PlaybackChoice, Converter={StaticResource BoolToVisConverter}}">
+                        <StackPanel>
+                            <TextBlock Text="PC playback tests" Style="{StaticResource SectionTitle}" />
+                            <TextBlock Style="{StaticResource Body}" Margin="0,5,0,12"
+                                       Text="Choose a listening output below to hear two tones on the PC. Connect your controller in DualSense Haptics to try Pulse Trail or feel the beat." />
+                            <WrapPanel>
+                                <Button x:Name="StartPulseTrailButton" Content="Start Pulse Trail"
+                                        Command="{Binding Testing.StartChallengeCommand}" Style="{StaticResource Action}" Margin="0,0,8,7" />
+                                <Button x:Name="PlaySpeakerTestButton" Content="Play speaker tones"
+                                        Command="{Binding Testing.PlaySpeakersCommand}" Style="{StaticResource Action}" Margin="0,0,8,7" />
+                                <Button x:Name="PlayDualSenseBeatButton" Content="Play DualSense beat" Command="{Binding Testing.PlayDualSenseCommand}"
+                                        Style="{StaticResource Action}" Margin="0,0,8,7" />
+                                <Button Content="Stop test" Command="{Binding Testing.StopCommand}"
+                                        Style="{StaticResource Action}" Margin="0,0,0,7" />
+                            </WrapPanel>
+                            <TextBlock Text="{Binding Testing.Status}" Style="{StaticResource Body}"
+                                       AutomationProperties.LiveSetting="Polite" />
+                            <ProgressBar Height="5" Margin="0,10,0,0" Minimum="0"
+                                         Maximum="{Binding Testing.CueCount, Mode=OneWay}"
+                                         Value="{Binding Testing.CompletedCues, Mode=OneWay}"
+                                         Visibility="{Binding Testing.IsChallengeActive, Converter={StaticResource BoolToVisConverter}}"
+                                         AutomationProperties.Name="Pulse Trail cues completed" />
+                        </StackPanel>
+                    </Border>
 
-                <Border Style="{StaticResource Surface}"
-                        Visibility="{Binding IsTesting, Converter={StaticResource BoolToVisConverter}}">
-                    <StackPanel>
-                        <TextBlock Text="Xbox and PlayStation button guide" Style="{StaticResource SectionTitle}" />
-                        <ItemsControl ItemsSource="{Binding Testing.FaceButtonGuide}" Margin="0,6,0,4">
-                            <ItemsControl.ItemsPanel>
-                                <ItemsPanelTemplate><UniformGrid Columns="2" /></ItemsPanelTemplate>
-                            </ItemsControl.ItemsPanel>
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate>
-                                    <TextBlock Text="{Binding}" FontSize="15" FontWeight="SemiBold" Margin="0,3,8,3" />
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
-                        <Expander Header="More button mappings" Foreground="{DynamicResource TextPrimaryBrush}" Margin="0,6,0,0">
-                            <StackPanel Margin="0,6,0,0">
-                                <TextBlock Text="LB / RB → L1 / R1" Style="{StaticResource Body}" />
-                                <TextBlock Text="LT / RT → L2 / R2" Style="{StaticResource Body}" />
-                                <TextBlock Text="Left / right stick click → L3 / R3" Style="{StaticResource Body}" />
-                                <TextBlock Text="View / Menu → Create / Options" Style="{StaticResource Body}" />
-                                <TextBlock Text="D-pad directions → Same directions" Style="{StaticResource Body}" />
-                            </StackPanel>
-                        </Expander>
-                    </StackPanel>
-                </Border>
+                    <Border Style="{StaticResource Surface}"
+                            Visibility="{Binding IsChecked, ElementName=PadChoice, Converter={StaticResource BoolToVisConverter}}">
+                        <StackPanel>
+                            <TextBlock Text="Xbox and PlayStation button guide" Style="{StaticResource SectionTitle}" />
+                            <ItemsControl ItemsSource="{Binding Testing.FaceButtonGuide}" Margin="0,6,0,4">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate><UniformGrid Columns="2" /></ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <TextBlock Text="{Binding}" FontSize="15" FontWeight="SemiBold" Margin="0,3,8,3" />
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <Expander Header="More button mappings" Foreground="{DynamicResource TextPrimaryBrush}" Margin="0,6,0,0">
+                                <StackPanel Margin="0,6,0,0">
+                                    <TextBlock Text="LB / RB → L1 / R1" Style="{StaticResource Body}" />
+                                    <TextBlock Text="LT / RT → L2 / R2" Style="{StaticResource Body}" />
+                                    <TextBlock Text="Left / right stick click → L3 / R3" Style="{StaticResource Body}" />
+                                    <TextBlock Text="View / Menu → Create / Options" Style="{StaticResource Body}" />
+                                    <TextBlock Text="D-pad directions → Same directions" Style="{StaticResource Body}" />
+                                </StackPanel>
+                            </Expander>
+                        </StackPanel>
+                    </Border>
+
+                </StackPanel>
 
                 <Border Style="{StaticResource LegacySurface}"
                         Visibility="{Binding IsApollo, Converter={StaticResource BoolToVisConverter}}">
@@ -476,6 +484,13 @@
                     <Border.Style>
                         <Style TargetType="Border" BasedOn="{StaticResource Surface}">
                             <Style.Triggers>
+                                <MultiDataTrigger>
+                                    <MultiDataTrigger.Conditions>
+                                        <Condition Binding="{Binding IsTesting}" Value="True" />
+                                        <Condition Binding="{Binding IsChecked, ElementName=PlaybackChoice}" Value="False" />
+                                    </MultiDataTrigger.Conditions>
+                                    <Setter Property="Visibility" Value="Collapsed" />
+                                </MultiDataTrigger>
                                 <DataTrigger Binding="{Binding IsApollo}" Value="True">
                                     <Setter Property="Visibility" Value="Collapsed" />
                                 </DataTrigger>
@@ -530,8 +545,9 @@
                     </StackPanel>
                 </Border>
 
+                <StackPanel Visibility="{Binding IsTesting, Converter={StaticResource BoolToVisConverter}}">
                 <Border Style="{StaticResource Surface}"
-                        Visibility="{Binding IsTesting, Converter={StaticResource BoolToVisConverter}}">
+                        Visibility="{Binding IsChecked, ElementName=PadChoice, Converter={StaticResource BoolToVisConverter}}">
                     <StackPanel>
                         <TextBlock Text="Controller input" Style="{StaticResource SectionTitle}" />
                         <TextBlock Margin="0,5,0,6">
@@ -549,6 +565,7 @@
                     </StackPanel>
                 </Border>
 
+                </StackPanel>
                 <Border Style="{StaticResource Surface}"
                         Visibility="{Binding IsNative, Converter={StaticResource BoolToVisConverter}}">
                     <StackPanel>

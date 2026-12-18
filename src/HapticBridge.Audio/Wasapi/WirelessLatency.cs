@@ -50,10 +50,13 @@ public sealed class WirelessLatency
         private long _count, _min = long.MaxValue, _max, _uncertainty;
         private double _sum;
 
+        internal long Latest { get; private set; }
+
         internal void Add(Row row)
         {
             if (Rows.Count == Capacity) Rows.Dequeue();
             Rows.Enqueue(row);
+            Latest = row.LoggedAt;
             long ns = row.Ns;
             int bin = ns < 128_000_000 ? (int)(ns / 250_000) :
                 ns < 512_000_000 ? 512 + (int)((ns - 128_000_000) / 1_000_000) :
@@ -166,24 +169,41 @@ public sealed class WirelessLatency
         if (!PeerSupported) return new("Unavailable", "Mobile does not support latency telemetry.", "");
         if (!haptic && !InputAvailable) return new("Unavailable", "Controller input is unavailable in this mode.", "");
         if (!stoppedWindow && !Enabled(haptic ? Haptic : Input)) return new("Stopped", "", "");
-        var stages = haptic
-            ? new[] { "Haptic sample to USB completion", "Haptic callback to USB completion", "Cue callback to USB completion" }
-            : new[] { "Android event to VIIPER completion", "Android callback to VIIPER completion" };
-        Row[] snapshot;
-        lock (_gate) snapshot = _rows.Values.SelectMany(x => x.Rows).ToArray();
-        long now = Now;
-        var latest = snapshot.Where(r => stages.Contains(r.Stage)).OrderByDescending(r => r.LoggedAt).FirstOrDefault();
-        long end = stoppedWindow ? latest.LoggedAt : now;
-        var rows = snapshot.Where(r => r.Stage == latest.Stage && end - r.LoggedAt <= 5_000_000_000)
-            .OrderBy(r => r.Ns).ToArray();
-        if (rows.Length == 0) return new(latest.Stage is null ? "Waiting for samples" : "Samples stale", "", "");
-        if (rows.Length < 3) return new("Insufficient samples", "", "");
-        double median = rows[(rows.Length - 1) / 2].Ns / 1e6;
-        double p95 = rows[(int)Math.Ceiling(rows.Length * .95) - 1].Ns / 1e6;
-        double uncertainty = rows.Max(r => r.Uncertainty) / 1e6;
+        // Copy only the newest endpoint's bounded window. Sort outside the producer lock.
+        Span<long> samples = stackalloc long[Capacity];
+        int count = 0;
+        long maxError = 0;
+        string? boundary = null;
+        lock (_gate)
+        {
+            StageWindow? latest = null;
+            foreach (var (name, stage) in _rows)
+            {
+                bool match = haptic
+                    ? name is "Haptic sample to USB completion" or "Haptic callback to USB completion" or "Cue callback to USB completion"
+                    : name is "Android event to VIIPER completion" or "Android callback to VIIPER completion";
+                if (!match || latest != null && latest.Latest >= stage.Latest) continue;
+                latest = stage;
+                boundary = name;
+            }
+            if (latest is null) return new("Waiting for samples", "", "");
+            long end = stoppedWindow ? latest.Latest : Now;
+            foreach (var row in latest.Rows)
+            {
+                if (end - row.LoggedAt > 5_000_000_000) continue;
+                samples[count++] = row.Ns;
+                maxError = Math.Max(maxError, row.Uncertainty);
+            }
+        }
+        if (count == 0) return new("Samples stale", "", "");
+        if (count < 3) return new("Insufficient samples", "", "");
+        samples[..count].Sort();
+        double median = samples[(count - 1) / 2] / 1e6;
+        double p95 = samples[(int)Math.Ceiling(count * .95) - 1] / 1e6;
+        double uncertainty = maxError / 1e6;
         return new(FormattableString.Invariant($"{median:F1} ms"),
             FormattableString.Invariant($"Median · P95 {p95:F1} ms · ±{uncertainty:F1} ms max uncertainty"),
-            latest.Stage) { MedianMs = median, P95Ms = p95 };
+            boundary!) { MedianMs = median, P95Ms = p95 };
     }
 
     public string Headline(bool haptic)

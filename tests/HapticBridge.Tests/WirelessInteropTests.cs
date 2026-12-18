@@ -195,6 +195,24 @@ public sealed class WirelessInteropTests
     }
 
     [TestMethod]
+    public void OverviewKeepsEndpointPercentilesSeparate()
+    {
+        var trace = new WirelessLatency();
+        trace.Begin(1, true, true);
+        for (int i = 1; i <= 130; i++)
+            trace.Add(1, "Android event to VIIPER completion", i, i * 1_000_000L);
+        trace.Add(1, "Haptic sample to USB completion", 1, 5);
+        Assert.AreEqual("Stopped", trace.Overview(false).Value);
+        trace.Selected = 3;
+        Assert.AreEqual("Insufficient samples", trace.Overview(true).Value);
+        var reading = trace.Overview(false);
+        Assert.AreEqual(66.0, reading.MedianMs);
+        Assert.AreEqual(124.0, reading.P95Ms);
+        trace.Reset();
+        Assert.AreEqual("Waiting for samples", trace.Overview(false).Value);
+    }
+
+    [TestMethod]
     public void RetentionProtectsHapticRowsAndResetRejectsOldOrigins()
     {
         var recorder = new WirelessLatency();
