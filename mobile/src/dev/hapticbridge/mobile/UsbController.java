@@ -121,6 +121,15 @@ final class UsbController implements AutoCloseable {
         return null;
     }
 
+    String unavailableReason() {
+        for (UsbDevice device : hostPeripherals(usb)) {
+            Route route = Route.identify(device.getVendorId(), device.getProductId());
+            if (route != null) return route.title + (SensaHdOutput.isCandidate(device) ?
+                    " · Attach only one Sensa controller." : " · Unsupported haptics interface. Check USB mode in Nexus.");
+        }
+        return "Attach a Kishi using USB";
+    }
+
     UsbDevice sensaCandidate() {
         if (controller != null && !approvedSensa(controller)) return null;
         UsbDevice candidate = null;

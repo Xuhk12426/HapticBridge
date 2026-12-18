@@ -47,7 +47,7 @@ final class SensaHdPlayback {
             SensaHdRenderer renderer = spectralMode ? null : new SensaHdRenderer();
             SensaSpectralRenderer spectral = spectralMode ? new SensaSpectralRenderer() : null;
             short[] stereo = new short[2 * mode.pairs()];
-            long deadline = clock.now() + ((live || mode.periodMs == 10) ? period : 0);
+            long deadline = clock.now() + ((live || mode != SensaHdProtocol.Mode.BASELINE) ? period : 0);
             for (int frame = 0; live || frame < frames; frame++) {
                 clock.waitUntil(deadline, stop);
                 if (stop.requestedAt() >= 0) break;

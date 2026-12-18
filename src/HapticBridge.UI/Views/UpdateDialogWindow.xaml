@@ -21,7 +21,7 @@
 
         <!-- Title -->
         <TextBlock Grid.Row="0"
-                   Text="Component Update Proposed"
+                   Text="Review component update"
                    FontSize="18"
                    FontWeight="Bold"
                    Foreground="{DynamicResource TextPrimaryBrush}"

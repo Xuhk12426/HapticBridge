@@ -7,7 +7,7 @@ using Microsoft.Win32;
 namespace HapticBridge.UI.Themes;
 
 internal enum ThemeChoice { System, Light, Dark }
-internal enum AccentChoice { Blue, Purple, Green, Red, Orange, Graphite }
+internal enum AccentChoice { Blue, Purple, Green, Red, Orange, Graphite, Lagoon }
 
 internal sealed class Appearance
 {
@@ -16,12 +16,12 @@ internal sealed class Appearance
 
     private static readonly (string Key, uint Dark, uint Light)[] Surfaces =
     [
-        ("Bg", 0x11151E, 0xF2F5FA), ("CardBg", 0x181F2C, 0xFFFFFF),
-        ("CardBorder", 0x303C51, 0xD3DBE7), ("TextPrimary", 0xF1F5FC, 0x192334),
-        ("TextSecondary", 0xAEBAD0, 0x47566D), ("Input", 0x111925, 0xFAFBFE),
-        ("ControlBorder", 0x667A98, 0x76869D), ("Control", 0x253146, 0xEDF2FA),
-        ("Hover", 0x30415B, 0xE4EBF6), ("Pressed", 0x3B4F6C, 0xD6E1F1),
-        ("Popup", 0x1D283A, 0xFFFFFF), ("Disabled", 0x202838, 0xE8ECF2),
+        ("Bg", 0x091117, 0xEFF4F5), ("CardBg", 0x15232D, 0xFFFFFF),
+        ("CardBorder", 0x314651, 0xCEDCDE), ("TextPrimary", 0xEFF8FA, 0x10232B),
+        ("TextSecondary", 0xA9C0CB, 0x49626C), ("Input", 0x0C1821, 0xFAFBFE),
+        ("ControlBorder", 0x667A98, 0x76869D), ("Control", 0x203640, 0xE7F0F1),
+        ("Hover", 0x29434D, 0xE4EBF6), ("Pressed", 0x345460, 0xD6E1F1),
+        ("Popup", 0x192D36, 0xFFFFFF), ("Disabled", 0x202838, 0xE8ECF2),
         ("DisabledText", 0x96A3B8, 0x536176), ("Error", 0xFFB3AA, 0xA62624),
         ("Warning", 0xFCD34D, 0x7C4B06), ("Success", 0x86EFAC, 0x186443)
     ];
@@ -30,13 +30,14 @@ internal sealed class Appearance
     [
         (0x93C5FD, 0x1E53B7, 0x2563EB), (0xCBB8FF, 0x6236A3, 0x6A44AD),
         (0xA3D6BB, 0x225B40, 0x216343), (0xFFB4B5, 0x862D37, 0xA93545),
-        (0xFFC18C, 0x793D14, 0x99470F), (0xC9CBD2, 0x424655, 0x52576A)
+        (0xFFC18C, 0x793D14, 0x99470F), (0xC9CBD2, 0x424655, 0x52576A),
+        (0x5BEACA, 0x006C61, 0x006C61)
     ];
 
     private readonly Dictionary<string, PaletteColor> _palette = new();
 
     public ThemeChoice Theme { get; private set; } = ThemeChoice.Dark;
-    public AccentChoice Accent { get; private set; } = AccentChoice.Blue;
+    public AccentChoice Accent { get; private set; } = AccentChoice.Lagoon;
 
     public Appearance()
     {
@@ -87,13 +88,14 @@ internal sealed class Appearance
 
         var colors = Accents[(int)Accent];
         var focus = FromRgb(dark ? colors.DarkFocus : colors.LightFocus);
-        var action = FromRgb(colors.Action);
+        var mint = dark && Accent == AccentChoice.Lagoon;
+        var action = mint ? focus : FromRgb(colors.Action);
         Set(resources, "Accent", focus);
         Set(resources, "Action", action);
         Set(resources, "ActionHover", Mix(action, Colors.Black, 0.13));
         Set(resources, "ActionPressed", Mix(action, Colors.Black, 0.28));
-        Set(resources, "OnAction", Colors.White);
-        Set(resources, "Selection", Mix(FromRgb(dark ? 0x181F2Cu : 0xFFFFFFu), focus, dark ? 0.24 : 0.14));
+        Set(resources, "OnAction", mint ? FromRgb(0x091117) : Colors.White);
+        Set(resources, "Selection", Mix(FromRgb(dark ? 0x15232Du : 0xFFFFFFu), focus, dark ? 0.24 : 0.14));
     }
 
     private void ApplyHighContrast(ResourceDictionary resources)

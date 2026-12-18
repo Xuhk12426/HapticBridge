@@ -12,7 +12,7 @@
         <Style x:Key="Surface" TargetType="Border" BasedOn="{StaticResource DashboardCardStyle}">
             <Setter Property="Background" Value="{DynamicResource CardBgBrush}" />
             <Setter Property="BorderBrush" Value="{DynamicResource CardBorderBrush}" />
-            <Setter Property="CornerRadius" Value="5" />
+            <Setter Property="CornerRadius" Value="12" />
             <Setter Property="Padding" Value="18,15" />
         </Style>
         <Style x:Key="LegacySurface" TargetType="Border" BasedOn="{StaticResource Surface}">
@@ -33,10 +33,38 @@
             <Setter Property="BorderBrush" Value="{DynamicResource ControlBorderBrush}" />
         </Style>
         <Style x:Key="PathTab" TargetType="Button" BasedOn="{StaticResource Action}">
-            <Setter Property="Background" Value="{DynamicResource BgBrush}" />
+            <Setter Property="Background" Value="Transparent" />
             <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
             <Setter Property="BorderBrush" Value="Transparent" />
-            <Setter Property="Padding" Value="9,9" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Row" Background="{TemplateBinding Background}" Margin="0,2" CornerRadius="8">
+                            <DockPanel Margin="0,11,10,11">
+                                <Border Width="3" CornerRadius="1" Background="{TemplateBinding BorderBrush}" />
+                                <TextBlock Text="{TemplateBinding Uid}" FontFamily="Segoe MDL2 Assets" Margin="10,0"
+                                           FontSize="16" VerticalAlignment="Center" />
+                                <ContentPresenter VerticalAlignment="Center" />
+                            </DockPanel>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Row" Property="Background" Value="{DynamicResource HoverBrush}" />
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Row" Property="Background" Value="{DynamicResource PressedBrush}" />
+                            </Trigger>
+                            <MultiTrigger>
+                                <MultiTrigger.Conditions>
+                                    <Condition Property="IsEnabled" Value="False" />
+                                    <Condition Property="Tag" Value="False" />
+                                </MultiTrigger.Conditions>
+                                <Setter TargetName="Row" Property="Opacity" Value="0.55" />
+                            </MultiTrigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
             <Style.Triggers>
                 <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource Self}}" Value="True">
                     <Setter Property="Background" Value="{DynamicResource SelectionBrush}" />
@@ -56,7 +84,7 @@
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
             <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,12,0">
-                <Path Data="M1,15 V19 M7,8 V26 M13,2 V32 M19,11 V23 M25,5 V29 M31,14 V20"
+                <Path Data="M0,16 H7 L12,3 19,28 24,12 27,16 H34" StrokeLineJoin="Round"
                       StrokeThickness="3" Stroke="{DynamicResource AccentBrush}" Margin="1,0,12,0" VerticalAlignment="Center" />
                 <TextBlock Text="{x:Static core:AppBranding.Name}" FontSize="22"
                            FontWeight="SemiBold" VerticalAlignment="Center" />
@@ -73,15 +101,15 @@
             <WrapPanel x:Name="Routes" AutomationProperties.Name="Workspaces" Margin="0,0,0,6">
                 <TextBlock x:Name="PlayLabel" Text="PLAY" Visibility="Collapsed" FontWeight="SemiBold"
                            Foreground="{DynamicResource TextSecondaryBrush}" Margin="9,12,0,10" />
-                <Button x:Name="WirelessTabButton" Content="DualSense Wireless" Tag="{Binding IsWireless}"
+                <Button x:Name="WirelessTabButton" Uid="&#xE701;" Content="Wireless" Tag="{Binding IsWireless}"
                         Command="{Binding ShowWirelessCommand}" Style="{StaticResource PathTab}" Margin="0,0,6,0" />
-                <Button x:Name="ApolloTabButton" Content="Remote Play" Tag="{Binding IsApollo}"
+                <Button x:Name="ApolloTabButton" Uid="&#xE7F4;" Content="Remote Play" Tag="{Binding IsApollo}"
                         Command="{Binding ShowApolloCommand}" Style="{StaticResource PathTab}" Margin="0,0,6,0" />
-                <TextBlock x:Name="SignalLabel" Text="SIGNAL" Visibility="Collapsed" FontWeight="SemiBold"
+                <TextBlock x:Name="SignalLabel" Text="TOOLS" Visibility="Collapsed" FontWeight="SemiBold"
                            Foreground="{DynamicResource TextSecondaryBrush}" Margin="9,22,0,10" />
-                <Button x:Name="NativePathButton" Content="Streaming Haptics" Tag="{Binding IsNative}"
+                <Button x:Name="NativePathButton" Uid="&#xE9D9;" Content="Stream haptics" Tag="{Binding IsNative}"
                         Command="{Binding ShowNativeCommand}" Style="{StaticResource PathTab}" Margin="0,0,6,0" />
-                <Button x:Name="ExternalToolsPathButton" Content="External Audio" Tag="{Binding IsExternalTools}"
+                <Button x:Name="ExternalToolsPathButton" Uid="&#xE767;" Content="External audio" Tag="{Binding IsExternalTools}"
                         Command="{Binding ShowExternalToolsCommand}" ToolTipService.ShowOnDisabled="True" Margin="0,0,6,0">
                     <Button.Style>
                         <Style TargetType="Button" BasedOn="{StaticResource PathTab}">
@@ -93,11 +121,13 @@
                         </Style>
                     </Button.Style>
                 </Button>
-                <Button x:Name="TestingPathButton" Content="Testing" ToolTip="Latency, playback and button mapping" Tag="{Binding IsTesting}"
+                <Button x:Name="TestingPathButton" Uid="&#xE9D2;" Content="Studio" ToolTip="Latency, playback and button mapping" Tag="{Binding IsTesting}"
                         Command="{Binding ShowTestingCommand}" Style="{StaticResource PathTab}" Margin="0,0,6,0" />
             </WrapPanel>
         </Border>
 
+        <Button DockPanel.Dock="Bottom" HorizontalAlignment="Right" Content="Update available  ·  Review in Settings"
+                Click="OpenSettings" Margin="0,8,0,0" Visibility="{Binding Updates.HasUpdate, Converter={StaticResource BoolToVisConverter}}" />
         <ScrollViewer x:Name="DashboardScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
             <StackPanel>
                 <views:DualSenseWirelessPanel x:Name="WirelessPanel"
@@ -113,17 +143,18 @@
                 <Border x:Name="StreamingHapticsCard" Style="{StaticResource LegacySurface}" Padding="18,17"
                         Visibility="{Binding IsNative, Converter={StaticResource BoolToVisConverter}}">
                     <StackPanel>
+                        <TextBlock Style="{StaticResource Kicker}" Text="STREAM HAPTICS   /   CORTEX" />
                         <TextBlock Text="{Binding ControllerSession.ConnectionTitle}" FontSize="25" FontWeight="SemiBold"
                                    AutomationProperties.LiveSetting="Polite" TextWrapping="Wrap" />
                         <TextBlock Style="{StaticResource Body}" Margin="0,5,0,3"
-                                   Text="Play compatible PC games with DualSense haptics on your Android-connected controller." />
+                                   Text="For external Artemis with Cortex. For a direct Mobile connection, choose Wireless." />
                         <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource TextPrimaryBrush}" AutomationProperties.LiveSetting="Polite">
                             <TextBlock.Style>
                                 <Style TargetType="TextBlock">
                                     <Setter Property="Text" Value="{Binding ControllerSession.Status}" />
                                     <Style.Triggers>
                                         <DataTrigger Binding="{Binding ControllerSession.HasInput}" Value="True">
-                                            <Setter Property="Text" Value="Windows is receiving controller input. Open a compatible game, or try Pulse Trail in Testing." />
+                                            <Setter Property="Text" Value="Windows is receiving controller input. Open a compatible game, or try Pulse Trail in Studio." />
                                         </DataTrigger>
                                     </Style.Triggers>
                                 </Style>
@@ -165,18 +196,19 @@
                 <Border Style="{StaticResource LegacySurface}"
                         Visibility="{Binding IsExternalTools, Converter={StaticResource BoolToVisConverter}}">
                     <StackPanel>
+                        <TextBlock Style="{StaticResource Kicker}" Text="EXTERNAL AUDIO   /   SETUP" />
                         <TextBlock Text="DS4Windows and audio routing" FontSize="25" FontWeight="SemiBold" />
-                        <TextBlock Text="Configure DS4Windows, SoundSync, VB-CABLE and Voicemeeter."
+                        <TextBlock Text="Route DualSense audio through DS4Windows, SoundSync, VB-CABLE and Voicemeeter."
                                    Style="{StaticResource Body}" Margin="0,5,0,6" />
                         <TextBlock Text="Incorrect audio routing can cause missing game audio, missing haptics, or echo. Run Setup / Repair after installing the tools."
                                    TextWrapping="Wrap" Foreground="{DynamicResource WarningBrush}" Margin="0,0,0,12" />
                         <WrapPanel>
-                            <Button x:Name="ExternalPrerequisitesButton" Content="Install prerequisites"
+                            <Button x:Name="ExternalPrerequisitesButton" Content="1   Install tools"
                                     Command="{Binding OpenPrerequisitesCommand}"
                                     Style="{StaticResource PrimaryButtonStyle}" Margin="0,0,8,5" />
-                            <Button x:Name="ExternalSetupButton" Content="Setup / Repair" Command="{Binding SetupRepairCommand}"
+                            <Button x:Name="ExternalSetupButton" Content="2   Configure routing" Command="{Binding SetupRepairCommand}"
                                     Style="{StaticResource Action}" Margin="0,0,8,5" />
-                            <Button Content="Open Voicemeeter" Command="{Binding OpenVoicemeeterCommand}"
+                            <Button Content="3   Open Voicemeeter" Command="{Binding OpenVoicemeeterCommand}"
                                     Style="{StaticResource Action}" Margin="0,0,8,5" />
 
                         </WrapPanel>
@@ -185,16 +217,16 @@
 
                 <StackPanel Visibility="{Binding IsTesting, Converter={StaticResource BoolToVisConverter}}">
                     <WrapPanel Margin="0,0,0,10" KeyboardNavigation.DirectionalNavigation="Cycle">
-                        <RadioButton x:Name="PadChoice" IsChecked="True" Content="Controller" Padding="5,4" Margin="0,0,14,0" Foreground="{DynamicResource TextPrimaryBrush}" />
-                        <RadioButton x:Name="TimingChoice" Content="Latency" Padding="5,4" Margin="0,0,14,0" Foreground="{DynamicResource TextPrimaryBrush}" />
-                        <RadioButton x:Name="PlaybackChoice" Content="PC playback" Padding="5,4" Foreground="{DynamicResource TextPrimaryBrush}" />
+                        <RadioButton Style="{StaticResource Segment}" x:Name="PadChoice" IsChecked="True" Content="Controller" Padding="5,4" Margin="0,0,5,0" Foreground="{DynamicResource TextPrimaryBrush}" />
+                        <RadioButton Style="{StaticResource Segment}" x:Name="TimingChoice" Content="Latency" Padding="5,4" Margin="0,0,5,0" Foreground="{DynamicResource TextPrimaryBrush}" />
+                        <RadioButton Style="{StaticResource Segment}" x:Name="PlaybackChoice" Content="PC playback" Padding="5,4" Foreground="{DynamicResource TextPrimaryBrush}" />
                     </WrapPanel>
                     <views:ControllerTestPanel x:Name="ControllerTester"
                         Visibility="{Binding IsChecked, ElementName=PadChoice, Converter={StaticResource BoolToVisConverter}}" />
                     <Border Style="{StaticResource Surface}"
                             Visibility="{Binding IsChecked, ElementName=TimingChoice, Converter={StaticResource BoolToVisConverter}}">
                         <StackPanel>
-                            <TextBlock Text="Wireless latency" Style="{StaticResource SectionTitle}" />
+                            <TextBlock Text="Wireless latency" FontSize="23" FontWeight="SemiBold" />
                             <TextBlock Text="Measure the live connection, or play a controlled pulse without a game."
                                        Style="{StaticResource Body}" Margin="0,5,0,8" />
                             <TextBlock x:Name="LatencyMeasurementState" Style="{StaticResource Body}" Margin="0,0,0,8"
@@ -204,7 +236,7 @@
                                 <CheckBox x:Name="MeasureHapticLatency" Content="Haptic output" IsChecked="True" Click="ChangeLatencySelection" />
                             </WrapPanel>
                             <WrapPanel>
-                                <Button x:Name="LatencyStart" Content="Start measurement" Click="StartLatency" Style="{StaticResource Action}" Margin="0,0,6,6" />
+                                <Button x:Name="LatencyStart" Content="Start measurement" Click="StartLatency" Style="{StaticResource PrimaryButtonStyle}" Margin="0,0,6,6" />
                                 <Button x:Name="LatencyStop" Content="Stop measurement" Click="StopLatency" Style="{StaticResource Action}" Margin="0,0,6,6" />
                                 <Button x:Name="LatencyCue" IsEnabled="False" Content="Play controlled pulse" Click="PlayLatencyCue" Style="{StaticResource Action}" Margin="0,0,6,6" />
                                 <Button Content="Reset" Click="ResetLatency" Style="{StaticResource Action}" Margin="0,0,6,6" />
@@ -212,9 +244,9 @@
                             </WrapPanel>
                             <UniformGrid x:Name="LatencySummaryGrid" Columns="2" SizeChanged="ResizeLatencySummary" Margin="0,8,0,0">
                                 <StackPanel Margin="0,4,12,8">
-                                    <TextBlock Text="Controller input latency" Style="{StaticResource SectionTitle}" />
+                                    <TextBlock Text="CONTROLLER INPUT" Style="{StaticResource Kicker}" />
                                     <TextBlock x:Name="InputLatencyHeadline" FontSize="25" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,4,0,3" />
-                                    <Grid Height="6" Margin="0,3,8,7" Background="{DynamicResource ControlBrush}" x:Name="InputMeter">
+                                    <Grid Height="10" Margin="0,3,8,7" Background="{DynamicResource ControlBrush}" x:Name="InputMeter">
                                         <Rectangle Fill="{DynamicResource AccentBrush}" Opacity="0.38" RenderTransformOrigin="0,0">
                                             <Rectangle.RenderTransform><ScaleTransform x:Name="InputTail" ScaleX="0"/></Rectangle.RenderTransform>
                                         </Rectangle>
@@ -226,9 +258,9 @@
                                     <TextBlock x:Name="InputLatencyBoundary" Style="{StaticResource Body}" Margin="0,2,0,0" />
                                 </StackPanel>
                                 <StackPanel Margin="0,4,0,8">
-                                    <TextBlock Text="Haptic output latency" Style="{StaticResource SectionTitle}" />
+                                    <TextBlock Text="HAPTIC OUTPUT" Style="{StaticResource Kicker}" />
                                     <TextBlock x:Name="HapticLatencyHeadline" FontSize="25" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,4,0,3" />
-                                    <Grid Height="6" Margin="0,3,8,7" Background="{DynamicResource ControlBrush}" x:Name="HapticMeter">
+                                    <Grid Height="10" Margin="0,3,8,7" Background="{DynamicResource ControlBrush}" x:Name="HapticMeter">
                                         <Rectangle Fill="{DynamicResource AccentBrush}" Opacity="0.38" RenderTransformOrigin="0,0">
                                             <Rectangle.RenderTransform><ScaleTransform x:Name="HapticTail" ScaleX="0"/></Rectangle.RenderTransform>
                                         </Rectangle>
@@ -308,7 +340,7 @@
                         <StackPanel>
                             <TextBlock Text="PC playback tests" Style="{StaticResource SectionTitle}" />
                             <TextBlock Style="{StaticResource Body}" Margin="0,5,0,12"
-                                       Text="Choose a listening output below to hear two tones on the PC. Connect your controller in DualSense Haptics to try Pulse Trail or feel the beat." />
+                                       Text="Choose a listening output below to hear two tones on the PC. Connect your controller in Stream haptics to try Pulse Trail or feel the beat." />
                             <WrapPanel>
                                 <Button x:Name="StartPulseTrailButton" Content="Start Pulse Trail"
                                         Command="{Binding Testing.StartChallengeCommand}" Style="{StaticResource Action}" Margin="0,0,8,7" />
@@ -357,129 +389,147 @@
 
                 </StackPanel>
 
-                <Border Style="{StaticResource LegacySurface}"
-                        Visibility="{Binding IsApollo, Converter={StaticResource BoolToVisConverter}}">
-                    <StackPanel>
-                        <TextBlock Text="Connect Artemis to this PC" FontSize="25" FontWeight="SemiBold" TextWrapping="Wrap" />
-                        <TextBlock Text="{Binding ApolloSettings.HostStatus}" FontWeight="SemiBold" TextWrapping="Wrap"
-                                   AutomationProperties.LiveSetting="Polite" Margin="0,6,0,10" />
-                        <WrapPanel>
-                            <Button Content="Start Apollo" Command="{Binding ApolloSettings.StartIntegratedHostCommand}"
-                                    Style="{StaticResource PrimaryButtonStyle}" Margin="0,0,8,6" />
-                            <Button Content="Stop Apollo" Command="{Binding ApolloSettings.StopHostCommand}"
-                                    Style="{StaticResource Action}" Margin="0,0,8,6" />
-                            <Button Content="Check PC setup" Command="{Binding OpenPrerequisitesCommand}"
-                                    Style="{StaticResource Action}" Margin="0,0,8,6" />
-                        </WrapPanel>
-                        <TextBlock Text="Connection method" Style="{StaticResource SectionTitle}" Margin="0,11,0,3" />
-                        <ComboBox AutomationProperties.Name="Connection method"
-                                  SelectedValuePath="Tag" SelectedValue="{Binding ApolloSettings.ConnectionMode, Mode=TwoWay}">
-                            <ComboBoxItem Content="PC hotspot (offline play)" Tag="{x:Static vm:ApolloConnectionMode.PcHotspot}" />
-                            <ComboBoxItem Content="Home Wi-Fi / Ethernet" Tag="{x:Static vm:ApolloConnectionMode.LocalNetwork}" />
-                        </ComboBox>
-                        <TextBlock Text="{Binding ApolloSettings.ConnectionInstructions}"
-                                   Style="{StaticResource Body}" FontWeight="SemiBold" Margin="0,8,0,3" />
-                        <StackPanel Visibility="{Binding ApolloSettings.UsesHotspot, Converter={StaticResource BoolToVisConverter}}">
-                            <TextBlock Text="Earlier physical testing favored the PC hotspot. Windows may need a connected network to start it."
-                                       Style="{StaticResource Body}" Margin="0,7,0,5" />
+                <StackPanel Visibility="{Binding IsApollo, Converter={StaticResource BoolToVisConverter}}">
+                    <WrapPanel Margin="0,0,0,10" KeyboardNavigation.DirectionalNavigation="Cycle">
+                        <RadioButton x:Name="PhoneDisplay" Style="{StaticResource Segment}" IsChecked="True"
+                                     Content="Stream to phone" Margin="0,0,5,0" />
+                        <RadioButton x:Name="PcDisplay" Style="{StaticResource Segment}" Content="PC display" />
+                    </WrapPanel>
+                    <Border Style="{StaticResource LegacySurface}"
+                            Visibility="{Binding IsChecked, ElementName=PhoneDisplay, Converter={StaticResource BoolToVisConverter}}">
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource Kicker}" Text="REMOTE PLAY   /   APOLLO" />
+                            <TextBlock Text="Stream to phone" FontSize="25" FontWeight="SemiBold" TextWrapping="Wrap" />
+                            <TextBlock Text="01   Start the host" Style="{StaticResource SectionTitle}" Margin="0,14,0,0" />
+                            <TextBlock Text="{Binding ApolloSettings.HostStatus}" FontWeight="SemiBold" TextWrapping="Wrap"
+                                       AutomationProperties.LiveSetting="Polite" Margin="0,6,0,10" />
                             <WrapPanel>
-                                <Button Content="Start hotspot" Command="{Binding ApolloSettings.StartHotspotCommand}"
+                                <Button Content="Start Apollo" Command="{Binding ApolloSettings.StartIntegratedHostCommand}"
                                         Style="{StaticResource PrimaryButtonStyle}" Margin="0,0,8,6" />
-                                <Button Content="{Binding ApolloSettings.HotspotCredentialsButtonText}"
-                                        Command="{Binding ApolloSettings.ToggleHotspotCredentialsCommand}"
+                                <Button Content="Stop Apollo" Command="{Binding ApolloSettings.StopHostCommand}"
                                         Style="{StaticResource Action}" Margin="0,0,8,6" />
-                                <Button Content="Hotspot settings" Command="{Binding ApolloSettings.OpenHotspotSettingsCommand}"
+                                <Button Content="Check PC setup" Command="{Binding OpenPrerequisitesCommand}"
                                         Style="{StaticResource Action}" Margin="0,0,8,6" />
                             </WrapPanel>
-                            <StackPanel Margin="0,4,0,8"
-                                        Visibility="{Binding ApolloSettings.HotspotCredentialsVisible, Converter={StaticResource BoolToVisConverter}}">
-                                <TextBlock Text="{Binding ApolloSettings.HotspotNetworkName, StringFormat='Wi-Fi network: {0}'}"
-                                           FontWeight="SemiBold" TextWrapping="Wrap" />
-                                <TextBlock Text="{Binding ApolloSettings.HotspotPassword, StringFormat='Password: {0}'}"
-                                           Margin="0,2,0,0" FontWeight="SemiBold" TextWrapping="Wrap" />
+                            <TextBlock Text="02   Choose your network" Style="{StaticResource SectionTitle}" Margin="0,11,0,3" />
+                            <ComboBox AutomationProperties.Name="Connection method"
+                                      SelectedValuePath="Tag" SelectedValue="{Binding ApolloSettings.ConnectionMode, Mode=TwoWay}">
+                                <ComboBoxItem Content="PC hotspot (offline play)" Tag="{x:Static vm:ApolloConnectionMode.PcHotspot}" />
+                                <ComboBoxItem Content="Home Wi-Fi / Ethernet" Tag="{x:Static vm:ApolloConnectionMode.LocalNetwork}" />
+                            </ComboBox>
+                            <TextBlock Text="{Binding ApolloSettings.ConnectionInstructions}"
+                                       Style="{StaticResource Body}" FontWeight="SemiBold" Margin="0,8,0,3" />
+                            <StackPanel Visibility="{Binding ApolloSettings.UsesHotspot, Converter={StaticResource BoolToVisConverter}}">
+                                <TextBlock Text="If the hotspot won’t start, connect Windows to a network first."
+                                           Style="{StaticResource Body}" Margin="0,7,0,5" />
+                                <WrapPanel>
+                                    <Button Content="Start hotspot" Command="{Binding ApolloSettings.StartHotspotCommand}"
+                                            Style="{StaticResource PrimaryButtonStyle}" Margin="0,0,8,6" />
+                                    <Button Content="{Binding ApolloSettings.HotspotCredentialsButtonText}"
+                                            Command="{Binding ApolloSettings.ToggleHotspotCredentialsCommand}"
+                                            Style="{StaticResource Action}" Margin="0,0,8,6" />
+                                    <Button Content="Hotspot settings" Command="{Binding ApolloSettings.OpenHotspotSettingsCommand}"
+                                            Style="{StaticResource Action}" Margin="0,0,8,6" />
+                                </WrapPanel>
+                                <StackPanel Margin="0,4,0,8"
+                                            Visibility="{Binding ApolloSettings.HotspotCredentialsVisible, Converter={StaticResource BoolToVisConverter}}">
+                                    <TextBlock Text="{Binding ApolloSettings.HotspotNetworkName, StringFormat='Wi-Fi network: {0}'}"
+                                               FontWeight="SemiBold" TextWrapping="Wrap" />
+                                    <TextBlock Text="{Binding ApolloSettings.HotspotPassword, StringFormat='Password: {0}'}"
+                                               Margin="0,2,0,0" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                </StackPanel>
                             </StackPanel>
+                            <TextBlock Text="03   Pair Artemis with this PC" Style="{StaticResource SectionTitle}" Margin="0,5,0,3" />
+                            <Expander Header="Find or copy a PC address" Margin="0,6,0,8">
+                                <StackPanel Margin="0,8,0,0">
+                            <TextBlock Text="{Binding ApolloSettings.AddressHint}" Style="{StaticResource Body}" />
+                            <ItemsControl ItemsSource="{Binding ApolloSettings.AddressRows}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border BorderThickness="0,0,0,1" BorderBrush="{DynamicResource CardBorderBrush}" Padding="4,8" Margin="0,2">
+                                        <DockPanel>
+                                            <Button DockPanel.Dock="Right" Content="Copy" VerticalAlignment="Center" Margin="10,0,0,0"
+                                                    AutomationProperties.Name="{Binding Endpoint, StringFormat='Copy {0}'}"
+                                                    Style="{StaticResource Action}" CommandParameter="{Binding}"
+                                                    Command="{Binding DataContext.ApolloSettings.CopyAddressCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" />
+                                            <StackPanel VerticalAlignment="Center">
+                                                <TextBlock Text="{Binding Adapter}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                                <TextBox Text="{Binding Endpoint, Mode=OneWay}" IsReadOnly="True" BorderThickness="0"
+                                                         Background="Transparent" Padding="0,2,0,0" FontSize="17" FontWeight="SemiBold"
+                                                         TextWrapping="Wrap" AutomationProperties.Name="Apollo address" />
+                                            </StackPanel>
+                                        </DockPanel>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                                </StackPanel>
+                            </Expander>
+                            <TextBlock Text="Select the PC in Artemis for a PIN, then open Pair or manage devices. For a first sign-in, set up your account in the Apollo web UI."
+                                       Style="{StaticResource Body}" Margin="0,5,0,10" />
+                            <WrapPanel>
+                            <Button Content="Open Apollo web UI" Command="{Binding ApolloSettings.OpenWebUiCommand}"
+                                    Style="{StaticResource Action}" Margin="0,0,8,6" />
+                            <Button Content="Pair or manage devices" Command="{Binding ApolloSettings.OpenIntegratedPairingCommand}"
+                                    Style="{StaticResource Action}" HorizontalAlignment="Left" Margin="0,0,0,6" />
+                            </WrapPanel>
+                            <TextBlock Text="{Binding ApolloSettings.ActionStatus}" Style="{StaticResource Body}"
+                                       AutomationProperties.LiveSetting="Polite" />
+                            <TextBlock Text="04   Open your library" Style="{StaticResource SectionTitle}" Margin="0,12,0,3" />
+                            <TextBlock Text="On Mobile, open Play, connect to this PC and select Stream to phone. Choose a game in Artemis."
+                                       Style="{StaticResource Body}" />
+                            <Expander Header="Legacy / Cortex setup" Margin="0,10,0,0">
+                                <StackPanel Margin="0,5,0,0">
+                                    <TextBlock Text="Use external Artemis with Apollo and Cortex. Start the stream, enable haptics on the client, and press a controller button."
+                                               Style="{StaticResource Body}" Margin="0,0,0,7" />
+                                    <TextBlock Text="Controller input is reaching HapticBridge." FontWeight="SemiBold" Margin="0,0,0,7"
+                                               AutomationProperties.LiveSetting="Polite"
+                                               Visibility="{Binding ControllerSession.HasInput, Converter={StaticResource BoolToVisConverter}}" />
+                                    <WrapPanel>
+                                        <Button Content="{Binding ApolloSettings.StartHostLabel}" Command="{Binding ApolloSettings.StartHostCommand}"
+                                                Style="{StaticResource Action}" Margin="0,0,8,6" />
+                                        <Button Content="Continue to Stream haptics" Command="{Binding ShowNativeCommand}"
+                                                Style="{StaticResource Action}" />
+                                    </WrapPanel>
+                                </StackPanel>
+                            </Expander>
                         </StackPanel>
-                        <TextBlock Text="PC addresses for Artemis" Style="{StaticResource SectionTitle}" Margin="0,5,0,3" />
-                        <TextBlock Text="{Binding ApolloSettings.AddressHint}" Style="{StaticResource Body}" />
-                        <ItemsControl ItemsSource="{Binding ApolloSettings.AddressRows}">
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate>
-                                    <Border BorderThickness="0,0,0,1" BorderBrush="{DynamicResource CardBorderBrush}" Padding="4,8" Margin="0,2">
-                                    <DockPanel>
-                                        <Button DockPanel.Dock="Right" Content="Copy" VerticalAlignment="Center" Margin="10,0,0,0"
-                                                AutomationProperties.Name="{Binding Endpoint, StringFormat='Copy {0}'}"
-                                                Style="{StaticResource Action}" CommandParameter="{Binding}"
-                                                Command="{Binding DataContext.ApolloSettings.CopyAddressCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" />
-                                        <StackPanel VerticalAlignment="Center">
-                                            <TextBlock Text="{Binding Adapter}" FontWeight="SemiBold" TextWrapping="Wrap" />
-                                            <TextBox Text="{Binding Endpoint, Mode=OneWay}" IsReadOnly="True" BorderThickness="0"
-                                                     Background="Transparent" Padding="0,2,0,0" FontSize="17" FontWeight="SemiBold"
-                                                     TextWrapping="Wrap" AutomationProperties.Name="Apollo address" />
-                                        </StackPanel>
-                                    </DockPanel>
-                                    </Border>
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
-                        <TextBlock Text="Select the PC in Artemis for a PIN, then open Pair or manage devices. For a first sign-in, set up your account in the Apollo web UI."
-                                   Style="{StaticResource Body}" Margin="0,5,0,10" />
-                        <Button Content="Pair or manage devices" Command="{Binding ApolloSettings.OpenIntegratedPairingCommand}"
-                                Style="{StaticResource Action}" HorizontalAlignment="Left" Margin="0,0,0,6" />
-                        <TextBlock Text="{Binding ApolloSettings.ActionStatus}" Style="{StaticResource Body}"
-                                   AutomationProperties.LiveSetting="Polite" />
-                        <TextBlock Text="Integrated Game Streaming" Style="{StaticResource SectionTitle}" Margin="0,12,0,3" />
-                        <TextBlock Text="Connect Mobile to DualSense Wireless, then open Game Streaming. HapticBridge coordinates Virtual DualSense ownership and native haptic routing during launch."
-                                   Style="{StaticResource Body}" />
-                        <Expander Header="Legacy / Cortex setup" Margin="0,10,0,0">
-                            <StackPanel Margin="0,5,0,0">
-                                <TextBlock Text="Use external Artemis with Apollo and Cortex. Start the stream, enable haptics on the client, and press a controller button."
-                                           Style="{StaticResource Body}" Margin="0,0,0,7" />
-                                <TextBlock Text="Controller input is reaching HapticBridge." FontWeight="SemiBold" Margin="0,0,0,7"
-                                           AutomationProperties.LiveSetting="Polite"
-                                           Visibility="{Binding ControllerSession.HasInput, Converter={StaticResource BoolToVisConverter}}" />
-                                <WrapPanel>
-                                    <Button Content="{Binding ApolloSettings.StartHostLabel}" Command="{Binding ApolloSettings.StartHostCommand}"
-                                            Style="{StaticResource Action}" Margin="0,0,8,6" />
-                                    <Button Content="Continue to Streaming Haptics" Command="{Binding ShowNativeCommand}"
-                                            Style="{StaticResource Action}" />
-                                </WrapPanel>
-                            </StackPanel>
-                        </Expander>
-                    </StackPanel>
-                </Border>
+                    </Border>
 
-                <Border Style="{StaticResource LegacySurface}"
-                        Visibility="{Binding IsApollo, Converter={StaticResource BoolToVisConverter}}">
-                    <StackPanel>
-                        <TextBlock Text="Controller + Audio" FontSize="25" FontWeight="SemiBold" />
-                        <TextBlock Text="Play on your PC display. Artemis sends controller input and receives audio without a live game feed."
-                                   Style="{StaticResource Body}" Margin="0,5,0,10" />
-                        <TextBlock Text="{Binding ApolloSettings.Status}" FontWeight="SemiBold" TextWrapping="Wrap"
-                                   AutomationProperties.LiveSetting="Polite" Margin="0,0,0,12" />
-                        <WrapPanel>
-                            <Button x:Name="ApolloAudioModeButton" Content="Configure Controller + Audio"
-                                    Command="{Binding ApolloSettings.OpenModeSettingsCommand}"
-                                    Style="{StaticResource PrimaryButtonStyle}" Margin="0,0,8,6" />
-                            <Button x:Name="ApolloWebUiButton" Content="Open Apollo web UI"
-                                    Command="{Binding ApolloSettings.OpenWebUiCommand}"
-                                    Style="{StaticResource Action}" Margin="0,0,0,6" />
-                        </WrapPanel>
-                        <Expander Header="Optional Apollo test host" Foreground="{DynamicResource TextPrimaryBrush}" Margin="0,7,0,0">
-                            <StackPanel Margin="4,7,0,0">
-                                <TextBlock Text="Use this only if your Apollo host does not support Controller + Audio. The test host keeps its own settings and needs separate Artemis pairing."
-                                           Style="{StaticResource Body}" Margin="0,0,0,8"/>
-                                <WrapPanel>
-                                    <Button x:Name="ImportAudioHostButton" Content="Import test host ZIP" Click="ImportAudioHost_Click"
-                                            Style="{StaticResource Action}" Margin="0,0,8,6" />
-                                    <Button x:Name="StartAudioHostButton" Content="Start test host" Click="StartAudioHost_Click"
-                                            Style="{StaticResource Action}" Margin="0,0,0,6" />
-                                </WrapPanel>
-                                <TextBlock x:Name="AudioHostNotice" Style="{StaticResource Body}" AutomationProperties.LiveSetting="Polite" />
-                            </StackPanel>
-                        </Expander>
-                    </StackPanel>
-                </Border>
+                    <Border Style="{StaticResource LegacySurface}"
+                            Visibility="{Binding IsChecked, ElementName=PcDisplay, Converter={StaticResource BoolToVisConverter}}">
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource Kicker}" Text="PC DISPLAY   /   ARTEMIS" />
+                            <TextBlock Text="Controller + Audio" FontSize="25" FontWeight="SemiBold" />
+                            <TextBlock Text="Play on your PC display. Artemis sends controller input and receives audio without a live game feed."
+                                       Style="{StaticResource Body}" Margin="0,5,0,10" />
+                            <TextBlock Text="{Binding ApolloSettings.Status}" FontWeight="SemiBold" TextWrapping="Wrap"
+                                       AutomationProperties.LiveSetting="Polite" Margin="0,0,0,12" />
+                            <WrapPanel>
+                                <Button x:Name="ApolloAudioModeButton" Content="Configure Controller + Audio"
+                                        Command="{Binding ApolloSettings.OpenModeSettingsCommand}"
+                                        Style="{StaticResource PrimaryButtonStyle}" Margin="0,0,8,6" />
+                                <Button x:Name="ApolloWebUiButton" Content="Open Apollo web UI"
+                                        Command="{Binding ApolloSettings.OpenWebUiCommand}"
+                                        Style="{StaticResource Action}" Margin="0,0,0,6" />
+                            </WrapPanel>
+                            <Expander Header="Optional Apollo test host" Foreground="{DynamicResource TextPrimaryBrush}" Margin="0,7,0,0">
+                                <StackPanel Margin="4,7,0,0">
+                                    <TextBlock Text="Use this only if your Apollo host does not support Controller + Audio. The test host keeps its own settings and needs separate Artemis pairing."
+                                               Style="{StaticResource Body}" Margin="0,0,0,8"/>
+                                    <WrapPanel>
+                                        <Button x:Name="ImportAudioHostButton" Content="Import test host ZIP" Click="ImportAudioHost_Click"
+                                                Style="{StaticResource Action}" Margin="0,0,8,6" />
+                                        <Button x:Name="StartAudioHostButton" Content="Start test host" Click="StartAudioHost_Click"
+                                                Style="{StaticResource Action}" Margin="0,0,0,6" />
+                                    </WrapPanel>
+                                    <TextBlock x:Name="AudioHostNotice" Style="{StaticResource Body}" AutomationProperties.LiveSetting="Polite" />
+                                </StackPanel>
+                            </Expander>
+                        </StackPanel>
+                    </Border>
 
+                </StackPanel>
                 <Border>
                     <Border.Style>
                         <Style TargetType="Border" BasedOn="{StaticResource Surface}">
@@ -621,53 +671,7 @@
                     </StackPanel>
                 </Border>
 
-                <Border Style="{StaticResource Surface}">
-                    <StackPanel>
-                        <DockPanel Margin="0,0,0,7">
-                            <TextBlock DockPanel.Dock="Right" Text="{Binding Updates.StatusText}"
-                                       Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap"
-                                       TextAlignment="Right" MaxWidth="380" Margin="12,0,0,0"
-                                       AutomationProperties.LiveSetting="Polite" />
-                            <TextBlock Text="Updates" Style="{StaticResource SectionTitle}" />
-                        </DockPanel>
-                        <WrapPanel>
-                            <TextBlock Text="Version: " Style="{StaticResource Body}" VerticalAlignment="Center" />
-                            <TextBlock Text="{Binding Updates.CurrentVersion}" FontWeight="SemiBold"
-                                       VerticalAlignment="Center" Margin="0,0,16,0" />
-                            <RadioButton Content="Stable" GroupName="UpdateChannel"
-                                         IsChecked="{Binding Updates.IsStableChannel, Mode=OneWay}"
-                                         Command="{Binding Updates.SetChannelCommand}" CommandParameter="0"
-                                         VerticalAlignment="Center" Margin="0,0,10,0" />
-                            <RadioButton Content="Stable + Pre-release" GroupName="UpdateChannel"
-                                         IsChecked="{Binding Updates.IsPrereleaseChannel, Mode=OneWay}"
-                                         Command="{Binding Updates.SetChannelCommand}" CommandParameter="1"
-                                         VerticalAlignment="Center" />
-                        </WrapPanel>
-                        <TextBlock Style="{StaticResource Body}" Margin="0,6,0,0" TextWrapping="Wrap">
-                            <Run Text="Latest: " /><Run Text="{Binding Updates.LatestText, Mode=OneWay}" />
-                            <Run Text="   ·   Last check: " /><Run Text="{Binding Updates.LastCheckText, Mode=OneWay}" />
-                        </TextBlock>
-                        <TextBlock Text="{Binding Updates.ReleaseNotes}" Style="{StaticResource Body}"
-                                   Margin="0,6,0,0" TextWrapping="Wrap" MaxHeight="96"
-                                   Visibility="{Binding Updates.HasUpdate, Converter={StaticResource BoolToVisConverter}}" />
-                        <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
-                            <Button Content="Check for updates" Command="{Binding Updates.CheckCommand}"
-                                    Style="{StaticResource Action}" />
-                            <Button Content="Download and install" Command="{Binding Updates.InstallCommand}"
-                                    Style="{StaticResource Action}" Margin="10,0,0,0"
-                                    Visibility="{Binding Updates.HasUpdate, Converter={StaticResource BoolToVisConverter}}" />
-                            <Button Content="Cancel" Command="{Binding Updates.CancelCommand}"
-                                    Style="{StaticResource Action}" Margin="10,0,0,0"
-                                    Visibility="{Binding Updates.IsDownloading, Converter={StaticResource BoolToVisConverter}}" />
-                            <Button Content="Dismiss" Command="{Binding Updates.DismissCommand}"
-                                    Style="{StaticResource Action}" Margin="10,0,0,0"
-                                    Visibility="{Binding Updates.HasUpdate, Converter={StaticResource BoolToVisConverter}}" />
-                        </StackPanel>
-                        <ProgressBar Value="{Binding Updates.ProgressPercent, Mode=OneWay}" Maximum="100" Height="6"
-                                     Margin="0,10,0,0"
-                                     Visibility="{Binding Updates.IsDownloading, Converter={StaticResource BoolToVisConverter}}" />
-                    </StackPanel>
-                </Border>
+
             </StackPanel>
         </ScrollViewer>
     </DockPanel>

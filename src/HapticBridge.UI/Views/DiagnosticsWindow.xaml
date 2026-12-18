@@ -22,18 +22,24 @@
         <Grid Grid.Row="0" Margin="0,0,0,12">
             <StackPanel>
                 <TextBlock Text="Diagnostic report"
-                           FontSize="18"
+                           FontSize="24"
                            FontWeight="Bold"
                            Foreground="{DynamicResource TextPrimaryBrush}" />
                 <TextBlock Text="Review the device names and file paths in this local report before sharing it." TextWrapping="Wrap"
                            FontSize="12"
                            Foreground="{DynamicResource TextSecondaryBrush}"
                            Margin="0,2,0,0" />
+                <DockPanel Margin="0,14,0,0">
+                    <Button DockPanel.Dock="Right" Margin="6,0,0,0" Click="FindNext" IsDefault="True" Content="Find next" />
+                    <TextBlock DockPanel.Dock="Right" x:Name="MatchState" VerticalAlignment="Center" Margin="8,0" AutomationProperties.LiveSetting="Polite" />
+                    <Label Target="{Binding ElementName=Query}" Content="_Search" Foreground="{DynamicResource TextPrimaryBrush}" VerticalAlignment="Center" />
+                    <TextBox x:Name="Query" VerticalContentAlignment="Center" AutomationProperties.Name="Search report" />
+                </DockPanel>
             </StackPanel>
         </Grid>
 
         <!-- Body: Scrollable Report Text -->
-        <TextBox Grid.Row="1" Text="{Binding ReportContent, Mode=OneWay}"
+        <TextBox x:Name="Report" IsInactiveSelectionHighlightEnabled="True" Grid.Row="1" Text="{Binding ReportContent, Mode=OneWay}"
                  IsReadOnly="True" IsUndoEnabled="False" Margin="0,0,0,12"
                  AutomationProperties.Name="Diagnostic report"
                  FontFamily="Cascadia Mono, Consolas, Courier New" FontSize="12"

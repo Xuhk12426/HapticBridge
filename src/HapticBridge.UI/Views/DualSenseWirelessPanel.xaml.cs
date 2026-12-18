@@ -433,13 +433,28 @@ public partial class DualSenseWirelessPanel : System.Windows.Controls.UserContro
         bool streaming = integrated && controller?.Artemis == ArtemisSessionStage.Streaming;
         bool inputReady = session.Paired && (controller?.InputReady ?? session.Physical);
         bool acquired = session.Paired && session.VirtualReady;
+        bool feedback = session.Paired && controller is { Attached: true } &&
+            (controller.SensaHdSupported ? controller.SensaHdInitialized : controller.HapticsInitialized);
+        void Step(System.Windows.Controls.TextBlock label, System.Windows.Shapes.Path light,
+                  bool ready, string done, string waiting)
+        {
+            string value = ready ? "✓  " + done : waiting;
+            if (label.Text == value) return;
+            label.Text = value;
+            label.SetResourceReference(ForegroundProperty, ready ? "AccentBrush" : "TextSecondaryBrush");
+            light.Stroke = (System.Windows.Media.Brush)new System.Windows.Media.BrushConverter()
+                .ConvertFromString(ready ? "#5BEACA" : "#49616F")!;
+        }
+        Step(PairStep, LinkLight, session.Paired, "Phone paired", "01   Pair phone");
+        Step(InputStep, GripLights, inputReady, "Input live", "02   Attach USB");
+        Step(FeedbackStep, SignalLight, feedback, "Haptics initialized", "03   Check haptics");
         string missing = !session.Paired ? (session.Running ? "Awaiting an authenticated phone" : "Wireless paused")
             : controller is { Attached: false } ? "Waiting for controller"
             : controller is { Attached: true, InputReady: false } ? "Waiting for controller input or USB permission"
             : view.Error is not null ? "Controller acquisition needs attention"
             : !acquired ? "Waiting for virtual DualSense"
             : !view.Capturing ? "Waiting for capture endpoint"
-            : controller is { HapticsInitialized: false } ? "Waiting for haptic initialization"
+            : controller != null && !feedback ? "Waiting for haptic initialization"
             : "Ready";
         ConnectionHeadline.Text = !session.Running && view.Error is not null ? "Wireless could not start"
             : legacy && view.LegacyInput ? "Legacy controller connected"
@@ -453,7 +468,7 @@ public partial class DualSenseWirelessPanel : System.Windows.Controls.UserContro
             ? string.Join("  ·  ", new[] { "Authenticated phone", view.PhoneName ?? "HapticBridge Mobile", view.PhoneAddress }
                 .Where(text => !string.IsNullOrWhiteSpace(text)))
             : legacy ? "Legacy / Cortex uses the external Artemis client."
-            : session.Running ? "On the same network, open Mobile → Connect. Select this PC and follow the PIN prompt."
+            : session.Running ? "Join the same network. On Mobile, open Play → Connect, select this PC and follow the PIN prompt."
             : "Resume wireless to accept a connection from Mobile.";
         SessionButton.Content = session.Running ? "Pause wireless" : "Resume wireless";
         var actionStyle = session.Running ? "SecondaryButtonStyle" : "PrimaryButtonStyle";

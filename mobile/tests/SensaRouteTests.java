@@ -98,6 +98,7 @@ final class SensaRouteTests {
             return report.length;
         }, new PcmPlayback.Stop(), (n,a,b) -> {});
         check(result.error == null && result.completed == 5 && result.stopWrites == 1);
+        check(result.firstFrameNs == mode.periodMs*1_000_000L);
         check(result.lastFrameNs-result.firstFrameNs == mode.periodMs*4_000_000L);
         check(Arrays.equals(frames.get(0),frames.get(6)));
         byte[] packet = frames.get(5);

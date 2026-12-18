@@ -52,6 +52,14 @@ final class TouchFeedbackView extends View {
 
     @Override protected void onDraw(Canvas canvas) {
         super.onDraw(canvas);
+        paint.setStyle(Paint.Style.FILL);
+        paint.setColor(accent);
+        paint.setAlpha(48);
+        float pitch = 18 * density;
+        for (float x = getWidth()/2f % pitch; x < getWidth(); x += pitch)
+            for (float y = getHeight()/2f % pitch; y < getHeight(); y += pitch)
+                canvas.drawCircle(x,y,density,paint);
+        paint.setAlpha(255);
         long now = SystemClock.uptimeMillis();
         boolean animate = now < clickUntil;
         if (animate || clickHeld) {

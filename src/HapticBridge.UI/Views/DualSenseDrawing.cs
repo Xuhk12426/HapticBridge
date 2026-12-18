@@ -9,14 +9,14 @@ namespace HapticBridge.UI.Views;
 
 public sealed class DualSenseDrawing : FrameworkElement
 {
-    private static readonly Brush Shell = ColorBrush("#DCE5F2");
-    private static readonly Brush ShellEdge = ColorBrush("#8397B4");
-    private static readonly Brush Dark = ColorBrush("#27354C");
-    private static readonly Brush Shadow = ColorBrush("#101726");
-    private static readonly Brush Control = ColorBrush("#415575");
-    private static readonly Brush Muted = ColorBrush("#7690AE");
-    private static readonly Brush Light = ColorBrush("#E9F2FF");
-    private static readonly Brush SecondFinger = ColorBrush("#8DE2D4");
+    private static readonly Brush Shell = ColorBrush("#DCECEF");
+    private static readonly Brush ShellEdge = ColorBrush("#78929D");
+    private static readonly Brush Dark = ColorBrush("#213642");
+    private static readonly Brush Shadow = ColorBrush("#091117");
+    private static readonly Brush Control = ColorBrush("#36505C");
+    private static readonly Brush Muted = ColorBrush("#789BAA");
+    private static readonly Brush Light = ColorBrush("#EFF8FA");
+    private static readonly Brush SecondFinger = ColorBrush("#5BEACA");
     private static readonly Pen Border = Stroke(ShellEdge, 4);
     private static readonly Pen Detail = Stroke(Muted, 3);
     private static readonly Pen Glyph = Stroke(Light, 4);

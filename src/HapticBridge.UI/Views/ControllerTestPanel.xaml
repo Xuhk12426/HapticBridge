@@ -9,7 +9,7 @@
             <Setter Property="TextWrapping" Value="Wrap" />
         </Style>
         <Style x:Key="PcmMeter" TargetType="ProgressBar">
-            <Setter Property="Height" Value="5" />
+            <Setter Property="Height" Value="9" />
             <Setter Property="Maximum" Value="32768" />
             <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
             <Setter Property="Template">
@@ -36,7 +36,7 @@
             <Grid>
                 <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
                 <StackPanel>
-                    <TextBlock Text="DualSense test" FontSize="23" FontWeight="SemiBold" />
+                    <TextBlock Text="Input monitor" FontSize="23" FontWeight="SemiBold" />
                     <TextBlock x:Name="Source" Style="{StaticResource TestCaption}" Text="Controller not connected" Margin="0,3,0,0" />
                 </StackPanel>
                 <Button Grid.Column="1" Content="DualSense Wireless" Style="{StaticResource TestAction}"
@@ -49,13 +49,14 @@
                 </Border>
                 <Border Grid.Column="1" Background="{DynamicResource BgBrush}" CornerRadius="10" Padding="10,8">
                     <StackPanel>
-                        <TextBlock Text="Motion" FontWeight="SemiBold" FontSize="15" />
+                        <TextBlock Text="MOTION" Style="{StaticResource Kicker}" />
                         <TextBlock x:Name="MotionStatus" Text="Motion unavailable" Style="{StaticResource TestCaption}" Margin="0,2,0,6" />
                         <local:MotionTelemetry x:Name="Motion" Height="175" />
                     </StackPanel>
                 </Border>
             </Grid>
             <TextBlock x:Name="Connection" Style="{StaticResource TestCaption}" Text="Mobile disconnected" Margin="0,0,0,8" />
+            <TextBlock Text="GRIP AUDITION" Style="{StaticResource Kicker}" Margin="0,7,0,6" />
             <WrapPanel x:Name="HapticActions" IsEnabled="False">
                 <Button Content="Left grip" Tag="Left" Style="{StaticResource TestAction}" Click="PlayCue" />
                 <Button Content="Right grip" Tag="Right" Style="{StaticResource TestAction}" Click="PlayCue" />
@@ -68,9 +69,9 @@
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
-                <TextBlock Text="L" Style="{StaticResource TestCaption}" Margin="0,0,6,0" />
+                <TextBlock Text="Left" Style="{StaticResource TestCaption}" Margin="0,0,6,0" />
                 <ProgressBar x:Name="LeftPeak" Grid.Column="1" Style="{StaticResource PcmMeter}" AutomationProperties.Name="Left grip PCM sent" />
-                <TextBlock Grid.Column="2" Text="R" Style="{StaticResource TestCaption}" Margin="10,0,6,0" />
+                <TextBlock Grid.Column="2" Text="Right" Style="{StaticResource TestCaption}" Margin="10,0,6,0" />
                 <ProgressBar x:Name="RightPeak" Grid.Column="3" Style="{StaticResource PcmMeter}" AutomationProperties.Name="Right grip PCM sent" />
             </Grid>
             <Grid>

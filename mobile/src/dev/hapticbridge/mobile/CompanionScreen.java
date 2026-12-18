@@ -20,19 +20,17 @@ import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.SeekBar;
 import android.widget.TextView;
-import java.io.IOException;
 
 final class CompanionScreen {
-    private static final String[] ACCENTS = {"Purple", "Blue", "Green", "Red", "Orange", "Graphite"};
-    private static final int[] DARK_ACCENTS = {0xffcbb8ff, 0xff9dc7ff, 0xffa3d6bb, 0xffffb4b5, 0xffffc18c, 0xffc9cbd2};
-    private static final int[] LIGHT_ACCENTS = {0xff543684, 0xff194d85, 0xff225b40, 0xff862d37, 0xff793d14, 0xff424655};
+    private static final String[] ACCENTS = {"Violet", "Blue", "Green", "Red", "Orange", "Graphite", "Lagoon"};
+    private static final int[] DARK_ACCENTS = {0xffcbb8ff, 0xff9dc7ff, 0xffa3d6bb, 0xffffb4b5, 0xffffc18c, 0xffc9cbd2, 0xff5beaca};
+    private static final int[] LIGHT_ACCENTS = {0xff543684, 0xff194d85, 0xff225b40, 0xff862d37, 0xff793d14, 0xff424655, 0xff006c61};
     private final MainActivity activity;
     private final android.app.Activity ui;
     final SharedPreferences prefs;
     private TextView pcIdentity, connection, physicalIdentity, readiness, otgStatus, battery, controllerStatus;
     private ImageView controllerIcon, controllerArrow, streamingArrow;
     private Button start, dashboardDisconnect, grantUsb, usbSetup;
-    private android.graphics.Bitmap logoBitmap;
     private boolean dark;
     private int background, surface, border, ink, secondary, accent;
 
@@ -49,122 +47,167 @@ final class CompanionScreen {
         palette(false);
     }
 
-    private boolean signalSelected;
-    private TextView guidance;
-    private long nextBatteryRead;
+    private int workspace;
+    private TextView guidance, routeStatus, equipment;
+    private GripMap map;
+    private Button approval;
+    private long nextBatteryRead, nextDeviceScan;
 
-    private void selectWorkspace(boolean signal, Button playTab, Button signalTab, View play, View tools) {
-        signalSelected = signal;
-        play.setVisibility(signal ? View.GONE : View.VISIBLE);
-        tools.setVisibility(signal ? View.VISIBLE : View.GONE);
-        for (Button tab : new Button[]{playTab, signalTab}) {
-            boolean selected = (tab == signalTab) == signal;
-            tab.setSelected(selected);
-            tab.setTextColor(selected ? accent : secondary);
-            tab.setBackground(new android.graphics.drawable.RippleDrawable(
-                    android.content.res.ColorStateList.valueOf(dark ? 0x33ffffff : 0x22000000),
-                    shape(selected ? surface : background, selected ? accent : background, 6), null));
+    private TextView label(String value) {
+        TextView view = text(value.toUpperCase(java.util.Locale.ROOT), 11, true);
+        view.setLetterSpacing(.12f);
+        view.setTextColor(accent);
+        view.setPadding(0,dp(10),0,dp(7));
+        return view;
+    }
+
+    private void selectWorkspace(int index, Button[] tabs, View[] screens, ScrollView scroll, boolean animate) {
+        workspace = index;
+        nextDeviceScan = 0;
+        for (int i = 0; i < tabs.length; i++) {
+            boolean active = index == i;
+            tabs[i].setSelected(active);
+            tabs[i].setTextColor(active ? accent : secondary);
+            tabs[i].setBackground(shape(active ? surface : background, active ? border : background, 9));
+            screens[i].animate().cancel();
+            screens[i].setVisibility(active ? View.VISIBLE : View.GONE);
+            screens[i].setAlpha(1);
+            screens[i].setTranslationY(0);
+        }
+        scroll.scrollTo(0,0);
+        if (animate && android.animation.ValueAnimator.areAnimatorsEnabled()) {
+            View target = screens[index];
+            target.setTranslationY(dp(5));
+            target.setAlpha(.55f);
+            target.animate().alpha(1).translationY(0).setDuration(145).start();
         }
     }
 
     View dashboard() {
         palette(false);
-        ScrollView scroll = new ScrollView(activity);
-        scroll.setFillViewport(true);
-        LinearLayout page = column();
-        page.setBackgroundColor(background);
-        page.setPadding(dp(16), dp(8), dp(16), dp(16));
-        scroll.addView(page);
-
-        LinearLayout header = row();
-        header.setGravity(Gravity.CENTER_VERTICAL);
-        header.addView(logo(), new LinearLayout.LayoutParams(dp(36), dp(36)));
-        TextView title = text("HapticBridge", 24, true);
-        title.setPadding(dp(8), 0, dp(4), 0);
-        title.setAccessibilityHeading(true);
-        header.addView(title, new LinearLayout.LayoutParams(0, -2, 1));
-        page.addView(header);
-
-        LinearLayout tabs = row();
-        Button play = button("Play", null, false);
-        Button signal = button("Signal", null, false);
-        tabs.addView(play, new LinearLayout.LayoutParams(0, -2, 1));
-        tabs.addView(signal, new LinearLayout.LayoutParams(0, -2, 1));
         Configuration config = ui.getResources().getConfiguration();
         boolean landscape = wide() && config.orientation == Configuration.ORIENTATION_LANDSCAPE;
-        if (landscape && config.fontScale <= 1.2f) {
-            LinearLayout.LayoutParams tabLayout = new LinearLayout.LayoutParams(dp(204), -2);
-            tabLayout.setMarginEnd(dp(8));
-            header.addView(tabs, tabLayout);
-        } else addSection(page, tabs, 8);
-        header.addView(button("Settings", this::settings, false));
-        LinearLayout session = column();
-        LinearLayout tools = column();
-        addSection(page, session, 12);
-        addSection(page, tools, 12);
-        play.setOnClickListener(v -> selectWorkspace(false, play, signal, session, tools));
-        signal.setOnClickListener(v -> selectWorkspace(true, play, signal, session, tools));
-        selectWorkspace(signalSelected, play, signal, session, tools);
-        guidance = text("", 17, true);
+        boolean inline = landscape && config.fontScale <= 1.2f;
+        LinearLayout root = column();
+        root.setBackgroundColor(background);
+        root.setPadding(dp(16),dp(6),dp(16),0);
+        LinearLayout header = row();
+        header.setGravity(Gravity.CENTER_VERTICAL);
+        addIcon(header,UiIcon.Kind.WAVE,accent,30);
+        TextView title = text("HapticBridge",21,true);
+        title.setLetterSpacing(-.035f);
+        title.setAccessibilityHeading(true);
+        header.addView(title,new LinearLayout.LayoutParams(0,-2,1));
+        root.addView(header);
+        ScrollView scroll = new ScrollView(activity);
+        scroll.setVerticalScrollBarEnabled(false);
+        LinearLayout page = column();
+        page.setPadding(0,dp(8),0,dp(22));
+        scroll.addView(page);
+        LinearLayout session = column(), studio = column(), devices = column();
+        View[] screens = {session,studio,devices};
+        for (View screen : screens) page.addView(screen);
+        Button[] tabs = new Button[3];
+        LinearLayout nav = row();
+        String[] titles = {"Play","Studio","Devices"};
+        for (int i=0;i<tabs.length;i++) {
+            final int at = i;
+            tabs[i] = button(titles[i], () -> selectWorkspace(at,tabs,screens,scroll,true),false);
+            tabs[i].setPadding(dp(2),0,dp(2),0);
+            nav.addView(tabs[i],new LinearLayout.LayoutParams(0,-2,1));
+        }
+        if (inline) header.addView(nav,new LinearLayout.LayoutParams(dp(270),-2));
+        header.addView(button("Settings",this::settings,false));
+        if (!inline) root.addView(nav);
+        root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
+        selectWorkspace(workspace,tabs,screens,scroll,false);
+
+        LinearLayout deck = settingsContent();
+        deck.setBackground(shape(0xff12212b,0xff304451,16));
+        routeStatus = label("");
+        routeStatus.setTextColor(0xff5beaca);
+        deck.addView(routeStatus);
+        guidance = text("",19,true);
+        guidance.setTextColor(0xfff1f8fa);
         guidance.setAccessibilityHeading(true);
         guidance.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
-        session.addView(guidance);
-
-        LinearLayout panels = landscape ? row() : column();
-        addSection(session, panels, 10);
-        LinearLayout overview = card();
-        LinearLayout pc = statusRow(overview, UiIcon.Kind.PC);
-        LinearLayout pcCopy = column();
-        pcIdentity = heading("");
-        pcCopy.addView(pcIdentity);
+        deck.addView(guidance);
+        map = new GripMap(ui,0xff5beaca);
+        map.setOnClickListener(v -> selectWorkspace(2,tabs,screens,scroll,true));
+        deck.addView(map,new LinearLayout.LayoutParams(-1,dp(landscape ? 86 : 112)));
+        LinearLayout pc = row();
+        pc.setGravity(Gravity.CENTER_VERTICAL);
+        LinearLayout copy = column();
+        pcIdentity = text("",15,true);
+        pcIdentity.setTextColor(0xffeff8ff);
+        copy.addView(pcIdentity);
         connection = statusText();
+        connection.setTextColor(0xffadc3ce);
         connection.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
-        pcCopy.addView(connection);
-        pc.addView(pcCopy, new LinearLayout.LayoutParams(0, -2, 1));
-        start = button("Connect", activity::chooseHost, true);
-        dashboardDisconnect = button("Disconnect", activity::disconnectCompanion, false);
-        connectionActions(overview, pc, start, dashboardDisconnect);
-        View divider = new View(activity);
-        divider.setBackgroundColor(border);
-        LinearLayout.LayoutParams dividerLayout = new LinearLayout.LayoutParams(-1, dp(1));
-        dividerLayout.setMargins(0, dp(8), 0, dp(8));
-        overview.addView(divider, dividerLayout);
-        LinearLayout physical = statusRow(overview, UiIcon.Kind.USB);
-        LinearLayout physicalCopy = column();
-        physicalIdentity = heading("");
-        physicalCopy.addView(physicalIdentity);
-        readiness = statusText();
-        physicalCopy.addView(readiness);
-        otgStatus = statusText();
-        physicalCopy.addView(otgStatus);
-        physical.addView(physicalCopy, new LinearLayout.LayoutParams(0, -2, 1));
-        grantUsb = button("Grant USB", activity::grantController, false);
-        usbSetup = button("USB setup", activity::openUsbSetup, false);
-        connectionActions(overview, physical, grantUsb, usbSetup);
+        copy.addView(connection);
+        pc.addView(copy,new LinearLayout.LayoutParams(0,-2,1));
+        deck.addView(pc);
+        start = button("Connect",activity::chooseHost,true);
+        start.setTextColor(0xff06241e);
+        start.setBackground(shape(0xff5beaca,0xff5beaca,9));
+        dashboardDisconnect = button("Disconnect",activity::disconnectCompanion,false);
+        connectionActions(deck,pc,start,dashboardDisconnect);
+
         LinearLayout modes = column();
-        addPair(panels, overview, modes, landscape);
+        addPair(session,deck,modes,landscape);
+        modes.addView(label("Controller"));
+        LinearLayout physical = statusRow(modes,UiIcon.Kind.USB);
+        LinearLayout details = column();
+        physicalIdentity = text("",16,true);
+        details.addView(physicalIdentity);
+        readiness = statusText();
+        details.addView(readiness);
+        otgStatus = statusText();
+        details.addView(otgStatus);
+        physical.addView(details,new LinearLayout.LayoutParams(0,-2,1));
+        grantUsb = button("Grant USB",activity::grantController,false);
+        usbSetup = button("USB setup",activity::openUsbSetup,false);
+        connectionActions(modes,physical,grantUsb,usbSetup);
+        modes.addView(label("Choose a display"));
         controllerRequirement = subtitle("");
-        controllerMode = modeCard(modes, UiIcon.Kind.CONTROLLER, "Controller",
-                "Play on your PC display.", controllerRequirement, activity::returnToController);
+        controllerMode = modeCard(modes,UiIcon.Kind.CONTROLLER,"PC display",
+                "Use your phone as a touchpad.",controllerRequirement,activity::returnToController);
         streamingRequirement = subtitle("");
-        streamingMode = modeCard(modes, UiIcon.Kind.STREAMING, "Game Streaming",
-                "Stream games with native haptics.", streamingRequirement, activity::openIntegratedLibrary);
-        LinearLayout playback = column(), testing = column();
-        if (landscape) tools.setOrientation(LinearLayout.HORIZONTAL);
-        addPair(tools, playback, testing, landscape);
-        playback.addView(heading("Playback"));
-        modeCard(playback, UiIcon.Kind.WAVE, "Haptics", "Adjust strength and save grip balance.", null, this::haptics);
-        modeCard(playback, UiIcon.Kind.AUDIO, "Game audio", "Choose where to listen during play.", null, this::audio);
-        testing.addView(heading("Testing"));
-        modeCard(testing, UiIcon.Kind.CONTROLLER, "Diagnostics", "Test input, local cues and USB.", null,
-                activity::showDiagnostics);
-        modeCard(testing, UiIcon.Kind.PC, "Wireless latency", "Measure input and haptic delay.", null,
-                this::latency);
-        return scroll;
+        streamingMode = modeCard(modes,UiIcon.Kind.STREAMING,"Stream to phone",
+                "Open the Artemis game library.",streamingRequirement,activity::openIntegratedLibrary);
+
+        LinearLayout tune = column(), lab = column();
+        addPair(studio,tune,lab,landscape);
+        tune.addView(label("Playback"));
+        modeCard(tune,UiIcon.Kind.WAVE,"Haptic mixer","Strength, grip balance and presets",null,this::haptics);
+        modeCard(tune,UiIcon.Kind.AUDIO,"Listening","PC audio and streaming volume",null,this::audio);
+        modeCard(tune,UiIcon.Kind.USB,"Local playback","Try a cue or import a WAV file",null,() -> activity.openLab(1));
+        lab.addView(label("Diagnostics"));
+        modeCard(lab,UiIcon.Kind.CONTROLLER,"Input monitor","Buttons, sticks and touch contacts",null,() -> activity.openLab(0));
+        modeCard(lab,UiIcon.Kind.STREAMING,"Motion","Calibrate and inspect sensors",null,() -> activity.openLab(2));
+        modeCard(lab,UiIcon.Kind.PC,"Wireless latency","Measure input and haptic timing",null,this::latency);
+        modeCard(lab,UiIcon.Kind.WAVE,"Advanced tools","USB, waveform tools and reports",null,() -> activity.openLab(4));
+
+        LinearLayout hardware = column(), network = column();
+        addPair(devices,hardware,network,landscape);
+        hardware.addView(label("USB device"));
+        equipment = text("",16,true);
+        equipment.setLineSpacing(dp(3),1);
+        hardware.addView(equipment);
+        approval = button("Review experimental Profile F",activity::confirmSensa,false);
+        hardware.addView(approval);
+        hardware.addView(subtitle("HyperSense uses Profile E automatically. Sensa HD requires an eligible USB interface and approval each time you attach it."));
+        modeCard(hardware,UiIcon.Kind.CONTROLLER,"Check controller","Permissions and live input",null,() -> activity.openLab(0));
+        network.addView(label("PC and streaming"));
+        modeCard(network,UiIcon.Kind.PC,"Paired PCs","Manage saved hosts and reconnect",null,activity::connectionSettings);
+        modeCard(network,UiIcon.Kind.STREAMING,"Streaming setup","Artemis availability and requirements",null,() -> option(8));
+        modeCard(network,UiIcon.Kind.USB,"USB setup","Check phone USB host settings",null,activity::openUsbSetup);
+        return root;
     }
 
     private void addPair(LinearLayout parent, View first, View second, boolean horizontal) {
         if (horizontal) {
+            parent.setOrientation(LinearLayout.HORIZONTAL);
             parent.addView(first, new LinearLayout.LayoutParams(0, -2, 1));
             LinearLayout.LayoutParams layout = new LinearLayout.LayoutParams(0, -2, 1);
             layout.setMarginStart(dp(12));
@@ -227,7 +270,7 @@ final class CompanionScreen {
         card.setMinimumHeight(dp(48));
         card.setBackground(new android.graphics.drawable.RippleDrawable(
                 android.content.res.ColorStateList.valueOf(dark ? 0x33ffffff : 0x22000000),
-                shape(surface, surface, 6), null));
+                shape(surface, surface, 10), null));
         ImageView symbol = addIcon(card, icon, accent, 24);
         LinearLayout copy = column();
         TextView name = text(title, 16, true);
@@ -253,19 +296,6 @@ final class CompanionScreen {
         return card;
     }
 
-    private ImageView logo() {
-        if (logoBitmap == null) {
-            try (java.io.InputStream stream = activity.getAssets().open("logo.png")) {
-                android.graphics.BitmapFactory.Options opts = new android.graphics.BitmapFactory.Options();
-                opts.inSampleSize = 4;
-                logoBitmap = android.graphics.BitmapFactory.decodeStream(stream, null, opts);
-            } catch (IOException ignored) { }
-        }
-        ImageView image = new ImageView(activity);
-        image.setImageBitmap(logoBitmap);
-        return image;
-    }
-
     private final TextView[] preparationSteps = new TextView[5];
     private android.widget.ProgressBar preparationProgress, calibrationProgress;
     private final ImageView[] preparationIcons = new ImageView[5];
@@ -279,8 +309,11 @@ final class CompanionScreen {
         page.setGravity(Gravity.CENTER);
         page.setPadding(dp(24), dp(16), dp(24), dp(16));
         scroll.addView(page);
-        page.addView(logo(), new LinearLayout.LayoutParams(dp(56), dp(56)));
-        TextView message = text("Preparing Controller", 22, true);
+        GripMap progressMap = new GripMap(ui,accent);
+        progressMap.setFocusable(false);
+        progressMap.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        page.addView(progressMap, new LinearLayout.LayoutParams(-1, dp(78)));
+        TextView message = text("Starting your session", 23, true);
         message.setGravity(Gravity.CENTER);
         message.setAccessibilityHeading(true);
         LinearLayout.LayoutParams titleLayout = new LinearLayout.LayoutParams(-2, -2);
@@ -355,6 +388,7 @@ final class CompanionScreen {
         boolean sideBySide = wide();
         LinearLayout header = sideBySide ? row() : column();
         header.setGravity(Gravity.CENTER_VERTICAL);
+        addIcon(header, UiIcon.Kind.WAVE,accent,22);
         controllerStatus = subtitle("");
         controllerStatus.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         header.addView(controllerStatus, sideBySide ? new LinearLayout.LayoutParams(0, -2, 1) :
@@ -364,7 +398,7 @@ final class CompanionScreen {
         header.addView(battery);
         LinearLayout navigation = sideBySide ? header : row();
         navigation.addView(button("Settings", this::settings, false));
-        navigation.addView(button("Dashboard", activity::showDashboard, false));
+        navigation.addView(button("Home", activity::showDashboard, false));
         navigation.addView(button("Disconnect", () ->
                 showDialog(new AlertDialog.Builder(dialogContext()).setTitle("Disconnect from your PC?")
                         .setNegativeButton("Cancel", null)
@@ -391,7 +425,7 @@ final class CompanionScreen {
         TouchFeedbackView touch = new TouchFeedbackView(activity, accent);
         padVisual = touch;
         touch.setContentDescription("DualSense touchpad");
-        touch.setBackground(shape(dark ? 0xff1d1d26 : 0xfffaf9fc, border, 12));
+        touch.setBackground(shape(dark ? 0xff12212b : 0xffe9f1f3, border, 12));
         touch.setClipToOutline(true);
         touch.setOnTouchListener(new ControllerTouchpad(touch, activity.reports(), prefs.getBoolean("tapClick", false)));
         LinearLayout.LayoutParams pad = sideBySide ? new LinearLayout.LayoutParams(0, -1, 1) :
@@ -428,14 +462,24 @@ final class CompanionScreen {
             setText(controllerStatus, features);
         }
         if (!connected && connection != null) {
+            boolean linked = StreamingService.authenticated;
+            map.state(linked, permission == PlaybackSession.Permission.GRANTED, ready);
+            setText(routeStatus, ready ? "READY" : linked ? "PC LINKED" :
+                    StreamingService.running ? "CONNECTING" : "DUALSENSE WIRELESS");
+            if (workspace == 2 && android.os.SystemClock.elapsedRealtime() >= nextDeviceScan) {
+                nextDeviceScan = android.os.SystemClock.elapsedRealtime() + 1000;
+                setText(equipment, activity.deviceDetails());
+                approval.setVisibility(activity.canReviewSensa() ? View.VISIBLE : View.GONE);
+                approval.setEnabled(!StreamingService.running);
+            }
             setText(guidance, ready ? "Ready to play on your PC" :
-                    !StreamingService.running ? "Choose a PC on your local network" :
+                    !StreamingService.running ? "Connect to your PC" :
                     !StreamingService.authenticated ? "Check the connection on your PC" :
                     !activity.reports().standalone ? "PC connected" :
                     permission == PlaybackSession.Permission.NONE ? "Attach your USB controller" :
                     permission != PlaybackSession.Permission.GRANTED ? "Allow USB access on this phone" :
                     "Check controller readiness");
-            setText(pcIdentity, host);
+            setText(pcIdentity, linked ? host : "Local network");
             setText(connection, network);
             connection.setVisibility(network.isEmpty() ? View.GONE : View.VISIBLE);
             setText(physicalIdentity, physical);
@@ -458,13 +502,14 @@ final class CompanionScreen {
                 controllerArrow.setImageDrawable(new UiIcon(controllerIndicator, secondary, dp(18)));
                 controllerIcon.setImageDrawable(new UiIcon(UiIcon.Kind.CONTROLLER, ready ? accent : secondary, dp(24)));
             }
-            streamingMode.setEnabled(library);
+            streamingMode.setEnabled(true);
+            if (!library) streamingMode.setOnClickListener(v -> option(8));
             setText(controllerRequirement, ready ? "Ready" : controllerPrerequisite);
             controllerRequirement.setTextColor(ready ? (dark ? 0xffa3d6bb : 0xff225b40) : secondary);
-            streamingArrow.setVisibility(library ? View.VISIBLE : View.INVISIBLE);
+            streamingArrow.setVisibility(View.VISIBLE);
             streamingRequirement.setContentDescription(library ? "Experimental. Emulator tested. Physical verification pending." : null);
             setText(streamingRequirement, library ? "Experimental · Emulator tested" :
-                    "Requires the Artemis preview.");
+                    "View setup requirements");
             start.setVisibility(!StreamingService.running ? View.VISIBLE : View.GONE);
             dashboardDisconnect.setVisibility(StreamingService.running ? View.VISIBLE : View.GONE);
 
@@ -501,36 +546,62 @@ final class CompanionScreen {
     }
 
     private TextView heading(String title) {
-        TextView view = text(title, 19, true);
+        TextView view = text(title, 17, true);
         view.setAccessibilityHeading(true);
         return view;
     }
 
     private void settings() {
-        showDialog(new AlertDialog.Builder(dialogContext()).setTitle("Settings").setItems(
-                new String[]{"Appearance", "Motion", "Haptics", "Game audio", "Connections", "Controller", "Latency overlay", "Wireless latency", "Streaming preview"}, (dialog, choice) -> {
-                    switch (choice) {
-                        case 0: appearance(); break;
-                        case 1: motion(); break;
-                        case 2: haptics(); break;
-                        case 3: audio(); break;
-                        case 4: activity.connectionSettings(); break;
-                        case 5: controller(); break;
-                        case 6: chooseLatencyMode("latencyDisplay", () -> {
-                            if (latencyBar != null)
-                                latencyBar.setVisibility(latencyMode("latencyDisplay") == 0 ? View.GONE : View.VISIBLE);
-                            activity.refreshMotion();
-                            nextOverlayUpdate = 0;
-                            updateOverlay();
-                        }); break;
-                        case 7: latency(); break;
-                        case 8: showDialog(new AlertDialog.Builder(dialogContext())
-                                .setTitle("Game Streaming preview")
-                                .setMessage("Artemis streaming is experimental. The integrated launch and session controls were tested in an emulator. Physical controller and haptic output verification is pending.")
-                                .setPositiveButton("Done", null)); break;
-                        default: break;
-                    }
-                }));
+        LinearLayout list = settingsContent();
+        String[] titles = {"Appearance","Motion","Haptic mixer","Listening","Paired PCs","Touchpad","Timing overlay","Wireless latency","Streaming setup"};
+        int[] order = {4,8,5,1,2,3,6,7,0};
+        AlertDialog[] sheet = new AlertDialog[1];
+        for (int i=0; i<order.length; i++) {
+            if (i==0 || i==2 || i==6) list.addView(label(i==0 ? "Connections" : i==2 ? "Controller and audio" : "Display and timing"));
+            int index = order[i];
+            Button item = button(titles[index], () -> { sheet[0].dismiss(); option(index); },false);
+            item.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
+            item.setCompoundDrawablesRelative(null,null,new UiIcon(UiIcon.Kind.CHEVRON,secondary,dp(17)),null);
+            item.setTextColor(ink);
+            list.addView(item,new LinearLayout.LayoutParams(-1,-2));
+        }
+        ScrollView scroll = new ScrollView(dialogContext());
+        scroll.addView(list);
+        sheet[0] = showDialog(new AlertDialog.Builder(dialogContext()).setTitle("Settings").setView(scroll)
+                .setNegativeButton("Close",null));
+    }
+
+    private void option(int choice) {
+        switch (choice) {
+            case 0: appearance(); break;
+            case 1: motion(); break;
+            case 2: haptics(); break;
+            case 3: audio(); break;
+            case 4: activity.connectionSettings(); break;
+            case 5: controller(); break;
+            case 6: chooseLatencyMode("latencyDisplay", () -> {
+                if (latencyBar != null)
+                    latencyBar.setVisibility(latencyMode("latencyDisplay") == 0 ? View.GONE : View.VISIBLE);
+                activity.refreshMotion();
+                nextOverlayUpdate = 0;
+                updateOverlay();
+            }); break;
+            case 7: latency(); break;
+            case 8:
+                boolean installed = activity.hasIntegratedLibrary();
+                AlertDialog.Builder guide = new AlertDialog.Builder(dialogContext())
+                        .setTitle(installed ? "Stream to phone" : "Artemis preview required")
+                        .setMessage((installed ? "" : "This build supports PC display. Install the integrated Artemis build for video.\n\n") +
+                                "1. On Windows, open Remote Play and start Apollo.\n\n" +
+                                "2. Join the same network and connect in Play.\n\n" +
+                                "3. Open the Artemis library and select your PC. Enter its PIN in Apollo, then choose a game.\n\n" +
+                                "Experimental. Physical haptic output during streaming is unverified.")
+                        .setNegativeButton("Close", null);
+                if (installed) guide.setPositiveButton("Open library", (d, w) -> activity.openIntegratedLibrary());
+                showDialog(guide);
+                break;
+            default: break;
+        }
     }
 
     void latency() {
@@ -589,7 +660,7 @@ final class CompanionScreen {
                     if (choice == 4) prefs.edit().putBoolean("black", !prefs.getBoolean("black", false)).apply();
                     if (choice == 3) {
                         showDialog(new AlertDialog.Builder(dialogContext()).setTitle("Accent color")
-                                .setSingleChoiceItems(ACCENTS, prefs.getInt("accent", 0), (colors, selected) -> {
+                                .setSingleChoiceItems(ACCENTS, prefs.getInt("accent", 6), (colors, selected) -> {
                                     prefs.edit().putInt("accent", selected).apply();
                                     colors.dismiss();
                                     activity.rebuildCompanion();
@@ -646,10 +717,10 @@ final class CompanionScreen {
             settings.addView(adjustments, new LinearLayout.LayoutParams(0, -2, 1));
             content.addView(settings);
         }
-        primary.addView(heading("Playback renderer"));
+        primary.addView(label("Selected renderer"));
         String renderer = activity == null ? StreamingService.FIRMWARE_NATIVE : activity.currentRenderer();
         primary.addView(text(renderer, 16, true));
-        primary.addView(subtitle("Direct stereo game-authored haptics."));
+
         addSection(primary, heading("Strength"), 12);
         SeekBar master = slider(primary, "Digital strength", "strength", 100, value -> {
             if (activity != null) activity.setStrength(value);
@@ -671,8 +742,9 @@ final class CompanionScreen {
         adjustments.addView(subtitle("Save strength and both grip levels. Firmware settings stay unchanged."));
         LinearLayout slots = row();
         for (String name : new String[]{"A", "B", "C"}) {
-            Button slot = button(name, () -> preset(name, master, left, right), false);
-            slot.setContentDescription("Digital preset " + name);
+            Button slot = button("", null, false);
+            showPreset(slot, name);
+            slot.setOnClickListener(v -> preset(slot, name, master, left, right));
             LinearLayout.LayoutParams layout = new LinearLayout.LayoutParams(0, -2, 1);
             layout.setMargins(dp(2), dp(4), dp(2), 0);
             slots.addView(slot, layout);
@@ -709,21 +781,40 @@ final class CompanionScreen {
             advanced.addView(button("Export haptic diagnostics", activity::exportHapticTrace, false));
             advanced.addView(button("Open Diagnostics", activity::showDiagnostics, false));
         }
-        showSettingsPanel("Haptics", content);
+        showSettingsPanel("Haptic mixer", content);
     }
 
-    private void preset(String name, SeekBar master, SeekBar left, SeekBar right) {
+    private void showPreset(Button slot, String name) {
+        String key = "digitalPreset" + name;
+        String title = prefs.getString(key + "Name", name);
+        int saved = prefs.getInt(key, -1);
+        slot.setText(title + "\n" + (saved < 0 ? "Empty" : (saved >> 16) + "%"));
+        slot.setPadding(dp(3), dp(8), dp(3), dp(8));
+        slot.setContentDescription("Preset " + title + (saved < 0 ? ", empty" :
+                ", " + levels(saved >> 16, saved >> 8 & 255, saved & 255)));
+    }
+
+    private void preset(Button slot, String name, SeekBar master, SeekBar left, SeekBar right) {
         String key = "digitalPreset" + name;
         int saved = prefs.getInt(key, -1);
         int strength = saved >> 16, l = (saved >> 8) & 255, r = saved & 255;
         boolean valid = saved >= 0 && strength <= 100 && l <= 100 && r <= 100;
         String current = levels(master.getProgress(), left.getProgress(), right.getProgress());
+        android.widget.EditText title = new android.widget.EditText(dialogContext());
+        title.setHint("Name when saving");
+        title.setSingleLine();
+        title.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(12)});
+        title.setText(prefs.getString(key + "Name", ""));
+        title.setSelectAllOnFocus(true);
         AlertDialog.Builder dialog = new AlertDialog.Builder(dialogContext()).setTitle("Preset " + name)
+                .setView(title)
                 .setMessage((valid ? "Saved   " + levels(strength, l, r) : "Empty") + "\nCurrent   " + current)
                 .setNegativeButton("Cancel", null)
                 .setNeutralButton(valid ? "Overwrite" : "Save", (d, which) -> {
                     int value = master.getProgress() << 16 | left.getProgress() << 8 | right.getProgress();
-                    prefs.edit().putInt(key, value).apply();
+                    String label = title.getText().toString().trim();
+                    prefs.edit().putInt(key, value).putString(key + "Name", label.isEmpty() ? name : label).apply();
+                    showPreset(slot, name);
                     android.widget.Toast.makeText(ui, "Preset " + name + " saved", android.widget.Toast.LENGTH_SHORT).show();
                 });
         if (valid) dialog.setPositiveButton("Apply", (d, which) -> {
@@ -749,8 +840,11 @@ final class CompanionScreen {
     private void showSettingsPanel(String title, LinearLayout content) {
         ScrollView scroll = new ScrollView(dialogContext());
         scroll.addView(content);
-        showDialog(new AlertDialog.Builder(dialogContext()).setTitle(title).setView(scroll)
+        AlertDialog sheet = showDialog(new AlertDialog.Builder(dialogContext()).setTitle(title).setView(scroll)
                 .setPositiveButton("Done", null));
+        android.view.Window window = sheet.getWindow();
+        window.setGravity(Gravity.BOTTOM);
+        window.setLayout(Math.min(dp(740),ui.getResources().getDisplayMetrics().widthPixels), -2);
     }
 
     android.widget.Spinner picker(String label, String[] values) {
@@ -895,7 +989,7 @@ final class CompanionScreen {
     }
 
     void styleDialog(AlertDialog dialog) {
-        dialog.getWindow().setBackgroundDrawable(shape(surface, border, 12));
+        dialog.getWindow().setBackgroundDrawable(shape(surface, border, 18));
         for (int action : new int[]{AlertDialog.BUTTON_POSITIVE, AlertDialog.BUTTON_NEGATIVE, AlertDialog.BUTTON_NEUTRAL}) {
             Button button = dialog.getButton(action);
             if (button != null) button.setTextColor(accent);
@@ -929,11 +1023,16 @@ final class CompanionScreen {
         if (view instanceof Button && !(view instanceof android.widget.CompoundButton)) {
             Button button = (Button)view;
             button.setAllCaps(false);
+            button.setLetterSpacing(0);
             button.setTextColor(buttonColors(accent));
+            button.setStateListAnimator(null);
+            button.setBackground(new android.graphics.drawable.RippleDrawable(
+                    android.content.res.ColorStateList.valueOf(dark ? 0x33ffffff : 0x22000000),
+                    shape(surface,border,8),null));
             button.setBackgroundTintList(new android.content.res.ColorStateList(
                     new int[][]{new int[]{-android.R.attr.state_enabled},
                             new int[]{android.R.attr.state_selected}, new int[]{}},
-                    new int[]{background, dark ? 0xff493966 : 0xffe4d8f9, surface}));
+                    new int[]{background, dark ? 0xff214445 : 0xffd6f1eb, surface}));
         } else if (view instanceof TextView) {
             TextView text = (TextView)view;
             text.setTextColor(ink);
@@ -951,17 +1050,17 @@ final class CompanionScreen {
                 (ui.getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES);
         boolean black = connected && prefs.getBoolean("black", false);
         dark |= black;
-        background = black ? 0xff000000 : dark ? 0xff15151b : 0xfff3f2f6;
-        surface = dark ? 0xff22222b : 0xffffffff;
-        border = dark ? 0xff3d3c48 : 0xffd9d6e0;
-        ink = dark ? 0xfff3eff8 : 0xff23212c;
-        secondary = dark ? 0xffc2bfcd : 0xff585565;
-        accent = (dark ? DARK_ACCENTS : LIGHT_ACCENTS)[Math.max(0, Math.min(5, prefs.getInt("accent", 0)))];
+        background = black ? 0xff000000 : dark ? 0xff091117 : 0xffeff4f5;
+        surface = dark ? 0xff15232d : 0xffffffff;
+        border = dark ? 0xff314651 : 0xffcedcde;
+        ink = dark ? 0xffeff8fa : 0xff10232b;
+        secondary = dark ? 0xffa9c0cb : 0xff49626c;
+        accent = (dark ? DARK_ACCENTS : LIGHT_ACCENTS)[Math.max(0, Math.min(6, prefs.getInt("accent", 6)))];
     }
 
     private LinearLayout card() {
         LinearLayout card = settingsContent();
-        card.setBackground(shape(surface, surface, 6));
+        card.setBackground(shape(surface, surface, 10));
         return card;
     }
 
@@ -999,6 +1098,8 @@ final class CompanionScreen {
         Button button = new Button(ui);
         button.setText(label);
         button.setAllCaps(false);
+            button.setLetterSpacing(0);
+        button.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         button.setTextColor(buttonColors(primary ? (dark ? 0xff1a1721 : 0xffffffff) : accent));
         button.setMinimumHeight(dp(48));
         button.setMinWidth(0);

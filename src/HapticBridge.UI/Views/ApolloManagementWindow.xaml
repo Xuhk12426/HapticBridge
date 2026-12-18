@@ -6,6 +6,7 @@
         FontFamily="Segoe UI Variable Text, Segoe UI" WindowStartupLocation="CenterOwner">
     <DockPanel Margin="22">
         <StackPanel DockPanel.Dock="Top" Margin="0,0,0,14">
+            <TextBlock Text="REMOTE PLAY   /   APOLLO" Style="{StaticResource Kicker}" />
             <TextBlock x:Name="Heading" FontSize="24" FontWeight="SemiBold" />
             <TextBlock x:Name="Notice" Margin="0,6,0,0" TextWrapping="Wrap"
                        AutomationProperties.LiveSetting="Polite" />
@@ -27,7 +28,7 @@
                             Style="{StaticResource PrimaryButtonStyle}" />
                 </StackPanel>
                 <StackPanel x:Name="DevicesPanel" Visibility="Collapsed">
-                    <TextBlock Text="Pair a phone" FontSize="17" FontWeight="SemiBold" />
+                    <TextBlock Text="Pair a phone" FontSize="22" FontWeight="SemiBold" />
                     <TextBlock Text="Select this PC in Artemis, then enter the four-digit PIN it shows."
                                TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,4,0,10" />
                     <TextBlock Text="Device name" />
@@ -36,12 +37,12 @@
                     <Label x:Name="PinLabel" Content="Pairing _PIN" Target="{Binding ElementName=Pin}"
                            Foreground="{DynamicResource TextPrimaryBrush}" Padding="0,0,0,4" />
                     <DockPanel Margin="0,4,0,18" LastChildFill="False">
-                        <TextBox x:Name="Pin" MaxLength="4" Width="90" VerticalContentAlignment="Center"
+                        <TextBox x:Name="Pin" MaxLength="4" Width="112" FontFamily="Consolas" FontSize="22" HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
                                  AutomationProperties.LabeledBy="{Binding ElementName=PinLabel}" Margin="0,0,8,0" />
-                        <Button Content="Pair device" Click="Pair_Click" Style="{StaticResource PrimaryButtonStyle}" />
+                        <Button Content="Pair phone" Click="Pair_Click" Style="{StaticResource PrimaryButtonStyle}" />
                     </DockPanel>
 
-                    <TextBlock Text="Paired devices" FontSize="17" FontWeight="SemiBold" />
+                    <TextBlock Text="PAIRED DEVICES" Style="{StaticResource Kicker}" />
                     <TextBlock x:Name="DeviceCount" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,4,0,8" />
                     <ListBox x:Name="DeviceList" DisplayMemberPath="Label" MaxHeight="150" MinHeight="55"
                              AutomationProperties.Name="Paired Artemis devices" SelectionChanged="DeviceList_SelectionChanged" />

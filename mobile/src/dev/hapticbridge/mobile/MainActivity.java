@@ -166,7 +166,7 @@ public final class MainActivity extends Activity {
         diagnosticsRoot.setOrientation(LinearLayout.VERTICAL);
         LinearLayout top = row(diagnosticsRoot);
         button(top, "Back", this::leaveDiagnostics).setContentDescription("Dashboard");
-        TextView diagnosticTitle = text(top, "Diagnostics", 22);
+        TextView diagnosticTitle = text(top, "Studio", 20);
         diagnosticTitle.setGravity(android.view.Gravity.CENTER);
         diagnosticTitle.setAccessibilityHeading(true);
         diagnosticTitle.setLayoutParams(new LinearLayout.LayoutParams(0, -2, 2));
@@ -199,7 +199,7 @@ public final class MainActivity extends Activity {
         LinearLayout advanced = diagnosticSections[4];
         diagnosticCategory = saved == null ? 0 : saved.getInt("diagnosticCategory", 0);
         selectDiagnosticCategory(diagnosticCategory);
-        text(inputTests, "DualSense test", 23);
+        text(inputTests, "Input monitor", 21);
         inputSource = text(inputTests, "", 14);
         localDrawing = new LocalControllerDrawing(this);
         inputTests.addView(localDrawing);
@@ -481,7 +481,27 @@ public final class MainActivity extends Activity {
 
     ControllerReports reports() { return StreamingService.controllerReports; }
 
-    private void confirmSensa() {
+    void openLab(int index) {
+        selectDiagnosticCategory(index);
+        showDiagnostics();
+    }
+
+    boolean canReviewSensa() { return usb.sensaCandidate() != null; }
+
+    String deviceDetails() {
+        UsbDevice active = usb.attached();
+        UsbDevice device = active != null ? active : usb.sensaCandidate();
+        if (device == null) return usb.unavailableReason();
+        SensaHdProtocol.Route route = SensaHdProtocol.Route.identify(device.getVendorId(), device.getProductId());
+        SensaHdProtocol.Mode selected = UsbController.sensaMode(device);
+        String profile = route == null ? "Profile E · HyperSense" : selected == null ?
+                (StreamingService.running ? "Disconnect the PC before approval" : "Awaiting experimental approval") :
+                "Profile F · " + selected.label;
+        return (route == null ? usb.controllerName() : route.title) + "\n" +
+                String.format(Locale.ROOT, "USB %04X:%04X", device.getVendorId(), device.getProductId()) + "\n" + profile;
+    }
+
+    void confirmSensa() {
         UsbDevice candidate = usb.sensaCandidate();
         if (candidate == null || StreamingService.running || startingService) return;
         SensaHdProtocol.Route route = SensaHdProtocol.Route.identify(candidate.getVendorId(), candidate.getProductId());
@@ -831,13 +851,13 @@ public final class MainActivity extends Activity {
             labels.add("Saved PC · " + host.address);
             choices.add(() -> connectSaved(host.id, host.address, true));
         }
-        android.app.AlertDialog.Builder dialog = new android.app.AlertDialog.Builder(companion.dialogContext()).setTitle("Select PC")
+        android.app.AlertDialog.Builder dialog = new android.app.AlertDialog.Builder(companion.dialogContext()).setTitle("Connect to a PC")
                 .setNeutralButton("Manage", (popup, choice) -> connectionSettings())
                 .setPositiveButton(scanning ? "Close" : "Scan network", (popup, choice) -> {
                     if (!scanning) scanHosts();
                 });
         if (labels.isEmpty()) dialog.setMessage(scanning ? "Searching the local network…" :
-                "Open HapticBridge on your PC and connect both devices to the same network. Then scan for the PC.");
+                "1   Open DualSense Wireless on Windows.\n\n2   Join the same network on this phone.\n\n3   Scan, choose the PC and approve the PIN.");
         else dialog.setItems(labels.toArray(new String[0]), (popup, index) -> choices.get(index).run());
         companion.showDialog(dialog);
     }
@@ -1175,7 +1195,7 @@ public final class MainActivity extends Activity {
         return result;
     }
 
-    private static final String[] DIAGNOSTIC_CATEGORIES = {"Controller", "Haptics", "Motion", "Latency", "Advanced"};
+    private static final String[] DIAGNOSTIC_CATEGORIES = {"Input", "Cues", "Motion", "Latency", "Tools"};
     private LinearLayout diagnosticNavigation;
     private final Button[] diagnosticButtons = new Button[DIAGNOSTIC_CATEGORIES.length];
     private final java.util.EnumMap<GameplayCue, Button> cueButtons = new java.util.EnumMap<>(GameplayCue.class);

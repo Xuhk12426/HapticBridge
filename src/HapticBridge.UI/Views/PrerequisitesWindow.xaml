@@ -16,6 +16,7 @@
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
         <StackPanel Margin="0,0,0,12">
+            <TextBlock Text="PC SETUP   /   COMPONENTS" Style="{StaticResource Kicker}" />
             <TextBlock Text="{Binding Title}" FontSize="23" FontWeight="SemiBold" />
             <TextBlock Text="Install missing tools from their official sources. Existing installations stay in place. Windows may ask for administrator approval or a restart."
                        TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,5,0,8" />

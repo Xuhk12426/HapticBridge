@@ -150,7 +150,7 @@ public partial class MainWindow : Window
     private void OpenSettings(object sender, RoutedEventArgs args)
     {
         if (Application.Current is App app)
-            new AppearanceWindow(app.Appearance) { Owner = this }.ShowDialog();
+            new AppearanceWindow(app.Appearance) { Owner = this, DataContext = this.DataContext }.ShowDialog();
     }
 
     public MainWindow(DashboardViewModel viewModel) : this(viewModel, null, null) { }
@@ -262,7 +262,13 @@ public partial class MainWindow : Window
             if (args.PropertyName == nameof(viewModel.IsTesting)) SyncLatencyView();
             if (args.PropertyName is nameof(viewModel.IsWireless) or nameof(viewModel.IsTesting) or
                 nameof(viewModel.IsApollo) or nameof(viewModel.IsNative) or nameof(viewModel.IsExternalTools))
+            {
                 DashboardScroll.ScrollToTop();
+                if (SystemParameters.ClientAreaAnimation)
+                    DashboardScroll.BeginAnimation(OpacityProperty,
+                        new System.Windows.Media.Animation.DoubleAnimation(0.72, 1, TimeSpan.FromMilliseconds(135))
+                        { FillBehavior = System.Windows.Media.Animation.FillBehavior.Stop });
+            }
         }
 
         void OpenManagement(ApolloHostStatus host, ApolloManagementPage page)
