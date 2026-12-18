@@ -1,9 +1,14 @@
 # HapticBridge
 
-**Development build · 2.6.0-alpha.4**
-[Revision notes, benchmarks and verification limits](docs/RELEASE_2.6.0-alpha.4.md) · [Developer guide](AGENTS.md)
+**Development build · 2.6.0-alpha.5** · [Review notes and controller evidence](docs/RELEASE_2.6.0-alpha.5.md) · [Developer guide](AGENTS.md)
 
-Use **Play** for the PC connection and streaming. Open **Signal** on Android for grip presets, audio and diagnostics. On Windows, **Testing** separates controller checks, latency and PC playback. Profile E remains the default. Profile F is an opt-in V3 Pro HID experiment for confirmed firmware 2.0.0.0. Physical output and sustained limits remain unverified. Ultra and XL transports are disabled. The release instructions below cover stable 2.5.3.
+On Windows open **Wireless** to pair, **Remote Play** to configure Apollo or **Studio** to check input, grip playback and latency. On Android use **Play** to connect, **Studio** for mixing, presets and local diagnostics, and **Devices** for USB permissions, paired PCs and experimental transport review.
+
+Profile E remains the default on Kishi V2 Pro. Profile F now has attachment-specific experiments for Ultra `071a`, V3 Pro `0724` and V3 Pro XL `0727` and `0729`. There is no HapticBridge physical qualification for these routes. The two XL identities use different protocols. See [the route table and limits](docs/RELEASE_2.6.0-alpha.5.md#profile-f). The release instructions below cover stable 2.5.3.
+
+<a href="docs/screenshots/alpha5-play.png"><img src="docs/screenshots/alpha5-play.png" width="200" alt="Mobile Play on Android 10"></a>
+<a href="docs/screenshots/alpha5-studio.png"><img src="docs/screenshots/alpha5-studio.png" width="200" alt="Studio"></a>
+<a href="docs/screenshots/alpha5-devices.png"><img src="docs/screenshots/alpha5-devices.png" width="200" alt="Devices"></a>
 
 <img src="src/HapticBridge.UI/Assets/RazerDualSenseInstaller.png" alt="HapticBridge logo" width="160">
 
@@ -101,14 +106,14 @@ No Windows connection is needed for these local tests. See the [cue comparison a
 
 **Firmware Native — Kishi V2 Pro Tuned (Profile E)** is the default renderer on every launch for Diagnostics and standalone wireless. Fresh installs start at 100% unity gain; deliberately saved strength settings are preserved. It delivers full-range stereo PCM16 without the historical host peak/RMS or clip-wide attenuation, while retaining the controller's native firmware protections. The owner physically verified local Alpha 3.5 playback on a Vivo S7e and Razer Kishi V2 Pro at 100%. Software tests found byte-identical USB payloads for identical 48 kHz input under equivalent settings. The owner also physically verified in-game Profile E haptics on 2.5.1 with a Kishi V2 Pro in Ace Combat 8 and Horizon Forbidden West, reporting working haptics in both and performance comparable to previous versions in Ace Combat 8. The gameplay transport mode was not recorded; controlled wireless latency, reconnect and integrated Artemis verification remain pending. Profiles A–D remain available as optional local legacy comparisons, not production wireless renderers. Nine Mobile host suites, 138 Windows/JVM checks and 128 API 29 emulator checks passed in the reported stable-release validation.
 
-Android requires 10 or later and compatible USB host/OTG. Standalone PC play uses the Windows 11 x64 counterpart, .NET 10 Desktop Runtime and an audio-capable VIIPER/USB-IP setup. HapticBridge 2.5.3 communicates directly with controller firmware over USB, bypassing the Razer Cortex/Nexus software compatibility layer. The current native haptic driver targets the Kishi V2 Pro (`1532:0717`) and its USB endpoint layout. Native haptic support is not interchangeable with general controller input support.
+Android requires 10 or later and compatible USB host/OTG. Standalone PC play uses the Windows 11 x64 counterpart, .NET 10 Desktop Runtime and an audio-capable VIIPER/USB-IP setup. HapticBridge 2.5.3 communicates directly with controller firmware over USB, bypassing the Razer Cortex/Nexus software compatibility layer. The 2.5.3 native haptic driver targets the Kishi V2 Pro (`1532:0717`) and its USB endpoint layout. Native haptic support is not interchangeable with general controller input support.
 
 | Controller | Haptic technology | Native haptics in 2.5.3 (physical evidence from 2.5.1) | Protocol research |
 | --- | --- | --- | --- |
 | Razer Kishi V2 Pro | HyperSense | Supported; local playback and 2.5.1 in-game Profile E haptics physically verified | Legacy stereo PCM16 (`55 AA … FE 79`) |
-| Razer Kishi Ultra | Sensa HD | Not supported | SDK playback plots and PCM source exist. Model-specific USB qualification pending |
+| Razer Kishi Ultra | Sensa HD | Not supported | Experimental 071a envelope transport in Alpha 5. Physical qualification pending |
 | Razer Kishi V3 Pro | Sensa HD | Not supported | Third-party `0x0E` playback demonstrated; legacy PCM acceptance unverified |
-| Razer Kishi V3 Pro XL | Sensa HD | Not supported | Descriptor lead only. Independent XL playback verification pending |
+| Razer Kishi V3 Pro XL | Sensa HD | Not supported | Separate 0727 and 0729 experiments in Alpha 5. HapticBridge physical verification pending |
 | Other controllers | Device-dependent | Not established | Further investigation required |
 
 **Sensa HD compatibility is under investigation.** The demonstrated newer-controller playback paths use host-side conversion of PCM into encoded amplitude/frequency effects rather than the V2 Pro's raw PCM streaming protocol. The same game-authored haptic source can be used, but USB protocol compatibility cannot be assumed. Whether newer firmware retains a legacy PCM decoder remains unconfirmed. Third-party results are not HapticBridge hardware validation, and no dedicated Sensa HD renderer is included in 2.5.3.

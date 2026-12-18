@@ -1,5 +1,9 @@
 # Sources and attribution
 
+For the current implementation see [Alpha 5 routing, source links and verification limits](../docs/RELEASE_2.6.0-alpha.5.md).
+
+## Earlier sources and attribution
+
 - **Kishi USB Lab 0.1.6** is the implementation and hardware baseline. Its canonical local tree is research/kishi-v2-pro under the original workspace. Start with HANDOFF.md, START_V2.md and hypersense/README.md. PROTOCOL.md, HARDWARE.md and TEST_RESULTS.md record the decisions and physical evidence. The 0.1.5 and 0.1.6 verified APKs and checksums remain in its build directory. Mobile vendors a self-contained derivative because the original research tree is local and untracked.
 - **HyperSense provenance.** Mobile's HyperSenseProtocol.java is byte-identical to the canonical source (SHA-256 aac1332a428c18649ca8ae5eab28d040fd117e91149064bfbce7a628c4d78983). PcmClip adds attenuation and a pair count. PcmPlayback adds progress reporting while preserving pacing, encoding and stop behavior. HyperSenseOutput is the typed Android adapter extracted from the verified synchronous path. ProtocolTests and PcmTests retain the lab assertions and use a fixture-only hex formatter in place of the lab's network-dependent helper.
 - **RetroRazer**, XipleETH, commit `60f05d8642f9b6e00885be4612372c649571089f`, is the external protocol reference. GitHub, the raw endpoint and the repository API did not return the pinned file during this session. The source-verified Phase 0 PROTOCOL.md comparison and archived MIT notice supplied the review record. The notice is retained both in source and in the APK assets. [Pinned RRSensa.java](https://github.com/XipleETH/RetroRazer-/blob/60f05d8642f9b6e00885be4612372c649571089f/patches/retroarch-sensa/RRSensa.java) · [Pinned license](https://github.com/XipleETH/RetroRazer-/blob/60f05d8642f9b6e00885be4612372c649571089f/LICENSE) · [Archived MIT notice](assets/RetroRazer-LICENSE.txt)

@@ -1,5 +1,9 @@
 # Known issues and limits
 
+For the current implementation see [Alpha 5 routing, source links and verification limits](../docs/RELEASE_2.6.0-alpha.5.md).
+
+## Phase 0 limits
+
 - The compatibility gate covers the verified Kishi V2 Pro USB 1532:0717 profile with descriptor version 1.01 and the expected HyperSense endpoints. Device support beyond the Vivo S7e and this Kishi remains unverified.
 - The app accepts one finite 12 kHz signed 16-bit stereo clip of up to eight seconds. WAV input uses ordinary RIFF PCM. The development interface requires selecting a clip again after each playback. Strength is latched per Start.
 - The bench tester described vibration as weak at 100% and imperceptible at 50%. Strength percentages scale the conditioned PCM samples. The perceptible range for this rig has yet to be measured.
