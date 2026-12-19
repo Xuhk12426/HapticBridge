@@ -404,6 +404,7 @@ public sealed class WirelessHapticServer : IAsyncDisposable
         var clock = Stopwatch.StartNew();
         var pending = new byte[960];
         int used = 0;
+        var continuity = new WasapiPacketContinuity();
         long sourceNs = 0, captureNs = 0;
         bool controlled = _cueOnly || _testCapture is not null;
         HapticPcmHandler onPacket = (format, packet, bytes) =>
@@ -411,7 +412,7 @@ public sealed class WirelessHapticServer : IAsyncDisposable
             if (format.SampleRate != 48000 || format.BitsPerSample is not (16 or 32) ||
                 (format.Encoding != WasapiSampleEncoding.Pcm && format.Encoding != WasapiSampleEncoding.Float))
                 throw new NotSupportedException("The haptic capture format is unsupported.");
-            if ((packet.Flags & WasapiCaptureFlags.Discontinuity) != 0 && sequence != 0)
+            if (continuity.RequiresReset(packet) && sequence != 0)
             {
                 used = 0;
                 sequence++;
@@ -562,6 +563,7 @@ public sealed class WirelessHapticServer : IAsyncDisposable
             var audio = new WasapiHapticCapture();
             byte[] packet = NewAudioPacket();
             int offset = 16;
+            var continuity = new WasapiPacketContinuity();
             _listeningError = null;
             try
             {
@@ -577,7 +579,7 @@ public sealed class WirelessHapticServer : IAsyncDisposable
 
             void Copy(HapticPcmFormat format, HapticPcmPacket info, ReadOnlySpan<byte> stereo)
             {
-                if ((info.Flags & WasapiCaptureFlags.Discontinuity) != 0) offset = 16;
+                if (continuity.RequiresReset(info)) offset = 16;
                 int width = format.BitsPerSample / 8;
                 for (int i = 0; i < stereo.Length; i += width)
                 {

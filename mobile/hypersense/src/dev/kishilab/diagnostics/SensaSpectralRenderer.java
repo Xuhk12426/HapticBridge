@@ -14,6 +14,7 @@ final class SensaSpectralRenderer {
     private static final double[] WEIGHT = new double[WINDOW];
     private static final double[] NORM_EVEN = new double[FREQUENCIES], NORM_ODD = new double[FREQUENCIES];
     private static final double[] CROSS = new double[FREQUENCIES], INVERSE_DET = new double[FREQUENCIES];
+    private static final double[][] GRAM = new double[2 * FREQUENCIES][2 * FREQUENCIES];
     private static final double SUM_WEIGHT;
 
     static {
@@ -42,6 +43,13 @@ final class SensaSpectralRenderer {
             }
             INVERSE_DET[code] = 1 / (NORM_EVEN[code] * NORM_ODD[code] - CROSS[code] * CROSS[code]);
         }
+        for (int a = 0; a < 2 * FREQUENCIES; a++) for (int b = 0; b <= a; b++) {
+            double[] x = (a & 1) == 0 ? EVEN[a / 2] : ODD[a / 2];
+            double[] y = (b & 1) == 0 ? EVEN[b / 2] : ODD[b / 2];
+            double dot = 0;
+            for (int i = 0; i < WINDOW; i++) dot += WEIGHT[i] * x[i] * y[i];
+            GRAM[a][b] = GRAM[b][a] = dot;
+        }
     }
 
     private final double[][] histories = new double[SensaExtendedReport.GRIPS][WINDOW];
@@ -52,9 +60,14 @@ final class SensaSpectralRenderer {
     private final double[][] basis = new double[2 * SensaExtendedReport.BANDS][];
     private final double[][] normal = new double[basis.length][basis.length + 1];
     private final double[] coefficients = new double[basis.length];
+    private final double[] projections = new double[2 * FREQUENCIES];
+    private final double[][] pairWork = new double[4][5];
+    private final double[] coefficientsScratch = new double[4];
+    private final int[] pairTerms = new int[4];
     private final SlotModel model = new SlotModel();
     private int bands;
     private double mean;
+    private boolean refinePairs;
 
     // An effect author can consume the fit before any Direct USB quantization.
     interface Analysis {
@@ -73,6 +86,7 @@ final class SensaSpectralRenderer {
 
     void reset() {
         for (double[] history : histories) Arrays.fill(history, 0);
+        model.reset();
     }
 
     static double hertz(int code) {
@@ -99,6 +113,7 @@ final class SensaSpectralRenderer {
 
     private void decompose(short[] stereo, SensaExtendedReport.Frame frame, boolean allowEvents,
                            int pairs, int limit, Analysis analysis) {
+        refinePairs = analysis == null;
         int start = WINDOW - pairs;
         for (int side = 0; side < histories.length; side++) {
             double[] history = histories[side];
@@ -111,14 +126,111 @@ final class SensaSpectralRenderer {
                 continue;
             }
             System.arraycopy(history, 0, signal, 0, WINDOW);
-            if (grip != null && model.apply(stereo, side, grip)) continue;
+            if (grip != null && model.apply(stereo, side, grip)) {
+                if (!hasResolvedClosePair(grip, limit)) continue;
+                grip.bandCount = grip.transientCount = 0;
+                writeAmplitudes(grip, pairs, null, side);
+                continue;
+            }
             fit(limit);
+            if (grip != null && renderBroadband(stereo, side, grip, pairs, limit)) continue;
             int count = allowEvents ? findAttacks(history, analysis != null) : 0;
             if (count > 0) fit(limit);
             writeTransients(grip, count, analysis, side);
             writeAmplitudes(grip, pairs, analysis, side);
-            if (!allowEvents) SlotModel.sparse(stereo, side, grip);
+            if (!allowEvents) model.sparse(stereo, side, grip);
         }
+    }
+
+    // Noise does not have stable sinusoidal phase. Use the measured power in
+    // frequency ranges when no small set of carriers explains the waveform.
+    private final double[] broadResidual = new double[SensaHdRenderer.PAIRS];
+
+    private boolean renderBroadband(short[] stereo, int side, SensaExtendedReport.Grip grip, int pairs, int limit) {
+        double total = 0, error = 0, peak = 0;
+        int start = WINDOW - pairs;
+        for (int i = 0; i < WINDOW; i++) {
+            double v = signal[i] - mean;
+            total += WEIGHT[i] * v * v;
+            error += WEIGHT[i] * residual[i] * residual[i];
+            if (i >= start) peak = Math.max(peak, Math.abs(signal[i]));
+        }
+        if (total < .01 || error < .70 * total || peak * peak > .20 * total
+                || model.hasTonalSegment(stereo, side)) return false;
+        double sum = 0, largest = 0;
+        double[] powers = new double[3];
+        for (int code = 0; code < FREQUENCIES; code++) {
+            double x = 0, y = 0;
+            for (int i = 0; i < WINDOW; i++) {
+                double value = WEIGHT[i] * (signal[i] - mean);
+                x += value * EVEN[code][i]; y += value * ODD[code][i];
+            }
+            double power = Math.max(0, (x*x*NORM_ODD[code] + y*y*NORM_EVEN[code]
+                - 2*x*y*CROSS[code]) * INVERSE_DET[code]);
+            int range = Math.min(limit - 1, code * limit / FREQUENCIES);
+            powers[range] += power;
+            sum += power; largest = Math.max(largest, power);
+        }
+        if (sum <= 0 || largest > .09 * sum) return false;
+        for (int band = 0; band < limit; band++) if (powers[band] < .15 * sum) return false;
+        grip.bandCount = limit; grip.transientCount = 0;
+        System.arraycopy(signal, start, broadResidual, 0, pairs);
+        double currentEnergy = 0;
+        for (int i=0; i<pairs; i++) currentEnergy += broadResidual[i]*broadResidual[i];
+        // Fit the current slot within each occupied range. The longer history
+        // identifies noise, while the current samples determine its envelope.
+        for (int band = 0; band < limit; band++) {
+            int best = 0;
+            double bestPower = 0, bestX = 0, bestY = 0, bestC = 0, bestS = 0;
+            for (int code = band*FREQUENCIES/limit; code < (band+1)*FREQUENCIES/limit; code++) {
+                double c=0, s=0, cc=0, ss=0, cs=0, xc=0, xs=0;
+                for (int i=0; i<pairs; i++) {
+                    double x=EVEN[code][start+i], y=ODD[code][start+i], v=broadResidual[i];
+                    c+=x; s+=y; cc+=x*x; ss+=y*y; cs+=x*y; xc+=v*x; xs+=v*y;
+                }
+                cc-=c*c/pairs; ss-=s*s/pairs; cs-=c*s/pairs;
+                double det=cc*ss-cs*cs;
+                if (det<=1e-10) continue;
+                double x=(xc*ss-xs*cs)/det, y=(xs*cc-xc*cs)/det;
+                double magnitude=Math.hypot(x,y);
+                double maximum=Math.sqrt(2*currentEnergy/pairs*powers[band]/sum);
+                if (magnitude > maximum) { x*=maximum/magnitude; y*=maximum/magnitude; }
+                double power=2*(x*xc+y*xs)-(x*x*cc+y*y*ss+2*x*y*cs);
+                if (power>bestPower) {
+                    bestPower=power; best=code; bestX=x; bestY=y; bestC=c/pairs; bestS=s/pairs;
+                }
+            }
+            double magnitude=Math.hypot(bestX,bestY);
+            for (int i=0; i<pairs; i++)
+                broadResidual[i]-=bestX*(EVEN[best][start+i]-bestC)+bestY*(ODD[best][start+i]-bestS);
+            for (int p = 0; p < 4; p++) {
+                grip.bands[band].amplitudes[p] = level(magnitude);
+                grip.bands[band].frequencies[p] = best;
+            }
+        }
+        return true;
+    }
+
+    private boolean hasResolvedClosePair(SensaExtendedReport.Grip grip, int limit) {
+        if (grip.bandCount == 0 || limit < 2) return false;
+        int code = grip.bands[0].frequencies[0];
+        double center = 0, total = 0, x = 0, y = 0;
+        for (int i = 0; i < WINDOW; i++) center += WEIGHT[i] * signal[i];
+        center /= SUM_WEIGHT;
+        for (int i = 0; i < WINDOW; i++) {
+            double v = signal[i] - center;
+            total += WEIGHT[i] * v * v;
+            x += WEIGHT[i] * v * EVEN[code][i];
+            y += WEIGHT[i] * v * ODD[code][i];
+        }
+        double explained = (x * x * NORM_ODD[code] + y * y * NORM_EVEN[code]
+            - 2 * x * y * CROSS[code]) * INVERSE_DET[code];
+        if (total <= 0 || total - explained < .003 * total) return false;
+        fit(limit);
+        if (bands < 2 || Math.abs(selected[0] - selected[1]) > 20) return false;
+        double error = 0;
+        for (int i = 0; i < WINDOW; i++) error += WEIGHT[i] * residual[i] * residual[i];
+        return error < .01 * total && Math.hypot(coefficients[2], coefficients[3]) >= .02;
     }
 
     private static boolean isSilent(double[] history, int start) {
@@ -141,6 +253,7 @@ final class SensaSpectralRenderer {
                 solve();
                 break;
             }
+            if (refinePairs && bands == 2 && Math.abs(selected[0] - selected[1]) <= 20) refineClosePair();
         }
         // A joint refit after each local move reduces leakage from off-bin components.
         for (int band = 0; band < bands; band++) {
@@ -152,6 +265,66 @@ final class SensaSpectralRenderer {
                 solve();
             }
         }
+        if (refinePairs && bands == 2 && Math.abs(selected[0] - selected[1]) <= 20) refineClosePair();
+    }
+
+    // Compare nearby pairs jointly. Sequential subtraction can put both voices on
+    // the shoulders of a close pair. Keep the pair only when the weighted fit improves.
+    private void refineClosePair() {
+        int center = (selected[0] + selected[1]) / 2;
+        int first = Math.max(0, center - 12), last = Math.min(FREQUENCIES - 1, center + 12);
+        for (int code = first; code <= last; code++) for (int part = 0; part < 2; part++) {
+            double[] wave = part == 0 ? EVEN[code] : ODD[code];
+            double value = 0;
+            for (int i = 0; i < WINDOW; i++) value += WEIGHT[i] * (signal[i] - mean) * wave[i];
+            projections[2 * code + part] = value;
+        }
+        double best = pairPower(selected[0], selected[1]);
+        int aBest = selected[0], bBest = selected[1];
+        for (int a = first; a < last; a++) for (int b = a + 1; b <= last; b++) {
+            double power = pairPower(a, b);
+            if (power > best + 1e-9) { best = power; aBest = a; bBest = b; }
+        }
+        if (aBest == selected[0] && bBest == selected[1]) return;
+        int oldA = selected[0], oldB = selected[1];
+        selected[0] = aBest; selected[1] = bBest;
+        if (!solve()) { selected[0] = oldA; selected[1] = oldB; solve(); }
+    }
+
+    private double pairPower(int a, int b) {
+        int[] terms = pairTerms;
+        terms[0] = 2 * a; terms[1] = 2 * a + 1; terms[2] = 2 * b; terms[3] = 2 * b + 1;
+        // The original pair can extend beyond the search interval.
+        for (int i = 0; i < 4; i++) {
+            int term = terms[i];
+            if (term / 2 < (selected[0] + selected[1]) / 2 - 12 ||
+                    term / 2 > (selected[0] + selected[1]) / 2 + 12) {
+                double dot = 0;
+                double[] wave = (term & 1) == 0 ? EVEN[term / 2] : ODD[term / 2];
+                for (int n = 0; n < WINDOW; n++) dot += WEIGHT[n] * (signal[n] - mean) * wave[n];
+                projections[term] = dot;
+            }
+            for (int j = 0; j < 4; j++) pairWork[i][j] = GRAM[term][terms[j]];
+            pairWork[i][4] = projections[term];
+        }
+        for (int i = 0; i < 4; i++) {
+            double pivot = pairWork[i][i];
+            if (pivot < 1e-8) return -1;
+            for (int row = i + 1; row < 4; row++) {
+                double ratio = pairWork[row][i] / pivot;
+                for (int col = i + 1; col <= 4; col++) pairWork[row][col] -= ratio * pairWork[i][col];
+            }
+        }
+        double[] solution = coefficientsScratch;
+        for (int i = 3; i >= 0; i--) {
+            double value = pairWork[i][4];
+            for (int j = i + 1; j < 4; j++) value -= pairWork[i][j] * solution[j];
+            solution[i] = value / pairWork[i][i];
+        }
+        if (Math.hypot(solution[0], solution[1]) > 1.25 || Math.hypot(solution[2], solution[3]) > 1.25) return -1;
+        double power = 0;
+        for (int i = 0; i < 4; i++) power += projections[terms[i]] * solution[i];
+        return power;
     }
 
     private int strongest(int replace) {

@@ -83,12 +83,10 @@
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
-            <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,12,0">
-                <Path Data="M0,16 H7 L12,3 19,28 24,12 27,16 H34" StrokeLineJoin="Round"
-                      StrokeThickness="3" Stroke="{DynamicResource AccentBrush}" Margin="1,0,12,0" VerticalAlignment="Center" />
-                <TextBlock Text="{x:Static core:AppBranding.Name}" FontSize="22"
-                           FontWeight="SemiBold" VerticalAlignment="Center" />
-            </StackPanel>
+            <Image Source="/Assets/RazerDualSenseInstaller.png" Width="48" Height="48"
+                   HorizontalAlignment="Left" VerticalAlignment="Center" Stretch="Uniform"
+                   RenderOptions.BitmapScalingMode="HighQuality"
+                   AutomationProperties.Name="{x:Static core:AppBranding.Name}" />
             <StackPanel Grid.Column="1" Orientation="Horizontal">
                 <Button Content="Diagnostics" Command="{Binding OpenDiagnosticsCommand}" Style="{StaticResource Action}" Margin="0,0,6,0" />
                 <Button Content="Refresh" Command="{Binding RefreshCommand}" Style="{StaticResource Action}" Margin="0,0,6,0" />
@@ -603,7 +601,7 @@
                         <TextBlock Margin="0,5,0,6">
                             <TextBlock.Style>
                                 <Style TargetType="TextBlock" BasedOn="{StaticResource Body}">
-                                    <Setter Property="Text" Value="For Apollo and Artemis, start a session in Streaming Haptics." />
+                                    <Setter Property="Text" Value="For Apollo and Artemis, start a session in Stream haptics." />
                                     <Style.Triggers>
                                         <DataTrigger Binding="{Binding WirelessOwnsController}" Value="True">
                                             <Setter Property="Text" Value="DualSense Wireless manages the virtual controller. Use the graphical tester above." />

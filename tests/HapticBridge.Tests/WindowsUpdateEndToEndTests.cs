@@ -16,14 +16,7 @@ public class WindowsUpdateEndToEndTests
 {
     private const string TrustedThumbprint = "CED531310B694CF7EA64FDFBEC8A562B2F010C92";
 
-    private static readonly string[] RequiredBinaries =
-    {
-        "HapticBridge.exe",
-        "HapticBridge.dll",
-        "HapticBridge.Core.dll",
-        "HapticBridge.Audio.dll",
-        "HapticBridge.Integrations.dll",
-    };
+    private static readonly string[] RequiredBinaries = UpdateSignature.RequiredBinaries;
 
     private static string FindUiBin()
     {
@@ -38,14 +31,16 @@ public class WindowsUpdateEndToEndTests
         return string.Empty;
     }
 
-    private static void SignWithTrustedCertificate(string thumbprint, params string[] files)
+    private static void SignWithTrustedCertificate(string thumbprint, string staging, string manifestTool, params string[] files)
     {
         StringBuilder script = new StringBuilder();
         script.AppendLine("$ErrorActionPreference = 'Stop';");
         script.AppendLine("$cert = Get-Item Cert:\\CurrentUser\\My\\" + thumbprint + ";");
         script.AppendLine("foreach ($f in @(" + string.Join(",", files.Select(f => "'" + f.Replace("'", "''") + "'")) + ")) {");
-        script.AppendLine("    Set-AuthenticodeSignature -FilePath $f -Certificate $cert | Out-Null;");
+        script.AppendLine("    $s = Set-AuthenticodeSignature -FilePath $f -Certificate $cert -HashAlgorithm SHA256;");
+        script.AppendLine("    if ($s.Status -notin @('Valid','UnknownError')) { throw 'Fixture signing failed' };");
         script.AppendLine("}");
+        script.AppendLine("& '" + manifestTool.Replace("'", "''") + "' -PackageDirectory '" + staging.Replace("'", "''") + "';");
         string encoded = Convert.ToBase64String(Encoding.Unicode.GetBytes(script.ToString()));
         using Process pwsh = Process.Start(new ProcessStartInfo("pwsh", "-NoProfile -NonInteractive -EncodedCommand " + encoded)
         {
@@ -60,7 +55,7 @@ public class WindowsUpdateEndToEndTests
     private static string ShaOf(string path) =>
         Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(File.ReadAllBytes(path)));
 
-    private static (string root, string install, string updateRoot, string uiBin) Prepare()
+    internal static (string root, string install, string updateRoot, string uiBin) Prepare()
     {
         string uiBin = FindUiBin();
         foreach (string name in RequiredBinaries)
@@ -82,9 +77,61 @@ public class WindowsUpdateEndToEndTests
             File.Copy(Path.Combine(uiBin, name), Path.Combine(updateRoot, "staging", name));
         File.Copy(Path.Combine(uiBin, "HapticBridge.runtimeconfig.json"),
             Path.Combine(updateRoot, "staging", "HapticBridge.runtimeconfig.json"));
-        SignWithTrustedCertificate(TrustedThumbprint,
+        DirectoryInfo? repo = new DirectoryInfo(uiBin);
+        while (repo != null && !File.Exists(Path.Combine(repo.FullName, "tools", "New-UpdatePackageManifest.ps1")))
+            repo = repo.Parent;
+        if (repo == null) throw new InvalidOperationException("Manifest signing tool not found.");
+        SignWithTrustedCertificate(TrustedThumbprint, Path.Combine(updateRoot, "staging"),
+            Path.Combine(repo.FullName, "tools", "New-UpdatePackageManifest.ps1"),
             RequiredBinaries.Select(name => Path.Combine(updateRoot, "staging", name)).ToArray());
         return (root, install, updateRoot, uiBin);
+    }
+
+    [TestMethod]
+    public async Task CorruptedOrUntrustedPackagesNeverReachInstallation()
+    {
+        (string root, string install, string updateRoot, _) = Prepare();
+        try
+        {
+            string staging = Path.Combine(updateRoot, "staging");
+            string exe = Path.Combine(staging, "HapticBridge.exe");
+            byte[] original = File.ReadAllBytes(exe);
+            Assert.IsTrue(UpdateSignature.IsTrusted(exe));
+            byte[] damaged = (byte[])original.Clone();
+            damaged[1024] ^= 1;
+            File.WriteAllBytes(exe, damaged);
+            Assert.IsFalse(UpdateSignature.IsTrusted(exe), "A changed signed image must fail Authenticode verification.");
+            Assert.IsFalse(UpdateSignature.VerifyPackage(staging).Ok);
+            File.WriteAllBytes(exe, original);
+            Assert.IsFalse(UpdateSignature.IsTrusted(Path.Combine(Environment.SystemDirectory, "notepad.exe")),
+                "A different publisher must be rejected.");
+
+            string config = Path.Combine(staging, "HapticBridge.runtimeconfig.json");
+            byte[] saved = File.ReadAllBytes(config);
+            File.AppendAllText(config, " ");
+            Assert.IsFalse(UpdateSignature.VerifyPackage(staging).Ok, "Unsigned configuration is covered by the signed manifest.");
+            int launches = 0;
+            UpdateInstaller installer = new(install, updateRoot, launcher: (_, _) => ++launches,
+                healthProbe: _ => Task.FromResult(true));
+            Assert.IsFalse(await installer.ApplyAsync("2.6.0-alpha.8"), "Apply must revalidate the staged package.");
+            Assert.AreEqual(0, launches);
+            Assert.AreEqual("previous exe", File.ReadAllText(Path.Combine(install, "HapticBridge.exe")));
+            Assert.IsFalse(Directory.Exists(installer.BackupDir));
+            File.WriteAllBytes(config, saved);
+
+            string manifest = Path.Combine(staging, UpdatePackageManifest.ManifestName);
+            byte[] manifestBytes = File.ReadAllBytes(manifest);
+            File.AppendAllText(manifest, " ");
+            Assert.IsFalse(UpdateSignature.VerifyPackage(staging).Ok, "Modified manifest must fail signature verification.");
+            File.WriteAllBytes(manifest, manifestBytes);
+            string extra = Path.Combine(staging, "unexpected.dll");
+            File.WriteAllText(extra, "extra");
+            Assert.IsFalse(UpdateSignature.VerifyPackage(staging).Ok, "Unexpected files must be rejected.");
+            File.Delete(extra);
+            File.Delete(config);
+            Assert.IsFalse(UpdateSignature.VerifyPackage(staging).Ok, "Missing files must be rejected.");
+        }
+        finally { if (Directory.Exists(root)) Directory.Delete(root, true); }
     }
 
     [TestMethod]

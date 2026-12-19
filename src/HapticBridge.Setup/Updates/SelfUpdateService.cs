@@ -74,12 +74,23 @@ public sealed class SelfUpdateService
             IProgress<long>? bytes = progress == null ? null : new Progress<long>(received =>
                 progress.Report(asset.Size <= 0 ? 0 : Math.Min(1.0, (double)received / asset.Size)));
             await _downloader.DownloadAsync(asset, destination, bytes, linked).ConfigureAwait(false);
+            if (Directory.Exists(Installer.StagingDir))
+            {
+                if ((File.GetAttributes(Installer.StagingDir) & FileAttributes.ReparsePoint) != 0)
+                    throw new UpdateCheckException("The update staging directory is a reparse point.");
+                Directory.Delete(Installer.StagingDir, true);
+            }
             Directory.CreateDirectory(Installer.StagingDir);
             UpdateInstaller.SafeExtract(destination, Installer.StagingDir);
             (bool ok, string reason) = UpdateInstaller.ValidatePackage(Installer.StagingDir);
             if (!ok) throw new UpdateCheckException(reason);
             Installer.WriteState(UpdateInstaller.PhaseStaged, release.Tag);
             return asset;
+        }
+        catch
+        {
+            Installer.ReleaseLock();
+            throw;
         }
         finally
         {

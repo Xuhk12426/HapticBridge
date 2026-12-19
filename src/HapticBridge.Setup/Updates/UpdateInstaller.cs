@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.IO.Compression;
+using System.Security.Cryptography;
 using System.Text.Json;
 
 namespace HapticBridge.Setup.Updates;
@@ -144,6 +145,35 @@ public sealed class UpdateInstaller
         if (!File.Exists(Path.Combine(stagingDir, "HapticBridge.runtimeconfig.json")))
             return (false, "The package is missing its runtime configuration.");
         return UpdateSignature.VerifyPackage(stagingDir);
+    }
+
+    private sealed class StagingLease : IDisposable
+    {
+        internal readonly List<FileStream> Handles = new();
+        internal readonly List<string> Files = new();
+
+        internal void Open(string root, string directory)
+        {
+            if ((File.GetAttributes(directory) & FileAttributes.ReparsePoint) != 0)
+                throw new InvalidDataException("The staging directory is a reparse point.");
+            foreach (string path in Directory.EnumerateFileSystemEntries(directory))
+            {
+                FileAttributes attributes = File.GetAttributes(path);
+                if ((attributes & FileAttributes.ReparsePoint) != 0)
+                    throw new InvalidDataException("The package contains a reparse point.");
+                if ((attributes & FileAttributes.Directory) != 0) Open(root, path);
+                else
+                {
+                    Handles.Add(new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read));
+                    Files.Add(Path.GetRelativePath(root, path));
+                }
+            }
+        }
+
+        public void Dispose()
+        {
+            foreach (FileStream handle in Handles) handle.Dispose();
+        }
     }
 
     /// <summary>Stops HapticBridge-owned processes, then waits for their file handles to close.</summary>
@@ -307,8 +337,17 @@ public sealed class UpdateInstaller
     /// <summary>Headless apply run by the external updater process: wait, stop, backup, replace, launch, health-check, commit or roll back.</summary>
     public async Task<bool> ApplyAsync(string version, CancellationToken cancellationToken = default)
     {
-        IReadOnlyList<string> files = Directory.GetFiles(StagingDir, "*", SearchOption.AllDirectories)
-            .Select(file => Path.GetRelativePath(StagingDir, file)).ToList();
+        using StagingLease lease = new();
+        try
+        {
+            lease.Open(StagingDir, StagingDir);
+            if (!ValidatePackage(StagingDir).Ok) return false;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or CryptographicException)
+        {
+            return false;
+        }
+        IReadOnlyList<string> files = lease.Files;
         if (files.Count == 0) return false;
         WriteState(PhaseApplied, version);
         StopOwnedProcesses();

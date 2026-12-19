@@ -346,7 +346,7 @@ public class WindowsUpdateTests
             Assert.IsFalse(UpdateSignature.IsTrusted(Path.Combine(dir, "missing.exe")));
             (bool ok, string reason) = UpdateSignature.VerifyPackage(dir);
             Assert.IsFalse(ok);
-            StringAssert.Contains(reason, "not signed");
+            StringAssert.Contains(reason, "missing");
         }
         finally { if (Directory.Exists(dir)) Directory.Delete(dir, true); }
     }
@@ -421,20 +421,19 @@ public class WindowsUpdateTests
     [TestMethod]
     public async Task InPlaceInstallReplacesFilesAndCommits()
     {
-        string dir = Path.Combine(Path.GetTempPath(), "hb-install-" + Guid.NewGuid().ToString("N"));
+        (string dir, string install, string root, _) = WindowsUpdateEndToEndTests.Prepare();
         try
         {
-            string install = MakeInstall(Path.Combine(dir, "install"), "old");
-            MakeStaging(Path.Combine(dir, "root"), "new");
             int launched = 0;
-            UpdateInstaller installer = new UpdateInstaller(install, Path.Combine(dir, "root"),
+            UpdateInstaller installer = new UpdateInstaller(install, root,
                 launcher: (_, _) => { launched++; return 4242; },
                 healthProbe: _ => Task.FromResult(true));
             bool ok = await installer.ApplyAsync("2.6.0-alpha.3");
             Assert.IsTrue(ok);
             Assert.AreEqual(1, launched);
-            Assert.AreEqual("new", File.ReadAllText(Path.Combine(install, "HapticBridge.exe")));
-            Assert.AreEqual("keep me", File.ReadAllText(Path.Combine(install, "user-settings.json")), "user files preserved");
+            CollectionAssert.AreEqual(File.ReadAllBytes(Path.Combine(root, "staging", "HapticBridge.exe")),
+                File.ReadAllBytes(Path.Combine(install, "HapticBridge.exe")));
+            Assert.AreEqual("{\"keep\":\"me\"}", File.ReadAllText(Path.Combine(install, "user-settings.json")), "user files preserved");
             Assert.IsFalse(File.Exists(installer.StatePath));
             Assert.IsFalse(Directory.Exists(installer.BackupDir), "backup removed after commit");
         }
@@ -444,17 +443,15 @@ public class WindowsUpdateTests
     [TestMethod]
     public async Task FailedStartupRollsBackToPreviousVersion()
     {
-        string dir = Path.Combine(Path.GetTempPath(), "hb-install-" + Guid.NewGuid().ToString("N"));
+        (string dir, string install, string root, _) = WindowsUpdateEndToEndTests.Prepare();
         try
         {
-            string install = MakeInstall(Path.Combine(dir, "install"), "old");
-            MakeStaging(Path.Combine(dir, "root"), "new");
-            UpdateInstaller installer = new UpdateInstaller(install, Path.Combine(dir, "root"),
+            UpdateInstaller installer = new UpdateInstaller(install, root,
                 launcher: (_, _) => 4242,
                 healthProbe: _ => Task.FromResult(false));
             bool ok = await installer.ApplyAsync("2.6.0-alpha.3");
             Assert.IsFalse(ok);
-            Assert.AreEqual("old", File.ReadAllText(Path.Combine(install, "HapticBridge.exe")));
+            Assert.AreEqual("previous exe", File.ReadAllText(Path.Combine(install, "HapticBridge.exe")));
             Assert.IsFalse(File.Exists(installer.StatePath));
         }
         finally { if (Directory.Exists(dir)) Directory.Delete(dir, true); }
@@ -532,17 +529,15 @@ public class WindowsUpdateTests
     [TestMethod]
     public async Task LockedFileFailureRestoresBackup()
     {
-        string dir = Path.Combine(Path.GetTempPath(), "hb-install-" + Guid.NewGuid().ToString("N"));
+        (string dir, string install, string root, _) = WindowsUpdateEndToEndTests.Prepare();
         try
         {
-            string install = MakeInstall(Path.Combine(dir, "install"), "old");
-            MakeStaging(Path.Combine(dir, "root"), "new");
-            UpdateInstaller installer = new UpdateInstaller(install, Path.Combine(dir, "root"),
+            UpdateInstaller installer = new UpdateInstaller(install, root,
                 launcher: (_, _) => 4242, healthProbe: _ => Task.FromResult(true));
             using FileStream held = new FileStream(Path.Combine(install, "HapticBridge.dll"), FileMode.Open, FileAccess.ReadWrite, FileShare.None);
             bool ok = await installer.ApplyAsync("2.6.0-alpha.3");
             Assert.IsFalse(ok);
-            Assert.AreEqual("old", File.ReadAllText(Path.Combine(install, "HapticBridge.exe")));
+            Assert.AreEqual("previous exe", File.ReadAllText(Path.Combine(install, "HapticBridge.exe")));
             held.Close();
         }
         finally { if (Directory.Exists(dir)) Directory.Delete(dir, true); }

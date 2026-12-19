@@ -347,7 +347,7 @@ public sealed class SetupRepairTests
             Assert.IsNotNull(disconnect);
             Assert.IsNotNull(pulseTrail);
             Assert.IsNotNull(beat);
-            Assert.AreEqual("Streaming Haptics", hapticsTab.Content);
+            Assert.AreEqual("Stream haptics", hapticsTab.Content);
             Assert.AreEqual("Remote Play", apolloTab.Content);
             Assert.AreSame(dashboard.ShowNativeCommand, hapticsTab.Command);
             Assert.AreSame(dashboard.OpenPrerequisitesCommand, nativeSetup.Command);

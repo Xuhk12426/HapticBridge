@@ -6,6 +6,7 @@ import java.util.Arrays;
 final class SlotModel {
     private final double[] pitch = new double[3], magnitude = new double[3];
     private final double[] cosine = new double[40], sine = new double[40];
+    private final double[] sparseEnergyRemainder = new double[2];
 
     // Fit x[i-4]+x[i+4] = 2 cos(4w) x[i] + bias. No folding below 500 Hz.
     // Independently verify the entire waveform against the recovered sinusoid plus DC.
@@ -65,17 +66,24 @@ final class SlotModel {
         return true;
     }
 
-    // For eventless formats a sparse hit needs an envelope, even if no pitch fits.
-    static void sparse(short[] pcm, int side, SensaExtendedReport.Grip grip) {
+    boolean hasTonalSegment(short[] pcm, int side) {
+        for (int start=0; start+80<=pcm.length; start+=80)
+            if (fit(pcm, side+start, 0)) return true;
+        return false;
+    }
+
+    // Eventless routes have four amplitude keys. Carry quantization error in
+    // squared amplitude so weak repeated hits retain their aggregate energy.
+    void sparse(short[] pcm, int side, SensaExtendedReport.Grip grip) {
         double peak=0, sum=0;
         for (int i=side; i<pcm.length; i+=2) {
             double a=pcm[i];
             peak=Math.max(peak,Math.abs(a));
             sum+=a*a;
         }
-        if (peak*peak*40<=16*sum) return;
+        if (peak*peak*40<=16*sum) { sparseEnergyRemainder[side]=0; return; }
         SensaExtendedReport.Band band=grip.bands[0];
-        if (grip.bandCount==0) Arrays.fill(band.frequencies,24);
+        Arrays.fill(band.frequencies,24);
         grip.bandCount=0;
         int width=pcm.length/8;
         for (int p=0; p<4; p++) {
@@ -84,8 +92,18 @@ final class SlotModel {
                 double x=pcm[side+2*(p*width+j)];
                 power+=x*x;
             }
-            band.amplitudes[p]=(int)Math.min(63,Math.round(63*Math.sqrt(2*power/width)/32768));
-            if (band.amplitudes[p]>0) grip.bandCount=1;
+            if (power==0) { band.amplitudes[p]=0; continue; }
+            double target=2*power*63*63/(width*32768.0*32768.0)+sparseEnergyRemainder[side];
+            target=Math.min(63*63, target);
+            int low=(int)Math.sqrt(Math.max(0,target)), high=Math.min(63,low+1);
+            int code=target-low*low < high*high-target ? low : high;
+            band.amplitudes[p]=code;
+            sparseEnergyRemainder[side]=target-code*code;
+            if (code>0) grip.bandCount=1;
         }
+    }
+
+    void reset() {
+        Arrays.fill(sparseEnergyRemainder,0);
     }
 }

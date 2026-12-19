@@ -1,5 +1,5 @@
 [CmdletBinding()]
-param([string]$Toolchain, [string]$DebugKey)
+param([string]$Toolchain, [string]$DebugKey, [string]$OutputRoot)
 
 $ErrorActionPreference = 'Stop'
 if (!$Toolchain) {
@@ -14,9 +14,9 @@ if (!$javac -or !$jar -or !$aapt) { throw 'JDK 17, Android platform 29, and Andr
 
 $java = Join-Path $javac.DirectoryName 'java.exe'
 $jarTool = Join-Path $javac.DirectoryName 'jar.exe'
-$keyTool = Join-Path $javac.DirectoryName 'keytool.exe'
 $buildTools = $aapt.DirectoryName
-$out = New-Item -ItemType Directory -Force (Join-Path $PSScriptRoot 'build')
+if (!$OutputRoot) { $OutputRoot = Join-Path $PSScriptRoot 'build' }
+$out = New-Item -ItemType Directory -Force $OutputRoot
 $work = New-Item -ItemType Directory (Join-Path $out.FullName ("work-" + [guid]::NewGuid().ToString('N')))
 $buildSucceeded = $false
 try {
@@ -30,10 +30,19 @@ try {
     $version = $manifest.DocumentElement.GetAttribute('versionName', 'http://schemas.android.com/apk/res/android')
     if ($version -notmatch '^\d+\.\d+\.\d+(-[a-z0-9]+(\.[a-z0-9]+)*)?$') { throw 'The manifest must declare a release or prerelease version name.' }
 
-    & $javac.FullName --release 8 -encoding UTF-8 -classpath $jar.FullName -d $classes.FullName @sources
+    # javac response files and a class JAR avoid the Windows process command-line limit.
+    function Write-JavaSourceList([string]$Path, [string[]]$Files) {
+        $lines = @($Files | ForEach-Object { '"' + $_.Replace('\', '/') + '"' })
+        [IO.File]::WriteAllLines($Path, $lines, [Text.UTF8Encoding]::new($false))
+    }
+    $sourceList = Join-Path $work.FullName 'sources.txt'
+    Write-JavaSourceList $sourceList $sources
+    & $javac.FullName '-J-Dfile.encoding=UTF-8' --release 8 -encoding UTF-8 -classpath $jar.FullName -d $classes.FullName "@$sourceList"
     if ($LASTEXITCODE -ne 0) { throw 'Java compilation failed.' }
     $testSources = Get-ChildItem -LiteralPath (Join-Path $PSScriptRoot 'tests') -File -Filter '*.java' | Select-Object -ExpandProperty FullName
-    & $javac.FullName --release 8 -encoding UTF-8 -classpath $classes.FullName -d $testClasses.FullName @testSources (Join-Path $PSScriptRoot 'fixtures/LabPcmFixtures.java')
+    $testList = Join-Path $work.FullName 'tests.txt'
+    Write-JavaSourceList $testList (@($testSources) + (Join-Path $PSScriptRoot 'fixtures/LabPcmFixtures.java'))
+    & $javac.FullName '-J-Dfile.encoding=UTF-8' --release 8 -encoding UTF-8 -classpath $classes.FullName -d $testClasses.FullName "@$testList"
     if ($LASTEXITCODE -ne 0) { throw 'Protocol test compilation failed.' }
     & $java -cp "$($classes.FullName);$($testClasses.FullName)" dev.kishilab.diagnostics.ProtocolTests
     if ($LASTEXITCODE -ne 0) { throw 'Protocol test failed.' }
@@ -77,8 +86,10 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'Universal effects host tests failed.' }
     Get-ChildItem -LiteralPath (Join-Path $PSScriptRoot 'assets') -File | Copy-Item -Destination $assets.FullName
     Copy-Item -LiteralPath (Join-Path $PSScriptRoot '../src/HapticBridge.UI/Assets/RazerDualSenseInstaller.png') -Destination (Join-Path $assets.FullName 'logo.png')
-    $classFiles = Get-ChildItem $classes.FullName -Recurse -File -Filter '*.class' | Select-Object -ExpandProperty FullName
-    & $java -cp (Join-Path $buildTools 'lib/d8.jar') com.android.tools.r8.D8 --min-api 29 --lib $jar.FullName --output $dex.FullName @classFiles
+    $classJar = Join-Path $work.FullName 'classes.jar'
+    & $jarTool cf $classJar -C $classes.FullName .
+    if ($LASTEXITCODE -ne 0) { throw 'Class archive creation failed.' }
+    & $java -cp (Join-Path $buildTools 'lib/d8.jar') com.android.tools.r8.D8 --min-api 29 --lib $jar.FullName --output $dex.FullName $classJar
     if ($LASTEXITCODE -ne 0) { throw 'DEX compilation failed.' }
 
     $unsigned = Join-Path $work.FullName 'unsigned.apk'
@@ -92,10 +103,7 @@ try {
 
     if (!$DebugKey) { $DebugKey = Join-Path $tools 'hapticbridge-mobile-local-debug.jks' }
     $key = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($DebugKey)
-    if (!(Test-Path -LiteralPath $key)) {
-        & $keyTool -genkeypair -keystore $key -storetype JKS -alias hapticbridge -storepass android -keypass android -keyalg RSA -keysize 2048 -validity 3650 -dname 'CN=HapticBridge Mobile Local Test' -noprompt
-        if ($LASTEXITCODE -ne 0) { throw 'Local debug signing key creation failed.' }
-    }
+    if (!(Test-Path -LiteralPath $key)) { throw 'An existing local debug signing key is required.' }
     $signer = Join-Path $buildTools 'lib/apksigner.jar'
     $apk = Join-Path $out.FullName "hapticbridge-mobile-$version.apk"
     & $java -jar $signer sign --ks $key --ks-key-alias hapticbridge --ks-pass pass:android --key-pass pass:android --out $apk $aligned
