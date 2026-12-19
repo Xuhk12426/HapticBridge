@@ -1759,7 +1759,7 @@ public final class MainActivity extends Activity {
         updatePrompted = release.tag;
         StringBuilder message = new StringBuilder();
         if (hasIntegratedLibrary())
-            message.append("This build includes the integrated Artemis library. Published updates are standalone packages, so updating replaces the app without the Artemis integration.\n\n");
+            message.append("This installation includes Artemis. Check the release notes for integration details before updating.\n\n");
         message.append("Version ").append(release.tag).append("\n");
         if (release.title != null && !release.title.equals(release.tag)) message.append(release.title).append("\n");
         String notes = release.body == null ? "" : release.body.trim();

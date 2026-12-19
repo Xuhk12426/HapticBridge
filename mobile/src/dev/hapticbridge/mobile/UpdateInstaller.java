@@ -104,7 +104,11 @@ final class UpdateInstaller {
     private static boolean isExpectedUpdate(Context context, File apk) {
         try {
             PackageManager manager = context.getPackageManager();
-            PackageInfo candidate = manager.getPackageArchiveInfo(apk.getAbsolutePath(), PackageManager.GET_SIGNING_CERTIFICATES);
+            // Android 10 only collects archive certificates when GET_SIGNATURES is
+            // requested. Keep using SigningInfo for all trust and lineage checks.
+            int flags = PackageManager.GET_SIGNING_CERTIFICATES;
+            if (Build.VERSION.SDK_INT == 29) flags |= PackageManager.GET_SIGNATURES;
+            PackageInfo candidate = manager.getPackageArchiveInfo(apk.getAbsolutePath(), flags);
             PackageInfo installed = manager.getPackageInfo(context.getPackageName(), PackageManager.GET_SIGNING_CERTIFICATES);
             if (candidate == null || !context.getPackageName().equals(candidate.packageName)
                     || candidate.getLongVersionCode() <= installed.getLongVersionCode()) return false;
