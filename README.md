@@ -179,16 +179,15 @@ The frontend rewrite will not require Electron or a complete backend rewrite. Fr
 
 ### 2.7.0 — Filling the Android Sensa HD gap
 
-The goal is to make native, game-authored HD haptics accessible to Android games themselves, rather than limiting HapticBridge to forwarding haptics from a Windows game. Razer's publicly documented native game integrations have focused on PC, while Android users mainly have audio-to-haptics conversion.
+Razer's publicly documented native Sensa HD game integrations have focused on PC. I'd like to explore what can be done directly on Android using the haptic provider and controller support developed in HapticBridge.
 
-- [ ] Build on the Android provider research and hardware support developed in 2.6.1.
-- [ ] Investigate a reusable Android haptic API or SDK that lets games generate their own frequency, amplitude and transient effects.
-- [ ] Allow supported controllers to render those effects directly on Android, without a Windows companion or game-audio conversion.
-- [ ] Handle device discovery, capabilities and USB transport behind a common provider interface.
-- [ ] Develop example integrations and document the API for other Android game developers.
-- [ ] Validate the implementation on physical hardware where available.
+- [ ] Continue researching Razer's Android haptic implementation.
+- [ ] Make authored HD haptic effects playable directly on Android without a Windows companion.
+- [ ] Reuse Profile G's renderer and controller-specific USB backends.
+- [ ] Build a small proof of concept for an Android app or game to trigger its own haptic effects.
+- [ ] Test physical output where compatible hardware is available.
 
-This is a proposed independent implementation, not an official Razer SDK or a claim of compatibility with every Sensa HD controller. Games would need to integrate the API to author their own effects.
+The initial goal is a working proof of concept, not a full SDK or game integration platform. A public developer API may be considered later if the implementation proves useful.
 
 ### Future development
 
