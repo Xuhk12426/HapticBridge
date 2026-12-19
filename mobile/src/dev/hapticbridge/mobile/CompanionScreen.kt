@@ -189,6 +189,16 @@ internal class CompanionScreen(val ui: Activity) {
 
     fun dashboard() = root {
         val pager = rememberPagerState(initialPage = page, pageCount = { 3 })
+        // Let Play draw first. Stage the other two page layouts between frames so the
+        // first swipe doesn't have to compose a new page halfway through the gesture.
+        var retainedPages by remember { mutableIntStateOf(0) }
+        LaunchedEffect(pager) {
+            withFrameNanos { }
+            repeat(2) {
+                withFrameNanos { }
+                retainedPages++
+            }
+        }
         val scope = rememberCoroutineScope()
         val select: (Int) -> Unit = { target ->
             scope.launch { pager.animateScrollToPage(target, animationSpec = tween(235, easing = FastOutSlowInEasing)) }
@@ -206,7 +216,7 @@ internal class CompanionScreen(val ui: Activity) {
             }
             HorizontalDivider()
             HorizontalPager(state = pager, modifier = Modifier.weight(1f).fillMaxWidth(),
-                verticalAlignment = Alignment.Top, beyondViewportPageCount = 1) { index ->
+                verticalAlignment = Alignment.Top, beyondViewportPageCount = retainedPages) { index ->
                 Column(Modifier.widthIn(max = 860.dp)
                     .fillMaxSize().verticalScroll(rememberScrollState())
                     .padding(horizontal = 20.dp, vertical = 14.dp),
