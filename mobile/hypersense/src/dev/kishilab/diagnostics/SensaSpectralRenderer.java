@@ -137,7 +137,12 @@ final class SensaSpectralRenderer {
                 boolean moving = lastSinglePitch[side] != 0 && change > 2 && change < 15;
                 lastSinglePitch[side] = pitch;
                 if (moving) continue;
-                if (!hasResolvedClosePair(grip, limit)) continue;
+                if (!hasResolvedClosePair(grip, limit)) {
+                    if (pairs != 3 * SLOT_PAIRS || change >= .1 || !stationary(pitch)) continue;
+                    refinePairs = false;
+                    fit(limit);
+                    refinePairs = true;
+                }
                 grip.bandCount = grip.transientCount = 0;
                 writeAmplitudes(grip, pairs, null, side);
                 continue;
@@ -188,6 +193,20 @@ final class SensaSpectralRenderer {
         if (sum <= 0 || largest > .09 * sum) return false;
         for (int band = 0; band < limit; band++) if (powers[band] < .15 * sum) return false;
         return true;
+    }
+
+    // Verify the slot frequency against the entire history before fitting
+    // grid leakage. A real second voice violates the sinusoidal recurrence.
+    private boolean stationary(double hz) {
+        double k = 2 * Math.cos(2 * Math.PI * hz * 4 / 4000);
+        double sum = 0, square = 0;
+        for (int i = 4; i < WINDOW - 4; i++) {
+            double r = signal[i-4] + signal[i+4] - k * signal[i];
+            sum += r;
+            square += r*r;
+        }
+        int n = WINDOW - 8;
+        return square - sum*sum/n <= n * 4.0 / (32768.0 * 32768.0);
     }
 
     private boolean hasResolvedClosePair(SensaExtendedReport.Grip grip, int limit) {
