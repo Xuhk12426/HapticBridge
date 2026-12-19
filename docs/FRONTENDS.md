@@ -1,6 +1,6 @@
-# HapticBridge 2.6.2 Alpha 1 frontend guide
+# HapticBridge 2.6.2 Alpha 2 frontend guide
 
-Start from tag v2.6.2-alpha.1. The 2.6.1 base is e95cd97f9ba5b4b37895ef7ce067a42b233ffcb3. The older LOCAL_RELEASE_HANDOFF.md covers dependency restoration and native provenance. Use the versions and filenames here for this alpha.
+Start from tag v2.6.2-alpha.2. The 2.6.1 base is e95cd97f9ba5b4b37895ef7ce067a42b233ffcb3. The older LOCAL_RELEASE_HANDOFF.md covers dependency restoration and native provenance. Use the versions and filenames here for this alpha.
 
 ## Windows
 
@@ -9,6 +9,8 @@ Use the .NET 10 SDK on Windows x64. Run `dotnet publish src/HapticBridge.UI -c R
 App.axaml.cs wires the existing services and starts monitoring when the window opens. App.axaml and Themes/Appearance.cs own Fluent defaults and persisted appearance. Views use AXAML and C# with CommunityToolkit.Mvvm observables and commands. Skia software rendering avoids the separate ANGLE runtime. WinForms is used for native desktop facilities such as file dialogs. The Studio drawing code and supplied controller assets stay in the UI project.
 
 Run tools/Test-WirelessInterop.ps1 with -Configuration Release, -Dotnet and -JavaCompiler. Set HB_TEST_SCREENSHOTS to an output directory for the rendered UI fixtures. The headless test uses real Skia rendering and fixture state.
+
+MainWindow.axaml collapses the rail below 880 logical pixels. PageTitle signals one completed page change. MainWindow.axaml.cs restores scroll offsets and cancels the previous animation before a new one. The primary button class avoids a collision with the Fluent accent class. The transition uses [Avalonia keyframes](https://docs.avaloniaui.net/docs/graphics-animation/keyframe-animations).
 
 ## Android
 
@@ -20,7 +22,9 @@ cd <output>
 gradlew.bat :app:assembleNonRoot_gameDebug :app:testNonRoot_gameDebugUnitTest --max-workers=3
 ```
 
-The integrated release uses versionCode 74 and versionName 2.6.2-alpha.1. Minimum API 29 and target API 34 are unchanged. Run tools/ArtemisLab/package_android_candidate.py using the existing native manifest, baseline, signer and build tools, substituting these version values. The additional AndroidX graphics-path 1.0.1 JNI files are pinned per ABI. The streaming libraries keep the prior native hashes. Use the official keystore only for authorized releases.
+The integrated release uses versionCode 75 and versionName 2.6.2-alpha.2. Minimum API 29 and target API 34 are unchanged. Run tools/ArtemisLab/package_android_candidate.py using the existing native manifest, baseline, signer and build tools, substituting these version values. The additional AndroidX graphics-path 1.0.1 JNI files are pinned per ABI. The streaming libraries keep the prior native hashes. Use the official keystore only for authorized releases.
+
+Controls.kt contains the shared button, icon drawing, navigation and entry animation. CompanionScreen.kt uses HorizontalPager with separate scroll state per page and two additional page layouts staged on successive frame callbacks. Device polling pauses off the Devices page. The diagnostic content animation uses one child at a time so a native AndroidView cannot acquire two parents. See [Compose animation guidance](https://developer.android.com/develop/ui/compose/animation/quick-guide).
 
 CompanionScreen.kt owns the companion, Settings.kt includes the in-stream mixer, and Studio.kt reads StudioState.kt. MainActivity.java remains the owner of Android lifecycle, permissions, playback and service actions. Existing touch input and controller views are embedded with AndroidView. Artemis keeps its library and player. See mobile/BUILD.md for standalone QA.
 
