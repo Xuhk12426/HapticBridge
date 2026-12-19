@@ -9,6 +9,8 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="HapticBridge.Tests" />
+    <InternalsVisibleTo Include="HapticPcmCheck" />
+    <InternalsVisibleTo Include="PairingHost" />
     <ProjectReference Include="..\HapticBridge.Core\HapticBridge.Core.csproj" />
   </ItemGroup>
 </Project>

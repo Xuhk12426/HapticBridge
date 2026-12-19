@@ -11,6 +11,19 @@ namespace HapticBridge.Tests;
 public sealed class WasapiLoopbackTests
 {
     [TestMethod]
+    public void PacketContinuityToleratesBoundedClockJitterAndResetsForRealGaps()
+    {
+        var continuity = new WasapiPacketContinuity();
+        Assert.IsFalse(continuity.RequiresReset(new(480, 1000, 1, WasapiCaptureFlags.Discontinuity)));
+        Assert.IsFalse(continuity.RequiresReset(new(480, 1486, 2, WasapiCaptureFlags.Discontinuity)));
+        Assert.IsFalse(continuity.RequiresReset(new(480, 1965, 3, WasapiCaptureFlags.None)));
+        Assert.IsTrue(continuity.RequiresReset(new(480, 2460, 4, WasapiCaptureFlags.None)));
+        Assert.IsTrue(continuity.RequiresReset(new(480, 2940, 5,
+            WasapiCaptureFlags.Discontinuity | WasapiCaptureFlags.TimestampError)));
+        Assert.IsFalse(continuity.RequiresReset(new(480, 3420, 6, WasapiCaptureFlags.None)));
+    }
+
+    [TestMethod]
     public void PropertyStoreUsesWindowsSdkInterfaceAndNativePointerUnionSize()
     {
         Assert.AreEqual(new Guid("886D8EEB-8CF2-4446-8D02-CDBA1DBDCF99"), typeof(IPropertyStore).GUID);

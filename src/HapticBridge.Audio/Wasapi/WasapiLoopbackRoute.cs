@@ -15,10 +15,9 @@ public sealed record WasapiRouteCounters(long CapturedFrames, long ForwardedFram
 /// </summary>
 public sealed class WasapiLoopbackRoute
 {
-    private const uint EventCallback = 0x00040000;
-    private const uint Loopback = 0x00020000;
-    private const uint Discontinuity = 0x00000001;
-    private const uint Silent = 0x00000002;
+    internal const uint EventCallback = 0x00040000;
+    internal const uint Loopback = 0x00020000;
+    private const uint Silent = (uint)WasapiCaptureFlags.Silent;
     private const int BufferFrames = 2880; // 60 ms at 48 kHz
 
     public WasapiRouteProbe Probe(AudioEndpointModel source, AudioEndpointModel destination)
@@ -107,24 +106,7 @@ public sealed class WasapiLoopbackRoute
                 if (signal == WaitHandle.WaitTimeout) throw new IOException("WASAPI stopped signaling its audio buffers.");
 
                 // Drain capture first so simultaneous notifications do not render stale silence.
-                while (!stop.IsCancellationRequested)
-                {
-                    Check(capture.GetNextPacketSize(out uint packetFrames), "query loopback packet");
-                    if (packetFrames == 0) break;
-                    Check(capture.GetBuffer(out nint data, out uint frames, out uint flags, out _, out _), "lock loopback packet");
-                    try
-                    {
-                        if (frames == 0) break;
-                        int bytes = checked((int)frames * source.Format.BlockAlign);
-                        if (frames > captureCapacity || (data == 0 && (flags & Silent) == 0))
-                            throw new IOException("WASAPI returned an invalid loopback packet.");
-                        if ((flags & Discontinuity) != 0) discontinuities++;
-                        // The queue copies the packet before releasing the driver-owned buffer.
-                        queue.Write((flags & Silent) != 0 ? silence.AsSpan(0, bytes) : new ReadOnlySpan<byte>((void*)data, bytes));
-                        captured += frames;
-                    }
-                    finally { Check(capture.ReleaseBuffer(frames), "release loopback packet"); }
-                }
+                DrainCapture(capture, source.Format.BlockAlign, captureCapacity, silence, stop, QueuePacket);
 
                 if (signal != 2 || stop.IsCancellationRequested) continue;
                 Check(destination.Client.GetCurrentPadding(out uint padding), "read render padding");
@@ -149,16 +131,53 @@ public sealed class WasapiLoopbackRoute
             if (captureStarted) source.Client.Stop();
         }
         return new(captured, forwarded, queue.DroppedFrames, queue.UnderrunFrames, discontinuities);
+
+        void QueuePacket(ReadOnlySpan<byte> bytes, HapticPcmPacket packet)
+        {
+            if ((packet.Flags & WasapiCaptureFlags.Discontinuity) != 0) discontinuities++;
+            queue.Write(bytes);
+            captured += packet.FrameCount;
+        }
+    }
+
+    internal delegate void ReadCapturePacket(ReadOnlySpan<byte> bytes, HapticPcmPacket packet);
+
+    internal static unsafe void DrainCapture(IAudioCaptureClient capture, int frameBytes, uint capacity,
+        byte[] silence, CancellationToken stop, ReadCapturePacket read, Action<HapticPcmPacket>? released = null)
+    {
+        while (!stop.IsCancellationRequested)
+        {
+            Check(capture.GetNextPacketSize(out uint available), "query loopback packet");
+            if (available == 0) break;
+            Check(capture.GetBuffer(out nint data, out uint frames, out uint flags,
+                out ulong devicePosition, out ulong qpcTime), "lock loopback packet");
+            var packet = new HapticPcmPacket((int)frames, devicePosition, qpcTime, (WasapiCaptureFlags)flags);
+            try
+            {
+                if (frames == 0) break;
+                if (frames > capacity || (data == 0 && (flags & Silent) == 0))
+                    throw new IOException("WASAPI returned an invalid loopback packet.");
+                int bytes = checked((int)frames * frameBytes);
+                read((flags & Silent) != 0
+                    ? silence.AsSpan(0, bytes)
+                    : new ReadOnlySpan<byte>((void*)data, bytes), packet);
+            }
+            finally { Check(capture.ReleaseBuffer(frames), "release loopback packet"); }
+            released?.Invoke(packet);
+        }
     }
 
     private static void CheckEndpoints(AudioEndpointModel source, AudioEndpointModel destination)
     {
-        if (!source.IsActive || source.EndpointType != AudioEndpointType.VirtualDualSense ||
-            !destination.IsActive || destination.EndpointType != AudioEndpointType.VirtualCable ||
-            string.IsNullOrWhiteSpace(source.Id) || string.IsNullOrWhiteSpace(destination.Id) ||
+        if (!IsDualSenseEndpoint(source) || !destination.IsActive || destination.EndpointType != AudioEndpointType.VirtualCable ||
+            string.IsNullOrWhiteSpace(destination.Id) ||
             string.Equals(source.Id, destination.Id, StringComparison.OrdinalIgnoreCase))
             throw new ArgumentException("Select distinct active DualSense and VB-CABLE playback endpoints.");
     }
+
+    internal static bool IsDualSenseEndpoint(AudioEndpointModel source) =>
+        source.IsActive && source.EndpointType == AudioEndpointType.VirtualDualSense &&
+        !string.IsNullOrWhiteSpace(source.Id);
 
     internal static void Check(int result, string operation)
     {

@@ -11,10 +11,13 @@ internal interface IViiperTestBackend : IDisposable
 {
     int ApiPort { get; }
     bool HasExited { get; }
+    string? ImportFailure => null;
 }
 
 internal sealed class ViiperTestBackend(Process process, DirectoryInfo workingDirectory, int apiPort) : IViiperTestBackend
 {
+    private string? _importFailure;
+    public string? ImportFailure => Volatile.Read(ref _importFailure);
     public int ApiPort => apiPort;
     public bool HasExited => process.HasExited;
 
@@ -28,6 +31,7 @@ internal sealed class ViiperTestBackend(Process process, DirectoryInfo workingDi
             throw new NotSupportedException($"The controller test requires VIIPER {ViiperControllerTest.TestedVersion}.");
 
         var directory = Directory.CreateTempSubdirectory("HapticBridge-VIIPER-");
+        ViiperTestBackend? backend = null;
         try
         {
             string configPath = Path.Combine(directory.FullName, "server.json");
@@ -42,6 +46,7 @@ internal sealed class ViiperTestBackend(Process process, DirectoryInfo workingDi
             {
                 UseShellExecute = false,
                 CreateNoWindow = true,
+                RedirectStandardError = true,
                 WorkingDirectory = directory.FullName
             };
             foreach (string argument in new[]
@@ -58,13 +63,26 @@ internal sealed class ViiperTestBackend(Process process, DirectoryInfo workingDi
                 startInfo.Environment.Remove(name);
 
             var child = Process.Start(startInfo) ?? throw new IOException("Windows could not start the VIIPER test backend.");
-            return new ViiperTestBackend(child, directory, localApiPort);
+            backend = new ViiperTestBackend(child, directory, localApiPort);
+            child.ErrorDataReceived += backend.RecordImportFailure;
+            child.BeginErrorReadLine();
+            return backend;
         }
         catch
         {
-            DeleteWorkspace(directory);
+            if (backend is null) DeleteWorkspace(directory);
+            else backend.Dispose();
             throw;
         }
+    }
+
+    private void RecordImportFailure(object sender, DataReceivedEventArgs args)
+    {
+        const string marker = "handle import:";
+        if (args.Data is not { } line) return;
+        int start = line.IndexOf(marker, StringComparison.Ordinal);
+        if (start >= 0)
+            Volatile.Write(ref _importFailure, line.Substring(start, Math.Min(320, line.Length - start)));
     }
 
     public void Dispose()
@@ -84,6 +102,7 @@ internal sealed class ViiperTestBackend(Process process, DirectoryInfo workingDi
         }
         finally
         {
+            process.ErrorDataReceived -= RecordImportFailure;
             process.Dispose();
             DeleteWorkspace(workingDirectory);
         }

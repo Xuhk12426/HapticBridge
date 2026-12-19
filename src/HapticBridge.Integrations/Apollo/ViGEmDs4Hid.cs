@@ -16,49 +16,86 @@ internal static class ViGEmDs4Hid
     private static readonly DeviceProperty InstanceId = new(new Guid("78C34FC8-104A-4ACA-9EA4-524D52996E57"), 256);
 
     public static FileStream OpenSingleGamepad()
+        => OpenSingleGamepad(false);
+
+    internal static bool HasReadableLegacyGamepad()
+    {
+        try
+        {
+            using var device = OpenSingleGamepad();
+            return true;
+        }
+        catch (IOException) { return false; }
+    }
+
+    internal static bool HasLegacyGamepadCandidate()
+    {
+        HidD_GetHidGuid(out var hidClass);
+        return ReadPresentPaths(hidClass).Any(path => (IsDs4(path) || IsXbox360(path)) && HasExpectedAncestry(path, false));
+    }
+
+    internal static bool HasXbox360Gamepad()
+    {
+        HidD_GetHidGuid(out var hidClass);
+        return ReadPresentPaths(hidClass).Any(path => IsXbox360(path) && HasExpectedAncestry(path, false));
+    }
+
+    private static bool IsDs4(string path) => path.Contains("VID_054C&PID_05C4", StringComparison.OrdinalIgnoreCase) ||
+        path.Contains("VID_054C&PID_09CC", StringComparison.OrdinalIgnoreCase);
+    private static bool IsXbox360(string path) => path.Contains("VID_045E&PID_028E", StringComparison.OrdinalIgnoreCase);
+
+    internal static FileStream OpenVirtualDualSense() => OpenSingleGamepad(true);
+
+    private static FileStream OpenSingleGamepad(bool dualSense)
     {
         HidD_GetHidGuid(out var hidClass);
         bool hidAccessDenied = false;
         var paths = ReadPresentPaths(hidClass)
-            .Where(path => path.Contains("VID_054C&PID_05C4", StringComparison.OrdinalIgnoreCase) ||
-                path.Contains("VID_054C&PID_09CC", StringComparison.OrdinalIgnoreCase))
-            .Where(path => ReadViGEmAncestry(path))
+            .Where(path => dualSense ? path.Contains("VID_054C&PID_0CE6", StringComparison.OrdinalIgnoreCase) :
+                IsDs4(path))
+            .Where(path => HasExpectedAncestry(path, dualSense))
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .Where(path =>
             {
                 using var metadata = CreateFileW(path, 0, 3, 0, 3, 0, 0);
-                if (!metadata.IsInvalid) return HasGamepadDescriptor(metadata);
+                if (!metadata.IsInvalid) return HasGamepadDescriptor(metadata, dualSense);
                 hidAccessDenied |= Marshal.GetLastPInvokeError() == AccessDenied;
                 return false;
             })
             .Take(2).ToArray();
 
-        if (paths.Length == 0 && hidAccessDenied) throw ControllerAccessDenied();
-        if (paths.Length == 0) throw ControllerUnavailable();
+        if (paths.Length == 0 && hidAccessDenied) throw Denied();
+        if (paths.Length == 0) throw Unavailable();
         if (paths.Length > 1)
-            throw new IOException("Several ViGEm DualShock 4 gamepads are present. Leave only the Apollo controller connected.");
+            throw new IOException(dualSense ? "Several USB/IP DualSense gamepads are present." :
+                "Several ViGEm DualShock 4 gamepads are present. Leave only the Apollo controller connected.");
 
         var handle = CreateFileW(paths[0], 0x80000000, 3, 0, 3, 0x40000000, 0);
         if (handle.IsInvalid)
         {
             int error = Marshal.GetLastWin32Error();
             handle.Dispose();
-            if (error == AccessDenied) throw ControllerAccessDenied();
-            if (error is 2 or 3 or 1167) throw ControllerUnavailable();
-            throw new IOException($"Could not open the ViGEm DS4 controller (Windows error {error}).", new Win32Exception(error));
+            if (error == AccessDenied) throw Denied();
+            if (error is 2 or 3 or 1167) throw Unavailable();
+            throw new IOException($"Could not open the selected HID gamepad (Windows error {error}).", new Win32Exception(error));
         }
 
         try
         {
-            if (!ReadViGEmAncestry(paths[0]) || !HasGamepadDescriptor(handle))
-                throw ControllerUnavailable();
+            if (!HasExpectedAncestry(paths[0], dualSense) || !HasGamepadDescriptor(handle, dualSense))
+                throw Unavailable();
             return new FileStream(handle, FileAccess.Read, bufferSize: 1, isAsync: true);
         }
+
         catch
         {
             handle.Dispose();
             throw;
         }
+        IOException Denied() => dualSense ? new IOException("Windows denied shared read access to the virtual DualSense.") :
+            ControllerAccessDenied();
+        IOException Unavailable() => dualSense ? new IOException("Waiting for the USB/IP virtual DualSense HID device.") :
+            ControllerUnavailable();
     }
 
     private static IOException ControllerAccessDenied() =>
@@ -85,7 +122,7 @@ internal static class ViGEmDs4Hid
         throw new IOException("Windows HID interfaces changed repeatedly during enumeration.");
     }
 
-    private static bool ReadViGEmAncestry(string path)
+    private static bool HasExpectedAncestry(string path, bool dualSense)
     {
         var buffer = new byte[4096];
         uint size = (uint)buffer.Length;
@@ -94,14 +131,15 @@ internal static class ViGEmDs4Hid
             type != 0x12 || size < 2 || size > buffer.Length || size % 2 != 0)
             return false;
         string instanceId = Encoding.Unicode.GetString(buffer, 0, (int)size).TrimEnd('\0');
-        return instanceId.Length > 0 && ControllerDetectionService.ReadUsbBus(instanceId) == ControllerDetectionService.UsbBus.ViGEm;
+        return instanceId.Length > 0 && ControllerDetectionService.ReadUsbBus(instanceId) ==
+            (dualSense ? ControllerDetectionService.UsbBus.UsbIp : ControllerDetectionService.UsbBus.ViGEm);
     }
 
-    private static bool HasGamepadDescriptor(SafeFileHandle handle)
+    private static bool HasGamepadDescriptor(SafeFileHandle handle, bool dualSense)
     {
         var attributes = new HidAttributes { Size = Marshal.SizeOf<HidAttributes>() };
         if (!HidD_GetAttributes(handle, ref attributes) || attributes.VendorId != 0x054C ||
-            attributes.ProductId is not (0x05C4 or 0x09CC) ||
+            (dualSense ? attributes.ProductId != 0x0CE6 : attributes.ProductId is not (0x05C4 or 0x09CC)) ||
             !HidD_GetPreparsedData(handle, out nint data)) return false;
         try
         {

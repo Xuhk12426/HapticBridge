@@ -2,11 +2,20 @@ using System.Diagnostics;
 using System.Net;
 using System.Net.NetworkInformation;
 using System.Net.Sockets;
+using System.Security.Cryptography;
+using System.Security.Cryptography.X509Certificates;
 using System.Xml.Linq;
 
 namespace HapticBridge.Integrations.Apollo;
 
 public enum ApolloAudioMode { Unreachable, Unsupported, Available, Enabled }
+
+public sealed record ApolloNetworkAddress(string Adapter, string Address, int Port)
+{
+    public string Endpoint => $"{Address}:{Port}";
+}
+
+public sealed record ApolloHostIdentity(string Uuid, string CertificatePin);
 
 public sealed record ApolloHostStatus(Uri WebUi, ApolloAudioMode AudioMode, bool IsInstalled)
 {
@@ -16,8 +25,11 @@ public sealed record ApolloHostStatus(Uri WebUi, ApolloAudioMode AudioMode, bool
     public bool IsRunning { get; init; }
     public bool CanStart { get; init; }
     public bool UsesDualShock4 { get; init; }
+    public bool HasRunningApp { get; init; }
     public IReadOnlyList<string> Addresses { get; init; } = [];
     public string? HotspotAddress { get; init; }
+    public IReadOnlyList<ApolloNetworkAddress> NetworkAddresses { get; init; } = [];
+    public ApolloNetworkAddress? HotspotNetworkAddress { get; init; }
     public string? HostName { get; init; }
 }
 
@@ -32,6 +44,46 @@ public sealed class ApolloHostClient(ApolloIntegration apollo)
         Timeout = TimeSpan.FromSeconds(2),
         MaxResponseContentBufferSize = 64 * 1024
     };
+
+    /// <summary>Reads the identity of the configured local Apollo host for a pinned association request.</summary>
+    public async Task<ApolloHostIdentity?> ReadLocalIdentityAsync(CancellationToken cancellationToken = default)
+    {
+        string? runningExecutable = ApolloIntegration.RunningHostExecutable(out _);
+        string installedExecutable = ApolloIntegration.InstalledExecutable;
+        var source = string.IsNullOrEmpty(runningExecutable) ||
+            string.Equals(runningExecutable, installedExecutable, StringComparison.OrdinalIgnoreCase)
+            ? apollo : new RunningApolloConfiguration(runningExecutable);
+        var config = source.ReadConfiguration();
+        string? configDirectory = Path.IsPathFullyQualified(source.ConfigurationPath)
+            ? Path.GetDirectoryName(source.ConfigurationPath)
+            : Path.IsPathFullyQualified(installedExecutable)
+                ? Path.Combine(Path.GetDirectoryName(installedExecutable)!, "config") : null;
+        if (configDirectory is null) return null;
+        string? certificatePath = ResolveCertificatePath(configDirectory, config);
+        if (certificatePath is null || !File.Exists(certificatePath)) return null;
+
+        var (serverInfo, _) = GetLocalEndpoints(config.RawSettings.GetValueOrDefault("port"));
+        try
+        {
+            string response = await Client.GetStringAsync(serverInfo, cancellationToken).ConfigureAwait(false);
+            var root = XDocument.Parse(response).Root;
+            string? rawUuid = (string?)root?.Element("uniqueid");
+            if (root?.Name != "root" || root.Attribute("status_code")?.Value != "200" ||
+                !Guid.TryParseExact(rawUuid, "D", out Guid uuid)) return null;
+
+            using var certificate = X509Certificate2.CreateFromPem(await File.ReadAllTextAsync(certificatePath, cancellationToken)
+                .ConfigureAwait(false));
+            DateTime now = DateTime.UtcNow;
+            if (now < certificate.NotBefore.ToUniversalTime() || now > certificate.NotAfter.ToUniversalTime()) return null;
+            string pin = Convert.ToHexString(certificate.GetCertHash(HashAlgorithmName.SHA256)).ToLowerInvariant();
+            return new(uuid.ToString("D").ToLowerInvariant(), pin);
+        }
+        catch (Exception error) when (error is HttpRequestException or OperationCanceledException or IOException or
+            UnauthorizedAccessException or System.Xml.XmlException or CryptographicException or ArgumentException)
+        {
+            return null;
+        }
+    }
 
     public async Task<ApolloHostStatus> InspectAsync()
     {
@@ -57,8 +109,10 @@ public sealed class ApolloHostClient(ApolloIntegration apollo)
             TrustedInstalledExecutable = TrustedInstalledExecutable(installedExecutable, runningExecutable),
             CanStart = Path.IsPathFullyQualified(installedExecutable) && File.Exists(installedExecutable),
             UsesDualShock4 = string.Equals(config.Gamepad, "ds4", StringComparison.OrdinalIgnoreCase),
-            Addresses = lanAddresses,
-            HotspotAddress = hotspotAddress
+            Addresses = lanAddresses.Select(address => FormatLanAddress(IPAddress.Parse(address.Address), address.Port)).ToArray(),
+            HotspotAddress = hotspotAddress is null ? null : FormatLanAddress(IPAddress.Parse(hotspotAddress.Address), hotspotAddress.Port),
+            NetworkAddresses = lanAddresses,
+            HotspotNetworkAddress = hotspotAddress
         };
         try
         {
@@ -69,6 +123,9 @@ public sealed class ApolloHostClient(ApolloIntegration apollo)
             {
                 AudioMode = mode,
                 IsRunning = running || mode != ApolloAudioMode.Unreachable,
+                HasRunningApp = string.Equals((string?)root?.Element("state"), "SUNSHINE_SERVER_BUSY",
+                    StringComparison.OrdinalIgnoreCase) ||
+                    (int.TryParse((string?)root?.Element("currentgame"), out int game) && game != 0),
                 HostName = mode == ApolloAudioMode.Unreachable ? null : (string?)root?.Element("hostname")
             };
         }
@@ -121,7 +178,7 @@ public sealed class ApolloHostClient(ApolloIntegration apollo)
         public override string ConfigurationPath => Path.Combine(Path.GetDirectoryName(executable)!, "config", "sunshine.conf");
     }
 
-    private static (IReadOnlyList<string> Lan, string? Hotspot) ReadAddresses(int port)
+    private static (IReadOnlyList<ApolloNetworkAddress> Lan, ApolloNetworkAddress? Hotspot) ReadAddresses(int port)
     {
         try
         {
@@ -131,20 +188,20 @@ public sealed class ApolloHostClient(ApolloIntegration apollo)
                 .Where(adapter => adapter.OperationalStatus == OperationalStatus.Up &&
                     adapter.NetworkInterfaceType is NetworkInterfaceType.Wireless80211 or NetworkInterfaceType.Ethernet)
                 .Where(adapter => !WindowsMobileHotspot.IsHotspotAdapter(adapter))
-                .Select(adapter => adapter.GetIPProperties())
+                .Select(adapter => (adapter.Name, Ip: adapter.GetIPProperties()))
                 .ToArray();
-            var routed = adapters.Where(properties => properties.GatewayAddresses.Any(gateway =>
+            var routed = adapters.Where(adapter => adapter.Ip.GatewayAddresses.Any(gateway =>
                 gateway.Address.AddressFamily == AddressFamily.InterNetwork && !gateway.Address.Equals(IPAddress.Any))).ToArray();
             var lan = (routed.Length > 0 ? routed : adapters)
-                .SelectMany(properties => properties.UnicastAddresses.Select(address => address.Address))
-                .Where(address => address.AddressFamily == AddressFamily.InterNetwork &&
-                    !IPAddress.IsLoopback(address) && !address.Equals(IPAddress.Any) &&
-                    !address.ToString().StartsWith("169.254.", StringComparison.Ordinal))
-                .Distinct()
-                .Take(4)
-                .Select(address => FormatLanAddress(address, port))
+                .SelectMany(adapter => adapter.Ip.UnicastAddresses
+                    .Select(address => (adapter.Name, address.Address)))
+                .Where(entry => entry.Address.AddressFamily == AddressFamily.InterNetwork &&
+                    !IPAddress.IsLoopback(entry.Address) && !entry.Address.Equals(IPAddress.Any) &&
+                    !entry.Address.ToString().StartsWith("169.254.", StringComparison.Ordinal))
+                .DistinctBy(entry => entry.Address)
+                .Select(entry => new ApolloNetworkAddress(entry.Name, entry.Address.ToString(), port))
                 .ToArray();
-            return (lan, hotspot is null ? null : FormatLanAddress(hotspot, port));
+            return (lan, hotspot is null ? null : new ApolloNetworkAddress("PC hotspot", hotspot.ToString(), port));
         }
         catch (NetworkInformationException) { return ([], null); }
     }

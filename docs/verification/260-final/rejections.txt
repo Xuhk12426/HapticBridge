@@ -1,0 +1,5 @@
+HapticBridge.dll 1 HapticBridge.dll has an invalid or unexpected signature.
+HapticBridge.package.json 1 The package manifest signature is invalid.
+HapticBridge.package.sig 1 The package manifest signature is invalid.
+Assets/DualSense-MIT.txt 1 The package file failed integrity verification: Assets/DualSense-MIT.txt
+HapticBridge.exe has an invalid or unexpected signature.

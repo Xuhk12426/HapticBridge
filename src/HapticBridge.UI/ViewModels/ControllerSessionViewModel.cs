@@ -37,7 +37,7 @@ public sealed class ControllerSessionViewModel : ViewModelBase
         _ds4WindowsRunning = ds4WindowsRunning;
         _run = run;
         _prepareAccess = prepareAccess;
-        StartCommand = new AsyncRelayCommand(StartAsync, () => !IsRunning);
+        StartCommand = new AsyncRelayCommand(StartAsync, () => !IsRunning && BlockStart?.Invoke() != true);
         StopCommand = new AsyncRelayCommand(StopAsync, () => IsRunning);
     }
 
@@ -45,6 +45,8 @@ public sealed class ControllerSessionViewModel : ViewModelBase
     public ICommand StopCommand { get; }
     public event Action<string>? UnexpectedDisconnect;
     public bool IsRunning => _stop is not null;
+    internal Func<bool>? BlockStart { get; set; }
+    internal ControllerModeOwnership? Ownership { get; set; }
     public string Status { get => _status; private set => SetProperty(ref _status, value); }
     public bool HasInput => TestInput.HasValue;
     public string ConnectionTitle => HasInput ? "Controller connected" :
@@ -63,13 +65,18 @@ public sealed class ControllerSessionViewModel : ViewModelBase
         }
     }
 
-    internal Task StartAsync()
+    internal Task StartAsync() => StartAsync(automatic: false);
+
+    internal Task StartAsync(bool automatic)
     {
         if (IsRunning) return _session ?? Task.CompletedTask;
+        if (BlockStart?.Invoke() == true) return Task.CompletedTask;
+        var lease = Ownership?.TryAcquire(ControllerMode.LegacyCortex);
+        if (Ownership is not null && lease is null) return Task.CompletedTask;
         var stop = new CancellationTokenSource();
         _stop = stop;
         RunningChanged();
-        return _session = RunAsync(stop);
+        return _session = RunAsync(stop, lease, automatic);
     }
 
     public async Task StopAsync()
@@ -78,7 +85,7 @@ public sealed class ControllerSessionViewModel : ViewModelBase
         if (_session is { } session) await session;
     }
 
-    private async Task RunAsync(CancellationTokenSource stop)
+    private async Task RunAsync(CancellationTokenSource stop, ControllerModeOwnership.Lease? lease, bool automatic)
     {
         Status = "Checking Apollo input and VIIPER…";
         var token = stop.Token;
@@ -87,7 +94,7 @@ public sealed class ControllerSessionViewModel : ViewModelBase
             var (apollo, ds4) = await Task.Run(() => (_apolloRunning(), _ds4WindowsRunning()), token);
             if (!apollo) throw new InvalidOperationException("Start Apollo and connect the Artemis controller first.");
             if (ds4) throw new InvalidOperationException("Close DS4Windows before enabling haptics here.");
-            if (_prepareAccess is not null)
+            if (!automatic && _prepareAccess is not null)
             {
                 Status = "Checking HidHide access…";
                 var access = await Task.Run(_prepareAccess, token);
@@ -132,6 +139,7 @@ public sealed class ControllerSessionViewModel : ViewModelBase
             _stop = null;
             TestInput = null;
             stop.Dispose();
+            lease?.Dispose();
             RunningChanged();
         }
     }

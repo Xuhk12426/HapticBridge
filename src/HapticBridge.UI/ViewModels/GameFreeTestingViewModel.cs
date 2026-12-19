@@ -50,6 +50,7 @@ public sealed class GameFreeTestingViewModel : ViewModelBase
     }
 
     public bool IsPlaying => _stop is not null;
+    internal bool UsesControllerDuringTest { get; private set; }
     public string Status { get => _status; private set => SetProperty(ref _status, value); }
     public bool IsChallengeActive { get => _isChallengeActive; private set => SetProperty(ref _isChallengeActive, value); }
     public int CompletedCues { get => _completedCues; private set => SetProperty(ref _completedCues, value); }
@@ -76,7 +77,7 @@ public sealed class GameFreeTestingViewModel : ViewModelBase
         Status = dualSense
             ? "Beat complete. The virtual DualSense received alternating left and right cues."
             : $"Windows played {frames:N0} test frames on {endpoint.FriendlyName}. You should have heard two tones.";
-    });
+    }, dualSense);
 
     private Task PlayChallengeAsync() => RunTestAsync(async token =>
     {
@@ -90,13 +91,14 @@ public sealed class GameFreeTestingViewModel : ViewModelBase
             CompletedCues++;
         }
         Status = $"Pulse Trail complete. All {CueCount} inputs were received and their cues were sent.";
-    });
+    }, true);
 
-    private async Task RunTestAsync(Func<CancellationToken, Task> test)
+    private async Task RunTestAsync(Func<CancellationToken, Task> test, bool usesController)
     {
         if (IsPlaying) return;
         using var stop = new CancellationTokenSource();
         _stop = stop;
+        UsesControllerDuringTest = usesController;
         CommandManager.InvalidateRequerySuggested();
         Status = "Checking Windows playback devices…";
         try
@@ -109,6 +111,7 @@ public sealed class GameFreeTestingViewModel : ViewModelBase
         {
             IsChallengeActive = false;
             _stop = null;
+            UsesControllerDuringTest = false;
             CommandManager.InvalidateRequerySuggested();
         }
     }

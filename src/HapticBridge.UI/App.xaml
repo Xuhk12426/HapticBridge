@@ -5,115 +5,35 @@
              Startup="Application_Startup">
     <Application.Resources>
         <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="Themes/Controls.xaml" />
+            </ResourceDictionary.MergedDictionaries>
             <converters:HealthStateToBrushConverter x:Key="HealthBrushConverter" />
             <converters:HealthStateToBackgroundBrushConverter x:Key="HealthBgBrushConverter" />
             <BooleanToVisibilityConverter x:Key="BoolToVisConverter" />
 
-            <!-- Colors: Windows 11 Dark Theme palette inspired by EarTrumpet -->
-            <Color x:Key="BgColor">#11151E</Color>
-            <Color x:Key="CardBgColor">#181F2C</Color>
-            <Color x:Key="CardBorderColor">#303C51</Color>
-            <Color x:Key="TextColorPrimary">#FAFAFA</Color>
-            <Color x:Key="TextColorSecondary">#AEBAD0</Color>
-            <Color x:Key="AccentColor">#3B82F6</Color>
-            <Color x:Key="AccentHoverColor">#2563EB</Color>
-
-            <SolidColorBrush x:Key="BgBrush" Color="{StaticResource BgColor}" />
-            <SolidColorBrush x:Key="CardBgBrush" Color="{StaticResource CardBgColor}" />
-            <SolidColorBrush x:Key="CardBorderBrush" Color="{StaticResource CardBorderColor}" />
-            <SolidColorBrush x:Key="TextPrimaryBrush" Color="{StaticResource TextColorPrimary}" />
-            <SolidColorBrush x:Key="TextSecondaryBrush" Color="{StaticResource TextColorSecondary}" />
-            <SolidColorBrush x:Key="AccentBrush" Color="{StaticResource AccentColor}" />
-
-            <!-- Card Style -->
-            <Style x:Key="DashboardCardStyle" TargetType="Border">
-                <Setter Property="Background" Value="{StaticResource CardBgBrush}" />
-                <Setter Property="BorderBrush" Value="{StaticResource CardBorderBrush}" />
-                <Setter Property="BorderThickness" Value="1" />
-                <Setter Property="CornerRadius" Value="8" />
-                <Setter Property="Padding" Value="14,12" />
-                <Setter Property="Margin" Value="0,0,0,10" />
-            </Style>
-
-            <!-- Primary Action Button Style -->
-            <Style x:Key="KeyboardFocus" TargetType="Control">
-                <Setter Property="Template">
-                    <Setter.Value>
-                        <ControlTemplate>
-                            <Border BorderBrush="#D6E9FF" BorderThickness="2" CornerRadius="7" Margin="-2" />
-                        </ControlTemplate>
-                    </Setter.Value>
-                </Setter>
-            </Style>
-            <Style x:Key="PrimaryButtonStyle" TargetType="Button">
-                <Setter Property="FocusVisualStyle" Value="{StaticResource KeyboardFocus}" />
-                <Setter Property="Background" Value="#2563EB" />
-                <Setter Property="Foreground" Value="#FFFFFF" />
-                <Setter Property="FontSize" Value="14" />
-                <Setter Property="FontWeight" Value="SemiBold" />
-                <Setter Property="Padding" Value="16,10" />
-                <Setter Property="BorderThickness" Value="0" />
-                <Setter Property="Cursor" Value="Hand" />
-                <Setter Property="Template">
-                    <Setter.Value>
-                        <ControlTemplate TargetType="Button">
-                            <Border x:Name="border"
-                                    Background="{TemplateBinding Background}"
-                                    CornerRadius="6"
-                                    Padding="{TemplateBinding Padding}">
-                                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
-                            </Border>
-                            <ControlTemplate.Triggers>
-                                <Trigger Property="IsEnabled" Value="False">
-                                    <Setter TargetName="border" Property="Background" Value="#394254" />
-                                    <Setter Property="Foreground" Value="#B8C2D1" />
-                                </Trigger>
-                                <Trigger Property="IsMouseOver" Value="True">
-                                    <Setter TargetName="border" Property="Background" Value="#1D4ED8" />
-                                </Trigger>
-                                <Trigger Property="IsPressed" Value="True">
-                                    <Setter TargetName="border" Property="Background" Value="#1E40AF" />
-                                </Trigger>
-                            </ControlTemplate.Triggers>
-                        </ControlTemplate>
-                    </Setter.Value>
-                </Setter>
-            </Style>
-
-            <!-- Secondary Action Button Style -->
-            <Style x:Key="SecondaryButtonStyle" TargetType="Button">
-                <Setter Property="FocusVisualStyle" Value="{StaticResource KeyboardFocus}" />
-                <Setter Property="Background" Value="#3F3F46" />
-                <Setter Property="Foreground" Value="#FAFAFA" />
-                <Setter Property="FontSize" Value="14" />
-                <Setter Property="FontWeight" Value="SemiBold" />
-                <Setter Property="Padding" Value="16,10" />
-                <Setter Property="BorderThickness" Value="1" />
-                <Setter Property="BorderBrush" Value="#52525B" />
-                <Setter Property="Cursor" Value="Hand" />
-                <Setter Property="Template">
-                    <Setter.Value>
-                        <ControlTemplate TargetType="Button">
-                            <Border x:Name="border"
-                                    Background="{TemplateBinding Background}"
-                                    BorderBrush="{TemplateBinding BorderBrush}"
-                                    BorderThickness="{TemplateBinding BorderThickness}"
-                                    CornerRadius="6"
-                                    Padding="{TemplateBinding Padding}">
-                                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
-                            </Border>
-                            <ControlTemplate.Triggers>
-                                <Trigger Property="IsMouseOver" Value="True">
-                                    <Setter TargetName="border" Property="Background" Value="#52525B" />
-                                </Trigger>
-                                <Trigger Property="IsPressed" Value="True">
-                                    <Setter TargetName="border" Property="Background" Value="#71717A" />
-                                </Trigger>
-                            </ControlTemplate.Triggers>
-                        </ControlTemplate>
-                    </Setter.Value>
-                </Setter>
-            </Style>
+            <SolidColorBrush x:Key="BgBrush" Color="#11151E" />
+            <SolidColorBrush x:Key="CardBgBrush" Color="#181F2C" />
+            <SolidColorBrush x:Key="CardBorderBrush" Color="#303C51" />
+            <SolidColorBrush x:Key="TextPrimaryBrush" Color="#F1F5FC" />
+            <SolidColorBrush x:Key="TextSecondaryBrush" Color="#AEBAD0" />
+            <SolidColorBrush x:Key="InputBrush" Color="#111925" />
+            <SolidColorBrush x:Key="ControlBorderBrush" Color="#667A98" />
+            <SolidColorBrush x:Key="ControlBrush" Color="#253146" />
+            <SolidColorBrush x:Key="HoverBrush" Color="#30415B" />
+            <SolidColorBrush x:Key="PressedBrush" Color="#3B4F6C" />
+            <SolidColorBrush x:Key="PopupBrush" Color="#1D283A" />
+            <SolidColorBrush x:Key="DisabledBrush" Color="#202838" />
+            <SolidColorBrush x:Key="DisabledTextBrush" Color="#96A3B8" />
+            <SolidColorBrush x:Key="SelectionBrush" Color="#284570" />
+            <SolidColorBrush x:Key="AccentBrush" Color="#93C5FD" />
+            <SolidColorBrush x:Key="ActionBrush" Color="#2563EB" />
+            <SolidColorBrush x:Key="ActionHoverBrush" Color="#1D4ED8" />
+            <SolidColorBrush x:Key="ActionPressedBrush" Color="#1E40AF" />
+            <SolidColorBrush x:Key="OnActionBrush" Color="#FFFFFF" />
+            <SolidColorBrush x:Key="ErrorBrush" Color="#FFB3AA" />
+            <SolidColorBrush x:Key="WarningBrush" Color="#FCD34D" />
+            <SolidColorBrush x:Key="SuccessBrush" Color="#86EFAC" />
         </ResourceDictionary>
     </Application.Resources>
 </Application>

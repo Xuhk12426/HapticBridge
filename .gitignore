@@ -1,8 +1,11 @@
-**/bin/
-**/obj/
-.cache/
+# Build and tool directories
+bin/
+obj/
 .tools/
-build/
-release/
+.cache/
+/build/phase3-windows/
+/build/phase3-pairing/
+/build/phase3-direct-test/
 *.user
-*.log
+*.suo
+.vs/
