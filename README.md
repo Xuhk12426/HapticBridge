@@ -8,13 +8,24 @@ Unlike ordinary audio-to-haptics conversion, the feedback comes from the dedicat
 
 ## Download
 
-**Latest release: 2.6.0**
+**Latest release: 2.6.1**
 
-- [Windows x64](https://github.com/Xuhk12426/HapticBridge/releases/download/v2.6.0/HapticBridge-2.6.0-Windows-x64.zip)
-- [Android ARM64](https://github.com/Xuhk12426/HapticBridge/releases/download/v2.6.0/HapticBridge-Mobile-2.6.0-arm64-v8a.apk) (most Android phones)
-- [Other Android versions and release notes](https://github.com/Xuhk12426/HapticBridge/releases/tag/v2.6.0)
+- [Windows x64](https://github.com/Xuhk12426/HapticBridge/releases/download/v2.6.1/HapticBridge-2.6.1-Windows-x64.zip)
+- [Android ARM64](https://github.com/Xuhk12426/HapticBridge/releases/download/v2.6.1/HapticBridge-Mobile-2.6.1-arm64-v8a.apk) (most Android phones)
+- [Other Android versions and release notes](https://github.com/Xuhk12426/HapticBridge/releases/tag/v2.6.1)
 
-[Checksums](https://github.com/Xuhk12426/HapticBridge/releases/download/v2.6.0/SHA256SUMS.txt) · [Source archive](https://github.com/Xuhk12426/HapticBridge/releases/download/v2.6.0/HapticBridge-2.6.0-Corresponding-Source.zip) · [Previous releases](https://github.com/Xuhk12426/HapticBridge/releases)
+[Checksums](https://github.com/Xuhk12426/HapticBridge/releases/download/v2.6.1/SHA256SUMS.txt) · [Source archive](https://github.com/Xuhk12426/HapticBridge/releases/download/v2.6.1/HapticBridge-2.6.1-Corresponding-Source.zip) · [Previous releases](https://github.com/Xuhk12426/HapticBridge/releases)
+
+## New in 2.6.1
+
+- **Profile G on Kishi V2 Pro:** compare reconstructed effects with the original Profile E waveform using the same controller. Five preview targets are available, including the Ultra and V3 series.
+- Improved single-band reconstruction for the Kishi Ultra, particularly mixed frequencies, textures and frequency changes.
+- Fixed Android 10 updater signing metadata handling and improved installation retry.
+- Improved Windows audio capture recovery from small gaps and overlaps without adding unnecessary buffering.
+
+The existing UI, Profile E and Apollo/Artemis integration are preserved. Sensa HD and integrated streaming remain experimental.
+
+[2.6.1 release notes](https://github.com/Xuhk12426/HapticBridge/releases/tag/v2.6.1) · [Qualification report](https://github.com/Xuhk12426/HapticBridge/blob/v2.6.1/docs/verification/261/REPORT.md)
 
 ## New in 2.6.0
 
@@ -31,21 +42,21 @@ The Kishi V2 Pro's existing native HyperSense implementation is unchanged. Profi
 
 See the [2.6.0 release notes](https://github.com/Xuhk12426/HapticBridge/releases/tag/v2.6.0) for the full list of changes since 2.5.3, including the eight alpha releases.
 
-### Sensa HD haptics
+## Sensa HD haptics
 
 The V2 Pro accepts a stereo PCM waveform directly, but the newer Sensa HD controllers use a different protocol. Instead of sending individual PCM samples, HapticBridge has to describe the vibration using frequencies, amplitudes and, where supported, separate transient effects.
 
 The new renderer analyzes the incoming DualSense signal in real time, separates its frequency components and reconstructs the closest effect it can represent on each controller. For example, a controller supporting three frequency bands can reproduce more of a mixed vibration than one supporting a single band. This conversion is lossy; it is not the same as sending the original PCM waveform.
 
-During development, I used automated waveform comparisons to test frequency tracking, rapid changes, simultaneous tones and impacts. In the final XL dual-carrier stereo tests, the mean digital reconstruction error across 48 randomized clips decreased by about 37% compared with corrected Alpha 8. Broadband effects are still difficult to reproduce accurately.
+During development, I used automated waveform comparisons to test frequency tracking, rapid changes, simultaneous tones and impacts. In the final XL dual-carrier stereo tests, the mean digital reconstruction error across 48 randomized clips decreased by about 37% compared with corrected Alpha 8. In 2.6.1, the Ultra renderer now fits its single available carrier directly. Synthetic texture reconstruction error decreased from 0.3862 to 0.0263 (about 93%), and the close-frequency fixture improved by about 93%. Other Sensa HD routes retained their previous encoded output. Broadband effects are still difficult to reproduce accurately.
 
-I don't have a physical Sensa HD controller to test with, so this support is experimental. The benchmarks measure digital reconstruction, not how the vibration actually feels. [Technical release notes](docs/RELEASE_2.6.0.md) · [Test results](docs/verification/260-final/REPORT.md)
+I don't have a physical Sensa HD controller to test with, so this support is experimental. The benchmarks measure digital reconstruction, not how the vibration actually feels. [2.6.0 technical notes](docs/RELEASE_2.6.0.md) · [2.6.1 test results](https://github.com/Xuhk12426/HapticBridge/blob/v2.6.1/docs/verification/261/REPORT.md)
 
 ## Controller compatibility
 
 | Controller | Haptics | Status |
 | --- | --- | --- |
-| Razer Kishi V2 Pro | HyperSense, native stereo PCM (E) | Physically tested in earlier 2.x releases |
+| Razer Kishi V2 Pro | HyperSense, native stereo PCM (E); reconstruction preview (G) | E physically tested in earlier 2.x releases; G preview software-tested |
 | Razer Kishi Ultra | Sensa HD (F/G), one band per grip | Experimental |
 | Razer Kishi V3 Pro | Sensa HD (F/G), up to three bands and two transients | Experimental |
 | Razer Kishi V3 Pro XL (`0727`) | Sensa HD (F/G), negotiated HID mode | Experimental |
@@ -57,9 +68,9 @@ Controller input compatibility does not necessarily mean native haptics are supp
 
 - **E — HyperSense Native:** for the Kishi V2 Pro. Preserves independent signed PCM16 waveforms at 100% strength without host-side attenuation, while retaining firmware protections.
 - **F — Sensa HD Direct:** device-specific rendering and USB transport options.
-- **G — Sensa HD Universal:** a common effects renderer that adapts to the supported Sensa HD USB transports. This is not the official Razer runtime and does not automatically support every Sensa HD controller.
+- **G — Sensa HD Universal:** a common effects renderer that adapts to supported Sensa HD USB transports. On the V2 Pro, G reconstructs effects and plays them through the existing HyperSense PCM transport for comparison. This is not the official Razer runtime and does not automatically support every Sensa HD controller.
 
-F and G share the reconstruction engine, but F allows device-specific mode selection while G automatically chooses a rendering mode for the detected controller.
+F and G share much of the reconstruction engine, but F allows device-specific mode selection while G automatically chooses a rendering mode for the detected Sensa HD controller. The V2 Pro preview lets you select the device constraints manually for comparison.
 
 ### Why Profile G exists
 
@@ -69,9 +80,27 @@ During Alpha 6, I experimented with the official Android Interhaptics engine and
 
 The current G implementation follows the same general idea with an independent provider: it creates a common representation of the haptic effects, then adapts and encodes them for the controller's USB protocol. It does not use the official Interhaptics engine for controller output, and each new controller still needs a compatible USB backend.
 
-The longer-term goal is to investigate Razer's actual Android haptic implementation and bring G closer to the original idea. I also want to make the reconstruction algorithm testable on my Kishi V2 Pro by converting the reconstructed effects back into PCM where necessary, so I can compare them directly with Profile E. This would not establish physical Sensa HD fidelity on other controllers.
+The longer-term goal is to investigate Razer's actual Android haptic implementation and bring G closer to the original idea. The 2.6.1 research confirmed the public engine's provider interfaces but could not establish Cortex Mobile's internal rendering path or obtain the official Android Sensa controller provider. The production renderer therefore remains independent of Interhaptics.
 
-[Original Alpha 6 research](docs/RELEASE_2.6.0-alpha.6.md) · [Current Profile G implementation](docs/PROFILE_G_UNIVERSAL.md)
+[Original Alpha 6 research](docs/RELEASE_2.6.0-alpha.6.md) · [2.6.1 Android research](https://github.com/Xuhk12426/HapticBridge/blob/v2.6.1/docs/SENSA_ANDROID_RESEARCH_2.6.1.md) · [Current Profile G implementation](https://github.com/Xuhk12426/HapticBridge/blob/v2.6.1/docs/PROFILE_G_UNIVERSAL.md)
+
+### Testing Profile G on a Kishi V2 Pro
+
+Since the V2 Pro is the controller I own, 2.6.1 adds a way to test the Sensa HD reconstruction algorithm without buying another controller.
+
+Connect the V2 Pro, open **Devices → Review rendering options**, and choose a Profile G target:
+
+- V2 reference effects
+- Kishi Ultra
+- Kishi V3 Pro
+- Kishi V3 Pro XL HID
+- Kishi V3 Pro XL Android dual-carrier
+
+G runs the production reconstruction algorithm, encodes and decodes the effects using the selected target's limits, and synthesizes the result back into stereo PCM. This includes the frequency and amplitude quantization of the simulated route. The V2 Pro receives its normal HyperSense PCM packets, not newer Sensa HD USB commands.
+
+Try the same Studio cue, imported WAV or game with E and G to compare the original and reconstructed waveforms. E remains the default; G approval lasts for the current USB attachment. Return to E using the same selector.
+
+This is an experimental reconstruction preview, not native Sensa HD protocol support on the V2 Pro. The preview uses the V2 Pro's own actuators, so it cannot reproduce or verify the actual physical response of the Ultra or V3 series. Physical preview testing is still pending.
 
 ### Games tested with native haptics
 
@@ -80,7 +109,7 @@ The longer-term goal is to investigate Razer's actual Android haptic implementat
 | Ace Combat 8 | 2.5.1 | Kishi V2 Pro, Profile E | Haptics working, comparable to earlier versions |
 | Horizon Forbidden West | 2.5.1 | Kishi V2 Pro, Profile E | Haptics working |
 
-These are my earlier hands-on tests, not new 2.6.0 physical tests. The gameplay transport mode was not recorded. Other games supporting DualSense haptics may work, but have not all been tested.
+These are my earlier hands-on tests, not new 2.6.1 physical tests. The gameplay transport mode was not recorded. Other games supporting DualSense haptics may work, but have not all been tested.
 
 ## Getting started
 
@@ -102,7 +131,7 @@ If you want to stream the game itself, choose **Stream to phone** in Play. The A
 
 Pair both services, then check that the Windows companion, VIIPER controller and Android USB device are ready before launching a game.
 
-Apollo host connection, pairing and library access were tested on an emulator. Actual gameplay streaming, simultaneous input and haptics, and session recovery still need end-to-end testing. I recommend keeping your existing working setup if you rely on integrated streaming.
+Apollo host connection, pairing and library access were tested on an emulator. The existing connection correction was preserved in 2.6.1 and automated integration tests passed. Actual gameplay streaming, simultaneous input and haptics, and session recovery still need end-to-end testing. I recommend keeping your existing working setup if you rely on integrated streaming.
 
 ### Testing without a PC
 
@@ -116,15 +145,17 @@ Both apps can now check for new releases automatically. Windows verifies the exp
 
 **Windows:** The binaries use the existing self-signed HapticBridge certificate. Windows may report an untrusted publisher. Check the release checksum and extract the complete ZIP, including the signed package manifest.
 
-**Android 10:** If updating from an older version using the in-app updater fails with an identity, version or signer warning, download the matching APK directly from the release page and open it to update in place. All four official APKs include Artemis. Keep your installed app and its data; do not uninstall to bypass a signature mismatch.
+**Android 10:** 2.6.1 fixes archive signing metadata handling. System installation confirmation, cancellation and retry passed in a QA test on Android 10. If updating from an older version using the in-app updater still fails with an identity, version or signer warning, download the matching APK directly from the release page and open it to update in place. All four official APKs include Artemis. Keep your installed app and its data; do not uninstall to bypass a signature mismatch.
 
 ## Testing and known issues
 
-For 2.6.0, the Windows interoperability suite passed 198 tests, and the integrated Android build succeeded on all four supported architectures. Clean installation and signed APK upgrade were tested on an Android 10 x86_64 emulator. The Windows package verifier rejected damaged or incorrectly signed test files.
+For 2.6.1, Windows passed 199/199 tests and the integrated Artemis Android suite passed 52/52. All four Android ABI builds succeeded. A signed upgrade from 2.6.0 passed on an Android 10 x86_64 emulator, and a separate updater fixture passed installation confirmation, cancellation and retry. The Windows package verifier and rollback tests passed.
 
-Physical Sensa HD output, live integrated gameplay and the complete Android in-app installation flow have not been qualified. Windows silent loopback tests also recorded occasional discontinuities; actual game audio continuity has not been established.
+Windows now corrects bounded capture discontinuities; three silent WASAPI probes recorded no timestamp errors, although position variations and discontinuity flags were still observed. Actual game PCM continuity has not been established.
 
-More details and reproducible tests are in the [final qualification report](docs/verification/260-final/REPORT.md). If you encounter a problem, please open an [issue](https://github.com/Xuhk12426/HapticBridge/issues) with your app version, phone, controller model and relevant logs. Don't include pairing secrets.
+Physical V2 Pro preview comparisons, Sensa HD actuator output, USB reconnection and sustained integrated gameplay still need testing. The official Android Sensa provider remains unconfirmed, and the offline Interhaptics full reinitialization experiment still fails in host emulation.
+
+More details and reproducible tests are in the [2.6.1 qualification report](https://github.com/Xuhk12426/HapticBridge/blob/v2.6.1/docs/verification/261/REPORT.md). If you encounter a problem, please open an [issue](https://github.com/Xuhk12426/HapticBridge/issues) with your app version, phone, controller model and relevant logs. Don't include pairing secrets.
 
 <details>
 <summary><strong>Historical screenshots — 2.5.1</strong> (not the redesigned 2.6.0 UI)</summary>
@@ -161,13 +192,15 @@ Earlier emulator and simulated Windows fixture captures are retained for referen
 - [x] Automatic updates on Windows and Android.
 - [x] Release 2.6.0 with redesigned native interfaces and Profiles F and G.
 
-### 2.6.1 — Haptics and reliability
+### 2.6.1 — Haptics and reliability (released)
 
-- [ ] Address remaining 2.6.0 issues, including Android 10 updater compatibility, audio capture continuity and streaming reliability.
-- [ ] Investigate the Android Nexus/Cortex haptic implementation and official Windows Sensa HD provider.
-- [ ] Improve Profile G's automatic rendering and investigate native Interhaptics integration.
-- [ ] Add a Profile G reconstruction preview for the Kishi V2 Pro, with selectable Sensa HD device constraints for comparison against Profile E.
-- [ ] Improve the reconstruction algorithm where testing shows meaningful gains.
+- [x] Fix Android 10 updater signing metadata handling and test installation retry.
+- [x] Improve Windows audio discontinuity recovery and preserve the Apollo/Artemis connection fixes.
+- [x] Add Profile G reconstruction preview for the Kishi V2 Pro with five selectable targets.
+- [x] Improve Ultra single-band reconstruction and preserve existing Sensa HD route encodings.
+- [x] Investigate public Interhaptics provider interfaces and document the remaining Android research blockers.
+
+Physical testing and further Android provider research remain open; the latter continues in 2.7.0.
 
 ### 2.6.2 — Frontend rewrite
 
@@ -280,7 +313,7 @@ Controller input and haptic feedback are separate checks. If your controller or 
 
 ## Build from source
 
-For the exact 2.6.0 release inputs, use the [corresponding source archive](https://github.com/Xuhk12426/HapticBridge/releases/download/v2.6.0/HapticBridge-2.6.0-Corresponding-Source.zip) and [release manifest](https://github.com/Xuhk12426/HapticBridge/releases/download/v2.6.0/manifest.json). The released code is tagged [v2.6.0](https://github.com/Xuhk12426/HapticBridge/tree/v2.6.0).
+For the exact 2.6.1 release inputs, use the [corresponding source archive](https://github.com/Xuhk12426/HapticBridge/releases/download/v2.6.1/HapticBridge-2.6.1-Corresponding-Source.zip) and [release manifest](https://github.com/Xuhk12426/HapticBridge/releases/download/v2.6.1/manifest.json). The released code is tagged [v2.6.1](https://github.com/Xuhk12426/HapticBridge/tree/v2.6.1).
 
 Use the .NET 10 SDK on Windows x64 for the Windows application:
 
@@ -291,9 +324,9 @@ dotnet publish src/HapticBridge.UI -c Release -r win-x64 --self-contained false 
 
 Run `build/portable/HapticBridge.exe` with the Windows x64 .NET 10 Desktop Runtime. Use **Check PC setup** for separately acquired dependencies. The optional custom Apollo host is a separate integration.
 
-The integrated Android distribution uses pinned Artemis build inputs. See the corresponding source archive and [qualification record](docs/verification/260-final/REPORT.md) for build and verification details. A fresh local build may differ from the signed published artifacts.
+The integrated Android distribution uses pinned Artemis build inputs. See the corresponding source archive and [qualification record](https://github.com/Xuhk12426/HapticBridge/blob/v2.6.1/docs/verification/261/REPORT.md) for build and verification details. A fresh local build may differ from the signed published artifacts.
 
-Independently licensed first-party source retains its MIT license. The combined Artemis-enabled distribution includes GPLv3-covered code and third-party dependencies. See the corresponding source and [third-party notices](https://github.com/Xuhk12426/HapticBridge/releases/download/v2.6.0/THIRD-PARTY-NOTICES.md) for applicable terms.
+Independently licensed first-party source retains its MIT license. The combined Artemis-enabled distribution includes GPLv3-covered code and third-party dependencies. See the corresponding source and [third-party notices](https://github.com/Xuhk12426/HapticBridge/releases/download/v2.6.1/THIRD-PARTY-NOTICES.md) for applicable terms.
 
 **[Project website](https://xuhk12426.github.io/HapticBridge/)** · [Previous releases](https://github.com/Xuhk12426/HapticBridge/releases)
 
