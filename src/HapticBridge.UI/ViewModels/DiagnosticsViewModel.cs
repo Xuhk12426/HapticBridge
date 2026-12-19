@@ -31,7 +31,7 @@ public class DiagnosticsViewModel : ViewModelBase
         {
             if (!SetProperty(ref _isBusy, value)) return;
             OnPropertyChanged(nameof(CanSave));
-            CommandManager.InvalidateRequerySuggested();
+            RefreshCommands();
         }
     }
 
@@ -42,7 +42,7 @@ public class DiagnosticsViewModel : ViewModelBase
     {
         _diagnostics = diagnostics;
 
-        RefreshReportCommand = new AsyncRelayCommand(LoadReportAsync, () => !IsBusy);
+        RefreshReportCommand = Track(new AsyncRelayCommand(LoadReportAsync, () => !IsBusy));
     }
 
     public async Task LoadReportAsync()

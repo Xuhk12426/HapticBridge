@@ -1,6 +1,6 @@
 using System.Collections.ObjectModel;
 using System.Windows.Input;
-using System.Windows.Threading;
+
 using HapticBridge.Audio.Wasapi;
 using HapticBridge.Core.Models;
 using HapticBridge.Core.Services;
@@ -18,7 +18,7 @@ public class DashboardViewModel : ViewModelBase
     private readonly IVoicemeeterManager _voicemeeter;
     private readonly IComponentDetectionService _componentDetection;
     private readonly IControllerDetectionService _controllerDetection;
-    private readonly DispatcherTimer _refreshTimer;
+    private DispatcherTimer? _refreshTimer;
     private readonly SetupRepairEngine? _setup;
     private readonly WasapiStereoPlayback? _stereoPlayback;
 
@@ -67,7 +67,7 @@ public class DashboardViewModel : ViewModelBase
         OnPropertyChanged(nameof(LegacyControlsAvailable));
         OnPropertyChanged(nameof(LegacyOwnershipNoticeVisible));
         OnPropertyChanged(nameof(ListeningControlsAvailable));
-        CommandManager.InvalidateRequerySuggested();
+        RefreshCommands();
     }
 
     public bool IsWireless => _page == DashboardPage.Wireless;
@@ -270,7 +270,7 @@ public class DashboardViewModel : ViewModelBase
             controllerSession.PropertyChanged += (_, args) =>
             {
                 if (args.PropertyName != nameof(ControllerSessionViewModel.IsRunning)) return;
-                CommandManager.InvalidateRequerySuggested();
+                RefreshCommands();
                 if (controllerSession.IsRunning && UsesNativeAudio)
                     UpdateNativeListening(stereoPlayback, SelectNativeListeningDevice(PhysicalAudioDevices), false);
                 else
@@ -279,20 +279,24 @@ public class DashboardViewModel : ViewModelBase
             };
         }
 
-        SetupRepairCommand = new RelayCommand(() => RequestOpenSetup?.Invoke(), () => IsExternalTools && LegacyControlsAvailable);
-        OpenPrerequisitesCommand = new RelayCommand(
+        SetupRepairCommand = Track(new RelayCommand(() => RequestOpenSetup?.Invoke(), () => IsExternalTools && LegacyControlsAvailable));
+        OpenPrerequisitesCommand = Track(new RelayCommand(
             () => RequestOpenPrerequisites?.Invoke(IsExternalTools ? SetupRoute.ExternalTools : SetupRoute.DualSenseHaptics),
-            () => LegacyControlsAvailable && !IsTesting && ControllerSession?.IsRunning != true);
-        OpenVoicemeeterCommand = new RelayCommand(() => _voicemeeter.LaunchVoicemeeter(), () => IsExternalTools && LegacyControlsAvailable);
-        OpenDiagnosticsCommand = new RelayCommand(() => RequestOpenDiagnostics?.Invoke());
-        RefreshCommand = new AsyncRelayCommand(() => IsApollo ? ApolloSettings!.RefreshAsync() : RefreshAllAsync());
-        RepairHidHideCommand = new AsyncRelayCommand(RepairHidHideAsync, () => LegacyControlsAvailable && !_repairingHidHide && _hidHidePlan is { HasHidHideRepair: true });
-        ShowNativeCommand = new AsyncRelayCommand(() => SwitchPageAsync(DashboardPage.Native), () => CanSwitchPage(DashboardPage.Native));
-        ShowExternalToolsCommand = new AsyncRelayCommand(() => SwitchPageAsync(DashboardPage.ExternalTools), () => CanSwitchPage(DashboardPage.ExternalTools));
-        ShowWirelessCommand = new AsyncRelayCommand(() => SwitchPageAsync(DashboardPage.Wireless), () => CanSwitchPage(DashboardPage.Wireless));
-        ShowTestingCommand = new AsyncRelayCommand(() => SwitchPageAsync(DashboardPage.Testing), () => CanSwitchPage(DashboardPage.Testing));
-        ShowApolloCommand = new AsyncRelayCommand(() => SwitchPageAsync(DashboardPage.Apollo), () => CanSwitchPage(DashboardPage.Apollo));
+            () => LegacyControlsAvailable && !IsTesting && ControllerSession?.IsRunning != true));
+        OpenVoicemeeterCommand = Track(new RelayCommand(() => _voicemeeter.LaunchVoicemeeter(), () => IsExternalTools && LegacyControlsAvailable));
+        OpenDiagnosticsCommand = Track(new RelayCommand(() => RequestOpenDiagnostics?.Invoke()));
+        RefreshCommand = Track(new AsyncRelayCommand(() => IsApollo ? ApolloSettings!.RefreshAsync() : RefreshAllAsync()));
+        RepairHidHideCommand = Track(new AsyncRelayCommand(RepairHidHideAsync, () => LegacyControlsAvailable && !_repairingHidHide && _hidHidePlan is { HasHidHideRepair: true }));
+        ShowNativeCommand = Track(new AsyncRelayCommand(() => SwitchPageAsync(DashboardPage.Native), () => CanSwitchPage(DashboardPage.Native)));
+        ShowExternalToolsCommand = Track(new AsyncRelayCommand(() => SwitchPageAsync(DashboardPage.ExternalTools), () => CanSwitchPage(DashboardPage.ExternalTools)));
+        ShowWirelessCommand = Track(new AsyncRelayCommand(() => SwitchPageAsync(DashboardPage.Wireless), () => CanSwitchPage(DashboardPage.Wireless)));
+        ShowTestingCommand = Track(new AsyncRelayCommand(() => SwitchPageAsync(DashboardPage.Testing), () => CanSwitchPage(DashboardPage.Testing)));
+        ShowApolloCommand = Track(new AsyncRelayCommand(() => SwitchPageAsync(DashboardPage.Apollo), () => CanSwitchPage(DashboardPage.Apollo)));
+    }
 
+    public void StartMonitoring()
+    {
+        if (_refreshTimer is not null) return;
         _refreshTimer = new DispatcherTimer
         {
             Interval = TimeSpan.FromSeconds(3)
@@ -302,10 +306,6 @@ public class DashboardViewModel : ViewModelBase
             if (IsApollo) await ApolloSettings!.RefreshAsync();
             await RefreshAllAsync();
         };
-    }
-
-    public void StartMonitoring()
-    {
         if (IsApollo) _ = ApolloSettings!.RefreshAsync();
         _ = RefreshAllAsync();
         _refreshTimer.Start();
@@ -313,7 +313,8 @@ public class DashboardViewModel : ViewModelBase
 
     public void StopMonitoring()
     {
-        _refreshTimer.Stop();
+        _refreshTimer?.Stop();
+        _refreshTimer = null;
         Testing.Stop();
     }
 
@@ -379,7 +380,7 @@ public class DashboardViewModel : ViewModelBase
                 CanSelectAudioOutput = false;
                 CanAdjustListeningVolume = false;
                 AudioOutputStatus = "The device check was interrupted. Select Refresh to check the listening output again.";
-                CommandManager.InvalidateRequerySuggested();
+                RefreshCommands();
             }
         }
         finally
@@ -426,7 +427,7 @@ public class DashboardViewModel : ViewModelBase
         OnPropertyChanged(nameof(IsWireless));
         OnPropertyChanged(nameof(LegacyOwnershipNoticeVisible));
         OnPropertyChanged(nameof(ListeningControlsAvailable));
-        CommandManager.InvalidateRequerySuggested();
+        RefreshCommands();
         if (IsApollo) await ApolloSettings!.RefreshAsync();
         else await RefreshAllAsync();
     }
@@ -451,7 +452,7 @@ public class DashboardViewModel : ViewModelBase
         finally
         {
             _repairingHidHide = false;
-            CommandManager.InvalidateRequerySuggested();
+            RefreshCommands();
         }
     }
 
@@ -463,7 +464,7 @@ public class DashboardViewModel : ViewModelBase
         var item = plan.Items.SingleOrDefault();
         if (item is not null && !(_hidHideRepaired && item.State == SetupRepairState.Configured))
             HidHideStatus = item.State == SetupRepairState.Planned ? "HidHide blocks this executable." : item.Detail;
-        CommandManager.InvalidateRequerySuggested();
+        RefreshCommands();
     }
 
     private void EvaluateOverallStatus(
@@ -583,7 +584,7 @@ public class DashboardViewModel : ViewModelBase
         playback.SelectOutput(active ? selected?.Id : null);
         if (!SetProperty(ref _selectedAudioDevice, selected, nameof(SelectedAudioDevice)) && endpointsChanged)
             OnPropertyChanged(nameof(SelectedAudioDevice));
-        if (IsTesting) CommandManager.InvalidateRequerySuggested();
+        if (IsTesting) RefreshCommands();
 
         CanSelectAudioOutput = PhysicalAudioDevices.Count > 0;
         CanAdjustListeningVolume = selected?.IsMuted is not null;

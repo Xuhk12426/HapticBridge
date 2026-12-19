@@ -1,4 +1,3 @@
-using System.Windows;
 using HapticBridge.UI.ViewModels;
 
 namespace HapticBridge.UI.Views;
@@ -16,11 +15,11 @@ public partial class SetupRepairWindow : Window
         Closing += (_, args) => args.Cancel = viewModel.IsApplying;
     }
 
-    private async void InspectOnLoad(object sender, RoutedEventArgs args)
+    private async void InspectOnLoad(object? sender, RoutedEventArgs args)
     {
         Loaded -= InspectOnLoad;
         await _viewModel.CheckAsync();
     }
 
-    private void Close_Click(object sender, RoutedEventArgs args) => Close();
+    private void Close_Click(object? sender, RoutedEventArgs args) => Close();
 }

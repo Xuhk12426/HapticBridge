@@ -1,6 +1,5 @@
 using System.IO;
 using System.Security.Cryptography;
-using System.Windows;
 using HapticBridge.Integrations.Apollo;
 using HapticBridge.Audio.Wasapi;
 using HapticBridge.UI.ViewModels;
@@ -16,7 +15,7 @@ public partial class MainWindow : Window
     private long _overviewGeneration = -1;
     private WirelessLatency.OverviewReading? _stoppedInput, _stoppedHaptic;
 
-    private void StartLatency(object sender, RoutedEventArgs args)
+    private void StartLatency(object? sender, RoutedEventArgs args)
     {
         var latency = WirelessPanel.Latency;
         latency.Selected = (latency.CanMeasureInput && MeasureInputLatency.IsChecked == true ? 1 : 0) |
@@ -24,18 +23,18 @@ public partial class MainWindow : Window
         RefreshLatency();
     }
 
-    private void ChangeLatencySelection(object sender, RoutedEventArgs args)
+    private void ChangeLatencySelection(object? sender, RoutedEventArgs args)
     {
         if (WirelessPanel.Latency.Selected != 0) StartLatency(sender, args);
         else RefreshLatency();
     }
 
-    private void RefreshLatencyDetails(object sender, RoutedEventArgs args) => RefreshLatency();
+    private void RefreshLatencyDetails(object? sender, RoutedEventArgs args) => RefreshLatency();
 
-    private void ResizeLatencySummary(object sender, SizeChangedEventArgs args) =>
+    private void ResizeLatencySummary(object? sender, SizeChangedEventArgs args) =>
         LatencySummaryGrid.Columns = args.NewSize.Width >= 560 ? 2 : 1;
 
-    private void StopLatency(object sender, RoutedEventArgs args)
+    private void StopLatency(object? sender, RoutedEventArgs args)
     {
         var latency = WirelessPanel.Latency;
         SyncOverviewWindow(latency);
@@ -45,13 +44,13 @@ public partial class MainWindow : Window
         RefreshLatency();
     }
 
-    private void ResetLatency(object sender, RoutedEventArgs args)
+    private void ResetLatency(object? sender, RoutedEventArgs args)
     {
         WirelessPanel.Latency.Reset();
         RefreshLatency();
     }
 
-    private void PlayLatencyCue(object sender, RoutedEventArgs args)
+    private void PlayLatencyCue(object? sender, RoutedEventArgs args)
     {
         if (!WirelessPanel.TestStatus().CanPlayWirelessTests)
         {
@@ -61,14 +60,14 @@ public partial class MainWindow : Window
         WirelessPanel.PlayCue(HapticBridge.Audio.Wasapi.WirelessDiagnosticCue.Pulse);
     }
 
-    private void ExportLatency(object sender, RoutedEventArgs args)
+    private void ExportLatency(object? sender, RoutedEventArgs args)
     {
-        var dialog = new Microsoft.Win32.SaveFileDialog
+        var dialog = new System.Windows.Forms.SaveFileDialog
         {
             FileName = $"hapticbridge-latency-{DateTime.Now:yyyyMMdd-HHmmss}.txt",
             Filter = "Text files (*.txt)|*.txt"
         };
-        if (dialog.ShowDialog(this) != true) return;
+        if (dialog.ShowDialog() != System.Windows.Forms.DialogResult.OK) return;
         try { File.WriteAllText(dialog.FileName, WirelessPanel.Latency.Summary(export: true)); }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
@@ -113,12 +112,12 @@ public partial class MainWindow : Window
         double peak = Math.Max(input.P95Ms, haptic.P95Ms);
         double scale = Math.Max(20, Math.Ceiling(peak / 20) * 20);
         ScaleLabel.Text = peak > 0 ? $"0–{scale:0} ms   ·   Solid shows median, tint extends to P95" : "";
-        InputMeter.Visibility = input.P95Ms > 0 ? Visibility.Visible : Visibility.Collapsed;
-        HapticMeter.Visibility = haptic.P95Ms > 0 ? Visibility.Visible : Visibility.Collapsed;
-        InputMedian.ScaleX = input.MedianMs / scale;
-        InputTail.ScaleX = input.P95Ms / scale;
-        HapticMedian.ScaleX = haptic.MedianMs / scale;
-        HapticTail.ScaleX = haptic.P95Ms / scale;
+        InputMeter.IsVisible = input.P95Ms > 0 ? true : false;
+        HapticMeter.IsVisible = haptic.P95Ms > 0 ? true : false;
+        ((ScaleTransform)InputMedian.RenderTransform!).ScaleX = input.MedianMs / scale;
+        ((ScaleTransform)InputTail.RenderTransform!).ScaleX = input.P95Ms / scale;
+        ((ScaleTransform)HapticMedian.RenderTransform!).ScaleX = haptic.MedianMs / scale;
+        ((ScaleTransform)HapticTail.RenderTransform!).ScaleX = haptic.P95Ms / scale;
         InputLatencyHeadline.Text = input.Value;
         InputLatencyDetails.Text = input.Statistics;
         InputLatencyBoundary.Text = input.Boundary;
@@ -147,22 +146,10 @@ public partial class MainWindow : Window
         return WirelessPanel.ShutdownAsync();
     }
 
-    private void OpenSettings(object sender, RoutedEventArgs args)
+    private void OpenSettings(object? sender, RoutedEventArgs args)
     {
         if (Application.Current is App app)
-            new AppearanceWindow(app.Appearance) { Owner = this, DataContext = this.DataContext }.ShowDialog();
-    }
-
-    internal void UpdateNavigationLayout(double width, double height)
-    {
-        bool rail = width >= 850 && height >= 540;
-        if (rail == (Routes.Orientation == System.Windows.Controls.Orientation.Vertical)) return;
-        System.Windows.Controls.DockPanel.SetDock(Navigation, rail ? System.Windows.Controls.Dock.Left : System.Windows.Controls.Dock.Top);
-        Routes.Orientation = rail ? System.Windows.Controls.Orientation.Vertical : System.Windows.Controls.Orientation.Horizontal;
-        Routes.ItemWidth = rail ? 178 : double.NaN;
-        PlayLabel.Visibility = SignalLabel.Visibility = rail ? Visibility.Visible : Visibility.Collapsed;
-        Navigation.Margin = rail ? new Thickness(0,0,16,0) : new Thickness(0,0,0,10);
-        Navigation.BorderThickness = rail ? new Thickness(0,0,1,0) : new Thickness(0,0,0,1);
+            new AppearanceWindow(app.Appearance) { DataContext = DataContext }.ShowDialog(this);
     }
 
     public MainWindow(DashboardViewModel viewModel) : this(viewModel, null, null) { }
@@ -174,9 +161,9 @@ public partial class MainWindow : Window
         ApolloHostClient? apolloHost)
     {
         InitializeComponent();
-        SizeChanged += (_, e) => UpdateNavigationLayout(e.NewSize.Width, e.NewSize.Height);
+
         ControllerTester.WirelessPanel = WirelessPanel;
-        var latencyTimer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
+        var latencyTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
         latencyTimer.Tick += (_, _) => RefreshLatency();
         void SyncLatencyView()
         {
@@ -185,10 +172,11 @@ public partial class MainWindow : Window
             latencyTimer.IsEnabled = visible;
             if (visible) RefreshLatency();
         }
-        TimingChoice.Checked += (_, _) => SyncLatencyView();
-        TimingChoice.Unchecked += (_, _) => SyncLatencyView();
-        IsVisibleChanged += (_, _) => SyncLatencyView();
-        StateChanged += (_, _) => SyncLatencyView();
+        TimingChoice.IsCheckedChanged += (_, _) => SyncLatencyView();
+        PropertyChanged += (_, e) =>
+        {
+            if (e.Property == IsVisibleProperty || e.Property == WindowStateProperty) SyncLatencyView();
+        };
         Closed += (_, _) => latencyTimer.Stop();
         ControllerTester.HasLocalController = () => viewModel.ControllerSession?.IsRunning == true;
         ControllerTester.ShowWireless = () => viewModel.ShowWirelessCommand.Execute(null);
@@ -200,7 +188,7 @@ public partial class MainWindow : Window
         if (apolloHost is not null) WirelessPanel.ReadLocalApolloIdentity = apolloHost.ReadLocalIdentityAsync;
         WirelessPanel.HasLegacySession = () => viewModel.ControllerSession?.IsRunning == true ||
             viewModel.ApolloSettings?.HasHostMutation == true || viewModel.HasLegacyMaintenance || _audioHostBusy ||
-            OwnedWindows.Cast<Window>().Any(window => window is SetupRepairWindow or PrerequisitesWindow or ApolloManagementWindow);
+            ((IClassicDesktopStyleApplicationLifetime)Application.Current!.ApplicationLifetime!).Windows.Any(window => window is SetupRepairWindow or PrerequisitesWindow or ApolloManagementWindow);
         var ownership = new ControllerModeOwnership();
         WirelessPanel.Ownership = ownership;
         WirelessPanel.ControllerOwnershipChanged = viewModel.SetWirelessOwnership;
@@ -212,7 +200,7 @@ public partial class MainWindow : Window
                 _externalLegacyLease is not null);
             if (detectLegacy is not null)
             {
-                var timer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(2) };
+                var timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(2) };
                 bool probing = false, handled = false;
                 timer.Tick += async (_, _) =>
                 {
@@ -247,9 +235,13 @@ public partial class MainWindow : Window
                 Closed += (_, _) => timer.Stop();
             }
         }
-        Loaded += (_, _) => WirelessPanel.StartListener();
+        if (detectLegacy is not null) Loaded += (_, _) => WirelessPanel.StartListener();
 
         DataContext = viewModel;
+        void SyncAudio() => AudioOutput.IsVisible = viewModel.IsNative || viewModel.IsExternalTools ||
+            (viewModel.IsTesting && PlaybackChoice.IsChecked == true);
+        PlaybackChoice.IsCheckedChanged += (_, _) => SyncAudio();
+        SyncAudio();
         viewModel.PropertyChanged += OnPageChanged;
         Closed += (_, _) => viewModel.PropertyChanged -= OnPageChanged;
         RefreshAudioHostButtons();
@@ -261,19 +253,20 @@ public partial class MainWindow : Window
 
         void OnPageChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs args)
         {
-            if (args.PropertyName == nameof(viewModel.IsTesting)) SyncLatencyView();
+            if (args.PropertyName == nameof(viewModel.IsTesting))
+            {
+                SyncLatencyView();
+                Dispatcher.UIThread.Post(ControllerTester.SyncVisibility);
+            }
             if (args.PropertyName is nameof(viewModel.IsWireless) or nameof(viewModel.IsTesting) or
                 nameof(viewModel.IsApollo) or nameof(viewModel.IsNative) or nameof(viewModel.IsExternalTools))
             {
-                DashboardScroll.ScrollToTop();
-                if (SystemParameters.ClientAreaAnimation)
-                    DashboardScroll.BeginAnimation(OpacityProperty,
-                        new System.Windows.Media.Animation.DoubleAnimation(0.72, 1, TimeSpan.FromMilliseconds(135))
-                        { FillBehavior = System.Windows.Media.Animation.FillBehavior.Stop });
+                DashboardScroll.Offset = default;
+                SyncAudio();
             }
         }
 
-        void OpenManagement(ApolloHostStatus host, ApolloManagementPage page)
+        async void OpenManagement(ApolloHostStatus host, ApolloManagementPage page)
         {
             if (host.CertificatePath is null && host.TrustedInstalledExecutable is null)
             {
@@ -295,12 +288,12 @@ public partial class MainWindow : Window
             }
 
             using var localSession = session;
-            new ApolloManagementWindow(localSession, host, page, async () =>
+            await new ApolloManagementWindow(localSession, host, page, async () =>
             {
                 if (!await viewModel.ApolloSettings!.WaitForHostStopAsync()) return false;
                 if (viewModel.ControllerSession is { IsRunning: true } controller) await controller.StopAsync();
                 return true;
-            }) { Owner = this }.ShowDialog();
+            }).ShowDialog(this);
         }
     }
 
@@ -312,20 +305,20 @@ public partial class MainWindow : Window
         StartAudioHostButton.IsEnabled = imported;
     }
 
-    private async void ImportAudioHost_Click(object sender, RoutedEventArgs args)
+    private async void ImportAudioHost_Click(object? sender, RoutedEventArgs args)
     {
-        var dialog = new Microsoft.Win32.OpenFileDialog
+        var dialog = new System.Windows.Forms.OpenFileDialog
         {
             Title = "Select the Controller + Audio test host ZIP",
             Filter = "ZIP archives (*.zip)|*.zip"
         };
-        if (dialog.ShowDialog(this) != true) return;
+        if (dialog.ShowDialog() != System.Windows.Forms.DialogResult.OK) return;
         await RunAudioHostActionAsync("Verifying and importing the test host…",
             () => ApolloAudioTestHost.Import(dialog.FileName),
             "Test host imported. Stop your regular Apollo host before starting this copy.");
     }
 
-    private async void StartAudioHost_Click(object sender, RoutedEventArgs args)
+    private async void StartAudioHost_Click(object? sender, RoutedEventArgs args)
     {
         await RunAudioHostActionAsync("Starting the test host…", ApolloAudioTestHost.Start,
             "Test host launched. When Apollo is online, select Configure Controller + Audio.");

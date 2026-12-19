@@ -1,0 +1,11 @@
+global using Avalonia;
+global using Avalonia.Input.Platform;
+global using Avalonia.Controls;
+global using Avalonia.Interactivity;
+global using Avalonia.Layout;
+global using Avalonia.Media;
+global using Avalonia.Threading;
+global using Avalonia.Controls.ApplicationLifetimes;
+global using CommunityToolkit.Mvvm.Input;
+global using Brush = Avalonia.Media.IBrush;
+global using Path = System.IO.Path;

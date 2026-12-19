@@ -19,16 +19,16 @@ public sealed class PrerequisitesViewModel : ViewModelBase
     {
         _installer = installer;
         _route = route;
-        CheckCommand = new AsyncRelayCommand(CheckAsync, () => !IsBusy);
-        InstallCommand = new AsyncRelayCommand(InstallAsync, () =>
-            !IsBusy && Items.Any(item => item.State == PrerequisiteState.Missing));
-        StopCommand = new RelayCommand(() =>
+        CheckCommand = Track(new AsyncRelayCommand(CheckAsync, () => !IsBusy));
+        InstallCommand = Track(new AsyncRelayCommand(InstallAsync, () =>
+            !IsBusy && Items.Any(item => item.State == PrerequisiteState.Missing)));
+        StopCommand = Track(new RelayCommand(() =>
         {
             _installation?.Cancel();
             Status = "Stopping. Close any open vendor installer to finish.";
-            CommandManager.InvalidateRequerySuggested();
-        }, () => _installation is { IsCancellationRequested: false });
-        OpenSourceCommand = new RelayCommand(source =>
+            RefreshCommands();
+        }, () => _installation is { IsCancellationRequested: false }));
+        OpenSourceCommand = Track(new RelayCommand<object?>(source =>
         {
             if (source is not string url) return;
             try { Process.Start(new ProcessStartInfo(url) { UseShellExecute = true })?.Dispose(); }
@@ -36,9 +36,9 @@ public sealed class PrerequisitesViewModel : ViewModelBase
             {
                 Status = "Windows could not open the vendor page.";
             }
-        }, source => !IsBusy && source is string url && Items.Any(item => item.Source == url));
-        OpenSoundSyncCommand = new RelayCommand(soundSync.LaunchSoundSync, () =>
-            !IsBusy && IsExternal && Items.Any(item => item.Name == "SoundSync" && item.State == PrerequisiteState.Installed));
+        }, source => !IsBusy && source is string url && Items.Any(item => item.Source == url)));
+        OpenSoundSyncCommand = Track(new RelayCommand(soundSync.LaunchSoundSync, () =>
+            !IsBusy && IsExternal && Items.Any(item => item.Name == "SoundSync" && item.State == PrerequisiteState.Installed)));
     }
 
     public bool IsExternal => _route == SetupRoute.ExternalTools;
@@ -53,7 +53,7 @@ public sealed class PrerequisitesViewModel : ViewModelBase
         get => _isBusy;
         private set
         {
-            if (SetProperty(ref _isBusy, value)) CommandManager.InvalidateRequerySuggested();
+            if (SetProperty(ref _isBusy, value)) RefreshCommands();
         }
     }
 

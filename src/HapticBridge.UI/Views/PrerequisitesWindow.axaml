@@ -1,0 +1,67 @@
+<Window x:Class="HapticBridge.UI.Views.PrerequisitesWindow"
+        xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:setup="using:HapticBridge.Setup.Prerequisites;assembly=HapticBridge.Setup"
+        Title="{Binding Title}" Height="660" Width="660" MinHeight="485" MinWidth="510"
+        Background="{DynamicResource BgBrush}" Foreground="{DynamicResource TextPrimaryBrush}"
+        FontFamily="Segoe UI" WindowStartupLocation="CenterOwner">
+    <Grid Margin="22">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+        <StackPanel Margin="0,0,0,12">
+            <TextBlock Text="PC SETUP   /   COMPONENTS" Classes="section" />
+            <TextBlock Text="{Binding Title}" FontSize="23" FontWeight="SemiBold" />
+            <TextBlock Text="Install missing tools from their official sources. Existing installations stay in place. Windows may ask for administrator approval or a restart."
+                       TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,5,0,8" />
+            <TextBlock x:Name="PrerequisiteStatusText" Text="{Binding Status}" TextWrapping="Wrap" FontWeight="SemiBold" />
+            <ProgressBar Height="3" Margin="0,7,0,0" IsIndeterminate="{Binding IsBusy}"
+                         IsVisible="{Binding IsBusy}"
+                         AutomationProperties.Name="Prerequisite setup progress" />
+        </StackPanel>
+        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+            <ItemsControl x:Name="PrerequisiteList" ItemsSource="{Binding Items}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <Border Classes="section" Padding="12,9">
+                            <StackPanel>
+                                <DockPanel LastChildFill="True">
+                                    <TextBlock Text="{Binding Status}" DockPanel.Dock="Right" Margin="8,1,0,0"
+                                               FontWeight="SemiBold">
+                                    </TextBlock>
+                                    <TextBlock Text="{Binding Name}" FontSize="15" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                </DockPanel>
+                                <TextBlock Text="{Binding Detail}" TextWrapping="Wrap" Margin="0,4,0,3"
+                                           Foreground="{DynamicResource TextSecondaryBrush}" />
+                                <TextBlock Foreground="{DynamicResource TextSecondaryBrush}">
+                                    <Run Text="Setup package " /><Run Text="{Binding Version, Mode=OneWay}" />
+                                    <Run Text="  ·  " />
+                                    </TextBlock><Button Content="Vendor page" Command="{Binding $parent[Window].DataContext.OpenSourceCommand}"
+                                               CommandParameter="{Binding Source}" Foreground="{DynamicResource AccentBrush}">
+                                    </Button>
+                            </StackPanel>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </ScrollViewer>
+        <StackPanel Grid.Row="2" Margin="0,11,0,0">
+            <TextBlock Text="{Binding NextSteps}" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}"
+                       Margin="0,0,0,10" />
+            <WrapPanel>
+                <Button x:Name="InstallMissingButton" Content="Install missing" Command="{Binding InstallCommand}"
+                        Margin="0,0,8,5" IsDefault="True">
+                </Button>
+                <Button Content="Check again" Command="{Binding CheckCommand}" Margin="0,0,8,5" />
+                <Button Content="Open SoundSync" Command="{Binding OpenSoundSyncCommand}"
+                        IsVisible="{Binding IsExternal}" Margin="0,0,8,5" />
+                <Button Content="Stop setup" Command="{Binding StopCommand}"
+                        IsVisible="{Binding IsInstalling}" Margin="0,0,8,5" />
+                <Button Content="Close" Click="Close_Click" IsCancel="True" Margin="0,0,0,5">
+                </Button>
+            </WrapPanel>
+        </StackPanel>
+    </Grid>
+</Window>

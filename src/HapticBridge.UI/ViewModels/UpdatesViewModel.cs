@@ -25,12 +25,12 @@ public class UpdatesViewModel : ViewModelBase
         _installed = installed;
         _channel = service.Settings.Channel(installed);
         RefreshCheckText();
-        CheckCommand = new AsyncRelayCommand(CheckNowAsync, () => !_isChecking && !_isDownloading);
-        CancelCommand = new RelayCommand(CancelDownload, () => _isDownloading);
-        InstallCommand = new RelayCommand(() => RequestInstallApproval?.Invoke(_latest!), () => HasUpdate && !_isDownloading);
-        DismissCommand = new RelayCommand(DismissOffer, () => HasUpdate && !_isDownloading);
-        SetChannelCommand = new RelayCommand(parameter => SetChannel(
-            parameter is int value ? value : int.TryParse(parameter?.ToString(), out int parsed) ? parsed : _channel));
+        CheckCommand = Track(new AsyncRelayCommand(CheckNowAsync, () => !_isChecking && !_isDownloading));
+        CancelCommand = Track(new RelayCommand(CancelDownload, () => _isDownloading));
+        InstallCommand = Track(new RelayCommand(() => RequestInstallApproval?.Invoke(_latest!), () => HasUpdate && !_isDownloading));
+        DismissCommand = Track(new RelayCommand(DismissOffer, () => HasUpdate && !_isDownloading));
+        SetChannelCommand = Track(new RelayCommand<object?>(parameter => SetChannel(
+            parameter is int value ? value : int.TryParse(parameter?.ToString(), out int parsed) ? parsed : _channel)));
     }
 
     public string CurrentVersion => _installed?.ToString() ?? _service.CurrentVersion;
@@ -76,7 +76,7 @@ public class UpdatesViewModel : ViewModelBase
         get => _isDownloading;
         private set
         {
-            if (SetProperty(ref _isDownloading, value)) CommandManager.InvalidateRequerySuggested();
+            if (SetProperty(ref _isDownloading, value)) RefreshCommands();
         }
     }
 
@@ -135,7 +135,7 @@ public class UpdatesViewModel : ViewModelBase
             IsChecking = false;
             RefreshCheckText();
             RefreshOfferText();
-            CommandManager.InvalidateRequerySuggested();
+            RefreshCommands();
         }
     }
 
@@ -158,7 +158,7 @@ public class UpdatesViewModel : ViewModelBase
         _latest = null;
         StatusText = "Update dismissed.";
         RefreshOfferText();
-        CommandManager.InvalidateRequerySuggested();
+        RefreshCommands();
     }
 
     public void CancelDownload() => _service.CancelDownload();
@@ -195,7 +195,7 @@ public class UpdatesViewModel : ViewModelBase
         finally
         {
             IsDownloading = false;
-            CommandManager.InvalidateRequerySuggested();
+            RefreshCommands();
         }
     }
 

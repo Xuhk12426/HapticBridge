@@ -37,8 +37,8 @@ public sealed class ControllerSessionViewModel : ViewModelBase
         _ds4WindowsRunning = ds4WindowsRunning;
         _run = run;
         _prepareAccess = prepareAccess;
-        StartCommand = new AsyncRelayCommand(StartAsync, () => !IsRunning && BlockStart?.Invoke() != true);
-        StopCommand = new AsyncRelayCommand(StopAsync, () => IsRunning);
+        StartCommand = Track(new AsyncRelayCommand(StartAsync, () => !IsRunning && BlockStart?.Invoke() != true));
+        StopCommand = Track(new AsyncRelayCommand(StopAsync, () => IsRunning));
     }
 
     public ICommand StartCommand { get; }
@@ -61,7 +61,7 @@ public sealed class ControllerSessionViewModel : ViewModelBase
             if (hadInput == HasInput) return;
             OnPropertyChanged(nameof(HasInput));
             OnPropertyChanged(nameof(ConnectionTitle));
-            CommandManager.InvalidateRequerySuggested();
+            RefreshCommands();
         }
     }
 
@@ -148,7 +148,7 @@ public sealed class ControllerSessionViewModel : ViewModelBase
     {
         OnPropertyChanged(nameof(IsRunning));
         OnPropertyChanged(nameof(ConnectionTitle));
-        CommandManager.InvalidateRequerySuggested();
+        RefreshCommands();
     }
 
     private static string Format(ViiperTestUpdate update) => update.InputReports == 0 && update.FeedbackFrames == 0

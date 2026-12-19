@@ -4,8 +4,8 @@
     <AssemblyName>HapticBridge</AssemblyName>
     <RootNamespace>HapticBridge.UI</RootNamespace>
     <Product>$(AssemblyName)</Product>
-    <Version>2.6.1</Version>
-    <FileVersion>2.6.1.0</FileVersion>
+    <Version>2.6.2-alpha.1</Version>
+    <FileVersion>2.6.2.0</FileVersion>
     <AssemblyTitle>$(AssemblyName)</AssemblyTitle>
     <Description>DualSense haptics for compatible controllers on Windows.</Description>
     <Copyright>Copyright (c) 2026 HapticBridge contributors</Copyright>
@@ -13,17 +13,25 @@
     <TargetFramework>net10.0-windows</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
-    <UseWPF>true</UseWPF>
+
+    <AvaloniaUseCompiledBindingsByDefault>false</AvaloniaUseCompiledBindingsByDefault>
     <UseWindowsForms>true</UseWindowsForms>
     <LangVersion>13.0</LangVersion>
   </PropertyGroup>
 
   <ItemGroup>
-    <Resource Include="Assets\RazerDualSenseInstaller.ico" />
-    <Resource Include="Assets\RazerDualSenseInstaller.png" />
-    <Resource Include="Assets\DualSense.svg" />
+    <AvaloniaResource Include="Assets\RazerDualSenseInstaller.ico" />
+    <AvaloniaResource Include="Assets\RazerDualSenseInstaller.png" />
+    <AvaloniaResource Include="Assets\DualSense.svg" />
     <None Update="Assets\DualSense-MIT.txt" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <None Update="Assets\PhysicalControllerArtwork-NOTICE.txt" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <PackageReference Include="Avalonia" Version="12.2.2" />
+    <PackageReference Include="Avalonia.Win32" Version="12.2.2" />
+    <PackageReference Include="Avalonia.Angle.Windows.Natives" Version="2.1.27548.20260419" ExcludeAssets="runtime;native" />
+    <PackageReference Include="Avalonia.HarfBuzz" Version="12.2.2" />
+    <PackageReference Include="Avalonia.Skia" Version="12.2.2" />
+    <PackageReference Include="Avalonia.Themes.Fluent" Version="12.2.2" />
+    <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
     <Using Remove="System.Drawing" />
     <Using Remove="System.Windows.Forms" />
     <InternalsVisibleTo Include="HapticBridge.Tests" />
@@ -32,4 +40,9 @@
     <ProjectReference Include="..\HapticBridge.Integrations\HapticBridge.Integrations.csproj" />
     <ProjectReference Include="..\HapticBridge.Setup\HapticBridge.Setup.csproj" />
   </ItemGroup>
+  <Target Name="OmitNativeDebugSymbols" AfterTargets="ComputeFilesToPublish">
+    <ItemGroup>
+      <ResolvedFileToPublish Remove="@(ResolvedFileToPublish)" Condition="'%(ResolvedFileToPublish.Extension)' == '.pdb'" />
+    </ItemGroup>
+  </Target>
 </Project>

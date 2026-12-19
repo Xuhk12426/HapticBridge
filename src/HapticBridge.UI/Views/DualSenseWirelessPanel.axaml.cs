@@ -1,8 +1,5 @@
 using System.Net;
 using System.Net.NetworkInformation;
-using System.Windows;
-using System.Windows.Controls;
-using System.Windows.Threading;
 using HapticBridge.Audio.Services;
 using HapticBridge.Audio.Wasapi;
 using HapticBridge.Integrations.Apollo;
@@ -25,7 +22,7 @@ internal readonly record struct WirelessPageStatus(WirelessTestStatus Session, W
     WirelessControllerMetadata? Controller = null, ControllerMode Ownership = ControllerMode.Idle,
     bool LegacyInput = false, bool LegacyIsExternal = false);
 
-public partial class DualSenseWirelessPanel : System.Windows.Controls.UserControl
+public partial class DualSenseWirelessPanel : UserControl
 {
     internal Func<CancellationToken, Task<ApolloHostIdentity?>>? ReadLocalApolloIdentity { get; set; }
     private readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromMilliseconds(300) };
@@ -54,9 +51,10 @@ public partial class DualSenseWirelessPanel : System.Windows.Controls.UserContro
         RefreshAddressPicker();
         AddressPicker.DropDownOpened += (_, _) => RefreshAddressPicker();
         _timer.Tick += (_, _) => Refresh();
-        IsVisibleChanged += (_, _) =>
+        PropertyChanged += (_, e) =>
         {
-            if (IsVisible) { Refresh(); _timer.Start(); }
+            if (e.Property != IsVisibleProperty) return;
+            if (IsEffectivelyVisible) { Refresh(); _timer.Start(); }
             else _timer.Stop();
         };
         UpdateModeSettings();
@@ -104,7 +102,7 @@ public partial class DualSenseWirelessPanel : System.Windows.Controls.UserContro
 
     private WirelessMode SelectedMode => ModePicker.SelectedIndex == 1 ? WirelessMode.HapticTesting : WirelessMode.Standalone;
 
-    private void ModeChanged(object sender, SelectionChangedEventArgs args)
+    private void ModeChanged(object? sender, SelectionChangedEventArgs args)
     {
         if (PhoneAudio is not null) UpdateModeSettings();
     }
@@ -120,40 +118,40 @@ public partial class DualSenseWirelessPanel : System.Windows.Controls.UserContro
         };
     }
 
-    private void OpenTesting(object sender, RoutedEventArgs args) => ShowTesting?.Invoke();
-    private void OpenDevices(object sender, RoutedEventArgs args) => ShowDevices();
+    private void OpenTesting(object? sender, RoutedEventArgs args) => ShowTesting?.Invoke();
+    private void OpenDevices(object? sender, RoutedEventArgs args) => ShowDevices();
 
-    private async void ToggleSession(object sender, RoutedEventArgs args)
+    private async void ToggleSession(object? sender, RoutedEventArgs args)
     {
         if (_server is null) StartListener();
         else await StopAsync();
         Refresh();
     }
 
-    private async void ApplySettings(object sender, RoutedEventArgs args)
+    private async void ApplySettings(object? sender, RoutedEventArgs args)
     {
         await StopAsync();
         if (!_shuttingDown) StartListener();
     }
 
-    private void ExportPairing(object sender, RoutedEventArgs args)
+    private void ExportPairing(object? sender, RoutedEventArgs args)
     {
         if (_server is not { LegacyPairingEnabled: true } server || _listenAddress.Equals(IPAddress.Any)) return;
-        var dialog = new Microsoft.Win32.SaveFileDialog { FileName = "hapticbridge-pairing.txt", Filter = "Pairing text (*.txt)|*.txt" };
-        if (dialog.ShowDialog(Window.GetWindow(this)) != true) return;
+        var dialog = new System.Windows.Forms.SaveFileDialog { FileName = "hapticbridge-pairing.txt", Filter = "Pairing text (*.txt)|*.txt" };
+        if (dialog.ShowDialog() != System.Windows.Forms.DialogResult.OK) return;
         try { System.IO.File.WriteAllText(dialog.FileName, $"HB3/{_listenAddress}/{server.Fingerprint}/{server.PairingToken}"); }
         catch (Exception error) when (error is System.IO.IOException or UnauthorizedAccessException)
         { _startupError = error.Message; Refresh(); }
     }
 
-    private void ExportSessionDiagnostics(object sender, RoutedEventArgs args)
+    private void ExportSessionDiagnostics(object? sender, RoutedEventArgs args)
     {
         string[] entries = _server?.SessionDiagnostics() ?? _previousDiagnostics;
-        var dialog = new Microsoft.Win32.SaveFileDialog
+        var dialog = new System.Windows.Forms.SaveFileDialog
         {
             FileName = "hapticbridge-wireless-sessions.txt", Filter = "Diagnostic text (*.txt)|*.txt"
         };
-        if (dialog.ShowDialog(Window.GetWindow(this)) != true) return;
+        if (dialog.ShowDialog() != System.Windows.Forms.DialogResult.OK) return;
         try { System.IO.File.WriteAllLines(dialog.FileName, entries); }
         catch (Exception error) when (error is System.IO.IOException or UnauthorizedAccessException)
         { _startupError = error.Message; Refresh(); }
@@ -163,13 +161,11 @@ public partial class DualSenseWirelessPanel : System.Windows.Controls.UserContro
         if (!request.Ready || _shuttingDown) return;
         var dialog = new Window
         {
-            Owner = Window.GetWindow(this), Title = "Incoming pairing request", Width = 385, SizeToContent = SizeToContent.Height,
-            WindowStartupLocation = WindowStartupLocation.CenterOwner, ResizeMode = ResizeMode.NoResize
+            Title = "Incoming pairing request", Width = 385, SizeToContent = SizeToContent.Height,
+            WindowStartupLocation = WindowStartupLocation.CenterOwner, CanResize = false
         };
         var page = new StackPanel { Margin = new Thickness(20) };
         _pairingDialog = dialog;
-        dialog.SetResourceReference(Window.BackgroundProperty, "BgBrush");
-        dialog.SetResourceReference(Window.ForegroundProperty, "TextPrimaryBrush");
         dialog.Content = page;
         page.Children.Add(new TextBlock
         {
@@ -178,13 +174,12 @@ public partial class DualSenseWirelessPanel : System.Windows.Controls.UserContro
         });
         var input = new TextBox { MaxLength = 6, Width = 130, HorizontalAlignment = HorizontalAlignment.Left,
             Margin = new Thickness(0, 10, 0, 12) };
-        System.Windows.Automation.AutomationProperties.SetName(input, "Six-digit pairing PIN");
-        input.PreviewTextInput += (_, args) => args.Handled = args.Text.Any(c => c is < '0' or > '9');
+        Avalonia.Automation.AutomationProperties.SetName(input, "Six-digit pairing PIN");
+        input.TextInput += (_, args) => args.Handled = args.Text?.Any(c => c is < '0' or > '9') == true;
         var confirm = new Button { Content = "Pair", IsDefault = true, IsEnabled = false };
         var reject = new Button { Content = "Reject", IsCancel = true, Margin = new Thickness(0, 0, 8, 0) };
         var feedback = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 8, 0, 0) };
-        System.Windows.Automation.AutomationProperties.SetLiveSetting(feedback, System.Windows.Automation.AutomationLiveSetting.Polite);
-        confirm.SetResourceReference(StyleProperty, "PrimaryButtonStyle");
+        confirm.Classes.Add("accent");
         page.Children.Add(input);
         var actions = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
         actions.Children.Add(reject);
@@ -196,21 +191,21 @@ public partial class DualSenseWirelessPanel : System.Windows.Controls.UserContro
         bool submitted = false;
         timer.Tick += (_, _) =>
         {
-            confirm.IsEnabled = request.Ready && input.Text.Length == 6 && input.Text.All(c => c is >= '0' and <= '9');
+            confirm.IsEnabled = request.Ready && input.Text?.Length == 6 && input.Text.All(c => c is >= '0' and <= '9');
             if (submitted || request.Ready) return;
             feedback.Text = request.Expired ? "This PIN expired. Try again on your phone." : "This request ended. Try again on your phone.";
-            feedback.SetResourceReference(TextBlock.ForegroundProperty, "ErrorBrush");
+            feedback.Foreground = (Brush)Application.Current!.Resources["ErrorBrush"]!;
             input.IsEnabled = false;
             reject.Content = "Close";
         };
         confirm.Click += (_, _) =>
         {
-            submitted = request.Confirm(input.Text);
+            submitted = request.Confirm(input.Text ?? "");
             feedback.Text = submitted ? "PIN matched. Confirm the match on your phone." :
                 "PIN did not match. Try pairing again on your phone.";
-            feedback.SetResourceReference(TextBlock.ForegroundProperty, submitted ? "SuccessBrush" : "ErrorBrush");
+            feedback.Foreground = (Brush)Application.Current!.Resources[submitted ? "SuccessBrush" : "ErrorBrush"]!;
             timer.Stop();
-            input.Clear();
+            input.Text = "";
             input.IsEnabled = confirm.IsEnabled = false;
             reject.Content = "Close";
         };
@@ -222,10 +217,10 @@ public partial class DualSenseWirelessPanel : System.Windows.Controls.UserContro
         };
         dialog.Loaded += (_, _) => input.Focus();
         input.TextChanged += (_, _) => confirm.IsEnabled = request.Ready &&
-            input.Text.Length == 6 && input.Text.All(c => c is >= '0' and <= '9');
+            input.Text?.Length == 6 && input.Text.All(c => c is >= '0' and <= '9');
         timer.Start();
-        if (dialog.Owner is { WindowState: WindowState.Minimized } main) main.WindowState = WindowState.Normal;
-        dialog.Show();
+        if (TopLevel.GetTopLevel(this) is Window { WindowState: WindowState.Minimized } main) main.WindowState = WindowState.Normal;
+        dialog.Show((Window)TopLevel.GetTopLevel(this)!);
         dialog.Activate();
     }
 
@@ -253,7 +248,7 @@ public partial class DualSenseWirelessPanel : System.Windows.Controls.UserContro
                     return Task.FromResult(new WirelessAssociationResponse(WirelessAssociationStatus.Unsupported));
                 return ApolloAssociationResponder.RespondAsync(server, readIdentity, uuid, pin, stop);
             };
-            server.PairingRequested += request => Dispatcher.BeginInvoke(() =>
+            server.PairingRequested += request => Dispatcher.UIThread.Post(() =>
             {
                 if (ReferenceEquals(_server, server))
                 {
@@ -261,7 +256,7 @@ public partial class DualSenseWirelessPanel : System.Windows.Controls.UserContro
                     OpenPinPairing(request);
                 }
             });
-            server.Authenticated += () => Dispatcher.BeginInvoke(() =>
+            server.Authenticated += () => Dispatcher.UIThread.Post(() =>
             {
                 if (ReferenceEquals(_server, server)) _pairingDialog?.Close();
             });
@@ -295,7 +290,7 @@ public partial class DualSenseWirelessPanel : System.Windows.Controls.UserContro
     private async Task<WirelessHapticServer.ControllerSession> AcquireControllerAsync(CancellationToken stop)
     {
         bool legacyInput = await Task.Run(ViiperControllerTest.HasLegacyGamepadCandidate, stop).ConfigureAwait(false);
-        return await Dispatcher.InvokeAsync(() =>
+        return await Dispatcher.UIThread.InvokeAsync(() =>
         {
             stop.ThrowIfCancellationRequested();
             if (legacyInput || HasLegacySession?.Invoke() == true || ActiveDualSenseEndpoints().Length != 0)
@@ -313,7 +308,7 @@ public partial class DualSenseWirelessPanel : System.Windows.Controls.UserContro
                 ControllerOwnershipChanged?.Invoke(true);
                 Task controller = _controllerTask = bridge.StartAsync();
                 return new WirelessHapticServer.ControllerSession(
-                    () => Dispatcher.InvokeAsync(() => ReleaseControllerAsync(bridge, controller, lease)).Task.Unwrap(),
+                    () => Dispatcher.UIThread.InvokeAsync(() => ReleaseControllerAsync(bridge, controller, lease)),
                     ObserveControllerAsync(bridge, controller));
             }
             catch
@@ -357,14 +352,11 @@ public partial class DualSenseWirelessPanel : System.Windows.Controls.UserContro
     private void ShowDevices()
     {
         if (_server is not { } server) return;
-        var list = new ListBox { MinHeight = 110, DisplayMemberPath = "Name" };
+        var list = new ListBox { MinHeight = 110, DisplayMemberBinding = new Avalonia.Data.Binding("Name") };
         var revoke = new Button { Content = "Revoke selected", IsEnabled = false };
-        var dialog = new Window { Owner = Window.GetWindow(this), Title = "Paired devices", Width = 400,
+        var dialog = new Window { Title = "Paired devices", Width = 400,
             SizeToContent = SizeToContent.Height, WindowStartupLocation = WindowStartupLocation.CenterOwner };
         var page = new StackPanel { Margin = new Thickness(20) };
-        dialog.SetResourceReference(Window.BackgroundProperty, "BgBrush");
-        dialog.SetResourceReference(Window.ForegroundProperty, "TextPrimaryBrush");
-        revoke.SetResourceReference(StyleProperty, "SecondaryButtonStyle");
         revoke.Margin = new Thickness(0, 10, 0, 0);
         dialog.Content = page;
         page.Children.Add(list);
@@ -376,16 +368,16 @@ public partial class DualSenseWirelessPanel : System.Windows.Controls.UserContro
             if (server.LegacyPairingEnabled) list.Items.Add(new PairedPhone("legacy", "Legacy 2.2.3 and pairing files"));
         }
         list.SelectionChanged += (_, _) => revoke.IsEnabled = list.SelectedItem is PairedPhone;
-        revoke.Click += (_, _) =>
+        revoke.Click += async (_, _) =>
         {
             if (list.SelectedItem is not PairedPhone phone ||
-                !NoticeWindow.Confirm(dialog, "Revoke pairing", $"Revoke access for {phone.Name}?", "Revoke access")) return;
+                !await NoticeWindow.Confirm(dialog, "Revoke pairing", $"Revoke access for {phone.Name}?", "Revoke access")) return;
             try { server.Revoke(phone.Id); RefreshList(); Refresh(); }
             catch (Exception error) when (error is System.IO.IOException or UnauthorizedAccessException)
             { NoticeWindow.Inform(dialog, "Could not revoke pairing", error.Message); }
         };
         RefreshList();
-        dialog.ShowDialog();
+        _ = dialog.ShowDialog((Window)TopLevel.GetTopLevel(this)!);
     }
 
     private sealed record PairedPhone(string Id, string Name);
@@ -435,15 +427,14 @@ public partial class DualSenseWirelessPanel : System.Windows.Controls.UserContro
         bool acquired = session.Paired && session.VirtualReady;
         bool feedback = session.Paired && controller is { Attached: true } &&
             (controller.SensaHdSupported ? controller.SensaHdInitialized : controller.HapticsInitialized);
-        void Step(System.Windows.Controls.TextBlock label, System.Windows.Shapes.Path light,
+        void Step(TextBlock label, Avalonia.Controls.Shapes.Path light,
                   bool ready, string done, string waiting)
         {
             string value = ready ? "✓  " + done : waiting;
             if (label.Text == value) return;
             label.Text = value;
-            label.SetResourceReference(ForegroundProperty, ready ? "AccentBrush" : "TextSecondaryBrush");
-            light.Stroke = (System.Windows.Media.Brush)new System.Windows.Media.BrushConverter()
-                .ConvertFromString(ready ? "#5BEACA" : "#49616F")!;
+            label.Foreground = (Brush)Application.Current!.Resources[ready ? "AccentBrush" : "TextSecondaryBrush"]!;
+            light.Stroke = (Brush)Avalonia.Media.Brush.Parse(ready ? "#5BEACA" : "#49616F")!;
         }
         if (legacy)
         {
@@ -471,22 +462,21 @@ public partial class DualSenseWirelessPanel : System.Windows.Controls.UserContro
             : inputReady && acquired ? "Controller ready"
             : session.Paired ? "Phone connected"
             : session.Running ? "Ready to pair" : "Wireless paused";
-        StatusDot.Fill = (System.Windows.Media.Brush)FindResource(view.Error is not null ? "ErrorBrush"
+        StatusDot.Fill = (Brush)Application.Current!.Resources[view.Error is not null ? "ErrorBrush"
             : inputReady && acquired || legacy && view.LegacyInput ? "SuccessBrush"
-            : session.Paired ? "WarningBrush" : "TextSecondaryBrush");
+            : session.Paired ? "WarningBrush" : "TextSecondaryBrush"]!;
         ConnectionDetails.Text = session.Paired
             ? string.Join("  ·  ", new[] { "Authenticated phone", view.PhoneName ?? "HapticBridge Mobile", view.PhoneAddress }
                 .Where(text => !string.IsNullOrWhiteSpace(text)))
             : legacy ? "Legacy / Cortex uses the external Artemis client."
-            : session.Running ? "Join the same network. On Mobile, open Play → Connect, select this PC and follow the PIN prompt."
+            : session.Running ? "On the same network, open Play → Connect on Mobile and select this PC."
             : "Resume wireless to accept a connection from Mobile.";
         SessionButton.Content = session.Running ? "Pause wireless" : "Resume wireless";
         var actionStyle = session.Running ? "SecondaryButtonStyle" : "PrimaryButtonStyle";
-        if (!ReferenceEquals(SessionButton.Style, FindResource(actionStyle)))
-            SessionButton.SetResourceReference(StyleProperty, actionStyle);
+        SessionButton.Classes.Set("accent", actionStyle == "PrimaryButtonStyle");
         DevicesButton.IsEnabled = session.Running;
         ConnectionError.Text = view.Error ?? "";
-        ConnectionError.Visibility = view.Error is null ? Visibility.Collapsed : Visibility.Visible;
+        ConnectionError.IsVisible = view.Error is not null;
         OperatingStatus.Text = legacy ? "Legacy / Cortex"
             : view.Mode == WirelessMode.HapticTesting ? "Haptic testing only"
             : view.Mode == WirelessMode.ApolloCompatibility ? "Apollo / Artemis compatibility"
@@ -549,7 +539,7 @@ public partial class DualSenseWirelessPanel : System.Windows.Controls.UserContro
                 : view.AudioRequested ? "Select a physical Windows playback device" : "Standalone listening off · optional");
     }
 
-    private void ResizeReadiness(object sender, SizeChangedEventArgs args)
+    private void ResizeReadiness(object? sender, SizeChangedEventArgs args)
     {
         ReadinessGrid.Columns = args.NewSize.Width >= 690 ? 3 : args.NewSize.Width >= 440 ? 2 : 1;
     }

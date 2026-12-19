@@ -1,5 +1,3 @@
-using System.Windows;
-using System.Windows.Media;
 using System.Xml;
 using System.Xml.Linq;
 using HapticBridge.Integrations.VIIPER;
@@ -7,7 +5,7 @@ using HapticBridge.UI.ViewModels;
 
 namespace HapticBridge.UI.Views;
 
-public sealed class DualSenseDrawing : FrameworkElement
+public sealed class DualSenseDrawing : Avalonia.Controls.Control
 {
     private static readonly Brush Shell = ColorBrush("#DCECEF");
     private static readonly Brush ShellEdge = ColorBrush("#78929D");
@@ -72,14 +70,14 @@ public sealed class DualSenseDrawing : FrameworkElement
 
     internal ControllerTestFrame Frame => _frame;
 
-    protected override void OnRender(DrawingContext d)
+    public override void Render(DrawingContext d)
     {
-        base.OnRender(d);
-        double scale = Math.Min(ActualWidth / 1117, ActualHeight / 892);
+        base.Render(d);
+        double scale = Math.Min(Bounds.Width / 1117, Bounds.Height / 892);
         if (scale <= 0) return;
-        d.PushTransform(new TranslateTransform((ActualWidth - 1117 * scale) / 2, (ActualHeight - 892 * scale) / 2));
-        d.PushTransform(new ScaleTransform(scale, scale));
-        var accent = TryFindResource("AccentBrush") as Brush ?? Brushes.DodgerBlue;
+        var state1 = d.PushTransform(Matrix.CreateTranslation((Bounds.Width - 1117 * scale) / 2, (Bounds.Height - 892 * scale) / 2));
+        var state2 = d.PushTransform(Matrix.CreateScale(scale, scale));
+        var accent = this.FindResource("AccentBrush") as Brush ?? Brushes.DodgerBlue;
         var accentEdge = Stroke(accent, 8);
         // Quantize width, leaving the opacity continuous without allocating a pen per segment.
         Pen[] firstTrail = [Stroke(accent, 2), Stroke(accent, 3.5), Stroke(accent, 5)];
@@ -111,23 +109,23 @@ public sealed class DualSenseDrawing : FrameworkElement
         Fill("touchpad", Shadow, Border);
         if (_clickAt != 0)
         {
-            d.PushOpacity(Math.Clamp(1 - (_now - _clickAt) / (double)RippleLifetime, 0, 1));
+            var state3 = d.PushOpacity(Math.Clamp(1 - (_now - _clickAt) / (double)RippleLifetime, 0, 1));
             d.DrawGeometry(null, accentEdge, pad);
-            d.Pop();
+            state3.Dispose();
         }
-        d.PushClip(pad);
+        var state4 = d.PushGeometryClip(pad);
         for (int i = 0; i < _frame.Segments; i++)
         {
             var mark = _trail[i];
             double opacity = Math.Clamp(1 - (_now - mark.At) / (double)ControllerTestDisplayState.TrailLifetime, 0, 1);
-            d.PushOpacity(opacity);
+            var state5 = d.PushOpacity(opacity);
             Pen[] pens = mark.Slot == 0 ? firstTrail : secondTrail;
             d.DrawLine(pens[Math.Min(2, (int)(opacity * 3))], Position(mark.From), Position(mark.To));
-            d.Pop();
+            state5.Dispose();
         }
         Contact(0, state.First, accent);
         Contact(1, state.Second, SecondFinger);
-        d.Pop(); d.Pop(); d.Pop();
+        state4.Dispose(); state2.Dispose(); state1.Dispose();
 
         bool IsPressed(uint mask) => (_frame.Pressed & mask) != 0;
         void Fill(string id, Brush? brush, Pen? line) => d.DrawGeometry(brush, line, _art[id]);
@@ -139,19 +137,19 @@ public sealed class DualSenseDrawing : FrameworkElement
             Rect b = geometry.Bounds;
             d.DrawGeometry(Dark, Border, geometry);
             if (value == 0) return;
-            d.PushClip(geometry);
+            var state6 = d.PushGeometryClip(geometry);
             double fill = b.Height * value / 255.0;
             d.DrawRectangle(accent, null, new Rect(b.Left, b.Bottom - fill, b.Width, fill));
-            d.Pop();
+            state6.Dispose();
         }
         void Stick(string cap, string ring, byte x, byte y, uint click)
         {
             Fill(ring, Shadow, Detail);
             Rect b = _art[cap].Bounds;
             d.DrawEllipse(Muted, null, new Point(b.Left + b.Width / 2, b.Top + b.Height / 2), 5, 5);
-            d.PushTransform(new TranslateTransform(AxisOffset(x), AxisOffset(y)));
+            var state7 = d.PushTransform(Matrix.CreateTranslation(AxisOffset(x), AxisOffset(y)));
             Fill(cap, IsPressed(click) ? accent : Control, Detail);
-            d.Pop();
+            state7.Dispose();
         }
         Point Position(DiagnosticTouch touch) => new(padBounds.Left + 14 + touch.X / 1919.0 * (padBounds.Width - 28),
             padBounds.Top + 14 + touch.Y / 1079.0 * (padBounds.Height - 28));
@@ -163,13 +161,13 @@ public sealed class DualSenseDrawing : FrameworkElement
             {
                 double progress = Math.Clamp((_now - _down[slot]) / (double)RippleLifetime, 0, 1);
                 double radius = 12 + 30 * progress;
-                d.PushOpacity(.7 * (1 - progress));
+                var state8 = d.PushOpacity(.7 * (1 - progress));
                 d.DrawEllipse(null, Stroke(color, 3), Position(_origins[slot]), radius, radius);
-                d.Pop();
+                state8.Dispose();
             }
-            d.PushOpacity(.20);
+            var state9 = d.PushOpacity(.20);
             d.DrawEllipse(color, null, position, 19, 19);
-            d.Pop();
+            state9.Dispose();
             d.DrawEllipse(color, null, position, 8, 8);
         }
     }
@@ -179,15 +177,13 @@ public sealed class DualSenseDrawing : FrameworkElement
 
     private static Brush ColorBrush(string hex)
     {
-        var brush = (SolidColorBrush)new BrushConverter().ConvertFromInvariantString(hex)!;
-        brush.Freeze();
+        var brush = SolidColorBrush.Parse(hex);
         return brush;
     }
 
     private static Pen Stroke(Brush brush, double size)
     {
-        var pen = new Pen(brush, size) { StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round };
-        if (pen.CanFreeze) pen.Freeze();
+        var pen = new Pen(brush, size) { LineCap = PenLineCap.Round };
         return pen;
     }
 
@@ -202,8 +198,7 @@ public sealed class DualSenseDrawing : FrameworkElement
 
         private ControllerArt()
         {
-            var resource = Application.GetResourceStream(new Uri("/HapticBridge;component/Assets/DualSense.svg", UriKind.Relative))!;
-            using var stream = resource.Stream;
+            using var stream = Avalonia.Platform.AssetLoader.Open(new Uri("avares://HapticBridge/Assets/DualSense.svg"));
             using var reader = XmlReader.Create(stream, new XmlReaderSettings { DtdProcessing = DtdProcessing.Ignore, XmlResolver = null });
             var model = XElement.Load(reader);
             foreach (XElement element in model.Descendants())
@@ -223,13 +218,12 @@ public sealed class DualSenseDrawing : FrameworkElement
             Geometry? result = element.Name.LocalName switch
             {
                 "path" => Geometry.Parse((string)element.Attribute("d")!),
-                "circle" => new EllipseGeometry(new Point(Value("cx"), Value("cy")), Value("r"), Value("r")),
+                "circle" => new EllipseGeometry { Center = new Point(Value("cx"), Value("cy")), RadiusX = Value("r"), RadiusY = Value("r") },
                 "rect" => new RectangleGeometry(new Rect(Value("x"), Value("y"), Value("width"), Value("height"))),
-                "g" => new GeometryGroup { FillRule = FillRule.Nonzero,
+                "g" => new GeometryGroup { FillRule = FillRule.NonZero,
                     Children = new GeometryCollection(element.Elements().Select(Parse).OfType<Geometry>()) },
                 _ => null
             };
-            result?.Freeze();
             return result;
             double Value(string key) => (double)element.Attribute(key)!;
         }

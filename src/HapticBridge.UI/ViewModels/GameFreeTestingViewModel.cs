@@ -41,12 +41,12 @@ public sealed class GameFreeTestingViewModel : ViewModelBase
         _controllers = controllers;
         _session = session;
         _selectedOutput = selectedOutput;
-        PlaySpeakersCommand = new AsyncRelayCommand(() => PlayAsync(false), () => !IsPlaying && _selectedOutput() is not null);
-        PlayDualSenseCommand = new AsyncRelayCommand(() => PlayAsync(true),
-            () => !IsPlaying && _session?.HasInput == true && _selectedOutput() is not null);
-        StartChallengeCommand = new AsyncRelayCommand(PlayChallengeAsync,
-            () => !IsPlaying && _session?.HasInput == true);
-        StopCommand = new RelayCommand(Stop, () => IsPlaying);
+        PlaySpeakersCommand = Track(new AsyncRelayCommand(() => PlayAsync(false), () => !IsPlaying && _selectedOutput() is not null));
+        PlayDualSenseCommand = Track(new AsyncRelayCommand(() => PlayAsync(true),
+            () => !IsPlaying && _session?.HasInput == true && _selectedOutput() is not null));
+        StartChallengeCommand = Track(new AsyncRelayCommand(PlayChallengeAsync,
+            () => !IsPlaying && _session?.HasInput == true));
+        StopCommand = Track(new RelayCommand(Stop, () => IsPlaying));
     }
 
     public bool IsPlaying => _stop is not null;
@@ -99,7 +99,7 @@ public sealed class GameFreeTestingViewModel : ViewModelBase
         using var stop = new CancellationTokenSource();
         _stop = stop;
         UsesControllerDuringTest = usesController;
-        CommandManager.InvalidateRequerySuggested();
+        RefreshCommands();
         Status = "Checking Windows playback devices…";
         try
         {
@@ -112,7 +112,7 @@ public sealed class GameFreeTestingViewModel : ViewModelBase
             IsChallengeActive = false;
             _stop = null;
             UsesControllerDuringTest = false;
-            CommandManager.InvalidateRequerySuggested();
+            RefreshCommands();
         }
     }
 

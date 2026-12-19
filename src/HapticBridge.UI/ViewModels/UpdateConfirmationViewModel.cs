@@ -30,16 +30,16 @@ public class UpdateConfirmationViewModel : ViewModelBase
     {
         _proposal = proposal;
 
-        ApproveUpdateCommand = new RelayCommand(() =>
+        ApproveUpdateCommand = Track(new RelayCommand(() =>
         {
             UserApproved = true;
             RequestClose?.Invoke();
-        });
+        }));
 
-        DeclineUpdateCommand = new RelayCommand(() =>
+        DeclineUpdateCommand = Track(new RelayCommand(() =>
         {
             UserApproved = false;
             RequestClose?.Invoke();
-        });
+        }));
     }
 }

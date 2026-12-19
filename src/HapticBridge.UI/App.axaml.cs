@@ -1,7 +1,7 @@
 using System.Diagnostics;
 using System.IO;
 using System.Reflection;
-using System.Windows;
+using Avalonia.Markup.Xaml;
 using HapticBridge.Audio.Services;
 using HapticBridge.Audio.Voicemeeter;
 using HapticBridge.Audio.Wasapi;
@@ -29,35 +29,32 @@ public partial class App : Application
 {
     internal Appearance Appearance { get; } = new();
 
-    private void Application_Startup(object sender, StartupEventArgs e)
+    internal static int MainEntry(string[] args)
     {
-        if (e.Args is [SelfUpdateService.ApplyCommand])
-        {
-            ShutdownMode = ShutdownMode.OnExplicitShutdown;
-            string applyInstallDir = AppContext.BaseDirectory.TrimEnd('\\', '/');
-            string applyUpdateRoot = SelfUpdateService.DefaultUpdateRoot;
-            _ = Task.Run(async () =>
-            {
-                bool ok = await UpdateInstaller.ApplyFromStateAsync(applyInstallDir, applyUpdateRoot).ConfigureAwait(false);
-                _ = Dispatcher.BeginInvoke(() => Shutdown(ok ? 0 : 1));
-            });
-            return;
-        }
+        if (args is [SelfUpdateService.ApplyCommand])
+            return UpdateInstaller.ApplyFromStateAsync(AppContext.BaseDirectory.TrimEnd('\\', '/'),
+                SelfUpdateService.DefaultUpdateRoot).GetAwaiter().GetResult() ? 0 : 1;
+        if (args is [ApolloDs4Setup.Command]) return ApolloDs4Setup.RunHelper(restart: false);
+        if (args is [ApolloDs4Setup.RestartCommand]) return ApolloDs4Setup.RunHelper(restart: true);
+        return BuildAvaloniaApp().StartWithClassicDesktopLifetime(args);
+    }
 
-        if (e.Args is [ApolloDs4Setup.Command])
-        {
-            Shutdown(ApolloDs4Setup.RunHelper(restart: false));
-            return;
-        }
-        if (e.Args is [ApolloDs4Setup.RestartCommand])
-        {
-            Shutdown(ApolloDs4Setup.RunHelper(restart: true));
-            return;
-        }
-
+    internal static AppBuilder BuildAvaloniaApp() => AppBuilder.Configure<App>().UseWin32()
+        .With(new Win32PlatformOptions { RenderingMode = [Win32RenderingMode.Software] })
+        .UseSkia().UseHarfBuzz().LogToTrace();
+    internal static Window? Main => (Current?.ApplicationLifetime as IClassicDesktopStyleApplicationLifetime)?.MainWindow;
+    public override void Initialize()
+    {
+        AvaloniaXamlLoader.Load(this);
         Appearance.Apply();
+    }
+
+    public override void OnFrameworkInitializationCompleted()
+    {
+        base.OnFrameworkInitializationCompleted();
+        if (ApplicationLifetime is not IClassicDesktopStyleApplicationLifetime desktop) return;
         SystemEvents.UserPreferenceChanged += WindowsPreferenceChanged;
-        Exit += (_, _) => SystemEvents.UserPreferenceChanged -= WindowsPreferenceChanged;
+        desktop.Exit += (_, _) => SystemEvents.UserPreferenceChanged -= WindowsPreferenceChanged;
 
         // 1. Initialize services
         var audioService = new WindowsAudioEndpointService();
@@ -133,50 +130,38 @@ public partial class App : Application
             new ApolloSettingsViewModel(apolloHost),
             updatesVm);
 
-        dashboardVm.RequestOpenSetup += () =>
+        dashboardVm.RequestOpenSetup += async () =>
         {
-            var setupWindow = new SetupRepairWindow(new SetupRepairViewModel(setupEngine, externalToolsOnly: true))
-            {
-                Owner = MainWindow
-            };
-            setupWindow.ShowDialog();
+            var setupWindow = new SetupRepairWindow(new SetupRepairViewModel(setupEngine, externalToolsOnly: true));
+            await setupWindow.ShowDialog(Main!);
             _ = dashboardVm.RefreshAllAsync();
         };
 
         var prerequisiteInstaller = new PrerequisiteInstaller(voicemeeterManager);
-        dashboardVm.RequestOpenPrerequisites += route =>
+        dashboardVm.RequestOpenPrerequisites += async route =>
         {
-            new PrerequisitesWindow(new PrerequisitesViewModel(prerequisiteInstaller, route, soundSyncIntegration))
-            {
-                Owner = MainWindow
-            }.ShowDialog();
+            await new PrerequisitesWindow(new PrerequisitesViewModel(prerequisiteInstaller, route, soundSyncIntegration)).ShowDialog(Main!);
             _ = dashboardVm.RefreshAllAsync();
         };
 
-        dashboardVm.RequestOpenDiagnostics += () =>
+        dashboardVm.RequestOpenDiagnostics += async () =>
         {
             var diagVm = new DiagnosticsViewModel(diagnosticsService);
-            var diagWin = new DiagnosticsWindow(diagVm)
-            {
-                Owner = MainWindow
-            };
-            diagWin.RequestNativeTests += () =>
+            var diagWin = new DiagnosticsWindow(diagVm);
+            diagWin.RequestNativeTests += async () =>
             {
                 var testWindow = new NativeTestWindow(
-                    new NativeTestViewModel(audioService, soundSyncIntegration, controllerSession), showController: false)
-                {
-                    Owner = diagWin
-                };
-                testWindow.ShowDialog();
+                    new NativeTestViewModel(audioService, soundSyncIntegration, controllerSession), showController: false);
+                await testWindow.ShowDialog(diagWin);
             };
-            diagWin.ShowDialog();
+            await diagWin.ShowDialog(Main!);
         };
 
         // 3. Create & show MainWindow
         var mainWindow = new MainWindow(dashboardVm, DetectLegacyAsync, apolloHost);
-        mainWindow.Title = $"{AppBranding.Name} {typeof(App).Assembly.GetName().Version?.ToString(3)}";
-        MainWindow = mainWindow;
-        ShutdownMode = ShutdownMode.OnMainWindowClose;
+        mainWindow.Title = $"{AppBranding.Name} {installedVersion}";
+        desktop.MainWindow = mainWindow;
+        desktop.ShutdownMode = ShutdownMode.OnMainWindowClose;
         bool stoppingBeforeClose = false;
         bool readyToClose = false;
         mainWindow.Closing += async (_, args) =>
@@ -188,7 +173,7 @@ public partial class App : Application
             await mainWindow.ShutdownWirelessAsync();
             if (controllerSession.IsRunning) await controllerSession.StopAsync();
             readyToClose = true;
-            _ = mainWindow.Dispatcher.BeginInvoke(new Action(mainWindow.Close));
+            Dispatcher.UIThread.Post(new Action(mainWindow.Close));
         };
         mainWindow.Closed += (_, _) => dashboardVm.StopMonitoring();
 
@@ -207,15 +192,18 @@ public partial class App : Application
             if (source == LegacyConnection.None) return source;
             return (await apolloHost.InspectAsync()).HasRunningApp ? source : LegacyConnection.None;
         }
-        Exit += (_, _) =>
+        desktop.Exit += (_, _) =>
         {
             stereoPlayback.Dispose();
             voicemeeterManager.Dispose();
         };
-        mainWindow.Show();
 
-        dashboardVm.StartMonitoring();
-        _ = updatesVm.RunStartupCheckAsync(() => controllerSession.IsRunning);
+
+        mainWindow.Opened += (_, _) =>
+        {
+            dashboardVm.StartMonitoring();
+            _ = updatesVm.RunStartupCheckAsync(() => controllerSession.IsRunning);
+        };
     }
 
     /// <summary>Reads the installed version from the assembly, preferring the informational version ("2.6.0").</summary>
@@ -239,18 +227,18 @@ public partial class App : Application
             release.HtmlUrl,
             release.Title.Length > 0 ? release.Title : release.Tag);
         var confirmation = new UpdateConfirmationViewModel(proposal);
-        var dialog = new UpdateDialogWindow(confirmation) { Owner = Windows.OfType<AppearanceWindow>().FirstOrDefault() ?? MainWindow };
-        dialog.ShowDialog();
+        var desktop = (IClassicDesktopStyleApplicationLifetime)ApplicationLifetime!;
+        await new UpdateDialogWindow(confirmation).ShowDialog(desktop.Windows.OfType<AppearanceWindow>().FirstOrDefault() ?? Main!);
         if (!confirmation.UserApproved) return;
         if (!await viewModel.DownloadAndStageAsync()) return;
         if (service.RequiresElevation())
         {
             RelaunchInstallerElevated();
-            Shutdown();
+            desktop.Shutdown();
             return;
         }
         service.LaunchInstaller();
-        Shutdown();
+        desktop.Shutdown();
     }
 
     private void RelaunchInstallerElevated()
@@ -268,6 +256,12 @@ public partial class App : Application
     {
         if (args.Category is UserPreferenceCategory.General or UserPreferenceCategory.Color or
             UserPreferenceCategory.VisualStyle or UserPreferenceCategory.Accessibility)
-            _ = Dispatcher.BeginInvoke(Appearance.Apply);
+            Dispatcher.UIThread.Post(Appearance.Apply);
     }
+}
+
+internal static class Program
+{
+    [STAThread]
+    public static int Main(string[] args) => App.MainEntry(args);
 }

@@ -1,4 +1,3 @@
-using System.Windows.Media;
 
 namespace HapticBridge.UI.Views;
 
@@ -79,15 +78,13 @@ internal static class PhysicalControllerArtwork
 
     private static Brush BrushFrom(string color)
     {
-        var brush = new SolidColorBrush((Color)ColorConverter.ConvertFromString(color));
-        brush.Freeze();
+        var brush = new SolidColorBrush(Color.Parse(color));
         return brush;
     }
 
     private static void Add(DrawingGroup group, string path, Brush fill, Brush? stroke = null)
     {
-        group.Children.Add(new GeometryDrawing(fill, stroke is null ? null : new Pen(stroke, 1.3),
-            Geometry.Parse(path)));
+        group.Children.Add(new GeometryDrawing { Brush = fill, Pen = stroke is null ? null : new Pen(stroke, 1.3), Geometry = Geometry.Parse(path) });
     }
 
     private static void Stick(DrawingGroup group, int x, int y)
@@ -99,14 +96,12 @@ internal static class PhysicalControllerArtwork
 
     private static void Dot(DrawingGroup group, int x, int y, double radius, Brush fill)
     {
-        group.Children.Add(new GeometryDrawing(fill, null,
-            new EllipseGeometry(new System.Windows.Point(x, y), radius, radius)));
+        group.Children.Add(new GeometryDrawing { Brush = fill, Pen = null, Geometry = new EllipseGeometry { Center = new Point(x, y), RadiusX = radius, RadiusY = radius } });
     }
 
     private static DrawingImage Finish(DrawingGroup drawing)
     {
-        var artwork = new DrawingImage(drawing);
-        artwork.Freeze();
+        var artwork = new DrawingImage { Drawing = drawing };
         return artwork;
     }
 }

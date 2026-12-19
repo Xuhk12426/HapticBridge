@@ -1,11 +1,11 @@
-using System.Windows;
-using System.Windows.Controls;
 using HapticBridge.UI.Themes;
 
 namespace HapticBridge.UI.Views;
 
 public partial class AppearanceWindow : Window
 {
+    private void Dismiss(object? sender, RoutedEventArgs args) => Close();
+
     internal AppearanceWindow(Appearance appearance)
     {
         InitializeComponent();
@@ -18,7 +18,7 @@ public partial class AppearanceWindow : Window
 
     private readonly Appearance? _appearance;
 
-    private void AppearanceChanged(object sender, SelectionChangedEventArgs args)
+    private void AppearanceChanged(object? sender, SelectionChangedEventArgs args)
     {
         if (_appearance != null && ThemePicker.SelectedItem is ThemeChoice theme && AccentPicker.SelectedItem is AccentChoice accent)
             _appearance.Select(theme, accent);

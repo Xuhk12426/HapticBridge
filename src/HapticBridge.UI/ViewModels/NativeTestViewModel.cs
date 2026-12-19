@@ -27,9 +27,9 @@ public sealed class NativeTestViewModel : ViewModelBase
         _audio = audio;
         _soundSyncRunning = soundSyncRunning;
         Controller = controller;
-        RefreshEndpointsCommand = new AsyncRelayCommand(RefreshEndpointsAsync, () => !AudioRunning && !_checking);
-        StartAudioCommand = new AsyncRelayCommand(StartAudioAsync, () => !AudioRunning && !_checking && Source is not null && Cable is not null);
-        StopAudioCommand = new RelayCommand(StopAudio, () => AudioRunning);
+        RefreshEndpointsCommand = Track(new AsyncRelayCommand(RefreshEndpointsAsync, () => !AudioRunning && !_checking));
+        StartAudioCommand = Track(new AsyncRelayCommand(StartAudioAsync, () => !AudioRunning && !_checking && Source is not null && Cable is not null));
+        StopAudioCommand = Track(new RelayCommand(StopAudio, () => AudioRunning));
     }
 
     public IReadOnlyList<AudioEndpointModel> Sources { get => _sources; private set => SetProperty(ref _sources, value); }
@@ -37,12 +37,12 @@ public sealed class NativeTestViewModel : ViewModelBase
     public AudioEndpointModel? Source
     {
         get => _source;
-        set { if (SetProperty(ref _source, value)) CommandManager.InvalidateRequerySuggested(); }
+        set { if (SetProperty(ref _source, value)) RefreshCommands(); }
     }
     public AudioEndpointModel? Cable
     {
         get => _cable;
-        set { if (SetProperty(ref _cable, value)) CommandManager.InvalidateRequerySuggested(); }
+        set { if (SetProperty(ref _cable, value)) RefreshCommands(); }
     }
     public bool AudioRunning => _audioStop is not null;
     public string AudioStatus { get => _audioStatus; private set => SetProperty(ref _audioStatus, value); }
@@ -75,7 +75,7 @@ public sealed class NativeTestViewModel : ViewModelBase
         finally
         {
             _checking = false;
-            CommandManager.InvalidateRequerySuggested();
+            RefreshCommands();
         }
     }
 
@@ -116,7 +116,7 @@ public sealed class NativeTestViewModel : ViewModelBase
     private void RunningChanged(string property)
     {
         OnPropertyChanged(property);
-        CommandManager.InvalidateRequerySuggested();
+        RefreshCommands();
     }
 
 }

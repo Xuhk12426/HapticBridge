@@ -1,6 +1,6 @@
 using System.ComponentModel;
 using System.Diagnostics;
-using System.Windows;
+
 using System.Windows.Input;
 using HapticBridge.Integrations.Apollo;
 using HapticBridge.UI.Views;
@@ -16,7 +16,7 @@ public sealed class ApolloSettingsViewModel : ViewModelBase
     private readonly Action<Uri> _open;
     private readonly Action? _start;
     private readonly Action<ApolloHostStatus, bool>? _configureHost;
-    private readonly Func<bool> _confirmRestart;
+    private readonly Func<Task<bool>> _confirmRestart;
     private readonly Func<Task>? _startHotspot;
     private readonly Func<Task<(string NetworkName, string Password)>>? _readHotspotCredentials;
     private readonly Action<string> _copy;
@@ -49,30 +49,30 @@ public sealed class ApolloSettingsViewModel : ViewModelBase
         _open = open;
         _start = start;
         _configureHost = configureHost;
-        _confirmRestart = confirmRestart ?? (() => NoticeWindow.Confirm(Application.Current?.MainWindow, "Set up Apollo",
+        _confirmRestart = confirmRestart is not null ? () => Task.FromResult(confirmRestart()) : (() => NoticeWindow.Confirm(App.Main, "Set up Apollo",
             "Apollo setup needs to restart the host. End any active streams before continuing.",
             "Continue"));
         _startHotspot = startHotspot;
         _readHotspotCredentials = readHotspotCredentials;
-        _copy = copy ?? Clipboard.SetText;
-        StartHostCommand = new AsyncRelayCommand(StartHostAsync, () => CanStart);
-        OpenPairingCommand = new RelayCommand(() => Manage(ApolloManagementPage.Devices),
-            () => HostReady && ControllerReady && !_starting);
-        StopHostCommand = new RelayCommand(() => Manage(ApolloManagementPage.Stop), () => HostReady);
-        CopyAddressCommand = new RelayCommand(CopyAddress, parameter => parameter is ApolloNetworkAddress || SelectedAddress is not null);
-        StartIntegratedHostCommand = new AsyncRelayCommand(StartIntegratedHostAsync, () =>
-            !_starting && _start is not null && _host is { CanStart: true, IsRunning: false });
-        OpenIntegratedPairingCommand = new RelayCommand(() =>
+        _copy = copy ?? (value => _ = App.Main?.Clipboard?.SetTextAsync(value));
+        StartHostCommand = Track(new AsyncRelayCommand(StartHostAsync, () => CanStart));
+        OpenPairingCommand = Track(new RelayCommand(() => Manage(ApolloManagementPage.Devices),
+            () => HostReady && ControllerReady && !_starting));
+        StopHostCommand = Track(new RelayCommand(() => Manage(ApolloManagementPage.Stop), () => HostReady));
+        CopyAddressCommand = Track(new RelayCommand<object?>(CopyAddress, parameter => parameter is ApolloNetworkAddress || SelectedAddress is not null));
+        StartIntegratedHostCommand = Track(new AsyncRelayCommand(StartIntegratedHostAsync, () =>
+            !_starting && _start is not null && _host is { CanStart: true, IsRunning: false }));
+        OpenIntegratedPairingCommand = Track(new RelayCommand(() =>
         {
             if (HostReady) ManagementRequested?.Invoke(_host!, ApolloManagementPage.Devices);
-        }, () => HostReady && !_starting);
-        StartHotspotCommand = new AsyncRelayCommand(StartHotspotAsync, () => CanStartHotspot);
-        ToggleHotspotCredentialsCommand = new AsyncRelayCommand(ToggleHotspotCredentialsAsync, () => CanShowHotspotCredentials);
-        OpenHotspotSettingsCommand = new RelayCommand(() => Open(new Uri("ms-settings:network-mobilehotspot")));
-        OpenModeSettingsCommand = new RelayCommand(() => Manage(ApolloManagementPage.Audio), () =>
-            _host?.AudioMode is ApolloAudioMode.Enabled or ApolloAudioMode.Available);
-        OpenWebUiCommand = new RelayCommand(() => Open(_host!.WebUi), () => !_checking && _host is not null &&
-            (_host.IsInstalled || _host.AudioMode != ApolloAudioMode.Unreachable));
+        }, () => HostReady && !_starting));
+        StartHotspotCommand = Track(new AsyncRelayCommand(StartHotspotAsync, () => CanStartHotspot));
+        ToggleHotspotCredentialsCommand = Track(new AsyncRelayCommand(ToggleHotspotCredentialsAsync, () => CanShowHotspotCredentials));
+        OpenHotspotSettingsCommand = Track(new RelayCommand(() => Open(new Uri("ms-settings:network-mobilehotspot"))));
+        OpenModeSettingsCommand = Track(new RelayCommand(() => Manage(ApolloManagementPage.Audio), () =>
+            _host?.AudioMode is ApolloAudioMode.Enabled or ApolloAudioMode.Available));
+        OpenWebUiCommand = Track(new RelayCommand(() => Open(_host!.WebUi), () => !_checking && _host is not null &&
+            (_host.IsInstalled || _host.AudioMode != ApolloAudioMode.Unreachable)));
     }
 
     internal bool HasHostMutation => _starting || _startingHotspot;
@@ -103,7 +103,7 @@ public sealed class ApolloSettingsViewModel : ViewModelBase
             OnPropertyChanged(nameof(Addresses));
             OnPropertyChanged(nameof(AddressRows));
             OnPropertyChanged(nameof(AddressHint));
-            CommandManager.InvalidateRequerySuggested();
+            RefreshCommands();
         }
     }
 
@@ -167,7 +167,7 @@ public sealed class ApolloSettingsViewModel : ViewModelBase
     {
         if (_checking) return;
         _checking = true;
-        CommandManager.InvalidateRequerySuggested();
+        RefreshCommands();
         try
         {
             var host = await Task.Run(_inspect);
@@ -205,7 +205,7 @@ public sealed class ApolloSettingsViewModel : ViewModelBase
         finally
         {
             _checking = false;
-            CommandManager.InvalidateRequerySuggested();
+            RefreshCommands();
         }
     }
 
@@ -227,7 +227,7 @@ public sealed class ApolloSettingsViewModel : ViewModelBase
         finally
         {
             _starting = false;
-            CommandManager.InvalidateRequerySuggested();
+            RefreshCommands();
         }
     }
 
@@ -235,7 +235,7 @@ public sealed class ApolloSettingsViewModel : ViewModelBase
     {
         if (!CanStart) return;
         var host = _host!;
-        if (host.IsRunning && !_confirmRestart()) return;
+        if (host.IsRunning && !await _confirmRestart()) return;
         _starting = true;
         ActionStatus = ControllerReady ? "Starting Apollo…" :
             "Preparing Apollo for haptics. Approve the Windows administrator prompt if shown.";
@@ -268,7 +268,7 @@ public sealed class ApolloSettingsViewModel : ViewModelBase
         finally
         {
             _starting = false;
-            CommandManager.InvalidateRequerySuggested();
+            RefreshCommands();
         }
     }
 
@@ -299,7 +299,7 @@ public sealed class ApolloSettingsViewModel : ViewModelBase
         finally
         {
             _startingHotspot = false;
-            CommandManager.InvalidateRequerySuggested();
+            RefreshCommands();
         }
     }
 

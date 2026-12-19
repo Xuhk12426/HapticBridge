@@ -2,8 +2,6 @@ using System.IO;
 using System.Net.Http;
 using System.Security.Cryptography;
 using System.Text.Json;
-using System.Windows;
-using System.Windows.Controls;
 using HapticBridge.Integrations.Apollo;
 using HapticBridge.Setup.Backups;
 using HapticBridge.UI.ViewModels;
@@ -17,6 +15,8 @@ public partial class ApolloManagementWindow : Window
     private readonly ApolloManagementPage _page;
     private readonly Func<Task<bool>> _waitForStop;
     private bool _busy;
+
+    private void Dismiss(object? sender, RoutedEventArgs args) => Close();
 
     public ApolloManagementWindow(ApolloAdminClient client, ApolloHostStatus host, ApolloManagementPage page,
         Func<Task<bool>> waitForStop)
@@ -36,7 +36,7 @@ public partial class ApolloManagementWindow : Window
         Closing += (_, args) => args.Cancel = _busy;
     }
 
-    private async void OnLoaded(object sender, RoutedEventArgs args)
+    private async void OnLoaded(object? sender, RoutedEventArgs args)
     {
         Loaded -= OnLoaded;
         await RunAsync("Checking Apollo sign-in…", LoadPageAsync, offerSignIn: true);
@@ -45,11 +45,11 @@ public partial class ApolloManagementWindow : Window
     private async Task LoadPageAsync()
     {
         var devices = await _client.ReadDevicesAsync();
-        SignInPanel.Visibility = Visibility.Collapsed;
+        SignInPanel.IsVisible = false;
         switch (_page)
         {
             case ApolloManagementPage.Devices:
-                DevicesPanel.Visibility = Visibility.Visible;
+                DevicesPanel.IsVisible = true;
                 ShowDevices(devices);
                 break;
             case ApolloManagementPage.Audio:
@@ -61,28 +61,28 @@ public partial class ApolloManagementWindow : Window
                 ControllerAudio.IsChecked = config.IsEnabled("remote_input_audio");
                 SeparateGrips.IsChecked = config.IsEnabled("remote_input_haptics");
                 SeparateGrips.IsEnabled = ControllerAudio.IsChecked == true;
-                AudioPanel.Visibility = Visibility.Visible;
+                AudioPanel.IsVisible = true;
                 break;
             case ApolloManagementPage.Stop:
-                StopPanel.Visibility = Visibility.Visible;
+                StopPanel.IsVisible = true;
                 break;
         }
     }
 
-    private async void SignIn_Click(object sender, RoutedEventArgs args)
+    private async void SignIn_Click(object? sender, RoutedEventArgs args)
     {
-        string username = Username.Text.Trim();
-        string password = Password.Password;
+        string username = Username.Text?.Trim() ?? "";
+        string password = Password.Text ?? "";
         if (username.Length == 0 || password.Length == 0)
         {
             Notice.Text = "Enter your Apollo username and password.";
-            Notice.SetResourceReference(ForegroundProperty, "ErrorBrush");
+            Notice.Foreground = (Brush)this.FindResource("ErrorBrush")!;
             if (username.Length == 0) Username.Focus();
             else Password.Focus();
             return;
         }
 
-        Password.Clear();
+        Password.Text = "";
         await RunAsync("Signing in…", async () =>
         {
             await _client.SignInAsync(username, password);
@@ -90,25 +90,25 @@ public partial class ApolloManagementWindow : Window
         });
     }
 
-    private async void Pair_Click(object sender, RoutedEventArgs args)
+    private async void Pair_Click(object? sender, RoutedEventArgs args)
     {
         await RunAsync("Sending PIN…", async () =>
         {
-            string name = DeviceName.Text.Trim();
-            await _client.PairAsync(Pin.Text.Trim(), name.Length == 0 ? "Artemis" : name);
+            string name = DeviceName.Text?.Trim() ?? "";
+            await _client.PairAsync(Pin.Text?.Trim() ?? "", name.Length == 0 ? "Artemis" : name);
             Pin.Clear();
             ShowDevices(await _client.ReadDevicesAsync());
             Notice.Text = "PIN accepted. Finish pairing on your phone, then refresh the list to check.";
         });
     }
 
-    private async void Refresh_Click(object sender, RoutedEventArgs args) =>
+    private async void Refresh_Click(object? sender, RoutedEventArgs args) =>
         await RunAsync("Checking devices…", async () => ShowDevices(await _client.ReadDevicesAsync()));
 
-    private async void Disconnect_Click(object sender, RoutedEventArgs args)
+    private async void Disconnect_Click(object? sender, RoutedEventArgs args)
     {
         if (DeviceList.SelectedItem is not ApolloPairedDevice { Connected: true } device ||
-            !NoticeWindow.Confirm(this, "Disconnect device", $"End the stream for {device.Name}? The device will stay paired.", "Disconnect")) return;
+            !await NoticeWindow.Confirm(this, "Disconnect device", $"End the stream for {device.Name}? The device will stay paired.", "Disconnect")) return;
         await RunAsync("Disconnecting device…", async () =>
         {
             await _client.DisconnectAsync(device.Id);
@@ -116,10 +116,10 @@ public partial class ApolloManagementWindow : Window
         });
     }
 
-    private async void Forget_Click(object sender, RoutedEventArgs args)
+    private async void Forget_Click(object? sender, RoutedEventArgs args)
     {
         if (DeviceList.SelectedItem is not ApolloPairedDevice device ||
-            !NoticeWindow.Confirm(this, "Forget device", $"Forget {device.Name}? You’ll need to pair it again to stream.", "Forget device")) return;
+            !await NoticeWindow.Confirm(this, "Forget device", $"Forget {device.Name}? You’ll need to pair it again to stream.", "Forget device")) return;
         await RunAsync("Removing pairing…", async () =>
         {
             await _client.ForgetAsync(device.Id);
@@ -131,7 +131,7 @@ public partial class ApolloManagementWindow : Window
         });
     }
 
-    private async void SaveAudio_Click(object sender, RoutedEventArgs args)
+    private async void SaveAudio_Click(object? sender, RoutedEventArgs args)
     {
         if (_host.ConfigurationPath is not string path) return;
         bool enabled = ControllerAudio.IsChecked == true;
@@ -144,7 +144,7 @@ public partial class ApolloManagementWindow : Window
         });
     }
 
-    private async void Stop_Click(object sender, RoutedEventArgs args)
+    private async void Stop_Click(object? sender, RoutedEventArgs args)
     {
         bool stopped = false;
         await RunAsync("Stopping Apollo…", async () =>
@@ -172,9 +172,9 @@ public partial class ApolloManagementWindow : Window
         ForgetButton.IsEnabled = device is not null;
     }
 
-    private void DeviceList_SelectionChanged(object sender, SelectionChangedEventArgs args) => UpdateDeviceActions();
+    private void DeviceList_SelectionChanged(object? sender, SelectionChangedEventArgs args) => UpdateDeviceActions();
 
-    private void ControllerAudio_Changed(object sender, RoutedEventArgs args) =>
+    private void ControllerAudio_Changed(object? sender, RoutedEventArgs args) =>
         SeparateGrips.IsEnabled = ControllerAudio.IsChecked == true;
 
     private async Task RunAsync(string progress, Func<Task> action, bool offerSignIn = false)
@@ -182,7 +182,7 @@ public partial class ApolloManagementWindow : Window
         if (_busy) return;
         _busy = true;
         ContentPanel.IsEnabled = false;
-        Notice.SetResourceReference(ForegroundProperty, "TextSecondaryBrush");
+        Notice.Foreground = (Brush)this.FindResource("TextSecondaryBrush")!;
         Notice.Text = progress;
         try
         {
@@ -191,15 +191,15 @@ public partial class ApolloManagementWindow : Window
         }
         catch (ApolloAuthenticationException exception)
         {
-            DevicesPanel.Visibility = AudioPanel.Visibility = StopPanel.Visibility = Visibility.Collapsed;
-            SignInPanel.Visibility = exception.RequiresSetup ? Visibility.Collapsed : Visibility.Visible;
+            DevicesPanel.IsVisible = AudioPanel.IsVisible = StopPanel.IsVisible = false;
+            SignInPanel.IsVisible = exception.RequiresSetup ? false : true;
             Notice.Text = offerSignIn && !exception.RequiresSetup ? "Sign in to continue. For a new Apollo account, choose Open Apollo web UI on the dashboard first."
                 : exception.Message;
-            if (!offerSignIn || exception.RequiresSetup) Notice.SetResourceReference(ForegroundProperty, "ErrorBrush");
+            if (!offerSignIn || exception.RequiresSetup) Notice.Foreground = (Brush)this.FindResource("ErrorBrush")!;
         }
         catch (HttpRequestException exception)
         {
-            Notice.SetResourceReference(ForegroundProperty, "ErrorBrush");
+            Notice.Foreground = (Brush)this.FindResource("ErrorBrush")!;
             Notice.Text = exception.InnerException is IOException peerError &&
                 exception.HttpRequestError == HttpRequestError.ConnectionError
                 ? peerError.Message
@@ -209,18 +209,18 @@ public partial class ApolloManagementWindow : Window
         }
         catch (OperationCanceledException)
         {
-            Notice.SetResourceReference(ForegroundProperty, "ErrorBrush");
+            Notice.Foreground = (Brush)this.FindResource("ErrorBrush")!;
             Notice.Text = "Apollo took too long to respond. Check the current status and try again.";
         }
         catch (JsonException)
         {
-            Notice.SetResourceReference(ForegroundProperty, "ErrorBrush");
+            Notice.Foreground = (Brush)this.FindResource("ErrorBrush")!;
             Notice.Text = "Apollo returned an unexpected response.";
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or
             InvalidOperationException or ArgumentException or CryptographicException)
         {
-            Notice.SetResourceReference(ForegroundProperty, "ErrorBrush");
+            Notice.Foreground = (Brush)this.FindResource("ErrorBrush")!;
             Notice.Text = exception.Message;
         }
         finally

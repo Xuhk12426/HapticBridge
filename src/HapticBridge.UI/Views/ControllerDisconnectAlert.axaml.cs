@@ -1,8 +1,5 @@
 using System.Media;
 using System.Runtime.InteropServices;
-using System.Windows;
-using System.Windows.Interop;
-using System.Windows.Threading;
 using Forms = System.Windows.Forms;
 
 namespace HapticBridge.UI.Views;
@@ -22,10 +19,10 @@ public partial class ControllerDisconnectAlert : Window
         Closed += (_, _) => _dismiss.Stop();
     }
 
-    private void PositionAndAnnounce(object sender, RoutedEventArgs args)
+    private void PositionAndAnnounce(object? sender, RoutedEventArgs args)
     {
         Loaded -= PositionAndAnnounce;
-        nint window = new WindowInteropHelper(this).Handle;
+        nint window = this.TryGetPlatformHandle()!.Handle;
         const int extendedStyle = -20;
         const int noActivate = 0x08000000;
         nint style = GetWindowLongPtrW(window, extendedStyle);

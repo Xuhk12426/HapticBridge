@@ -18,10 +18,10 @@ public sealed class SetupRepairViewModel : ViewModelBase
     {
         _engine = engine;
         _externalToolsOnly = externalToolsOnly;
-        CheckCommand = new AsyncRelayCommand(CheckAsync, () => !IsBusy);
-        ApplyCommand = new AsyncRelayCommand(ApplyAsync, () => !IsBusy && _plan is { ChangeCount: > 0 });
-        RepairHidHideCommand = new AsyncRelayCommand(() => ApplyAsync(onlyHidHide: true),
-            () => !IsBusy && _plan is { HasHidHideRepair: true });
+        CheckCommand = Track(new AsyncRelayCommand(CheckAsync, () => !IsBusy));
+        ApplyCommand = Track(new AsyncRelayCommand(ApplyAsync, () => !IsBusy && _plan is { ChangeCount: > 0 }));
+        RepairHidHideCommand = Track(new AsyncRelayCommand(() => ApplyAsync(onlyHidHide: true),
+            () => !IsBusy && _plan is { HasHidHideRepair: true }));
     }
 
     public ICommand CheckCommand { get; }
@@ -60,7 +60,7 @@ public sealed class SetupRepairViewModel : ViewModelBase
         finally
         {
             IsBusy = false;
-            CommandManager.InvalidateRequerySuggested();
+            RefreshCommands();
         }
     }
 
@@ -73,7 +73,7 @@ public sealed class SetupRepairViewModel : ViewModelBase
         IsApplying = true;
         IsBusy = true;
         Summary = "Applying repairs…";
-        CommandManager.InvalidateRequerySuggested();
+        RefreshCommands();
         var progress = new Progress<string>(component =>
         {
             if (IsApplying) Summary = $"Applying {component} repair…";
@@ -101,7 +101,7 @@ public sealed class SetupRepairViewModel : ViewModelBase
         {
             IsApplying = false;
             IsBusy = false;
-            CommandManager.InvalidateRequerySuggested();
+            RefreshCommands();
         }
     }
 }

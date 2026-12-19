@@ -1,0 +1,64 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="HapticBridge.UI.Views.DualSenseWirelessPanel">
+  <StackPanel Margin="0,12,0,20" Spacing="12">
+    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="18">
+      <StackPanel VerticalAlignment="Center" Spacing="5">
+        <StackPanel Orientation="Horizontal" Spacing="10">
+          <Ellipse x:Name="StatusDot" Width="9" Height="9"/>
+          <TextBlock x:Name="ConnectionHeadline" FontSize="21" FontWeight="SemiBold"/>
+        </StackPanel>
+        <TextBlock x:Name="ConnectionDetails" Classes="copy"/>
+      </StackPanel>
+      <Button Grid.Column="1" x:Name="SessionButton" Click="ToggleSession" VerticalAlignment="Center"/>
+    </Grid>
+    <Border Background="{DynamicResource CardBgBrush}" CornerRadius="9" Padding="18,15">
+      <Grid ColumnDefinitions="Auto,*" ColumnSpacing="22">
+        <Image x:Name="PhysicalArtwork" Width="148" Height="78" Stretch="Uniform" />
+        <StackPanel Grid.Column="1" Spacing="5" VerticalAlignment="Center">
+          <TextBlock x:Name="OperatingStatus" FontSize="16" FontWeight="SemiBold"/>
+          <TextBlock x:Name="OperatingDetails" Classes="copy"/>
+          <TextBlock x:Name="ConnectionError" TextWrapping="Wrap" Foreground="{DynamicResource ErrorBrush}"/>
+          <WrapPanel>
+            <Path x:Name="LinkLight" Data="M0,0 L12,0" StrokeThickness="3" VerticalAlignment="Center"/>
+            <TextBlock x:Name="PairStep" Margin="6,4,18,4"/>
+            <Path x:Name="GripLights" Data="M0,0 L12,0" StrokeThickness="3" VerticalAlignment="Center"/>
+            <TextBlock x:Name="InputStep" Margin="6,4,18,4"/>
+            <Path x:Name="SignalLight" Data="M0,0 L12,0" StrokeThickness="3" VerticalAlignment="Center"/>
+            <TextBlock x:Name="FeedbackStep" Margin="6,4,0,4"/>
+          </WrapPanel>
+        </StackPanel>
+      </Grid>
+    </Border>
+    <WrapPanel>
+      <Button x:Name="DevicesButton" Content="Paired devices" Click="OpenDevices"/>
+      <Button Content="Open Studio" Click="OpenTesting"/>
+    </WrapPanel>
+    <UniformGrid x:Name="ReadinessGrid" Columns="3" SizeChanged="ResizeReadiness">
+      <StackPanel Margin="0,7,12,12"><TextBlock Text="Physical controller" FontWeight="SemiBold"/><TextBlock x:Name="PhysicalName" TextWrapping="Wrap"/><TextBlock x:Name="PhysicalStatus" Classes="copy"/></StackPanel>
+      <StackPanel Margin="0,7,12,12"><TextBlock Text="Virtual DualSense" FontWeight="SemiBold"/><TextBlock x:Name="VirtualStatus" Classes="copy"/></StackPanel>
+      <StackPanel Margin="0,7,12,12"><TextBlock Text="Windows capture" FontWeight="SemiBold"/><TextBlock x:Name="CaptureStatus" Classes="copy"/></StackPanel>
+      <StackPanel Margin="0,7,12,12"><TextBlock Text="Haptic feedback" FontWeight="SemiBold"/><TextBlock x:Name="HapticStatus" Classes="copy"/></StackPanel>
+      <StackPanel Margin="0,7,12,12"><TextBlock Text="Touchpad and motion" FontWeight="SemiBold"/><TextBlock x:Name="CompanionStatus" Classes="copy"/></StackPanel>
+      <StackPanel Margin="0,7,12,12"><TextBlock Text="Game audio" FontWeight="SemiBold"/><TextBlock x:Name="AudioStatus" Classes="copy"/></StackPanel>
+    </UniformGrid>
+    <Expander Header="Wireless settings">
+      <StackPanel Spacing="8">
+        <TextBlock Text="Operating mode"/>
+        <ComboBox x:Name="ModePicker" SelectedIndex="0" SelectionChanged="ModeChanged" AutomationProperties.Name="Operating mode">
+          <ComboBoxItem Content="Automatic"/>
+          <ComboBoxItem Content="Haptic testing only"/>
+        </ComboBox>
+        <TextBlock x:Name="ModeDescription" Classes="copy"/>
+        <CheckBox x:Name="PhoneAudio" Content="Enable standalone Mobile listening audio"/>
+        <TextBlock Text="Network interface"/>
+        <ComboBox x:Name="AddressPicker" AutomationProperties.Name="Network interface"/>
+        <TextBlock Classes="copy" Text="Applying settings restarts the listener. Choose a specific interface to export a legacy pairing file."/>
+        <WrapPanel>
+          <Button x:Name="ApplyButton" Classes="accent" Content="Apply settings" Click="ApplySettings"/>
+          <Button Content="Export session diagnostics" Click="ExportSessionDiagnostics"/>
+          <Button x:Name="SavePairing" Content="Export pairing file" Click="ExportPairing"/>
+        </WrapPanel>
+      </StackPanel>
+    </Expander>
+  </StackPanel>
+</UserControl>

@@ -1,5 +1,4 @@
 using System.ComponentModel;
-using System.Windows;
 using HapticBridge.UI.ViewModels;
 
 namespace HapticBridge.UI.Views;
@@ -18,7 +17,7 @@ public partial class NativeTestWindow : Window
         {
             Title = TestHeading.Text = "VB-CABLE loopback test";
             TestDescription.Text = "The audio test runs for up to 60 seconds.";
-            ControllerControls.Visibility = Visibility.Collapsed;
+            ControllerControls.IsVisible = false;
         }
         Loaded += RefreshOnLoad;
         Closing += StopBeforeClosing;
@@ -26,7 +25,7 @@ public partial class NativeTestWindow : Window
         Closed += (_, _) => model.PropertyChanged -= CloseAfterStopping;
     }
 
-    private async void RefreshOnLoad(object sender, RoutedEventArgs args)
+    private async void RefreshOnLoad(object? sender, RoutedEventArgs args)
     {
         Loaded -= RefreshOnLoad;
         await _model.RefreshEndpointsAsync();
@@ -45,9 +44,9 @@ public partial class NativeTestWindow : Window
         if (_closeAfterStop && !_model.AudioRunning)
         {
             _closeAfterStop = false;
-            Dispatcher.BeginInvoke(new Action(Close));
+            Dispatcher.UIThread.Post(new Action(Close));
         }
     }
 
-    private void Close_Click(object sender, RoutedEventArgs args) => Close();
+    private void Close_Click(object? sender, RoutedEventArgs args) => Close();
 }

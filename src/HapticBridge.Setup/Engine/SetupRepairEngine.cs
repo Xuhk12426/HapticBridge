@@ -21,6 +21,7 @@ public enum SetupRepairState
 
 public sealed record SetupRepairItem(string Component, SetupRepairState State, string Detail, string BackupPaths = "")
 {
+    public bool CanRepairAccess => Component == "HidHide" && State == SetupRepairState.Planned;
     public string Status => State switch
     {
         SetupRepairState.Configured => "Configured",

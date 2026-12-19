@@ -1,16 +1,12 @@
 using System.Diagnostics;
 using System.IO;
-using System.Windows;
-using System.Windows.Controls;
-using System.Windows.Threading;
-using System.Windows.Media.Animation;
 using HapticBridge.Audio.Wasapi;
 using HapticBridge.Integrations.VIIPER;
 using HapticBridge.UI.ViewModels;
 
 namespace HapticBridge.UI.Views;
 
-public partial class ControllerTestPanel : System.Windows.Controls.UserControl
+public partial class ControllerTestPanel : UserControl
 {
     private readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromMilliseconds(16) };
     private ControllerTestDisplayState? _state;
@@ -27,18 +23,20 @@ public partial class ControllerTestPanel : System.Windows.Controls.UserControl
     {
         InitializeComponent();
         _timer.Tick += (_, _) => RenderLive();
-        Loaded += (_, _) => SetObserving(IsVisible);
+        Loaded += (_, _) => SetObserving(IsEffectivelyVisible);
         Unloaded += (_, _) => SetObserving(false);
-        IsVisibleChanged += (_, _) => SetObserving(IsLoaded && IsVisible);
+        PropertyChanged += (_, e) => { if (e.Property == IsVisibleProperty) SyncVisibility(); };
         SizeChanged += (_, change) =>
         {
             if (!change.WidthChanged) return;
             bool compact = change.NewSize.Width < 610;
             VisualPanel.Height = compact ? 180 : 255;
             Motion.Height = compact ? 130 : 175;
-            MotionStatus.Visibility = compact ? Visibility.Collapsed : Visibility.Visible;
+            MotionStatus.IsVisible = !compact;
         };
     }
+
+    internal void SyncVisibility() => SetObserving(IsLoaded && IsEffectivelyVisible);
 
     private void SetObserving(bool observe)
     {
@@ -96,8 +94,7 @@ public partial class ControllerTestPanel : System.Windows.Controls.UserControl
         if (_drawingAvailable != available)
         {
             _drawingAvailable = available;
-            Drawing.BeginAnimation(OpacityProperty,
-                new DoubleAnimation(available ? 1.0 : 0.34, TimeSpan.FromMilliseconds(150)));
+            Drawing.Opacity = available ? 1 : 0.55;
         }
         Motion.Display(frame.Report, available);
         Update(Source, frame.Source switch
@@ -132,20 +129,20 @@ public partial class ControllerTestPanel : System.Windows.Controls.UserControl
         if (label.Text != text) label.Text = text;
     }
 
-    private void OpenWireless(object sender, RoutedEventArgs args) => ShowWireless?.Invoke();
-    private void StopCue(object sender, RoutedEventArgs args)
+    private void OpenWireless(object? sender, RoutedEventArgs args) => ShowWireless?.Invoke();
+    private void StopCue(object? sender, RoutedEventArgs args)
     {
         _audio?.Cancel();
         WirelessPanel?.StopTest();
     }
 
-    private void PlayCue(object sender, RoutedEventArgs args)
+    private void PlayCue(object? sender, RoutedEventArgs args)
     {
-        if (sender is System.Windows.Controls.Button { Tag: string value } &&
+        if (sender is Button { Tag: string value } &&
             Enum.TryParse<WirelessDiagnosticCue>(value, out var cue)) WirelessPanel?.PlayCue(cue);
     }
 
-    private async void PlayAudio(object sender, RoutedEventArgs args)
+    private async void PlayAudio(object? sender, RoutedEventArgs args)
     {
         if (_audio is not null || WirelessPanel is not { } wireless) return;
         using var stop = _audio = new CancellationTokenSource();

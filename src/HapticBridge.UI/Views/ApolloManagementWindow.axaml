@@ -1,21 +1,19 @@
 <Window x:Class="HapticBridge.UI.Views.ApolloManagementWindow"
-        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="Apollo" Width="590" Height="650" MinWidth="460" MinHeight="430"
         Background="{DynamicResource BgBrush}" Foreground="{DynamicResource TextPrimaryBrush}"
-        FontFamily="Segoe UI Variable Text, Segoe UI" WindowStartupLocation="CenterOwner">
+        FontFamily="Segoe UI" WindowStartupLocation="CenterOwner">
     <DockPanel Margin="22">
         <StackPanel DockPanel.Dock="Top" Margin="0,0,0,14">
-            <TextBlock Text="REMOTE PLAY   /   APOLLO" Style="{StaticResource Kicker}" />
+            <TextBlock Text="REMOTE PLAY   /   APOLLO" Classes="section" />
             <TextBlock x:Name="Heading" FontSize="24" FontWeight="SemiBold" />
-            <TextBlock x:Name="Notice" Margin="0,6,0,0" TextWrapping="Wrap"
-                       AutomationProperties.LiveSetting="Polite" />
+            <TextBlock x:Name="Notice" Margin="0,6,0,0" TextWrapping="Wrap" />
         </StackPanel>
-        <Button DockPanel.Dock="Bottom" Content="Close" IsCancel="True" HorizontalAlignment="Right"
-                Style="{StaticResource SecondaryButtonStyle}" Margin="0,12,0,0" />
+        <Button DockPanel.Dock="Bottom" Content="Close" Click="Dismiss" IsCancel="True" HorizontalAlignment="Right" Margin="0,12,0,0" />
         <ScrollViewer VerticalScrollBarVisibility="Auto">
             <StackPanel x:Name="ContentPanel">
-                <StackPanel x:Name="SignInPanel" Visibility="Collapsed">
+                <StackPanel x:Name="SignInPanel" IsVisible="False">
                     <TextBlock Text="Sign in with your Apollo web UI account. HapticBridge keeps the session in memory. Apollo may sign out another open browser session."
                                TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,10" />
                     <Label x:Name="UsernameLabel" Content="Apollo _username" Target="{Binding ElementName=Username}"
@@ -23,11 +21,10 @@
                     <TextBox x:Name="Username" AutomationProperties.LabeledBy="{Binding ElementName=UsernameLabel}" Margin="0,0,0,12" />
                     <Label x:Name="PasswordLabel" Content="Apollo _password" Target="{Binding ElementName=Password}"
                            Foreground="{DynamicResource TextPrimaryBrush}" Padding="0,0,0,5" />
-                    <PasswordBox x:Name="Password" AutomationProperties.LabeledBy="{Binding ElementName=PasswordLabel}" Margin="0,0,0,14" />
-                    <Button Content="Sign in" Click="SignIn_Click" HorizontalAlignment="Left" IsDefault="True"
-                            Style="{StaticResource PrimaryButtonStyle}" />
+                    <TextBox PasswordChar="●" x:Name="Password" AutomationProperties.LabeledBy="{Binding ElementName=PasswordLabel}" Margin="0,0,0,14" />
+                    <Button Content="Sign in" Click="SignIn_Click" HorizontalAlignment="Left" IsDefault="True" Classes="accent" />
                 </StackPanel>
-                <StackPanel x:Name="DevicesPanel" Visibility="Collapsed">
+                <StackPanel x:Name="DevicesPanel" IsVisible="False">
                     <TextBlock Text="Pair a phone" FontSize="22" FontWeight="SemiBold" />
                     <TextBlock Text="Select this PC in Artemis, then enter the four-digit PIN it shows."
                                TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,4,0,10" />
@@ -39,37 +36,33 @@
                     <DockPanel Margin="0,4,0,18" LastChildFill="False">
                         <TextBox x:Name="Pin" MaxLength="4" Width="112" FontFamily="Consolas" FontSize="22" HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
                                  AutomationProperties.LabeledBy="{Binding ElementName=PinLabel}" Margin="0,0,8,0" />
-                        <Button Content="Pair phone" Click="Pair_Click" Style="{StaticResource PrimaryButtonStyle}" />
+                        <Button Content="Pair phone" Click="Pair_Click" Classes="accent" />
                     </DockPanel>
-
-                    <TextBlock Text="PAIRED DEVICES" Style="{StaticResource Kicker}" />
+                    <TextBlock Text="PAIRED DEVICES" Classes="section" />
                     <TextBlock x:Name="DeviceCount" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,4,0,8" />
-                    <ListBox x:Name="DeviceList" DisplayMemberPath="Label" MaxHeight="150" MinHeight="55"
+                    <ListBox x:Name="DeviceList" DisplayMemberBinding="{Binding Label}" MaxHeight="150" MinHeight="55"
                              AutomationProperties.Name="Paired Artemis devices" SelectionChanged="DeviceList_SelectionChanged" />
                     <WrapPanel Margin="0,9,0,0">
-                        <Button Content="Refresh list" Click="Refresh_Click" Style="{StaticResource SecondaryButtonStyle}" Margin="0,0,8,5" />
-                        <Button x:Name="DisconnectButton" Content="Disconnect" Click="Disconnect_Click"
-                                Style="{StaticResource SecondaryButtonStyle}" Margin="0,0,8,5" />
-                        <Button x:Name="ForgetButton" Content="Forget device" Click="Forget_Click"
-                                Style="{StaticResource SecondaryButtonStyle}" Margin="0,0,0,5" />
+                        <Button Content="Refresh list" Click="Refresh_Click" Margin="0,0,8,5" />
+                        <Button x:Name="DisconnectButton" Content="Disconnect" Click="Disconnect_Click" Margin="0,0,8,5" />
+                        <Button x:Name="ForgetButton" Content="Forget device" Click="Forget_Click" Margin="0,0,0,5" />
                     </WrapPanel>
                 </StackPanel>
-                <StackPanel x:Name="AudioPanel" Visibility="Collapsed">
+                <StackPanel x:Name="AudioPanel" IsVisible="False">
                     <TextBlock Text="Use Remote Input in Artemis to play on the PC display. Enabling Controller + Audio also enables the Remote Input entry and Apollo audio streaming."
                                TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,12" />
                     <CheckBox x:Name="ControllerAudio" Content="Enable Controller + Audio" Foreground="{DynamicResource TextPrimaryBrush}"
-                              Checked="ControllerAudio_Changed" Unchecked="ControllerAudio_Changed" Margin="0,0,0,10" />
+                              IsCheckedChanged="ControllerAudio_Changed" Margin="0,0,0,10" />
                     <CheckBox x:Name="SeparateGrips" Content="Stream separate DualSense grip channels" Foreground="{DynamicResource TextPrimaryBrush}"
                               Margin="0,0,0,12" />
                     <TextBlock Text="Use stereo in Artemis for separate grip channels. Listen to game audio through the PC output selected in HapticBridge."
                                TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,12" />
-                    <Button Content="Save for next Apollo start" Click="SaveAudio_Click"
-                            Style="{StaticResource PrimaryButtonStyle}" HorizontalAlignment="Left" />
+                    <Button Content="Save for next Apollo start" Click="SaveAudio_Click" Classes="accent" HorizontalAlignment="Left" />
                 </StackPanel>
-                <StackPanel x:Name="StopPanel" Visibility="Collapsed">
+                <StackPanel x:Name="StopPanel" IsVisible="False">
                     <TextBlock Text="Stopping Apollo ends all active streams. Paired devices are saved for next time."
                                TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,15" />
-                    <Button Content="Stop host now" Click="Stop_Click" Style="{StaticResource PrimaryButtonStyle}" HorizontalAlignment="Left" />
+                    <Button Content="Stop host now" Click="Stop_Click" Classes="accent" HorizontalAlignment="Left" />
                 </StackPanel>
             </StackPanel>
         </ScrollViewer>

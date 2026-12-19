@@ -1,4 +1,3 @@
-using System.Windows;
 using HapticBridge.UI.ViewModels;
 
 namespace HapticBridge.UI.Views;
@@ -12,12 +11,12 @@ public partial class PrerequisitesWindow : Window
         Closing += (_, args) => args.Cancel = viewModel.IsBusy;
         Loaded += CheckOnLoad;
 
-        async void CheckOnLoad(object sender, RoutedEventArgs args)
+        async void CheckOnLoad(object? sender, RoutedEventArgs args)
         {
             Loaded -= CheckOnLoad;
             await viewModel.CheckAsync();
         }
     }
 
-    private void Close_Click(object sender, RoutedEventArgs args) => Close();
+    private void Close_Click(object? sender, RoutedEventArgs args) => Close();
 }

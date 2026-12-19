@@ -1,4 +1,3 @@
-using System.Windows;
 using HapticBridge.UI.ViewModels;
 
 namespace HapticBridge.UI.Views;
