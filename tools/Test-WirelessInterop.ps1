@@ -2,7 +2,8 @@
 param(
     [Parameter(Mandatory)] [string]$JavaCompiler,
     [string]$Dotnet = 'dotnet',
-    [string]$PackageSource
+    [string]$PackageSource,
+    [ValidateSet('Debug','Release')][string]$Configuration = 'Debug'
 )
 
 $ErrorActionPreference = 'Stop'
@@ -22,7 +23,7 @@ try {
     $project = Join-Path $root 'tests/HapticBridge.Tests/HapticBridge.Tests.csproj'
     $restore = @()
     if ($PackageSource) { $restore = @("-p:RestoreSources=$PackageSource", '-p:NuGetAudit=false') }
-    & $Dotnet test $project -m:1 @restore
+    & $Dotnet test $project -c $Configuration -m:1 @restore
     if ($LASTEXITCODE -ne 0) { throw 'Windows tests failed.' }
     $verified = $true
 } finally {

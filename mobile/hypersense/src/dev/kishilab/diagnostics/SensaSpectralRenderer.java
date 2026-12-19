@@ -100,9 +100,15 @@ final class SensaSpectralRenderer {
     }
 
     void render(short[] stereo, SensaExtendedReport.Frame frame, boolean allowEvents) {
+        renderLimited(stereo, frame, allowEvents, 3);
+    }
+
+    /** Fit the available carriers directly for routes with fewer bands. */
+    void renderLimited(short[] stereo, SensaExtendedReport.Frame frame, boolean allowEvents, int limit) {
         if (stereo.length != SLOT_PAIRS * 2 || frame.duration < SLOT_MS)
             throw new IllegalArgumentException("Expected a 10 ms slot of 4 kHz stereo.");
-        decompose(stereo, frame, allowEvents, SLOT_PAIRS, 3, null);
+        if (limit < 1 || limit > SensaExtendedReport.BANDS) throw new IllegalArgumentException("Invalid band limit.");
+        decompose(stereo, frame, allowEvents, SLOT_PAIRS, limit, null);
     }
 
     // 0729 uses four 7.5 ms keyframes. Fit at most two actual carriers, without

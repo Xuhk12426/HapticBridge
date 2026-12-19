@@ -25,6 +25,8 @@ final class UpdateDownloader {
 
     /** Downloads and verifies {@code asset} into {@code target}. The partial file is discarded on failure. */
     static File download(UpdateRelease.Asset asset, File target, Progress progress, Cancellation cancellation) throws Failure {
+        if (asset == null || !asset.sha256().matches("[0-9a-f]{64}"))
+            throw new Failure("The release does not publish a valid SHA-256 checksum.");
         File partial = new File(target.getParentFile(), target.getName() + ".part");
         Failure last = null;
         for (int attempt = 1; attempt <= ATTEMPTS; attempt++) {
@@ -36,6 +38,7 @@ final class UpdateDownloader {
                 return target;
             } catch (Failure failure) {
                 last = failure;
+                if (failure instanceof IntegrityFailure) partial.delete();
                 if (cancellation.cancelled()) throw failure instanceof Cancelled ? failure : new Cancelled();
                 if (attempt < ATTEMPTS) pause(attempt);
             }
@@ -47,9 +50,19 @@ final class UpdateDownloader {
         HttpURLConnection connection = null;
         try {
             long existing = partial.length();
+            if (asset.size > 0 && existing > asset.size) { partial.delete(); existing = 0; }
+            if (asset.size > 0 && existing == asset.size) return;
             connection = open(asset, existing);
             int status = connection.getResponseCode();
             boolean append = existing > 0 && status == 206;
+            if (append && !validRange(connection.getHeaderField("Content-Range"), existing)) {
+                connection.disconnect();
+                partial.delete();
+                existing = 0;
+                connection = open(asset, 0);
+                status = connection.getResponseCode();
+                append = false;
+            }
             if (status == 416 && existing > 0) {
                 connection.disconnect();
                 partial.delete();
@@ -60,13 +73,11 @@ final class UpdateDownloader {
             if (!append && (status < 200 || status >= 300)) {
                 throw new Failure("The download server returned HTTP " + status + ".");
             }
-            if (append && existing == asset.size && asset.size > 0) return;
             long total = asset.size > 0 ? asset.size : -1;
             long completed = append ? existing : 0;
             progress.update(completed, total);
-            InputStream stream = connection.getInputStream();
-            FileOutputStream output = new FileOutputStream(partial, append);
-            try {
+            try (InputStream stream = connection.getInputStream();
+                 FileOutputStream output = new FileOutputStream(partial, append)) {
                 byte[] buffer = new byte[16384];
                 int count;
                 while ((count = stream.read(buffer)) >= 0) {
@@ -75,8 +86,6 @@ final class UpdateDownloader {
                     completed += count;
                     progress.update(completed, total);
                 }
-            } finally {
-                output.close();
             }
             if (asset.size > 0 && completed != asset.size)
                 throw new Failure("The downloaded package was incomplete.");
@@ -90,12 +99,19 @@ final class UpdateDownloader {
     }
 
     private static HttpURLConnection open(UpdateRelease.Asset asset, long resumeFrom) throws IOException {
-        HttpURLConnection connection = (HttpURLConnection) new URL(asset.url).openConnection();
+        URL url = new URL(asset.url);
+        if (!"https".equalsIgnoreCase(url.getProtocol())) throw new IOException("HTTPS is required.");
+        HttpURLConnection connection = (HttpURLConnection) url.openConnection();
         connection.setConnectTimeout(15000);
         connection.setReadTimeout(30000);
         connection.setRequestProperty("User-Agent", "HapticBridge-Mobile updater");
         if (resumeFrom > 0) connection.setRequestProperty("Range", "bytes=" + resumeFrom + "-");
         return connection;
+    }
+
+    static boolean validRange(String header, long offset) {
+        if (header == null || offset <= 0) return false;
+        return header.matches("bytes " + offset + "-[0-9]+/(?:[0-9]+|\\*)");
     }
 
     private static void verify(File file, UpdateRelease.Asset asset) throws Failure {
@@ -121,7 +137,7 @@ final class UpdateDownloader {
         StringBuilder hex = new StringBuilder();
         for (byte value : digest.digest()) hex.append(String.format(Locale.ROOT, "%02x", value));
         if (!hex.toString().equals(expected))
-            throw new Failure("The downloaded package did not match its published checksum.");
+            throw new IntegrityFailure();
     }
 
     private static void pause(int attempt) throws Failure {
@@ -161,5 +177,9 @@ final class UpdateDownloader {
         Cancelled() {
             super("Download cancelled.");
         }
+    }
+
+    static final class IntegrityFailure extends Failure {
+        IntegrityFailure() { super("The downloaded package did not match its published checksum."); }
     }
 }

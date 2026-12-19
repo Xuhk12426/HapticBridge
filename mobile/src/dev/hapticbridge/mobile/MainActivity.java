@@ -21,6 +21,7 @@ import android.widget.TextView;
 import android.widget.EditText;
 import dev.kishilab.diagnostics.SensaHdOutput;
 import dev.kishilab.diagnostics.SensaHdProtocol;
+import dev.kishilab.diagnostics.SensaPreviewTarget;
 import dev.kishilab.diagnostics.FirmwareNativePreview;
 import dev.kishilab.diagnostics.GameplayCue;
 import dev.kishilab.diagnostics.CortexConfiguration;
@@ -119,7 +120,8 @@ public final class MainActivity extends Activity {
     private android.widget.Spinner updateChannel;
     private android.app.AlertDialog updateDialog;
     private UpdateSettings.Store updateStore;
-    private boolean updateBusy, downloadCancelled;
+    private boolean updateBusy;
+    private volatile boolean downloadCancelled;
     private long updateLastCheck;
     private String updatePrompted;
 
@@ -394,7 +396,11 @@ public final class MainActivity extends Activity {
         showDiagnostics();
     }
 
-    boolean canReviewSensa() { return usb.sensaCandidate() != null; }
+    boolean canReviewSensa() { return usb.canReviewPreview() || usb.sensaCandidate() != null; }
+
+    boolean canReviewSensaHardware() { return usb.sensaCandidate() != null; }
+
+    boolean previewSelected() { return usb != null && UsbController.previewTarget(usb.attached()) != null; }
 
     boolean canChangeSensa() { return !StreamingService.running && !startingService && !preparing && !usb.session.status().busy; }
 
@@ -411,7 +417,7 @@ public final class MainActivity extends Activity {
         if (device == null) return usb.unavailableReason();
         SensaHdProtocol.Route route = SensaHdProtocol.Route.identify(device.getVendorId(), device.getProductId());
         String selected = usb.approvalSummary();
-        String profile = route == null ? "Profile E · HyperSense" : selected == null ?
+        String profile = route == null ? (previewSelected() ? selected : "Profile E · HyperSense") : selected == null ?
                 (StreamingService.running ? "Disconnect the PC before approval" : "Awaiting experimental approval") :
                 selected;
         return (route == null ? usb.controllerName() : route.title) + "\n" +
@@ -419,6 +425,24 @@ public final class MainActivity extends Activity {
     }
 
     void confirmSensa() {
+        if (usb.canReviewPreview()) {
+            if (!canChangeSensa()) return;
+            SensaPreviewTarget[] targets = SensaPreviewTarget.values();
+            String[] labels = new String[targets.length + 1];
+            labels[0] = "Profile E · HyperSense Native (default)";
+            for (int i = 0; i < targets.length; i++) labels[i + 1] = "Profile G · " + targets[i].label;
+            new android.app.AlertDialog.Builder(this).setTitle("V2 Pro rendering")
+                    .setMessage("Profile G previews reconstructed effects through the V2 Pro PCM transport. " +
+                            "Other targets apply software limits only. Their physical actuators remain unverified.")
+                    .setItems(labels, (dialog, index) -> {
+                        if (!canChangeSensa()) return;
+                        if (index == 0) usb.revokeSensa();
+                        else usb.confirmPreview(targets[index - 1]);
+                        refreshInput();
+                        render();
+                    }).setNegativeButton("Cancel", null).show();
+            return;
+        }
         UsbDevice candidate = usb.sensaCandidate();
         if (candidate == null || StreamingService.running || startingService) return;
         SensaHdProtocol.Route route = SensaHdProtocol.Route.identify(candidate.getVendorId(), candidate.getProductId());
@@ -1411,7 +1435,8 @@ public final class MainActivity extends Activity {
                         lastPlayedClip = prepared;
                         processedStats = statistics;
                         processedStrength = level;
-                        lastProfile = direct ? (UsbController.sensaUniversal(usb.attached()) ? "G" : "F") : "E";
+                        lastProfile = previewSelected() ? "G preview" :
+                                direct ? (UsbController.sensaUniversal(usb.attached()) ? "G" : "F") : "E";
                         lastDigitalGain = level + "%";
                         lastIntensity = direct ? "Existing device settings" :
                                 "Shared " + intensity.sensitivity.value + "%, master setting " + intensity.masterVolume;
@@ -1485,7 +1510,8 @@ public final class MainActivity extends Activity {
         wirelessConnect.setEnabled(!StreamingService.running && !usbCaptureRunning);
         wirelessDisconnect.setEnabled(StreamingService.running);
         boolean sensa = sensaSelected();
-        enableSensa.setVisibility(usb.sensaCandidate() == null ? View.GONE : View.VISIBLE);
+        enableSensa.setVisibility(canReviewSensa() ? View.VISIBLE : View.GONE);
+        enableSensa.setText(usb.canReviewPreview() ? "Compare Profiles E and G" : "Review Sensa HD options");
         enableSensa.setEnabled(!state.busy && !StreamingService.running && !startingService);
         controller.setText(usb.controllerName() + "\nUSB permission  " + label(state.permission)
                 + "\nConnection  " + label(state.connection)
@@ -1537,7 +1563,9 @@ public final class MainActivity extends Activity {
         gameplayWav.setText(sensa ? "Use this gameplay WAV for Sensa HD Direct playback"
                 : "Use this gameplay WAV for HyperSense playback");
         gameplayWav.setVisibility(localWavImported ? View.VISIBLE : View.GONE);
-        if (sensa) {
+        if (previewSelected()) {
+            nativeDetails.setText(usb.approvalSummary() + "\nV2 Pro PCM output · strength " + nativeStrength.getProgress() + "%");
+        } else if (sensa) {
             nativeDetails.setText(usb.approvalSummary());
         } else {
             CortexConfiguration requested = nativeIntensity();
@@ -1798,8 +1826,12 @@ public final class MainActivity extends Activity {
             builder.show();
             return;
         }
-        String abi = android.os.Build.SUPPORTED_ABIS.length > 0 ? android.os.Build.SUPPORTED_ABIS[0] : null;
-        UpdateRelease.Asset asset = release.pickApk(abi);
+        String abi = null;
+        UpdateRelease.Asset asset = null;
+        for (String supported : android.os.Build.SUPPORTED_ABIS) {
+            asset = release.pickApk(supported);
+            if (asset != null) { abi = supported; break; }
+        }
         if (asset == null) {
             android.app.AlertDialog.Builder builder = new android.app.AlertDialog.Builder(this)
                     .setTitle("No package available")
@@ -1825,13 +1857,14 @@ public final class MainActivity extends Activity {
                 .setNeutralButton("Cancel", (ignored, which) -> downloadCancelled = true)
                 .show();
         updateDialog = dialog;
+        final UpdateRelease.Asset selected = asset;
         final File target = new File(getCacheDir(), "hapticbridge-update-" + release.tag + "-" + abi + ".apk");
         File[] stale = getCacheDir().listFiles();
         if (stale != null) for (File file : stale)
             if (file.isFile() && file.getName().startsWith("hapticbridge-update-") && !file.equals(target)) file.delete();
         updateWorker.execute(() -> {
             try {
-                UpdateDownloader.download(asset, target, (done, total) -> main.post(() -> {
+                UpdateDownloader.download(selected, target, (done, total) -> main.post(() -> {
                     if (total < 0) bar.setIndeterminate(true);
                     else {
                         bar.setIndeterminate(false);
@@ -1858,7 +1891,7 @@ public final class MainActivity extends Activity {
 
     private void finishDownload(UpdateRelease release, File apk) {
         if (destroyed) return;
-        updateWorker.execute(() -> UpdateInstaller.install(this, apk, (message, success) -> main.post(() -> {
+        updateWorker.execute(() -> UpdateInstaller.install(this, apk, release, (message, success) -> main.post(() -> {
             if (destroyed) return;
             updateStatus.setText(message);
             android.app.AlertDialog.Builder builder = new android.app.AlertDialog.Builder(this)

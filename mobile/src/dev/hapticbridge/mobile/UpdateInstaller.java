@@ -31,7 +31,7 @@ final class UpdateInstaller {
         void result(String message, boolean success);
     }
 
-    private static StatusReceiver active;
+    private static volatile StatusReceiver active;
 
     private UpdateInstaller() { }
 
@@ -53,13 +53,17 @@ final class UpdateInstaller {
      * the receiver if the activity dies first.
      */
     static void install(Activity activity, File apk, Callback callback) {
+        install(activity, apk, null, callback);
+    }
+
+    static void install(Activity activity, File apk, UpdateRelease release, Callback callback) {
         Context context = activity.getApplicationContext();
         PackageInstaller installer = activity.getPackageManager().getPackageInstaller();
         PackageInstaller.SessionParams params = new PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL);
         PackageInstaller.Session session = null;
         try {
-            if (!isExpectedUpdate(context, apk)) {
-                callback.result("The package has an unexpected application identity, version or signer.", false);
+            if (!isExpectedUpdate(context, apk, release) || !UpdatePackageAbi.compatible(apk, Build.SUPPORTED_ABIS)) {
+                callback.result("The package has an unexpected identity, version, signer or CPU architecture.", false);
                 return;
             }
             params.setAppPackageName(context.getPackageName());
@@ -101,7 +105,7 @@ final class UpdateInstaller {
     }
 
     @SuppressWarnings("deprecation")
-    private static boolean isExpectedUpdate(Context context, File apk) {
+    private static boolean isExpectedUpdate(Context context, File apk, UpdateRelease release) {
         try {
             PackageManager manager = context.getPackageManager();
             // Android 10 only collects archive certificates when GET_SIGNATURES is
@@ -112,6 +116,7 @@ final class UpdateInstaller {
             PackageInfo installed = manager.getPackageInfo(context.getPackageName(), PackageManager.GET_SIGNING_CERTIFICATES);
             if (candidate == null || !context.getPackageName().equals(candidate.packageName)
                     || candidate.getLongVersionCode() <= installed.getLongVersionCode()) return false;
+            if (release != null && !release.matchesPackageVersion(candidate.versionName)) return false;
             SigningInfo oldSigners = installed.signingInfo, newSigners = candidate.signingInfo;
             if (oldSigners == null || newSigners == null) return false;
             Signature[] oldCurrent = oldSigners.getApkContentsSigners();
@@ -170,7 +175,12 @@ final class UpdateInstaller {
                     return;
                 }
                 confirm.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-                context.startActivity(confirm);
+                try {
+                    context.startActivity(confirm);
+                } catch (RuntimeException unavailable) {
+                    unregister(context);
+                    callback.result("Android could not open the installation confirmation. Retry from HapticBridge.", false);
+                }
                 return;
             }
             unregister(context);
@@ -187,6 +197,7 @@ final class UpdateInstaller {
             } catch (IllegalArgumentException ignored) {
                 // Already unregistered.
             }
+            if (active == this) active = null;
         }
     }
 

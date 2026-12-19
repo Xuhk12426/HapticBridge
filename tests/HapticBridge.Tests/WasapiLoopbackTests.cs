@@ -14,13 +14,31 @@ public sealed class WasapiLoopbackTests
     public void PacketContinuityToleratesBoundedClockJitterAndResetsForRealGaps()
     {
         var continuity = new WasapiPacketContinuity();
-        Assert.IsFalse(continuity.RequiresReset(new(480, 1000, 1, WasapiCaptureFlags.Discontinuity)));
-        Assert.IsFalse(continuity.RequiresReset(new(480, 1486, 2, WasapiCaptureFlags.Discontinuity)));
-        Assert.IsFalse(continuity.RequiresReset(new(480, 1965, 3, WasapiCaptureFlags.None)));
-        Assert.IsTrue(continuity.RequiresReset(new(480, 2460, 4, WasapiCaptureFlags.None)));
-        Assert.IsTrue(continuity.RequiresReset(new(480, 2940, 5,
-            WasapiCaptureFlags.Discontinuity | WasapiCaptureFlags.TimestampError)));
-        Assert.IsFalse(continuity.RequiresReset(new(480, 3420, 6, WasapiCaptureFlags.None)));
+        Assert.IsFalse(continuity.Observe(new(480, 1000, 1, WasapiCaptureFlags.Discontinuity)).Reset);
+        Assert.IsFalse(continuity.Observe(new(480, 1486, 2, WasapiCaptureFlags.Discontinuity)).PositionJump);
+        Assert.IsFalse(continuity.Observe(new(480, 1965, 3, WasapiCaptureFlags.None)).PositionJump);
+        var jitter = continuity.Observe(new(480, 2460, 4, WasapiCaptureFlags.None));
+        Assert.IsTrue(jitter.PositionJump);
+        Assert.IsFalse(jitter.Reset);
+        Assert.AreEqual(0, jitter.SilenceFrames);
+        Assert.IsTrue(continuity.Observe(new(480, 2940, 5,
+            WasapiCaptureFlags.Discontinuity | WasapiCaptureFlags.TimestampError)).Reset);
+        Assert.IsFalse(continuity.Observe(new(480, 3420, 6, WasapiCaptureFlags.None)).Reset);
+    }
+
+    [TestMethod]
+    public void FlaggedSmallGapsAndOverlapsAreBoundedAndLargeChangesReset()
+    {
+        var continuity = new WasapiPacketContinuity();
+        continuity.Observe(new(480, 1000, 1, WasapiCaptureFlags.None));
+        var gap = continuity.Observe(new(480, 1496, 2, WasapiCaptureFlags.Discontinuity));
+        Assert.AreEqual(16, gap.SilenceFrames);
+        Assert.AreEqual(0, gap.SkipFrames);
+        var overlap = continuity.Observe(new(480, 1960, 3, WasapiCaptureFlags.Discontinuity));
+        Assert.AreEqual(16, overlap.SkipFrames);
+        var large = continuity.Observe(new(480, 2600, 4, WasapiCaptureFlags.Discontinuity));
+        Assert.IsTrue(large.Reset);
+        Assert.AreEqual(0, large.SilenceFrames);
     }
 
     [TestMethod]

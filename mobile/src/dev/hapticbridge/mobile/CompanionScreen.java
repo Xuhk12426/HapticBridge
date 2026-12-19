@@ -205,10 +205,11 @@ final class CompanionScreen {
         approval = button("Review Sensa HD options",activity::confirmSensa,false);
         approval.setVisibility(View.GONE);
         hardware.addView(approval);
-        revoke = button("Disable experimental Sensa HD",activity::disableSensa,false);
+        revoke = button("Return to default rendering",activity::disableSensa,false);
         revoke.setVisibility(View.GONE);
         hardware.addView(revoke);
         hardware.addView(subtitle("HyperSense Native starts automatically on Kishi V2 Pro."));
+        hardware.addView(subtitle("On V2 Pro, select Profile G to compare reconstructed effects through its PCM output."));
         hardware.addView(subtitle("Profile G uses a custom capability-qualified USB provider. Official runtime integration is unavailable."));
         hardware.addView(subtitle("Approve a model-specific experimental route for each connected Sensa HD controller."));
         modeCard(hardware,UiIcon.Kind.CONTROLLER,"Check controller","Permissions and live input",null,() -> activity.openLab(0));
@@ -482,12 +483,14 @@ final class CompanionScreen {
                     StreamingService.running ? "CONNECTING" : "DUALSENSE WIRELESS");
             if (workspace != 1 && android.os.SystemClock.elapsedRealtime() >= nextDeviceScan) {
                 nextDeviceScan = android.os.SystemClock.elapsedRealtime() + 1000;
-                boolean approved = activity.sensaSelected();
+                boolean approved = activity.sensaSelected() || activity.previewSelected();
                 boolean candidate = activity.canReviewSensa();
-                reviewDevice.setVisibility(candidate && !approved ? View.VISIBLE : View.GONE);
+                reviewDevice.setVisibility(activity.canReviewSensaHardware() && !approved ? View.VISIBLE : View.GONE);
                 if (workspace == 2) {
                     setText(equipment, activity.deviceDetails());
                     approval.setVisibility(candidate ? View.VISIBLE : View.GONE);
+                    approval.setText(activity.previewSelected() ? "Change preview constraints" :
+                            candidate && !activity.sensaSelected() ? "Review rendering options" : "Review Sensa HD options");
                     approval.setEnabled(activity.canChangeSensa());
                     revoke.setVisibility(approved ? View.VISIBLE : View.GONE);
                     revoke.setEnabled(activity.canChangeSensa());

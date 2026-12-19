@@ -48,10 +48,27 @@ public final class HyperSenseOutput {
         run(usb, device, null, live, PcmPlayback.PACKETS_PER_SECOND, configuration, stop, events);
     }
 
+    /** Explicit evaluation mode. The USB initialization and PCM transport remain the V2 Pro path. */
+    public static void runPreview(UsbManager usb, UsbDevice device, PcmClip clip, LivePcmBuffer live,
+            CortexConfiguration configuration, SensaPreviewTarget target, PcmPlayback.Stop stop,
+            Events events) throws IOException {
+        if (target == null) throw new IllegalArgumentException("A preview target is required.");
+        run(usb, device, clip, live, PcmPlayback.PACKETS_PER_SECOND,
+                clip == null ? configuration : clip.configuration, target, stop, events);
+    }
+
     private static synchronized void run(UsbManager usb, UsbDevice device, PcmClip clip, LivePcmBuffer live, int rate,
             CortexConfiguration configuration, PcmPlayback.Stop stop, Events events) throws IOException {
+        run(usb, device, clip, live, rate, configuration, null, stop, events);
+    }
+
+    private static synchronized void run(UsbManager usb, UsbDevice device, PcmClip clip, LivePcmBuffer live, int rate,
+            CortexConfiguration configuration, SensaPreviewTarget preview, PcmPlayback.Stop stop, Events events) throws IOException {
         if (!isCompatible(device)) throw new IOException("Unsupported Kishi USB profile.");
         if (!usb.hasPermission(device)) throw new IOException("Grant Kishi USB permission first.");
+        if (preview != null && (clip != null && clip.sampleRate() != SensaSpectralRenderer.RATE ||
+                live != null && live.sampleRate() != SensaSpectralRenderer.RATE))
+            throw new IOException("The reconstruction preview requires 4 kHz stereo PCM.");
         UsbInterface control = findInterface(device, 3, 0x02, 16);
         UsbInterface output = findInterface(device, 4, 0x03, 64);
         if (stop.requestedAt() >= 0) return;
@@ -100,7 +117,11 @@ public final class HyperSenseOutput {
                 }
             };
 
-            if (live != null) {
+            if (preview != null && (live != null || clip != null)) {
+                PcmPlayback.Result result = SensaPcmPreviewPlayback.play(preview, clip, live, CLOCK, writer, stop, events::progress);
+                events.finished(result);
+                if (result.error != null) throw new IOException(result.error);
+            } else if (live != null) {
                 PcmPlayback.Progress progress = new PcmPlayback.Progress() {
                     @Override public void update(int completed, long firstNs, long lastNs) {
                         events.progress(completed, firstNs, lastNs);

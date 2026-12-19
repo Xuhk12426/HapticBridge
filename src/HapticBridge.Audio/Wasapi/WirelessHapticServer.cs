@@ -412,24 +412,27 @@ public sealed class WirelessHapticServer : IAsyncDisposable
             if (format.SampleRate != 48000 || format.BitsPerSample is not (16 or 32) ||
                 (format.Encoding != WasapiSampleEncoding.Pcm && format.Encoding != WasapiSampleEncoding.Float))
                 throw new NotSupportedException("The haptic capture format is unsupported.");
-            if (continuity.RequiresReset(packet) && sequence != 0)
+            var decision = continuity.Observe(packet);
+            if (decision.Reset)
             {
                 used = 0;
-                sequence++;
+                if (sequence != 0) sequence++;
             }
             int sourceBytes = format.BitsPerSample / 8;
             long availableAt = timed && Latency.Enabled(WirelessLatency.Haptic) ? WirelessLatency.Now : 0;
-            for (int offset = 0; offset < bytes.Length; offset += sourceBytes)
+            for (int offset = -decision.SilenceFrames * 2 * sourceBytes + decision.SkipFrames * 2 * sourceBytes;
+                 offset < bytes.Length; offset += sourceBytes)
             {
                 if (used == 0)
                 {
                     captureNs = availableAt;
-                    sourceNs = availableAt != 0 && packet.QpcTime100Ns != 0 &&
+                    sourceNs = offset >= 0 && availableAt != 0 && packet.QpcTime100Ns != 0 &&
                         (packet.Flags & WasapiCaptureFlags.TimestampError) == 0
                         ? (long)packet.QpcTime100Ns * 100 + offset / (2 * sourceBytes) * 1_000_000_000L / 48000 : 0;
                 }
                 short value;
-                if (format.Encoding == WasapiSampleEncoding.Float)
+                if (offset < 0) value = 0;
+                else if (format.Encoding == WasapiSampleEncoding.Float)
                 {
                     value = QuantizeFloat(BinaryPrimitives.ReadSingleLittleEndian(bytes[offset..]));
                 }
@@ -579,11 +582,13 @@ public sealed class WirelessHapticServer : IAsyncDisposable
 
             void Copy(HapticPcmFormat format, HapticPcmPacket info, ReadOnlySpan<byte> stereo)
             {
-                if (continuity.RequiresReset(info)) offset = 16;
+                var decision = continuity.Observe(info);
+                if (decision.Reset) offset = 16;
                 int width = format.BitsPerSample / 8;
-                for (int i = 0; i < stereo.Length; i += width)
+                for (int i = -decision.SilenceFrames * 2 * width + decision.SkipFrames * 2 * width;
+                     i < stereo.Length; i += width)
                 {
-                    short sample = format.Encoding == WasapiSampleEncoding.Float
+                    short sample = i < 0 ? (short)0 : format.Encoding == WasapiSampleEncoding.Float
                         ? QuantizeFloat(BinaryPrimitives.ReadSingleLittleEndian(stereo[i..]))
                         : BinaryPrimitives.ReadInt16LittleEndian(stereo[i..]);
                     BinaryPrimitives.WriteInt16LittleEndian(packet.AsSpan(offset), sample);

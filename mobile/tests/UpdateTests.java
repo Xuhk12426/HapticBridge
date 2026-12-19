@@ -19,6 +19,7 @@ public final class UpdateTests {
         settings();
         progressHelpers();
         installerStatus();
+        packageAbi();
         System.out.println("Automatic update tests passed.");
     }
 
@@ -95,8 +96,13 @@ public final class UpdateTests {
                 "HapticBridge-Mobile-2.6.0-x86.apk");
         expect(rc.pickApk("arm64-v8a") != null && rc.pickApk("arm64-v8a").name.equals("HapticBridge-Mobile-2.5.3-arm64-v8a.apk"),
                 "The exact versioned asset must win over the RC-suffixed variant.");
-        expect(rc.pickApk("x86") != null && rc.pickApk("x86").name.equals("HapticBridge-Mobile-2.6.0-x86.apk"),
-                "Other-ABI assets must not be selected.");
+        expect(rc.pickApk("x86") == null, "An asset for a different release must not be selected.");
+        UpdateRelease legacy = releaseWithAssets("v2.5.3-rc3", false, "HapticBridge-Mobile-2.5.3-x86-RC3.apk");
+        expect(legacy.pickApk("x86") != null, "The matching legacy RC suffix must be accepted.");
+        expect(legacy.matchesPackageVersion("2.5.3") && !legacy.matchesPackageVersion("2.6.0"),
+                "Stable RC package versions must match the release core.");
+        expect(!releaseWithAssets("v2.5.3-rc3", true, "HapticBridge-Mobile-2.5.3-x86.apk").matchesPackageVersion("2.5.3"),
+                "A prerelease must retain its version suffix.");
         expect(rc.pickApk("x86_64") == null, "Missing ABI must return null.");
         UpdateRelease alpha = releaseWithAssets("v2.6.0-alpha.1", true,
                 "HapticBridge-Mobile-2.6.0-alpha.1-arm64-v8a.apk", "HapticBridge-Mobile-2.6.0-alpha.1-x86_64.apk");
@@ -106,6 +112,8 @@ public final class UpdateTests {
         expect(alpha.pickApk("x86") == null, "x86 must not match an x86_64 asset.");
         expect(alpha.pickApk("x86_64") != null, "x86_64 must match its own asset.");
         expect(alpha.pickApk(null) == null, "Null ABI must return null.");
+        expect(releaseWithAssets("v2.6.0-alpha.1", true, "HapticBridge-Mobile-2.6.0-x86.apk").pickApk("x86") == null,
+                "A stable asset must not substitute for a prerelease.");
     }
 
     private static void jsonFeed() {
@@ -168,6 +176,35 @@ public final class UpdateTests {
         expect(UpdateDownloader.formatBytes(2048).equals("2.0 KB"), "Kilobyte formatting failed.");
         expect(UpdateDownloader.formatBytes(5L * 1024 * 1024).equals("5.0 MB"), "Megabyte formatting failed.");
         expect(UpdateDownloader.formatBytes(-1).equals("unknown"), "Unknown sizes must read as unknown.");
+        expect(UpdateDownloader.validRange("bytes 123-999/1000", 123), "A matching resume range must be accepted.");
+        expect(!UpdateDownloader.validRange("bytes 0-999/1000", 123), "A mismatched resume range must be rejected.");
+        expect(!UpdateDownloader.validRange(null, 123), "A missing resume range must be rejected.");
+    }
+
+    private static void packageAbi() {
+        java.io.File file = null;
+        try {
+            file = java.io.File.createTempFile("hb-abi-test", ".apk");
+            try (java.util.zip.ZipOutputStream zip = new java.util.zip.ZipOutputStream(new java.io.FileOutputStream(file))) {
+                zip.putNextEntry(new java.util.zip.ZipEntry("lib/arm64-v8a/libexample.so"));
+                zip.write(1);
+                zip.closeEntry();
+            }
+            expect(UpdatePackageAbi.compatible(file, new String[]{"arm64-v8a", "armeabi-v7a"}), "Matching ABI rejected.");
+            expect(!UpdatePackageAbi.compatible(file, new String[]{"x86_64"}), "Foreign ABI accepted.");
+            try (java.util.zip.ZipOutputStream zip = new java.util.zip.ZipOutputStream(new java.io.FileOutputStream(file))) {
+                zip.putNextEntry(new java.util.zip.ZipEntry("classes.dex"));
+                zip.write(1);
+                zip.closeEntry();
+            }
+            expect(UpdatePackageAbi.compatible(file, new String[]{"x86"}), "Java-only APK rejected.");
+            try (java.io.FileOutputStream broken = new java.io.FileOutputStream(file)) { broken.write(1); }
+            expect(!UpdatePackageAbi.compatible(file, new String[]{"x86"}), "Corrupt APK accepted.");
+        } catch (java.io.IOException failure) {
+            throw new AssertionError(failure);
+        } finally {
+            if (file != null) file.delete();
+        }
     }
 
     private static void installerStatus() {

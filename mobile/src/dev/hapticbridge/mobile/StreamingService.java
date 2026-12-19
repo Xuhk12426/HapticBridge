@@ -381,6 +381,8 @@ public final class StreamingService extends Service {
                                         long span = result.lastFrameNs - result.firstFrameNs;
                                         diagnostic("USB waveform completed packets=" + result.completed +
                                                 " stopSilenceWrites=" + result.stopWrites +
+                                                (UsbController.previewTarget(attached) != null ?
+                                                        " previewPcmClippedSamples=" + result.previewClippedSamples : "") +
                                                 " playbackFault=" + (result.error != null) +
                                                 (result.completed > 1 && span > 0 ?
                                                         " usbHostWriteHz=" + Math.round((result.completed - 1) * 1e9 / span) : ""));
@@ -394,7 +396,10 @@ public final class StreamingService extends Service {
                                         diagnostic(status);
                                     }
                                 };
-                                if (sensa && UsbController.sensaUniversal(attached))
+                                if (UsbController.previewTarget(attached) != null)
+                                    HyperSenseOutput.runPreview(usb, attached, null, current, configuration,
+                                            UsbController.previewTarget(attached), stop, events);
+                                else if (sensa && UsbController.sensaUniversal(attached))
                                     SensaHdOutput.runUniversal(usb, attached, null, current, stop, events);
                                 else if (sensa) SensaHdOutput.run(usb, attached, null, current, sensaMode, stop, events);
                                 else HyperSenseOutput.runLive(usb, attached, current, configuration, stop, events);
@@ -455,12 +460,15 @@ public final class StreamingService extends Service {
     }
 
     static String rendererLabel(UsbDevice device) {
+        if (UsbController.previewTarget(device) != null)
+            return "Profile G · " + UsbController.previewTarget(device).label + " · V2 Pro PCM preview";
         SensaHdProtocol.Mode selected = UsbController.sensaMode(device);
         return selected == null ? FIRMWARE_NATIVE : UsbController.sensaUniversal(device) ?
                 "Sensa HD Universal · Custom provider · Experimental" : "Sensa HD Direct · Experimental";
     }
 
     static String rendererFor(UsbDevice device) {
+        if (UsbController.previewTarget(device) != null) return rendererLabel(device);
         return UsbController.sensaUniversal(device) ? "Profile G · Custom Sensa HD provider" :
                 UsbController.approvedSensa(device) ? SensaHdProtocol.PROFILE : FIRMWARE_NATIVE;
     }

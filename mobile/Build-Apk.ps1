@@ -52,6 +52,8 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'Sensa HD protocol, renderer or playback test failed.' }
     & $java -cp "$($classes.FullName);$($testClasses.FullName)" dev.kishilab.diagnostics.SensaReconstructionTests
     if ($LASTEXITCODE -ne 0) { throw 'Sensa reconstruction regression test failed.' }
+    & $java -cp "$($classes.FullName);$($testClasses.FullName)" dev.kishilab.diagnostics.SensaPcmPreviewTests
+    if ($LASTEXITCODE -ne 0) { throw 'V2 Pro reconstruction preview test failed.' }
     & $java -cp "$($classes.FullName);$($testClasses.FullName)" dev.hapticbridge.mobile.WirelessFrameTests
     if ($LASTEXITCODE -ne 0) { throw 'Wireless frame tests failed.' }
     & $java -cp "$($classes.FullName);$($testClasses.FullName)" dev.hapticbridge.mobile.ControllerReportTests

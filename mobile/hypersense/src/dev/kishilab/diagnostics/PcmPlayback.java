@@ -36,6 +36,7 @@ public final class PcmPlayback {
         public int completed;
         public int encodedPeakLeft;
         public int encodedPeakRight;
+        public long previewClippedSamples;
         public int startBytes = -1;
         public int stopWrites;
         public long firstFrameNs = -1;

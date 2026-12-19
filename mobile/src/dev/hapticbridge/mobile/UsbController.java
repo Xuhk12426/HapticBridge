@@ -13,6 +13,7 @@ import android.os.SystemClock;
 import dev.kishilab.diagnostics.HyperSenseOutput;
 import dev.kishilab.diagnostics.PcmPlayback;
 import dev.kishilab.diagnostics.SensaHdOutput;
+import dev.kishilab.diagnostics.SensaPreviewTarget;
 import dev.kishilab.diagnostics.SensaHdProtocol.Mode;
 import dev.kishilab.diagnostics.SensaHdProtocol.Route;
 import java.util.Collection;
@@ -28,6 +29,16 @@ final class UsbController implements AutoCloseable {
     private static final String PERMISSION_ACTION = "dev.hapticbridge.mobile.USB_PERMISSION";
 
     private static volatile SensaApproval confirmedSensa;
+    private static volatile PreviewApproval confirmedPreview;
+
+    private static final class PreviewApproval {
+        final UsbDevice device;
+        final SensaPreviewTarget target;
+        PreviewApproval(UsbDevice device, SensaPreviewTarget target) {
+            this.device = device;
+            this.target = target;
+        }
+    }
 
     private static final class SensaApproval {
         final UsbDevice device;
@@ -78,6 +89,8 @@ final class UsbController implements AutoCloseable {
             Mode mode = sensaMode(device);
             if (mode != null && sensaUniversal(device)) SensaHdOutput.runUniversal(usb, device, clip, null, stop, callbacks);
             else if (mode != null) SensaHdOutput.run(usb, device, clip, null, mode, stop, callbacks);
+            else if (previewTarget(device) != null)
+                HyperSenseOutput.runPreview(usb, device, clip, null, null, previewTarget(device), stop, callbacks);
             else HyperSenseOutput.run(usb, device, clip, rate, stop, callbacks);
         }, SystemClock::elapsedRealtimeNanos, PcmPlayback.PACKETS_PER_SECOND,
                 this::pairsPerFrame);
@@ -171,7 +184,27 @@ final class UsbController implements AutoCloseable {
         refresh();
     }
 
+    boolean canReviewPreview() {
+        return controller != null && HyperSenseOutput.isCompatible(controller);
+    }
+
+    void confirmPreview(SensaPreviewTarget target) {
+        if (!canReviewPreview() || target == null || session.status().busy) return;
+        session.disconnect();
+        confirmedPreview = new PreviewApproval(controller, target);
+        refresh();
+    }
+
+    static SensaPreviewTarget previewTarget(UsbDevice device) {
+        PreviewApproval approval = confirmedPreview;
+        return approval != null && device != null && approval.device.equals(device) &&
+                approval.device.getVersion().equals(device.getVersion()) && HyperSenseOutput.isCompatible(device)
+                ? approval.target : null;
+    }
+
     String approvalSummary() {
+        SensaPreviewTarget preview = previewTarget(controller);
+        if (preview != null) return "Profile G · " + preview.label + "\nReconstruction preview through V2 Pro PCM";
         SensaApproval approval = confirmedSensa;
         if (approval == null || !matches(approval.device, controller, approval.mode)) return null;
         return (approval.universal ? "Profile G · Universal custom provider · " : "Profile F · Direct · ") +
@@ -179,7 +212,7 @@ final class UsbController implements AutoCloseable {
     }
 
     void revokeSensa() {
-        if (session.status().busy || !approvedSensa(controller)) return;
+        if (session.status().busy || (!approvedSensa(controller) && previewTarget(controller) == null)) return;
         session.disconnect();
         forgetSensa(controller);
         refresh();
@@ -212,6 +245,8 @@ final class UsbController implements AutoCloseable {
     static void forgetSensa(UsbDevice removed) {
         SensaApproval approval = confirmedSensa;
         if (removed != null && approval != null && removed.equals(approval.device)) confirmedSensa = null;
+        PreviewApproval preview = confirmedPreview;
+        if (removed != null && preview != null && removed.equals(preview.device)) confirmedPreview = null;
     }
 
 

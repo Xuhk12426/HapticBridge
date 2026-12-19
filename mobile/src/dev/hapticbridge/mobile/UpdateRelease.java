@@ -1,6 +1,5 @@
 package dev.hapticbridge.mobile;
 
-import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
@@ -42,6 +41,7 @@ final class UpdateRelease {
 
         /** The lowercase SHA-256 hex published by GitHub, or empty when absent. */
         String sha256() {
+            if (digest == null) return "";
             return digest.startsWith("sha256:") ? digest.substring(7).toLowerCase(java.util.Locale.ROOT) : digest.toLowerCase(java.util.Locale.ROOT);
         }
     }
@@ -53,26 +53,27 @@ final class UpdateRelease {
 
     /**
      * Chooses the Android package published for one ABI. Published names use
-     * "HapticBridge-Mobile-&lt;version&gt;-&lt;abi&gt;.apk"; some stable releases also carry an
-     * "-RC&lt;n&gt;" suffix variant. The exact versioned name wins, then the core version name,
-     * then a deterministic name order so selection never changes between checks.
+     * "HapticBridge-Mobile-&lt;version&gt;-&lt;abi&gt;.apk". Stable releases with an RC tag
+     * may also use the core version or the matching RC suffix.
      */
     Asset pickApk(String abi) {
-        if (abi == null || assets.isEmpty()) return null;
-        List<Asset> compatible = new ArrayList<Asset>();
-        for (Asset asset : assets) {
-            String name = asset.name;
-            if (name == null || !name.startsWith("HapticBridge-Mobile-") || !name.endsWith(".apk")) continue;
-            if (!name.contains("-" + abi + ".") && !name.contains("-" + abi + "-")) continue;
-            compatible.add(asset);
-        }
-        if (compatible.isEmpty()) return null;
+        if (!("arm64-v8a".equals(abi) || "armeabi-v7a".equals(abi) ||
+                "x86".equals(abi) || "x86_64".equals(abi))) return null;
         String versionToken = tag.startsWith("v") || tag.startsWith("V") ? tag.substring(1) : tag;
         String exact = "HapticBridge-Mobile-" + versionToken + "-" + abi + ".apk";
-        for (Asset asset : compatible) if (exact.equals(asset.name)) return asset;
-        String corePrefix = "HapticBridge-Mobile-" + version.coreString() + "-" + abi + ".";
-        for (Asset asset : compatible) if (asset.name.startsWith(corePrefix)) return asset;
-        Collections.sort(compatible, (left, right) -> left.name.compareTo(right.name));
-        return compatible.get(0);
+        for (Asset asset : assets) if (exact.equals(asset.name)) return asset;
+        if (!prerelease && !version.pre.isEmpty()) {
+            String core = "HapticBridge-Mobile-" + version.coreString() + "-" + abi;
+            for (Asset asset : assets) if ((core + ".apk").equals(asset.name)) return asset;
+            String suffix = version.toString().substring(version.coreString().length());
+            for (Asset asset : assets) if ((core + suffix + ".apk").equalsIgnoreCase(asset.name)) return asset;
+        }
+        return null;
+    }
+
+    boolean matchesPackageVersion(String name) {
+        UpdateVersion candidate = UpdateVersion.parse(name);
+        return candidate != null && (candidate.compareTo(version) == 0 ||
+                (!prerelease && candidate.compareTo(version.withoutPrerelease()) == 0));
     }
 }
