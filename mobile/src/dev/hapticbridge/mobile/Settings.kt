@@ -52,7 +52,7 @@ internal fun CompanionScreen.showArtemisMixer() {
 @Composable internal fun Choice(title: String, values: List<String>, index: Int, change: (Int) -> Unit) {
     var open by remember { mutableStateOf(false) }
     Box {
-        TextButton(onClick = { open = true }) { Text("$title   ·   " + values[index.coerceIn(values.indices)] + "  ▾") }
+        EdgeButton(onClick = { open = true }) { Text("$title   ·   " + values[index.coerceIn(values.indices)] + "  ▾") }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
             values.forEachIndexed { i, label ->
                 DropdownMenuItem(text = { Text(label) }, onClick = { change(i); open = false })
@@ -136,7 +136,7 @@ internal fun CompanionScreen.showArtemisMixer() {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             for (letter in listOf("A","B","C")) {
                 val title = prefs.getString("digitalPreset" + letter + "Name",letter) ?: letter
-                OutlinedButton({ slot = letter }, Modifier.weight(1f)) { Text(title, maxLines = 2) }
+                EdgeButton({ slot = letter }, Modifier.weight(1f)) { Text(title, maxLines = 2) }
             }
         }
     }
@@ -156,15 +156,15 @@ internal fun CompanionScreen.showArtemisMixer() {
                     OutlinedTextField(name,{ name = it.take(32) },label = { Text("Name when saving") },singleLine = true)
                 }
             }, confirmButton = {
-                TextButton({
+                EdgeButton({
                     prefs.edit().putInt(key,(strength shl 16) or (left shl 8) or right)
                         .putString(key+"Name",name.trim().ifEmpty { slot }).apply()
                     revision++
                     slot = ""
                 }) { Text(if (valid) "Overwrite" else "Save") }
             }, dismissButton = {
-                TextButton({ slot = "" }) { Text("Cancel") }
-                if (valid) TextButton({ strength = a; left = b; right = c; applyLevels(); slot = "" }) { Text("Apply") }
+                EdgeButton({ slot = "" }) { Text("Cancel") }
+                if (valid) EdgeButton({ strength = a; left = b; right = c; applyLevels(); slot = "" }) { Text("Apply") }
             })
     }
     Heading("HyperSense firmware")

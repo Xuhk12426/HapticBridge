@@ -2,6 +2,10 @@ package dev.hapticbridge.mobile
 
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.animation.core.*
+import kotlinx.coroutines.launch
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -43,7 +47,7 @@ internal class CompanionScreen(val ui: Activity) {
     init { if (prefs.contains("matchLocalIntensity")) prefs.edit().remove("matchLocalIntensity").apply() }
 
     val main get() = ui as MainActivity
-    private var page by mutableIntStateOf(0)
+    private var page = 0
     private var session by mutableStateOf<Session?>(null)
     private var stages by mutableStateOf(emptyList<String>())
     private var controller = false
@@ -69,7 +73,7 @@ internal class CompanionScreen(val ui: Activity) {
     fun systemBarColor() = when {
         controller && prefs.getBoolean("black",false) -> android.graphics.Color.BLACK
         dark -> 0xff11151b.toInt()
-        else -> 0xfff7f9fb.toInt()
+        else -> 0xfff4f6fa.toInt()
     }
     fun systemBarFlags() = if (dark) 0 else View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
     fun dialogContext(): Context = ContextThemeWrapper(ui, if (dark) android.R.style.Theme_Material_Dialog_Alert else android.R.style.Theme_Material_Light_Dialog_Alert)
@@ -108,10 +112,10 @@ internal class CompanionScreen(val ui: Activity) {
         val base = Color(systemBarColor())
         val palette = if (night) darkColorScheme(primary = Color(color), onPrimary = Color(0xff09221c),
             surface = base, background = base, surfaceContainer = Color(0xff1c222b),
-            onSurface = Color(0xffeff3f8), onSurfaceVariant = Color(0xffaab9c5), outlineVariant = Color(0xff35404a))
+            onSurface = Color(0xffeff3f8), onSurfaceVariant = Color(0xffaab9c5), outline = Color(0xff82929f), outlineVariant = Color(0xff38404b))
         else lightColorScheme(primary = Color(color), surface = base, background = base,
             surfaceContainer = Color.White, onSurface = Color(0xff161c24),
-            onSurfaceVariant = Color(0xff4c5966), outlineVariant = Color(0xffd7dfe5))
+            onSurfaceVariant = Color(0xff4c5966), outline = Color(0xff748190), outlineVariant = Color(0xffcbd4de))
         MaterialTheme(colorScheme = palette.copy(
             primaryContainer = palette.primary.copy(alpha = .17f).compositeOver(base),
             surfaceContainerHigh = palette.surfaceContainer,
@@ -132,12 +136,12 @@ internal class CompanionScreen(val ui: Activity) {
                         Surface(Modifier.padding(14.dp).widthIn(max = 520.dp).fillMaxWidth(),
                             shape = RoundedCornerShape(18.dp)) {
                             Column {
-                                Row(Modifier.fillMaxWidth().padding(start = 20.dp,end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Row(Modifier.fillMaxWidth().padding(start = 20.dp,end = 10.dp,top = 6.dp,bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                                     Text(panel, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
-                                    TextButton(onClick = { panel = "" }) { Text("Done") }
+                                    EdgeButton(onClick = { panel = "" }) { Text("Done") }
                                 }
                                 HorizontalDivider()
-                                key(panel) {
+                                EnterPanel(panel) {
                                     Column(Modifier.verticalScroll(rememberScrollState()).padding(20.dp),
                                         verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                         when(panel) {
@@ -184,52 +188,78 @@ internal class CompanionScreen(val ui: Activity) {
     }
 
     fun dashboard() = root {
+        val pager = rememberPagerState(initialPage = page, pageCount = { 3 })
+        val scope = rememberCoroutineScope()
+        val select: (Int) -> Unit = { target ->
+            scope.launch { pager.animateScrollToPage(target, animationSpec = tween(235, easing = FastOutSlowInEasing)) }
+        }
+        LaunchedEffect(pager) { snapshotFlow { pager.settledPage }.collect { page = it } }
+        val wide = LocalConfiguration.current.let { it.screenWidthDp >= 650 && it.fontScale <= 1.2f }
         Column {
-            val inline = LocalConfiguration.current.let { it.screenWidthDp >= 650 && it.fontScale <= 1.2f }
-            val titles = listOf("Play","Studio","Devices")
-            Row(Modifier.fillMaxWidth().padding(start = 20.dp,end = 8.dp,top = 5.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().padding(start = 20.dp,end = 14.dp,top = 6.dp,bottom = 6.dp),
+                verticalAlignment = Alignment.CenterVertically) {
                 Image(logo,"HapticBridge logo", Modifier.size(32.dp))
-                Text("HapticBridge", Modifier.weight(1f).padding(start = 10.dp), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                if (inline) Box(Modifier.width(310.dp)) { Tabs(titles,page) { page = it } }
-                TextButton(onClick = { show("Settings") }) { Text("Settings") }
+                Text("HapticBridge", Modifier.weight(1f).padding(start = 10.dp),
+                    style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                if (wide) Box(Modifier.width(300.dp)) { Dock(pager.targetPage,true,select) }
+                EdgeButton({ show("Settings") }) { Text("Settings") }
             }
-            if (!inline) Tabs(titles, page) { page = it }
-            key(page) {
-                Column(Modifier.align(Alignment.CenterHorizontally).widthIn(max = 860.dp).fillMaxWidth()
-                    .verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 12.dp),
+            HorizontalDivider()
+            HorizontalPager(state = pager, modifier = Modifier.weight(1f).fillMaxWidth(),
+                verticalAlignment = Alignment.Top, beyondViewportPageCount = 1) { index ->
+                Column(Modifier.widthIn(max = 860.dp)
+                    .fillMaxSize().verticalScroll(rememberScrollState())
+                    .padding(horizontal = 20.dp, vertical = 14.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    when (page) {
-                        0 -> session?.let { Play(it) }
+                    when (index) {
+                        0 -> session?.let { Play(it,wide) { select(2) } }
                         1 -> {
                             Heading("Playback")
-                            Link("Haptic mixer","Strength, grip balance and presets", action = ::haptics)
-                            Link("Game audio","Standalone listening volume") { show("Game audio") }
-                            Link("Local playback","Grip tests, effects and WAV files") { main.openLab(1) }
+                            Link("Haptic mixer","Strength, grip balance and presets", mark = Mark.Studio, action = ::haptics)
+                            Link("Game audio","Standalone listening volume", mark = Mark.Sound) { show("Game audio") }
+                            Link("Local playback","Grip tests, effects and WAV files", mark = Mark.Play) { main.openLab(1) }
                             Heading("Diagnostics")
-                            Link("Input monitor","Buttons, sticks and touch contacts") { main.openLab(0) }
-                            Link("Motion","Sensors and stationary calibration") { main.openLab(2) }
-                            Link("Wireless latency","Measure controller input and haptic output") { main.openLab(3) }
-                            Link("Advanced tools","USB, association, exports and updates") { main.openLab(4) }
+                            Link("Input monitor","Buttons, sticks and touch contacts", mark = Mark.Input) { main.openLab(0) }
+                            Link("Motion","Sensors and stationary calibration", mark = Mark.Motion) { main.openLab(2) }
+                            Link("Wireless latency","Measure input and haptic output", mark = Mark.Latency) { main.openLab(3) }
+                            Link("Advanced tools","USB, pairing, exports and updates", mark = Mark.Tools) { main.openLab(4) }
                         }
-                        else -> Devices()
+                        else -> Devices(pager.currentPage == 2)
                     }
                 }
+            }
+            if (!wide) {
+                HorizontalDivider()
+                Surface(color = MaterialTheme.colorScheme.surfaceContainer) { Dock(pager.targetPage,false,select) }
             }
         }
     }
 
-    @Composable private fun Play(s: Session) {
-        val wide = LocalConfiguration.current.screenWidthDp >= 620
+    @Composable private fun Play(s: Session, wide: Boolean, review: () -> Unit) {
+        val palette = MaterialTheme.colorScheme
         val connection: @Composable () -> Unit = {
-            Heading(s.host)
-            Hint(s.network)
-            Button(onClick = { if (s.running) show("Disconnect?") else main.chooseHost() },
-                modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(10.dp)) {
-                Text(if (s.running) "Disconnect" else "Connect")
+            Surface(shape = RoundedCornerShape(18.dp), color = palette.surfaceContainer,
+                border = BorderStroke(1.dp,palette.outlineVariant)) {
+                Column(Modifier.fillMaxWidth().padding(17.dp),verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Box(Modifier.background(palette.primaryContainer,RoundedCornerShape(12.dp)).padding(10.dp)) {
+                            Glyph(Mark.Radio,palette.primary)
+                        }
+                        Column {
+                            Text(s.host,style = MaterialTheme.typography.titleMedium,fontWeight = FontWeight.SemiBold)
+                            Hint(s.network)
+                        }
+                    }
+                    if (!s.running) Hint("Open Wireless on your PC and join the same network.")
+                    Button(onClick = { if (s.running) show("Disconnect?") else main.chooseHost() },
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp), shape = RoundedCornerShape(11.dp),
+                        border = BorderStroke(1.dp,palette.primary)) {
+                        Text(if (s.running) "Disconnect" else "Connect")
+                    }
+                }
             }
-            if (!s.running) Hint("Open Wireless in HapticBridge on your PC and join the same network.")
-            HorizontalDivider(Modifier.padding(vertical = 6.dp))
-            Heading(s.physical)
+            Heading("Controller")
+            Hint(s.physical)
             Hint(s.features)
             if (s.permission == PlaybackSession.Permission.NONE) {
                 if (s.otg == OtgReadiness.DISABLED) Hint(s.otg.label)
@@ -237,27 +267,29 @@ internal class CompanionScreen(val ui: Activity) {
             }
             if (s.permission == PlaybackSession.Permission.REQUIRED || s.permission == PlaybackSession.Permission.DENIED)
                 Action("Grant USB", action = main::grantController)
-            if (main.canReviewSensaHardware() && !main.sensaSelected()) Action("Review Sensa HD") { page = 2 }
+            if (main.canReviewSensaHardware() && !main.sensaSelected()) Action("Review Sensa HD", action = review)
         }
         val display: @Composable () -> Unit = {
             Heading("Display")
-            Link("PC display", if (s.ready) "Open the touchpad" else s.requirement, s.standalone, main::returnToController)
-            Link("Stream to phone", "Artemis library · Experimental") {
+            Link("PC display", if (s.ready) "Open the touchpad" else s.requirement,
+                s.standalone, Mark.Monitor, main::returnToController)
+            Link("Stream to phone", "Artemis library · Experimental", mark = Mark.Phone) {
                 if (main.hasIntegratedLibrary()) main.openIntegratedLibrary() else show("Streaming setup")
             }
         }
         if (wide) Row(horizontalArrangement = Arrangement.spacedBy(32.dp)) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) { connection() }
             Column(Modifier.weight(1f)) { display() }
-        } else { connection(); HorizontalDivider(); display() }
+        } else { connection(); HorizontalDivider(Modifier.padding(top = 8.dp)); display() }
     }
 
-    @Composable private fun Devices() {
+    @Composable private fun Devices(active: Boolean) {
         var device by remember { mutableStateOf("") }
         var candidate by remember { mutableStateOf(false) }
         var approved by remember { mutableStateOf(false) }
         var editable by remember { mutableStateOf(false) }
-        LaunchedEffect(Unit) {
+        LaunchedEffect(active) {
+            if (!active) return@LaunchedEffect
             while (true) {
                 device = main.deviceDetails()
                 candidate = main.canReviewSensa()
@@ -287,17 +319,19 @@ internal class CompanionScreen(val ui: Activity) {
 }
 
 @Composable internal fun Action(text: String, enabled: Boolean = true, action: () -> Unit) {
-    OutlinedButton(onClick = action, enabled = enabled, shape = RoundedCornerShape(9.dp)) { Text(text) }
+    EdgeButton(onClick = action, enabled = enabled) { Text(text) }
 }
 
-@Composable internal fun Link(title: String, detail: String, enabled: Boolean = true, action: () -> Unit) {
+@Composable internal fun Link(title: String, detail: String, enabled: Boolean = true, mark: Mark? = null, action: () -> Unit) {
     Row(Modifier.fillMaxWidth().clickable(enabled = enabled, onClick = action).padding(vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically) {
+        if (mark != null) Glyph(mark, if (enabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+            Modifier.padding(end = 14.dp))
         Column(Modifier.weight(1f)) {
             Text(title, fontWeight = FontWeight.Medium, color = if (enabled) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant)
             Hint(detail)
         }
-        if (enabled) Text("›", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.primary)
+        Glyph(if (enabled) Mark.Next else Mark.Lock, MaterialTheme.colorScheme.onSurfaceVariant)
     }
     HorizontalDivider()
 }
@@ -309,7 +343,7 @@ internal class CompanionScreen(val ui: Activity) {
             val interactions = remember { MutableInteractionSource() }
             val focused by interactions.collectIsFocusedAsState()
             val pressed by interactions.collectIsPressedAsState()
-            val background = if (focused || pressed) MaterialTheme.colorScheme.surfaceVariant else Color.Transparent
+            val background = when { focused || pressed -> MaterialTheme.colorScheme.surfaceVariant; selected -> MaterialTheme.colorScheme.primaryContainer; else -> Color.Transparent }
             Column(Modifier.weight(1f).background(background)
                 .selectable(selected, interactionSource = interactions, indication = null, role = Role.Tab) { select(index) },
                 horizontalAlignment = Alignment.CenterHorizontally) {

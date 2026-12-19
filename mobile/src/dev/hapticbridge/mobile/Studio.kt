@@ -24,18 +24,18 @@ import kotlinx.coroutines.delay
     val s = main.studio
     var section by remember { mutableIntStateOf(main.diagnosticCategory) }
     Column {
-        Row(Modifier.fillMaxWidth(),verticalAlignment = Alignment.CenterVertically) {
-            TextButton(onClick = main::leaveDiagnostics) { Text("Back") }
+        Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp,vertical = 6.dp),horizontalArrangement = Arrangement.spacedBy(14.dp),verticalAlignment = Alignment.CenterVertically) {
+            EdgeButton(onClick = main::leaveDiagnostics) { Text("Back") }
             Text("Studio", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
-            TextButton(onClick = main::stopLocal, enabled = s.stop.enabled) { Text("Stop") }
+            EdgeButton(onClick = main::stopLocal, enabled = s.stop.enabled) { Text("Stop") }
         }
         Tabs(listOf("Input","Cues","Motion","Latency","Tools"), section) {
             section = it
             main.diagnosticCategory = it
             main.render()
         }
-        key(section) {
-            Column(Modifier.align(Alignment.CenterHorizontally).widthIn(max = 720.dp).fillMaxWidth()
+        EnterPanel(section,Modifier.weight(1f).align(Alignment.CenterHorizontally)) {
+            Column(Modifier.widthIn(max = 720.dp).fillMaxWidth()
                 .verticalScroll(rememberScrollState()).padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 when (section) {
                     0 -> {
@@ -183,10 +183,10 @@ import kotlinx.coroutines.delay
         }
     }
     Column(Modifier.fillMaxSize().padding(horizontal = 12.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            TextButton({ show("Settings") }) { Text("Settings") }
-            TextButton(main::showDashboard) { Text("Home") }
-            TextButton({ show("Disconnect?") }) { Text("Disconnect") }
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            EdgeButton({ show("Settings") }) { Text("Settings") }
+            EdgeButton(main::showDashboard) { Text("Home") }
+            EdgeButton({ show("Disconnect?") }) { Text("Disconnect") }
             if (battery in 0..100) Hint("$battery%")
         }
         Hint(status)
