@@ -177,12 +177,18 @@ Earlier emulator and simulated Windows fixture captures are retained for referen
 
 The frontend rewrite will not require Electron or a complete backend rewrite. Framework choices are still open.
 
-### 2.7.0 — Further native integration and compatibility
+### 2.7.0 — Filling the Android Sensa HD gap
 
-- [ ] Continue any unresolved Android Sensa HD provider research from 2.6.1.
-- [ ] Improve the hardware abstraction, device discovery and support for additional controller and firmware variants.
-- [ ] Address remaining backend, performance and compatibility issues.
-- [ ] Expand physical Sensa HD testing and end-to-end streaming verification where hardware is available.
+The goal is to make native, game-authored HD haptics accessible to Android games themselves, rather than limiting HapticBridge to forwarding haptics from a Windows game. Razer's publicly documented native game integrations have focused on PC, while Android users mainly have audio-to-haptics conversion.
+
+- [ ] Build on the Android provider research and hardware support developed in 2.6.1.
+- [ ] Investigate a reusable Android haptic API or SDK that lets games generate their own frequency, amplitude and transient effects.
+- [ ] Allow supported controllers to render those effects directly on Android, without a Windows companion or game-audio conversion.
+- [ ] Handle device discovery, capabilities and USB transport behind a common provider interface.
+- [ ] Develop example integrations and document the API for other Android game developers.
+- [ ] Validate the implementation on physical hardware where available.
+
+This is a proposed independent implementation, not an official Razer SDK or a claim of compatibility with every Sensa HD controller. Games would need to integrate the API to author their own effects.
 
 ### Future development
 
