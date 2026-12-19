@@ -59,7 +59,19 @@ Controller input compatibility does not necessarily mean native haptics are supp
 - **F — Sensa HD Direct:** device-specific rendering and USB transport options.
 - **G — Sensa HD Universal:** a common effects renderer that adapts to the supported Sensa HD USB transports. This is not the official Razer runtime and does not automatically support every Sensa HD controller.
 
-F and G share the new reconstruction algorithm but retain different rendering and transport options. The exact capabilities depend on the controller and selected route.
+F and G share the reconstruction engine, but F allows device-specific mode selection while G automatically chooses a rendering mode for the detected controller.
+
+### Why Profile G exists
+
+Profile G was inspired by how games using Razer's Interhaptics SDK can describe haptic effects without having to implement a separate USB protocol for every controller. My original idea was to make HapticBridge act like a game with native Sensa HD integration, using the DualSense haptic waveform to generate effects in real time instead of converting ordinary game audio into vibration.
+
+During Alpha 6, I experimented with the official Android Interhaptics engine and was able to generate dynamic effects for independent left and right virtual grips. However, the public Android SDK materials I reviewed did not contain a working Sensa HD controller provider. The publicly available Razer provider was for Windows.
+
+The current G implementation follows the same general idea with an independent provider: it creates a common representation of the haptic effects, then adapts and encodes them for the controller's USB protocol. It does not use the official Interhaptics engine for controller output, and each new controller still needs a compatible USB backend.
+
+The longer-term goal is to investigate Razer's actual Android haptic implementation and bring G closer to the original idea. I also want to make the reconstruction algorithm testable on my Kishi V2 Pro by converting the reconstructed effects back into PCM where necessary, so I can compare them directly with Profile E. This would not establish physical Sensa HD fidelity on other controllers.
+
+[Original Alpha 6 research](docs/RELEASE_2.6.0-alpha.6.md) · [Current Profile G implementation](docs/PROFILE_G_UNIVERSAL.md)
 
 ### Games tested with native haptics
 
@@ -147,13 +159,37 @@ Earlier emulator and simulated Windows fixture captures are retained for referen
 - [x] Integrated Artemis and Remote Play (experimental).
 - [x] Native Sensa HD renderer (experimental).
 - [x] Automatic updates on Windows and Android.
-- [ ] Physical Sensa HD testing and wider controller/firmware compatibility.
-- [ ] End-to-end integrated gameplay and extended wireless reliability testing.
+- [x] Release 2.6.0 with redesigned native interfaces and Profiles F and G.
+
+### 2.6.1 — Haptics and reliability
+
+- [ ] Address remaining 2.6.0 issues, including Android 10 updater compatibility, audio capture continuity and streaming reliability.
+- [ ] Investigate the Android Nexus/Cortex haptic implementation and official Windows Sensa HD provider.
+- [ ] Improve Profile G's automatic rendering and investigate native Interhaptics integration.
+- [ ] Add a Profile G reconstruction preview for the Kishi V2 Pro, with selectable Sensa HD device constraints for comparison against Profile E.
+- [ ] Improve the reconstruction algorithm where testing shows meaningful gains.
+
+### 2.6.2 — Frontend rewrite
+
+- [ ] Rewrite the Windows and Android frontends using modern native or lightweight UI frameworks.
+- [ ] Improve responsiveness, navigation, accessibility and consistency across both apps.
+- [ ] Preserve the existing haptic engine, USB communication, networking and Apollo/Artemis integration.
+
+The frontend rewrite will not require Electron or a complete backend rewrite. Framework choices are still open.
+
+### 2.7.0 — Further native integration and compatibility
+
+- [ ] Continue any unresolved Android Sensa HD provider research from 2.6.1.
+- [ ] Improve the hardware abstraction, device discovery and support for additional controller and firmware variants.
+- [ ] Address remaining backend, performance and compatibility issues.
+- [ ] Expand physical Sensa HD testing and end-to-end streaming verification where hardware is available.
 
 ### Future development
 
 - [ ] 3.x: Investigate cross-platform and iOS support.
 - [ ] 4.x: Expand controller compatibility.
+
+The roadmap is subject to testing and technical feasibility. Experimental features do not imply physical hardware verification.
 
 <details>
 <summary>Legacy HapticBridge 1.x setup and compatibility</summary>
