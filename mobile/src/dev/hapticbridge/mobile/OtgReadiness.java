@@ -1,6 +1,6 @@
 package dev.hapticbridge.mobile;
 
-enum OtgReadiness {
+public enum OtgReadiness {
     ENABLED("✓ OTG enabled", null),
     DISABLED("OTG disabled", "Enable OTG"),
     UNKNOWN("OTG status unknown", "USB setup");

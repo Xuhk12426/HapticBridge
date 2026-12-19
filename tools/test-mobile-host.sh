@@ -7,7 +7,7 @@ work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 lab="$work/lab"
 javac --release 8 -encoding UTF-8 -cp "$android_jar" -d "$work/classes" \
-  $(rg --files mobile/src mobile/hypersense/src -g '*.java')
+  mobile/host/MainActivity.java $(rg --files mobile/src mobile/hypersense/src -g '*.java' -g '!MainActivity.java')
 javac --release 8 -encoding UTF-8 -cp "$work/classes" -d "$work/tests" \
   $(rg --files mobile/tests mobile/fixtures -g '*.java')
 classpath="$work/classes:$work/tests"

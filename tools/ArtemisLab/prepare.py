@@ -356,6 +356,23 @@ def main():
 
     gradle = output / "app/build.gradle"
     replace_once(gradle, 'applicationId "com.limelight"', 'applicationId "dev.hapticbridge.artemislab"')
+    project = output / "build.gradle"
+    replace_once(project, "    dependencies {", """    dependencies {
+        classpath 'org.jetbrains.kotlin:kotlin-gradle-plugin:2.2.21'
+        classpath 'org.jetbrains.kotlin:compose-compiler-gradle-plugin:2.2.21'""")
+    replace_once(gradle, "apply plugin: 'com.android.application'", """apply plugin: 'com.android.application'
+apply plugin: 'org.jetbrains.kotlin.android'
+apply plugin: 'org.jetbrains.kotlin.plugin.compose'
+
+kotlin {
+    compilerOptions.jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_11)
+}
+dependencies {
+    implementation platform('androidx.compose:compose-bom:2025.10.01')
+    implementation 'androidx.compose.material3:material3'
+    implementation 'androidx.activity:activity-compose:1.11.0'
+}""")
+    replace_once(gradle, "buildConfig = true", "buildConfig = true\n        compose = true")
     replace_once(gradle, "minSdk 21", "minSdk 29")
     replace_once(gradle, "versionCode = 57", f'versionCode = {hb.get(ANDROID + "versionCode")}')
     replace_once(gradle, 'versionName "20.2.6"', f'versionName "{hb.get(ANDROID + "versionName")}"')
@@ -434,11 +451,6 @@ def main():
     activity = mobile / "MainActivity.java"
     replace_once(activity, "kishiInput.refresh(resumed && hasWindowFocus()",
                  "kishiInput.refresh(!ArtemisSession.playing() && resumed && hasWindowFocus()")
-    replace_once(activity, '        text(association, "Wireless haptics and input", 19);', """        text(association, "Wireless haptics and input", 19);
-        text(association, "Advanced recovery", 16);
-        button(association, "Import Apollo host association (advanced)", () -> startActivityForResult(
-                new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
-                        .setType("text/plain"), 701));""")
     replace_once(activity, "        super.onActivityResult(request, result, data);", """        super.onActivityResult(request, result, data);
         if (request == 701) {
             if (result == RESULT_OK && data != null && data.getData() != null) {

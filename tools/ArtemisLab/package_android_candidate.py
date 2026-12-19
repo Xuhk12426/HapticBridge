@@ -12,6 +12,14 @@ def sha(data):
 def native(archive):
     return {e.filename: sha(archive.read(e)) for e in archive.infolist()
             if e.filename.startswith('lib/') and e.filename.endswith('.so')}
+# AndroidX graphics-path 1.0.1, hashes of the four JNI entries in the Maven AAR.
+GRAPHICS_PATH = {
+  "arm64-v8a": "41e9a793c43a0f4fddb19e33f346bace464f30f888ba7b9eaf96294ea115bfb6",
+  "armeabi-v7a": "41399eba6fc2a60f6f14642375c1824f3cf25eb8fec7397d753730a3ceda3e2b",
+  "x86": "eb0570b41fd3bff25d8204a967c03bd7550719e768b791f680cc40cbe35f29af",
+  "x86_64": "4e56c996f13670e70082658de7880c4020eabf4f25e43387f88ed78a713fc9f0"
+}
+
 def main():
     p = argparse.ArgumentParser()
     p.add_argument('--version', default='2.5.3')
@@ -48,7 +56,8 @@ def main():
         aligned = a.assets_dir / f'.{abi}-aligned.apk'
         if not built.is_file():
             raise FileNotFoundError(f'Missing built APK for {abi}')
-        expected = expected_native[abi]
+        expected = dict(expected_native[abi])
+        expected[f'lib/{abi}/libandroidx.graphics.path.so'] = GRAPHICS_PATH[abi]
         with ZipFile(built) as current:
             current_native = native(current)
             if set(current_native) != set(expected):
@@ -96,7 +105,7 @@ def main():
         with ZipFile(final) as archive:
             final_native = native(archive)
         if final_native != expected:
-            raise RuntimeError(f'Final native libraries do not match the 2.5.2 baseline: {abi}')
+            raise RuntimeError(f'Final native libraries do not match the approved inputs: {abi}')
         rows.append({'file': final.name, 'sha256': sha(final.read_bytes()), 'signer': expected_signer,
                      'badging': metadata, 'native': final_native})
         presign.unlink()

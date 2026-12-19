@@ -1,5 +1,5 @@
 [CmdletBinding()]
-param([string]$Toolchain, [string]$DebugKey, [string]$OutputRoot)
+param([string]$Toolchain, [string]$DebugKey, [string]$OutputRoot, [string]$Gradle = "gradle", [switch]$HostOnly)
 
 $ErrorActionPreference = 'Stop'
 if (!$Toolchain) {
@@ -13,7 +13,6 @@ $aapt = Get-ChildItem (Join-Path $tools 'buildtools35') -Recurse -File -Filter a
 if (!$javac -or !$jar -or !$aapt) { throw 'JDK 17, Android platform 29, and Android build-tools 35.0.0 are required.' }
 
 $java = Join-Path $javac.DirectoryName 'java.exe'
-$jarTool = Join-Path $javac.DirectoryName 'jar.exe'
 $buildTools = $aapt.DirectoryName
 if (!$OutputRoot) { $OutputRoot = Join-Path $PSScriptRoot 'build' }
 $out = New-Item -ItemType Directory -Force $OutputRoot
@@ -23,8 +22,7 @@ try {
     $classes = New-Item -ItemType Directory (Join-Path $work.FullName 'classes')
     $testClasses = New-Item -ItemType Directory (Join-Path $work.FullName 'test-classes')
     $assets = New-Item -ItemType Directory (Join-Path $work.FullName 'assets')
-    $dex = New-Item -ItemType Directory (Join-Path $work.FullName 'dex')
-    $sources = Get-ChildItem -LiteralPath (Join-Path $PSScriptRoot 'src'),(Join-Path $PSScriptRoot 'hypersense/src') -Recurse -File -Filter '*.java' | Select-Object -ExpandProperty FullName
+    $sources = Get-ChildItem -LiteralPath (Join-Path $PSScriptRoot 'src'),(Join-Path $PSScriptRoot 'hypersense/src') -Recurse -File -Filter '*.java' | Where-Object Name -ne 'MainActivity.java' | Select-Object -ExpandProperty FullName
     $manifestPath = Join-Path $PSScriptRoot 'AndroidManifest.xml'
     $manifest = [xml](Get-Content -LiteralPath $manifestPath -Raw)
     $version = $manifest.DocumentElement.GetAttribute('versionName', 'http://schemas.android.com/apk/res/android')
@@ -36,7 +34,7 @@ try {
         [IO.File]::WriteAllLines($Path, $lines, [Text.UTF8Encoding]::new($false))
     }
     $sourceList = Join-Path $work.FullName 'sources.txt'
-    Write-JavaSourceList $sourceList $sources
+    Write-JavaSourceList $sourceList (@($sources) + (Join-Path $PSScriptRoot 'host/MainActivity.java'))
     & $javac.FullName '-J-Dfile.encoding=UTF-8' --release 8 -encoding UTF-8 -classpath $jar.FullName -d $classes.FullName "@$sourceList"
     if ($LASTEXITCODE -ne 0) { throw 'Java compilation failed.' }
     $testSources = Get-ChildItem -LiteralPath (Join-Path $PSScriptRoot 'tests') -File -Filter '*.java' | Select-Object -ExpandProperty FullName
@@ -88,23 +86,20 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'Universal effects host tests failed to compile.' }
     & $java -cp "$($classes.FullName);$($testClasses.FullName)" dev.kishilab.diagnostics.UniversalEffectsTests
     if ($LASTEXITCODE -ne 0) { throw 'Universal effects host tests failed.' }
+    if ($HostOnly) { $buildSucceeded = $true; return }
     Get-ChildItem -LiteralPath (Join-Path $PSScriptRoot 'assets') -File | Copy-Item -Destination $assets.FullName
     Copy-Item -LiteralPath (Join-Path $PSScriptRoot '../src/HapticBridge.UI/Assets/RazerDualSenseInstaller.png') -Destination (Join-Path $assets.FullName 'logo.png')
-    $classJar = Join-Path $work.FullName 'classes.jar'
-    & $jarTool cf $classJar -C $classes.FullName .
-    if ($LASTEXITCODE -ne 0) { throw 'Class archive creation failed.' }
-    & $java -cp (Join-Path $buildTools 'lib/d8.jar') com.android.tools.r8.D8 --min-api 29 --lib $jar.FullName --output $dex.FullName $classJar
-    if ($LASTEXITCODE -ne 0) { throw 'DEX compilation failed.' }
-
-    $unsigned = Join-Path $work.FullName 'unsigned.apk'
-    & $aapt.FullName link -I $jar.FullName --manifest $manifestPath -A $assets.FullName -o $unsigned
-    if ($LASTEXITCODE -ne 0) { throw 'APK manifest linking failed.' }
-    & $jarTool uf $unsigned -C $dex.FullName classes.dex
-    if ($LASTEXITCODE -ne 0) { throw 'DEX packaging failed.' }
-    $aligned = Join-Path $work.FullName 'aligned.apk'
-    & (Join-Path $buildTools 'zipalign.exe') 4 $unsigned $aligned
-    if ($LASTEXITCODE -ne 0) { throw 'APK alignment failed.' }
-
+    # Gradle compiles the Java Activity and Compose together outside the source tree.
+    Copy-Item "$PSScriptRoot/standalone/*" -Destination $work.FullName
+    $env:JAVA_HOME = Split-Path $javac.DirectoryName -Parent
+    $env:HB_MOBILE = $PSScriptRoot
+    $xml = Get-Content $manifestPath -Raw
+    $xml.Replace('package="dev.hapticbridge.mobile"', '').Replace('<application ', '<application android:icon="@drawable/hapticbridge" ') | Set-Content "$work/AndroidManifest.xml"
+    New-Item -ItemType Directory "$work/res/drawable-nodpi" -Force | Out-Null
+    Copy-Item "$assets/logo.png" "$work/res/drawable-nodpi/hapticbridge.png"
+    & $Gradle -p $work.FullName assembleRelease --max-workers=2
+    if ($LASTEXITCODE -ne 0) { throw 'Compose compilation failed.' }
+    $aligned = (Get-ChildItem "$work/build/outputs/apk/release/*-unsigned.apk" | Select-Object -First 1).FullName
     if (!$DebugKey) { $DebugKey = Join-Path $tools 'hapticbridge-mobile-local-debug.jks' }
     $key = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($DebugKey)
     if (!(Test-Path -LiteralPath $key)) { throw 'An existing local debug signing key is required.' }
