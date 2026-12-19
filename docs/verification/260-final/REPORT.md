@@ -1,6 +1,6 @@
 # 2.6.0 qualification record • 19 December 2026
 
-**Hold stable publication.** Source 4327182 follows fd28d39, the verified correction branch and v2.6.0-alpha.8 tag. GitHub main was b568027. No version promotion or replacement key. The older Alpha 8 handoff points at the pre-correction tree.
+**Pre-release audit snapshot.** The maintainer subsequently waived the integrated gameplay gate with public disclosure. This record describes the audit before stable packaging. Source 4327182 follows fd28d39, the verified correction branch and v2.6.0-alpha.8 tag. GitHub main was b568027. No version promotion or replacement key. The older Alpha 8 handoff points at the pre-correction tree.
 
 ## Reconstruction
 

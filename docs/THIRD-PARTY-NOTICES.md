@@ -1,4 +1,4 @@
-# HapticBridge 2.6.0 Alpha 8 notices
+# HapticBridge 2.6.0 notices
 
 HapticBridge first-party source is available under the MIT license. The integrated Android application includes modified Artemis, Moonlight Android, and moonlight-common-c under GPL version 3. Their copyright and license notices remain in the prepared source. The corresponding-source archive contains the integration source and dependency receipts.
 
