@@ -323,7 +323,13 @@ public sealed class SetupRepairTests
             mainWindow.Dispatcher.Invoke(DispatcherPriority.ApplicationIdle, new Action(() => { }));
               var logo = mainWindow.FindName("BrandLogo") as System.Windows.Controls.Image;
               Assert.IsNotNull(logo?.Source, "The official logo must resolve from the application resources.");
-              Assert.IsTrue(logo.Source.Width > 0 && logo.Source.Height > 0);
+              Assert.IsInstanceOfType<System.Windows.Media.Imaging.BitmapSource>(logo.Source);
+              var logoBitmap = (System.Windows.Media.Imaging.BitmapSource)logo.Source;
+              Assert.IsTrue(logoBitmap.PixelWidth >= 96 && logoBitmap.PixelHeight >= 96,
+                  "The logo must have enough pixels for 200% DPI at its displayed size.");
+              Assert.AreEqual(System.Windows.Media.Stretch.Uniform, logo.Stretch);
+              Assert.AreEqual(System.Windows.Media.BitmapScalingMode.HighQuality,
+                  System.Windows.Media.RenderOptions.GetBitmapScalingMode(logo));
             var picker = mainWindow.FindName("ListeningDevicePicker") as ComboBox;
             var volume = mainWindow.FindName("ListeningVolumeSlider") as Slider;
             var hidHide = mainWindow.FindName("DashboardHidHideButton") as Button;
