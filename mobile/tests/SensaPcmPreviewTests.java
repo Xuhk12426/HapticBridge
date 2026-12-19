@@ -41,7 +41,39 @@ public final class SensaPcmPreviewTests {
         }
         playback(false);
         playback(true);
+        for (SensaPreviewTarget target : SensaPreviewTarget.values()) liveRecovery(target);
         System.out.println("Profile G V2 PCM preview tests passed.");
+    }
+
+    private static void liveRecovery(SensaPreviewTarget target) {
+        LivePcmBuffer live = new LivePcmBuffer(null, () -> 0L);
+        short[] source = new short[2 * 1920]; // 40 ms of incoming 48 kHz stereo.
+        for (int i = 0; i < source.length / 2; i++) {
+            source[2*i] = (short)(18000 * Math.sin(2 * Math.PI * 130 * i / 48000));
+            source[2*i+1] = (short)(9000 * Math.sin(2 * Math.PI * 280 * i / 48000));
+        }
+        live.submit(source);
+        final long[] now = {0};
+        PcmPlayback.Clock clock = new PcmPlayback.Clock() {
+            public long now() { return now[0]; }
+            public void waitUntil(long deadline, PcmPlayback.Stop stop) { now[0] = Math.max(now[0], deadline); }
+        };
+        PcmPlayback.Stop stop = new PcmPlayback.Stop();
+        List<byte[]> writes = new ArrayList<byte[]>();
+        PcmPlayback.Result result = SensaPcmPreviewPlayback.play(target, null, live, clock, bytes -> {
+            writes.add(bytes.clone());
+            if (writes.size() == 2) now[0] += 40_000_000L;
+            if (writes.size() == 3) live.submit(source);
+            if (writes.size() == 7) stop.request(now[0]);
+            return bytes.length;
+        }, stop, (count, first, last) -> { });
+        byte[] silence = HyperSenseProtocol.silentFrame();
+        check(result.error == null && result.stopWrites == 3, target + " failed live recovery");
+        check(Arrays.equals(writes.get(2), silence), target + " failed to silence a missed deadline");
+        check(!Arrays.equals(writes.get(1), silence), target + " did not start live output");
+        check(!Arrays.equals(writes.get(4), silence), target + " did not resume live output");
+        check(Arrays.equals(writes.get(writes.size()-1), silence), target + " failed stop silence");
+        live.close();
     }
 
     private static void playback(boolean fail) {

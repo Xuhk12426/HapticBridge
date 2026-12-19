@@ -1,0 +1,6 @@
+packet=0 frames=480 position=12702 gap=0 qpc_error_100ns=0 flags=Discontinuity
+packet=6 frames=480 position=15585 gap=3 qpc_error_100ns=516 flags=Discontinuity
+packet=9 frames=480 position=17030 gap=5 qpc_error_100ns=1002 flags=Discontinuity
+packet=48 frames=480 position=35753 gap=3 qpc_error_100ns=374 flags=Discontinuity
+packet=49 frames=480 position=36234 gap=1 qpc_error_100ns=345 flags=Discontinuity
+rendered=144000 capture=143520 packets=299 flags=5 position_gaps=4 positive_position_delta=12 timestamp_errors=0 max_qpc_error_100ns=1002 max_submit_late_ms=14.70 error=none

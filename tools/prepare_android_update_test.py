@@ -1,10 +1,11 @@
 """Prepare a disposable standalone API 29 installer fixture. Never use as a release source."""
 import argparse
+import re
 import shutil
 from pathlib import Path
 
 parser = argparse.ArgumentParser(description=__doc__)
-parser.add_argument("candidate", type=Path, help="QA-signed dev.hapticbridge.mobile APK, code 71")
+parser.add_argument("candidate", type=Path, help="QA-signed dev.hapticbridge.mobile APK")
 parser.add_argument("destination", type=Path, help="new disposable directory outside the checkout")
 args = parser.parse_args()
 repo = Path(__file__).resolve().parents[1]
@@ -19,10 +20,14 @@ shutil.copyfile(repo / art, out / art)
 shutil.copyfile(args.candidate, out / "mobile/assets/upgrade.bin")
 manifest = out / "mobile/AndroidManifest.xml"
 text = manifest.read_text(encoding="utf8")
-if 'versionCode="72"' not in text or 'package="dev.hapticbridge.mobile"' not in text:
+code = re.search(r'versionCode="(\d+)"', text)
+version = re.search(r'versionName="(\d+\.\d+\.\d+)"', text)
+if not code or int(code.group(1)) < 2 or not version or 'package="dev.hapticbridge.mobile"' not in text:
     raise ValueError("Unexpected standalone fixture input")
-manifest.write_text(text.replace('versionCode="72"', 'versionCode="70"').replace(
-    'versionName="2.6.0"', 'versionName="2.6.0-alpha.7"'), encoding="utf8")
+major, minor, patch = map(int, version.group(1).split('.'))
+previous = f'{major}.{minor}.{max(0, patch - 1)}'
+manifest.write_text(text.replace(code.group(0), f'versionCode="{int(code.group(1)) - 1}"').replace(
+    version.group(0), f'versionName="{previous}"'), encoding="utf8")
 activity = out / "mobile/src/dev/hapticbridge/mobile/MainActivity.java"
 text = activity.read_text(encoding="utf8")
 marker = "        super.onCreate(saved);"

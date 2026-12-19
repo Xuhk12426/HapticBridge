@@ -9,7 +9,7 @@ import sys
 import tempfile
 import zipfile
 
-VERSION = "2.6.0"
+VERSION = "2.6.1"
 PREFIX = "HapticBridge-" + VERSION
 SIGNER = "ffd1026ddaba1920d758e7aecb82f3e5061a8209df2b3d3825ab2cee11f4836c"
 ASSETS = Path(sys.argv[1]).resolve()
@@ -25,7 +25,7 @@ def digest(path):
 
 
 def verify():
-    if {p.name for p in ASSETS.iterdir()} - {"SHA256SUMS.txt", "manifest.json"} != FILES:
+    if {p.name for p in ASSETS.iterdir()} - {"SHA256SUMS.txt", "manifest.json", "manifest.sig"} != FILES:
         sys.exit("Missing or unexpected release assets")
     hashes = {name: digest(ASSETS / name) for name in sorted(FILES)}
     rows = json.loads((ASSETS.parent / "android-verified.json").read_text())
@@ -47,7 +47,7 @@ def verify():
         project = Path(__file__).resolve().parent / 'VerifyWindowsPackage'
         subprocess.run([os.environ.get('HAPTICBRIDGE_DOTNET', 'dotnet'), 'run', '--project',
                         str(project), '-c', 'Release', '--', tmp], check=True)
-    head = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
+    head = subprocess.check_output(["git", "-C", str(Path(__file__).resolve().parents[1]), "rev-parse", "HEAD"], text=True).strip()
     with zipfile.ZipFile(ASSETS / (PREFIX + '-Corresponding-Source.zip')) as source:
         receipt = json.loads(source.read('receipts/stage.json'))
         if receipt['firstPartyRevision'] != head or 'prepared/app/build.gradle' not in source.namelist():

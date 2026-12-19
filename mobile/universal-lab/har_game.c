@@ -8,6 +8,7 @@ extern void ClearOutputBuffers(bool);
 extern void PlayEvent(int,double,double,double),StopEvent(int),ComputeAllEvents(double);
 extern void AddTargetToEventMarshal(int,int*,int);
 extern int CreateBodyPart(int,int,int,int,int,double,bool,bool,bool,int);
+extern void DeleteBodyPart(int,int,int);
 extern int GetOutputBufferSize(int,int,int,int,int,int,int);
 extern void GetOutputBuffer(double*,int,int,int,int,int,int,int,int);
 
@@ -117,7 +118,7 @@ int game_close(void) {
     if (!initialized) return 0;
     game_stop();
     for (int i=0; i<6; i++) if (ids[i] >= 0) DeleteHM(ids[i]);
-    if (virtual_body) for (int i=0; i<2; i++) if (avatar[i] >= 0) DeleteHM(avatar[i]);
+    if (virtual_body) for (int i=0; i<2; i++) if (avatar[i] >= 0) DeleteBodyPart(avatar[i],VIBRATION,i ? RIGHT : LEFT);
     bool ok = !device || device->clean();
     device = 0;
     virtual_body = false;

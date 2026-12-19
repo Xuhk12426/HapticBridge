@@ -2,13 +2,24 @@
 #include "har_game.h"
 
 static int live, renders, cleanups;
+static int avatars[2] = {-1, -1};
 extern int CreateBodyPart(int,int,int,int,int,double,bool,bool,bool,int);
+extern void DeleteBodyPart(int,int,int);
+static void delete_bodies(void) {
+    for (int i=0; i<2; i++) if (avatars[i] >= 0) {
+        DeleteBodyPart(avatars[i],2,i ? 116 : 216);
+        avatars[i] = -1;
+    }
+}
 static bool init(void) {
-    return CreateBodyPart(2,216,1,1,1,4000,true,true,false,1) >= 0 &&
-           CreateBodyPart(2,116,1,1,1,4000,true,true,false,1) >= 0;
+    for (int i=0; i<2; i++) {
+        avatars[i] = CreateBodyPart(2,i ? 116 : 216,1,1,1,4000,true,true,false,1);
+        if (avatars[i] < 0) { delete_bodies(); return false; }
+    }
+    return true;
 }
 static bool present(void) { return live != 0; }
-static bool clean(void) { cleanups++; return true; }
+static bool clean(void) { delete_bodies(); cleanups++; return true; }
 static void render(void) { renders++; }
 static const Provider fake = {init, present, render, clean};
 

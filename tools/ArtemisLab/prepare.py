@@ -24,6 +24,22 @@ def replace_once(path, before, after):
     path.write_text(text.replace(before, after), encoding="utf-8")
 
 
+def adapt_upstream_tests(output):
+    """Use the actual Material theme, button type and attached Robolectric application."""
+    tests = output / "app/src/test/java/com/limelight"
+    replace_once(tests / "LayoutInflationTest.java", "androidx.appcompat.R.style.Theme_AppCompat",
+                 "com.limelight.R.style.AppTheme")
+    replace_once(tests / "StartupTest.java", "ArtemisApplication app = new ArtemisApplication();",
+                 "ArtemisApplication app = ApplicationProvider.getApplicationContext();")
+    replace_once(tests / "SimpleStartupTest.java", "ArtemisApplication app = new ArtemisApplication();\n            app.onCreate();",
+                 "ArtemisApplication app = ApplicationProvider.getApplicationContext();\n            app.onCreate();")
+    navigation = tests / "profiles/ProfilesNavigationTest.java"
+    replace_once(navigation, "import android.widget.ImageButton;",
+                 "import com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton;")
+    replace_once(navigation, "ImageButton btn = pcView.findViewById", "ExtendedFloatingActionButton btn = pcView.findViewById")
+    replace_once(navigation, "ImageButton btn = appView.findViewById", "ExtendedFloatingActionButton btn = appView.findViewById")
+
+
 def install_hapticbridge_icons(app, logo):
     """Render deterministic density assets from the original transparent artwork."""
     res = app / "src/main/res"
@@ -288,6 +304,11 @@ def main():
         return ignored
 
     shutil.copytree(source, output, ignore=ignore)
+    adapt_upstream_tests(output)
+    test_dir = output / "app/src/test/java/dev/hapticbridge/mobile"
+    test_dir.mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(Path(__file__).with_name("tests") / "CompanionPreferencesTest.java",
+                    test_dir / "CompanionPreferencesTest.java")
     if openssl_archive:
         apply_openssl_replacement(output, openssl_archive)
     for src in (root / "mobile/src", root / "mobile/hypersense/src"):

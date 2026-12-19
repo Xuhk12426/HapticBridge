@@ -1,0 +1,11 @@
+ARM64 host emulation with unidbg 0.9.8 and the authorized Interhaptics SDK
+library SHA-256 30da9c5aa873353afdc8a8d31e8bb69691dc218955a8bfb06732748736d4c9c6
+Native lab compiled with Android NDK 27.0.12077973, target aarch64-linux-android23.
+
+HarProbe normal: exit 0, 43 in-place updates, independent virtual palm checks passed.
+HarProbe --simulate: exit 0, simulated provider loss and recovery passed.
+HarProbe --init-only: exit 0, three Init/Quit cycles returned success.
+HarProbe --reinit: exit 1, Reinit failed -1.
+The host emulator reported a missing libandroid.so dependency and an unmapped
+read at address 0x30 in AvatarManager::AddBodypartsOnAnyAvatar. This result
+cannot establish behavior on physical Android ARM hardware.
