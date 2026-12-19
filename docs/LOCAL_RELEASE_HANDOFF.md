@@ -1,5 +1,7 @@
 # Luna • 2.6.0-alpha.8 • Windows x64 and Mobile 71
 
+This historical handoff describes the original Alpha 8 candidate. For the audit correction branch, use the [correction report](verification/alpha8-corrections/REPORT.md), the signed Windows file manifest steps below, and `tools/create_corresponding_source.py`. All staging remains local until an explicit publication decision.
+
 Branch `dev/universal-effects`. Exact implementation commit `53d285260f2ab843ce81bd94d94620fe81f7b3d1`. The intended release HEAD is its direct child adding only this handoff, AGENTS.md and tools/check_alpha8.py. Resolve its full hash with the checks below. A commit cannot contain its own literal Git hash. The separate downloadable handoff includes it. No release or tag was created in cloud.
 
 ## Retrieve without changing existing work

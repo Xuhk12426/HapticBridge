@@ -48,6 +48,14 @@ def verify():
         subprocess.run([os.environ.get('HAPTICBRIDGE_DOTNET', 'dotnet'), 'run', '--project',
                         str(project), '-c', 'Release', '--', tmp], check=True)
     head = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
+    with zipfile.ZipFile(ASSETS / (PREFIX + '-Corresponding-Source.zip')) as source:
+        receipt = json.loads(source.read('receipts/stage.json'))
+        if receipt['firstPartyRevision'] != head or 'prepared/app/build.gradle' not in source.namelist():
+            sys.exit('Source archive does not match the current revision')
+        for name, expected in receipt['sources'].items():
+            with source.open(name) as stream:
+                if hashlib.file_digest(stream, 'sha256').hexdigest() != expected:
+                    sys.exit('Source input digest mismatch: ' + name)
     (ASSETS / "manifest.json").write_text(json.dumps(dict(version=VERSION, commit=head,
         sha256=hashes), indent=2), encoding="utf8")
     hashes["manifest.json"] = digest(ASSETS / "manifest.json")
