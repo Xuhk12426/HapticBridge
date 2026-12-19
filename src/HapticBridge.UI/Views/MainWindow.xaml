@@ -83,7 +83,7 @@
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
-            <Image Source="/Assets/RazerDualSenseInstaller.png" Width="48" Height="48"
+            <Image x:Name="BrandLogo" Source="/HapticBridge;component/Assets/RazerDualSenseInstaller.png" Width="48" Height="48"
                    HorizontalAlignment="Left" VerticalAlignment="Center" Stretch="Uniform"
                    RenderOptions.BitmapScalingMode="HighQuality"
                    AutomationProperties.Name="{x:Static core:AppBranding.Name}" />

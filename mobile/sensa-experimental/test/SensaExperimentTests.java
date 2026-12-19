@@ -34,6 +34,13 @@ public final class SensaExperimentTests {
         check(length == 52, "Vendor three-band, one-transient body length");
         check(SensaLab.hex(Arrays.copyOf(report, length)).equals("023300010e" + VENDOR_BODY),
                 "Bit-exact Interhaptics ARM64 vendor fixture");
+        vendorFixture(new int[]{6, 12, 18}, new int[]{3, 24, 54}, 31, 1,
+                new int[]{12, 6, 25}, new int[]{8, 30, 72}, 63, 9,
+                "151818c0c6063039860c3061830c526c93649b24daf98029820c10608304463c31e18f0c7acc86643321991fcc0900");
+        vendorFixture(new int[]{63, 63, 63}, new int[]{127, 127, 127}, 31, 1,
+                new int[]{0, 0, 0}, new int[]{0, 0, 0}, 63, 9,
+                "15fffffffffffffffffffffffffffffffffffffffef98028000000000000400000000000020000000000001fcc0900");
+        length = SensaExtendedReport.encode(frame, report);
         check(SensaExtendedReport.decode(Arrays.copyOf(report, length)).grips[1].transients[0].offset == 9,
                 "Decode vendor fixture");
         for (int side = 0; side < 2; side++) {
@@ -92,6 +99,16 @@ public final class SensaExperimentTests {
         length = SensaExtendedReport.encode(small, report);
         check(length == 20 && SensaLab.hex(Arrays.copyOf(report, length))
                 .equals("021300010e5140c4062f31f98203a01d00e80740"), "OpenNOW 10 ms one-band reference");
+    }
+
+    private static void vendorFixture(int[] a, int[] f, int eventA, int offsetA,
+            int[] b, int[] g, int eventB, int offsetB, String body) {
+        SensaExtendedReport.Frame frame = new SensaExtendedReport.Frame(10);
+        fill(frame.grips[0], a, f, eventA, offsetA);
+        fill(frame.grips[1], b, g, eventB, offsetB);
+        byte[] report = new byte[64];
+        int length = SensaExtendedReport.encode(frame, report);
+        check(SensaLab.hex(Arrays.copyOfRange(report, 5, length)).equals(body), "Additional vendor fixture");
     }
 
     private static void fill(SensaExtendedReport.Grip grip, int[] amplitudes, int[] frequencies,

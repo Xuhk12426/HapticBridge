@@ -72,6 +72,8 @@ final class SlotModel {
         return false;
     }
 
+    double middlePitch(int pairs) { return pitch[pairs / 40 / 2]; }
+
     // Eventless routes have four amplitude keys. Carry quantization error in
     // squared amplitude so weak repeated hits retain their aggregate energy.
     void sparse(short[] pcm, int side, SensaExtendedReport.Grip grip) {

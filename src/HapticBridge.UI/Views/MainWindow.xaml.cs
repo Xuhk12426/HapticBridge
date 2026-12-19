@@ -153,6 +153,18 @@ public partial class MainWindow : Window
             new AppearanceWindow(app.Appearance) { Owner = this, DataContext = this.DataContext }.ShowDialog();
     }
 
+    internal void UpdateNavigationLayout(double width, double height)
+    {
+        bool rail = width >= 850 && height >= 540;
+        if (rail == (Routes.Orientation == System.Windows.Controls.Orientation.Vertical)) return;
+        System.Windows.Controls.DockPanel.SetDock(Navigation, rail ? System.Windows.Controls.Dock.Left : System.Windows.Controls.Dock.Top);
+        Routes.Orientation = rail ? System.Windows.Controls.Orientation.Vertical : System.Windows.Controls.Orientation.Horizontal;
+        Routes.ItemWidth = rail ? 178 : double.NaN;
+        PlayLabel.Visibility = SignalLabel.Visibility = rail ? Visibility.Visible : Visibility.Collapsed;
+        Navigation.Margin = rail ? new Thickness(0,0,16,0) : new Thickness(0,0,0,10);
+        Navigation.BorderThickness = rail ? new Thickness(0,0,1,0) : new Thickness(0,0,0,1);
+    }
+
     public MainWindow(DashboardViewModel viewModel) : this(viewModel, null, null) { }
 
     internal MainWindow(DashboardViewModel viewModel, Func<Task<LegacyConnection>>? detectLegacy)
@@ -162,17 +174,7 @@ public partial class MainWindow : Window
         ApolloHostClient? apolloHost)
     {
         InitializeComponent();
-        SizeChanged += (_, e) =>
-        {
-            bool rail = e.NewSize.Width >= 850 && e.NewSize.Height >= 540;
-            if (rail == (Routes.Orientation == System.Windows.Controls.Orientation.Vertical)) return;
-            System.Windows.Controls.DockPanel.SetDock(Navigation, rail ? System.Windows.Controls.Dock.Left : System.Windows.Controls.Dock.Top);
-            Routes.Orientation = rail ? System.Windows.Controls.Orientation.Vertical : System.Windows.Controls.Orientation.Horizontal;
-            Routes.ItemWidth = rail ? 178 : double.NaN;
-            PlayLabel.Visibility = SignalLabel.Visibility = rail ? Visibility.Visible : Visibility.Collapsed;
-            Navigation.Margin = rail ? new Thickness(0,0,16,0) : new Thickness(0,0,0,10);
-            Navigation.BorderThickness = rail ? new Thickness(0,0,1,0) : new Thickness(0,0,0,1);
-        };
+        SizeChanged += (_, e) => UpdateNavigationLayout(e.NewSize.Width, e.NewSize.Height);
         ControllerTester.WirelessPanel = WirelessPanel;
         var latencyTimer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
         latencyTimer.Tick += (_, _) => RefreshLatency();

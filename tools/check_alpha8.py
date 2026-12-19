@@ -1,7 +1,9 @@
 """Verify a fresh local release stage. Does not publish."""
 import hashlib
 import json
+import os
 from pathlib import Path
+import stat
 import subprocess
 import sys
 import tempfile
@@ -33,16 +35,18 @@ def verify():
         if row["signer"] != SIGNER or row["sha256"] != hashes[row["file"]]:
             sys.exit("Android signer or digest mismatch")
     with tempfile.TemporaryDirectory() as tmp, zipfile.ZipFile(ASSETS / WINDOWS) as archive:
-        for name in ("HapticBridge.exe", "HapticBridge.dll", "HapticBridge.Audio.dll",
-                     "HapticBridge.Core.dll", "HapticBridge.Integrations.dll"):
-            if archive.namelist().count(name) != 1:
-                sys.exit("Missing or duplicate Windows binary " + name)
-            archive.extract(name, tmp)
-            subprocess.run(["pwsh", "-NoProfile", "-Command",
-                            "$s=Get-AuthenticodeSignature ./" + name +
-                            "; if ($s.Status -ne 'Valid' -or $s.SignerCertificate.Thumbprint -ne "
-                            "'CED531310B694CF7EA64FDFBEC8A562B2F010C92') {exit 1}"],
-                           cwd=tmp, check=True)
+        seen = set()
+        for entry in archive.infolist():
+            name = entry.filename.replace('\\', '/')
+            parts = name.rstrip('/').split('/')
+            if (not name or name.startswith('/') or any(p in ('', '.', '..') or ':' in p for p in parts)
+                    or stat.S_ISLNK(entry.external_attr >> 16) or name.casefold() in seen):
+                sys.exit('Unsafe or duplicate Windows archive entry')
+            seen.add(name.casefold())
+        archive.extractall(tmp)
+        project = Path(__file__).resolve().parent / 'VerifyWindowsPackage'
+        subprocess.run([os.environ.get('HAPTICBRIDGE_DOTNET', 'dotnet'), 'run', '--project',
+                        str(project), '-c', 'Release', '--', tmp], check=True)
     head = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
     (ASSETS / "manifest.json").write_text(json.dumps(dict(version=VERSION, commit=head,
         sha256=hashes), indent=2), encoding="utf8")

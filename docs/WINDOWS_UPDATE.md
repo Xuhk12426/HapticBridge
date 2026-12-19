@@ -15,7 +15,8 @@ Feed: `https://api.github.com/repos/Xuhk12426/HapticBridge/releases?per_page=30`
 | [UpdateSettings.cs](../src/HapticBridge.Setup/Updates/UpdateSettings.cs) | Persisted channel, last check time, last result and dismissed tag in `settings.json`. The default channel follows the installed version's prerelease suffix. Checks are due when never run or six hours elapsed. |
 | [UpdateChecker.cs](../src/HapticBridge.Setup/Updates/UpdateChecker.cs) | HTTP fetch with a 30 s timeout. Maps network failures, rate limits, missing feeds and HTTP errors to user-facing messages. A failed check never yields an offer. |
 | [UpdateDownloader.cs](../src/HapticBridge.Setup/Updates/UpdateDownloader.cs) | Downloads to the update root with resume via Range requests, three attempts with bounded exponential backoff and per-attempt timeouts, mandatory SHA-256 verification, atomic rename, and cooperative cancellation. A missing or empty digest fails before fetching. |
-| [UpdateSignature.cs](../src/HapticBridge.Setup/Updates/UpdateSignature.cs) | Authenticode verification of the package binaries against the pinned HapticBridge signing certificate thumbprint. Missing files, unsigned files and unknown signers are all rejected. |
+| [UpdateSignature.cs](../src/HapticBridge.Setup/Updates/UpdateSignature.cs) | Verifies the PE signature through Windows, checks the verified signer against the established HapticBridge certificate, and validates its code-signing chain. |
+| [UpdatePackageManifest.cs](../src/HapticBridge.Setup/Updates/UpdatePackageManifest.cs) | Verifies the RSA-signed manifest and SHA-256 of every package file, including configuration and third-party libraries. Missing and unexpected files are rejected. |
 | [UpdateInstaller.cs](../src/HapticBridge.Setup/Updates/UpdateInstaller.cs) | The transactional installer: safe extraction (traversal, symlinks and reparse points rejected), package validation, stopping processes owned by the installation, backup, replace with retries, restart, health verification, commit, rollback, lock handling and recovery of interrupted transactions. |
 | [SelfUpdateService.cs](../src/HapticBridge.Setup/Updates/SelfUpdateService.cs) | Orchestrates check, offer selection, staged download and the external updater launch; records the heartbeat the health probe reads. |
 | [UpdatesViewModel.cs](../src/HapticBridge.UI/ViewModels/UpdatesViewModel.cs) | UI state for the Updates section: channel, latest version, status, progress, and the startup check that defers while a controller session runs. |
@@ -36,7 +37,7 @@ Automatic checks run at most every six hours. A newer release prompts once per t
 
 Download runs off the UI thread with progress, cancel and retry. The partial file resumes across attempts and cancellations. A completed download must match the release digest or it is rejected and the partial file is discarded.
 
-After approval, the package is downloaded, verified (SHA-256 plus Authenticode against the pinned HapticBridge identity), safely extracted into an isolated staging directory, validated (required binaries and runtime configuration present and trusted), and recorded as a staged transaction. The app then:
+After approval, the package is downloaded, checked against the release SHA-256, safely extracted, and validated using Authenticode and the signed file manifest. Validation runs again before any installation changes while the staged files are held open. A failure stops the update. The app then:
 
 1. Launches the external updater process (elevated only when the installation directory is not writable).
 2. Stops processes owned by the installation directory, waits for their exit, and backs up every file that will be replaced.
@@ -53,6 +54,7 @@ Persistent transaction state (`transaction.json`, `lock.json`) lives in the upda
 ## Operator notes
 
 - Releases must keep the `HapticBridge-<version>-Windows-x64.zip` asset naming and GitHub's per-asset digests for verification to work.
-- Windows binaries must be signed with the established HapticBridge certificate; the updater pins its thumbprint and rejects anything else.
+- Sign the six required HapticBridge binaries with the established certificate, then run `tools/New-UpdatePackageManifest.ps1 -PackageDirectory <publish-directory>` before archiving. The same existing RSA key signs the manifest. Check the extracted package with `dotnet run --project tools/VerifyWindowsPackage -- <publish-directory>`.
+- The established certificate is self-signed. The verifier accepts its otherwise-untrusted root only after checking the verified signer against the pin and validating the code-signing chain. No system trust-store changes are required. Older updaters can install packages with the additional manifest. The corrected updater rejects older packages that lack it.
 - The GitHub API is unauthenticated; heavy check frequency can hit rate limits, which the app reports rather than retrying silently.
 - The updater never downloads or installs without user confirmation of the offer, and elevation is requested only when the installation directory is not writable.

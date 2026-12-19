@@ -44,6 +44,8 @@ dotnet publish src/HapticBridge.UI -c Release -r win-x64 --self-contained false 
 $pin='CED531310B694CF7EA64FDFBEC8A562B2F010C92'
 if (!(Test-Path "Cert:/CurrentUser/My/$pin")) {throw 'Locate established CN=HapticBridge signing store'}
 Get-ChildItem "$stage/win/HapticBridge*.dll","$stage/win/HapticBridge.exe" | ForEach-Object { signtool sign /sha1 $pin /fd SHA256 /tr http://timestamp.digicert.com /td SHA256 $_.FullName }
+./tools/New-UpdatePackageManifest.ps1 -PackageDirectory "$stage/win"
+dotnet run --project tools/VerifyWindowsPackage -c Release -- "$stage/win"
 Compress-Archive "$stage/win/*" "$assets/HapticBridge-2.6.0-alpha.8-Windows-x64.zip"
 ```
 

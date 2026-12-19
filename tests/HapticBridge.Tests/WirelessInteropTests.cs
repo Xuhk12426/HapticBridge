@@ -703,9 +703,12 @@ public sealed class WirelessInteropTests
         }
 
         int captures = 0;
+        var fourthCapture = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var server = new WirelessHapticServer(IPAddress.Loopback, 0, async (send, stop) =>
         {
-            if (Interlocked.Increment(ref captures) == 2) return;
+            int capture = Interlocked.Increment(ref captures);
+            if (capture == 2) return;
+            if (capture == 4) fourthCapture.TrySetResult();
             var bytes = new byte[960];
             for (int i = 0; i < 240; i++)
                 BinaryPrimitives.WriteInt16LittleEndian(bytes.AsSpan(i * 4), (short)(14000 * Math.Sin(i * Math.PI / 30)));
@@ -731,6 +734,7 @@ public sealed class WirelessInteropTests
             using var connected = Start("shutdown", fingerprint, token);
             using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(12));
             Assert.AreEqual("READY", await connected.StandardOutput.ReadLineAsync(timeout.Token));
+            await fourthCapture.Task.WaitAsync(timeout.Token);
             Assert.AreEqual(4, Volatile.Read(ref captures));
             await server.DisposeAsync();
             Assert.AreEqual("CLOSED", await connected.StandardOutput.ReadLineAsync(timeout.Token));

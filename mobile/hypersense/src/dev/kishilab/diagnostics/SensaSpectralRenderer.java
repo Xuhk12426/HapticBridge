@@ -65,6 +65,7 @@ final class SensaSpectralRenderer {
     private final double[] coefficientsScratch = new double[4];
     private final int[] pairTerms = new int[4];
     private final SlotModel model = new SlotModel();
+    private final double[] lastSinglePitch = new double[SensaExtendedReport.GRIPS];
     private int bands;
     private double mean;
     private boolean refinePairs;
@@ -86,6 +87,7 @@ final class SensaSpectralRenderer {
 
     void reset() {
         for (double[] history : histories) Arrays.fill(history, 0);
+        Arrays.fill(lastSinglePitch, 0);
         model.reset();
     }
 
@@ -121,32 +123,44 @@ final class SensaSpectralRenderer {
             for (int i = 0; i < pairs; i++) history[start + i] = stereo[2 * i + side] / 32768.0;
             SensaExtendedReport.Grip grip = frame == null ? null : frame.grips[side];
             if (isSilent(history, start)) {
+                lastSinglePitch[side] = 0;
                 if (grip != null) grip.bandCount = grip.transientCount = 0;
                 else Arrays.fill(history, 0);
                 continue;
             }
             System.arraycopy(history, 0, signal, 0, WINDOW);
             if (grip != null && model.apply(stereo, side, grip)) {
+                double pitch = model.middlePitch(pairs);
+                double change = Math.abs(pitch - lastSinglePitch[side]);
+                // A moving single carrier can resemble a close pair over the long
+                // window. Keep the current-slot estimate while its pitch moves.
+                boolean moving = lastSinglePitch[side] != 0 && change > 2 && change < 15;
+                lastSinglePitch[side] = pitch;
+                if (moving) continue;
                 if (!hasResolvedClosePair(grip, limit)) continue;
                 grip.bandCount = grip.transientCount = 0;
                 writeAmplitudes(grip, pairs, null, side);
                 continue;
             }
+            lastSinglePitch[side] = 0;
             fit(limit);
-            if (grip != null && renderBroadband(stereo, side, grip, pairs, limit)) continue;
+            boolean broadband = grip != null && isBroadband(stereo, side, pairs, limit);
             int count = allowEvents ? findAttacks(history, analysis != null) : 0;
             if (count > 0) fit(limit);
             writeTransients(grip, count, analysis, side);
             writeAmplitudes(grip, pairs, analysis, side);
+            if (broadband && count == 0) {
+                // Recover a bounded portion of the residual energy on noise.
+                for (int b=0; b<grip.bandCount; b++) for (int p=0; p<4; p++)
+                    grip.bands[b].amplitudes[p] = Math.min(63, (int)Math.round(grip.bands[b].amplitudes[p]*1.12));
+            }
             if (!allowEvents) model.sparse(stereo, side, grip);
         }
     }
 
     // Noise does not have stable sinusoidal phase. Use the measured power in
     // frequency ranges when no small set of carriers explains the waveform.
-    private final double[] broadResidual = new double[SensaHdRenderer.PAIRS];
-
-    private boolean renderBroadband(short[] stereo, int side, SensaExtendedReport.Grip grip, int pairs, int limit) {
+    private boolean isBroadband(short[] stereo, int side, int pairs, int limit) {
         double total = 0, error = 0, peak = 0;
         int start = WINDOW - pairs;
         for (int i = 0; i < WINDOW; i++) {
@@ -155,7 +169,7 @@ final class SensaSpectralRenderer {
             error += WEIGHT[i] * residual[i] * residual[i];
             if (i >= start) peak = Math.max(peak, Math.abs(signal[i]));
         }
-        if (total < .01 || error < .70 * total || peak * peak > .20 * total
+        if (total < .01 || error < .70 * total || peak * peak > .06 * total
                 || model.hasTonalSegment(stereo, side)) return false;
         double sum = 0, largest = 0;
         double[] powers = new double[3];
@@ -163,51 +177,16 @@ final class SensaSpectralRenderer {
             double x = 0, y = 0;
             for (int i = 0; i < WINDOW; i++) {
                 double value = WEIGHT[i] * (signal[i] - mean);
-                x += value * EVEN[code][i]; y += value * ODD[code][i];
+                x += value * EVEN[code][i];
+                y += value * ODD[code][i];
             }
             double power = Math.max(0, (x*x*NORM_ODD[code] + y*y*NORM_EVEN[code]
                 - 2*x*y*CROSS[code]) * INVERSE_DET[code]);
-            int range = Math.min(limit - 1, code * limit / FREQUENCIES);
-            powers[range] += power;
+            powers[Math.min(limit - 1, code * limit / FREQUENCIES)] += power;
             sum += power; largest = Math.max(largest, power);
         }
         if (sum <= 0 || largest > .09 * sum) return false;
         for (int band = 0; band < limit; band++) if (powers[band] < .15 * sum) return false;
-        grip.bandCount = limit; grip.transientCount = 0;
-        System.arraycopy(signal, start, broadResidual, 0, pairs);
-        double currentEnergy = 0;
-        for (int i=0; i<pairs; i++) currentEnergy += broadResidual[i]*broadResidual[i];
-        // Fit the current slot within each occupied range. The longer history
-        // identifies noise, while the current samples determine its envelope.
-        for (int band = 0; band < limit; band++) {
-            int best = 0;
-            double bestPower = 0, bestX = 0, bestY = 0, bestC = 0, bestS = 0;
-            for (int code = band*FREQUENCIES/limit; code < (band+1)*FREQUENCIES/limit; code++) {
-                double c=0, s=0, cc=0, ss=0, cs=0, xc=0, xs=0;
-                for (int i=0; i<pairs; i++) {
-                    double x=EVEN[code][start+i], y=ODD[code][start+i], v=broadResidual[i];
-                    c+=x; s+=y; cc+=x*x; ss+=y*y; cs+=x*y; xc+=v*x; xs+=v*y;
-                }
-                cc-=c*c/pairs; ss-=s*s/pairs; cs-=c*s/pairs;
-                double det=cc*ss-cs*cs;
-                if (det<=1e-10) continue;
-                double x=(xc*ss-xs*cs)/det, y=(xs*cc-xc*cs)/det;
-                double magnitude=Math.hypot(x,y);
-                double maximum=Math.sqrt(2*currentEnergy/pairs*powers[band]/sum);
-                if (magnitude > maximum) { x*=maximum/magnitude; y*=maximum/magnitude; }
-                double power=2*(x*xc+y*xs)-(x*x*cc+y*y*ss+2*x*y*cs);
-                if (power>bestPower) {
-                    bestPower=power; best=code; bestX=x; bestY=y; bestC=c/pairs; bestS=s/pairs;
-                }
-            }
-            double magnitude=Math.hypot(bestX,bestY);
-            for (int i=0; i<pairs; i++)
-                broadResidual[i]-=bestX*(EVEN[best][start+i]-bestC)+bestY*(ODD[best][start+i]-bestS);
-            for (int p = 0; p < 4; p++) {
-                grip.bands[band].amplitudes[p] = level(magnitude);
-                grip.bands[band].frequencies[p] = best;
-            }
-        }
         return true;
     }
 
@@ -271,6 +250,13 @@ final class SensaSpectralRenderer {
     // Compare nearby pairs jointly. Sequential subtraction can put both voices on
     // the shoulders of a close pair. Keep the pair only when the weighted fit improves.
     private void refineClosePair() {
+        double total = 0, error = 0;
+        for (int i = 0; i < WINDOW; i++) {
+            double v = signal[i] - mean;
+            total += WEIGHT[i] * v * v;
+            error += WEIGHT[i] * residual[i] * residual[i];
+        }
+        if (total <= 0 || error > .08 * total) return;
         int center = (selected[0] + selected[1]) / 2;
         int first = Math.max(0, center - 12), last = Math.min(FREQUENCIES - 1, center + 12);
         for (int code = first; code <= last; code++) for (int part = 0; part < 2; part++) {

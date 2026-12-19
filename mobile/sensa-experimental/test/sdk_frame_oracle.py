@@ -113,6 +113,18 @@ def main():
     output = oracle.render().hex()
     if output != REFERENCE:
         raise SystemExit(f"Unexpected vendor payload {output}")
+    # Additional three-band fixtures exercise low levels and the encoded rails.
+    for left, left_hz, right, right_hz, expected in (
+        ([.1, .2, .3], [40, 100, 190], [.2, .1, .4], [55, 120, 240],
+         "151818c0c6063039860c3061830c526c93649b24daf98029820c10608304463c31e18f0c7acc86643321991fcc0900"),
+        ([1, 1, 1], [400, 400, 400], [0, 0, 0], [30, 30, 30],
+         "15fffffffffffffffffffffffffffffffffffffffef98028000000000000400000000000020000000000001fcc0900"),
+    ):
+        case = Oracle(args.library.read_bytes())
+        case.actuator(216, left * 4, left_hz * 4, [.001, .5, 0, 0])
+        case.actuator(116, right * 4, right_hz * 4, [.009, 1, 0, 0])
+        if case.render().hex() != expected:
+            raise SystemExit("Additional vendor payload mismatch")
     print(output)
 
 

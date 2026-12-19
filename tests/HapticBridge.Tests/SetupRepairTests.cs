@@ -321,6 +321,9 @@ public sealed class SetupRepairTests
         try
         {
             mainWindow.Dispatcher.Invoke(DispatcherPriority.ApplicationIdle, new Action(() => { }));
+              var logo = mainWindow.FindName("BrandLogo") as System.Windows.Controls.Image;
+              Assert.IsNotNull(logo?.Source, "The official logo must resolve from the application resources.");
+              Assert.IsTrue(logo.Source.Width > 0 && logo.Source.Height > 0);
             var picker = mainWindow.FindName("ListeningDevicePicker") as ComboBox;
             var volume = mainWindow.FindName("ListeningVolumeSlider") as Slider;
             var hidHide = mainWindow.FindName("DashboardHidHideButton") as Button;
@@ -418,7 +421,14 @@ public sealed class SetupRepairTests
             Assert.IsFalse(dashboard.LegacyOwnershipNoticeVisible);
             Assert.IsTrue(controller.StartCommand.CanExecute(null));
 
-            void Navigate(DashboardViewModel.DashboardPage destination)
+              if (!string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("HB_TEST_SCREENSHOTS")))
+              {
+                  app.Appearance.Apply();
+                  mainWindow.UpdateNavigationLayout(952, 690);
+                  RenderWindowPreview(mainWindow, "windows-after-rendered", 952, 690);
+              }
+
+              void Navigate(DashboardViewModel.DashboardPage destination)
             {
                 var oldContext = SynchronizationContext.Current;
                 SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext(mainWindow.Dispatcher));

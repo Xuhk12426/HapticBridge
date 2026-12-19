@@ -6,6 +6,7 @@ internal sealed class WasapiPacketContinuity
     // Shared-mode positions on the tested 48 kHz endpoint varied by up to six
     // frames across consecutive 480-frame packets. Bound the tolerated jitter.
     private const long PositionTolerance = 8;
+    private bool _seen;
     private bool _previousValid;
     private ulong _nextPosition;
 
@@ -20,7 +21,8 @@ internal sealed class WasapiPacketContinuity
                 ? packet.DevicePositionFrames - _nextPosition : _nextPosition - packet.DevicePositionFrames;
             reset = distance > PositionTolerance;
         }
-        else if (_previousValid || flagged) reset = flagged;
+        else if (_seen) reset = flagged;
+        _seen = true;
         _previousValid = valid;
         _nextPosition = valid ? packet.DevicePositionFrames + (uint)packet.FrameCount : 0;
         return reset;
