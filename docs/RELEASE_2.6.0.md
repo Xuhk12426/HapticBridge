@@ -1,8 +1,8 @@
 # HapticBridge 2.6.0
 
-This stable release brings the Windows and Android workspaces, automatic updates and experimental Sensa HD rendering developed across Alpha 1–8 to users upgrading from 2.5.3.
+This stable release brings the Windows and Android workspaces, automatic updates and experimental Sensa HD rendering developed across Alpha 1â€“8 to users upgrading from 2.5.3.
 
-**Before upgrading** — Sensa HD remains experimental on all listed controllers. Apollo pairing and library access worked in the emulator. Integrated gameplay, video and audio streaming, input forwarding, simultaneous grip feedback and session recovery have not been verified end to end. Users who rely on these workflows may prefer to keep their current installation until physical testing is complete.
+**Before upgrading** â€” Sensa HD remains experimental on all listed controllers. Apollo pairing and library access worked in the emulator. Integrated gameplay, video and audio streaming, input forwarding, simultaneous grip feedback and session recovery have not been verified end to end. Users who rely on these workflows may prefer to keep their current installation until physical testing is complete.
 
 ## Windows and Android
 
@@ -56,6 +56,6 @@ Windows stages the x64 archive separately, rejects unsafe paths and supports res
 
 ## Verification status
 
-Windows x64 and integrated Android builds succeeded, including arm64-v8a, armeabi-v7a, x86 and x86_64. Windows with Java interoperability passed 198 tests. Mobile host tests covered signed rails, stereo, gain, USB models, updates and recovery. API 29 ran standalone Mobile and upgraded the signed integrated Alpha 2 to corrected Alpha 8 via ADB. The live stable in-app installation flow has not been exercised across all supported installations. Silent Windows loopback recorded discontinuities. Existing HyperSense evidence is historical. No fresh physical HyperSense or Sensa output was measured.
+Windows x64 and integrated Android builds succeeded, including arm64-v8a, armeabi-v7a, x86 and x86_64. Windows with Java interoperability passed 198 tests. Mobile host tests covered signed rails, stereo, gain, USB models, updates and recovery. API 29 ran standalone Mobile and upgraded the signed integrated Alpha 2 to corrected Alpha 8 via ADB. The signed 2.6.0 APK passed clean installation and upgrade from corrected Alpha 8 on API 29 x86_64. Apollo pairing survived the upgrade. Live in-app installation has not been exercised across all supported installations. Silent Windows loopback recorded discontinuities. Existing HyperSense evidence is historical. No fresh physical HyperSense or Sensa output was measured.
 
 The pinned Interhaptics SDK frame fixture passed. Earlier Composer exports and DevKit examples provide digital references only. See the [qualification record](verification/260-final/REPORT.md) for evidence and outstanding checks.
