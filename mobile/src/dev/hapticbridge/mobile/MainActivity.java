@@ -413,7 +413,7 @@ public final class MainActivity extends Activity {
         String selected = usb.approvalSummary();
         String profile = route == null ? "Profile E · HyperSense" : selected == null ?
                 (StreamingService.running ? "Disconnect the PC before approval" : "Awaiting experimental approval") :
-                "Profile F · " + selected;
+                selected;
         return (route == null ? usb.controllerName() : route.title) + "\n" +
                 String.format(Locale.ROOT, "USB %04X:%04X", device.getVendorId(), device.getProductId()) + "\n" + profile;
     }
@@ -449,12 +449,14 @@ public final class MainActivity extends Activity {
             }
             dialog.dismiss();
             SensaHdProtocol.Mode[] modes = route.modes();
-            String[] labels = new String[modes.length];
+            String[] labels = new String[modes.length + 1];
             for (int i = 0; i < modes.length; i++) labels[i] = modes[i].label;
-            new android.app.AlertDialog.Builder(this).setTitle("Enable experimental Direct · " + revision)
+            labels[modes.length] = "Profile G · Universal custom provider (experimental)";
+            new android.app.AlertDialog.Builder(this).setTitle("Choose experimental Sensa HD path · " + revision)
                     .setItems(labels, (choice, index) -> {
                         if (!canChangeSensa()) return;
-                        usb.confirmSensa(candidate, modes[index], revision);
+                        if (index == modes.length) usb.confirmSensaUniversal(candidate, revision);
+                        else usb.confirmSensa(candidate, modes[index], revision);
                         refreshInput();
                         render();
                     }).setNegativeButton("Cancel", null).show();
@@ -1409,7 +1411,7 @@ public final class MainActivity extends Activity {
                         lastPlayedClip = prepared;
                         processedStats = statistics;
                         processedStrength = level;
-                        lastProfile = direct ? "F" : "E";
+                        lastProfile = direct ? (UsbController.sensaUniversal(usb.attached()) ? "G" : "F") : "E";
                         lastDigitalGain = level + "%";
                         lastIntensity = direct ? "Existing device settings" :
                                 "Shared " + intensity.sensitivity.value + "%, master setting " + intensity.masterVolume;
@@ -1431,7 +1433,7 @@ public final class MainActivity extends Activity {
         String hardware = device == null ? "Detached" : String.format(Locale.ROOT, "%04X:%04X", device.getVendorId(), device.getProductId());
         String usbStatus = state.error == null ? "" : "USB status: " + state.error + "\n";
         exportSnapshot = "HapticBridge Mobile " + version + "\nController: " + usb.controllerName() + " " + hardware
-                + (sensaSelected() ? "\nExperimental Profile F · " + usb.approvalSummary() : "\nInstalled firmware: Unverified")
+                + (sensaSelected() ? "\nExperimental Sensa HD · " + usb.approvalSummary() : "\nInstalled firmware: Unverified")
                 + "\nUSB permission: " + state.permission + "\nInitialization: " + state.connection
                 + "\nLast playback profile: " + lastProfile + "\nFirmware intensity request: " + lastIntensity
                 + "\nSource: " + sourceLabel + " " + sourceDescription + "\nSource PCM: " + sourceStats

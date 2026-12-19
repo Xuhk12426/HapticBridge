@@ -26,15 +26,31 @@ public final class SensaHdOutput {
 
     public static synchronized void run(UsbManager manager, UsbDevice device, PcmClip clip, LivePcmBuffer live,
             SensaHdProtocol.Mode mode, PcmPlayback.Stop stop, HyperSenseOutput.Events events) throws IOException {
+        runInternal(manager, device, clip, live, mode, null, stop, events);
+    }
+
+    /** Custom Profile G provider; output is still routed only to the explicitly qualified model transport. */
+    public static synchronized void runUniversal(UsbManager manager, UsbDevice device, PcmClip clip,
+            LivePcmBuffer live, PcmPlayback.Stop stop, HyperSenseOutput.Events events) throws IOException {
+        Route route = device == null ? null : Route.identify(device.getVendorId(), device.getProductId());
+        SensaHdCapabilities capabilities;
+        try { capabilities = SensaHdCapabilities.forApprovedRoute(route); }
+        catch (IllegalArgumentException unsupported) { throw new IOException("No qualified Profile G transport is available."); }
+        runInternal(manager, device, clip, live, capabilities.mode, capabilities, stop, events);
+    }
+
+    private static void runInternal(UsbManager manager, UsbDevice device, PcmClip clip, LivePcmBuffer live,
+            SensaHdProtocol.Mode mode, SensaHdCapabilities capabilities, PcmPlayback.Stop stop,
+            HyperSenseOutput.Events events) throws IOException {
         UsbDevice current = device == null ? null : manager.getDeviceList().get(device.getDeviceName());
         UsbInterface face = findInterface(current);
         Route route = device == null ? null : Route.identify(device.getVendorId(), device.getProductId());
         if (face == null || route == null || !route.accepts(mode) || !device.equals(current) ||
                 device.getVendorId() != current.getVendorId() || device.getProductId() != current.getProductId() ||
                 !device.getVersion().equals(current.getVersion()) || !manager.hasPermission(current))
-            throw new IOException("The approved Profile F attachment is unavailable.");
+            throw new IOException("The approved experimental Sensa attachment is unavailable.");
         if (clip != null && (clip.configuration != null || clip.sampleRate() != SensaHdRenderer.RATE))
-            throw new IOException("Profile F requires full-range 4 kHz stereo PCM.");
+            throw new IOException("Sensa HD requires full-range 4 kHz stereo PCM.");
         if (stop.requestedAt() >= 0) return;
         UsbDeviceConnection connection = manager.openDevice(current);
         if (connection == null) throw new IOException("Android could not open the Kishi.");
@@ -100,7 +116,9 @@ public final class SensaHdOutput {
             }
             try (SensaDesignSession design = route == Route.XL_HID ? new SensaDesignSession(exchange, stop) : null) {
                 if (design != null) design.open();
-                PcmPlayback.Result result = SensaHdPlayback.play(mode, source, frames, CLOCK, writer, stop, events::progress);
+                PcmPlayback.Result result = capabilities == null ?
+                        SensaHdPlayback.play(mode, source, frames, CLOCK, writer, stop, events::progress) :
+                        SensaHdPlayback.playUniversal(capabilities, source, frames, CLOCK, writer, stop, events::progress);
                 events.finished(result);
                 if (result.error != null) throw new IOException(result.error);
             }

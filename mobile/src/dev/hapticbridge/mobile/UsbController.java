@@ -33,11 +33,13 @@ final class UsbController implements AutoCloseable {
         final UsbDevice device;
         final Mode mode;
         final String reportedFirmware;
+        final boolean universal;
 
-        SensaApproval(UsbDevice device, Mode mode, String revision) {
+        SensaApproval(UsbDevice device, Mode mode, String revision, boolean universal) {
             this.device = device;
             this.mode = mode;
             reportedFirmware = revision;
+            this.universal = universal;
         }
     }
 
@@ -74,7 +76,8 @@ final class UsbController implements AutoCloseable {
                 @Override public void finished(PcmPlayback.Result result) { events.finished(result); }
             };
             Mode mode = sensaMode(device);
-            if (mode != null) SensaHdOutput.run(usb, device, clip, null, mode, stop, callbacks);
+            if (mode != null && sensaUniversal(device)) SensaHdOutput.runUniversal(usb, device, clip, null, stop, callbacks);
+            else if (mode != null) SensaHdOutput.run(usb, device, clip, null, mode, stop, callbacks);
             else HyperSenseOutput.run(usb, device, clip, rate, stop, callbacks);
         }, SystemClock::elapsedRealtimeNanos, PcmPlayback.PACKETS_PER_SECOND,
                 this::pairsPerFrame);
@@ -154,15 +157,25 @@ final class UsbController implements AutoCloseable {
     void confirmSensa(UsbDevice device, Mode mode, String revision) {
         if (device != null && matches(device, sensaCandidate(), mode)) {
             session.disconnect();
-            confirmedSensa = new SensaApproval(device, mode, revision);
+            confirmedSensa = new SensaApproval(device, mode, revision, false);
             refresh();
         }
+    }
+
+    void confirmSensaUniversal(UsbDevice device, String revision) {
+        Route route = device == null ? null : Route.identify(device.getVendorId(), device.getProductId());
+        if (route == null || !SensaHdOutput.isCandidate(device) || !device.equals(sensaCandidate())) return;
+        Mode mode = dev.kishilab.diagnostics.SensaHdCapabilities.forApprovedRoute(route).mode;
+        session.disconnect();
+        confirmedSensa = new SensaApproval(device, mode, revision, true);
+        refresh();
     }
 
     String approvalSummary() {
         SensaApproval approval = confirmedSensa;
         if (approval == null || !matches(approval.device, controller, approval.mode)) return null;
-        return approval.mode.label + "\nFirmware " + approval.reportedFirmware + " · user entered";
+        return (approval.universal ? "Profile G · Universal custom provider · " : "Profile F · Direct · ") +
+                approval.mode.display + "\nFirmware " + approval.reportedFirmware + " · user entered";
     }
 
     void revokeSensa() {
@@ -179,6 +192,11 @@ final class UsbController implements AutoCloseable {
     static Mode sensaMode(UsbDevice device) {
         SensaApproval approval = confirmedSensa;
         return approval != null && matches(approval.device, device, approval.mode) ? approval.mode : null;
+    }
+
+    static boolean sensaUniversal(UsbDevice device) {
+        SensaApproval approval = confirmedSensa;
+        return approval != null && approval.universal && matches(approval.device, device, approval.mode);
     }
 
     int pairsPerFrame(UsbDevice device) {

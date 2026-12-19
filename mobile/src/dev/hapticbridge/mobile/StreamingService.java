@@ -218,7 +218,7 @@ public final class StreamingService extends Service {
                 " · strength " + strength + " · grip trims " + leftStrength + "/" + rightStrength;
         long sessionStarted = SystemClock.elapsedRealtime();
         sessionId = sessionStarted;
-        if (SensaHdProtocol.PROFILE.equals(profile)) {
+        if (SensaHdProtocol.PROFILE.equals(profile) || profile.startsWith("Profile G ·")) {
             diagnostic("Wireless session start profile=" + profile + " inputPairsPerSec=4000");
         } else {
             diagnostic("Wireless session start profile=" + profile + " targetPairsPerSec=4000" +
@@ -359,7 +359,8 @@ public final class StreamingService extends Service {
                                                 network.latePackets + " late packets";
                                         if (sensa && packets - lastReported >= 32) {
                                             lastReported = packets;
-                                            diagnostic(streamStats(current, network, packets) + " profile=F mode=" + sensaMode.name() +
+                                        diagnostic(streamStats(current, network, packets) + " profile=" +
+                                                (UsbController.sensaUniversal(attached) ? "G" : "F") + " mode=" + sensaMode.name() +
                                                     " targetFrameUs=" + sensaMode.pairs() * 250
                                                     + current.takeSignalStats());
                                         } else if (!sensa && packets > lastReported && packets % 960 == 0 && last > first) {
@@ -393,7 +394,9 @@ public final class StreamingService extends Service {
                                         diagnostic(status);
                                     }
                                 };
-                                if (sensa) SensaHdOutput.run(usb, attached, null, current, sensaMode, stop, events);
+                                if (sensa && UsbController.sensaUniversal(attached))
+                                    SensaHdOutput.runUniversal(usb, attached, null, current, stop, events);
+                                else if (sensa) SensaHdOutput.run(usb, attached, null, current, sensaMode, stop, events);
                                 else HyperSenseOutput.runLive(usb, attached, current, configuration, stop, events);
                             } catch (CortexConfiguration.TransferFailure error) {
                                 rejectedConfiguration = attached;
@@ -453,15 +456,17 @@ public final class StreamingService extends Service {
 
     static String rendererLabel(UsbDevice device) {
         SensaHdProtocol.Mode selected = UsbController.sensaMode(device);
-        return selected == null ? FIRMWARE_NATIVE : "Sensa HD Direct · Experimental";
+        return selected == null ? FIRMWARE_NATIVE : UsbController.sensaUniversal(device) ?
+                "Sensa HD Universal · Custom provider · Experimental" : "Sensa HD Direct · Experimental";
     }
 
     static String rendererFor(UsbDevice device) {
-        return UsbController.approvedSensa(device) ? SensaHdProtocol.PROFILE : FIRMWARE_NATIVE;
+        return UsbController.sensaUniversal(device) ? "Profile G · Custom Sensa HD provider" :
+                UsbController.approvedSensa(device) ? SensaHdProtocol.PROFILE : FIRMWARE_NATIVE;
     }
 
     private static String profileDescription(String profile, CortexConfiguration configuration) {
-        return SensaHdProtocol.PROFILE.equals(profile) ? profile :
+        return SensaHdProtocol.PROFILE.equals(profile) || profile.startsWith("Profile G ·") ? profile :
                 profile + " · requested " + configuration.sensitivity + " sensitivity · master " + configuration.masterVolume;
     }
 

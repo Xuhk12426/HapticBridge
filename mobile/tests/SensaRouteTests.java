@@ -34,6 +34,8 @@ final class SensaRouteTests {
             if (Route.XL_ANDROID.accepts(mode)) idleStream(mode);
         }
         dualTone();
+        universalProvider();
+        universalComparison();
         for (String invalid : new String[]{DATA.replace("216","116"), DATA.replace("400","401"),
                 DATA.replace("\"Bands\":3","\"Bands\":3,\"Bands\":3"), DATA.replace("30,", "30.0,"),
                 "{}", DATA+"!", DATA.replace("Points",""), "[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[["}) {
@@ -146,6 +148,74 @@ final class SensaRouteTests {
         }
         renderer.renderXlStream(new short[240], frame);
         check(frame.grips[0].bandCount == 0 && frame.grips[1].bandCount == 0);
+    }
+
+    private static void universalProvider() {
+        for (Route route : Route.values()) {
+            SensaHdCapabilities caps = SensaHdCapabilities.forApprovedRoute(route);
+            check(caps.route == route && caps.independentGrips && caps.acknowledgement);
+            check(caps.bands == (route == Route.ULTRA ? 1 : route == Route.XL_ANDROID ? 2 : 3));
+            check(caps.transients == (route == Route.ULTRA || route == Route.XL_ANDROID ? 0 : 2));
+            for (int side = 0; side < 2; side++) universalPlayback(caps, side);
+        }
+        try { SensaHdCapabilities.forApprovedRoute(null); throw new AssertionError("Unknown route admitted"); }
+        catch (IllegalArgumentException expected) { }
+    }
+
+    private static void universalPlayback(SensaHdCapabilities caps, int side) {
+        List<byte[]> reports = new ArrayList<>();
+        SlotClock clock = new SlotClock();
+        PcmPlayback.Result result = SensaHdPlayback.playUniversal(caps, (pcm, n) -> {
+            for (int i = 0; i < caps.mode.pairs(); i++)
+                pcm[2 * i + side] = (short)(29000 * Math.sin(2 * Math.PI * 200 * (n * caps.mode.pairs() + i) / 4000.0));
+        }, 5, clock, report -> { reports.add(report.clone()); return report.length; },
+                new PcmPlayback.Stop(), (n,a,b) -> {});
+        check(result.error == null && result.completed == 5 && result.stopWrites == 1);
+        check(reports.size() == 7 && Arrays.equals(reports.get(0), reports.get(6)));
+        byte[] active = reports.get(2);
+        if (caps.route == Route.ULTRA) {
+            check(active.length == SensaHdProtocol.REPORT_BYTES && (active[4] & 255) == 0x0e);
+            check(!Arrays.equals(active, reports.get(0)));
+        } else {
+            check(active.length == SensaExtendedReport.USB_REPORT_BYTES);
+            SensaExtendedReport.Frame decoded = SensaExtendedReport.decode(active);
+            check(decoded.grips[side].bandCount > 0);
+            check(decoded.grips[side].bands[0].amplitudes[2] > 0);
+            for (int band = 0; band < decoded.grips[1-side].bandCount; band++)
+                for (int amplitude : decoded.grips[1-side].bands[band].amplitudes) check(amplitude == 0);
+            check(decoded.grips[side].bandCount <= caps.bands);
+        }
+    }
+
+    private static void universalComparison() {
+        for (Route route : Route.values()) {
+            SensaHdCapabilities caps = SensaHdCapabilities.forApprovedRoute(route);
+            byte[] direct = capture(caps, false), universal = capture(caps, true);
+            check(direct.length == universal.length && !Arrays.equals(direct, new byte[direct.length]) &&
+                    !Arrays.equals(universal, new byte[universal.length]));
+            if (route != Route.ULTRA) {
+                SensaExtendedReport.Frame f = SensaExtendedReport.decode(direct);
+                SensaExtendedReport.Frame g = SensaExtendedReport.decode(universal);
+                check(f.grips[0].bandCount > 0 && g.grips[0].bandCount > 0);
+                // Compare same-source output in the common logical representation.
+                check(Math.abs(f.grips[0].bands[0].frequencies[0] - g.grips[0].bands[0].frequencies[0]) <= 1);
+                check(Math.abs(f.grips[0].bands[0].amplitudes[2] - g.grips[0].bands[0].amplitudes[2]) <= 1);
+            }
+        }
+        System.out.println("Profile G and F same-input route comparison passed.");
+    }
+
+    private static byte[] capture(SensaHdCapabilities caps, boolean universal) {
+        List<byte[]> reports = new ArrayList<>();
+        PcmPlayback.Writer writer = report -> { reports.add(report.clone()); return report.length; };
+        PcmPlayback.Result result = universal ? SensaHdPlayback.playUniversal(caps, (pcm,n) -> {
+            for (int i = 0; i < caps.mode.pairs(); i++) pcm[2*i] = (short)(24000*Math.sin(2*Math.PI*180*(n*caps.mode.pairs()+i)/4000.0));
+        }, 4, new SlotClock(), writer, new PcmPlayback.Stop(), (n,a,b) -> {}) :
+                SensaHdPlayback.play(caps.mode, (pcm,n) -> {
+                    for (int i = 0; i < caps.mode.pairs(); i++) pcm[2*i] = (short)(24000*Math.sin(2*Math.PI*180*(n*caps.mode.pairs()+i)/4000.0));
+                }, 4, new SlotClock(), writer, new PcmPlayback.Stop(), (n,a,b) -> {});
+        check(result.error == null && result.completed == 4);
+        return reports.get(2);
     }
 
     private static void playback(Mode mode, int side) {

@@ -1,12 +1,12 @@
 # HapticBridge
 
-**Development build · 2.6.0-alpha.6** · [Review notes, integration status and verification](docs/RELEASE_2.6.0-alpha.6.md) · [Developer guide](AGENTS.md)
+**Development build · 2.6.0-alpha.7** · [Profile G implementation and limits](docs/PROFILE_G_UNIVERSAL.md) · [Alpha 6 review notes](docs/RELEASE_2.6.0-alpha.6.md) · [Developer guide](AGENTS.md)
 
 On Windows open **Wireless** to pair, **Remote Play** to configure Apollo or **Studio** to check input, grip playback and latency. On Android use **Play** to connect, **Studio** for mixing, presets and local diagnostics, and **Devices** for USB permissions, paired PCs and experimental transport review.
 
 **HyperSense Native (E)** starts automatically on Kishi V2 Pro. **Sensa HD Direct (F)** requires experimental approval on each attachment for Ultra `071a`, V3 Pro `0724` and V3 Pro XL `0727` or `0729`. The two XL identities use different protocols. See [route evidence and limits](docs/RELEASE_2.6.0-alpha.5.md#profile-f).
 
-**Sensa HD Universal (G) is unavailable in the app.** The [native SDK experiment](docs/RELEASE_2.6.0-alpha.6.md) converts live-format stereo PCM into Interhaptics parametric effects and tests the Android ARM64 engine with virtual palms. No Android Sensa controller provider has been established. No Sensa route has been physically qualified by HapticBridge. The release instructions below cover stable 2.5.3.
+**Sensa HD Universal (G)** is now an experimental custom provider: one stereo spectral renderer produces a common Sensa HD frame, then capability records select a qualified model transport adapter. It is available alongside the existing Direct modes after per-attachment approval. This is not official Interhaptics controller-provider integration; the public Android provider remains unavailable. HapticBridge has not physically validated any Sensa HD output. See [Profile G implementation and limits](docs/PROFILE_G_UNIVERSAL.md).
 
 <a href="docs/screenshots/alpha5-play.png"><img src="docs/screenshots/alpha5-play.png" width="200" alt="Mobile Play on Android 10"></a>
 <a href="docs/screenshots/alpha5-studio.png"><img src="docs/screenshots/alpha5-studio.png" width="200" alt="Studio"></a>
@@ -103,7 +103,7 @@ Open **Diagnostics**, attach a compatible Razer Kishi controller, grant USB acce
 - **HyperSense Native** (called Firmware Native in 2.5.3) starts at 100% unless you have a saved strength. Confirm that an imported WAV is gameplay material before playback.
 - Use **Stop** to cancel playback. Export a local report for PCM metrics, applied gain, USB status, packet timing and calibration information.
 
-No Windows connection is needed for local tests. In Alpha 6 open **Studio → Local playback**. Go to **Devices** to review experimental Sensa HD Direct.
+No Windows connection is needed for local tests. Open **Studio → Local playback**. Go to **Devices** to review experimental Sensa HD Direct or Universal custom-provider paths.
 
 ### Firmware Native and compatibility
 
