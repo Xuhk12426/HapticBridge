@@ -11,7 +11,7 @@
         </ScrollViewer>
         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,18,0,0">
             <Button x:Name="CancelAction" Content="Cancel" IsCancel="True" Margin="0,0,8,0" />
-            <Button x:Name="AcceptAction" Click="Accept_Click" Classes="accent" />
+            <Button x:Name="AcceptAction" Click="Accept_Click" Classes="primary" />
         </StackPanel>
     </StackPanel>
 </Window>

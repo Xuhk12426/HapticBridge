@@ -361,8 +361,8 @@ public sealed class SetupRepairTests
             Assert.IsNotNull(disconnect);
             Assert.IsNotNull(pulseTrail);
             Assert.IsNotNull(beat);
-            Assert.AreEqual("Stream haptics", hapticsTab.Content);
-            Assert.AreEqual("Remote play", apolloTab.Content);
+            Assert.AreEqual("Stream haptics", Avalonia.Automation.AutomationProperties.GetName(hapticsTab));
+            Assert.AreEqual("Remote play", Avalonia.Automation.AutomationProperties.GetName(apolloTab));
             Assert.AreSame(dashboard.ShowNativeCommand, hapticsTab.Command);
             Assert.AreSame(dashboard.OpenPrerequisitesCommand, nativeSetup.Command);
             Assert.AreSame(dashboard.OpenPrerequisitesCommand, externalSetup.Command);
@@ -407,6 +407,8 @@ public sealed class SetupRepairTests
             mainWindow.MouseUp(tabCenter, Avalonia.Input.MouseButton.Left);
             Dispatcher.UIThread.RunJobs();
             Assert.IsTrue(dashboard.IsWireless);
+            Assert.AreEqual("Wireless", mainWindow.FindControl<TextBlock>("PageTitle")!.Text);
+            WaitForTransition(mainWindow);
             Assert.IsTrue(dashboard.UsesExternalTools, "Opening wireless status must preserve the current PC audio route.");
             var wireless = (DualSenseWirelessPanel)mainWindow.FindControl<Control>("WirelessPanel")!;
             var interfaces = (ComboBox)wireless.FindControl<Control>("AddressPicker")!;
@@ -425,9 +427,13 @@ public sealed class SetupRepairTests
             Navigate(DashboardViewModel.DashboardPage.Testing);
             Assert.IsTrue(dashboard.IsTesting);
             var panel = (ControllerTestPanel)mainWindow.FindControl<Control>("ControllerTester")!;
+            mainWindow.MouseMove(new Point(0, 0));
             PreviewControllerTester(mainWindow, panel);
             var timing = mainWindow.FindControl<RadioButton>("TimingChoice")!;
-            timing.IsChecked = true;
+            var pos = timing.TranslatePoint(new Point(timing.Bounds.Width / 2, timing.Bounds.Height / 2), mainWindow)!.Value;
+            mainWindow.MouseDown(pos, Avalonia.Input.MouseButton.Left);
+            mainWindow.MouseUp(pos, Avalonia.Input.MouseButton.Left);
+            Assert.IsTrue(timing.IsChecked);
             Dispatcher.UIThread.RunJobs();
             Assert.IsTrue(mainWindow.FindControl<Button>("LatencyStart")!.IsEffectivelyVisible);
             Assert.IsFalse(panel.IsEffectivelyVisible);
@@ -451,8 +457,12 @@ public sealed class SetupRepairTests
 
               if (!string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("HB_TEST_SCREENSHOTS")))
               {
+                  mainWindow.MouseMove(new Point(0, 0));
                   app.Appearance.Apply();
-                  RenderWindowPreview(mainWindow, "windows-after-rendered", 952, 690);
+                  RenderWindowPreview(mainWindow, "windows-after-rendered", 1040, 760);
+                  app.Appearance.Apply(HapticBridge.UI.Themes.ThemeChoice.Light);
+                  RenderWindowPreview(mainWindow, "remote-light", 1040, 760);
+                  app.Appearance.Apply();
               }
 
               void Navigate(DashboardViewModel.DashboardPage destination)
@@ -488,7 +498,7 @@ public sealed class SetupRepairTests
         RenderWindowPreview(window, "wireless-paused", 760, 640);
         panel.RenderStatus(new(waiting, WirelessMode.Standalone));
         Assert.AreEqual("Ready to pair", headline.Text);
-        RenderWindowPreview(window, "wireless-ready-to-pair", 760, 640);
+        RenderWindowPreview(window, "wireless-ready-to-pair", 1040, 760);
         panel.RenderStatus(new(paired, WirelessMode.Standalone, "Vivo S7e (simulated)", "192.168.1.25"));
         Assert.AreEqual("Phone connected", headline.Text);
         RenderWindowPreview(window, "wireless-waiting-for-controller", 760, 640);
@@ -540,7 +550,7 @@ public sealed class SetupRepairTests
         Assert.IsTrue(source.Text.Contains("Report sent to VIIPER"));
         source.Text = "Simulated input · generated VIIPER report";
         Dispatcher.UIThread.RunJobs();
-        RenderWindowPreview(window, "testing-connected", 760, 640);
+        RenderWindowPreview(window, "testing-connected", 1040, 800);
         RenderWindowPreview(window, "testing-connected-compact", 600, 500);
         Assert.IsTrue(panel.Bounds.Width > 400);
         Assert.IsTrue(latest.Bounds.Width > 180 && latest.Bounds.Height > 155);
@@ -554,15 +564,36 @@ public sealed class SetupRepairTests
         panel.RenderSample(state, default, now);
         Assert.AreEqual("Controller not connected", source.Text);
         Dispatcher.UIThread.RunJobs();
-        RenderWindowPreview(window, "testing-disconnected", 760, 640);
+        RenderWindowPreview(window, "testing-disconnected", 1040, 800);
+        var theme = ((App)Application.Current!).Appearance;
+        try
+        {
+            theme.Apply(HapticBridge.UI.Themes.ThemeChoice.Light);
+            RenderWindowPreview(window, "studio-light", 1040, 800);
+        }
+        finally { theme.Apply(); }
 
         state.Update(ControllerTestSource.WindowsHid, DualSenseDiagnosticReport.Neutral, now);
         panel.RenderSample(state, default, now);
         Assert.AreEqual("Source · Windows HID readback", source.Text);
     }
 
+    private static void WaitForTransition(MainWindow window)
+    {
+        var clock = System.Diagnostics.Stopwatch.StartNew();
+        while (!window.PageTransition.IsCompleted && clock.ElapsedMilliseconds < 1500)
+        {
+            AvaloniaHeadlessPlatform.ForceRenderTimerTick(1);
+            Dispatcher.UIThread.RunJobs();
+            Thread.Sleep(8);
+        }
+        Assert.IsTrue(window.PageTransition.IsCompletedSuccessfully, "Navigation should settle after the final input.");
+        Assert.AreEqual(1d, window.FindControl<StackPanel>("PageBody")!.Opacity, .001);
+    }
+
     private static void RenderWindowPreview(MainWindow window, string name, int width, int height)
     {
+        WaitForTransition(window);
         var root = (Panel)window.Content!;
         var size = new Size(width, height);
         window.Width = width;
@@ -571,6 +602,10 @@ public sealed class SetupRepairTests
         window.UpdateLayout();
         root.Measure(size);
         root.Arrange(new Rect(size));
+        Assert.AreEqual(width < 880, window.FindControl<Border>("Rail")!.Classes.Contains("compact"));
+        var refresh = window.FindControl<Button>("RefreshButton")!;
+        Assert.AreEqual(new Thickness(1), refresh.BorderThickness);
+        Assert.IsNotNull(refresh.BorderBrush);
         var folder = Environment.GetEnvironmentVariable("HB_TEST_SCREENSHOTS");
         if (string.IsNullOrWhiteSpace(folder)) return;
         Directory.CreateDirectory(folder);

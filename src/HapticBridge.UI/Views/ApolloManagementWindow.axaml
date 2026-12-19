@@ -22,7 +22,7 @@
                     <Label x:Name="PasswordLabel" Content="Apollo _password" Target="{Binding ElementName=Password}"
                            Foreground="{DynamicResource TextPrimaryBrush}" Padding="0,0,0,5" />
                     <TextBox PasswordChar="●" x:Name="Password" AutomationProperties.LabeledBy="{Binding ElementName=PasswordLabel}" Margin="0,0,0,14" />
-                    <Button Content="Sign in" Click="SignIn_Click" HorizontalAlignment="Left" IsDefault="True" Classes="accent" />
+                    <Button Content="Sign in" Click="SignIn_Click" HorizontalAlignment="Left" IsDefault="True" Classes="primary" />
                 </StackPanel>
                 <StackPanel x:Name="DevicesPanel" IsVisible="False">
                     <TextBlock Text="Pair a phone" FontSize="22" FontWeight="SemiBold" />
@@ -36,7 +36,7 @@
                     <DockPanel Margin="0,4,0,18" LastChildFill="False">
                         <TextBox x:Name="Pin" MaxLength="4" Width="112" FontFamily="Consolas" FontSize="22" HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
                                  AutomationProperties.LabeledBy="{Binding ElementName=PinLabel}" Margin="0,0,8,0" />
-                        <Button Content="Pair phone" Click="Pair_Click" Classes="accent" />
+                        <Button Content="Pair phone" Click="Pair_Click" Classes="primary" />
                     </DockPanel>
                     <TextBlock Text="PAIRED DEVICES" Classes="section" />
                     <TextBlock x:Name="DeviceCount" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,4,0,8" />
@@ -57,12 +57,12 @@
                               Margin="0,0,0,12" />
                     <TextBlock Text="Use stereo in Artemis for separate grip channels. Listen to game audio through the PC output selected in HapticBridge."
                                TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,12" />
-                    <Button Content="Save for next Apollo start" Click="SaveAudio_Click" Classes="accent" HorizontalAlignment="Left" />
+                    <Button Content="Save for next Apollo start" Click="SaveAudio_Click" Classes="primary" HorizontalAlignment="Left" />
                 </StackPanel>
                 <StackPanel x:Name="StopPanel" IsVisible="False">
                     <TextBlock Text="Stopping Apollo ends all active streams. Paired devices are saved for next time."
                                TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,15" />
-                    <Button Content="Stop host now" Click="Stop_Click" Classes="accent" HorizontalAlignment="Left" />
+                    <Button Content="Stop host now" Click="Stop_Click" Classes="primary" HorizontalAlignment="Left" />
                 </StackPanel>
             </StackPanel>
         </ScrollViewer>

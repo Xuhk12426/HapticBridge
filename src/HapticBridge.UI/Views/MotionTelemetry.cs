@@ -7,6 +7,8 @@ public sealed class MotionTelemetry : Avalonia.Controls.Control
 {
     private static readonly Brush[] Axes = new[] { "#F1A4A5", "#A7D7AC", "#A4C9FB" }
         .Select(ColorBrush).ToArray();
+    private static readonly Brush[] LightAxes = new[] { "#A32637", "#1D7042", "#165AB0" }
+        .Select(ColorBrush).ToArray();
     private static readonly string[] AxisNames = ["X", "Y", "Z"];
     private static readonly Typeface Face = new("Segoe UI");
     private static readonly Typeface Number = new("Consolas");
@@ -25,7 +27,8 @@ public sealed class MotionTelemetry : Avalonia.Controls.Control
     {
         Brush primary = this.FindResource("TextPrimaryBrush") as Brush ?? Brushes.White;
         Brush muted = this.FindResource("TextSecondaryBrush") as Brush ?? Brushes.LightGray;
-        Brush track = this.FindResource("CardBgBrush") as Brush ?? Brushes.DarkSlateGray;
+        var axes = ActualThemeVariant == Avalonia.Styling.ThemeVariant.Light ? LightAxes : Axes;
+        Brush track = this.FindResource("CardBorderBrush") as Brush ?? Brushes.DarkSlateGray;
         Group("Gyroscope · °/s", 0, _state.Gyro, 16, 720);
         Group("Acceleration with gravity · g", Bounds.Height / 2, _state.Accel, 8192, 2);
 
@@ -36,14 +39,14 @@ public sealed class MotionTelemetry : Avalonia.Controls.Control
             {
                 double y = top + 15 + i * (Bounds.Height < 160 ? 15 : 19);
                 double value = (i == 0 ? values.X : i == 1 ? values.Y : values.Z) / (double)denominator;
-                Text(AxisNames[i], 0, y, 11, Axes[i], Face);
+                Text(AxisNames[i], 0, y, 11, axes[i], Face);
                 double railWidth = Math.Max(12, Bounds.Width - 89);
                 double middle = 17 + railWidth / 2;
                 context.DrawRectangle(track, null, new Rect(17, y + 6, railWidth, 4), 2, 2);
                 if (_state.Available)
                 {
                     double extent = Math.Clamp(value / range, -1, 1) * railWidth / 2;
-                    context.DrawRectangle(Axes[i], null, new Rect(middle + Math.Min(extent, 0), y + 6,
+                    context.DrawRectangle(axes[i], null, new Rect(middle + Math.Min(extent, 0), y + 6,
                         Math.Abs(extent), 4), 2, 2);
                 }
                 context.DrawRectangle(muted, null, new Rect(middle - 0.5, y + 4, 1, 8));

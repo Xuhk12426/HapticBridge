@@ -24,39 +24,116 @@
       <Setter Property="BorderBrush" Value="{DynamicResource CardBorderBrush}"/>
     </Style>
     <Style Selector="Button">
-      <Setter Property="Padding" Value="14,7"/>
-      <Setter Property="CornerRadius" Value="6"/>
-      <Setter Property="MinHeight" Value="34"/>
-      <Setter Property="Margin" Value="0,2,6,3"/>
+      <Setter Property="Background" Value="{DynamicResource ControlBrush}"/>
+      <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
+      <Setter Property="BorderBrush" Value="{DynamicResource ControlBorderBrush}"/>
+      <Setter Property="BorderThickness" Value="1"/>
+      <Setter Property="Padding" Value="14,8"/>
+      <Setter Property="CornerRadius" Value="8"/>
+      <Setter Property="MinHeight" Value="36"/>
+      <Setter Property="Margin" Value="0,3,7,4"/>
     </Style>
-    <Style Selector="Button.accent">
+    <Style Selector="Button:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource HoverBrush}"/>
+      <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
+      <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
+    </Style>
+    <Style Selector="Button:pressed /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource SelectedBrush}"/>
+      <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
+    </Style>
+    <Style Selector="Button:focus-visible /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
+    </Style>
+    <Style Selector="Button.primary">
       <Setter Property="Background" Value="{DynamicResource ActionBrush}"/>
       <Setter Property="Foreground" Value="{DynamicResource OnActionBrush}"/>
+      <Setter Property="BorderBrush" Value="{DynamicResource ActionBrush}"/>
       <Setter Property="FontWeight" Value="SemiBold"/>
     </Style>
+    <Style Selector="Button:disabled /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource DisabledBrush}"/>
+      <Setter Property="BorderBrush" Value="{DynamicResource MutedEdgeBrush}"/>
+      <Setter Property="Foreground" Value="{DynamicResource DisabledTextBrush}"/>
+    </Style>
+    <Style Selector="Border.rail">
+      <Setter Property="Width" Value="202"/>
+      <Setter Property="Background" Value="{DynamicResource RailBrush}"/>
+      <Setter Property="BorderThickness" Value="0,0,1,0"/>
+      <Setter Property="BorderBrush" Value="{DynamicResource CardBorderBrush}"/>
+      <Setter Property="Padding" Value="12,17"/>
+    </Style>
+    <Style Selector="Border.rail.compact">
+      <Setter Property="Width" Value="72"/>
+    </Style>
+    <Style Selector="Border.rail.compact TextBlock">
+      <Setter Property="IsVisible" Value="False"/>
+    </Style>
     <Style Selector="Button.route">
+      <Setter Property="HorizontalAlignment" Value="Stretch"/>
+      <Setter Property="HorizontalContentAlignment" Value="Left"/>
       <Setter Property="Background" Value="Transparent"/>
-      <Setter Property="BorderThickness" Value="0,0,0,2"/>
       <Setter Property="BorderBrush" Value="Transparent"/>
-      <Setter Property="Padding" Value="12,8"/>
-      <Setter Property="CornerRadius" Value="0"/>
+      <Setter Property="Padding" Value="12,10"/>
+      <Setter Property="MinHeight" Value="44"/>
+      <Setter Property="Margin" Value="0,2"/>
     </Style>
-    <Style Selector="Button.route:disabled /template/ ContentPresenter">
+    <Style Selector="Button.route:disabled /template/ ContentPresenter#PART_ContentPresenter">
       <Setter Property="Background" Value="Transparent"/>
-    </Style>
-    <Style Selector="Button.route.active:disabled /template/ ContentPresenter">
-      <Setter Property="Foreground" Value="{DynamicResource AccentBrush}"/>
-      <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
+      <Setter Property="BorderBrush" Value="Transparent"/>
     </Style>
     <Style Selector="Button.route.active">
       <Setter Property="Foreground" Value="{DynamicResource AccentBrush}"/>
-      <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
+      <Setter Property="Background" Value="{DynamicResource SelectedBrush}"/>
+      <Setter Property="BorderBrush" Value="{DynamicResource AccentEdgeBrush}"/>
       <Setter Property="FontWeight" Value="SemiBold"/>
+    </Style>
+    <Style Selector="Button.route.active:disabled /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Foreground" Value="{DynamicResource AccentBrush}"/>
+      <Setter Property="Background" Value="{DynamicResource SelectedBrush}"/>
+      <Setter Property="BorderBrush" Value="{DynamicResource AccentEdgeBrush}"/>
+      <Setter Property="FontWeight" Value="SemiBold"/>
+    </Style>
+    <Style Selector="RadioButton.segment">
+      <Setter Property="Template">
+        <ControlTemplate>
+          <Border Name="SegmentSurface" Padding="16,8" CornerRadius="6" BorderThickness="1" BorderBrush="Transparent">
+            <ContentPresenter VerticalAlignment="Center" Content="{TemplateBinding Content}"/>
+          </Border>
+        </ControlTemplate>
+      </Setter>
+      <Setter Property="Margin" Value="0"/>
+      <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}"/>
+    </Style>
+    <Style Selector="RadioButton.segment:pointerover /template/ Border#SegmentSurface">
+      <Setter Property="Background" Value="{DynamicResource HoverBrush}"/>
+    </Style>
+    <Style Selector="RadioButton.segment:checked /template/ Border#SegmentSurface">
+      <Setter Property="Background" Value="{DynamicResource ControlBrush}"/>
+      <Setter Property="BorderBrush" Value="{DynamicResource ControlBorderBrush}"/>
+    </Style>
+    <Style Selector="RadioButton.segment:checked">
+      <Setter Property="Foreground" Value="{DynamicResource AccentBrush}"/>
+      <Setter Property="FontWeight" Value="SemiBold"/>
+    </Style>
+    <Style Selector="RadioButton.segment:focus-visible /template/ Border#SegmentSurface">
+      <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
     </Style>
     <Style Selector="ComboBox, Expander">
       <Setter Property="HorizontalAlignment" Value="Stretch"/>
     </Style>
-    <Style Selector="Expander"><Setter Property="Margin" Value="0,5"/></Style>
+    <Style Selector="ComboBox, TextBox">
+      <Setter Property="CornerRadius" Value="8"/>
+      <Setter Property="BorderBrush" Value="{DynamicResource ControlBorderBrush}"/>
+      <Setter Property="Background" Value="{DynamicResource ControlBrush}"/>
+      <Setter Property="MinHeight" Value="37"/>
+    </Style>
+    <Style Selector="Expander">
+      <Setter Property="Margin" Value="0,5"/>
+      <Setter Property="CornerRadius" Value="8"/>
+      <Setter Property="BorderBrush" Value="{DynamicResource ControlBorderBrush}"/>
+      <Setter Property="Background" Value="{DynamicResource ControlBrush}"/>
+    </Style>
     <Style Selector="RadioButton"><Setter Property="Margin" Value="0,0,14,0"/></Style>
   </Application.Styles>
 </Application>

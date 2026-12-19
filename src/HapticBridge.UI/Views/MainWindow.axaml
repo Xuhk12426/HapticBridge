@@ -5,34 +5,93 @@
         xmlns:vm="using:HapticBridge.UI.ViewModels"
         xmlns:views="using:HapticBridge.UI.Views"
         Title="HapticBridge"
-        Width="960" Height="730" MinWidth="600" MinHeight="500"
+        Width="1040" Height="760" MinWidth="600" MinHeight="500"
         Background="{DynamicResource BgBrush}" Foreground="{DynamicResource TextPrimaryBrush}"
         FontFamily="Segoe UI" WindowStartupLocation="CenterScreen">
-    <DockPanel Margin="26,16,26,10">
-        <DockPanel DockPanel.Dock="Top" Margin="0,0,0,12">
+    <DockPanel>
+      <Border x:Name="Rail" DockPanel.Dock="Left" Classes="rail">
+        <DockPanel>
+          <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="6,0,0,24" Spacing="9">
             <Image x:Name="BrandLogo" Source="avares://HapticBridge/Assets/RazerDualSenseInstaller.png"
                    Height="36" Width="36" Stretch="Uniform" RenderOptions.BitmapInterpolationMode="HighQuality"
                    AutomationProperties.Name="HapticBridge" />
-            <StackPanel DockPanel.Dock="Right" Spacing="4" Orientation="Horizontal">
-                <Button Content="Refresh" Command="{Binding RefreshCommand}" />
-                <Button Content="Diagnostics" Command="{Binding OpenDiagnosticsCommand}" />
-                <Button x:Name="OpenAppearance" Content="Settings" Click="OpenSettings" />
+            <TextBlock Text="HapticBridge" FontSize="17" VerticalAlignment="Center" FontWeight="SemiBold"/>
+          </StackPanel>
+          <StackPanel DockPanel.Dock="Bottom">
+            <Border Height="1" Margin="6,6,6,10" Background="{DynamicResource CardBorderBrush}"/>
+              <Button Classes="route" AutomationProperties.Name="Diagnostics" ToolTip.Tip="Diagnostics" Command="{Binding OpenDiagnosticsCommand}">
+                <StackPanel Orientation="Horizontal" Spacing="13">
+                  <Canvas Width="20" Height="20">
+                    <Path Data="M4,2 H16 V18 H4 Z M7,6 H13 M7,10 H13 M7,14 H10" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ContentPresenter}}" StrokeThickness="1.6" StrokeLineCap="Round" StrokeJoin="Round"/>
+                  </Canvas>
+                  <TextBlock VerticalAlignment="Center" Text="Diagnostics"/>
+                </StackPanel>
+              </Button>
+              <Button Classes="route" AutomationProperties.Name="Settings" ToolTip.Tip="Settings" x:Name="OpenAppearance" Click="OpenSettings">
+                <StackPanel Orientation="Horizontal" Spacing="13">
+                  <Canvas Width="20" Height="20">
+                    <Path Data="M7,3 L8,1 H12 L13,3 16,4 18,7 17,10 18,13 16,16 13,17 12,19 H8 L7,17 4,16 2,13 3,10 2,7 4,4 Z M13,10 A3,3 0 1 1 7,10 A3,3 0 1 1 13,10" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ContentPresenter}}" StrokeThickness="1.6" StrokeLineCap="Round" StrokeJoin="Round"/>
+                  </Canvas>
+                  <TextBlock VerticalAlignment="Center" Text="Settings"/>
+                </StackPanel>
+              </Button>
+          </StackPanel>
+          <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+            <StackPanel AutomationProperties.Name="Workspaces">
+              <Button Classes="route" AutomationProperties.Name="Wireless" ToolTip.Tip="Wireless" x:Name="WirelessTabButton" Classes.active="{Binding IsWireless}" Command="{Binding ShowWirelessCommand}">
+                <StackPanel Orientation="Horizontal" Spacing="13">
+                  <Canvas Width="20" Height="20">
+                    <Path Data="M1,7 Q10,-1 19,7 M4,10 Q10,4.5 16,10 M7,13 Q10,10 13,13 M9.5,16 L10.5,16" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ContentPresenter}}" StrokeThickness="1.6" StrokeLineCap="Round" StrokeJoin="Round"/>
+                  </Canvas>
+                  <TextBlock VerticalAlignment="Center" Text="Wireless"/>
+                </StackPanel>
+              </Button>
+              <Button Classes="route" AutomationProperties.Name="Remote play" ToolTip.Tip="Remote play" x:Name="ApolloTabButton" Classes.active="{Binding IsApollo}" Command="{Binding ShowApolloCommand}">
+                <StackPanel Orientation="Horizontal" Spacing="13">
+                  <Canvas Width="20" Height="20">
+                    <Path Data="M3,3 H17 Q19,3 19,5 V13 Q19,15 17,15 H3 Q1,15 1,13 V5 Q1,3 3,3 Z M10,15 V18 M6,18 H14 M8,6 L13,9 8,12 Z" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ContentPresenter}}" StrokeThickness="1.6" StrokeLineCap="Round" StrokeJoin="Round"/>
+                  </Canvas>
+                  <TextBlock VerticalAlignment="Center" Text="Remote play"/>
+                </StackPanel>
+              </Button>
+              <Button Classes="route" AutomationProperties.Name="Studio" ToolTip.Tip="Studio" x:Name="TestingPathButton" Classes.active="{Binding IsTesting}" Command="{Binding ShowTestingCommand}">
+                <StackPanel Orientation="Horizontal" Spacing="13">
+                  <Canvas Width="20" Height="20">
+                    <Path Data="M3,2 V11 M3,15 V18 M1,11 H5 V15 H1 Z M10,2 V5 M10,9 V18 M8,5 H12 V9 H8 Z M17,2 V10 M17,14 V18 M15,10 H19 V14 H15 Z" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ContentPresenter}}" StrokeThickness="1.6" StrokeLineCap="Round" StrokeJoin="Round"/>
+                  </Canvas>
+                  <TextBlock VerticalAlignment="Center" Text="Studio"/>
+                </StackPanel>
+              </Button>
+              <Border Height="1" Margin="8,15" Background="{DynamicResource CardBorderBrush}"/>
+              <Button Classes="route" AutomationProperties.Name="Stream haptics" ToolTip.Tip="Stream haptics" x:Name="NativePathButton" Classes.active="{Binding IsNative}" Command="{Binding ShowNativeCommand}">
+                <StackPanel Orientation="Horizontal" Spacing="13">
+                  <Canvas Width="20" Height="20">
+                    <Path Data="M1,10 H5 L8,3 12,17 15,10 H19" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ContentPresenter}}" StrokeThickness="1.6" StrokeLineCap="Round" StrokeJoin="Round"/>
+                  </Canvas>
+                  <TextBlock VerticalAlignment="Center" Text="Stream haptics"/>
+                </StackPanel>
+              </Button>
+              <Button Classes="route" AutomationProperties.Name="External audio" ToolTip.Tip="External audio" x:Name="ExternalToolsPathButton" Classes.active="{Binding IsExternalTools}" Command="{Binding ShowExternalToolsCommand}">
+                <StackPanel Orientation="Horizontal" Spacing="13">
+                  <Canvas Width="20" Height="20">
+                    <Path Data="M2,7 H5 L10,3 V17 L5,13 H2 Z M13,7 Q16,10 13,13 M16,4 Q22,10 16,16" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ContentPresenter}}" StrokeThickness="1.6" StrokeLineCap="Round" StrokeJoin="Round"/>
+                  </Canvas>
+                  <TextBlock VerticalAlignment="Center" Text="External audio"/>
+                </StackPanel>
+              </Button>
             </StackPanel>
-            <TextBlock Text="HapticBridge" Margin="10,0" FontSize="19" VerticalAlignment="Center" FontWeight="SemiBold"/>
+          </ScrollViewer>
         </DockPanel>
-        <Border DockPanel.Dock="Top" BorderThickness="0,0,0,1" BorderBrush="{DynamicResource CardBorderBrush}">
-            <WrapPanel AutomationProperties.Name="Workspaces">
-                <Button x:Name="WirelessTabButton" Classes="route" Classes.active="{Binding IsWireless}" Content="Wireless" Command="{Binding ShowWirelessCommand}" />
-                <Button x:Name="ApolloTabButton" Classes="route" Classes.active="{Binding IsApollo}" Content="Remote play" Command="{Binding ShowApolloCommand}" />
-                <Button x:Name="NativePathButton" Classes="route" Classes.active="{Binding IsNative}" Content="Stream haptics" Command="{Binding ShowNativeCommand}" />
-                <Button x:Name="ExternalToolsPathButton" Classes="route" Classes.active="{Binding IsExternalTools}" Content="External audio" Command="{Binding ShowExternalToolsCommand}" />
-                <Button x:Name="TestingPathButton" Classes="route" Classes.active="{Binding IsTesting}" Content="Studio" Command="{Binding ShowTestingCommand}" />
-            </WrapPanel>
-        </Border>
+      </Border>
+      <DockPanel Margin="24,14,14,0" MaxWidth="1140">
+        <DockPanel DockPanel.Dock="Top" Margin="0,0,10,14">
+          <Button DockPanel.Dock="Right" x:Name="RefreshButton" Content="Refresh" Command="{Binding RefreshCommand}" Margin="0,4"/>
+          <TextBlock x:Name="PageTitle" Text="{Binding PageTitle}" FontSize="24" FontWeight="SemiBold" VerticalAlignment="Center"/>
+        </DockPanel>
         <Button DockPanel.Dock="Bottom" HorizontalAlignment="Right" Content="Update available  ·  Review in Settings"
                 Click="OpenSettings" Margin="0,8,0,0" IsVisible="{Binding Updates.HasUpdate, FallbackValue=False}" />
-        <ScrollViewer x:Name="DashboardScroll" Padding="0,12,12,0" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-            <StackPanel>
+        <ScrollViewer x:Name="DashboardScroll" Padding="0,2,10,16" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel x:Name="PageBody" Margin="0,0,0,12">
                 <views:DualSenseWirelessPanel x:Name="WirelessPanel"
                     IsVisible="{Binding IsWireless}" />
                 <Border x:Name="WirelessOwnershipNotice" Classes="section"
@@ -53,7 +112,7 @@
                         </TextBlock>
                         <WrapPanel Margin="0,12,0,0">
                             <Grid HorizontalAlignment="Left" Margin="0,0,8,5">
-                                <Button Classes="accent" IsVisible="{Binding !ControllerSession.IsRunning}" x:Name="ConnectDualSenseButton" Content="{Binding ConnectButtonText}"
+                                <Button Classes="primary" IsVisible="{Binding !ControllerSession.IsRunning}" x:Name="ConnectDualSenseButton" Content="{Binding ConnectButtonText}"
                                         Command="{Binding ControllerSession.StartCommand}"
                                         ToolTip.Tip="Checks this executable’s HidHide access before enabling haptics.">
                                 </Button>
@@ -83,18 +142,21 @@
                                    TextWrapping="Wrap" Foreground="{DynamicResource WarningBrush}" Margin="0,0,0,12" />
                         <WrapPanel>
                             <Button x:Name="ExternalPrerequisitesButton" Content="1   Install tools"
-                                    Command="{Binding OpenPrerequisitesCommand}" Classes="accent" Margin="0,0,8,5" />
+                                    Command="{Binding OpenPrerequisitesCommand}" Classes="primary" Margin="0,0,8,5" />
                             <Button x:Name="ExternalSetupButton" Content="2   Configure routing" Command="{Binding SetupRepairCommand}" Margin="0,0,8,5" />
                             <Button Content="3   Open Voicemeeter" Command="{Binding OpenVoicemeeterCommand}" Margin="0,0,8,5" />
                         </WrapPanel>
                     </StackPanel>
                 </Border>
                 <StackPanel IsVisible="{Binding IsTesting}">
-                    <WrapPanel Margin="0,5,0,2">
-                        <RadioButton x:Name="PadChoice" IsChecked="True" Content="Controller" Padding="5,4" Margin="0,0,5,0" Foreground="{DynamicResource TextPrimaryBrush}" />
-                        <RadioButton x:Name="TimingChoice" Content="Latency" Padding="5,4" Margin="0,0,5,0" Foreground="{DynamicResource TextPrimaryBrush}" />
-                        <RadioButton x:Name="PlaybackChoice" Content="PC playback" Padding="5,4" Foreground="{DynamicResource TextPrimaryBrush}" />
-                    </WrapPanel>
+                    <Border Padding="3" Background="{DynamicResource RailBrush}" CornerRadius="9" HorizontalAlignment="Left"
+                            BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="1" Margin="0,0,0,8">
+                        <WrapPanel>
+                            <RadioButton Classes="segment" GroupName="PadChoice" x:Name="PadChoice" IsChecked="True" Content="Controller" />
+                            <RadioButton Classes="segment" GroupName="PadChoice" x:Name="TimingChoice" Content="Latency" />
+                            <RadioButton Classes="segment" GroupName="PadChoice" x:Name="PlaybackChoice" Content="PC playback" />
+                        </WrapPanel>
+                    </Border>
                     <views:ControllerTestPanel x:Name="ControllerTester"
                         IsVisible="{Binding IsChecked, ElementName=PadChoice}" />
                     <Border Classes="section"
@@ -108,7 +170,7 @@
                                 <CheckBox x:Name="MeasureHapticLatency" Content="Haptic output" IsChecked="True" Click="ChangeLatencySelection" />
                             </WrapPanel>
                             <WrapPanel>
-                                <Button x:Name="LatencyStart" Content="Start measurement" Click="StartLatency" Classes="accent" Margin="0,0,6,6" />
+                                <Button x:Name="LatencyStart" Content="Start measurement" Click="StartLatency" Classes="primary" Margin="0,0,6,6" />
                                 <Button x:Name="LatencyStop" Content="Stop measurement" Click="StopLatency" Margin="0,0,6,6" />
                                 <Button x:Name="LatencyCue" IsEnabled="False" Content="Play controlled pulse" Click="PlayLatencyCue" Margin="0,0,6,6" />
                                 <Button Content="Reset" Click="ResetLatency" Margin="0,0,6,6" />
@@ -252,23 +314,31 @@
                     </Border>
                 </StackPanel>
                 <StackPanel IsVisible="{Binding IsApollo}">
-                    <WrapPanel Margin="0,5,0,2">
-                        <RadioButton x:Name="PhoneDisplay" IsChecked="True"
-                                     Content="Stream to phone" Margin="0,0,5,0" />
-                        <RadioButton x:Name="PcDisplay" Content="PC display" />
-                    </WrapPanel>
+                    <Border Padding="3" Background="{DynamicResource RailBrush}" CornerRadius="9" HorizontalAlignment="Left"
+                            BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="1" Margin="0,0,0,8">
+                        <WrapPanel>
+                            <RadioButton Classes="segment" GroupName="PhoneDisplay" x:Name="PhoneDisplay" IsChecked="True" Content="Stream to phone" />
+                            <RadioButton Classes="segment" GroupName="PhoneDisplay" x:Name="PcDisplay" Content="PC display" />
+                        </WrapPanel>
+                    </Border>
                     <Border IsEnabled="{Binding LegacyControlsAvailable}" Classes="section"
                             IsVisible="{Binding IsChecked, ElementName=PhoneDisplay}">
                         <StackPanel>
-                            <TextBlock Text="Apollo host" Classes="section" />
-                            <TextBlock Text="{Binding ApolloSettings.HostStatus}" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,6,0,10" />
+                            <Border Background="{DynamicResource CardBgBrush}" CornerRadius="12" Padding="18,15,14,10">
+                              <StackPanel Spacing="4">
+                            <TextBlock Text="Apollo host" Classes="section" Margin="0" />
+                            <TextBlock Text="{Binding ApolloSettings.HostStatus}" Classes="copy" Margin="0,0,0,9" />
                             <WrapPanel>
-                                <Button Content="Start Apollo" Command="{Binding ApolloSettings.StartIntegratedHostCommand}" Classes="accent" Margin="0,0,8,6" />
+                                <Button Content="Start Apollo" Command="{Binding ApolloSettings.StartIntegratedHostCommand}" Classes="primary" Margin="0,0,8,6" />
                                 <Button Content="Stop Apollo" Command="{Binding ApolloSettings.StopHostCommand}" Margin="0,0,8,6" />
                                 <Button Content="Check PC setup" Command="{Binding OpenPrerequisitesCommand}" Margin="0,0,8,6" />
                             </WrapPanel>
-                            <TextBlock Text="Network" Classes="section" Margin="0,11,0,3" />
-                            <ComboBox AutomationProperties.Name="Connection method" x:Name="NetworkMethod" MaxWidth="380" HorizontalAlignment="Left"
+                              </StackPanel>
+                            </Border>
+                            <Grid x:Name="ConnectionSteps" ColumnDefinitions="*,*" RowDefinitions="Auto,Auto" Margin="0,22,-18,0" SizeChanged="ResizeConnectionSteps">
+                              <StackPanel x:Name="NetworkStep" Margin="0,0,18,12">
+                            <TextBlock Text="Network" Classes="section" Margin="0,0,0,10" />
+                            <ComboBox AutomationProperties.Name="Connection method" x:Name="NetworkMethod" HorizontalAlignment="Stretch"
                                       SelectedValueBinding="{Binding Tag}" SelectedValue="{Binding ApolloSettings.ConnectionMode, Mode=TwoWay}">
                                 <ComboBoxItem Content="PC hotspot (offline play)" Tag="{x:Static vm:ApolloConnectionMode.PcHotspot}" />
                                 <ComboBoxItem Content="Home Wi-Fi / Ethernet" Tag="{x:Static vm:ApolloConnectionMode.LocalNetwork}" />
@@ -277,7 +347,7 @@
                             <StackPanel IsVisible="{Binding ApolloSettings.UsesHotspot}">
                                 <TextBlock Text="If the hotspot won’t start, connect Windows to a network first." Classes="copy" Margin="0,7,0,5" />
                                 <WrapPanel>
-                                    <Button Content="Start hotspot" Command="{Binding ApolloSettings.StartHotspotCommand}" Classes="accent" Margin="0,0,8,6" />
+                                    <Button Content="Start hotspot" Command="{Binding ApolloSettings.StartHotspotCommand}" Classes="primary" Margin="0,0,8,6" />
                                     <Button Content="{Binding ApolloSettings.HotspotCredentialsButtonText}"
                                             Command="{Binding ApolloSettings.ToggleHotspotCredentialsCommand}" Margin="0,0,8,6" />
                                     <Button Content="Hotspot settings" Command="{Binding ApolloSettings.OpenHotspotSettingsCommand}" Margin="0,0,8,6" />
@@ -290,8 +360,10 @@
                                                Margin="0,2,0,0" FontWeight="SemiBold" TextWrapping="Wrap" />
                                 </StackPanel>
                             </StackPanel>
-                            <TextBlock Text="Artemis pairing" Classes="section" Margin="0,5,0,3" />
-                            <Expander Header="Find or copy a PC address" Margin="0,6,0,8">
+                              </StackPanel>
+                              <StackPanel x:Name="PairingStep" Grid.Column="1" Margin="0,0,18,12">
+                            <TextBlock Text="Artemis pairing" Classes="section" Margin="0,0,0,10" />
+                            <Expander Header="Find or copy a PC address" Margin="0,0,0,6">
                                 <StackPanel Margin="0,8,0,0">
                             <TextBlock Text="{Binding ApolloSettings.AddressHint}" Classes="copy" />
                             <ItemsControl ItemsSource="{Binding ApolloSettings.AddressRows}">
@@ -315,13 +387,16 @@
                             </ItemsControl>
                                 </StackPanel>
                             </Expander>
-                            <TextBlock Text="Select this PC in Artemis, then enter its PIN under Pair or manage devices. New to Apollo? Set up your account in the web UI." Classes="copy" Margin="0,5,0,10" />
+                            <TextBlock Text="Select this PC in Artemis and enter its PIN under Pair or manage devices. Use the web UI for first-time setup." Classes="copy" Margin="0,5,0,10" />
                             <WrapPanel>
                             <Button Content="Open Apollo web UI" Command="{Binding ApolloSettings.OpenWebUiCommand}" Margin="0,0,8,6" />
-                            <Button Content="Pair or manage devices" Command="{Binding ApolloSettings.OpenIntegratedPairingCommand}" HorizontalAlignment="Left" Margin="0,0,0,6" />
+                            <Button Classes="primary" Content="Pair or manage devices" Command="{Binding ApolloSettings.OpenIntegratedPairingCommand}" HorizontalAlignment="Left" Margin="0,0,0,6" />
                             </WrapPanel>
                             <TextBlock Text="{Binding ApolloSettings.ActionStatus}" Classes="copy" />
-                            <TextBlock Text="Game library" Classes="section" Margin="0,12,0,3" />
+                              </StackPanel>
+                            </Grid>
+                            <Border BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="0,1,0,0" Margin="0,14,0,14"/>
+                            <TextBlock Text="Game library" Classes="section" Margin="0,0,0,6" />
                             <TextBlock Text="On Mobile, open Play, connect to this PC and select Stream to phone. Choose a game in Artemis." Classes="copy" />
                             <Expander Header="Legacy / Cortex setup" Margin="0,10,0,0">
                                 <StackPanel Margin="0,5,0,0">
@@ -344,7 +419,7 @@
                             <TextBlock Text="{Binding ApolloSettings.Status}" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,0,0,12" />
                             <WrapPanel>
                                 <Button x:Name="ApolloAudioModeButton" Content="Configure Controller + Audio"
-                                        Command="{Binding ApolloSettings.OpenModeSettingsCommand}" Classes="accent" Margin="0,0,8,6" />
+                                        Command="{Binding ApolloSettings.OpenModeSettingsCommand}" Classes="primary" Margin="0,0,8,6" />
                                 <Button x:Name="ApolloWebUiButton" Content="Open Apollo web UI"
                                         Command="{Binding ApolloSettings.OpenWebUiCommand}" Margin="0,0,0,6" />
                             </WrapPanel>
@@ -447,5 +522,6 @@
                 </Border>
             </StackPanel>
         </ScrollViewer>
+      </DockPanel>
     </DockPanel>
 </Window>

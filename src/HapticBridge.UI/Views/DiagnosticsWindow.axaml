@@ -47,7 +47,7 @@
                 <Button x:Name="NativeTestsButton" Content="VB-CABLE test" Click="NativeTests_Click" Padding="14,8" FontSize="12" Margin="0,0,8,0" />
                 <Button Content="Refresh"
                         Command="{Binding RefreshReportCommand}" Padding="14,8" FontSize="12" Margin="0,0,8,0" />
-                <Button Content="Save report…" Classes="accent"
+                <Button Content="Save report…" Classes="primary"
                         IsEnabled="{Binding CanSave}" Click="SaveReport_Click" Padding="14,8" FontSize="12" />
             </WrapPanel>
             <TextBlock Text="{Binding ExportStatusMessage}"

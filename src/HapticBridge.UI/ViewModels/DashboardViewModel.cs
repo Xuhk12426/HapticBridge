@@ -70,6 +70,15 @@ public class DashboardViewModel : ViewModelBase
         RefreshCommands();
     }
 
+    public string PageTitle => _page switch
+    {
+        DashboardPage.Wireless => "Wireless",
+        DashboardPage.Apollo => "Remote play",
+        DashboardPage.Testing => "Studio",
+        DashboardPage.Native => "Stream haptics",
+        _ => "External audio"
+    };
+
     public bool IsWireless => _page == DashboardPage.Wireless;
     public bool IsApollo => _page == DashboardPage.Apollo;
     public ApolloSettingsViewModel? ApolloSettings { get; }
@@ -425,6 +434,7 @@ public class DashboardViewModel : ViewModelBase
         OnPropertyChanged(nameof(IsTesting));
         OnPropertyChanged(nameof(IsApollo));
         OnPropertyChanged(nameof(IsWireless));
+        OnPropertyChanged(nameof(PageTitle));
         OnPropertyChanged(nameof(LegacyOwnershipNoticeVisible));
         OnPropertyChanged(nameof(ListeningControlsAvailable));
         RefreshCommands();

@@ -2,7 +2,7 @@
              xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:local="using:HapticBridge.UI.Views">
-    <Border Classes="section" Padding="14,12" Margin="0,0,0,10">
+    <Border Classes="section" Padding="0,10" Margin="0,0,0,10">
         <StackPanel>
             <Grid>
                 <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
@@ -15,10 +15,10 @@
             </Grid>
             <Grid x:Name="VisualPanel" Margin="0,10,0,7" Height="255">
                 <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="165" /></Grid.ColumnDefinitions>
-                <Border Background="{DynamicResource BgBrush}" CornerRadius="10" Padding="8" Margin="0,0,10,0">
+                <Border Background="{DynamicResource CardBgBrush}" CornerRadius="10" Padding="8" Margin="0,0,10,0">
                     <local:DualSenseDrawing x:Name="Drawing" Opacity="0.34" />
                 </Border>
-                <Border Grid.Column="1" Background="{DynamicResource BgBrush}" CornerRadius="10" Padding="10,8">
+                <Border Grid.Column="1" Background="{DynamicResource CardBgBrush}" CornerRadius="10" Padding="10,8">
                     <StackPanel>
                         <TextBlock Text="Motion" Classes="section" />
                         <TextBlock Classes="copy" x:Name="MotionStatus" Text="Motion unavailable" Margin="0,2,0,6" />
@@ -27,7 +27,7 @@
                 </Border>
             </Grid>
             <TextBlock Classes="copy" x:Name="Connection" Text="Mobile disconnected" Margin="0,0,0,8" />
-            <TextBlock Text="Grip tests" Classes="section" Margin="0,7,0,6" />
+            <TextBlock Text="Grip tests" Classes="section" Margin="0,12,0,6" />
             <WrapPanel x:Name="HapticActions" IsEnabled="False">
                 <Button Content="Left grip" Tag="Left" Click="PlayCue" />
                 <Button Content="Right grip" Tag="Right" Click="PlayCue" />
@@ -36,7 +36,7 @@
                 <Button Content="Sweep" Tag="Sweep" Click="PlayCue" />
                 <Button Content="Stop" Click="StopCue" />
             </WrapPanel>
-            <Grid Margin="0,1,0,5">
+            <Grid Margin="0,7,0,8">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>

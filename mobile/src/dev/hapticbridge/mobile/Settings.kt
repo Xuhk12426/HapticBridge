@@ -7,6 +7,10 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -38,21 +42,38 @@ internal fun CompanionScreen.showArtemisMixer() {
 }
 
 @Composable internal fun Toggle(title: String, value: Boolean, enabled: Boolean = true, change: (Boolean) -> Unit) {
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().toggleable(value, enabled, Role.Switch, onValueChange = change), verticalAlignment = Alignment.CenterVertically) {
         Text(title, Modifier.weight(1f).padding(end = 12.dp), style = MaterialTheme.typography.bodyMedium)
-        Switch(value, change, enabled = enabled)
+        Switch(value, null, enabled = enabled, modifier = Modifier.heightIn(min = 48.dp))
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable internal fun Level(title: String, value: Int, enabled: Boolean = true, change: (Int) -> Unit) {
-    Text("$title   $value%", style = MaterialTheme.typography.labelLarge)
-    Slider(value.toFloat(), { change(it.roundToInt()) }, valueRange = 0f..100f, enabled = enabled)
+    val ink = if (enabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline
+    Column {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(title, Modifier.weight(1f), style = MaterialTheme.typography.labelLarge)
+            Text("$value%", color = ink, style = MaterialTheme.typography.labelLarge)
+        }
+        Slider(value.toFloat(), { change(it.roundToInt()) }, modifier = Modifier.semantics { contentDescription = title },
+            valueRange = 0f..100f, enabled = enabled,
+            thumb = { Box(Modifier.size(20.dp).background(ink, RoundedCornerShape(10.dp))) },
+            track = {
+                Box(Modifier.fillMaxWidth().height(6.dp).background(MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(3.dp))) {
+                    Box(Modifier.fillMaxHeight().fillMaxWidth(value / 100f).background(ink, RoundedCornerShape(3.dp)))
+                }
+            })
+    }
 }
 
 @Composable internal fun Choice(title: String, values: List<String>, index: Int, change: (Int) -> Unit) {
     var open by remember { mutableStateOf(false) }
     Box {
-        EdgeButton(onClick = { open = true }) { Text("$title   ·   " + values[index.coerceIn(values.indices)] + "  ▾") }
+        EdgeButton(onClick = { open = true }, modifier = Modifier.fillMaxWidth()) {
+            Text(title, Modifier.weight(1f))
+            Text(values[index.coerceIn(values.indices)] + "  ▾", color = MaterialTheme.colorScheme.primary)
+        }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
             values.forEachIndexed { i, label ->
                 DropdownMenuItem(text = { Text(label) }, onClick = { change(i); open = false })
@@ -72,6 +93,9 @@ internal fun CompanionScreen.showArtemisMixer() {
 }
 
 @Composable internal fun CompanionScreen.Settings() {
+    Heading("Appearance")
+    Choice("Theme",listOf("System","Light","Dark"),prefs.getInt("appearance",0)) { choose("appearance",it) }
+    Choice("Accent",listOf("Violet","Blue","Green","Red","Orange","Graphite","Lagoon"),prefs.getInt("accent",6)) { choose("accent",it) }
     Heading("Connections")
     Action("Paired PCs", action = main::connectionSettings)
     Action("Streaming setup") { show("Streaming setup") }
@@ -90,9 +114,7 @@ internal fun CompanionScreen.showArtemisMixer() {
         prefs.edit().putInt("brightness",it).apply()
         main.updateBrightness()
     }
-    Heading("Display and timing")
-    Choice("Theme",listOf("System","Light","Dark"),prefs.getInt("appearance",0)) { choose("appearance",it) }
-    Choice("Accent",listOf("Violet","Blue","Green","Red","Orange","Graphite","Lagoon"),prefs.getInt("accent",6)) { choose("accent",it) }
+    Heading("Timing")
     var mode by remember { mutableIntStateOf(latencyMode("latencyDisplay")) }
     Choice("Latency overlay",listOf("Off","Compact","Detailed"),mode) {
         mode = it

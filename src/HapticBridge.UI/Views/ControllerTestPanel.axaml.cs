@@ -31,6 +31,7 @@ public partial class ControllerTestPanel : UserControl
             if (!change.WidthChanged) return;
             bool compact = change.NewSize.Width < 610;
             VisualPanel.Height = compact ? 180 : 255;
+            VisualPanel.ColumnDefinitions[1].Width = new GridLength(compact ? 165 : 212);
             Motion.Height = compact ? 130 : 175;
             MotionStatus.IsVisible = !compact;
         };
@@ -94,7 +95,7 @@ public partial class ControllerTestPanel : UserControl
         if (_drawingAvailable != available)
         {
             _drawingAvailable = available;
-            Drawing.Opacity = available ? 1 : 0.55;
+            Drawing.Opacity = available ? 1 : 0.79;
         }
         Motion.Display(frame.Report, available);
         Update(Source, frame.Source switch

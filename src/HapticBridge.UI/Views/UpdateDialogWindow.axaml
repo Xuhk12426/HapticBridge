@@ -124,7 +124,7 @@
                 <ColumnDefinition Width="*" />
             </Grid.ColumnDefinitions>
             <Button Grid.Column="0"
-                    Content="Update" Classes="accent"
+                    Content="Update" Classes="primary"
                     Command="{Binding ApproveUpdateCommand}" />
             <Button Grid.Column="2"
                     Content="Not now"

@@ -39,12 +39,25 @@ def run(adb, serial):
         time.sleep(0.45)
 
     shell('am', 'start', '-S', '-W', '-n', PACKAGE + '/dev.hapticbridge.mobile.MainActivity')
+    # Check both gesture navigation and tab taps at the device's own resolution.
+    width, height = map(int, re.findall(r'(\d+)x(\d+)', shell('wm', 'size'))[-1])
+    find('Stream to phone')
+    shell('input', 'swipe', width*9//10, height//2, width//10, height//2, 275)
+    find('Haptic mixer')
+    tap('Play')
+    find('Stream to phone')
     tap('Studio')
     tap('Input monitor')
     find('Waiting for Kishi input')
     tap('Cues')
     tap('Left grip')
     find('Selected: Left grip')
+    # Compose uses checked for selected non-tab controls in the API 29 accessibility tree.
+    cue = find('Left grip')
+    assert 'true' in (cue.get('checked'), cue.get('selected')), 'Missing selected cue state'
+    tap('Right grip')
+    find('Selected: Right grip')
+    assert find('Left grip').get('checked') == 'false', 'Previous cue still selected'
     assert find('Play selected').get('enabled') == 'false', 'USB playback must be gated'
     tap('Motion')
     find('Motion sensors')

@@ -179,7 +179,7 @@ public partial class DualSenseWirelessPanel : UserControl
         var confirm = new Button { Content = "Pair", IsDefault = true, IsEnabled = false };
         var reject = new Button { Content = "Reject", IsCancel = true, Margin = new Thickness(0, 0, 8, 0) };
         var feedback = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 8, 0, 0) };
-        confirm.Classes.Add("accent");
+        confirm.Classes.Add("primary");
         page.Children.Add(input);
         var actions = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
         actions.Children.Add(reject);
@@ -473,7 +473,7 @@ public partial class DualSenseWirelessPanel : UserControl
             : "Resume wireless to accept a connection from Mobile.";
         SessionButton.Content = session.Running ? "Pause wireless" : "Resume wireless";
         var actionStyle = session.Running ? "SecondaryButtonStyle" : "PrimaryButtonStyle";
-        SessionButton.Classes.Set("accent", actionStyle == "PrimaryButtonStyle");
+        SessionButton.Classes.Set("primary", actionStyle == "PrimaryButtonStyle");
         DevicesButton.IsEnabled = session.Running;
         ConnectionError.Text = view.Error ?? "";
         ConnectionError.IsVisible = view.Error is not null;

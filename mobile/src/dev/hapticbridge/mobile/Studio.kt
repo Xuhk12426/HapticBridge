@@ -7,6 +7,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -61,13 +62,7 @@ import kotlinx.coroutines.delay
                             main.render()
                         }
                         Heading("Grip tests and effects")
-                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            GameplayCue.values().forEach { cue ->
-                                Action(cue.label,s.cues.enabled) { main.selectCue(cue) }
-                            }
-                            Action("Sweep",s.cues.enabled,main::sweepCue)
-                            Action("Test frequency",s.cues.enabled,main::chooseLocalFrequency)
-                        }
+                        CueGrid()
                         Text(s.selectedCue.text)
                         Hint(s.selection.text)
                         PlaybackActions()
@@ -91,6 +86,29 @@ import kotlinx.coroutines.delay
                     else -> Tools()
                 }
             }
+        }
+    }
+}
+
+@Composable private fun CompanionScreen.CueGrid() {
+    val state = main.studio
+    val config = LocalConfiguration.current
+    val columns = if ((config.screenWidthDp - 36) / config.fontScale < 296) 2 else 3
+    val cues = remember { GameplayCue.values().asList() }
+    val gap = Arrangement.spacedBy(8.dp)
+    Column(verticalArrangement = gap) {
+        for (row in cues.chunked(columns)) {
+            Row(horizontalArrangement = gap) {
+                for (cue in row) {
+                    EdgeButton({ main.selectCue(cue) }, Modifier.weight(1f), state.cues.enabled,
+                        chosen = state.selectedCue.text == "Selected: " + cue.label) { Text(cue.label) }
+                }
+            }
+        }
+        Row(horizontalArrangement = gap) {
+            EdgeButton(main::sweepCue, Modifier.weight(1f), state.cues.enabled,
+                chosen = state.selectedCue.text == "Selected: Sweep") { Text("Sweep") }
+            EdgeButton(main::chooseLocalFrequency, Modifier.weight(1f), state.cues.enabled) { Text("Test frequency") }
         }
     }
 }
@@ -120,7 +138,7 @@ import kotlinx.coroutines.delay
     Hint(s.wirelessStatus.text)
     OutlinedTextField(code,{ code = it }, singleLine = true, visualTransformation = PasswordVisualTransformation(),
         label = { Text("Windows pairing code") }, modifier = Modifier.fillMaxWidth())
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Action("Connect",s.wirelessConnect.enabled && code.isNotBlank()) { main.connectCode(code); code = "" }
         Action("Disconnect",s.wirelessDisconnect.enabled,main::stopWireless)
         Action("Import pairing file") { main.importPairing(false) }

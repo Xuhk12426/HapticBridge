@@ -303,11 +303,11 @@ internal class CompanionScreen(val ui: Activity) {
         if (candidate) Action("Review rendering options", editable, main::confirmSensa)
         if (approved) Action("Return to default rendering", editable, main::disableSensa)
         Hint("V2 Pro defaults to Profile E. Profile G previews reconstruction through V2 PCM. Experimental Sensa HD routes require approval for each attachment.")
-        Link("Check controller","USB access and live input") { main.openLab(0) }
-        Link("USB setup","Phone host settings", action = main::openUsbSetup)
+        Link("Check controller","USB access and live input", mark = Mark.Input) { main.openLab(0) }
+        Link("USB setup","Phone host settings", mark = Mark.Phone, action = main::openUsbSetup)
         Heading("Network")
-        Link("Paired PCs","Saved hosts and reconnection", action = main::connectionSettings)
-        Link("Streaming setup","Apollo and Artemis") { show("Streaming setup") }
+        Link("Paired PCs","Saved hosts and reconnection", mark = Mark.Monitor, action = main::connectionSettings)
+        Link("Streaming setup","Apollo and Artemis", mark = Mark.Play) { show("Streaming setup") }
     }
 }
 
@@ -323,7 +323,7 @@ internal class CompanionScreen(val ui: Activity) {
 }
 
 @Composable internal fun Link(title: String, detail: String, enabled: Boolean = true, mark: Mark? = null, action: () -> Unit) {
-    Row(Modifier.fillMaxWidth().clickable(enabled = enabled, onClick = action).padding(vertical = 12.dp),
+    Row(Modifier.fillMaxWidth().clickable(enabled = enabled, role = Role.Button, onClick = action).padding(vertical = 9.dp),
         verticalAlignment = Alignment.CenterVertically) {
         if (mark != null) Glyph(mark, if (enabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
             Modifier.padding(end = 14.dp))

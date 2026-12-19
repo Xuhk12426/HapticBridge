@@ -66,7 +66,7 @@
             <Grid Margin="0,10,0,0">
                 <Button Content="Check again" Command="{Binding CheckCommand}" HorizontalAlignment="Left" />
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-                    <Button x:Name="ApplyRepairsButton" Content="Apply repairs" Command="{Binding ApplyCommand}" Classes="accent" Margin="0,0,8,0" />
+                    <Button x:Name="ApplyRepairsButton" Content="Apply repairs" Command="{Binding ApplyCommand}" Classes="primary" Margin="0,0,8,0" />
                     <Button Content="Close" Click="Close_Click">
                     </Button>
                 </StackPanel>

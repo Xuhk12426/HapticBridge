@@ -21,7 +21,7 @@
                         <TextBlock Text="{Binding Controller.Status}" TextWrapping="Wrap" Margin="0,6,0,10"
                                    Foreground="{DynamicResource TextSecondaryBrush}" />
                         <WrapPanel>
-                            <Button x:Name="StartControllerButton" Content="Enable DualSense haptics" Command="{Binding Controller.StartCommand}" Classes="accent" Margin="0,0,8,4" />
+                            <Button x:Name="StartControllerButton" Content="Enable DualSense haptics" Command="{Binding Controller.StartCommand}" Classes="primary" Margin="0,0,8,4" />
                             <Button Content="Disable haptics" Command="{Binding Controller.StopCommand}" Margin="0,0,0,4" />
                         </WrapPanel>
                     </StackPanel>
@@ -48,7 +48,7 @@
                         <TextBlock Text="{Binding AudioStatus}" TextWrapping="Wrap" Margin="0,6,0,10"
                                    Foreground="{DynamicResource TextSecondaryBrush}" />
                         <WrapPanel>
-                            <Button x:Name="StartAudioButton" Content="Start audio test" Command="{Binding StartAudioCommand}" Classes="accent" Margin="0,0,8,4" />
+                            <Button x:Name="StartAudioButton" Content="Start audio test" Command="{Binding StartAudioCommand}" Classes="primary" Margin="0,0,8,4" />
                             <Button Content="Stop audio test" Command="{Binding StopAudioCommand}" Margin="0,0,8,4" />
                             <Button Content="Refresh endpoints" Command="{Binding RefreshEndpointsCommand}" Margin="0,0,0,4" />
                         </WrapPanel>

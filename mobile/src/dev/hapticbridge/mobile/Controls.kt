@@ -16,31 +16,36 @@ import androidx.compose.ui.graphics.*
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.unit.dp
 
 /** Shared action surface. Disabled controls keep a visible edge even over a tinted surface. */
 @Composable internal fun EdgeButton(
     onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true,
+    chosen: Boolean? = null,
     content: @Composable RowScope.() -> Unit
 ) {
     val source = remember { MutableInteractionSource() }
     val focused by source.collectIsFocusedAsState()
     val pressed by source.collectIsPressedAsState()
     val palette = MaterialTheme.colorScheme
-    val highlighted = enabled && (pressed || focused)
+    val highlighted = enabled && (pressed || focused || chosen == true)
     val line = when {
         highlighted -> palette.primary
         enabled -> palette.outline
         else -> palette.onSurface.copy(alpha = .30f)
     }
-    OutlinedButton(onClick, modifier.heightIn(min = 44.dp), enabled,
+    OutlinedButton(onClick, modifier.heightIn(min = 44.dp).semantics {
+        if (chosen != null) selected = chosen
+    }, enabled,
         interactionSource = source, shape = RoundedCornerShape(11.dp),
         border = BorderStroke(if (focused) 2.dp else 1.dp, line),
         colors = ButtonDefaults.outlinedButtonColors(
-            contentColor = palette.onSurface, disabledContentColor = palette.onSurface.copy(alpha = .54f),
+            contentColor = if (highlighted) palette.primary else palette.onSurface, disabledContentColor = palette.onSurface.copy(alpha = .54f),
             containerColor = if (highlighted) palette.primaryContainer else palette.surfaceContainer,
             disabledContainerColor = palette.onSurface.copy(alpha = .035f)),
-        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 9.dp), content = content)
+        contentPadding = PaddingValues(horizontal = if (chosen != null) 9.dp else 14.dp, vertical = 9.dp), content = content)
 }
 
 internal enum class Mark { Play, Studio, Devices, Monitor, Phone, Sound, Input, Motion, Latency, Tools, Next, Lock, Radio }
@@ -116,5 +121,5 @@ internal enum class Mark { Play, Studio, Devices, Monitor, Phone, Sound, Input, 
         val remaining = 1f - phase.value
         alpha = 1f - .35f * remaining
         translationY = 9.dp.toPx() * remaining
-    }) { content() }
+    }) { androidx.compose.runtime.key(key) { content() } }
 }

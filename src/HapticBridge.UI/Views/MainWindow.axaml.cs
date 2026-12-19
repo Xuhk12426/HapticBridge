@@ -8,6 +8,7 @@ namespace HapticBridge.UI.Views;
 
 public partial class MainWindow : Window
 {
+    internal Task PageTransition { get; private set; } = Task.CompletedTask;
     private bool _audioHostBusy;
     private bool _closingControllerMonitoring;
     private ControllerModeOwnership.Lease? _externalLegacyLease;
@@ -30,6 +31,15 @@ public partial class MainWindow : Window
     }
 
     private void RefreshLatencyDetails(object? sender, RoutedEventArgs args) => RefreshLatency();
+
+    private void ResizeConnectionSteps(object? sender, SizeChangedEventArgs args)
+    {
+        var narrow = args.NewSize.Width < 720;
+        Grid.SetColumnSpan(NetworkStep, narrow ? 2 : 1);
+        Grid.SetColumnSpan(PairingStep, narrow ? 2 : 1);
+        Grid.SetColumn(PairingStep, narrow ? 0 : 1);
+        Grid.SetRow(PairingStep, narrow ? 1 : 0);
+    }
 
     private void ResizeLatencySummary(object? sender, SizeChangedEventArgs args) =>
         LatencySummaryGrid.Columns = args.NewSize.Width >= 560 ? 2 : 1;
@@ -161,6 +171,49 @@ public partial class MainWindow : Window
         ApolloHostClient? apolloHost)
     {
         InitializeComponent();
+        SizeChanged += (_, e) => Rail.Classes.Set("compact", e.NewSize.Width < 880);
+        var offsets = new Dictionary<string, Vector>();
+        var previous = viewModel.PageTitle;
+        CancellationTokenSource? transition = null;
+        Closed += (_, _) =>
+        {
+            transition?.Cancel();
+            transition?.Dispose();
+        };
+        void Reveal()
+        {
+            transition?.Cancel();
+            transition?.Dispose();
+            transition = null;
+            if (!System.Windows.Forms.SystemInformation.IsMenuAnimationEnabled) return;
+            transition = new CancellationTokenSource();
+            var enter = new Avalonia.Animation.Animation
+            {
+                Duration = TimeSpan.FromMilliseconds(160),
+                Easing = new Avalonia.Animation.Easings.CubicEaseOut(),
+                Children =
+                {
+                    new Avalonia.Animation.KeyFrame
+                    {
+                        Cue = new Avalonia.Animation.Cue(0),
+                        Setters = { new Avalonia.Styling.Setter(OpacityProperty, 0.68),
+                            new Avalonia.Styling.Setter(TranslateTransform.YProperty, 9d) }
+                    },
+                    new Avalonia.Animation.KeyFrame
+                    {
+                        Cue = new Avalonia.Animation.Cue(1),
+                        Setters = { new Avalonia.Styling.Setter(OpacityProperty, 1d),
+                            new Avalonia.Styling.Setter(TranslateTransform.YProperty, 0d) }
+                    }
+                }
+            };
+            PageTransition = enter.RunAsync(PageBody, transition.Token);
+        }
+        foreach (var option in new[] { PadChoice, PlaybackChoice, TimingChoice, PhoneDisplay, PcDisplay })
+            option.IsCheckedChanged += (_, _) =>
+            {
+                if (option.IsChecked == true) Reveal();
+            };
 
         ControllerTester.WirelessPanel = WirelessPanel;
         var latencyTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
@@ -258,11 +311,22 @@ public partial class MainWindow : Window
                 SyncLatencyView();
                 Dispatcher.UIThread.Post(ControllerTester.SyncVisibility);
             }
-            if (args.PropertyName is nameof(viewModel.IsWireless) or nameof(viewModel.IsTesting) or
-                nameof(viewModel.IsApollo) or nameof(viewModel.IsNative) or nameof(viewModel.IsExternalTools))
+            if (args.PropertyName == nameof(viewModel.PageTitle))
             {
-                DashboardScroll.Offset = default;
+                offsets[previous] = DashboardScroll.Offset;
+                previous = viewModel.PageTitle;
                 SyncAudio();
+                var target = offsets.GetValueOrDefault(previous);
+                DashboardScroll.Offset = default;
+                if (target != default)
+                {
+                    var destination = previous;
+                    Dispatcher.UIThread.Post(() =>
+                    {
+                        if (destination == previous) DashboardScroll.Offset = target;
+                    }, DispatcherPriority.Loaded);
+                }
+                Reveal();
             }
         }
 

@@ -13,13 +13,14 @@ internal sealed class Appearance
 
     private static readonly (string Key, uint Dark, uint Light)[] Surfaces =
     [
-        ("Bg", 0x11151B, 0xF4F6F9), ("CardBg", 0x1B212A, 0xFFFFFF),
-        ("CardBorder", 0x314651, 0xCEDCDE), ("TextPrimary", 0xEFF8FA, 0x10232B),
+        ("Rail", 0x0E1117, 0xFFFFFF), ("MutedEdge", 0x414F60, 0xA6B1BE),
+        ("Bg", 0x151920, 0xF5F7FA), ("CardBg", 0x1F252E, 0xFFFFFF),
+        ("CardBorder", 0x343D49, 0xCEDCDE), ("TextPrimary", 0xEFF8FA, 0x10232B),
         ("TextSecondary", 0xA9C0CB, 0x49626C), ("Input", 0x0C1821, 0xFAFBFE),
-        ("ControlBorder", 0x667A98, 0x76869D), ("Control", 0x203640, 0xE7F0F1),
-        ("Hover", 0x29434D, 0xE4EBF6), ("Pressed", 0x345460, 0xD6E1F1),
-        ("Popup", 0x192D36, 0xFFFFFF), ("Disabled", 0x202838, 0xE8ECF2),
-        ("DisabledText", 0x96A3B8, 0x536176), ("Error", 0xFFB3AA, 0xA62624),
+        ("ControlBorder", 0x637184, 0x8291A3), ("Control", 0x252D38, 0xFFFFFF),
+        ("Hover", 0x303A47, 0xEDF1F7), ("Pressed", 0x345460, 0xD6E1F1),
+        ("Popup", 0x192D36, 0xFFFFFF), ("Disabled", 0x1C232B, 0xECF0F4),
+        ("DisabledText", 0x8693A5, 0x647487), ("Error", 0xFFB3AA, 0xA62624),
         ("Warning", 0xFCD34D, 0x7C4B06), ("Success", 0x86EFAC, 0x186443)
     ];
 
@@ -67,9 +68,11 @@ internal sealed class Appearance
         }
     }
 
-    public void Apply()
+    public void Apply() => Apply(Theme);
+
+    internal void Apply(ThemeChoice theme)
     {
-        bool dark = Theme == ThemeChoice.Dark || (Theme == ThemeChoice.System &&
+        bool dark = theme == ThemeChoice.Dark || (theme == ThemeChoice.System &&
             Registry.GetValue(@"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize",
                 "AppsUseLightTheme", 1) is 0);
         var app = Application.Current!;
@@ -79,6 +82,15 @@ internal sealed class Appearance
         foreach (var (key, dim, bright) in Surfaces) Set(key, dark ? dim : bright);
         var colors = Accents[(int)Accent];
         uint accent = dark ? colors.DarkFocus : colors.LightFocus;
+        uint Tint(double amount)
+        {
+            uint surface = dark ? 0x11151Bu : 0xFFFFFFu;
+            uint Channel(int shift) => (uint)(((accent >> shift) & 255) * amount +
+                ((surface >> shift) & 255) * (1 - amount)) << shift;
+            return Channel(16) | Channel(8) | Channel(0);
+        }
+        Set("Selected", Tint(dark ? .15 : .10));
+        Set("AccentEdge", Tint(.48));
         Set("Accent", accent);
         Set("Action", accent);
         Set("OnAction", dark ? 0x08151cu : 0xffffffu);
