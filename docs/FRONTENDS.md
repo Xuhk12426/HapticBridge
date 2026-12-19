@@ -1,0 +1,36 @@
+# HapticBridge 2.6.2 Alpha 1 frontend guide
+
+Start from tag v2.6.2-alpha.1. The 2.6.1 base is e95cd97f9ba5b4b37895ef7ce067a42b233ffcb3. The older LOCAL_RELEASE_HANDOFF.md covers dependency restoration and native provenance. Use the versions and filenames here for this alpha.
+
+## Windows
+
+Use the .NET 10 SDK on Windows x64. Run `dotnet publish src/HapticBridge.UI -c Release -r win-x64 --self-contained false -p:DebugType=None -o <empty-directory>`. Include THIRD-PARTY-NOTICES.md alongside the application, sign the first-party EXE and DLLs, then run tools/New-UpdatePackageManifest.ps1 and tools/VerifyWindowsPackage before zipping the contents. Independent builds use their own keys and cannot satisfy the official updater pin. Users need .NET 10 Desktop Runtime x64.
+
+App.axaml.cs wires the existing services and starts monitoring when the window opens. App.axaml and Themes/Appearance.cs own Fluent defaults and persisted appearance. Views use AXAML and C# with CommunityToolkit.Mvvm observables and commands. Skia software rendering avoids the separate ANGLE runtime. WinForms is used for native desktop facilities such as file dialogs. The Studio drawing code and supplied controller assets stay in the UI project.
+
+Run tools/Test-WirelessInterop.ps1 with -Configuration Release, -Dotnet and -JavaCompiler. Set HB_TEST_SCREENSHOTS to an output directory for the rendered UI fixtures. The headless test uses real Skia rendering and fixture state.
+
+## Android
+
+Use JDK 17 and the pinned Artemis checkout c5cf27f4dc822db0e863c4691e7a70c74bea977a with submodules. Set ANDROID_HOME for platform 36 and use the wrapper in the prepared tree (Gradle 8.13, Android Gradle Plugin 8.13.0).
+
+```text
+python tools/ArtemisLab/prepare.py <artemis> <empty-output> --openssl-moonlight-archive <pinned-archive>
+cd <output>
+gradlew.bat :app:assembleNonRoot_gameDebug :app:testNonRoot_gameDebugUnitTest --max-workers=3
+```
+
+The integrated release uses versionCode 74 and versionName 2.6.2-alpha.1. Minimum API 29 and target API 34 are unchanged. Run tools/ArtemisLab/package_android_candidate.py using the existing native manifest, baseline, signer and build tools, substituting these version values. The additional AndroidX graphics-path 1.0.1 JNI files are pinned per ABI. The streaming libraries keep the prior native hashes. Use the official keystore only for authorized releases.
+
+CompanionScreen.kt owns the companion, Settings.kt includes the in-stream mixer, and Studio.kt reads StudioState.kt. MainActivity.java remains the owner of Android lifecycle, permissions, playback and service actions. Existing touch input and controller views are embedded with AndroidView. Artemis keeps its library and player. See mobile/BUILD.md for standalone QA.
+
+To exercise the installed integrated APK, run `python tools/test_compose_ui.py --serial emulator-PORT --adb <adb-path>` on an unlocked disposable portrait emulator without a controller. This launches the app and selects a local cue. Never supply a physical device. The Java fixture in mobile/host is used only for host tests. The real Activity compiles in both Android builds.
+
+## Source inputs
+
+For tools/create_corresponding_source.py supply --frontend-dir pointing to a directory containing gradle-source-catalog.json and gradle-source-jars/. The archive includes the former as receipts/262-gradle-source-catalog.json. Restore matching source JARs from dependency-sources or the catalog URLs. The previous source receipts are retained for the unchanged pinned inputs. Checksum validation runs before adding frontend sources. The prepared source tree omits signing material, build products, local configuration, wrapper JAR and prebuilt native objects.
+
+## Framework references
+
+* [Avalonia WPF migration](https://docs.avaloniaui.net/docs/migration/wpf) and [themes](https://docs.avaloniaui.net/docs/styling/themes)
+* [Compose in Views](https://developer.android.com/develop/ui/compose/migrate/interoperability-apis/compose-in-views) and [Compose BOM](https://developer.android.com/develop/ui/compose/bom)

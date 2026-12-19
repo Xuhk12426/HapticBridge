@@ -22,6 +22,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ('repo', 'prepared', 'native-source', 'native-manifest', 'dependency-dir', 'opencv-source', 'output'):
         parser.add_argument('--' + name, type=Path, required=True)
+    parser.add_argument('--frontend-dir', type=Path, required=True)
     a = parser.parse_args()
     if a.output.exists():
         raise SystemExit('Use a fresh output path')
@@ -58,11 +59,27 @@ def main():
         selected += [p for p in inputs.glob('*') if p.is_file() and
                      (p.name.endswith(('-sources.jar', '.tar.gz', '.zip', '.txt', '.md', '.json', '.pt')))]
         selected += list((inputs.parent / 'gradle-source-jars').glob('*-sources.jar'))
+        catalog = a.frontend_dir / 'gradle-source-catalog.json'
+        for row in json.loads(catalog.read_text(encoding='utf-8-sig')).values():
+            name = row.get('file', '')
+            if not name.endswith('-sources.jar'):
+                continue
+            if Path(name).name != name or '/' in name or '\\' in name:
+                raise SystemExit('Unsafe source jar name')
+            jar = a.frontend_dir / 'gradle-source-jars' / name
+            if not jar.exists():
+                jar = inputs / name
+            if not jar.is_file() or sha(jar) != row['sha256']:
+                raise SystemExit('Source jar mismatch: ' + name)
+            selected.append(jar)
+        out.write(catalog, 'receipts/262-gradle-source-catalog.json')
         for path in sorted(selected, key=lambda p: p.name):
             if not path.is_file():
                 raise SystemExit('Missing source input: ' + path.name)
             name = 'dependency-sources/' + path.name
             if name in receipts:
+                if receipts[name] != sha(path):
+                    raise SystemExit('Conflicting inputs: ' + name)
                 continue
             receipts[name] = sha(path)
             out.write(path, name, compress_type=zipfile.ZIP_STORED)
@@ -71,7 +88,7 @@ def main():
             out.write(inputs.parent / name, 'receipts/' + name)
         out.write(a.native_manifest, 'receipts/native-baseline.json')
         out.writestr('receipts/stage.json', json.dumps({'firstPartyRevision': revision, 'sources': receipts}, indent=2))
-        out.writestr('BUILD.md', '''# Build the corresponding source\n\nSee first-party/docs/LOCAL_RELEASE_HANDOFF.md for the pinned Artemis checkout,\nSDK, NDK, native baseline, signer and build commands. `prepared/` contains the\ncombined source. Generated binaries, native archives, the Gradle wrapper JAR,\nlocal configuration and signing keys are omitted. Restore build inputs from the\npinned upstream checkout and the native source recipes in dependency-sources.\nThe source receipts identify the matching dependency versions and hashes.\nUse your own signing identities for independent builds.\n''')
+        out.writestr('BUILD.md', '''# Build the corresponding source\n\nStart with first-party/docs/FRONTENDS.md for this alpha. See first-party/docs/LOCAL_RELEASE_HANDOFF.md for the pinned Artemis checkout,\nSDK, NDK, native baseline, signer and build commands. `prepared/` contains the\ncombined source. Generated binaries, native archives, the Gradle wrapper JAR,\nlocal configuration and signing keys are omitted. Restore build inputs from the\npinned upstream checkout and the native source recipes in dependency-sources.\nThe source receipts identify the matching dependency versions and hashes.\nUse your own signing identities for independent builds.\n''')
     print('Source stage:', a.output.name, sha(a.output))
 
 
