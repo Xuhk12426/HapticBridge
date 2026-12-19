@@ -1,0 +1,3 @@
+Physical stereo loopback: Stopped, 64800 frames, 135 packets, 0 position gaps, 11 discontinuities, error=none
+Physical stereo loopback: Stopped, 80160 frames, 167 packets, 1 position gaps, 8 discontinuities, error=none
+Physical stereo loopback: Stopped, 80640 frames, 168 packets, 2 position gaps, 7 discontinuities, error=none
