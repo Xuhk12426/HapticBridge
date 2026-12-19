@@ -122,7 +122,7 @@ final class SensaRouteTests {
     private static final class SlotClock implements PcmPlayback.Clock {
         private long time;
         public long now() { return time; }
-        public void waitUntil(long deadline, PcmPlayback.Stop stop) { time = deadline; }
+        public void waitUntil(long deadline, PcmPlayback.Stop stop) { time = Math.max(time, deadline); }
     }
 
     private static void dualTone() {
@@ -156,10 +156,43 @@ final class SensaRouteTests {
             check(caps.route == route && caps.independentGrips && caps.acknowledgement);
             check(caps.bands == (route == Route.ULTRA ? 1 : route == Route.XL_ANDROID ? 2 : 3));
             check(caps.transients == (route == Route.ULTRA || route == Route.XL_ANDROID ? 0 : 2));
+            recoveryAndImpact(caps);
             for (int side = 0; side < 2; side++) universalPlayback(caps, side);
         }
         try { SensaHdCapabilities.forApprovedRoute(null); throw new AssertionError("Unknown route admitted"); }
         catch (IllegalArgumentException expected) { }
+    }
+
+    private static void recoveryAndImpact(SensaHdCapabilities caps) {
+        SlotClock clock = new SlotClock();
+        PcmPlayback.Stop stop = new PcmPlayback.Stop();
+        List<byte[]> reports = new ArrayList<>();
+        long period = caps.frameMillis * 1_000_000L;
+        SensaHdPlayback.Source source = new SensaHdPlayback.Source() {
+            int resets;
+            public void recover() { resets++; }
+            public void read(short[] pcm, int n) {
+                Arrays.fill(pcm, (short)0);
+                if (n == 2) clock.time += period;
+                if (n == 4) {
+                    check(resets == 2);
+                    stop.request(clock.now());
+                }
+                pcm[12] = Short.MAX_VALUE;
+            }
+        };
+        PcmPlayback.Result result = SensaHdPlayback.playUniversal(caps, source, -1, clock, packet -> {
+            reports.add(packet.clone());
+            if (reports.size() == 2) clock.time += period * 2;
+            return packet.length;
+        }, stop, (n,a,b) -> {});
+        check(result.error == null && reports.size() == 5);
+        check(Arrays.equals(reports.get(0),reports.get(2)) && Arrays.equals(reports.get(0),reports.get(4)));
+        for (int index : new int[]{1,3}) {
+            SensaExtendedReport.Frame frame = SensaExtendedReport.decode(reports.get(index));
+            check(frame.grips[0].transientCount > 0 || frame.grips[0].bands[0].amplitudes[0] > 0);
+            check(frame.grips[1].transientCount == 0 && frame.grips[1].bands[0].amplitudes[0] == 0);
+        }
     }
 
     private static void universalPlayback(SensaHdCapabilities caps, int side) {

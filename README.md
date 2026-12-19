@@ -1,6 +1,6 @@
 # HapticBridge
 
-**Development build · 2.6.0-alpha.7** · [Profile G implementation and limits](docs/PROFILE_G_UNIVERSAL.md) · [Alpha 6 review notes](docs/RELEASE_2.6.0-alpha.6.md) · [Developer guide](AGENTS.md)
+**Development build · 2.6.0-alpha.8** · [Profile G implementation and limits](docs/PROFILE_G_UNIVERSAL.md) · [Alpha 6 review notes](docs/RELEASE_2.6.0-alpha.6.md) · [Developer guide](AGENTS.md)
 
 On Windows open **Wireless** to pair, **Remote Play** to configure Apollo or **Studio** to check input, grip playback and latency. On Android use **Play** to connect, **Studio** for mixing, presets and local diagnostics, and **Devices** for USB permissions, paired PCs and experimental transport review.
 

@@ -52,6 +52,7 @@ final class SensaSpectralRenderer {
     private final double[][] basis = new double[2 * SensaExtendedReport.BANDS][];
     private final double[][] normal = new double[basis.length][basis.length + 1];
     private final double[] coefficients = new double[basis.length];
+    private final SlotModel model = new SlotModel();
     private int bands;
     private double mean;
 
@@ -110,11 +111,13 @@ final class SensaSpectralRenderer {
                 continue;
             }
             System.arraycopy(history, 0, signal, 0, WINDOW);
+            if (grip != null && model.apply(stereo, side, grip)) continue;
             fit(limit);
             int count = allowEvents ? findAttacks(history, analysis != null) : 0;
             if (count > 0) fit(limit);
             writeTransients(grip, count, analysis, side);
             writeAmplitudes(grip, pairs, analysis, side);
+            if (!allowEvents) SlotModel.sparse(stereo, side, grip);
         }
     }
 

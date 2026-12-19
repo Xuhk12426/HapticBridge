@@ -21,7 +21,7 @@ final class SensaUniversalProvider {
         if (!continuous) renderer.reset();
         if (capabilities.frameMillis == 30)
             renderer.renderXlStream(stereo, frame);
-        else renderer.render(stereo, frame);
+        else renderer.render(stereo, frame, capabilities.transients > 0);
         if (!continuous) renderer.reset();
         for (SensaExtendedReport.Grip grip : frame.grips) {
             if (grip.bandCount > capabilities.bands) grip.bandCount = capabilities.bands;

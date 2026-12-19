@@ -66,6 +66,8 @@ final class SensaHdPlayback {
             boolean live = frames < 0;
             SensaHdRenderer renderer = spectralMode ? null : new SensaHdRenderer();
             SensaSpectralRenderer spectral = spectralMode && !universal ? new SensaSpectralRenderer() : null;
+            SlotModel model = new SlotModel();
+            SensaExtendedReport.Grip single = new SensaExtendedReport.Grip();
             short[] stereo = new short[2 * mode.pairs()];
             long deadline = clock.now() + ((live || mode != SensaHdProtocol.Mode.BASELINE) ? period : 0);
             for (int frame = 0; live || frame < frames; frame++) {
@@ -75,8 +77,9 @@ final class SensaHdPlayback {
                 if (start - deadline >= period) {
                     if (!live) throw new IOException(profile + " missed a playback deadline.");
                     source.recover();
-                    if (spectralMode) spectral.reset();
-                    if (ultra) renderer.resetUltra();
+                    if (universal) provider.reset();
+                    else if (spectralMode) spectral.reset();
+                    if (ultra && !universal) renderer.resetUltra();
                     Arrays.fill(stereo, (short)0);
                 } else {
                     source.read(stereo, frame);
@@ -105,6 +108,12 @@ final class SensaHdPlayback {
                 } else {
                     if (ultra) renderer.renderUltra(stereo, amplitudes, frequencies, source.continuous());
                     else renderer.render(stereo, amplitudes, frequencies);
+                    if (ultra) for (int side=0; side<2; side++) {
+                        if (model.apply(stereo, side, single)) {
+                            System.arraycopy(single.bands[0].amplitudes, 0, amplitudes, side*4, 4);
+                            frequencies[side] = single.bandCount == 0 ? 0 : single.bands[0].frequencies[0];
+                        }
+                    }
                     for (int amplitude : amplitudes) audible |= amplitude != 0;
                 }
                 if (stop.requestedAt() >= 0) break;
@@ -115,7 +124,7 @@ final class SensaHdPlayback {
                     source.recover();
                     if (universal) provider.reset();
                     else if (spectralMode) spectral.reset();
-                    if (ultra) renderer.resetUltra();
+                    if (ultra && !universal) renderer.resetUltra();
                     if (effectOutstanding) {
                         requireComplete(writer.write(silence), silence.length, profile);
                         effectOutstanding = false;

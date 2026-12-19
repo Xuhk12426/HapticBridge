@@ -1,0 +1,91 @@
+package dev.kishilab.diagnostics;
+
+import java.util.Arrays;
+
+/** Model selection on the current slot only. The long fit remains the mixture fallback. */
+final class SlotModel {
+    private final double[] pitch = new double[3], magnitude = new double[3];
+    private final double[] cosine = new double[40], sine = new double[40];
+
+    // Fit x[i-4]+x[i+4] = 2 cos(4w) x[i] + bias. No folding below 500 Hz.
+    // Independently verify the entire waveform against the recovered sinusoid plus DC.
+    private boolean fit(short[] pcm, int start, int part) {
+        double x=0, y=0, xx=0, xy=0;
+        for (int i=start+8; i<start+72; i+=2) {
+            double a=pcm[i], b=pcm[i-8]+pcm[i+8];
+            x+=a;
+            y+=b;
+            xx+=a*a;
+            xy+=a*b;
+        }
+        double energy=xx-x*x/32;
+        if (energy<=0) return false;
+        double angle=Math.acos((xy-x*y/32)/(2*energy))/4;
+        double hz=angle*4000/(2*Math.PI);
+        if (!(hz>=29 && hz<=401)) return false;
+        double mean=0, dc=0;
+        for (int i=0; i<40; i++) {
+            mean+=pcm[start+2*i];
+            dc+=cosine[i]=Math.cos(angle*(i-19.5));
+            sine[i]=Math.sin(angle*(i-19.5));
+        }
+        double cc=0, ss=0, cx=0, sx=0, total=0;
+        for (int i=0; i<40; i++) {
+            double a=pcm[start+2*i]-mean/40, c=cosine[i]-dc/40, s=sine[i];
+            cc+=c*c;
+            ss+=s*s;
+            cx+=a*c;
+            sx+=a*s;
+            total+=a*a;
+        }
+        if (total-cx*cx/cc-sx*sx/ss > .0005*total) return false;
+        pitch[part]=hz;
+        magnitude[part]=Math.hypot(cx/cc,sx/ss);
+        return true;
+    }
+
+    boolean apply(short[] pcm, int side, SensaExtendedReport.Grip grip) {
+        int parts=pcm.length/80;
+        for (int i=0; i<parts; i++)
+            if (!fit(pcm,side+80*i,i)) return false;
+        // A single pitch per report cannot represent an abrupt intra-slot jump.
+        if (parts==3 && (Math.abs(pitch[0]-pitch[2])>18 ||
+                Math.abs(pitch[0]+pitch[2]-2*pitch[1])>4)) return false;
+        SensaExtendedReport.Band band=grip.bands[0];
+        int code=(int)Math.round((pitch[parts/2]-30)*127/370);
+        Arrays.fill(band.frequencies,code);
+        grip.bandCount=grip.transientCount=0;
+        for (int p=0; p<4; p++) {
+            // Average overlapping 10 ms estimates into four equal envelope intervals.
+            double a=0;
+            for (int i=p*parts; i<(p+1)*parts; i++) a+=magnitude[i/4];
+            band.amplitudes[p]=(int)Math.min(63,Math.round(a*63/(parts*32768)));
+            if (band.amplitudes[p]>0) grip.bandCount=1;
+        }
+        return true;
+    }
+
+    // For eventless formats a sparse hit needs an envelope, even if no pitch fits.
+    static void sparse(short[] pcm, int side, SensaExtendedReport.Grip grip) {
+        double peak=0, sum=0;
+        for (int i=side; i<pcm.length; i+=2) {
+            double a=pcm[i];
+            peak=Math.max(peak,Math.abs(a));
+            sum+=a*a;
+        }
+        if (peak*peak*40<=16*sum) return;
+        SensaExtendedReport.Band band=grip.bands[0];
+        if (grip.bandCount==0) Arrays.fill(band.frequencies,24);
+        grip.bandCount=0;
+        int width=pcm.length/8;
+        for (int p=0; p<4; p++) {
+            double power=0;
+            for (int j=0; j<width; j++) {
+                double x=pcm[side+2*(p*width+j)];
+                power+=x*x;
+            }
+            band.amplitudes[p]=(int)Math.min(63,Math.round(63*Math.sqrt(2*power/width)/32768));
+            if (band.amplitudes[p]>0) grip.bandCount=1;
+        }
+    }
+}
