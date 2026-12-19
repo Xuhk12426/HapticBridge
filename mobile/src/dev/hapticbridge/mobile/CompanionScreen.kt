@@ -2,6 +2,9 @@ package dev.hapticbridge.mobile
 
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
@@ -303,7 +306,13 @@ internal class CompanionScreen(val ui: Activity) {
     Row(Modifier.fillMaxWidth()) {
         titles.forEachIndexed { index, title ->
             val selected = active == index
-            Column(Modifier.weight(1f).selectable(selected, role = Role.Tab) { select(index) }, horizontalAlignment = Alignment.CenterHorizontally) {
+            val interactions = remember { MutableInteractionSource() }
+            val focused by interactions.collectIsFocusedAsState()
+            val pressed by interactions.collectIsPressedAsState()
+            val background = if (focused || pressed) MaterialTheme.colorScheme.surfaceVariant else Color.Transparent
+            Column(Modifier.weight(1f).background(background)
+                .selectable(selected, interactionSource = interactions, indication = null, role = Role.Tab) { select(index) },
+                horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(title, Modifier.padding(vertical = 14.dp), style = MaterialTheme.typography.labelLarge,
                     color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
                 HorizontalDivider(thickness = if (selected) 2.dp else 1.dp,
