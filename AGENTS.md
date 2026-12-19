@@ -1,5 +1,7 @@
 # HapticBridge contributor guide
 
+**Luna release entry point** — [Alpha 8 local release handoff](docs/LOCAL_RELEASE_HANDOFF.md)
+
 * Check remote branches and tags before starting. The 2.6 development line includes Mobile. The website and download branch can omit it. Branch from the latest verified development commit and preserve historical tags and stable downloads.
 * Keep Windows native .NET 10 WPF and Mobile Android platform views (API 29, Java 8 bytecode, JDK 17). The integrated Artemis build consumes Mobile sources. Preserve package identity, signing continuity and stored settings. Keep SDKs, binaries, keys, pairing material and identifiable logs out of Git.
 * Keep USB, audio and input paths independent of UI work. Bound queues and allocations. Retain exclusive controller ownership, pinned authentication and transactional update recovery. Treat diagnostics as optional.
