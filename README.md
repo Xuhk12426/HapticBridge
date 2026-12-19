@@ -179,15 +179,18 @@ The frontend rewrite will not require Electron or a complete backend rewrite. Fr
 
 ### 2.7.0 — Filling the Android Sensa HD gap
 
-Razer's publicly documented native Sensa HD game integrations have focused on PC. I'd like to explore what can be done directly on Android using the haptic provider and controller support developed in HapticBridge.
+The Kishi Ultra, V3 Pro and V3 Pro XL are designed primarily for mobile gaming, yet Razer's [official Sensa HD game integration list](https://www.razer.com/technology/razer-sensa) describes native integration for the PC versions of those games. On Android, Razer offers Audio-to-Haptics, which derives vibrations from the game's ordinary audio. That is different from a game directly authoring haptic effects for individual events, such as road textures, recoil or impacts, independently of what the player hears.
 
-- [ ] Continue researching Razer's Android haptic implementation.
-- [ ] Make authored HD haptic effects playable directly on Android without a Windows companion.
-- [ ] Reuse Profile G's renderer and controller-specific USB backends.
-- [ ] Build a small proof of concept for an Android app or game to trigger its own haptic effects.
+The missing piece is a publicly documented way for an Android game to send those authored HD haptic effects to a Kishi controller. The public Interhaptics engine can generate effects on Android, but I haven't found an official Android Sensa HD controller provider to deliver them. HapticBridge already attempts to bridge a related gap by bringing dedicated DualSense haptics from PC games to Android-connected controllers.
+
+For 2.7.0, I'd like to extend this work to locally generated effects on Android itself, without requiring a Windows PC or relying on ordinary game audio.
+
+- [ ] Continue researching Razer's Android haptic implementation and the missing controller provider.
+- [ ] Reuse Profile G's effect representation and device-specific USB backends for locally authored effects.
+- [ ] Build a small proof of concept that triggers independent grip effects in response to events in an Android app or game.
 - [ ] Test physical output where compatible hardware is available.
 
-The initial goal is a working proof of concept, not a full SDK or game integration platform. A public developer API may be considered later if the implementation proves useful.
+The goal is a working proof of concept, not a full SDK, automatic support for existing Android games, or a replacement for Razer's entire haptic ecosystem.
 
 ### Future development
 
