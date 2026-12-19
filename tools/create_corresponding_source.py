@@ -32,10 +32,14 @@ def main():
         raise SystemExit('Native source archive differs from the verified receipt')
     if sha(a.opencv_source) != 'fa3faf7581f1fa943c9e670cf57dd6ba1c5b4178f363a188a2c8bff1eb28b7e4':
         raise SystemExit('OpenCV source differs from the verified receipt')
+    required_inputs = set()
     for receipt in ('additional-source-inputs.json', 'final-source-inputs.json', 'opencv-arm-sources.json'):
         for name, row in json.loads((a.dependency_dir.parent / receipt).read_text(encoding='utf-8-sig')).items():
+            if Path(name).name != name or '/' in name or '\\' in name:
+                raise SystemExit('Unsafe dependency source name')
             if not (a.dependency_dir / name).is_file() or sha(a.dependency_dir / name) != row['sha256']:
                 raise SystemExit('Dependency source receipt mismatch: ' + name)
+            required_inputs.add(a.dependency_dir / name)
     archive = subprocess.check_output(['git', '-C', str(a.repo), 'archive', '--format=zip', '--prefix=first-party/', 'HEAD'])
     receipts = {}
     with zipfile.ZipFile(a.output, 'w', compression=zipfile.ZIP_DEFLATED, compresslevel=6) as out:
@@ -50,7 +54,7 @@ def main():
                     continue
                 out.write(path, 'prepared/' + path.relative_to(a.prepared).as_posix())
         inputs = a.dependency_dir
-        selected = [a.native_source, a.opencv_source]
+        selected = [a.native_source, a.opencv_source, *required_inputs]
         selected += [p for p in inputs.glob('*') if p.is_file() and
                      (p.name.endswith(('-sources.jar', '.tar.gz', '.zip', '.txt', '.md', '.json', '.pt')))]
         selected += list((inputs.parent / 'gradle-source-jars').glob('*-sources.jar'))
