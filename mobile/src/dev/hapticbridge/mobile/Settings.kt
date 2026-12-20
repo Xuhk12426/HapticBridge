@@ -74,8 +74,15 @@ internal fun CompanionScreen.showArtemisMixer() {
     var open by remember { mutableStateOf(false) }
     Box {
         EdgeButton(onClick = { open = true }, modifier = Modifier.fillMaxWidth(), enabled = enabled) {
-            Text(title, Modifier.weight(1f))
-            Text(values[index.coerceIn(values.indices)] + "  ▾", color = MaterialTheme.colorScheme.primary)
+            if (title == "Rendering mode") {
+                Column(Modifier.fillMaxWidth()) {
+                    Text(title)
+                    Text(values[index.coerceIn(values.indices)] + "  ▾", color = MaterialTheme.colorScheme.primary)
+                }
+            } else {
+                Text(title, Modifier.weight(1f))
+                Text(values[index.coerceIn(values.indices)] + "  ▾", color = MaterialTheme.colorScheme.primary)
+            }
         }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
             values.forEachIndexed { i, label ->
@@ -251,16 +258,16 @@ internal fun CompanionScreen.showArtemisMixer() {
 
 @Composable internal fun CompanionScreen.RenderingSettings() {
     val modes = remember { RenderingMode.values().toList() }
-    var selected by remember { mutableIntStateOf(RenderingMode.selected.ordinal) }
+    val selected = modeIndex
     var dismissed by remember { mutableStateOf(prefs.getString("dismissedRenderingWarning", "")) }
     val controller = identified ?: prefs.getString("lastController", null)
     val warning = RenderingMode.warning(modes[selected], controller)
     val warningKey = modes[selected].name + "|" + controller
-    Choice("Rendering mode", modes.map { it.label + " - " + it.profile }, selected, main.canChangeRenderingMode()) { index ->
+    Choice("Rendering mode", modes.map { it.label + " - " + it.profile }, selected, modeEnabled) { index ->
         main.selectRenderingMode(index)
-        selected = index
     }
-    if (!main.canChangeRenderingMode()) Hint("Wait for local playback or setup to finish.")
+    if (activeOutput.isNotEmpty()) Hint(activeOutput)
+    if (!modeEnabled) Hint("Wait for local playback or setup to finish.")
     if (controller != null) {
         val firmware = if (controller == prefs.getString("lastController", null)) prefs.getString("lastFirmware", null) else null
         Hint((if (identified != null) "Connected  " else "Last connected  ") + controller +

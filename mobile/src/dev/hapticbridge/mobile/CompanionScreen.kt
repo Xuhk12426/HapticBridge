@@ -53,6 +53,12 @@ internal class CompanionScreen(val ui: Activity) {
     private var stages by mutableStateOf(emptyList<String>())
     private var controller = false
     internal var tapClick by mutableStateOf(prefs.getBoolean("tapClick", false))
+    internal var modeIndex by mutableIntStateOf(RenderingMode.selected.ordinal)
+        private set
+    internal var modeEnabled by mutableStateOf(true)
+        private set
+    internal var activeOutput by mutableStateOf("")
+        private set
     internal var identified by mutableStateOf<String?>(null)
         private set
     private val logo by lazy {
@@ -107,6 +113,9 @@ internal class CompanionScreen(val ui: Activity) {
     fun render(ready: Boolean, host: String, network: String, physical: String,
                features: String, requirement: String, otg: OtgReadiness, permission: PlaybackSession.Permission) {
         identified = main.identifiedController()
+        modeEnabled = main.canChangeRenderingMode()
+        modeIndex = RenderingMode.selected.ordinal
+        activeOutput = main.outputSummary()
         session = Session(ready,host,network,physical,features,requirement,otg,permission,
             StreamingService.running, StreamingService.authenticated && main.reports().standalone)
     }

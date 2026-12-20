@@ -83,7 +83,7 @@ final class DirectRoute {
         callback = new ConnectivityManager.NetworkCallback() {
             @Override public void onAvailable(Network candidate) {
                 if (callback != this || stopped) return;
-                if (previous.isClosed()) { fallback(); return; }
+                if (previous.isClosed() || !StreamingService.canSwitchNetwork()) { fallback(); return; }
                 network = candidate;
                 switching = true;
                 previous.close();

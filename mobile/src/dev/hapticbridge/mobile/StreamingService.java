@@ -30,6 +30,10 @@ public final class StreamingService extends Service {
     static volatile String status = "Disconnected";
     static volatile boolean authenticated;
     static volatile String connectedAddress, connectedName;
+    static boolean canSwitchNetwork() {
+        StreamingService service = owner;
+        return service != null && service.artemisStage == 0 && !service.stopping;
+    }
     public static String activeAddress() { return authenticated ? connectedAddress : null; }
     private String finalStatus;
     static volatile Runnable readinessObserver;
@@ -59,7 +63,7 @@ public final class StreamingService extends Service {
     private boolean destroyed;
     private long sessionId;
     private InputManager inputDevices;
-    private int artemisStage;
+    private volatile int artemisStage;
     private final Runnable publishMetadata = () -> {
         WirelessReceiver network = receiver;
         if (network == null || stopping) return;
@@ -253,7 +257,7 @@ public final class StreamingService extends Service {
                     current.setGripStrength(leftStrength, rightStrength);
                     WirelessReceiver network = new WirelessReceiver();
                     String target = direct.target(network);
-                    network.directOffer = data -> direct.offer(network, data);
+                    network.directOffer = data -> { if (artemisStage == 0) direct.offer(network, data); };
                     network.remoteStop = () -> {
                         finalStatus = "Windows paused Wireless. Resume it on the PC, then connect again.";
                         stopping = true;

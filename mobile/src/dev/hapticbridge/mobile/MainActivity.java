@@ -1162,6 +1162,16 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
         render();
     }
 
+    String outputSummary() {
+        if (switchingMode) return "Switching renderer…";
+        if (usb == null || session == null) return "";
+        if (session.status().busy) return "Local USB playback or setup in progress";
+        if (!StreamingService.authenticated) return "";
+        if (StreamingService.hapticsReady(usb.attached())) return "Wireless output · " + StreamingService.activeProfile;
+        String fault = StreamingService.hapticsError();
+        return fault != null ? "Output paused · " + fault : "Wireless output waiting for compatible USB access";
+    }
+
     String currentRenderer() {
         return StreamingService.rendererLabel(usb == null ? null : usb.attached());
     }
