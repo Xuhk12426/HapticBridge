@@ -67,6 +67,7 @@ def run(adb, serial, screenshot_dir=None):
     screenshot('Android-Play')
     tap('Haptics')
     find('Rendering mode')
+    assert not exists('Initialize USB'), 'USB initialization requires a detected, authorized controller'
     screenshot('Android-Haptics')
     tap('Rendering mode')
     tap('Sensa HD Hardware-Specific - Profile F')
@@ -106,6 +107,8 @@ def run(adb, serial, screenshot_dir=None):
     tap('Stream to phone')
     find('Hosts')
     screenshot('Android-Artemis')
+    tap('Artemis audio')
+    tap('Artemis audio')
     shell('input', 'keyevent', 'KEYCODE_BACK')
     print('Compose interaction smoke passed')
 

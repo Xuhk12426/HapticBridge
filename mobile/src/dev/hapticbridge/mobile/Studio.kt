@@ -78,6 +78,8 @@ import kotlinx.coroutines.delay
     HorizontalDivider()
     Heading("Local playback")
     Hint(main.studio.diagnosticHardware.text)
+    if (main.studio.connect.enabled) Action("Initialize USB", action = main::connectUsb)
+    if (main.studio.disconnect.enabled) Action("Disconnect USB", action = main::disconnectUsb)
     Text(main.studio.selectedCue.text, style = MaterialTheme.typography.bodyMedium)
     CueGrid()
     Hint(main.studio.selection.text)

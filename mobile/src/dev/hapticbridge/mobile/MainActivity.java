@@ -1275,7 +1275,7 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
         boolean attached = state.connection != PlaybackSession.Connection.DETACHED;
         studio.permission.setEnabled(state.permission == PlaybackSession.Permission.REQUIRED
                 || state.permission == PlaybackSession.Permission.DENIED);
-        studio.connect.setEnabled(!usbCaptureRunning && !StreamingService.running &&
+        studio.connect.setEnabled(!usbCaptureRunning && !preparing && !startingService && !StreamingService.running &&
                 state.permission == PlaybackSession.Permission.GRANTED && !ready && !state.busy);
         studio.disconnect.setEnabled(!StreamingService.running && (ready || state.busy || state.connection == PlaybackSession.Connection.FAILED));
         boolean canSelect = !state.busy && !preparing && !StreamingService.running && !startingService;
@@ -1284,8 +1284,8 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
         studio.diagnosticHardware.setText(StreamingService.running ? "USB reserved by the wireless session." :
                 ready ? (sensa ? "Sensa HD acknowledged the test frame." : "HyperSense ready for playback.") :
                 !attached ? "Connect a supported USB controller for physical playback." :
-                state.permission != PlaybackSession.Permission.GRANTED ? "Grant USB access in Input." :
-                "In Input, tap Connect to initialize USB.");
+                state.permission != PlaybackSession.Permission.GRANTED ? "Grant USB access in Play." :
+                "Initialize USB for local playback.");
         if (diagnosticCategory == 3) studio.diagnosticLatency.setText(StreamingService.authenticated ?
                 dev.kishilab.diagnostics.LiveLatency.INSTANCE.summary(false) :
                 "Connect to HapticBridge on Windows to measure wireless latency.");
