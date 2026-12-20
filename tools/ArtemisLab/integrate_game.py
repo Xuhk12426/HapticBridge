@@ -5,6 +5,10 @@ def integrate_game(output, replace):
     source = output / "app/src/main"
     java = source / "java/com/limelight"
     game = java / "Game.java"
+    # Listing apps and viewing an existing stream do not grant launch authority.
+    details = java / "nvstream/http/ComputerDetails.java"
+    replace(details, "(permission & (0x04000000 | 0x02000000 | 0x01000000))", "(permission & 0x04000000)")
+    replace(details, "(permission & (0x02000000 | 0x01000000))", "(permission & (0x02000000 | 0x04000000))")
     replace(game, "    private ControllerHandler controllerHandler;",
             "    private dev.hapticbridge.mobile.ArtemisSession hapticBridge;")
     replace(game, "        super.onCreate(savedInstanceState);", """        super.onCreate(savedInstanceState);
@@ -234,7 +238,11 @@ def integrate_game(output, replace):
                 connected = true;
                 connecting = false;""")
     replace(game, """                    Dialog.displayDialog(Game.this, getResources().getString(R.string.conn_error_title), dialogText, true);""",
-            """                    hapticBridge.end();
+            """                    hapticBridge.launchFailed(errorCode);
+                    if (errorCode == 403) {
+                        dialogText += "\\n\\nApollo recognized this phone but refused the launch. Ask the PC owner to enable Launch Apps for this phone in Apollo, then retry. You do not need a new PIN.";
+                    }
+                    hapticBridge.end();
                     Dialog.displayDialog(Game.this, getResources().getString(R.string.conn_error_title), dialogText, true);""")
     replace(game, """        if(prefConfig.enableBackMenu){
             showGameMenu(null);

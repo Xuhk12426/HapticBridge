@@ -380,6 +380,10 @@ public final class ArtemisSession implements InputManager.InputDeviceListener {
     @Override public void onInputDeviceRemoved(int id) { focus(focused); }
     @Override public void onInputDeviceChanged(int id) { focus(focused); }
 
+    public void launchFailed(int code) {
+        if (active == this) SessionEvents.metric(SessionEvents.Event.ARTEMIS_FAILURE, code == 403 ? 403 : 3);
+    }
+
     public void end() {
         if (active != this) return;
         focus(false);
