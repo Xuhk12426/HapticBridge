@@ -81,6 +81,10 @@ public partial class ControllerTestPanel : UserControl
         var status = WirelessPanel?.TestStatus() ?? default;
 
         RenderSample(state, status, Stopwatch.GetTimestamp());
+        // Keep live reports at display rate. An empty monitor only needs to poll for a source.
+        var interval = TimeSpan.FromMilliseconds(Drawing.Frame.Source == ControllerTestSource.None &&
+            !status.Paired && HasLocalController?.Invoke() != true ? 150 : 16);
+        if (_timer.Interval != interval) _timer.Interval = interval;
     }
 
     internal void RenderSample(ControllerTestDisplayState state, WirelessTestStatus status, long now)
