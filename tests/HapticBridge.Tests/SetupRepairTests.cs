@@ -443,7 +443,7 @@ public sealed class SetupRepairTests
             RenderWindowPreview(mainWindow, "remote-play-wireless-active", 760, 640);
             RenderWindowPreview(mainWindow, "remote-play-wireless-active-compact", 600, 500);
             dashboard.SetWirelessOwnership(false);
-            Assert.IsFalse(dashboard.LegacyOwnershipNoticeVisible);
+            Assert.IsTrue(dashboard.IsApollo);
             Assert.IsTrue(controller.StartCommand.CanExecute(null));
 
               if (!string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("HB_TEST_SCREENSHOTS")))

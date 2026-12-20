@@ -125,13 +125,6 @@ public partial class App : Application
             new ApolloSettingsViewModel(apolloHost),
             updatesVm);
 
-        dashboardVm.RequestOpenSetup += async () =>
-        {
-            var setupWindow = new SetupRepairWindow(new SetupRepairViewModel(setupEngine, externalToolsOnly: true));
-            await setupWindow.ShowDialog(Main!);
-            _ = dashboardVm.RefreshAllAsync();
-        };
-
         var prerequisiteInstaller = new PrerequisiteInstaller(voicemeeterManager);
         dashboardVm.RequestOpenPrerequisites += async route =>
         {

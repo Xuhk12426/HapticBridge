@@ -11,7 +11,7 @@ namespace HapticBridge.UI.ViewModels;
 
 public class DashboardViewModel : ViewModelBase
 {
-    internal enum DashboardPage { Native, ExternalTools, Testing, Apollo, Wireless }
+    internal enum DashboardPage { Wireless, Apollo, Testing }
 
     private const int AudioReadbackDelayMilliseconds = 500;
     private readonly IAudioEndpointService _audioService;
@@ -33,7 +33,6 @@ public class DashboardViewModel : ViewModelBase
     private AudioEndpointModel? _selectedAudioDevice;
     private string? _nativeListeningDeviceId;
     private DashboardPage _page;
-    private bool _externalToolsBeforeApollo;
     private string? _pendingAudioOutput;
     private string _audioOutputStatus = string.Empty;
     private bool _canSelectAudioOutput;
@@ -48,15 +47,12 @@ public class DashboardViewModel : ViewModelBase
 
     public string HapticRoutingMainValue => "Voicemeeter Banana";
     public ControllerSessionViewModel? ControllerSession { get; }
-    public bool UsesExternalTools => IsExternalTools || ((IsApollo || IsWireless) && _externalToolsBeforeApollo);
+    public bool UsesExternalTools => _stereoPlayback is null;
     public bool UsesNativeAudio => !UsesExternalTools;
-    public bool IsNative => _page == DashboardPage.Native;
-    public bool IsExternalTools => _page == DashboardPage.ExternalTools;
     public bool IsTesting => _page == DashboardPage.Testing;
     public bool WirelessOwnsController { get; private set; }
     internal bool HasLegacyMaintenance => _repairingHidHide || Testing.UsesControllerDuringTest;
     public bool LegacyControlsAvailable => !WirelessOwnsController;
-    public bool LegacyOwnershipNoticeVisible => WirelessOwnsController && (IsApollo || IsNative || IsExternalTools);
     public bool ListeningControlsAvailable => !WirelessOwnsController || !UsesExternalTools;
 
     internal void SetWirelessOwnership(bool owned)
@@ -65,7 +61,6 @@ public class DashboardViewModel : ViewModelBase
         WirelessOwnsController = owned;
         OnPropertyChanged(nameof(WirelessOwnsController));
         OnPropertyChanged(nameof(LegacyControlsAvailable));
-        OnPropertyChanged(nameof(LegacyOwnershipNoticeVisible));
         OnPropertyChanged(nameof(ListeningControlsAvailable));
         RefreshCommands();
     }
@@ -75,8 +70,7 @@ public class DashboardViewModel : ViewModelBase
         DashboardPage.Wireless => "Wireless",
         DashboardPage.Apollo => "Remote play",
         DashboardPage.Testing => "Haptics settings",
-        DashboardPage.Native => "Stream haptics",
-        _ => "External audio"
+        _ => throw new InvalidOperationException()
     };
 
     public bool IsWireless => _page == DashboardPage.Wireless;
@@ -233,19 +227,14 @@ public class DashboardViewModel : ViewModelBase
     public ObservableCollection<AudioEndpointModel> PhysicalAudioDevices { get; } = new();
     public ObservableCollection<SystemComponentItem> SystemComponents { get; } = new();
 
-    public ICommand SetupRepairCommand { get; }
     public ICommand OpenPrerequisitesCommand { get; }
-    public ICommand OpenVoicemeeterCommand { get; }
     public ICommand OpenDiagnosticsCommand { get; }
     public ICommand RefreshCommand { get; }
     public ICommand RepairHidHideCommand { get; }
-    public ICommand ShowNativeCommand { get; }
-    public ICommand ShowExternalToolsCommand { get; }
     public ICommand ShowTestingCommand { get; }
     public ICommand ShowWirelessCommand { get; }
     public ICommand ShowApolloCommand { get; }
 
-    public event Action? RequestOpenSetup;
     public event Action<SetupRoute>? RequestOpenPrerequisites;
     public event Action? RequestOpenDiagnostics;
 
@@ -268,9 +257,7 @@ public class DashboardViewModel : ViewModelBase
         _stereoPlayback = stereoPlayback;
         ApolloSettings = apolloSettings;
         Updates = updates;
-        _externalToolsBeforeApollo = stereoPlayback is null;
-        _page = apolloSettings is not null ? DashboardPage.Wireless :
-            stereoPlayback is null ? DashboardPage.ExternalTools : DashboardPage.Native;
+        _page = DashboardPage.Wireless;
         ControllerSession = controllerSession;
         Testing = new GameFreeTestingViewModel(audioService, controllerDetection, controllerSession,
             () => CanSelectAudioOutput ? SelectedAudioDevice : null);
@@ -288,16 +275,12 @@ public class DashboardViewModel : ViewModelBase
             };
         }
 
-        SetupRepairCommand = Track(new RelayCommand(() => RequestOpenSetup?.Invoke(), () => IsExternalTools && LegacyControlsAvailable));
         OpenPrerequisitesCommand = Track(new RelayCommand(
-            () => RequestOpenPrerequisites?.Invoke(IsExternalTools ? SetupRoute.ExternalTools : SetupRoute.DualSenseHaptics),
+            () => RequestOpenPrerequisites?.Invoke(SetupRoute.DualSenseHaptics),
             () => LegacyControlsAvailable && !IsTesting && ControllerSession?.IsRunning != true));
-        OpenVoicemeeterCommand = Track(new RelayCommand(() => _voicemeeter.LaunchVoicemeeter(), () => IsExternalTools && LegacyControlsAvailable));
         OpenDiagnosticsCommand = Track(new RelayCommand(() => RequestOpenDiagnostics?.Invoke()));
         RefreshCommand = Track(new AsyncRelayCommand(() => IsApollo ? ApolloSettings!.RefreshAsync() : RefreshAllAsync()));
         RepairHidHideCommand = Track(new AsyncRelayCommand(RepairHidHideAsync, () => LegacyControlsAvailable && !_repairingHidHide && _hidHidePlan is { HasHidHideRepair: true }));
-        ShowNativeCommand = Track(new AsyncRelayCommand(() => SwitchPageAsync(DashboardPage.Native), () => CanSwitchPage(DashboardPage.Native)));
-        ShowExternalToolsCommand = Track(new AsyncRelayCommand(() => SwitchPageAsync(DashboardPage.ExternalTools), () => CanSwitchPage(DashboardPage.ExternalTools)));
         ShowWirelessCommand = Track(new AsyncRelayCommand(() => SwitchPageAsync(DashboardPage.Wireless), () => CanSwitchPage(DashboardPage.Wireless)));
         ShowTestingCommand = Track(new AsyncRelayCommand(() => SwitchPageAsync(DashboardPage.Testing), () => CanSwitchPage(DashboardPage.Testing)));
         ShowApolloCommand = Track(new AsyncRelayCommand(() => SwitchPageAsync(DashboardPage.Apollo), () => CanSwitchPage(DashboardPage.Apollo)));
@@ -404,38 +387,20 @@ public class DashboardViewModel : ViewModelBase
         {
             DashboardPage.Testing or DashboardPage.Wireless => true,
             DashboardPage.Apollo => ApolloSettings is not null,
-            _ => _stereoPlayback is not null && (page != DashboardPage.ExternalTools || ControllerSession?.IsRunning != true)
+            _ => false
         });
 
-    internal Task SwitchPathAsync(bool externalToolsOnly) =>
-        SwitchPageAsync(externalToolsOnly ? DashboardPage.ExternalTools : DashboardPage.Native);
 
     internal async Task SwitchPageAsync(DashboardPage page)
     {
         if (!CanSwitchPage(page)) return;
-        bool usedExternalTools = UsesExternalTools;
         if (IsTesting) Testing.Stop();
         if (IsApollo) ApolloSettings?.HideHotspotCredentials();
-        if (page is DashboardPage.Apollo or DashboardPage.Wireless) _externalToolsBeforeApollo = usedExternalTools;
         _page = page;
-        if (usedExternalTools != UsesExternalTools)
-        {
-            _pendingAudioOutput = null;
-            _audioReadbackAfter = 0;
-            CanSelectAudioOutput = false;
-            CanAdjustListeningVolume = false;
-            SetProperty(ref _selectedAudioDevice, null, nameof(SelectedAudioDevice));
-            AudioOutputStatus = "Checking listening outputs…";
-        }
-        OnPropertyChanged(nameof(UsesExternalTools));
-        OnPropertyChanged(nameof(UsesNativeAudio));
-        OnPropertyChanged(nameof(IsNative));
-        OnPropertyChanged(nameof(IsExternalTools));
         OnPropertyChanged(nameof(IsTesting));
         OnPropertyChanged(nameof(IsApollo));
         OnPropertyChanged(nameof(IsWireless));
         OnPropertyChanged(nameof(PageTitle));
-        OnPropertyChanged(nameof(LegacyOwnershipNoticeVisible));
         OnPropertyChanged(nameof(ListeningControlsAvailable));
         RefreshCommands();
         if (IsApollo) await ApolloSettings!.RefreshAsync();

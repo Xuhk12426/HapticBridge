@@ -51,7 +51,7 @@ public class ReadinessTests
             Assert.IsTrue(controller.IsRunning);
             Assert.IsFalse(dashboard.Testing.PlayDualSenseCommand.CanExecute(null));
             Assert.IsFalse(dashboard.Testing.StartChallengeCommand.CanExecute(null));
-            Assert.IsFalse(dashboard.ShowExternalToolsCommand.CanExecute(null));
+            Assert.IsTrue(dashboard.ShowWirelessCommand.CanExecute(null));
         }
         finally
         {
@@ -103,7 +103,7 @@ public class ReadinessTests
     }
 
     [TestMethod]
-    public async Task NativeIsTheDefaultAndKeepsItsOutputWhenSwitchingFromExternalTools()
+    public async Task WirelessAndHapticsKeepNativeAudioWithoutAccessingExternalTools()
     {
         var audio = new MockAudioEndpointService();
         var speakers = new AudioEndpointModel { Id = "speakers", FriendlyName = "Speakers", IsDefault = true, IsMuted = false };
@@ -115,29 +115,19 @@ public class ReadinessTests
             new ControllerSnapshot(), stereoPlayback: playback);
 
         await dashboard.RefreshAllAsync();
-        Assert.IsTrue(dashboard.IsNative);
-        Assert.IsFalse(dashboard.SetupRepairCommand.CanExecute(null));
+        Assert.IsTrue(dashboard.IsWireless);
         Assert.AreSame(speakers, dashboard.SelectedAudioDevice);
         Assert.AreEqual(100, dashboard.ListeningVolume);
         dashboard.ListeningVolume = 39;
         Assert.IsEmpty(voicemeeter.RequestedListeningVolumes);
 
-        await dashboard.SwitchPathAsync(externalToolsOnly: true);
-        Assert.IsTrue(dashboard.UsesExternalTools);
-        Assert.IsTrue(dashboard.SetupRepairCommand.CanExecute(null));
-        Assert.AreSame(headset, dashboard.SelectedAudioDevice);
-        Assert.AreEqual(72, dashboard.ListeningVolume);
-        dashboard.ListeningVolume = 48;
-        CollectionAssert.AreEqual(new[] { ("Headset", 48) }, voicemeeter.RequestedListeningVolumes);
-        CollectionAssert.AreEqual(new[] { ("speakers", 39) }, audio.PlaybackVolumeRequests);
-
-        voicemeeter.ListeningOutput = null;
-        await dashboard.SwitchPathAsync(externalToolsOnly: false);
+        await dashboard.SwitchPageAsync(DashboardViewModel.DashboardPage.Testing);
+        await dashboard.SwitchPageAsync(DashboardViewModel.DashboardPage.Wireless);
+        Assert.IsFalse(dashboard.UsesExternalTools);
         Assert.AreSame(speakers, dashboard.SelectedAudioDevice);
         Assert.AreEqual(39, dashboard.ListeningVolume);
-        await dashboard.SwitchPathAsync(externalToolsOnly: true);
-        Assert.IsFalse(dashboard.CanAdjustListeningVolume);
-        StringAssert.Contains(dashboard.AudioOutputStatus, "Voicemeeter");
+        Assert.IsEmpty(voicemeeter.RequestedListeningVolumes);
+        CollectionAssert.AreEqual(new[] { ("speakers", 39) }, audio.PlaybackVolumeRequests);
     }
 
     [TestMethod]
