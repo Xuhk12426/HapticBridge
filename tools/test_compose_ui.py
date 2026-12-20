@@ -68,6 +68,7 @@ def run(adb, serial, screenshot_dir=None):
     tap('Haptics')
     find('Rendering mode')
     assert not exists('Initialize USB'), 'USB initialization requires a detected, authorized controller'
+    assert not exists('Disconnect USB'), 'USB disconnect requires a local session'
     screenshot('Android-Haptics')
     tap('Rendering mode')
     tap('Sensa HD Hardware-Specific - Profile F')

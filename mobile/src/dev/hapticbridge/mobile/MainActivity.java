@@ -1275,17 +1275,9 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
         boolean attached = state.connection != PlaybackSession.Connection.DETACHED;
         studio.permission.setEnabled(state.permission == PlaybackSession.Permission.REQUIRED
                 || state.permission == PlaybackSession.Permission.DENIED);
-        studio.connect.setEnabled(!usbCaptureRunning && !preparing && !startingService && !StreamingService.running &&
-                state.permission == PlaybackSession.Permission.GRANTED && !ready && !state.busy);
-        studio.disconnect.setEnabled(!StreamingService.running && (ready || state.busy || state.connection == PlaybackSession.Connection.FAILED));
         boolean canSelect = !state.busy && !preparing && !StreamingService.running && !startingService;
         studio.cues.setEnabled(canSelect);
         studio.rendererLabel.setText(currentRenderer());
-        studio.diagnosticHardware.setText(StreamingService.running ? "USB reserved by the wireless session." :
-                ready ? (sensa ? "Sensa HD acknowledged the test frame." : "HyperSense ready for playback.") :
-                !attached ? "Connect a supported USB controller for physical playback." :
-                state.permission != PlaybackSession.Permission.GRANTED ? "Grant USB access in Play." :
-                "Initialize USB for local playback.");
         if (diagnosticCategory == 3) studio.diagnosticLatency.setText(StreamingService.authenticated ?
                 dev.kishilab.diagnostics.LiveLatency.INSTANCE.summary(false) :
                 "Connect to HapticBridge on Windows to measure wireless latency.");
@@ -1351,6 +1343,11 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
     private void renderHaptics(PlaybackSession.Status state) {
         boolean canSelect = !state.busy && !preparing && !StreamingService.running && !startingService;
         boolean ready = state.connection == PlaybackSession.Connection.READY;
+        boolean attached = state.connection != PlaybackSession.Connection.DETACHED;
+        studio.connect.setEnabled(!usbCaptureRunning && canSelect &&
+                state.permission == PlaybackSession.Permission.GRANTED && !ready);
+        studio.disconnect.setEnabled(!StreamingService.running &&
+                (ready || state.busy || state.connection == PlaybackSession.Connection.FAILED));
         studio.cues.setEnabled(canSelect);
         studio.strength.setEnabled(canSelect);
         studio.gameplayWav.setEnabled(canSelect);
@@ -1358,7 +1355,9 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
         studio.start.setEnabled(ready && canSelect && retainedSource != null && localPlaybackAllowed());
         studio.stop.setEnabled(state.busy || preparing || state.bufferedPairs > 0);
         studio.diagnosticHardware.setText(StreamingService.running ? "USB reserved by the wireless session." :
-                ready ? "Ready for playback." : "Connect a supported USB controller for physical playback.");
+                ready ? "Ready for playback." : !attached ? "Connect a supported USB controller for physical playback." :
+                state.permission != PlaybackSession.Permission.GRANTED ? "Grant USB access in Play." :
+                "Initialize USB for local playback.");
         int separator = sourceLabel.indexOf(" · ");
         String selectedName = separator < 0 ? sourceLabel : sourceLabel.substring(0, separator);
         studio.selectedCue.setText(retainedSource == null ? "Choose a cue" : "Selected: " + selectedName);

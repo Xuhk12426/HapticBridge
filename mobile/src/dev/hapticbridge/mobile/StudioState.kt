@@ -19,8 +19,8 @@ internal class StudioState {
     @JvmField val enableSensa = StudioField()
     @JvmField val controller = StudioField()
     @JvmField val permission = StudioField()
-    @JvmField val connect = StudioField()
-    @JvmField val disconnect = StudioField()
+    @JvmField val connect = StudioField().apply { enabled = false }
+    @JvmField val disconnect = StudioField().apply { enabled = false }
     @JvmField val rendererLabel = StudioField()
     @JvmField val diagnosticHardware = StudioField()
     @JvmField val diagnosticLatency = StudioField()
