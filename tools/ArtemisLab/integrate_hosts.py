@@ -123,14 +123,22 @@ def integrate_hosts(output, replace):
     pc.write_text(text, encoding="utf-8")
     # Keep upstream dismissal, focus, Help and closeDialogs semantics for PIN and stream errors.
     replace(pc, "import android.app.AlertDialog;", "import androidx.appcompat.app.AlertDialog;")
+    replace(pc, "Context context = PcView.this;\n\n        LinearLayout layout = new LinearLayout(context);",
+            """Context context = new android.view.ContextThemeWrapper(PcView.this,
+                com.google.android.material.R.style.Theme_Material3_DayNight);
+
+        LinearLayout layout = new LinearLayout(context);""")
     replace(pc, "new AlertDialog.Builder(context)",
-            "new com.google.android.material.dialog.MaterialAlertDialogBuilder(new android.view.ContextThemeWrapper(context, com.google.android.material.R.style.Theme_Material3_DayNight))")
+            "new com.google.android.material.dialog.MaterialAlertDialogBuilder(context)")
     dialogs = java / "utils/Dialog.java"
     replace(dialogs, "import android.app.AlertDialog;", "import androidx.appcompat.app.AlertDialog;")
     replace(dialogs, "new AlertDialog.Builder(activity).create()",
             "new com.google.android.material.dialog.MaterialAlertDialogBuilder(new android.view.ContextThemeWrapper(activity, com.google.android.material.R.style.Theme_Material3_DayNight)).create()")
+    replace(java / "EditProfileActivity.java", "new android.widget.EditText(this);",
+            """new android.widget.EditText(new android.view.ContextThemeWrapper(this,
+                com.google.android.material.R.style.Theme_Material3_Dark));""")
     replace(java / "EditProfileActivity.java", "new AlertDialog.Builder(this)",
-            "new com.google.android.material.dialog.MaterialAlertDialogBuilder(new android.view.ContextThemeWrapper(this, com.google.android.material.R.style.Theme_Material3_DayNight))")
+            "new com.google.android.material.dialog.MaterialAlertDialogBuilder(new android.view.ContextThemeWrapper(this, com.google.android.material.R.style.Theme_Material3_Dark))")
 
     manager = java / "computers/ComputerManagerService.java"
     # Persist the certificate at successful PIN exchange, before a fresh poll or process exit.

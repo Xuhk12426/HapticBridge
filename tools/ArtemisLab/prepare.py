@@ -492,7 +492,7 @@ dependencies {
     strings = res / "values/strings.xml"
     labels = strings.read_text(encoding="utf-8")
     labels = labels.replace("New Profile", "New streaming profile").replace("Edit Profile", "Edit streaming profile")
-    strings.write_text(labels.replace(">Profiles<", ">Streaming profiles<"), encoding="utf-8")
+    strings.write_text(labels.replace(">Profiles<", ">Streaming profiles<").replace("Edit streaming profile Name", "Edit streaming profile name"), encoding="utf-8")
     for layout in ("activity_profiles.xml", "row_profile.xml"):
         path = res / "layout" / layout
         xml = path.read_text(encoding="utf-8")
@@ -530,7 +530,7 @@ dependencies {
     protected void onCreate(Bundle savedInstanceState) {""")
     for layout in ("activity_profiles.xml", "activity_edit_profile.xml"):
         replace_once(res / "layout" / layout, 'android:layout_width="match_parent"\n    android:layout_height="match_parent"',
-                     'android:background="?android:attr/colorBackground"\n    android:layout_width="match_parent"\n    android:layout_height="match_parent"')
+                     'android:background="#1B1B1B"\n    android:layout_width="match_parent"\n    android:layout_height="match_parent"')
     # Keep alternate launch routes and the Artemis USB driver out of the integrated build.
     merged = ET.parse(manifest)
     app = merged.find("application")
