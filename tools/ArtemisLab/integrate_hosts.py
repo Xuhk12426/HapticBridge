@@ -9,8 +9,14 @@ def integrate_hosts(output, replace):
     end = text.index("    @Override\n    protected void onCreate(", start)
     text = text[:start] + """    private dev.hapticbridge.mobile.ArtemisHostUi hostUi;
 
-    private final java.util.Set<String> originalHosts = new java.util.HashSet<>();
-    private boolean enumerating = true;
+    private final android.os.Handler discoveryHandler = new android.os.Handler(android.os.Looper.getMainLooper());
+    private final Runnable updateDiscovery = new Runnable() {
+        @Override public void run() {
+            if (!runningPolling || hostUi == null) return;
+            hostUi.discovery(managerBinder == null ? 0 : managerBinder.discoveryState());
+            discoveryHandler.postDelayed(this, 1000);
+        }
+    };
 
     private void initializeViews() {
         hostUi = new dev.hapticbridge.mobile.ArtemisHostUi(this, this::hostAction);
@@ -26,13 +32,12 @@ def integrate_hosts(output, replace):
         java.util.ArrayList<dev.hapticbridge.mobile.ArtemisHostRow> rows = new java.util.ArrayList<>();
         for (int i = 0; i < pcGridAdapter.getCount(); i++) {
             ComputerDetails d = ((ComputerObject) pcGridAdapter.getItem(i)).details;
-            if (enumerating) originalHosts.add(d.uuid);
             boolean online = d.state == ComputerDetails.State.ONLINE;
             boolean paired = d.pairState == PairState.PAIRED;
             String status = !online ? (d.state == ComputerDetails.State.OFFLINE ? "Offline" : "Checking") :
                     paired ? (d.runningGameId != 0 ? "Online · Game running" : "Online · Paired") : "Online · Pairing required";
             rows.add(new dev.hapticbridge.mobile.ArtemisHostRow(d.uuid,
-                    d.name == null ? "Host" : d.name, (originalHosts.contains(d.uuid) || paired ? "Saved · " : "Discovered · ") + status, online, paired, d.runningGameId != 0));
+                    d.name == null ? "Host" : d.name, (managerBinder != null && managerBinder.wasSavedAtStartup(d.uuid) ? "Saved · " : "Discovered · ") + status, online, paired, d.runningGameId != 0));
         }
         hostUi.update(rows);
     }
@@ -94,8 +99,8 @@ def integrate_hosts(output, replace):
 """ + text[end:]
     text = text.replace("            runningPolling = true;", """            runningPolling = true;
             runOnUiThread(() -> {
-                enumerating = false;
-                if (hostUi != null) hostUi.polling(true);
+                discoveryHandler.removeCallbacks(updateDiscovery);
+                discoveryHandler.post(updateDiscovery);
             });
             String companionAddress = dev.hapticbridge.mobile.StreamingService.activeAddress();
             if (companionAddress != null) {
@@ -109,13 +114,35 @@ def integrate_hosts(output, replace):
                     catch (RuntimeException ignored) { /* mDNS continues independently */ }
                 }, "Apollo-companion-discovery").start();
             }""")
-    text = text.replace("            runningPolling = false;", "            runningPolling = false; if (hostUi != null) hostUi.polling(false);")
+    text = text.replace("            runningPolling = false;", "            runningPolling = false; discoveryHandler.removeCallbacks(updateDiscovery); if (hostUi != null) hostUi.discovery(0);")
     text = text.replace("    private RelativeLayout noPcFoundLayout;\n", "")
     text = text.replace("                    noPcFoundLayout.setVisibility(View.VISIBLE);\n", "")
     text = text.replace("            noPcFoundLayout.setVisibility(View.INVISIBLE);\n", "")
     text = text.replace("        pcGridAdapter.notifyDataSetChanged();\n",
                         "        pcGridAdapter.notifyDataSetChanged();\n        refreshHostUi();\n")
     pc.write_text(text, encoding="utf-8")
+
+    manager = java / "computers/ComputerManagerService.java"
+    replace(manager, "    private ComputerDatabaseManager dbManager;",
+            """    private ComputerDatabaseManager dbManager;
+    private final java.util.Set<String> savedAtStartup = new java.util.HashSet<>();
+    private volatile int discoveryState;""")
+    replace(manager, "    public class ComputerManagerBinder extends Binder {",
+            """    public class ComputerManagerBinder extends Binder {
+        public boolean wasSavedAtStartup(String uuid) { return savedAtStartup.contains(uuid); }
+        public int discoveryState() { return discoveryState; }""")
+    replace(manager, "        for (ComputerDetails computer : dbManager.getAllComputers()) {",
+            """        for (ComputerDetails computer : dbManager.getAllComputers()) {
+            savedAtStartup.add(computer.uuid);""")
+    replace(manager, "            discoveryBinder.startDiscovery(MDNS_QUERY_PERIOD_MS);",
+            """            discoveryState = 1;
+            discoveryBinder.startDiscovery(MDNS_QUERY_PERIOD_MS);""")
+    replace(manager, "            discoveryBinder.stopDiscovery();",
+            """            discoveryState = 0;
+            discoveryBinder.stopDiscovery();""")
+    replace(manager, '                LimeLog.severe("mDNS discovery failed");',
+            """                discoveryState = 2;
+                LimeLog.severe("mDNS discovery failed");""")
 
     audio = java / "binding/audio/AndroidAudioRenderer.java"
     replace(audio, "                track = createAudioTrack(channelConfig, sampleRate, bufferSize, lowLatency);",

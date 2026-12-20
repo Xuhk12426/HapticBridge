@@ -30,6 +30,8 @@ public final class SessionTests {
         testControllerReadiness();
         testWriterHandoff();
         testEventRecovery();
+        testSessionJournal();
+        testRouteQuality();
         testCompanionNavigation();
         testOtgReadiness();
         testHapticDiagnosticRotation();
@@ -59,7 +61,7 @@ public final class SessionTests {
 
     private static void testEventRecovery() {
         SessionEvents.clear();
-        SessionEvents.begin("A");
+        SessionEvents.begin("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa");
         for (int i = 0; i < 160; i++) SessionEvents.add(SessionEvents.Event.USB_FAILED);
         byte[] first = SessionEvents.next();
         equal(25, first.length);
@@ -68,10 +70,50 @@ public final class SessionTests {
         int count = 1;
         while (SessionEvents.next() != null) count++;
         equal(128, count);
-        SessionEvents.begin("B");
+        SessionEvents.begin("bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb");
         equal(false, SessionEvents.report().contains("USB_FAILED"));
         SessionEvents.clear();
         equal(true, SessionEvents.next() == null);
+    }
+
+    private static void testSessionJournal() throws IOException {
+        java.nio.file.Path folder = java.nio.file.Files.createTempDirectory("hb-session-journal");
+        try {
+            SessionJournal journal = new SessionJournal(folder.toFile());
+            String peer = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
+            SessionJournal.Session session = new SessionJournal.Session(peer, 42);
+            byte[] event = java.nio.ByteBuffer.allocate(25).putLong(42).putLong(7)
+                    .putLong(1234).put((byte)SessionEvents.Event.LOST.ordinal()).array();
+            session.events.add(event);
+            journal.write("active", session);
+            SessionJournal.Session restored = new SessionJournal(folder.toFile()).read("active");
+            equal(peer, restored.peer);
+            equal(42L, restored.id);
+            equal(true, java.util.Arrays.equals(event, restored.events.peek()));
+            journal.write("failed", restored);
+            journal.write("active", null);
+            equal(true, journal.read("active") == null);
+            equal(true, journal.read("failed") != null);
+            java.nio.file.Files.write(folder.resolve("active"), new byte[]{1, 2});
+            try { journal.read("active"); throw new AssertionError("Corrupt journal accepted"); }
+            catch (java.io.IOException expected) { }
+        } finally {
+            try (java.nio.file.DirectoryStream<java.nio.file.Path> files = java.nio.file.Files.newDirectoryStream(folder)) {
+                for (java.nio.file.Path file : files) java.nio.file.Files.delete(file);
+            }
+            java.nio.file.Files.delete(folder);
+        }
+    }
+
+    private static void testRouteQuality() {
+        RouteQuality quality = new RouteQuality();
+        equal(false, quality.sample(200, 20, 0, 1));
+        equal(false, quality.sample(400, 40, 0, 1));
+        equal(false, quality.sample(600, 40, 0, 1));
+        equal(false, quality.sample(800, 60, 0, 1));
+        equal(false, quality.sample(1000, 80, 0, 1));
+        equal(true, quality.sample(1200, 100, 0, 1));
+        equal(false, quality.sample(1200, 100, 0, 80));
     }
 
     private static void testHapticDiagnosticRotation() throws IOException {

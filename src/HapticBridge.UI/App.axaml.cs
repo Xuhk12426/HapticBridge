@@ -13,7 +13,6 @@ using HapticBridge.Integrations.DS4Windows;
 using HapticBridge.Integrations.SoundSync;
 using HapticBridge.Integrations.VIIPER;
 using HapticBridge.Setup.Backups;
-using HapticBridge.Setup.Diagnostics;
 using HapticBridge.Setup.Engine;
 using HapticBridge.Setup.HidHide;
 using HapticBridge.Setup.Updates;

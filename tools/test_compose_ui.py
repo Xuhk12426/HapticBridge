@@ -13,10 +13,10 @@ def run(adb, serial, screenshot_dir=None):
         raise ValueError('Select a disposable Android emulator')
 
     def shell(*args):
-        return subprocess.check_output([adb, '-s', serial, 'shell', *map(str, args)], text=True)
+        return subprocess.check_output([adb, '-s', serial, 'shell', *map(str, args)], text=True, encoding='utf-8')
 
     def find(label):
-        for _ in range(3):
+        for _ in range(12):
             shell('uiautomator', 'dump', '/sdcard/hb-ui.xml')
             xml = shell('cat', '/sdcard/hb-ui.xml')
             if '<hierarchy' not in xml:
@@ -29,6 +29,7 @@ def run(adb, serial, screenshot_dir=None):
                     while node in parents and node.get("clickable") != "true" and node.get("enabled") != "false":
                         node = parents[node]
                     return node
+            time.sleep(.3)
         raise AssertionError('Missing control or state: ' + label)
 
     def tap(label):

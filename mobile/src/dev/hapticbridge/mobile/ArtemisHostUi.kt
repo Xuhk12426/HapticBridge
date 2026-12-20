@@ -50,7 +50,11 @@ class ArtemisHostUi(private val activity: Activity, private val actions: Actions
                         HorizontalDivider()
                         Heading("Hosts")
                         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
-                            Hint(if (polling) "Searching the local network for Apollo hosts…" else "Host discovery is paused. Check Wi-Fi and retry.")
+                            Hint(when (discoveryState) {
+                                1 -> "Searching the local network for Apollo hosts…"
+                                2 -> "Local discovery failed. Check Wi-Fi and refresh."
+                                else -> "Host discovery is paused."
+                            })
                             EdgeButton({ actions.action("", "retry") }) { Text("Refresh") }
                             hosts.forEach { host ->
                                 key(host.id) { Host(host) }
@@ -62,8 +66,8 @@ class ArtemisHostUi(private val activity: Activity, private val actions: Actions
             }
         }
     }
-    private var polling by mutableStateOf(false)
-    fun polling(active: Boolean) { polling = active }
+    private var discoveryState by mutableStateOf(0)
+    fun discovery(state: Int) { discoveryState = state }
     fun update(rows: List<ArtemisHostRow>) { hosts = rows }
 
     @Composable private fun Host(host: ArtemisHostRow) {

@@ -16,7 +16,7 @@ java -cp "$classpath" dev.kishilab.diagnostics.UniversalEffectsTests
 for suite in ProtocolTests LivePcmTests SensaHdTests SensaReconstructionTests SensaPcmPreviewTests; do
   java -cp "$classpath" "dev.kishilab.diagnostics.$suite"
 done
-for suite in SessionTests WirelessFrameTests ControllerReportTests AssociationTransferTests \
+for suite in SessionTests SessionRecoveryTests WirelessFrameTests ControllerReportTests AssociationTransferTests \
   AssociationPreferencesTests AssociationProofTests ListeningAudioTests MotionValuesTests UpdateTests HidProbeTranscriptTests; do
   java -cp "$classpath" "dev.hapticbridge.mobile.$suite"
 done

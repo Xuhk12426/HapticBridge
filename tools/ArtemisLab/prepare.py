@@ -403,8 +403,7 @@ dependencies {
         WirelessReceiver connection = receiver;
         return connection != null && connection.controllerDiagnostics &&
                 owner == this && !stopping && authenticated &&
-                controllerReports.standalone && controllerReports.companionReady &&
-                usbState.isInitialized() ? connection : null;
+                controllerReports.standalone && controllerReports.companionReady ? connection : null;
     }
 
     static String artemisUnavailable() {
@@ -420,7 +419,7 @@ dependencies {
             return "Update Windows HapticBridge to the integrated Artemis companion build.";
         if (!controllerReports.companionReady)
             return "Waiting for the VIIPER DualSense. See DualSense Wireless on Windows for its status.";
-        return "Initialize Kishi USB before launching gameplay.";
+        return "The HapticBridge gameplay connection is unavailable.";
     }
 
     void endArtemis() {
@@ -429,10 +428,6 @@ dependencies {
     }
 
     static final int DEFAULT_NATIVE_MASTER""")
-    replace_once(service, "WirelessReceiver.reconnect(() -> !stopping,",
-                 "WirelessReceiver.reconnect(() -> !stopping && !ArtemisSession.holds(this),")
-    replace_once(service, "                    return !rejected.get() && autoReconnect;",
-                 "                    return !ArtemisSession.holds(this) && !rejected.get() && autoReconnect;")
     replace_once(service, "                    network.latency =",
                  "                    network.requestControllerDiagnostics = true;\n                    network.latency =")
     replace_once(service, 'logLoss("Windows closed the stream. Reconnecting.",',

@@ -68,11 +68,6 @@ def integrate_game(output, replace):
     replace(game, "        performanceOverlayView = findViewById(R.id.performanceOverlay);",
             "        performanceOverlayView = findViewById(R.id.performanceOverlay);\n"
             "        hapticBridge.installOverlay((FrameLayout) rootView, performanceOverlayView);")
-    replace(game, 'getResources().getString(R.string.conn_establishing_msg), true);',
-            'getString(R.string.hb_launch_ready) + "\\n" + getString(R.string.conn_establishing_msg), true);')
-    replace(game, 'spinner.setMessage(getResources().getString(R.string.conn_starting) + " " + stage);',
-            'spinner.setMessage(getString(R.string.hb_launch_ready) + "\\n" + '
-            'getString(R.string.conn_starting) + " " + stage);')
     replace(java / "preferences/StreamSettings.java", "            // Check custom resolution",
             """            for (String key : new String[]{"category_gamepad_settings", "category_onscreen_controls",
                     "checkbox_enable_pip"}) {

@@ -61,6 +61,13 @@ public final class UpdateTests {
     }
 
     private static void releaseSelection() {
+        List<UpdateRelease> alpha5 = Arrays.asList(
+                releaseWithAssets("v2.6.2-alpha.5", true, "HapticBridge-Mobile-2.6.2-alpha.5-arm64-v8a.apk"));
+        for (String installed : new String[]{"2.6.2-alpha.3", "2.6.2-alpha.4"}) {
+            UpdateRelease selected = UpdatePolicy.pick(alpha5, UpdateVersion.parse(installed), true);
+            expect(selected != null && selected.pickApk("arm64-v8a") != null,
+                    "Older prereleases must select Alpha 5 directly.");
+        }
         List<UpdateRelease> feed = Arrays.asList(
                 release("v2.5.3-rc3", false, "2025-06-01T00:00:00Z"),
                 release("v2.6.0-alpha.1", true, "2026-12-01T00:00:00Z"));

@@ -147,14 +147,21 @@ public partial class DualSenseWirelessPanel : UserControl
         using var process = System.Diagnostics.Process.GetCurrentProcess();
         var server = _server;
         var entries = server?.SessionDiagnostics() ?? _previousDiagnostics;
+        var mobile = server?.ControllerMetadata;
+        (int Left, int Right)? peaks = server?.IsPaired == true ? server.HapticPeaks : null;
         return string.Join(Environment.NewLine, new[] {
             $"Windows · {typeof(App).Assembly.GetName().Version} · {Environment.OSVersion}",
+            $".NET {Environment.Version} · {System.Runtime.InteropServices.RuntimeInformation.ProcessArchitecture}",
             $"UTC {DateTimeOffset.UtcNow:O} · CPU time {process.TotalProcessorTime} · working set {process.WorkingSet64 / 1048576} MiB",
             $"Wireless · {ConnectionHeadline.Text} · {OperatingStatus.Text}",
             $"Local route {server?.LocalRoute ?? "unavailable"} · phone authorized {server?.IsPaired == true}",
             $"Controller · {PhysicalStatus.Text} · {VirtualStatus.Text}",
+            $"Android input ready {mobile?.InputReady.ToString() ?? "unavailable"} · haptics initialized {(mobile is null ? "unavailable" : (mobile.HapticsInitialized || mobile.SensaHdInitialized).ToString())}",
+            $"Android renderer {mobile?.Renderer ?? "unavailable"} · Artemis {mobile?.Artemis.ToString() ?? "unavailable"}",
             $"Haptic capture active {server?.HapticCaptureActive == true} · listening enabled {server?.ListeningEndpoint is not null}",
+            $"Recent haptic peaks {(peaks is null ? "unavailable" : $"{peaks.Value.Left}/{peaks.Value.Right}")}",
             $"Listening error {server?.ListeningError is not null} · connection error {ConnectionError.IsVisible}",
+            server?.Latency.Summary() ?? "Latency measurements unavailable.",
             "Session events · Windows UTC and Android device time"
         }.Concat(entries));
     }

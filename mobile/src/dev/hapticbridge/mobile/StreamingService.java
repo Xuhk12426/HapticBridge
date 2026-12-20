@@ -165,6 +165,7 @@ public final class StreamingService extends Service {
 
     @Override public void onCreate() {
         super.onCreate();
+        SessionEvents.initialize(getFilesDir());
         NotificationManager manager = (NotificationManager)getSystemService(NOTIFICATION_SERVICE);
         manager.createNotificationChannel(new NotificationChannel("haptics", "Haptic streaming",
                 NotificationManager.IMPORTANCE_LOW));
@@ -261,7 +262,7 @@ public final class StreamingService extends Service {
                     network.remoteStop = () -> {
                         finalStatus = "Windows paused Wireless. Resume it on the PC, then connect again.";
                         stopping = true;
-                        SessionEvents.clear();
+                        SessionEvents.intentional();
                         network.close();
                     };
                     network.latency = dev.kishilab.diagnostics.LiveLatency.INSTANCE;
@@ -276,12 +277,6 @@ public final class StreamingService extends Service {
                         return false;
                     }
                     status = "Connecting to Windows companion · attempt " + attempt;
-                    if (failures[0] >= 3 && !stopping) {
-                        finalStatus = "Windows companion unavailable. Check Wireless on the PC, then reconnect.";
-                        current.close();
-                        network.close();
-                        return false;
-                    }
                     authenticated = false;
                     java.util.concurrent.atomic.AtomicBoolean networkEnded = new java.util.concurrent.atomic.AtomicBoolean();
                     java.util.concurrent.atomic.AtomicBoolean rejected = new java.util.concurrent.atomic.AtomicBoolean();
@@ -321,6 +316,7 @@ public final class StreamingService extends Service {
                                     "attempt=" + attempt + " Peer closed stage=" + network.stage);
                         }
                         catch (java.net.SocketTimeoutException error) {
+                            SessionEvents.metric(SessionEvents.Event.AUTH_TIMEOUT, 1);
                             if (!stopping) logLoss("Windows stopped responding. Reconnecting.",
                                     "attempt=" + attempt + " Timeout stage=" + network.stage);
                         }
@@ -332,7 +328,9 @@ public final class StreamingService extends Service {
                         }
                         finally {
                             authenticated = false;
-                            if (!stopping && paired.get() && !direct.switching()) SessionEvents.add(SessionEvents.Event.LOST);
+                            if (!stopping && paired.get() && !direct.switching()) {
+                                SessionEvents.add(SessionEvents.Event.LOST);
+                            }
                             networkEnded.set(true);
                             current.close();
                             usbState.stop(SystemClock.elapsedRealtimeNanos());
@@ -340,12 +338,26 @@ public final class StreamingService extends Service {
                         }
                     }, "haptic-network");
                     receive.start();
+                    RouteQuality routeQuality = new RouteQuality();
+                    long nextQualityCheck = SystemClock.elapsedRealtime() + 5000;
                     UsbDevice rejectedConfiguration = null;
                     try {
                         while (!stopping && !networkEnded.get()) {
                             if (!paired.get()) {
                                 Thread.sleep(25);
                                 continue;
+                            }
+                            long now = SystemClock.elapsedRealtime();
+                            if (target != null && now >= nextQualityCheck) {
+                                nextQualityCheck = now + 5000;
+                                if (routeQuality.sample(network.receivedPackets,
+                                        network.missingPackets, network.latePackets, network.arrivalJitterMs)) {
+                                    SessionEvents.add(SessionEvents.Event.HOTSPOT_FALLBACK);
+                                    diagnostic("Direct route sustained packet degradation; restoring ordinary network");
+                                    direct.fallback();
+                                    network.close();
+                                    break;
+                                }
                             }
                             UsbDevice attached = UsbController.findCompatible(usb);
                             if (attached == null || !usb.hasPermission(attached)) {
@@ -466,21 +478,32 @@ public final class StreamingService extends Service {
                     } catch (Exception error) {
                         if (!stopping) logLoss("Playback stopped: " + error.getMessage());
                     } finally {
-                        if (paired.get()) diagnostic("Wireless connection end " + streamStats(current, network, -1) + current.takeSignalStats());
+                        if (paired.get()) {
+                            SessionEvents.metric(SessionEvents.Event.STREAM_PACKETS, network.receivedPackets);
+                            SessionEvents.metric(SessionEvents.Event.STREAM_GAPS, network.missingPackets);
+                            SessionEvents.metric(SessionEvents.Event.STREAM_LATE, network.latePackets);
+                            SessionEvents.metric(SessionEvents.Event.USB_UNDERRUN, current.underrunPairs());
+                            diagnostic("Wireless connection end " + streamStats(current, network, -1) + current.takeSignalStats());
+                        }
                         network.close();
                         current.close();
                         try { receive.join(); } catch (InterruptedException ignored) { Thread.currentThread().interrupt(); }
+                        if (!stopping && paired.get() && !direct.switching()) SessionEvents.failure();
                         receiver = null;
                         buffer = null;
                     }
                     if (!paired.get() && target == null) failures[0]++;
                     if (target != null) {
                         direct.fallback();
-                        if (!paired.get()) return !stopping;
+                        return !stopping;
                     }
                     if (direct.switching()) return !stopping;
                     return !rejected.get() && autoReconnect;
-                }, () -> !stopRequested.await(1000, java.util.concurrent.TimeUnit.MILLISECONDS));
+                }, () -> {
+                    long delay = Math.min(15000, 1000L << Math.min(4, Math.max(0, failures[0] - 1)));
+                    if (failures[0] >= 3) status = "Waiting for Windows · retrying automatically";
+                    return !stopRequested.await(delay, java.util.concurrent.TimeUnit.MILLISECONDS);
+                });
             } finally {
                 wake.release();
                 diagnostic("Wireless session end durationMs=" + (SystemClock.elapsedRealtime() - sessionStarted) +
@@ -555,6 +578,7 @@ public final class StreamingService extends Service {
 
     private void stopSession() {
         stopping = true;
+        SessionEvents.intentional();
         if (direct != null) direct.stop();
         stopRequested.countDown();
         WirelessReceiver network = receiver;

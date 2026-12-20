@@ -39,6 +39,7 @@ public final class WirelessReceiver implements AutoCloseable {
     private static final String CONTROLLER_METADATA_PROTOCOL = "hb-controller-2";
     private static final String CONTROLLER_ASSOCIATION_PROTOCOL = "hb-controller-3";
     javax.net.SocketFactory socketFactory = javax.net.SocketFactory.getDefault();
+    private boolean durableEvents;
     java.util.function.Consumer<byte[]> directOffer = ignored -> {};
     Runnable remoteStop = () -> {};
     boolean isClosed() { return closed; }
@@ -59,6 +60,7 @@ public final class WirelessReceiver implements AutoCloseable {
     volatile long receivedPackets;
     volatile long latePackets;
     volatile long missingPackets;
+    volatile double arrivalJitterMs;
 
     void receive(String host, String fingerprint, String token, LivePcmBuffer output) throws IOException {
         receive(host, fingerprint, token, output, () -> { });
@@ -137,7 +139,7 @@ public final class WirelessReceiver implements AutoCloseable {
                 if (latency != null) {
                     javax.net.ssl.SSLParameters parameters = tls.getSSLParameters();
                     parameters.setApplicationProtocols(requestControllerDiagnostics
-                            ? new String[]{"hb-controller-4", CONTROLLER_ASSOCIATION_PROTOCOL, CONTROLLER_METADATA_PROTOCOL, CONTROLLER_PROTOCOL, LiveLatency.PROTOCOL}
+                            ? new String[]{"hb-controller-5", "hb-controller-4", CONTROLLER_ASSOCIATION_PROTOCOL, CONTROLLER_METADATA_PROTOCOL, CONTROLLER_PROTOCOL, LiveLatency.PROTOCOL}
                             : new String[]{CONTROLLER_METADATA_PROTOCOL, LiveLatency.PROTOCOL});
                     tls.setSSLParameters(parameters);
                 }
@@ -154,7 +156,9 @@ public final class WirelessReceiver implements AutoCloseable {
                 tls.getOutputStream().flush();
                 stage("Windows authorization");
                 DataInputStream input = new DataInputStream(tls.getInputStream());
-                boolean events = "hb-controller-4".equals(tls.getApplicationProtocol());
+                boolean events = "hb-controller-4".equals(tls.getApplicationProtocol()) ||
+                        "hb-controller-5".equals(tls.getApplicationProtocol());
+                durableEvents = "hb-controller-5".equals(tls.getApplicationProtocol());
                 boolean associationAlpn = events || CONTROLLER_ASSOCIATION_PROTOCOL.equals(tls.getApplicationProtocol());
                 controllerMetadataSupported = associationAlpn || CONTROLLER_METADATA_PROTOCOL.equals(tls.getApplicationProtocol());
                 controllerDiagnostics = controllerMetadataSupported || CONTROLLER_PROTOCOL.equals(tls.getApplicationProtocol());
@@ -173,7 +177,7 @@ public final class WirelessReceiver implements AutoCloseable {
                 if (reports != null) reports.standalone = version == 0x48423035 || version == 0x48423036;
                 stage("Streaming");
                 if (reports != null) reports.eventProtocol = events && associationReady;
-                if (events) SessionEvents.replay();
+                if (events) SessionEvents.replay(durableEvents);
                 paired.run();
                 tls.setSoTimeout(600);
                 if (version == 0x48423033) {
@@ -287,6 +291,7 @@ public final class WirelessReceiver implements AutoCloseable {
         long lastAccepted = -1;
         long lateSince = Long.MIN_VALUE;
         long previousTime = -1;
+        long previousArrival = -1;
         long offset = Long.MAX_VALUE;
         long windowStart = 0;
         long audioOffset = Long.MAX_VALUE, audioWindow = 0, previousAudioTime = -1;
@@ -323,6 +328,11 @@ public final class WirelessReceiver implements AutoCloseable {
                 controllerError = length == 0 ? null :
                         new String(payload, 2, length, java.nio.charset.StandardCharsets.UTF_8);
                 readinessChanged.run();
+                continue;
+            }
+            if (sequence == -8 && companion != null && durableEvents) {
+                java.nio.ByteBuffer ack = java.nio.ByteBuffer.wrap(payload);
+                SessionEvents.acknowledge(ack.getLong(), ack.getLong());
                 continue;
             }
             if (sequence == -7 && companion != null && companion.eventProtocol) {
@@ -363,6 +373,11 @@ public final class WirelessReceiver implements AutoCloseable {
             }
             if (sequence <= previous || sent < previousTime)
                 throw new IOException("Invalid or stale PCM frame.");
+            if (previousArrival >= 0 && previousTime >= 0) {
+                double variation = Math.abs((now - previousArrival) - (sent - previousTime));
+                arrivalJitterMs += (variation - arrivalJitterMs) / 16;
+            }
+            previousArrival = now;
             previousTime = sent;
             if (previous >= 0) missingPackets += sequence - previous - 1;
             if (timing != null && timing.enabled(LiveLatency.HAPTIC)) timing.missing = missingPackets;

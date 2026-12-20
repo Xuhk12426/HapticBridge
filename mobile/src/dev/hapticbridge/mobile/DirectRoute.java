@@ -19,6 +19,7 @@ final class DirectRoute {
     private static final int REQUEST = 5841;
     private static Activity foreground;
     private static DirectRoute awaiting;
+    private static DirectRoute active;
     private final ConnectivityManager manager;
     private final Handler main = new Handler(Looper.getMainLooper());
     private ConnectivityManager.NetworkCallback callback;
@@ -27,11 +28,12 @@ final class DirectRoute {
     private volatile String address;
     private volatile boolean stopped, attempted;
     private volatile WirelessReceiver previous;
+    private volatile WirelessReceiver directReceiver;
     private volatile boolean switching;
 
-    DirectRoute(Context context) { manager = context.getSystemService(ConnectivityManager.class); }
+    DirectRoute(Context context) { manager = context.getSystemService(ConnectivityManager.class); active = this; }
 
-    static void resume(Activity activity) { foreground = activity; }
+    static void resume(Activity activity) { foreground = activity; if (active != null) active.processPending(); }
     static void pause(Activity activity) { if (foreground == activity) foreground = null; }
 
     static void permission(int code, int[] grants) {
@@ -39,17 +41,64 @@ final class DirectRoute {
         DirectRoute route = awaiting;
         awaiting = null;
         if (grants.length > 0 && grants[0] == PackageManager.PERMISSION_GRANTED) route.request();
-        else route.fallback();
+        else {
+            route.denied = true;
+            SessionEvents.metric(SessionEvents.Event.NETWORK_DENIED, 1);
+            route.fallback();
+        }
+    }
+
+    private byte[] pending;
+    private WirelessReceiver pendingSource;
+    private long expires;
+    private boolean denied;
+    private byte[] lastOfferDigest;
+
+    private static byte[] digest(byte[] data) {
+        try { return java.security.MessageDigest.getInstance("SHA-256").digest(data); }
+        catch (java.security.NoSuchAlgorithmException impossible) { throw new AssertionError(impossible); }
     }
 
     void offer(WirelessReceiver source, byte[] data) {
-        if (attempted || stopped) return;
-        attempted = true;
+        byte[] copy = data.clone();
+        java.util.Arrays.fill(data, (byte)0);
         main.post(() -> {
             try {
-                Activity activity = foreground;
-                if (activity == null || stopped || source.isClosed()) return;
-                JSONObject config = new JSONObject(new String(data, StandardCharsets.UTF_8));
+                if (stopped || denied || source.isClosed()) return;
+                byte[] offerDigest = digest(copy);
+                if (attempted) {
+                    if (network != null || callback != null || awaiting == this ||
+                            java.util.Arrays.equals(lastOfferDigest, offerDigest)) return;
+                    attempted = false;
+                }
+                lastOfferDigest = offerDigest;
+                discardPending();
+                pending = copy.clone();
+                pendingSource = source;
+                expires = android.os.SystemClock.elapsedRealtime() + 30000;
+                main.postDelayed(this::expirePending, 30000);
+                processPending();
+            } finally { java.util.Arrays.fill(copy, (byte)0); }
+        });
+    }
+
+    private void expirePending() {
+        if (pending != null && android.os.SystemClock.elapsedRealtime() >= expires) discardPending();
+    }
+
+    private void discardPending() {
+        if (pending != null) java.util.Arrays.fill(pending, (byte)0);
+        pending = null;
+        pendingSource = null;
+    }
+
+    private void processPending() {
+        expirePending();
+        Activity activity = foreground;
+        if (pending == null || activity == null || stopped || attempted) return;
+        if (pendingSource == null || pendingSource.isClosed()) { discardPending(); return; }
+            try {
+                JSONObject config = new JSONObject(new String(pending, StandardCharsets.UTF_8));
                 String endpoint = config.getString("Address");
                 WirelessReceiver.localAddress(endpoint);
                 if (endpoint.equals(StreamingService.connectedAddress)) return;
@@ -61,8 +110,9 @@ final class DirectRoute {
                 request = new NetworkRequest.Builder().addTransportType(NetworkCapabilities.TRANSPORT_WIFI)
                         .removeCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
                         .setNetworkSpecifier(wifi.build()).build();
-                previous = source;
+                previous = pendingSource;
                 address = endpoint;
+                attempted = true;
                 String permission = Build.VERSION.SDK_INT >= 33 ? "android.permission.NEARBY_WIFI_DEVICES"
                         : "android.permission.ACCESS_FINE_LOCATION";
                 if (activity.checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED) request();
@@ -73,8 +123,7 @@ final class DirectRoute {
                             new String[]{permission}, REQUEST);
                 }
             } catch (Exception failure) { fallback(); }
-            finally { java.util.Arrays.fill(data, (byte)0); }
-        });
+            finally { discardPending(); }
     }
 
     private void request() {
@@ -82,13 +131,18 @@ final class DirectRoute {
         SessionEvents.add(SessionEvents.Event.HOTSPOT_REQUEST);
         callback = new ConnectivityManager.NetworkCallback() {
             @Override public void onAvailable(Network candidate) {
-                if (callback != this || stopped) return;
+                if (callback != this || stopped || network != null) return;
                 if (previous.isClosed() || !StreamingService.canSwitchNetwork()) { fallback(); return; }
                 network = candidate;
                 switching = true;
                 previous.close();
             }
-            @Override public void onLost(Network lost) { if (callback == this) fallback(); }
+            @Override public void onLost(Network lost) {
+                if (callback != this) return;
+                WirelessReceiver current = directReceiver;
+                fallback();
+                if (current != null) current.close();
+            }
             @Override public void onUnavailable() { if (callback == this) fallback(); }
         };
         try { manager.requestNetwork(request, callback, main, 30000); }
@@ -100,6 +154,7 @@ final class DirectRoute {
     String target(WirelessReceiver receiver) {
         Network route = network;
         if (route == null) return null;
+        directReceiver = receiver;
         receiver.socketFactory = route.getSocketFactory();
         return address;
     }
@@ -118,6 +173,7 @@ final class DirectRoute {
         if (network != null && network.equals(manager.getBoundNetworkForProcess()))
             manager.bindProcessToNetwork(null);
         network = null;
+        directReceiver = null;
         switching = false;
         main.post(() -> {
             if (awaiting == this) awaiting = null;
@@ -129,5 +185,9 @@ final class DirectRoute {
         });
     }
 
-    void stop() { stopped = true; fallback(); }
+    void stop() {
+        stopped = true;
+        main.post(() -> { discardPending(); if (active == this) active = null; });
+        fallback();
+    }
 }

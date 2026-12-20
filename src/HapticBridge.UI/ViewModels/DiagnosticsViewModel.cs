@@ -1,6 +1,5 @@
 using System.IO;
 using System.Windows.Input;
-using HapticBridge.Core.Services;
 
 namespace HapticBridge.UI.ViewModels;
 
@@ -38,9 +37,8 @@ public class DiagnosticsViewModel : ViewModelBase
     public bool CanSave => _hasReport && !IsBusy;
     public ICommand RefreshReportCommand { get; }
 
-    public DiagnosticsViewModel(IDiagnosticsService diagnostics) : this(() => Task.Run(diagnostics.GenerateDiagnosticReportTextAsync)) { }
     public DiagnosticsViewModel(Func<string> snapshot) : this(() => Task.FromResult(snapshot())) { }
-    private DiagnosticsViewModel(Func<Task<string>> report)
+    public DiagnosticsViewModel(Func<Task<string>> report)
     {
         _report = report;
 

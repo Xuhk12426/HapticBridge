@@ -52,13 +52,6 @@ public interface IConfigurationBackupService
     IReadOnlyList<string> ListBackups(string componentName);
 }
 
-public interface IDiagnosticsService
-{
-    Task<string> GenerateDiagnosticReportJsonAsync();
-    Task<string> GenerateDiagnosticReportTextAsync();
-    Task<string> ExportDiagnosticReportTextAsync(string exportPath);
-}
-
 public interface IUpdateApprovalService
 {
     bool CanUpdate(string componentName);

@@ -368,7 +368,6 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
     }
 
     void disconnectCompanion() {
-        SessionEvents.clear();
         pendingPairing = null;
         reports().loseCompanion();
         stopWireless();

@@ -1,5 +1,4 @@
 using System.IO;
-using HapticBridge.Core.Services;
 using HapticBridge.UI.ViewModels;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 
@@ -12,7 +11,7 @@ public sealed class DiagnosticExportTests
     public async Task SaveWritesOnlyTheReviewedReportAndRecoversAfterAFailedWrite()
     {
         var probe = new DiagnosticProbe();
-        var model = new DiagnosticsViewModel(probe);
+        var model = new DiagnosticsViewModel(probe.GenerateDiagnosticReportTextAsync);
         Assert.IsFalse(model.CanSave);
         await model.LoadReportAsync();
         Assert.IsTrue(model.CanSave);
@@ -37,13 +36,11 @@ public sealed class DiagnosticExportTests
         finally { folder.Delete(recursive: true); }
     }
 
-    private sealed class DiagnosticProbe : IDiagnosticsService
+    private sealed class DiagnosticProbe
     {
         public int Reads { get; private set; }
         public bool Fail { get; set; }
         public Task<string> GenerateDiagnosticReportTextAsync() => Fail
             ? throw new IOException("Device unavailable") : Task.FromResult($"Snapshot {++Reads}");
-        public Task<string> GenerateDiagnosticReportJsonAsync() => throw new NotSupportedException();
-        public Task<string> ExportDiagnosticReportTextAsync(string exportPath) => throw new NotSupportedException();
     }
 }

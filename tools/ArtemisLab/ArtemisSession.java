@@ -82,6 +82,7 @@ public final class ArtemisSession implements InputManager.InputDeviceListener {
         service.setArtemisStage(1);
         session.main.postDelayed(() -> {
             if (active != session || session.streamStartedAt != 0) return;
+            SessionEvents.metric(SessionEvents.Event.ARTEMIS_FAILURE, 1);
             Activity screen = session.game;
             session.end();
             message(screen == null ? parent : screen, "Video did not start. Check Apollo and retry from the library.");
@@ -299,6 +300,7 @@ public final class ArtemisSession implements InputManager.InputDeviceListener {
     private void checkOwnership() {
         if (active != this) return;
         if (game == null || !ready()) {
+            SessionEvents.metric(SessionEvents.Event.ARTEMIS_FAILURE, 2);
             Activity activity = game;
             if (activity != null) message(activity, StreamingService.artemisUnavailable());
             end();

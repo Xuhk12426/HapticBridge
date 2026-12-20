@@ -33,33 +33,22 @@ public sealed class WirelessHapticServer : IAsyncDisposable
     public string? LocalRoute { get; private set; }
     private long _connectionCount;
     private static readonly SslApplicationProtocol EventsProtocol = new("hb-controller-4");
-    private static readonly string[] MobileEvents = [
+    private static readonly SslApplicationProtocol DurableEventsProtocol = new("hb-controller-5");
+    internal static readonly string[] MobileEvents = [
         "Connecting", "Authenticated", "Connection lost", "Rejected", "USB attached", "USB detached",
         "USB permission granted", "USB permission denied", "Live renderer ready", "USB transfer failed",
         "Local playback started", "Local playback ended", "Selected E", "Selected F", "Selected G",
         "Artemis started", "Artemis ended", "USB access required", "Initializing USB", "Local playback failed",
-        "Hotspot requested", "Hotspot fallback", "Direct route verified"];
-    private long _mobileId, _mobileSequence;
-
-    internal void ReceiveEvent(byte[] data)
-    {
-        if (data.Length != 25 || data[24] >= MobileEvents.Length) return;
-        long id = BinaryPrimitives.ReadInt64BigEndian(data);
-        long sequence = BinaryPrimitives.ReadInt64BigEndian(data.AsSpan(8));
-        long time = BinaryPrimitives.ReadInt64BigEndian(data.AsSpan(16));
-        if (time is < 0 or > 253402300799999 || sequence <= 0) return;
-        lock (_transitions)
-        {
-            if (_mobileId != id) { _mobileSequence = 0; _mobileId = id; }
-            if (sequence <= _mobileSequence) return;
-            _mobileSequence = sequence;
-            Record(_connectionCount, $"Android {id:x} #{sequence} {DateTimeOffset.FromUnixTimeMilliseconds(time):O} {MobileEvents[data[24]]}");
-        }
-    }
+        "Hotspot requested", "Hotspot fallback", "Direct route verified",
+        "Stream packets", "Stream gaps", "Late packets", "USB underrun pairs", "Authentication timeout",
+        "Network denied", "Artemis failure", "Intentional stop", "Session started"];
+    private readonly MobileDiagnosticStore _mobileStore;
+    private string? _diagnosticDevice;
 
     public string[] SessionDiagnostics()
     {
-        lock (_transitions) return _transitions.ToArray();
+        lock (_transitions) return _transitions.ToArray().Concat(
+            _diagnosticDevice is null ? [] : _mobileStore.Report(_diagnosticDevice)).ToArray();
     }
 
     private void Record(long attempt, string message)
@@ -139,6 +128,9 @@ public sealed class WirelessHapticServer : IAsyncDisposable
             throw new ArgumentException("Select a specific local IPv4 interface.", nameof(address));
         _testCapture = testCapture;
         _address = address;
+        _mobileStore = new MobileDiagnosticStore(testCapture is null ? Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+            "HapticBridge", "Diagnostics", "mobile.json") : null);
 
         if (testCapture is null)
         {
@@ -249,7 +241,7 @@ public sealed class WirelessHapticServer : IAsyncDisposable
                     await stream.AuthenticateAsServerAsync(new SslServerAuthenticationOptions
                     {
                         ServerCertificate = _certificate,
-                        ApplicationProtocols = [EventsProtocol, ControllerAssociationProtocol, ControllerMetadataProtocol, ControllerProtocol, LatencyProtocol],
+                        ApplicationProtocols = [DurableEventsProtocol, EventsProtocol, ControllerAssociationProtocol, ControllerMetadataProtocol, ControllerProtocol, LatencyProtocol],
                         EnabledSslProtocols = SslProtocols.Tls12 | SslProtocols.Tls13
                     }, handshakeTimeout.Token).ConfigureAwait(false);
                     Record(attempt, "TLS established");
@@ -288,7 +280,8 @@ public sealed class WirelessHapticServer : IAsyncDisposable
                     }
                     using var active = CancellationTokenSource.CreateLinkedTokenSource(stop);
                     ControllerSession? controllerSession = null;
-                    bool events = stream.NegotiatedApplicationProtocol == EventsProtocol;
+                    bool durableEvents = stream.NegotiatedApplicationProtocol == DurableEventsProtocol;
+                    bool events = durableEvents || stream.NegotiatedApplicationProtocol == EventsProtocol;
                     bool controllerAssociation = events || stream.NegotiatedApplicationProtocol == ControllerAssociationProtocol;
                     bool controllerMetadata = controllerAssociation || stream.NegotiatedApplicationProtocol == ControllerMetadataProtocol;
                     bool controllerDiagnostics = controllerMetadata || stream.NegotiatedApplicationProtocol == ControllerProtocol;
@@ -305,7 +298,7 @@ public sealed class WirelessHapticServer : IAsyncDisposable
                         lock (_transitions)
                         {
                             _transitions.Clear();
-                            _mobileSequence = 0;
+                            _diagnosticDevice = device;
                         }
                         Record(attempt, events ? "Phone authorized · Android events enabled" : "Phone authorized");
                         using (var startup = CancellationTokenSource.CreateLinkedTokenSource(active.Token, handshakeTimeout.Token))
@@ -352,7 +345,8 @@ public sealed class WirelessHapticServer : IAsyncDisposable
                         await StreamAsync(captureSource, stream, active.Token, controllerSession,
                             ready => Record(attempt, ready ? "Virtual DualSense ready" : "Virtual DualSense unavailable"),
                             () => Record(attempt, "First controller report accepted"), timed, timingClock,
-                            controllerDiagnostics, controllerMetadata, controllerAssociation, events, device != "legacy")
+                            controllerDiagnostics, controllerMetadata, controllerAssociation, events, device != "legacy",
+                            durableEvents, device)
                             .ConfigureAwait(false);
                     }
                     finally
@@ -421,9 +415,42 @@ public sealed class WirelessHapticServer : IAsyncDisposable
     private async Task StreamAsync(Func<HapticPcmHandler, CancellationToken, Task> captureSource, SslStream stream,
         CancellationToken stop, ControllerSession? controllerSession, Action<bool> readinessChanged, Action firstInput,
         bool timed, WirelessClock timingClock, bool controllerDiagnostics, bool controllerMetadata,
-        bool controllerAssociation, bool events, bool namedDevice)
+        bool controllerAssociation, bool events, bool namedDevice, bool durableEvents, string device)
     {
         using var session = CancellationTokenSource.CreateLinkedTokenSource(stop);
+        var diagnosticQueue = Channel.CreateBounded<byte[]>(new BoundedChannelOptions(512)
+        {
+            SingleReader = true, SingleWriter = true, FullMode = BoundedChannelFullMode.Wait
+        });
+        byte[]? diagnosticAck = null;
+        long? activeDiagnosticId = null;
+        int diagnosticOverflow = 0;
+        Task diagnosticWorker = Task.Run(async () =>
+        {
+            await foreach (byte[] entry in diagnosticQueue.Reader.ReadAllAsync().ConfigureAwait(false))
+            {
+                try
+                {
+                    lock (_transitions)
+                    {
+                        _diagnosticDevice = device;
+                        if (!_mobileStore.Accept(device, entry)) continue;
+                        if (entry[24] == 31) activeDiagnosticId = BinaryPrimitives.ReadInt64BigEndian(entry);
+                    }
+                    if (durableEvents && Volatile.Read(ref diagnosticOverflow) == 0)
+                        Interlocked.Exchange(ref diagnosticAck, entry);
+                }
+                catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+                {
+                    Interlocked.Exchange(ref diagnosticOverflow, 1);
+                    Record(_connectionCount, "Android diagnostic storage unavailable");
+                }
+            }
+        });
+        void QueueDiagnostic(byte[] entry)
+        {
+            if (!diagnosticQueue.Writer.TryWrite(entry)) Interlocked.Exchange(ref diagnosticOverflow, 1);
+        }
         var associationRequests = Channel.CreateBounded<WirelessAssociationRequest>(new BoundedChannelOptions(1)
         {
             SingleReader = true, SingleWriter = true, FullMode = BoundedChannelFullMode.Wait
@@ -534,7 +561,7 @@ public sealed class WirelessHapticServer : IAsyncDisposable
                 input = WirelessControllerReader.RunAsync(stream, controller, session.Token, _companionReady is not null,
                     firstInput, timed ? Latency : null, timingClock,
                     controllerMetadata ? UpdateControllerMetadata : null,
-                    controllerAssociation ? QueueAssociationRequest : null, controllerAssociation, events ? ReceiveEvent : null);
+                    controllerAssociation ? QueueAssociationRequest : null, controllerAssociation, events ? QueueDiagnostic : null);
             else if (timed)
                 input = WirelessControllerReader.RunTelemetryAsync(stream, Latency, timingClock, session.Token,
                     controllerMetadata ? UpdateControllerMetadata : null);
@@ -550,6 +577,14 @@ public sealed class WirelessHapticServer : IAsyncDisposable
         finally
         {
             session.Cancel();
+            diagnosticQueue.Writer.TryComplete();
+            await diagnosticWorker.ConfigureAwait(false);
+            if (Volatile.Read(ref _disposed) != 0 && activeDiagnosticId is long finished)
+            {
+                try { lock (_transitions) _mobileStore.Remove(device, finished); }
+                catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+                { Record(_connectionCount, "Android diagnostic cleanup unavailable"); }
+            }
             associationRequests.Writer.TryComplete();
             associationResponses.Writer.TryComplete();
             queue.Writer.TryComplete();
@@ -719,6 +754,14 @@ public sealed class WirelessHapticServer : IAsyncDisposable
             BinaryPrimitives.WriteInt64BigEndian(idle, -1);
             while (!session.IsCancellationRequested)
             {
+                byte[]? ack = Interlocked.Exchange(ref diagnosticAck, null);
+                if (ack is not null)
+                {
+                    byte[] acknowledgment = new byte[976];
+                    BinaryPrimitives.WriteInt64BigEndian(acknowledgment, -8);
+                    ack.AsSpan(0, 16).CopyTo(acknowledgment.AsSpan(16));
+                    await WriteAsync(acknowledgment).ConfigureAwait(false);
+                }
                 if (events && Volatile.Read(ref _disposed) != 0)
                 {
                     byte[] goodbye = new byte[976];
