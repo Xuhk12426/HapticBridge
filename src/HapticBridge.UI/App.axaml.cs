@@ -40,7 +40,7 @@ public partial class App : Application
     }
 
     internal static AppBuilder BuildAvaloniaApp() => AppBuilder.Configure<App>().UseWin32()
-        .With(new Win32PlatformOptions { RenderingMode = [Win32RenderingMode.AngleEgl, Win32RenderingMode.Software] })
+        .With(new Win32PlatformOptions { RenderingMode = [Win32RenderingMode.Software] })
         .UseSkia().UseHarfBuzz().LogToTrace();
     internal static Window? Main => (Current?.ApplicationLifetime as IClassicDesktopStyleApplicationLifetime)?.MainWindow;
     public override void Initialize()
