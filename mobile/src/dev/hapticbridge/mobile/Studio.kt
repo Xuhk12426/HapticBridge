@@ -33,6 +33,7 @@ import kotlinx.coroutines.delay
         Tabs(listOf("Input","Motion","Latency","Tools"), categories.indexOf(section).coerceAtLeast(0)) {
             section = categories[it]
             main.diagnosticCategory = section
+            main.refreshMotion()
             main.render()
         }
         EnterPanel(section,Modifier.weight(1f).align(Alignment.CenterHorizontally)) {

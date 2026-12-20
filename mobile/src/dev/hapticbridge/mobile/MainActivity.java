@@ -517,7 +517,9 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
         }
         if (!active && panel) motion.stop();
         panel = active;
-        if (showDiagnostics && resumed && hasWindowFocus() && !motion.isCalibrating() &&
+        if (showDiagnostics && diagnosticCategory != 2 && motion.isSampling() && !motion.isCalibrating())
+            motion.stop();
+        if (showDiagnostics && diagnosticCategory == 2 && resumed && hasWindowFocus() && !motion.isCalibrating() &&
                 (!motion.isSampling() || motionRotation != rotation)) {
             motion.start(motion.hasGyroscope(), motion.hasAccelerometer(), rotation);
             motionRotation = rotation;
