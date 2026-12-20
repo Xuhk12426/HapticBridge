@@ -90,8 +90,10 @@ unchanged.
   rejection and rollback using disposable fixtures.
 - The mobile host suites passed controller, PCM, output ownership, journal
   recovery, updater selection, discovery and renderer fixtures.
-- Android integrated build and Robolectric tests cover the upstream application
-  and the direct-route lifecycle. The API 29 emulator interaction smoke covers
+- The clean Android integrated build produced all four ABIs and passed
+  55 Robolectric tests with no failures or skips. Three direct-route tests
+  cover foreground and delayed permission, denial, and candidate failure with
+  changed credentials. The API 29 emulator interaction smoke covers
   Play, Haptics, renderer selection, settings, export entry and Stream to phone.
 - Headless Avalonia rendering captured the Windows Wireless and Diagnostics
   screens. Android screenshots were captured from the emulator. See
@@ -102,17 +104,22 @@ unchanged.
   TLS, disk, Android scheduling and USB. The difference is measurement noise.
   The mobile Sensa host benchmark reported median 213.5 microseconds and
   P95 390.9 microseconds for its synthetic workload.
-- The signed release and emulator upgrade checks are recorded in the
-  publication section below. A library display, network join or enabled
-  control alone does not establish video, routing or tactile output.
+- All four signed APKs passed signer, branding, version, ABI and native hash
+  checks. The signed Windows package passed its pinned signature and integrity
+  verifier. An API 29 emulator accepted an in-place upgrade from the signed
+  2.6.1 x86_64 APK directly to the signed Alpha 5 APK. The host updater tests
+  select Alpha 5 directly from 2.6.1 and Alpha 3/4 with prereleases enabled.
+  Live feed and public asset verification follow publication. A library display,
+  network join or enabled control alone does not establish video, routing or
+  tactile output.
 
 ## Publication and remaining physical checks
 
 The release manifest records the exact source commit and asset digests.
 The Windows package and release manifests use the established signing identity.
 The four Android APKs retain the existing package identity and signer.
-Verify the direct upgrade from a supported installed release using the
-prerelease updater. Keep 2.6.1 as the latest stable release.
+Keep 2.6.1 as the latest stable release. The release notes record the
+post-publication feed and asset checks.
 
 After updating once, connect the Kishi, pair with the PC, test both Apollo
 startup orders, approve or decline the hotspot, and launch a real game.
