@@ -74,7 +74,7 @@ public class DashboardViewModel : ViewModelBase
     {
         DashboardPage.Wireless => "Wireless",
         DashboardPage.Apollo => "Remote play",
-        DashboardPage.Testing => "Studio",
+        DashboardPage.Testing => "Haptics",
         DashboardPage.Native => "Stream haptics",
         _ => "External audio"
     };

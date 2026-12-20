@@ -67,10 +67,13 @@ internal fun CompanionScreen.showArtemisMixer() {
     }
 }
 
-@Composable internal fun Choice(title: String, values: List<String>, index: Int, change: (Int) -> Unit) {
+@Composable internal fun Choice(title: String, values: List<String>, index: Int, change: (Int) -> Unit) =
+    Choice(title, values, index, true, change)
+
+@Composable internal fun Choice(title: String, values: List<String>, index: Int, enabled: Boolean, change: (Int) -> Unit) {
     var open by remember { mutableStateOf(false) }
     Box {
-        EdgeButton(onClick = { open = true }, modifier = Modifier.fillMaxWidth()) {
+        EdgeButton(onClick = { open = true }, modifier = Modifier.fillMaxWidth(), enabled = enabled) {
             Text(title, Modifier.weight(1f))
             Text(values[index.coerceIn(values.indices)] + "  ▾", color = MaterialTheme.colorScheme.primary)
         }
@@ -99,11 +102,8 @@ internal fun CompanionScreen.showArtemisMixer() {
     Heading("Connections")
     Action("Paired PCs", action = main::connectionSettings)
     Action("Streaming setup") { show("Streaming setup") }
-    Heading("Audio")
-    Action("Haptic mixer", action = ::haptics)
-    AudioSettings()
     Heading("Touchpad and motion")
-    Preference("Tap touchpad to click","tapClick")
+    Preference("Tap touchpad to click","tapClick") { tapClick = it }
     Preference("Virtual Options button","virtualOptions")
     Preference("Gyroscope","gyro",true,main.motion.hasGyroscope()) { main.refreshMotion() }
     Preference("Accelerometer","accel",true,main.motion.hasAccelerometer()) { main.refreshMotion() }
@@ -146,8 +146,14 @@ internal fun CompanionScreen.showArtemisMixer() {
         if (activity == null) StreamingService.updateStrength(strength) else activity.setStrength(strength)
         StreamingService.updateGrips(left,right)
     }
-    Hint(activity?.currentRenderer() ?: StreamingService.FIRMWARE_NATIVE)
-    Level("Strength", strength) { strength = it; applyLevels() }
+    var advanced by remember { mutableStateOf(prefs.getBoolean("advancedHaptics", false)) }
+    Level("Haptic strength", strength) { strength = it; applyLevels() }
+    Toggle("Advanced customization", advanced) {
+        advanced = it
+        prefs.edit().putBoolean("advancedHaptics", it).apply()
+    }
+    if (!advanced) return
+    Heading("Grip balance")
     Level("Left grip", left) { left = it; applyLevels() }
     Level("Right grip", right) { right = it; applyLevels() }
     Action("Reset grip balance") { left = 100; right = 100; applyLevels() }
@@ -189,7 +195,8 @@ internal fun CompanionScreen.showArtemisMixer() {
                 if (valid) EdgeButton({ strength = a; left = b; right = c; applyLevels(); slot = "" }) { Text("Apply") }
             })
     }
-    Heading("HyperSense firmware")
+    if (RenderingMode.selected != RenderingMode.V2) return
+    Heading("V2 Pro sensitivity")
     var sensitivity by remember { mutableIntStateOf(StreamingService.nativeSensitivity(ui).ordinal) }
     Choice("Sensitivity",listOf("Low","Medium","High"),sensitivity) {
         sensitivity = it
@@ -221,13 +228,75 @@ internal fun CompanionScreen.showArtemisMixer() {
     Action("Export latency",action = main::exportLatency)
 }
 
+@Composable internal fun CompanionScreen.AudioToggle(
+    title: String, key: String, initial: Boolean, apply: (Boolean) -> Unit
+) {
+    var value by remember(key) { mutableStateOf(prefs.getBoolean(key, initial)) }
+    Toggle(title, value) {
+        value = it
+        prefs.edit().putBoolean(key, it).apply()
+        apply(it)
+    }
+}
+
 @Composable internal fun CompanionScreen.AudioSettings() {
-    Preference("Play PC audio on phone", "audio") { ListeningAudio.enabled = it }
     var volume by remember { mutableIntStateOf(prefs.getInt("volume", 70)) }
-    Level("Standalone volume",volume) {
+    Level("PC display volume",volume) {
         volume = it
         prefs.edit().putInt("volume",it).apply()
         ListeningAudio.volume = it
     }
-    Hint("Artemis uses its own settings and Android media volume.")
+}
+
+@Composable internal fun CompanionScreen.RenderingSettings() {
+    val modes = remember { RenderingMode.values().toList() }
+    var selected by remember { mutableIntStateOf(RenderingMode.selected.ordinal) }
+    var dismissed by remember { mutableStateOf(prefs.getString("dismissedRenderingWarning", "")) }
+    val controller = identified ?: prefs.getString("lastController", null)
+    val warning = RenderingMode.warning(modes[selected], controller)
+    val warningKey = modes[selected].name + "|" + controller
+    Choice("Rendering mode", modes.map { it.label + " - " + it.profile }, selected, main.canChangeRenderingMode()) { index ->
+        main.selectRenderingMode(index)
+        selected = RenderingMode.selected.ordinal
+    }
+    if (!main.canChangeRenderingMode()) Hint("Stop active output to change rendering mode.")
+    if (controller != null) {
+        val firmware = if (controller == prefs.getString("lastController", null)) prefs.getString("lastFirmware", null) else null
+        Hint((if (identified != null) "Connected  " else "Last connected  ") + controller +
+            (if (firmware != null) " · reported firmware " + firmware else ""))
+    }
+    if (warning != null && dismissed != warningKey) {
+        Surface(color = MaterialTheme.colorScheme.errorContainer, shape = RoundedCornerShape(10.dp)) {
+            Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(warning, color = MaterialTheme.colorScheme.onErrorContainer, style = MaterialTheme.typography.bodyMedium)
+                EdgeButton({
+                    dismissed = warningKey
+                    prefs.edit().putString("dismissedRenderingWarning", warningKey).apply()
+                }) { Text("Dismiss") }
+            }
+        }
+    }
+    if (main.needsSensaApproval()) Action("Enable hardware output", main.canChangeSensa(), main::confirmSensa)
+    if (modes[selected] == RenderingMode.UNIVERSAL) {
+        var advanced by remember { mutableStateOf(prefs.getBoolean("advancedHaptics", false)) }
+        LaunchedEffect(Unit) {
+            val listener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+                if (key == "advancedHaptics") advanced = prefs.getBoolean(key, false)
+            }
+            prefs.registerOnSharedPreferenceChangeListener(listener)
+            try { kotlinx.coroutines.awaitCancellation() } finally { prefs.unregisterOnSharedPreferenceChangeListener(listener) }
+        }
+        if (advanced && (identified == "V2 Pro" || identified == null && controller == "V2 Pro")) {
+            var target by remember { mutableIntStateOf(RenderingMode.preview.ordinal) }
+            val targets = dev.kishilab.diagnostics.SensaPreviewTarget.values()
+            Choice("Reconstruction preview target", targets.map { it.label }, target) {
+                if (main.canChangeSensa()) {
+                    target = it
+                    RenderingMode.preview = targets[it]
+                    prefs.edit().putString("previewTarget", targets[it].name).apply()
+                }
+            }
+            Hint("Preview targets apply software limits to V2 Pro PCM. Physical output on other controllers remains unverified.")
+        }
+    }
 }

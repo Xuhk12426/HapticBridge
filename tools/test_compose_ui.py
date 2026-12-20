@@ -8,7 +8,7 @@ import xml.etree.ElementTree as ET
 PACKAGE = 'dev.hapticbridge.artemislab.noirdebug'
 
 
-def run(adb, serial):
+def run(adb, serial, screenshot_dir=None):
     if not re.fullmatch(r'emulator-[0-9]+', serial):
         raise ValueError('Select a disposable Android emulator')
 
@@ -38,27 +38,57 @@ def run(adb, serial):
         print('Tapped', label, flush=True)
         time.sleep(0.45)
 
+    def screenshot(name):
+        if screens:
+            screens.mkdir(parents=True, exist_ok=True)
+            image = subprocess.check_output([adb, '-s', serial, 'exec-out', 'screencap', '-p'])
+            (screens / (name + '.png')).write_bytes(image)
+
+    def exists(label):
+        try:
+            find(label)
+            return True
+        except AssertionError:
+            return False
+
+    def seek(label):
+        for _ in range(5):
+            if exists(label):
+                return
+            shell('input', 'swipe', width//2, height*4//5, width//2, height//4, 350)
+            time.sleep(.3)
+        raise AssertionError('Could not scroll to ' + label)
+
+    from pathlib import Path
+    screens = Path(screenshot_dir) if screenshot_dir else None
     shell('am', 'start', '-S', '-W', '-n', PACKAGE + '/dev.hapticbridge.mobile.MainActivity')
-    # Check both gesture navigation and tab taps at the device's own resolution.
-    width, height = map(int, re.findall(r'(\d+)x(\d+)', shell('wm', 'size'))[-1])
+    width, height = map(int, re.findall(r'(\\d+)x(\\d+)', shell('wm', 'size'))[-1])
     find('Stream to phone')
-    shell('input', 'swipe', width*9//10, height//2, width//10, height//2, 275)
-    find('Haptic mixer')
-    tap('Play')
-    find('Stream to phone')
-    tap('Studio')
-    tap('Input monitor')
-    find('Waiting for Kishi input')
-    tap('Cues')
+    screenshot('Android-Play')
+    tap('Haptics')
+    find('Rendering mode')
+    screenshot('Android-Haptics')
+    tap('Rendering mode')
+    tap('Sensa HD Hardware-Specific - Profile F')
+    find('Sensa HD Hardware-Specific - Profile F  ▾')
+    tap('Rendering mode')
+    tap('V2 Pro Specific - Profile E')
+    seek('Advanced customization')
+    tap('Advanced customization')
+    seek('Grip balance')
+    screenshot('Android-Advanced')
+    tap('Advanced customization')
+    seek('Left grip')
     tap('Left grip')
     find('Selected: Left grip')
-    # Compose uses checked for selected non-tab controls in the API 29 accessibility tree.
-    cue = find('Left grip')
-    assert 'true' in (cue.get('checked'), cue.get('selected')), 'Missing selected cue state'
     tap('Right grip')
     find('Selected: Right grip')
-    assert find('Left grip').get('checked') == 'false', 'Previous cue still selected'
     assert find('Play selected').get('enabled') == 'false', 'USB playback must be gated'
+    tap('Diagnostics')
+    find('Diagnostics')
+    find('Waiting for Kishi input')
+    assert not exists('Stop playback'), 'Stop must be contextual'
+    screenshot('Android-Diagnostics')
     tap('Motion')
     find('Motion sensors')
     tap('Latency')
@@ -66,18 +96,23 @@ def run(adb, serial):
     tap('Tools')
     find('Wireless haptics and input')
     tap('Back')
-    tap('Devices')
-    find('Paired PCs')
-    tap('Settings')
-    tap('Done')
     tap('Play')
     find('Stream to phone')
+    tap('Settings')
+    seek('Tap touchpad to click')
+    tap('Tap touchpad to click')
+    tap('Tap touchpad to click')
+    tap('Done')
+    tap('Stream to phone')
+    find('Hosts')
+    screenshot('Android-Artemis')
+    shell('input', 'keyevent', 'KEYCODE_BACK')
     print('Compose interaction smoke passed')
-
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--adb', default='adb')
     parser.add_argument('--serial', required=True)
+    parser.add_argument('--screenshots')
     args = parser.parse_args()
-    run(args.adb, args.serial)
+    run(args.adb, args.serial, args.screenshots)

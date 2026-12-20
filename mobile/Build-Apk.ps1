@@ -77,6 +77,8 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'PCM playback test failed.' }
     & $java -cp "$($classes.FullName);$($testClasses.FullName)" dev.hapticbridge.mobile.SessionTests
     if ($LASTEXITCODE -ne 0) { throw 'Mobile session tests failed.' }
+    & $java -cp "$($classes.FullName);$($testClasses.FullName)" dev.hapticbridge.mobile.RenderingAndTapTests
+    if ($LASTEXITCODE -ne 0) { throw 'Rendering and tap gesture tests failed.' }
     $universalTests = @(
         (Join-Path $PSScriptRoot 'universal-lab/UniversalEffects.java'),
         (Join-Path $PSScriptRoot 'universal-lab/GamePcm.java'),

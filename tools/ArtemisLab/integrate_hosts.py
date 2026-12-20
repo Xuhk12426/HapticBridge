@@ -1,0 +1,121 @@
+"""Connect the Compose host list to the pinned Artemis host manager."""
+
+
+def integrate_hosts(output, replace):
+    java = output / "app/src/main/java/com/limelight"
+    pc = java / "PcView.java"
+    text = pc.read_text(encoding="utf-8")
+    start = text.index("    private void initializeViews() {")
+    end = text.index("    @Override\n    protected void onCreate(", start)
+    text = text[:start] + """    private dev.hapticbridge.mobile.ArtemisHostUi hostUi;
+
+    private void initializeViews() {
+        hostUi = new dev.hapticbridge.mobile.ArtemisHostUi(this, this::hostAction);
+        setContentView(hostUi.getView());
+        UiHelper.notifyNewRootView(this);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) setShouldDockBigOverlays(false);
+        PreferenceManager.setDefaultValues(this, R.xml.preferences, false);
+        refreshHostUi();
+    }
+
+    private void refreshHostUi() {
+        if (hostUi == null || pcGridAdapter == null) return;
+        java.util.ArrayList<dev.hapticbridge.mobile.ArtemisHostRow> rows = new java.util.ArrayList<>();
+        for (int i = 0; i < pcGridAdapter.getCount(); i++) {
+            ComputerDetails d = ((ComputerObject) pcGridAdapter.getItem(i)).details;
+            boolean online = d.state == ComputerDetails.State.ONLINE;
+            boolean paired = d.pairState == PairState.PAIRED;
+            String status = !online ? (d.state == ComputerDetails.State.OFFLINE ? "Offline" : "Checking") :
+                    paired ? (d.runningGameId != 0 ? "Online · Game running" : "Online · Paired") : "Online · Pairing required";
+            rows.add(new dev.hapticbridge.mobile.ArtemisHostRow(d.uuid,
+                    d.name == null ? "Host" : d.name, status, online, paired, d.runningGameId != 0));
+        }
+        hostUi.update(rows);
+    }
+
+    private void hostAction(String id, String action) {
+        switch (action) {
+            case "dashboard": dev.hapticbridge.mobile.ArtemisSession.dashboard(this); return;
+            case "add": startActivity(new Intent(this, AddComputerManually.class)); return;
+            case "settings": startActivity(new Intent(this, StreamSettings.class)); return;
+            case "profiles": startActivity(new Intent(this, ProfilesActivity.class)); return;
+        }
+        if (managerBinder == null) return;
+        ComputerObject host = null;
+        for (int i = 0; i < pcGridAdapter.getCount(); i++) {
+            ComputerObject candidate = (ComputerObject) pcGridAdapter.getItem(i);
+            if (id.equals(candidate.details.uuid)) { host = candidate; break; }
+        }
+        if (host == null) return;
+        final ComputerObject selected = host;
+        final ComputerDetails d = selected.details;
+        switch (action) {
+            case "open":
+                if (d.state != ComputerDetails.State.ONLINE) return;
+                if (d.pairState != PairState.PAIRED) doPair(d, null, null);
+                else doAppList(d, false, false);
+                break;
+            case "games": doAppList(d, false, false); break;
+            case "hidden": doAppList(d, false, true); break;
+            case "pair": doPair(d, null, null); break;
+            case "otp": doOTPPair(d); break;
+            case "unpair": doUnpair(d); break;
+            case "wake": doWakeOnLan(d); break;
+            case "resume":
+                ServerHelper.doStart(this, new NvApp("app", null, d.runningGameId, false), d, managerBinder, false);
+                break;
+            case "quit":
+                UiHelper.displayQuitConfirmationDialog(this, () ->
+                        ServerHelper.doQuit(this, d, new NvApp("app", null, 0, false), managerBinder, null), null);
+                break;
+            case "delete":
+                if (!ActivityManager.isUserAMonkey())
+                    UiHelper.displayDeletePcConfirmationDialog(this, d, () -> {
+                        if (managerBinder != null) removeComputer(d);
+                    }, null);
+                break;
+            case "details":
+                Dialog.displayDialog(this, getString(R.string.title_details), d.toString(), false);
+                break;
+            case "network": ServerHelper.doNetworkTest(this); break;
+            case "management":
+                String url = selected.guessManagementUrl();
+                if (url != null) HelpLauncher.launchUrl(this, url);
+                else Toast.makeText(this, R.string.pcview_error_no_management_url, Toast.LENGTH_LONG).show();
+                break;
+        }
+    }
+
+""" + text[end:]
+    text = text.replace("    private RelativeLayout noPcFoundLayout;\n", "")
+    text = text.replace("                    noPcFoundLayout.setVisibility(View.VISIBLE);\n", "")
+    text = text.replace("            noPcFoundLayout.setVisibility(View.INVISIBLE);\n", "")
+    text = text.replace("        pcGridAdapter.notifyDataSetChanged();\n",
+                        "        pcGridAdapter.notifyDataSetChanged();\n        refreshHostUi();\n")
+    pc.write_text(text, encoding="utf-8")
+
+    audio = java / "binding/audio/AndroidAudioRenderer.java"
+    replace(audio, "                track = createAudioTrack(channelConfig, sampleRate, bufferSize, lowLatency);",
+            """                track = createAudioTrack(channelConfig, sampleRate, bufferSize, lowLatency);
+                track.setVolume(dev.hapticbridge.mobile.ArtemisAudio.enabled ? 1f : 0f);""")
+    adapt_host_tests(output, replace)
+
+
+def adapt_host_tests(output, replace):
+    test = output / "app/src/test/java/com/limelight/profiles/ProfilesNavigationTest.java"
+    replace(test, """    public void clickingProfileButton_launchesProfilesActivity() {
+        prepareEnvironment();
+        ActivityController<PcView> controller = Robolectric.buildActivity(PcView.class).setup();
+        PcView pcView = controller.get();
+
+        ExtendedFloatingActionButton btn = pcView.findViewById(R.id.profilesButton);
+        assertNotNull("profilesButton not found", btn);
+
+        btn.performClick();""", """    public void clickingProfileButton_launchesProfilesActivity() throws Exception {
+        prepareEnvironment();
+        ActivityController<PcView> controller = Robolectric.buildActivity(PcView.class).setup();
+        PcView pcView = controller.get();
+        // The Compose button delegates to the same host action.
+        java.lang.reflect.Method action = PcView.class.getDeclaredMethod("hostAction", String.class, String.class);
+        action.setAccessible(true);
+        action.invoke(pcView, "", "profiles");""")

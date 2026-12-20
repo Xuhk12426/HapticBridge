@@ -187,23 +187,22 @@ public partial class MainWindow : Window
             transition = null;
             if (!System.Windows.Forms.SystemInformation.IsMenuAnimationEnabled) return;
             transition = new CancellationTokenSource();
+            PageBody.RenderTransform = new Avalonia.Media.TranslateTransform();
             var enter = new Avalonia.Animation.Animation
             {
-                Duration = TimeSpan.FromMilliseconds(160),
+                Duration = TimeSpan.FromMilliseconds(120),
                 Easing = new Avalonia.Animation.Easings.CubicEaseOut(),
                 Children =
                 {
                     new Avalonia.Animation.KeyFrame
                     {
                         Cue = new Avalonia.Animation.Cue(0),
-                        Setters = { new Avalonia.Styling.Setter(OpacityProperty, 0.68),
-                            new Avalonia.Styling.Setter(TranslateTransform.YProperty, 9d) }
+                        Setters = { new Avalonia.Styling.Setter(TranslateTransform.YProperty, 4d) }
                     },
                     new Avalonia.Animation.KeyFrame
                     {
                         Cue = new Avalonia.Animation.Cue(1),
-                        Setters = { new Avalonia.Styling.Setter(OpacityProperty, 1d),
-                            new Avalonia.Styling.Setter(TranslateTransform.YProperty, 0d) }
+                        Setters = { new Avalonia.Styling.Setter(TranslateTransform.YProperty, 0d) }
                     }
                 }
             };

@@ -29,16 +29,6 @@ final class UsbController implements AutoCloseable {
     private static final String PERMISSION_ACTION = "dev.hapticbridge.mobile.USB_PERMISSION";
 
     private static volatile SensaApproval confirmedSensa;
-    private static volatile PreviewApproval confirmedPreview;
-
-    private static final class PreviewApproval {
-        final UsbDevice device;
-        final SensaPreviewTarget target;
-        PreviewApproval(UsbDevice device, SensaPreviewTarget target) {
-            this.device = device;
-            this.target = target;
-        }
-    }
 
     private static final class SensaApproval {
         final UsbDevice device;
@@ -129,12 +119,15 @@ final class UsbController implements AutoCloseable {
     private static UsbDevice selectCompatible(Collection<UsbDevice> peripherals, UsbDevice removed) {
         UsbDevice found = null;
         for (UsbDevice device : peripherals) {
-            if (device.equals(removed) || !HyperSenseOutput.isCompatible(device)) continue;
+            if (RenderingMode.selected == RenderingMode.SENSA ||
+                    device.equals(removed) || !HyperSenseOutput.isCompatible(device)) continue;
             if (found == null || device.getDeviceName().compareTo(found.getDeviceName()) < 0) found = device;
         }
         if (found != null) return found; // Keep Profile E preferred when both are docked.
         for (UsbDevice device : peripherals) {
-            if (!device.equals(removed) && approvedSensa(device)) return device;
+            if (RenderingMode.selected != RenderingMode.V2 && !device.equals(removed) &&
+                    approvedSensa(device) && sensaUniversal(device) == (RenderingMode.selected == RenderingMode.UNIVERSAL))
+                return device;
         }
         return null;
     }
@@ -184,22 +177,9 @@ final class UsbController implements AutoCloseable {
         refresh();
     }
 
-    boolean canReviewPreview() {
-        return controller != null && HyperSenseOutput.isCompatible(controller);
-    }
-
-    void confirmPreview(SensaPreviewTarget target) {
-        if (!canReviewPreview() || target == null || session.status().busy) return;
-        session.disconnect();
-        confirmedPreview = new PreviewApproval(controller, target);
-        refresh();
-    }
-
     static SensaPreviewTarget previewTarget(UsbDevice device) {
-        PreviewApproval approval = confirmedPreview;
-        return approval != null && device != null && approval.device.equals(device) &&
-                approval.device.getVersion().equals(device.getVersion()) && HyperSenseOutput.isCompatible(device)
-                ? approval.target : null;
+        return RenderingMode.selected == RenderingMode.UNIVERSAL && device != null &&
+                HyperSenseOutput.isCompatible(device) ? RenderingMode.preview : null;
     }
 
     String approvalSummary() {
@@ -224,12 +204,14 @@ final class UsbController implements AutoCloseable {
 
     static Mode sensaMode(UsbDevice device) {
         SensaApproval approval = confirmedSensa;
-        return approval != null && matches(approval.device, device, approval.mode) ? approval.mode : null;
+        return approval != null && RenderingMode.selected != RenderingMode.V2 &&
+                approval.universal == (RenderingMode.selected == RenderingMode.UNIVERSAL) &&
+                matches(approval.device, device, approval.mode) ? approval.mode : null;
     }
 
     static boolean sensaUniversal(UsbDevice device) {
         SensaApproval approval = confirmedSensa;
-        return approval != null && approval.universal && matches(approval.device, device, approval.mode);
+        return approval != null && approval.universal && sensaMode(device) != null;
     }
 
     int pairsPerFrame(UsbDevice device) {
@@ -245,8 +227,6 @@ final class UsbController implements AutoCloseable {
     static void forgetSensa(UsbDevice removed) {
         SensaApproval approval = confirmedSensa;
         if (removed != null && approval != null && removed.equals(approval.device)) confirmedSensa = null;
-        PreviewApproval preview = confirmedPreview;
-        if (removed != null && preview != null && removed.equals(preview.device)) confirmedPreview = null;
     }
 
 

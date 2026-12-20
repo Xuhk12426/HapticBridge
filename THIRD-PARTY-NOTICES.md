@@ -1,4 +1,4 @@
-# HapticBridge 2.6.2 Alpha 2 notices
+# HapticBridge 2.6.2 Alpha 3 notices
 
 HapticBridge first-party source is available under the MIT license. The integrated Android application includes modified Artemis, Moonlight Android, and moonlight-common-c under GPL version 3. Their copyright and license notices remain in the prepared source. The corresponding-source archive contains the integration source and dependency receipts.
 
@@ -15,6 +15,8 @@ AndroidX, Jetpack Compose and Material 3 are distributed under the Apache Licens
 ## Windows frontend
 
 Avalonia 12.2.2 including Fluent, copyright 2013–2026 © The AvaloniaUI Project.
+ANGLE (Almost Native Graphics Layer Engine) is distributed under the BSD 3-Clause license.
+Its Windows binaries and upstream notices are included with the distribution.
 MicroCom.Runtime 0.11.7, copyright 2021 © Nikita Tsukanov.
 Both use the MIT license reproduced below, as does CommunityToolkit.Mvvm.
 

@@ -63,6 +63,20 @@ public final class PcmClip {
         return new PcmClip(scaled, sourcePeak, peak, gain * percent / 100, rate, configuration);
     }
 
+    /** Apply explicitly requested grip trims. Unity preserves the original PCM. */
+    public PcmClip atGrips(int left, int right) {
+        if (left < 0 || left > 100 || right < 0 || right > 100)
+            throw new IllegalArgumentException("Grip strength must be 0-100%.");
+        if (left == 100 && right == 100) return this;
+        short[] scaled = samples.clone();
+        int peak = 0;
+        for (int i = 0; i < scaled.length; i++) {
+            scaled[i] = (short)(scaled[i] * (i % 2 == 0 ? left : right) / 100);
+            peak = Math.max(peak, Math.abs((int)scaled[i]));
+        }
+        return new PcmClip(scaled, sourcePeak, peak, gain, rate, configuration);
+    }
+
     static LocalHapticSource readSource(InputStream input) throws IOException {
         final int maxBytes = 48000 * MAX_SECONDS * 4 + 65536;
         ByteArrayOutputStream bytes = new ByteArrayOutputStream();

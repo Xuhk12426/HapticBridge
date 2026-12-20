@@ -91,7 +91,7 @@ internal enum class Mark { Play, Studio, Devices, Monitor, Phone, Sound, Input, 
 @Composable internal fun Dock(active: Int, compact: Boolean, select: (Int) -> Unit) {
     val palette = MaterialTheme.colorScheme
     Row(Modifier.fillMaxWidth().selectableGroup().padding(vertical = 6.dp)) {
-        listOf("Play","Studio","Devices").forEachIndexed { i, title ->
+        listOf("Play","Haptics","Diagnostics").forEachIndexed { i, title ->
             val selected = active == i
             val ink = if (selected) palette.primary else palette.onSurfaceVariant
             val source = remember { MutableInteractionSource() }
@@ -105,7 +105,7 @@ internal enum class Mark { Play, Studio, Devices, Monitor, Phone, Sound, Input, 
                 Box(Modifier.height(if (compact) 42.dp else 32.dp).widthIn(min = 64.dp)
                     .background(tint,shape).padding(horizontal = 10.dp),contentAlignment = Alignment.Center) {
                     if (compact) Text(title,color = ink,style = MaterialTheme.typography.labelLarge)
-                    else Glyph(Mark.entries[i],ink)
+                    else Glyph(listOf(Mark.Play, Mark.Studio, Mark.Input)[i],ink)
                 }
                 if (!compact) Text(title,color = ink,style = MaterialTheme.typography.labelMedium)
             }
@@ -113,13 +113,7 @@ internal enum class Mark { Play, Studio, Devices, Monitor, Phone, Sound, Input, 
     }
 }
 
-// One visible composition avoids double mounting the native touch surface on quick tab changes.
+// Content switches once. Navigation feedback is handled by the control itself.
 @Composable internal fun EnterPanel(key: Any, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
-    val phase = remember(key) { Animatable(0f) }
-    LaunchedEffect(phase) { phase.animateTo(1f,tween(155,easing = LinearOutSlowInEasing)) }
-    Box(modifier.graphicsLayer {
-        val remaining = 1f - phase.value
-        alpha = 1f - .35f * remaining
-        translationY = 9.dp.toPx() * remaining
-    }) { androidx.compose.runtime.key(key) { content() } }
+    Box(modifier) { androidx.compose.runtime.key(key) { content() } }
 }

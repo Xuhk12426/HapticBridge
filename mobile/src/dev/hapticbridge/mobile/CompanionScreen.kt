@@ -47,10 +47,13 @@ internal class CompanionScreen(val ui: Activity) {
     init { if (prefs.contains("matchLocalIntensity")) prefs.edit().remove("matchLocalIntensity").apply() }
 
     val main get() = ui as MainActivity
-    private var page = 0
+    private var page by mutableIntStateOf(0)
     private var session by mutableStateOf<Session?>(null)
     private var stages by mutableStateOf(emptyList<String>())
     private var controller = false
+    internal var tapClick by mutableStateOf(prefs.getBoolean("tapClick", false))
+    internal var identified by mutableStateOf<String?>(null)
+        private set
     private val logo by lazy {
         val options = BitmapFactory.Options().apply { inSampleSize = 8 }
         ui.assets.open("logo.png").use { BitmapFactory.decodeStream(it, null, options)!!.asImageBitmap() }
@@ -102,6 +105,7 @@ internal class CompanionScreen(val ui: Activity) {
     }
     fun render(ready: Boolean, host: String, network: String, physical: String,
                features: String, requirement: String, otg: OtgReadiness, permission: PlaybackSession.Permission) {
+        identified = main.identifiedController()
         session = Session(ready,host,network,physical,features,requirement,otg,permission,
             StreamingService.running, StreamingService.authenticated && main.reports().standalone)
     }
@@ -178,7 +182,7 @@ internal class CompanionScreen(val ui: Activity) {
     }
     fun latency() = show("Latency")
     fun connected() = root(true) { TouchPanel(session?.features.orEmpty()) }
-    fun studio() = root { Studio() }
+    fun studio() = root { Diagnostics() }
     fun loading() = root {
         Column(Modifier.verticalScroll(rememberScrollState()).padding(24.dp), verticalArrangement = Arrangement.spacedBy(15.dp)) {
             Heading("Preparing controller")
@@ -188,59 +192,32 @@ internal class CompanionScreen(val ui: Activity) {
     }
 
     fun dashboard() = root {
-        val pager = rememberPagerState(initialPage = page, pageCount = { 3 })
-        // Let Play draw first. Stage the other two page layouts between frames so the
-        // first swipe doesn't have to compose a new page halfway through the gesture.
-        var retainedPages by remember { mutableIntStateOf(0) }
-        LaunchedEffect(pager) {
-            withFrameNanos { }
-            repeat(2) {
-                withFrameNanos { }
-                retainedPages++
-            }
-        }
-        val scope = rememberCoroutineScope()
-        val select: (Int) -> Unit = { target ->
-            scope.launch { pager.animateScrollToPage(target, animationSpec = tween(235, easing = FastOutSlowInEasing)) }
-        }
-        LaunchedEffect(pager) { snapshotFlow { pager.settledPage }.collect { page = it } }
         val wide = LocalConfiguration.current.let { it.screenWidthDp >= 650 && it.fontScale <= 1.2f }
+        val scroll = remember { listOf(ScrollState(0), ScrollState(0)) }
+        val select: (Int) -> Unit = { target ->
+            if (target == 2) main.openLab(0) else page = target
+        }
         Column {
             Row(Modifier.fillMaxWidth().padding(start = 20.dp,end = 14.dp,top = 6.dp,bottom = 6.dp),
                 verticalAlignment = Alignment.CenterVertically) {
                 Image(logo,"HapticBridge logo", Modifier.size(32.dp))
                 Text("HapticBridge", Modifier.weight(1f).padding(start = 10.dp),
                     style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                if (wide) Box(Modifier.width(300.dp)) { Dock(pager.targetPage,true,select) }
+                if (wide) Box(Modifier.width(320.dp)) { Dock(page,false,select) }
                 EdgeButton({ show("Settings") }) { Text("Settings") }
             }
             HorizontalDivider()
-            HorizontalPager(state = pager, modifier = Modifier.weight(1f).fillMaxWidth(),
-                verticalAlignment = Alignment.Top, beyondViewportPageCount = retainedPages) { index ->
-                Column(Modifier.widthIn(max = 860.dp)
-                    .fillMaxSize().verticalScroll(rememberScrollState())
-                    .padding(horizontal = 20.dp, vertical = 14.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    when (index) {
-                        0 -> session?.let { Play(it,wide) { select(2) } }
-                        1 -> {
-                            Heading("Playback")
-                            Link("Haptic mixer","Strength, grip balance and presets", mark = Mark.Studio, action = ::haptics)
-                            Link("Game audio","Standalone listening volume", mark = Mark.Sound) { show("Game audio") }
-                            Link("Local playback","Grip tests, effects and WAV files", mark = Mark.Play) { main.openLab(1) }
-                            Heading("Diagnostics")
-                            Link("Input monitor","Buttons, sticks and touch contacts", mark = Mark.Input) { main.openLab(0) }
-                            Link("Motion","Sensors and stationary calibration", mark = Mark.Motion) { main.openLab(2) }
-                            Link("Wireless latency","Measure input and haptic output", mark = Mark.Latency) { main.openLab(3) }
-                            Link("Advanced tools","USB, pairing, exports and updates", mark = Mark.Tools) { main.openLab(4) }
-                        }
-                        else -> Devices(pager.currentPage == 2)
-                    }
+            Column(Modifier.weight(1f).widthIn(max = 860.dp).fillMaxWidth()
+                .verticalScroll(scroll[page]).padding(horizontal = 20.dp, vertical = 14.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                when (page) {
+                    0 -> session?.let { Play(it,wide) { select(2) } }
+                    1 -> HapticsPage()
                 }
             }
             if (!wide) {
                 HorizontalDivider()
-                Surface(color = MaterialTheme.colorScheme.surfaceContainer) { Dock(pager.targetPage,false,select) }
+                Surface(color = MaterialTheme.colorScheme.surfaceContainer) { Dock(page,true,select) }
             }
         }
     }
@@ -277,15 +254,19 @@ internal class CompanionScreen(val ui: Activity) {
             }
             if (s.permission == PlaybackSession.Permission.REQUIRED || s.permission == PlaybackSession.Permission.DENIED)
                 Action("Grant USB", action = main::grantController)
-            if (main.canReviewSensaHardware() && !main.sensaSelected()) Action("Review Sensa HD", action = review)
+
         }
         val display: @Composable () -> Unit = {
             Heading("Display")
             Link("PC display", if (s.ready) "Open the touchpad" else s.requirement,
                 s.standalone, Mark.Monitor, main::returnToController)
-            Link("Stream to phone", "Artemis library · Experimental", mark = Mark.Phone) {
+            Link("Stream to phone", "Open Artemis hosts and games", mark = Mark.Phone) {
                 if (main.hasIntegratedLibrary()) main.openIntegratedLibrary() else show("Streaming setup")
             }
+            Heading("Connections")
+            Link("Paired PCs","Saved hosts and reconnection", mark = Mark.Monitor, action = main::connectionSettings)
+            if (s.permission == PlaybackSession.Permission.NONE && s.otg == OtgReadiness.DISABLED)
+                s.otg.action?.let { Action(it, action = main::openUsbSetup) }
         }
         if (wide) Row(horizontalArrangement = Arrangement.spacedBy(32.dp)) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) { connection() }
@@ -293,32 +274,7 @@ internal class CompanionScreen(val ui: Activity) {
         } else { connection(); HorizontalDivider(Modifier.padding(top = 8.dp)); display() }
     }
 
-    @Composable private fun Devices(active: Boolean) {
-        var device by remember { mutableStateOf("") }
-        var candidate by remember { mutableStateOf(false) }
-        var approved by remember { mutableStateOf(false) }
-        var editable by remember { mutableStateOf(false) }
-        LaunchedEffect(active) {
-            if (!active) return@LaunchedEffect
-            while (true) {
-                device = main.deviceDetails()
-                candidate = main.canReviewSensa()
-                approved = main.sensaSelected() || main.previewSelected()
-                editable = main.canChangeSensa()
-                delay(1000)
-            }
-        }
-        Heading("USB controller")
-        Hint(device)
-        if (candidate) Action("Review rendering options", editable, main::confirmSensa)
-        if (approved) Action("Return to default rendering", editable, main::disableSensa)
-        Hint("V2 Pro defaults to Profile E. Profile G previews reconstruction through V2 PCM. Experimental Sensa HD routes require approval for each attachment.")
-        Link("Check controller","USB access and live input", mark = Mark.Input) { main.openLab(0) }
-        Link("USB setup","Phone host settings", mark = Mark.Phone, action = main::openUsbSetup)
-        Heading("Network")
-        Link("Paired PCs","Saved hosts and reconnection", mark = Mark.Monitor, action = main::connectionSettings)
-        Link("Streaming setup","Apollo and Artemis", mark = Mark.Play) { show("Streaming setup") }
-    }
+
 }
 
 @Composable internal fun Heading(text: String) = Text(text, Modifier.padding(top = 8.dp).semantics { heading() },

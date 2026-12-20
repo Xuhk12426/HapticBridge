@@ -13,8 +13,7 @@ final class ControllerTouchpad implements View.OnTouchListener {
     private int nextId;
     private int generation = -1;
     private boolean gesture;
-    private boolean tap;
-    private float downX, downY;
+    private final TapGesture tap = new TapGesture();
     private Runnable releaseClick;
 
     ControllerTouchpad(TouchFeedbackView pad, ControllerReports reports, boolean tapToClick) {
@@ -31,20 +30,33 @@ final class ControllerTouchpad implements View.OnTouchListener {
         if (generation != current) {
             generation = current;
             pointers[0] = pointers[1] = -1;
-            gesture = tap = false;
+            gesture = false;
+            tap.cancel();
             pad.clear();
         }
         if (action == MotionEvent.ACTION_DOWN) gesture = true;
         if (!gesture) return true;
+        boolean click = false;
         if (action == MotionEvent.ACTION_DOWN) {
-            tap = tapToClick;
-            downX = event.getX();
-            downY = event.getY();
+            tap.down(event.getX(), event.getY(), event.getEventTime(),
+                    android.view.ViewConfiguration.get(pad.getContext()).getScaledTouchSlop(), tapToClick);
         } else if (action == MotionEvent.ACTION_POINTER_DOWN || action == MotionEvent.ACTION_CANCEL) {
-            tap = false;
-        } else if (tap) {
-            float slop = 8 * pad.getResources().getDisplayMetrics().density;
-            tap = Math.hypot(event.getX() - downX, event.getY() - downY) < slop;
+            tap.cancel();
+        } else {
+            for (int i = 0; i < event.getHistorySize(); i++)
+                tap.move(event.getHistoricalX(0, i), event.getHistoricalY(0, i));
+            if (action == MotionEvent.ACTION_UP)
+                click = tap.up(event.getX(), event.getY(), event.getEventTime());
+            else tap.move(event.getX(), event.getY());
+        }
+        // Send the click while the finger is still down, then release the contact normally.
+        if (click) {
+            if (releaseClick != null) pad.removeCallbacks(releaseClick);
+            int clickedGeneration = generation;
+            releaseClick = () -> reports.tapClick(false, clickedGeneration);
+            reports.tapClick(true, clickedGeneration);
+            pad.flashClick();
+            pad.postDelayed(releaseClick, 55);
         }
         if (action == MotionEvent.ACTION_CANCEL || action == MotionEvent.ACTION_UP) {
             pointers[0] = pointers[1] = -1;
@@ -65,14 +77,6 @@ final class ControllerTouchpad implements View.OnTouchListener {
         ControllerReports.Contact first = contact(event, 0), second = contact(event, 1);
         reports.contacts(first, second, generation, callback, age);
         pad.contacts(first, second);
-        if (action == MotionEvent.ACTION_UP && tap && event.getEventTime() - event.getDownTime() <= 200) {
-            if (releaseClick != null) pad.removeCallbacks(releaseClick);
-            int clickedGeneration = generation;
-            releaseClick = () -> reports.tapClick(false, clickedGeneration);
-            reports.tapClick(true, clickedGeneration);
-            pad.flashClick();
-            pad.postDelayed(releaseClick, 55);
-        }
 
         return true;
     }

@@ -484,6 +484,8 @@ dependencies {
     patches = runpy.run_path(str(Path(__file__).with_name("integrate_game.py")))
     patches["integrate_game"](output, replace_once)
     dashboard_controls(output)
+    hosts = runpy.run_path(str(Path(__file__).with_name("integrate_hosts.py")))
+    hosts["integrate_hosts"](output, replace_once)
     # Keep alternate launch routes and the Artemis USB driver out of the integrated build.
     merged = ET.parse(manifest)
     app = merged.find("application")

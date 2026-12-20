@@ -54,12 +54,12 @@
                   <TextBlock VerticalAlignment="Center" Text="Remote play"/>
                 </StackPanel>
               </Button>
-              <Button Classes="route" AutomationProperties.Name="Studio" ToolTip.Tip="Studio" x:Name="TestingPathButton" Classes.active="{Binding IsTesting}" Command="{Binding ShowTestingCommand}">
+              <Button Classes="route" AutomationProperties.Name="Haptics" ToolTip.Tip="Haptics" x:Name="TestingPathButton" Classes.active="{Binding IsTesting}" Command="{Binding ShowTestingCommand}">
                 <StackPanel Orientation="Horizontal" Spacing="13">
                   <Canvas Width="20" Height="20">
                     <Path Data="M3,2 V11 M3,15 V18 M1,11 H5 V15 H1 Z M10,2 V5 M10,9 V18 M8,5 H12 V9 H8 Z M17,2 V10 M17,14 V18 M15,10 H19 V14 H15 Z" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ContentPresenter}}" StrokeThickness="1.6" StrokeLineCap="Round" StrokeJoin="Round"/>
                   </Canvas>
-                  <TextBlock VerticalAlignment="Center" Text="Studio"/>
+                  <TextBlock VerticalAlignment="Center" Text="Haptics"/>
                 </StackPanel>
               </Button>
               <Border Height="1" Margin="8,15" Background="{DynamicResource CardBorderBrush}"/>

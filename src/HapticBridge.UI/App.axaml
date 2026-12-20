@@ -51,6 +51,16 @@
       <Setter Property="BorderBrush" Value="{DynamicResource ActionBrush}"/>
       <Setter Property="FontWeight" Value="SemiBold"/>
     </Style>
+    <Style Selector="Button.primary:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource ActionBrush}"/>
+      <Setter Property="Foreground" Value="{DynamicResource OnActionBrush}"/>
+      <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
+    </Style>
+    <Style Selector="Button.primary:pressed /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource ActionBrush}"/>
+      <Setter Property="Foreground" Value="{DynamicResource OnActionBrush}"/>
+      <Setter Property="BorderBrush" Value="{DynamicResource TextPrimaryBrush}"/>
+    </Style>
     <Style Selector="Button:disabled /template/ ContentPresenter#PART_ContentPresenter">
       <Setter Property="Background" Value="{DynamicResource DisabledBrush}"/>
       <Setter Property="BorderBrush" Value="{DynamicResource MutedEdgeBrush}"/>

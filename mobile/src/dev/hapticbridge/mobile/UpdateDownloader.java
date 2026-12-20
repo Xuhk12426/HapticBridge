@@ -15,6 +15,7 @@ import java.util.Locale;
 final class UpdateDownloader {
     interface Progress {
         void update(long completedBytes, long totalBytes);
+        default void verifying() { }
     }
 
     interface Cancellation {
@@ -33,6 +34,7 @@ final class UpdateDownloader {
             if (cancellation.cancelled()) throw new Cancelled();
             try {
                 transfer(asset, partial, progress, cancellation);
+                progress.verifying();
                 verify(partial, asset);
                 if (!partial.renameTo(target)) throw new Failure("The downloaded package could not be finalized.");
                 return target;

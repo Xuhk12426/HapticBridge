@@ -21,18 +21,18 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import dev.kishilab.diagnostics.GameplayCue
 import kotlinx.coroutines.delay
 
-@Composable internal fun CompanionScreen.Studio() {
+@Composable internal fun CompanionScreen.Diagnostics() {
     val s = main.studio
     var section by remember { mutableIntStateOf(main.diagnosticCategory) }
     Column {
         Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp,vertical = 6.dp),horizontalArrangement = Arrangement.spacedBy(14.dp),verticalAlignment = Alignment.CenterVertically) {
             EdgeButton(onClick = main::leaveDiagnostics) { Text("Back") }
-            Text("Studio", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
-            EdgeButton(onClick = main::stopLocal, enabled = s.stop.enabled) { Text("Stop") }
+            Text("Diagnostics", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
         }
-        Tabs(listOf("Input","Cues","Motion","Latency","Tools"), section) {
-            section = it
-            main.diagnosticCategory = it
+        val categories = listOf(0, 2, 3, 4)
+        Tabs(listOf("Input","Motion","Latency","Tools"), categories.indexOf(section).coerceAtLeast(0)) {
+            section = categories[it]
+            main.diagnosticCategory = section
             main.render()
         }
         EnterPanel(section,Modifier.weight(1f).align(Alignment.CenterHorizontally)) {
@@ -46,28 +46,8 @@ import kotlinx.coroutines.delay
                             .background(Color(0xff151e2a),RoundedCornerShape(10.dp)), update = { it.accent(color) })
                         Hint("Touch the pad above to test two contacts.")
                         Hint(s.controller.text)
-                        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Action("Grant USB",s.permission.enabled,main::grantController)
-                            Action("Connect",s.connect.enabled,main::connectUsb)
-                            Action("Disconnect",s.disconnect.enabled,main::disconnectUsb)
-                        }
-                        if (s.enableSensa.visible) Action(s.enableSensa.text,s.enableSensa.enabled,main::confirmSensa)
                     }
-                    1 -> {
-                        Heading(s.rendererLabel.text)
-                        Hint(s.diagnosticHardware.text)
-                        Level("Strength",s.strength.value,s.strength.enabled) {
-                            prefs.edit().putInt("strength",it).apply()
-                            main.setStrength(it)
-                            main.render()
-                        }
-                        Heading("Grip tests and effects")
-                        CueGrid()
-                        Text(s.selectedCue.text)
-                        Hint(s.selection.text)
-                        PlaybackActions()
-                        Waveforms()
-                    }
+
                     2 -> {
                         Heading("Motion sensors")
                         Hint(s.localMotion.text)
@@ -88,6 +68,24 @@ import kotlinx.coroutines.delay
             }
         }
     }
+}
+
+@Composable internal fun CompanionScreen.HapticsPage() {
+    Heading("Rendering")
+    RenderingSettings()
+    HorizontalDivider()
+    Mixer()
+    HorizontalDivider()
+    Heading("Local playback")
+    Hint(main.studio.diagnosticHardware.text)
+    CueGrid()
+    Text(main.studio.selectedCue.text, style = MaterialTheme.typography.bodyMedium)
+    Hint(main.studio.selection.text)
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Action("Play selected",main.studio.start.enabled,main::playLocal)
+        if (main.studio.stop.enabled) Action("Stop playback", action = main::stopLocal)
+    }
+    Waveforms()
 }
 
 @Composable private fun CompanionScreen.CueGrid() {
@@ -147,8 +145,6 @@ import kotlinx.coroutines.delay
     HorizontalDivider()
     Heading("Renderer")
     Hint(s.nativeDetails.text)
-    Waveforms()
-    PlaybackActions()
     Heading("Transport")
     for ((title,meters) in listOf("Source PCM" to s.source,"USB PCM" to s.output)) {
         Hint(title)
@@ -173,16 +169,15 @@ import kotlinx.coroutines.delay
     Action("USB capture",s.exportProbe.enabled,main::exportUsb)
     Action("Wireless diagnostics",action = main::exportHapticTrace)
     Action("Local test report",action = main::saveLocalReport)
-    Heading("Updates")
-    Updates()
+
 }
 
 @Composable internal fun CompanionScreen.TouchPanel(status: String) {
     val accent = MaterialTheme.colorScheme.primary.toArgb()
-    val pad = remember(accent,prefs.getBoolean("tapClick",false)) {
+    val pad = remember(accent,tapClick) {
         TouchFeedbackView(main,accent).apply {
             contentDescription = "DualSense touchpad"
-            setOnTouchListener(ControllerTouchpad(this,main.reports(),prefs.getBoolean("tapClick",false)))
+            setOnTouchListener(ControllerTouchpad(this,main.reports(),tapClick))
         }
     }
     var battery by remember { mutableIntStateOf(-1) }
@@ -207,6 +202,8 @@ import kotlinx.coroutines.delay
             EdgeButton({ show("Disconnect?") }) { Text("Disconnect") }
             if (battery in 0..100) Hint("$battery%")
         }
+        AudioToggle("PC audio", "standaloneAudio", prefs.getBoolean("audio", false)) { ListeningAudio.enabled = it }
+        if (ListeningAudio.enabled) AudioSettings()
         Hint(status)
         Hint(timing)
         key(pad) {

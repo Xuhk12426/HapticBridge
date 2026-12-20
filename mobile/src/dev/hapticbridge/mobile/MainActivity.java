@@ -95,7 +95,7 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
     private boolean startingService;
     private final ExecutorService updateWorker =
             Executors.newSingleThreadExecutor(task -> new Thread(task, "hapticbridge-updates"));
-    private android.app.AlertDialog updateDialog;
+    private UpdatePrompt updateDialog;
     private UpdateSettings.Store updateStore;
     private boolean updateBusy;
     private volatile boolean downloadCancelled;
@@ -115,7 +115,12 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
         companion = new CompanionScreen(this);
         savedHosts = new SavedHosts(this);
         motion = new PhoneMotion(this, reports());
-        ListeningAudio.enabled = companion.prefs.getBoolean("audio", false);
+        RenderingMode.selected = RenderingMode.saved(companion.prefs.getString("renderingMode", "V2"));
+        try { RenderingMode.preview = SensaPreviewTarget.valueOf(companion.prefs.getString("previewTarget", "V2")); }
+        catch (IllegalArgumentException ignored) { RenderingMode.preview = SensaPreviewTarget.V2; }
+        ListeningAudio.enabled = companion.prefs.getBoolean("standaloneAudio",
+                companion.prefs.getBoolean("audio", false));
+        ArtemisAudio.enabled = companion.prefs.getBoolean("artemisAudio", true);
         ListeningAudio.volume = companion.prefs.getInt("volume", 70);
         StreamingService.autoReconnect = companion.prefs.getBoolean("reconnect", true);
         inputManager = (InputManager)getSystemService(INPUT_SERVICE);
@@ -213,74 +218,63 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
         showDiagnostics();
     }
 
-    boolean canReviewSensa() { return usb.canReviewPreview() || usb.sensaCandidate() != null; }
+    boolean canChangeSensa() {
+        return !StreamingService.running && !startingService && !preparing && !usb.session.status().busy;
+    }
 
-    boolean canReviewSensaHardware() { return usb.sensaCandidate() != null; }
+    boolean canChangeRenderingMode() {
+        return !startingService && !preparing && !usb.session.status().busy &&
+                (!StreamingService.running || usb.attached() == null);
+    }
 
-    boolean previewSelected() { return usb != null && UsbController.previewTarget(usb.attached()) != null; }
+    String identifiedController() {
+        if (usb == null) return null;
+        UsbDevice device = usb.attached();
+        if (device == null) device = usb.sensaCandidate();
+        if (device == null) return null;
+        SensaHdProtocol.Route route = SensaHdProtocol.Route.identify(device.getVendorId(), device.getProductId());
+        return route == null ? "V2 Pro" : route.title;
+    }
 
-    boolean canChangeSensa() { return !StreamingService.running && !startingService && !preparing && !usb.session.status().busy; }
+    void rememberController() {
+        String name = identifiedController();
+        if (name != null && !name.equals(companion.prefs.getString("lastController", null)))
+            companion.prefs.edit().putString("lastController", name).remove("lastFirmware").apply();
+    }
 
-    void disableSensa() {
-        if (!canChangeSensa()) return;
+    void selectRenderingMode(int index) {
+        RenderingMode[] modes = RenderingMode.values();
+        if (index < 0 || index >= modes.length || !canChangeRenderingMode() || RenderingMode.selected == modes[index]) return;
         usb.revokeSensa();
+        RenderingMode.selected = modes[index];
+        companion.prefs.edit().putString("renderingMode", modes[index].name()).apply();
+        usb.refresh();
         refreshInput();
         render();
     }
 
-    String deviceDetails() {
-        UsbDevice active = usb.attached();
-        UsbDevice device = active != null ? active : usb.sensaCandidate();
-        if (device == null) return usb.unavailableReason();
-        SensaHdProtocol.Route route = SensaHdProtocol.Route.identify(device.getVendorId(), device.getProductId());
-        String selected = usb.approvalSummary();
-        String profile = route == null ? (previewSelected() ? selected : "Profile E · HyperSense") : selected == null ?
-                (StreamingService.running ? "Disconnect the PC before approval" : "Awaiting experimental approval") :
-                selected;
-        return (route == null ? usb.controllerName() : route.title) + "\n" +
-                String.format(Locale.ROOT, "USB %04X:%04X", device.getVendorId(), device.getProductId()) + "\n" + profile;
+    boolean needsSensaApproval() {
+        return RenderingMode.selected != RenderingMode.V2 && usb.sensaCandidate() != null &&
+                !UsbController.approvedSensa(usb.attached());
     }
 
     void confirmSensa() {
-        if (usb.canReviewPreview()) {
-            if (!canChangeSensa()) return;
-            SensaPreviewTarget[] targets = SensaPreviewTarget.values();
-            String[] labels = new String[targets.length + 1];
-            labels[0] = "Profile E · HyperSense Native (default)";
-            for (int i = 0; i < targets.length; i++) labels[i + 1] = "Profile G · " + targets[i].label;
-            new android.app.AlertDialog.Builder(this).setTitle("V2 Pro rendering")
-                    .setMessage("Profile G previews reconstructed effects through the V2 Pro PCM transport. " +
-                            "Other targets apply software limits only. Their physical actuators remain unverified.")
-                    .setItems(labels, (dialog, index) -> {
-                        if (!canChangeSensa()) return;
-                        if (index == 0) usb.revokeSensa();
-                        else usb.confirmPreview(targets[index - 1]);
-                        refreshInput();
-                        render();
-                    }).setNegativeButton("Cancel", null).show();
-            return;
-        }
         UsbDevice candidate = usb.sensaCandidate();
-        if (candidate == null || StreamingService.running || startingService) return;
+        if (candidate == null || !canChangeSensa() || RenderingMode.selected == RenderingMode.V2) return;
         SensaHdProtocol.Route route = SensaHdProtocol.Route.identify(candidate.getVendorId(), candidate.getProductId());
         if (route == null) return;
         EditText firmware = new EditText(this);
-        firmware.setHint(route == SensaHdProtocol.Route.PRO ? "2.0.0.0" : "Firmware version from Nexus");
-        firmware.setSingleLine();
+        firmware.setHint(route == SensaHdProtocol.Route.PRO ? "2.0.0.0" : "Version shown in Nexus");
+        firmware.setSingleLine(true);
         firmware.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(19)});
-        String setup = route == SensaHdProtocol.Route.XL_HID ?
-                "Checks the firmware layout, temporarily switches to design mode if needed, and attempts to restore it on exit." :
-                "Sends stream reports only. The first silent report must receive a matching echo.";
         android.app.AlertDialog dialog = new android.app.AlertDialog.Builder(this)
-                .setTitle(route.title + " · Experimental")
-                .setMessage(String.format(Locale.ROOT, "USB 1532:%04X · Interface 4\n", route.pid) +
-                        "Check the model and firmware in Razer Nexus, then close Nexus. " +
-                        (route == SensaHdProtocol.Route.PRO ? "Requires HID firmware 2.0.0.0. " :
-                        "No firmware revision has been physically verified by HapticBridge. ") +
-                        setup + "\n\nPhysical output and sustained limits are unknown. Start with a short test. " +
-                        "Approval lasts for this attachment only. Enter the installed firmware version.")
+                .setTitle("Enable " + route.title)
+                .setMessage("Check the installed firmware in Razer Nexus, then close Nexus. " +
+                        (route == SensaHdProtocol.Route.PRO ? "The Pro route requires 2.0.0.0. " : "") +
+                        "USB interface validation and acknowledgement are required. Physical output remains unverified. " +
+                        "Approval applies to this attachment only.")
                 .setView(firmware).setNegativeButton("Cancel", null)
-                .setPositiveButton("Review transport", null).show();
+                .setPositiveButton("Enable output", null).show();
         dialog.getButton(android.app.AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
             String revision = firmware.getText().toString().trim();
             if (!revision.matches("[0-9]{1,4}(\\.[0-9]{1,4}){1,3}") ||
@@ -289,18 +283,13 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
                 return;
             }
             dialog.dismiss();
-            SensaHdProtocol.Mode[] modes = route.modes();
-            String[] labels = new String[modes.length + 1];
-            for (int i = 0; i < modes.length; i++) labels[i] = modes[i].label;
-            labels[modes.length] = "Profile G · Universal custom provider (experimental)";
-            new android.app.AlertDialog.Builder(this).setTitle("Choose experimental Sensa HD path · " + revision)
-                    .setItems(labels, (choice, index) -> {
-                        if (!canChangeSensa()) return;
-                        if (index == modes.length) usb.confirmSensaUniversal(candidate, revision);
-                        else usb.confirmSensa(candidate, modes[index], revision);
-                        refreshInput();
-                        render();
-                    }).setNegativeButton("Cancel", null).show();
+            if (!canChangeSensa()) return;
+            companion.prefs.edit().putString("lastController", route.title).putString("lastFirmware", revision).apply();
+            if (RenderingMode.selected == RenderingMode.UNIVERSAL) usb.confirmSensaUniversal(candidate, revision);
+            else if (RenderingMode.selected == RenderingMode.SENSA)
+                usb.confirmSensa(candidate, dev.kishilab.diagnostics.SensaHdCapabilities.forApprovedRoute(route).mode, revision);
+            refreshInput();
+            render();
         });
     }
 
@@ -1140,6 +1129,8 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
         return StreamingService.rendererLabel(usb == null ? null : usb.attached());
     }
 
+    boolean previewSelected() { return usb != null && UsbController.previewTarget(usb.attached()) != null; }
+
     boolean sensaSelected() { return usb != null && UsbController.approvedSensa(usb.attached()); }
 
 
@@ -1168,6 +1159,7 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
             try {
                 clip = direct ? SensaHdOutput.prepare(source, level)
                         : FirmwareNativePreview.prepare(source, level, intensity);
+                clip = clip.atGrips(companion.prefs.getInt("left", 100), companion.prefs.getInt("right", 100));
             } catch (RuntimeException error) {
                 failure = "Could not prepare stereo PCM.";
             }
@@ -1231,6 +1223,7 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
 
     void render() {
         if (session == null) return;
+        rememberController();
         if (StreamingService.running) startingService = false;
         String connectedAddress = StreamingService.connectedAddress;
         if (StreamingService.authenticated && connectedAddress != null && pendingPairing != null) {
@@ -1260,9 +1253,9 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
                 StreamingService.controllerReports.status : pairingError);
         studio.wirelessConnect.setEnabled(!StreamingService.running && !usbCaptureRunning);
         studio.wirelessDisconnect.setEnabled(StreamingService.running);
-        boolean sensa = sensaSelected();
-        studio.enableSensa.setVisible(canReviewSensa());
-        studio.enableSensa.setText(usb.canReviewPreview() ? "Compare Profiles E and G" : "Review Sensa HD options");
+        boolean sensa = UsbController.approvedSensa(usb.attached());
+        studio.enableSensa.setVisible(needsSensaApproval());
+        studio.enableSensa.setText("Enable hardware output");
         studio.enableSensa.setEnabled(!state.busy && !StreamingService.running && !startingService);
         studio.controller.setText(usb.controllerName() + "\nUSB permission  " + label(state.permission)
                 + "\nConnection  " + label(state.connection)
@@ -1520,26 +1513,20 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
 
     private void showUpdateDialog(UpdateRelease release) {
         updatePrompted = release.tag;
-        StringBuilder message = new StringBuilder();
-        if (hasIntegratedLibrary())
-            message.append("This installation includes Artemis. Check the release notes for integration details before updating.\n\n");
-        message.append("Version ").append(release.tag).append("\n");
-        if (release.title != null && !release.title.equals(release.tag)) message.append(release.title).append("\n");
-        String notes = release.body == null ? "" : release.body.trim();
-        if (!notes.isEmpty()) message.append("\nRelease notes\n").append(notes);
-        ScrollView scroll = new ScrollView(this);
-        TextView body = new TextView(this);
-        body.setText(message.toString());
-        body.setTextSize(14);
-        body.setPadding(dp(16), dp(8), dp(16), dp(8));
-        scroll.addView(body);
-        updateDialog = new android.app.AlertDialog.Builder(this)
-                .setTitle("Update available")
-                .setView(scroll)
-                .setPositiveButton("Download and install", (ignored, which) -> startDownload(release))
-                .setNegativeButton("Release page", (ignored, which) -> openReleasePage(release))
-                .setNeutralButton("Later", (ignored, which) -> UpdateSettings.dismiss(updateStore, release.tag))
-                .show();
+        StringBuilder message = new StringBuilder("Version " + release.tag);
+        if (hasIntegratedLibrary()) message.append("\\nThis update includes Artemis.");
+        if (release.title != null && !release.title.equals(release.tag)) message.append("\\n").append(release.title);
+        if (release.body != null && !release.body.trim().isEmpty())
+            message.append("\\n\\nRelease notes\\n").append(release.body.trim());
+        updateDialog = new UpdatePrompt(this, "Update available", message.toString(),
+                "Download and install", () -> startDownload(release),
+                "Release page", () -> openReleasePage(release),
+                "Later", () -> UpdateSettings.dismiss(updateStore, release.tag), true).show();
+    }
+
+    private void updateNotice(String title, String message, String action, Runnable callback) {
+        updateDialog = new UpdatePrompt(this, title, message, action, callback,
+                "Close", null, null, null, true).show();
     }
 
     private void openReleasePage(UpdateRelease release) {
@@ -1553,12 +1540,8 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
 
     private void startDownload(UpdateRelease release) {
         if (!UpdateInstaller.installAllowed(this)) {
-            android.app.AlertDialog.Builder builder = new android.app.AlertDialog.Builder(this)
-                    .setTitle("Installation blocked")
-                    .setMessage("Android blocks updates from outside the store until this app is allowed to install unknown apps.")
-                    .setPositiveButton("Open settings", (ignored, which) -> startActivity(UpdateInstaller.unknownSourcesSettings(this)))
-                    .setNegativeButton("Close", null);
-            builder.show();
+            updateNotice("Installation permission", "Allow HapticBridge to install updates in Android settings, then try again.",
+                    "Open settings", () -> startActivity(UpdateInstaller.unknownSourcesSettings(this)));
             return;
         }
         String abi = null;
@@ -1568,29 +1551,13 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
             if (asset != null) { abi = supported; break; }
         }
         if (asset == null) {
-            android.app.AlertDialog.Builder builder = new android.app.AlertDialog.Builder(this)
-                    .setTitle("No package available")
-                    .setMessage("No Android package for " + abi + " is published for " + release.tag + ".")
-                    .setNegativeButton("Close", null);
-            builder.show();
+            updateNotice("No package available", "No Android package is available for this device.", "Close", null);
             return;
         }
-        android.widget.ProgressBar bar = new android.widget.ProgressBar(this);
-        bar.setMax(100);
-        TextView progress = new TextView(this);
-        progress.setPadding(0, dp(6), 0, 0);
-        LinearLayout content = new LinearLayout(this);
-        content.setOrientation(LinearLayout.VERTICAL);
-        content.setPadding(dp(16), dp(8), dp(16), dp(4));
-        content.addView(bar, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
-        content.addView(progress);
         downloadCancelled = false;
-        android.app.AlertDialog dialog = new android.app.AlertDialog.Builder(this)
-                .setTitle("Downloading " + release.tag)
-                .setView(content)
-                .setCancelable(false)
-                .setNeutralButton("Cancel", (ignored, which) -> downloadCancelled = true)
-                .show();
+        UpdatePrompt dialog = new UpdatePrompt(this, "Downloading " + release.tag, "The package will be verified before installation.",
+                null, null, "Cancel", () -> downloadCancelled = true, null, null, false).show();
+        dialog.progress("Starting download", -1);
         updateDialog = dialog;
         final UpdateRelease.Asset selected = asset;
         final File target = new File(getCacheDir(), "hapticbridge-update-" + release.tag + "-" + abi + ".apk");
@@ -1599,26 +1566,27 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
             if (file.isFile() && file.getName().startsWith("hapticbridge-update-") && !file.equals(target)) file.delete();
         updateWorker.execute(() -> {
             try {
-                UpdateDownloader.download(selected, target, (done, total) -> main.post(() -> {
-                    if (total < 0) bar.setIndeterminate(true);
-                    else {
-                        bar.setIndeterminate(false);
-                        bar.setProgress(UpdateDownloader.percent(done, total));
+                UpdateDownloader.download(selected, target, new UpdateDownloader.Progress() {
+                    private long lastUpdate;
+                    @Override public void update(long done, long total) {
+                        long now = SystemClock.uptimeMillis();
+                        if (now - lastUpdate < 100 && done != total) return;
+                        lastUpdate = now;
+                        main.post(() -> dialog.progress(UpdateDownloader.formatBytes(done) + " / " +
+                                UpdateDownloader.formatBytes(total), total > 0 ? (float)done / total : -1));
                     }
-                    progress.setText(UpdateDownloader.formatBytes(done) + " of " + UpdateDownloader.formatBytes(total));
-                }), () -> downloadCancelled);
+                    @Override public void verifying() {
+                        main.post(() -> dialog.progress("Verifying checksum", -1));
+                    }
+                }, () -> downloadCancelled);
                 main.post(() -> { dialog.dismiss(); finishDownload(release, target); });
             } catch (UpdateDownloader.Failure failure) {
                 main.post(() -> {
                     dialog.dismiss();
                     studio.updateStatus.setText(failure.userMessage);
-                    android.app.AlertDialog.Builder builder = new android.app.AlertDialog.Builder(this)
-                            .setTitle(failure instanceof UpdateDownloader.Cancelled ? "Download cancelled" : "Download failed")
-                            .setMessage(failure.userMessage)
-                            .setNegativeButton("Close", null);
-                    if (!(failure instanceof UpdateDownloader.Cancelled))
-                        builder.setPositiveButton("Retry", (ignored, which) -> startDownload(release));
-                    builder.show();
+                    if (failure instanceof UpdateDownloader.Cancelled)
+                        updateNotice("Download cancelled", failure.userMessage, "Done", null);
+                    else updateNotice("Download failed", failure.userMessage, "Retry", () -> startDownload(release));
                 });
             }
         });
@@ -1626,14 +1594,17 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
 
     private void finishDownload(UpdateRelease release, File apk) {
         if (destroyed) return;
+        UpdatePrompt preparing = new UpdatePrompt(this, "Preparing installation",
+                "Checking the package identity, version and signing certificate.",
+                null, null, null, null, null, null, false).show();
+        preparing.progress("Verifying package", -1);
+        updateDialog = preparing;
         updateWorker.execute(() -> UpdateInstaller.install(this, apk, release, (message, success) -> main.post(() -> {
             if (destroyed) return;
+            preparing.dismiss();
             studio.updateStatus.setText(message);
-            android.app.AlertDialog.Builder builder = new android.app.AlertDialog.Builder(this)
-                    .setTitle(success ? "Update ready" : "Installation failed")
-                    .setMessage(message)
-                    .setPositiveButton("Close", null);
-            builder.show();
+            if (success) updateNotice("Update ready", message, "Done", null);
+            else updateNotice("Installation failed", message, "Retry", () -> startDownload(release));
         })));
     }
 
