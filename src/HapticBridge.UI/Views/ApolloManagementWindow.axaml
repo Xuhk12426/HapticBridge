@@ -26,7 +26,7 @@
                 </StackPanel>
                 <StackPanel x:Name="DevicesPanel" IsVisible="False">
                     <TextBlock Text="Pair a phone" FontSize="22" FontWeight="SemiBold" />
-                    <TextBlock Text="Select this PC in Artemis, then enter the four-digit PIN it shows."
+                    <TextBlock Text="Enter the four-digit PIN from Artemis. Pairing lets this phone launch apps on your PC."
                                TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,4,0,10" />
                     <TextBlock Text="Device name" />
                     <TextBox x:Name="DeviceName" Text="Artemis" MaxLength="64" Margin="0,4,0,8"

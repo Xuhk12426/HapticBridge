@@ -102,7 +102,7 @@ public sealed class ApolloAdminClient : IDisposable
             throw new InvalidOperationException("Apollo did not create a sign-in session.");
     }
 
-    public async Task<IReadOnlyList<ApolloPairedDevice>> ReadDevicesAsync()
+    private async Task<JsonElement> ReadClientRowsAsync()
     {
         using var response = await _http.GetAsync("/api/clients/list").ConfigureAwait(false);
         CheckResponse(response);
@@ -111,6 +111,12 @@ public sealed class ApolloAdminClient : IDisposable
             !payload.RootElement.TryGetProperty("named_certs", out var devices) || devices.ValueKind != JsonValueKind.Array)
             throw new InvalidOperationException("Apollo did not return a paired-device list.");
 
+        return devices.Clone();
+    }
+
+    public async Task<IReadOnlyList<ApolloPairedDevice>> ReadDevicesAsync()
+    {
+        var devices = await ReadClientRowsAsync().ConfigureAwait(false);
         var result = new List<ApolloPairedDevice>();
         foreach (var item in devices.EnumerateArray())
         {
@@ -129,6 +135,57 @@ public sealed class ApolloAdminClient : IDisposable
             throw new ArgumentException("Enter the four-digit PIN shown in Artemis.");
         return PostCheckedAsync("/api/pin", new { pin, name },
             "Apollo declined the PIN. Select this PC in Artemis again and use the PIN it currently shows.");
+    }
+
+    // /api/pin acknowledges a pending exchange without identifying the paired client.
+    // Correlate the completed exchange by an unpredictable, single-use device name.
+    private const uint LaunchApps = 0x04000000;
+    public async Task<bool> PairForStreamingAsync(string pin, string name, CancellationToken cancellation = default)
+    {
+        var existing = (await ReadDevicesAsync().ConfigureAwait(false)).Select(d => d.Id)
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var marker = "Artemis-" + Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(12));
+        cancellation.ThrowIfCancellationRequested();
+        await PairAsync(pin, marker).ConfigureAwait(false);
+        for (int attempt = 0; attempt < 12; attempt++)
+        {
+            await Task.Delay(350, cancellation).ConfigureAwait(false);
+            var rows = (await ReadClientRowsAsync().ConfigureAwait(false)).EnumerateArray().ToArray();
+            var matches = rows.Where(row => ReadString(row, "name") == marker).ToArray();
+            if (matches.Length == 0) continue;
+            if (matches.Length != 1) return false;
+            var row = matches[0];
+            var id = ReadString(row, "uuid");
+            if (string.IsNullOrWhiteSpace(id) || existing.Contains(id) ||
+                rows.Count(item => string.Equals(ReadString(item, "uuid"), id, StringComparison.OrdinalIgnoreCase)) != 1 ||
+                !row.TryGetProperty("perm", out var mask) || mask.ValueKind != JsonValueKind.Number || !mask.TryGetUInt32(out var permissions) ||
+                ReadString(row, "display_mode") is not string displayMode) return false;
+            var update = new Dictionary<string, object>
+            {
+                ["uuid"] = id, ["name"] = name, ["perm"] = permissions | LaunchApps,
+                ["display_mode"] = displayMode
+            };
+            foreach (var field in new[] { "enable_legacy_ordering", "allow_client_commands", "always_use_virtual_display" })
+            {
+                if (!row.TryGetProperty(field, out var setting) ||
+                    setting.ValueKind is not (JsonValueKind.False or JsonValueKind.True)) return false;
+                update[field] = setting.GetBoolean();
+            }
+            foreach (var field in new[] { "do", "undo" })
+            {
+                if (row.TryGetProperty(field, out var commands) &&
+                    (commands.ValueKind != JsonValueKind.Array || commands.GetArrayLength() != 0)) return false;
+                update[field] = Array.Empty<object>();
+            }
+            cancellation.ThrowIfCancellationRequested();
+            await PostCheckedAsync("/api/clients/update", update,
+                "Pairing completed. Check Launch Apps for this phone in Apollo.").ConfigureAwait(false);
+            var saved = await ReadClientRowsAsync().ConfigureAwait(false);
+            return saved.EnumerateArray().Any(item => ReadString(item, "uuid") == id &&
+                ReadString(item, "name") == name && item.TryGetProperty("perm", out var value) &&
+                value.ValueKind == JsonValueKind.Number && value.TryGetUInt32(out var actual) && actual == (permissions | LaunchApps));
+        }
+        return false;
     }
 
     public Task ForgetAsync(string id) =>

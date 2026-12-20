@@ -102,9 +102,10 @@ public partial class ApolloManagementWindow : UserControl
             string name = DeviceName.Text?.Trim() ?? "";
             string code = Pin.Text?.Trim() ?? "";
             Pin.Clear();
-            await _client.PairAsync(code, name.Length == 0 ? "Artemis" : name);
+            bool enabled = await _client.PairForStreamingAsync(code, name.Length == 0 ? "Artemis" : name);
             ShowDevices(await _client.ReadDevicesAsync());
-            Notice.Text = "PIN accepted. Finish pairing on your phone, then refresh the list to check.";
+            Notice.Text = enabled ? "Phone paired · Launch Apps enabled." :
+                "PIN accepted. Refresh the device list. If paired, check Launch Apps for this phone in Apollo.";
         });
     }
 

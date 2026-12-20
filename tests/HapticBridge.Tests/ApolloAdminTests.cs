@@ -59,6 +59,56 @@ public sealed class ApolloAdminTests
         StringAssert.Contains(routes[4].Body, "\"uuid\":\"tablet\"");
     }
 
+    [DataTestMethod]
+    [DataRow("new", true)]
+    [DataRow("existing", false)]
+    [DataRow("ambiguous", false)]
+    [DataRow("incomplete", false)]
+    public async Task LaunchGrantTargetsOnlyFreshCompletedPairing(string scenario, bool expected)
+    {
+        string? marker = null;
+        int updates = 0;
+        using var client = new ApolloAdminClient(new HttpClient(new FakeApollo(async request =>
+        {
+            object payload = new { status = true };
+            if (request.RequestUri!.AbsolutePath == "/api/pin")
+            {
+                using var body = System.Text.Json.JsonDocument.Parse(await request.Content!.ReadAsStringAsync());
+                marker = body.RootElement.GetProperty("name").GetString();
+                Assert.AreNotEqual("Phone", marker);
+            }
+            else if (request.RequestUri.AbsolutePath == "/api/clients/list")
+            {
+                var rows = new List<object> { new { name = "Phone", uuid = "old" } };
+                if (marker != null)
+                {
+                    rows.Add(new { name = updates == 0 ? marker : "Phone", uuid = scenario == "existing" ? "old" : "new",
+                        perm = updates == 0 ? 0x03000100 : 0x07000100, display_mode = scenario == "incomplete" ? null : "1080p",
+                        enable_legacy_ordering = false, allow_client_commands = false, always_use_virtual_display = true });
+                    if (scenario == "ambiguous") rows.Add(new { name = marker, uuid = "other" });
+                }
+                payload = new { status = true, named_certs = rows };
+            }
+            else
+            {
+                Assert.AreEqual("/api/clients/update", request.RequestUri.AbsolutePath);
+                updates++;
+                using var body = System.Text.Json.JsonDocument.Parse(await request.Content!.ReadAsStringAsync());
+                var row = body.RootElement;
+                Assert.AreEqual("new", row.GetProperty("uuid").GetString());
+                Assert.AreEqual("Phone", row.GetProperty("name").GetString());
+                Assert.AreEqual(0x07000100, row.GetProperty("perm").GetInt32());
+                Assert.AreEqual("1080p", row.GetProperty("display_mode").GetString());
+                Assert.IsFalse(row.GetProperty("allow_client_commands").GetBoolean());
+                Assert.IsTrue(row.GetProperty("always_use_virtual_display").GetBoolean());
+            }
+            return new HttpResponseMessage(HttpStatusCode.OK)
+                { Content = new StringContent(System.Text.Json.JsonSerializer.Serialize(payload)) };
+        })) { BaseAddress = new Uri("https://localhost:47990/") });
+        Assert.AreEqual(expected, await client.PairForStreamingAsync("0123", "Phone"));
+        Assert.AreEqual(expected ? 1 : 0, updates);
+    }
+
     [TestMethod]
     public async Task RejectedSignInAndRedirectDoNotBecomeSuccessfulRequests()
     {
