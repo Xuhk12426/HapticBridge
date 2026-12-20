@@ -144,6 +144,9 @@ public partial class DualSenseWirelessPanel : UserControl
         { _startupError = error.Message; Refresh(); }
     }
 
+    internal string? CompanionName => _server?.ConnectedPhone?.Name;
+    internal void RecordApolloStage(string stage) => _server?.RecordApolloStage(stage);
+
     internal string SessionReport()
     {
         using var process = System.Diagnostics.Process.GetCurrentProcess();

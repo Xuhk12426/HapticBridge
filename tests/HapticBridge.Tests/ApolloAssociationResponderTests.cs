@@ -11,6 +11,30 @@ namespace HapticBridge.Tests;
 [TestClass]
 public sealed class ApolloAssociationResponderTests
 {
+    [TestMethod]
+    public async Task LiveInstalledHostIdentity()
+    {
+        if (Environment.GetEnvironmentVariable("HB_LIVE_APOLLO") != "1") Assert.Inconclusive("Opt-in live host");
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(12));
+        var client = new ApolloHostClient(new ApolloIntegration());
+        var identity = await client.ReadLocalIdentityAsync(timeout.Token);
+        Assert.IsNotNull(identity);
+        Assert.AreEqual(64, identity.CertificatePin.Length);
+        using var socket = new System.Net.Sockets.TcpClient();
+        await socket.ConnectAsync(IPAddress.Loopback, 47984, timeout.Token);
+        using var tls = new System.Net.Security.SslStream(socket.GetStream(), false,
+            (_, certificate, _, _) => certificate != null &&
+                certificate.GetCertHashString(HashAlgorithmName.SHA256).Equals(identity.CertificatePin,
+                    StringComparison.OrdinalIgnoreCase));
+        await tls.AuthenticateAsClientAsync(new System.Net.Security.SslClientAuthenticationOptions
+            { TargetHost = "localhost" }, timeout.Token);
+        using var request = new CancellationTokenSource(TimeSpan.FromSeconds(3));
+        await using var server = NewServer();
+        var response = await ApolloAssociationResponder.RespondAsync(server, client.ReadLocalIdentityAsync,
+            identity.Uuid, identity.CertificatePin, request.Token);
+        Assert.AreEqual(WirelessAssociationStatus.Success, response.Status);
+    }
+
     private const string Uuid = "e44d8eab-3192-47d4-bfca-68c150f4f457";
     private const string Pin = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
 

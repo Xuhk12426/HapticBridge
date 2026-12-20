@@ -48,7 +48,7 @@ import androidx.compose.ui.unit.dp
         contentPadding = PaddingValues(horizontal = if (chosen != null) 9.dp else 14.dp, vertical = 9.dp), content = content)
 }
 
-internal enum class Mark { Play, Studio, Devices, Monitor, Phone, Sound, Input, Motion, Latency, Tools, Next, Lock, Radio }
+internal enum class Mark { Play, Studio, Devices, Monitor, Phone, Sound, Input, Motion, Latency, Tools, Next, Lock, Radio, Refresh }
 
 @Composable internal fun Glyph(mark: Mark, color: Color, modifier: Modifier = Modifier) {
     Canvas(modifier.size(22.dp)) {
@@ -62,6 +62,11 @@ internal enum class Mark { Play, Studio, Devices, Monitor, Phone, Sound, Input, 
             fun box(x: Float,y: Float,w: Float,h: Float) =
                 drawRoundRect(color,Offset(x,y),Size(w,h),CornerRadius(2.5f),style = pen)
             when (mark) {
+                Mark.Refresh -> {
+                    drawArc(color, -45f, 285f, false, Offset(4f,4f),
+                        androidx.compose.ui.geometry.Size(16f,16f), style = pen)
+                    line(13,7,18,7,18,2)
+                }
                 Mark.Play -> { box(2f,4f,20f,16f); line(10,9,15,12,10,15,10,9) }
                 Mark.Studio -> {
                     line(4,4,4,12); box(2f,12f,4f,4f); line(4,16,4,20)

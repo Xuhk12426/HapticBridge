@@ -485,6 +485,52 @@ dependencies {
     dashboard_controls(output)
     hosts = runpy.run_path(str(Path(__file__).with_name("integrate_hosts.py")))
     hosts["integrate_hosts"](output, replace_once)
+    replace_once(output / "app/src/main/java/com/limelight/ProfilesActivity.java",
+                 "setContentView(R.layout.activity_profiles);",
+                 'setContentView(R.layout.activity_profiles);\n        setTitle("Streaming profiles");')
+    res = output / "app/src/main/res"
+    strings = res / "values/strings.xml"
+    labels = strings.read_text(encoding="utf-8")
+    labels = labels.replace("New Profile", "New streaming profile").replace("Edit Profile", "Edit streaming profile")
+    strings.write_text(labels.replace(">Profiles<", ">Streaming profiles<"), encoding="utf-8")
+    for layout in ("activity_profiles.xml", "row_profile.xml"):
+        path = res / "layout" / layout
+        xml = path.read_text(encoding="utf-8")
+        xml = xml.replace('android:textColor="#CCCCCC"', 'android:textColor="?android:attr/textColorSecondary"')
+        xml = xml.replace('android:textColor="#FFFFFF"', 'android:textColor="?android:attr/textColorPrimary"')
+        path.write_text(xml, encoding="utf-8")
+    replace_once(res / "layout/activity_profiles.xml", 'android:id="@+id/profilesDescription"',
+                 """android:id="@+id/streamingHeading"
+        android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:layout_marginHorizontal="16dp" android:layout_marginTop="12dp"
+        android:text="Streaming profiles" android:textSize="20sp" android:textStyle="bold"
+        android:textColor="?android:attr/textColorPrimary" />
+    <TextView
+        android:id="@+id/profilesDescription"
+        android:layout_below="@id/streamingHeading" """)
+    replace_once(res / "layout/activity_profiles.xml", 'android:layout_centerInParent="true"',
+                 'android:layout_below="@id/profilesDescription" android:layout_centerHorizontal="true" android:layout_marginTop="16dp"')
+    replace_once(res / "layout/activity_edit_profile.xml", 'android:layout_height="?attr/actionBarSize" />',
+                 """android:layout_height="wrap_content" android:minHeight="?attr/actionBarSize">
+        <TextView android:id="@+id/streamingTitle" android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:textSize="16sp" android:maxLines="2"
+            android:ellipsize="end" android:textColor="?android:attr/textColorPrimary" />
+    </androidx.appcompat.widget.Toolbar>""")
+    editor = output / "app/src/main/java/com/limelight/EditProfileActivity.java"
+    replace_once(editor, "setSupportActionBar(toolbar);",
+                 "setSupportActionBar(toolbar);\n        getSupportActionBar().setDisplayShowTitleEnabled(false);")
+    replace_once(editor, "    protected void onCreate(Bundle savedInstanceState) {",
+                 """    public void setTitle(CharSequence title) {
+        super.setTitle(title);
+        android.widget.TextView label = findViewById(R.id.streamingTitle);
+        if (label != null) label.setText(title);
+    }
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {""")
+    for layout in ("activity_profiles.xml", "activity_edit_profile.xml"):
+        replace_once(res / "layout" / layout, 'android:layout_width="match_parent"\n    android:layout_height="match_parent"',
+                     'android:background="?android:attr/colorBackground"\n    android:layout_width="match_parent"\n    android:layout_height="match_parent"')
     # Keep alternate launch routes and the Artemis USB driver out of the integrated build.
     merged = ET.parse(manifest)
     app = merged.find("application")

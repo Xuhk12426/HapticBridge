@@ -61,6 +61,10 @@ public final class UpdateTests {
     }
 
     private static void releaseSelection() {
+        List<UpdateRelease> next = Arrays.asList(
+                releaseWithAssets("v2.6.2-alpha.6", true, "HapticBridge-Mobile-2.6.2-alpha.6-arm64-v8a.apk"));
+        expect(UpdatePolicy.pick(next, UpdateVersion.parse("2.6.2-alpha.5"), true) != null,
+                "Alpha 5 must select Alpha 6.");
         List<UpdateRelease> alpha5 = Arrays.asList(
                 releaseWithAssets("v2.6.2-alpha.5", true, "HapticBridge-Mobile-2.6.2-alpha.5-arm64-v8a.apk"));
         for (String installed : new String[]{"2.6.1", "2.6.2-alpha.3", "2.6.2-alpha.4"}) {

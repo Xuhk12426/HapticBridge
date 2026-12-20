@@ -121,8 +121,51 @@ def integrate_hosts(output, replace):
     text = text.replace("        pcGridAdapter.notifyDataSetChanged();\n",
                         "        pcGridAdapter.notifyDataSetChanged();\n        refreshHostUi();\n")
     pc.write_text(text, encoding="utf-8")
+    # Keep upstream dismissal, focus, Help and closeDialogs semantics for PIN and stream errors.
+    replace(pc, "import android.app.AlertDialog;", "import androidx.appcompat.app.AlertDialog;")
+    replace(pc, "new AlertDialog.Builder(context)",
+            "new com.google.android.material.dialog.MaterialAlertDialogBuilder(new android.view.ContextThemeWrapper(context, com.google.android.material.R.style.Theme_Material3_DayNight))")
+    dialogs = java / "utils/Dialog.java"
+    replace(dialogs, "import android.app.AlertDialog;", "import androidx.appcompat.app.AlertDialog;")
+    replace(dialogs, "new AlertDialog.Builder(activity).create()",
+            "new com.google.android.material.dialog.MaterialAlertDialogBuilder(new android.view.ContextThemeWrapper(activity, com.google.android.material.R.style.Theme_Material3_DayNight)).create()")
+    replace(java / "EditProfileActivity.java", "new AlertDialog.Builder(this)",
+            "new com.google.android.material.dialog.MaterialAlertDialogBuilder(new android.view.ContextThemeWrapper(this, com.google.android.material.R.style.Theme_Material3_DayNight))")
 
     manager = java / "computers/ComputerManagerService.java"
+    # Persist the certificate at successful PIN exchange, before a fresh poll or process exit.
+    replace(pc, "managerBinder.getComputer(computer.uuid).serverCert = pm.getPairedCert();",
+            """if (managerBinder == null || !managerBinder.savePairing(computer.uuid, pm.getPairedCert())) {
+                                success = false;
+                                throw new IOException("Apollo pairing could not be saved. Refresh the host and retry.");
+                            }""")
+    replace(manager, "        public ComputerDetails getComputer(String uuid) {",
+            """        public boolean savePairing(String uuid, java.security.cert.X509Certificate certificate) {
+            if (certificate == null || !getLocalDatabaseReference()) return false;
+            try {
+                synchronized (pollingTuples) {
+                    ComputerDetails known = getComputer(uuid);
+                    if (known == null || !dbManager.saveCertificate(uuid, certificate)) return false;
+                    known.serverCert = certificate;
+                    return true;
+                }
+            } finally { releaseLocalDatabaseReference(); }
+        }
+
+        public ComputerDetails getComputer(String uuid) {""")
+    replace(java / "computers/ComputerDatabaseManager.java", "    public boolean updateComputer(ComputerDetails details) {",
+            """    boolean saveCertificate(String uuid, X509Certificate certificate) {
+        ContentValues values = new ContentValues();
+        try {
+            values.put(SERVER_CERT_COLUMN_NAME, certificate.getEncoded());
+            return computerDb.update(COMPUTER_TABLE_NAME, values, COMPUTER_UUID_COLUMN_NAME + " = ?",
+                    new String[] { uuid }) == 1;
+        } catch (CertificateEncodingException | android.database.sqlite.SQLiteException error) {
+            return false;
+        }
+    }
+
+    public boolean updateComputer(ComputerDetails details) {""")
     replace(manager, "    private ComputerDatabaseManager dbManager;",
             """    private ComputerDatabaseManager dbManager;
     private final java.util.Set<String> savedAtStartup = new java.util.HashSet<>();
@@ -156,7 +199,8 @@ def integrate_hosts(output, replace):
             if (isDestroyed() || isFinishing() || pending == null || pending != blockingLoadSpinner) return;
             pending.dismiss();
             blockingLoadSpinner = null;
-            new android.app.AlertDialog.Builder(this)
+            new com.google.android.material.dialog.MaterialAlertDialogBuilder(
+                    new android.view.ContextThemeWrapper(this, com.google.android.material.R.style.Theme_Material3_DayNight))
                     .setTitle("Apollo library unavailable")
                     .setMessage("Check Apollo and the selected Wi-Fi connection, then retry.")
                     .setPositiveButton("Retry", (dialog, which) -> recreate())

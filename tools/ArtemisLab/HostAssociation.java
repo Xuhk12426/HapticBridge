@@ -69,7 +69,7 @@ public final class HostAssociation {
         if (result.status != 0) {
             String reason;
             if (result.status == 1) reason = "Update Windows HapticBridge to enable automatic Apollo association.";
-            else if (result.status == 2) reason = "Windows could not read its local Apollo identity. Start Apollo and retry.";
+            else if (result.status == 2) reason = "Windows could not verify Apollo. Check Remote play on your PC and make sure the local Apollo web UI responds, then retry.";
             else if (result.status == 3) reason = "The selected Apollo host does not match the Apollo installation on this PC.";
             else if (result.status == 4) reason = "Windows rejected the Apollo association request.";
             else if (result.status == 5) reason = "Association is busy. Wait a moment and retry.";

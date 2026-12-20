@@ -286,6 +286,7 @@
                               </StackPanel>
                               <StackPanel x:Name="PairingStep" Grid.Column="1" Margin="0,0,18,12">
                             <TextBlock Text="Artemis pairing" Classes="section" Margin="0,0,0,10" />
+                            <TextBlock x:Name="CompanionClient" Classes="copy" Margin="0,0,0,6" />
                             <Expander Header="Find or copy a PC address" Margin="0,0,0,6">
                                 <StackPanel Margin="0,8,0,0">
                             <TextBlock Text="{Binding ApolloSettings.AddressHint}" Classes="copy" />
@@ -313,8 +314,8 @@
                             <TextBlock Text="Select this PC in Artemis. Enter its PIN here after first-time Apollo setup." Classes="copy" Margin="0,5,0,10" />
                             <WrapPanel>
                             <Button Content="Open Apollo web UI" Command="{Binding ApolloSettings.OpenWebUiCommand}" Margin="0,0,8,6" />
-                            <Button Classes="primary" x:Name="PairArtemis" Content="Enter Artemis PIN or manage devices" Command="{Binding ApolloSettings.OpenIntegratedPairingCommand}" HorizontalAlignment="Left" Margin="0,0,0,6" />
                             </WrapPanel>
+                            <ContentControl x:Name="InlinePairing" HorizontalContentAlignment="Stretch" />
                             <TextBlock Text="{Binding ApolloSettings.ActionStatus}" Classes="copy" />
                               </StackPanel>
                             </Grid>

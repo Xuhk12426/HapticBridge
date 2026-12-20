@@ -8,6 +8,8 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asImageBitmap
@@ -36,10 +38,10 @@ class ArtemisHostUi(private val activity: Activity, private val actions: Actions
                                 style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
                         }
                         HorizontalDivider()
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             Action("Add host") { actions.action("", "add") }
                             Action("Stream settings") { actions.action("", "settings") }
-                            Action("Profiles") { actions.action("", "profiles") }
+                            Action("Streaming profiles") { actions.action("", "profiles") }
                         }
                         var audio by remember { mutableStateOf(preferences.getBoolean("artemisAudio", true)) }
                         Toggle("Artemis audio", audio) {
@@ -48,14 +50,25 @@ class ArtemisHostUi(private val activity: Activity, private val actions: Actions
                             ArtemisAudio.enabled = it
                         }
                         HorizontalDivider()
-                        Heading("Hosts")
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                            Box(Modifier.weight(1f)) { Heading("Hosts") }
+                            var refreshing by remember { mutableStateOf(false) }
+                            if (discoveryState == 1) CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
+                            IconButton(onClick = {
+                                if (!refreshing) {
+                                    refreshing = true
+                                    actions.action("", "retry")
+                                }
+                            }, enabled = !refreshing, modifier = Modifier.size(48.dp).semantics {
+                                contentDescription = "Refresh hosts"
+                            }) { Glyph(Mark.Refresh, MaterialTheme.colorScheme.primary) }
+                        }
                         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
                             Hint(when (discoveryState) {
                                 1 -> "Searching the local network for Apollo hosts…"
                                 2 -> "Local discovery failed. Check Wi-Fi and refresh."
                                 else -> "Host discovery is paused."
                             })
-                            EdgeButton({ actions.action("", "retry") }) { Text("Refresh") }
                             hosts.forEach { host ->
                                 key(host.id) { Host(host) }
                                 HorizontalDivider()
@@ -104,5 +117,45 @@ class ArtemisHostUi(private val activity: Activity, private val actions: Actions
                 }
             }
         }
+    }
+}
+
+internal object AssociationDialog {
+    @JvmStatic fun show(parent: Activity, error: String?, resolve: Runnable?, retry: Runnable?, cancel: Runnable?): Runnable {
+        val view = ComposeView(parent)
+        val theme = CompanionScreen(parent)
+        val close = Runnable { (view.parent as? android.view.ViewGroup)?.removeView(view) }
+        fun finish(action: Runnable?) {
+            if (view.parent == null) return
+            close.run()
+            action?.run()
+        }
+        view.setContent {
+            theme.Theme {
+                AlertDialog(
+                    onDismissRequest = { if (error != null) finish(null) },
+                    title = { Text(if (error == null) "Verifying Apollo host" else "Apollo association needs attention") },
+                    text = {
+                        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            Text(error ?: "Checking the paired Apollo host with Windows HapticBridge…")
+                            if (error == null) LinearProgressIndicator(Modifier.fillMaxWidth())
+                        }
+                    },
+                    confirmButton = {
+                        if (retry != null) Button(onClick = { finish(retry) }) { Text("Retry") }
+                        else if (cancel != null) TextButton(onClick = { finish(cancel) }) { Text("Cancel") }
+                        else Button(onClick = { finish(resolve) }) { Text("Resolve connection") }
+                    },
+                    dismissButton = {
+                        if (error != null) {
+                            TextButton(onClick = { finish(null) }) { Text("Close") }
+                            if (retry != null) TextButton(onClick = { finish(resolve) }) { Text("Resolve connection") }
+                        }
+                    }
+                )
+            }
+        }
+        parent.addContentView(view, android.view.ViewGroup.LayoutParams(1, 1))
+        return close
     }
 }

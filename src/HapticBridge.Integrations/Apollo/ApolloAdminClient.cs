@@ -15,6 +15,15 @@ public sealed record ApolloPairedDevice(string Id, string Name, bool Connected)
 public sealed class ApolloAdminClient : IDisposable
 {
     private readonly HttpClient _http;
+    private string? _verifiedPin;
+
+    internal async Task<string> ReadVerifiedPinAsync(CancellationToken cancellation)
+    {
+        // Even a login challenge completes TLS. No credentials or cookies are needed.
+        using var response = await _http.GetAsync("/", HttpCompletionOption.ResponseHeadersRead, cancellation)
+            .ConfigureAwait(false);
+        return _verifiedPin ?? throw new IOException("Apollo TLS identity unavailable.");
+    }
     private readonly CookieContainer? _cookies;
 
     public ApolloAdminClient(Uri webUi, string certificatePath)
@@ -67,7 +76,9 @@ public sealed class ApolloAdminClient : IDisposable
             var actual = certificate.GetCertHash(HashAlgorithmName.SHA256);
             // An initial pin may be learned only after the TCP callback verifies installed Apollo.
             var expected = Interlocked.CompareExchange(ref pin, actual, null) ?? actual;
-            return CryptographicOperations.FixedTimeEquals(actual, expected);
+            if (!CryptographicOperations.FixedTimeEquals(actual, expected)) return false;
+            _verifiedPin = Convert.ToHexStringLower(actual);
+            return true;
         };
         _http = new HttpClient(handler)
         {

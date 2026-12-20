@@ -228,7 +228,8 @@ public partial class MainWindow : Window
             PadChoice.IsChecked = true;
             viewModel.ShowTestingCommand.Execute(null);
         };
-        if (apolloHost is not null) WirelessPanel.ReadLocalApolloIdentity = apolloHost.ReadLocalIdentityAsync;
+        if (apolloHost is not null) WirelessPanel.ReadLocalApolloIdentity = token =>
+            apolloHost.ReadLocalIdentityAsync(token, WirelessPanel.RecordApolloStage);
         WirelessPanel.HasActiveTest = () => viewModel.HasActiveControllerTest;
         var ownership = new ControllerModeOwnership();
         WirelessPanel.Ownership = ownership;
@@ -252,6 +253,42 @@ public partial class MainWindow : Window
 
         if (viewModel.ApolloSettings is { } apollo)
         {
+            ApolloAdminClient? pairing = null;
+            ApolloHostStatus? current = null;
+            void UpdatePairing(object? sender, System.ComponentModel.PropertyChangedEventArgs args)
+            {
+                if (args.PropertyName != nameof(apollo.ReadyHost) && args.PropertyName != nameof(viewModel.IsApollo)) return;
+                CompanionClient.Text = WirelessPanel.CompanionName is { } name
+                    ? $"HapticBridge connected · {name}" : "No phone connected to HapticBridge";
+                var host = viewModel.IsApollo ? apollo.ReadyHost : null;
+                if (current != null && host != null && current.WebUi == host.WebUi &&
+                    current.CertificatePath == host.CertificatePath &&
+                    current.TrustedInstalledExecutable == host.TrustedInstalledExecutable) return;
+                pairing?.Dispose();
+                pairing = null;
+                current = null;
+                InlinePairing.Content = null;
+                if (host == null) return;
+                try
+                {
+                    pairing = new ApolloAdminClient(host);
+                    InlinePairing.Content = new ApolloManagementWindow(pairing, host, ApolloManagementPage.Devices,
+                        apollo.WaitForHostStopAsync);
+                    current = host;
+                }
+                catch (Exception error) when (error is IOException or UnauthorizedAccessException or CryptographicException or ArgumentException)
+                {
+                    InlinePairing.Content = new TextBlock { Text = "Check the Apollo certificate and refresh." };
+                }
+            }
+            apollo.PropertyChanged += UpdatePairing;
+            viewModel.PropertyChanged += UpdatePairing;
+            Closed += (_, _) =>
+            {
+                apollo.PropertyChanged -= UpdatePairing;
+                viewModel.PropertyChanged -= UpdatePairing;
+                pairing?.Dispose();
+            };
             apollo.ManagementRequested += OpenManagement;
             Closed += (_, _) => apollo.ManagementRequested -= OpenManagement;
         }
@@ -304,11 +341,19 @@ public partial class MainWindow : Window
             }
 
             using var localSession = session;
-            await new ApolloManagementWindow(localSession, host, page, async () =>
+            var panel = new ApolloManagementWindow(localSession, host, page, async () =>
             {
                 if (!await viewModel.ApolloSettings!.WaitForHostStopAsync()) return false;
                 return true;
-            }).ShowDialog(this);
+            });
+            var dialog = new Window
+            {
+                Title = "Apollo", Width = 590, Height = 650, MinWidth = 460, MinHeight = 430,
+                WindowStartupLocation = WindowStartupLocation.CenterOwner,
+                Content = panel, Padding = new Thickness(18), Background = (Brush)this.FindResource("BgBrush")!
+            };
+            dialog.Closing += (_, args) => args.Cancel = panel.Busy;
+            await dialog.ShowDialog(this);
         }
     }
 }

@@ -27,7 +27,9 @@ public sealed class WindowsInterfaceTests
                 .UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false })
                 .SetupWithoutStarting();
             using var audio = new WasapiStereoPlayback();
-            var dashboard = new DashboardViewModel(new MockAudioEndpointService(), new EmptyControllers(), audio);
+            var dashboard = new DashboardViewModel(new MockAudioEndpointService(), new EmptyControllers(), audio,
+                apolloSettings: new ApolloSettingsViewModel(new HapticBridge.Integrations.Apollo.ApolloHostClient(
+                    new HapticBridge.Integrations.Apollo.ApolloIntegration())));
             var window = new MainWindow(dashboard);
             window.Show();
             Dispatcher.UIThread.RunJobs();
@@ -40,6 +42,15 @@ public sealed class WindowsInterfaceTests
             using (var image = diagnostics.CaptureRenderedFrame() ?? throw new AssertFailedException("Diagnostics did not render."))
                 image.Save(Path.Combine(directory, "Windows-Diagnostics.png"));
             diagnostics.Close();
+            dashboard.ShowApolloCommand.Execute(null);
+            for (int i = 0; i < 120; i++)
+            {
+                Dispatcher.UIThread.RunJobs();
+                Thread.Sleep(40);
+            }
+            Assert.IsTrue(dashboard.IsApollo);
+            using (var image = window.CaptureRenderedFrame() ?? throw new AssertFailedException("Remote play did not render."))
+                image.Save(Path.Combine(directory, "Windows-Remote.png"));
             window.Close();
             Dispatcher.UIThread.RunJobs();
         }

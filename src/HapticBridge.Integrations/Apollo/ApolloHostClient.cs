@@ -46,6 +46,18 @@ public sealed class ApolloHostClient(ApolloIntegration apollo)
 
     /// <summary>Reads the identity of the configured local Apollo host for a pinned association request.</summary>
     public async Task<ApolloHostIdentity?> ReadLocalIdentityAsync(CancellationToken cancellationToken = default)
+        => await ReadLocalIdentityAsync(cancellationToken, _ => { }).ConfigureAwait(false);
+
+    public async Task<ApolloHostIdentity?> ReadLocalIdentityAsync(CancellationToken cancellationToken, Action<string> report)
+    {
+        var identity = await ReadIdentityAttemptAsync(cancellationToken, report).ConfigureAwait(false);
+        if (identity != null || cancellationToken.IsCancellationRequested) return identity;
+        report("Identity unavailable · retrying once");
+        await Task.Delay(200, cancellationToken).ConfigureAwait(false);
+        return await ReadIdentityAttemptAsync(cancellationToken, report).ConfigureAwait(false);
+    }
+
+    private async Task<ApolloHostIdentity?> ReadIdentityAttemptAsync(CancellationToken cancellationToken, Action<string> report)
     {
         string? runningExecutable = ApolloIntegration.RunningHostExecutable(out _);
         string installedExecutable = ApolloIntegration.InstalledExecutable;
@@ -57,29 +69,53 @@ public sealed class ApolloHostClient(ApolloIntegration apollo)
             ? Path.GetDirectoryName(source.ConfigurationPath)
             : Path.IsPathFullyQualified(installedExecutable)
                 ? Path.Combine(Path.GetDirectoryName(installedExecutable)!, "config") : null;
-        if (configDirectory is null) return null;
+        if (configDirectory is null) { report("Configuration directory unavailable"); return null; }
         string? certificatePath = ResolveCertificatePath(configDirectory, config);
-        if (certificatePath is null || !File.Exists(certificatePath)) return null;
+        if (certificatePath is null) { report("Invalid certificate path"); return null; }
 
-        var (serverInfo, _) = GetLocalEndpoints(config.RawSettings.GetValueOrDefault("port"));
+        var (serverInfo, webUi) = GetLocalEndpoints(config.RawSettings.GetValueOrDefault("port"));
         try
         {
             string response = await Client.GetStringAsync(serverInfo, cancellationToken).ConfigureAwait(false);
             var root = XDocument.Parse(response).Root;
             string? rawUuid = (string?)root?.Element("uniqueid");
             if (root?.Name != "root" || root.Attribute("status_code")?.Value != "200" ||
-                !Guid.TryParseExact(rawUuid, "D", out Guid uuid)) return null;
+                !Guid.TryParseExact(rawUuid, "D", out Guid uuid))
+            {
+                report("Invalid serverinfo identity");
+                return null;
+            }
+            report("Server identity received");
 
-            using var certificate = X509Certificate2.CreateFromPem(await File.ReadAllTextAsync(certificatePath, cancellationToken)
-                .ConfigureAwait(false));
-            DateTime now = DateTime.UtcNow;
-            if (now < certificate.NotBefore.ToUniversalTime() || now > certificate.NotAfter.ToUniversalTime()) return null;
-            string pin = Convert.ToHexString(certificate.GetCertHash(HashAlgorithmName.SHA256)).ToLowerInvariant();
+            string pin;
+            try
+            {
+                using var certificate = X509Certificate2.CreateFromPem(await File.ReadAllTextAsync(certificatePath, cancellationToken)
+                    .ConfigureAwait(false));
+                DateTime now = DateTime.UtcNow;
+                if (now < certificate.NotBefore.ToUniversalTime() || now > certificate.NotAfter.ToUniversalTime())
+                {
+                    report("Certificate outside validity period");
+                    return null;
+                }
+                pin = Convert.ToHexStringLower(certificate.GetCertHash(HashAlgorithmName.SHA256));
+            }
+            catch (UnauthorizedAccessException)
+            {
+                report("Certificate access denied · checking installed service owner and TLS");
+                var trusted = TrustedInstalledExecutable(installedExecutable, runningExecutable);
+                if (trusted is null) return null;
+                using var admin = new ApolloAdminClient(new ApolloHostStatus(webUi, ApolloAudioMode.Available, true)
+                    { TrustedInstalledExecutable = trusted });
+                pin = await admin.ReadVerifiedPinAsync(cancellationToken).ConfigureAwait(false);
+            }
+            report("Local identity available");
             return new(uuid.ToString("D").ToLowerInvariant(), pin);
         }
         catch (Exception error) when (error is HttpRequestException or OperationCanceledException or IOException or
             UnauthorizedAccessException or System.Xml.XmlException or CryptographicException or ArgumentException)
         {
+            report($"Identity read failed · {error.GetType().Name}");
             return null;
         }
     }

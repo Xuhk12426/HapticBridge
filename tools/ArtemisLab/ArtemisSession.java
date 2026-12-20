@@ -132,12 +132,8 @@ public final class ArtemisSession implements InputManager.InputDeviceListener {
             return;
         }
 
-        android.app.AlertDialog progress = new android.app.AlertDialog.Builder(parent)
-                .setTitle("Verifying Apollo host")
-                .setMessage("Checking the selected host identity and establishing a secure association with Windows HapticBridge…")
-                .setNegativeButton("Cancel", (window, which) -> connection.cancelAssociation(transfer))
-                .setCancelable(false).create();
-        progress.show();
+        Runnable dismissProgress = AssociationDialog.show(parent, null, null, null,
+                () -> connection.cancelAssociation(transfer));
         Handler main = new Handler(Looper.getMainLooper());
         Thread worker = new Thread(() -> {
             String failure = null;
@@ -152,7 +148,7 @@ public final class ArtemisSession implements InputManager.InputDeviceListener {
             String outcome = failure;
             main.post(() -> {
                 synchronized (ASSOCIATION_GATE) { associationPending = false; }
-                if (progress.isShowing()) progress.dismiss();
+                dismissProgress.run();
                 if (parent.isFinishing() || parent.isDestroyed()) return;
                 if (outcome != null) {
                     boolean retryable = !(outcome.contains("does not match") || outcome.contains("Update Windows") ||
@@ -170,15 +166,10 @@ public final class ArtemisSession implements InputManager.InputDeviceListener {
     private static void showAssociationFailure(Activity parent, String reason, Intent intent, String uuid,
             X509Certificate apollo, WirelessReceiver connection, boolean retryable) {
         if (parent.isFinishing() || parent.isDestroyed()) return;
-        android.app.AlertDialog.Builder dialog = new android.app.AlertDialog.Builder(parent)
-                .setTitle("Apollo association needs attention")
-                .setMessage(reason)
-                .setNegativeButton("Resolve connection", (window, which) -> dashboard(parent))
-                .setNeutralButton("Close", null);
-        if (retryable) dialog.setPositiveButton("Retry", (window, which) ->
-                beginAssociation(parent, intent, uuid, apollo, connection));
         new Handler(Looper.getMainLooper()).post(() -> {
-            if (!parent.isFinishing() && !parent.isDestroyed()) dialog.show();
+            if (!parent.isFinishing() && !parent.isDestroyed())
+                AssociationDialog.show(parent, reason, () -> dashboard(parent),
+                        retryable ? () -> beginAssociation(parent, intent, uuid, apollo, connection) : null, null);
         });
     }
 

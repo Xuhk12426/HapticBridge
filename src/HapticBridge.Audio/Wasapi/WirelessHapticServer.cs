@@ -52,6 +52,8 @@ public sealed class WirelessHapticServer : IAsyncDisposable
     private readonly MobileDiagnosticStore _mobileStore;
     private string? _diagnosticDevice;
 
+    public void RecordApolloStage(string stage) => Record(_connectionCount, $"Apollo · {stage}");
+
     public string[] SessionDiagnostics()
     {
         lock (_transitions) return _transitions.ToArray().Concat(
@@ -765,6 +767,7 @@ public sealed class WirelessHapticServer : IAsyncDisposable
                     System.Security.Cryptography.CryptographicException or System.Xml.XmlException or UnauthorizedAccessException)
                 { response = new(WirelessAssociationStatus.HostUnavailable); }
 
+                Record(_connectionCount, $"Apollo association · {response.Status}");
                 foreach (byte[] frame in WirelessHostAssociation.CreateResponseFrames(request, response, clock.ElapsedMilliseconds))
                     await associationResponses.Writer.WriteAsync(frame, session.Token).ConfigureAwait(false);
             }

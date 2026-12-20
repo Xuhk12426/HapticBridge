@@ -51,6 +51,24 @@ public class DirectRouteTest {
         shadowOf(Looper.getMainLooper()).idle();
     }
 
+    public static class Explainer extends Activity implements DirectRoute.Explanation {
+        Runnable ready;
+        @Override public void explainRoute(Runnable ready) { this.ready = ready; }
+    }
+
+    @Test public void explanationComesBeforeApproval() {
+        Explainer screen = Robolectric.buildActivity(Explainer.class).setup().get();
+        DirectRoute.resume(screen);
+        offer("first-password");
+        assertNotNull(screen.ready);
+        assertNull(shadowOf(screen).getLastRequestedPermission());
+        screen.ready.run();
+        assertEquals(5841, shadowOf(screen).getLastRequestedPermission().requestCode);
+        DirectRoute.permission(5841, new int[]{PackageManager.PERMISSION_DENIED});
+        assertTrue(DirectRoute.status().contains("current network"));
+        DirectRoute.pause(screen);
+    }
+
     @Test public void backgroundOfferWaitsForForegroundAndDelayedPermission() {
         offer("first-password");
         assertNull(shadowOf(activity).getLastRequestedPermission());

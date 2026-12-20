@@ -19,10 +19,17 @@ import java.util.Arrays;
 
 /** One system-approved Wi-Fi request per companion service. Credentials expire after 30 seconds. */
 final class DirectRoute {
+    interface Explanation { void explainRoute(Runnable ready); }
     private static final int REQUEST = 5841;
     private static final long OFFER_LIFETIME = 30000, MIGRATION_LIMIT = 15000;
     private static Activity foreground;
-    private static DirectRoute awaiting, active;
+    private static DirectRoute awaiting;
+    private static volatile DirectRoute active;
+    private volatile String stage;
+    static String status() {
+        DirectRoute route = active;
+        return route == null || route.stopped ? null : route.stage;
+    }
     private final ConnectivityManager manager;
     private final Handler main = new Handler(Looper.getMainLooper());
     private volatile ConnectivityManager.NetworkCallback callback;
@@ -35,7 +42,7 @@ final class DirectRoute {
     private byte[] pending, lastDigest;
     private WirelessReceiver pendingSource;
     private long expires, retryAt;
-    private boolean denied, permissionPending;
+    private boolean denied, permissionPending, explaining;
     private int failures, generation;
 
     DirectRoute(Context context, String fingerprint, String token) {
@@ -79,7 +86,7 @@ final class DirectRoute {
         byte[] copy = data.clone();
         Arrays.fill(data, (byte)0);
         main.post(() -> {
-            if (stopped || denied || source.isClosed() || callback != null || awaiting == this) {
+            if (stopped || denied || explaining || permissionPending || source.isClosed() || callback != null || awaiting == this) {
                 Arrays.fill(copy, (byte)0);
                 return;
             }
@@ -100,7 +107,7 @@ final class DirectRoute {
 
     private void expirePending() {
         if (pending != null && SystemClock.elapsedRealtime() >= expires) discardPending();
-        if ((permissionPending || awaiting == this) && SystemClock.elapsedRealtime() >= expires) release(false);
+        if ((explaining || permissionPending || awaiting == this) && SystemClock.elapsedRealtime() >= expires) release(false);
     }
 
     private void discardPending() {
@@ -118,7 +125,7 @@ final class DirectRoute {
             request();
             return;
         }
-        if (pending == null || callback != null || awaiting == this) return;
+        if (explaining || pending == null || callback != null || awaiting == this) return;
         if (pendingSource == null || pendingSource.isClosed()) { discardPending(); return; }
         long delay = retryAt - SystemClock.elapsedRealtime();
         if (delay > 0) {
@@ -138,8 +145,28 @@ final class DirectRoute {
             request = new NetworkRequest.Builder().addTransportType(NetworkCapabilities.TRANSPORT_WIFI)
                     .removeCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
                     .setNetworkSpecifier(wifi.build()).build();
+            stage = "Waiting for Wi-Fi approval. Approve a direct connection to your PC for a more stable connection, or decline to keep your current network.";
             previous = pendingSource;
             address = endpoint;
+            if (foreground instanceof Explanation) {
+                explaining = true;
+                final int attempt = generation;
+                ((Explanation)foreground).explainRoute(() -> {
+                    if (attempt != generation || !explaining || stopped) return;
+                    explaining = false;
+                    if (!foregroundAvailable() || previous.isClosed() || SystemClock.elapsedRealtime() >= expires) {
+                        release(false);
+                        return;
+                    }
+                    approve();
+                });
+            } else approve();
+        } catch (RuntimeException | java.io.IOException | org.json.JSONException failure) { release(true); }
+        finally { discardPending(); }
+    }
+
+    private void approve() {
+        try {
             String permission = Build.VERSION.SDK_INT >= 33 ? "android.permission.NEARBY_WIFI_DEVICES"
                     : "android.permission.ACCESS_FINE_LOCATION";
             if (foreground.checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED) request();
@@ -149,8 +176,7 @@ final class DirectRoute {
                         ? new String[]{permission, "android.permission.ACCESS_COARSE_LOCATION"} :
                         new String[]{permission}, REQUEST);
             }
-        } catch (RuntimeException | java.io.IOException | org.json.JSONException failure) { release(true); }
-        finally { discardPending(); }
+        } catch (RuntimeException failure) { release(true); }
     }
 
     private void request() {
@@ -163,6 +189,7 @@ final class DirectRoute {
                 if (callback != this || stopped || network != null) return;
                 if (previous.isClosed() || !StreamingService.canSwitchNetwork()) { release(true); return; }
                 network = candidate;
+                stage = "Verifying PC connection…";
                 switching = true;
                 main.postDelayed(() -> {
                     if (generation != attempt || !switching) return;
@@ -231,6 +258,7 @@ final class DirectRoute {
         if (stopped || route == null || !manager.bindProcessToNetwork(route)) return false;
         switching = false;
         failures = 0;
+        stage = "Direct connection established · PC hotspot";
         SessionEvents.add(SessionEvents.Event.DIRECT_VERIFIED);
         return true;
     }
@@ -238,7 +266,9 @@ final class DirectRoute {
     void fallback() { if (network != null || switching || callback != null) release(true); }
 
     private synchronized void release(boolean retry) {
+        explaining = false;
         ++generation;
+        stage = "Direct Wi-Fi unavailable. Using your current network when available.";
         if (!stopped) SessionEvents.add(SessionEvents.Event.HOTSPOT_FALLBACK);
         if (network != null && network.equals(manager.getBoundNetworkForProcess()))
             manager.bindProcessToNetwork(null);

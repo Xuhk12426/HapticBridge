@@ -34,7 +34,7 @@ import java.util.Locale;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
-public final class MainActivity extends androidx.activity.ComponentActivity {
+public final class MainActivity extends androidx.activity.ComponentActivity implements DirectRoute.Explanation {
     private static final int OPEN_WAV = 1;
     private static final int OPEN_PAIRING = 2;
     private static final int EXPORT_USB_PROBE = 3;
@@ -314,6 +314,8 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
         usb.requestPermission();
         render();
     }
+
+    @Override public void explainRoute(Runnable ready) { companion.explainRoute(ready); }
 
     void openUsbSetup() {
         Intent otgSettings = new Intent("android.settings.OTG_SETTINGS").setPackage("com.android.settings");
@@ -1426,7 +1428,7 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
         }
         String hapticsError = StreamingService.hapticsError();
         boolean inputReady = reports().physicalState().attached;
-        String physical = detected ? usb.controllerName() : identified != null ? identified : inputReady ? "Controller input detected" : "No controller attached";
+        String physical = detected ? usb.controllerName() : identified != null ? identified : inputReady ? "Controller input detected" : "No controller detected. Already attached? Tap USB setup.";
         String features = detected ? "USB · " + (!usbMessage.isEmpty() ? usbMessage :
                 inputReady ? "Input ready" : "Waiting for input") : identified != null ? "Check rendering mode and USB approval in Haptics." : inputReady ? "Input ready · USB haptics unavailable" : "";
         if (StreamingService.authenticated && detected && state.permission == PlaybackSession.Permission.GRANTED) {
@@ -1436,6 +1438,7 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
             features += "\n" + preparation;
         }
         if (!StreamingService.running) interfaceError = null;
+        if (StreamingService.running && DirectRoute.status() != null) network += "\n" + DirectRoute.status();
         if (interfaceError != null) network += "\n" + interfaceError;
         String controllerPrerequisite = !StreamingService.authenticated ? "Connect to your PC first." :
                 !reports().standalone ? "Controller mode unavailable on this connection." :

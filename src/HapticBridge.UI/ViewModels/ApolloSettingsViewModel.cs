@@ -133,6 +133,7 @@ public sealed class ApolloSettingsViewModel : ViewModelBase
     private string? SelectedAddress => UsesHotspot ? _host?.HotspotAddress : _host?.Addresses.FirstOrDefault();
     private bool CanStartHotspot => UsesHotspot && !_startingHotspot && _startHotspot is not null &&
         _host?.HotspotAddress is null;
+    internal ApolloHostStatus? ReadyHost => HostReady ? _host : null;
     private bool HostReady => _host is not null && _host.AudioMode != ApolloAudioMode.Unreachable;
     public string StartHostLabel => "Start Apollo";
     private bool CanStart => !_starting && _start is not null && _host is { CanStart: true, IsRunning: false };
@@ -166,6 +167,7 @@ public sealed class ApolloSettingsViewModel : ViewModelBase
             var host = await Task.Run(_inspect);
             if (host.HotspotAddress != _host?.HotspotAddress) HideHotspotCredentials();
             _host = host;
+            OnPropertyChanged(nameof(ReadyHost));
             OnPropertyChanged(nameof(Addresses));
             OnPropertyChanged(nameof(AddressRows));
             OnPropertyChanged(nameof(AddressHint));

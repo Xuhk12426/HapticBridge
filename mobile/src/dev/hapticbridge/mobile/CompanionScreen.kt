@@ -47,6 +47,8 @@ internal class CompanionScreen(val ui: Activity) {
     init { if (prefs.contains("matchLocalIntensity")) prefs.edit().remove("matchLocalIntensity").apply() }
 
     val main get() = ui as MainActivity
+    private var explanation by mutableStateOf<Runnable?>(null)
+    fun explainRoute(ready: Runnable) { explanation = ready }
     private var page by mutableIntStateOf(0)
     private var session by mutableStateOf<Session?>(null)
     private var stages by mutableStateOf(emptyList<String>())
@@ -144,6 +146,22 @@ internal class CompanionScreen(val ui: Activity) {
             setContent {
                 Theme {
                     Surface(Modifier.fillMaxSize()) { content() }
+                    explanation?.let { ready ->
+                        Surface(Modifier.fillMaxWidth().padding(16.dp), shape = RoundedCornerShape(18.dp),
+                            color = MaterialTheme.colorScheme.surfaceContainerHigh, shadowElevation = 6.dp) {
+                            Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                Text("Direct Wi-Fi to your PC", style = MaterialTheme.typography.titleMedium)
+                                Text("Approve the upcoming request for a more stable connection, or decline to keep your current network.")
+                                LinearProgressIndicator(Modifier.fillMaxWidth())
+                            }
+                        }
+                        LaunchedEffect(ready) {
+                            withFrameNanos { }
+                            ready.run()
+                            while (DirectRoute.status()?.startsWith("Waiting") == true) delay(150)
+                            if (explanation === ready) explanation = null
+                        }
+                    }
                     if (panel.isNotEmpty()) Dialog(onDismissRequest = { panel = "" },
                         properties = DialogProperties(usePlatformDefaultWidth = false)) {
                         Surface(Modifier.padding(14.dp).widthIn(max = 520.dp).fillMaxWidth(),
@@ -257,7 +275,8 @@ internal class CompanionScreen(val ui: Activity) {
             Hint(s.features)
             if (s.permission == PlaybackSession.Permission.NONE) {
                 if (s.otg == OtgReadiness.DISABLED) Hint(s.otg.label)
-                s.otg.action?.let { Action(it, action = main::openUsbSetup) }
+                Hint("Check USB host or OTG settings if available. Reconnect the controller, allow USB access and wait for haptics to initialize.")
+                Action("USB setup", action = main::openUsbSetup)
             }
             if (s.permission == PlaybackSession.Permission.REQUIRED || s.permission == PlaybackSession.Permission.DENIED)
                 Action("Grant USB", action = main::grantController)
