@@ -303,6 +303,7 @@ final class ControllerReports {
         notifyAll();
     }
 
+    volatile boolean eventProtocol;
     void write(OutputStream stream) throws IOException, InterruptedException {
         write(stream, false);
     }
@@ -335,7 +336,7 @@ final class ControllerReports {
         try {
             int payload = companion ? 42 : 20;
             java.nio.ByteBuffer report = java.nio.ByteBuffer.allocate(payload + (timing == null ? 0 :
-                    1 + LiveLatency.BYTES + 514 + 2 + AssociationTransfer.REQUEST_BYTES));
+                    1 + LiveLatency.BYTES + 514 + 2 + AssociationTransfer.REQUEST_BYTES + 25));
             byte[] previousMetadata = null;
             for (int sequence = 0; !Thread.currentThread().isInterrupted(); sequence++) {
                 Pending pending = next(sequence == 0);
@@ -366,6 +367,13 @@ final class ControllerReports {
                     if (associationRequest != null) {
                         report.put(payload, (byte)(report.get(payload) | AssociationTransfer.REQUEST_FLAG));
                         report.putShort((short)associationRequest.length).put(associationRequest);
+                    }
+                    if (eventProtocol && companion && (written & 15) == 0) {
+                        byte[] event = SessionEvents.next();
+                        if (event != null) {
+                            report.put(payload, (byte)(report.get(payload) | 128));
+                            report.put(event);
+                        }
                     }
                 }
                 output.write(report.array(), 0, report.position());

@@ -4,7 +4,6 @@ namespace HapticBridge.UI.Views;
 
 public partial class DiagnosticsWindow : Window
 {
-    public event Action? RequestNativeTests;
 
     public DiagnosticsWindow(DiagnosticsViewModel viewModel)
     {
@@ -28,7 +27,6 @@ public partial class DiagnosticsWindow : Window
         MatchState.Text = $"Line {line + 1}";
     }
 
-    private void NativeTests_Click(object? sender, RoutedEventArgs args) => RequestNativeTests?.Invoke();
 
     private async void SaveReport_Click(object? sender, RoutedEventArgs args)
     {

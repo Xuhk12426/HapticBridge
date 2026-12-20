@@ -56,6 +56,7 @@ public sealed class WirelessInteropTests
         string encoded = resultLine.Substring("ASSOCIATION ".Length).Trim();
         Assert.AreEqual(expected, System.Text.Encoding.ASCII.GetString(Convert.FromBase64String(encoded)));
         StringAssert.Contains(string.Join(Environment.NewLine, server.SessionDiagnostics()), "Phone authorized");
+        Assert.AreEqual(1, server.SessionDiagnostics().Count(line => line.Contains("Live renderer ready")));
     }
 
     [TestMethod]

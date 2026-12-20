@@ -340,6 +340,8 @@ def main():
     hb = ET.parse(root / "mobile/AndroidManifest.xml").getroot()
     permissions = {p.get(ANDROID + "name") for p in merged.findall("uses-permission")}
     for element in hb.findall("uses-permission"):
+        if element.get(ANDROID + "name") == "android.permission.NEARBY_WIFI_DEVICES":
+            element.set(ANDROID + "usesPermissionFlags", "neverForLocation")
         if element.get(ANDROID + "name") not in permissions:
             merged.getroot().insert(0, element)
     ET.SubElement(merged.getroot(), "uses-permission", {
@@ -422,8 +424,8 @@ dependencies {
     }
 
     void endArtemis() {
-        stopSession();
-        stopSelf();
+        setArtemisStage(0);
+        requestMetadata();
     }
 
     static final int DEFAULT_NATIVE_MASTER""")

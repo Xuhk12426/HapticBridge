@@ -71,6 +71,7 @@ public final class WirelessInterop {
     }
 
     private static void association(String[] args) throws Exception {
+        SessionEvents.add(SessionEvents.Event.LIVE_READY);
         String uuid = args[4], apolloPin = args[5];
         ControllerReports reports = new ControllerReports();
         LivePcmBuffer buffer = new LivePcmBuffer();

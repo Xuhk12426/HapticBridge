@@ -9,6 +9,9 @@ def integrate_hosts(output, replace):
     end = text.index("    @Override\n    protected void onCreate(", start)
     text = text[:start] + """    private dev.hapticbridge.mobile.ArtemisHostUi hostUi;
 
+    private final java.util.Set<String> originalHosts = new java.util.HashSet<>();
+    private boolean enumerating = true;
+
     private void initializeViews() {
         hostUi = new dev.hapticbridge.mobile.ArtemisHostUi(this, this::hostAction);
         setContentView(hostUi.getView());
@@ -23,12 +26,13 @@ def integrate_hosts(output, replace):
         java.util.ArrayList<dev.hapticbridge.mobile.ArtemisHostRow> rows = new java.util.ArrayList<>();
         for (int i = 0; i < pcGridAdapter.getCount(); i++) {
             ComputerDetails d = ((ComputerObject) pcGridAdapter.getItem(i)).details;
+            if (enumerating) originalHosts.add(d.uuid);
             boolean online = d.state == ComputerDetails.State.ONLINE;
             boolean paired = d.pairState == PairState.PAIRED;
             String status = !online ? (d.state == ComputerDetails.State.OFFLINE ? "Offline" : "Checking") :
                     paired ? (d.runningGameId != 0 ? "Online · Game running" : "Online · Paired") : "Online · Pairing required";
             rows.add(new dev.hapticbridge.mobile.ArtemisHostRow(d.uuid,
-                    d.name == null ? "Host" : d.name, status, online, paired, d.runningGameId != 0));
+                    d.name == null ? "Host" : d.name, (originalHosts.contains(d.uuid) || paired ? "Saved · " : "Discovered · ") + status, online, paired, d.runningGameId != 0));
         }
         hostUi.update(rows);
     }
@@ -88,7 +92,23 @@ def integrate_hosts(output, replace):
     }
 
 """ + text[end:]
-    text = text.replace("            runningPolling = true;", "            runningPolling = true; if (hostUi != null) hostUi.polling(true);")
+    text = text.replace("            runningPolling = true;", """            runningPolling = true;
+            runOnUiThread(() -> {
+                enumerating = false;
+                if (hostUi != null) hostUi.polling(true);
+            });
+            String companionAddress = dev.hapticbridge.mobile.StreamingService.activeAddress();
+            if (companionAddress != null) {
+                ComputerManagerService.ComputerManagerBinder binder = managerBinder;
+                new Thread(() -> {
+                    try {
+                        ComputerDetails candidate = new ComputerDetails();
+                        candidate.manualAddress = new ComputerDetails.AddressTuple(companionAddress, NvHTTP.DEFAULT_HTTP_PORT);
+                        if (binder != null) binder.addComputerBlocking(candidate);
+                    } catch (InterruptedException stopped) { Thread.currentThread().interrupt(); }
+                    catch (RuntimeException ignored) { /* mDNS continues independently */ }
+                }, "Apollo-companion-discovery").start();
+            }""")
     text = text.replace("            runningPolling = false;", "            runningPolling = false; if (hostUi != null) hostUi.polling(false);")
     text = text.replace("    private RelativeLayout noPcFoundLayout;\n", "")
     text = text.replace("                    noPcFoundLayout.setVisibility(View.VISIBLE);\n", "")
@@ -101,6 +121,21 @@ def integrate_hosts(output, replace):
     replace(audio, "                track = createAudioTrack(channelConfig, sampleRate, bufferSize, lowLatency);",
             """                track = createAudioTrack(channelConfig, sampleRate, bufferSize, lowLatency);
                 track.setVolume(dev.hapticbridge.mobile.ArtemisAudio.enabled ? 1f : 0f);""")
+    library = java / "AppView.java"
+    marker = "                getResources().getString(R.string.applist_refresh_msg), true);"
+    replace(library, marker, marker + """
+        SpinnerDialog pending = blockingLoadSpinner;
+        new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(() -> {
+            if (isDestroyed() || isFinishing() || pending == null || pending != blockingLoadSpinner) return;
+            pending.dismiss();
+            blockingLoadSpinner = null;
+            new android.app.AlertDialog.Builder(this)
+                    .setTitle("Apollo library unavailable")
+                    .setMessage("Check Apollo and the selected Wi-Fi connection, then retry.")
+                    .setPositiveButton("Retry", (dialog, which) -> recreate())
+                    .setNegativeButton("Back", (dialog, which) -> finish())
+                    .setOnCancelListener(dialog -> finish()).show();
+        }, 15000);""")
     adapt_host_tests(output, replace)
 
 

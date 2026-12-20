@@ -96,6 +96,11 @@ internal fun CompanionScreen.showArtemisMixer() {
 }
 
 @Composable internal fun CompanionScreen.Settings() {
+    Action("Export diagnostic report") {
+        val share = android.content.Intent(android.content.Intent.ACTION_SEND).setType("text/plain")
+            .putExtra(android.content.Intent.EXTRA_TEXT, SessionEvents.report())
+        main.startActivity(android.content.Intent.createChooser(share, "Export diagnostic report"))
+    }
     Heading("Appearance")
     Choice("Theme",listOf("System","Light","Dark"),prefs.getInt("appearance",0)) { choose("appearance",it) }
     Choice("Accent",listOf("Violet","Blue","Green","Red","Orange","Graphite","Lagoon"),prefs.getInt("accent",6)) { choose("accent",it) }
@@ -253,7 +258,7 @@ internal fun CompanionScreen.showArtemisMixer() {
     val warningKey = modes[selected].name + "|" + controller
     Choice("Rendering mode", modes.map { it.label + " - " + it.profile }, selected, main.canChangeRenderingMode()) { index ->
         main.selectRenderingMode(index)
-        selected = RenderingMode.selected.ordinal
+        selected = index
     }
     if (!main.canChangeRenderingMode()) Hint("Wait for local playback or setup to finish.")
     if (controller != null) {

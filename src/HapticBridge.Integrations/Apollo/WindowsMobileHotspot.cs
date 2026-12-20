@@ -11,7 +11,7 @@ namespace HapticBridge.Integrations.Apollo;
 internal static class WindowsMobileHotspot
 {
     // Windows PowerShell projects the built-in WinRT API without an added desktop runtime dependency.
-    // These fixed scripts accept no user input. Only the explicit reveal operation reads credentials.
+    // These fixed scripts accept no user input. Credentials are read for manual reveal or a paired direct network request.
     private const string ManagerScript = """
         $ErrorActionPreference = 'Stop'
         [Console]::OutputEncoding = [Text.UTF8Encoding]::new($false)
@@ -50,7 +50,11 @@ internal static class WindowsMobileHotspot
     private const string CredentialsScript = ManagerScript + "\n" + """
         if ($manager.TetheringOperationalState -ne 'On') { exit 1 }
         $configuration = $manager.GetCurrentAccessPointConfiguration()
-        @{ networkName = $configuration.Ssid; password = $configuration.Passphrase } | ConvertTo-Json -Compress
+        $kind = [string]$configuration.AuthenticationKind
+        if ($kind -eq 'Wpa3') { $security = 3 }
+        elseif (!$kind -or $kind -eq 'Wpa2' -or $kind -eq 'Wpa3TransitionMode') { $security = 2 }
+        else { $security = 0 }
+        @{ networkName = $configuration.Ssid; password = $configuration.Passphrase; security = $security } | ConvertTo-Json -Compress
         """;
 
     internal static bool IsHotspotAdapter(NetworkInterface adapter) =>
@@ -95,6 +99,12 @@ internal static class WindowsMobileHotspot
 
     internal static async Task<(string NetworkName, string Password)> ReadCredentialsAsync()
     {
+        var result = await ReadConfigurationAsync();
+        return (result.NetworkName, result.Password);
+    }
+
+    internal static async Task<(string NetworkName, string Password, int Security)> ReadConfigurationAsync()
+    {
         var (exitCode, output, _) = await RunAsync(CredentialsScript).ConfigureAwait(false);
         if (exitCode == 0 && output.StartsWith('{'))
         {
@@ -106,7 +116,7 @@ internal static class WindowsMobileHotspot
                     name.ValueKind == JsonValueKind.String && password.ValueKind == JsonValueKind.String &&
                     name.GetString() is { Length: > 0 } networkName &&
                     password.GetString() is { Length: > 0 } passphrase)
-                    return (networkName, passphrase);
+                    return (networkName, passphrase, document.RootElement.GetProperty("security").GetInt32());
             }
             catch (JsonException)
             {

@@ -8,7 +8,7 @@ using HapticBridge.UI.Views;
 namespace HapticBridge.UI.ViewModels;
 
 public enum ApolloManagementPage { Devices, Audio, Stop }
-public enum ApolloConnectionMode { PcHotspot, LocalNetwork }
+public enum ApolloConnectionMode { PcHotspot, LocalNetwork, Auto }
 
 public sealed class ApolloSettingsViewModel : ViewModelBase
 {
@@ -28,7 +28,7 @@ public sealed class ApolloSettingsViewModel : ViewModelBase
     private bool _startingHotspot;
     private int _hotspotCredentialsEpoch;
     private (string NetworkName, string Password)? _hotspotCredentials;
-    private ApolloConnectionMode _connectionMode = ApolloConnectionMode.PcHotspot;
+    private volatile ApolloConnectionMode _connectionMode = ApolloConnectionMode.Auto;
     private string _hostStatus = "Checking Apollo…";
     private string _actionStatus = string.Empty;
 
@@ -103,14 +103,15 @@ public sealed class ApolloSettingsViewModel : ViewModelBase
             OnPropertyChanged(nameof(Addresses));
             OnPropertyChanged(nameof(AddressRows));
             OnPropertyChanged(nameof(AddressHint));
-            RefreshCommands();
+            RefreshHostCommands();
         }
     }
 
     public bool UsesHotspot => ConnectionMode == ApolloConnectionMode.PcHotspot;
-    public string ConnectionInstructions => UsesHotspot
+    public string ConnectionInstructions => ConnectionMode == ApolloConnectionMode.Auto
+        ? "Connect in Wireless first. Approve the direct Wi-Fi connection on Android if offered. Otherwise, stay on your existing network." : UsesHotspot
         ? "Connect your phone to the PC hotspot first. Then enter the address below in Artemis under Add PC (+)."
-        : "Join the same home network on your phone and PC. In Artemis, select Add PC (+) and enter the address below for that network.";
+        : "Use the same network on both devices. Open Stream to phone to find this PC.";
     public string? HotspotNetworkName => _hotspotCredentials?.NetworkName;
     public string? HotspotPassword => _hotspotCredentials?.Password;
     public bool HotspotCredentialsVisible => _hotspotCredentials.HasValue;
@@ -167,7 +168,7 @@ public sealed class ApolloSettingsViewModel : ViewModelBase
     {
         if (_checking) return;
         _checking = true;
-        RefreshCommands();
+        RefreshHostCommands();
         try
         {
             var host = await Task.Run(_inspect);
@@ -205,20 +206,40 @@ public sealed class ApolloSettingsViewModel : ViewModelBase
         finally
         {
             _checking = false;
-            RefreshCommands();
+            RefreshHostCommands();
         }
     }
 
+    private void RefreshHostCommands()
+    {
+        OnPropertyChanged(nameof(Pending));
+        OnPropertyChanged(nameof(DisplayStatus));
+        OnPropertyChanged(nameof(IntegratedLabel));
+        RefreshCommands();
+    }
+
+    public string DisplayStatus => Pending ? "Starting Apollo…" : HostStatus;
+    public bool Pending => _starting;
+    public string IntegratedLabel => Pending ? "Starting Apollo…" : HostReady ? "Apollo ready" :
+        _host?.IsRunning == true ? "Awaiting Apollo response" : "Start Apollo";
+
     private async Task StartIntegratedHostAsync()
     {
-        if (!StartIntegratedHostCommand.CanExecute(null)) return;
+        if (_starting || HostReady || _host is not { CanStart: true, IsRunning: false } || _start is null) return;
         _starting = true;
+        RefreshHostCommands();
         ActionStatus = "Starting Apollo…";
         try
         {
             await Task.Run(_start!);
-            await RefreshAsync();
-            ActionStatus = HostReady ? "" : "Apollo is starting. Refresh if its status stays unavailable.";
+            var elapsed = Stopwatch.StartNew();
+            while (elapsed.Elapsed < TimeSpan.FromSeconds(30))
+            {
+                await RefreshAsync();
+                if (HostReady) { ActionStatus = ""; return; }
+                await Task.Delay(500);
+            }
+            ActionStatus = "Apollo did not respond within 30 seconds. Check ApolloService and its logs, then refresh.";
         }
         catch (Exception exception) when (exception is Win32Exception or InvalidOperationException or System.IO.IOException or UnauthorizedAccessException)
         {
@@ -227,7 +248,7 @@ public sealed class ApolloSettingsViewModel : ViewModelBase
         finally
         {
             _starting = false;
-            RefreshCommands();
+            RefreshHostCommands();
         }
     }
 
@@ -268,7 +289,7 @@ public sealed class ApolloSettingsViewModel : ViewModelBase
         finally
         {
             _starting = false;
-            RefreshCommands();
+            RefreshHostCommands();
         }
     }
 
@@ -299,7 +320,7 @@ public sealed class ApolloSettingsViewModel : ViewModelBase
         finally
         {
             _startingHotspot = false;
-            RefreshCommands();
+            RefreshHostCommands();
         }
     }
 

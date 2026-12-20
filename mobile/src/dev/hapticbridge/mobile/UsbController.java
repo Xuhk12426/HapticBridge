@@ -78,6 +78,7 @@ final class UsbController implements AutoCloseable {
             };
             OutputGate.INSTANCE.acquire(SystemClock.elapsedRealtimeNanos());
             try {
+            SessionEvents.add(clip == null ? SessionEvents.Event.INITIALIZING : SessionEvents.Event.LOCAL_STARTED);
             if (stop.requestedAt() >= 0) return;
             if (!device.equals(findCompatible(usb)) || !usb.hasPermission(device))
                 throw new java.io.IOException("Controller changed. Check USB access.");
@@ -87,7 +88,13 @@ final class UsbController implements AutoCloseable {
             else if (previewTarget(device) != null)
                 HyperSenseOutput.runPreview(usb, device, clip, null, null, previewTarget(device), stop, callbacks);
             else HyperSenseOutput.run(usb, device, clip, rate, stop, callbacks);
-            } finally { OutputGate.INSTANCE.release(); }
+            } catch (java.io.IOException | RuntimeException failure) {
+                SessionEvents.add(SessionEvents.Event.LOCAL_FAILED);
+                throw failure;
+            } finally {
+                if (clip != null) SessionEvents.add(SessionEvents.Event.LOCAL_FINISHED);
+                OutputGate.INSTANCE.release();
+            }
         }, SystemClock::elapsedRealtimeNanos, PcmPlayback.PACKETS_PER_SECOND,
                 this::pairsPerFrame);
         UsbPermissionReceiver.owner = this;
@@ -246,6 +253,8 @@ final class UsbController implements AutoCloseable {
 
     private void update(UsbDevice device) {
         if (controller != null && !controller.equals(device)) cancelPermissionCallback();
+        if (!java.util.Objects.equals(controller, device))
+            SessionEvents.add(device == null ? SessionEvents.Event.USB_DETACHED : SessionEvents.Event.USB_ATTACHED);
         controller = device;
         session.observeDevice(device, device != null && usb.hasPermission(device));
     }
@@ -284,6 +293,7 @@ final class UsbController implements AutoCloseable {
         UsbDevice requested = intent.getParcelableExtra(UsbManager.EXTRA_DEVICE);
         boolean granted = controller != null && controller.equals(requested) && usb.hasPermission(controller);
         cancelPermissionCallback();
+        SessionEvents.add(granted ? SessionEvents.Event.PERMISSION_GRANTED : SessionEvents.Event.PERMISSION_DENIED);
         session.permissionResult(controller, granted, "USB permission was denied or canceled.");
         refresh();
         changed.run();

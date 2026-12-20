@@ -8,7 +8,7 @@ using HapticBridge.Integrations.VIIPER;
 
 namespace HapticBridge.UI.Views;
 
-internal enum WirelessMode { Standalone, ApolloCompatibility, HapticTesting }
+internal enum WirelessMode { Standalone, HapticTesting }
 
 internal readonly record struct WirelessTestStatus(bool Running, bool Paired, bool Independent, bool VirtualReady,
     bool Physical, bool Generating, int LeftPeak, int RightPeak, bool Listening, string? AudioError)
@@ -19,11 +19,11 @@ internal readonly record struct WirelessTestStatus(bool Running, bool Paired, bo
 
 internal readonly record struct WirelessPageStatus(WirelessTestStatus Session, WirelessMode Mode, string? PhoneName = null,
     string? PhoneAddress = null, bool Capturing = false, bool AudioRequested = false, string? Error = null,
-    WirelessControllerMetadata? Controller = null, ControllerMode Ownership = ControllerMode.Idle,
-    bool LegacyInput = false, bool LegacyIsExternal = false);
+    WirelessControllerMetadata? Controller = null, ControllerMode Ownership = ControllerMode.Idle);
 
 public partial class DualSenseWirelessPanel : UserControl
 {
+    internal Func<CancellationToken, Task<(string Address, string Ssid, string Password, int Security)?>>? DirectNetwork { get; set; }
     internal Func<CancellationToken, Task<ApolloHostIdentity?>>? ReadLocalApolloIdentity { get; set; }
     private readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromMilliseconds(300) };
     private WirelessHapticCueSource? _cues;
@@ -43,7 +43,6 @@ public partial class DualSenseWirelessPanel : UserControl
     internal Func<bool>? HasLegacySession { get; set; }
     internal Action<bool>? ControllerOwnershipChanged { get; set; }
     internal ControllerModeOwnership? Ownership { get; set; }
-    internal Func<(bool Input, bool External)>? LegacyStatus { get; set; }
 
     public DualSenseWirelessPanel()
     {
@@ -112,9 +111,8 @@ public partial class DualSenseWirelessPanel : UserControl
         PhoneAudio.IsEnabled = SelectedMode == WirelessMode.Standalone;
         ModeDescription.Text = SelectedMode switch
         {
-            WirelessMode.ApolloCompatibility => "Apollo and Artemis handle video and controller input. HapticBridge sends native haptics to Mobile. Keep one virtual DualSense active.",
-            WirelessMode.HapticTesting => "Send cues from Studio without creating a virtual controller.",
-            _ => "Authenticated Mobile connections use Native DualSense. Legacy / Cortex uses its existing Apollo controller route."
+            WirelessMode.HapticTesting => "Send cues from haptics settings without creating a virtual controller.",
+            _ => "Authenticated Mobile connections use Native DualSense."
         };
     }
 
@@ -144,18 +142,23 @@ public partial class DualSenseWirelessPanel : UserControl
         { _startupError = error.Message; Refresh(); }
     }
 
-    private void ExportSessionDiagnostics(object? sender, RoutedEventArgs args)
+    internal string SessionReport()
     {
-        string[] entries = _server?.SessionDiagnostics() ?? _previousDiagnostics;
-        var dialog = new System.Windows.Forms.SaveFileDialog
-        {
-            FileName = "hapticbridge-wireless-sessions.txt", Filter = "Diagnostic text (*.txt)|*.txt"
-        };
-        if (dialog.ShowDialog() != System.Windows.Forms.DialogResult.OK) return;
-        try { System.IO.File.WriteAllLines(dialog.FileName, entries); }
-        catch (Exception error) when (error is System.IO.IOException or UnauthorizedAccessException)
-        { _startupError = error.Message; Refresh(); }
+        using var process = System.Diagnostics.Process.GetCurrentProcess();
+        var server = _server;
+        var entries = server?.SessionDiagnostics() ?? _previousDiagnostics;
+        return string.Join(Environment.NewLine, new[] {
+            $"Windows · {typeof(App).Assembly.GetName().Version} · {Environment.OSVersion}",
+            $"UTC {DateTimeOffset.UtcNow:O} · CPU time {process.TotalProcessorTime} · working set {process.WorkingSet64 / 1048576} MiB",
+            $"Wireless · {ConnectionHeadline.Text} · {OperatingStatus.Text}",
+            $"Local route {server?.LocalRoute ?? "unavailable"} · phone authorized {server?.IsPaired == true}",
+            $"Controller · {PhysicalStatus.Text} · {VirtualStatus.Text}",
+            $"Haptic capture active {server?.HapticCaptureActive == true} · listening enabled {server?.ListeningEndpoint is not null}",
+            $"Listening error {server?.ListeningError is not null} · connection error {ConnectionError.IsVisible}",
+            "Session events · Windows UTC and Android device time"
+        }.Concat(entries));
     }
+
     private void OpenPinPairing(WirelessPinPairing request)
     {
         if (!request.Ready || _shuttingDown) return;
@@ -241,6 +244,7 @@ public partial class DualSenseWirelessPanel : UserControl
                 DiagnosticCues = cuesOnly ? null : _cues,
                 AcquireControllerSession = _mode == WirelessMode.Standalone ? AcquireControllerAsync : null };
             var server = _server;
+            server.DirectNetwork = DirectNetwork;
             server.AssociationProvider = (uuid, pin, stop) =>
             {
                 var readIdentity = ReadLocalApolloIdentity;
@@ -300,7 +304,7 @@ public partial class DualSenseWirelessPanel : UserControl
             }
             var lease = Ownership?.TryAcquire(ControllerMode.NativeDualSense);
             if (Ownership is not null && lease is null)
-                throw new InvalidOperationException("Legacy / Cortex currently owns the controller.");
+                throw new InvalidOperationException("Another session owns the controller.");
             _startupError = null;
             var bridge = _bridge = new ViiperControllerBridge();
             try
@@ -405,10 +409,9 @@ public partial class DualSenseWirelessPanel : UserControl
         if (error is null && server?.IsPaired == true &&
             _controllerTask is { IsCompleted: true } && _bridge is { IsConnected: false } bridge)
             error = bridge.Status;
-        var legacy = LegacyStatus?.Invoke() ?? default;
         RenderStatus(new(TestStatus(), _mode, phone?.Name, phone?.Address,
             server?.HapticCaptureActive == true, _listeningRequested, error,
-            server?.ControllerMetadata, Ownership?.Mode ?? ControllerMode.Idle, legacy.Input, legacy.External));
+            server?.ControllerMetadata, Ownership?.Mode ?? ControllerMode.Idle));
         bool busy = _stopping is { IsCompleted: false };
         SessionButton.IsEnabled = ApplyButton.IsEnabled = !busy && !_shuttingDown;
 
@@ -419,7 +422,6 @@ public partial class DualSenseWirelessPanel : UserControl
     {
         var session = view.Session;
         var controller = view.Controller;
-        bool legacy = view.Ownership == ControllerMode.LegacyCortex;
         bool native = view.Ownership == ControllerMode.NativeDualSense;
         bool integrated = native && controller?.Artemis is ArtemisSessionStage.Preparing or ArtemisSessionStage.Streaming;
         bool streaming = integrated && controller?.Artemis == ArtemisSessionStage.Streaming;
@@ -436,13 +438,6 @@ public partial class DualSenseWirelessPanel : UserControl
             label.Foreground = (Brush)Application.Current!.Resources[ready ? "AccentBrush" : "TextSecondaryBrush"]!;
             light.Stroke = (Brush)Avalonia.Media.Brush.Parse(ready ? "#5BEACA" : "#49616F")!;
         }
-        if (legacy)
-        {
-            Step(PairStep, LinkLight, view.LegacyInput, "Artemis", "01   Open Artemis");
-            Step(InputStep, GripLights, view.LegacyInput, "Input live", "02   Press a button");
-            Step(FeedbackStep, SignalLight, false, "", "External Cortex");
-        }
-        else
         {
             Step(PairStep, LinkLight, session.Paired, "Phone paired", "01   Pair phone");
             Step(InputStep, GripLights, inputReady, "Input live",
@@ -458,17 +453,15 @@ public partial class DualSenseWirelessPanel : UserControl
             : controller != null && !feedback ? "Waiting for haptic initialization"
             : "Ready";
         ConnectionHeadline.Text = !session.Running && view.Error is not null ? "Wireless could not start"
-            : legacy && view.LegacyInput ? "Legacy controller connected"
             : inputReady && acquired ? "Controller ready"
             : session.Paired ? "Phone connected"
             : session.Running ? "Ready to pair" : "Wireless paused";
         StatusDot.Fill = (Brush)Application.Current!.Resources[view.Error is not null ? "ErrorBrush"
-            : inputReady && acquired || legacy && view.LegacyInput ? "SuccessBrush"
+            : inputReady && acquired ? "SuccessBrush"
             : session.Paired ? "WarningBrush" : "TextSecondaryBrush"]!;
         ConnectionDetails.Text = session.Paired
             ? string.Join("  ·  ", new[] { "Authenticated phone", view.PhoneName ?? "HapticBridge Mobile", view.PhoneAddress }
                 .Where(text => !string.IsNullOrWhiteSpace(text)))
-            : legacy ? "Legacy / Cortex uses the external Artemis client."
             : session.Running ? "On the same network, open Play → Connect on Mobile and select this PC."
             : "Resume wireless to accept a connection from Mobile.";
         SessionButton.Content = session.Running ? "Pause wireless" : "Resume wireless";
@@ -477,62 +470,52 @@ public partial class DualSenseWirelessPanel : UserControl
         DevicesButton.IsEnabled = session.Running;
         ConnectionError.Text = view.Error ?? "";
         ConnectionError.IsVisible = view.Error is not null;
-        OperatingStatus.Text = legacy ? "Legacy / Cortex"
-            : view.Mode == WirelessMode.HapticTesting ? "Haptic testing only"
-            : view.Mode == WirelessMode.ApolloCompatibility ? "Apollo / Artemis compatibility"
+        OperatingStatus.Text = view.Mode == WirelessMode.HapticTesting ? "Haptic testing only"
             : integrated ? "Native DualSense — Integrated Artemis"
             : native ? "Native DualSense — Standalone" : "Automatic";
-        OperatingDetails.Text = legacy ? "Apollo controller input · external Cortex haptics"
-            : integrated ? streaming ? "Artemis streaming · Apollo gamepads suppressed for this stream"
+        OperatingDetails.Text = integrated ? streaming ? "Artemis streaming · Apollo gamepads suppressed for this stream"
                 : "Artemis is establishing the stream"
             : native ? $"HapticBridge input · {missing}"
-            : view.Mode == WirelessMode.HapticTesting ? "Controlled haptic playback from Studio"
+            : view.Mode == WirelessMode.HapticTesting ? "Controlled haptic playback from haptics settings"
             : missing;
         bool attached = controller is { Attached: true };
-        bool physicalPresent = legacy ? view.LegacyInput : attached || inputReady;
+        bool physicalPresent = attached || inputReady;
         var artwork = PhysicalControllerArtwork.Resolve(physicalPresent,
-            !legacy && attached ? controller?.VendorId : null, !legacy && attached ? controller?.ProductId : null);
+            attached ? controller?.VendorId : null, attached ? controller?.ProductId : null);
+        PhysicalArtwork.IsVisible = physicalPresent;
         if (PhysicalArtwork.Source != artwork) PhysicalArtwork.Source = artwork;
-        PhysicalName.Text = legacy ? view.LegacyInput ? "Physical model unknown" : "Waiting for Apollo input"
-            : controller is { Attached: true } liveController ? ControllerName(liveController)
+        PhysicalName.Text = controller is { Attached: true } liveController ? ControllerName(liveController)
             : controller is not null ? "No controller attached"
             : inputReady ? "Physical model unknown"
             : session.Paired ? "Controller unavailable" : "No controller connected";
-        PhysicalStatus.Text = legacy ? view.LegacyInput ? "Apollo input ready" : "Legacy / Cortex"
-            : controller is { Attached: true } physical
+        PhysicalStatus.Text = controller is { Attached: true } physical
             ? $"{physical.Connection ?? "Connection type unknown"}\n" + (inputReady ? "Input ready" : "Waiting for input")
             : controller is not null ? "Waiting for USB"
-            : view.Mode == WirelessMode.ApolloCompatibility ? "Handled by Apollo / Artemis"
             : view.Mode == WirelessMode.HapticTesting ? "Required for playback on Mobile"
             : inputReady ? "Input received"
             : session.Paired ? "Controller details unavailable" : "Waiting for Mobile";
-        VirtualStatus.Text = legacy ? view.LegacyIsExternal ? "Existing legacy controller" : "VIIPER DualSense · Legacy / Cortex"
-            : acquired ? "VIIPER DualSense · acquired"
+        VirtualStatus.Text = acquired ? "VIIPER DualSense · acquired"
             : view.Mode == WirelessMode.HapticTesting ? "Unused in this mode"
             : view.Error is not null ? "Acquisition unavailable · see session status"
             : session.Paired ? "Waiting for virtual DualSense" : "Waiting for Mobile";
-        CaptureStatus.Text = legacy ? "Managed by external Cortex client"
-            : view.Capturing ? "Windows capture active"
+        CaptureStatus.Text = view.Capturing ? "Windows capture active"
             : session.Generating ? "Sending a test cue"
             : session.Paired ? "Waiting for capture endpoint" : "Waiting for Mobile";
-        HapticStatus.Text = legacy ? "Cortex · playback managed by external client"
-            : controller is { Attached: true }
+        HapticStatus.Text = controller is { Attached: true }
             ? (controller.SensaHdSupported
                 ? controller.SensaHdInitialized ? "Sensa HD frame acknowledged" : "Waiting for Sensa HD initialization"
                 : controller.HapticsInitialized ? "HyperSense initialized" :
                 controller.HyperSenseSupported ? "Waiting for haptic initialization" : "HyperSense unavailable") +
                 (controller.Renderer is { } renderer ? $"\n{renderer} · {controller.Strength}%" : "")
             : view.Capturing || session.Generating ? "Mobile delivery status unavailable"
-            : view.Mode == WirelessMode.HapticTesting && session.Paired ? "Play a cue from Studio"
+            : view.Mode == WirelessMode.HapticTesting && session.Paired ? "Play a cue from haptics settings"
             : session.Paired ? controller is null ? "Mobile readiness unavailable" : "Waiting for a USB controller"
             : "Waiting for Mobile";
-        CompanionStatus.Text = legacy ? "Managed by external client"
-            : view.Mode != WirelessMode.Standalone ? "Unavailable in this mode"
+        CompanionStatus.Text = view.Mode != WirelessMode.Standalone ? "Unavailable in this mode"
             : integrated ? "Motion forwarded when gameplay has focus"
             : inputReady && acquired ? "Touchpad available · motion managed on Mobile"
             : "Waiting for controller readiness";
-        AudioStatus.Text = legacy ? "External legacy audio · check Artemis / Cortex"
-            : integrated ? streaming ? "Artemis game audio · playback status unavailable"
+        AudioStatus.Text = integrated ? streaming ? "Artemis game audio · playback status unavailable"
                 : "Artemis game audio · stream starting"
             : session.AudioError ?? (session.Listening
                 ? session.Paired ? "Standalone listening enabled · volume on Mobile" : "Standalone listening enabled · waiting for Mobile"
@@ -580,7 +563,7 @@ public partial class DualSenseWirelessPanel : UserControl
     {
         var server = _server;
         var peaks = server?.HapticPeaks ?? default;
-        return new(server is not null, server?.IsPaired == true, _mode == WirelessMode.Standalone && (server is not null || _bridge is not null), _bridge?.IsConnected == true || (_mode == WirelessMode.ApolloCompatibility && server?.HapticCaptureActive == true),
+        return new(server is not null, server?.IsPaired == true, _mode == WirelessMode.Standalone && (server is not null || _bridge is not null), _bridge?.IsConnected == true,
             _mobileController, _cues?.IsActive == true, peaks.Left, peaks.Right,
             server?.ListeningEndpoint is not null && server.ListeningError is null, server?.ListeningError);
     }

@@ -159,6 +159,22 @@ public sealed class ApolloHostClient(ApolloIntegration apollo)
             throw new InvalidOperationException("Windows could not start Apollo’s service. Check that Apollo is installed and its service is enabled.");
     }
 
+    public async Task<(string Address, string Ssid, string Password, int Security)?> PrepareDirectAsync(CancellationToken token)
+    {
+        await StartMobileHotspotAsync().WaitAsync(token);
+        for (int i = 0; i < 12; i++)
+        {
+            var address = WindowsMobileHotspot.FindAddress(System.Net.NetworkInformation.NetworkInterface.GetAllNetworkInterfaces());
+            if (address != null)
+            {
+                var config = await WindowsMobileHotspot.ReadConfigurationAsync().WaitAsync(token);
+                return config.Security is 2 or 3 ? (address.ToString(), config.NetworkName, config.Password, config.Security) : null;
+            }
+            await Task.Delay(500, token);
+        }
+        return null;
+    }
+
     public Task StartMobileHotspotAsync() => WindowsMobileHotspot.StartAsync();
     public Task<(string NetworkName, string Password)> ReadMobileHotspotCredentialsAsync() => WindowsMobileHotspot.ReadCredentialsAsync();
 

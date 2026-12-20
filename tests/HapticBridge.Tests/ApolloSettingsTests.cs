@@ -8,6 +8,27 @@ namespace HapticBridge.Tests;
 public sealed class ApolloSettingsTests
 {
     [TestMethod]
+    public async Task IntegratedStartupWaitsForResponseAcrossStoppedPolls()
+    {
+        int starts = 0, probes = 0;
+        var host = new ApolloHostStatus(new Uri("https://localhost:48190/"), ApolloAudioMode.Unreachable, true)
+            { CanStart = true, IsRunning = false };
+        var model = new ApolloSettingsViewModel(() => Task.FromResult(++probes < 4 ? host :
+            host with { IsRunning = true, AudioMode = ApolloAudioMode.Available }), _ => {}, () => starts++);
+        await model.RefreshAsync();
+        var command = (CommunityToolkit.Mvvm.Input.IAsyncRelayCommand)model.StartIntegratedHostCommand;
+        var start = command.ExecuteAsync(null);
+        Assert.IsTrue(model.Pending);
+        Assert.IsFalse(command.CanExecute(null));
+        await model.RefreshAsync();
+        Assert.AreEqual("Starting Apollo…", model.IntegratedLabel);
+        await start.WaitAsync(TimeSpan.FromSeconds(5));
+        Assert.AreEqual(1, starts);
+        Assert.AreEqual("Apollo ready", model.IntegratedLabel);
+        Assert.IsTrue(model.OpenIntegratedPairingCommand.CanExecute(null));
+    }
+
+    [TestMethod]
     public void UsesConfiguredBasePortForLoopbackStatusAndBrowser()
     {
         var (serverInfo, webUi) = ApolloHostClient.GetLocalEndpoints("48089");
@@ -155,7 +176,8 @@ public sealed class ApolloSettingsTests
                 return Task.CompletedTask;
             });
         await model.RefreshAsync();
-        Assert.AreEqual(ApolloConnectionMode.PcHotspot, model.ConnectionMode);
+        Assert.AreEqual(ApolloConnectionMode.Auto, model.ConnectionMode);
+        model.ConnectionMode = ApolloConnectionMode.PcHotspot;
         Assert.AreEqual(0, starts);
         Assert.IsTrue(model.StartHotspotCommand.CanExecute(null));
         Assert.IsFalse(model.CopyAddressCommand.CanExecute(null));
@@ -187,6 +209,7 @@ public sealed class ApolloSettingsTests
             reads++;
             return Task.FromResult(("Test hotspot", "test-passphrase"));
         });
+        model.ConnectionMode = ApolloConnectionMode.PcHotspot;
         await model.RefreshAsync();
         Assert.IsTrue(model.ToggleHotspotCredentialsCommand.CanExecute(null));
         Assert.AreEqual(0, reads);
@@ -221,6 +244,7 @@ public sealed class ApolloSettingsTests
         var read = new TaskCompletionSource<(string, string)>();
         var model = new ApolloSettingsViewModel(() => Task.FromResult(host), _ => { },
             readHotspotCredentials: () => read.Task);
+        model.ConnectionMode = ApolloConnectionMode.PcHotspot;
         await model.RefreshAsync();
         var revealing = model.ToggleHotspotCredentialsAsync();
         model.ConnectionMode = ApolloConnectionMode.LocalNetwork;

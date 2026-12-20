@@ -9,7 +9,7 @@ module=mobile/hypersense/src/dev/kishilab/diagnostics
 mobile=mobile/src/dev/hapticbridge/mobile
 javac --release 8 -encoding UTF-8 -d "$HB_INTEROP_CLASSES" \
     "$module"/{HyperSenseProtocol,PcmClip,PcmPlayback,LivePcmBuffer,StereoDecimator,NativeStereoStream,HapticSignalStats,LiveLatency,LocalHapticSource,CortexConfiguration,FirmwareNativePreview}.java \
-    "$mobile"/{AssociationProof,AssociationTransfer,WirelessReceiver,ControllerReports,PinPairing}.java mobile/tests/WirelessInterop.java
+    "$mobile"/{AssociationProof,AssociationTransfer,SessionEvents,WirelessReceiver,ControllerReports,PinPairing}.java mobile/tests/WirelessInterop.java
 dotnet build tests/HapticBridge.Tests -m:1 -p:EnableWindowsTargeting=true
 # Provide a temporary Core-only runtime config. Leave all Windows build outputs intact.
 echo '{"runtimeOptions":{"tfm":"net10.0","framework":{"name":"Microsoft.NETCore.App","version":"10.0.0"}}}' >"$work/runtime.json"

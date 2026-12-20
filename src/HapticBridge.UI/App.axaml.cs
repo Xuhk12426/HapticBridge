@@ -82,11 +82,6 @@ public partial class App : Application
             backupService,
             new HidHideAccessService(backupService));
 
-        var diagnosticsService = new DiagnosticsService(
-            audioService,
-            voicemeeterManager,
-            componentService,
-            controllerService);
         var controllerSession = new ControllerSessionViewModel(apolloIntegration, ds4Integration,
             stereoPlayback.Submit, setupEngine.PrepareNativeControllerAccess, audioService.MaximizeNewHapticsEndpointAsync);
         ControllerDisconnectAlert? disconnectNotification = null;
@@ -144,21 +139,13 @@ public partial class App : Application
             _ = dashboardVm.RefreshAllAsync();
         };
 
+        var mainWindow = new MainWindow(dashboardVm, apolloHost);
         dashboardVm.RequestOpenDiagnostics += async () =>
         {
-            var diagVm = new DiagnosticsViewModel(diagnosticsService);
-            var diagWin = new DiagnosticsWindow(diagVm);
-            diagWin.RequestNativeTests += async () =>
-            {
-                var testWindow = new NativeTestWindow(
-                    new NativeTestViewModel(audioService, soundSyncIntegration, controllerSession), showController: false);
-                await testWindow.ShowDialog(diagWin);
-            };
-            await diagWin.ShowDialog(Main!);
+            var model = new DiagnosticsViewModel(() => mainWindow.SessionReport() +
+                Environment.NewLine + "Apollo · " + dashboardVm.ApolloSettings?.DisplayStatus);
+            await new DiagnosticsWindow(model).ShowDialog(mainWindow);
         };
-
-        // 3. Create & show MainWindow
-        var mainWindow = new MainWindow(dashboardVm, DetectLegacyAsync, apolloHost);
         mainWindow.Title = $"{AppBranding.Name} {installedVersion}";
         desktop.MainWindow = mainWindow;
         desktop.ShutdownMode = ShutdownMode.OnMainWindowClose;
@@ -177,21 +164,6 @@ public partial class App : Application
         };
         mainWindow.Closed += (_, _) => dashboardVm.StopMonitoring();
 
-        async Task<LegacyConnection> DetectLegacyAsync()
-        {
-            var source = await Task.Run(() =>
-            {
-                if (!apolloIntegration.IsRunning) return LegacyConnection.None;
-                if (ViiperControllerTest.HasLegacyXbox360Gamepad()) return LegacyConnection.External;
-                bool hasDs4 = ViiperControllerTest.HasLegacyGamepad();
-                if (ds4Integration.IsRunning)
-                    return hasDs4 || audioService.GetVirtualDualSenseEndpoint() is { IsActive: true }
-                        ? LegacyConnection.External : LegacyConnection.None;
-                return hasDs4 ? LegacyConnection.ApolloGamepad : LegacyConnection.None;
-            });
-            if (source == LegacyConnection.None) return source;
-            return (await apolloHost.InspectAsync()).HasRunningApp ? source : LegacyConnection.None;
-        }
         desktop.Exit += (_, _) =>
         {
             stereoPlayback.Dispose();

@@ -30,6 +30,8 @@ public final class StreamingService extends Service {
     static volatile String status = "Disconnected";
     static volatile boolean authenticated;
     static volatile String connectedAddress, connectedName;
+    public static String activeAddress() { return authenticated ? connectedAddress : null; }
+    private String finalStatus;
     static volatile Runnable readinessObserver;
 
     private static void notifyReadiness() {
@@ -45,6 +47,7 @@ public final class StreamingService extends Service {
     static final String FIRMWARE_NATIVE = "HyperSense Native";
     static volatile String activeProfile = "";
     private static volatile int leftStrength = 100, rightStrength = 100;
+    private DirectRoute direct;
     private volatile boolean stopping;
     private volatile WirelessReceiver receiver;
     private final StreamingUsbState<UsbDevice> usbState = new StreamingUsbState<>();
@@ -208,6 +211,7 @@ public final class StreamingService extends Service {
             stopSelf();
             return START_NOT_STICKY;
         }
+        direct = new DirectRoute(this);
         CortexConfiguration configuration = nativeConfiguration(this);
         String profile = rendererFor(UsbController.findCompatible(usb));
         // Keep the compact legacy renderer field unspecified. The session metadata
@@ -227,7 +231,7 @@ public final class StreamingService extends Service {
         }
         owner = this;
         controllerReports.physicalReadinessChanged = this::requestMetadata;
-        status = "Connecting";
+        status = "Connecting to Windows companion…";
         running = true;
         notifyReadiness();
         PowerManager power = (PowerManager)getSystemService(POWER_SERVICE);
@@ -237,8 +241,10 @@ public final class StreamingService extends Service {
             try {
                 String[] address = { host };
                 int[] attempts = { 0 };
+                int[] failures = { 0 };
                 WirelessReceiver.reconnect(() -> !stopping, () -> {
                     controllerReports.resetMotionCalibration();
+                    SessionEvents.begin(fingerprint);
                     int attempt = ++attempts[0];
                     HapticSignalStats stats = new HapticSignalStats();
                     LivePcmBuffer current = LivePcmBuffer.firmwareNative(stats);
@@ -246,6 +252,14 @@ public final class StreamingService extends Service {
                     current.setStrength(strength);
                     current.setGripStrength(leftStrength, rightStrength);
                     WirelessReceiver network = new WirelessReceiver();
+                    String target = direct.target(network);
+                    network.directOffer = data -> direct.offer(network, data);
+                    network.remoteStop = () -> {
+                        finalStatus = "Windows paused Wireless. Resume it on the PC, then connect again.";
+                        stopping = true;
+                        SessionEvents.clear();
+                        network.close();
+                    };
                     network.latency = dev.kishilab.diagnostics.LiveLatency.INSTANCE;
                     network.readinessChanged = StreamingService::notifyReadiness;
                     network.stageChanged = stage -> diagnostic("attempt=" + attempt + " " + stage);
@@ -257,7 +271,13 @@ public final class StreamingService extends Service {
                         buffer = null;
                         return false;
                     }
-                    status = "Connecting";
+                    status = "Connecting to Windows companion · attempt " + attempt;
+                    if (failures[0] >= 3 && !stopping) {
+                        finalStatus = "Windows companion unavailable. Check Wireless on the PC, then reconnect.";
+                        current.close();
+                        network.close();
+                        return false;
+                    }
                     authenticated = false;
                     java.util.concurrent.atomic.AtomicBoolean networkEnded = new java.util.concurrent.atomic.AtomicBoolean();
                     java.util.concurrent.atomic.AtomicBoolean rejected = new java.util.concurrent.atomic.AtomicBoolean();
@@ -265,28 +285,32 @@ public final class StreamingService extends Service {
                     Thread receive = new Thread(() -> {
                         try (ListeningAudio listening = new ListeningAudio()) {
                             network.listening = listening::offer;
-                            if (attempt > 1 || resolveSavedAddress) {
+                            if (target == null && (attempt > 1 || resolveSavedAddress)) {
                                 diagnostic("attempt=" + attempt + " Rediscovering Windows");
                                 String relocated = HostDiscovery.locate(fingerprint, address[0]);
                                 if (!relocated.equals(address[0])) diagnostic("attempt=" + attempt + " Saved address relocated");
                                 address[0] = relocated;
                             }
                             if (stopping) return;
-                            network.receive(address[0], fingerprint, token, current, () -> {
+                            network.receive(target == null ? address[0] : target, fingerprint, token, current, () -> {
+                                if (target != null && !direct.verified()) { network.close(); return; }
                                 if (stopping) return;
                                 diagnostic("attempt=" + attempt + " Authenticated Windows Wi-Fi session");
-                                connectedAddress = address[0];
+                                connectedAddress = target == null ? address[0] : target;
                                 connectedName = hostName;
+                                SessionEvents.add(SessionEvents.Event.AUTHENTICATED);
                                 authenticated = true;
                                 status = "Paired. Waiting for haptics";
+                                failures[0] = 0;
                                 paired.set(true);
                                 notifyReadiness();
                             }, controllerReports);
                         }
                         catch (WirelessReceiver.PairingException error) {
+                            SessionEvents.add(SessionEvents.Event.REJECTED);
                             rejected.set(true);
                             if (!stopping) diagnostic("attempt=" + attempt + " Pairing rejected stage=" + network.stage);
-                            if (!stopping) status = error.getMessage();
+                            if (!stopping) finalStatus = status = error.getMessage();
                         }
                         catch (java.io.EOFException error) {
                             if (!stopping) logLoss("Windows closed the stream. Reconnecting.",
@@ -304,6 +328,7 @@ public final class StreamingService extends Service {
                         }
                         finally {
                             authenticated = false;
+                            if (!stopping && paired.get() && !direct.switching()) SessionEvents.add(SessionEvents.Event.LOST);
                             networkEnded.set(true);
                             current.close();
                             usbState.stop(SystemClock.elapsedRealtimeNanos());
@@ -357,6 +382,7 @@ public final class StreamingService extends Service {
                                     @Override public void initialized() {
                                         if (stopping || networkEnded.get() || !usbState.initialized(stop)) return;
                                         usbError = null;
+                                        SessionEvents.add(SessionEvents.Event.LIVE_READY);
                                         status = "Streaming";
                                         notifyReadiness();
                                         diagnostic(sensa ? "Profile F USB stream ACK received" : "HyperSense USB initialized");
@@ -400,6 +426,7 @@ public final class StreamingService extends Service {
                                                 " usbTransfer=" + (complete ? "complete" : "failed") + " stateReadback=unavailable");
                                     }
                                     @Override public void transferFailed() {
+                                        SessionEvents.add(SessionEvents.Event.USB_FAILED);
                                         status = "USB transfer failed";
                                         diagnostic(status);
                                     }
@@ -442,6 +469,12 @@ public final class StreamingService extends Service {
                         receiver = null;
                         buffer = null;
                     }
+                    if (!paired.get() && target == null) failures[0]++;
+                    if (target != null) {
+                        direct.fallback();
+                        if (!paired.get()) return !stopping;
+                    }
+                    if (direct.switching()) return !stopping;
                     return !rejected.get() && autoReconnect;
                 }, () -> !stopRequested.await(1000, java.util.concurrent.TimeUnit.MILLISECONDS));
             } finally {
@@ -457,6 +490,8 @@ public final class StreamingService extends Service {
 
     private void finishSession() {
         if (owner != this) return;
+        if (finalStatus != null) status = finalStatus;
+        if (direct != null) direct.stop();
         if (!destroyed) stopSelfResult(serviceStartId);
         authenticated = false;
         connectedAddress = null;
@@ -516,6 +551,7 @@ public final class StreamingService extends Service {
 
     private void stopSession() {
         stopping = true;
+        if (direct != null) direct.stop();
         stopRequested.countDown();
         WirelessReceiver network = receiver;
         if (network != null) network.close();
@@ -551,6 +587,7 @@ public final class StreamingService extends Service {
         if (inputDevices != null) inputDevices.unregisterInputDeviceListener(controllerTopology);
         unregisterReceiver(detach);
         if (owner == this && !status.equals("Controller detached")) status = "Disconnected";
+        if (finalStatus != null) status = finalStatus;
         super.onDestroy();
     }
 

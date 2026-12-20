@@ -23,7 +23,7 @@
                            FontSize="24"
                            FontWeight="Bold"
                            Foreground="{DynamicResource TextPrimaryBrush}" />
-                <TextBlock Text="Review the device names and file paths in this local report before sharing it." TextWrapping="Wrap"
+                <TextBlock Text="Search this session or save a combined report. Android events require a compatible phone." TextWrapping="Wrap"
                            FontSize="12"
                            Foreground="{DynamicResource TextSecondaryBrush}"
                            Margin="0,2,0,0" />
@@ -44,7 +44,6 @@
         <!-- Footer Actions -->
         <StackPanel Grid.Row="2">
             <WrapPanel>
-                <Button x:Name="NativeTestsButton" Content="VB-CABLE test" Click="NativeTests_Click" Padding="14,8" FontSize="12" Margin="0,0,8,0" />
                 <Button Content="Refresh"
                         Command="{Binding RefreshReportCommand}" Padding="14,8" FontSize="12" Margin="0,0,8,0" />
                 <Button Content="Save report…" Classes="primary"

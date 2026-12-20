@@ -74,7 +74,7 @@ public class DashboardViewModel : ViewModelBase
     {
         DashboardPage.Wireless => "Wireless",
         DashboardPage.Apollo => "Remote play",
-        DashboardPage.Testing => "Haptics",
+        DashboardPage.Testing => "Haptics settings",
         DashboardPage.Native => "Stream haptics",
         _ => "External audio"
     };
@@ -269,7 +269,7 @@ public class DashboardViewModel : ViewModelBase
         ApolloSettings = apolloSettings;
         Updates = updates;
         _externalToolsBeforeApollo = stereoPlayback is null;
-        _page = apolloSettings is not null ? DashboardPage.Apollo :
+        _page = apolloSettings is not null ? DashboardPage.Wireless :
             stereoPlayback is null ? DashboardPage.ExternalTools : DashboardPage.Native;
         ControllerSession = controllerSession;
         Testing = new GameFreeTestingViewModel(audioService, controllerDetection, controllerSession,

@@ -38,6 +38,10 @@ public final class WirelessReceiver implements AutoCloseable {
     private static final String CONTROLLER_PROTOCOL = "hb-controller-1";
     private static final String CONTROLLER_METADATA_PROTOCOL = "hb-controller-2";
     private static final String CONTROLLER_ASSOCIATION_PROTOCOL = "hb-controller-3";
+    javax.net.SocketFactory socketFactory = javax.net.SocketFactory.getDefault();
+    java.util.function.Consumer<byte[]> directOffer = ignored -> {};
+    Runnable remoteStop = () -> {};
+    boolean isClosed() { return closed; }
     boolean requestControllerDiagnostics;
     volatile boolean controllerDiagnostics;
     private boolean controllerMetadataSupported;
@@ -93,7 +97,7 @@ public final class WirelessReceiver implements AutoCloseable {
         byte[] expected = decodeHex(fingerprint);
         byte[] secret = decodeHex(token);
         if (expected.length != 32 || secret.length != 32) throw new PairingException("Pairing values must contain 64 hex digits.");
-        try (Socket raw = new Socket()) {
+        try (Socket raw = socketFactory.createSocket()) {
             SSLContext context = SSLContext.getInstance("TLS");
             context.init(null, new TrustManager[]{new X509TrustManager() {
                 @Override public void checkClientTrusted(X509Certificate[] chain, String authType)
@@ -133,7 +137,7 @@ public final class WirelessReceiver implements AutoCloseable {
                 if (latency != null) {
                     javax.net.ssl.SSLParameters parameters = tls.getSSLParameters();
                     parameters.setApplicationProtocols(requestControllerDiagnostics
-                            ? new String[]{CONTROLLER_ASSOCIATION_PROTOCOL, CONTROLLER_METADATA_PROTOCOL, CONTROLLER_PROTOCOL, LiveLatency.PROTOCOL}
+                            ? new String[]{"hb-controller-4", CONTROLLER_ASSOCIATION_PROTOCOL, CONTROLLER_METADATA_PROTOCOL, CONTROLLER_PROTOCOL, LiveLatency.PROTOCOL}
                             : new String[]{CONTROLLER_METADATA_PROTOCOL, LiveLatency.PROTOCOL});
                     tls.setSSLParameters(parameters);
                 }
@@ -150,7 +154,8 @@ public final class WirelessReceiver implements AutoCloseable {
                 tls.getOutputStream().flush();
                 stage("Windows authorization");
                 DataInputStream input = new DataInputStream(tls.getInputStream());
-                boolean associationAlpn = CONTROLLER_ASSOCIATION_PROTOCOL.equals(tls.getApplicationProtocol());
+                boolean events = "hb-controller-4".equals(tls.getApplicationProtocol());
+                boolean associationAlpn = events || CONTROLLER_ASSOCIATION_PROTOCOL.equals(tls.getApplicationProtocol());
                 controllerMetadataSupported = associationAlpn || CONTROLLER_METADATA_PROTOCOL.equals(tls.getApplicationProtocol());
                 controllerDiagnostics = controllerMetadataSupported || CONTROLLER_PROTOCOL.equals(tls.getApplicationProtocol());
                 int version = readVersion(input, reports != null, controllerDiagnostics, associationAlpn);
@@ -167,6 +172,8 @@ public final class WirelessReceiver implements AutoCloseable {
                 }
                 if (reports != null) reports.standalone = version == 0x48423035 || version == 0x48423036;
                 stage("Streaming");
+                if (reports != null) reports.eventProtocol = events && associationReady;
+                if (events) SessionEvents.replay();
                 paired.run();
                 tls.setSoTimeout(600);
                 if (version == 0x48423033) {
@@ -316,6 +323,16 @@ public final class WirelessReceiver implements AutoCloseable {
                 controllerError = length == 0 ? null :
                         new String(payload, 2, length, java.nio.charset.StandardCharsets.UTF_8);
                 readinessChanged.run();
+                continue;
+            }
+            if (sequence == -7 && companion != null && companion.eventProtocol) {
+                remoteStop.run();
+                return;
+            }
+            if (sequence == -6 && companion != null && companion.eventProtocol) {
+                int size = (payload[0] & 255) << 8 | (payload[1] & 255);
+                if (size > 0 && size <= 958) directOffer.accept(java.util.Arrays.copyOfRange(payload, 2, size + 2));
+                java.util.Arrays.fill(payload, (byte)0);
                 continue;
             }
             if (sequence == -5 && companion != null && associationProtocol) {

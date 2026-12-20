@@ -28,10 +28,50 @@ public final class SessionTests {
         new SessionTests().testLifecycle();
         new SessionTests().testNativeDetach();
         testControllerReadiness();
+        testWriterHandoff();
+        testEventRecovery();
         testCompanionNavigation();
         testOtgReadiness();
         testHapticDiagnosticRotation();
         System.out.println("Mobile session tests passed.");
+    }
+
+    private static void testWriterHandoff() throws IOException {
+        OutputGate gate = new OutputGate();
+        PcmPlayback.Stop wireless = new PcmPlayback.Stop();
+        equal(true, gate.beginLive(wireless));
+        java.util.concurrent.CompletableFuture<Boolean> acquired = new java.util.concurrent.CompletableFuture<>();
+        Thread local = new Thread(() -> {
+            try { gate.acquire(42); acquired.complete(true); }
+            catch (IOException error) { acquired.completeExceptionally(error); }
+        });
+        local.start();
+        long limit = System.nanoTime() + 1_000_000_000L;
+        while (wireless.requestedAt() < 0 && System.nanoTime() < limit) Thread.yield();
+        equal(42L, wireless.requestedAt());
+        equal(false, acquired.isDone());
+        gate.endLive(wireless);
+        equal(true, acquired.join());
+        equal(false, gate.beginLive(new PcmPlayback.Stop()));
+        gate.release();
+        equal(true, gate.beginLive(new PcmPlayback.Stop()));
+    }
+
+    private static void testEventRecovery() {
+        SessionEvents.clear();
+        SessionEvents.begin("A");
+        for (int i = 0; i < 160; i++) SessionEvents.add(SessionEvents.Event.USB_FAILED);
+        byte[] first = SessionEvents.next();
+        equal(25, first.length);
+        SessionEvents.replay();
+        equal(true, java.util.Arrays.equals(first, SessionEvents.next()));
+        int count = 1;
+        while (SessionEvents.next() != null) count++;
+        equal(128, count);
+        SessionEvents.begin("B");
+        equal(false, SessionEvents.report().contains("USB_FAILED"));
+        SessionEvents.clear();
+        equal(true, SessionEvents.next() == null);
     }
 
     private static void testHapticDiagnosticRotation() throws IOException {

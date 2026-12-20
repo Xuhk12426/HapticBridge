@@ -6,7 +6,7 @@ namespace HapticBridge.UI.ViewModels;
 
 public class DiagnosticsViewModel : ViewModelBase
 {
-    private readonly IDiagnosticsService _diagnostics;
+    private readonly Func<Task<string>> _report;
     private string _reportContent = "Generating diagnostic report...";
     private string _exportStatusMessage = string.Empty;
     private bool _isBusy;
@@ -38,9 +38,11 @@ public class DiagnosticsViewModel : ViewModelBase
     public bool CanSave => _hasReport && !IsBusy;
     public ICommand RefreshReportCommand { get; }
 
-    public DiagnosticsViewModel(IDiagnosticsService diagnostics)
+    public DiagnosticsViewModel(IDiagnosticsService diagnostics) : this(() => Task.Run(diagnostics.GenerateDiagnosticReportTextAsync)) { }
+    public DiagnosticsViewModel(Func<string> snapshot) : this(() => Task.FromResult(snapshot())) { }
+    private DiagnosticsViewModel(Func<Task<string>> report)
     {
-        _diagnostics = diagnostics;
+        _report = report;
 
         RefreshReportCommand = Track(new AsyncRelayCommand(LoadReportAsync, () => !IsBusy));
     }
@@ -53,7 +55,7 @@ public class DiagnosticsViewModel : ViewModelBase
         ExportStatusMessage = "Checking devices…";
         try
         {
-            var text = await Task.Run(_diagnostics.GenerateDiagnosticReportTextAsync);
+            var text = await _report();
 
             ReportContent = text;
             _hasReport = true;

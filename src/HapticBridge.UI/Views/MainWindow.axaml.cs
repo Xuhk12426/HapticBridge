@@ -9,9 +9,9 @@ namespace HapticBridge.UI.Views;
 public partial class MainWindow : Window
 {
     internal Task PageTransition { get; private set; } = Task.CompletedTask;
-    private bool _audioHostBusy;
+
     private bool _closingControllerMonitoring;
-    private ControllerModeOwnership.Lease? _externalLegacyLease;
+
     private WirelessLatency? _overviewSource;
     private long _overviewGeneration = -1;
     private WirelessLatency.OverviewReading? _stoppedInput, _stoppedHaptic;
@@ -152,8 +152,7 @@ public partial class MainWindow : Window
     internal Task ShutdownWirelessAsync()
     {
         _closingControllerMonitoring = true;
-        _externalLegacyLease?.Dispose();
-        _externalLegacyLease = null;
+
         return WirelessPanel.ShutdownAsync();
     }
 
@@ -163,12 +162,11 @@ public partial class MainWindow : Window
             new AppearanceWindow(app.Appearance) { DataContext = DataContext }.ShowDialog(this);
     }
 
-    public MainWindow(DashboardViewModel viewModel) : this(viewModel, null, null) { }
+    internal string SessionReport() => WirelessPanel.SessionReport();
 
-    internal MainWindow(DashboardViewModel viewModel, Func<Task<LegacyConnection>>? detectLegacy)
-        : this(viewModel, detectLegacy, null) { }
+    public MainWindow(DashboardViewModel viewModel) : this(viewModel, null) { }
 
-    internal MainWindow(DashboardViewModel viewModel, Func<Task<LegacyConnection>>? detectLegacy,
+    internal MainWindow(DashboardViewModel viewModel,
         ApolloHostClient? apolloHost)
     {
         InitializeComponent();
@@ -209,7 +207,7 @@ public partial class MainWindow : Window
             };
             PageTransition = enter.RunAsync(PageBody, transition.Token);
         }
-        foreach (var option in new[] { PadChoice, PlaybackChoice, TimingChoice, PhoneDisplay, PcDisplay })
+        foreach (var option in new[] { PadChoice, PlaybackChoice, TimingChoice })
             option.IsCheckedChanged += (_, _) =>
             {
                 if (option.IsChecked == true) Reveal();
@@ -240,64 +238,32 @@ public partial class MainWindow : Window
         };
         if (apolloHost is not null) WirelessPanel.ReadLocalApolloIdentity = apolloHost.ReadLocalIdentityAsync;
         WirelessPanel.HasLegacySession = () => viewModel.ControllerSession?.IsRunning == true ||
-            viewModel.ApolloSettings?.HasHostMutation == true || viewModel.HasLegacyMaintenance || _audioHostBusy ||
-            ((IClassicDesktopStyleApplicationLifetime)Application.Current!.ApplicationLifetime!).Windows.Any(window => window is SetupRepairWindow or PrerequisitesWindow or ApolloManagementWindow);
+            viewModel.HasLegacyMaintenance ||
+            ((IClassicDesktopStyleApplicationLifetime)Application.Current!.ApplicationLifetime!).Windows.Any(window => window is SetupRepairWindow or PrerequisitesWindow);
         var ownership = new ControllerModeOwnership();
         WirelessPanel.Ownership = ownership;
-        WirelessPanel.ControllerOwnershipChanged = viewModel.SetWirelessOwnership;
-        if (viewModel.ControllerSession is { } legacy)
+        if (viewModel.ControllerSession is { } controller)
         {
-            legacy.Ownership = ownership;
-            legacy.BlockStart = () => ownership.Mode != ControllerMode.Idle || viewModel.WirelessOwnsController;
-            WirelessPanel.LegacyStatus = () => (legacy.HasInput || _externalLegacyLease is not null,
-                _externalLegacyLease is not null);
-            if (detectLegacy is not null)
-            {
-                var timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(2) };
-                bool probing = false, handled = false;
-                timer.Tick += async (_, _) =>
-                {
-                    if (probing || _closingControllerMonitoring || ownership.Mode == ControllerMode.NativeDualSense) return;
-                    probing = true;
-                    try
-                    {
-                        LegacyConnection source = await detectLegacy();
-                        if (_closingControllerMonitoring || ownership.Mode == ControllerMode.NativeDualSense) return;
-                        if (source != LegacyConnection.External)
-                        {
-                            _externalLegacyLease?.Dispose();
-                            _externalLegacyLease = null;
-                        }
-                        if (source == LegacyConnection.None) handled = false;
-                        else if (source == LegacyConnection.External && _externalLegacyLease is null)
-                            _externalLegacyLease = ownership.TryAcquire(ControllerMode.LegacyCortex);
-                        else if (source == LegacyConnection.ApolloGamepad && !handled && !legacy.IsRunning &&
-                                 ownership.Mode == ControllerMode.Idle && WirelessPanel.HasLegacySession?.Invoke() != true)
-                        {
-                            handled = true;
-                            _ = legacy.StartAsync(automatic: true);
-                        }
-                    }
-                    catch (Exception error) when (error is IOException or InvalidOperationException or UnauthorizedAccessException)
-                    {
-                        System.Diagnostics.Trace.TraceWarning("Legacy controller observation failed: {0}", error.Message);
-                    }
-                    finally { probing = false; }
-                };
-                Loaded += (_, _) => timer.Start();
-                Closed += (_, _) => timer.Stop();
-            }
+            controller.Ownership = ownership;
+            controller.BlockStart = () => ownership.Mode != ControllerMode.Idle || viewModel.WirelessOwnsController;
         }
-        if (detectLegacy is not null) Loaded += (_, _) => WirelessPanel.StartListener();
+        WirelessPanel.ControllerOwnershipChanged = viewModel.SetWirelessOwnership;
+        if (apolloHost is not null) WirelessPanel.DirectNetwork = async token =>
+        {
+            if (viewModel.ApolloSettings?.ConnectionMode != ApolloConnectionMode.Auto) return null;
+            var offer = await apolloHost.PrepareDirectAsync(token);
+            return viewModel.ApolloSettings?.ConnectionMode == ApolloConnectionMode.Auto ? offer : null;
+        };
+        if (apolloHost is not null) Loaded += (_, _) => WirelessPanel.StartListener();
 
         DataContext = viewModel;
-        void SyncAudio() => AudioOutput.IsVisible = viewModel.IsNative || viewModel.IsExternalTools ||
+        void SyncAudio() => AudioOutput.IsVisible =
             (viewModel.IsTesting && PlaybackChoice.IsChecked == true);
         PlaybackChoice.IsCheckedChanged += (_, _) => SyncAudio();
         SyncAudio();
         viewModel.PropertyChanged += OnPageChanged;
         Closed += (_, _) => viewModel.PropertyChanged -= OnPageChanged;
-        RefreshAudioHostButtons();
+
         if (viewModel.ApolloSettings is { } apollo)
         {
             apollo.ManagementRequested += OpenManagement;
@@ -359,51 +325,5 @@ public partial class MainWindow : Window
                 return true;
             }).ShowDialog(this);
         }
-    }
-
-
-    private void RefreshAudioHostButtons()
-    {
-        bool imported = ApolloAudioTestHost.IsImported;
-        ImportAudioHostButton.IsEnabled = !imported;
-        StartAudioHostButton.IsEnabled = imported;
-    }
-
-    private async void ImportAudioHost_Click(object? sender, RoutedEventArgs args)
-    {
-        var dialog = new System.Windows.Forms.OpenFileDialog
-        {
-            Title = "Select the Controller + Audio test host ZIP",
-            Filter = "ZIP archives (*.zip)|*.zip"
-        };
-        if (dialog.ShowDialog() != System.Windows.Forms.DialogResult.OK) return;
-        await RunAudioHostActionAsync("Verifying and importing the test host…",
-            () => ApolloAudioTestHost.Import(dialog.FileName),
-            "Test host imported. Stop your regular Apollo host before starting this copy.");
-    }
-
-    private async void StartAudioHost_Click(object? sender, RoutedEventArgs args)
-    {
-        await RunAudioHostActionAsync("Starting the test host…", ApolloAudioTestHost.Start,
-            "Test host launched. When Apollo is online, select Configure Controller + Audio.");
-        if (DataContext is DashboardViewModel { ApolloSettings: { } apollo }) await apollo.RefreshAsync();
-    }
-
-    private async Task RunAudioHostActionAsync(string progress, Action action, string success)
-    {
-        _audioHostBusy = true;
-        ImportAudioHostButton.IsEnabled = StartAudioHostButton.IsEnabled = false;
-        AudioHostNotice.Text = progress;
-        try
-        {
-            await Task.Run(action);
-            AudioHostNotice.Text = success;
-        }
-        catch (Exception exception) when (exception is IOException or InvalidDataException or UnauthorizedAccessException or
-            InvalidOperationException or System.ComponentModel.Win32Exception)
-        {
-            AudioHostNotice.Text = exception.Message;
-        }
-        finally { _audioHostBusy = false; RefreshAudioHostButtons(); }
     }
 }

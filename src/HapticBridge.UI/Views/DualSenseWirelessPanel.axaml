@@ -13,7 +13,7 @@
     </Grid>
     <Border Background="{DynamicResource CardBgBrush}" CornerRadius="12" Padding="18,18">
       <Grid ColumnDefinitions="Auto,*" ColumnSpacing="22">
-        <Image x:Name="PhysicalArtwork" Width="158" Height="92" Stretch="Uniform" />
+        <Image x:Name="PhysicalArtwork" IsVisible="False" Width="158" Height="92" Stretch="Uniform" />
         <StackPanel Grid.Column="1" Spacing="5" VerticalAlignment="Center">
           <TextBlock x:Name="OperatingStatus" FontSize="16" FontWeight="SemiBold"/>
           <TextBlock x:Name="OperatingDetails" Classes="copy"/>
@@ -31,7 +31,7 @@
     </Border>
     <WrapPanel>
       <Button x:Name="DevicesButton" Content="Paired devices" Click="OpenDevices"/>
-      <Button Classes="primary" Content="Open Studio" Click="OpenTesting"/>
+      <Button Classes="primary" Content="Open haptics settings" Click="OpenTesting"/>
     </WrapPanel>
     <Border BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="0,1,0,0" Padding="0,18,0,0">
       <TextBlock Text="Session details" Classes="section" Margin="0"/>
@@ -58,7 +58,6 @@
         <TextBlock Classes="copy" Text="Applying settings restarts the listener. Choose a specific interface to export a legacy pairing file."/>
         <WrapPanel>
           <Button x:Name="ApplyButton" Classes="primary" Content="Apply settings" Click="ApplySettings"/>
-          <Button Content="Export session diagnostics" Click="ExportSessionDiagnostics"/>
           <Button x:Name="SavePairing" Content="Export pairing file" Click="ExportPairing"/>
         </WrapPanel>
       </StackPanel>

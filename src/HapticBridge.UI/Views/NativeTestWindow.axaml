@@ -7,7 +7,7 @@
         FontFamily="Segoe UI" WindowStartupLocation="CenterOwner">
     <DockPanel Margin="20">
         <StackPanel DockPanel.Dock="Top" Margin="0,0,0,14">
-            <TextBlock Text="STUDIO   /   PLAYBACK" Classes="section" />
+            <TextBlock Text="HAPTICS SETTINGS   /   PLAYBACK" Classes="section" />
             <TextBlock x:Name="TestHeading" Text="Controller and audio tests" FontSize="22" FontWeight="SemiBold" />
             <TextBlock x:Name="TestDescription" Text="The virtual DualSense stays connected while the app is open. The audio test runs for up to 60 seconds."
                        Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" Margin="0,5,0,0" />

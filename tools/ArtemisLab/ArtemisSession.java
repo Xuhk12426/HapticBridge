@@ -80,6 +80,13 @@ public final class ArtemisSession implements InputManager.InputDeviceListener {
         ArtemisSession session = new ArtemisSession(service, connection);
         active = session;
         service.setArtemisStage(1);
+        session.main.postDelayed(() -> {
+            if (active != session || session.streamStartedAt != 0) return;
+            Activity screen = session.game;
+            session.end();
+            message(screen == null ? parent : screen, "Video did not start. Check Apollo and retry from the library.");
+            if (screen != null) screen.finish();
+        }, 30000);
         intent.putExtra(TICKET, session.ticket);
         try {
             parent.startActivity(intent);
@@ -283,6 +290,7 @@ public final class ArtemisSession implements InputManager.InputDeviceListener {
 
     public void connected() {
         if (!ready()) return;
+        SessionEvents.add(SessionEvents.Event.ARTEMIS_STARTED);
         service.setArtemisStage(2);
         streamStartedAt = System.nanoTime();
         updateOverlay();
@@ -342,6 +350,7 @@ public final class ArtemisSession implements InputManager.InputDeviceListener {
         streamStartedAt = 0;
         updateOverlay();
         if (devices != null) devices.unregisterInputDeviceListener(this);
+        SessionEvents.add(SessionEvents.Event.ARTEMIS_ENDED);
         service.endArtemis();
         active = null;
     }

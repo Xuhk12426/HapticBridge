@@ -350,30 +350,22 @@ public sealed class SetupRepairTests
             var beat = mainWindow.FindControl<Control>("PlayDualSenseBeatButton") as Button;
             Assert.IsNotNull(picker);
             Assert.IsNotNull(volume);
-            Assert.IsNotNull(hidHide);
-            Assert.IsNotNull(hapticsTab);
-            Assert.IsNotNull(nativeSetup);
-            Assert.IsNotNull(externalSetup);
+            Assert.IsNull(hidHide);
+            Assert.IsNull(hapticsTab);
+            Assert.IsNull(nativeSetup);
+            Assert.IsNull(externalSetup);
             Assert.IsNotNull(apolloTab);
-            Assert.IsNotNull(apolloMode);
-            Assert.IsNotNull(apolloWebUi);
-            Assert.IsNotNull(connect);
-            Assert.IsNotNull(disconnect);
+            Assert.IsNull(apolloMode);
+            Assert.IsNull(apolloWebUi);
+            Assert.IsNull(connect);
+            Assert.IsNull(disconnect);
             Assert.IsNotNull(pulseTrail);
             Assert.IsNotNull(beat);
-            Assert.AreEqual("Stream haptics", Avalonia.Automation.AutomationProperties.GetName(hapticsTab));
             Assert.AreEqual("Remote play", Avalonia.Automation.AutomationProperties.GetName(apolloTab));
-            Assert.AreSame(dashboard.ShowNativeCommand, hapticsTab.Command);
-            Assert.AreSame(dashboard.OpenPrerequisitesCommand, nativeSetup.Command);
-            Assert.AreSame(dashboard.OpenPrerequisitesCommand, externalSetup.Command);
             SetupRoute? route = null;
             dashboard.RequestOpenPrerequisites += selected => route = selected;
             dashboard.OpenPrerequisitesCommand.Execute(null);
             Assert.AreEqual(SetupRoute.DualSenseHaptics, route, "The Apollo page checks the primary route.");
-            Assert.AreEqual("Enable DualSense haptics", connect.Content);
-            Assert.AreSame(controller.StartCommand, connect.Command);
-            Assert.AreEqual("Disable haptics", disconnect.Content);
-            Assert.AreSame(controller.StopCommand, disconnect.Command);
             StringAssert.Contains(controller.Status, "virtual DualSense");
             Assert.AreSame(dashboard.Testing.StartChallengeCommand, pulseTrail.Command);
             Assert.AreSame(dashboard.Testing.PlayDualSenseCommand, beat.Command);
@@ -382,17 +374,17 @@ public sealed class SetupRepairTests
             Assert.AreEqual(10, dashboard.Testing.CueCount);
             CollectionAssert.AreEqual(new[] { "A → × Cross", "B → ○ Circle", "X → □ Square", "Y → △ Triangle" },
                 dashboard.Testing.FaceButtonGuide.ToArray());
-            Assert.AreSame(dashboard.RepairHidHideCommand, hidHide.Command);
             Assert.AreSame(dashboard.PhysicalAudioDevices, picker.ItemsSource);
             Assert.AreEqual(dashboard.SelectedAudioDevice, picker.SelectedItem);
             volume.SetCurrentValue(Slider.ValueProperty, 43d);
             Assert.AreEqual(0, dashboard.ListeningVolume, "Unconfirmed endpoints reject volume changes.");
             Assert.IsFalse(volume.IsEnabled, "A confirmed output is required.");
             Assert.AreSame(dashboard.ShowApolloCommand, apolloTab.Command);
-            Assert.AreSame(apollo.OpenModeSettingsCommand, apolloMode.Command);
-            Assert.AreSame(apollo.OpenWebUiCommand, apolloWebUi.Command);
+            Assert.IsTrue(dashboard.IsWireless);
+            Assert.AreEqual("Haptics settings", Avalonia.Automation.AutomationProperties.GetName(mainWindow.FindControl<Button>("TestingPathButton")!));
+            Navigate(DashboardViewModel.DashboardPage.Apollo);
             Assert.IsTrue(dashboard.IsApollo);
-            Assert.IsFalse(apolloTab.Command.CanExecute(null), "Apollo is the initial tab.");
+            Assert.IsFalse(apolloTab.Command.CanExecute(null), "Apollo is selected.");
             Assert.IsTrue(dashboard.UsesExternalTools, "Opening Apollo settings must preserve the audio route.");
             var network = mainWindow.FindControl<ComboBox>("NetworkMethod")!;
             network.SelectedIndex = 1;
@@ -446,8 +438,7 @@ public sealed class SetupRepairTests
             Assert.IsFalse(controller.StartCommand.CanExecute(null));
             Assert.IsTrue(dashboard.OpenDiagnosticsCommand.CanExecute(null));
             Navigate(DashboardViewModel.DashboardPage.Apollo);
-            Assert.IsTrue(dashboard.LegacyOwnershipNoticeVisible);
-            Assert.IsFalse(apolloMode.IsEffectivelyEnabled);
+            Assert.IsTrue(mainWindow.FindControl<Button>("PairArtemis")!.IsEffectivelyEnabled);
             Assert.IsTrue(dashboard.ShowTestingCommand.CanExecute(null));
             RenderWindowPreview(mainWindow, "remote-play-wireless-active", 760, 640);
             RenderWindowPreview(mainWindow, "remote-play-wireless-active-compact", 600, 500);
@@ -517,8 +508,8 @@ public sealed class SetupRepairTests
         StringAssert.Contains(feedback.Text, "initialized");
         StringAssert.Contains(((TextBlock)panel.FindControl<Control>("HapticStatus")!).Text, "acknowledged");
         RenderWindowPreview(window, "wireless-xl-experimental", 952, 720);
-        panel.RenderStatus(new(paired with { Independent = false }, WirelessMode.ApolloCompatibility));
-        Assert.AreEqual("Handled by Apollo / Artemis", ((TextBlock)panel.FindControl<Control>("PhysicalStatus")!).Text);
+        panel.RenderStatus(new(paired, WirelessMode.Standalone));
+        Assert.IsFalse(panel.FindControl<Avalonia.Controls.Image>("PhysicalArtwork")!.IsVisible);
     }
 
     private static void PreviewControllerTester(MainWindow window, ControllerTestPanel panel)
