@@ -99,9 +99,6 @@ internal fun CompanionScreen.showArtemisMixer() {
     Heading("Appearance")
     Choice("Theme",listOf("System","Light","Dark"),prefs.getInt("appearance",0)) { choose("appearance",it) }
     Choice("Accent",listOf("Violet","Blue","Green","Red","Orange","Graphite","Lagoon"),prefs.getInt("accent",6)) { choose("accent",it) }
-    Heading("Connections")
-    Action("Paired PCs", action = main::connectionSettings)
-    Action("Streaming setup") { show("Streaming setup") }
     Heading("Touchpad and motion")
     Preference("Tap touchpad to click","tapClick") { tapClick = it }
     Preference("Virtual Options button","virtualOptions")
@@ -121,7 +118,6 @@ internal fun CompanionScreen.showArtemisMixer() {
         choose("latencyDisplay",it)
         main.refreshMotion()
     }
-    Action("Wireless latency", action = ::latency)
     if (ui is MainActivity) {
         Heading("Updates")
         Updates()
