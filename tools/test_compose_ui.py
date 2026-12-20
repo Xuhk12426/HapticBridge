@@ -87,21 +87,11 @@ def run(adb, serial, screenshot_dir=None):
     tap('Right grip')
     find('Selected: Right grip')
     assert find('Play selected').get('enabled') == 'false', 'USB playback must be gated'
-    tap('Diagnostics')
-    find('Diagnostics')
-    find('Waiting for Kishi input')
-    assert not exists('Stop playback'), 'Stop must be contextual'
-    screenshot('Android-Diagnostics')
-    tap('Motion')
-    find('Motion sensors')
-    tap('Latency')
-    find('Wireless latency')
-    tap('Tools')
-    find('Wireless haptics and input')
-    tap('Back')
+    assert not exists('Diagnostics'), 'Diagnostics must remain in Windows'
     tap('Play')
     find('Stream to phone')
     tap('Settings')
+    find('Export diagnostic report')
     seek('Tap touchpad to click')
     tap('Tap touchpad to click')
     tap('Tap touchpad to click')

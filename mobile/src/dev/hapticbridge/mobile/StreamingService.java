@@ -32,7 +32,7 @@ public final class StreamingService extends Service {
     static volatile String connectedAddress, connectedName;
     static boolean canSwitchNetwork() {
         StreamingService service = owner;
-        return service != null && service.artemisStage == 0 && !service.stopping;
+        return service != null && !service.stopping;
     }
     public static String activeAddress() { return authenticated ? connectedAddress : null; }
     private String finalStatus;
@@ -72,8 +72,40 @@ public final class StreamingService extends Service {
         byte[] snapshot = ControllerMetadata.snapshot(inputDevices, usb, device,
                 controllerReports.physicalState().attached, usbState.ready(device),
                 rendererLabel(device), strength, artemisStage);
-        if (!java.util.Arrays.equals(snapshot, network.controllerMetadata)) network.controllerMetadata = snapshot;
+        if (!java.util.Arrays.equals(snapshot, network.controllerMetadata)) {
+            network.controllerMetadata = snapshot;
+            if (device != null) {
+                SessionEvents.metric(SessionEvents.Event.USB_VENDOR, device.getVendorId());
+                SessionEvents.metric(SessionEvents.Event.USB_PRODUCT, device.getProductId());
+                SessionEvents.metric(SessionEvents.Event.USB_REVISION, usbRevision(device));
+                if (UsbController.approvedSensa(device)) {
+                    android.content.SharedPreferences preferences = getSharedPreferences("appearance_and_features", MODE_PRIVATE);
+                    dev.kishilab.diagnostics.SensaHdProtocol.Route route =
+                            dev.kishilab.diagnostics.SensaHdProtocol.Route.identify(device.getVendorId(), device.getProductId());
+                    String revision = route != null && route.title.equals(preferences.getString("lastController", null))
+                            ? preferences.getString("lastFirmware", "") : "";
+                    if (revision.matches("[0-9]{1,3}(\\.[0-9]{1,3}){3}")) {
+                        long packed = 0;
+                        boolean valid = true;
+                        for (String part : revision.split("\\.")) {
+                            int component = Integer.parseInt(part);
+                            if (component > 255) valid = false;
+                            packed = (packed << 8) | (component & 255);
+                        }
+                        if (valid) SessionEvents.metric(SessionEvents.Event.FIRMWARE_REPORTED, packed);
+                    }
+                }
+            }
+        }
     };
+
+    private static int usbRevision(UsbDevice device) {
+        // bcdDevice describes the USB device revision and is not a firmware version.
+        try {
+            String[] parts = device.getVersion().split("\\.");
+            return parts.length == 2 ? (Integer.parseInt(parts[0], 16) << 8) | Integer.parseInt(parts[1], 16) : 0;
+        } catch (RuntimeException unavailable) { return 0; }
+    }
 
     private void requestMetadata() {
         if (!main.hasCallbacks(publishMetadata)) main.post(publishMetadata);
@@ -216,7 +248,7 @@ public final class StreamingService extends Service {
             stopSelf();
             return START_NOT_STICKY;
         }
-        direct = new DirectRoute(this);
+        direct = new DirectRoute(this, fingerprint, token);
         CortexConfiguration configuration = nativeConfiguration(this);
         String profile = rendererFor(UsbController.findCompatible(usb));
         // Keep the compact legacy renderer field unspecified. The session metadata
@@ -258,16 +290,21 @@ public final class StreamingService extends Service {
                     current.setGripStrength(leftStrength, rightStrength);
                     WirelessReceiver network = new WirelessReceiver();
                     String target = direct.target(network);
-                    network.directOffer = data -> { if (artemisStage == 0) direct.offer(network, data); };
+                    network.directOffer = data -> direct.offer(network, data);
                     network.remoteStop = () -> {
                         finalStatus = "Windows paused Wireless. Resume it on the PC, then connect again.";
                         stopping = true;
                         SessionEvents.intentional();
-                        network.close();
+                        stopRequested.countDown();
                     };
                     network.latency = dev.kishilab.diagnostics.LiveLatency.INSTANCE;
                     network.readinessChanged = StreamingService::notifyReadiness;
-                    network.stageChanged = stage -> diagnostic("attempt=" + attempt + " " + stage);
+                    network.stageChanged = stage -> {
+                        int code = "TCP connect".equals(stage) ? 1 : "TLS handshake".equals(stage) ? 2 :
+                                "Windows authorization".equals(stage) ? 3 : "Streaming".equals(stage) ? 4 : 0;
+                        if (code != 0) SessionEvents.metric(SessionEvents.Event.NETWORK_STAGE, code);
+                        diagnostic("attempt=" + attempt + " " + stage);
+                    };
                     receiver = network;
                     if (stopping) {
                         network.close();
@@ -348,9 +385,16 @@ public final class StreamingService extends Service {
                                 continue;
                             }
                             long now = SystemClock.elapsedRealtime();
-                            if (target != null && now >= nextQualityCheck) {
+                            if (now >= nextQualityCheck) {
                                 nextQualityCheck = now + 5000;
-                                if (routeQuality.sample(network.receivedPackets,
+                                SessionEvents.metric(SessionEvents.Event.STREAM_PACKETS, network.receivedPackets);
+                                SessionEvents.metric(SessionEvents.Event.STREAM_GAPS, network.missingPackets);
+                                SessionEvents.metric(SessionEvents.Event.STREAM_LATE, network.latePackets);
+                                SessionEvents.metric(SessionEvents.Event.NETWORK_JITTER_MS, Math.round(network.arrivalJitterMs));
+                                SessionEvents.metric(SessionEvents.Event.AUDIO_UNDERRUN_PAIRS, current.underrunPairs());
+                                SessionEvents.metric(SessionEvents.Event.AUDIO_RECOVERIES, current.timingRecoveries());
+                                SessionEvents.metric(SessionEvents.Event.AUDIO_DISCARDED_PAIRS, current.droppedPairs());
+                                if (target != null && routeQuality.sample(network.receivedPackets,
                                         network.missingPackets, network.latePackets, network.arrivalJitterMs)) {
                                     SessionEvents.add(SessionEvents.Event.HOTSPOT_FALLBACK);
                                     diagnostic("Direct route sustained packet degradation; restoring ordinary network");
@@ -399,6 +443,9 @@ public final class StreamingService extends Service {
                                         if (stopping || networkEnded.get() || !usbState.initialized(stop)) return;
                                         usbError = null;
                                         SessionEvents.add(SessionEvents.Event.LIVE_READY);
+                                        SessionEvents.metric(SessionEvents.Event.RENDERER_ACTIVE,
+                                                UsbController.sensaUniversal(attached) || UsbController.previewTarget(attached) != null ? 3 :
+                                                UsbController.approvedSensa(attached) ? 2 : 1);
                                         status = "Streaming";
                                         notifyReadiness();
                                         diagnostic(sensa ? "Profile F USB stream ACK received" : "HyperSense USB initialized");
@@ -443,6 +490,7 @@ public final class StreamingService extends Service {
                                     }
                                     @Override public void transferFailed() {
                                         SessionEvents.add(SessionEvents.Event.USB_FAILED);
+                                        SessionEvents.metric(SessionEvents.Event.USB_FAILURE_STAGE, 2);
                                         status = "USB transfer failed";
                                         diagnostic(status);
                                     }
@@ -478,17 +526,22 @@ public final class StreamingService extends Service {
                     } catch (Exception error) {
                         if (!stopping) logLoss("Playback stopped: " + error.getMessage());
                     } finally {
-                        if (paired.get()) {
+                        if (paired.get() && !stopping) {
                             SessionEvents.metric(SessionEvents.Event.STREAM_PACKETS, network.receivedPackets);
                             SessionEvents.metric(SessionEvents.Event.STREAM_GAPS, network.missingPackets);
                             SessionEvents.metric(SessionEvents.Event.STREAM_LATE, network.latePackets);
                             SessionEvents.metric(SessionEvents.Event.USB_UNDERRUN, current.underrunPairs());
+                            SessionEvents.metric(SessionEvents.Event.NETWORK_JITTER_MS, Math.round(network.arrivalJitterMs));
+                            SessionEvents.metric(SessionEvents.Event.AUDIO_UNDERRUN_PAIRS, current.underrunPairs());
+                            SessionEvents.metric(SessionEvents.Event.AUDIO_RECOVERIES, current.timingRecoveries());
+                            SessionEvents.metric(SessionEvents.Event.AUDIO_DISCARDED_PAIRS, current.droppedPairs());
                             diagnostic("Wireless connection end " + streamStats(current, network, -1) + current.takeSignalStats());
                         }
+                        if (stopping && paired.get()) SessionEvents.awaitStopDelivery();
                         network.close();
                         current.close();
                         try { receive.join(); } catch (InterruptedException ignored) { Thread.currentThread().interrupt(); }
-                        if (!stopping && paired.get() && !direct.switching()) SessionEvents.failure();
+                        if (!stopping && !direct.switching()) SessionEvents.failure();
                         receiver = null;
                         buffer = null;
                     }
@@ -579,10 +632,9 @@ public final class StreamingService extends Service {
     private void stopSession() {
         stopping = true;
         SessionEvents.intentional();
-        if (direct != null) direct.stop();
         stopRequested.countDown();
         WirelessReceiver network = receiver;
-        if (network != null) network.close();
+        if (!authenticated && network != null) network.close();
         LivePcmBuffer current = buffer;
         if (current != null) current.close();
         usbState.stop(SystemClock.elapsedRealtimeNanos());

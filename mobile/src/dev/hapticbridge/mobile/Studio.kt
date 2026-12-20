@@ -21,56 +21,6 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import dev.kishilab.diagnostics.GameplayCue
 import kotlinx.coroutines.delay
 
-@Composable internal fun CompanionScreen.Diagnostics() {
-    val s = main.studio
-    var section by remember { mutableIntStateOf(main.diagnosticCategory) }
-    Column {
-        Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp,vertical = 6.dp),horizontalArrangement = Arrangement.spacedBy(14.dp),verticalAlignment = Alignment.CenterVertically) {
-            EdgeButton(onClick = main::leaveDiagnostics) { Text("Back") }
-            Text("Diagnostics", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
-        }
-        val categories = listOf(0, 2, 3, 4)
-        Tabs(listOf("Input","Motion","Latency","Tools"), categories.indexOf(section).coerceAtLeast(0)) {
-            section = categories[it]
-            main.diagnosticCategory = section
-            main.refreshMotion()
-            main.render()
-        }
-        EnterPanel(section,Modifier.weight(1f).align(Alignment.CenterHorizontally)) {
-            Column(Modifier.widthIn(max = 720.dp).fillMaxWidth()
-                .verticalScroll(rememberScrollState()).padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                when (section) {
-                    0 -> {
-                        Heading(s.inputSource.text)
-                        val color = MaterialTheme.colorScheme.primary.toArgb()
-                        AndroidView(factory = { main.localDrawing }, modifier = Modifier.fillMaxWidth().height(214.dp)
-                            .background(Color(0xff151e2a),RoundedCornerShape(10.dp)), update = { it.accent(color) })
-                        Hint("Touch the pad above to test two contacts.")
-                        Hint(s.controller.text)
-                    }
-
-                    2 -> {
-                        Heading("Motion sensors")
-                        Hint(s.localMotion.text)
-                        Hint("Leave the phone on a stable surface during calibration.")
-                        Action(s.motionMeasure.text,s.motionMeasure.enabled,main::measureMotion)
-                        Hint(s.motionProbeStatus.text)
-                        Action("Record motion on controller return",s.motionDelivery.enabled,main::measureOnReturn)
-                        Hint(s.motionDeliveryStatus.text)
-                    }
-                    3 -> {
-                        Heading("Wireless latency")
-                        Hint(s.diagnosticLatency.text)
-                        Action("Measurement controls", s.localLatency.enabled,::latency)
-                        Action("Export latency",action = main::exportLatency)
-                    }
-                    else -> Tools()
-                }
-            }
-        }
-    }
-}
-
 @Composable internal fun CompanionScreen.HapticsPage() {
     Heading("Rendering")
     RenderingSettings()
@@ -130,49 +80,6 @@ import kotlinx.coroutines.delay
         s.gameplayWav.checked = it
         main.render()
     }
-}
-
-@Composable private fun CompanionScreen.Tools() {
-    val s = main.studio
-    var code by remember { mutableStateOf("") }
-    Heading("Wireless haptics and input")
-    Hint(s.wirelessStatus.text)
-    OutlinedTextField(code,{ code = it }, singleLine = true, visualTransformation = PasswordVisualTransformation(),
-        label = { Text("Windows pairing code") }, modifier = Modifier.fillMaxWidth())
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Action("Connect",s.wirelessConnect.enabled && code.isNotBlank()) { main.connectCode(code); code = "" }
-        Action("Disconnect",s.wirelessDisconnect.enabled,main::stopWireless)
-        Action("Import pairing file") { main.importPairing(false) }
-        if (main.hasIntegratedLibrary()) Action("Import Apollo association") { main.importPairing(true) }
-    }
-    HorizontalDivider()
-    Heading("Renderer")
-    Hint(s.nativeDetails.text)
-    Heading("Transport")
-    for ((title,meters) in listOf("Source PCM" to s.source,"USB PCM" to s.output)) {
-        Hint(title)
-        meters.forEachIndexed { i,meter ->
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(if (i == 0) "L  " else "R  ")
-                LinearProgressIndicator(progress = { meter.value / 32768f },modifier = Modifier.fillMaxWidth())
-            }
-        }
-    }
-    Hint(s.levels.text)
-    Hint(s.diagnostics.text)
-    Hint(s.input.text)
-    Heading("USB input capture")
-    var route by remember { mutableIntStateOf(0) }
-    var takeover by remember { mutableStateOf(false) }
-    Choice("Interface",listOf("0 · 0x81","1 · 0x82","2 · 0x83"),route) { route = it }
-    Toggle("Allow temporary Android driver detachment if busy",takeover) { takeover = it }
-    Hint(s.probeStatus.text)
-    Action("Capture USB input",s.usbCapture.enabled) { main.captureUsb(route,takeover) }
-    Heading("Export")
-    Action("USB capture",s.exportProbe.enabled,main::exportUsb)
-    Action("Wireless diagnostics",action = main::exportHapticTrace)
-    Action("Local test report",action = main::saveLocalReport)
-
 }
 
 @Composable internal fun CompanionScreen.TouchPanel(status: String) {

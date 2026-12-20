@@ -22,7 +22,16 @@ public sealed class WirelessHapticCueSource
 
     internal async Task RunAsync(HapticPcmHandler submit, CancellationToken stop, Action<bool>? ownership = null)
     {
-        while (_requests.Reader.TryRead(out _)) { }
+        try { await RunCoreAsync(submit, stop, ownership).ConfigureAwait(false); }
+        finally
+        {
+            Interlocked.Increment(ref _generation);
+            while (_requests.Reader.TryRead(out _)) { }
+        }
+    }
+
+    private async Task RunCoreAsync(HapticPcmHandler submit, CancellationToken stop, Action<bool>? ownership)
+    {
         while (!stop.IsCancellationRequested)
         {
             var request = await _requests.Reader.ReadAsync(stop).ConfigureAwait(false);

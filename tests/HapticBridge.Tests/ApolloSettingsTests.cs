@@ -78,7 +78,7 @@ public sealed class ApolloSettingsTests
         var model = new ApolloSettingsViewModel(() => Task.FromResult(host), uri => opened = uri, () =>
         {
             starts++;
-            host = host with { AudioMode = ApolloAudioMode.Enabled, IsRunning = true, UsesDualShock4 = true, HostName = "Test PC" };
+            host = host with { AudioMode = ApolloAudioMode.Enabled, IsRunning = true, HostName = "Test PC" };
         }, address => copied = address);
         model.ManagementRequested += (_, page) => requested = page;
 
@@ -102,61 +102,26 @@ public sealed class ApolloSettingsTests
     }
 
     [TestMethod]
-    public async Task FirstTimeSetupConfiguresDualShockBeforeStartingApollo()
+    public async Task ApolloStartsAndPairsWithoutChangingControllerConfiguration()
     {
         var host = new ApolloHostStatus(new Uri("https://localhost:47990/"), ApolloAudioMode.Unreachable, true)
         {
             CanStart = true
         };
-        var actions = new List<string>();
+        int starts = 0;
         var model = new ApolloSettingsViewModel(() => Task.FromResult(host), _ => { }, () =>
         {
-            actions.Add("start");
+            starts++;
             host = host with { IsRunning = true, AudioMode = ApolloAudioMode.Unsupported };
-        }, configureHost: (_, restart) =>
-        {
-            Assert.IsFalse(restart);
-            actions.Add("configure");
-            host = host with { UsesDualShock4 = true };
         });
-        await model.RefreshAsync();
-        Assert.AreEqual("Set up Apollo", model.StartHostLabel);
-        Assert.IsFalse(model.OpenPairingCommand.CanExecute(null));
-
-        await model.StartHostAsync();
-        CollectionAssert.AreEqual(new[] { "configure", "start" }, actions);
-        Assert.IsTrue(model.OpenPairingCommand.CanExecute(null));
-    }
-
-    [TestMethod]
-    public async Task RunningApolloNeedsConfirmationAndVerifiedModeBeforePairing()
-    {
-        var host = new ApolloHostStatus(new Uri("https://localhost:47990/"), ApolloAudioMode.Unsupported, true)
-        {
-            CanStart = true,
-            IsRunning = true,
-            TrustedInstalledExecutable = @"C:\Program Files\Apollo\sunshine.exe"
-        };
-        bool confirm = false;
-        int changes = 0;
-        var model = new ApolloSettingsViewModel(() => Task.FromResult(host), _ => { },
-            () => Assert.Fail("The configuration action already restarts the running host."), configureHost: (_, restart) =>
-            {
-                Assert.IsTrue(restart);
-                changes++;
-                host = host with { UsesDualShock4 = true };
-            }, confirmRestart: () => confirm);
         await model.RefreshAsync();
         Assert.IsTrue(model.StartHostCommand.CanExecute(null));
         Assert.IsFalse(model.OpenPairingCommand.CanExecute(null));
         await model.StartHostAsync();
-        Assert.AreEqual(0, changes);
-        Assert.IsFalse(model.OpenPairingCommand.CanExecute(null));
-
-        confirm = true;
-        await model.StartHostAsync();
-        Assert.AreEqual(1, changes);
+        Assert.AreEqual(1, starts);
         Assert.IsTrue(model.OpenPairingCommand.CanExecute(null));
+        await model.StartHostAsync();
+        Assert.AreEqual(1, starts);
     }
 
     [TestMethod]

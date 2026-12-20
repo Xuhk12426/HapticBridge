@@ -9,35 +9,7 @@ public interface IAudioEndpointService
     (float Level, bool IsMuted)? SetPhysicalPlaybackVolume(string endpointId, int volumePercent);
     AudioEndpointModel? GetDefaultPlaybackEndpoint();
     AudioEndpointModel? GetVirtualDualSenseEndpoint();
-    AudioEndpointModel? GetVirtualCableEndpoint();
-    AudioEndpointModel? GetVoicemeeterVaioEndpoint();
     bool SetDefaultEndpoint(string endpointId);
-}
-
-public interface IVoicemeeterManager
-{
-    bool IsInstalled { get; }
-    bool IsRunning { get; }
-    bool CanLaunchBanana { get; }
-    string DllPath { get; }
-    VoicemeeterRoutingState GetLiveRoutingState();
-    (string DeviceName, int? VolumePercent)? GetListeningOutput();
-    bool TrySetPhysicalOutput(string deviceName);
-    bool TrySetListeningVolume(string deviceName, int volumePercent);
-    bool ConfigureReferenceRouting(string? physicalOutputA1Name, string cableOutputA2Name);
-    bool CreateConfigurationBackup(string backupDestinationPath);
-    bool RestoreConfiguration(string backupSourcePath);
-    void LaunchVoicemeeter();
-}
-
-public interface IComponentDetectionService
-{
-    Task<IReadOnlyList<SystemComponentItem>> DetectAllComponentsAsync();
-    SystemComponentItem DetectApollo();
-    SystemComponentItem DetectDS4Windows();
-    SystemComponentItem DetectVoicemeeter();
-    SystemComponentItem DetectVbCable();
-    SystemComponentItem DetectSoundSync();
 }
 
 public interface IControllerDetectionService

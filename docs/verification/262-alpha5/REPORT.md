@@ -1,62 +1,121 @@
-# HapticBridge 2.6.2 Alpha 5 development qualification
+# HapticBridge 2.6.2 Alpha 5 qualification
 
-Status: **not qualified for publication**. This is a working implementation based on
-Alpha 4, commit f41d14c88b2a5e846282f9d1835bb07117c866ed. The Alpha 3 comparison
-starts at 301057cad213ab9819ada4b72d8ca86e4a136c71. The public stable remains 2.6.1.
-No physical phone, controller, or wireless ADB was used.
+The implementation continues Alpha 4 at f41d14c and the Alpha 5 development
+base at 140fdd5. The Alpha 3 comparison starts at 301057c. The release remains
+a prerelease. Version 2.6.1 remains the stable release.
 
 ## Issue dispositions
 
-The Alpha 4 descriptions below come from its qualification report and the
-corresponding source changes. Verification describes this development pass.
+Each row summarizes the Alpha 4 implementation, the independent review and
+the resulting work. Physical checks are listed separately from software
+evidence. No physical phone, controller, wireless ADB or physical-device
+installation was used.
 
-| Issue | Alpha 4 and independent review | Change and remaining work |
-| --- | --- | --- |
-| 1 | Renamed Haptics settings across navigation and guidance. Reviewed the retained navigation and emulator controls. | Preserved. Emulator smoke checks the Haptics entry. No physical check needed for wording. |
-| 2 | Separated controller detection from USB authorization. Reviewed the service readiness and controller metadata paths. | Preserved. Host tests cover permission and detach state. Physical attach, denial, and reattach remain untested. |
-| 3 | Selected Wireless at Windows startup. Reviewed dashboard initialization. | Preserved. Windows suite covers startup state. |
-| 4 | Removed automatic legacy launch and separated controller ownership from Apollo management. Reviewed the Windows acquisition and Artemis gates. | Removed the USB initialization prerequisite for video launch. Actual phone-first and Apollo-first ownership and virtual-controller uniqueness need a live host. |
-| 5 | Removed Stream haptics navigation. Reviewed remaining setup and controller references. | **Incomplete.** The legacy setup engine, DS4Windows adapters and prerequisite packages still compile. Shared VIIPER code uses DS4Windows installation lookup. Separate shared lookup and retire exclusive paths. |
-| 6 | Removed External audio navigation. Reviewed audio endpoint and setup references. | **Incomplete.** Removed the unused dependency-inventory diagnostics service. Voicemeeter, SoundSync and VB-CABLE setup implementations remain. Native listening remains unchanged. |
-| 7 | Added host polling feedback and a companion-address probe. Reviewed the generated Artemis host manager. | Saved labels now use the database at service startup. Discovery status follows the mDNS request and failure callback. Build verifies integration; real discovery, address changes and retries remain unverified. |
-| 8 | Restored Android Back navigation. Reviewed the integrated host actions and navigation path. | Preserved. Emulator smoke exercises entry and return. In-game return remains unverified. |
-| 9 | Added exclusive local playback handoff and stale PCM discard. Reviewed the writer gate tests. | Preserved. Host tests exercise handoff and cancellation. Physical output and input continuity remain unverified. |
-| 10 | Enabled rendering changes through the writer gate. Reviewed selection and output readiness paths. | Preserved. Emulator smoke switches F to E without USB. Hardware E/F/G transitions and failure recovery remain unverified. |
-| 11 | Hid disconnected artwork and retained controller drawings. Reviewed the existing presentation. | Preserved. Emulator smoke checks disconnected controls. Physical model artwork remains unverified. |
-| 12 | Added TLS hotspot offers and network-specific sockets. Reviewed the request, reconnect and process-binding paths. | **Incomplete.** Pending offers expire after 30 seconds and process on resume. Changed offers can retry after failure. Direct degradation uses three five-second windows of packet gaps, lateness and jitter; reconnect uses capped backoff. The existing connection still closes before replacement authentication because Windows serves one session at a time. Native Artemis routing and automatic video recovery remain unverified. Radio approval, denial and rollback need device tests. |
-| 13 | Added timeouts and separate connection states. Reviewed generated launch gates and connection teardown. | **Incomplete.** Removed USB initialization from video readiness, removed misleading ready-stage text and allowed companion reconnection after gameplay loss. No actual video session was established. Automatic stream resumption and the original failure remain unresolved. |
-| 14 | Exposed native Apollo PIN management. Reviewed authenticated management and pairing test paths. | Preserved. Mock and protocol tests cover authorization and rejection; live new pairing remains unverified. |
-| 15 | Removed Game library and Legacy/Cortex navigation. Reviewed the remaining routes. | Preserved. Legacy setup internals remain under issues 5 and 6. Emulator smoke checks the streamlined navigation. |
-| 16 | Added fixed-size in-memory events. Reviewed event transport, shutdown and Windows report generation. | **Incomplete.** Added private bounded journals, host-scoped failed-session replay, a negotiated acknowledgement, intentional-stop markers, bounded Windows persistence and runtime summaries. Host crash recovery and isolation pass. Full structured failure context, interrupted transfer fault injection and Windows/Android disconnect race qualification remain outstanding. |
-| 17 | Kept Apollo Starting until readiness or deadline. Reviewed polling and startup state tests. | Preserved. Windows tests exercise delayed readiness and configuration. Real service crash and shutdown races remain unverified. |
+| Issue | Alpha 4 and review | Alpha 5 change and evidence | Physical verification |
+| --- | --- | --- | --- |
+| 1 | Alpha 4 unified Haptics settings wording. Reviewed navigation and accessibility text. | Preserved the wording. Windows bindings and emulator interaction cover the entry. | None for terminology. |
+| 2 | Alpha 4 separated controller detection from USB authorization. Reviewed enumeration, permission and detach handling. | Preserved the independent readiness path. Host tests cover detection and input state, and the emulator shows the disconnected state. | Attach, deny permission, reattach and return from gameplay on the controller. |
+| 3 | Alpha 4 made Wireless the initial Windows page. Reviewed dashboard construction. | Preserved the default. Windows startup and headless rendering tests cover it. | None for initial page selection. |
+| 4 | Alpha 4 separated Apollo management and controller ownership. Reviewed both startup orders and stream gates. | Removed the remaining Apollo DS4 setup gate and obsolete controller launcher. Local tests observe the live wireless controller. Windows tests exercise startup and controller lease handling. | Verify both start orders, one virtual controller and return from a real stream. |
+| 5 | Alpha 4 removed Stream haptics navigation while its setup and launcher code remained. Traced the Windows setup, controller and integration references. | **Software complete.** Removed exclusive setup, DS4Windows integration and launcher paths, with their obsolete tests. VIIPER, live input and shared PCM remain. Windows compilation and controller lifecycle tests cover the retained paths. | Check a real VIIPER controller during PC play and streaming. |
+| 6 | Alpha 4 removed External audio navigation. Reviewed endpoint selection, setup and capture dependencies. | **Software complete.** Removed Voicemeeter, VB-CABLE and SoundSync setup and routing. Native capture and listening remain. Generic virtual-endpoint filtering keeps virtual sinks out of the physical output picker. Windows audio and playback tests cover the retained paths. | Verify audible listening and haptics on the intended outputs. |
+| 7 | Alpha 4 added polling feedback and a known-address probe. Reviewed the upstream discovery binder, saved database and host identity. | **Software complete.** The page uses actual mDNS request and failure state, labels saved hosts from the startup database, probes the authenticated companion address, and retains manual entry. Pinned identity permits address relocation. Host fixtures cover matching and fallback, and integrated UI tests cover navigation. | Verify real mDNS discovery, pairing and address changes across both networks. |
+| 8 | Alpha 4 restored Android Back handling. Reviewed the integrated activity and host navigation paths. | Preserved Back and dashboard behavior. API 29 emulator interaction covers host entry, settings and return. | Verify paired library and gameplay return on the device. |
+| 9 | Alpha 4 introduced exclusive local playback and stale PCM discard. Reviewed the output gate and cancellation. | Preserved the gate. Host suites cover handoff, interruption, timeouts and writer failures. Emulator interaction selects cues and checks unavailable USB behavior. | Test actual wireless and WAV output, repeated requests, detach and input continuity. |
+| 10 | Alpha 4 allowed live renderer changes. Reviewed E/F/G selection and active output. | Preserved waveform algorithms and hardware checks. Emulator interaction switches the selection, and host suites exercise writer ownership and supported routes. | Verify E/F/G output, unsupported hardware and recovery while connected. |
+| 11 | Alpha 4 removed the disconnected placeholder artwork. Reviewed the artwork resolver. | Preserved the bundled artwork and empty presentation. Host fixtures and emulator interaction cover the disconnected state. | Confirm each physical controller model. |
+| 12 | Alpha 4 added hotspot offers and network binding. Review found offers could be lost in the background and the original connection could close before candidate authentication. | **Software complete.** Eligible offers wait for foreground and permission, expire after 30 seconds and respect denial. A pinned TLS probe authenticates the candidate before releasing a modern host session. Older hosts use bounded break-before-make. Failed migration releases the binding and retries the ordinary route. Changed credentials reset backoff. Sustained packet gaps, lateness and jitter trigger fallback with hysteresis. Robolectric covers background, delayed permission, denial, failed candidate and changed credentials. Java/Windows TLS tests cover probe authorization and pin rejection. | Android approval and reuse, radio loss, sleep/wake, real route selection and sustained gameplay quality need physical testing. |
+| 13 | Alpha 4 separated connecting states and added timeouts. Reviewed companion authentication, Apollo association, library loading, VIIPER ownership, native startup and decoder teardown. | **Software implementation complete.** Removed the unrelated USB initialization gate, retained the authenticated host and controller ownership checks, and report streaming only after a decoder buffer is submitted. Native connection start and stop serialize ownership. Interrupted streams can relaunch the same authorized app after companion recovery with bounded retries and the same host pin. Integrated compilation and association, controller and connection fixtures cover the software paths. | ApolloService was stopped and starting it required unavailable administrator approval. No real video session was established. Verify paired Desktop, Steam and Virtual Desktop launch, actual video and audio, route changes and recovery on a configured host. |
+| 14 | Alpha 4 exposed native Apollo PIN management. Reviewed authenticated management requests, rejection and confirmation. | Preserved the authorized pairing path. Windows management and protocol fixtures cover success and failure responses. | Confirm new PIN pairing and cancellation with a live Apollo host. |
+| 15 | Alpha 4 removed misleading Game library and Legacy/Cortex navigation. Reviewed retained navigation. | Preserved the streamlined Remote play page. Exclusive legacy internals are also removed under issues 5 and 6. Windows rendering and emulator interaction cover the visible routes. | None for navigation. |
+| 16 | Alpha 4 added in-memory fixed-size events and a Windows summary. Review found missing crash retention, incomplete context and fragile final delivery. | **Software complete.** Private bounded journals keep the active and most recent failed session, plus a short-lived intentional-stop receipt. Negotiated synchronization replays host-scoped events with sequence deduplication and acknowledgements. A bounded Windows worker persists and rotates reports outside the controller path. Reports include USB, renderer, network, audio, Artemis, Apollo and VIIPER context. Windows supports search, refresh and combined export. Android offers a settings share action. JVM crash/restart, isolation and stop tests, Windows store and TLS tests, and emulator settings interaction cover these behaviors. | Verify a real failure and recovery with the Kishi attached, and physical output continuity during synchronization. |
+| 17 | Alpha 4 kept the Apollo starting state pending until readiness. Reviewed polling and duplicate starts. | Preserved the pending state and removed the unrelated DS4 requirement. Windows tests cover delayed readiness and startup state. | Verify real service crash and shutdown races on a configured host. |
 
-## Evidence and limits
+## Networking and streaming
 
-- Android host suites exercised controller mapping, framing, ownership handoff,
-  updater selection and journal rotation. Separate JVMs exercised abrupt termination
-  and host isolation. Route quality tests use simulated counters.
-- Integrated Android debug assembly and 52/52 Robolectric tests passed from
-  the committed source. API 29 emulator interaction exercised Haptics, rendering
-  selection, local cue gating, Diagnostics, Settings and Stream to phone.
-- The Windows suite passed 201/201, including Java TLS interoperability and
-  bounded store tests. A repeated run exposed test storage sharing; the test
-  server now uses an in-memory store.
-- Host controller serialization benchmark measured median 174 ns/report disabled
-  and 168 ns/report enabled over five alternating 100,000-report runs. This
-  synthetic in-process sink excludes TLS, disk, Android scheduling and USB.
-  The difference is within measurement noise and establishes no device latency gain.
-- Version 78 and prerelease ordering allow an Alpha 3 or 4 selection directly.
-  An API 29 emulator accepted an in-place debug-signed 77 to 78 upgrade.
-  Official signing identities and updater installation remain unverified.
-- Emulator screenshots are in [screenshots](screenshots/). They show the
-  qualification build before the version-only upgrade.
-- No physical radio, Apollo video, controller tactile or listening verification
-  was performed. No release assets were signed, uploaded or verified.
-  ApolloService was stopped and no authorized live streaming session was available.
+Android uses the system Wi-Fi approval flow on Android 10 and newer. Credentials
+travel through the authenticated encrypted connection and are discarded after
+the offer or permission window. A failed direct probe leaves the existing
+connection intact. Direct socket factories and process binding cover companion
+traffic and native Artemis sockets respectively. Binding is released on loss
+or stop. Native streaming is restarted when a route change invalidates its
+connection. Recovery is bounded and checks the original companion and Apollo
+identities. Android controls whether a previously approved network reconnects
+without another system prompt.
 
-## Release blockers
+The generated Artemis source uses the pinned upstream checkout. Discovery
+continues on ordinary and direct networks. The companion address is probed
+directly and the upstream host database retains the host UUID. The library
+timeout and the native video submission signal represent different stages.
+Source inspection and compilation establish these paths. Live Apollo video
+and radio routing remain unverified.
 
-Complete retirement of exclusive legacy setup code, exercise real Artemis
-streaming and recovery, qualify direct route migration and diagnostics shutdown
-under injected failures, and verify official signed upgrade and release assets
-before publishing. Preserve existing Profile E/F/G algorithms and signing pins.
+## Diagnostics
+
+The negotiated channel retains compatibility with older clients. Structured
+events contain session IDs, sequence numbers, timestamps and bounded numeric
+context. They exclude credentials, pairing PINs, keys and PCM samples.
+Android keeps at most 128 events per session and rotates failed sessions.
+An intentional stop retains a temporary receipt for delivery or at most
+15 minutes. Acknowledgement removes transferred failure evidence. Interrupted
+delivery is replayed only to the same authenticated host. Windows keeps at
+most two sessions of 128 events for the current phone, with explicit exports
+outside automatic retention. The report includes unavailable values when
+measurements are absent.
+
+Host crash tests terminate a separate JVM and reopen the journal. Loopback
+TLS tests exercise negotiated events, replay, pairing rejection, candidate
+authentication, controller reconnect and resource cleanup over 100 sessions.
+The Android fallback uses the standard share chooser. The separate Android
+Diagnostics navigation was removed.
+
+## Legacy components
+
+Removed the external streaming and audio setup paths, legacy controller launcher,
+DS4Windows setup gate, Voicemeeter adapter, SoundSync adapter, prerequisite
+installer and their dedicated UI and tests. VIIPER installation lookup still
+recognizes a historical DS4Windows installation location because the current
+VIIPER backend may reside there. Endpoint classification recognizes known
+virtual audio names to exclude them from the physical listening picker.
+The Android CortexConfiguration name remains on the shared Kishi firmware
+command implementation used by the supported native renderer. Profile E
+remains the default and F/G reconstruction and hardware approval checks remain
+unchanged.
+
+## Verification
+
+- Windows host suite with Java TLS interoperability passed 170 tests. The
+  100-session stress fixture checks controller leases, capture cleanup and
+  established sockets. Windows updater tests exercise signed installation,
+  rejection and rollback using disposable fixtures.
+- The mobile host suites passed controller, PCM, output ownership, journal
+  recovery, updater selection, discovery and renderer fixtures.
+- Android integrated build and Robolectric tests cover the upstream application
+  and the direct-route lifecycle. The API 29 emulator interaction smoke covers
+  Play, Haptics, renderer selection, settings, export entry and Stream to phone.
+- Headless Avalonia rendering captured the Windows Wireless and Diagnostics
+  screens. Android screenshots were captured from the emulator. See
+  [screenshots](screenshots/).
+- The host controller serialization benchmark measured median 424 ns/report
+  with diagnostic events disabled and 381 ns/report enabled over five
+  alternating 100,000-report runs. It uses an in-process sink and excludes
+  TLS, disk, Android scheduling and USB. The difference is measurement noise.
+  The mobile Sensa host benchmark reported median 213.5 microseconds and
+  P95 390.9 microseconds for its synthetic workload.
+- The signed release and emulator upgrade checks are recorded in the
+  publication section below. A library display, network join or enabled
+  control alone does not establish video, routing or tactile output.
+
+## Publication and remaining physical checks
+
+The release manifest records the exact source commit and asset digests.
+The Windows package and release manifests use the established signing identity.
+The four Android APKs retain the existing package identity and signer.
+Verify the direct upgrade from a supported installed release using the
+prerelease updater. Keep 2.6.1 as the latest stable release.
+
+After updating once, connect the Kishi, pair with the PC, test both Apollo
+startup orders, approve or decline the hotspot, and launch a real game.
+Check video, listening audio, input, haptics, renderer transitions, return to
+PC display, disconnect and recovery. Export the combined report if a problem
+occurs. Physical radio, USB, tactile and streaming checks remain pending.

@@ -4,11 +4,8 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 using HapticBridge.Core.Models;
 using HapticBridge.Core.Services;
 using HapticBridge.Integrations.Apollo;
-using HapticBridge.Integrations.Components;
 using HapticBridge.Integrations.Controllers;
 using static HapticBridge.Integrations.Controllers.ControllerDetectionService;
-using HapticBridge.Integrations.DS4Windows;
-using HapticBridge.Integrations.SoundSync;
 using HapticBridge.Integrations.VIIPER;
 using HapticBridge.Setup.Backups;
 using HapticBridge.Setup.Updates;
@@ -19,8 +16,6 @@ namespace HapticBridge.Tests;
 public class MockAudioEndpointService : IAudioEndpointService
 {
     public AudioEndpointModel? DualSenseEndpoint { get; set; }
-    public AudioEndpointModel? VirtualCableEndpoint { get; set; }
-    public AudioEndpointModel? VoicemeeterVaioEndpoint { get; set; }
     public List<AudioEndpointModel> RenderEndpoints { get; } = new();
     public List<(string EndpointId, int Volume)> PlaybackVolumeRequests { get; } = new();
     public bool AcceptPlaybackVolume { get; set; } = true;
@@ -40,55 +35,7 @@ public class MockAudioEndpointService : IAudioEndpointService
     public AudioEndpointModel? GetDefaultPlaybackEndpoint() =>
         RenderEndpoints.FirstOrDefault(x => x.IsDefault) ?? RenderEndpoints.FirstOrDefault();
     public AudioEndpointModel? GetVirtualDualSenseEndpoint() => DualSenseEndpoint;
-    public AudioEndpointModel? GetVirtualCableEndpoint() => VirtualCableEndpoint;
-    public AudioEndpointModel? GetVoicemeeterVaioEndpoint() => VoicemeeterVaioEndpoint;
     public bool SetDefaultEndpoint(string endpointId) => true;
-}
-
-// Mock Voicemeeter Manager for hardware-independent testing
-public class MockVoicemeeterManager : IVoicemeeterManager
-{
-    public bool IsInstalled { get; set; } = true;
-    public bool IsRunning { get; set; } = false;
-    public bool CanLaunchBanana { get; set; }
-    public string DllPath { get; set; } = "C:\\Mock\\VoicemeeterRemote64.dll";
-    public VoicemeeterRoutingState LiveState { get; set; } = new();
-    public (string DeviceName, int? VolumePercent)? ListeningOutput { get; set; }
-    public List<string> RequestedPhysicalOutputs { get; } = [];
-    public List<(string DeviceName, int VolumePercent)> RequestedListeningVolumes { get; } = [];
-    public bool AcceptPhysicalOutput { get; set; } = true;
-    public bool AcceptListeningVolume { get; set; } = true;
-    public int ReferenceRoutingRequests { get; private set; }
-    public bool BackupSucceeds { get; set; } = true;
-    public int BackupRequests { get; private set; }
-    public Action? OnLaunch { get; set; }
-    public Action<string?, string>? OnConfigureReferenceRouting { get; set; }
-
-    public VoicemeeterRoutingState GetLiveRoutingState() => LiveState;
-    public (string DeviceName, int? VolumePercent)? GetListeningOutput() => ListeningOutput;
-    public bool TrySetPhysicalOutput(string deviceName)
-    {
-        RequestedPhysicalOutputs.Add(deviceName);
-        return AcceptPhysicalOutput;
-    }
-    public bool TrySetListeningVolume(string deviceName, int volumePercent)
-    {
-        RequestedListeningVolumes.Add((deviceName, volumePercent));
-        return AcceptListeningVolume;
-    }
-    public bool ConfigureReferenceRouting(string? physicalOutputA1Name, string cableOutputA2Name)
-    {
-        ReferenceRoutingRequests++;
-        OnConfigureReferenceRouting?.Invoke(physicalOutputA1Name, cableOutputA2Name);
-        return true;
-    }
-    public bool CreateConfigurationBackup(string backupDestinationPath)
-    {
-        BackupRequests++;
-        return BackupSucceeds;
-    }
-    public bool RestoreConfiguration(string backupSourcePath) => true;
-    public void LaunchVoicemeeter() => OnLaunch?.Invoke();
 }
 
 [TestClass]
@@ -97,87 +44,6 @@ public class ComprehensiveUnitTests
     // =========================================================================
     // SECTION 1: Baseline Model & Parser Unit Tests (7 Original Tests)
     // =========================================================================
-
-    [TestMethod]
-    public void Test_VoicemeeterRouting_CompliantState_EvaluatesTrue()
-    {
-        var state = new VoicemeeterRoutingState
-        {
-            IsConnected = true,
-            HasReferenceParameters = true,
-            VoicemeeterType = 2, // Banana
-            StripVaioA1 = true,
-            StripVaioA2 = true,
-            StripVaioB1 = false,
-            StripVaioB2 = false,
-            BusA2Composite = true,
-            PatchCompositeCh1 = 11,
-            PatchCompositeCh2 = 12
-        };
-
-        Assert.IsTrue(state.IsProperlyConfigured, "Compliant routing must evaluate to true.");
-    }
-
-    [TestMethod]
-    public void Test_VoicemeeterRouting_NonCompliantState_EvaluatesFalse()
-    {
-        var state = new VoicemeeterRoutingState
-        {
-            IsConnected = true,
-            HasReferenceParameters = true,
-            VoicemeeterType = 2,
-            StripVaioA1 = true,
-            StripVaioA2 = false, // Broken
-            BusA2Composite = true,
-            PatchCompositeCh1 = 11,
-            PatchCompositeCh2 = 12
-        };
-
-        Assert.IsFalse(state.IsProperlyConfigured, "Disabled A2 must not be compliant.");
-    }
-
-    [TestMethod]
-    public void Test_ApolloConfig_ParsingAndValidation()
-    {
-        var config = new ApolloConfigModel
-        {
-            Gamepad = "ds4",
-            VirtualSink = "Voicemeeter Input (VB-Audio Voicemeeter VAIO)"
-        };
-
-        Assert.IsTrue(config.IsProperlyConfigured);
-
-        var brokenConfig = new ApolloConfigModel
-        {
-            Gamepad = "x360",
-            VirtualSink = "Default"
-        };
-
-        Assert.IsFalse(brokenConfig.IsProperlyConfigured);
-    }
-
-    [TestMethod]
-    public void Test_DS4WindowsConfig_ParsingAndValidation()
-    {
-        var config = new DS4WindowsConfigModel
-        {
-            UseMoonlight = true,
-            OutputContDevice = "ViiperDualSense",
-            DualSenseAudioHapticsEnabled = true,
-            DualSenseAdaptiveTriggersEnabled = true
-        };
-
-        Assert.IsTrue(config.IsProperlyConfigured);
-
-        var brokenConfig = new DS4WindowsConfigModel
-        {
-            UseMoonlight = false,
-            OutputContDevice = "Xbox360",
-            DualSenseAudioHapticsEnabled = false
-        };
-
-        Assert.IsFalse(brokenConfig.IsProperlyConfigured);
-    }
 
     [TestMethod]
     public void Test_UpdatePolicy_NeverAutoApproves()
@@ -361,81 +227,12 @@ public class ComprehensiveUnitTests
     }
 
     [TestMethod]
-    public void Test_ComponentDetection_StoppedVoicemeeter_ReportsInstalledDormantNotMalfunctioning()
-    {
-        var item = new SystemComponentItem
-        {
-            Name = "Voicemeeter Banana",
-            StatusText = "Stopped / Dormant",
-            Health = ComponentHealthState.NeedsAttention, // Yellow, NOT Malfunctioning (Red)
-            LifecycleState = ComponentLifecycleState.InstalledDormant
-        };
-
-        Assert.AreEqual(ComponentLifecycleState.InstalledDormant, item.LifecycleState);
-        Assert.AreNotEqual(ComponentHealthState.Malfunctioning, item.Health, "Dormant process must not be marked malfunctioning.");
-    }
-
-    [TestMethod]
-    public void Test_ComponentDetection_StoppedSoundSync_ReportsInstalledDormant()
-    {
-        var item = new SystemComponentItem
-        {
-            Name = "SoundSync",
-            StatusText = "Stopped / Dormant",
-            Health = ComponentHealthState.NeedsAttention,
-            LifecycleState = ComponentLifecycleState.InstalledDormant
-        };
-
-        Assert.AreEqual(ComponentLifecycleState.InstalledDormant, item.LifecycleState);
-        Assert.AreEqual("Stopped / Dormant", item.StatusText);
-    }
-
-    [TestMethod]
-    public void Test_ComponentDetection_MissingVbCable_ReportsNotInstalled()
-    {
-        var item = new SystemComponentItem
-        {
-            Name = "VB-CABLE",
-            StatusText = "Not installed",
-            Health = ComponentHealthState.Disconnected,
-            LifecycleState = ComponentLifecycleState.NotInstalled
-        };
-
-        Assert.AreEqual(ComponentLifecycleState.NotInstalled, item.LifecycleState);
-        Assert.AreEqual(ComponentHealthState.Disconnected, item.Health);
-    }
-
-    [TestMethod]
-    public void Test_ComponentDetection_DriverInstalledWithoutDeviceNode_ReportsDriverPresentDeviceDormant()
-    {
-        bool driverPackageInDriverStore = true;
-        bool pnpDeviceNodeActive = false;
-
-        ComponentLifecycleState state = (driverPackageInDriverStore && !pnpDeviceNodeActive)
-            ? ComponentLifecycleState.InstalledDormant
-            : ComponentLifecycleState.Running;
-
-        Assert.AreEqual(ComponentLifecycleState.InstalledDormant, state, "Installed driver package with inactive device node must evaluate to InstalledDormant.");
-    }
-
-    [TestMethod]
     public void Test_UpdatePolicy_ExplicitDecline_PreservesExistingConfig()
     {
         var service = new UpdateApprovalService();
         service.RegisterUserDecision("Apollo", false); // Declined
 
         Assert.IsFalse(service.CanUpdate("Apollo"), "Declined update must remain blocked.");
-    }
-
-    [TestMethod]
-    public void Test_DetectionService_DoesNotAttemptAutoRepairDuringInspection()
-    {
-        var mockAudio = new MockAudioEndpointService();
-        var detector = new ControllerDetectionService(mockAudio, () => [], () => false, () => false);
-
-        // Calling DetectControllers must be completely read-only and return without mutating anything
-        var result = detector.DetectControllers();
-        Assert.IsNotNull(result);
     }
 
     [TestMethod]

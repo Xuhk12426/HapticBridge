@@ -137,27 +137,6 @@ public sealed class ApolloAdminTests
     }
 
     [TestMethod]
-    public void Ds4SetupOnlyChangesTheControllerAndBacksUpOnce()
-    {
-        string path = Path.GetTempFileName();
-        try
-        {
-            const string original = "gamepad = x360 # controller\r\nvirtual_sink = VAIO\r\n";
-            File.WriteAllText(path, original);
-            Assert.ThrowsException<IOException>(() => ApolloIntegration.SaveDs4(path, _ => ""));
-            Assert.AreEqual(original, File.ReadAllText(path));
-            ApolloIntegration.SaveDs4(path, source =>
-            {
-                Assert.AreEqual(original, File.ReadAllText(source));
-                return "fixture backup";
-            });
-            Assert.AreEqual("gamepad = ds4 # controller\r\nvirtual_sink = VAIO\r\n", File.ReadAllText(path));
-            ApolloIntegration.SaveDs4(path, _ => throw new AssertFailedException("Unchanged settings need no backup."));
-        }
-        finally { File.Delete(path); }
-    }
-
-    [TestMethod]
     public void ControllerAudioEditRequiresBackupAndPreservesUnrelatedSettings()
     {
         string path = Path.GetTempFileName();

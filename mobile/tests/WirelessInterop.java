@@ -177,8 +177,51 @@ public final class WirelessInterop {
         throw new AssertionError("The association verifier accepted a " + label + ".");
     }
 
+    private static void routeProbe(String[] args) throws Exception {
+        int port = Integer.parseInt(args[1]);
+        InetAddress address = InetAddress.getLoopbackAddress();
+        ControllerReports reports = new ControllerReports();
+        LivePcmBuffer buffer = new LivePcmBuffer();
+        java.util.concurrent.atomic.AtomicReference<Throwable> failure = new java.util.concurrent.atomic.AtomicReference<>();
+        java.util.concurrent.atomic.AtomicBoolean complete = new java.util.concurrent.atomic.AtomicBoolean();
+        try (WirelessReceiver receiver = new WirelessReceiver()) {
+            receiver.latency = new dev.kishilab.diagnostics.LiveLatency();
+            receiver.requestControllerDiagnostics = true;
+            Thread check = new Thread(() -> {
+                try {
+                    if (!receiver.routeProbeSupported) throw new AssertionError("Route probe not negotiated.");
+                    if (!WirelessReceiver.probe(javax.net.SocketFactory.getDefault(), address, port, args[2], args[3]))
+                        throw new AssertionError("Candidate route not verified.");
+                    char[] bad = args[3].toCharArray();
+                    bad[0] = bad[0] == '0' ? '1' : '0';
+                    try {
+                        WirelessReceiver.probe(javax.net.SocketFactory.getDefault(), address, port, args[2], new String(bad));
+                        throw new AssertionError("Invalid token accepted.");
+                    } catch (WirelessReceiver.PairingException expected) { }
+                    char[] wrongPin = args[2].toCharArray();
+                    wrongPin[0] = wrongPin[0] == '0' ? '1' : '0';
+                    try {
+                        WirelessReceiver.probe(javax.net.SocketFactory.getDefault(), address, port, new String(wrongPin), args[3]);
+                        throw new AssertionError("Invalid certificate accepted.");
+                    } catch (IOException expected) { }
+                    complete.set(true);
+                } catch (Throwable error) { failure.set(error); }
+                finally { receiver.close(); }
+            }, "route-probe-fixture");
+            try {
+                receiver.receive(address, port, args[2], args[3], buffer, check::start, reports);
+            } catch (IOException closed) {
+                if (!complete.get() && failure.get() == null) throw closed;
+            } finally { receiver.close(); check.join(10000); buffer.close(); }
+            if (failure.get() != null) throw new AssertionError(failure.get());
+            if (!complete.get()) throw new AssertionError("Route check did not complete.");
+            System.out.println("ROUTE_PROBE_OK");
+        }
+    }
+
     public static void main(String[] args) throws Exception {
         String mode = args[0];
+        if ("route-probe".equals(mode)) { routeProbe(args); return; }
         if ("pin".equals(mode) || "pin-abandon".equals(mode)) {
             try (PinPairing pairing = new PinPairing()) {
                 InetAddress host = InetAddress.getLoopbackAddress();

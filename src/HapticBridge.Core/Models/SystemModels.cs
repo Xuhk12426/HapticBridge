@@ -85,12 +85,10 @@ public class ControllerDetectionResult
 
 public enum AudioEndpointType
 {
-    PhysicalPlayback,
-    VirtualSink,
-    VirtualCable,
-    VirtualDualSense,
-    VoicemeeterVAIO,
-    Other
+    PhysicalPlayback = 0,
+    VirtualSink = 1,
+    VirtualDualSense = 3,
+    Other = 5
 }
 
 public class AudioEndpointModel
@@ -104,35 +102,6 @@ public class AudioEndpointModel
     public float VolumeLevel { get; set; } = 1.0f;
     public bool? IsMuted { get; set; }
     public int StateRaw { get; set; } = 1; // 1 = Active
-}
-
-public class VoicemeeterRoutingState
-{
-    public bool IsConnected { get; set; }
-    public bool HasReferenceParameters { get; set; }
-    public bool HasOutputDeviceNames { get; set; }
-    public int VoicemeeterType { get; set; } // 1=Standard, 2=Banana, 3=Potato
-    public bool StripVaioA1 { get; set; }
-    public bool StripVaioA2 { get; set; }
-    public bool StripVaioB1 { get; set; }
-    public bool StripVaioB2 { get; set; }
-    public bool BusA2Composite { get; set; }
-    public int PatchCompositeCh1 { get; set; }
-    public int PatchCompositeCh2 { get; set; }
-    public string PhysicalOutA1Device { get; set; } = string.Empty;
-    public string PhysicalOutA2Device { get; set; } = string.Empty;
-
-    public bool IsProperlyConfigured =>
-        IsConnected &&
-        HasReferenceParameters &&
-        VoicemeeterType == 2 &&
-        StripVaioA1 &&
-        StripVaioA2 &&
-        !StripVaioB1 &&
-        !StripVaioB2 &&
-        BusA2Composite &&
-        PatchCompositeCh1 == 11 &&
-        PatchCompositeCh2 == 12;
 }
 
 public class UpdateProposal

@@ -32,7 +32,11 @@ public sealed class WirelessHapticServer : IAsyncDisposable
     public Func<CancellationToken, Task<(string Address, string Ssid, string Password, int Security)?>>? DirectNetwork { get; set; }
     public string? LocalRoute { get; private set; }
     private long _connectionCount;
+    private static readonly SslApplicationProtocol RouteProbeProtocol = new("hb-route-probe-1");
+    private readonly SemaphoreSlim _sessionPermit = new(1, 1);
     private static readonly SslApplicationProtocol EventsProtocol = new("hb-controller-4");
+    private static readonly SslApplicationProtocol StructuredEventsProtocol = new("hb-controller-6");
+    private static readonly SslApplicationProtocol RouteAwareEventsProtocol = new("hb-controller-7");
     private static readonly SslApplicationProtocol DurableEventsProtocol = new("hb-controller-5");
     internal static readonly string[] MobileEvents = [
         "Connecting", "Authenticated", "Connection lost", "Rejected", "USB attached", "USB detached",
@@ -41,14 +45,17 @@ public sealed class WirelessHapticServer : IAsyncDisposable
         "Artemis started", "Artemis ended", "USB access required", "Initializing USB", "Local playback failed",
         "Hotspot requested", "Hotspot fallback", "Direct route verified",
         "Stream packets", "Stream gaps", "Late packets", "USB underrun pairs", "Authentication timeout",
-        "Network denied", "Artemis failure", "Intentional stop", "Session started"];
+        "Network denied", "Artemis failure", "Intentional stop", "Session started",
+        "USB vendor ID", "USB product ID", "USB device revision (BCD)", "Active renderer",
+        "USB failure stage", "Network stage", "Network jitter ms", "Audio discarded pairs",
+        "Audio underrun pairs", "Audio timing recoveries", "Artemis stage", "Local failure stage", "Reported firmware", "Recovery session high", "Recovery session low"];
     private readonly MobileDiagnosticStore _mobileStore;
     private string? _diagnosticDevice;
 
     public string[] SessionDiagnostics()
     {
         lock (_transitions) return _transitions.ToArray().Concat(
-            _diagnosticDevice is null ? [] : _mobileStore.Report(_diagnosticDevice)).ToArray();
+            _diagnosticDevice is null ? _mobileStore.ReportLatest() : _mobileStore.Report(_diagnosticDevice)).ToArray();
     }
 
     private void Record(long attempt, string message)
@@ -189,21 +196,27 @@ public sealed class WirelessHapticServer : IAsyncDisposable
         CancellationToken stop)
     {
         string connected = _status;
-        AudioEndpointModel endpoint;
         while (true)
         {
             stop.ThrowIfCancellationRequested();
-            try { endpoint = findEndpoint(); break; }
-            catch (InvalidOperationException error)
+            try
             {
-                _status = "Paired. Waiting for virtual DualSense";
-                _error = error.Message;
-                await Task.Delay(1000, stop).ConfigureAwait(false);
+                AudioEndpointModel endpoint = findEndpoint();
+                _status = connected;
+                _error = null;
+                await _capture.StartAsync(endpoint, submit, stop).ConfigureAwait(false);
+                if (!stop.IsCancellationRequested)
+                    _error = "Haptic capture stopped. Retrying.";
             }
+            catch (Exception error) when (!stop.IsCancellationRequested &&
+                error is InvalidOperationException or NotSupportedException or System.Runtime.InteropServices.COMException
+                    or System.ComponentModel.Win32Exception or IOException or ArgumentException)
+            {
+                _error = error.Message;
+            }
+            if (_error is not null) Record(_connectionCount, "Haptic capture unavailable · retrying");
+            await Task.Delay(1000, stop).ConfigureAwait(false);
         }
-        _status = connected;
-        _error = null;
-        await _capture.StartAsync(endpoint, submit, stop).ConfigureAwait(false);
     }
 
     private Task Start(Func<HapticPcmHandler, CancellationToken, Task> captureSource,
@@ -220,169 +233,212 @@ public sealed class WirelessHapticServer : IAsyncDisposable
 
     private async Task RunAsync(Func<HapticPcmHandler, CancellationToken, Task> captureSource, CancellationToken stop)
     {
+        using var slots = new SemaphoreSlim(8, 8);
+        var clients = new List<Task>();
         try
         {
             while (!stop.IsCancellationRequested)
             {
-                _status = "Waiting for paired phone";
-                using var client = await _listener.AcceptTcpClientAsync(stop).ConfigureAwait(false);
-                if (_testCapture is null && (client.Client.RemoteEndPoint is not IPEndPoint peer ||
-                    !IsLocalAddress(peer.Address))) continue;
-                long attempt = ++_connectionCount;
-                string stage = "TLS handshake";
-                Record(attempt, "TCP accepted");
-                client.NoDelay = true;
-                client.SendBufferSize = 4096;
-                using var handshakeTimeout = CancellationTokenSource.CreateLinkedTokenSource(stop);
-                handshakeTimeout.CancelAfter(TimeSpan.FromSeconds(10));
-                using var stream = new SslStream(client.GetStream(), false);
-                try
-                {
-                    await stream.AuthenticateAsServerAsync(new SslServerAuthenticationOptions
-                    {
-                        ServerCertificate = _certificate,
-                        ApplicationProtocols = [DurableEventsProtocol, EventsProtocol, ControllerAssociationProtocol, ControllerMetadataProtocol, ControllerProtocol, LatencyProtocol],
-                        EnabledSslProtocols = SslProtocols.Tls12 | SslProtocols.Tls13
-                    }, handshakeTimeout.Token).ConfigureAwait(false);
-                    Record(attempt, "TLS established");
-
-                    // The random session token provides client authorization after certificate pinning.
-                    stage = "Windows authorization";
-                    byte[] request = new byte[32];
-                    await stream.ReadExactlyAsync(request, handshakeTimeout.Token).ConfigureAwait(false);
-                    string? device = _devices.Match(request);
-                    if (device is null && LegacyPairingEnabled &&
-                        CryptographicOperations.FixedTimeEquals(request, _pairingToken)) device = "legacy";
-                    bool named = CryptographicOperations.FixedTimeEquals(request, WirelessPinPairing.NamedRequestMarker);
-                    bool pinPairing = named || CryptographicOperations.FixedTimeEquals(request, WirelessPinPairing.RequestMarker);
-                    CryptographicOperations.ZeroMemory(request);
-                    var notice = PairingRequested;
-                    if (pinPairing && notice is not null)
-                    {
-                        stage = "PIN pairing";
-                        if (_testCapture is null && _lastPairRequest != 0 &&
-                            Stopwatch.GetElapsedTime(_lastPairRequest) < TimeSpan.FromSeconds(5))
-                            throw new AuthenticationException("Too many pairing requests. Wait five seconds and retry.");
-                        _lastPairRequest = Stopwatch.GetTimestamp();
-                        var pin = new WirelessPinPairing();
-                        await pin.ExchangeAsync(stream, Convert.FromHexString(Fingerprint), named, notice,
-                            (name, token) =>
-                            {
-                                var issued = _devices.Add(name, token);
-                                return () => _devices.Revoke(issued.Id);
-                            }, stop).ConfigureAwait(false);
-                        continue;
-                    }
-                    if (device is null)
-                    {
-                        await stream.WriteAsync("HBNO"u8.ToArray(), handshakeTimeout.Token).ConfigureAwait(false);
-                        throw new AuthenticationException("Pairing code rejected.");
-                    }
-                    using var active = CancellationTokenSource.CreateLinkedTokenSource(stop);
-                    ControllerSession? controllerSession = null;
-                    bool durableEvents = stream.NegotiatedApplicationProtocol == DurableEventsProtocol;
-                    bool events = durableEvents || stream.NegotiatedApplicationProtocol == EventsProtocol;
-                    bool controllerAssociation = events || stream.NegotiatedApplicationProtocol == ControllerAssociationProtocol;
-                    bool controllerMetadata = controllerAssociation || stream.NegotiatedApplicationProtocol == ControllerMetadataProtocol;
-                    bool controllerDiagnostics = controllerMetadata || stream.NegotiatedApplicationProtocol == ControllerProtocol;
-                    bool timed = controllerDiagnostics || stream.NegotiatedApplicationProtocol == LatencyProtocol;
-                    WirelessClock timingClock = default;
-                    try
-                    {
-                        lock (_sessionGate)
-                        {
-                            if (!_devices.Contains(device)) throw new AuthenticationException("Pairing was revoked.");
-                            _activeDevice = device;
-                            _activeSession = active;
-                        }
-                        lock (_transitions)
-                        {
-                            _transitions.Clear();
-                            _diagnosticDevice = device;
-                        }
-                        Record(attempt, events ? "Phone authorized · Android events enabled" : "Phone authorized");
-                        using (var startup = CancellationTokenSource.CreateLinkedTokenSource(active.Token, handshakeTimeout.Token))
-                        {
-                            if (AcquireControllerSession is { } acquire)
-                            {
-                                stage = "Virtual DualSense acquisition";
-                                try { controllerSession = await acquire(startup.Token).ConfigureAwait(false); }
-                                catch (Exception error) when (controllerDiagnostics &&
-                                    error is InvalidOperationException or UnauthorizedAccessException or System.Runtime.InteropServices.COMException)
-                                {
-                                    byte[] message = new byte[964];
-                                    "HBCE"u8.CopyTo(message);
-                                    int bytes = EncodeControllerDiagnostic(message.AsSpan(4), error.Message);
-                                    await stream.WriteAsync(message.AsMemory(0, 4 + bytes), startup.Token).ConfigureAwait(false);
-                                    // The peer can close immediately after reading HBCE, racing server disposal.
-                                    // Classify this reported acquisition failure as a failed session even then.
-                                    throw new IOException("Controller acquisition failed.", error);
-                                }
-                                Record(attempt, "Virtual DualSense starting");
-                            }
-                            startup.Token.ThrowIfCancellationRequested();
-                            stage = "Protocol acknowledgement";
-                            await stream.WriteAsync(_controller is null ? "HB03"u8.ToArray() :
-                                _companionReady is null ? "HB04"u8.ToArray() :
-                                controllerAssociation ? "HB06"u8.ToArray() : "HB05"u8.ToArray(),
-                                startup.Token).ConfigureAwait(false);
-                            if (timed) timingClock = await WirelessLatency.SynchronizeAsync(stream, startup.Token).ConfigureAwait(false);
-                            startup.Token.ThrowIfCancellationRequested();
-                        }
-                        Latency.Begin(timingClock.Session, _controller is not null, timed);
-                        handshakeTimeout.CancelAfter(Timeout.Infinite);
-                        _error = null;
-                        _status = $"Connected to {client.Client.RemoteEndPoint}";
-                        string address = (client.Client.RemoteEndPoint as IPEndPoint)?.Address.ToString() ?? "";
-                        _connectedPhone = new(_devices.NameFor(device) ?? "HapticBridge Mobile", address);
-                        LocalRoute = (client.Client.LocalEndPoint as IPEndPoint)?.Address.ToString();
-                        Record(attempt, $"Local route {LocalRoute}");
-                        _eventSession = events && _controller != null;
-                        _paired = true;
-                        stage = "Streaming";
-                        Record(attempt, "Streaming started");
-                        Authenticated?.Invoke();
-                        await StreamAsync(captureSource, stream, active.Token, controllerSession,
-                            ready => Record(attempt, ready ? "Virtual DualSense ready" : "Virtual DualSense unavailable"),
-                            () => Record(attempt, "First controller report accepted"), timed, timingClock,
-                            controllerDiagnostics, controllerMetadata, controllerAssociation, events, device != "legacy",
-                            durableEvents, device)
-                            .ConfigureAwait(false);
-                    }
-                    finally
-                    {
-                        Latency.Connected = false;
-                        lock (_sessionGate) { _activeDevice = null; _activeSession = null; }
-                        _eventSession = false;
-                        _paired = false;
-                        _controllerMetadata = null;
-                        _connectedPhone = null;
-                        Interlocked.Exchange(ref _hapticSentAt, 0);
-                        if (controllerSession is not null)
-                            await controllerSession.Release().ConfigureAwait(false);
-                        Record(attempt, "Session resources released");
-                    }
-                }
-                catch (Exception error) when (!stop.IsCancellationRequested &&
-                    error is IOException or AuthenticationException or OperationCanceledException or TimeoutException or
-                    System.Runtime.InteropServices.COMException or NotSupportedException or SocketException or InvalidOperationException or UnauthorizedAccessException)
-                {
-                    _error = error.InnerException is { } cause ? $"{error.Message} {cause.Message}" : error.Message;
-                    Record(attempt, $"{stage} ended ({error.GetType().Name}): {_error}");
-                }
+                if (!_paired) _status = "Waiting for paired phone";
+                await slots.WaitAsync(stop).ConfigureAwait(false);
+                TcpClient client;
+                try { client = await _listener.AcceptTcpClientAsync(stop).ConfigureAwait(false); }
+                catch { slots.Release(); throw; }
+                clients.RemoveAll(task => task.IsCompleted);
+                clients.Add(HandleAsync(client));
             }
         }
         catch (OperationCanceledException) when (stop.IsCancellationRequested) { }
         catch (SocketException) when (stop.IsCancellationRequested) { }
         catch (ObjectDisposedException) when (stop.IsCancellationRequested) { }
-        catch (IOException) when (stop.IsCancellationRequested) { }
-        catch (Exception error)
+        finally
         {
-            _error = error.Message;
-            _status = "Error";
-            throw;
+            await Task.WhenAll(clients).ConfigureAwait(false);
+            if (stop.IsCancellationRequested) _status = "Stopped";
         }
-        finally { if (stop.IsCancellationRequested) _status = "Stopped"; }
+
+        async Task HandleAsync(TcpClient client)
+        {
+            using (client)
+            {
+                try { await HandleClientAsync(client, captureSource, stop).ConfigureAwait(false); }
+                catch (Exception error) when (stop.IsCancellationRequested &&
+                    error is OperationCanceledException or IOException or SocketException or ObjectDisposedException) { }
+                catch (Exception error)
+                {
+                    if (!_paired) _error = error.Message;
+                    Record(_connectionCount, $"Client handler ended ({error.GetType().Name})");
+                }
+                finally { slots.Release(); }
+            }
+        }
+    }
+
+    private async Task HandleClientAsync(TcpClient client,
+        Func<HapticPcmHandler, CancellationToken, Task> captureSource, CancellationToken stop)
+    {
+        if (_testCapture is null && (client.Client.RemoteEndPoint is not IPEndPoint peer ||
+            !IsLocalAddress(peer.Address))) return;
+        long attempt = Interlocked.Increment(ref _connectionCount);
+        string stage = "TLS handshake";
+        bool probe = false;
+        client.NoDelay = true;
+        client.SendBufferSize = 4096;
+        using var handshakeTimeout = CancellationTokenSource.CreateLinkedTokenSource(stop);
+        handshakeTimeout.CancelAfter(TimeSpan.FromSeconds(10));
+        using var stream = new SslStream(client.GetStream(), false);
+        try
+        {
+            await stream.AuthenticateAsServerAsync(new SslServerAuthenticationOptions
+            {
+                ServerCertificate = _certificate,
+                ApplicationProtocols = [RouteProbeProtocol, RouteAwareEventsProtocol, StructuredEventsProtocol, DurableEventsProtocol, EventsProtocol, ControllerAssociationProtocol, ControllerMetadataProtocol, ControllerProtocol, LatencyProtocol],
+                EnabledSslProtocols = SslProtocols.Tls12 | SslProtocols.Tls13
+            }, handshakeTimeout.Token).ConfigureAwait(false);
+            probe = stream.NegotiatedApplicationProtocol == RouteProbeProtocol;
+            if (!probe) Record(attempt, "TLS established");
+
+            // The random session token provides client authorization after certificate pinning.
+            stage = "Windows authorization";
+            byte[] request = new byte[32];
+            await stream.ReadExactlyAsync(request, handshakeTimeout.Token).ConfigureAwait(false);
+            string? device = _devices.Match(request);
+            if (device is null && LegacyPairingEnabled &&
+                CryptographicOperations.FixedTimeEquals(request, _pairingToken)) device = "legacy";
+            bool named = CryptographicOperations.FixedTimeEquals(request, WirelessPinPairing.NamedRequestMarker);
+            bool pinPairing = named || CryptographicOperations.FixedTimeEquals(request, WirelessPinPairing.RequestMarker);
+            CryptographicOperations.ZeroMemory(request);
+            var notice = PairingRequested;
+            if (pinPairing && notice is not null)
+            {
+                stage = "PIN pairing";
+                lock (_sessionGate)
+                {
+                    if (_testCapture is null && _lastPairRequest != 0 &&
+                        Stopwatch.GetElapsedTime(_lastPairRequest) < TimeSpan.FromSeconds(5))
+                        throw new AuthenticationException("Too many pairing requests. Wait five seconds and retry.");
+                    _lastPairRequest = Stopwatch.GetTimestamp();
+                }
+                var pin = new WirelessPinPairing();
+                await pin.ExchangeAsync(stream, Convert.FromHexString(Fingerprint), named, notice,
+                    (name, token) =>
+                    {
+                        var issued = _devices.Add(name, token);
+                        return () => _devices.Revoke(issued.Id);
+                    }, stop).ConfigureAwait(false);
+                return;
+            }
+            if (device is null)
+            {
+                await stream.WriteAsync("HBNO"u8.ToArray(), handshakeTimeout.Token).ConfigureAwait(false);
+                throw new AuthenticationException("Pairing code rejected.");
+            }
+            if (stream.NegotiatedApplicationProtocol == RouteProbeProtocol)
+            {
+                await stream.WriteAsync("HBPR"u8.ToArray(), handshakeTimeout.Token).ConfigureAwait(false);
+                return;
+            }
+            if (!await _sessionPermit.WaitAsync(TimeSpan.FromSeconds(5), stop).ConfigureAwait(false))
+                throw new IOException("Another phone session is active.");
+            try
+            {
+                using var active = CancellationTokenSource.CreateLinkedTokenSource(stop);
+                ControllerSession? controllerSession = null;
+                bool durableEvents = stream.NegotiatedApplicationProtocol == DurableEventsProtocol ||
+                    stream.NegotiatedApplicationProtocol == StructuredEventsProtocol ||
+                    stream.NegotiatedApplicationProtocol == RouteAwareEventsProtocol;
+                bool events = durableEvents || stream.NegotiatedApplicationProtocol == EventsProtocol;
+                bool controllerAssociation = events || stream.NegotiatedApplicationProtocol == ControllerAssociationProtocol;
+                bool controllerMetadata = controllerAssociation || stream.NegotiatedApplicationProtocol == ControllerMetadataProtocol;
+                bool controllerDiagnostics = controllerMetadata || stream.NegotiatedApplicationProtocol == ControllerProtocol;
+                bool timed = controllerDiagnostics || stream.NegotiatedApplicationProtocol == LatencyProtocol;
+                WirelessClock timingClock = default;
+                try
+                {
+                    lock (_sessionGate)
+                    {
+                        if (!_devices.Contains(device)) throw new AuthenticationException("Pairing was revoked.");
+                        _activeDevice = device;
+                        _activeSession = active;
+                    }
+                    lock (_transitions)
+                    {
+                        _transitions.Clear();
+                        _diagnosticDevice = device;
+                    }
+                    Record(attempt, events ? "Phone authorized · Android events enabled" : "Phone authorized");
+                    using (var startup = CancellationTokenSource.CreateLinkedTokenSource(active.Token, handshakeTimeout.Token))
+                    {
+                        if (AcquireControllerSession is { } acquire)
+                        {
+                            stage = "Virtual DualSense acquisition";
+                            try { controllerSession = await acquire(startup.Token).ConfigureAwait(false); }
+                            catch (Exception error) when (controllerDiagnostics &&
+                                error is InvalidOperationException or UnauthorizedAccessException or System.Runtime.InteropServices.COMException)
+                            {
+                                byte[] message = new byte[964];
+                                "HBCE"u8.CopyTo(message);
+                                int bytes = EncodeControllerDiagnostic(message.AsSpan(4), error.Message);
+                                await stream.WriteAsync(message.AsMemory(0, 4 + bytes), startup.Token).ConfigureAwait(false);
+                                // The peer can close immediately after reading HBCE, racing server disposal.
+                                // Classify this reported acquisition failure as a failed session even then.
+                                throw new IOException("Controller acquisition failed.", error);
+                            }
+                            Record(attempt, "Virtual DualSense starting");
+                        }
+                        startup.Token.ThrowIfCancellationRequested();
+                        stage = "Protocol acknowledgement";
+                        await stream.WriteAsync(_controller is null ? "HB03"u8.ToArray() :
+                            _companionReady is null ? "HB04"u8.ToArray() :
+                            controllerAssociation ? "HB06"u8.ToArray() : "HB05"u8.ToArray(),
+                            startup.Token).ConfigureAwait(false);
+                        if (timed) timingClock = await WirelessLatency.SynchronizeAsync(stream, startup.Token).ConfigureAwait(false);
+                        startup.Token.ThrowIfCancellationRequested();
+                    }
+                    Latency.Begin(timingClock.Session, _controller is not null, timed);
+                    handshakeTimeout.CancelAfter(Timeout.Infinite);
+                    _error = null;
+                    _status = $"Connected to {client.Client.RemoteEndPoint}";
+                    string address = (client.Client.RemoteEndPoint as IPEndPoint)?.Address.ToString() ?? "";
+                    _connectedPhone = new(_devices.NameFor(device) ?? "HapticBridge Mobile", address);
+                    LocalRoute = (client.Client.LocalEndPoint as IPEndPoint)?.Address.ToString();
+                    Record(attempt, $"Local route {LocalRoute}");
+                    _eventSession = events && _controller != null;
+                    _paired = true;
+                    stage = "Streaming";
+                    Record(attempt, "Streaming started");
+                    Authenticated?.Invoke();
+                    await StreamAsync(captureSource, stream, active.Token, controllerSession,
+                        ready => Record(attempt, ready ? "Virtual DualSense ready" : "Virtual DualSense unavailable"),
+                        () => Record(attempt, "First controller report accepted"), timed, timingClock,
+                        controllerDiagnostics, controllerMetadata, controllerAssociation, events, device != "legacy",
+                        durableEvents, device)
+                        .ConfigureAwait(false);
+                }
+                finally
+                {
+                    Latency.Connected = false;
+                    lock (_sessionGate) { _activeDevice = null; _activeSession = null; }
+                    _eventSession = false;
+                    _paired = false;
+                    _controllerMetadata = null;
+                    _connectedPhone = null;
+                    Interlocked.Exchange(ref _hapticSentAt, 0);
+                    if (controllerSession is not null)
+                        await controllerSession.Release().ConfigureAwait(false);
+                    Record(attempt, "Session resources released");
+                }
+            }
+            finally { _sessionPermit.Release(); }
+        }
+        catch (Exception error) when (!stop.IsCancellationRequested &&
+            error is IOException or AuthenticationException or OperationCanceledException or TimeoutException or
+            System.Runtime.InteropServices.COMException or NotSupportedException or SocketException or InvalidOperationException or UnauthorizedAccessException)
+        {
+            string detail = error.InnerException is { } cause ? $"{error.Message} {cause.Message}" : error.Message;
+            if (!probe && !_paired) _error = detail;
+            if (!probe) Record(attempt, $"{stage} ended ({error.GetType().Name}): {detail}");
+        }
     }
 
     private readonly byte[] _pairingToken;
@@ -423,6 +479,7 @@ public sealed class WirelessHapticServer : IAsyncDisposable
             SingleReader = true, SingleWriter = true, FullMode = BoundedChannelFullMode.Wait
         });
         byte[]? diagnosticAck = null;
+        var diagnosticStopped = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         long? activeDiagnosticId = null;
         int diagnosticOverflow = 0;
         Task diagnosticWorker = Task.Run(async () =>
@@ -436,9 +493,11 @@ public sealed class WirelessHapticServer : IAsyncDisposable
                         _diagnosticDevice = device;
                         if (!_mobileStore.Accept(device, entry)) continue;
                         if (entry[24] == 31) activeDiagnosticId = BinaryPrimitives.ReadInt64BigEndian(entry);
+
                     }
                     if (durableEvents && Volatile.Read(ref diagnosticOverflow) == 0)
                         Interlocked.Exchange(ref diagnosticAck, entry);
+                    if (entry[24] == 30) diagnosticStopped.TrySetResult();
                 }
                 catch (Exception error) when (error is IOException or UnauthorizedAccessException)
                 {
@@ -743,6 +802,7 @@ public sealed class WirelessHapticServer : IAsyncDisposable
         async Task SendAsync()
         {
             Task<byte[]?>? direct = Task.Run(PrepareDirectAsync);
+            long nextDirectAttempt = clock.ElapsedMilliseconds + 60000;
             byte[] idle = new byte[976];
             byte[] readiness = new byte[976];
             byte[] meta = timed ? new byte[977 + WirelessLatency.Bytes] : [];
@@ -767,6 +827,18 @@ public sealed class WirelessHapticServer : IAsyncDisposable
                     byte[] goodbye = new byte[976];
                     BinaryPrimitives.WriteInt64BigEndian(goodbye, -7);
                     await WriteAsync(goodbye).ConfigureAwait(false);
+                    if (durableEvents)
+                    {
+                        await Task.WhenAny(diagnosticStopped.Task, Task.Delay(250, session.Token)).ConfigureAwait(false);
+                        byte[]? finalAck = Interlocked.Exchange(ref diagnosticAck, null);
+                        if (finalAck is not null)
+                        {
+                            byte[] acknowledgment = new byte[976];
+                            BinaryPrimitives.WriteInt64BigEndian(acknowledgment, -8);
+                            finalAck.AsSpan(0, 16).CopyTo(acknowledgment.AsSpan(16));
+                            await WriteAsync(acknowledgment).ConfigureAwait(false);
+                        }
+                    }
                     Record(_connectionCount, "Wireless paused intentionally");
                     _finalized.TrySetResult();
                     return;
@@ -785,13 +857,18 @@ public sealed class WirelessHapticServer : IAsyncDisposable
                         finally { CryptographicOperations.ZeroMemory(offerFrame); CryptographicOperations.ZeroMemory(meta); }
                     }
                 }
+                if (direct is null && clock.ElapsedMilliseconds >= nextDirectAttempt && !session.IsCancellationRequested)
+                {
+                    nextDirectAttempt = clock.ElapsedMilliseconds + 60000;
+                    direct = Task.Run(PrepareDirectAsync);
+                }
                 while (associationResponses.Reader.TryRead(out byte[]? associationFrame))
                     await WriteAsync(associationFrame).ConfigureAwait(false);
                 bool? current = _companionReady?.Invoke();
                 if (controllerDiagnostics && current.HasValue)
                 {
-                    current = current.Value && controllerSession is not null &&
-                        (HapticCaptureActive || _testCapture is not null);
+                    // Video and controller ownership can start before a haptic audio endpoint exists.
+                    current = current.Value && controllerSession is not null;
                     string? error = current.Value ? null : _error;
                     if (!string.Equals(error, reportedError, StringComparison.Ordinal))
                     {

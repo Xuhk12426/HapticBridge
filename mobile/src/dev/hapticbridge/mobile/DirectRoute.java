@@ -11,183 +11,259 @@ import android.net.wifi.WifiNetworkSpecifier;
 import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.SystemClock;
 import org.json.JSONObject;
 import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.util.Arrays;
 
-/** One system-approved Wi-Fi request per companion service. No persisted network password. */
+/** One system-approved Wi-Fi request per companion service. Credentials expire after 30 seconds. */
 final class DirectRoute {
     private static final int REQUEST = 5841;
+    private static final long OFFER_LIFETIME = 30000, MIGRATION_LIMIT = 15000;
     private static Activity foreground;
-    private static DirectRoute awaiting;
-    private static DirectRoute active;
+    private static DirectRoute awaiting, active;
     private final ConnectivityManager manager;
     private final Handler main = new Handler(Looper.getMainLooper());
-    private ConnectivityManager.NetworkCallback callback;
-    private NetworkRequest request;
+    private volatile ConnectivityManager.NetworkCallback callback;
     private volatile Network network;
     private volatile String address;
-    private volatile boolean stopped, attempted;
-    private volatile WirelessReceiver previous;
-    private volatile WirelessReceiver directReceiver;
-    private volatile boolean switching;
+    private volatile boolean stopped, switching, routeReady;
+    private final String fingerprint, token;
+    private volatile WirelessReceiver previous, directReceiver;
+    private NetworkRequest request;
+    private byte[] pending, lastDigest;
+    private WirelessReceiver pendingSource;
+    private long expires, retryAt;
+    private boolean denied, permissionPending;
+    private int failures, generation;
 
-    DirectRoute(Context context) { manager = context.getSystemService(ConnectivityManager.class); active = this; }
+    DirectRoute(Context context, String fingerprint, String token) {
+        manager = context.getSystemService(ConnectivityManager.class);
+        this.fingerprint = fingerprint;
+        this.token = token;
+        active = this;
+    }
 
-    static void resume(Activity activity) { foreground = activity; if (active != null) active.processPending(); }
+    static void resume(Activity activity) {
+        foreground = activity;
+        if (active != null) active.processPending();
+    }
     static void pause(Activity activity) { if (foreground == activity) foreground = null; }
 
     static void permission(int code, int[] grants) {
         if (code != REQUEST || awaiting == null) return;
         DirectRoute route = awaiting;
         awaiting = null;
-        if (grants.length > 0 && grants[0] == PackageManager.PERMISSION_GRANTED) route.request();
-        else {
+        route.permissionPending = false;
+        if (grants.length > 0 && grants[0] == PackageManager.PERMISSION_GRANTED) {
+            if (route.foregroundAvailable()) route.request();
+            else route.permissionPending = true;
+        } else {
             route.denied = true;
             SessionEvents.metric(SessionEvents.Event.NETWORK_DENIED, 1);
-            route.fallback();
+            route.release(false);
         }
     }
 
-    private byte[] pending;
-    private WirelessReceiver pendingSource;
-    private long expires;
-    private boolean denied;
-    private byte[] lastOfferDigest;
+    private boolean foregroundAvailable() {
+        return foreground != null && !foreground.isFinishing() && !foreground.isDestroyed();
+    }
 
     private static byte[] digest(byte[] data) {
-        try { return java.security.MessageDigest.getInstance("SHA-256").digest(data); }
+        try { return MessageDigest.getInstance("SHA-256").digest(data); }
         catch (java.security.NoSuchAlgorithmException impossible) { throw new AssertionError(impossible); }
     }
 
     void offer(WirelessReceiver source, byte[] data) {
         byte[] copy = data.clone();
-        java.util.Arrays.fill(data, (byte)0);
+        Arrays.fill(data, (byte)0);
         main.post(() -> {
-            try {
-                if (stopped || denied || source.isClosed()) return;
-                byte[] offerDigest = digest(copy);
-                if (attempted) {
-                    if (network != null || callback != null || awaiting == this ||
-                            java.util.Arrays.equals(lastOfferDigest, offerDigest)) return;
-                    attempted = false;
-                }
-                lastOfferDigest = offerDigest;
-                discardPending();
-                pending = copy.clone();
-                pendingSource = source;
-                expires = android.os.SystemClock.elapsedRealtime() + 30000;
-                main.postDelayed(this::expirePending, 30000);
-                processPending();
-            } finally { java.util.Arrays.fill(copy, (byte)0); }
+            if (stopped || denied || source.isClosed() || callback != null || awaiting == this) {
+                Arrays.fill(copy, (byte)0);
+                return;
+            }
+            discardPending();
+            byte[] offerDigest = digest(copy);
+            if (!Arrays.equals(lastDigest, offerDigest)) {
+                lastDigest = offerDigest;
+                failures = 0;
+                retryAt = 0;
+            }
+            pending = copy;
+            pendingSource = source;
+            expires = SystemClock.elapsedRealtime() + OFFER_LIFETIME;
+            main.postDelayed(this::expirePending, OFFER_LIFETIME);
+            processPending();
         });
     }
 
     private void expirePending() {
-        if (pending != null && android.os.SystemClock.elapsedRealtime() >= expires) discardPending();
+        if (pending != null && SystemClock.elapsedRealtime() >= expires) discardPending();
+        if ((permissionPending || awaiting == this) && SystemClock.elapsedRealtime() >= expires) release(false);
     }
 
     private void discardPending() {
-        if (pending != null) java.util.Arrays.fill(pending, (byte)0);
+        if (pending != null) Arrays.fill(pending, (byte)0);
         pending = null;
         pendingSource = null;
     }
 
     private void processPending() {
         expirePending();
-        Activity activity = foreground;
-        if (pending == null || activity == null || stopped || attempted) return;
+        if (stopped || denied || !foregroundAvailable()) return;
+        if (permissionPending) {
+            if (SystemClock.elapsedRealtime() >= expires) { release(false); return; }
+            permissionPending = false;
+            request();
+            return;
+        }
+        if (pending == null || callback != null || awaiting == this) return;
         if (pendingSource == null || pendingSource.isClosed()) { discardPending(); return; }
-            try {
-                JSONObject config = new JSONObject(new String(pending, StandardCharsets.UTF_8));
-                String endpoint = config.getString("Address");
-                WirelessReceiver.localAddress(endpoint);
-                if (endpoint.equals(StreamingService.connectedAddress)) return;
-                WifiNetworkSpecifier.Builder wifi = new WifiNetworkSpecifier.Builder().setSsid(config.getString("Ssid"));
-                int security = config.getInt("Security");
-                if (security == 3) wifi.setWpa3Passphrase(config.getString("Password"));
-                else if (security == 2) wifi.setWpa2Passphrase(config.getString("Password"));
-                else return;
-                request = new NetworkRequest.Builder().addTransportType(NetworkCapabilities.TRANSPORT_WIFI)
-                        .removeCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
-                        .setNetworkSpecifier(wifi.build()).build();
-                previous = pendingSource;
-                address = endpoint;
-                attempted = true;
-                String permission = Build.VERSION.SDK_INT >= 33 ? "android.permission.NEARBY_WIFI_DEVICES"
-                        : "android.permission.ACCESS_FINE_LOCATION";
-                if (activity.checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED) request();
-                else {
-                    awaiting = this;
-                    activity.requestPermissions(Build.VERSION.SDK_INT >= 31 && Build.VERSION.SDK_INT < 33 ?
-                            new String[]{permission, "android.permission.ACCESS_COARSE_LOCATION"} :
-                            new String[]{permission}, REQUEST);
-                }
-            } catch (Exception failure) { fallback(); }
-            finally { discardPending(); }
+        long delay = retryAt - SystemClock.elapsedRealtime();
+        if (delay > 0) {
+            main.postDelayed(this::processPending, Math.min(delay, OFFER_LIFETIME));
+            return;
+        }
+        try {
+            JSONObject config = new JSONObject(new String(pending, StandardCharsets.UTF_8));
+            String endpoint = config.getString("Address");
+            WirelessReceiver.localAddress(endpoint);
+            if (endpoint.equals(StreamingService.connectedAddress)) return;
+            WifiNetworkSpecifier.Builder wifi = new WifiNetworkSpecifier.Builder().setSsid(config.getString("Ssid"));
+            int security = config.getInt("Security");
+            if (security == 3) wifi.setWpa3Passphrase(config.getString("Password"));
+            else if (security == 2) wifi.setWpa2Passphrase(config.getString("Password"));
+            else return;
+            request = new NetworkRequest.Builder().addTransportType(NetworkCapabilities.TRANSPORT_WIFI)
+                    .removeCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+                    .setNetworkSpecifier(wifi.build()).build();
+            previous = pendingSource;
+            address = endpoint;
+            String permission = Build.VERSION.SDK_INT >= 33 ? "android.permission.NEARBY_WIFI_DEVICES"
+                    : "android.permission.ACCESS_FINE_LOCATION";
+            if (foreground.checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED) request();
+            else {
+                awaiting = this;
+                foreground.requestPermissions(Build.VERSION.SDK_INT >= 31 && Build.VERSION.SDK_INT < 33
+                        ? new String[]{permission, "android.permission.ACCESS_COARSE_LOCATION"} :
+                        new String[]{permission}, REQUEST);
+            }
+        } catch (RuntimeException | java.io.IOException | org.json.JSONException failure) { release(true); }
+        finally { discardPending(); }
     }
 
     private void request() {
-        if (stopped || previous == null || previous.isClosed()) { fallback(); return; }
+        if (stopped || previous == null || previous.isClosed() || request == null ||
+                SystemClock.elapsedRealtime() >= expires) { release(true); return; }
         SessionEvents.add(SessionEvents.Event.HOTSPOT_REQUEST);
+        final int attempt = ++generation;
         callback = new ConnectivityManager.NetworkCallback() {
             @Override public void onAvailable(Network candidate) {
                 if (callback != this || stopped || network != null) return;
-                if (previous.isClosed() || !StreamingService.canSwitchNetwork()) { fallback(); return; }
+                if (previous.isClosed() || !StreamingService.canSwitchNetwork()) { release(true); return; }
                 network = candidate;
                 switching = true;
-                previous.close();
+                main.postDelayed(() -> {
+                    if (generation != attempt || !switching) return;
+                    WirelessReceiver current = directReceiver;
+                    release(true);
+                    if (current != null) current.close();
+                }, MIGRATION_LIMIT);
+                String endpoint = address;
+                WirelessReceiver original = previous;
+                if (!original.routeProbeSupported) {
+                    // Older hosts permit only one session and cannot preflight a second one.
+                    routeReady = true;
+                    original.close();
+                    return;
+                }
+                new Thread(() -> {
+                    boolean usable;
+                    try {
+                        usable = WirelessReceiver.probe(candidate.getSocketFactory(), endpoint, fingerprint, token);
+                    } catch (java.io.IOException | RuntimeException error) { usable = false; }
+                    final boolean accepted = usable;
+                    main.post(() -> {
+                        if (generation != attempt || callback != this || stopped) return;
+                        if (!accepted || original.isClosed()) { release(true); return; }
+                        routeReady = true;
+                        original.close();
+                    });
+                }, "haptic-route-check").start();
             }
             @Override public void onLost(Network lost) {
                 if (callback != this) return;
                 WirelessReceiver current = directReceiver;
-                fallback();
+                release(true);
                 if (current != null) current.close();
             }
-            @Override public void onUnavailable() { if (callback == this) fallback(); }
+            @Override public void onUnavailable() {
+                if (callback != this) return;
+                // Android does not distinguish rejection from timeout here. Avoid repeated prompts.
+                denied = true;
+                SessionEvents.metric(SessionEvents.Event.NETWORK_DENIED, 1);
+                release(false);
+            }
         };
         try { manager.requestNetwork(request, callback, main, 30000); }
-        catch (RuntimeException error) { fallback(); }
+        catch (RuntimeException error) { release(true); }
         finally { request = null; }
     }
 
     boolean switching() { return switching; }
     String target(WirelessReceiver receiver) {
         Network route = network;
-        if (route == null) return null;
+        if (route == null || !routeReady) return null;
         directReceiver = receiver;
         receiver.socketFactory = route.getSocketFactory();
         return address;
     }
+    void bindSocket(java.net.Socket socket) throws java.io.IOException {
+        Network route = network;
+        if (route == null) throw new java.io.IOException("Direct network is unavailable.");
+        route.bindSocket(socket);
+    }
 
-    // Called only after the original Windows certificate and companion token are verified.
+    // Native Artemis sockets require process binding. It is released on every fallback and stop.
     synchronized boolean verified() {
         Network route = network;
         if (stopped || route == null || !manager.bindProcessToNetwork(route)) return false;
         switching = false;
+        failures = 0;
         SessionEvents.add(SessionEvents.Event.DIRECT_VERIFIED);
         return true;
     }
 
-    synchronized void fallback() {
+    void fallback() { if (network != null || switching || callback != null) release(true); }
+
+    private synchronized void release(boolean retry) {
+        ++generation;
         if (!stopped) SessionEvents.add(SessionEvents.Event.HOTSPOT_FALLBACK);
         if (network != null && network.equals(manager.getBoundNetworkForProcess()))
             manager.bindProcessToNetwork(null);
         network = null;
+        routeReady = false;
         directReceiver = null;
         switching = false;
-        main.post(() -> {
-            if (awaiting == this) awaiting = null;
-            if (callback != null) {
-                try { manager.unregisterNetworkCallback(callback); } catch (RuntimeException ignored) { }
-                callback = null;
-            }
-            request = null;
-        });
+        previous = null;
+        request = null;
+        permissionPending = false;
+        if (awaiting == this) awaiting = null;
+        ConnectivityManager.NetworkCallback old = callback;
+        callback = null;
+        if (old != null) {
+            try { manager.unregisterNetworkCallback(old); } catch (RuntimeException ignored) { }
+        }
+        if (retry) {
+            failures = Math.min(5, failures + 1);
+            retryAt = SystemClock.elapsedRealtime() + Math.min(120000L, 15000L << (failures - 1));
+        }
+        discardPending();
     }
 
     void stop() {
         stopped = true;
-        main.post(() -> { discardPending(); if (active == this) active = null; });
-        fallback();
+        main.post(() -> { release(false); if (active == this) active = null; });
     }
 }

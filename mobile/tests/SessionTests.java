@@ -30,6 +30,7 @@ public final class SessionTests {
         testControllerReadiness();
         testWriterHandoff();
         testEventRecovery();
+        testDiagnosticLifecycle();
         testSessionJournal();
         testRouteQuality();
         testCompanionNavigation();
@@ -74,6 +75,56 @@ public final class SessionTests {
         equal(false, SessionEvents.report().contains("USB_FAILED"));
         SessionEvents.clear();
         equal(true, SessionEvents.next() == null);
+    }
+
+    private static void testDiagnosticLifecycle() {
+        String a = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
+        String b = "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb";
+        SessionEvents.clear();
+        SessionEvents.begin(a);
+        SessionEvents.metric(SessionEvents.Event.USB_VENDOR, 0x1532);
+        SessionEvents.metric(SessionEvents.Event.USB_FAILURE_STAGE, 2);
+        SessionEvents.failure();
+        SessionEvents.begin(b);
+        SessionEvents.replay(true);
+        boolean leaked = false;
+        byte[] event;
+        while ((event = SessionEvents.next(true)) != null)
+            leaked |= (event[24] & 255) == SessionEvents.Event.USB_FAILURE_STAGE.ordinal();
+        equal(false, leaked);
+        SessionEvents.intentional();
+        SessionEvents.begin(a);
+        SessionEvents.replay(true);
+        boolean recovered = false, correlation = false;
+        long id = 0, sequence = 0;
+        while ((event = SessionEvents.next(true)) != null) {
+            int kind = event[24] & 255;
+            recovered |= kind == SessionEvents.Event.USB_FAILURE_STAGE.ordinal();
+            correlation |= kind == SessionEvents.Event.RECOVERY_ID_HIGH.ordinal();
+            if (kind == SessionEvents.Event.USB_FAILURE_STAGE.ordinal()) {
+                java.nio.ByteBuffer fields = java.nio.ByteBuffer.wrap(event);
+                id = fields.getLong(); sequence = fields.getLong();
+                equal(2L, fields.getLong() & 0xffffffffL);
+            }
+        }
+        equal(true, recovered); equal(true, correlation);
+        SessionEvents.acknowledge(id, sequence);
+        SessionEvents.intentional();
+        SessionEvents.begin(a);
+        SessionEvents.replay(true);
+        long stoppedId = 0, stoppedSequence = 0;
+        while ((event = SessionEvents.next(true)) != null) {
+            if ((event[24] & 255) == SessionEvents.Event.INTENTIONAL_STOP.ordinal()) {
+                java.nio.ByteBuffer fields = java.nio.ByteBuffer.wrap(event);
+                stoppedId = fields.getLong(); stoppedSequence = fields.getLong();
+            }
+        }
+        equal(true, stoppedSequence > 0);
+        SessionEvents.acknowledge(stoppedId, stoppedSequence);
+        SessionEvents.replay(false);
+        while ((event = SessionEvents.next(false)) != null)
+            equal(true, (event[24] & 255) < 32);
+        SessionEvents.clear();
     }
 
     private static void testSessionJournal() throws IOException {

@@ -307,8 +307,8 @@ def main():
     adapt_upstream_tests(output)
     test_dir = output / "app/src/test/java/dev/hapticbridge/mobile"
     test_dir.mkdir(parents=True, exist_ok=True)
-    shutil.copyfile(Path(__file__).with_name("tests") / "CompanionPreferencesTest.java",
-                    test_dir / "CompanionPreferencesTest.java")
+    for name in ("CompanionPreferencesTest.java", "DirectRouteTest.java"):
+        shutil.copyfile(Path(__file__).with_name("tests") / name, test_dir / name)
     if openssl_archive:
         apply_openssl_replacement(output, openssl_archive)
     for src in (root / "mobile/src", root / "mobile/hypersense/src"):
@@ -421,6 +421,8 @@ dependencies {
             return "Waiting for the VIIPER DualSense. See DualSense Wireless on Windows for its status.";
         return "The HapticBridge gameplay connection is unavailable.";
     }
+
+    boolean canRecoverArtemis() { return owner == this && !stopping && running; }
 
     void endArtemis() {
         setArtemisStage(0);

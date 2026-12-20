@@ -1,6 +1,6 @@
 using System.Runtime.InteropServices;
 using HapticBridge.Audio.Native;
-using static HapticBridge.Audio.Wasapi.WasapiLoopbackRoute;
+using static HapticBridge.Audio.Wasapi.WasapiAudio;
 
 namespace HapticBridge.Audio.Wasapi;
 

@@ -10,8 +10,6 @@ public partial class MainWindow : Window
 {
     internal Task PageTransition { get; private set; } = Task.CompletedTask;
 
-    private bool _closingControllerMonitoring;
-
     private WirelessLatency? _overviewSource;
     private long _overviewGeneration = -1;
     private WirelessLatency.OverviewReading? _stoppedInput, _stoppedHaptic;
@@ -149,12 +147,7 @@ public partial class MainWindow : Window
         }
     }
 
-    internal Task ShutdownWirelessAsync()
-    {
-        _closingControllerMonitoring = true;
-
-        return WirelessPanel.ShutdownAsync();
-    }
+    internal Task ShutdownWirelessAsync() => WirelessPanel.ShutdownAsync();
 
     private void OpenSettings(object? sender, RoutedEventArgs args)
     {
@@ -229,7 +222,6 @@ public partial class MainWindow : Window
             if (e.Property == IsVisibleProperty || e.Property == WindowStateProperty) SyncLatencyView();
         };
         Closed += (_, _) => latencyTimer.Stop();
-        ControllerTester.HasLocalController = () => viewModel.ControllerSession?.IsRunning == true;
         ControllerTester.ShowWireless = () => viewModel.ShowWirelessCommand.Execute(null);
         WirelessPanel.ShowTesting = () =>
         {
@@ -237,16 +229,10 @@ public partial class MainWindow : Window
             viewModel.ShowTestingCommand.Execute(null);
         };
         if (apolloHost is not null) WirelessPanel.ReadLocalApolloIdentity = apolloHost.ReadLocalIdentityAsync;
-        WirelessPanel.HasLegacySession = () => viewModel.ControllerSession?.IsRunning == true ||
-            viewModel.HasLegacyMaintenance ||
-            ((IClassicDesktopStyleApplicationLifetime)Application.Current!.ApplicationLifetime!).Windows.Any(window => window is SetupRepairWindow or PrerequisitesWindow);
+        WirelessPanel.HasActiveTest = () => viewModel.HasActiveControllerTest;
         var ownership = new ControllerModeOwnership();
         WirelessPanel.Ownership = ownership;
-        if (viewModel.ControllerSession is { } controller)
-        {
-            controller.Ownership = ownership;
-            controller.BlockStart = () => ownership.Mode != ControllerMode.Idle || viewModel.WirelessOwnsController;
-        }
+        WirelessPanel.ControllerStateChanged = state => viewModel.ControllerSession?.ObserveWireless(state);
         WirelessPanel.ControllerOwnershipChanged = viewModel.SetWirelessOwnership;
         if (apolloHost is not null) WirelessPanel.DirectNetwork = async token =>
         {
@@ -321,7 +307,6 @@ public partial class MainWindow : Window
             await new ApolloManagementWindow(localSession, host, page, async () =>
             {
                 if (!await viewModel.ApolloSettings!.WaitForHostStopAsync()) return false;
-                if (viewModel.ControllerSession is { IsRunning: true } controller) await controller.StopAsync();
                 return true;
             }).ShowDialog(this);
         }

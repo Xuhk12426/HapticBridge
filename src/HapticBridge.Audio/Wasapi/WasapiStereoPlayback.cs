@@ -3,7 +3,7 @@ using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Threading.Channels;
 using HapticBridge.Audio.Native;
-using static HapticBridge.Audio.Wasapi.WasapiLoopbackRoute;
+using static HapticBridge.Audio.Wasapi.WasapiAudio;
 
 namespace HapticBridge.Audio.Wasapi;
 

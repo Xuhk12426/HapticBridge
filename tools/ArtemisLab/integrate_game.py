@@ -49,6 +49,30 @@ def integrate_game(output, replace):
 
     private void setPreferredOrientationForActivity()""")
     decoder = java / "binding/video/MediaCodecDecoderRenderer.java"
+    replace(decoder, "    private Activity activity;", """    private Activity activity;
+    private final java.util.concurrent.atomic.AtomicBoolean firstFrame = new java.util.concurrent.atomic.AtomicBoolean();
+    private void frameSubmitted() {
+        if (firstFrame.compareAndSet(false, true) && activity instanceof com.limelight.Game) {
+            activity.runOnUiThread(() -> ((com.limelight.Game) activity).hapticVideoFrame());
+        }
+    }""")
+    decoder_text = decoder.read_text(encoding="utf-8")
+    # Signal readiness only after a decoder buffer was successfully submitted for display.
+    # The pacing helper can retry a failed release, so instrument the successful calls.
+    for release in ("videoDecoder.releaseOutputBuffer(bufferIndex, true);",
+                    "videoDecoder.releaseOutputBuffer(bufferIndex, frameTimeNanos);",
+                    "videoDecoder.releaseOutputBuffer(nextOutputBuffer, frameTimeNanos);",
+                    "videoDecoder.releaseOutputBuffer(lastIndex, nowNs);"):
+        if release not in decoder_text:
+            raise RuntimeError("Missing Artemis video submission path: " + release)
+        decoder_text = decoder_text.replace(release, release + " frameSubmitted();")
+    decoder.write_text(decoder_text, encoding="utf-8")
+    replace(game, "    @Override\n    public void connectionStarted() {", """    public void hapticVideoFrame() {
+        if (hapticBridge != null && hapticBridge.ready()) hapticBridge.connected();
+    }
+
+    @Override
+    public void connectionStarted() {""")
     replace(decoder, """                                long receiveTimeMs, long enqueueTimeMs) {
         if (stopping) {""", """                                long receiveTimeMs, long enqueueTimeMs) {
         try {
@@ -195,13 +219,18 @@ def integrate_game(output, replace):
     replace(game, "        controllerHandler.handleSetControllerLED(controllerNumber, r, g, b);", "")
     replace(game, "    public void connectionTerminated(final int errorCode) {",
             """    public void connectionTerminated(final int errorCode) {
+        if (hapticBridge != null && !hapticBridge.ready()) {
+            runOnUiThread(() -> {
+                if (!hapticBridge.recover()) { hapticBridge.end(); finish(); }
+            });
+            return;
+        }
         runOnUiThread(hapticBridge::end);""")
     replace(game, """                connected = true;
                 connecting = false;""", """                if (!hapticBridge.ready()) {
                     finish();
                     return;
                 }
-                hapticBridge.connected();
                 connected = true;
                 connecting = false;""")
     replace(game, """                    Dialog.displayDialog(Game.this, getResources().getString(R.string.conn_error_title), dialogText, true);""",

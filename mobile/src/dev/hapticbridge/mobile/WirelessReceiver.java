@@ -46,7 +46,7 @@ public final class WirelessReceiver implements AutoCloseable {
     boolean requestControllerDiagnostics;
     volatile boolean controllerDiagnostics;
     private boolean controllerMetadataSupported;
-    volatile boolean associationSupported;
+    volatile boolean associationSupported, routeProbeSupported;
     private volatile ControllerReports companionReports;
     volatile byte[] controllerMetadata;
     volatile String controllerError;
@@ -93,6 +93,64 @@ public final class WirelessReceiver implements AutoCloseable {
         receive(address, port, fingerprint, token, output, () -> { }, null);
     }
 
+    private static SSLContext pinnedContext(byte[] expected) throws GeneralSecurityException {
+        SSLContext context = SSLContext.getInstance("TLS");
+        context.init(null, new TrustManager[]{new X509TrustManager() {
+            @Override public void checkClientTrusted(X509Certificate[] chain, String authType)
+                    throws CertificateException { throw new CertificateException("Client certificates unsupported."); }
+            @Override public void checkServerTrusted(X509Certificate[] chain, String authType)
+                    throws CertificateException {
+                try {
+                    if (chain == null || chain.length != 1 ||
+                            !MessageDigest.isEqual(expected, MessageDigest.getInstance("SHA-256").digest(chain[0].getEncoded())))
+                        throw new CertificateException("Host fingerprint mismatch.");
+                    chain[0].checkValidity();
+                } catch (GeneralSecurityException error) {
+                    throw new CertificateException("Host certificate rejected.", error);
+                }
+            }
+            @Override public X509Certificate[] getAcceptedIssuers() { return new X509Certificate[0]; }
+        }}, null);
+        return context;
+    }
+
+    /** Authenticate the candidate route without acquiring the controller or replacing the stream.
+     * Returns false for an older host that does not negotiate route probing. */
+    static boolean probe(javax.net.SocketFactory factory, String host, String fingerprint, String token)
+            throws IOException {
+        return probe(factory, localAddress(host), 37843, fingerprint, token);
+    }
+
+    static boolean probe(javax.net.SocketFactory factory, InetAddress address, int port, String fingerprint, String token)
+            throws IOException {
+        byte[] expected = decodeHex(fingerprint), secret = decodeHex(token);
+        if (expected.length != 32 || secret.length != 32) throw new PairingException("Invalid pairing values.");
+        try (Socket raw = factory.createSocket()) {
+            SSLContext context = pinnedContext(expected);
+            raw.connect(new InetSocketAddress(address, port), 5000);
+            raw.setSoTimeout(5000);
+            try (SSLSocket tls = (SSLSocket)context.getSocketFactory().createSocket(raw, address.getHostAddress(), port, true)) {
+                tls.setEnabledProtocols(new String[]{"TLSv1.2"});
+                javax.net.ssl.SSLParameters parameters = tls.getSSLParameters();
+                parameters.setApplicationProtocols(new String[]{"hb-route-probe-1"});
+                tls.setSSLParameters(parameters);
+                tls.startHandshake();
+                if (!"hb-route-probe-1".equals(tls.getApplicationProtocol())) return false;
+                tls.getOutputStream().write(secret);
+                tls.getOutputStream().flush();
+                byte[] reply = new byte[4];
+                new DataInputStream(tls.getInputStream()).readFully(reply);
+                if (!java.util.Arrays.equals(reply, new byte[]{'H','B','P','R'}))
+                    throw new PairingException("Candidate route authorization failed.");
+                return true;
+            }
+        } catch (GeneralSecurityException error) {
+            throw new IOException("Candidate route certificate rejected.", error);
+        } finally {
+            java.util.Arrays.fill(secret, (byte)0);
+        }
+    }
+
     void receive(InetAddress address, int port, String fingerprint, String token, LivePcmBuffer output,
             Runnable paired, ControllerReports reports) throws IOException {
         if (closed) throw new IOException("Receiver is closed.");
@@ -100,23 +158,7 @@ public final class WirelessReceiver implements AutoCloseable {
         byte[] secret = decodeHex(token);
         if (expected.length != 32 || secret.length != 32) throw new PairingException("Pairing values must contain 64 hex digits.");
         try (Socket raw = socketFactory.createSocket()) {
-            SSLContext context = SSLContext.getInstance("TLS");
-            context.init(null, new TrustManager[]{new X509TrustManager() {
-                @Override public void checkClientTrusted(X509Certificate[] chain, String authType)
-                        throws CertificateException { throw new CertificateException("Client certificates unsupported."); }
-                @Override public void checkServerTrusted(X509Certificate[] chain, String authType)
-                        throws CertificateException {
-                    try {
-                        if (chain == null || chain.length != 1 ||
-                                !MessageDigest.isEqual(expected, MessageDigest.getInstance("SHA-256").digest(chain[0].getEncoded())))
-                            throw new CertificateException("Host fingerprint mismatch.");
-                        chain[0].checkValidity();
-                    } catch (GeneralSecurityException error) {
-                        throw new CertificateException("Host certificate rejected.", error);
-                    }
-                }
-                @Override public X509Certificate[] getAcceptedIssuers() { return new X509Certificate[0]; }
-            }}, null);
+            SSLContext context = pinnedContext(expected);
             synchronized (this) {
                 if (closed) {
                     raw.close();
@@ -139,7 +181,7 @@ public final class WirelessReceiver implements AutoCloseable {
                 if (latency != null) {
                     javax.net.ssl.SSLParameters parameters = tls.getSSLParameters();
                     parameters.setApplicationProtocols(requestControllerDiagnostics
-                            ? new String[]{"hb-controller-5", "hb-controller-4", CONTROLLER_ASSOCIATION_PROTOCOL, CONTROLLER_METADATA_PROTOCOL, CONTROLLER_PROTOCOL, LiveLatency.PROTOCOL}
+                            ? new String[]{"hb-controller-7", "hb-controller-6", "hb-controller-5", "hb-controller-4", CONTROLLER_ASSOCIATION_PROTOCOL, CONTROLLER_METADATA_PROTOCOL, CONTROLLER_PROTOCOL, LiveLatency.PROTOCOL}
                             : new String[]{CONTROLLER_METADATA_PROTOCOL, LiveLatency.PROTOCOL});
                     tls.setSSLParameters(parameters);
                 }
@@ -156,9 +198,11 @@ public final class WirelessReceiver implements AutoCloseable {
                 tls.getOutputStream().flush();
                 stage("Windows authorization");
                 DataInputStream input = new DataInputStream(tls.getInputStream());
-                boolean events = "hb-controller-4".equals(tls.getApplicationProtocol()) ||
+                routeProbeSupported = "hb-controller-7".equals(tls.getApplicationProtocol());
+                boolean structuredEvents = routeProbeSupported || "hb-controller-6".equals(tls.getApplicationProtocol());
+                boolean events = structuredEvents || "hb-controller-4".equals(tls.getApplicationProtocol()) ||
                         "hb-controller-5".equals(tls.getApplicationProtocol());
-                durableEvents = "hb-controller-5".equals(tls.getApplicationProtocol());
+                durableEvents = structuredEvents || "hb-controller-5".equals(tls.getApplicationProtocol());
                 boolean associationAlpn = events || CONTROLLER_ASSOCIATION_PROTOCOL.equals(tls.getApplicationProtocol());
                 controllerMetadataSupported = associationAlpn || CONTROLLER_METADATA_PROTOCOL.equals(tls.getApplicationProtocol());
                 controllerDiagnostics = controllerMetadataSupported || CONTROLLER_PROTOCOL.equals(tls.getApplicationProtocol());
@@ -196,6 +240,7 @@ public final class WirelessReceiver implements AutoCloseable {
                     boolean companion = version == 0x48423035 || version == 0x48423036;
                     Thread writer = new Thread(() -> {
                         try {
+                            SessionEvents.structured = structuredEvents;
                             reports.write(tls.getOutputStream(), companion,
                                     () -> stageChanged.accept("First controller report flushed"),
                                     count -> stageChanged.accept("Controller writer ended reports=" + count), timing,
@@ -337,7 +382,8 @@ public final class WirelessReceiver implements AutoCloseable {
             }
             if (sequence == -7 && companion != null && companion.eventProtocol) {
                 remoteStop.run();
-                return;
+                // Keep the writer and acknowledgement reader alive for the bounded final flush.
+                continue;
             }
             if (sequence == -6 && companion != null && companion.eventProtocol) {
                 int size = (payload[0] & 255) << 8 | (payload[1] & 255);

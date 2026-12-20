@@ -3,20 +3,15 @@ using System.IO;
 using System.Reflection;
 using Avalonia.Markup.Xaml;
 using HapticBridge.Audio.Services;
-using HapticBridge.Audio.Voicemeeter;
 using HapticBridge.Audio.Wasapi;
 using HapticBridge.Core;
 using HapticBridge.Integrations.Apollo;
-using HapticBridge.Integrations.Components;
 using HapticBridge.Integrations.Controllers;
-using HapticBridge.Integrations.DS4Windows;
-using HapticBridge.Integrations.SoundSync;
 using HapticBridge.Integrations.VIIPER;
 using HapticBridge.Setup.Backups;
 using HapticBridge.Setup.Engine;
 using HapticBridge.Setup.HidHide;
 using HapticBridge.Setup.Updates;
-using HapticBridge.Setup.Prerequisites;
 using HapticBridge.UI.ViewModels;
 using HapticBridge.UI.Views;
 using HapticBridge.UI.Themes;
@@ -33,8 +28,6 @@ public partial class App : Application
         if (args is [SelfUpdateService.ApplyCommand])
             return UpdateInstaller.ApplyFromStateAsync(AppContext.BaseDirectory.TrimEnd('\\', '/'),
                 SelfUpdateService.DefaultUpdateRoot).GetAwaiter().GetResult() ? 0 : 1;
-        if (args is [ApolloDs4Setup.Command]) return ApolloDs4Setup.RunHelper(restart: false);
-        if (args is [ApolloDs4Setup.RestartCommand]) return ApolloDs4Setup.RunHelper(restart: true);
         return BuildAvaloniaApp().StartWithClassicDesktopLifetime(args);
     }
 
@@ -58,47 +51,14 @@ public partial class App : Application
         // 1. Initialize services
         var audioService = new WindowsAudioEndpointService();
         var stereoPlayback = new WasapiStereoPlayback();
-        var voicemeeterManager = new VoicemeeterManager();
         var apolloIntegration = new ApolloIntegration();
-        var ds4Integration = new DS4WindowsIntegration();
-        var soundSyncIntegration = new SoundSyncIntegration();
 
         var controllerService = new ControllerDetectionService(audioService);
-        var componentService = new ComponentDetectionService(
-            apolloIntegration,
-            ds4Integration,
-            voicemeeterManager,
-            audioService,
-            soundSyncIntegration);
 
         var backupService = new ConfigurationBackupService();
-        var setupEngine = new SetupRepairEngine(
-            apolloIntegration,
-            ds4Integration,
-            voicemeeterManager,
-            soundSyncIntegration,
-            audioService,
-            backupService,
-            new HidHideAccessService(backupService));
+        var setupEngine = new SetupRepairEngine(new HidHideAccessService(backupService));
 
-        var controllerSession = new ControllerSessionViewModel(apolloIntegration, ds4Integration,
-            stereoPlayback.Submit, setupEngine.PrepareNativeControllerAccess, audioService.MaximizeNewHapticsEndpointAsync);
-        ControllerDisconnectAlert? disconnectNotification = null;
-        controllerSession.UnexpectedDisconnect += detail =>
-        {
-            try
-            {
-                disconnectNotification?.Close();
-                var alert = new ControllerDisconnectAlert(detail);
-                disconnectNotification = alert;
-                alert.Closed += (_, _) => disconnectNotification = null;
-                alert.Show();
-            }
-            catch (InvalidOperationException exception)
-            {
-                System.Diagnostics.Trace.TraceWarning("Could not show the controller disconnect notification: {0}", exception);
-            }
-        };
+        var controllerSession = new ControllerSessionViewModel();
 
         // 2. Initialize ViewModels
         string installDir = AppContext.BaseDirectory.TrimEnd('\\', '/');
@@ -115,21 +75,12 @@ public partial class App : Application
         var apolloHost = new ApolloHostClient(apolloIntegration);
         var dashboardVm = new DashboardViewModel(
             audioService,
-            voicemeeterManager,
-            componentService,
             controllerService,
+            stereoPlayback,
             setupEngine,
             controllerSession,
-            stereoPlayback,
             new ApolloSettingsViewModel(apolloHost),
             updatesVm);
-
-        var prerequisiteInstaller = new PrerequisiteInstaller(voicemeeterManager);
-        dashboardVm.RequestOpenPrerequisites += async route =>
-        {
-            await new PrerequisitesWindow(new PrerequisitesViewModel(prerequisiteInstaller, route, soundSyncIntegration)).ShowDialog(Main!);
-            _ = dashboardVm.RefreshAllAsync();
-        };
 
         var mainWindow = new MainWindow(dashboardVm, apolloHost);
         dashboardVm.RequestOpenDiagnostics += async () =>
@@ -150,7 +101,6 @@ public partial class App : Application
             if (stoppingBeforeClose) return;
             stoppingBeforeClose = true;
             await mainWindow.ShutdownWirelessAsync();
-            if (controllerSession.IsRunning) await controllerSession.StopAsync();
             readyToClose = true;
             Dispatcher.UIThread.Post(new Action(mainWindow.Close));
         };
@@ -159,14 +109,13 @@ public partial class App : Application
         desktop.Exit += (_, _) =>
         {
             stereoPlayback.Dispose();
-            voicemeeterManager.Dispose();
         };
 
 
         mainWindow.Opened += (_, _) =>
         {
             dashboardVm.StartMonitoring();
-            _ = updatesVm.RunStartupCheckAsync(() => controllerSession.IsRunning);
+            _ = updatesVm.RunStartupCheckAsync(() => dashboardVm.WirelessOwnsController || controllerSession.IsRunning);
         };
     }
 

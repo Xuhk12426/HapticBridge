@@ -1,7 +1,7 @@
 using System.Runtime.InteropServices;
 using HapticBridge.Audio.Native;
 using HapticBridge.Core.Models;
-using static HapticBridge.Audio.Wasapi.WasapiLoopbackRoute;
+using static HapticBridge.Audio.Wasapi.WasapiAudio;
 
 namespace HapticBridge.Audio.Wasapi;
 
@@ -136,7 +136,7 @@ public sealed class WasapiHapticCapture
             var silence = new byte[checked((int)capacity * endpoint.Format.BlockAlign)];
             var stereo = new byte[checked((int)capacity * format.FrameBytes)];
             WaitHandle[] events = [stop.WaitHandle, ready];
-            WasapiLoopbackRoute.ReadCapturePacket read = CopyPacket;
+            WasapiAudio.ReadCapturePacket read = CopyPacket;
             Action<HapticPcmPacket> released = PublishPacket;
 
             stop.ThrowIfCancellationRequested();

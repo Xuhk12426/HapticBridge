@@ -6,7 +6,6 @@ namespace HapticBridge.Integrations.Apollo;
 public class ApolloConfigModel
 {
     public string Gamepad { get; set; } = string.Empty;
-    public string VirtualSink { get; set; } = string.Empty;
     public bool IsReadable { get; set; }
     public Dictionary<string, string> RawSettings { get; } = new(StringComparer.OrdinalIgnoreCase);
 
@@ -14,10 +13,7 @@ public class ApolloConfigModel
         RawSettings.TryGetValue(key, out string? value) &&
         value.ToLowerInvariant() is "enabled" or "true" or "yes" or "on" or "1";
 
-    public bool IsProperlyConfigured =>
-        string.Equals(Gamepad, "ds4", StringComparison.OrdinalIgnoreCase) &&
-        !string.IsNullOrWhiteSpace(VirtualSink) &&
-        VirtualSink.Contains("Voicemeeter", StringComparison.OrdinalIgnoreCase);
+
 }
 
 public class ApolloIntegration
@@ -151,42 +147,13 @@ public class ApolloIntegration
                     {
                         model.Gamepad = val;
                     }
-                    else if (string.Equals(key, "virtual_sink", StringComparison.OrdinalIgnoreCase))
-                    {
-                        model.VirtualSink = val;
-                    }
+
                 }
             }
         }
         catch { }
 
         return model;
-    }
-
-    public virtual bool WriteConfiguration(string emulatedGamepad, string virtualSink)
-    {
-        var path = ConfigurationPath;
-        if (string.IsNullOrEmpty(path)) return false;
-
-        try
-        {
-            string text;
-            System.Text.Encoding encoding;
-            using (var reader = new StreamReader(path))
-            {
-                text = reader.ReadToEnd();
-                encoding = reader.CurrentEncoding;
-            }
-
-            text = SetSetting(text, "gamepad", emulatedGamepad);
-            text = SetSetting(text, "virtual_sink", virtualSink);
-            ConfigurationFile.Replace(path, temporary => File.WriteAllText(temporary, text, encoding));
-            return true;
-        }
-        catch
-        {
-            return false;
-        }
     }
 
     public static ApolloConfigModel ReadHostConfiguration(string path) =>
@@ -201,9 +168,6 @@ public class ApolloIntegration
             updated = SetSetting(updated, "stream_audio", "enabled");
             return SetSetting(updated, "remote_input_haptics", separateGrips ? "enabled" : "disabled");
         });
-
-    public static void SaveDs4(string path, Func<string, string> backUp) =>
-        UpdateHostConfiguration(path, backUp, original => SetSetting(original, "gamepad", "ds4"));
 
     private static void UpdateHostConfiguration(string path, Func<string, string> backUp, Func<string, string> update)
     {

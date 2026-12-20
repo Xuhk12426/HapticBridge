@@ -368,8 +368,8 @@ final class ControllerReports {
                         report.put(payload, (byte)(report.get(payload) | AssociationTransfer.REQUEST_FLAG));
                         report.putShort((short)associationRequest.length).put(associationRequest);
                     }
-                    if (eventProtocol && companion && (written & 15) == 0) {
-                        byte[] event = SessionEvents.next();
+                    if (eventProtocol && companion && (SessionEvents.finishing() || (written & 15) == 0)) {
+                        byte[] event = SessionEvents.next(SessionEvents.structured);
                         if (event != null) {
                             report.put(payload, (byte)(report.get(payload) | 128));
                             report.put(event);

@@ -254,7 +254,6 @@
                                 <Button Content="{Binding ApolloSettings.IntegratedLabel}" Command="{Binding ApolloSettings.StartIntegratedHostCommand}" Classes="primary" Margin="0,0,8,6" />
                                 <ProgressBar IsVisible="{Binding ApolloSettings.Pending}" IsIndeterminate="True" Width="60" Height="4" Margin="0,0,8,6"/>
                                 <Button Content="Stop Apollo" Command="{Binding ApolloSettings.StopHostCommand}" Margin="0,0,8,6" />
-                                <Button Content="Check PC setup" Command="{Binding OpenPrerequisitesCommand}" Margin="0,0,8,6" />
                             </WrapPanel>
                               </StackPanel>
                             </Border>

@@ -28,6 +28,7 @@ public sealed class MobileDiagnosticStoreTests
             Assert.AreEqual(1, store.Report("phone-a").Length);
             store = new MobileDiagnosticStore(path);
             Assert.AreEqual(1, store.Report("phone-a").Length);
+            CollectionAssert.AreEqual(store.Report("phone-a"), store.ReportLatest());
             Assert.AreEqual(0, store.Report("phone-b").Length);
             Assert.IsTrue(store.Accept("phone-b", Event(2, 1)));
             Assert.AreEqual(0, store.Report("phone-a").Length);
@@ -47,4 +48,32 @@ public sealed class MobileDiagnosticStoreTests
         }
         finally { if (Directory.Exists(folder)) Directory.Delete(folder, true); }
     }
+    [TestMethod]
+    public void StructuredMetricsStayBoundedAndStopOnlyRemovesItsOwnSession()
+    {
+        var store = new MobileDiagnosticStore(null);
+        byte[] Event(long id, long sequence, byte kind, long value)
+        {
+            byte[] bytes = new byte[25];
+            BinaryPrimitives.WriteInt64BigEndian(bytes, id);
+            BinaryPrimitives.WriteInt64BigEndian(bytes.AsSpan(8), sequence);
+            BinaryPrimitives.WriteInt64BigEndian(bytes.AsSpan(16), value);
+            bytes[24] = kind;
+            return bytes;
+        }
+        long firmware = (1234L << 32) | 0x02000000;
+        Assert.IsTrue(store.Accept("phone", Event(1, 1, 44, firmware)));
+        StringAssert.Contains(string.Join("\n", store.Report("phone")), "2.0.0.0 (reported)");
+        for (int i = 1; i <= 150; i++)
+            Assert.IsTrue(store.Accept("phone", Event(2, i, 38, (1234L << 32) | (uint)i)));
+        Assert.AreEqual(129, store.Report("phone").Length);
+        Assert.IsFalse(store.Accept("phone", Event(2, 0, 38, 0)));
+        Assert.IsFalse(store.Accept("phone", Event(2, 1, 255, 0)));
+        Assert.IsFalse(store.Accept("phone", Event(2, 1, 30, -1)));
+        Assert.IsTrue(store.Accept("other", Event(2, 151, 30, 1234)));
+        Assert.AreEqual(129, store.Report("phone").Length);
+        Assert.IsTrue(store.Accept("phone", Event(2, 151, 30, 1234)));
+        Assert.AreEqual(1, store.Report("phone").Length);
+    }
+
 }

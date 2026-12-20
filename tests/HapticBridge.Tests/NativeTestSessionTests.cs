@@ -98,30 +98,7 @@ public sealed class NativeTestSessionTests
         Assert.AreEqual(2, attempts);
     }
 
-    [TestMethod]
-    public async Task ConnectPreparesHidHideBeforeStartingTheRelay()
-    {
-        var order = new List<string>();
-        SetupRepairState state = SetupRepairState.Verified;
-        var controller = new ControllerSessionViewModel(() => true, () => false, (_, _) =>
-        {
-            order.Add("relay");
-            return Task.FromResult(new ViiperTestUpdate(1, 1, "Connected"));
-        }, () =>
-        {
-            order.Add("access");
-            return new SetupRepairItem("HidHide", state, "Access could not be verified");
-        });
 
-        await controller.StartAsync();
-        CollectionAssert.AreEqual(new[] { "access", "relay" }, order);
-
-        order.Clear();
-        state = SetupRepairState.Unverified;
-        await controller.StartAsync();
-        CollectionAssert.AreEqual(new[] { "access" }, order);
-        StringAssert.Contains(controller.Status, "Access could not be verified");
-    }
 
     [TestMethod]
     public async Task ControllerTestRejectsAnAlreadyOccupiedViiperServer()
@@ -384,31 +361,7 @@ public sealed class NativeTestSessionTests
         Assert.AreEqual("bus/remove 23124\0", api.Requests()[^1]);
     }
 
-    [TestMethod]
-    public async Task ClosingAudioToolsDoesNotCancelTheSharedControllerConnection()
-    {
-        var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        var controller = new ControllerSessionViewModel(() => true, () => false, async (_, token) =>
-        {
-            started.SetResult();
-            await Task.Delay(Timeout.InfiniteTimeSpan, token);
-            return new ViiperTestUpdate(0, 0, "DualSense disconnected.");
-        });
-        var audioTests = new NativeTestViewModel(new MockAudioEndpointService(), () => false, controller);
-        var notices = new List<string>();
-        controller.UnexpectedDisconnect += notices.Add;
-        Task session = controller.StartAsync();
-        await started.Task.WaitAsync(TimeSpan.FromSeconds(2));
 
-        audioTests.StopAudio();
-        Assert.IsTrue(controller.IsRunning);
-        Assert.IsFalse(session.IsCompleted);
-
-        await controller.StopAsync();
-        Assert.IsFalse(controller.IsRunning);
-        Assert.IsTrue(session.IsCompletedSuccessfully);
-        Assert.IsEmpty(notices);
-    }
 
     [TestMethod]
     public async Task ForwardedReportsPublishTestButtonsAndIntermediateTriggerTravel()
@@ -491,39 +444,9 @@ public sealed class NativeTestSessionTests
         Assert.AreEqual("bus/remove 23124\0", api.Requests()[^1]);
     }
 
-    [TestMethod]
-    public async Task InvalidFeedbackInAnActiveSessionRaisesOneDisconnectNotification()
-    {
-        var api = FeedbackApi(BuildFeedbackFrames((0x81, 474), (0x84, 473)));
-        var test = new ViiperControllerTest(api.ConnectAsync, () => 23124);
-        using var input = new WaitingStream([]);
-        var controller = new ControllerSessionViewModel(() => true, () => false,
-            (progress, token) => test.RunFromHidAsync(input, progress, token));
-        var notices = new List<string>();
-        controller.UnexpectedDisconnect += notices.Add;
 
-        await controller.StartAsync();
 
-        Assert.HasCount(1, notices);
-        StringAssert.Contains(notices[0], "0x84");
-        StringAssert.Contains(notices[0], "473 bytes");
-        Assert.IsFalse(controller.IsRunning);
-        Assert.AreEqual("bus/remove 23124\0", api.Requests()[^1]);
-    }
 
-    [TestMethod]
-    public async Task ASetupFailureBeforeTheControllerConnectsDoesNotRaiseADisconnectNotification()
-    {
-        var controller = new ControllerSessionViewModel(() => true, () => false,
-            (_, _) => Task.FromException<ViiperTestUpdate>(new IOException("VIIPER setup failed.")));
-        var notices = new List<string>();
-        controller.UnexpectedDisconnect += notices.Add;
-
-        await controller.StartAsync();
-
-        Assert.IsEmpty(notices);
-        StringAssert.Contains(controller.Status, "VIIPER setup failed");
-    }
 
     private static ScriptedApi FeedbackApi(byte[] feedback) =>
         new(Identity, """{"buses":[]}""", """{"busId":23124}""",
@@ -558,30 +481,7 @@ public sealed class NativeTestSessionTests
         return bytes.ToArray();
     }
 
-    [TestMethod]
-    public async Task AudioButtonsWaitForBothEndpointsAndBlockConcurrentSoundSync()
-    {
-        var audio = new MockAudioEndpointService();
-        audio.RenderEndpoints.Add(new AudioEndpointModel
-        {
-            Id = "cable", FriendlyName = "VB-CABLE", EndpointType = AudioEndpointType.VirtualCable, IsActive = true
-        });
-        var controller = new ControllerSessionViewModel(() => false, () => false, (_, _) => throw new InvalidOperationException());
-        var model = new NativeTestViewModel(audio, () => true, controller);
-        await model.RefreshEndpointsAsync();
-        Assert.IsFalse(model.StartAudioCommand.CanExecute(null));
-        StringAssert.Contains(model.AudioStatus, "Waiting for a DualSense");
 
-        audio.RenderEndpoints.Add(new AudioEndpointModel
-        {
-            Id = "dualsense", FriendlyName = "DualSense", EndpointType = AudioEndpointType.VirtualDualSense, IsActive = true
-        });
-        await model.RefreshEndpointsAsync();
-        Assert.IsTrue(model.StartAudioCommand.CanExecute(null));
-        await model.StartAudioAsync();
-        StringAssert.Contains(model.AudioStatus, "Close SoundSync");
-        Assert.IsFalse(model.AudioRunning);
-    }
 
     private sealed class InlineProgress : IProgress<ViiperTestUpdate> { public void Report(ViiperTestUpdate value) { } }
     private sealed class InlineObserver<T>(Action<T> receive) : IProgress<T> { public void Report(T value) => receive(value); }

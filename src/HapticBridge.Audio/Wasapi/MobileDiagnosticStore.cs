@@ -22,7 +22,7 @@ internal sealed class MobileDiagnosticStore
                 var candidate = JsonSerializer.Deserialize<Snapshot>(File.ReadAllText(path));
                 if (candidate?.Device is { Length: > 0 and <= 128 } && candidate.Sessions is { Count: <= 2 } &&
                     candidate.Sessions.All(s => s?.Entries is { Count: <= 128 } &&
-                        s.Entries.All(e => e.Sequence > 0 && e.Kind < 30 &&
+                        s.Entries.All(e => e.Sequence > 0 && e.Kind < WirelessHapticServer.MobileEvents.Length && e.Kind is not (30 or 31) &&
                             (e.Kind >= 23 || e.Time is >= 0 and <= 253402300799999))))
                     _snapshot = candidate;
             }
@@ -36,7 +36,7 @@ internal sealed class MobileDiagnosticStore
         long id = BinaryPrimitives.ReadInt64BigEndian(bytes);
         long sequence = BinaryPrimitives.ReadInt64BigEndian(bytes.AsSpan(8));
         long time = BinaryPrimitives.ReadInt64BigEndian(bytes.AsSpan(16));
-        if (sequence <= 0 || ((bytes[24] < 23 || bytes[24] >= 30) && time is < 0 or > 253402300799999)) return false;
+        if (sequence <= 0 || ((bytes[24] < 23 || bytes[24] is 30 or 31) && time is < 0 or > 253402300799999)) return false;
         if (bytes[24] == 30) { Remove(device, id); return true; }
         if (bytes[24] == 31) return true;
         var old = _snapshot?.Device == device ? _snapshot.Sessions : [];
@@ -81,11 +81,23 @@ internal sealed class MobileDiagnosticStore
             Format(s.Id, e))).ToArray()
         : [];
 
+    internal string[] ReportLatest() => _snapshot is { } snapshot ? Report(snapshot.Device) : [];
+
     private static string Format(long id, Entry entry)
     {
         bool metric = entry.Kind >= 23;
         long time = metric ? (long)((ulong)entry.Time >> 32) * 1000 : entry.Time;
-        string count = metric ? $" = {(uint)entry.Time}" : "";
+        uint value = (uint)entry.Time;
+        string? description = entry.Kind switch
+        {
+            35 => value switch { 1 => "E", 2 => "F", 3 => "G", _ => null },
+            36 => value switch { 1 => "configuration", 2 => "transfer", 3 => "playback", _ => null },
+            37 => value switch { 1 => "TCP", 2 => "TLS", 3 => "authorization", 4 => "streaming", _ => null },
+            42 => value switch { 1 => "starting", 2 => "streaming", _ => null },
+            44 => $"{value >> 24}.{(value >> 16) & 255}.{(value >> 8) & 255}.{value & 255} (reported)",
+            _ => null
+        };
+        string count = metric ? $" = {description ?? value.ToString()}" : "";
         return $"Android {id:x} #{entry.Sequence} {DateTimeOffset.FromUnixTimeMilliseconds(time):O} {WirelessHapticServer.MobileEvents[entry.Kind]}{count}";
     }
 }

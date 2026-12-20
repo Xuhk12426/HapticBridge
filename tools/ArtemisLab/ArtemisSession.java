@@ -35,6 +35,12 @@ public final class ArtemisSession implements InputManager.InputDeviceListener {
     private CompanionScreen settings;
     private TextView latencyOverlay;
     private long streamStartedAt;
+    private final Activity parent;
+    private final Intent launchIntent;
+    private final String hostUuid, companionPin;
+    private final X509Certificate hostCertificate;
+    private static long recoveryGeneration, recoveryWindow;
+    private static int recoveryAttempts;
     private final Runnable refreshOverlay = this::updateOverlay;
     private Activity game;
     private InputManager devices;
@@ -42,9 +48,15 @@ public final class ArtemisSession implements InputManager.InputDeviceListener {
     private PhoneMotion sensors;
     private int sensorRotation = -1;
 
-    private ArtemisSession(StreamingService service, WirelessReceiver connection) {
+    private ArtemisSession(StreamingService service, WirelessReceiver connection, Activity parent,
+            Intent intent, String uuid, X509Certificate certificate) {
         this.service = service;
         this.connection = connection;
+        this.parent = parent;
+        this.launchIntent = new Intent(intent);
+        this.hostUuid = uuid;
+        this.hostCertificate = certificate;
+        this.companionPin = StreamingService.authenticatedHostPin();
     }
 
     public static void launch(Activity parent, Intent intent, String uuid, X509Certificate apollo) {
@@ -77,9 +89,11 @@ public final class ArtemisSession implements InputManager.InputDeviceListener {
             showAssociationFailure(parent, error, intent, uuid, apollo, connection, false);
             return;
         }
-        ArtemisSession session = new ArtemisSession(service, connection);
+        ++recoveryGeneration;
+        ArtemisSession session = new ArtemisSession(service, connection, parent, intent, uuid, apollo);
         active = session;
         service.setArtemisStage(1);
+        SessionEvents.metric(SessionEvents.Event.ARTEMIS_STAGE, 1);
         session.main.postDelayed(() -> {
             if (active != session || session.streamStartedAt != 0) return;
             SessionEvents.metric(SessionEvents.Event.ARTEMIS_FAILURE, 1);
@@ -290,8 +304,9 @@ public final class ArtemisSession implements InputManager.InputDeviceListener {
     public boolean ready() { return active == this && service.artemisConnection() == connection; }
 
     public void connected() {
-        if (!ready()) return;
+        if (!ready() || streamStartedAt != 0) return;
         SessionEvents.add(SessionEvents.Event.ARTEMIS_STARTED);
+        SessionEvents.metric(SessionEvents.Event.ARTEMIS_STAGE, 2);
         service.setArtemisStage(2);
         streamStartedAt = System.nanoTime();
         updateOverlay();
@@ -301,11 +316,40 @@ public final class ArtemisSession implements InputManager.InputDeviceListener {
         if (active != this) return;
         if (game == null || !ready()) {
             SessionEvents.metric(SessionEvents.Event.ARTEMIS_FAILURE, 2);
+            if (recover()) return;
             Activity activity = game;
             if (activity != null) message(activity, StreamingService.artemisUnavailable());
             end();
             if (activity != null) activity.finish();
         } else main.postDelayed(check, 50);
+    }
+
+    /** Restart the same authorized app after a companion route interruption. */
+    public boolean recover() {
+        if (active != this || game == null || ready() || !service.canRecoverArtemis() ||
+                companionPin == null || parent.isFinishing() || parent.isDestroyed()) return false;
+        long now = android.os.SystemClock.elapsedRealtime();
+        if (now - recoveryWindow > 120000) { recoveryWindow = now; recoveryAttempts = 0; }
+        if (++recoveryAttempts > 2) return false;
+        long generation = ++recoveryGeneration;
+        Activity screen = game;
+        end();
+        screen.finish();
+        message(parent, "Restoring the stream after a connection interruption.");
+        main.post(new Runnable() {
+            final long deadline = android.os.SystemClock.elapsedRealtime() + 30000;
+            @Override public void run() {
+                if (generation != recoveryGeneration || active != null || parent.isFinishing() ||
+                        parent.isDestroyed() || !service.canRecoverArtemis()) return;
+                String pin = StreamingService.authenticatedHostPin();
+                if (parent.hasWindowFocus() && companionPin.equals(pin) && service.artemisConnection() != null) {
+                    launch(parent, new Intent(launchIntent), hostUuid, hostCertificate);
+                } else if (android.os.SystemClock.elapsedRealtime() < deadline) {
+                    main.postDelayed(this, 500);
+                } else message(parent, "Stream recovery timed out. Open the library to retry.");
+            }
+        });
+        return true;
     }
 
     public void focus(boolean hasFocus) {

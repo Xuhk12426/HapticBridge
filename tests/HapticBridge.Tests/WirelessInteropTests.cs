@@ -11,6 +11,71 @@ namespace HapticBridge.Tests;
 public sealed class WirelessInteropTests
 {
     [TestMethod]
+    public async Task CueRequestedAtConnectionStartIsNotDiscarded()
+    {
+        var source = new WirelessHapticCueSource();
+        source.Play(DualSenseGrip.Left);
+        using var stop = new CancellationTokenSource(TimeSpan.FromSeconds(2));
+        var first = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        Task run = source.RunAsync((_, _, _) => first.TrySetResult(), stop.Token);
+        await first.Task.WaitAsync(stop.Token);
+        stop.Cancel();
+        try { await run; } catch (OperationCanceledException) { }
+    }
+
+    [TestMethod]
+    public void WirelessInputDrivesLocalHapticTestsWithoutAnApolloController()
+    {
+        var state = new WirelessControllerState(true, 0x8120, 8, 128, 128, 128, 128, 0, 128);
+        var input = HapticBridge.UI.ViewModels.ControllerSessionViewModel.Map(state);
+        Assert.IsNotNull(input);
+        Assert.IsTrue(input.Value.Buttons.HasFlag(HapticBridge.Integrations.VIIPER.DualSenseTestButtons.Cross));
+        Assert.IsTrue(input.Value.Buttons.HasFlag(HapticBridge.Integrations.VIIPER.DualSenseTestButtons.R3));
+        Assert.IsTrue(input.Value.Buttons.HasFlag(HapticBridge.Integrations.VIIPER.DualSenseTestButtons.R2));
+        Assert.AreEqual((byte)128, input.Value.RightTrigger);
+        Assert.IsNull(HapticBridge.UI.ViewModels.ControllerSessionViewModel.Map(WirelessControllerState.Unavailable));
+    }
+
+    [TestMethod]
+    public async Task CandidateRouteAuthenticatesWithoutAcquiringOrReplacingTheLiveController()
+    {
+        string? java = Environment.GetEnvironmentVariable("HB_INTEROP_JAVA");
+        string? classes = Environment.GetEnvironmentVariable("HB_INTEROP_CLASSES");
+        if (java is null || classes is null) { Assert.Inconclusive("Run Test-WirelessInterop.ps1."); return; }
+        int acquisitions = 0, releases = 0;
+        await using var server = new WirelessHapticServer(IPAddress.Loopback, 0,
+            (_, stop) => Task.Delay(Timeout.Infinite, stop))
+        {
+            AcquireControllerSession = _ =>
+            {
+                Interlocked.Increment(ref acquisitions);
+                return Task.FromResult(new WirelessHapticServer.ControllerSession(() =>
+                {
+                    Interlocked.Increment(ref releases);
+                    return Task.CompletedTask;
+                }));
+            }
+        };
+        _ = server.StartAsync(() => new(), _ => { }, () => true);
+        var start = new ProcessStartInfo(java)
+        {
+            RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false
+        };
+        foreach (string arg in new[] { "-cp", classes, "dev.hapticbridge.mobile.WirelessInterop",
+                     "route-probe", server.BoundPort.ToString(), server.Fingerprint, server.PairingToken })
+            start.ArgumentList.Add(arg);
+        using var process = Process.Start(start)!;
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(20));
+        var output = process.StandardOutput.ReadToEndAsync(timeout.Token);
+        var errors = process.StandardError.ReadToEndAsync(timeout.Token);
+        await process.WaitForExitAsync(timeout.Token);
+        Assert.AreEqual(0, process.ExitCode, await errors);
+        StringAssert.Contains(await output, "ROUTE_PROBE_OK");
+        Assert.AreEqual(1, Volatile.Read(ref acquisitions), "A probe must never acquire a controller.");
+        Assert.IsTrue(SpinWait.SpinUntil(() => Volatile.Read(ref releases) == 1, TimeSpan.FromSeconds(5)));
+    }
+
+    [TestMethod]
     public async Task VersionThreeAssociationRunsOverThePinnedPairedControllerStream()
     {
         string? java = Environment.GetEnvironmentVariable("HB_INTEROP_JAVA");
@@ -115,7 +180,7 @@ public sealed class WirelessInteropTests
         Assert.ThrowsExactly<IOException>(() => WirelessControllerMetadata.Parse([1, 1, 1, 0, 2, 1, 101, 3, 1, 0]));
         Assert.ThrowsExactly<IOException>(() => WirelessControllerMetadata.Parse([1, 1, 1, 0, 2, 1, 70, 3, 1, 0, 2, 1, 70]));
         var owner = new HapticBridge.UI.ControllerModeOwnership();
-        var legacy = owner.TryAcquire(HapticBridge.UI.ControllerMode.LegacyCortex);
+        var legacy = owner.TryAcquire(HapticBridge.UI.ControllerMode.NativeDualSense);
         Assert.IsNotNull(legacy);
         Assert.IsNull(owner.TryAcquire(HapticBridge.UI.ControllerMode.NativeDualSense));
         legacy.Dispose();
@@ -123,7 +188,7 @@ public sealed class WirelessInteropTests
         Assert.IsNotNull(native);
         legacy.Dispose();
         Assert.AreEqual(HapticBridge.UI.ControllerMode.NativeDualSense, owner.Mode);
-        Assert.IsNull(owner.TryAcquire(HapticBridge.UI.ControllerMode.LegacyCortex));
+        Assert.IsNull(owner.TryAcquire(HapticBridge.UI.ControllerMode.NativeDualSense));
     }
 
     [TestMethod]
@@ -876,7 +941,7 @@ public sealed class WirelessInteropTests
                         sendCue();
                     }
                     await process.WaitForExitAsync(deadline.Token);
-                    Assert.AreEqual(0, process.ExitCode, $"{await errors}\nServer: {server.Error}");
+                    Assert.AreEqual(0, process.ExitCode, $"{mode}: {await errors}\nServer: {server.Error}");
                     StringAssert.Contains(await result, expected);
                 }
                 finally { if (!process.HasExited) process.Kill(); }

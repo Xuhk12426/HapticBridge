@@ -24,7 +24,6 @@ public sealed record ApolloHostStatus(Uri WebUi, ApolloAudioMode AudioMode, bool
     public string? TrustedInstalledExecutable { get; init; }
     public bool IsRunning { get; init; }
     public bool CanStart { get; init; }
-    public bool UsesDualShock4 { get; init; }
     public bool HasRunningApp { get; init; }
     public IReadOnlyList<string> Addresses { get; init; } = [];
     public string? HotspotAddress { get; init; }
@@ -108,7 +107,6 @@ public sealed class ApolloHostClient(ApolloIntegration apollo)
             CertificatePath = configDirectory is null ? null : ResolveCertificatePath(configDirectory, config),
             TrustedInstalledExecutable = TrustedInstalledExecutable(installedExecutable, runningExecutable),
             CanStart = Path.IsPathFullyQualified(installedExecutable) && File.Exists(installedExecutable),
-            UsesDualShock4 = string.Equals(config.Gamepad, "ds4", StringComparison.OrdinalIgnoreCase),
             Addresses = lanAddresses.Select(address => FormatLanAddress(IPAddress.Parse(address.Address), address.Port)).ToArray(),
             HotspotAddress = hotspotAddress is null ? null : FormatLanAddress(IPAddress.Parse(hotspotAddress.Address), hotspotAddress.Port),
             NetworkAddresses = lanAddresses,

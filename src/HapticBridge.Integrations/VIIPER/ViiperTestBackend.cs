@@ -3,7 +3,6 @@ using System.Diagnostics;
 using System.Net;
 using System.Net.Sockets;
 using System.Security.Cryptography;
-using HapticBridge.Integrations.DS4Windows;
 
 namespace HapticBridge.Integrations.VIIPER;
 
@@ -23,8 +22,7 @@ internal sealed class ViiperTestBackend(Process process, DirectoryInfo workingDi
 
     public static IViiperTestBackend Start()
     {
-        string install = DS4WindowsIntegration.LocateInstallDirectory();
-        string executable = Path.Combine(install, "VIIPER", "viiper.exe");
+        string executable = ViiperInstallation.FindExecutable() ?? "";
         if (!Path.IsPathFullyQualified(executable) || !File.Exists(executable))
             throw new FileNotFoundException("The installed VIIPER executable is missing.");
         if (FileVersionInfo.GetVersionInfo(executable).ProductVersion?.TrimStart('v') != ViiperControllerTest.TestedVersion)

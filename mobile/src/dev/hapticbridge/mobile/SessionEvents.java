@@ -5,7 +5,6 @@ import java.io.IOException;
 import java.nio.ByteBuffer;
 import java.util.ArrayDeque;
 import java.util.UUID;
-import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 /** Structured events only. Disk writes are serialized away from controller and audio paths. */
@@ -16,37 +15,71 @@ final class SessionEvents {
         MODE_G, ARTEMIS_STARTED, ARTEMIS_ENDED, USB_REQUIRED, INITIALIZING, LOCAL_FAILED,
         HOTSPOT_REQUEST, HOTSPOT_FALLBACK, DIRECT_VERIFIED,
         STREAM_PACKETS, STREAM_GAPS, STREAM_LATE, USB_UNDERRUN, AUTH_TIMEOUT, NETWORK_DENIED,
-        ARTEMIS_FAILURE, INTENTIONAL_STOP, SESSION_STARTED
+        ARTEMIS_FAILURE, INTENTIONAL_STOP, SESSION_STARTED,
+        USB_VENDOR, USB_PRODUCT, USB_REVISION, RENDERER_ACTIVE, USB_FAILURE_STAGE,
+        NETWORK_STAGE, NETWORK_JITTER_MS, AUDIO_DISCARDED_PAIRS, AUDIO_UNDERRUN_PAIRS,
+        AUDIO_RECOVERIES, ARTEMIS_STAGE, LOCAL_FAILURE_STAGE, FIRMWARE_REPORTED, RECOVERY_ID_HIGH, RECOVERY_ID_LOW
     }
     private static final ArrayDeque<byte[]> history = new ArrayDeque<>(), pending = new ArrayDeque<>();
-    private static final ExecutorService disk = Executors.newSingleThreadExecutor();
+    private static final java.util.concurrent.ScheduledExecutorService disk =
+            Executors.newSingleThreadScheduledExecutor(task -> {
+                Thread thread = new Thread(task, "haptic-session-journal");
+                thread.setDaemon(true);
+                return thread;
+            });
+    private static final long STOP_RETENTION_MS = 15 * 60 * 1000L;
     private static SessionJournal journal;
     private static SessionJournal.Session failed;
     private static SessionJournal.Session stoppedSession;
     private static long id = UUID.randomUUID().getLeastSignificantBits(), sequence;
     private static String peer;
+    static volatile boolean structured;
     private static boolean dirty, writing;
 
     static synchronized void initialize(File filesDirectory) {
         if (journal != null) return;
         journal = new SessionJournal(new File(filesDirectory, "session-diagnostics"));
-        try {
-            failed = journal.read("failed");
-            stoppedSession = journal.read("stopped");
-            SessionJournal.Session interrupted = journal.read("active");
-            if (interrupted != null && (stoppedSession == null || stoppedSession.id != interrupted.id))
-                failed = interrupted;
-        } catch (IOException error) {
-            java.util.logging.Logger.getLogger("HapticBridge").warning("Diagnostic journal recovery failed");
+        failed = readJournal("failed");
+        stoppedSession = readJournal("stopped");
+        SessionJournal.Session interrupted = readJournal("active");
+        if (interrupted != null && (stoppedSession == null || stoppedSession.id != interrupted.id))
+            failed = interrupted;
+        if (stoppedSession != null) {
+            byte[] last = stoppedSession.events.peekLast();
+            long age = last == null ? STOP_RETENTION_MS :
+                    System.currentTimeMillis() - ByteBuffer.wrap(last).getLong(16);
+            if (age < 0 || age >= STOP_RETENTION_MS) stoppedSession = null;
+            else expireStopped(stoppedSession, STOP_RETENTION_MS - age);
         }
         persist();
+    }
+
+    private static SessionJournal.Session readJournal(String name) {
+        try { return journal.read(name); }
+        catch (IOException error) {
+            java.util.logging.Logger.getLogger("HapticBridge").warning("Diagnostic journal recovery failed: " + name);
+            return null;
+        }
+    }
+
+    private static void expireStopped(SessionJournal.Session session, long delay) {
+        disk.schedule(() -> {
+            synchronized (SessionEvents.class) {
+                if (stoppedSession == session) { stoppedSession = null; persist(); }
+            }
+        }, delay, java.util.concurrent.TimeUnit.MILLISECONDS);
     }
 
     static synchronized void begin(String fingerprint) {
         if (peer != null) clear();
         if (fingerprint == null || !fingerprint.matches("[0-9a-fA-F]{64}")) return;
         peer = fingerprint.toLowerCase(java.util.Locale.ROOT);
+        if (stoppedSession != null && !stoppedSession.peer.equals(peer)) stoppedSession = null;
         add(Event.CONNECT);
+        if (failed != null && failed.peer.equals(peer)) {
+            metric(Event.RECOVERY_ID_HIGH, failed.id >>> 32);
+            metric(Event.RECOVERY_ID_LOW, failed.id & 0xffffffffL);
+        }
     }
 
     static synchronized void add(Event event) {
@@ -87,10 +120,23 @@ final class SessionEvents {
             stoppedSession = new SessionJournal.Session(peer, id);
             byte[] marker = ByteBuffer.allocate(25).putLong(id).putLong(++sequence)
                     .putLong(System.currentTimeMillis()).put((byte)Event.INTENTIONAL_STOP.ordinal()).array();
+            stoppedSession.events.addAll(history);
+            if (stoppedSession.events.size() >= 128) stoppedSession.events.removeFirst();
             stoppedSession.events.add(marker);
+            expireStopped(stoppedSession, STOP_RETENTION_MS);
         }
         reset();
+        if (stoppedSession != null) pending.addAll(stoppedSession.events);
         persist();
+    }
+
+    static void awaitStopDelivery() {
+        long deadline = System.nanoTime() + 250_000_000L;
+        while (System.nanoTime() < deadline) {
+            synchronized (SessionEvents.class) { if (stoppedSession == null) return; }
+            try { Thread.sleep(10); }
+            catch (InterruptedException interrupted) { Thread.currentThread().interrupt(); return; }
+        }
     }
     private static void reset() {
         history.clear(); pending.clear();
@@ -108,7 +154,16 @@ final class SessionEvents {
                 .putLong(System.currentTimeMillis()).put((byte)Event.SESSION_STARTED.ordinal()).array());
         pending.addAll(history);
     }
-    static synchronized byte[] next() { return pending.pollFirst(); }
+    static synchronized boolean finishing() { return stoppedSession != null && peer == null; }
+
+    static synchronized byte[] next(boolean structured) {
+        byte[] entry;
+        while ((entry = pending.pollFirst()) != null) {
+            if (structured || (entry[24] & 255) < 32) return entry;
+        }
+        return null;
+    }
+    static synchronized byte[] next() { return next(true); }
 
     static synchronized void acknowledge(long session, long lastSequence) {
         if (stoppedSession != null && stoppedSession.id == session &&

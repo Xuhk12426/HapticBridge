@@ -5,6 +5,7 @@ using HapticBridge.Audio.Wasapi;
 using HapticBridge.Integrations.Apollo;
 using HapticBridge.Core.Models;
 using HapticBridge.Integrations.VIIPER;
+using HapticBridge.UI.ViewModels;
 
 namespace HapticBridge.UI.Views;
 
@@ -40,7 +41,8 @@ public partial class DualSenseWirelessPanel : UserControl
     private WirelessMode _mode;
     private IPAddress _listenAddress = IPAddress.Any;
     internal Action? ShowTesting { get; set; }
-    internal Func<bool>? HasLegacySession { get; set; }
+    internal Func<bool>? HasActiveTest { get; set; }
+    internal Action<WirelessControllerState>? ControllerStateChanged { get; set; }
     internal Action<bool>? ControllerOwnershipChanged { get; set; }
     internal ControllerModeOwnership? Ownership { get; set; }
 
@@ -148,17 +150,21 @@ public partial class DualSenseWirelessPanel : UserControl
         var server = _server;
         var entries = server?.SessionDiagnostics() ?? _previousDiagnostics;
         var mobile = server?.ControllerMetadata;
+        var dashboard = DataContext as DashboardViewModel;
+        var apollo = dashboard?.ApolloSettings;
         (int Left, int Right)? peaks = server?.IsPaired == true ? server.HapticPeaks : null;
         return string.Join(Environment.NewLine, new[] {
             $"Windows · {typeof(App).Assembly.GetName().Version} · {Environment.OSVersion}",
             $".NET {Environment.Version} · {System.Runtime.InteropServices.RuntimeInformation.ProcessArchitecture}",
             $"UTC {DateTimeOffset.UtcNow:O} · CPU time {process.TotalProcessorTime} · working set {process.WorkingSet64 / 1048576} MiB",
             $"Wireless · {ConnectionHeadline.Text} · {OperatingStatus.Text}",
+            $"Playing mode {dashboard?.PageTitle ?? "unavailable"} · wireless mode {_mode}",
+            $"Apollo {apollo?.IntegratedLabel ?? "unavailable"} · {apollo?.DisplayStatus ?? "unavailable"} · network mode {apollo?.ConnectionMode.ToString() ?? "unavailable"}",
             $"Local route {server?.LocalRoute ?? "unavailable"} · phone authorized {server?.IsPaired == true}",
-            $"Controller · {PhysicalStatus.Text} · {VirtualStatus.Text}",
+            $"Controller · {PhysicalStatus.Text} · {VirtualStatus.Text} · ownership {Ownership?.Mode.ToString() ?? "unavailable"} · VIIPER {_bridge?.Status ?? "idle"}",
             $"Android input ready {mobile?.InputReady.ToString() ?? "unavailable"} · haptics initialized {(mobile is null ? "unavailable" : (mobile.HapticsInitialized || mobile.SensaHdInitialized).ToString())}",
             $"Android renderer {mobile?.Renderer ?? "unavailable"} · Artemis {mobile?.Artemis.ToString() ?? "unavailable"}",
-            $"Haptic capture active {server?.HapticCaptureActive == true} · listening enabled {server?.ListeningEndpoint is not null}",
+            $"Haptic capture active {server?.HapticCaptureActive == true} · listening requested {_listeningRequested} · endpoint available {server?.ListeningEndpoint is not null}",
             $"Recent haptic peaks {(peaks is null ? "unavailable" : $"{peaks.Value.Left}/{peaks.Value.Right}")}",
             $"Listening error {server?.ListeningError is not null} · connection error {ConnectionError.IsVisible}",
             server?.Latency.Summary() ?? "Latency measurements unavailable.",
@@ -280,6 +286,7 @@ public partial class DualSenseWirelessPanel : UserControl
                 {
                     _bridge?.ApplyWirelessState(state);
                     _mobileController = state.PhysicalAttached;
+                    ControllerStateChanged?.Invoke(state);
                 }, () => _bridge?.IsConnected == true);
             }
             else
@@ -304,9 +311,9 @@ public partial class DualSenseWirelessPanel : UserControl
         return await Dispatcher.UIThread.InvokeAsync(() =>
         {
             stop.ThrowIfCancellationRequested();
-            if (legacyInput || HasLegacySession?.Invoke() == true || ActiveDualSenseEndpoints().Length != 0)
+            if (legacyInput || HasActiveTest?.Invoke() == true || ActiveDualSenseEndpoints().Length != 0)
             {
-                _startupError = "Another virtual controller or legacy session is active. End that session before connecting Native DualSense.";
+                _startupError = "Another virtual controller or haptic test is active. End it before connecting Native DualSense.";
                 throw new InvalidOperationException(_startupError);
             }
             var lease = Ownership?.TryAcquire(ControllerMode.NativeDualSense);
@@ -355,6 +362,7 @@ public partial class DualSenseWirelessPanel : UserControl
                 _bridge = null;
                 _controllerTask = null;
                 _mobileController = false;
+                ControllerStateChanged?.Invoke(WirelessControllerState.Unavailable);
                 ControllerOwnershipChanged?.Invoke(false);
             }
         }

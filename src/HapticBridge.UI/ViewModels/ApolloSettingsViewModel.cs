@@ -15,8 +15,6 @@ public sealed class ApolloSettingsViewModel : ViewModelBase
     private readonly Func<Task<ApolloHostStatus>> _inspect;
     private readonly Action<Uri> _open;
     private readonly Action? _start;
-    private readonly Action<ApolloHostStatus, bool>? _configureHost;
-    private readonly Func<Task<bool>> _confirmRestart;
     private readonly Func<Task>? _startHotspot;
     private readonly Func<Task<(string NetworkName, string Password)>>? _readHotspotCredentials;
     private readonly Action<string> _copy;
@@ -24,7 +22,6 @@ public sealed class ApolloSettingsViewModel : ViewModelBase
     private string _status = "Checking Apollo…";
     private bool _checking;
     private bool _starting;
-    private bool _restartPending;
     private bool _startingHotspot;
     private int _hotspotCredentialsEpoch;
     private (string NetworkName, string Password)? _hotspotCredentials;
@@ -36,28 +33,23 @@ public sealed class ApolloSettingsViewModel : ViewModelBase
         : this(apollo.InspectAsync, uri =>
             Process.Start(new ProcessStartInfo(uri.AbsoluteUri) { UseShellExecute = true })?.Dispose(),
             apollo.StartInstalledHost, startHotspot: apollo.StartMobileHotspotAsync,
-            configureHost: ApolloDs4Setup.Configure, readHotspotCredentials: apollo.ReadMobileHotspotCredentialsAsync)
+            readHotspotCredentials: apollo.ReadMobileHotspotCredentialsAsync)
     {
     }
 
     internal ApolloSettingsViewModel(Func<Task<ApolloHostStatus>> inspect, Action<Uri> open,
         Action? start = null, Action<string>? copy = null, Func<Task>? startHotspot = null,
-        Action<ApolloHostStatus, bool>? configureHost = null, Func<bool>? confirmRestart = null,
         Func<Task<(string NetworkName, string Password)>>? readHotspotCredentials = null)
     {
         _inspect = inspect;
         _open = open;
         _start = start;
-        _configureHost = configureHost;
-        _confirmRestart = confirmRestart is not null ? () => Task.FromResult(confirmRestart()) : (() => NoticeWindow.Confirm(App.Main, "Set up Apollo",
-            "Apollo setup needs to restart the host. End any active streams before continuing.",
-            "Continue"));
         _startHotspot = startHotspot;
         _readHotspotCredentials = readHotspotCredentials;
         _copy = copy ?? (value => _ = App.Main?.Clipboard?.SetTextAsync(value));
         StartHostCommand = Track(new AsyncRelayCommand(StartHostAsync, () => CanStart));
         OpenPairingCommand = Track(new RelayCommand(() => Manage(ApolloManagementPage.Devices),
-            () => HostReady && ControllerReady && !_starting));
+            () => HostReady && !_starting));
         StopHostCommand = Track(new RelayCommand(() => Manage(ApolloManagementPage.Stop), () => HostReady));
         CopyAddressCommand = Track(new RelayCommand<object?>(CopyAddress, parameter => parameter is ApolloNetworkAddress || SelectedAddress is not null));
         StartIntegratedHostCommand = Track(new AsyncRelayCommand(StartIntegratedHostAsync, () =>
@@ -96,7 +88,9 @@ public sealed class ApolloSettingsViewModel : ViewModelBase
         get => _connectionMode;
         set
         {
-            if (!SetProperty(ref _connectionMode, value)) return;
+            if (_connectionMode == value) return;
+            _connectionMode = value;
+            OnPropertyChanged();
             HideHotspotCredentials();
             OnPropertyChanged(nameof(UsesHotspot));
             OnPropertyChanged(nameof(ConnectionInstructions));
@@ -140,16 +134,14 @@ public sealed class ApolloSettingsViewModel : ViewModelBase
     private bool CanStartHotspot => UsesHotspot && !_startingHotspot && _startHotspot is not null &&
         _host?.HotspotAddress is null;
     private bool HostReady => _host is not null && _host.AudioMode != ApolloAudioMode.Unreachable;
-    private bool ControllerReady => _host?.UsesDualShock4 == true && !_restartPending;
-    public string StartHostLabel => ControllerReady ? "Start Apollo" : "Set up Apollo";
-    private bool CanStart => !_starting && _start is not null && _host is { CanStart: true } host &&
-        (!host.IsRunning || (HostReady && !ControllerReady && _configureHost is not null && host.TrustedInstalledExecutable is not null));
+    public string StartHostLabel => "Start Apollo";
+    private bool CanStart => !_starting && _start is not null && _host is { CanStart: true, IsRunning: false };
 
     public event Action<ApolloHostStatus, ApolloManagementPage>? ManagementRequested;
 
     private void Manage(ApolloManagementPage page)
     {
-        if (HostReady && (page != ApolloManagementPage.Devices || ControllerReady && !_starting))
+        if (HostReady && !_starting)
             ManagementRequested?.Invoke(_host!, page);
     }
 
@@ -252,46 +244,7 @@ public sealed class ApolloSettingsViewModel : ViewModelBase
         }
     }
 
-    internal async Task StartHostAsync()
-    {
-        if (!CanStart) return;
-        var host = _host!;
-        if (host.IsRunning && !await _confirmRestart()) return;
-        _starting = true;
-        ActionStatus = ControllerReady ? "Starting Apollo…" :
-            "Preparing Apollo for haptics. Approve the Windows administrator prompt if shown.";
-        try
-        {
-            if (host.IsRunning) _restartPending = true;
-            if (_configureHost is not null && !ControllerReady)
-                await Task.Run(() => _configureHost(host, host.IsRunning));
-            if (!host.IsRunning) await Task.Run(_start!);
-            _restartPending = false;
-            for (int attempt = 0; attempt < 6; attempt++)
-            {
-                await RefreshAsync();
-                if (HostReady && ControllerReady)
-                {
-                    ActionStatus = string.Empty;
-                    return;
-                }
-                if (attempt < 5) await Task.Delay(1000);
-            }
-            ActionStatus = HostReady
-                ? "Apollo is online, but its DualShock 4 setting could not be verified."
-                : "Apollo hasn’t responded yet. Check its startup window, then select Refresh.";
-        }
-        catch (Exception exception) when (exception is Win32Exception or InvalidOperationException or System.IO.IOException or UnauthorizedAccessException)
-        {
-            ActionStatus = $"Apollo setup couldn’t finish. {exception.Message}";
-            await RefreshAsync();
-        }
-        finally
-        {
-            _starting = false;
-            RefreshHostCommands();
-        }
-    }
+    internal Task StartHostAsync() => StartIntegratedHostAsync();
 
     internal async Task StartHotspotAsync()
     {

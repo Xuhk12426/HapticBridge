@@ -141,20 +141,6 @@ public class WindowsAudioEndpointService : IAudioEndpointService
             ?? GetAllRenderEndpoints().FirstOrDefault(e => e.EndpointType == AudioEndpointType.VirtualDualSense);
     }
 
-    public AudioEndpointModel? GetVirtualCableEndpoint()
-    {
-        return GetAllRenderEndpoints()
-            .FirstOrDefault(e => e.EndpointType == AudioEndpointType.VirtualCable && e.IsActive)
-            ?? GetAllRenderEndpoints().FirstOrDefault(e => e.EndpointType == AudioEndpointType.VirtualCable);
-    }
-
-    public AudioEndpointModel? GetVoicemeeterVaioEndpoint()
-    {
-        return GetAllRenderEndpoints()
-            .FirstOrDefault(e => e.EndpointType == AudioEndpointType.VoicemeeterVAIO && e.IsActive)
-            ?? GetAllRenderEndpoints().FirstOrDefault(e => e.EndpointType == AudioEndpointType.VoicemeeterVAIO);
-    }
-
     public bool SetDefaultEndpoint(string endpointId)
     {
         if (string.IsNullOrWhiteSpace(endpointId)) return false;
@@ -303,15 +289,10 @@ public class WindowsAudioEndpointService : IAudioEndpointService
         {
             return AudioEndpointType.VirtualDualSense;
         }
-        if (combined.Contains("vb-audio virtual cable") || combined.Contains("cable in") || combined.Contains("cable-a") || combined.Contains("cable-b"))
-        {
-            return AudioEndpointType.VirtualCable;
-        }
-        if (combined.Contains("voicemeeter") || combined.Contains("vaio"))
-        {
-            return AudioEndpointType.VoicemeeterVAIO;
-        }
-        if (combined.Contains("steam streaming"))
+        // Exclude virtual routing endpoints from the physical listening-device picker.
+        if (combined.Contains("vb-audio virtual cable") || combined.Contains("cable in") ||
+            combined.Contains("cable-a") || combined.Contains("cable-b") ||
+            combined.Contains("voicemeeter") || combined.Contains("vaio") || combined.Contains("steam streaming"))
         {
             return AudioEndpointType.VirtualSink;
         }

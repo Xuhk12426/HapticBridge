@@ -112,6 +112,7 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
 
     @Override protected void onCreate(Bundle saved) {
         super.onCreate(saved);
+        SessionEvents.initialize(getFilesDir());
         companion = new CompanionScreen(this);
         savedHosts = new SavedHosts(this);
         motion = new PhoneMotion(this, reports());
@@ -143,8 +144,7 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
         session = usb.session;
         setGripStrength();
         usb.refresh();
-        if (saved != null && saved.getBoolean("diagnostics")) showDiagnostics();
-        else if (saved != null && saved.getBoolean("controller") && companionReady()) navigation.restoreController();
+        if (saved != null && saved.getBoolean("controller") && companionReady()) navigation.restoreController();
         render();
         sourceWorker.execute(() -> {
             savedHosts.migrate();
@@ -213,10 +213,6 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
 
     ControllerReports reports() { return StreamingService.controllerReports; }
 
-    void openLab(int index) {
-        diagnosticCategory = index;
-        showDiagnostics();
-    }
 
     boolean canChangeSensa() {
         return !switchingMode && !startingService && !preparing && !usb.session.status().busy && (!StreamingService.running || usb.attached() == null);
@@ -357,7 +353,6 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
         navigation.showDashboard();
         refreshMotion();
         showDiagnostics = true;
-        companion.enterDiagnostics();
         if (!companionVisible || displayed != CompanionNavigation.Screen.DASHBOARD)
             showScreen(CompanionNavigation.Screen.DASHBOARD, companion.dashboard());
         studio.motionProbeStatus.setText(motion.calibrationResult());
@@ -547,10 +542,6 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
         }
     }
 
-    void requestGyroZero() {
-        showDiagnostics();
-        measureMotion();
-    }
 
     void setStrength(int percent) {
         studio.strength.setValue(percent);
@@ -942,7 +933,6 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
         localDrawing.clearTouches();
         motion.stop();
         showDiagnostics = false;
-        companion.exitDiagnostics();
         refreshInput();
         navigation.showDashboard();
         if (!companionVisible || displayed != CompanionNavigation.Screen.DASHBOARD) showDashboard();
