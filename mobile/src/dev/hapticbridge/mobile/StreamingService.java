@@ -333,6 +333,14 @@ public final class StreamingService extends Service {
                             }
                             long usbStarted = SystemClock.elapsedRealtime();
                             PcmPlayback.Stop stop = new PcmPlayback.Stop();
+                            if (!OutputGate.INSTANCE.beginLive(stop)) {
+                                current.discard();
+                                Thread.sleep(20);
+                                continue;
+                            }
+                            try {
+                            current.discard();
+                            if (!attached.equals(UsbController.findCompatible(usb))) continue;
                             usbState.begin(attached, stop);
                             try {
                                 if (stopping || networkEnded.get()) break;
@@ -422,6 +430,7 @@ public final class StreamingService extends Service {
                                 usbState.finish(stop);
                                 notifyReadiness();
                             }
+                            } finally { OutputGate.INSTANCE.endLive(stop); }
                         }
                     } catch (Exception error) {
                         if (!stopping) logLoss("Playback stopped: " + error.getMessage());

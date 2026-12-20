@@ -190,7 +190,7 @@ public final class ArtemisSession implements InputManager.InputDeviceListener {
 
     public static void configureDashboard(Activity from, int controlId) {
         View navigation = from.findViewById(controlId);
-        navigation.setOnClickListener(view -> dashboard(from));
+        navigation.setOnClickListener(view -> from.onBackPressed());
     }
 
     public void installOverlay(FrameLayout parent, View artemisStats) {

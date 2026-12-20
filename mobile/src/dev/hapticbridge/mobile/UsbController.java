@@ -76,12 +76,18 @@ final class UsbController implements AutoCloseable {
                 @Override public void transferFailed() { events.transferFailed(); }
                 @Override public void finished(PcmPlayback.Result result) { events.finished(result); }
             };
+            OutputGate.INSTANCE.acquire(SystemClock.elapsedRealtimeNanos());
+            try {
+            if (stop.requestedAt() >= 0) return;
+            if (!device.equals(findCompatible(usb)) || !usb.hasPermission(device))
+                throw new java.io.IOException("Controller changed. Check USB access.");
             Mode mode = sensaMode(device);
             if (mode != null && sensaUniversal(device)) SensaHdOutput.runUniversal(usb, device, clip, null, stop, callbacks);
             else if (mode != null) SensaHdOutput.run(usb, device, clip, null, mode, stop, callbacks);
             else if (previewTarget(device) != null)
                 HyperSenseOutput.runPreview(usb, device, clip, null, null, previewTarget(device), stop, callbacks);
             else HyperSenseOutput.run(usb, device, clip, rate, stop, callbacks);
+            } finally { OutputGate.INSTANCE.release(); }
         }, SystemClock::elapsedRealtimeNanos, PcmPlayback.PACKETS_PER_SECOND,
                 this::pairsPerFrame);
         UsbPermissionReceiver.owner = this;
@@ -129,6 +135,14 @@ final class UsbController implements AutoCloseable {
                     approvedSensa(device) && sensaUniversal(device) == (RenderingMode.selected == RenderingMode.UNIVERSAL))
                 return device;
         }
+        return null;
+    }
+
+    UsbDevice physicalDevice() {
+        if (controller != null) return controller;
+        for (UsbDevice device : hostPeripherals(usb))
+            if (HyperSenseOutput.isCompatible(device) ||
+                    Route.identify(device.getVendorId(), device.getProductId()) != null) return device;
         return null;
     }
 

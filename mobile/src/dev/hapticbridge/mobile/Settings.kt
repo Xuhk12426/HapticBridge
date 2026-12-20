@@ -255,7 +255,7 @@ internal fun CompanionScreen.showArtemisMixer() {
         main.selectRenderingMode(index)
         selected = RenderingMode.selected.ordinal
     }
-    if (!main.canChangeRenderingMode()) Hint("Stop active output to change rendering mode.")
+    if (!main.canChangeRenderingMode()) Hint("Wait for local playback or setup to finish.")
     if (controller != null) {
         val firmware = if (controller == prefs.getString("lastController", null)) prefs.getString("lastFirmware", null) else null
         Hint((if (identified != null) "Connected  " else "Last connected  ") + controller +

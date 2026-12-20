@@ -35,7 +35,8 @@ def integrate_hosts(output, replace):
 
     private void hostAction(String id, String action) {
         switch (action) {
-            case "dashboard": dev.hapticbridge.mobile.ArtemisSession.dashboard(this); return;
+            case "dashboard": onBackPressed(); return;
+            case "retry": recreate(); return;
             case "add": startActivity(new Intent(this, AddComputerManually.class)); return;
             case "settings": startActivity(new Intent(this, StreamSettings.class)); return;
             case "profiles": startActivity(new Intent(this, ProfilesActivity.class)); return;
@@ -87,6 +88,8 @@ def integrate_hosts(output, replace):
     }
 
 """ + text[end:]
+    text = text.replace("            runningPolling = true;", "            runningPolling = true; if (hostUi != null) hostUi.polling(true);")
+    text = text.replace("            runningPolling = false;", "            runningPolling = false; if (hostUi != null) hostUi.polling(false);")
     text = text.replace("    private RelativeLayout noPcFoundLayout;\n", "")
     text = text.replace("                    noPcFoundLayout.setVisibility(View.VISIBLE);\n", "")
     text = text.replace("            noPcFoundLayout.setVisibility(View.INVISIBLE);\n", "")

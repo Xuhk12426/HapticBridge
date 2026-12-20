@@ -31,7 +31,7 @@ class ArtemisHostUi(private val activity: Activity, private val actions: Actions
                     Column(Modifier.fillMaxSize().padding(horizontal = 20.dp, vertical = 12.dp),
                         verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            EdgeButton({ actions.action("", "dashboard") }) { Text("HapticBridge") }
+                            EdgeButton({ actions.action("", "dashboard") }) { Text("Back") }
                             Text("Stream to phone", Modifier.weight(1f).padding(start = 12.dp),
                                 style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
                         }
@@ -50,7 +50,8 @@ class ArtemisHostUi(private val activity: Activity, private val actions: Actions
                         HorizontalDivider()
                         Heading("Hosts")
                         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
-                            if (hosts.isEmpty()) Hint("Searching for hosts. Add a host manually if it is not discovered.")
+                            Hint(if (polling) "Searching the local network for Apollo hosts…" else "Host discovery is paused. Check Wi-Fi and retry.")
+                            EdgeButton({ actions.action("", "retry") }) { Text("Refresh") }
                             hosts.forEach { host ->
                                 key(host.id) { Host(host) }
                                 HorizontalDivider()
@@ -61,6 +62,8 @@ class ArtemisHostUi(private val activity: Activity, private val actions: Actions
             }
         }
     }
+    private var polling by mutableStateOf(false)
+    fun polling(active: Boolean) { polling = active }
     fun update(rows: List<ArtemisHostRow>) { hosts = rows }
 
     @Composable private fun Host(host: ArtemisHostRow) {

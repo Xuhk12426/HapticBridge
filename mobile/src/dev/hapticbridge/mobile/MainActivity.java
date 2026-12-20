@@ -49,7 +49,7 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
     private boolean usbCaptureRunning;
     private Uri pendingWav;
     private boolean resumed;
-    private boolean inputUsbReady;
+
     private final KishiInput kishiInput = new KishiInput(StreamingService.controllerReports);
     private InputManager inputManager;
     private final InputManager.InputDeviceListener inputTopology = new InputManager.InputDeviceListener() {
@@ -223,14 +223,12 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
     }
 
     boolean canChangeRenderingMode() {
-        return !startingService && !preparing && !usb.session.status().busy &&
-                (!StreamingService.running || usb.attached() == null);
+        return !startingService && !preparing && !usb.session.status().busy;
     }
 
     String identifiedController() {
         if (usb == null) return null;
-        UsbDevice device = usb.attached();
-        if (device == null) device = usb.sensaCandidate();
+        UsbDevice device = usb.physicalDevice();
         if (device == null) return null;
         SensaHdProtocol.Route route = SensaHdProtocol.Route.identify(device.getVendorId(), device.getProductId());
         return route == null ? "V2 Pro" : route.title;
@@ -245,12 +243,31 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
     void selectRenderingMode(int index) {
         RenderingMode[] modes = RenderingMode.values();
         if (index < 0 || index >= modes.length || !canChangeRenderingMode() || RenderingMode.selected == modes[index]) return;
-        usb.revokeSensa();
-        RenderingMode.selected = modes[index];
-        companion.prefs.edit().putString("renderingMode", modes[index].name()).apply();
-        usb.refresh();
-        refreshInput();
+        preparing = true;
         render();
+        sourceWorker.execute(() -> {
+            try {
+                OutputGate.INSTANCE.acquire(android.os.SystemClock.elapsedRealtimeNanos());
+            } catch (java.io.IOException error) {
+                main.post(() -> { preparing = false; localError = error.getMessage(); render(); });
+                return;
+            }
+            main.post(() -> {
+                try {
+                    if (destroyed) return;
+                    session.disconnect();
+                    usb.revokeSensa();
+                    RenderingMode.selected = modes[index];
+                    companion.prefs.edit().putString("renderingMode", modes[index].name()).apply();
+                    usb.refresh();
+                    refreshInput();
+                } finally {
+                    OutputGate.INSTANCE.release();
+                    preparing = false;
+                    if (!destroyed) render();
+                }
+            });
+        });
     }
 
     boolean needsSensaApproval() {
@@ -905,9 +922,7 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
     }
 
     private void refreshInput() {
-        inputUsbReady = !reports().standalone || (usb != null &&
-                usb.attached() != null && StreamingService.hapticsReady(usb.attached()));
-        kishiInput.refresh(resumed && hasWindowFocus() && (showDiagnostics || inputUsbReady));
+        kishiInput.refresh(resumed && hasWindowFocus());
         if (localDrawing != null) localDrawing.display(reports().physicalState());
     }
 
@@ -1153,7 +1168,7 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
     }
 
     void playLocal() {
-        if (retainedSource == null || preparing || startingService || StreamingService.running || !localPlaybackAllowed()) return;
+        if (retainedSource == null || preparing || startingService || !localPlaybackAllowed()) return;
         long ticket = session.beginSubmission();
         if (ticket == 0) return;
         long job = ++sourceWork;
@@ -1180,7 +1195,7 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
                 if (destroyed || job != sourceWork) return;
                 preparing = false;
                 localError = reason;
-                if (prepared != null && !StreamingService.running && !startingService && session.submit(ticket, prepared)) {
+                if (prepared != null && !startingService && session.submit(ticket, prepared)) {
                     // The worker applied the captured level once. The session starts with unity.
                     session.setStrength(100);
                     if (session.start()) {
@@ -1254,8 +1269,10 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
             usb.requestPermission();
             state = session.status();
         }
-        boolean usbReady = StreamingService.hapticsReady(usb.attached());
-        if (inputUsbReady != (!reports().standalone || usbReady)) refreshInput();
+        if (resumed && companion.hapticsVisible() && !preparing && !startingService && !usbCaptureRunning &&
+                state.connection == PlaybackSession.Connection.DISCONNECTED &&
+                state.permission == PlaybackSession.Permission.GRANTED &&
+                StreamingService.hapticsReady(usb.attached())) session.connect();
         if (!showDiagnostics && (!companionVisible || targetScreen() != displayed)) rebuildCompanion();
         renderCompanion();
         if (showDiagnostics || (companionVisible && companion.hapticsVisible())) renderHaptics(state);
@@ -1277,7 +1294,7 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
         boolean attached = state.connection != PlaybackSession.Connection.DETACHED;
         studio.permission.setEnabled(state.permission == PlaybackSession.Permission.REQUIRED
                 || state.permission == PlaybackSession.Permission.DENIED);
-        boolean canSelect = !state.busy && !preparing && !StreamingService.running && !startingService;
+        boolean canSelect = !state.busy && !preparing && !startingService;
         studio.cues.setEnabled(canSelect);
         studio.rendererLabel.setText(currentRenderer());
         if (diagnosticCategory == 3) studio.diagnosticLatency.setText(StreamingService.authenticated ?
@@ -1343,7 +1360,7 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
     }
 
     private void renderHaptics(PlaybackSession.Status state) {
-        boolean canSelect = !state.busy && !preparing && !StreamingService.running && !startingService;
+        boolean canSelect = !state.busy && !preparing && !startingService;
         boolean ready = state.connection == PlaybackSession.Connection.READY;
         boolean attached = state.connection != PlaybackSession.Connection.DETACHED;
         studio.connect.setEnabled(!usbCaptureRunning && canSelect &&
@@ -1356,7 +1373,7 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
         studio.gameplayWav.setVisible(localWavImported);
         studio.start.setEnabled(ready && canSelect && retainedSource != null && localPlaybackAllowed());
         studio.stop.setEnabled(state.busy || preparing || state.bufferedPairs > 0);
-        studio.diagnosticHardware.setText(StreamingService.running ? "USB reserved by the wireless session." :
+        studio.diagnosticHardware.setText(StreamingService.running && ready ? "Local playback pauses wireless haptics automatically." :
                 ready ? "Ready for playback." : !attached ? "Connect a supported USB controller for physical playback." :
                 state.permission != PlaybackSession.Permission.GRANTED ? "Grant USB access in Play." :
                 "Initialize USB for local playback.");
@@ -1387,6 +1404,7 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
         if (!StreamingService.running && !discovered.isEmpty()) network += "\n" + discovered.size() + " PC listeners found";
         PlaybackSession.Status state = session.status();
         boolean detected = usb.attached() != null;
+        String identified = identifiedController();
         boolean hapticsReady = StreamingService.hapticsReady(usb.attached());
         String usbMessage;
         switch (state.permission) {
@@ -1397,9 +1415,9 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
         }
         String hapticsError = StreamingService.hapticsError();
         boolean inputReady = reports().physicalState().attached;
-        String physical = detected ? usb.controllerName() : "No controller attached";
+        String physical = detected ? usb.controllerName() : identified != null ? identified : inputReady ? "Controller input detected" : "No controller attached";
         String features = detected ? "USB · " + (!usbMessage.isEmpty() ? usbMessage :
-                inputReady ? "Input ready" : "Waiting for input") : "";
+                inputReady ? "Input ready" : "Waiting for input") : identified != null ? "Check rendering mode and USB approval in Haptics." : inputReady ? "Input ready · USB haptics unavailable" : "";
         if (StreamingService.authenticated && detected && state.permission == PlaybackSession.Permission.GRANTED) {
             String preparation = hapticsReady ? "Haptics ready" : hapticsError == null ?
                     "Preparing haptics…" : hapticsError;

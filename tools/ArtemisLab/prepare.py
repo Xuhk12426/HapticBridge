@@ -178,8 +178,8 @@ def dashboard_controls(output):
         <item name="android:windowLightNavigationBar">true</item>
         <item name="android:forceDarkAllowed">false</item>
     </style>
-    <string name="hb_dashboard">HapticBridge dashboard</string>
-    <string name="hb_dashboard_nav">‹  HapticBridge dashboard</string>
+    <string name="hb_dashboard">Back</string>
+    <string name="hb_dashboard_nav">‹  Back</string>
     <string name="hb_stream_settings">Streaming settings</string>
     <string name="hb_host_help">Artemis help</string>
     <string name="hb_add_pc">Add PC</string>
