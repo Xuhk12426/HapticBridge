@@ -48,6 +48,7 @@ internal class CompanionScreen(val ui: Activity) {
 
     val main get() = ui as MainActivity
     private var page by mutableIntStateOf(0)
+    private var previousPage = 0
     private var session by mutableStateOf<Session?>(null)
     private var stages by mutableStateOf(emptyList<String>())
     private var controller = false
@@ -176,6 +177,12 @@ internal class CompanionScreen(val ui: Activity) {
         return true
     }
     fun show(name: String) { panel = name }
+    fun enterDiagnostics() {
+        if (page != 2) previousPage = page
+        panel = ""
+        page = 2
+    }
+    fun exitDiagnostics() { page = previousPage }
     fun hapticsVisible() = page == 1
     fun haptics() {
         if (ui is MainActivity) show("Haptic mixer")
@@ -183,7 +190,6 @@ internal class CompanionScreen(val ui: Activity) {
     }
     fun latency() = show("Latency")
     fun connected() = root(true) { TouchPanel(session?.features.orEmpty()) }
-    fun studio() = root { Diagnostics() }
     fun loading() = root {
         Column(Modifier.verticalScroll(rememberScrollState()).padding(24.dp), verticalArrangement = Arrangement.spacedBy(15.dp)) {
             Heading("Preparing controller")
@@ -197,6 +203,10 @@ internal class CompanionScreen(val ui: Activity) {
         val scroll = remember { listOf(ScrollState(0), ScrollState(0)) }
         val select: (Int) -> Unit = { target ->
             if (target == 2) main.openLab(0) else { page = target; main.render() }
+        }
+        if (page == 2) {
+            Diagnostics()
+            return@root
         }
         Column {
             Row(Modifier.fillMaxWidth().padding(start = 20.dp,end = 14.dp,top = 6.dp,bottom = 6.dp),

@@ -336,8 +336,9 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
         navigation.showDashboard();
         refreshMotion();
         showDiagnostics = true;
-        companionVisible = false;
-        setContentView(companion.studio());
+        companion.enterDiagnostics();
+        if (!companionVisible || displayed != CompanionNavigation.Screen.DASHBOARD)
+            showScreen(CompanionNavigation.Screen.DASHBOARD, companion.dashboard());
         studio.motionProbeStatus.setText(motion.calibrationResult());
         updateImmersion(false);
         refreshMotion();
@@ -913,8 +914,15 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
         localDrawing.clearTouches();
         motion.stop();
         showDiagnostics = false;
+        companion.exitDiagnostics();
         refreshInput();
-        showDashboard();
+        navigation.showDashboard();
+        if (!companionVisible || displayed != CompanionNavigation.Screen.DASHBOARD) showDashboard();
+        else {
+            updateImmersion(false);
+            refreshMotion();
+            render();
+        }
     }
 
     void stopLocal() {
