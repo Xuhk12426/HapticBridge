@@ -110,6 +110,7 @@ public partial class MainWindow : Window
         LatencyStart.IsEnabled = selected == 0 && (
             latency.CanMeasureInput && MeasureInputLatency.IsChecked == true ||
             latency.MeasurementAvailable && MeasureHapticLatency.IsChecked == true);
+        LatencyStop.IsVisible = selected != 0;
         LatencyStop.IsEnabled = selected != 0;
         LatencyMeasurementState.Text = latency.MeasurementState;
         LatencyCue.IsEnabled = WirelessPanel.TestStatus().CanPlayWirelessTests;

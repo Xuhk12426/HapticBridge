@@ -98,6 +98,7 @@ public sealed class GameFreeTestingViewModel : ViewModelBase
         if (IsPlaying) return;
         using var stop = new CancellationTokenSource();
         _stop = stop;
+        OnPropertyChanged(nameof(IsPlaying));
         UsesControllerDuringTest = usesController;
         RefreshCommands();
         Status = "Checking Windows playback devices…";
@@ -111,6 +112,7 @@ public sealed class GameFreeTestingViewModel : ViewModelBase
         {
             IsChallengeActive = false;
             _stop = null;
+            OnPropertyChanged(nameof(IsPlaying));
             UsesControllerDuringTest = false;
             RefreshCommands();
         }

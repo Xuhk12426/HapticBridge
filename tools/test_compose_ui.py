@@ -62,7 +62,7 @@ def run(adb, serial, screenshot_dir=None):
     from pathlib import Path
     screens = Path(screenshot_dir) if screenshot_dir else None
     shell('am', 'start', '-S', '-W', '-n', PACKAGE + '/dev.hapticbridge.mobile.MainActivity')
-    width, height = map(int, re.findall(r'(\\d+)x(\\d+)', shell('wm', 'size'))[-1])
+    width, height = map(int, re.findall(r'(\d+)x(\d+)', shell('wm', 'size'))[-1])
     find('Stream to phone')
     screenshot('Android-Play')
     tap('Haptics')

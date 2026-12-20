@@ -34,7 +34,7 @@
                 <Button Content="Stereo" Tag="Stereo" Click="PlayCue" />
                 <Button Content="Pulse" Tag="Pulse" Click="PlayCue" />
                 <Button Content="Sweep" Tag="Sweep" Click="PlayCue" />
-                <Button Content="Stop" Click="StopCue" />
+                <Button x:Name="StopCueButton" Content="Stop" IsVisible="False" Click="StopCue" />
             </WrapPanel>
             <Grid Margin="0,7,0,8">
                 <Grid.ColumnDefinitions>

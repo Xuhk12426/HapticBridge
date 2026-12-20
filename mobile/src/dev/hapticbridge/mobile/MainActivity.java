@@ -1248,6 +1248,7 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
         if (inputUsbReady != (!reports().standalone || usbReady)) refreshInput();
         if (!showDiagnostics && (!companionVisible || targetScreen() != displayed)) rebuildCompanion();
         renderCompanion();
+        if (showDiagnostics || (companionVisible && companion.hapticsVisible())) renderHaptics(state);
         if (!showDiagnostics) return;
         studio.wirelessStatus.setText(pairingError == null ? StreamingService.status + "\n" +
                 StreamingService.controllerReports.status : pairingError);
@@ -1337,6 +1338,26 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
                 state.bufferedPairs, state.playbackPairsRemaining, state.transferFailures,
                 state.error == null ? "" : "\n" + state.error));
         studio.input.setText(lastInput + "\nEvents during playback  " + playbackInputEvents);
+    }
+
+    private void renderHaptics(PlaybackSession.Status state) {
+        boolean canSelect = !state.busy && !preparing && !StreamingService.running && !startingService;
+        boolean ready = state.connection == PlaybackSession.Connection.READY;
+        studio.cues.setEnabled(canSelect);
+        studio.strength.setEnabled(canSelect);
+        studio.gameplayWav.setEnabled(canSelect);
+        studio.gameplayWav.setVisible(localWavImported);
+        studio.start.setEnabled(ready && canSelect && retainedSource != null && localPlaybackAllowed());
+        studio.stop.setEnabled(state.busy || preparing || state.bufferedPairs > 0);
+        studio.diagnosticHardware.setText(StreamingService.running ? "USB reserved by the wireless session." :
+                ready ? "Ready for playback." : "Connect a supported USB controller for physical playback.");
+        int separator = sourceLabel.indexOf(" · ");
+        String selectedName = separator < 0 ? sourceLabel : sourceLabel.substring(0, separator);
+        studio.selectedCue.setText(retainedSource == null ? "Choose a cue" : "Selected: " + selectedName);
+        studio.selection.setText(preparing ? "Preparing PCM…" : !localError.isEmpty() ? localError :
+                retainedSource == null || ready ? "" : "Waveform selected. Physical playback unavailable.");
+        studio.waveformDetails.setText(retainedSource == null ? "Select a cue or import a stereo PCM16 WAV." :
+                sourceLabel + " · " + sourceDescription);
     }
 
     private void renderCompanion() {

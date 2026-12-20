@@ -78,8 +78,8 @@ import kotlinx.coroutines.delay
     HorizontalDivider()
     Heading("Local playback")
     Hint(main.studio.diagnosticHardware.text)
-    CueGrid()
     Text(main.studio.selectedCue.text, style = MaterialTheme.typography.bodyMedium)
+    CueGrid()
     Hint(main.studio.selection.text)
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Action("Play selected",main.studio.start.enabled,main::playLocal)

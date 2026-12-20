@@ -85,6 +85,7 @@ public partial class ControllerTestPanel : UserControl
 
     internal void RenderSample(ControllerTestDisplayState state, WirelessTestStatus status, long now)
     {
+        StopCueButton.IsVisible = status.Generating;
         bool local = HasLocalController?.Invoke() == true;
         bool waitingForWirelessController = status.Independent && (status.Paired || status.VirtualReady) && !status.ControllerReady;
         if (!local && (waitingForWirelessController || (_wirelessWasReady && !status.ControllerReady))) state.Reset();

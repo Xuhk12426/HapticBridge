@@ -176,6 +176,7 @@ internal class CompanionScreen(val ui: Activity) {
         return true
     }
     fun show(name: String) { panel = name }
+    fun hapticsVisible() = page == 1
     fun haptics() {
         if (ui is MainActivity) show("Haptic mixer")
         else showArtemisMixer()
@@ -195,7 +196,7 @@ internal class CompanionScreen(val ui: Activity) {
         val wide = LocalConfiguration.current.let { it.screenWidthDp >= 650 && it.fontScale <= 1.2f }
         val scroll = remember { listOf(ScrollState(0), ScrollState(0)) }
         val select: (Int) -> Unit = { target ->
-            if (target == 2) main.openLab(0) else page = target
+            if (target == 2) main.openLab(0) else { page = target; main.render() }
         }
         Column {
             Row(Modifier.fillMaxWidth().padding(start = 20.dp,end = 14.dp,top = 6.dp,bottom = 6.dp),
@@ -265,8 +266,6 @@ internal class CompanionScreen(val ui: Activity) {
             }
             Heading("Connections")
             Link("Paired PCs","Saved hosts and reconnection", mark = Mark.Monitor, action = main::connectionSettings)
-            if (s.permission == PlaybackSession.Permission.NONE && s.otg == OtgReadiness.DISABLED)
-                s.otg.action?.let { Action(it, action = main::openUsbSetup) }
         }
         if (wide) Row(horizontalArrangement = Arrangement.spacedBy(32.dp)) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) { connection() }
