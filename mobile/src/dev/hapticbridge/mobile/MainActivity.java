@@ -617,15 +617,7 @@ public final class MainActivity extends androidx.activity.ComponentActivity impl
             labels.add("Saved PC · " + host.address);
             choices.add(() -> connectSaved(host.id, host.address, true));
         }
-        android.app.AlertDialog.Builder dialog = new android.app.AlertDialog.Builder(companion.dialogContext()).setTitle("Connect to a PC")
-                .setNeutralButton("Manage", (popup, choice) -> connectionSettings())
-                .setPositiveButton(scanning ? "Close" : "Scan network", (popup, choice) -> {
-                    if (!scanning) scanHosts();
-                });
-        if (labels.isEmpty()) dialog.setMessage(scanning ? "Searching the local network…" :
-                "1   Open Wireless on Windows.\n\n2   Join the same network on this phone.\n\n3   Scan, choose the PC and approve the PIN.");
-        else dialog.setItems(labels.toArray(new String[0]), (popup, index) -> choices.get(index).run());
-        companion.showDialog(dialog);
+        companion.choosePc(labels, choices, scanning);
     }
 
     private void startPinPairing(String address, String name) {

@@ -95,7 +95,7 @@ internal enum class Mark { Play, Studio, Devices, Monitor, Phone, Sound, Input, 
 
 @Composable internal fun Dock(active: Int, compact: Boolean, select: (Int) -> Unit) {
     val palette = MaterialTheme.colorScheme
-    Row(Modifier.fillMaxWidth().selectableGroup().padding(vertical = 6.dp)) {
+    Row(Modifier.fillMaxWidth().selectableGroup().padding(vertical = if (compact) 6.dp else 0.dp)) {
         listOf("Play","Haptics").forEachIndexed { i, title ->
             val selected = active == i
             val ink = if (selected) palette.primary else palette.onSurfaceVariant
@@ -107,12 +107,15 @@ internal enum class Mark { Play, Studio, Devices, Monitor, Phone, Sound, Input, 
                 val shape = RoundedCornerShape(18.dp)
                 val tint = if (pressed || focused) palette.outlineVariant
                     else if (selected) palette.primaryContainer else Color.Transparent
-                Box(Modifier.height(if (compact) 42.dp else 32.dp).widthIn(min = 64.dp)
+                Box(Modifier.height(48.dp).widthIn(min = 64.dp)
                     .background(tint,shape).padding(horizontal = 10.dp),contentAlignment = Alignment.Center) {
                     if (compact) Text(title,color = ink,style = MaterialTheme.typography.labelLarge)
-                    else Glyph(listOf(Mark.Play, Mark.Studio)[i],ink)
+                    else Row(verticalAlignment = Alignment.CenterVertically) {
+                        Glyph(listOf(Mark.Play, Mark.Studio)[i],ink)
+                        Text(title, Modifier.padding(start = 6.dp), color = ink, style = MaterialTheme.typography.labelLarge)
+                    }
                 }
-                if (!compact) Text(title,color = ink,style = MaterialTheme.typography.labelMedium)
+
             }
         }
     }

@@ -14,6 +14,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
@@ -53,7 +54,6 @@ internal class CompanionScreen(val ui: Activity) {
     private var session by mutableStateOf<Session?>(null)
     private var stages by mutableStateOf(emptyList<String>())
     private var controller = false
-    internal var tapClick by mutableStateOf(prefs.getBoolean("tapClick", false))
     internal var modeIndex by mutableIntStateOf(RenderingMode.selected.ordinal)
         private set
     internal var modeEnabled by mutableStateOf(true)
@@ -69,7 +69,7 @@ internal class CompanionScreen(val ui: Activity) {
     private var panel by mutableStateOf("")
     private var appearance by mutableIntStateOf(prefs.getInt("appearance", 0))
     private var accent by mutableIntStateOf(prefs.getInt("accent", 6).coerceIn(0, 6))
-    private val dark get() = (controller && prefs.getBoolean("black", false)) || appearance == 2 ||
+    private val dark get() = appearance == 2 ||
         (appearance == 0 && ui.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES)
     private val color get() = if (dark) listOf(0xffcbb8ff,0xff9dc7ff,0xffa3d6bb,0xffffb4b5,0xffffc18c,0xffc9cbd2,0xff62e2be)[accent]
         else listOf(0xff543684,0xff194d85,0xff225b40,0xff862d37,0xff793d14,0xff424655,0xff00685a)[accent]
@@ -82,7 +82,6 @@ internal class CompanionScreen(val ui: Activity) {
     }
 
     fun systemBarColor() = when {
-        controller && prefs.getBoolean("black",false) -> android.graphics.Color.BLACK
         dark -> 0xff11151b.toInt()
         else -> 0xfff4f6fa.toInt()
     }
@@ -176,6 +175,15 @@ internal class CompanionScreen(val ui: Activity) {
                                     Column(Modifier.verticalScroll(rememberScrollState()).padding(20.dp),
                                         verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                         when(panel) {
+                                            "Connect to a PC" -> {
+                                                if (pcChoices.isEmpty()) Hint(if (searching) "Searching the local network…" else "Open Wireless on Windows, join the same network, then scan and approve the PIN.")
+                                                pcChoices.forEach { (label, connect) ->
+                                                    Action(label) { panel = ""; connect.run() }
+                                                }
+                                                HorizontalDivider()
+                                                Action("Manage") { panel = ""; main.connectionSettings() }
+                                                if (!searching) Action("Scan network") { panel = ""; main.scanHosts() }
+                                            }
                                             "Haptic mixer" -> Mixer()
                                             "Latency" -> Timing()
                                             "Game audio" -> AudioSettings()
@@ -202,6 +210,13 @@ internal class CompanionScreen(val ui: Activity) {
         panel = ""
         return true
     }
+    private var pcChoices by mutableStateOf(listOf<Pair<String,Runnable>>())
+    private var searching by mutableStateOf(false)
+    fun choosePc(labels: List<String>, actions: List<Runnable>, scanning: Boolean) {
+        pcChoices = labels.zip(actions)
+        searching = scanning
+        show("Connect to a PC")
+    }
     fun show(name: String) { panel = name }
     fun hapticsVisible() = page == 1
     fun haptics() {
@@ -223,7 +238,7 @@ internal class CompanionScreen(val ui: Activity) {
         val scroll = remember { listOf(ScrollState(0), ScrollState(0)) }
         val select: (Int) -> Unit = { target -> page = target; main.render() }
         Column {
-            Row(Modifier.fillMaxWidth().padding(start = 20.dp,end = 14.dp,top = 6.dp,bottom = 6.dp),
+            Row(Modifier.fillMaxWidth().padding(start = 20.dp,end = 14.dp,top = if (wide) 0.dp else 6.dp,bottom = if (wide) 0.dp else 6.dp),
                 verticalAlignment = Alignment.CenterVertically) {
                 Image(logo,"HapticBridge logo", Modifier.size(32.dp))
                 Text("HapticBridge", Modifier.weight(1f).padding(start = 10.dp),
@@ -271,6 +286,18 @@ internal class CompanionScreen(val ui: Activity) {
                 }
             }
             Heading("Controller")
+            val drawing = remember { LocalControllerDrawing(main) }
+            val ink = palette.primary
+            androidx.compose.ui.viewinterop.AndroidView(
+                factory = { drawing },
+                modifier = Modifier.fillMaxWidth().height(if (wide) 116.dp else 144.dp),
+                update = { it.accent(ink.toArgb()) })
+            LaunchedEffect(drawing) {
+                while (true) {
+                    drawing.display(main.reports().physicalState())
+                    kotlinx.coroutines.delay(50)
+                }
+            }
             Hint(s.physical)
             Hint(s.features)
             if (s.permission == PlaybackSession.Permission.NONE) {
@@ -283,10 +310,10 @@ internal class CompanionScreen(val ui: Activity) {
 
         }
         val display: @Composable () -> Unit = {
-            Heading("Display")
-            Link("PC display", if (s.ready) "Open the touchpad" else s.requirement,
+            Heading("Play mode")
+            Link("DualSense controller", if (s.ready) "Play on your PC using your phone and controller." else s.requirement,
                 s.standalone, Mark.Monitor, main::returnToController)
-            Link("Stream to phone", "Open Artemis hosts and games", mark = Mark.Phone) {
+            Link("Stream to phone", "Stream PC games to your phone.", mark = Mark.Phone) {
                 if (main.hasIntegratedLibrary()) main.openIntegratedLibrary() else show("Streaming setup")
             }
             Heading("Connections")

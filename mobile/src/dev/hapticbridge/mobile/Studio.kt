@@ -23,9 +23,10 @@ import kotlinx.coroutines.delay
 
 @Composable internal fun CompanionScreen.HapticsPage() {
     Heading("Rendering")
-    RenderingSettings()
+    val expansion = remember { mutableStateOf(false) }
+    RenderingSettings(expansion.value)
     HorizontalDivider()
-    Mixer()
+    Mixer(expansion)
     HorizontalDivider()
     Heading("Local playback")
     Hint(main.studio.diagnosticHardware.text)
@@ -84,10 +85,10 @@ import kotlinx.coroutines.delay
 
 @Composable internal fun CompanionScreen.TouchPanel(status: String) {
     val accent = MaterialTheme.colorScheme.primary.toArgb()
-    val pad = remember(accent,tapClick) {
+    val pad = remember(accent) {
         TouchFeedbackView(main,accent).apply {
             contentDescription = "DualSense touchpad"
-            setOnTouchListener(ControllerTouchpad(this,main.reports(),tapClick))
+            setOnTouchListener(ControllerTouchpad(this,main.reports(),true))
         }
     }
     var battery by remember { mutableIntStateOf(-1) }
@@ -120,7 +121,7 @@ import kotlinx.coroutines.delay
             AndroidView(factory = { pad },modifier = Modifier.fillMaxWidth().weight(1f)
                 .background(MaterialTheme.colorScheme.surfaceContainer,RoundedCornerShape(14.dp)))
         }
-        key(pad, prefs.getBoolean("virtualOptions",false)) { Row(Modifier.fillMaxWidth()) {
+        key(pad, prefs.getBoolean("virtualOptions",true)) { Row(Modifier.fillMaxWidth()) {
             @Composable fun RowScope.padKey(label: String, mask: Int, special: Boolean) {
                 AndroidView(modifier = Modifier.weight(1f).height(58.dp),factory = { context ->
                     android.widget.Button(context).apply {
@@ -146,9 +147,11 @@ import kotlinx.coroutines.delay
                     }
                 })
             }
-            padKey("Create",0x1000,false)
-            padKey("PS",1,true)
-            if (prefs.getBoolean("virtualOptions",false)) padKey("Options",0x2000,false)
+            if (prefs.getBoolean("virtualOptions",true)) {
+                padKey("Create",0x1000,false)
+                padKey("PS",1,true)
+                padKey("Options",0x2000,false)
+            }
             padKey("Pad click",2,true)
         } }
     }

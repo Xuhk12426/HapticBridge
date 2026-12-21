@@ -81,7 +81,7 @@ public partial class ApolloManagementWindow : UserControl
         if (username.Length == 0 || password.Length == 0)
         {
             Notice.Text = "Enter your Apollo username and password.";
-            Notice.Foreground = (Brush)this.FindResource("ErrorBrush")!;
+            Notice.Foreground = this.FindResource("ErrorBrush") as Brush ?? Avalonia.Media.Brushes.Gray;
             if (username.Length == 0) Username.Focus();
             else Password.Focus();
             return;
@@ -189,7 +189,7 @@ public partial class ApolloManagementWindow : UserControl
         if (_busy) return;
         _busy = true;
         ContentPanel.IsEnabled = false;
-        Notice.Foreground = (Brush)this.FindResource("TextSecondaryBrush")!;
+        Notice.Foreground = this.FindResource("TextSecondaryBrush") as Brush ?? Avalonia.Media.Brushes.Gray;
         Notice.Text = progress;
         try
         {
@@ -204,11 +204,11 @@ public partial class ApolloManagementWindow : UserControl
             SignInPanel.IsVisible = exception.RequiresSetup ? false : true;
             Notice.Text = offerSignIn && !exception.RequiresSetup ? "Sign in to continue. For a new Apollo account, choose Open Apollo web UI on the dashboard first."
                 : exception.Message;
-            if (!offerSignIn || exception.RequiresSetup) Notice.Foreground = (Brush)this.FindResource("ErrorBrush")!;
+            if (!offerSignIn || exception.RequiresSetup) Notice.Foreground = this.FindResource("ErrorBrush") as Brush ?? Avalonia.Media.Brushes.Gray;
         }
         catch (HttpRequestException exception)
         {
-            Notice.Foreground = (Brush)this.FindResource("ErrorBrush")!;
+            Notice.Foreground = this.FindResource("ErrorBrush") as Brush ?? Avalonia.Media.Brushes.Gray;
             Notice.Text = exception.InnerException is IOException peerError &&
                 exception.HttpRequestError == HttpRequestError.ConnectionError
                 ? peerError.Message
@@ -219,18 +219,18 @@ public partial class ApolloManagementWindow : UserControl
         catch (ObjectDisposedException) { /* Remote play was closed during the request. */ }
         catch (OperationCanceledException)
         {
-            Notice.Foreground = (Brush)this.FindResource("ErrorBrush")!;
+            Notice.Foreground = this.FindResource("ErrorBrush") as Brush ?? Avalonia.Media.Brushes.Gray;
             Notice.Text = "Apollo took too long to respond. Check the current status and try again.";
         }
         catch (JsonException)
         {
-            Notice.Foreground = (Brush)this.FindResource("ErrorBrush")!;
+            Notice.Foreground = this.FindResource("ErrorBrush") as Brush ?? Avalonia.Media.Brushes.Gray;
             Notice.Text = "Apollo returned an unexpected response.";
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or
             InvalidOperationException or ArgumentException or CryptographicException)
         {
-            Notice.Foreground = (Brush)this.FindResource("ErrorBrush")!;
+            Notice.Foreground = this.FindResource("ErrorBrush") as Brush ?? Avalonia.Media.Brushes.Gray;
             Notice.Text = exception.Message;
         }
         finally

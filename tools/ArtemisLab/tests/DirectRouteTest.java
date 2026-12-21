@@ -94,7 +94,7 @@ public class DirectRouteTest {
         assertFalse(original.isClosed());
     }
 
-    @Test public void failedCandidateKeepsOriginalAndChangedCredentialsRetryImmediately() throws Exception {
+    @Test public void failedCandidateKeepsOriginalAndChangedCredentialsRespectBackoff() throws Exception {
         shadowOf(activity.getApplication()).grantPermissions("android.permission.NEARBY_WIFI_DEVICES");
         original.routeProbeSupported = true;
         DirectRoute.resume(activity);
@@ -120,6 +120,8 @@ public class DirectRouteTest {
         offer("first-password");
         assertTrue(shadowOf(manager).getNetworkCallbacks().isEmpty());
         offer("changed-password");
+        assertTrue(shadowOf(manager).getNetworkCallbacks().isEmpty());
+        shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofSeconds(16));
         assertEquals(1, shadowOf(manager).getNetworkCallbacks().size());
         assertFalse(original.isClosed());
     }

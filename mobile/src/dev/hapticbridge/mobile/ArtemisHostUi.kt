@@ -30,8 +30,8 @@ class ArtemisHostUi(private val activity: Activity, private val actions: Actions
         setContent {
             theme.Theme {
                 Surface(Modifier.fillMaxSize()) {
-                    Column(Modifier.fillMaxSize().padding(horizontal = 20.dp, vertical = 12.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 6.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             EdgeButton({ actions.action("", "dashboard") }) { Text("Back") }
                             Text("Stream to phone", Modifier.weight(1f).padding(start = 12.dp),
@@ -44,7 +44,7 @@ class ArtemisHostUi(private val activity: Activity, private val actions: Actions
                             Action("Streaming profiles") { actions.action("", "profiles") }
                         }
                         var audio by remember { mutableStateOf(preferences.getBoolean("artemisAudio", true)) }
-                        Toggle("Artemis audio", audio) {
+                        Toggle("Play PC audio", audio) {
                             audio = it
                             preferences.edit().putBoolean("artemisAudio", it).apply()
                             ArtemisAudio.enabled = it
@@ -63,7 +63,7 @@ class ArtemisHostUi(private val activity: Activity, private val actions: Actions
                                 contentDescription = "Refresh hosts"
                             }) { Glyph(Mark.Refresh, MaterialTheme.colorScheme.primary) }
                         }
-                        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
+                        Column(Modifier.fillMaxWidth()) {
                             Hint(when (discoveryState) {
                                 1 -> "Searching the local network for Apollo hosts…"
                                 2 -> "Local discovery failed. Check Wi-Fi and refresh."

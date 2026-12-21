@@ -15,8 +15,8 @@ def run(adb, serial, screenshot_dir=None):
     def shell(*args):
         return subprocess.check_output([adb, '-s', serial, 'shell', *map(str, args)], text=True, encoding='utf-8')
 
-    def find(label):
-        for _ in range(12):
+    def find(label, attempts=12):
+        for _ in range(attempts):
             shell('uiautomator', 'dump', '/sdcard/hb-ui.xml')
             xml = shell('cat', '/sdcard/hb-ui.xml')
             if '<hierarchy' not in xml:
@@ -47,7 +47,7 @@ def run(adb, serial, screenshot_dir=None):
 
     def exists(label):
         try:
-            find(label)
+            find(label, 2)
             return True
         except AssertionError:
             return False
@@ -64,8 +64,12 @@ def run(adb, serial, screenshot_dir=None):
     screens = Path(screenshot_dir) if screenshot_dir else None
     shell('am', 'start', '-S', '-W', '-n', PACKAGE + '/dev.hapticbridge.mobile.MainActivity')
     width, height = map(int, re.findall(r'(\d+)x(\d+)', shell('wm', 'size'))[-1])
-    find('Stream to phone')
+    find('Connect')
     screenshot('Android-Play')
+    tap('Connect')
+    find('Manage')
+    screenshot('Android-PC')
+    tap('Done')
     tap('Haptics')
     find('Rendering mode')
     assert not exists('Initialize USB'), 'USB initialization requires a detected, authorized controller'
@@ -76,11 +80,12 @@ def run(adb, serial, screenshot_dir=None):
     find('Sensa HD Hardware-Specific - Profile F  ▾')
     tap('Rendering mode')
     tap('V2 Pro Specific - Profile E')
-    seek('Advanced customization')
-    tap('Advanced customization')
+    seek('Advanced customization  ⌄')
+    tap('Advanced customization  ⌄')
     seek('Grip balance')
     screenshot('Android-Advanced')
-    tap('Advanced customization')
+    shell('input','swipe',width//2,height//4,width//2,height*3//4,350)
+    tap('Advanced customization  ⌃')
     seek('Left grip')
     tap('Left grip')
     find('Selected: Left grip')
@@ -89,18 +94,19 @@ def run(adb, serial, screenshot_dir=None):
     assert find('Play selected').get('enabled') == 'false', 'USB playback must be gated'
     assert not exists('Diagnostics'), 'Diagnostics must remain in Windows'
     tap('Play')
-    find('Stream to phone')
+    seek('Stream to phone')
     tap('Settings')
     find('Export diagnostic report')
-    seek('Tap touchpad to click')
-    tap('Tap touchpad to click')
-    tap('Tap touchpad to click')
+    seek('PlayStation specific buttons')
+    tap('PlayStation specific buttons')
+    tap('PlayStation specific buttons')
     tap('Done')
+    seek('Stream to phone')
     tap('Stream to phone')
-    find('Hosts')
+    seek('Hosts')
     screenshot('Android-Artemis')
-    tap('Artemis audio')
-    tap('Artemis audio')
+    tap('Play PC audio')
+    tap('Play PC audio')
     shell('input', 'keyevent', 'KEYCODE_BACK')
     print('Compose interaction smoke passed')
 

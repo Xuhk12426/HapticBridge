@@ -112,11 +112,9 @@ internal fun CompanionScreen.showArtemisMixer() {
     Choice("Theme",listOf("System","Light","Dark"),prefs.getInt("appearance",0)) { choose("appearance",it) }
     Choice("Accent",listOf("Violet","Blue","Green","Red","Orange","Graphite","Lagoon"),prefs.getInt("accent",6)) { choose("accent",it) }
     Heading("Touchpad and motion")
-    Preference("Tap touchpad to click","tapClick") { tapClick = it }
-    Preference("Virtual Options button","virtualOptions")
+    Preference("PlayStation specific buttons","virtualOptions",true)
     Preference("Gyroscope","gyro",true,main.motion.hasGyroscope()) { main.refreshMotion() }
     Preference("Accelerometer","accel",true,main.motion.hasAccelerometer()) { main.refreshMotion() }
-    Preference("Black touchpad screen","black") { main.refreshBars() }
     var brightness by remember { mutableIntStateOf(prefs.getInt("brightness", 100)) }
     Level("Touchpad brightness",brightness) {
         brightness = it
@@ -144,7 +142,7 @@ internal fun CompanionScreen.showArtemisMixer() {
     Action("Check for updates", state.updateCheck.enabled) { main.checkForUpdates(true) }
 }
 
-@Composable internal fun CompanionScreen.Mixer() {
+@Composable internal fun CompanionScreen.Mixer(expansion: MutableState<Boolean> = remember { mutableStateOf(false) }) {
     val activity = ui as? MainActivity
     var strength by remember { mutableIntStateOf(prefs.getInt("strength", 100)) }
     var left by remember { mutableIntStateOf(prefs.getInt("left",100)) }
@@ -154,12 +152,9 @@ internal fun CompanionScreen.showArtemisMixer() {
         if (activity == null) StreamingService.updateStrength(strength) else activity.setStrength(strength)
         StreamingService.updateGrips(left,right)
     }
-    var advanced by remember { mutableStateOf(prefs.getBoolean("advancedHaptics", false)) }
+    var advanced by expansion
     Level("Haptic strength", strength) { strength = it; applyLevels() }
-    Toggle("Advanced customization", advanced) {
-        advanced = it
-        prefs.edit().putBoolean("advancedHaptics", it).apply()
-    }
+    Action(if (advanced) "Advanced customization  ⌃" else "Advanced customization  ⌄") { advanced = !advanced }
     if (!advanced) return
     Heading("Grip balance")
     Level("Left grip", left) { left = it; applyLevels() }
@@ -256,7 +251,7 @@ internal fun CompanionScreen.showArtemisMixer() {
     }
 }
 
-@Composable internal fun CompanionScreen.RenderingSettings() {
+@Composable internal fun CompanionScreen.RenderingSettings(advanced: Boolean) {
     val modes = remember { RenderingMode.values().toList() }
     val selected = modeIndex
     var dismissed by remember { mutableStateOf(prefs.getString("dismissedRenderingWarning", "")) }
@@ -286,14 +281,6 @@ internal fun CompanionScreen.showArtemisMixer() {
     }
     if (main.needsSensaApproval()) Action("Enable hardware output", main.canChangeSensa(), main::confirmSensa)
     if (modes[selected] == RenderingMode.UNIVERSAL) {
-        var advanced by remember { mutableStateOf(prefs.getBoolean("advancedHaptics", false)) }
-        LaunchedEffect(Unit) {
-            val listener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
-                if (key == "advancedHaptics") advanced = prefs.getBoolean(key, false)
-            }
-            prefs.registerOnSharedPreferenceChangeListener(listener)
-            try { kotlinx.coroutines.awaitCancellation() } finally { prefs.unregisterOnSharedPreferenceChangeListener(listener) }
-        }
         if (advanced && (identified == "V2 Pro" || identified == null && controller == "V2 Pro")) {
             var target by remember { mutableIntStateOf(RenderingMode.preview.ordinal) }
             val targets = dev.kishilab.diagnostics.SensaPreviewTarget.values()

@@ -42,6 +42,13 @@ public sealed class WindowsInterfaceTests
             using (var image = diagnostics.CaptureRenderedFrame() ?? throw new AssertFailedException("Diagnostics did not render."))
                 image.Save(Path.Combine(directory, "Windows-Diagnostics.png"));
             diagnostics.Close();
+            for (int cycle = 0; cycle < 60; cycle++)
+            {
+                dashboard.ShowApolloCommand.Execute(null);
+                Dispatcher.UIThread.RunJobs();
+                dashboard.ShowWirelessCommand.Execute(null);
+                Dispatcher.UIThread.RunJobs();
+            }
             dashboard.ShowApolloCommand.Execute(null);
             for (int i = 0; i < 120; i++)
             {

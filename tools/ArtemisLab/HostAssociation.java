@@ -52,7 +52,7 @@ public final class HostAssociation {
 
     static boolean needsAutomaticAssociation(android.content.Context context, String uuid, X509Certificate apollo) {
         String hapticPin = StreamingService.authenticatedHostPin();
-        return hapticPin != null && uuid != null && apollo != null && storedState(context, uuid, apollo, hapticPin) == StoredState.MISSING;
+        return hapticPin != null && uuid != null && apollo != null && storedState(context, uuid, apollo, hapticPin) != StoredState.READY;
     }
 
     static AssociationTransfer.Transfer createTransfer(String uuid, X509Certificate apollo) throws Exception {

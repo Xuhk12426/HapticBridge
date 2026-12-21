@@ -14,7 +14,6 @@ import android.os.Looper;
 import android.os.SystemClock;
 import org.json.JSONObject;
 import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
 import java.util.Arrays;
 
 /** One system-approved Wi-Fi request per companion service. Credentials expire after 30 seconds. */
@@ -39,7 +38,7 @@ final class DirectRoute {
     private final String fingerprint, token;
     private volatile WirelessReceiver previous, directReceiver;
     private NetworkRequest request;
-    private byte[] pending, lastDigest;
+    private byte[] pending;
     private WirelessReceiver pendingSource;
     private long expires, retryAt;
     private boolean denied, permissionPending, explaining;
@@ -77,26 +76,15 @@ final class DirectRoute {
         return foreground != null && !foreground.isFinishing() && !foreground.isDestroyed();
     }
 
-    private static byte[] digest(byte[] data) {
-        try { return MessageDigest.getInstance("SHA-256").digest(data); }
-        catch (java.security.NoSuchAlgorithmException impossible) { throw new AssertionError(impossible); }
-    }
-
     void offer(WirelessReceiver source, byte[] data) {
         byte[] copy = data.clone();
         Arrays.fill(data, (byte)0);
         main.post(() -> {
-            if (stopped || denied || explaining || permissionPending || source.isClosed() || callback != null || awaiting == this) {
+            if (stopped || denied || failures >= 2 || explaining || permissionPending || source.isClosed() || callback != null || awaiting == this) {
                 Arrays.fill(copy, (byte)0);
                 return;
             }
             discardPending();
-            byte[] offerDigest = digest(copy);
-            if (!Arrays.equals(lastDigest, offerDigest)) {
-                lastDigest = offerDigest;
-                failures = 0;
-                retryAt = 0;
-            }
             pending = copy;
             pendingSource = source;
             expires = SystemClock.elapsedRealtime() + OFFER_LIFETIME;
@@ -239,7 +227,7 @@ final class DirectRoute {
     }
 
     boolean switching() { return switching; }
-    String target(WirelessReceiver receiver) {
+    synchronized String target(WirelessReceiver receiver) {
         Network route = network;
         if (route == null || !routeReady) return null;
         directReceiver = receiver;
@@ -257,13 +245,13 @@ final class DirectRoute {
         Network route = network;
         if (stopped || route == null || !manager.bindProcessToNetwork(route)) return false;
         switching = false;
-        failures = 0;
+        // A brief authenticated session must not reset the service retry budget.
         stage = "Direct connection established · PC hotspot";
         SessionEvents.add(SessionEvents.Event.DIRECT_VERIFIED);
         return true;
     }
 
-    void fallback() { if (network != null || switching || callback != null) release(true); }
+    synchronized void fallback() { if (network != null || switching || callback != null) release(true); }
 
     private synchronized void release(boolean retry) {
         explaining = false;

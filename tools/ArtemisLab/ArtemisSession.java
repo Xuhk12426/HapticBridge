@@ -156,6 +156,11 @@ public final class ArtemisSession implements InputManager.InputDeviceListener {
                     showAssociationFailure(parent, outcome, intent, uuid, apollo, connection, retryable);
                     return;
                 }
+                String verification = HostAssociation.launchError(parent, uuid, apollo);
+                if (verification != null) {
+                    showAssociationFailure(parent, verification, intent, uuid, apollo, connection, false);
+                    return;
+                }
                 message(parent, "Apollo host verified. Starting gameplay.");
                 launch(parent, intent, uuid, apollo);
             });
