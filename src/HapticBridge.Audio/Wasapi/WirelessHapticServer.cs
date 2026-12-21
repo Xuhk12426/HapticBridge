@@ -107,6 +107,19 @@ public sealed class WirelessHapticServer : IAsyncDisposable
         Latency.Renderer = metadata.Renderer;
     }
 
+    private sealed record CaptureRoute(string Id, CancellationToken Lifetime);
+    private volatile CaptureRoute? _route;
+
+    public async Task<int> PlayEndpointCueAsync(WirelessDiagnosticCue cue, CancellationToken stop)
+    {
+        var route = _route;
+        if (route is null || !HapticCaptureActive)
+            throw new InvalidOperationException(Error ?? "Waiting for virtual DualSense WASAPI capture.");
+        using var linked = CancellationTokenSource.CreateLinkedTokenSource(stop, route.Lifetime);
+        linked.Token.ThrowIfCancellationRequested();
+        return await WasapiTestSignal.PlayGripTestAsync(route.Id, cue, linked.Token).ConfigureAwait(false);
+    }
+
     public bool HapticCaptureActive => _paired && _capture.Status.State == HapticCaptureState.Capturing;
     private PhoneConnection? _connectedPhone;
     public bool IsPaired => _paired;
@@ -206,7 +219,15 @@ public sealed class WirelessHapticServer : IAsyncDisposable
                 AudioEndpointModel endpoint = findEndpoint();
                 _status = connected;
                 _error = null;
-                await _capture.StartAsync(endpoint, submit, stop).ConfigureAwait(false);
+                using var lifetime = CancellationTokenSource.CreateLinkedTokenSource(stop);
+                if (endpoint.EndpointType == AudioEndpointType.VirtualDualSense && endpoint.IsActive)
+                    _route = new CaptureRoute(endpoint.Id, lifetime.Token);
+                try { await _capture.StartAsync(endpoint, submit, stop).ConfigureAwait(false); }
+                finally
+                {
+                    _route = null;
+                    lifetime.Cancel();
+                }
                 if (!stop.IsCancellationRequested)
                     _error = "Haptic capture stopped. Retrying.";
             }

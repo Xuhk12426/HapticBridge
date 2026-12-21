@@ -16,6 +16,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -51,7 +52,8 @@ internal class CompanionScreen(val ui: Activity) {
     fun explainRoute(ready: Runnable) { explanation = ready }
     private var page by mutableIntStateOf(0)
     private var session by mutableStateOf<Session?>(null)
-    private var stages by mutableStateOf(emptyList<String>())
+    private data class Stage(val title:String, val detail:String, val done:Boolean, val error:Boolean=false, val busy:Boolean=false)
+    private var stages by mutableStateOf(emptyList<Stage>())
     private var controller = false
     internal var modeIndex by mutableIntStateOf(RenderingMode.selected.ordinal)
         private set
@@ -120,11 +122,15 @@ internal class CompanionScreen(val ui: Activity) {
 
     fun preparationStatus(windows: Boolean, attached: Boolean, input: Boolean, virtual: Boolean, haptics: Boolean,
                           failure: String?, calibrating: Boolean, calibration: String, ready: Boolean) {
-        stages = listOf(if (windows) "PC connected" else "Waiting for Windows",
-            if (input) "Input ready" else if (attached) "Waiting for input" else "Waiting for USB",
-            if (virtual) "DualSense acquired" else "Waiting for virtual DualSense",
-            if (haptics) "Haptics initialized" else if (failure != null) "USB setup failed" else "Preparing USB haptics",
-            if (calibrating) "Measuring motion…" else "Motion check complete", if (ready) "Ready" else "").filter { it.isNotEmpty() }
+        val calibrated = calibration.startsWith("Calibration accepted")
+        stages = listOf(
+            Stage("Windows",if (windows) "Connected" else "Waiting",windows),
+            Stage("Controller",if (input) "Input ready" else if (attached) "Waiting for input" else "Waiting for USB",input),
+            Stage("Virtual DualSense",if (virtual) "Acquired" else "Waiting",virtual),
+            Stage("USB haptics",when { haptics -> "Initialized"; failure != null -> "Failed"; attached -> "Initializing"; else -> "Waiting" },
+                haptics,!haptics && failure != null,attached && !haptics && failure == null),
+            Stage("Motion · optional",when { calibrating -> "Measuring"; calibrated -> "Complete"; else -> "Skipped" },
+                calibrated && !calibrating,false,calibrating))
     }
     fun render(ready: Boolean, host: String, network: String, physical: String,
                features: String, requirement: String, otg: OtgReadiness, permission: PlaybackSession.Permission) {
@@ -208,7 +214,10 @@ internal class CompanionScreen(val ui: Activity) {
                                             }
                                             "Haptic mixer" -> Mixer()
                                             "Latency" -> Timing()
-                                            "Game audio" -> AudioSettings()
+                                            "Game audio" -> {
+                                                AudioToggle("PC audio","standaloneAudio",prefs.getBoolean("audio", false)) { ListeningAudio.enabled = it }
+                                                AudioSettings()
+                                            }
                                             "Streaming setup" -> {
                                                 Hint("Start Apollo in Remote play on Windows. Connect to that PC, then open Artemis and enter its PIN in Apollo.")
                                                 Hint("Integrated streaming is experimental. Physical haptic output remains unverified.")
@@ -346,11 +355,42 @@ internal class CompanionScreen(val ui: Activity) {
     fun latency() = show("Latency")
     fun connected() = root(true) { TouchPanel(session?.features.orEmpty()) }
     fun loading() = root {
-        Column(Modifier.verticalScroll(rememberScrollState()).padding(24.dp), verticalArrangement = Arrangement.spacedBy(15.dp)) {
-            Heading("Preparing controller")
-            LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
-            stages.forEach { Hint(it) }
-            Action("Cancel", action = main::showDashboard)
+        val palette = MaterialTheme.colorScheme
+        val wide = LocalConfiguration.current.let { it.screenWidthDp > 550 && it.screenWidthDp > it.screenHeightDp }
+        val finished = stages.take(4).count { it.done }
+        @Composable fun Hero() {
+            Column(horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(10.dp)) {
+                AndroidView(factory={LocalControllerDrawing(main).apply { accent(palette.primary.toArgb()) }},
+                    modifier=Modifier.fillMaxWidth().height(if(wide) 90.dp else 126.dp))
+                Text("Starting your session",style=MaterialTheme.typography.titleLarge,fontWeight=FontWeight.Bold)
+                LinearProgressIndicator(progress={finished/4f},modifier=Modifier.fillMaxWidth(.84f))
+            }
+        }
+        @Composable fun Steps() {
+            Surface(shape=RoundedCornerShape(18.dp),color=palette.surfaceContainer) {
+                Column(Modifier.padding(14.dp),verticalArrangement=Arrangement.spacedBy(12.dp)) {
+                    stages.forEach { stage ->
+                        val tint = when { stage.error -> palette.error; stage.done -> palette.primary; else -> palette.onSurfaceVariant }
+                        Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
+                            if(stage.busy) CircularProgressIndicator(Modifier.size(16.dp),strokeWidth=2.dp)
+                            else Text(when { stage.done -> "✓"; stage.error -> "!"; stage.detail=="Skipped" -> "–"; else -> "○" },
+                                Modifier.width(16.dp),color=tint,fontWeight=FontWeight.Bold)
+                            Text(stage.title,Modifier.weight(1f).padding(start=8.dp),style=MaterialTheme.typography.bodyMedium)
+                            Text(stage.detail,color=tint,style=MaterialTheme.typography.labelLarge)
+                        }
+                    }
+                }
+            }
+        }
+        Column(Modifier.fillMaxSize().padding(16.dp),horizontalAlignment=Alignment.CenterHorizontally) {
+            Column(Modifier.weight(1f).widthIn(max=820.dp).verticalScroll(rememberScrollState()),
+                verticalArrangement=Arrangement.spacedBy(18.dp,Alignment.CenterVertically)) {
+                if(wide) Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(20.dp)) {
+                    Box(Modifier.weight(.9f)) { Hero() }
+                    Box(Modifier.weight(1.1f)) { Steps() }
+                } else { Hero(); Steps() }
+            }
+            EdgeButton(main::showDashboard,Modifier.padding(top=8.dp).widthIn(min=150.dp)) { Text("Cancel") }
         }
     }
 

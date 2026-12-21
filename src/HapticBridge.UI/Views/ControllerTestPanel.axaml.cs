@@ -119,13 +119,19 @@ public partial class ControllerTestPanel : UserControl
             WirelessPanel?.StopTest();
             _audio?.Cancel();
         }
-        _testActionsAvailable = HapticActions.IsEnabled = status.CanPlayWirelessTests;
+        bool direct = CueRoute.SelectedIndex == 1;
+        string? issue = direct ? null : WirelessPanel?.EndpointIssue;
+        CueRoute.IsEnabled = !status.Generating;
+        _testActionsAvailable = status.CanPlayWirelessTests;
+        HapticActions.IsEnabled = status.Generating || (_testActionsAvailable && issue is null && _audio is null);
         LeftPeak.Value = status.LeftPeak;
         RightPeak.Value = status.RightPeak;
-        Update(HapticStatus, status.Generating ? "Cue generating · meters show PCM sent"
+        Update(HapticStatus, status.Generating ? (direct ? "Direct wireless · generating PCM" : "DualSense playback · meters show PCM sent")
+            : status.Paired && issue != null ? issue
+            : !direct && status.Paired && WirelessPanel?.TestMessage is { } message ? message
             : status.CanPlayWirelessTests ? "Meters show PCM sent · Mobile playback unconfirmed"
             : status.Paired ? "Waiting for the controller to test haptics" : "Connect Mobile to test wireless haptics");
-        AudioButton.IsEnabled = status.CanPlayWirelessTests && status.Listening && _audio is null;
+        AudioButton.IsEnabled = !status.Generating && status.CanPlayWirelessTests && status.Listening && _audio is null;
         Update(AudioStatus, _audioError ?? status.AudioError ??
             (status.Listening ? "Game audio enabled · volume on Mobile" : "Game audio off"));
     }
@@ -144,8 +150,8 @@ public partial class ControllerTestPanel : UserControl
 
     private void PlayCue(object? sender, RoutedEventArgs args)
     {
-        if (sender is Button { Tag: string value } &&
-            Enum.TryParse<WirelessDiagnosticCue>(value, out var cue)) WirelessPanel?.PlayCue(cue);
+        if (_audio is null && sender is Button { Tag: string value } &&
+            Enum.TryParse<WirelessDiagnosticCue>(value, out var cue)) WirelessPanel?.PlayCue(cue, CueRoute.SelectedIndex == 1);
     }
 
     private async void PlayAudio(object? sender, RoutedEventArgs args)

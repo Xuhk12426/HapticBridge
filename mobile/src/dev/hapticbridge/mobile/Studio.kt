@@ -119,30 +119,33 @@ import kotlinx.coroutines.delay
             delay(750)
         }
     }
-    Column(Modifier.fillMaxSize().padding(horizontal = 12.dp)) {
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            EdgeButton({ show("Settings") }) { Text("Settings") }
-            EdgeButton(main::showDashboard) { Text("Home") }
-            EdgeButton({ show("Disconnect?") }) { Text("Disconnect") }
-            if (battery in 0..100) Hint("$battery%")
-        }
-        AudioToggle("PC audio", "standaloneAudio", prefs.getBoolean("audio", false)) { ListeningAudio.enabled = it }
-        if (ListeningAudio.enabled) AudioSettings()
-        Hint(status)
-        Hint(timing)
-        key(pad) {
-            Box(Modifier.fillMaxWidth().weight(1f)) {
-                AndroidView(factory = { pad }, modifier = Modifier.matchParentSize()
-                    .background(MaterialTheme.colorScheme.surfaceContainer,RoundedCornerShape(14.dp)))
-                GripMeters(true)
-            }
-        }
-        key(pad, prefs.getBoolean("virtualOptions",true)) { Row(Modifier.fillMaxWidth()) {
-            @Composable fun RowScope.padKey(label: String, mask: Int, special: Boolean) {
-                AndroidView(modifier = Modifier.weight(1f).height(58.dp),factory = { context ->
-                    android.widget.Button(context).apply {
-                        text = label
-                        isAllCaps = false
+    val palette = MaterialTheme.colorScheme
+    val wide = LocalConfiguration.current.let { it.screenWidthDp >= 570 && it.screenWidthDp > it.screenHeightDp }
+    val extras = prefs.getBoolean("virtualOptions",true)
+    @Composable fun padKey(label: String, mask: Int, special: Boolean, modifier: Modifier) {
+        val fill = palette.surfaceContainer.toArgb()
+        val outline = palette.outlineVariant.toArgb()
+        val pressed = palette.primaryContainer.toArgb()
+        key(pad, label, fill) {
+            AndroidView(modifier = modifier.height(52.dp),factory = { context ->
+                android.widget.Button(context, null, 0).apply {
+                    text = label
+                    isAllCaps = false
+                    gravity = android.view.Gravity.CENTER
+                    setTypeface(typeface, android.graphics.Typeface.BOLD)
+                    textSize = 14f
+                    setTextColor(accent)
+                    setPadding(0,0,0,0)
+                    val density = resources.displayMetrics.density
+                    fun skin(color: Int, line: Int) = android.graphics.drawable.GradientDrawable().apply {
+                        cornerRadius = 12 * density
+                        setColor(color)
+                        setStroke(density.toInt().coerceAtLeast(1),line)
+                    }
+                    background = android.graphics.drawable.StateListDrawable().apply {
+                        addState(intArrayOf(android.R.attr.state_pressed),skin(pressed,accent))
+                        addState(intArrayOf(),skin(fill,outline))
+                    }
                         setOnClickListener {
                             main.reports().panelButton(mask,special,true,if (LiveLatency.INSTANCE.enabled(1)) System.nanoTime() else 0,-1)
                             if (special && mask == 2) pad.flashClick()
@@ -160,16 +163,57 @@ import kotlinx.coroutines.delay
                             }
                             true
                         }
+                }
+            })
+        }
+    }
+    Box(Modifier.fillMaxSize()) {
+        GripMeters(true)
+        Column(Modifier.fillMaxSize().padding(horizontal = 12.dp, vertical = 6.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text("●  " + status.ifBlank { "Connected" } + if (battery >= 0) "   $battery%" else "",
+                    Modifier.align(Alignment.CenterVertically).padding(end = 4.dp),
+                    color = palette.primary,style = MaterialTheme.typography.labelLarge)
+                EdgeButton({ show("Game audio") }) { Text(if (ListeningAudio.enabled) "Audio on" else "Audio off") }
+                EdgeButton({ show("Settings") }) { Text("Settings") }
+                EdgeButton(main::showDashboard) { Text("Home") }
+                EdgeButton({ show("Disconnect?") }) { Text("Disconnect") }
+            }
+            Row(Modifier.fillMaxWidth().weight(1f),verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+                if (wide && extras) Column(Modifier.width(84.dp),verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    padKey("Create",0x1000,false,Modifier.fillMaxWidth())
+                    padKey("PS",1,true,Modifier.fillMaxWidth())
+                }
+                Box(Modifier.weight(1f).fillMaxHeight().background(palette.surfaceContainer,RoundedCornerShape(16.dp))
+                    .border(1.dp,palette.outlineVariant,RoundedCornerShape(16.dp))) {
+                    Canvas(Modifier.matchParentSize()) {
+                        val pitch = 18.dp.toPx()
+                        for (x in 1 until (size.width/pitch).toInt())
+                            for (y in 1 until (size.height/pitch).toInt())
+                                drawCircle(palette.primary.copy(alpha=.17f),1.dp.toPx(),androidx.compose.ui.geometry.Offset(x*pitch,y*pitch))
                     }
-                })
+                    Text("Touchpad",Modifier.padding(12.dp),style=MaterialTheme.typography.labelMedium,color=palette.onSurfaceVariant)
+                    AndroidView(factory = { pad },modifier = Modifier.matchParentSize())
+                }
+                if (wide) Column(Modifier.width(84.dp),verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (extras) padKey("Options",0x2000,false,Modifier.fillMaxWidth())
+                    padKey("Pad click",2,true,Modifier.fillMaxWidth())
+                }
             }
-            if (prefs.getBoolean("virtualOptions",true)) {
-                padKey("Create",0x1000,false)
-                padKey("PS",1,true)
-                padKey("Options",0x2000,false)
+            if (!wide) Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(5.dp)) {
+                if (extras) {
+                    padKey("Create",0x1000,false,Modifier.weight(1f))
+                    padKey("PS",1,true,Modifier.weight(1f))
+                    padKey("Options",0x2000,false,Modifier.weight(1f))
+                }
+                padKey("Pad click",2,true,Modifier.weight(1f))
             }
-            padKey("Pad click",2,true)
-        } }
+            if (timing.isNotBlank()) Text(timing, style=MaterialTheme.typography.labelSmall,maxLines=2,
+                modifier=Modifier.clickable { show("Latency") })
+        }
     }
 }
 

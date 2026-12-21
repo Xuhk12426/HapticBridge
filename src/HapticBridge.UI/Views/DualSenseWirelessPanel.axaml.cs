@@ -582,16 +582,45 @@ public partial class DualSenseWirelessPanel : UserControl
         var server = _server;
         var peaks = server?.HapticPeaks ?? default;
         return new(server is not null, server?.IsPaired == true, _mode == WirelessMode.Standalone && (server is not null || _bridge is not null), _bridge?.IsConnected == true,
-            _mobileController, _cues?.IsActive == true, peaks.Left, peaks.Right,
+            _mobileController, _endpointCue != null || _cues?.IsActive == true, peaks.Left, peaks.Right,
             server?.ListeningEndpoint is not null && server.ListeningError is null, server?.ListeningError);
     }
 
-    internal void PlayCue(WirelessDiagnosticCue cue)
+    private CancellationTokenSource? _endpointCue;
+    internal string? TestMessage { get; private set; }
+    internal string? EndpointIssue => _server?.HapticCaptureActive == true ? null :
+        _server?.Error ?? "Waiting for the virtual DualSense audio endpoint and WASAPI capture.";
+
+    internal async void PlayCue(WirelessDiagnosticCue cue, bool direct = false)
     {
-        if (TestStatus().CanPlayWirelessTests) _cues?.Play(cue);
+        var server = _server;
+        var status = TestStatus();
+        if (server is null || !status.CanPlayWirelessTests || status.Generating) return;
+        TestMessage = null;
+        if (direct) { _cues?.Play(cue); return; }
+        // Invalidate a queued direct request even before its worker marks it active.
+        _cues?.Stop();
+        if (_cues?.IsActive == true) return;
+        using var stop = _endpointCue = new CancellationTokenSource();
+        try
+        {
+            var frames = await server.PlayEndpointCueAsync(cue, stop.Token);
+            TestMessage = $"{frames} frames written to DualSense · check PCM meters and grips";
+        }
+        catch (OperationCanceledException) { TestMessage = "Endpoint test stopped"; }
+        catch (Exception error) { TestMessage = $"Endpoint test unavailable · {error.Message}"; }
+        finally
+        {
+            if (_server != server) TestMessage = null;
+            _endpointCue = null;
+        }
     }
 
-    internal void StopTest() => _cues?.Stop();
+    internal void StopTest()
+    {
+        _endpointCue?.Cancel();
+        _cues?.Stop();
+    }
 
     internal Task<int> PlayAudioTestAsync(CancellationToken stop)
     {

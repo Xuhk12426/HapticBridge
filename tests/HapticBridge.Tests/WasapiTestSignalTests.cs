@@ -10,6 +10,28 @@ namespace HapticBridge.Tests;
 public sealed class WasapiTestSignalTests
 {
     [TestMethod]
+    public void EndpointCuesMatchDirectPcmAndKeepFrontSilent()
+    {
+        foreach (var cue in Enum.GetValues<WirelessDiagnosticCue>())
+        foreach (var bits in new[] {16,32})
+        {
+            var format = new WasapiMixFormat(48000,4,bits,bits,bits/2,0x33,
+                bits == 16 ? WasapiSampleEncoding.Pcm : WasapiSampleEncoding.Float);
+            var source = MemoryMarshal.Cast<byte,short>(WirelessHapticCueSource.BuildCue(cue));
+            var output = WasapiTestSignal.BuildGripTest(format,cue);
+            for (int i = 0; i < source.Length * 2; i++)
+            {
+                int expected = i % 4 < 2 ? 0 : source[i / 4 * 2 + i % 2];
+                float actual = bits == 16 ? MemoryMarshal.Cast<byte,short>(output)[i] :
+                    MemoryMarshal.Cast<byte,float>(output)[i] * 32768;
+                if (actual != expected) Assert.Fail($"{cue} sample {i}");
+            }
+            Assert.ThrowsExactly<NotSupportedException>(() =>
+                WasapiTestSignal.BuildGripTest(format with { Channels = 2 }, cue));
+        }
+    }
+
+    [TestMethod]
     public void ButtonGateRequiresReleaseAndThePromptedButton()
     {
         var gate = new ButtonPressGate(DualSenseTestButtons.Cross, DualSenseTestButtons.Cross);

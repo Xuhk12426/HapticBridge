@@ -28,6 +28,10 @@
             </Grid>
             <TextBlock Classes="copy" x:Name="Connection" Text="Mobile disconnected" Margin="0,0,0,8" />
             <TextBlock Text="Grip tests" Classes="section" Margin="0,12,0,6" />
+            <ComboBox x:Name="CueRoute" SelectedIndex="0" Margin="0,0,0,8" AutomationProperties.Name="Grip test route">
+                <ComboBoxItem Content="End-to-end · DualSense audio (WASAPI)" />
+                <ComboBoxItem Content="Direct wireless · bypass Windows capture" />
+            </ComboBox>
             <WrapPanel x:Name="HapticActions" IsEnabled="False">
                 <Button Content="Left grip" Tag="Left" Click="PlayCue" />
                 <Button Content="Right grip" Tag="Right" Click="PlayCue" />

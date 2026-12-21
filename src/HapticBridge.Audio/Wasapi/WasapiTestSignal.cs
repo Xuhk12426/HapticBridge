@@ -26,6 +26,26 @@ public static partial class WasapiTestSignal
     public static Task<int> PlayAsync(string endpointId, bool dualSense, CancellationToken stop) =>
         PlayAsync(endpointId, format => BuildPattern(format, dualSense), stop);
 
+    internal static Task<int> PlayGripTestAsync(string endpointId, WirelessDiagnosticCue cue, CancellationToken stop)
+        => PlayAsync(endpointId, format => BuildGripTest(format, cue), stop);
+
+    internal static byte[] BuildGripTest(WasapiMixFormat format, WirelessDiagnosticCue cue)
+    {
+        ValidateFormat(format, true);
+        var source = MemoryMarshal.Cast<byte, short>(WirelessHapticCueSource.BuildCue(cue));
+        byte[] output = new byte[source.Length / 2 * format.BlockAlign];
+        var pcm = MemoryMarshal.Cast<byte, short>(output);
+        var floats = MemoryMarshal.Cast<byte, float>(output);
+        for (int i = 0; i < source.Length; i++)
+        {
+            int channel = GripChannel(i % 2 == 0 ? DualSenseGrip.Left : DualSenseGrip.Right);
+            int index = i / 2 * format.Channels + channel;
+            if (format.Encoding == WasapiSampleEncoding.Float) floats[index] = source[i] / 32768f;
+            else pcm[index] = source[i];
+        }
+        return output;
+    }
+
     public static Task<int> PlayHapticCueAsync(string endpointId, DualSenseHapticCue cue, DualSenseGrip grip,
         CancellationToken stop) => PlayAsync(endpointId, format => BuildHapticCue(format, cue, grip), stop);
 
