@@ -22,6 +22,18 @@ import dev.kishilab.diagnostics.GameplayCue
 import kotlinx.coroutines.delay
 
 @Composable internal fun CompanionScreen.HapticsPage() {
+    val drawing = remember { LocalControllerDrawing(main) }
+    val ink = MaterialTheme.colorScheme.primary
+    AndroidView(
+        factory = { drawing },
+        modifier = Modifier.fillMaxWidth().height(if (LocalConfiguration.current.screenHeightDp < 480) 108.dp else 144.dp),
+        update = { it.accent(ink.toArgb()) })
+    LaunchedEffect(drawing) {
+        while (true) {
+            drawing.display(main.reports().physicalState())
+            kotlinx.coroutines.delay(50)
+        }
+    }
     Heading("Rendering")
     val expansion = remember { mutableStateOf(false) }
     RenderingSettings(expansion.value)

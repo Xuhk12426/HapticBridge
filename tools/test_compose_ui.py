@@ -36,7 +36,7 @@ def run(adb, serial, screenshot_dir=None):
         node = find(label)
         x1, y1, x2, y2 = map(int, re.findall(r'\d+', node.get('bounds')))
         shell('input', 'tap', (x1+x2)//2, (y1+y2)//2)
-        print('Tapped', label, flush=True)
+        print('Tapped', ascii(label), flush=True)
         time.sleep(0.45)
 
     def screenshot(name):
@@ -65,6 +65,7 @@ def run(adb, serial, screenshot_dir=None):
     shell('am', 'start', '-S', '-W', '-n', PACKAGE + '/dev.hapticbridge.mobile.MainActivity')
     width, height = map(int, re.findall(r'(\d+)x(\d+)', shell('wm', 'size'))[-1])
     find('Connect')
+    assert not exists('DualSense controller input diagram and local touchpad')
     screenshot('Android-Play')
     tap('Connect')
     find('Manage')
@@ -74,6 +75,7 @@ def run(adb, serial, screenshot_dir=None):
     find('Rendering mode')
     assert not exists('Initialize USB'), 'USB initialization requires a detected, authorized controller'
     assert not exists('Disconnect USB'), 'USB disconnect requires a local session'
+    find('DualSense controller input diagram and local touchpad')
     screenshot('Android-Haptics')
     tap('Rendering mode')
     tap('Sensa HD Hardware-Specific - Profile F')
@@ -91,6 +93,7 @@ def run(adb, serial, screenshot_dir=None):
     find('Selected: Left grip')
     tap('Right grip')
     find('Selected: Right grip')
+    seek('Play selected')
     assert find('Play selected').get('enabled') == 'false', 'USB playback must be gated'
     assert not exists('Diagnostics'), 'Diagnostics must remain in Windows'
     tap('Play')
