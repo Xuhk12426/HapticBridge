@@ -51,9 +51,41 @@ begin
     '-NoProfile -NonInteractive -Command "' + Command + '"', '', SW_HIDE, ewWaitUntilTerminated, Code) and (Code = 0);
 end;
 
-function HasDesktop: Boolean;
+function HasStableFramework(Root, FrameworkName, RequiredFile: String): Boolean;
+var Search: TFindRec; Base, VersionDir, Patch: String;
 begin
-  Result := PowerCheck('$r=& (Join-Path $env:ProgramFiles ''dotnet\dotnet.exe'') --list-runtimes; if ($r -match ''^Microsoft\.NETCore\.App 10\.0\.[0-9]+ \['') {foreach ($v in $r) {if ($v -match ''^Microsoft\.WindowsDesktop\.App (10\.0\.[0-9]+) \[(.+)\]$'' -and (Test-Path -LiteralPath (Join-Path (Join-Path $Matches[2] $Matches[1]) ''System.Windows.Forms.dll''))) {exit 0}}}; exit 1');
+  Result := False;
+  Base := Root + '\shared\' + FrameworkName + '\';
+  if FindFirst(Base + '10.0.*', Search) then begin
+    try
+      repeat
+        Patch := Copy(Search.Name, 6, Length(Search.Name));
+        VersionDir := Base + Search.Name + '\';
+        if (Copy(Search.Name, 1, 5) = '10.0.') and (StrToIntDef(Patch, -1) >= 0) and
+           (IntToStr(StrToIntDef(Patch, -1)) = Patch) and
+           FileExists(VersionDir + RequiredFile) and
+           FileExists(VersionDir + FrameworkName + '.deps.json') and
+           FileExists(VersionDir + FrameworkName + '.runtimeconfig.json') then begin
+          Result := True;
+          Log('Detected ' + FrameworkName + ' ' + Search.Name);
+          exit;
+        end;
+      until not FindNext(Search);
+    finally
+      FindClose(Search);
+    end;
+  end;
+end;
+
+function HasDesktop: Boolean;
+var Root: String;
+begin
+  { Use the x64 installation root even when Setup inherited a 32-bit environment. }
+  if not RegQueryStringValue(HKLM64, 'SOFTWARE\dotnet\Setup\InstalledVersions\x64', 'InstallLocation', Root) then
+    Root := ExpandConstant('{commonpf64}\dotnet');
+  Result := FileExists(Root + '\dotnet.exe') and
+    HasStableFramework(Root, 'Microsoft.NETCore.App', 'coreclr.dll') and
+    HasStableFramework(Root, 'Microsoft.WindowsDesktop.App', 'System.Windows.Forms.dll');
 end;
 
 function NextButtonClick(Page: Integer): Boolean;
@@ -94,7 +126,7 @@ begin
   SafeName := FileName;
   StringChangeEx(SafeName, '''', '''''', True);
   if not PowerCheck('$p=''' + SafeName + '''; $s=Get-AuthenticodeSignature -LiteralPath $p; ' +
-    'if ($s.Status -eq ''Valid'' -and $s.SignerCertificate.Subject -match ''^CN=Microsoft Corporation,'' -and ' +
+    'if ($s.Status -eq ''Valid'' -and $s.SignerCertificate.Subject -match ''^CN=(?:\.NET|Microsoft Corporation),\s*O=Microsoft Corporation,'' -and ' +
     '(Get-FileHash -Algorithm SHA512 -LiteralPath $p).Hash -eq ''a5502261c25ba163f35bca7d50611c195e78b8797b16c5bbf2203fbdfff92c0275d36838a3200c08443d2d23a2f6a867c58093d5c239a60dd798a6596df4dc13'') {exit 0}; exit 1') then begin
     Result := 'Microsoft signature or SHA-512 verification failed. Nothing was opened. Check Windows trust and retry.';
     exit;

@@ -6,16 +6,16 @@
 
 HapticBridge turns an Android phone and compatible Razer Kishi controller into a wireless DualSense for PC gaming. VIIPER exposes an audio-capable virtual DualSense to Windows so compatible games can generate their own dedicated haptic waveforms. HapticBridge forwards those waveforms to Android instead of deriving vibration from ordinary game audio.
 
-**Current stable release: 2.6.3 · Maintenance mode**
+**Current stable release: 2.6.4 · Maintenance mode**
 
-**2.6.4 installation candidate • not published.** The planned recommended Windows 11 x64 download is HapticBridge-2.6.4-Setup-x64.exe. It checks for .NET Desktop Runtime 10 x64 before opening PC Setup. The portable ZIP remains the advanced alternative. [Candidate guide and limitations](docs/RELEASE_2.6.4.md). The links below are for the published 2.6.3 release.
+**2.6.4 installation maintenance:** the recommended Windows x64 installer detects the required .NET Desktop Runtime and offers approved dependency installation. The portable ZIP remains an advanced alternative. [Setup and qualification](docs/RELEASE_2.6.4.md).
 
 > [!IMPORTANT]
 > **Portable ZIP prerequisite — install .NET 10 Desktop Runtime (Windows x64) BEFORE launching HapticBridge.** [Official Microsoft download](https://dotnet.microsoft.com/en-us/download/dotnet/10.0). Select **.NET Desktop Runtime 10.x → Windows → x64** (not just the .NET Runtime or ASP.NET Core Runtime). The Windows ZIP does not bundle .NET; PC Setup cannot open until the runtime is installed.
 
-[Windows x64 ZIP](https://github.com/Xuhk12426/HapticBridge/releases/download/v2.6.3/HapticBridge-2.6.3-Windows-x64.zip) · [Android ARM64 APK](https://github.com/Xuhk12426/HapticBridge/releases/download/v2.6.3/HapticBridge-Mobile-2.6.3-arm64-v8a.apk) · [All downloads and other Android ABIs](https://github.com/Xuhk12426/HapticBridge/releases/tag/v2.6.3)
+[Recommended Windows x64 installer](https://github.com/Xuhk12426/HapticBridge/releases/download/v2.6.4/HapticBridge-2.6.4-Setup-x64.exe) · [Portable Windows x64 ZIP](https://github.com/Xuhk12426/HapticBridge/releases/download/v2.6.4/HapticBridge-2.6.4-Windows-x64.zip) · [Android ARM64 APK](https://github.com/Xuhk12426/HapticBridge/releases/download/v2.6.4/HapticBridge-Mobile-2.6.4-arm64-v8a.apk) · [All downloads and other Android ABIs](https://github.com/Xuhk12426/HapticBridge/releases/tag/v2.6.4)
 
-[Release notes and installation warnings](docs/RELEASE_2.6.3.md) · [PC Setup](docs/PC_SETUP.md) · [SHA-256 checksums](https://github.com/Xuhk12426/HapticBridge/releases/download/v2.6.3/SHA256SUMS.txt) · [Corresponding source](https://github.com/Xuhk12426/HapticBridge/releases/download/v2.6.3/HapticBridge-2.6.3-Corresponding-Source.zip) · [2.6.2 screenshots](https://github.com/Xuhk12426/HapticBridge/releases/download/v2.6.2/HapticBridge-2.6.2-Screenshots.zip) · [Qualification report](https://github.com/Xuhk12426/HapticBridge/releases/download/v2.6.3/HapticBridge-2.6.3-Qualification.md)
+[Release notes and installation warnings](docs/RELEASE_2.6.4.md) · [PC Setup](docs/PC_SETUP.md) · [SHA-256 checksums](https://github.com/Xuhk12426/HapticBridge/releases/download/v2.6.4/SHA256SUMS.txt) · [Corresponding source](https://github.com/Xuhk12426/HapticBridge/releases/download/v2.6.4/HapticBridge-2.6.4-Corresponding-Source.zip) · [2.6.2 screenshots](https://github.com/Xuhk12426/HapticBridge/releases/download/v2.6.2/HapticBridge-2.6.2-Screenshots.zip) · [Qualification report](https://github.com/Xuhk12426/HapticBridge/releases/download/v2.6.4/HapticBridge-2.6.4-Qualification.md)
 
 ## 2.6.3 — PC Setup maintenance update
 
@@ -130,7 +130,7 @@ These are my earlier hands-on tests, not new 2.6.1 physical tests. The gameplay 
 
 **Requirements:** Windows 11 x64, .NET 10 Desktop Runtime, VIIPER/USB-IP setup; Android 10 or newer with USB host/OTG; shared local network.
 
-1. Install the [Microsoft .NET 10 Desktop Runtime (Windows x64)](https://dotnet.microsoft.com/en-us/download/dotnet/10.0) **before launching**. Extract the complete Windows ZIP, launch HapticBridge, open **PC Setup**, and explicitly approve missing VIIPER/USB/IP components. Restart if requested and refresh status. Administrator approval may be required.
+1. Run the recommended Windows x64 installer as your normal user; approve .NET Desktop Runtime and required VIIPER/USB-IP installation if missing. Portable ZIP users must first install the [Microsoft .NET 10 Desktop Runtime (Windows x64)](https://dotnet.microsoft.com/en-us/download/dotnet/10.0), extract the complete ZIP and open PC Setup. Restart Windows if requested, then refresh.
 2. Install the matching Android APK (ARM64 is common on phones). Open both apps on the same local network or PC hotspot.
 3. Select the PC in Android Play, enter the six-digit PIN on Windows and confirm the match on the phone.
 4. Attach the Kishi and grant USB access. Enable OTG if required. Retry USB access or initialization if prompted.
@@ -166,7 +166,7 @@ Windows uses the project's established self-signed certificate, so Windows may r
 
 The live loopback is host evidence, not a physical actuator measurement. Owner acceptance applies to the tested setup, not every phone, game, controller or firmware. Sensa HD F/G and integrated Artemis remain experimental. The official Android Sensa HD controller provider remains unconfirmed. Direct Wi-Fi reliability can depend on the network; the PC hotspot worked in owner testing.
 
-[Full stable qualification report](https://github.com/Xuhk12426/HapticBridge/releases/download/v2.6.2/HapticBridge-2.6.2-Qualification.md) · [Alpha 8 implementation and test record](https://github.com/Xuhk12426/HapticBridge/blob/v2.6.2/docs/ALPHA8.md) · [Historical 2.6.2 known issues](docs/KNOWN_ISSUES_2.6.2.md) · [Current 2.6.3 warnings](docs/RELEASE_2.6.3.md)
+[Full stable qualification report](https://github.com/Xuhk12426/HapticBridge/releases/download/v2.6.2/HapticBridge-2.6.2-Qualification.md) · [Alpha 8 implementation and test record](https://github.com/Xuhk12426/HapticBridge/blob/v2.6.2/docs/ALPHA8.md) · [Historical 2.6.2 known issues](docs/KNOWN_ISSUES_2.6.2.md) · [Current 2.6.4 warnings](docs/RELEASE_2.6.4.md)
 
 ## Screenshots
 
@@ -178,7 +178,8 @@ The live loopback is host evidence, not a physical actuator measurement. Owner a
 
 - **2.6.2:** completed frontend rewrite and released.
 - **2.6.3:** released PC Setup maintenance update.
-- **Maintenance:** focus on reproducible bugs, security, installation/update reliability and necessary compatibility fixes. 2.6.3 is released with restored PC Setup and documented qualification limits. Further maintenance releases are not scheduled.
+- **2.6.4:** Installer and dependency management maintenance update.
+- **Maintenance:** focus on reproducible bugs, security, installation/update reliability and necessary compatibility fixes. No feature development or further releases are scheduled.
 - **2.7.0 (future, no ETA):** investigate the Android Sensa HD provider gap, locally authored effects and spatial haptic reconstruction/calibration. These remain research ideas, not promised features or current native support.
 - Longer-term platform and controller expansion is exploratory.
 
@@ -186,7 +187,7 @@ The live loopback is host evidence, not a physical actuator measurement. Owner a
 
 ## Build from source
 
-For the exact release, use [tag v2.6.3](https://github.com/Xuhk12426/HapticBridge/tree/v2.6.3), the [corresponding source archive](https://github.com/Xuhk12426/HapticBridge/releases/download/v2.6.3/HapticBridge-2.6.3-Corresponding-Source.zip) and [manifest](https://github.com/Xuhk12426/HapticBridge/releases/download/v2.6.3/manifest.json). The default branch may contain older website/source history; use the tagged source or the stable maintenance branch for current development.
+For the exact release, use [tag v2.6.4](https://github.com/Xuhk12426/HapticBridge/tree/v2.6.4), the [corresponding source archive](https://github.com/Xuhk12426/HapticBridge/releases/download/v2.6.4/HapticBridge-2.6.4-Corresponding-Source.zip) and [manifest](https://github.com/Xuhk12426/HapticBridge/releases/download/v2.6.4/manifest.json). The default branch may contain older website/source history; use the tagged source for current development.
 
 See [frontend and build guide](docs/FRONTENDS.md) and [Android standalone QA build guide](https://github.com/Xuhk12426/HapticBridge/blob/v2.6.2/mobile/BUILD.md). Independent builds use their own signing identity and do not replace official signed packages.
 

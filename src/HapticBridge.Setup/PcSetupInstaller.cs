@@ -43,7 +43,11 @@ public sealed partial class PcSetupService
                         progress.Report($"Finish or cancel {package.Name} in its own window. Setup waits for it to close.");
                         token.ThrowIfCancellationRequested();
                         using var process = Process.Start(new ProcessStartInfo(file)
-                        { UseShellExecute = true, Verb = "runas", WorkingDirectory = temp })
+                        {
+                            UseShellExecute = true, Verb = "runas", WorkingDirectory = temp,
+                            // USB/IP uses Inno Setup, which otherwise returns zero for deferred restarts.
+                            Arguments = package.Id == "usbip" ? "/NORESTART /RESTARTEXITCODE=3010" : ""
+                        })
                             ?? throw new IOException("Windows could not start the installer.");
                         await process.WaitForExitAsync().ConfigureAwait(false);
                         if (process.ExitCode is 3010 or 1641) MarkRestart(id);
