@@ -32,6 +32,18 @@ Run setup from your regular Windows account. Choose a writable installation loca
 
 Only if you choose the ZIP instead of the installer: install the [Microsoft .NET 10 Desktop Runtime (Windows x64)](https://dotnet.microsoft.com/en-us/download/dotnet/10.0) before launching. Choose Desktop Runtime 10.x for Windows x64, not the base .NET Runtime or ASP.NET Core Runtime. Extract all ZIP files to a writable directory and open PC Setup to approve missing dependencies.
 
+## What's new in 2.6.4
+
+This is a Windows installation **and in-app PC Setup maintenance update**, not just a new installer. Both the installer and portable ZIP contain the corrected Windows app.
+
+- **Windows installer:** detects the actual .NET 10 Desktop Runtime x64, offers required dependencies, and registers shortcuts and uninstall information.
+- **In-app PC Setup:** clearer component status, installed and recommended versions, actionable repair guidance, dependency download progress, cancellation and retry.
+- **VIIPER repair:** safely replaces an incomplete or corrupted managed installation, preserves the previous files until the replacement is ready, and leaves externally managed installations alone.
+- **Dependency readiness:** distinguishes installed from operational, avoids unnecessary reinstalls, offers explicit virtual DualSense and audio verification, and retains pending restart information across app exits.
+- **Updates and security:** retains signed Windows portable packages, existing update/rollback infrastructure and pinned vendor package checks. Android is synchronized to 2.6.4 without changing gameplay or haptics.
+
+[Detailed PC Setup guide](docs/PC_SETUP.md) · [Release notes](docs/RELEASE_2.6.4.md)
+
 ## Getting started
 
 **Requirements:** Windows 11 x64 PC, Android 10+ phone with USB host/OTG, a compatible controller and a shared local network. Windows 10 is unqualified; automatic setup on ARM64 is unsupported.
@@ -101,7 +113,7 @@ On Windows, open **Haptics → Controller → Grip tests**, connect the phone an
 
 ## Verification and known limitations
 
-**2.6.4 is an installation-only maintenance release.** Actual Windows 11 x64 VM testing confirmed runtime and required dependency installation, UAC cancellation/retry, final installer launch, dependency recognition, virtual DualSense creation, production WASAPI capture and cleanup. Managed VIIPER repair passed in isolated directories.
+**2.6.4 is an installation and Windows PC Setup maintenance release.** Actual Windows 11 x64 VM testing confirmed runtime and required dependency installation, UAC cancellation/retry, final installer launch, dependency recognition, virtual DualSense creation, production WASAPI capture and cleanup. Managed VIIPER repair passed in isolated directories.
 
 | Check | Result |
 | --- | --- |
@@ -214,7 +226,7 @@ These are my earlier hands-on tests, not new 2.6.1 physical tests. The gameplay 
 
 ### 2.6.4 installation maintenance
 
-Added the recommended Windows installer, corrected runtime and dependency detection, managed VIIPER repair, cancellation and reboot handling. No frontend or haptic algorithm changes.
+Added the recommended Windows installer and fixed the underlying in-app PC Setup. No unrelated frontend or haptic algorithm changes.
 
 ### 2.6.3 — PC Setup maintenance update
 
