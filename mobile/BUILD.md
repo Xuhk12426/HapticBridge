@@ -1,6 +1,6 @@
 # Build and install HapticBridge Mobile
 
-For the integrated release, see [the frontend build guide](../docs/FRONTENDS.md). The instructions below cover the standalone QA application only. It keeps its separate application ID and debug identity.
+For the current integrated 2.6.2 release, see [the frontend build guide](../docs/FRONTENDS.md) and use the tagged source or stable maintenance branch. The following commands use a separate QA identity; substitute the APK actually produced by the build. The instructions below cover the standalone QA application only. It keeps its separate application ID and debug identity.
 
 Use PowerShell 7, JDK 17, Gradle 8.13 and Android SDK platform 36. Set ANDROID_HOME to the SDK root. The host toolchain directory also needs jdk17, platform29 and buildtools35 for the Java fixtures and signing. Run from the 2.x checkout with Gradle on PATH or supply a compatible gradlew.bat with -Gradle. Add -HostOnly to skip Android packaging.
 
@@ -17,16 +17,19 @@ From the 2.x checkout, with the Vivo connected by wired debugging and no other w
 ```powershell
 $adb = 'C:/platform-tools/adb.exe'
 & $adb -d devices
-& $adb -d install -r ./mobile/build/hapticbridge-mobile-2.6.2-alpha.2.apk
+$qaApk = 'C:/path/to/generated-qa.apk' # Substitute the APK produced by the build.
+& $adb -d install -r $qaApk
 & $adb -d push ./mobile/build/stereo-fixture.wav /sdcard/Download/hapticbridge-stereo-fixture.wav
 & $adb -d shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Download/hapticbridge-stereo-fixture.wav
 & $adb -d shell am start -W -n dev.hapticbridge.mobile/.MainActivity
-Get-FileHash ./mobile/build/hapticbridge-mobile-2.6.2-alpha.2.apk -Algorithm SHA256
+Get-FileHash $qaApk -Algorithm SHA256
 ```
 
-Undock the controller and turn off OTG if wired debugging fails to enumerate. After installation, disconnect the PC cable and enable OTG before docking the Kishi. Use the docked checklist in [TEST_RESULTS.md](TEST_RESULTS.md).
+Undock the controller and turn off OTG if wired debugging fails to enumerate. After installation, disconnect the PC cable and enable OTG before docking the Kishi. Use the owner checklist in the [Alpha 8 verification record](https://github.com/Xuhk12426/HapticBridge/blob/v2.6.2/docs/ALPHA8.md) when testing hardware.
 
-## Phase 3 wireless verification
+## Historical Phase 3 wireless verification
+
+These instructions document the older 2.0.3 lab workflow, not the current 2.6.2 user interface.
 
 1. Open the Phase 3 Windows executable from the build folder with its adjacent DLLs. This build uses the .NET 10 Windows Desktop Runtime. Update the Vivo with the signed Mobile 2.0.3 APK using adb install -r.
 2. Leave **Standalone test (no virtual DualSense)** checked in **Wireless haptics** for the direct test. Artemis and the virtual DualSense can stay closed.

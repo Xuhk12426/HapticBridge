@@ -1,5 +1,7 @@
 # Automatic updates
 
+> **2.6.2 stable qualification:** upgrade paths from 2.6.1 and Alpha 8 and production updater discovery were verified. Use the signed matching release assets; never relabel alpha binaries as stable or bypass signer validation. See [stable release notes](RELEASE_2.6.2.md) and [qualification report](https://github.com/Xuhk12426/HapticBridge/releases/download/v2.6.2/HapticBridge-2.6.2-Qualification.md). Fresh driver installation and UAC were not repeated during final qualification.
+
 Mobile checks GitHub Releases for `Xuhk12426/HapticBridge` and offers newer APKs to the user. The flow is check, offer, download, install. Nothing installs without an explicit download confirmation, and the system installer dialog is shown by Android.
 
 ## Sources and classes
