@@ -1,3 +1,34 @@
+# HapticBridge 2.6.2
+
+HapticBridge forwards game-authored DualSense haptic audio to compatible Android-connected Razer Kishi controllers. Windows provides an audio-capable virtual DualSense through VIIPER. The Android companion handles controller input, touchpad and motion, USB permissions and haptic playback.
+
+## Downloads
+
+[Stable release and downloads](https://github.com/Xuhk12426/HapticBridge/releases/tag/v2.6.2)
+
+Download the Windows x64 ZIP and the Android APK matching your device ABI. Extract the full Windows ZIP before launching HapticBridge. Windows requires the .NET 10 Desktop Runtime for the framework-dependent distribution. Follow the setup prompts for required components.
+
+## Features
+
+- Avalonia Windows interface and Android Compose Material 3 interface.
+- Wireless pairing, controller input forwarding and session recovery.
+- Preparation and gameplay screens with live stereo haptic meters.
+- End-to-end gameplay haptic cues through captured DualSense audio, plus an explicit direct wireless diagnostic.
+- USB permission recovery and signed application update packages.
+- Experimental integrated Artemis streaming with Apollo.
+
+Profile E provides the established V2 Pro HyperSense path. Profiles F and G provide experimental Sensa HD routes with attachment-specific approval and device restrictions. Physical compatibility varies by controller and firmware. The owner's Alpha 8 acceptance covers the features tested on their setup and does not establish compatibility for every model.
+
+## Security
+
+Windows binaries use the project's self-signed certificate. Windows may warn that the publisher is untrusted. Verify the published SHA-256 checksums and signed package manifest. Do not disable certificate validation.
+
+See [release notes](docs/RELEASE_2.6.2.md), [frontend details](docs/FRONTENDS.md), and [third-party notices](THIRD-PARTY-NOTICES.md).
+
+## Historical README and compatibility notes
+
+The following material describes earlier releases. Refer to the stable release section above for current downloads.
+
 # HapticBridge
 
 <img src="src/HapticBridge.UI/Assets/RazerDualSenseInstaller.png" alt="HapticBridge logo" width="160">
