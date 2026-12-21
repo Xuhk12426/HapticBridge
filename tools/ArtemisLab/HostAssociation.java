@@ -30,14 +30,22 @@ public final class HostAssociation {
                     candidate -> matches(candidate, hapticPin, normalizedUuid, apolloPin));
             if (proof == null) return StoredState.MISSING;
             return matches(proof, hapticPin, normalizedUuid, apolloPin) ? StoredState.READY : StoredState.INVALID;
-        } catch (Exception error) { return StoredState.INVALID; }
+        } catch (Exception error) {
+            android.util.Log.w("HBAssociation", "Record lookup failed: " + error.getClass().getSimpleName());
+            return StoredState.INVALID;
+        }
     }
 
     private static boolean matches(String proof, String hapticPin, String uuid, String apolloPin) {
         try {
             String[] binding = AssociationProof.verify(proof, hapticPin);
-            return binding[0].equalsIgnoreCase(uuid) && binding[1].equalsIgnoreCase(apolloPin);
-        } catch (Exception error) { return false; }
+            boolean valid = binding[0].equalsIgnoreCase(uuid) && binding[1].equalsIgnoreCase(apolloPin);
+            if (!valid) android.util.Log.w("HBAssociation", "Proof identity mismatch");
+            return valid;
+        } catch (Exception error) {
+            android.util.Log.w("HBAssociation", "Proof validation failed: " + error.getClass().getSimpleName());
+            return false;
+        }
     }
 
     static String launchError(android.content.Context context, String uuid, X509Certificate apollo) {

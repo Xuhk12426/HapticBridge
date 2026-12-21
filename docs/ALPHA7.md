@@ -28,3 +28,43 @@ Final Android 2.6.2-alpha.7 code 80. 56 integrated tests passed including change
 Local outputs in D:/HapticBridge-Cache/hb-262-a7 include integrated Gradle build, host test folder, logs, screens and production-release with win, assets and Android receipt. Signed candidate manifest covers five binaries. All seven checksum entries matched. Windows package signature verified. No Windows in-place upgrade, live feed, physical Kishi, live Apollo video or fresh permissions test. #10, #11 and #14 remain physical acceptance gates. No claim of stable readiness. No public upload. Prepared Android tree retains working-tree provenance from before commits. A clean release source archive and full publication qualification remain pending.
 
 Git diff whitespace check passed. 17 tracked files changed for app, versions and tests. Only new source-tree file is this report. No obsolete files restored, moved or deleted. Existing untracked docs/STORAGE_RELOCATION.md retained. Outer continuity notes updated only. Existing assets and caches reused. Local candidate only.
+
+## Blocker investigation reopened
+
+The earlier 165/175 was incomplete. Plain dotnet test omitted HB_INTEROP_JAVA and HB_INTEROP_CLASSES. WirelessInteropTests marks these nine cases inconclusive without compiled Java peers (loopback required).
+
+- CandidateRouteAuthenticatesWithoutAcquiringOrReplacingTheLiveController
+- VersionThreeAssociationRunsOverThePinnedPairedControllerStream
+- VersionTwoCompanionRejectsAutomaticAssociationWithoutBreakingConnection
+- ProductionLatencyTrailersCorrelateJavaUsbReceiptsAndControllerReports(false)
+- ProductionLatencyTrailersCorrelateJavaUsbReceiptsAndControllerReports(true)
+- HundredAuthenticatedSessionsRecoverFromFailedControllerStartupAndReleaseBeforeReuse
+- PinRequestsAppearAutomaticallyAndOnlyApprovedPhonesCanConnect
+- DiagnosticCueTemporarilyOwnsTheExistingHapticStream
+- AndroidReceiverAuthenticatesStreamsReconnectsAndStops
+
+ApolloAssociationResponderTests.LiveInstalledHostIdentity requires HB_LIVE_APOLLO=1. Ran tools/Test-WirelessInterop.ps1 Release with JDK 17, live opt-in and headless capture. blockers.log shows 175 passed, zero skipped, matching Alpha 6 ship-tests.log. Installed Apollo identity matched TLS on 47984 and signed association responder succeeded. Does not establish phone proof validity or video.
+
+Physical baseline: Android code 79 over USB for logs, Windows signed Alpha 7 on home LAN. Before approval, phone log session 74625 reached six authenticated attempts, including peer closure after 10.2 and 7.9 seconds, then SSL failure on attempt five. Android showed NetworkRequestDialogActivity. After timeout the sixth session stayed on home Wi-Fi. Manually disconnected and retried. No Kishi during USB checks.
+
+Second physical Alpha 6 session 148876 after approval reached eight attempts including SSL and TCP failures. Last failure was Windows rejecting Native DualSense startup because another controller or test was reported active, not proof of an invalid token. Home fallback after cancelling Android approval in session 299009 authenticated on attempt two. Tapping Desktop in the saved online paired AppView on that session reproduced the exact saved association verification error while authenticated. The failure is independent of discovery and occurs before video authorization.
+
+#10 Additional defect: previous.isClosed() in both onAvailable and probe completion rejected a candidate after loss of the original link. The worker could independently rediscover on the default network before the pending callback completed. Now park retry on the cancellable stop latch while a network request or probe is outstanding, permit a pinned probe after loss, suppress further offers if a failed handoff broke the original link and cancel on manual stop. Added loss-during-approval test and diagnostic stages. #11 Added category-only proof lookup/validation logging to separate malformed records, provider failures and identity mismatch.
+
+#14 Connected physical navigation. User rapidly switched Wireless and Remote play and refreshed Apollo. No crash reported. User observed transient disabled Wireless. Process 3136 remained responsive for 100 half-second samples (nav.log), with the authenticated home TCP session established at 19:02:20 still up. The async tab commands stayed disabled until previous refresh completed. Allow immediate tab selection while existing refreshing and _checking guards serialize the work. Headless regression now asserts CanExecute for every tab switch. navtests.log Release 175/175 with Java and live Apollo. Event 1026 establishes the original crash cause, not every prior freeze.
+
+#11 Physical upgrade code 79 to 80, saved data retained. On PC hotspot, 19:06, signed automatic verification dialog led to Game, no PIN. First launch reached Apollo but RTSP failed 104, Apollo logged initial ping timeout involving the PC LAN IP. Resume at 19:09:41 logged CLIENT CONNECTED. Android SurfaceFlinger game frame timestamps advanced from 788915151662 to 828604802126 ns, and owner confirmed live desktop. No evidence identifying why the old proof failed originally. Recovery worked without deleting pairing. This success preceded the video route adjustment. Game previously took independent discovery address. After proof verification now reuse authenticated companion endpoint on the same session with original Apollo certificate and ports. No evidence that router alone caused timeout. Android video.log 57 passed.
+
+## Physical checkpoint — testing handed back to owner
+
+Final installed phone APK and running Windows build include route selection and navigation changes. Session 934224 started on home Wi-Fi. Original SSL link ended after 15.6 s while Android approval pending. Worker waited 12.7 s instead of overlapping discovery. Attempt 2 authenticated on hotspot, Android event 22 and Windows TCP endpoint confirmed Direct. Desktop resumed at 19:13:51 with advancing physical Game surface timestamps. Direct socket reset after ~80 s, followed by local Wi-Fi disassociation. Attempt 3 failed TCP, attempt 4 recovered home. No recurring Direct attempts during observed fallback. Home TCP port 53882 held from 19:14:23 through 19:17:41. Last sample later showed no socket, reason unknown. Not a long-session pass. No manual retry cancellation or Kishi acceptance claimed. Owner stopped physical testing.
+
+Navigation on updated Windows PID 19848 accepted 50 rapid live UI Automation tab commands and remained responsive. No claim about all freezes. Physical disconnected stress remains open.
+
+Windows clears diagnostic history at authorization and previously aborted on a single report over 200 ms late. Subsequent source edits preserve bounded transitions for the same phone, neutralize stale input, discard delayed states and resume fresh ones with a 1 s sustained stale limit. These edits are NOT in the running Windows build. They are candidate mitigations, not an established cause of the 80 s reset. See wiretests.log for the added delayed state regression. Existing manifest and checksums predate rebuilt packages and must not be used for distribution. No publication.
+
+## Release decision
+
+Owner accepts remaining Direct Wi-Fi instability in their network environment and prefers the PC hotspot. Direct migration worked on the tested phone, then reset after approximately 80 seconds with automatic recovery to home Wi-Fi. Long-term Direct stability remains unqualified. Hotspot Desktop video was confirmed by the owner. Kishi physical acceptance remains with the owner.
+
+Reviewed source-only recovery changes. Added cancellable handoff wait, pinned candidate probe after original socket loss, bounded fallback, signed association refresh and authenticated video route selection. Windows retains bounded same-device transitions and neutralizes stale input until fresh reports return, with sustained stale timeout. Cause of the observed radio reset remains unproven. Updated Release suite passed 176/176, zero skipped, including live Apollo and Java interop. Android integrated suite passed 57 tests. Four ABI signer, branding and native checks passed. Windows package verifier passed. No stable promotion.

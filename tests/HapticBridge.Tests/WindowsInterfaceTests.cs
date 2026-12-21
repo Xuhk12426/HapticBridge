@@ -44,8 +44,10 @@ public sealed class WindowsInterfaceTests
             diagnostics.Close();
             for (int cycle = 0; cycle < 60; cycle++)
             {
+                Assert.IsTrue(dashboard.ShowApolloCommand.CanExecute(null));
                 dashboard.ShowApolloCommand.Execute(null);
                 Dispatcher.UIThread.RunJobs();
+                Assert.IsTrue(dashboard.ShowWirelessCommand.CanExecute(null));
                 dashboard.ShowWirelessCommand.Execute(null);
                 Dispatcher.UIThread.RunJobs();
             }

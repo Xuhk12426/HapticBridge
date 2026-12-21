@@ -42,7 +42,12 @@ final class DirectRoute {
     private WirelessReceiver pendingSource;
     private long expires, retryAt;
     private boolean denied, permissionPending, explaining;
-    private int failures, generation;
+    private volatile int failures, generation;
+    // A single-radio phone can lose the old socket before onAvailable.
+    // Keep the one reconnect worker parked until the pinned probe finishes.
+    boolean awaitingRoute() {
+        return !stopped && callback != null && !routeReady;
+    }
 
     DirectRoute(Context context, String fingerprint, String token) {
         manager = context.getSystemService(ConnectivityManager.class);
@@ -175,7 +180,8 @@ final class DirectRoute {
         callback = new ConnectivityManager.NetworkCallback() {
             @Override public void onAvailable(Network candidate) {
                 if (callback != this || stopped || network != null) return;
-                if (previous.isClosed() || !StreamingService.canSwitchNetwork()) { release(true); return; }
+                if (!StreamingService.canSwitchNetwork()) { release(true); return; }
+                android.util.Log.i("HBRoute", "Candidate available, original closed=" + previous.isClosed());
                 network = candidate;
                 stage = "Verifying PC connection…";
                 switching = true;
@@ -201,7 +207,8 @@ final class DirectRoute {
                     final boolean accepted = usable;
                     main.post(() -> {
                         if (generation != attempt || callback != this || stopped) return;
-                        if (!accepted || original.isClosed()) { release(true); return; }
+                        android.util.Log.i("HBRoute", "Pinned probe accepted=" + accepted);
+                        if (!accepted) { release(true); return; }
                         routeReady = true;
                         original.close();
                     });
@@ -264,6 +271,7 @@ final class DirectRoute {
         routeReady = false;
         directReceiver = null;
         switching = false;
+        boolean lostOriginal = previous != null && previous.isClosed();
         previous = null;
         request = null;
         permissionPending = false;
@@ -274,6 +282,9 @@ final class DirectRoute {
             try { manager.unregisterNetworkCallback(old); } catch (RuntimeException ignored) { }
         }
         if (retry) {
+            android.util.Log.i("HBRoute", "Fallback, attempt " + (failures + 1));
+            // A failed request that broke the original link must not interrupt fallback again.
+            if (lostOriginal) denied = true;
             failures = Math.min(5, failures + 1);
             retryAt = SystemClock.elapsedRealtime() + Math.min(120000L, 15000L << (failures - 1));
         }

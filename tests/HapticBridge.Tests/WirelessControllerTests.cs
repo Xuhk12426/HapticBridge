@@ -58,6 +58,33 @@ public sealed class WirelessControllerTests
     }
 
     [TestMethod]
+    public async Task DelayedInputReleasesButtonsAndResumesOnlyWithFreshState()
+    {
+        byte[] data = new byte[60];
+        for (int i = 0; i < 3; ++i)
+        {
+            BinaryPrimitives.WriteUInt32BigEndian(data.AsSpan(i * 20), (uint)i);
+            data[i * 20 + 8] = 1;
+            data[i * 20 + 9] = (byte)i;
+        }
+        using var stream = new MemoryStream(data);
+        var states = new List<WirelessControllerState>();
+        var clock = System.Diagnostics.Stopwatch.StartNew();
+        await Assert.ThrowsExceptionAsync<EndOfStreamException>(() =>
+            WirelessControllerReader.RunAsync(stream, state =>
+            {
+                states.Add(state);
+                if (states.Count == 1) Thread.Sleep(240);
+                if (states.Count == 2)
+                    BinaryPrimitives.WriteUInt32BigEndian(data.AsSpan(44), (uint)clock.ElapsedMilliseconds);
+            }, CancellationToken.None));
+        Assert.AreEqual(4, states.Count);
+        Assert.AreEqual(WirelessControllerState.Unavailable, states[1]);
+        Assert.AreEqual(2, (int)states[2].Hat);
+        Assert.AreEqual(WirelessControllerState.Unavailable, states[3]);
+    }
+
+    [TestMethod]
     public async Task PartialReportTimesOutWithoutPublishingIt()
     {
         using var stream = new PartialReportStream();

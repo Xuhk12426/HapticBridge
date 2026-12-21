@@ -89,6 +89,16 @@ public final class ArtemisSession implements InputManager.InputDeviceListener {
             showAssociationFailure(parent, error, intent, uuid, apollo, connection, false);
             return;
         }
+        // Only after the signed proof binds this Apollo UUID and certificate to
+        // the current companion. Discovery can retain a different interface.
+        String route = StreamingService.activeAddress();
+        if (route == null || service.artemisConnection() != connection) {
+            message(parent, "The PC connection changed. Wait for reconnection and retry.");
+            return;
+        }
+        String hostKey = com.limelight.Game.EXTRA_HOST;
+        android.util.Log.i("HBRoute", "Video route changed=" + !route.equals(intent.getStringExtra(hostKey)));
+        intent.putExtra(hostKey, route);
         ++recoveryGeneration;
         ArtemisSession session = new ArtemisSession(service, connection, parent, intent, uuid, apollo);
         active = session;

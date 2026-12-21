@@ -358,10 +358,9 @@ public final class StreamingService extends Service {
                                     "attempt=" + attempt + " Timeout stage=" + network.stage);
                         }
                         catch (Exception error) {
-                            if (!stopping) logLoss("Connection lost: " +
-                                    (error.getMessage() == null ? error.getClass().getSimpleName() : error.getMessage()),
+                            if (!stopping) logLoss("PC connection interrupted. Checking the network…",
                                     "attempt=" + attempt + " Failure stage=" + network.stage +
-                                            " error=" + error.getClass().getSimpleName());
+                                            " error=" + error.getClass().getSimpleName() + " detail=" + error.getMessage());
                         }
                         finally {
                             authenticated = false;
@@ -553,6 +552,12 @@ public final class StreamingService extends Service {
                     if (direct.switching()) return !stopping;
                     return !rejected.get() && autoReconnect;
                 }, () -> {
+                    if (direct.awaitingRoute()) {
+                        diagnostic("Waiting for Direct Wi-Fi result before reconnecting");
+                        while (direct.awaitingRoute()) {
+                            if (stopRequested.await(100, java.util.concurrent.TimeUnit.MILLISECONDS)) return false;
+                        }
+                    }
                     long delay = Math.min(15000, 1000L << Math.min(4, Math.max(0, failures[0] - 1)));
                     if (failures[0] >= 3) status = "Waiting for Windows · retrying automatically";
                     return !stopRequested.await(delay, java.util.concurrent.TimeUnit.MILLISECONDS);
@@ -631,6 +636,7 @@ public final class StreamingService extends Service {
 
     private void stopSession() {
         stopping = true;
+        if (direct != null) direct.stop();
         SessionEvents.intentional();
         stopRequested.countDown();
         WirelessReceiver network = receiver;

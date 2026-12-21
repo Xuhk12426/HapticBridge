@@ -37,9 +37,9 @@ public class DashboardViewModel : ViewModelBase
         ApolloSettings = apolloSettings;
         Updates = updates;
         Testing = new GameFreeTestingViewModel(audio, controllers, controllerSession, () => CanSelectAudioOutput ? selected : null);
-        ShowWirelessCommand = Track(new AsyncRelayCommand(() => SwitchPageAsync(DashboardPage.Wireless), () => page != DashboardPage.Wireless));
-        ShowTestingCommand = Track(new AsyncRelayCommand(() => SwitchPageAsync(DashboardPage.Testing), () => page != DashboardPage.Testing));
-        ShowApolloCommand = Track(new AsyncRelayCommand(() => SwitchPageAsync(DashboardPage.Apollo), () => page != DashboardPage.Apollo && ApolloSettings is not null));
+        ShowWirelessCommand = Track(new AsyncRelayCommand(() => SwitchPageAsync(DashboardPage.Wireless), () => page != DashboardPage.Wireless, CommunityToolkit.Mvvm.Input.AsyncRelayCommandOptions.AllowConcurrentExecutions));
+        ShowTestingCommand = Track(new AsyncRelayCommand(() => SwitchPageAsync(DashboardPage.Testing), () => page != DashboardPage.Testing, CommunityToolkit.Mvvm.Input.AsyncRelayCommandOptions.AllowConcurrentExecutions));
+        ShowApolloCommand = Track(new AsyncRelayCommand(() => SwitchPageAsync(DashboardPage.Apollo), () => page != DashboardPage.Apollo && ApolloSettings is not null, CommunityToolkit.Mvvm.Input.AsyncRelayCommandOptions.AllowConcurrentExecutions));
         RefreshCommand = Track(new AsyncRelayCommand(() => IsApollo ? ApolloSettings!.RefreshAsync() : RefreshAllAsync()));
         OpenDiagnosticsCommand = Track(new RelayCommand(() => RequestOpenDiagnostics?.Invoke()));
         RepairHidHideCommand = Track(new AsyncRelayCommand(RepairHidHideAsync, () => !WirelessOwnsController && !repairing && hidPlan?.HasHidHideRepair == true));

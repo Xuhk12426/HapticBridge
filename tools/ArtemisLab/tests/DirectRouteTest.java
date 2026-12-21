@@ -85,6 +85,18 @@ public class DirectRouteTest {
         assertEquals(1, shadowOf(manager).getNetworkCallbacks().size());
     }
 
+    @Test public void lossDuringApprovalParksRetryUntilStop() {
+        shadowOf(activity.getApplication()).grantPermissions("android.permission.NEARBY_WIFI_DEVICES");
+        DirectRoute.resume(activity);
+        offer("first-password");
+        original.close();
+        assertTrue(route.awaitingRoute());
+        route.stop();
+        assertFalse(route.awaitingRoute());
+        shadowOf(Looper.getMainLooper()).idle();
+        assertTrue(shadowOf(manager).getNetworkCallbacks().isEmpty());
+    }
+
     @Test public void denialDoesNotRepeatTheSystemRequest() {
         DirectRoute.resume(activity);
         offer("first-password");

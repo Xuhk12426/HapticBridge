@@ -32,6 +32,7 @@ internal static class WirelessControllerReader
         byte[] metadataBuffer = metadata is null ? [] : new byte[WirelessControllerMetadata.MaxBytes];
         byte[] metadataLength = metadata is null ? [] : new byte[2];
         long minimumOffset = long.MaxValue;
+        long? staleSince = null;
         uint previousTime = 0;
         uint expectedSequence = 0;
         using var deadline = CancellationTokenSource.CreateLinkedTokenSource(stop);
@@ -84,8 +85,19 @@ internal static class WirelessControllerReader
                 previousTime = sent;
                 long offset = clock.ElapsedMilliseconds - sent;
                 minimumOffset = Math.Min(minimumOffset, offset);
+                // Never replay delayed button presses. Brief Wi-Fi scans can queue
+                // several valid reports before the next fresh sample arrives.
                 if (offset - minimumOffset > 200)
-                    throw new IOException("Wireless controller reports became stale.");
+                {
+                    if (staleSince is null) apply(WirelessControllerState.Unavailable);
+                    staleSince ??= clock.ElapsedMilliseconds;
+                    if (clock.ElapsedMilliseconds - staleSince >= 1000)
+                        throw new IOException("Wireless controller reports remained stale.");
+                    if (snapshot is not null) metadata!(snapshot);
+                    if (request is not null) associationRequest!(request);
+                    continue;
+                }
+                staleSince = null;
                 if (expectedSequence == 1) firstReport?.Invoke();
                 if (received != 0 && latency!.Enabled(WirelessLatency.Input) && WirelessLatency.Read(extension, 4) != 0)
                 {

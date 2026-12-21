@@ -365,7 +365,8 @@ public sealed class WirelessHapticServer : IAsyncDisposable
                     }
                     lock (_transitions)
                     {
-                        _transitions.Clear();
+                        // Keep the bounded failure history across reconnects of the same phone.
+                        if (_diagnosticDevice != device) _transitions.Clear();
                         _diagnosticDevice = device;
                     }
                     Record(attempt, events ? "Phone authorized · Android events enabled" : "Phone authorized");
