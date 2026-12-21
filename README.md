@@ -16,7 +16,7 @@ HapticBridge turns an Android phone and compatible Razer Kishi controller into a
 | --- | --- | --- |
 | **Windows 11 x64 (recommended)** | **[Windows installer](https://github.com/Xuhk12426/HapticBridge/releases/download/v2.6.4/HapticBridge-2.6.4-Setup-x64.exe)** | Run setup. It detects and offers to install missing .NET 10 Desktop Runtime, VIIPER and USB/IP. |
 | Android 10+ | [ARM64 APK](https://github.com/Xuhk12426/HapticBridge/releases/download/v2.6.4/HapticBridge-Mobile-2.6.4-arm64-v8a.apk) | Install on your phone; USB host/OTG is required. |
-| Windows x64 (advanced) | [Portable ZIP](https://github.com/Xuhk12426/HapticBridge/releases/download/v2.6.4/HapticBridge-2.6.4-Windows-x64.zip) | Install the runtime manually, extract all files and use PC Setup. |
+| Windows x64 | [Portable ZIP](https://github.com/Xuhk12426/HapticBridge/releases/download/v2.6.4/HapticBridge-2.6.4-Windows-x64.zip) | Install the runtime manually, extract all files and use PC Setup. |
 
 [All release files and Android architectures](https://github.com/Xuhk12426/HapticBridge/releases/tag/v2.6.4) · [SHA-256 checksums](https://github.com/Xuhk12426/HapticBridge/releases/download/v2.6.4/SHA256SUMS.txt) · [Qualification report](https://github.com/Xuhk12426/HapticBridge/releases/download/v2.6.4/HapticBridge-2.6.4-Qualification.md) · [Corresponding source](https://github.com/Xuhk12426/HapticBridge/releases/download/v2.6.4/HapticBridge-2.6.4-Corresponding-Source.zip)
 
@@ -28,9 +28,9 @@ Run setup from your regular Windows account. Choose a writable installation loca
 - **Optional (unchecked by default):** Apollo for integrated game streaming and HidHide for controller visibility management. Standalone play does not require either.
 - Restart Windows if requested, then refresh PC Setup. Windows may show a publisher warning for the project's self-signed certificate. See [PC Setup and troubleshooting](docs/PC_SETUP.md).
 
-### Portable ZIP (advanced)
+### Portable ZIP
 
-Only if you choose the ZIP instead of the installer: install the [Microsoft .NET 10 Desktop Runtime (Windows x64)](https://dotnet.microsoft.com/en-us/download/dotnet/10.0) before launching. Choose Desktop Runtime 10.x for Windows x64, not the base .NET Runtime or ASP.NET Core Runtime. Extract all ZIP files to a writable directory and open PC Setup to approve missing dependencies.
+The portable ZIP contains the same Windows application and PC Setup as the installer, without automatic runtime setup. Install the [Microsoft .NET 10 Desktop Runtime (Windows x64)](https://dotnet.microsoft.com/en-us/download/dotnet/10.0) before launching. Choose Desktop Runtime 10.x for Windows x64, not the base .NET Runtime or ASP.NET Core Runtime. Extract all ZIP files to a writable directory and open PC Setup to approve missing dependencies.
 
 ## What's new in 2.6.4
 

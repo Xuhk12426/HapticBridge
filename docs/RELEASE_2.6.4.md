@@ -12,7 +12,7 @@ If .NET 10 Desktop Runtime x64 is missing, approve the Microsoft download. Setup
 
 Review the selected dependencies. VIIPER 0.1.9-rc4.6.6 and USB/IP 0.9.7.7 are required. Apollo 0.4.6 for streaming and HidHide 1.5.230.0 for visibility management start unchecked. The Apollo installer is unsigned. Vendor installers can request elevation. Leave existing configurations intact. Use [PC Setup](PC_SETUP.md) for verification, cancellation and repair.
 
-**Advanced alternative — HapticBridge-2.6.4-Windows-x64.zip**
+**Portable ZIP — HapticBridge-2.6.4-Windows-x64.zip**
 
 Install [Microsoft .NET 10 Desktop Runtime x64](https://dotnet.microsoft.com/en-us/download/dotnet/10.0) yourself, extract the complete ZIP to a writable directory and start HapticBridge.exe. Base .NET and ASP.NET alone are insufficient.
 
