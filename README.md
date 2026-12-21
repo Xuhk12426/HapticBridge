@@ -66,7 +66,7 @@ A profile determines how HapticBridge turns the game's native DualSense haptic s
 | --- | --- | --- | --- |
 | **E** | **HyperSense Native** | Sends independent left/right PCM waveforms through the V2 Pro's native HyperSense transport, retaining firmware protections. | **Default and recommended for Kishi V2 Pro**; physically tested on the owner's setup. |
 | **F** | **Sensa HD Direct** | Reconstructs the PCM signal as frequency, amplitude and transient effects using selectable, device-specific rendering modes and USB commands. | **Experimental** on matching Kishi Ultra, V3 Pro and V3 Pro XL hardware/firmware. |
-| **G** | **Sensa HD Universal (custom provider)** | Uses one shared effects renderer, selects the appropriate supported device mode automatically and encodes the effects for that controller. It is not Razer's official runtime. | **Experimental** on matching Sensa HD controllers; also has a V2 Pro reconstruction preview that uses its normal PCM output. |
+| **G** | **Sensa HD Universal (custom provider)** | Uses a shared effects renderer similar in concept to Razer's Sensa HD runtime, automatically selecting the supported device mode and encoding effects for that controller. It is an independent implementation, not the official runtime. | **Experimental** on matching Sensa HD controllers; also has a V2 Pro reconstruction preview that uses its normal PCM output. |
 
 For the Kishi V2 Pro, choose **HyperSense Native (E)** for ordinary gameplay. F and G require approval of the recognized controller/firmware; G on V2 Pro is a comparison tool, not native Sensa HD output or evidence of how another controller physically feels.
 
