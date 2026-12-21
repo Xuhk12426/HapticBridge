@@ -4,7 +4,7 @@ HapticBridge forwards game-authored DualSense haptic audio to compatible Android
 
 ## Downloads
 
-[Stable release and downloads](https://github.com/Xuhk12426/HapticBridge/releases/tag/v2.6.2)
+[Stable release and downloads](https://github.com/Xuhk12426/HapticBridge/releases/tag/v2.6.3)
 
 Download the Windows x64 ZIP and the Android APK matching your device ABI. Extract the full Windows ZIP before launching HapticBridge. Windows requires the [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/en-us/download/dotnet/10.0) for the framework-dependent distribution.
 
