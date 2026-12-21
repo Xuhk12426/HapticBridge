@@ -1,0 +1,127 @@
+#ifndef Payload
+#error Supply the clean win-x64 publish folder
+#endif
+[Setup]
+AppId=HapticBridge.PerUser
+AppName=HapticBridge
+AppPublisher=HapticBridge
+AppVersion=2.6.4
+VersionInfoVersion=2.6.4.0
+DefaultDirName={localappdata}\Programs\HapticBridge
+DisableDirPage=no
+DisableProgramGroupPage=yes
+PrivilegesRequired=lowest
+ArchitecturesAllowed=x64os
+ArchitecturesInstallIn64BitMode=x64os
+MinVersion=10.0.22000
+WizardStyle=modern dynamic
+SetupIconFile=..\src\HapticBridge.UI\Assets\RazerDualSenseInstaller.ico
+UninstallDisplayIcon={app}\HapticBridge.exe
+OutputBaseFilename=HapticBridge-2.6.4-Setup-x64
+CloseApplications=no
+[Tasks]
+Name: desktop; Description: "Create a desktop shortcut"; Flags: unchecked
+[Files]
+Source: "{#Payload}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs
+[Icons]
+Name: "{userprograms}\HapticBridge"; Filename: "{app}\HapticBridge.exe"
+Name: "{userdesktop}\HapticBridge"; Filename: "{app}\HapticBridge.exe"; Tasks: desktop
+[Run]
+Filename: "{app}\HapticBridge.exe"; Description: "Launch HapticBridge"; Flags: postinstall skipifsilent nowait; Check: LaunchReady
+[Code]
+var
+  Download: TDownloadWizardPage;
+  Ready, Reboot: Boolean;
+
+function InitializeSetup: Boolean;
+begin
+  Result := not IsAdmin and not WizardSilent;
+  if not Result then MsgBox('Start Setup normally from your Windows account. Only vendor installers need elevation.', mbError, MB_OK);
+end;
+
+procedure InitializeWizard;
+begin
+  Download := CreateDownloadPage('Microsoft .NET 10 Desktop Runtime', 'Downloading the x64 runtime from Microsoft', nil);
+end;
+
+function PowerCheck(Command: String): Boolean;
+var Code: Integer;
+begin
+  Result := Exec(ExpandConstant('{sys}\WindowsPowerShell\v1.0\powershell.exe'),
+    '-NoProfile -NonInteractive -Command "' + Command + '"', '', SW_HIDE, ewWaitUntilTerminated, Code) and (Code = 0);
+end;
+
+function HasDesktop: Boolean;
+begin
+  Result := PowerCheck('$r=& (Join-Path $env:ProgramFiles ''dotnet\dotnet.exe'') --list-runtimes; if ($r -match ''^Microsoft\.NETCore\.App 10\.0\.[0-9]+ \['') {foreach ($v in $r) {if ($v -match ''^Microsoft\.WindowsDesktop\.App (10\.0\.[0-9]+) \[(.+)\]$'' -and (Test-Path -LiteralPath (Join-Path (Join-Path $Matches[2] $Matches[1]) ''System.Windows.Forms.dll''))) {exit 0}}}; exit 1');
+end;
+
+function NextButtonClick(Page: Integer): Boolean;
+var Dir: String;
+begin
+  Result := True;
+  if Page = wpSelectDir then begin
+    Dir := AddBackslash(WizardDirValue);
+    if DirExists(Dir) and not FileExists(Dir + 'unins000.dat') and
+      (FileExists(Dir + 'HapticBridge.exe') or FileExists(Dir + 'HapticBridge.dll')) then begin
+      MsgBox('Keep your portable copy intact. Choose a separate empty folder.', mbError, MB_OK);
+      Result := False;
+    end;
+  end;
+end;
+
+function PrepareToInstall(var NeedsRestart: Boolean): String;
+var Code: Integer; FileName, SafeName: String;
+begin
+  Result := '';
+  if HasDesktop then exit;
+  Result := 'Install Microsoft .NET 10 Desktop Runtime x64, then retry.';
+  if MsgBox('Download and install Microsoft .NET 10 Desktop Runtime x64? Windows may ask for administrator approval.', mbConfirmation, MB_YESNO) <> IDYES then exit;
+  Download.Clear;
+  Download.Add('https://builds.dotnet.microsoft.com/dotnet/WindowsDesktop/10.0.10/windowsdesktop-runtime-10.0.10-win-x64.exe', 'desktop.exe', '');
+  Download.Show;
+  try
+    try
+      Download.Download;
+    except
+      Result := GetExceptionMessage + ' Check the connection and retry.';
+      exit;
+    end;
+  finally
+    Download.Hide;
+  end;
+  FileName := ExpandConstant('{tmp}\desktop.exe');
+  SafeName := FileName;
+  StringChangeEx(SafeName, '''', '''''', True);
+  if not PowerCheck('$p=''' + SafeName + '''; $s=Get-AuthenticodeSignature -LiteralPath $p; ' +
+    'if ($s.Status -eq ''Valid'' -and $s.SignerCertificate.Subject -match ''^CN=Microsoft Corporation,'' -and ' +
+    '(Get-FileHash -Algorithm SHA512 -LiteralPath $p).Hash -eq ''a5502261c25ba163f35bca7d50611c195e78b8797b16c5bbf2203fbdfff92c0275d36838a3200c08443d2d23a2f6a867c58093d5c239a60dd798a6596df4dc13'') {exit 0}; exit 1') then begin
+    Result := 'Microsoft signature or SHA-512 verification failed. Nothing was opened. Check Windows trust and retry.';
+    exit;
+  end;
+  if not ShellExec('open', FileName, '/install /norestart', '', SW_SHOW, ewWaitUntilTerminated, Code) or (Code <> 0) then begin
+    if (Code = 3010) or (Code = 1641) then Result := 'Restart Windows and run Setup again.'
+    else if (Code = 1223) or (Code = 1602) then Result := 'Runtime installation canceled. Retry when ready.'
+    else Result := 'Runtime setup failed (' + IntToStr(Code) + '). Check free space and retry.';
+    exit;
+  end;
+  if HasDesktop then Result := '';
+end;
+
+procedure CurStepChanged(Step: TSetupStep);
+var Code: Integer;
+begin
+  if Step = ssPostInstall then begin
+    if HasDesktop and Exec(ExpandConstant('{app}\HapticBridge.exe'), '--pc-setup', ExpandConstant('{app}'), SW_SHOW, ewWaitUntilTerminated, Code) then begin
+      Ready := Code = 0;
+      Reboot := Code = 3010;
+    end;
+    if Reboot then MsgBox('Restart Windows before starting HapticBridge. Refresh PC Setup after restarting.', mbInformation, MB_OK)
+    else if not Ready then MsgBox('Application files installed. Dependencies are incomplete. Reopen PC Setup to retry.', mbInformation, MB_OK);
+  end;
+end;
+
+function LaunchReady: Boolean;
+begin
+  Result := Ready and HasDesktop;
+end;

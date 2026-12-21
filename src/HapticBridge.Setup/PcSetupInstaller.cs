@@ -13,8 +13,10 @@ public sealed partial class PcSetupService
             throw new InvalidOperationException("Another setup operation is running.");
         try
         {
+            using var ownership = AcquireSetupLock();
             foreach (string id in ids.Distinct())
             {
+                token.ThrowIfCancellationRequested();
                 var package = Packages.Single(p => p.Id == id);
                 bool Allowed() => repair ? CanRepairPackage(package) : Inspect(package).CanInstall;
                 if (!Allowed()) continue;
@@ -24,54 +26,28 @@ public sealed partial class PcSetupService
                 try
                 {
                     string file = Path.Combine(temp, package.Archive ? "package.zip" : Path.GetFileName(new Uri(package.Url).AbsolutePath));
-                    progress.Report($"Downloading {package.Name}…");
-                    using var response = await Http.GetAsync(package.Url, HttpCompletionOption.ResponseHeadersRead, token).ConfigureAwait(false);
-                    response.EnsureSuccessStatusCode();
-                    const long limit = 320L * 1024 * 1024;
-                    if (response.Content.Headers.ContentLength > limit) throw new InvalidDataException("Package is too large.");
-                    await using (var input = await response.Content.ReadAsStreamAsync(token).ConfigureAwait(false))
-                    await using (var output = File.Create(file))
-                    {
-                        byte[] buffer = new byte[81920];
-                        int count, lastPercent = -1;
-                        while ((count = await input.ReadAsync(buffer, token).ConfigureAwait(false)) != 0)
-                        {
-                            if (output.Length + count > limit) throw new InvalidDataException("Package is too large.");
-                            await output.WriteAsync(buffer.AsMemory(0, count), token).ConfigureAwait(false);
-                            if (response.Content.Headers.ContentLength is long length && length > 0)
-                            {
-                                int percent = (int)(output.Length * 100 / length);
-                                if (percent / 10 != lastPercent)
-                                {
-                                    lastPercent = percent / 10;
-                                    progress.Report($"Downloading {package.Name} · {percent}%");
-                                }
-                            }
-                        }
-                    }
-                    await using (var input = File.OpenRead(file))
-                    {
-                        string hash = Convert.ToHexString(await SHA256.HashDataAsync(input, token).ConfigureAwait(false));
-                        if (!HashMatches(hash, package.Hash))
-                            throw new InvalidDataException("Package integrity check failed. Nothing was opened.");
-                    }
+                    await DownloadAsync(Http, package.Url, package.Name, package.Hash, file, progress, token).ConfigureAwait(false);
                     token.ThrowIfCancellationRequested();
                     if (!Allowed()) continue;
                     if (package.Archive)
                     {
                         progress.Report("Installing VIIPER for this Windows account…");
+                        token.ThrowIfCancellationRequested();
                         InstallViiper(file, package.Version);
                     }
                     else
                     {
                         await VerifySignatureAsync(file, package.Signer, token).ConfigureAwait(false);
                         File.WriteAllText(file + ":Zone.Identifier", "[ZoneTransfer]\r\nZoneId=3\r\n");
-                        progress.Report($"Finish the {package.Name} installer in its window.");
+                        token.ThrowIfCancellationRequested();
+                        progress.Report($"Finish or cancel {package.Name} in its own window. Setup waits for it to close.");
+                        token.ThrowIfCancellationRequested();
                         using var process = Process.Start(new ProcessStartInfo(file)
                         { UseShellExecute = true, Verb = "runas", WorkingDirectory = temp })
                             ?? throw new IOException("Windows could not start the installer.");
                         await process.WaitForExitAsync().ConfigureAwait(false);
-                        if (process.ExitCode is 3010 or 1641) restart.Add(id);
+                        if (process.ExitCode is 3010 or 1641) MarkRestart(id);
+                        else if (process.ExitCode is 1602 or 1223) throw new OperationCanceledException();
                         else if (process.ExitCode != 0) throw new InvalidOperationException($"{package.Name} installer exited with code {process.ExitCode}.");
                     }
                     var result = Inspect(package);
@@ -79,6 +55,10 @@ public sealed partial class PcSetupService
                         throw new InvalidOperationException($"{package.Name} could not be verified. {result.Detail} Restart if requested, then refresh.");
                     progress.Report($"{package.Name}: {result.Status}");
                 }
+                catch (IOException ex) when ((ex.HResult & 0xffff) is 39 or 112)
+                { throw new IOException("Not enough disk space. Free space and retry.", ex); }
+                catch (IOException ex) when ((ex.HResult & 0xffff) is 32 or 33)
+                { throw new IOException("Files are in use. Close the affected application and retry.", ex); }
                 finally
                 {
                     try { Directory.Delete(temp, true); }
@@ -89,19 +69,62 @@ public sealed partial class PcSetupService
         finally { Gate.Release(); }
     }
 
+    internal static async Task DownloadAsync(System.Net.Http.HttpClient client, string url, string name,
+        string expectedHash, string file, IProgress<string> progress, CancellationToken cancellation)
+    {
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellation);
+        timeout.CancelAfter(TimeSpan.FromMinutes(20));
+        var token = timeout.Token;
+        progress.Report($"Downloading {name}…");
+        using var response = await client.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, token).ConfigureAwait(false);
+        response.EnsureSuccessStatusCode();
+        const long limit = 320L * 1024 * 1024;
+        if (response.Content.Headers.ContentLength > limit) throw new InvalidDataException("Package is too large.");
+        await using (var input = await response.Content.ReadAsStreamAsync(token).ConfigureAwait(false))
+        await using (var output = File.Create(file))
+        {
+            byte[] buffer = new byte[81920];
+            int count, lastPercent = -1;
+            while ((count = await input.ReadAsync(buffer, token).ConfigureAwait(false)) != 0)
+            {
+                if (output.Length + count > limit) throw new InvalidDataException("Package is too large.");
+                await output.WriteAsync(buffer.AsMemory(0, count), token).ConfigureAwait(false);
+                if (response.Content.Headers.ContentLength is long length && length > 0)
+                {
+                    int percent = (int)(output.Length * 100 / length);
+                    if (percent / 10 != lastPercent)
+                    {
+                        lastPercent = percent / 10;
+                        progress.Report($"Downloading {name} · {percent}%");
+                    }
+                }
+            }
+        }
+        await using (var input = File.OpenRead(file))
+        {
+            string hash = Convert.ToHexString(await SHA256.HashDataAsync(input, token).ConfigureAwait(false));
+            if (!HashMatches(hash, expectedHash))
+                throw new InvalidDataException("Package integrity check failed. Nothing was opened.");
+        }
+    }
+
     internal static bool HashMatches(string actual, string expected) =>
         expected.Length == 64 && actual.Equals(expected, StringComparison.OrdinalIgnoreCase);
 
     internal static void InstallViiper(string archive, string version)
     {
-        string root = ViiperInstallation.ManagedDirectory;
+        InstallViiperAt(archive, version, ViiperInstallation.ManagedDirectory);
+    }
+
+    internal static void InstallViiperAt(string archive, string version, string root)
+    {
         Directory.CreateDirectory(Path.GetDirectoryName(root)!);
-        string staging = root + "." + Guid.NewGuid().ToString("N");
+        string staging = root + ".stage-" + Guid.NewGuid().ToString("N");
         Directory.CreateDirectory(staging);
         try
         {
             using var zip = ZipFile.OpenRead(archive);
-            foreach (string name in new[] { "viiper.exe", "licenses.txt", "LICENSE.txt", "VIIPER-SYSTRAY-NOTICE.md", "VIIPER-SYSTRAY-LICENSE.txt", "VIIPER-WDL-NOTICE.txt", "BUILD-INFO.json" })
+            foreach (string name in ManagedFiles)
             {
                 var entry = zip.GetEntry(name) ?? throw new InvalidDataException("VIIPER archive is incomplete.");
                 if (entry.Length > 128 * 1024 * 1024) throw new InvalidDataException("Archive entry is too large.");
@@ -110,7 +133,8 @@ public sealed partial class PcSetupService
             if (FileVersionInfo.GetVersionInfo(Path.Combine(staging, "viiper.exe")).ProductVersion?.TrimStart('v') != version)
                 throw new InvalidDataException("VIIPER executable version does not match.");
             File.WriteAllText(Path.Combine(staging, "viiper.exe") + ":Zone.Identifier", "[ZoneTransfer]\r\nZoneId=3\r\n");
-            Directory.Move(staging, root);
+            File.WriteAllLines(Path.Combine(staging, "contents.sha256"), Digests(staging));
+            ReplaceDirectory(staging, root);
         }
         finally { if (Directory.Exists(staging)) Directory.Delete(staging, true); }
     }

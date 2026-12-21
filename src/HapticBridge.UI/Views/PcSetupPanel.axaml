@@ -10,6 +10,8 @@
         <Button Content=".NET 10 Desktop Runtime downloads" Click="OpenRuntime" HorizontalAlignment="Left"/>
         <WrapPanel>
           <Button Classes="primary" Content="Install required dependencies" Command="{Binding InstallRequired}" Margin="0,0,8,6"/>
+          <Button Content="Cancel setup" Command="{Binding Cancel}" Margin="0,0,8,6"/>
+          <Button Content="Test virtual DualSense and audio" Command="{Binding Verify}" Margin="0,0,8,6"/>
           <Button Content="Refresh status" Command="{Binding Refresh}" Margin="0,0,8,6"/>
         </WrapPanel>
         <TextBlock Text="{Binding Message}" Classes="copy" TextWrapping="Wrap"/>
@@ -18,7 +20,6 @@
             <TextBlock Text="{Binding ApprovalText}" TextWrapping="Wrap"/>
             <WrapPanel>
               <Button Classes="primary" Content="Approve and continue" Command="{Binding Confirm}" Margin="0,0,8,0"/>
-              <Button Content="Cancel" Command="{Binding Cancel}"/>
             </WrapPanel>
           </StackPanel>
         </Border>
@@ -34,7 +35,7 @@
       <Border Classes="section" Margin="0,0,0,8">
         <StackPanel Spacing="7">
           <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="17"/>
-          <TextBlock Text="{Binding Version, StringFormat='Setup version {0}'}" Classes="copy"/>
+          <TextBlock Text="{Binding Version, StringFormat='Recommended {0}'}" Classes="copy"/>
           <TextBlock Text="{Binding Status}" FontWeight="SemiBold" Foreground="{DynamicResource AccentBrush}"/>
           <TextBlock Text="{Binding Detail}" Classes="copy" TextWrapping="Wrap"/>
           <WrapPanel>

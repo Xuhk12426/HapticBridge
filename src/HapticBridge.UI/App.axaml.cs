@@ -25,6 +25,7 @@ public partial class App : Application
 
     internal static int MainEntry(string[] args)
     {
+        if (args is ["--pc-setup"]) return DependencyWizard.Run();
         if (args is [SelfUpdateService.ApplyCommand])
             return UpdateInstaller.ApplyFromStateAsync(AppContext.BaseDirectory.TrimEnd('\\', '/'),
                 SelfUpdateService.DefaultUpdateRoot).GetAwaiter().GetResult() ? 0 : 1;

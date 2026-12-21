@@ -82,10 +82,33 @@ public sealed class PcSetupTests
         Assert.IsFalse(model.Busy);
     }
 
+    [TestMethod]
+    public async Task CancelActiveDownloadAndRetryWithAnotherComponentBlocked()
+    {
+        var service = new FakeSetup { Delay = true };
+        var model = new PcSetupViewModel(service);
+        await model.RefreshAsync();
+        model.Required.Add(new("usbip", "USB/IP", "other", false, ComponentState.Unverified, ""));
+        Assert.IsTrue(model.InstallRequired.CanExecute(null));
+        model.InstallRequired.Execute(null);
+        var running = ((IAsyncRelayCommand)model.Confirm).ExecuteAsync(null);
+        Assert.IsTrue(model.Cancel.CanExecute(null));
+        model.Cancel.Execute(null);
+        await running;
+        Assert.IsFalse(model.Busy);
+        StringAssert.Contains(model.Message, "canceled");
+        service.Delay = false;
+        model.InstallRequired.Execute(null);
+        await ((IAsyncRelayCommand)model.Confirm).ExecuteAsync(null);
+        Assert.AreEqual(2, service.Calls);
+        Assert.IsFalse(model.NeedsSetup);
+    }
+
     private sealed class FakeSetup : IPcSetupService
     {
         public int Calls;
         public bool Fail;
+        public bool Delay;
         public bool DownloadFailure;
         private bool installed;
         public IReadOnlyList<SetupComponent> Inspect() =>
@@ -93,6 +116,7 @@ public sealed class PcSetupTests
         public Task InstallAsync(IEnumerable<string> ids, IProgress<string> progress, CancellationToken token = default, bool repair = false)
         {
             Calls++;
+            if (Delay) return Task.Delay(TimeSpan.FromSeconds(10), token);
             if (Fail) throw new System.ComponentModel.Win32Exception(1223);
             if (DownloadFailure) throw new InvalidDataException("Package integrity check failed.");
             installed = true;

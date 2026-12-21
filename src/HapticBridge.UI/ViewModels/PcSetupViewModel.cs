@@ -14,11 +14,13 @@ public sealed class PcSetupViewModel : ViewModelBase
     public ObservableCollection<SetupComponent> Required { get; } = [];
     public ObservableCollection<SetupComponent> Optional { get; } = [];
     public bool Busy { get => busy || checking; }
-    public bool NeedsSetup => Required.Any(x => x.State != ComponentState.Compatible);
+    public bool NeedsSetup => Required.Any(x => x.State is not (ComponentState.Compatible or ComponentState.Operational));
     public string Message { get => message; private set => SetProperty(ref message, value); }
     internal void ShowError(string text) => Message = text;
+    private CancellationTokenSource? active;
     public bool ApprovalVisible => pending.Length > 0;
-    public string ApprovalText => $"{(repairing ? "Repair" : "Install")} {string.Join(", ", pending.Select(id => Required.Concat(Optional).First(x => x.Id == id).Name))}? Windows may request administrator approval.";
+    public string ApprovalText => $"{(repairing ? "Repair" : "Install")} {string.Join(", ", pending.Select(id => Required.Concat(Optional).First(x => x.Id == id).Name))}? Windows may request administrator approval." + (pending.Contains("apollo") ? " Apollo is unsigned. Review Windows warnings." : "");
+    public IRelayCommand Verify { get; }
     public IRelayCommand Refresh { get; }
     public IRelayCommand InstallRequired { get; }
     public IRelayCommand<SetupComponent> Install { get; }
@@ -31,14 +33,35 @@ public sealed class PcSetupViewModel : ViewModelBase
     internal PcSetupViewModel(IPcSetupService service)
     {
         this.service = service;
+        Verify = Track(new AsyncRelayCommand(VerifyAsync, () => !Busy && !ApprovalVisible && Required.Count == 2 && !NeedsSetup));
         Refresh = Track(new AsyncRelayCommand(RefreshAsync, () => !Busy));
         InstallRequired = Track(new RelayCommand(() => Request(Required.Where(x => x.CanInstall).Select(x => x.Id).ToArray(), false),
-            () => !Busy && Required.Any(x => x.CanInstall) && !Required.Any(x => x.State is ComponentState.Incompatible or ComponentState.RepairRequired or ComponentState.RestartRequired)));
+            () => !Busy && Required.Any(x => x.CanInstall)));
         Install = Track(new RelayCommand<SetupComponent>(x => Request([x!.Id], false), x => !Busy && x?.CanInstall == true));
         Repair = Track(new RelayCommand<SetupComponent>(x => Request([x!.Id], true), x => !Busy && x?.CanRepair == true));
         Confirm = Track(new AsyncRelayCommand(ConfirmAsync, () => !Busy && ApprovalVisible));
-        Cancel = Track(new RelayCommand(ClearApproval, () => !Busy && ApprovalVisible));
+        Cancel = Track(new RelayCommand(() => { if (active != null) active.Cancel(); else ClearApproval(); }, () => active != null || ApprovalVisible));
     }
+    private async Task VerifyAsync()
+    {
+        busy = true;
+        Notify();
+        Message = "Testing virtual DualSense attachment and WASAPI capture…";
+        try
+        {
+            await Task.Run(BackendVerification.RunAsync);
+            for (int i = 0; i < Required.Count; i++)
+                Required[i] = Required[i] with { State = ComponentState.Operational };
+            Message = "Virtual DualSense, WASAPI capture and endpoint removal passed.";
+        }
+        catch (Exception ex)
+        {
+            try { await InspectAsync(); } catch { }
+            Message = "Verification failed. " + ex.Message + " Check USB/IP and close competing controller tools.";
+        }
+        finally { busy = false; Notify(); }
+    }
+
     private void Notify()
     {
         OnPropertyChanged(nameof(Busy)); OnPropertyChanged(nameof(NeedsSetup));
@@ -53,7 +76,7 @@ public sealed class PcSetupViewModel : ViewModelBase
     public async Task RefreshAsync()
     {
         if (Busy) return;
-        checking = true; Notify();
+        pending = []; checking = true; Notify();
         try { await InspectAsync(); }
         catch (Exception ex) { Message = $"Could not check components. {ex.Message}"; }
         finally { checking = false; Notify(); }
@@ -64,24 +87,25 @@ public sealed class PcSetupViewModel : ViewModelBase
         Required.Clear(); Optional.Clear();
         foreach (var item in items) (item.Optional ? Optional : Required).Add(item);
         Message = NeedsSetup ? "Required components need attention. Controller testing and PC haptic capture may be unavailable."
-            : "Required components are available.";
+            : "Required components detected. Run the virtual DualSense test to verify audio.";
     }
     private async Task ConfirmAsync()
     {
         if (Busy || !ApprovalVisible) return;
         var ids = pending; bool repair = repairing;
-        pending = []; busy = true; Notify();
+        using var cancellation = new CancellationTokenSource();
+        active = cancellation; pending = []; busy = true; Notify();
         try
         {
-            await service.InstallAsync(ids, new Progress<string>(s => Message = s), repair: repair);
+            await service.InstallAsync(ids, new Progress<string>(s => { if (active == cancellation) Message = s; }), cancellation.Token, repair: repair);
             await InspectAsync();
         }
         catch (Exception ex)
         {
             try { await InspectAsync(); } catch { }
-            Message = ex is System.ComponentModel.Win32Exception { NativeErrorCode: 1223 }
-                ? "Administrator approval was canceled." : $"Setup stopped. {ex.Message}";
+            Message = ex is OperationCanceledException ? "Setup canceled. Refresh and retry." : ex is System.ComponentModel.Win32Exception { NativeErrorCode: 1223 }
+                ? "Administrator approval was canceled." : $"Setup stopped. {ex.Message} Check connectivity and refresh to retry.";
         }
-        finally { busy = false; Notify(); }
+        finally { active = null; busy = false; Notify(); }
     }
 }
