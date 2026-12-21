@@ -1,5 +1,6 @@
 using Avalonia;
 using Avalonia.Headless;
+using Avalonia.Controls;
 using Avalonia.Threading;
 using HapticBridge.Audio.Wasapi;
 using HapticBridge.Core.Models;
@@ -60,6 +61,28 @@ public sealed class WindowsInterfaceTests
             Assert.IsTrue(dashboard.IsApollo);
             using (var image = window.CaptureRenderedFrame() ?? throw new AssertFailedException("Remote play did not render."))
                 image.Save(Path.Combine(directory, "Windows-Remote.png"));
+            // Exercise both layouts without signing into or changing a real Apollo account.
+            if (window.FindControl<ContentControl>("InlineAccount")?.Content is StackPanel account &&
+                window.FindControl<ContentControl>("InlinePairing")?.Content is ApolloManagementWindow management)
+            {
+                var devices = management.FindControl<StackPanel>("DevicesPanel")!;
+                var notice = management.FindControl<TextBlock>("Notice")!;
+                foreach (bool signedIn in new[] { false, true })
+                {
+                    account.IsVisible = !signedIn;
+                    devices.IsEnabled = signedIn;
+                    notice.Text = signedIn ? "" : "Sign in to continue.";
+                    foreach (int width in new[] { 1040, 860 })
+                    {
+                        window.Width = width;
+                        Dispatcher.UIThread.RunJobs();
+                        Assert.AreEqual(!signedIn, account.IsVisible);
+                        Assert.IsTrue(devices.Bounds.Width > 250);
+                        using var frame = window.CaptureRenderedFrame() ?? throw new AssertFailedException();
+                        frame.Save(Path.Combine(directory, $"Layout-fixture-{width}-{(signedIn ? "in" : "out")}.png"));
+                    }
+                }
+            }
             window.Close();
             Dispatcher.UIThread.RunJobs();
         }

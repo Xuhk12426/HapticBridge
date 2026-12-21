@@ -411,6 +411,13 @@ public final class StreamingService extends Service {
                                 Thread.sleep(50);
                                 continue;
                             }
+                            if (retryDevice != null) {
+                                if (attached.equals(retryDevice)) {
+                                    rejectedConfiguration = null;
+                                    usbError = null;
+                                }
+                                retryDevice = null;
+                            }
                             if (attached.equals(rejectedConfiguration)) {
                                 Thread.sleep(50);
                                 continue;
@@ -425,6 +432,7 @@ public final class StreamingService extends Service {
                             try {
                             current.discard();
                             if (!attached.equals(UsbController.findCompatible(usb))) continue;
+                            usbError = null;
                             usbState.begin(attached, stop);
                             try {
                                 if (stopping || networkEnded.get()) break;
@@ -507,7 +515,7 @@ public final class StreamingService extends Service {
                                 status = "Configuration transfer failed. Reconnect the Kishi.";
                             } catch (java.io.IOException | SecurityException error) {
                                 if (!stopping && !networkEnded.get()) {
-                                    if (UsbController.approvedSensa(attached)) rejectedConfiguration = attached;
+                                    rejectedConfiguration = attached;
                                     usbError = error.getMessage() == null ? "USB transfer failed" : error.getMessage();
                                     usbState.stop(SystemClock.elapsedRealtimeNanos());
                                     logLoss("USB playback paused. " + usbError);
@@ -610,6 +618,13 @@ public final class StreamingService extends Service {
     static boolean hapticsReady(UsbDevice controller) {
         StreamingService service = owner;
         return service != null && service.usbState.ready(controller);
+    }
+
+    private volatile UsbDevice retryDevice;
+
+    static void retryUsb(UsbDevice device) {
+        StreamingService service = owner;
+        if (service != null && device != null && !service.usbState.ready(device)) service.retryDevice = device;
     }
 
     static String hapticsError() {

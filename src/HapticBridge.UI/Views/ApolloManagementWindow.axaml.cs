@@ -40,6 +40,12 @@ public partial class ApolloManagementWindow : UserControl
         DevicesPanel.IsVisible = page == ApolloManagementPage.Devices;
     }
 
+    internal Control DetachAccount()
+    {
+        ContentPanel.Children.Remove(SignInPanel);
+        return SignInPanel;
+    }
+
     private async void OnLoaded(object? sender, RoutedEventArgs args)
     {
         Loaded -= OnLoaded;
@@ -188,7 +194,7 @@ public partial class ApolloManagementWindow : UserControl
     {
         if (_busy) return;
         _busy = true;
-        ContentPanel.IsEnabled = false;
+        SignInPanel.IsEnabled = ContentPanel.IsEnabled = false;
         Notice.Foreground = this.FindResource("TextSecondaryBrush") as Brush ?? Avalonia.Media.Brushes.Gray;
         Notice.Text = progress;
         try
@@ -235,7 +241,7 @@ public partial class ApolloManagementWindow : UserControl
         }
         finally
         {
-            ContentPanel.IsEnabled = true;
+            SignInPanel.IsEnabled = ContentPanel.IsEnabled = true;
             _busy = false;
         }
     }

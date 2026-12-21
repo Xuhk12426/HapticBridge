@@ -307,6 +307,8 @@
                             </ItemsControl>
                                 </StackPanel>
                             </Expander>
+                            <TextBlock Text="Apollo account" Classes="section" Margin="0,8,0,8" />
+                            <ContentControl x:Name="InlineAccount" HorizontalContentAlignment="Stretch" />
                             <WrapPanel>
                             <Button Content="Open Apollo web UI" Command="{Binding ApolloSettings.OpenWebUiCommand}" Margin="0,0,8,6" />
                             </WrapPanel>

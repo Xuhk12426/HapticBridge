@@ -28,6 +28,8 @@ def run(adb, serial, screenshot_dir=None):
                     parents = {child: parent for parent in tree.iter() for child in parent}
                     while node in parents and node.get("clickable") != "true" and node.get("enabled") != "false":
                         node = parents[node]
+                    if label in ("Left grip", "Right grip") and node.get("clickable") != "true":
+                        continue  # Passive PCM meter label, not a cue selector.
                     return node
             time.sleep(.3)
         raise AssertionError('Missing control or state: ' + label)
@@ -70,6 +72,17 @@ def run(adb, serial, screenshot_dir=None):
     tap('Connect')
     find('Manage')
     screenshot('Android-PC')
+    tap('Manage')
+    find('Automatic reconnect')
+    tap('Automatic reconnect')
+    tap('Automatic reconnect')
+    tap('Connect to last PC on launch')
+    tap('Connect to last PC on launch')
+    screenshot('Android-Paired-PCs')
+    tap('Enter pairing code')
+    find('Import file')
+    screenshot('Android-Pairing-code')
+    tap('Back')
     tap('Done')
     tap('Haptics')
     find('Rendering mode')

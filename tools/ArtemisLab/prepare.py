@@ -448,6 +448,8 @@ dependencies {
                      "    private static boolean isEnabled() { return enabled && !ArtemisSession.playing(); }\n\n" +
                      tail, encoding="utf-8")
     activity = mobile / "MainActivity.java"
+    replace_once(activity, "        super.onResume();",
+                 "        super.onResume();\n        ArtemisSession.dashboardResumed();")
     replace_once(activity, "kishiInput.refresh(resumed && hasWindowFocus()",
                  "kishiInput.refresh(!ArtemisSession.playing() && resumed && hasWindowFocus()")
     replace_once(activity, "        super.onActivityResult(request, result, data);", """        super.onActivityResult(request, result, data);

@@ -22,7 +22,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import dev.kishilab.diagnostics.LiveLatency
 import android.app.Activity
-import android.content.Context
 import android.content.res.Configuration
 import android.graphics.BitmapFactory
 import android.view.*
@@ -39,7 +38,7 @@ import kotlinx.coroutines.delay
 internal data class Session(
     val ready: Boolean, val host: String, val network: String, val physical: String,
     val features: String, val requirement: String, val otg: OtgReadiness,
-    val permission: PlaybackSession.Permission, val running: Boolean, val standalone: Boolean
+    val permission: PlaybackSession.Permission, val running: Boolean, val haptics: Boolean, val failed: Boolean
 )
 
 internal class CompanionScreen(val ui: Activity) {
@@ -85,20 +84,37 @@ internal class CompanionScreen(val ui: Activity) {
         else -> 0xfff4f6fa.toInt()
     }
     fun systemBarFlags() = if (dark) 0 else View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
-    fun dialogContext(): Context = ContextThemeWrapper(ui, if (dark) android.R.style.Theme_Material_Dialog_Alert else android.R.style.Theme_Material_Light_Dialog_Alert)
-    fun showDialog(builder: android.app.AlertDialog.Builder) = builder.show().also(::styleDialog)
-    fun styleDialog(dialog: android.app.AlertDialog) {
-        for (i in -3..-1) dialog.getButton(i)?.setTextColor(color.toInt())
-    }
-
     fun latencyMode(key: String) = prefs.getInt(key, if (key == "latencyDisplay" && prefs.getBoolean("latencyOverlay",false)) 1 else 0)
     fun chooseLatencyMode(key: String, apply: Runnable) {
-        showDialog(android.app.AlertDialog.Builder(dialogContext()).setTitle("Latency overlay")
-            .setSingleChoiceItems(arrayOf("Off","Compact","Detailed"), latencyMode(key)) { dialog, index ->
-                choose(key,index)
-                dialog.dismiss()
-                apply.run()
-            }.setNegativeButton("Cancel", null))
+        fun option(index: Int) = Runnable { choose(key,index); apply.run() }
+        UpdatePrompt(ui,"Latency overlay","Choose the detail shown during gameplay.",
+            "Off",option(0),"Compact",option(1),"Detailed",option(2),true).show()
+    }
+
+    private var firmwareAction: java.util.function.Consumer<String>? = null
+    private var requirePro = false
+    private var routeName = ""
+
+    fun approveFirmware(title: String, pro: Boolean, approve: java.util.function.Consumer<String>) {
+        firmwareAction = approve
+        requirePro = pro
+        routeName = title
+        show("Enable output")
+    }
+
+    @Composable private fun Firmware() {
+        var revision by remember { mutableStateOf("") }
+        Heading(routeName)
+        Hint("Check installed firmware in Razer Nexus, then close Nexus. USB interface validation and acknowledgement are required. Physical output remains unverified. Approval applies to this attachment only.")
+        if (requirePro) Hint("The Pro route requires 2.0.0.0.")
+        OutlinedTextField(revision, { revision = it.take(19) }, singleLine = true, label = { Text("Firmware version") })
+        val valid = Regex("[0-9]{1,4}(\\.[0-9]{1,4}){1,3}").matches(revision) &&
+            (!requirePro || revision == "2.0.0.0")
+        Action("Enable output", valid) {
+            val approve = firmwareAction
+            closePanel()
+            approve?.accept(revision)
+        }
     }
 
     fun preparationStatus(windows: Boolean, attached: Boolean, input: Boolean, virtual: Boolean, haptics: Boolean,
@@ -106,8 +122,8 @@ internal class CompanionScreen(val ui: Activity) {
         stages = listOf(if (windows) "PC connected" else "Waiting for Windows",
             if (input) "Input ready" else if (attached) "Waiting for input" else "Waiting for USB",
             if (virtual) "DualSense acquired" else "Waiting for virtual DualSense",
-            if (haptics) "Haptics initialized" else failure ?: "Preparing USB haptics",
-            if (calibrating) "Measuring motion…" else calibration, if (ready) "Ready" else "")
+            if (haptics) "Haptics initialized" else if (failure != null) "USB setup failed" else "Preparing USB haptics",
+            if (calibrating) "Measuring motion…" else "Motion check complete", if (ready) "Ready" else "").filter { it.isNotEmpty() }
     }
     fun render(ready: Boolean, host: String, network: String, physical: String,
                features: String, requirement: String, otg: OtgReadiness, permission: PlaybackSession.Permission) {
@@ -116,7 +132,8 @@ internal class CompanionScreen(val ui: Activity) {
         modeIndex = RenderingMode.selected.ordinal
         activeOutput = main.outputSummary()
         session = Session(ready,host,network,physical,features,requirement,otg,permission,
-            StreamingService.running, StreamingService.authenticated && main.reports().standalone)
+            StreamingService.running,
+            main.usbReady(), StreamingService.hapticsError() != null)
     }
 
     @Composable
@@ -139,7 +156,7 @@ internal class CompanionScreen(val ui: Activity) {
 
     private fun root(playing: Boolean = false, content: @Composable () -> Unit): View {
         controller = playing
-        panel = ""
+        closePanel()
         return ComposeView(ui).apply {
             setContent {
                 Theme {
@@ -160,20 +177,25 @@ internal class CompanionScreen(val ui: Activity) {
                             if (explanation === ready) explanation = null
                         }
                     }
-                    if (panel.isNotEmpty()) Dialog(onDismissRequest = { panel = "" },
+                    if (panel.isNotEmpty()) Dialog(onDismissRequest = { closePanel() },
                         properties = DialogProperties(usePlatformDefaultWidth = false)) {
                         Surface(Modifier.padding(14.dp).widthIn(max = 520.dp).fillMaxWidth(),
                             shape = RoundedCornerShape(18.dp)) {
                             Column {
                                 Row(Modifier.fillMaxWidth().padding(start = 20.dp,end = 10.dp,top = 6.dp,bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                                     Text(panel, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
-                                    EdgeButton(onClick = { panel = "" }) { Text("Done") }
+                                    EdgeButton(onClick = { closePanel() }) { Text(if (cancelPin != null) "Cancel" else "Done") }
                                 }
                                 HorizontalDivider()
                                 EnterPanel(panel) {
                                     Column(Modifier.verticalScroll(rememberScrollState()).padding(20.dp),
                                         verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                         when(panel) {
+                                            "Paired PCs", "Forget PC?", "Enter pairing code", "Pair with PC" -> Connections()
+                                            "Enable output" -> Firmware()
+                                            "Test pulse" -> listOf(65,120,170,240,300).forEach { hz ->
+                                                Action("$hz Hz") { closePanel(); main.testPulse(hz) }
+                                            }
                                             "Connect to a PC" -> {
                                                 if (pcChoices.isEmpty()) Hint(if (searching) "Searching the local network…" else "Open Wireless on Windows, join the same network, then scan and approve the PIN.")
                                                 pcChoices.forEach { (label, connect) ->
@@ -206,11 +228,109 @@ internal class CompanionScreen(val ui: Activity) {
 
     fun back(): Boolean {
         if (panel.isEmpty()) return false
-        panel = ""
+        closePanel()
         return true
     }
     private var pcChoices by mutableStateOf(listOf<Pair<String,Runnable>>())
     private var searching by mutableStateOf(false)
+    private var hosts by mutableStateOf(emptyList<SavedHosts.Host>())
+    private var selection by mutableStateOf<SavedHosts.Host?>(null)
+    private var cancelPin: Runnable? = null
+    private var retryPin: Runnable? = null
+    private var approvePin by mutableStateOf<Runnable?>(null)
+    private var pinText by mutableStateOf("")
+    private var pinError by mutableStateOf(false)
+
+    private fun closePanel() {
+        firmwareAction = null
+        cancelPin?.run()
+        cancelPin = null
+        approvePin = null
+        retryPin = null
+        pinText = ""
+        panel = ""
+    }
+
+    fun beginPin(name: String, cancel: Runnable, retry: Runnable) {
+        cancelPin = cancel
+        retryPin = retry
+        pinError = false
+        pinText = "Contacting $name…"
+        show("Pair with PC")
+    }
+
+    fun showPin(pin: String) { pinText = "Enter this PIN in HapticBridge on Windows\n$pin" }
+    fun pinFailed(reason: String) { pinError = true; pinText = reason }
+    fun pinMatched(approve: Runnable) {
+        pinText = "Check that Windows says PIN matched before confirming."
+        approvePin = approve
+    }
+
+    fun manage(entries: List<SavedHosts.Host>) {
+        hosts = entries
+        show("Paired PCs")
+    }
+
+    @Composable private fun Connections() {
+        when (panel) {
+            "Paired PCs" -> {
+                var auto by remember { mutableStateOf(StreamingService.autoReconnect) }
+                var launch by remember { mutableStateOf(prefs.getBoolean("autoconnect", false)) }
+                Toggle("Automatic reconnect", auto) {
+                    auto = it
+                    StreamingService.autoReconnect = it
+                    prefs.edit().putBoolean("reconnect", it).apply()
+                }
+                Toggle("Connect to last PC on launch", launch) {
+                    launch = it
+                    prefs.edit().putBoolean("autoconnect", it).apply()
+                }
+                Action("Enter pairing code", !StreamingService.running) { main.manualPair() }
+                Heading("Saved PCs")
+                if (hosts.isEmpty()) Hint("Your paired PCs will appear here.")
+                hosts.forEach { host ->
+                    Text(host.address + " · " + host.id.take(8))
+                    Action("Connect", !StreamingService.running) { closePanel(); main.connectSaved(host.id,host.address,true) }
+                    TextButton(onClick = { selection = host; show("Forget PC?") }) { Text("Forget PC") }
+                    HorizontalDivider()
+                }
+            }
+            "Forget PC?" -> selection?.let { host ->
+                Hint("Forget " + host.address + "? You will need to pair this PC again.")
+                Action("Forget saved pairing") {
+                    main.forgetPc(host.id)
+                    hosts = hosts.filterNot { it.id == host.id }
+                    show("Paired PCs")
+                }
+                Action("Cancel") { show("Paired PCs") }
+            }
+            "Enter pairing code" -> {
+                var code by remember { mutableStateOf("") }
+                var invalid by remember { mutableStateOf(false) }
+                OutlinedTextField(code, { code = it; invalid = false }, singleLine = true,
+                    label = { Text("IPv4 address or pairing code") }, modifier = Modifier.fillMaxWidth(),
+                    visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(), isError = invalid)
+                if (invalid) Hint("Enter a valid PC address or full HB3 pairing code.")
+                Action("Connect", code.isNotBlank()) {
+                    val value = code.trim()
+                    val address = value.split('/').let { if (it.size == 4) it[1] else value }
+                    val parts = address.split('.')
+                    invalid = parts.size != 4 || parts.any { it.length !in 1..3 || it.toIntOrNull() !in 0..255 } ||
+                        (address != value && !Regex("HB3/[0-9.]+/[a-fA-F0-9]{64}/[a-fA-F0-9]{64}").matches(value))
+                    if (!invalid) { closePanel(); main.submitAddress(value) }
+                }
+                Action("Import file") { closePanel(); main.importPairing() }
+                Action("Back") { show("Paired PCs") }
+            }
+            "Pair with PC" -> {
+                Text(pinText, style = MaterialTheme.typography.titleMedium)
+                if (pinError) Action("Retry") { val retry = retryPin; closePanel(); retry?.run() }
+                else if (approvePin == null) LinearProgressIndicator(Modifier.fillMaxWidth())
+                approvePin?.let { approve -> Action("Confirm match") { closePanel(); approve.run() } }
+            }
+        }
+    }
+
     fun choosePc(labels: List<String>, actions: List<Runnable>, scanning: Boolean) {
         pcChoices = labels.zip(actions)
         searching = scanning
@@ -227,6 +347,7 @@ internal class CompanionScreen(val ui: Activity) {
     fun loading() = root {
         Column(Modifier.verticalScroll(rememberScrollState()).padding(24.dp), verticalArrangement = Arrangement.spacedBy(15.dp)) {
             Heading("Preparing controller")
+            LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
             stages.forEach { Hint(it) }
             Action("Cancel", action = main::showDashboard)
         }
@@ -293,13 +414,20 @@ internal class CompanionScreen(val ui: Activity) {
                 Action("USB setup", action = main::openUsbSetup)
             }
             if (s.permission == PlaybackSession.Permission.REQUIRED || s.permission == PlaybackSession.Permission.DENIED)
-                Action("Grant USB", action = main::grantController)
+                Action("Grant USB access", action = main::grantController)
+            if (s.permission == PlaybackSession.Permission.REQUESTING)
+                Hint("Approve the Android request. If no response arrives, retry when the button returns.")
+            if (s.permission == PlaybackSession.Permission.GRANTED && s.failed && !s.haptics)
+                Action("Retry initialization", action = main::retryInitialization)
 
         }
         val display: @Composable () -> Unit = {
             Heading("Play mode")
             Link("DualSense controller", if (s.ready) "Play on your PC using your phone and controller." else s.requirement,
-                s.standalone, Mark.Monitor, main::returnToController)
+                s.ready, Mark.Monitor, main::returnToController)
+            if (!s.haptics) Surface(color = palette.errorContainer, shape = RoundedCornerShape(12.dp)) {
+                Text("Haptic feedback unavailable\nYou can still stream without haptics.", Modifier.padding(12.dp))
+            }
             Link("Stream to phone", "Stream PC games to your phone.", mark = Mark.Phone) {
                 if (main.hasIntegratedLibrary()) main.openIntegratedLibrary() else show("Streaming setup")
             }

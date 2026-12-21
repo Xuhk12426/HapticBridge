@@ -116,7 +116,9 @@ final class KishiInput {
         int y = Integer.signum(hatY + ((arrows & 4) != 0 ? 1 : 0) - ((arrows & 1) != 0 ? 1 : 0));
         int left = analogLeft ? lt : (buttons & 0x400) != 0 ? 255 : 0;
         int right = analogRight ? rt : (buttons & 0x800) != 0 ? 255 : 0;
-        int pressed = buttons | (left > 12 ? 0x400 : 0) | (right > 12 ? 0x800 : 0);
+        // Android may also synthesize digital L2/R2 keys. VIIPER turns a digital
+        // press with zero travel into travel 1. Let analog release always win.
+        int pressed = (buttons & ~0xc00) | (left > 12 ? 0x400 : 0) | (right > 12 ? 0x800 : 0);
         reports.update(deviceId == -1 ? ControllerReports.UNAVAILABLE : new ControllerReports.State(true,
                 pressed, ControllerReports.hat(x, y), lx, ly, rx, ry, left, right), callback, age);
     }

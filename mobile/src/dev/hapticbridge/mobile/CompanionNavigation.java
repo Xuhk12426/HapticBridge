@@ -18,6 +18,7 @@ final class CompanionNavigation {
     void showDashboard() { selected = Screen.DASHBOARD; }
     void showController(long now) { selected = Screen.LOADING; selectedAt = now; }
     void restoreController() { selected = Screen.CONTROLLER; }
+    boolean timedOut(long now) { return selected == Screen.LOADING && now - selectedAt >= 10000; }
     long remaining(long now) { return Math.max(0, MINIMUM_PREPARATION_MS - (now - selectedAt)); }
     boolean complete(long now, boolean ready) {
         if (selected != Screen.LOADING || !ready || remaining(now) != 0) return false;

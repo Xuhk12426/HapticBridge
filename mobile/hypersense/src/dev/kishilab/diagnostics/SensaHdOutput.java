@@ -101,6 +101,7 @@ public final class SensaHdOutput {
                     @Override public void read(short[] stereo, int frame) {
                         if (mode.periodMs == 30) continuous = live.readForSensa(stereo, scratch);
                         else continuous = live.readExtendedSensa(stereo);
+                        PcmPlayback.recordSignal(stereo, 0, stereo.length);
                     }
                     @Override public boolean continuous() { return continuous; }
                     @Override public void recover() { live.recoverSensa(scratch); }
@@ -112,6 +113,7 @@ public final class SensaHdOutput {
                     Arrays.fill(stereo, (short)0);
                     int offset = frame * stereo.length;
                     System.arraycopy(clip.samples, offset, stereo, 0, Math.min(stereo.length, clip.samples.length - offset));
+                    PcmPlayback.recordSignal(stereo, 0, stereo.length);
                 };
             }
             try (SensaDesignSession design = route == Route.XL_HID ? new SensaDesignSession(exchange, stop) : null) {

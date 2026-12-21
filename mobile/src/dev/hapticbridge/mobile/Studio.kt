@@ -34,6 +34,7 @@ import kotlinx.coroutines.delay
             kotlinx.coroutines.delay(50)
         }
     }
+    GripMeters(false)
     Heading("Rendering")
     val expansion = remember { mutableStateOf(false) }
     RenderingSettings(expansion.value)
@@ -130,8 +131,11 @@ import kotlinx.coroutines.delay
         Hint(status)
         Hint(timing)
         key(pad) {
-            AndroidView(factory = { pad },modifier = Modifier.fillMaxWidth().weight(1f)
-                .background(MaterialTheme.colorScheme.surfaceContainer,RoundedCornerShape(14.dp)))
+            Box(Modifier.fillMaxWidth().weight(1f)) {
+                AndroidView(factory = { pad }, modifier = Modifier.matchParentSize()
+                    .background(MaterialTheme.colorScheme.surfaceContainer,RoundedCornerShape(14.dp)))
+                GripMeters(true)
+            }
         }
         key(pad, prefs.getBoolean("virtualOptions",true)) { Row(Modifier.fillMaxWidth()) {
             @Composable fun RowScope.padKey(label: String, mask: Int, special: Boolean) {
@@ -166,5 +170,42 @@ import kotlinx.coroutines.delay
             }
             padKey("Pad click",2,true)
         } }
+    }
+}
+
+// No gesture handlers. Draw over the existing pad without changing its coordinate space.
+@Composable private fun GripMeters(vertical: Boolean) {
+    val view = androidx.compose.ui.platform.LocalView.current
+    val signal = remember { mutableLongStateOf(0L) }
+    val accent = MaterialTheme.colorScheme.primary
+    val track = MaterialTheme.colorScheme.outlineVariant
+    LaunchedEffect(view) {
+        while (true) {
+            val visible = view.isShown && view.windowVisibility == android.view.View.VISIBLE
+            signal.longValue = if (visible) dev.kishilab.diagnostics.PcmPlayback.takePeaks() else 0L
+            delay(if (visible) 50L else 500L)
+        }
+    }
+    @Composable fun Bar(left: Boolean, modifier: Modifier) {
+        Canvas(modifier) {
+            val value = signal.longValue
+            val level = (if (left) (value ushr 32).toInt() else value.toInt()) / 32768f
+            drawRect(track)
+            if (vertical) drawRect(accent, androidx.compose.ui.geometry.Offset(0f,size.height * (1f-level)),
+                size.copy(height = size.height * level))
+            else drawRect(accent, size = size.copy(width = size.width * level))
+        }
+    }
+    if (vertical) Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.SpaceBetween) {
+        Bar(true, Modifier.width(4.dp).fillMaxHeight())
+        Bar(false, Modifier.width(4.dp).fillMaxHeight())
+    } else Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Hint("Haptic signal · PCM peak")
+        listOf(true,false).forEach { left ->
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(if (left) "Left grip" else "Right grip", Modifier.width(100.dp))
+                Bar(left, Modifier.weight(1f).height(8.dp))
+            }
+        }
     }
 }

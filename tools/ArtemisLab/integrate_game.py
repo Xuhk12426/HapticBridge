@@ -164,8 +164,9 @@ def integrate_game(output, replace):
     public void onWindowFocusChanged(boolean hasFocus) {""")
     replace(game, "        super.onWindowFocusChanged(hasFocus);",
             """        super.onWindowFocusChanged(hasFocus);
-        if (hapticBridge == null || inputCaptureProvider == null) return;
-        hapticBridge.focus(hasFocus);""")
+        if (hapticBridge == null) return;
+        hapticBridge.focus(hasFocus);
+        if (inputCaptureProvider == null) return;""")
     replace(game, "        super.onConfigurationChanged(newConfig);",
             """        super.onConfigurationChanged(newConfig);
         if (hapticBridge != null) hapticBridge.focus(hasWindowFocus());""")
@@ -183,7 +184,10 @@ def integrate_game(output, replace):
         hapticBridge.end();""")
     replace(game, "    protected void onPause() {",
             """    protected void onPause() {
-        if (hapticBridge != null) hapticBridge.focus(false);""")
+        if (hapticBridge != null) {
+            hapticBridge.focus(false);
+            if (isFinishing() && conn != null) stopConnection();
+        }""")
     replace(game, "            setInputGrabState(false);\n        }\n\n        super.onPause();",
             "            if (inputCaptureProvider != null) setInputGrabState(false);\n        }\n\n        super.onPause();")
     replace(game, "        super.onStop();", """        super.onStop();
@@ -371,7 +375,10 @@ def integrate_connection(connection, replace):
             NvConnectionListener connectionListener) {
         new Thread(() -> {
             try {
-                connectionAllowed.acquire();
+                if (!connectionAllowed.tryAcquire(10, java.util.concurrent.TimeUnit.SECONDS)) {
+                    if (canStart()) connectionListener.stageFailed("Previous stream cleanup", 0, -1);
+                    return;
+                }
             } catch (InterruptedException error) {
                 Thread.currentThread().interrupt();
                 return;

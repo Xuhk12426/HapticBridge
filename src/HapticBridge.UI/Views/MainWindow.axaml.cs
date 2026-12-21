@@ -267,13 +267,16 @@ public partial class MainWindow : Window
                 pairing?.Dispose();
                 pairing = null;
                 current = null;
+                InlineAccount.Content = null;
                 InlinePairing.Content = null;
                 if (host == null) return;
                 try
                 {
                     pairing = new ApolloAdminClient(host);
-                    InlinePairing.Content = new ApolloManagementWindow(pairing, host, ApolloManagementPage.Devices,
+                    var management = new ApolloManagementWindow(pairing, host, ApolloManagementPage.Devices,
                         apollo.WaitForHostStopAsync);
+                    InlineAccount.Content = management.DetachAccount();
+                    InlinePairing.Content = management;
                     current = host;
                 }
                 catch (Exception error) when (error is IOException or UnauthorizedAccessException or CryptographicException or ArgumentException)

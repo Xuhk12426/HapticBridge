@@ -268,6 +268,18 @@ final class UsbController implements AutoCloseable {
         return approvedSensa(controller) ? "Razer " + Route.identify(controller.getVendorId(), controller.getProductId()).title : "Razer Kishi V2 Pro";
     }
 
+    private long requestDeadline;
+
+    void checkRequest() {
+        refresh(); // Android may have granted access without delivering the broadcast.
+        if (permissionRequest == null) return;
+        if (session.status().permission == PlaybackSession.Permission.GRANTED) cancelPermissionCallback();
+        else if (android.os.SystemClock.elapsedRealtime() >= requestDeadline) {
+            cancelPermissionCallback();
+            session.permissionResult(controller, false, "No USB response. Retry access.");
+        }
+    }
+
     void requestPermission() {
         refresh();
         if (!session.requestPermission()) return;
@@ -280,6 +292,7 @@ final class UsbController implements AutoCloseable {
         if (Build.VERSION.SDK_INT >= 31) flags |= 0x02000000; // PendingIntent.FLAG_MUTABLE
         try {
             permissionCallback = PendingIntent.getBroadcast(context, 0, intent, flags);
+            requestDeadline = android.os.SystemClock.elapsedRealtime() + 30000;
             usb.requestPermission(controller, permissionCallback);
         } catch (RuntimeException exception) {
             cancelPermissionCallback();

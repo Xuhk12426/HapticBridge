@@ -10,6 +10,33 @@ public final class PcmPlayback {
     private static final int SILENCE_ATTEMPTS = 3;
     private static final long MAX_LATE_NS = 30_000_000L;
 
+    // One USB writer, one visible meter. Keep short transients between UI samples.
+    private static final AtomicLong peaks = new AtomicLong();
+    private static volatile long lastSignal;
+
+    public static void recordSignal(short[] samples, int offset, int count) {
+        int left = 0, right = 0;
+        int end = Math.min(samples.length, offset + count);
+        for (int i = offset; i + 1 < end; i += 2) {
+            left = Math.max(left, Math.abs((int)samples[i]));
+            right = Math.max(right, Math.abs((int)samples[i + 1]));
+        }
+        long now = System.nanoTime();
+        long old = peaks.get();
+        boolean expired = now - lastSignal > 120_000_000L;
+        long current = ((long)left << 32) | right;
+        long combined = expired ? current :
+                ((long)Math.max(left, (int)(old >>> 32)) << 32) | Math.max(right, (int)old);
+        lastSignal = now;
+        // A concurrent UI drain consumed the previous peak. Never replay it.
+        if (!peaks.compareAndSet(old, combined)) peaks.set(current);
+    }
+
+    public static long takePeaks() {
+        long sample = peaks.getAndSet(0);
+        return System.nanoTime() - lastSignal <= 120_000_000L ? sample : 0;
+    }
+
     public interface Clock {
         long now();
         void waitUntil(long deadline, Stop stop);
@@ -95,6 +122,7 @@ public final class PcmPlayback {
                 started = true;
                 long submitted = measured ? System.nanoTime() : 0;
                 if (writer.write(packet) != packet.length) throw new IOException("USB returned an incomplete waveform packet.");
+                recordSignal(samples, 0, samples.length);
                 if (measured) {
                     long completed = System.nanoTime();
                     timing.buffered = source.bufferedPairs();
@@ -175,6 +203,7 @@ public final class PcmPlayback {
                 for (int i = 10; i < 58; i++) nonzero |= packet[i] != 0;
                 started = true;
                 if (writer.write(packet) != packet.length) throw new IOException("USB returned an incomplete waveform packet.");
+                recordSignal(clip.samples, frame * words, words);
                 long done = clock.now();
                 for (int offset = 10; offset < 58; offset += 4) {
                     result.encodedPeakLeft = Math.max(result.encodedPeakLeft, magnitude(packet, offset));

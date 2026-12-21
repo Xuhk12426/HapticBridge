@@ -16,6 +16,79 @@ import static org.junit.Assert.assertFalse;
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 33)
 public class CompanionPreferencesTest {
+    @Test public void analogReleaseOverridesSyntheticTriggerKeys() throws Exception {
+        ControllerReports reports = new ControllerReports();
+        KishiInput input = new KishiInput(reports);
+        for (String field : new String[]{"deviceId", "analogLeft", "analogRight"}) {
+            java.lang.reflect.Field value = KishiInput.class.getDeclaredField(field);
+            value.setAccessible(true);
+            if (field.equals("deviceId")) value.setInt(input, 17);
+            else value.setBoolean(input, true);
+        }
+        for (int key : new int[]{104,105})
+            input.key(new android.view.KeyEvent(0, 1, 0, key, 0, 0, 17, 0));
+        assertEquals(0, reports.physicalState().buttons);
+        for (int value = 0; value <= 255; value++) {
+            android.view.MotionEvent.PointerCoords axes = new android.view.MotionEvent.PointerCoords();
+            axes.setAxisValue(android.view.MotionEvent.AXIS_BRAKE, value / 255f);
+            axes.setAxisValue(android.view.MotionEvent.AXIS_GAS, (255-value) / 255f);
+            android.view.MotionEvent.PointerProperties pointer = new android.view.MotionEvent.PointerProperties();
+            pointer.id = 0;
+            android.view.MotionEvent event = android.view.MotionEvent.obtain(0,1,2,1,
+                    new android.view.MotionEvent.PointerProperties[]{pointer},
+                    new android.view.MotionEvent.PointerCoords[]{axes},0,0,1,1,17,0,
+                    android.view.InputDevice.SOURCE_JOYSTICK,0);
+            input.motion(event);
+            event.recycle();
+            assertEquals(value, reports.physicalState().lt);
+            assertEquals(255-value, reports.physicalState().rt);
+        }
+    }
+
+    @Test public void gamepadKeysSurviveMotionAndReleaseTogether() throws Exception {
+        ControllerReports reports = new ControllerReports();
+        KishiInput input = new KishiInput(reports);
+        java.lang.reflect.Field id = KishiInput.class.getDeclaredField("deviceId");
+        id.setAccessible(true);
+        id.setInt(input, 17);
+        reports.setGameplayMotion(true);
+        int[] keys = {99,96,97,100,102,103,104,105,109,108,106,107};
+        for (int action = 0; action <= 1; action++) {
+            for (int i = 0; i < keys.length; i++) {
+                input.key(new android.view.KeyEvent(0, 1, action, keys[i], 0, 0, 17, 0));
+                int mask = (32 << i) - 16;
+                assertEquals(action == 0 ? mask : 0xfff0 ^ mask, reports.physicalState().buttons);
+            }
+            assertEquals(action == 0 ? 255 : 0, reports.physicalState().lt);
+            assertEquals(action == 0 ? 255 : 0, reports.physicalState().rt);
+        }
+        input.refresh(false);
+        assertFalse(reports.physicalState().attached);
+    }
+
+    @Test public void independentSignedPeaksResetAfterEachSample() {
+        dev.kishilab.diagnostics.PcmPlayback.takePeaks();
+        dev.kishilab.diagnostics.PcmPlayback.recordSignal(new short[]{-32768, 0, 123, -456}, 0, 4);
+        dev.kishilab.diagnostics.PcmPlayback.recordSignal(new short[]{1, 1024}, 0, 2);
+        assertEquals((32768L << 32) | 1024L, dev.kishilab.diagnostics.PcmPlayback.takePeaks());
+        assertEquals(0L, dev.kishilab.diagnostics.PcmPlayback.takePeaks());
+    }
+
+    @Test public void preparationTimeoutAndCancelDoNotLeakIntoNextMode() {
+        CompanionNavigation nav = new CompanionNavigation();
+        for (int i = 0; i < 50; i++) {
+            nav.showController(100);
+            assertFalse(nav.timedOut(10099));
+            assertEquals(true, nav.timedOut(10100));
+            nav.showDashboard();
+            assertFalse(nav.complete(10101, true));
+            nav.showController(11000);
+            assertEquals(true, nav.complete(13000, true));
+            assertEquals(CompanionNavigation.Screen.CONTROLLER, nav.target(true,true));
+            nav.showDashboard();
+        }
+    }
+
     @Test public void migrationRemovesOnlyTheObsoleteComparisonSetting() {
         Activity activity = Robolectric.buildActivity(Activity.class).setup().get();
         SharedPreferences prefs = activity.getSharedPreferences("appearance_and_features", Context.MODE_PRIVATE);

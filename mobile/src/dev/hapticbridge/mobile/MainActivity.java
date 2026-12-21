@@ -13,9 +13,7 @@ import android.view.InputDevice;
 import android.view.KeyEvent;
 import android.view.MotionEvent;
 import android.view.View;
-import android.widget.LinearLayout;
 import android.widget.TextView;
-import android.widget.EditText;
 import android.widget.ScrollView;
 import dev.kishilab.diagnostics.SensaHdOutput;
 import dev.kishilab.diagnostics.SensaHdProtocol;
@@ -104,6 +102,7 @@ public final class MainActivity extends androidx.activity.ComponentActivity impl
 
     private final Runnable tick = new Runnable() {
         @Override public void run() {
+            if (session.status().permission == PlaybackSession.Permission.REQUESTING) usb.checkRequest();
             maybeAutoCheck();
             render();
             main.postDelayed(this, 200);
@@ -280,27 +279,8 @@ public final class MainActivity extends androidx.activity.ComponentActivity impl
         if (candidate == null || !canChangeSensa() || RenderingMode.selected == RenderingMode.V2) return;
         SensaHdProtocol.Route route = SensaHdProtocol.Route.identify(candidate.getVendorId(), candidate.getProductId());
         if (route == null) return;
-        EditText firmware = new EditText(this);
-        firmware.setHint(route == SensaHdProtocol.Route.PRO ? "2.0.0.0" : "Version shown in Nexus");
-        firmware.setSingleLine(true);
-        firmware.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(19)});
-        android.app.AlertDialog dialog = new android.app.AlertDialog.Builder(this)
-                .setTitle("Enable " + route.title)
-                .setMessage("Check the installed firmware in Razer Nexus, then close Nexus. " +
-                        (route == SensaHdProtocol.Route.PRO ? "The Pro route requires 2.0.0.0. " : "") +
-                        "USB interface validation and acknowledgement are required. Physical output remains unverified. " +
-                        "Approval applies to this attachment only.")
-                .setView(firmware).setNegativeButton("Cancel", null)
-                .setPositiveButton("Enable output", null).show();
-        dialog.getButton(android.app.AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
-            String revision = firmware.getText().toString().trim();
-            if (!revision.matches("[0-9]{1,4}(\\.[0-9]{1,4}){1,3}") ||
-                    (route == SensaHdProtocol.Route.PRO && !revision.equals("2.0.0.0"))) {
-                firmware.setError("Check the numeric firmware version in Nexus.");
-                return;
-            }
-            dialog.dismiss();
-            if (!canChangeSensa()) return;
+        companion.approveFirmware(route.title, route == SensaHdProtocol.Route.PRO, revision -> {
+            if (!canChangeSensa() || !candidate.equals(usb.sensaCandidate())) return;
             companion.prefs.edit().putString("lastController", route.title).putString("lastFirmware", revision).apply();
             if (RenderingMode.selected == RenderingMode.UNIVERSAL) usb.confirmSensaUniversal(candidate, revision);
             else if (RenderingMode.selected == RenderingMode.SENSA)
@@ -308,6 +288,15 @@ public final class MainActivity extends androidx.activity.ComponentActivity impl
             refreshInput();
             render();
         });
+    }
+
+    boolean usbReady() { return StreamingService.hapticsReady(usb.attached()); }
+
+    void retryInitialization() {
+        usb.refresh();
+        if (session.status().permission == PlaybackSession.Permission.GRANTED)
+            StreamingService.retryUsb(usb.attached());
+        render();
     }
 
     void grantController() {
@@ -329,7 +318,7 @@ public final class MainActivity extends androidx.activity.ComponentActivity impl
     boolean companionReady() {
         UsbDevice attached = usb.attached();
         return ControllerReadiness.canOpenCompanion(StreamingService.authenticated, reports().companionReady,
-                attached != null, session.status().permission, StreamingService.hapticsReady(attached));
+                attached != null && reports().physicalState().attached && reports().standalone, session.status().permission, StreamingService.hapticsReady(attached));
     }
 
     private android.content.Intent artemisLibraryIntent() {
@@ -378,7 +367,8 @@ public final class MainActivity extends androidx.activity.ComponentActivity impl
     }
 
     void returnToController() {
-        if (!StreamingService.authenticated || !reports().standalone) return;
+        usb.refresh();
+        if (!companionReady()) { render(); return; }
         interfaceError = null;
         navigation.showController(android.os.SystemClock.uptimeMillis());
         rebuildCompanion();
@@ -454,7 +444,13 @@ public final class MainActivity extends androidx.activity.ComponentActivity impl
                 StreamingService.hapticsReady(usb.attached()), StreamingService.hapticsError(),
                 preparationMotionRequested && motion.isCalibrating(),
                 preparationMotionRequested ? motion.calibrationResult() : "", ready);
-        if (!navigation.complete(android.os.SystemClock.uptimeMillis(), ready)) return;
+        long now = android.os.SystemClock.uptimeMillis();
+        if (navigation.timedOut(now) && !ready) {
+            interfaceError = "Controller setup interrupted. Check input and USB access, then select DualSense again.";
+            showDashboard();
+            return;
+        }
+        if (!navigation.complete(now, ready)) return;
         stopLoadingMotion();
         loadingView = null;
         openController();
@@ -624,72 +620,28 @@ public final class MainActivity extends androidx.activity.ComponentActivity impl
         if (pinPairing != null || startingService || StreamingService.running) return;
         PinPairing attempt = new PinPairing();
         pinPairing = attempt;
-        android.content.Context context = companion.dialogContext();
-        LinearLayout content = new LinearLayout(context);
-        content.setOrientation(LinearLayout.VERTICAL);
-        int padding = Math.round(24 * getResources().getDisplayMetrics().density);
-        content.setPadding(padding, padding, padding, padding);
-        TextView message = new TextView(context);
-        message.setText("Contacting HapticBridge on " + address + "…");
-        message.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
-        message.setTextSize(15);
-        TextView digits = new TextView(context);
-        digits.setTextSize(44);
-        digits.setGravity(android.view.Gravity.CENTER);
-        digits.setTypeface(android.graphics.Typeface.MONOSPACE);
-        digits.setLetterSpacing(0.12f);
-        digits.setVisibility(View.GONE);
-        content.addView(message);
-        content.addView(digits);
-        android.app.AlertDialog dialog = new android.app.AlertDialog.Builder(context)
-                .setTitle("Pair with " + name).setView(content)
-                .setPositiveButton("Confirm match", null)
-                .setNeutralButton("Retry", null)
-                .setNegativeButton("Cancel", null).create();
-        dialog.setOnDismissListener(closed -> {
+        companion.beginPin(name, () -> {
             if (pinPairing == attempt) pinPairing = null;
             attempt.close();
-        });
-        dialog.show();
-        companion.styleDialog(dialog);
-        dialog.getButton(android.app.AlertDialog.BUTTON_POSITIVE).setVisibility(View.GONE);
-        android.widget.Button retry = dialog.getButton(android.app.AlertDialog.BUTTON_NEUTRAL);
-        retry.setVisibility(View.GONE);
-        retry.setOnClickListener(view -> {
-            if (pinPairing == attempt) pinPairing = null;
-            attempt.close();
-            dialog.dismiss();
-            startPinPairing(address, name);
-        });
+        }, () -> startPinPairing(address, name));
         sourceWorker.execute(() -> {
             try (PinPairing pairing = attempt) {
                 String code = pairing.pair(address, android.os.Build.MODEL, pin -> main.post(() -> {
                     if (pinPairing != attempt || destroyed) return;
-                    message.setText("Enter these six digits in the HapticBridge pairing dialog on your PC.");
-                    digits.setText(pin);
-                    digits.setVisibility(View.VISIBLE);
+                    companion.showPin(pin);
                 }));
                 main.post(() -> {
                     if (pinPairing != attempt || destroyed) return;
-                    digits.setVisibility(View.GONE);
-                    message.setText("On your PC, check that HapticBridge says PIN matched. Then confirm here to connect.");
-                    android.widget.Button approve = dialog.getButton(android.app.AlertDialog.BUTTON_POSITIVE);
-                    approve.setVisibility(View.VISIBLE);
-                    approve.setOnClickListener(view -> {
-                        dialog.dismiss();
+                    companion.pinMatched(() -> {
                         if (resumed) connectCode(code, false, name);
                     });
                 });
             } catch (IOException error) {
                 main.post(() -> {
                     if (pinPairing != attempt || destroyed) return;
-                    digits.setVisibility(View.GONE);
-                    message.setText(error instanceof java.io.EOFException
-                            ? "Pairing ended. Check Windows for the result. Wait five seconds before retrying."
-                            : error instanceof java.net.SocketTimeoutException
-                            ? "The request timed out. Check Windows and retry."
-                            : error.getMessage());
-                    retry.setVisibility(View.VISIBLE);
+                    companion.pinFailed(error instanceof java.net.SocketTimeoutException
+                            ? "Request timed out. Check Windows and retry."
+                            : "Pairing ended. Check the PIN and Windows approval, then retry.");
                 });
             }
         });
@@ -699,7 +651,7 @@ public final class MainActivity extends androidx.activity.ComponentActivity impl
         connectSaved(id, address, false);
     }
 
-    private void connectSaved(String id, String address, boolean resolveSavedAddress) {
+    void connectSaved(String id, String address, boolean resolveSavedAddress) {
         connectSaved(id, address, resolveSavedAddress, null);
     }
 
@@ -719,69 +671,37 @@ public final class MainActivity extends androidx.activity.ComponentActivity impl
         });
     }
 
-    void manualPair() {
-        EditText entry = new EditText(companion.dialogContext());
-        entry.setHint("Windows IPv4 address or pairing code");
-        entry.setSingleLine(true);
-        entry.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD);
-        LinearLayout form = new LinearLayout(companion.dialogContext());
-        int padding = Math.round(20 * getResources().getDisplayMetrics().density);
-        form.setPadding(padding, 0, padding, 0);
-        form.addView(entry, new LinearLayout.LayoutParams(-1, -2));
-        companion.showDialog(new android.app.AlertDialog.Builder(companion.dialogContext()).setTitle("Advanced connection").setView(form)
-                .setPositiveButton("Connect", (dialog, choice) -> {
-                    String value = entry.getText().toString().trim();
-                    if (!value.matches("[0-9]{1,3}(\\.[0-9]{1,3}){3}")) {
-                        connectCode(value);
-                        return;
-                    }
-                    for (SavedHosts.Host host : saved) {
-                        if (!host.address.equals(value)) continue;
-                        connectSaved(host.id, value);
-                        return;
-                    }
-                    startPinPairing(value, value);
-                })
-                .setNeutralButton("Import file", (dialog, choice) -> startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT)
-                        .addCategory(Intent.CATEGORY_OPENABLE).setType("text/plain"), OPEN_PAIRING))
-                .setNegativeButton("Cancel", null));
+    void manualPair() { companion.show("Enter pairing code"); }
+
+    void submitAddress(String value) {
+        if (!value.matches("[0-9]{1,3}(\\.[0-9]{1,3}){3}")) {
+            connectCode(value);
+            return;
+        }
+        for (SavedHosts.Host host : saved) {
+            if (!host.address.equals(value)) continue;
+            connectSaved(host.id, value);
+            return;
+        }
+        startPinPairing(value, value);
     }
 
-    void connectionSettings() {
-        companion.showDialog(new android.app.AlertDialog.Builder(companion.dialogContext())
-                .setTitle("Connections").setItems(new String[]{"Forget a saved PC",
-                        "Automatic reconnect " + (StreamingService.autoReconnect ? "on" : "off"),
-                        "Connect to last PC on launch " + (companion.prefs.getBoolean("autoconnect", false) ? "on" : "off"),
-                        "Enter pairing code"},
-                        (dialog, choice) -> {
-                    if (choice == 3) {
-                        manualPair();
-                        return;
-                    }
-                    if (choice == 2) {
-                        companion.prefs.edit().putBoolean("autoconnect", !companion.prefs.getBoolean("autoconnect", false)).apply();
-                        return;
-                    }
-                    if (choice == 1) {
-                        StreamingService.autoReconnect = !StreamingService.autoReconnect;
-                        companion.prefs.edit().putBoolean("reconnect", StreamingService.autoReconnect).apply();
-                    } else {
-                        java.util.List<SavedHosts.Host> entries = saved;
-                        String[] hosts = entries.stream().map(host -> host.address + " · " +
-                                host.id.substring(0, Math.min(8, host.id.length()))).toArray(String[]::new);
-                        if (hosts.length == 0) {
-                            companion.showDialog(new android.app.AlertDialog.Builder(companion.dialogContext())
-                                    .setTitle("Saved PCs").setMessage("Your paired PCs will appear here.")
-                                    .setPositiveButton("Done", null));
-                            return;
-                        }
-                        companion.showDialog(new android.app.AlertDialog.Builder(companion.dialogContext())
-                                .setTitle("Forget saved pairing").setItems(hosts, (list, index) -> sourceWorker.execute(() -> {
-                                    savedHosts.remove(entries.get(index).id);
-                                    refreshSavedHosts();
-                                })));
-                    }
-                }));
+    void importPairing() {
+        try {
+            startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT)
+                    .addCategory(Intent.CATEGORY_OPENABLE).setType("text/plain"), OPEN_PAIRING);
+        } catch (android.content.ActivityNotFoundException error) {
+            pairingError = "No file picker available. Enter the code manually.";
+        }
+    }
+
+    void connectionSettings() { companion.manage(saved); }
+
+    void forgetPc(String id) {
+        sourceWorker.execute(() -> {
+            savedHosts.remove(id);
+            refreshSavedHosts();
+        });
     }
 
     @Override public void onBackPressed() {
@@ -981,14 +901,12 @@ public final class MainActivity extends androidx.activity.ComponentActivity impl
 
     void chooseLocalFrequency() {
         if (preparing || session.status().busy) return;
-        String[] labels = {"65 Hz", "120 Hz", "170 Hz", "240 Hz", "300 Hz"};
-        int[] frequencies = {65, 120, 170, 240, 300};
-        new android.app.AlertDialog.Builder(this).setTitle("Left and right test pulse")
-                .setItems(labels, (dialog, selected) -> {
-                    selectLocal(labels[selected] + " pulse", LocalHapticSource.test(
-                            TestSignals.calibration(false, frequencies[selected])));
-                    if (studio.start.getEnabled()) playLocal();
-                }).setNegativeButton("Cancel", null).show();
+        companion.show("Test pulse");
+    }
+
+    void testPulse(int frequency) {
+        selectLocal(frequency + " Hz pulse", LocalHapticSource.test(TestSignals.calibration(false, frequency)));
+        if (studio.start.getEnabled()) playLocal();
     }
 
     void openWav() { openWav(OPEN_WAV); }
@@ -1290,7 +1208,7 @@ public final class MainActivity extends androidx.activity.ComponentActivity impl
         studio.enableSensa.setVisible(needsSensaApproval());
         studio.enableSensa.setText("Enable hardware output");
         studio.enableSensa.setEnabled(canChangeSensa());
-        studio.controller.setText(usb.controllerName() + "\nUSB permission  " + label(state.permission)
+        studio.controller.setText((StreamingService.hapticsError() == null ? "" : StreamingService.hapticsError() + "\n") + usb.controllerName() + "\nUSB permission  " + label(state.permission)
                 + "\nConnection  " + label(state.connection)
                 + (sensa ? "\nSensa HD  " : "\nHyperSense  ") + (state.connection == PlaybackSession.Connection.READY
                 ? "Verified for this attachment" : state.connection == PlaybackSession.Connection.INITIALIZING
@@ -1415,17 +1333,17 @@ public final class MainActivity extends androidx.activity.ComponentActivity impl
         switch (state.permission) {
             case REQUIRED: usbMessage = "USB access required."; break;
             case REQUESTING: usbMessage = "USB approval pending."; break;
-            case DENIED: usbMessage = "USB access denied."; break;
+            case DENIED: usbMessage = "USB access not approved."; break;
+            case GRANTED: usbMessage = "USB access granted."; break;
             default: usbMessage = ""; break;
         }
         String hapticsError = StreamingService.hapticsError();
         boolean inputReady = reports().physicalState().attached;
         String physical = detected ? usb.controllerName() : identified != null ? identified : inputReady ? "Controller input detected" : "No controller detected. Already attached? Tap USB setup.";
-        String features = detected ? "USB · " + (!usbMessage.isEmpty() ? usbMessage :
-                inputReady ? "Input ready" : "Waiting for input") : identified != null ? "Check rendering mode and USB approval in Haptics." : inputReady ? "Input ready · USB haptics unavailable" : "";
+        String features = detected ? usbMessage + (inputReady ? " · Input ready" : " · Waiting for input") : identified != null ? "Check rendering mode and USB approval in Haptics." : inputReady ? "Input ready · USB haptics unavailable" : "";
         if (StreamingService.authenticated && detected && state.permission == PlaybackSession.Permission.GRANTED) {
             String preparation = hapticsReady ? "Haptics ready" : hapticsError == null ?
-                    "Preparing haptics…" : hapticsError;
+                    "Preparing haptics…" : "USB initialization failed. Retry or reconnect the controller.";
             if (reports().standalone && !reports().companionReady) preparation = "Preparing virtual DualSense…\n" + preparation;
             features += "\n" + preparation;
         }
@@ -1437,7 +1355,7 @@ public final class MainActivity extends androidx.activity.ComponentActivity impl
                 !detected ? "Connect a supported controller." :
                 state.permission != PlaybackSession.Permission.GRANTED ? "USB permission required." :
                 !reports().companionReady ? "Waiting for virtual DualSense." :
-                !hapticsReady ? (hapticsError == null ? "Waiting for USB haptics." : hapticsError) :
+                !hapticsReady ? (hapticsError == null ? "Waiting for USB haptics." : "Retry USB initialization.") :
                 "Waiting for controller input.";
         if (controllerVisible()) features = (inputReady ? "Input ready" : "Waiting for input") + " · " +
                 (hapticsReady ? "Haptics ready" : hapticsError != null ? "Haptic hardware unavailable" :
@@ -1454,7 +1372,7 @@ public final class MainActivity extends androidx.activity.ComponentActivity impl
 
     @Override public boolean dispatchKeyEvent(KeyEvent event) {
         if (isKishi(event.getDevice()) && (event.isFromSource(InputDevice.SOURCE_GAMEPAD) ||
-                event.isFromSource(InputDevice.SOURCE_DPAD))) {
+                event.isFromSource(InputDevice.SOURCE_DPAD) || KeyEvent.isGamepadButton(event.getKeyCode()))) {
             kishiInput.key(event);
             if (showDiagnostics) {
                 localDrawing.display(reports().physicalState());

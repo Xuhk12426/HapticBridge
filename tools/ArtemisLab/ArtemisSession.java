@@ -142,6 +142,7 @@ public final class ArtemisSession implements InputManager.InputDeviceListener {
             return;
         }
 
+        long generation = recoveryGeneration;
         Runnable dismissProgress = AssociationDialog.show(parent, null, null, null,
                 () -> connection.cancelAssociation(transfer));
         Handler main = new Handler(Looper.getMainLooper());
@@ -159,7 +160,7 @@ public final class ArtemisSession implements InputManager.InputDeviceListener {
             main.post(() -> {
                 synchronized (ASSOCIATION_GATE) { associationPending = false; }
                 dismissProgress.run();
-                if (parent.isFinishing() || parent.isDestroyed()) return;
+                if (generation != recoveryGeneration || parent.isFinishing() || parent.isDestroyed()) return;
                 if (outcome != null) {
                     boolean retryable = !(outcome.contains("does not match") || outcome.contains("Update Windows") ||
                             outcome.contains("could not be verified"));
@@ -305,6 +306,15 @@ public final class ArtemisSession implements InputManager.InputDeviceListener {
         return session != null && session.service == service;
     }
 
+    static void dashboardResumed() {
+        ++recoveryGeneration;
+        ArtemisSession session = active;
+        if (session == null) return;
+        Activity screen = session.game;
+        session.end();
+        if (screen != null && !screen.isFinishing()) screen.finish();
+    }
+
     static boolean playing() { return active != null; }
 
     public boolean ready() { return active == this && service.artemisConnection() == connection; }
@@ -315,6 +325,7 @@ public final class ArtemisSession implements InputManager.InputDeviceListener {
         SessionEvents.metric(SessionEvents.Event.ARTEMIS_STAGE, 2);
         service.setArtemisStage(2);
         streamStartedAt = System.nanoTime();
+        focus(game.hasWindowFocus());
         updateOverlay();
     }
 
@@ -378,16 +389,23 @@ public final class ArtemisSession implements InputManager.InputDeviceListener {
         sensors.start(preferences.getBoolean("gyro", true), preferences.getBoolean("accel", true), rotation);
     }
 
+    private boolean accepts(InputDevice device) {
+        if (!ready() || game == null || !game.hasWindowFocus() || !KishiInput.isSupported(device)) return false;
+        if (!focused || !input.matches(device.getId())) focus(true);
+        return input.matches(device.getId());
+    }
+
     public boolean key(KeyEvent event) {
-        if (!event.isFromSource(InputDevice.SOURCE_GAMEPAD) && !event.isFromSource(InputDevice.SOURCE_DPAD))
+        if (!event.isFromSource(InputDevice.SOURCE_GAMEPAD) && !event.isFromSource(InputDevice.SOURCE_DPAD)
+                && !(KishiInput.isSupported(event.getDevice()) && KeyEvent.isGamepadButton(event.getKeyCode())))
             return false;
-        if (focused && ready()) input.key(event);
+        if (accepts(event.getDevice())) input.key(event);
         return true;
     }
 
     public boolean motion(MotionEvent event) {
         if (!event.isFromSource(InputDevice.SOURCE_JOYSTICK)) return false;
-        if (focused && ready()) input.motion(event);
+        if (accepts(event.getDevice())) input.motion(event);
         return true;
     }
 
@@ -402,7 +420,7 @@ public final class ArtemisSession implements InputManager.InputDeviceListener {
     public void end() {
         if (active != this) return;
         focus(false);
-        main.removeCallbacks(check);
+        main.removeCallbacksAndMessages(null);
         streamStartedAt = 0;
         updateOverlay();
         if (devices != null) devices.unregisterInputDeviceListener(this);
