@@ -1,5 +1,23 @@
 # HapticBridge Mobile architecture
 
+## Current 2.6.2 architecture
+
+The released first-party Android interface uses Kotlin and Jetpack Compose Material 3. The Java backend remains responsible for activity lifecycle, USB permission and initialization, source preparation, playback, controller events and service actions. Existing native touch/controller views remain embedded where appropriate. The Artemis player and library remain in place.
+
+- [CompanionScreen.kt](https://github.com/Xuhk12426/HapticBridge/blob/v2.6.2/mobile/src/dev/hapticbridge/mobile/CompanionScreen.kt): navigation, preparation and controller gameplay.
+- [Controls.kt](https://github.com/Xuhk12426/HapticBridge/blob/v2.6.2/mobile/src/dev/hapticbridge/mobile/Controls.kt), [Studio.kt](https://github.com/Xuhk12426/HapticBridge/blob/v2.6.2/mobile/src/dev/hapticbridge/mobile/Studio.kt), [Settings.kt](https://github.com/Xuhk12426/HapticBridge/blob/v2.6.2/mobile/src/dev/hapticbridge/mobile/Settings.kt): UI controls, haptics and settings.
+- [MainActivity.java](https://github.com/Xuhk12426/HapticBridge/blob/v2.6.2/mobile/src/dev/hapticbridge/mobile/MainActivity.java), [PlaybackSession.java](https://github.com/Xuhk12426/HapticBridge/blob/v2.6.2/mobile/src/dev/hapticbridge/mobile/PlaybackSession.java), [UsbController.java](https://github.com/Xuhk12426/HapticBridge/blob/v2.6.2/mobile/src/dev/hapticbridge/mobile/UsbController.java): actual lifecycle, exclusive USB playback and permission state.
+- [WirelessReceiver.java](https://github.com/Xuhk12426/HapticBridge/blob/v2.6.2/mobile/src/dev/hapticbridge/mobile/WirelessReceiver.java): authenticated live PCM transport.
+
+Required USB initialization gates DualSense controller entry; optional motion calibration does not replace readiness. Stream exit releases session resources without erasing saved pairing. The live stereo meters report digital signal peaks, not physical output. Profile E remains the default V2 Pro route; F/G are experimental and G is now a capability-driven provider with a V2 PCM preview, not the earlier isolated experiment.
+
+[Frontend guide](../docs/FRONTENDS.md) · [Stable release](../docs/RELEASE_2.6.2.md) · [Current limitations](../docs/KNOWN_ISSUES_2.6.2.md)
+
+## Historical architecture notes
+
+The remaining sections document earlier development phases and are retained as protocol history, not as current profile strength or UI specifications.
+
+
 > [Alpha 6 architecture and SDK experiment](../docs/RELEASE_2.6.0-alpha.6.md) · [Alpha 5 native workspaces and Direct route table](../docs/RELEASE_2.6.0-alpha.5.md). Earlier milestone notes follow.
 
 HyperSense Native is automatic on Kishi V2 Pro. Sensa HD Direct requires per-attachment approval and model-specific validation. Sensa HD Universal is an isolated developer experiment. It shares the native PCM front end and pre-quantization spectral fit, with no APK provider, hardware transport or user setting. [Historical Profile E verification](../docs/FIRMWARE_NATIVE_2.5.0.md) · [Device compatibility](../docs/COMPATIBILITY_2.5.0.md)
