@@ -255,7 +255,7 @@ During the final alpha, the older Java gameplay and preparation layouts were use
 - **2.6.3:** released PC Setup maintenance update.
 - **2.6.4:** Installer and dependency management maintenance update.
 - **Maintenance:** focus on reproducible bugs, security, installation/update reliability and necessary compatibility fixes. No feature development or further releases are scheduled.
-- **2.7.0 (future, no ETA):** investigate the Android Sensa HD provider gap, locally authored effects and spatial haptic reconstruction/calibration. These remain research ideas, not promised features or current native support.
+- **2.7.0 (future research, no ETA):** investigate how Razer's Sensa HD rendering engine communicates with newer Kishi controllers on Android. HapticBridge currently reconstructs effects using its own experimental USB implementation because a working Android controller provider for the official SDK has not been established. The goal is better native Sensa HD support and more faithful game-authored haptics on the Ultra, V3 Pro and V3 Pro XL. Other research ideas include locally generated effects and spatial haptic reconstruction/calibration (making vibration feel more directional). None of these is a promised feature or confirmed hardware support.
 - Longer-term platform and controller expansion is exploratory.
 
 [Maintenance policy](docs/MAINTENANCE.md) · [Report an issue](https://github.com/Xuhk12426/HapticBridge/issues) — include versions, device models, reproduction steps and relevant redacted logs. Never include pairing secrets, signing keys or credentials.
