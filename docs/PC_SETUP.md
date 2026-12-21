@@ -1,0 +1,26 @@
+# PC setup and maintenance
+
+> [!IMPORTANT]
+> **Windows prerequisite — install .NET 10 Desktop Runtime (Windows x64) BEFORE launching HapticBridge.** [Official Microsoft download](https://dotnet.microsoft.com/en-us/download/dotnet/10.0). Select **.NET Desktop Runtime 10.x → Windows → x64** (not just the .NET Runtime or ASP.NET Core Runtime). The Windows ZIP does not bundle .NET; PC Setup cannot open until the runtime is installed.
+
+Open PC Setup to inspect required and optional components. Install individual components or approve the required group. Vendor installers may request elevation. Canceling elevation leaves the component unconfirmed. Refresh after a Windows restart. Review existing incompatible installations with the vendor before changing them. Repair is offered for a damaged driver when its registered version matches the pinned package.
+
+## Package sources
+
+- [VIIPER 0.1.9-rc4.6.6](https://github.com/hbashton/VIIPER/releases/tag/v0.1.9-rc4.6.6) uses the Windows amd64 archive. The pinned SHA-256 and executable product version are checked before placement under the current user's HapticBridge dependencies directory.
+- [USB/IP 0.9.7.7](https://github.com/vadimgrn/usbip-win2/releases/tag/v.0.9.7.7) uses the x64 installer. Setup checks its SHA-256 and Windows publisher signature.
+- [Apollo 0.4.6](https://github.com/ClassicOldSong/Apollo/releases/tag/v0.4.6) is optional. Its published installer was unsigned during package review. Setup pins its SHA-256 and leaves Windows security prompts enabled. Existing Apollo installations and settings are left alone.
+- [HidHide 1.5.230](https://github.com/nefarius/HidHide/releases/tag/v1.5.230.0) is optional. Setup checks its SHA-256 and Windows publisher signature.
+
+The portable VIIPER package supplies the backend without requiring DS4Windows. No external audio mixer is required for native WASAPI capture. The package hashes are pinned in PcSetupService.cs. Review the vendor release, signature and installed component behavior before changing a pin. Never bypass Windows security protections.
+
+## Troubleshooting and compatibility limits
+
+- **Windows:** Windows 11 x64 is the recommended target. Windows 10, ARM64, non-Windows hosts and unusual driver/security configurations are not qualified for 2.6.3; automatic PC Setup requires x64 Windows. A fresh USB/IP driver installation requires administrator approval.
+- **PC Setup:** fresh Windows installation, real vendor repair, UAC cancellation, restart/recovery and Apollo configuration preservation are unverified. A component marked compatible is not proof that its driver can load or create a working virtual controller. Existing mismatched dependency versions require manual review; partial installations may need vendor-guided repair. Do not disable Secure Boot, Memory Integrity, antivirus or signature checks to make setup work.
+- **Android:** Android 10 or later with USB host/OTG and the correct APK architecture is required. Most modern phones use arm64-v8a. Sideloading may require permission for the installer app; USB permission, OTG, background restrictions and OEM behavior vary. Fresh 2.6.3 emulator/physical installation and broad device coverage are unverified.
+- **Haptics:** Kishi V2 Pro Profile E is the established route from earlier physical testing. F/G, Kishi Ultra/V3 Pro/V3 Pro XL and integrated Artemis/Apollo streaming remain experimental and device/firmware-dependent; haptics may be inaccurate or absent. Controller input does not guarantee native haptics; not every game supports DualSense haptic audio.
+- **Networking and coexistence:** use the same local network or a PC hotspot. Firewalls, guest-network isolation, VPNs, competing virtual-controller/remapping tools and streaming hosts can interfere. Standalone play does not require Apollo or HidHide.
+- **Security and updates:** Windows packages use the project's self-signed certificate; Windows may display an untrusted-publisher warning. The optional pinned Apollo installer is unsigned. Verify published checksums and do not bypass security protections. Signed 2.6.3 in-place updates and rollback are not release-specifically qualified; preserve existing settings and report failures rather than bypassing signature validation.
+
+If setup reports success but a controller or audio endpoint is missing, use the HapticBridge end-to-end test and the vendor's diagnostic guidance. Do not remove existing drivers or configurations blindly. See [2.6.3 release notes](RELEASE_2.6.3.md).
