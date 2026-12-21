@@ -46,20 +46,31 @@ Standalone play does not need Apollo, Artemis, Cortex or virtual audio cables. P
 
 On Android, the **Haptics** page provides local cues, WAV playback, grip strength controls and signal visualization. Local testing does not require a PC.
 
+## Haptic profiles
+
+A profile determines how HapticBridge turns the game's native DualSense haptic signal into output for the connected controller. It is not a game preset.
+
+| Profile | Name | What it does | Availability |
+| --- | --- | --- | --- |
+| **E** | **HyperSense Native** | Sends independent left/right PCM waveforms through the V2 Pro's native HyperSense transport, retaining firmware protections. | **Default and recommended for Kishi V2 Pro**; physically tested on the owner's setup. |
+| **F** | **Sensa HD Direct** | Reconstructs the PCM signal as frequency, amplitude and transient effects using selectable, device-specific rendering modes and USB commands. | **Experimental** on matching Kishi Ultra, V3 Pro and V3 Pro XL hardware/firmware. |
+| **G** | **Sensa HD Universal (custom provider)** | Uses one shared effects renderer, selects the appropriate supported device mode automatically and encodes the effects for that controller. It is not Razer's official runtime. | **Experimental** on matching Sensa HD controllers; also has a V2 Pro reconstruction preview that uses its normal PCM output. |
+
+For the Kishi V2 Pro, choose **HyperSense Native (E)** for ordinary gameplay. F and G require approval of the recognized controller/firmware; G on V2 Pro is a comparison tool, not native Sensa HD output or evidence of how another controller physically feels.
+
+Profiles A–D were retired in 2.6.0 and are not selectable in the current release. See [Profile G's technical guide](https://github.com/Xuhk12426/HapticBridge/blob/v2.6.4/docs/PROFILE_G_UNIVERSAL.md) for route limits and preview targets.
+
 ## Controller compatibility
 
 | Controller | Haptics | Status |
 | --- | --- | --- |
-| Razer Kishi V2 Pro | HyperSense, native stereo PCM (E); reconstruction preview (G) | E physically tested on the owner's setup; G preview remains experimental |
-| Razer Kishi Ultra | Sensa HD (F/G), one band per grip | Experimental |
-| Razer Kishi V3 Pro | Sensa HD (F/G), up to three bands and two transients | Experimental |
-| Razer Kishi V3 Pro XL (`0727`) | Sensa HD (F/G), negotiated HID mode | Experimental |
-| Razer Kishi V3 Pro XL (`0729`) | Sensa HD (F/G), up to two bands per grip | Experimental |
+| Razer Kishi V2 Pro | HyperSense Native (E); Universal reconstruction preview (G) | E physically tested on the owner's setup; G preview remains experimental |
+| Razer Kishi Ultra | Sensa HD Direct (F) / Universal (G), one band per grip | Experimental |
+| Razer Kishi V3 Pro | Sensa HD Direct (F) / Universal (G), up to three bands and two transients | Experimental |
+| Razer Kishi V3 Pro XL (`0727`) | Sensa HD Direct (F) / Universal (G), negotiated HID mode | Experimental |
+| Razer Kishi V3 Pro XL (`0729`) | Sensa HD Direct (F) / Universal (G), up to two bands per grip | Experimental |
 
 Controller input compatibility does not necessarily mean native haptics are supported. Sensa HD output requires approval of the attached controller and firmware in the app.
-
-- **Profile E:** native signed stereo PCM for Kishi V2 Pro (recommended/default).
-- **Profile F/G:** experimental device-specific Sensa HD effects; Profile G also provides a reconstruction preview on V2 Pro, not actual Sensa HD hardware verification.
 
 ## Features
 
@@ -132,7 +143,7 @@ Windows uses the project's established self-signed certificate, so Windows may r
 
 [Windows updater](https://github.com/Xuhk12426/HapticBridge/blob/v2.6.2/docs/WINDOWS_UPDATE.md) · [Android updater](https://github.com/Xuhk12426/HapticBridge/blob/v2.6.2/docs/AUTO_UPDATE.md)
 
-## Haptic profiles and Sensa HD research
+## Advanced Sensa HD research
 
 <details>
 <summary>Technical details, Profile G, and prior game testing</summary>
