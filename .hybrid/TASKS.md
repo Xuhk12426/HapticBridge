@@ -1,3 +1,3 @@
 # Tasks
 
-2.6.2 stable qualification and publication completed. Preserve the release tag and assets. No 2.6.3 or 2.7.0 development started.
+2.6.3 PC Setup implementation and host qualification completed. Complete isolated installer, restart, configuration preservation and signed updater qualification before publishing. Preserve v2.6.2. Return to maintenance after qualification. Do not start 2.7.0.

@@ -38,6 +38,15 @@
           </StackPanel>
           <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
             <StackPanel AutomationProperties.Name="Workspaces">
+              <Button Classes="route" AutomationProperties.Name="PC Setup" ToolTip.Tip="PC Setup"
+                      Classes.active="{Binding IsPcSetup}" Command="{Binding ShowPcSetupCommand}">
+                <StackPanel Orientation="Horizontal" Spacing="13">
+                  <Canvas Width="20" Height="20">
+                    <Path Data="M2,3 H18 V14 H2 Z M10,14 V18 M5,18 H15" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ContentPresenter}}" StrokeThickness="1.6" StrokeLineCap="Round" StrokeJoin="Round"/>
+                  </Canvas>
+                  <TextBlock VerticalAlignment="Center" Text="PC Setup"/>
+                </StackPanel>
+              </Button>
               <Button Classes="route" AutomationProperties.Name="Wireless" ToolTip.Tip="Wireless" x:Name="WirelessTabButton" Classes.active="{Binding IsWireless}" Command="{Binding ShowWirelessCommand}">
                 <StackPanel Orientation="Horizontal" Spacing="13">
                   <Canvas Width="20" Height="20">
@@ -73,8 +82,11 @@
         </DockPanel>
         <Button DockPanel.Dock="Bottom" HorizontalAlignment="Right" Content="Update available  ·  Review in Settings"
                 Click="OpenSettings" Margin="0,8,0,0" IsVisible="{Binding Updates.HasUpdate, FallbackValue=False}" />
+        <Button DockPanel.Dock="Bottom" HorizontalAlignment="Left" Content="Required PC components need attention · Open PC Setup"
+                Command="{Binding ShowPcSetupCommand}" Margin="0,8,0,0" IsVisible="{Binding PcSetup.NeedsSetup}"/>
         <ScrollViewer x:Name="DashboardScroll" Padding="0,2,10,16" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
             <StackPanel x:Name="PageBody" Margin="0,0,0,12">
+                <views:PcSetupPanel DataContext="{Binding PcSetup}" IsVisible="{Binding $parent[Window].DataContext.IsPcSetup}"/>
                 <views:DualSenseWirelessPanel x:Name="WirelessPanel"
                     IsVisible="{Binding IsWireless}" />
                 <StackPanel IsVisible="{Binding IsTesting}">

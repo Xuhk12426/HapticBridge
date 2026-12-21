@@ -2,6 +2,7 @@ using Avalonia;
 using Avalonia.Headless;
 using Avalonia.Controls;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using HapticBridge.Audio.Wasapi;
 using HapticBridge.Core.Models;
 using HapticBridge.Core.Services;
@@ -37,6 +38,31 @@ public sealed class WindowsInterfaceTests
             Assert.IsTrue(dashboard.IsWireless);
             using (var image = window.CaptureRenderedFrame() ?? throw new AssertFailedException("Dashboard did not render."))
                 image.Save(Path.Combine(directory, "Windows-Wireless.png"));
+            dashboard.ShowPcSetupCommand.Execute(null);
+            var setupCheck = dashboard.PcSetup.RefreshAsync();
+            for (int i = 0; i < 400 && !setupCheck.IsCompleted; i++) { Dispatcher.UIThread.RunJobs(); Thread.Sleep(25); }
+            Assert.IsTrue(setupCheck.IsCompletedSuccessfully);
+            Assert.AreEqual(2, dashboard.PcSetup.Required.Count);
+            Dispatcher.UIThread.RunJobs();
+            Assert.IsTrue(dashboard.IsPcSetup);
+            var setupPanel = window.FindDescendantOfType<PcSetupPanel>();
+            Assert.IsNotNull(setupPanel);
+            foreach (var theme in new[] { HapticBridge.UI.Themes.ThemeChoice.Light, HapticBridge.UI.Themes.ThemeChoice.Dark })
+            {
+                ((App)Application.Current!).Appearance.Apply(theme);
+                foreach (int width in new[] { 640, 1040 })
+                {
+                    window.Width = width;
+                    Dispatcher.UIThread.RunJobs();
+                    Assert.IsTrue(setupPanel.IsVisible);
+                    Assert.IsTrue(setupPanel.Bounds.Width > 200);
+                    using var image = window.CaptureRenderedFrame() ?? throw new AssertFailedException("PC Setup did not render.");
+                    image.Save(Path.Combine(directory, $"PC-Setup-{theme}-{width}.png"));
+                }
+            }
+            window.Width = 1040;
+            dashboard.ShowWirelessCommand.Execute(null);
+            Dispatcher.UIThread.RunJobs();
             var diagnostics = new DiagnosticsWindow(new DiagnosticsViewModel(window.SessionReport));
             diagnostics.Show();
             Dispatcher.UIThread.RunJobs();

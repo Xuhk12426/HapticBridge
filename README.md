@@ -1,4 +1,4 @@
-# HapticBridge 2.6.2
+# HapticBridge 2.6.3
 
 HapticBridge forwards game-authored DualSense haptic audio to compatible Android-connected Razer Kishi controllers. Windows provides an audio-capable virtual DualSense through VIIPER. The Android companion handles controller input, touchpad and motion, USB permissions and haptic playback.
 
@@ -6,7 +6,13 @@ HapticBridge forwards game-authored DualSense haptic audio to compatible Android
 
 [Stable release and downloads](https://github.com/Xuhk12426/HapticBridge/releases/tag/v2.6.2)
 
-Download the Windows x64 ZIP and the Android APK matching your device ABI. Extract the full Windows ZIP before launching HapticBridge. Windows requires the .NET 10 Desktop Runtime for the framework-dependent distribution. Follow the setup prompts for required components.
+Download the Windows x64 ZIP and the Android APK matching your device ABI. Extract the full Windows ZIP before launching HapticBridge. Windows requires the [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/en-us/download/dotnet/10.0) for the framework-dependent distribution.
+
+## PC setup
+
+Open **PC Setup** and review the required components. Select **Install required dependencies**, then approve the listed downloads. Windows may request administrator approval for the USB/IP driver. Restart Windows if requested, then refresh status. VIIPER 0.1.9-rc4.6.6 and USB/IP 0.9.7.7 are the qualified versions. Existing incompatible versions require review before changing them. Apollo and HidHide are optional. Standalone controller mode works without Apollo.
+
+See [PC setup and maintenance](docs/PC_SETUP.md) for package sources, repair guidance and qualification limits.
 
 ## Features
 

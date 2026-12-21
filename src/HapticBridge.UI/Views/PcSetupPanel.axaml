@@ -1,0 +1,49 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="HapticBridge.UI.Views.PcSetupPanel">
+  <StackPanel Spacing="12">
+    <Border Classes="section">
+      <StackPanel Spacing="8">
+        <TextBlock Text="PC Setup" FontSize="22" FontWeight="SemiBold"/>
+        <TextBlock Text="Manage the Windows components used by virtual DualSense and PC haptic capture. Standalone mode works without Apollo."
+                   Classes="copy" TextWrapping="Wrap"/>
+        <Button Content=".NET 10 Desktop Runtime downloads" Click="OpenRuntime" HorizontalAlignment="Left"/>
+        <WrapPanel>
+          <Button Classes="primary" Content="Install required dependencies" Command="{Binding InstallRequired}" Margin="0,0,8,6"/>
+          <Button Content="Refresh status" Command="{Binding Refresh}" Margin="0,0,8,6"/>
+        </WrapPanel>
+        <TextBlock Text="{Binding Message}" Classes="copy" TextWrapping="Wrap"/>
+        <Border IsVisible="{Binding ApprovalVisible}" Padding="10" Classes="section">
+          <StackPanel Spacing="8">
+            <TextBlock Text="{Binding ApprovalText}" TextWrapping="Wrap"/>
+            <WrapPanel>
+              <Button Classes="primary" Content="Approve and continue" Command="{Binding Confirm}" Margin="0,0,8,0"/>
+              <Button Content="Cancel" Command="{Binding Cancel}"/>
+            </WrapPanel>
+          </StackPanel>
+        </Border>
+      </StackPanel>
+    </Border>
+    <TextBlock Text="Required components" FontSize="18" FontWeight="SemiBold"/>
+    <ItemsControl ItemsSource="{Binding Required}" ItemTemplate="{StaticResource ComponentTemplate}"/>
+    <TextBlock Text="Optional components" FontSize="18" FontWeight="SemiBold"/>
+    <ItemsControl ItemsSource="{Binding Optional}" ItemTemplate="{StaticResource ComponentTemplate}"/>
+  </StackPanel>
+  <UserControl.Resources>
+    <DataTemplate x:Key="ComponentTemplate">
+      <Border Classes="section" Margin="0,0,0,8">
+        <StackPanel Spacing="7">
+          <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="17"/>
+          <TextBlock Text="{Binding Version, StringFormat='Setup version {0}'}" Classes="copy"/>
+          <TextBlock Text="{Binding Status}" FontWeight="SemiBold" Foreground="{DynamicResource AccentBrush}"/>
+          <TextBlock Text="{Binding Detail}" Classes="copy" TextWrapping="Wrap"/>
+          <WrapPanel>
+            <Button Content="Install" Command="{Binding $parent[UserControl].DataContext.Install}" CommandParameter="{Binding}" IsVisible="{Binding CanInstall}" Margin="0,0,8,4"/>
+            <Button Content="Repair" Command="{Binding $parent[UserControl].DataContext.Repair}" CommandParameter="{Binding}" IsVisible="{Binding CanRepair}" Margin="0,0,8,4"/>
+            <Button Content="Vendor downloads" Click="OpenVendor" CommandParameter="{Binding}" Margin="0,0,8,4"/>
+          </WrapPanel>
+        </StackPanel>
+      </Border>
+    </DataTemplate>
+  </UserControl.Resources>
+</UserControl>
