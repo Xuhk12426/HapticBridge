@@ -124,3 +124,8 @@ dt { font-size: 1.06rem; font-weight: 700; margin-bottom: .32rem; }
 .release-grid .release-legacy { padding: 1rem 1.35rem; background: var(--panel-soft); }
 .release-grid .release-legacy .release-header { margin-bottom: .25rem; }
 .release-grid .release-legacy .actions { margin-top: .6rem; }
+
+/* Three current Android screens; stack on narrow phones. */
+.screenshot-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); max-width: 68rem; }
+@media (max-width: 52rem) { .screenshot-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 34rem) { .screenshot-grid { grid-template-columns: minmax(0, 1fr); max-width: 22rem; gap: 1.25rem; } }
