@@ -272,7 +272,7 @@ Independently licensed first-party source retains its MIT license. The combined 
 
 ## Development credits
 
-HapticBridge is an AI-coded project developed using OpenAI Codex and Google Antigravity, with the original concept, development direction, hands-on testing, and validation provided by me.
+HapticBridge is an AI-assisted development project. The original concept, direction, hands-on testing and validation are provided by me, with development assistance from [OpenAI Codex](https://openai.com/codex/) and [Google Antigravity](https://antigravity.google/). Both are credited as AI development collaborators, not affiliated project maintainers.
 
 ### Third-party projects and acknowledgments
 
