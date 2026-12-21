@@ -22,6 +22,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import dev.kishilab.diagnostics.LiveLatency
 import android.app.Activity
+import android.content.Context
 import android.content.res.Configuration
 import android.graphics.BitmapFactory
 import android.view.*
