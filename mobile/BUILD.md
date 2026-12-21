@@ -17,14 +17,15 @@ From the 2.x checkout, with the Vivo connected by wired debugging and no other w
 ```powershell
 $adb = 'C:/platform-tools/adb.exe'
 & $adb -d devices
-& $adb -d install -r ./mobile/build/<generated-qa-apk>.apk
+$qaApk = 'C:/path/to/generated-qa.apk' # Substitute the APK produced by the build.
+& $adb -d install -r $qaApk
 & $adb -d push ./mobile/build/stereo-fixture.wav /sdcard/Download/hapticbridge-stereo-fixture.wav
 & $adb -d shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Download/hapticbridge-stereo-fixture.wav
 & $adb -d shell am start -W -n dev.hapticbridge.mobile/.MainActivity
-Get-FileHash ./mobile/build/<generated-qa-apk>.apk -Algorithm SHA256
+Get-FileHash $qaApk -Algorithm SHA256
 ```
 
-Undock the controller and turn off OTG if wired debugging fails to enumerate. After installation, disconnect the PC cable and enable OTG before docking the Kishi. Use the docked checklist in [TEST_RESULTS.md](TEST_RESULTS.md).
+Undock the controller and turn off OTG if wired debugging fails to enumerate. After installation, disconnect the PC cable and enable OTG before docking the Kishi. Use the owner checklist in the [Alpha 8 verification record](https://github.com/Xuhk12426/HapticBridge/blob/v2.6.2/docs/ALPHA8.md) when testing hardware.
 
 ## Historical Phase 3 wireless verification
 

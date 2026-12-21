@@ -1,12 +1,12 @@
 # Profile G — Sensa HD Universal (custom provider)
 
-Profile G is an experimental, capability-driven PCM-to-Sensa-HID pipeline. It is included in the Android app and can be selected during the same per-attachment approval flow as Profile F.
+Profile G is an experimental, capability-driven PCM-to-Sensa pipeline. It is included in the Android app and can be selected during the same per-attachment approval flow as Profile F. On V2 Pro it is available as an explicit PCM reconstruction preview. Profile E remains the default.
 
 ## Data path
 
 Incoming 4 kHz stereo PCM is analyzed once into a common logical frame containing independent grip bands, four within-frame amplitude points and transient events. A `SensaHdCapabilities` record is created only for an identified USB route. `SensaUniversalProvider` applies the route's reported software limits and encodes through that route's existing report codec. `SensaHdOutput` owns USB discovery, permission, acknowledgement, cancellation, silence and cleanup. Both imported/local playback and wireless PCM use this path; Artemis uses the existing wireless source.
 
-This is a **custom USB provider**, not the official Interhaptics controller provider. Profile F remains available with its existing selectable render modes. Profile G has a distinct capability-selected pipeline and chooses one route mode automatically; it does not reuse the Interhaptics ARM64 engine for controller output. The official Android controller provider was not found in the publicly accessible integration materials reviewed for Alpha 6, and no new public provider interface is available in this implementation.
+This is a **custom USB provider**, not the official Interhaptics controller provider. Profile F remains available with its existing selectable render modes. Profile G chooses one route mode automatically and does not use the Interhaptics ARM64 engine for controller output. The public engine SDK defines provider callbacks, but the official Android Sensa controller provider remains unavailable. See [the 2.6.1 research](https://github.com/Xuhk12426/HapticBridge/blob/v2.6.2/docs/SENSA_ANDROID_RESEARCH_2.6.1.md).
 
 ## Qualified software routes
 
@@ -17,7 +17,15 @@ This is a **custom USB provider**, not the official Interhaptics controller prov
 | Kishi V3 Pro XL `1532:0727` | XL HID design 10 ms | 3 bands, 2 transients, stereo | Existing metadata/design negotiation and restore lifecycle; model path only |
 | Kishi V3 Pro XL `1532:0729` | XL dual 30 ms | 2 bands, no transients, stereo | Existing stream-only Android report path; never sends the 0727 design commands |
 
-Capabilities here are qualified software route limits, not standardized metadata advertised by the hardware. The app rejects unidentified PIDs, interfaces, endpoints, modes and unapproved attachments. There is no claim that branding or a future controller guarantees compatibility. For routes that carry fewer bands/events, Profile G reduces the common representation to the supported report fields; it does not attenuate amplitudes by a user-independent safety factor.
+Capabilities here are qualified software route limits, not standardized metadata advertised by the hardware. The app rejects unidentified PIDs, interfaces, endpoints, modes and unapproved attachments. There is no claim that branding or a future controller guarantees compatibility. For routes that carry fewer bands or events, Profile G fits the available carriers and reduces the common representation to supported report fields. It adds no independent safety gain.
+
+## V2 Pro reconstruction preview
+
+Choose **Devices → Review rendering options** on the recognized V2 Pro and select a G target. The selector also returns to E. Approval lasts for the attachment. The target choices are V2 reference effects, Ultra, V3 Pro, XL HID and XL Android dual.
+
+The preview uses `SensaUniversalProvider` for the same analysis and encoded fields used by the production G routes. It decodes those fields and synthesizes independent stereo PCM with continuous oscillator phase, interpolated amplitude keys and causal transient pulses. These synthesis choices are an evaluation model. The V2 USB initialization and native PCM packet writer remain unchanged. No Sensa report is sent to the V2. The preview counts PCM clipping and applies no automatic normalization or additional gain. Existing user strength and grip controls remain active.
+
+Haptics cues, imported WAVs and the wireless stream use this path. Missed live deadlines discard stale input, reset the renderer and send silence before resuming. The existing V2 stop path sends silence and releases USB ownership. Preview results describe the reconstruction on the V2 actuators. They do not verify another controller's firmware, actuator response or timing.
 
 ## Verification
 
