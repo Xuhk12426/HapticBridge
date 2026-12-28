@@ -1,31 +1,29 @@
-# Maintenance status
+# Development and maintenance status
 
-**HapticBridge 2.6.4 is the current stable release. Active feature development remains paused.**
+**HapticBridge has exited maintenance mode. Active feature development has resumed.** Version 2.6.4 remains the current stable release; 3.0.0 is the next major development cycle.
 
-After the Windows and Android frontend rewrite and the 2.6.x release cycle, the project is in maintenance mode. The project remains available and issues are welcome; this is not a promise of a response time or release schedule.
+## Stable release and maintenance
 
-## Scope
+The 2.6.x line continues to prioritize reproducible regressions, security, installation/update reliability and necessary compatibility fixes. Issues are welcome; there is no guaranteed response time or release schedule.
 
-Maintenance prioritizes reproducible functional regressions, security, installation and update reliability, and necessary compatibility fixes. Avoid speculative rewrites, unrelated features and unnecessary releases during this period.
+Use [v2.6.4](https://github.com/Xuhk12426/HapticBridge/tree/v2.6.4) as the exact published baseline. Preserve immutable release tags, signed assets and existing updater trust. The default branch may differ from published source.
 
-Use [v2.6.4](https://github.com/Xuhk12426/HapticBridge/tree/v2.6.4) as the released baseline and preserve the immutable release tag and signed assets. The default branch may contain work or history that differs from the published release; use the immutable release tag as the exact published source baseline. Never overwrite the existing signing identity or commit keys, credentials or private diagnostic logs.
+## 2.6.5 — pending release
 
-## Future work: proposed 2.7.0 research
+The maintainer reports that 2.6.5 feature work is substantially complete, but the established signing keys are not currently accessible. The official release remains pending signing and final qualification. Do not substitute a new signing identity, bypass signature validation, publish unsigned official assets, or commit keys or credentials. No 2.6.5 release is announced here.
 
-**2.7.0 is a proposed research and proof-of-concept direction, not a scheduled release or a commitment to broad game compatibility.** The primary direction is Spatial Audio-to-Haptics: investigate whether HapticBridge can use a game's existing 3D audio scene to produce directional controller haptics.
+## 3.0.0 — active major development
 
-The initial work is to prove whether spatial emitter and listener data can be observed reliably from real games, starting with FMOD Studio and investigating Audiokinetic Wwise. XAudio2/X3DAudio may be considered as a later, lower-level integration path. Middleware APIs expose useful spatial data to integrated games, but external access is not guaranteed and must be demonstrated for each adapter.
+The former 2.7.0 spatial research has expanded into 3.0.0: an independent, AI-assisted spatial haptics platform that retains the existing native haptic bridge.
 
-If acquisition is feasible, the proof of concept would normalize source identity, listener-relative position and orientation, velocity, timestamps, intensity and confidence into a shared event model, then render direction, distance, elevation and movement through the existing HapticBridge controller and Sensa HD pipeline. Existing game-authored DualSense haptics remain a separate input and should continue working.
+Development includes full-spectrum audio analysis, stereo directional rendering, authorized game-event inputs, optional offline AI game profiling and incremental optimization, and reusable controller-specific output paths. The prototype uses deterministic replay to validate profile edits and retains rollback. AI inference is intended to remain outside the real-time gameplay path.
 
-WASAPI loopback may provide a broad fallback when spatial metadata is unavailable, but audio analysis only estimates sound characteristics; it is not equivalent to true 3D emitter coordinates. Any game-process instrumentation should remain an internal implementation detail, use read-only and low-impact integration where possible, and never bypass anti-cheat or interfere with protected games.
+The existing [prototype branch](https://github.com/Xuhk12426/HapticBridge/tree/dev/2.7.0-prototype) retains its historical name; this is not a published 3.0.0 release. See the [technical handoff](https://github.com/Xuhk12426/HapticBridge/blob/dev/2.7.0-prototype/docs/SPATIAL_PROTOTYPE.md) for evidence and remaining acceptance gates. Real local model inference, native Windows runtime, physical controllers and retail-game qualification remain outstanding. Do not claim universal compatibility, true 3D reconstruction from stereo, or verified dialogue/music separation. Authorized integrations only; no bypass of anti-cheat or interference with protected games.
 
-The first proof-of-concept milestone is limited to reliably acquiring FMOD source and listener positions, converting them into listener-relative directions, and validating moving sources—including sources behind the listener—with measured latency and performance overhead. Wwise support, broader middleware coverage, fallback refinement and public release qualification depend on feasibility results. Universal compatibility must not be claimed before validation across real games.
-
-Android game-authored Sensa HD effects and a public Android developer API remain separate research directions; they are not prerequisites for this initial spatial-audio proof of concept.
+No release date is committed. Android developer APIs, additional middleware integration and controller expansion remain exploratory.
 
 ## Reporting issues
 
-Open a [GitHub issue](https://github.com/Xuhk12426/HapticBridge/issues) with Windows/Android and app versions, phone/controller model, play mode, network route, expected behavior, actual behavior and reproducible steps. Attach redacted logs if useful; exclude PINs, saved pairing tokens and personal information.
+Open a [GitHub issue](https://github.com/Xuhk12426/HapticBridge/issues) with Windows/Android and app versions, phone/controller model, play mode, network route, expected behavior, actual behavior and reproducible steps. Attach redacted logs if useful; exclude PINs, saved pairing tokens, signing keys and personal information.
 
-[Latest release](https://github.com/Xuhk12426/HapticBridge/releases/tag/v2.6.4) · [Release history](https://github.com/Xuhk12426/HapticBridge/releases)
+[Current stable release](https://github.com/Xuhk12426/HapticBridge/releases/tag/v2.6.4) · [Release history](https://github.com/Xuhk12426/HapticBridge/releases) · [Project roadmap](../README.md#development-status-and-roadmap)
