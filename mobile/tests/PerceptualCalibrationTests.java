@@ -10,6 +10,7 @@ public final class PerceptualCalibrationTests {
         uncertainNoSave();
         independentLocationConfidence();
         mappedLocations();
+        stagedFeedback();
         boundedPulse();
         filterSafetyAndParity();
         SpatialProviderAudit.calibrationProfiles();
@@ -111,6 +112,38 @@ public final class PerceptualCalibrationTests {
             check(r.perceivedLocation(0,i)==Location.LEFT_STICK,"left location lost");
             check(r.perceivedLocation(1,i)==Location.BUTTON_Y,"button location lost");
         }
+    }
+    private static void stagedFeedback(){
+        for(Location z:Location.zones()){
+            check(Location.zoneAt(z.x,z.y,z.grip)==z,"zone touch failed "+z);
+            check(Location.zoneAt(z.x,z.y,Grip.BOTH)==z,"both-grip zone failed "+z);
+            check(Location.zoneAt(z.x,z.y,z.grip==Grip.LEFT?Grip.RIGHT:Grip.LEFT)==null,"wrong grip zone accepted");
+        }
+        check(Location.zoneAt(.5f,.5f,Grip.BOTH)==null,"center phone is not a grip zone");
+        check(Location.zoneAt(Float.NaN,.5f,Grip.LEFT)==null,"invalid zone touch accepted");
+        Session s=new Session(52);Trial t;
+        int lastMaximum=TRIAL_LIMIT,previous=0,skips=0;
+        while((t=s.next())!=null){
+            check(s.answered()==previous++,"replay counted as answer");
+            check(s.plannedUpperBound()<=lastMaximum&&s.plannedUpperBound()>=s.total(),"invalid progress maximum");
+            lastMaximum=s.plannedUpperBound();
+            int rating=t.silent()||t.level<20?0:t.level<40?1:t.level<65?2:3;
+            Grip grip=rating==0?Grip.NONE:t.grip;
+            Location loc=rating==0?Location.NONE:t.grip==Grip.LEFT?Location.LEFT_CENTER:t.grip==Grip.RIGHT?Location.RIGHT_CENTER:Location.BOTH;
+            boolean skip=rating>0&&t.level==20;
+            if(skip){loc=Location.UNSURE;skips++;}
+            s.answer(t.id,rating,grip,loc,Confidence.CERTAIN,rating==0?Confidence.UNCERTAIN:Confidence.CERTAIN,
+                rating==0||skip?Confidence.UNCERTAIN:Confidence.CERTAIN);
+        }
+        Result r=s.result();
+        check(r.usable&&skips>0&&r.locationUncertain>=skips&&r.directionConflicts==0,"coarse grip certainty lost on detailed skip");
+        check(r.perceivedLocation(0,1)==Location.LEFT_CENTER&&r.perceivedLocation(1,1)==Location.RIGHT_CENTER,"zone mapping lost");
+        check(s.finalSchedule()&&s.plannedUpperBound()==s.answered(),"final progress not exact");
+        Session invalid=new Session(53);Trial current=invalid.next();
+        try{invalid.answer(current.id,2,Grip.LEFT,Location.RIGHT_CENTER,Confidence.CERTAIN,Confidence.CERTAIN,Confidence.CERTAIN);
+            throw new AssertionError("conflicting detailed zone accepted");}
+        catch(IllegalArgumentException expected){}
+        check(invalid.answered()==0&&invalid.next().id==current.id,"invalid answer advanced trial");
     }
     private static void boundedPulse(){
         Session s=new Session(5);Trial t;

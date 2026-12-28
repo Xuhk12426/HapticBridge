@@ -52,6 +52,7 @@ internal class StudioState {
     @JvmField val calibrationOpen = StudioField().apply { checked = false }
     @JvmField val calibrationPhase = StudioField()
     @JvmField val calibrationProgress = StudioField()
+    @JvmField val calibrationTotal = StudioField()
     @JvmField val calibrationStatus = StudioField()
     @JvmField val calibrationProfile = StudioField()
     @JvmField val calibrationSummary = StudioField()

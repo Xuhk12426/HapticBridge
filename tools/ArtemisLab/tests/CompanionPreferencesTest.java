@@ -148,6 +148,54 @@ public class CompanionPreferencesTest {
         bitmap.recycle();
     }
 
+    @Test @org.robolectric.annotation.GraphicsMode(org.robolectric.annotation.GraphicsMode.Mode.NATIVE)
+    public void calibrationGripAndPreciseZoneDrawingsStayIndependent() throws Exception {
+        Activity activity=Robolectric.buildActivity(Activity.class).setup().get();
+        KishiControllerDrawing drawing=new KishiControllerDrawing(activity);
+        drawing.measure(android.view.View.MeasureSpec.makeMeasureSpec(1000,android.view.View.MeasureSpec.EXACTLY),
+            android.view.View.MeasureSpec.makeMeasureSpec(400,android.view.View.MeasureSpec.EXACTLY));
+        drawing.layout(0,0,1000,400);
+        java.util.concurrent.atomic.AtomicReference<dev.kishilab.diagnostics.PerceptualCalibration.Grip> grip=new java.util.concurrent.atomic.AtomicReference<>();
+        java.util.concurrent.atomic.AtomicReference<dev.kishilab.diagnostics.PerceptualCalibration.Location> zone=new java.util.concurrent.atomic.AtomicReference<>();
+        drawing.onGrip(grip::set);
+        android.graphics.Bitmap bitmap=android.graphics.Bitmap.createBitmap(1000,400,android.graphics.Bitmap.Config.ARGB_8888);
+        drawing.draw(new android.graphics.Canvas(bitmap));
+        int leftBefore=bitmap.getPixel(65,280),rightBefore=bitmap.getPixel(935,280);
+        assertEquals(leftBefore,rightBefore);
+        assertEquals(android.graphics.Color.red(leftBefore),android.graphics.Color.blue(leftBefore));
+        captureCalibration(bitmap,".grip-neutral.png");
+        tapCalibration(drawing,.12f,.5f);
+        assertEquals(dev.kishilab.diagnostics.PerceptualCalibration.Grip.LEFT,grip.get());
+        drawing.draw(new android.graphics.Canvas(bitmap));
+        int leftAfter=bitmap.getPixel(65,280),rightAfter=bitmap.getPixel(935,280);
+        assertFalse(leftBefore==leftAfter);
+        assertEquals(rightBefore,rightAfter);
+        captureCalibration(bitmap,".grip-selected.png");
+        drawing.onZones(zone::set);
+        drawing.selectZone(grip.get(),null);
+        tapCalibration(drawing,.868f,.50f);
+        assertEquals(null,zone.get());
+        tapCalibration(drawing,.132f,.50f);
+        assertEquals(dev.kishilab.diagnostics.PerceptualCalibration.Location.LEFT_CENTER,zone.get());
+        drawing.draw(new android.graphics.Canvas(bitmap));
+        captureCalibration(bitmap,".zone-selected.png");
+        bitmap.recycle();
+    }
+
+    private static void tapCalibration(KishiControllerDrawing drawing,float x,float y) {
+        float px=20+x*960,py=8+y*384;
+        android.view.MotionEvent down=android.view.MotionEvent.obtain(0,0,android.view.MotionEvent.ACTION_DOWN,px,py,0);
+        android.view.MotionEvent up=android.view.MotionEvent.obtain(0,10,android.view.MotionEvent.ACTION_UP,px,py,0);
+        try{assertEquals(true,drawing.onTouchEvent(down));assertEquals(true,drawing.onTouchEvent(up));}
+        finally{down.recycle();up.recycle();}
+    }
+    private static void captureCalibration(android.graphics.Bitmap bitmap,String suffix) throws Exception {
+        String path=System.getenv("HB_CALIBRATION_CAPTURE");
+        if(path!=null&&!path.isEmpty())try(java.io.OutputStream out=new java.io.FileOutputStream(path+suffix)){
+            assertEquals(true,bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG,100,out));
+        }
+    }
+
     @Test public void migrationRemovesOnlyTheObsoleteComparisonSetting() {
         Activity activity = Robolectric.buildActivity(Activity.class).setup().get();
         SharedPreferences prefs = activity.getSharedPreferences("appearance_and_features", Context.MODE_PRIVATE);

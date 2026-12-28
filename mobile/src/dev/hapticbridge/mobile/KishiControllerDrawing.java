@@ -7,6 +7,7 @@ import android.graphics.RectF;
 import android.view.MotionEvent;
 import android.view.View;
 import dev.kishilab.diagnostics.PerceptualCalibration.Location;
+import dev.kishilab.diagnostics.PerceptualCalibration.Grip;
 import java.util.function.Consumer;
 
 /** Original, theme-aware landscape Kishi schematic (not CAD or a device-specific
@@ -20,6 +21,10 @@ final class KishiControllerDrawing extends View {
     private int shell=0xff354458,control=0xff202a38,ink=0xffe8edf4,accent=0xff83b5fc,screen=0xff101822;
     private float scale,ox,oy;
     private Consumer<Location> listener;
+    private Consumer<Grip> gripListener;
+    private enum Mode { INPUT, POINT, GRIP, ZONES }
+    private Mode mode=Mode.INPUT;
+    private Grip selectedGrip, zoneSide;
     private Location selection;
     private float markedX=-1,markedY=-1;
 
@@ -38,9 +43,34 @@ final class KishiControllerDrawing extends View {
         invalidate();
     }
     void onLocation(Consumer<Location> choose){
-        listener=choose;
+        mode=Mode.POINT;listener=choose;
         setContentDescription("Kishi perceived vibration location map. Tap a point or use the location choices below.");
         setClickable(choose!=null);
+    }
+    void onGrip(Consumer<Grip> choose){
+        mode=Mode.GRIP;gripListener=choose;
+        setContentDescription("Select the left or right grip, or use the grip choices below.");
+        setClickable(choose!=null);invalidate();
+    }
+    void selectGrip(Grip grip){if(selectedGrip!=grip){selectedGrip=grip;invalidate();}}
+    void onZones(Consumer<Location> choose){
+        mode=Mode.ZONES;listener=choose;
+        setContentDescription("Select a top, center, or bottom zone on the selected grip.");
+        setClickable(choose!=null);invalidate();
+    }
+    void selectZone(Grip side,Location zone){
+        zoneSide=side;selection=zone;invalidate();
+    }
+    private boolean visualCalibration(){return mode==Mode.GRIP||mode==Mode.ZONES;}
+    private static int gray(int color){
+        int v=Math.round(.2126f*((color>>16)&255)+.7152f*((color>>8)&255)+.0722f*(color&255));
+        return 0xff000000|(v<<16)|(v<<8)|v;
+    }
+    private static int blend(int a,int b,float amount){
+        int r=Math.round(((a>>16)&255)*(1-amount)+((b>>16)&255)*amount);
+        int g=Math.round(((a>>8)&255)*(1-amount)+((b>>8)&255)*amount);
+        int bl=Math.round((a&255)*(1-amount)+(b&255)*amount);
+        return 0xff000000|(r<<16)|(g<<8)|bl;
     }
     @Override protected void onDraw(Canvas c){
         super.onDraw(c);
@@ -48,18 +78,27 @@ final class KishiControllerDrawing extends View {
         if(scale<=0)return;
         ox=(getWidth()-W*scale)/2;oy=(getHeight()-H*scale)/2;
         c.save();c.translate(ox,oy);c.scale(scale,scale);
+        final boolean calibration=visualCalibration();
+        final int backupShell=shell,backupControl=control,backupInk=ink,backupScreen=screen;
+        if(calibration){
+            shell=gray(shell);control=gray(control);ink=gray(ink);screen=gray(screen);
+        }
         rounded(c,210,33,790,367,26,control);rounded(c,232,51,768,349,19,screen);
-        rounded(c,15,23,250,382,76,shell);rounded(c,750,23,985,382,76,shell);
-        trigger(c,37,12,201,43,input.lt,"L2");
-        trigger(c,799,12,963,43,input.rt,"R2");
+        int leftShell=mode==Mode.GRIP&&(selectedGrip==Grip.LEFT||selectedGrip==Grip.BOTH)?blend(shell,accent,.72f):shell;
+        int rightShell=mode==Mode.GRIP&&(selectedGrip==Grip.RIGHT||selectedGrip==Grip.BOTH)?blend(shell,accent,.72f):shell;
+        rounded(c,15,23,250,382,76,leftShell);rounded(c,750,23,985,382,76,rightShell);
+        trigger(c,37,12,201,43,calibration?0:input.lt,"L2");
+        trigger(c,799,12,963,43,calibration?0:input.rt,"R2");
         rounded(c,48,46,192,64,8,bit(0x100)?accent:control);
         rounded(c,808,46,952,64,8,bit(0x200)?accent:control);
-        text(c,"L1",120,55,16,bit(0x100)?screen:ink);
-        text(c,"R1",880,55,16,bit(0x200)?screen:ink);
+        if(!calibration){
+            text(c,"L1",120,55,16,bit(0x100)?screen:ink);
+            text(c,"R1",880,55,16,bit(0x200)?screen:ink);
+        }
         // Left stick high and D-pad below, right face controls high and stick below,
         // matching a Kishi-style landscape controller rather than DualSense.
-        stick(c,120,124,input.lx,input.ly,bit(0x4000));
-        int hat=input.hat;
+        stick(c,120,124,calibration?128:input.lx,calibration?128:input.ly,bit(0x4000));
+        int hat=calibration?8:input.hat;
         rounded(c,95,195,145,221,7,(hat==0||hat==1||hat==7)?accent:control);
         rounded(c,95,242,145,268,7,(hat==3||hat==4||hat==5)?accent:control);
         rounded(c,76,216,105,245,7,(hat==5||hat==6||hat==7)?accent:control);
@@ -67,11 +106,23 @@ final class KishiControllerDrawing extends View {
         rounded(c,103,218,137,243,6,control);
         face(c,880,88,"Y",0x80);face(c,835,128,"X",0x10);
         face(c,925,128,"B",0x40);face(c,880,168,"A",0x20);
-        stick(c,880,240,input.rx,input.ry,bit(0x8000));
+        stick(c,880,240,calibration?128:input.rx,calibration?128:input.ry,bit(0x8000));
         rounded(c,177,293,218,320,10,bit(0x1000)?accent:control);
         rounded(c,782,293,823,320,10,bit(0x2000)?accent:control);
-        text(c,"·",198,307,23,ink);text(c,"≡",802,307,22,ink);
-        if(listener!=null){
+        if(!calibration){text(c,"·",198,307,23,ink);text(c,"≡",802,307,22,ink);}
+        if(mode==Mode.ZONES){
+            for(Location zone:Location.zones()){
+                float x=zone.x*W,y=zone.y*H;
+                boolean allowed=zoneSide==Grip.BOTH||zoneSide==zone.grip;
+                boolean active=allowed&&selection==zone;
+                int fill=active?accent:allowed?blend(shell,screen,.55f):blend(shell,screen,.25f);
+                int label=active?backupScreen:allowed?ink:blend(ink,shell,.65f);
+                rounded(c,x-82,y-38,x+82,y+38,24,fill);
+                text(c,zone.zoneCode(),x,y,44,label);
+            }
+        }
+        shell=backupShell;control=backupControl;ink=backupInk;screen=backupScreen;
+        if(mode==Mode.POINT&&listener!=null){
             // Neutral map, never reveal which motor the test stimulated.
             if(selection==Location.BOTH){
                 ring(c,75,348);ring(c,925,348);
@@ -82,11 +133,11 @@ final class KishiControllerDrawing extends View {
     private void trigger(Canvas c,float l,float t,float r,float b,int value,String label){
         rounded(c,l,t,r,b,12,control);
         if(value>0)rounded(c,l,t,l+(r-l)*Math.min(255,value)/255f,b,12,accent);
-        text(c,label,(l+r)*.5f,(t+b)*.5f,19,value>127?screen:ink);
+        if(!visualCalibration())text(c,label,(l+r)*.5f,(t+b)*.5f,19,value>127?screen:ink);
     }
-    private boolean bit(int mask){return (input.buttons&mask)!=0;}
+    private boolean bit(int mask){return !visualCalibration()&&(input.buttons&mask)!=0;}
     private void face(Canvas c,float x,float y,String label,int mask){
-        circle(c,x,y,24,bit(mask)?accent:control);text(c,label,x,y,25,bit(mask)?screen:ink);
+        circle(c,x,y,24,bit(mask)?accent:control);if(!visualCalibration())text(c,label,x,y,25,bit(mask)?screen:ink);
     }
     private void stick(Canvas c,float x,float y,int sx,int sy,boolean click){
         circle(c,x,y,46,control);circle(c,x+(sx-128)*.12f,y+(sy-128)*.12f,34,click?accent:shell);
@@ -108,11 +159,21 @@ final class KishiControllerDrawing extends View {
         c.drawText(s,x,y-(paint.ascent()+paint.descent())*.5f,paint);
     }
     @Override public boolean onTouchEvent(MotionEvent e){
-        if(listener==null||scale<=0)return false;
+        if((listener==null&&gripListener==null)||scale<=0)return false;
         if(e.getActionMasked()==MotionEvent.ACTION_DOWN)return true;
         if(e.getActionMasked()==MotionEvent.ACTION_UP){
             float x=(e.getX()-ox)/(W*scale),y=(e.getY()-oy)/(H*scale);
             if(x<0||x>1||y<0||y>1)return true;
+            if(mode==Mode.GRIP){
+                Grip value=x<=.25f?Grip.LEFT:x>=.75f?Grip.RIGHT:null;
+                if(value!=null&&gripListener!=null){selectGrip(value);performClick();gripListener.accept(value);}
+                return true;
+            }
+            if(mode==Mode.ZONES){
+                Location value=Location.zoneAt(x,y,zoneSide);
+                if(value!=null&&listener!=null){selectZone(zoneSide,value);performClick();listener.accept(value);}
+                return true;
+            }
             selection=Location.at(x,y);markedX=x;markedY=y;
             invalidate();performClick();listener.accept(selection);return true;
         }

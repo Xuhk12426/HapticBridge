@@ -1151,6 +1151,9 @@ public final class MainActivity extends androidx.activity.ComponentActivity impl
         studio.calibrationPhase.setValue(0);
         studio.calibrationStatus.setText("Each trial plays one brief pulse or silence. Rate what you actually feel.");
         studio.calibrationProgress.setText("");
+        studio.calibrationProgress.setValue(0);
+        studio.calibrationTotal.setValue(0);
+        studio.calibrationTotal.setChecked(false);
         studio.calibrationSummary.setText(CalibrationStorage.savedSummary(this,key));
         studio.calibrationOpen.setChecked(true);
         studio.calibrationSaved.setChecked(CalibrationStorage.load(this,key)!=null);
@@ -1174,6 +1177,9 @@ public final class MainActivity extends androidx.activity.ComponentActivity impl
         if(calibration==null)return;
         calibrationTrial=calibration.next();
         studio.calibrationProgress.setText(calibration.answered()+" answered · "+calibration.total()+" scheduled");
+        studio.calibrationProgress.setValue(calibration.answered());
+        studio.calibrationTotal.setValue(calibration.plannedUpperBound());
+        studio.calibrationTotal.setChecked(calibration.finalSchedule());
         if(calibrationTrial!=null){
             studio.calibrationPhase.setValue(1);
             studio.calibrationStatus.setText("Hold the controller normally and tap Play pulse when ready.");
@@ -1208,6 +1214,12 @@ public final class MainActivity extends androidx.activity.ComponentActivity impl
     void playCalibrationPulse(){
         if(studio.calibrationPhase.getValue()!=1||calibrationTrial==null)return;
         submitCalibrationPulse(calibrationTrial.source(),null,false);
+    }
+
+    void replayCalibrationPulse(){
+        if(studio.calibrationPhase.getValue()!=3||calibrationTrial==null)return;
+        studio.calibrationPhase.setValue(1);
+        playCalibrationPulse();
     }
 
     void previewCalibration(boolean adjusted){
@@ -1290,9 +1302,11 @@ public final class MainActivity extends androidx.activity.ComponentActivity impl
         }
     }
 
-    void answerCalibration(int strength,PerceptualCalibration.Location felt,PerceptualCalibration.Confidence confidence,PerceptualCalibration.Confidence locationConfidence){
+    void answerCalibration(int strength,PerceptualCalibration.Grip felt,PerceptualCalibration.Location location,
+            PerceptualCalibration.Confidence confidence,PerceptualCalibration.Confidence gripConfidence,
+            PerceptualCalibration.Confidence locationConfidence){
         if(studio.calibrationPhase.getValue()!=3||calibration==null||calibrationTrial==null)return;
-        try{calibration.answer(calibrationTrial.id,strength,felt,confidence,locationConfidence);}
+        try{calibration.answer(calibrationTrial.id,strength,felt,location,confidence,gripConfidence,locationConfidence);}
         catch(RuntimeException invalid){studio.calibrationStatus.setText("Choose a consistent answer before continuing.");return;}
         nextCalibrationTrial();render();
     }

@@ -3,6 +3,7 @@ package dev.hapticbridge.mobile
 import androidx.compose.foundation.layout.*
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -13,7 +14,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
-import dev.kishilab.diagnostics.PerceptualCalibration
+import dev.kishilab.diagnostics.PerceptualCalibration.Grip
+import dev.kishilab.diagnostics.PerceptualCalibration.Location
+import dev.kishilab.diagnostics.PerceptualCalibration.Confidence
 
 /** Local controller perception experiment, never an automatic vibration loop. */
 @OptIn(ExperimentalLayoutApi::class)
@@ -25,7 +28,9 @@ import dev.kishilab.diagnostics.PerceptualCalibration
         properties=DialogProperties(usePlatformDefaultWidth=false)) {
         Surface(Modifier.padding(14.dp).widthIn(max=560.dp).fillMaxWidth(),
             shape=RoundedCornerShape(20.dp)) {
-            Column(Modifier.verticalScroll(rememberScrollState()).padding(20.dp),
+            val scroll=rememberScrollState()
+            LaunchedEffect(phase){scroll.scrollTo(0)}
+            Column(Modifier.verticalScroll(scroll).padding(20.dp),
                 verticalArrangement=Arrangement.spacedBy(10.dp)) {
                 Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
                     Text(L("Controller calibration"),Modifier.weight(1f),style=MaterialTheme.typography.titleLarge)
@@ -33,8 +38,22 @@ import dev.kishilab.diagnostics.PerceptualCalibration
                 }
                 Text(s.calibrationProfile.text,style=MaterialTheme.typography.labelMedium,
                     color=MaterialTheme.colorScheme.primary)
-                if(s.calibrationProgress.text.isNotBlank())
-                    Text(s.calibrationProgress.text,style=MaterialTheme.typography.labelMedium)
+                if(phase in 1..3&&s.calibrationTotal.value>0){
+                    val done=s.calibrationProgress.value
+                    val total=s.calibrationTotal.value
+                    val left=(total-done).coerceAtLeast(0)
+                    val exact=s.calibrationTotal.checked
+                    Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){
+                        Text("$done / $total "+L(if(exact)"trials" else "maximum trials"),
+                            style=MaterialTheme.typography.labelMedium)
+                        Text(if(exact&&left==1)L("Final trial") else
+                            (if(exact)"" else L("Up to")+" ")+"$left "+L("left"),
+                            color=MaterialTheme.colorScheme.primary,style=MaterialTheme.typography.labelMedium)
+                    }
+                    LinearProgressIndicator(progress={done.toFloat()/total.coerceAtLeast(1)},
+                        modifier=Modifier.fillMaxWidth())
+                    if(exact&&left in 1..4)Hint(if(left==1)"One last pulse, then review." else "Almost finished!")
+                }
                 Hint(s.calibrationStatus.text)
                 when(phase){
                     0 -> {
@@ -56,42 +75,7 @@ import dev.kishilab.diagnostics.PerceptualCalibration
                         LinearProgressIndicator(Modifier.fillMaxWidth())
                         Hint("Wait until playback finishes. You can cancel at any time.")
                     }
-                    3 -> {
-                        var strength by remember(s.calibrationProgress.text){mutableIntStateOf(-1)}
-                        var direction by remember(s.calibrationProgress.text){mutableStateOf<PerceptualCalibration.Location?>(null)}
-                        var confidence by remember(s.calibrationProgress.text){mutableStateOf<PerceptualCalibration.Confidence?>(null)}
-                        var locationConfidence by remember(s.calibrationProgress.text){mutableStateOf<PerceptualCalibration.Confidence?>(null)}
-                        Heading("Perceived strength")
-                        val labels=listOf("Not felt","Faint","Light","Medium","Strong")
-                        FlowRow(horizontalArrangement=Arrangement.spacedBy(6.dp)){
-                            labels.forEachIndexed { index,label ->
-                                FilterChip(selected=strength==index,onClick={
-                                    strength=index
-                                    direction=if(index==0)PerceptualCalibration.Location.NONE else null
-                                    locationConfidence=if(index==0)PerceptualCalibration.Confidence.UNCERTAIN else null
-                                },label={Text(L(label))})
-                            }
-                        }
-                        Heading("How certain are you about the strength?")
-                        ConfidenceChoices(confidence){confidence=it}
-                        if(strength>0){
-                            Heading("Where did you feel it?")
-                            Hint("Tap anywhere on the Kishi where the pulse felt strongest, including a button or stick. This records perception, not an extra actuator.")
-                            PerceivedLocation(direction){grip->
-                                direction=grip
-                                locationConfidence=if(grip==PerceptualCalibration.Location.UNSURE)
-                                    PerceptualCalibration.Confidence.UNCERTAIN else null
-                            }
-                            if(direction!=null)Heading("How certain are you about the location?")
-                            if(direction==PerceptualCalibration.Location.UNSURE){
-                                Hint("Location will be recorded as uncertain.")
-                            } else if(direction!=null)ConfidenceChoices(locationConfidence){locationConfidence=it}
-                        }
-                        val g=direction;val c=confidence;val lc=locationConfidence
-                        Action("Record feedback",strength>=0&&g!=null&&c!=null&&lc!=null){
-                            if(strength>=0&&g!=null&&c!=null&&lc!=null)main.answerCalibration(strength,g,c,lc)
-                        }
-                    }
+                    3 -> CalibrationFeedback(s.calibrationProgress.text,scroll)
                     4 -> {
                         Heading("Suggested relative trims")
                         Text(s.calibrationSummary.text,style=MaterialTheme.typography.bodyMedium)
@@ -114,51 +98,134 @@ import dev.kishilab.diagnostics.PerceptualCalibration
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable private fun ConfidenceChoices(
-    selected: PerceptualCalibration.Confidence?,
-    choose: (PerceptualCalibration.Confidence) -> Unit
+    selected: Confidence?,
+    choose: (Confidence) -> Unit
 ) {
     FlowRow(horizontalArrangement=Arrangement.spacedBy(6.dp)){
-        listOf(PerceptualCalibration.Confidence.CERTAIN to "Certain",
-            PerceptualCalibration.Confidence.SOMEWHAT to "Somewhat certain",
-            PerceptualCalibration.Confidence.UNCERTAIN to "Uncertain").forEach{(c,label)->
+        listOf(Confidence.CERTAIN to "Certain",
+            Confidence.SOMEWHAT to "Somewhat certain",
+            Confidence.UNCERTAIN to "Uncertain").forEach{(c,label)->
             FilterChip(selected=selected==c,onClick={choose(c)},label={Text(L(label))})
         }
     }
 }
 
-/** Shared Kishi drawing. Exact touch point is displayed; labeled zones are
- * retained for the calibration summary. Accessible list is always available. */
+/** Each pulse has a coarse grip page, followed by a precise zone page only
+ * after a certain grip choice. Strength is separately rated; a skipped location
+ * is never converted to certainty. Replay uses the same unanswered trial. */
 @OptIn(ExperimentalLayoutApi::class)
-@Composable private fun PerceivedLocation(
-    selected: PerceptualCalibration.Location?,
-    choose: (PerceptualCalibration.Location)->Unit
-){
+@Composable private fun CompanionScreen.CalibrationFeedback(trialKey:String,scroll:ScrollState){
+    var strength by remember(trialKey){mutableIntStateOf(-1)}
+    var strengthConfidence by remember(trialKey){mutableStateOf<Confidence?>(null)}
+    var grip by remember(trialKey){mutableStateOf<Grip?>(null)}
+    var zone by remember(trialKey){mutableStateOf<Location?>(null)}
+    // 0 = coarse grip, 1 = confirmed grip/detail, 2 = uncertain grip, 3 = no pulse.
+    var page by remember(trialKey){mutableIntStateOf(0)}
+    LaunchedEffect(trialKey,page){scroll.scrollTo(0)}
+    val chosenGrip=grip
+    val canContinue=chosenGrip==Grip.LEFT||chosenGrip==Grip.RIGHT||chosenGrip==Grip.BOTH
+    if(page==0){
+        Heading("1 / 2 · Which grip?")
+        Hint("Tap the grip where you felt the pulse.")
+        GripMap(grip){grip=it;zone=null}
+        FlowRow(horizontalArrangement=Arrangement.spacedBy(6.dp)){
+            listOf(Grip.LEFT to "Left grip",Grip.RIGHT to "Right grip",Grip.BOTH to "Both grips").forEach{(g,label)->
+                FilterChip(selected=grip==g,onClick={grip=g;zone=null},label={Text(L(label))})
+            }
+        }
+        Button(onClick={if(canContinue){zone=null;strength=-1;strengthConfidence=null;page=1}},
+            enabled=canContinue,modifier=Modifier.fillMaxWidth()){Text(L("Grip certain · next"))}
+        FlowRow(horizontalArrangement=Arrangement.spacedBy(8.dp)){
+            Action("Unsure — skip location"){grip=Grip.UNSURE;strength=-1;strengthConfidence=null;page=2}
+            Action("Not felt"){grip=Grip.NONE;strength=0;strengthConfidence=null;page=3}
+            Action("Replay pulse",action=main::replayCalibrationPulse)
+        }
+    }else if(chosenGrip!=null){
+        if(page==1){
+            Heading("2 / 2 · Where on the grip?")
+            Hint("Tap a zone: T = top, C = center, B = bottom. Record the point only if you are certain.")
+            ZoneMap(chosenGrip,zone){zone=it}
+            zone?.let{Text(L(it.label),style=MaterialTheme.typography.bodyMedium,color=MaterialTheme.colorScheme.primary)}
+        }else if(page==2){
+            Heading("Location uncertain")
+            Hint("Your strength rating is still useful. No precise location will be recorded.")
+        }else{
+            Heading("No pulse felt")
+        }
+        if(page!=3){
+            Heading("Perceived strength")
+            FlowRow(horizontalArrangement=Arrangement.spacedBy(6.dp)){
+                listOf("Faint","Light","Medium","Strong").forEachIndexed { index,label->
+                    val value=index+1
+                    FilterChip(selected=strength==value,onClick={
+                        if(strength!=value)strengthConfidence=null
+                        strength=value
+                    },label={Text(L(label))})
+                }
+            }
+        }
+        if(strength>=0){
+            Heading("How certain are you about the strength?")
+            ConfidenceChoices(strengthConfidence){strengthConfidence=it}
+        }
+        val strengthReady=strength>=0&&strengthConfidence!=null
+        val selectedZone=zone
+        if(page==1){
+            Button(onClick={
+                val c=strengthConfidence
+                if(c!=null&&selectedZone!=null)main.answerCalibration(strength,chosenGrip,selectedZone,c,
+                    Confidence.CERTAIN,Confidence.CERTAIN)
+            },enabled=strengthReady&&selectedZone!=null,modifier=Modifier.fillMaxWidth()){Text(L("Certain · record"))}
+            Action("Uncertain — skip precise location",strengthReady){
+                strengthConfidence?.let{main.answerCalibration(strength,chosenGrip,Location.UNSURE,it,
+                    Confidence.CERTAIN,Confidence.UNCERTAIN)}
+            }
+        }else{
+            Button(onClick={
+                strengthConfidence?.let{main.answerCalibration(strength,chosenGrip,
+                    if(page==3)Location.NONE else Location.UNSURE,it,Confidence.UNCERTAIN,Confidence.UNCERTAIN)}
+            },enabled=strengthReady,modifier=Modifier.fillMaxWidth()){
+                Text(L(if(page==3)"Record no pulse" else "Record without location"))
+            }
+        }
+        FlowRow(horizontalArrangement=Arrangement.spacedBy(8.dp)){
+            Action("Back to grips"){page=0;zone=null;if(grip==Grip.NONE||grip==Grip.UNSURE)grip=null}
+            Action("Replay pulse",action=main::replayCalibrationPulse)
+        }
+    }
+}
+
+@Composable private fun GripMap(selected:Grip?,choose:(Grip)->Unit){
     val colors=MaterialTheme.colorScheme
-    var listExpanded by remember { mutableStateOf(false) }
     val callback by rememberUpdatedState(choose)
     AndroidView(
-        factory={context->KishiControllerDrawing(context).apply { onLocation { callback(it) } }},
+        factory={context->KishiControllerDrawing(context).apply{onGrip{callback(it)}}},
         modifier=Modifier.fillMaxWidth().aspectRatio(2.5f),
         update={
             it.colors(colors.surfaceVariant.toArgb(),colors.surfaceContainerHighest.toArgb(),
                 colors.onSurface.toArgb(),colors.primary.toArgb(),colors.surfaceContainerLowest.toArgb())
-            it.selectLocation(selected)
+            it.selectGrip(selected)
         })
-    if(selected!=null&&selected!=PerceptualCalibration.Location.NONE)
-        Text(L(selected.label),style=MaterialTheme.typography.bodyMedium,color=colors.primary)
-    FlowRow(horizontalArrangement=Arrangement.spacedBy(6.dp)){
-        FilterChip(selected=selected==PerceptualCalibration.Location.BOTH,
-            onClick={choose(PerceptualCalibration.Location.BOTH)},label={Text(L("Both sides"))})
-        FilterChip(selected=selected==PerceptualCalibration.Location.UNSURE,
-            onClick={choose(PerceptualCalibration.Location.UNSURE)},label={Text(L("Uncertain — skip location"))})
-        FilterChip(selected=listExpanded,onClick={listExpanded=!listExpanded},label={Text(L("Choose location from list"))})
-    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable private fun ZoneMap(grip:Grip,selected:Location?,choose:(Location)->Unit){
+    val colors=MaterialTheme.colorScheme
+    val callback by rememberUpdatedState(choose)
+    var listExpanded by remember{mutableStateOf(false)}
+    AndroidView(
+        factory={context->KishiControllerDrawing(context).apply{onZones{callback(it)}}},
+        modifier=Modifier.fillMaxWidth().aspectRatio(2.5f),
+        update={
+            it.colors(colors.surfaceVariant.toArgb(),colors.surfaceContainerHighest.toArgb(),
+                colors.onSurface.toArgb(),colors.primary.toArgb(),colors.surfaceContainerLowest.toArgb())
+            it.selectZone(grip,selected)
+        })
+    Action("Choose location from list"){listExpanded=!listExpanded}
     if(listExpanded){
         FlowRow(horizontalArrangement=Arrangement.spacedBy(6.dp)){
-            PerceptualCalibration.Location.values().filter{
-                it!=PerceptualCalibration.Location.BOTH&&it!=PerceptualCalibration.Location.NONE&&it!=PerceptualCalibration.Location.UNSURE
-            }.forEach { location ->
-                FilterChip(selected=selected==location,onClick={choose(location)},label={Text(L(location.label))})
+            Location.zones().filter{grip==Grip.BOTH||grip==it.grip}.forEach{location->
+                FilterChip(selected=selected==location,onClick={choose(location)},label={Text(location.zoneCode()+" · "+L(location.label))})
             }
         }
     }

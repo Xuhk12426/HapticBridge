@@ -39,6 +39,13 @@ public final class PerceptualCalibration {
         RIGHT_UPPER_GRIP(Grip.RIGHT,"Right upper grip",.955f,.42f),
         RIGHT_INNER(Grip.RIGHT,"Right inner edge",.775f,.45f),
         RIGHT_GRIP(Grip.RIGHT,"Right lower grip",.925f,.87f),
+        // Broad, selectable perceived zones; the old named locations remain readable.
+        LEFT_TOP(Grip.LEFT,"Left top",.132f,.21f),
+        LEFT_CENTER(Grip.LEFT,"Left center",.132f,.50f),
+        LEFT_BOTTOM(Grip.LEFT,"Left bottom",.132f,.79f),
+        RIGHT_TOP(Grip.RIGHT,"Right top",.868f,.21f),
+        RIGHT_CENTER(Grip.RIGHT,"Right center",.868f,.50f),
+        RIGHT_BOTTOM(Grip.RIGHT,"Right bottom",.868f,.79f),
         CENTER(Grip.UNSURE,"Phone / center",.50f,.50f),
         BOTH(Grip.BOTH,"Both sides",.50f,.88f),
         UNSURE(Grip.UNSURE,"Not sure where",.50f,.50f),
@@ -48,6 +55,21 @@ public final class PerceptualCalibration {
         public static Location forGrip(Grip g){
             if(g==null)return null;
             switch(g){case LEFT:return LEFT_GRIP;case RIGHT:return RIGHT_GRIP;case BOTH:return BOTH;case NONE:return NONE;default:return UNSURE;}
+        }
+        public String zoneCode(){
+            switch(this){
+                case LEFT_TOP:return "LT";case LEFT_CENTER:return "LC";case LEFT_BOTTOM:return "LB";
+                case RIGHT_TOP:return "RT";case RIGHT_CENTER:return "RC";case RIGHT_BOTTOM:return "RB";
+                default:return "";
+            }
+        }
+        public static Location[] zones(){return new Location[]{LEFT_TOP,LEFT_CENTER,LEFT_BOTTOM,RIGHT_TOP,RIGHT_CENTER,RIGHT_BOTTOM};}
+        public static Location zoneAt(float x,float y,Grip allowed){
+            if(!Float.isFinite(x)||!Float.isFinite(y)||x<0||x>1||y<0||y>1)return null;
+            Grip side=x<=.25f?Grip.LEFT:x>=.75f?Grip.RIGHT:null;
+            if(side==null||(allowed!=Grip.BOTH&&side!=allowed))return null;
+            int row=y<.355f?0:y<.645f?1:2;
+            return zones()[(side==Grip.LEFT?0:3)+row];
         }
         public static Location at(float x,float y){
             if(!Float.isFinite(x)||!Float.isFinite(y)||x<0||x>1||y<0||y>1)return UNSURE;
@@ -92,9 +114,9 @@ public final class PerceptualCalibration {
         }
     }
     static final class Response {
-        final Trial trial; final int strength; final Grip felt; final Location location; final Confidence confidence,locationConfidence;
-        Response(Trial trial,int strength,Location location,Confidence confidence,Confidence locationConfidence){
-            this.trial=trial;this.strength=strength;this.location=location;this.felt=location.grip;this.confidence=confidence;this.locationConfidence=locationConfidence;
+        final Trial trial; final int strength; final Grip felt; final Location location; final Confidence confidence,gripConfidence,locationConfidence;
+        Response(Trial trial,int strength,Grip felt,Location location,Confidence confidence,Confidence gripConfidence,Confidence locationConfidence){
+            this.trial=trial;this.strength=strength;this.location=location;this.felt=felt;this.confidence=confidence;this.gripConfidence=gripConfidence;this.locationConfidence=locationConfidence;
         }
     }
     public static final class Result {
@@ -143,6 +165,9 @@ public final class PerceptualCalibration {
         public State state(){return state;}
         public int answered(){return responses.size();}
         public int total(){return count+pending.size();}
+        /** Adaptive refinement can add at most six trials. Never report fake completion. */
+        public int plannedUpperBound(){return state==State.ACTIVE&&!adapted?Math.min(TRIAL_LIMIT,total()+6):total();}
+        public boolean finalSchedule(){return adapted||state!=State.ACTIVE;}
         public Trial next(){
             if(state!=State.ACTIVE)return null;
             if(current!=null)return current;
@@ -171,15 +196,20 @@ public final class PerceptualCalibration {
             answer(id,strength,Location.forGrip(felt),confidence,locationConfidence);
         }
         public void answer(int id,int strength,Location location,Confidence confidence,Confidence locationConfidence){
-            Grip felt=location==null?null:location.grip;
+            answer(id,strength,location==null?null:location.grip,location,confidence,locationConfidence,locationConfidence);
+        }
+        /** Grip certainty and precise-zone certainty are distinct evidence. */
+        public void answer(int id,int strength,Grip felt,Location location,Confidence confidence,Confidence gripConfidence,Confidence locationConfidence){
             if(state!=State.ACTIVE||current==null||id!=current.id)throw new IllegalStateException("No matching unanswered pulse.");
-            if(strength<0||strength>4||felt==null||confidence==null||locationConfidence==null||
-                (strength==0&&felt!=Grip.NONE)||(strength>0&&felt==Grip.NONE))
+            if(strength<0||strength>4||felt==null||location==null||confidence==null||gripConfidence==null||locationConfidence==null||
+                (strength==0&&(felt!=Grip.NONE||location!=Location.NONE))||(strength>0&&(felt==Grip.NONE||location==Location.NONE))||
+                (locationConfidence==Confidence.CERTAIN&&gripConfidence==Confidence.CERTAIN&&
+                 felt!=Grip.BOTH&&felt!=Grip.UNSURE&&location.grip!=Grip.UNSURE&&location.grip!=felt))
                 throw new IllegalArgumentException("Invalid feedback.");
-            Response n=new Response(current,strength,location,confidence,locationConfidence);
+            Response n=new Response(current,strength,felt,location,confidence,gripConfidence,locationConfidence);
             if(current.silent()&&strength>0){catchConflicts++;catchWeight+=confidence.weight;}
-            if(!current.silent()&&strength>0&&felt!=Grip.UNSURE&&felt!=current.grip&&locationConfidence!=Confidence.UNCERTAIN){
-                directionConflicts++;directionWeight+=locationConfidence.weight;
+            if(!current.silent()&&strength>0&&felt!=Grip.UNSURE&&felt!=current.grip&&gripConfidence!=Confidence.UNCERTAIN){
+                directionConflicts++;directionWeight+=gripConfidence.weight;
             }
             // Detection disagreement or large rating changes on exact repeat
             // are evidence of inconsistency, not proof of malicious intent.
@@ -215,7 +245,7 @@ public final class PerceptualCalibration {
                     if(r.strength>0&&r.locationConfidence!=Confidence.UNCERTAIN&&r.location!=Location.UNSURE)
                         localization[i][r.location.ordinal()]+=r.locationConfidence.weight;
                     if(r.confidence==Confidence.UNCERTAIN)continue;
-                    boolean locationCompatible=r.felt==grip||r.felt==Grip.UNSURE||r.locationConfidence==Confidence.UNCERTAIN;
+                    boolean locationCompatible=r.felt==grip||r.felt==Grip.UNSURE||r.gripConfidence==Confidence.UNCERTAIN;
 
                     if(r.strength>0&&locationCompatible){
                         thresholds[i]=thresholds[i]<0?r.trial.level:Math.min(thresholds[i],r.trial.level);
