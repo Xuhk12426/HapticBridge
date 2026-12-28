@@ -249,6 +249,19 @@ public sealed class WindowsInterfaceTests
             Choose(sample.Title);
             Assert.IsTrue(Find("Play").IsEnabled);
             Save(games, "Selected-wide");
+            var compatibility = page.GetVisualDescendants().OfType<TextBlock>().Single(t=>t.Text=="Feature compatibility");
+            Assert.IsTrue(compatibility.IsVisible);
+            Assert.IsTrue(page.GetVisualDescendants().OfType<TextBlock>().Any(t=>t.Text?.Contains("Native: unverified")==true));
+            Save(games, "Feature-compatibility");
+            var fullCompatibility=page.GetVisualDescendants().OfType<Expander>().Single(e=>Equals(e.Header,"Full feature compatibility"));
+            fullCompatibility.IsExpanded=true; Pump();
+            Assert.IsTrue(page.GetVisualDescendants().OfType<TextBlock>().Any(t=>t.Text?.Contains("Game compatibility unverified")==true));
+            var scroll=host.FindControl<ScrollViewer>("DashboardScroll")!;
+            fullCompatibility.BringIntoView(); Pump();
+            var offset=fullCompatibility.TranslatePoint(default,scroll);
+            if(offset is { } where) scroll.Offset=new Avalonia.Vector(0,Math.Max(0,scroll.Offset.Y+where.Y-12));
+            Pump(); Save(games,"Feature-compatibility-expanded");
+            fullCompatibility.IsExpanded=false; scroll.Offset=default; Pump();
             games.Width=640; Pump();
             for(int i=0;i<100 && games.GetVisualDescendants().OfType<TextBlock>().Any(t=>t.Text=="Checking available audio information…");i++)
             {Dispatcher.UIThread.RunJobs();Thread.Sleep(10);}

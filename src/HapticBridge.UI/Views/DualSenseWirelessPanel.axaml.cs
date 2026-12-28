@@ -626,6 +626,8 @@ public partial class DualSenseWirelessPanel : UserControl
         finally { if (server is not null) _previousDiagnostics = server.SessionDiagnostics(); }
     }
 
+    internal bool NativeHapticsObserved => _server?.NativePriority == true;
+
     internal string HomeStatus(WirelessTestStatus session)
     {
         if (_startupError is not null) return _startupError;

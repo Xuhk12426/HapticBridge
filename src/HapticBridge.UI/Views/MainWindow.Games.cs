@@ -32,6 +32,7 @@ public partial class MainWindow
     private long nextBuildCheck;
     private bool libraryReady, libraryRefreshing;
     private Action? refreshGames;
+    private Action<Game>? refreshGameCompatibility;
     private sealed record Preference(bool Enabled, bool Local, bool Collect, string? Log, double? Strength, bool LegacySpatial = false, EventAdapter? Adapter = null);
     private static string PrefPath(Game g) => Path.Combine(SpatialRoot, g.Id + ".settings");
     private static Preference Pref(Game g) => Files.Load<Preference>(PrefPath(g)) ?? new(false, false, false, null, null);
@@ -320,6 +321,63 @@ public partial class MainWindow
         var setup = new Expander { Header = "Set up haptics · Optional local AI", HorizontalAlignment = HorizontalAlignment.Stretch };
         var searchStatus = Label();
         var status = Label(); var runtime = Label(); var capabilityLabel=Label();
+        var featureRows = new StackPanel { Spacing = 7 };
+        var featureSummary = Copy("");
+        var featureLabels = new List<TextBlock>();
+        foreach (var row in GameFeatureCompatibility.Describe(new(false,false,false,false,false,false,false,false,
+                     false,false,false,0,false)))
+        {
+            var value=Copy(row.Status);
+            featureLabels.Add(value);
+            var label=Label(row.Feature); label.FontWeight = Avalonia.Media.FontWeight.SemiBold;
+            featureRows.Children.Add(new StackPanel { Spacing = 2, Children = { label, value } });
+        }
+        Preference? compatibilityPref=null;
+        bool compatibleProfile=false, savedProfile=false, profilerPresent=false;
+        string? compatibilityGameId=null;
+        void UpdateCompatibilitySnapshot(Game game)
+        {
+            compatibilityGameId=game.Id;
+            compatibleProfile=false; savedProfile=false; compatibilityPref=null;
+            try { compatibilityPref=Pref(game); }
+            catch(Exception error) when(error is IOException or InvalidDataException or UnauthorizedAccessException or JsonException) { }
+            try
+            {
+                savedProfile=profiles.Load(game.Id)!=null;
+                _=Compatible(game);
+                compatibleProfile=true;
+            }
+            catch(Exception error) when(error is IOException or InvalidDataException or UnauthorizedAccessException or JsonException)
+            { savedProfile=true; }
+            profilerPresent=File.Exists(Path.Combine(SpatialRoot,"profiler",LocalWorker.Model)) &&
+                File.Exists(Path.Combine(SpatialRoot,"profiler","llama-server.exe"));
+        }
+        refreshGameCompatibility=game =>
+        {
+            if(selectedGame is { } selected && (game==Game.Desktop || game.Id==selected.Id))
+            {
+                UpdateCompatibilitySnapshot(selected);
+                RefreshCompatibility();
+            }
+        };
+        void RefreshCompatibility()
+        {
+            var game=selectedGame;
+            if(game==null || compatibilityGameId!=game.Id)return;
+            bool current=activeId==game.Id && detectedGame?.Id==game.Id;
+            bool native=current && WirelessPanel.NativeHapticsObserved;
+            bool feed=current && WirelessPanel.DigFeed is LiveEventFeed live && live.Counts.Received>live.Counts.Rejected;
+            var input=new GameFeatureCompatibility.Inputs(game==Game.Desktop,game.Build!=""&&game.Folder!=null,
+                invalidatedBuilds.Contains((game.Id,game.Build)),native,OperatingSystem.IsWindowsVersionAtLeast(10,0,20348),
+                compatibilityPref?.Enabled==true,compatibilityPref?.Log!=null,feed,savedProfile,compatibleProfile,
+                profilerPresent,grants.Count(g=>g.Game==game),
+                (DataContext as ViewModels.DashboardViewModel)?.ApolloSettings?.ReadyHost!=null);
+            var rows=GameFeatureCompatibility.Describe(input);
+            var summary=GameFeatureCompatibility.Summary(input);
+            if(featureSummary.Text!=summary)featureSummary.Text=summary;
+            for(int i=0;i<featureLabels.Count;i++)
+                if(featureLabels[i].Text!=rows[i].Status)featureLabels[i].Text=rows[i].Status;
+        }
         CancellationTokenSource? inspectSelection=null;
         var inventoryCache=new Dictionary<(string Id,string Build),Profiler.Inventory>();
         var mode = new ComboBox
@@ -493,6 +551,8 @@ public partial class MainWindow
             if (!playGate.Profiling) status.Text = "";
             setup.IsExpanded = false;
             UpdateCapability(game);
+            UpdateCompatibilitySnapshot(game);
+            RefreshCompatibility();
             try
             {
                 var pref = Pref(game);
@@ -570,6 +630,8 @@ public partial class MainWindow
         {
             if (playGate.Profiling) throw new InvalidOperationException("Finish or cancel profiling first.");
             SavePrefs(g);
+            UpdateCompatibilitySnapshot(g);
+            RefreshCompatibility();
             await Activate(g); status.Text = g == Game.Desktop || g == detectedGame ? "Preferences applied" : "Saved. Applies when the game starts.";
         });
         var profilerVariant = new ComboBox { ItemsSource = new[] {"CPU runtime","Vulkan runtime (experimental)"}, SelectedIndex=0 };
@@ -577,10 +639,15 @@ public partial class MainWindow
         Avalonia.Automation.AutomationProperties.SetName(picker, "Paired phone");
         Avalonia.Automation.AutomationProperties.SetName(logFormat, "Authorized event log format");
 
-        void RefreshPackage() => packageStatus.Text = File.Exists(Path.Combine(SpatialRoot,"profiler",LocalWorker.Model)) &&
-            File.Exists(Path.Combine(SpatialRoot,"profiler","llama-server.exe"))
-            ? "Optional local profiler files are present. Integrity is checked before each setup."
-            : "Optional profiler not installed. Normal play and saved profiles do not need it.";
+        void RefreshPackage()
+        {
+            profilerPresent=File.Exists(Path.Combine(SpatialRoot,"profiler",LocalWorker.Model)) &&
+                File.Exists(Path.Combine(SpatialRoot,"profiler","llama-server.exe"));
+            packageStatus.Text = profilerPresent
+                ? "Optional local profiler files are present. Integrity is checked before each setup."
+                : "Optional profiler not installed. Normal play and saved profiles do not need it.";
+            RefreshCompatibility();
+        }
         RefreshPackage();
         async Task Package(bool removePackage)
         {
@@ -863,9 +930,11 @@ public partial class MainWindow
                 Copy("Use only explicitly exported game events. File detection cannot confirm middleware support."), logFormat, log, feeds,
                 Copy("Only modify compatible offline private worlds. Avoid protected competitive multiplayer. No anti-cheat or ban-risk guarantees."), advanced,
                 Heading("Remove optional AI"), allowRemovePackage, removal, Heading("Diagnostics"), runtime, Heading("Manage game"), remove, management } } };
-        detail.Children.Add(Card(title, profileInfo, main));
+        detail.Children.Add(Card(title, profileInfo, main, Heading("Feature compatibility"), featureSummary));
         detail.Children.Add(Card(Heading("Playback mode"), mode, level, strength, inherit,
             Copy("Applying a mode change restarts wireless. Use local spatial output only for games without native haptics."), apply));
+        detail.Children.Add(new Expander { Header = "Full feature compatibility", HorizontalAlignment=HorizontalAlignment.Stretch,
+            Content=Card(featureRows, Copy("Availability is based on current configuration and observed activity, not a promise of game or physical-device support.")) });
         detail.Children.Add(setup);
         detail.Children.Add(advancedOptions);
         var jobLabel = Copy("Local job in progress");
@@ -886,13 +955,14 @@ public partial class MainWindow
             toggle.IsEnabled = WirelessPanel.CanToggleWireless;
             toggle.Content = session.Running ? "Pause wireless" : "Resume wireless";
             readiness.Text = WirelessPanel.HomeStatus(session);
+            RefreshCompatibility();
             runtime.Text = localOutput?.Exception?.GetBaseException().Message ?? followLog?.Exception?.GetBaseException().Message ??
             $"{libraryStatus} · {(playGate.Profiling ? "Profiling in progress" : playGate.Busy ? "Profiling paused" : "Offline profiling available")} · {WirelessPanel.Samples?.Dropped ?? 0} observations dropped" + TransportStatus();
         }
         toggle.Click += async (_, _) => { toggle.IsEnabled = false; await WirelessPanel.ToggleWirelessAsync(); RefreshRuntime(); };
         timer.Tick += (_, _) => { if (LibraryPage.IsVisible) RefreshRuntime(); };
         Refresh(); RefreshRuntime(); timer.Start();
-        Closed += (_,_)=>{timer.Stop();refreshGames=null;inspectSelection?.Cancel();inspectSelection?.Dispose();};
+        Closed += (_,_)=>{timer.Stop();refreshGames=null;refreshGameCompatibility=null;inspectSelection?.Cancel();inspectSelection?.Dispose();};
         return layout;
     }
 }

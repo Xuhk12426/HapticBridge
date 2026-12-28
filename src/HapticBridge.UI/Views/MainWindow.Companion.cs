@@ -28,6 +28,7 @@ public partial class MainWindow
         // Desktop changes can affect inherited strength for every game.
         grants=[..grants.Select(g=>game==Game.Desktop||g.Game.Id==game.Id
             ? g with {Entry=WithSettings(g.Entry,g.Game,game==Game.Desktop?null:status)}:g)];
+        refreshGameCompatibility?.Invoke(game);
     }
     private void ConnectCatalog()
     {
