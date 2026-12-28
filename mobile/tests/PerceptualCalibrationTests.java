@@ -80,6 +80,15 @@ public final class PerceptualCalibrationTests {
                 Confidence.UNCERTAIN,Confidence.CERTAIN);
         }
         check(cross.state()==State.UNRELIABLE&&!cross.result().usable,"confident wrong locations must pause even when intensity unclear");
+        Session locationOnly=new Session(40);
+        while((t=locationOnly.next())!=null){
+            int rating=t.silent()?0:2;
+            locationOnly.answer(t.id,rating,rating==0?Location.NONE:t.grip==Grip.LEFT?Location.LEFT_STICK:
+                t.grip==Grip.RIGHT?Location.BUTTON_Y:Location.BOTH,Confidence.UNCERTAIN,Confidence.CERTAIN);
+        }
+        Result locationReport=locationOnly.result();
+        check(!locationReport.usable&&locationReport.perceivedLocation(0,1)==Location.LEFT_STICK&&
+              locationReport.perceivedLocation(1,1)==Location.BUTTON_Y,"certain location must remain independent from uncertain strength; don't save intensity");
         Result matched=run(19,Confidence.CERTAIN);
         check(matched.locationConfirmed>0&&matched.locationMatches==matched.locationConfirmed,"location count mismatch");
     }

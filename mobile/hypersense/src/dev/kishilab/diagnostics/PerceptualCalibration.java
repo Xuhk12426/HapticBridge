@@ -209,10 +209,11 @@ public final class PerceptualCalibration {
             for(int i=0;i<6;i++){
                 int side=i/3,frequency=FREQUENCIES[i%3];Grip grip=side==0?Grip.LEFT:Grip.RIGHT;
                 for(Response r:responses){
-                    if(r.trial.frequency!=frequency||r.trial.grip!=grip||r.confidence==Confidence.UNCERTAIN)continue;
-                    boolean locationCompatible=r.felt==grip||r.felt==Grip.UNSURE||r.locationConfidence==Confidence.UNCERTAIN;
+                    if(r.trial.frequency!=frequency||r.trial.grip!=grip)continue;
                     if(r.strength>0&&r.locationConfidence!=Confidence.UNCERTAIN&&r.location!=Location.UNSURE)
                         localization[i][r.location.ordinal()]+=r.locationConfidence.weight;
+                    if(r.confidence==Confidence.UNCERTAIN)continue;
+                    boolean locationCompatible=r.felt==grip||r.felt==Grip.UNSURE||r.locationConfidence==Confidence.UNCERTAIN;
 
                     if(r.strength>0&&locationCompatible){
                         thresholds[i]=thresholds[i]<0?r.trial.level:Math.min(thresholds[i],r.trial.level);
