@@ -247,6 +247,7 @@ public final class WirelessInterop {
     public static void main(String[] args) throws Exception {
         String mode = args[0];
         if ("route-probe".equals(mode)) { routeProbe(args); return; }
+        if ("spatial-live".equals(mode)) { spatialLive(args); return; }
         if ("pin".equals(mode) || "pin-abandon".equals(mode)) {
             try (PinPairing pairing = new PinPairing()) {
                 InetAddress host = InetAddress.getLoopbackAddress();
@@ -379,6 +380,34 @@ public final class WirelessInterop {
                 else if (!pcm) throw failure;
             }
             if (consumer.isAlive()) consumer.join();
+        }
+    }
+
+    private static void spatialLive(String[] args) throws Exception {
+        LivePcmBuffer buffer=LivePcmBuffer.firmwareNative(null);
+        ControllerReports reports=new ControllerReports();
+        dev.kishilab.diagnostics.SpatialLiveProbe probe=new dev.kishilab.diagnostics.SpatialLiveProbe(args[4]);
+        java.util.concurrent.atomic.AtomicBoolean complete=new java.util.concurrent.atomic.AtomicBoolean();
+        java.util.concurrent.atomic.AtomicReference<Throwable> failure=new java.util.concurrent.atomic.AtomicReference<>();
+        try(WirelessReceiver receiver=new WirelessReceiver()){
+            Thread worker=new Thread(()->{
+                try{
+                    long until=System.nanoTime()+5_000_000_000L;
+                    while(!reports.companionReady){
+                        if(System.nanoTime()>until)throw new AssertionError("Companion not ready");
+                        Thread.sleep(2);
+                    }
+                    reports.update(new ControllerReports.State(true,0,8,128,128,128,128,0,0));
+                    probe.run(buffer);complete.set(true);
+                }catch(Throwable e){failure.set(e);}
+                finally{receiver.close();}
+            },"spatial-live-fixture");
+            worker.start();
+            try{receiver.receive(InetAddress.getLoopbackAddress(),Integer.parseInt(args[1]),args[2],args[3],buffer,()->{},reports);}
+            catch(IOException e){if(failure.get()==null&&!complete.get())throw e;}
+            finally{receiver.close();probe.stop();worker.join(7000);buffer.close();}
+            if(worker.isAlive())throw new AssertionError("Playback did not stop");
+            if(failure.get()!=null)throw new AssertionError("Live spatial path failed",failure.get());
         }
     }
 

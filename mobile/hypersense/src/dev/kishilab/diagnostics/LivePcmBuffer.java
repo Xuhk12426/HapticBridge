@@ -154,12 +154,36 @@ public final class LivePcmBuffer {
     }
 
     synchronized boolean readForSensa(short[] frame, short[] scratch) {
-        boolean continuous = true;
-        for (int offset = 0; offset < frame.length; offset += scratch.length) {
-            continuous &= readForPlayback(scratch, PcmPlayback.PAIRS_PER_PACKET);
-            System.arraycopy(scratch, 0, frame, offset, scratch.length);
+        if (frame.length != SensaHdRenderer.PAIRS * 2)
+            throw new IllegalArgumentException("Expected one 30 ms stereo slot.");
+        // The 30 ms consumer needs 120 complete 4 kHz pairs in one slot.
+        // Splitting this into ten 3 ms reads drained partial refills, reset
+        // the FIR at ordinary packet timing, and could repeatedly reset
+        // the long-frame spectral renderer. Keep the existing 40 ms
+        // age/capacity bound, but allow its extra 10 ms of headroom.
+        expire(MAX_AGE_NS);
+        int pairs = frame.length / 2;
+        if (closed) { readFrame(frame, 0); return false; }
+        if (count >= pairs) {
+            needsPrime = false;
+            readFrame(frame, count);
+            return true;
         }
-        return continuous;
+        // Real idle/tail may be read and padded. Only a genuinely stale
+        // segment is closed; an incomplete freshly arriving slot is not a
+        // capture discontinuity and must not consume/flush the FIR history.
+        if (!idle && lastInputAt != Long.MIN_VALUE && now.getAsLong() - lastInputAt > MAX_AGE_NS) {
+            resetFilter();
+            idle = true;
+        }
+        if (idle) {
+            readFrame(frame, count);
+            needsPrime = true;
+            return false;
+        }
+        needsPrime = true;
+        readFrame(frame, 0);
+        return false;
     }
 
     synchronized void recoverSensa(short[] scratch) {

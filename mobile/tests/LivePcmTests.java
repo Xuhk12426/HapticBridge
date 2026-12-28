@@ -26,6 +26,7 @@ public final class LivePcmTests {
         java.util.Arrays.fill(signal, Short.MAX_VALUE);
         checkLateWakeRecovery(signal);
         checkJitterBuffer(signal);
+        checkLongSensaSlots();
         checkLatencyCorrelation();
         checkRemoteLatencyReset();
         System.out.println("Native PCM gap continuity and latency tests passed.");
@@ -95,6 +96,33 @@ public final class LivePcmTests {
         now[0] += 15_000_000;
         brief.readForPlayback(pcm);
         if (brief.bufferedPairs() != 1) throw new AssertionError("Short cue never escaped priming.");
+    }
+
+    private static void checkLongSensaSlots() {
+        long[] now={0};
+        LivePcmBuffer buffer=new LivePcmBuffer(null,()->now[0]);
+        short[] pcm=new short[480],frame=new short[240],scratch=new short[24];
+        for(int i=0;i<240;i++)pcm[2*i+1]=1234;
+        for(int i=0;i<6;i++){now[0]+=5_000_000;buffer.submit(pcm);}
+        if(buffer.readForSensa(frame,scratch)||buffer.bufferedPairs()!=113)
+            throw new AssertionError("30 ms startup must keep the partial refill");
+        for(short v:frame)if(v!=0)throw new AssertionError("Incomplete long slot replayed");
+        int complete=0;
+        for(int cycle=0;cycle<12;cycle++){
+            // Controlled 5ms delivery, plus independently varying
+            // producer/consumer phase. Max queue age remains 40ms.
+            for(int i=0;i<6;i++){now[0]+=5_000_000;buffer.submit(pcm);}
+            if(buffer.readForSensa(frame,scratch)){
+                complete++;
+                for(int i=0;i<frame.length;i+=2)if(frame[i]!=0||frame[i+1]!=1234)
+                    throw new AssertionError("Long slot changed stereo PCM");
+            }
+            if(buffer.bufferedPairs()>160)throw new AssertionError("40 ms bounded queue");
+        }
+        if(complete<11)throw new AssertionError("Long slots did not recover after prime: "+complete);
+        now[0]+=45_000_000;
+        if(buffer.readForSensa(frame,scratch))throw new AssertionError("Stale long slot admitted");
+        for(short v:frame)if(v!=0)throw new AssertionError("Stale long slot replayed");
     }
 
     private static void checkLatencyCorrelation() {

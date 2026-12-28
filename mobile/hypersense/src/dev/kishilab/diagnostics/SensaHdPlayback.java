@@ -15,6 +15,21 @@ final class SensaHdPlayback {
 
     private SensaHdPlayback() { }
 
+    /** Same live source for physical USB playback and host integration tests. */
+    static Source liveSource(SensaHdProtocol.Mode mode, LivePcmBuffer live) {
+        short[] scratch = new short[2 * PcmPlayback.PAIRS_PER_PACKET];
+        live.discard();
+        return new Source() {
+            private boolean continuous = true;
+            @Override public void read(short[] stereo, int frame) {
+                continuous = mode.periodMs == 30 ? live.readForSensa(stereo, scratch) : live.readExtendedSensa(stereo);
+                PcmPlayback.recordSignal(stereo, 0, stereo.length);
+            }
+            @Override public boolean continuous() { return continuous; }
+            @Override public void recover() { live.recoverSensa(scratch); }
+        };
+    }
+
     static PcmPlayback.Result play(Source source, int frames, PcmPlayback.Clock clock,
             PcmPlayback.Writer writer, PcmPlayback.Stop stop, PcmPlayback.Progress progress) {
         return play(SensaHdProtocol.Mode.BASELINE, source, frames, clock, writer, stop, progress);

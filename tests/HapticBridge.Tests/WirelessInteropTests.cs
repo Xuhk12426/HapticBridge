@@ -11,6 +11,115 @@ namespace HapticBridge.Tests;
 public sealed class WirelessInteropTests
 {
     [TestMethod]
+    public void CaptureRouteSelectionDoesNotRequirePhysicalEndpointForAnotherProcess()
+    {
+        int pid=Environment.ProcessId==4242?4243:4242;
+        var virtualEndpoint=new HapticBridge.Core.Models.AudioEndpointModel{
+            Id="controller",IsActive=true,EndpointType=HapticBridge.Core.Models.AudioEndpointType.VirtualDualSense};
+        var physical=new HapticBridge.Core.Models.AudioEndpointModel{
+            Id="speakers",IsActive=true,EndpointType=HapticBridge.Core.Models.AudioEndpointType.PhysicalPlayback};
+        WasapiTestSignal.ValidateSpatialCaptureSource(null,"controller",pid);
+        WasapiTestSignal.ValidateSpatialCaptureSource(virtualEndpoint,"controller",pid);
+        WasapiTestSignal.ValidateSpatialCaptureSource(physical,"controller",null);
+        Assert.ThrowsException<InvalidOperationException>(()=>WasapiTestSignal.ValidateSpatialCaptureSource(virtualEndpoint,"controller",null));
+        Assert.ThrowsException<InvalidOperationException>(()=>WasapiTestSignal.ValidateSpatialCaptureSource(null,"controller",null));
+        Assert.ThrowsException<InvalidOperationException>(()=>WasapiTestSignal.ValidateSpatialCaptureSource(null,"controller",Environment.ProcessId));
+    }
+
+    [TestMethod]
+    [DataRow("E")]
+    [DataRow("E-process")]
+    [DataRow("priority")]
+    [DataRow("F-PRO")]
+    [DataRow("F-ULTRA")]
+    [DataRow("F-XL_HID")]
+    [DataRow("F-XL_ANDROID")]
+    [DataRow("G-PRO")]
+    [DataRow("G-ULTRA")]
+    [DataRow("G-XL_HID")]
+    [DataRow("G-XL_ANDROID")]
+    [DataRow("PCM-V2")]
+    [DataRow("PCM-PRO")]
+    [DataRow("PCM-ULTRA")]
+    [DataRow("PCM-XL_HID")]
+    [DataRow("PCM-XL_ANDROID")]
+    public async Task V2HighBandTraversesProductionLiveWirelessAndProvider(string route)
+    {
+        string? java=Environment.GetEnvironmentVariable("HB_INTEROP_JAVA");
+        string? classes=Environment.GetEnvironmentVariable("HB_INTEROP_CLASSES");
+        if(java is null||classes is null){Assert.Inconclusive("Run Test-WirelessInterop.ps1.");return;}
+        bool priority=route=="priority",processCapture=route=="E-process";
+        var spatial=HapticBridge.Core.Spatial.SpatialProfile.Universal;
+        // The synthetic producer replaces only WASAPI. Every packet after
+        // capture uses the actual renderer, TLS, Java receiver and playback.
+        int leases=0,releases=0;
+        var evidence=new HapticBridge.Core.Spatial.SessionEvidence("desktop");
+        await using var server=new WirelessHapticServer(IPAddress.Loopback,0,
+            priority ? Native : (_,stop)=>Task.Delay(Timeout.Infinite,stop))
+        {
+            SpatialSettings=spatial,SpatialEndpoint=processCapture?null:new(),GamePid=processCapture?12345:null,
+            TestListeningCapture=Acoustic,Observations=evidence,
+            AcquireControllerSession=_=>{
+                Interlocked.Increment(ref leases);
+                return Task.FromResult(new WirelessHapticServer.ControllerSession(()=>{
+                    Interlocked.Increment(ref releases);return Task.CompletedTask;
+                }));
+            }
+        };
+        Assert.IsTrue(server.SpatialCaptureAvailable,"Game/process route must not depend on default playback endpoint.");
+        _=server.StartAsync(()=>new(),_=>{},()=>true);
+        var start=new ProcessStartInfo(java){RedirectStandardOutput=true,RedirectStandardError=true,UseShellExecute=false};
+        foreach(string arg in new[]{"-cp",classes,"dev.hapticbridge.mobile.WirelessInterop","spatial-live",
+            server.BoundPort.ToString(),server.Fingerprint,server.PairingToken,processCapture?"E":route})start.ArgumentList.Add(arg);
+        using var client=Process.Start(start)!;
+        using var deadline=new CancellationTokenSource(TimeSpan.FromSeconds(18));
+        try
+        {
+            var output=client.StandardOutput.ReadToEndAsync(deadline.Token);
+            var errors=client.StandardError.ReadToEndAsync(deadline.Token);
+            await client.WaitForExitAsync(deadline.Token);
+            Assert.AreEqual(0,client.ExitCode,$"{route}: {await errors} Server: {server.Error}");
+            StringAssert.Contains(await output,"SPATIAL_LIVE_OK");
+            Console.WriteLine(await output);
+            Assert.IsTrue(evidence.Blocks>0,"No production spatial render blocks.");
+            Assert.AreEqual(1,Volatile.Read(ref leases));
+            Assert.IsTrue(SpinWait.SpinUntil(()=>Volatile.Read(ref releases)==1,TimeSpan.FromSeconds(5)),"Controller lease not released.");
+        }
+        finally{if(!client.HasExited)client.Kill();}
+
+        static async Task Acoustic(HapticPcmHandler submit,CancellationToken stop)
+        {
+            byte[] bytes=new byte[960];ulong position=0;var timeline=Stopwatch.StartNew();
+            while(!stop.IsCancellationRequested)
+            {
+                for(int i=0;i<240;i++)
+                {
+                    long n=(long)position+i,p=n%4800;
+                    double env=p>=1920?0:Math.Min(1,Math.Min(p/120d,(1920-p)/240d));
+                    BinaryPrimitives.WriteInt16LittleEndian(bytes.AsSpan(i*4+2),(short)(.38*32767*env*Math.Sin(Math.Tau*14200*n/48000)));
+                }
+                submit(new(48000,WasapiSampleEncoding.Pcm,16),new(240,position,1+position*10000000/48000,WasapiCaptureFlags.None),bytes);
+                position+=240;
+                // Match the 48 kHz device sample clock rather than accumulating
+                // Task.Delay(5) scheduler drift on every synthetic block.
+                await Task.Delay(TimeSpan.FromMilliseconds(Math.Max(1,position/48d-timeline.Elapsed.TotalMilliseconds)),stop);
+            }
+        }
+        static async Task Native(HapticPcmHandler submit,CancellationToken stop)
+        {
+            byte[] bytes=new byte[960];ulong position=0;var clock=Stopwatch.StartNew();
+            while(!stop.IsCancellationRequested)
+            {
+                short marker=clock.ElapsedMilliseconds is >=700 and <1200?(short)1234:(short)0;
+                for(int i=0;i<240;i++)BinaryPrimitives.WriteInt16LittleEndian(bytes.AsSpan(i*4),marker);
+                submit(new(48000,WasapiSampleEncoding.Pcm,16),new(240,position,1+position*10000000/48000,WasapiCaptureFlags.None),bytes);
+                position+=240;
+                await Task.Delay(TimeSpan.FromMilliseconds(Math.Max(1,position/48d-clock.Elapsed.TotalMilliseconds)),stop);
+            }
+        }
+    }
+
+    [TestMethod]
     public async Task CueRequestedAtConnectionStartIsNotDiscarded()
     {
         var source = new WirelessHapticCueSource();

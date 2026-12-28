@@ -106,6 +106,8 @@ public sealed class WirelessHapticServer : IAsyncDisposable
     public Observations? Samples { get; init; }
     public SpatialProfile? SpatialSettings { get; init; }
     public AudioEndpointModel? SpatialEndpoint { get; init; }
+    // Process loopback selects a process tree, not a physical endpoint.
+    public bool SpatialCaptureAvailable => SpatialSettings is not null && (SpatialEndpoint is not null || GamePid is > 0);
     public AudioEndpointModel? ListeningEndpoint { get; init; }
     public WirelessHapticCueSource? DiagnosticCues { get; init; }
     public sealed record PhoneConnection(string Name, string Address);
@@ -641,8 +643,8 @@ public sealed class WirelessHapticServer : IAsyncDisposable
         };
         var hapticGate = new object();
         bool diagnosticsOwnOutput = false;
-        var renderer = SpatialSettings is not null && SpatialEndpoint is not null
-            ? new SpatialEngine(SpatialSettings) : null;
+        var renderer = SpatialCaptureAvailable
+            ? new SpatialEngine(SpatialSettings!) : null;
         var generated = new short[480];
         var priority = new NativePriority();
         _nativePriority = false;
@@ -815,6 +817,7 @@ public sealed class WirelessHapticServer : IAsyncDisposable
                     await ProcessLoopback.Run(pid,Copy,session.Token).ConfigureAwait(false);
                 else
                     await audio.StartStereoAsync((ListeningEndpoint ?? SpatialEndpoint)!, Copy, session.Token).ConfigureAwait(false);
+                if(!session.IsCancellationRequested)_listeningError="Stereo capture ended before the wireless session stopped.";
             }
             catch (OperationCanceledException) when (session.IsCancellationRequested) { }
             catch (Exception error) when (error is IOException or NotSupportedException or ArgumentException or
@@ -841,7 +844,7 @@ public sealed class WirelessHapticServer : IAsyncDisposable
                     {
                         eventClock.Submit(MemoryMarshal.Cast<byte, short>(packet.AsSpan(16)), Environment.TickCount64);
                     }
-                    if (ListeningEndpoint is not null || (TestListeningCapture is not null && SpatialEndpoint is null))
+                    if (ListeningEndpoint is not null || (TestListeningCapture is not null && !SpatialCaptureAvailable))
                         audioFrames.Writer.TryWrite(packet);
                     packet = NewAudioPacket();
                     offset = 16;

@@ -125,7 +125,13 @@ public final class SensaHdTests {
         for (int period = 0; period < 3; period++) {
             live.submit(Arrays.copyOfRange(file, period * 2880, (period + 1) * 2880));
             clock.time += PERIOD;
-            live.readForSensa(frame, scratch);
+            boolean complete=live.readForSensa(frame, scratch);
+            if (period == 0) {
+                check(!complete && Arrays.equals(frame,new short[frame.length]) && live.bufferedPairs()==113,
+                    "First 30 ms slot primes without flushing seven FIR pairs");
+                continue;
+            }
+            check(complete,"Long slot commits complete stereo block");
             int leftPeak = 0;
             for (int i = 0; i < frame.length; i += 2) {
                 leftPeak = Math.max(leftPeak, Math.abs(frame[i]));

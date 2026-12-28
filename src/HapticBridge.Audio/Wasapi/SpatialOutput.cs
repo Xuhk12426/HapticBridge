@@ -26,10 +26,24 @@ public static partial class WasapiTestSignal
         }
     }
 
-    public static async Task LocalSpatialAsync(AudioEndpointModel source, string destination, SpatialProfile profile,
+    internal static void ValidateSpatialCaptureSource(AudioEndpointModel? source,string destination,int? gamePid)
+    {
+        if(gamePid is int pid)
+        {
+            // Process loopback is independent of the system default endpoint.
+            // Reject self capture, which can feed our own render stream back.
+            if(pid<=0||pid==Environment.ProcessId)throw new InvalidOperationException("Select a separate game process.");
+            return;
+        }
+        if(source is not {IsActive:true,EndpointType:AudioEndpointType.PhysicalPlayback}||
+            string.IsNullOrWhiteSpace(source.Id)||string.Equals(source.Id,destination,StringComparison.OrdinalIgnoreCase))
+            throw new InvalidOperationException("Select separate physical listening and haptic endpoints.");
+    }
+
+    public static async Task LocalSpatialAsync(AudioEndpointModel? source, string destination, SpatialProfile profile,
         ILiveEventFeed? live, Observations? observations, CancellationToken token, int? gamePid = null)
     {
-        if (source.Id == destination) throw new InvalidOperationException("Select separate listening and haptic endpoints");
+        ValidateSpatialCaptureSource(source,destination,gamePid);
         using var session = CancellationTokenSource.CreateLinkedTokenSource(token);
         using var frames = new PcmFrameQueue();
         short[]? current = null;
@@ -56,7 +70,7 @@ public static partial class WasapiTestSignal
             }
         };
         var capture = gamePid is int pid ? ProcessLoopback.Run(pid, handler, session.Token) :
-            new WasapiHapticCapture().StartStereoAsync(source, handler, session.Token);
+            new WasapiHapticCapture().StartStereoAsync(source!, handler, session.Token);
         var sessions = new NativeSessions();
         var monitor = Task.Run(() => sessions.Monitor(destination, session.Token), session.Token);
         var render = PlaySignalAsync(destination, format =>

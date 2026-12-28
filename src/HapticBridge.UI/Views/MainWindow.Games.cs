@@ -89,6 +89,7 @@ public partial class MainWindow
         var watch = new ProcessWatch();
         await RefreshLibrary();
         Game? last = null;
+        bool initialScan=true;
         while (!gamesStop.IsCancellationRequested)
         {
             try
@@ -116,12 +117,27 @@ public partial class MainWindow
                         libraryStatus="Game installation changed. Previous profile disabled; close the game, refresh and validate again.";
                     }
                 }
-                if (last != running || detectedPid != watch.SelectedPid)
+                if(localOutput is {IsCompleted:true} && !gamesStop.IsCancellationRequested)
                 {
+                    await switchLock.WaitAsync();
+                    try
+                    {
+                        if(localOutput is {IsCompleted:true} stopped)
+                        {
+                            string cause=stopped.Exception?.GetBaseException().Message ?? "Local audio output ended unexpectedly.";
+                            await EndSpatial();
+                            libraryStatus="Local spatial playback stopped: "+cause;
+                        }
+                    }
+                    finally{switchLock.Release();}
+                }
+                if (initialScan || last != running || detectedPid != watch.SelectedPid)
+                {
+                    initialScan=false;
                     detectedPid = watch.SelectedPid; detectedGame = last = running;
                     if (running != null && Pref(running).Enabled && !invalidatedBuilds.Contains((running.Id,running.Build)))
                     { await Activate(running); nextBuildCheck=Environment.TickCount64+30000; }
-                    else if (activeId != null && activeId != "desktop") await Activate(Game.Desktop);
+                    else if (activeId != "desktop" && (activeId != null || Pref(Game.Desktop).Enabled)) await Activate(Game.Desktop);
                 }
             }
             catch (Exception e) { playGate.Observe(true); libraryStatus = e.Message; }
@@ -190,7 +206,7 @@ public partial class MainWindow
                     if (WirelessPanel.RemoteActive) throw new InvalidOperationException("End wireless play before local output.");
                     var audio = new WindowsAudioEndpointService();
                     var endpoint = audio.GetAllRenderEndpoints().Single(x => x.IsActive && x.EndpointType == AudioEndpointType.VirtualDualSense);
-                    var source = audio.GetDefaultPlaybackEndpoint() ?? throw new IOException("No default playback");
+                    var source = WirelessPanel.GamePid is int ? null : audio.GetDefaultPlaybackEndpoint();
                     localOwner = WirelessPanel.Ownership?.TryAcquire(ControllerMode.NativeDualSense) ?? throw new InvalidOperationException("Controller busy");
                     localOutput = WasapiTestSignal.LocalSpatialAsync(source, endpoint.Id, p, WirelessPanel.DigFeed, WirelessPanel.Samples, spatialStop.Token, WirelessPanel.GamePid);
                     if (localOutput.IsFaulted) await localOutput;

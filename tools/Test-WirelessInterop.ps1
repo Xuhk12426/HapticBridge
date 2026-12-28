@@ -16,9 +16,8 @@ try {
     $env:HB_INTEROP_JAVA = Join-Path (Split-Path (Resolve-Path -LiteralPath $JavaCompiler).Path) 'java.exe'
     $env:HB_INTEROP_CLASSES = $classes.FullName
     $module = Join-Path $root 'mobile/hypersense/src/dev/kishilab/diagnostics'
-    $portable = @('HyperSenseProtocol', 'PcmClip', 'PcmPlayback', 'LivePcmBuffer', 'StereoDecimator', 'NativeStereoStream', 'HapticSignalStats', 'LiveLatency', 'LocalHapticSource', 'CortexConfiguration', 'FirmwareNativePreview') |
-        ForEach-Object { Join-Path $module "$_.java" }
-    & $JavaCompiler --release 8 -d $classes.FullName @portable (Join-Path $root 'mobile/src/dev/hapticbridge/mobile/AssociationProof.java') (Join-Path $root 'mobile/src/dev/hapticbridge/mobile/AssociationTransfer.java') (Join-Path $root 'mobile/src/dev/hapticbridge/mobile/SessionJournal.java') (Join-Path $root 'mobile/src/dev/hapticbridge/mobile/SessionEvents.java') (Join-Path $root 'mobile/src/dev/hapticbridge/mobile/WirelessReceiver.java') (Join-Path $root 'mobile/src/dev/hapticbridge/mobile/ControllerReports.java') (Join-Path $root 'mobile/src/dev/hapticbridge/mobile/PinPairing.java') (Join-Path $root 'mobile/tests/WirelessInterop.java')
+    $portable = @(Get-ChildItem -LiteralPath $module -Filter '*.java' | Where-Object { $_.Name -notin @('SensaHdOutput.java','HyperSenseOutput.java') } | ForEach-Object { $_.FullName })
+    & $JavaCompiler --release 8 -d $classes.FullName @portable (Join-Path $root 'mobile/src/dev/hapticbridge/mobile/AssociationProof.java') (Join-Path $root 'mobile/src/dev/hapticbridge/mobile/AssociationTransfer.java') (Join-Path $root 'mobile/src/dev/hapticbridge/mobile/SessionJournal.java') (Join-Path $root 'mobile/src/dev/hapticbridge/mobile/SessionEvents.java') (Join-Path $root 'mobile/src/dev/hapticbridge/mobile/WirelessReceiver.java') (Join-Path $root 'mobile/src/dev/hapticbridge/mobile/ControllerReports.java') (Join-Path $root 'mobile/src/dev/hapticbridge/mobile/PinPairing.java') (Join-Path $root 'mobile/tests/WirelessInterop.java') (Join-Path $root 'mobile/tests/SpatialLiveProbe.java')
     if ($LASTEXITCODE -ne 0) { throw 'Java interoperability fixture compilation failed.' }
     $project = Join-Path $root 'tests/HapticBridge.Tests/HapticBridge.Tests.csproj'
     $restore = @()

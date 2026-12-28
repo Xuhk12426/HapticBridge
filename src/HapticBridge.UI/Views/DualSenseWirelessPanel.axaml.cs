@@ -464,8 +464,8 @@ public partial class DualSenseWirelessPanel : UserControl
     {
         var server = _server;
         SpatialStatus.Text = server?.SpatialSettings is null ? "Universal Spatial off" :
-            server.SpatialEndpoint is null ? "Spatial unavailable · select a physical stereo output" :
-            server.NativePriority ? "Native haptics active · spatial synthesis suspended until reconnect" :
+            !server.SpatialCaptureAvailable ? "Spatial unavailable · select a physical stereo output" :
+            server.NativePriority ? "Native haptics active · spatial resumes after native activity" :
             server.ListeningError ?? "Universal Spatial armed · native haptics take priority";
         var phone = server?.ConnectedPhone;
         string? error = _startupError;

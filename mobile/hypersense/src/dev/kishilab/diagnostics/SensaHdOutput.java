@@ -94,18 +94,7 @@ public final class SensaHdOutput {
             SensaHdPlayback.Source source = null;
             int frames = 0;
             if (live != null) {
-                short[] scratch = new short[2 * PcmPlayback.PAIRS_PER_PACKET];
-                live.discard();
-                source = new SensaHdPlayback.Source() {
-                    private boolean continuous = true;
-                    @Override public void read(short[] stereo, int frame) {
-                        if (mode.periodMs == 30) continuous = live.readForSensa(stereo, scratch);
-                        else continuous = live.readExtendedSensa(stereo);
-                        PcmPlayback.recordSignal(stereo, 0, stereo.length);
-                    }
-                    @Override public boolean continuous() { return continuous; }
-                    @Override public void recover() { live.recoverSensa(scratch); }
-                };
+                source = SensaHdPlayback.liveSource(mode, live);
                 frames = -1;
             } else if (clip != null) {
                 frames = (clip.pairCount() + mode.pairs() - 1) / mode.pairs();
