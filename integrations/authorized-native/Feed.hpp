@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <atomic>
 #include <cmath>
+#include <chrono>
 #include <condition_variable>
 #include <cstdint>
 #include <cstdio>
@@ -28,7 +29,7 @@
 #endif
 
 namespace hb {
-enum class Adapter { Generic, FmodStudio, Wwise };
+enum class Adapter { Generic, FmodStudio, Wwise, OpenAL };
 enum class Category { Impact, Engine, Ambient, Bright, Dig, Dialogue, Music, Unknown, Any };
 enum class Phase { Start, Update, Stop };
 struct Vec3 { double x{}, y{}, z{}; };
@@ -52,7 +53,7 @@ inline bool validId(std::string_view id) {
     return true;
 }
 inline const char* name(Adapter v) {
-    switch(v){case Adapter::Generic:return "Generic";case Adapter::FmodStudio:return "FmodStudio";case Adapter::Wwise:return "Wwise";}
+    switch(v){case Adapter::Generic:return "Generic";case Adapter::FmodStudio:return "FmodStudio";case Adapter::Wwise:return "Wwise";case Adapter::OpenAL:return "OpenAL";}
     return nullptr;
 }
 inline const char* name(Category v) {
@@ -164,6 +165,7 @@ class Voice {
     Writer& writer_;
     std::string id_; Category cat_; std::int64_t instance_{};
     bool started_{};
+    std::chrono::steady_clock::time_point lastStart_{};
 public:
     Voice(Writer& writer,std::string id,Category category):writer_(writer),id_(std::move(id)),cat_(category){
         if(!validId(id_)||!name(cat_))throw std::invalid_argument("invalid authored event");
@@ -176,8 +178,13 @@ public:
         else confidence=std::min(confidence,.25);
         // If an earlier Start could not enqueue, retry it instead of creating an orphan Update.
         if(!instance_) instance_=writer_.allocate();
-        const bool accepted=writer_.put({id_,instance_,started_?Phase::Update:Phase::Start,cat_,level,confidence,pan});
-        if(accepted)started_=true;
+        // An authoritative heartbeat repeats Start for the same playback
+        // identity. A late consumer or a dropped initial Start can recover
+        // without accepting unauthenticated/orphan Update records.
+        const auto now=std::chrono::steady_clock::now();
+        const auto phase=!started_ || now-lastStart_>=std::chrono::milliseconds(80)?Phase::Start:Phase::Update;
+        const bool accepted=writer_.put({id_,instance_,phase,cat_,level,confidence,pan});
+        if(accepted){started_=true;if(phase==Phase::Start)lastStart_=now;}
         return accepted;
     }
     void end() noexcept {

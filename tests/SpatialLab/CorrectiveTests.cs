@@ -13,7 +13,10 @@ internal static class CorrectiveTests
     {
         Hybrid();
         CommonLimiter();
+        ExplicitSuppression();
+        WaveImports();
         await Concurrency();
+        await LateConsumer();
         await Rotation();
     }
 
@@ -70,6 +73,92 @@ internal static class CorrectiveTests
         Require(peak.Right>=5500 && Math.Abs(peak.Right-2*peak.Left)<=2,"common stereo limiter retains 2:1 direction");
         for(int i=0;i<480;i+=2)Require(Math.Abs(output[i+1]-2*output[i])<=2,"limiter avoids asymmetric sample clipping");
         Console.WriteLine($"PASS common limiter preserves channel ratio at saturation: {peak}");
+    }
+
+    private static void ExplicitSuppression()
+    {
+        var p=SpatialProfile.Universal with {Graph=new([
+            new(SourceBand.Event,Sound.Impact,0,Minimum:0),
+            new(SourceBand.Event,Sound.Any,0,EventId:"quiet",Suppress:true,EventProvenance:"AuthorizedFeed.Generic")])};
+        var engine=new SpatialEngine(p);short[] zero=new short[480],outp=new short[480];
+        var silent=new Emitter("quiet",1,Phase.Start,0,Sound.Impact,-1,1,.5,"AuthorizedFeed.Generic");
+        var audible=new Emitter("other",2,Phase.Start,0,Sound.Impact,1,1,.5,"AuthorizedFeed.Generic");
+        engine.Render(zero,outp,[silent,audible],0);
+        Require(DiagnosticLab.Peaks(outp) is {Left:0,Right:>0},"explicit suppression wins without muting other events");
+        var otherProvider=new SpatialEngine(p);
+        otherProvider.Render(zero,outp,[silent with {Provenance="AuthorizedFeed.Wwise"}],0);
+        Require(DiagnosticLab.Peaks(outp) is {Left:>0,Right:0},"suppression scoped by provenance");
+        Console.WriteLine("PASS explicit event suppression overrides generic category and preserves unrelated source");
+    }
+
+    private static async Task LateConsumer()
+    {
+        var root=Directory.CreateTempSubdirectory();
+        try
+        {
+            string path=Path.Combine(root.FullName,"active.jsonl");
+            await using var publisher=new AuthorizedEventPublisher(path,EventAdapter.Generic);
+            using var voice=publisher.CreateVoice("ongoing",Sound.Engine);
+            Require(voice.Update(.4,1,pan:1),"initial publish");
+            for(int n=0;n<100 && new FileInfo(path).Length==0;n++)await Task.Delay(10);
+            using var stop=new CancellationTokenSource();
+            var feed=new AuthorizedEventFeed(EventAdapter.Generic);
+            Task follow=feed.Follow(path,stop.Token);
+            try
+            {
+                await Task.Delay(120);
+                Require(feed.Drain().Length==0,"no historical Start replay");
+                Require(voice.Update(.4,1,pan:1),"authoritative repeat");
+                Emitter[] batch=[];
+                for(int i=0;i<100&&batch.Length==0;i++){await Task.Delay(10);batch=feed.Drain().ToArray();}
+                Require(batch is [{Phase:Phase.Start,Id:"ongoing",Pan:1}],"late consumer receives live Start heartbeat");
+                voice.Stop();
+                batch=[];
+                for(int i=0;i<100&&batch.Length==0;i++){await Task.Delay(10);batch=feed.Drain().ToArray();}
+                Require(batch is [{Phase:Phase.Stop}],"stop after heartbeat");
+                Console.WriteLine("PASS late consumer attaches without replay and recovers via authoritative Start heartbeat");
+            }
+            finally {stop.Cancel();try{await follow;}catch(OperationCanceledException){}}
+        }
+        finally {root.Delete(true);}
+    }
+
+    private static void WaveImports()
+    {
+        var root=Directory.CreateTempSubdirectory();
+        try
+        {
+            string mono=Path.Combine(root.FullName,"mono.wav"), stereo=Path.Combine(root.FullName,"stereo.wav");
+            void Write(string path,int format,int channels,int rate,int bits,bool invalid=false)
+            {
+                int count=rate/10,width=bits/8,align=channels*width,size=count*align;
+                using var w=new BinaryWriter(File.Create(path));
+                w.Write(0x46464952u);w.Write(36+size);w.Write(0x45564157u);
+                w.Write(0x20746d66u);w.Write(16);w.Write((ushort)format);w.Write((ushort)channels);
+                w.Write(rate);w.Write(rate*align);w.Write((ushort)align);w.Write((ushort)bits);
+                w.Write(0x61746164u);w.Write(size);
+                for(int i=0;i<count;i++)
+                for(int ch=0;ch<channels;ch++)
+                {
+                    double value=ch==1?0:.5*Math.Sin(Math.Tau*87*i/rate);
+                    if(format==3)w.Write(invalid&&i==20?float.NaN:(float)value);
+                    else
+                    {
+                        int sample=(int)(value*8388608);w.Write((byte)sample);w.Write((byte)(sample>>8));w.Write((byte)(sample>>16));
+                    }
+                }
+            }
+            Write(mono,1,1,44100,24);Write(stereo,3,2,96000,32);
+            var m=DiagnosticLab.Wave(mono);var s=DiagnosticLab.Wave(stereo);
+            Require(m.Length==9600&&s.Length==9600,"resampled exact 48 kHz frame count");
+            Require(DiagnosticLab.Peaks(m).Left==DiagnosticLab.Peaks(m).Right&&DiagnosticLab.Peaks(m).Left is >15000 and <17000,
+                "24-bit mono preserves level and duplicates channels");
+            Require(DiagnosticLab.Peaks(s) is {Left:>15000 and <17000,Right:0},"float stereo preserves independent channels");
+            Write(stereo,3,2,96000,32,true);
+            try{DiagnosticLab.Wave(stereo);throw new Exception("nonfinite sample accepted");}catch(InvalidDataException){}
+            Console.WriteLine("PASS bounded WAV imports 44.1k mono PCM24, 96k stereo float, resampling, invalid samples");
+        }
+        finally{root.Delete(true);}
     }
 
     private static async Task Concurrency()

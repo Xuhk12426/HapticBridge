@@ -5,28 +5,94 @@ namespace HapticBridge.Core.Spatial;
 
 public static class DiagnosticLab
 {
-    public static short[] Wave(string path)
+    // Bounded offline importer; mono duplicates into both channels, stereo
+    // remains independent. No codec execution, arbitrary chunks or bank decoding.
+    public static short[] Wave(string path,int maxSeconds=30)
     {
-        using var file = File.OpenRead(path);
-        if (file.Length > 5_760_512) throw new InvalidDataException("Use a clip under 30 seconds.");
-        using var reader = new BinaryReader(file);
-        if (reader.ReadUInt32() != 0x46464952) throw new InvalidDataException("Expected RIFF WAV");
-        file.Position = 8;
-        if (reader.ReadUInt32() != 0x45564157) throw new InvalidDataException("Expected WAVE");
-        bool pcm = false;
-        while (file.Position + 8 <= file.Length)
+        if(maxSeconds is <1 or >30)throw new ArgumentOutOfRangeException(nameof(maxSeconds));
+        using var file=File.OpenRead(path);
+        using var reader=new BinaryReader(file);
+        if(file.Length<12 || reader.ReadUInt32()!=0x46464952)throw new InvalidDataException("Expected RIFF WAV.");
+        long end=8L+reader.ReadUInt32();
+        if(end>file.Length || end<12 || reader.ReadUInt32()!=0x45564157)throw new InvalidDataException("Invalid WAV container.");
+        int format=0,channels=0,rate=0,bits=0,align=0;
+        while(file.Position+8<=end)
         {
-            var tag = reader.ReadUInt32(); long size = reader.ReadUInt32();
-            long start = file.Position;
-            if (start + size > file.Length) break;
-            if (tag == 0x20746d66 && size >= 16)
-                pcm = reader.ReadUInt16() == 1 && reader.ReadUInt16() == 2 && reader.ReadInt32() == 48000 &&
-                    reader.ReadInt32() == 192000 && reader.ReadUInt16() == 4 && reader.ReadUInt16() == 16;
-            if (tag == 0x61746164 && pcm && size >= 960 && size % 4 == 0)
-                return MemoryMarshal.Cast<byte, short>(reader.ReadBytes((int)size)).ToArray();
-            file.Position = start + size + (size & 1);
+            uint tag=reader.ReadUInt32();long size=reader.ReadUInt32(),start=file.Position;
+            if(start+size>end)throw new InvalidDataException("Truncated WAV chunk.");
+            if(tag==0x20746d66 && size>=16)
+            {
+                format=reader.ReadUInt16();channels=reader.ReadUInt16();rate=reader.ReadInt32();
+                int byteRate=reader.ReadInt32();align=reader.ReadUInt16();bits=reader.ReadUInt16();
+                if(channels is not (1 or 2) || rate is <8000 or >96000 ||
+                    !(format==1 && bits is 16 or 24 or 32 || format==3 && bits==32) ||
+                    align!=channels*(bits/8) || byteRate!=rate*align)
+                    throw new InvalidDataException("Use mono/stereo PCM16/24/32 or float32 WAV at 8–96 kHz.");
+            }
+            if(tag==0x61746164 && align>0)
+            {
+                if(size%align!=0 || size<align)throw new InvalidDataException("Incomplete WAV frames.");
+                long totalFrames=size/align;
+                if(maxSeconds==30 && totalFrames>rate*30L)throw new InvalidDataException("Use a clip under 30 seconds.");
+                int frames=(int)Math.Min(totalFrames,rate*(long)maxSeconds);
+                byte[] data=reader.ReadBytes(checked(frames*align));
+                if(data.Length!=frames*align)throw new InvalidDataException("Truncated WAV samples.");
+                var pcm=new short[frames*2];
+                int width=bits/8;
+                for(int f=0;f<frames;f++)
+                for(int ch=0;ch<2;ch++)
+                {
+                    int i=f*align+Math.Min(ch,channels-1)*width;
+                    var bytes=data.AsSpan(i,width);
+                    double value=format==3?BitConverter.Int32BitsToSingle(System.Buffers.Binary.BinaryPrimitives.ReadInt32LittleEndian(bytes)):
+                        bits==16?System.Buffers.Binary.BinaryPrimitives.ReadInt16LittleEndian(bytes)/32768d:
+                        bits==24?((data[i]<<8|data[i+1]<<16|data[i+2]<<24)>>8)/8388608d:
+                        System.Buffers.Binary.BinaryPrimitives.ReadInt32LittleEndian(bytes)/2147483648d;
+                    if(!double.IsFinite(value))throw new InvalidDataException("Nonfinite WAV sample.");
+                    pcm[f*2+ch]=Quantize(value);
+                }
+                if(rate==48000)return pcm;
+                return Resample(pcm,rate);
+            }
+            file.Position=start+size+(size&1);
         }
-        throw new InvalidDataException("Use PCM16 stereo 48 kHz WAV.");
+        throw new InvalidDataException("Missing supported WAV format or PCM data.");
+    }
+    private static short Quantize(double value)=>(short)Math.Clamp(Math.Round(value*32768),short.MinValue,short.MaxValue);
+    private static short[] Resample(short[] source,int rate)
+    {
+        int count=source.Length/2, outCount=checked((int)((long)count*48000/rate));
+        if(outCount<240)throw new InvalidDataException("Clip is too short.");
+        var output=new short[outCount*2];
+        // Precomputed 128-phase, 16-tap Hann-windowed sinc. Apply a
+        // proportionate low-pass when downsampling to avoid aliasing.
+        const int phases=128,taps=16;
+        double[,] kernel=new double[phases,taps];
+        double cutoff=Math.Min(1,48000d/rate)*.94;
+        for(int phase=0;phase<phases;phase++)
+        {
+            double sum=0;
+            for(int tap=0;tap<taps;tap++)
+            {
+                double x=tap-7-phase/(double)phases;
+                double sinc=Math.Abs(x)<1e-10?cutoff:Math.Sin(Math.PI*x*cutoff)/(Math.PI*x);
+                kernel[phase,tap]=sinc*(.5+.5*Math.Cos(Math.PI*x/8));sum+=kernel[phase,tap];
+            }
+            for(int tap=0;tap<taps;tap++)kernel[phase,tap]/=sum;
+        }
+        for(int frame=0;frame<outCount;frame++)
+        {
+            long position=(long)frame*rate;int center=(int)(position/48000),phase=(int)((position%48000)*phases/48000);
+            double l=0,r=0;
+            for(int tap=0;tap<taps;tap++)
+            {
+                int index=Math.Clamp(center+tap-7,0,count-1)*2;
+                l+=source[index]*kernel[phase,tap];r+=source[index+1]*kernel[phase,tap];
+            }
+            output[frame*2]=(short)Math.Clamp(Math.Round(l),short.MinValue,short.MaxValue);
+            output[frame*2+1]=(short)Math.Clamp(Math.Round(r),short.MinValue,short.MaxValue);
+        }
+        return output;
     }
     public static short[] Motion(double hz, bool two, bool fullSweep = false)
     {

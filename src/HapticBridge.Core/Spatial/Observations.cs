@@ -43,7 +43,7 @@ public sealed class Observations : IAsyncDisposable
         e is { Id: "dig", Category: Sound.Dig, Provenance: "HB_DIG_V1" } ||
         e is { Id: "cue", Category: Sound.Impact, Provenance: "Minetest.devtest.cue-v2" } ||
         (e.Category is Sound.Impact or Sound.Engine && ProgramGraph.ValidId(e.Id) &&
-            e.Provenance is "AuthorizedFeed.Generic" or "AuthorizedFeed.FmodStudio" or "AuthorizedFeed.Wwise");
+            e.Provenance is "AuthorizedFeed.Generic" or "AuthorizedFeed.FmodStudio" or "AuthorizedFeed.Wwise" or "AuthorizedFeed.OpenAL");
     private static bool ValidKey(string? key) => key != null && System.Text.RegularExpressions.Regex.IsMatch(key, @"\A[0-9A-F-]{1,48}\z");
     private static string Key(ReadOnlySpan<Feature> bands, Emitter? observed)
     {

@@ -7,7 +7,7 @@ namespace HapticBridge.Core.Spatial;
 
 // Adapter labels identify an explicitly selected developer feed. They do not
 // attest the producer's identity or prove actual vendor SDK integration.
-public enum EventAdapter { Generic, FmodStudio, Wwise }
+public enum EventAdapter { Generic, FmodStudio, Wwise, OpenAL }
 public sealed record EventPacket(int Version, EventAdapter Adapter, long Sequence, string Id, long Instance,
     Phase Phase, Sound Category, double Level, double Confidence, double? Pan = null,
     float[]? Source = null, float[]? Listener = null, float[]? ListenerRight = null);
@@ -77,6 +77,7 @@ public sealed class AuthorizedEventPublisher : IAsyncDisposable
         new BoundedChannelOptions(128) { SingleReader = true, FullMode = BoundedChannelFullMode.Wait });
     private readonly Task writer;
     private int dropped;
+    private long nextInstance;
     private volatile bool full;
     public int Dropped => Volatile.Read(ref dropped);
     public bool Full => full;
@@ -114,6 +115,41 @@ public sealed class AuthorizedEventPublisher : IAsyncDisposable
                 written += bytes;
             }
         });
+    }
+
+    // A developer-owned playback instance. Use one per simultaneously
+    // playing voice, call Update on the game's owning thread, and Stop on
+    // pause/end. Repeat authoritative Start periodically for late consumers.
+    public Voice CreateVoice(string id,Sound category)
+    {
+        if(!ProgramGraph.ValidId(id)||!Enum.IsDefined(category))throw new ArgumentException("Invalid authored voice");
+        return new(this,id,category);
+    }
+
+    public sealed class Voice : IDisposable
+    {
+        private readonly AuthorizedEventPublisher publisher;
+        private readonly string id;
+        private readonly Sound category;
+        private long instance,lastStart;
+        private bool started;
+        internal Voice(AuthorizedEventPublisher publisher,string id,Sound category)
+        { this.publisher=publisher;this.id=id;this.category=category; }
+        public bool Update(double level,double confidence,double? pan=null,Vector3? source=null,Vector3? listener=null,Vector3? listenerRight=null)
+        {
+            if(instance==0)instance=Interlocked.Increment(ref publisher.nextInstance);
+            long now=Environment.TickCount64;
+            Phase phase=!started||now-lastStart>=80?Phase.Start:Phase.Update;
+            bool accepted=publisher.TryPublish(id,instance,phase,category,level,confidence,pan,source,listener,listenerRight);
+            if(accepted){started=true;if(phase==Phase.Start)lastStart=now;}
+            return accepted;
+        }
+        public void Stop()
+        {
+            if(started)publisher.TryPublish(id,instance,Phase.Stop,category,0,0);
+            started=false;instance=0;
+        }
+        public void Dispose()=>Stop();
     }
 
     // Non-blocking bounded queue; no file I/O, SDK calls, serialized JSON, or

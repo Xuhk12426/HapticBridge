@@ -66,7 +66,7 @@ public partial class MainWindow
                 else if (replay) data = new short[48000 * 6];
                 else if (import)
                 {
-                    var file = (await window.StorageProvider.OpenFilePickerAsync(new() { Title = "PCM16 48 kHz stereo WAV" })).FirstOrDefault()?.TryGetLocalPath();
+                    var file = (await window.StorageProvider.OpenFilePickerAsync(new() { Title = "Choose mono/stereo PCM or float WAV (up to 30 seconds)" })).FirstOrDefault()?.TryGetLocalPath();
                     if (file == null) return;
                     data = await Task.Run(() => DiagnosticLab.Wave(file));
                 }

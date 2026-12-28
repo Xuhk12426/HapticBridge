@@ -245,7 +245,7 @@ public partial class MainWindow
         var log = Label();
         var logFormat = new ComboBox
         {
-            ItemsSource = new[] { "Luanti private development log", "Authorized JSONL · generic", "Authorized JSONL · FMOD Studio exporter", "Authorized JSONL · Wwise exporter" },
+            ItemsSource = new[] { "Luanti private development log", "Authorized JSONL · generic", "Authorized JSONL · FMOD Studio exporter", "Authorized JSONL · Wwise exporter", "Authorized JSONL · OpenAL exporter" },
             SelectedIndex = 0, HorizontalAlignment = HorizontalAlignment.Stretch
         };
         string? logPath = null;

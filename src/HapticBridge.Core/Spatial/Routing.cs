@@ -17,18 +17,19 @@ public sealed record ProgramGraph(Route[] Routes, Projection Device = Projection
     public void Check(int voices)
     {
         if (!Enum.IsDefined(Device) || Routes is not { Length: >= 1 and <= 16 }) throw new InvalidDataException("Invalid projection or route count");
+        if(Routes.Distinct().Count()!=Routes.Length)throw new InvalidDataException("Duplicate identical routes");
         foreach (var r in Routes)
             if (r is null || !Enum.IsDefined(r.Source) || !Enum.IsDefined(r.Match) ||
                 r.Voice < 0 || r.Voice >= voices || r.Minimum is not (>= 0 and <= 1) ||
                 r.AttackMs is not (>= .25 and <= 50) || r.ReleaseMs is not (>= 1 and <= 250) ||
                 r.Threshold is not (>= .001 and <= 1) ||
-                (r.Suppress && r.SignatureCode == null) ||
+                (r.Suppress && r.SignatureCode == null && !(r.Source==SourceBand.Event && r.EventId!=null)) ||
                 (r.SignatureCode is int code && (r.Source == SourceBand.Event || code < 0 || code / 1000 != (int)r.Source ||
                     code % 1000 >= 900 || code % 100 >= 50)) ||
                 (r.EventId != null && (r.Source != SourceBand.Event || !ValidId(r.EventId))) ||
                 (r.EventProvenance != null && (r.Source != SourceBand.Event ||
                     r.EventProvenance is not ("HB_DIG_V1" or "Minetest.devtest.cue-v2" or
-                    "AuthorizedFeed.Generic" or "AuthorizedFeed.FmodStudio" or "AuthorizedFeed.Wwise"))) ||
+                    "AuthorizedFeed.Generic" or "AuthorizedFeed.FmodStudio" or "AuthorizedFeed.Wwise" or "AuthorizedFeed.OpenAL"))) ||
                 (r.Source != SourceBand.Event && r.Match is Sound.Dig or Sound.Music or Sound.Dialogue or Sound.Unknown))
                 throw new InvalidDataException("Invalid source, classification, voice index, threshold or envelope");
     }
@@ -147,7 +148,7 @@ internal sealed class Router
         for (int j = 0; j < routes.Length; j++)
         {
             var route = routes[j];
-            if (route.Source != SourceBand.Event) continue;
+            if (route.Source != SourceBand.Event || route.Suppress) continue;
             foreach (var entry in active)
                 if (entry is { } e && (route.EventId == null || route.EventId == e.Id) &&
                     (route.EventProvenance == null || route.EventProvenance == e.Provenance) &&
@@ -155,7 +156,7 @@ internal sealed class Router
                 {
                     // Explicit ID configuration wins over a category fallback,
                     // even if the explicit route's confidence gate rejects it.
-                    if (route.EventId == null && HasSpecificEventRoute(e)) continue;
+                    if (SuppressEvent(e) || route.EventId == null && HasSpecificEventRoute(e)) continue;
                     double l = targetL[j], r = targetR[j];
                     if (Target(j, e.Level, e.Pan ?? 0, e.Confidence))
                     {
@@ -248,6 +249,14 @@ internal sealed class Router
     private static bool EventMatches(Route route, Sound category) =>
         route.Match == category || route.Match == Sound.Any &&
         category is not (Sound.Dialogue or Sound.Music or Sound.Unknown or Sound.Ambient);
+    private bool SuppressEvent(Emitter emitter)
+    {
+        foreach(var route in routes)
+            if(route.Source==SourceBand.Event && route.Suppress && route.EventId==emitter.Id &&
+                (route.EventProvenance==null || route.EventProvenance==emitter.Provenance) &&
+                (route.Match==Sound.Any || route.Match==emitter.Category))return true;
+        return false;
+    }
     private bool HasSpecificEventRoute(Emitter emitter)
     {
         foreach (var route in routes)

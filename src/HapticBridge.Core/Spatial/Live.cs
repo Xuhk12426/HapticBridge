@@ -51,7 +51,7 @@ public abstract class LiveEventFeed : ILiveEventFeed
         {
             // Coalesce only consecutive pending updates of the same identity.
             // Preserve the Start phase while retaining the latest position.
-            if(item.Phase==Phase.Update)
+            if(item.Phase is Phase.Update or Phase.Start)
                 for(int i=queue.Count-1;i>=0;i--)
                 {
                     var previous=queue[i];
@@ -59,7 +59,7 @@ public abstract class LiveEventFeed : ILiveEventFeed
                     if(previous.Id==item.Id && previous.Phase is Phase.Start or Phase.Update &&
                         previous.Milliseconds<=item.Milliseconds)
                     {
-                        queue[i]=item with {Phase=previous.Phase};
+                        queue[i]=item with {Phase=item.Phase==Phase.Start || previous.Phase==Phase.Start ? Phase.Start : Phase.Update};
                         Interlocked.Increment(ref coalesced);
                         return;
                     }

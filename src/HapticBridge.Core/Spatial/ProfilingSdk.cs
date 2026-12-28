@@ -34,11 +34,11 @@ public static class ProfilingSdk
                 byte[] header = new byte[(int)Math.Min(4096, stream.Length)];
                 stream.ReadExactly(header);
                 Feature[]? spectrum = null;
-                if (ext == ".wav" && stream.Length <= 5_760_512)
+                if (ext == ".wav")
                 {
                     try
                     {
-                        var samples = DiagnosticLab.Wave(path);
+                        var samples = DiagnosticLab.Wave(path,maxSeconds:1);
                         var engine = new SpatialEngine(SpatialProfile.Universal);
                         var output = new short[480];
                         double peak = 0;
@@ -99,6 +99,46 @@ public static class ProfilingSdk
             if (ev.Pan is < -.7 && b.LeftRms > 2 * b.RightRms && b.Peak > 100 &&
                 a.RightRms > .8 * a.LeftRms)
                 throw new InvalidDataException("Lost leftward event direction: " + ev.Id);
+        }
+    }
+
+    public static bool ValidKnowledge(KnowledgeCue[]? cues) => cues==null ||
+        cues.Length<=32 && cues.All(c=>c!=null && c.Key is {Length:>0 and <=48} &&
+            System.Text.RegularExpressions.Regex.IsMatch(c.Key,@"\A[0-9A-F-]+\z") &&
+            Enum.IsDefined(c.Band) && Enum.IsDefined(c.Category) &&
+            c.Energy is >=0 and <=1 && c.Pan is >=-1 and <=1 && c.Confidence is >=0 and <=1 &&
+            c.Peak is >=0 and <=16000 && c.LeftRms is >=0 and <=16000 && c.RightRms is >=0 and <=16000 &&
+            (c.EventId==null && c.Provenance==null && c.Level==null ||
+                c.EventId!=null && ProgramGraph.ValidId(c.EventId) && c.Level is >0 and <=1 &&
+                c.Provenance is "HB_DIG_V1" or "Minetest.devtest.cue-v2" or "AuthorizedFeed.Generic" or
+                    "AuthorizedFeed.FmodStudio" or "AuthorizedFeed.Wwise" or "AuthorizedFeed.OpenAL"));
+
+    public static KnowledgeCue[] Knowledge(SpatialProfile profile,IEnumerable<Sample> samples,KnowledgeCue[]? previous)
+    {
+        var fresh=new List<KnowledgeCue>();
+        foreach(var sample in samples.Take(8))
+        {
+            int band=Signature.Strongest(sample.Bands);var f=sample.Bands[band];
+            var e=sample.Event;var metrics=Replay(profile with {Strength=.35},[sample]);
+            fresh.Add(new(sample.Key,e!=null?SourceBand.Event:(SourceBand)band,e?.Category??f.Class,
+                Math.Round(f.Energy,4),Math.Round(e?.Pan??f.Pan,3),Math.Round(e?.Confidence??f.Direct,3),
+                metrics.Peak,Math.Round(metrics.LeftRms,2),Math.Round(metrics.RightRms,2),
+                e?.Id,e?.Provenance,e?.Level));
+        }
+        return fresh.Concat(ValidKnowledge(previous)?previous??[]:[]).DistinctBy(x=>x.Key).Take(32).ToArray();
+    }
+
+    public static void ValidateLearnedEvents(SpatialProfile candidate,SpatialProfile baseline,KnowledgeCue[]? cues)
+    {
+        if(!ValidKnowledge(cues))throw new InvalidDataException("Invalid prior knowledge");
+        // Rebuild only explicitly authored normalized events, not arbitrary
+        // acoustic PCM from a feature signature. Prior acoustic summaries
+        // guide investigation but cannot establish real source identity.
+        foreach(var cue in cues??[])
+        {
+            if(cue.EventId==null)continue;
+            var ev=new Emitter(cue.EventId,1,Phase.Start,0,cue.Category,cue.Pan,cue.Confidence,cue.Level!.Value,cue.Provenance!);
+            ValidateObservedEvents(candidate,baseline,[new Sample(cue.Key,new Feature[4],new short[480],ev)]);
         }
     }
 

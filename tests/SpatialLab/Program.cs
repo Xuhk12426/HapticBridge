@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using HapticBridge.Core.Spatial;
 
+if(args is ["openal-feed",var openAlPath]) { NativeFeedInteropTests.RunOpenAL(openAlPath);return; }
 if(args is ["native-feed",var nativePath]) { NativeFeedInteropTests.Run(nativePath);return; }
 if(args is ["corrective"]) { await CorrectiveTests.Run();return; }
 if(args is ["dsp-audit"]) { DspAuditTests.Run();return; }

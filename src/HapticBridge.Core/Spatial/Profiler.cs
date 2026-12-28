@@ -36,7 +36,12 @@ public static class Validation
     }
 }
 
-public sealed record Decision(string Build, SpatialProfile Candidate, string Feedback, int Revisions, string[]? Signatures = null, string? StartingProfile = null);
+// Compact derived features and authored event identity only. No recorded
+// audio, timestamps, listener coordinates, game text or player identifiers.
+public sealed record KnowledgeCue(string Key,SourceBand Band,Sound Category,double Energy,double Pan,double Confidence,
+    int Peak,double LeftRms,double RightRms,string? EventId=null,string? Provenance=null,double? Level=null);
+public sealed record Decision(string Build, SpatialProfile Candidate, string Feedback, int Revisions, string[]? Signatures = null,
+    string? StartingProfile = null,KnowledgeCue[]? Cues=null);
 public sealed record PendingProfileCommit(string Build, string StartingProfile, Decision Decision, Dictionary<string, string> Receipts);
 public sealed class Profiler(string root, Game game, string package, Action<string> progress, Func<IProfilerWorker>? workerFactory = null, Capabilities? capabilities = null)
 {
@@ -79,7 +84,7 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
                 if (tag != null) assets[tag] = assets.GetValueOrDefault(tag) + 1;
             }
         }
-        return new { game.Id, game.Build, assets, access = "Inventory hints are not runtime capabilities. Stereo fallback, private Luanti V1/V2 log, or explicitly configured authorized Generic/FmodStudio/Wwise JSONL developer export. Library presence is not runtime acquisition; no proprietary bank decoding." };
+        return new { game.Id, game.Build, assets, access = "Inventory hints are not runtime capabilities. Stereo fallback, private Luanti V1/V2 log, or explicitly configured authorized Generic/FmodStudio/Wwise/OpenAL JSONL developer export. Library presence is not runtime acquisition; no proprietary bank decoding." };
     }
 
     private static object Choice(params string[] values) => new { type = "string", @enum = values };
@@ -103,7 +108,8 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
                 decision.Feedback is not {Length:<=8192} || decision.Revisions is < 0 or > 8 ||
                 pending.Receipts is null || pending.Receipts.Count > 8 ||
                 pending.Receipts.Any(r => r.Key.Length > 128 || !Digest(r.Value)) ||
-                (decision.Signatures is { } keys && (keys.Length > 64 || keys.Any(k => k == null || k.Length > 48))))
+                (decision.Signatures is { } keys && (keys.Length > 64 || keys.Any(k => k == null || k.Length > 48))) ||
+                !ProfilingSdk.ValidKnowledge(decision.Cues))
                 throw new InvalidDataException("Malformed profile transaction");
             decision.Candidate.Validate();
         }
@@ -170,7 +176,7 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
                 if (decision != null)
                 {
                     decision.Candidate.Validate();
-                    if (decision.Feedback is not {Length:<=8192} || decision.Revisions is <0 or >8 || decision.Candidate.GameId != game.Id || decision.Candidate.Build != game.Build ||
+                    if (!ProfilingSdk.ValidKnowledge(decision.Cues) || decision.Feedback is not {Length:<=8192} || decision.Revisions is <0 or >8 || decision.Candidate.GameId != game.Id || decision.Candidate.Build != game.Build ||
                         (decision.Signatures is { } keys && (keys.Length > 64 ||
                             keys.Any(s => s == null || s.Length > 48 || !System.Text.RegularExpressions.Regex.IsMatch(s, @"\A[0-9A-F-]+\z"))))) return null;
                 }
@@ -202,6 +208,7 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
             game.Build,
             previous = prior?.Build == game.Build ? prior.Feedback[..Math.Min(prior.Feedback.Length, 1800)] : null,
             signatures = prior?.Build == game.Build ? prior.Signatures : null,
+            priorEvidence = prior?.Cues?.Take(12),
             resuming = resume?.Build == game.Build ? resume.Feedback[..Math.Min(resume.Feedback.Length, 1800)] : null,
             observations = samples.Count
         });
@@ -445,11 +452,13 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
                 var after = ProfilingSdk.Replay(edited, samples.Values);
                 if (after.Limited > before.Limited + 4) throw new InvalidDataException("Increased clipping on observations.");
                 ProfilingSdk.ValidateObservedEvents(edited, active, samples.Values);
+                ProfilingSdk.ValidateLearnedEvents(edited,active,prior?.Cues);
                 feedback += " observation metrics " + Compact(before) + " -> " + Compact(after);
                 Keep("validation", feedback);
                 candidate = edited;
                 var checkpoint = new Decision(game.Build, candidate, feedback, edits,
-                    samples.Values.Select(s => s.Key).Concat(prior?.Build == game.Build ? prior.Signatures ?? [] : []).Distinct().Take(64).ToArray(), startingProfile);
+                    samples.Values.Select(s => s.Key).Concat(prior?.Build == game.Build ? prior.Signatures ?? [] : []).Distinct().Take(64).ToArray(), startingProfile,
+                    ProfilingSdk.Knowledge(candidate,samples.Values,prior?.Cues));
                 Files.Save(file, checkpoint);
                 progress(feedback);
                 var verdict = await Call("Proposed " + call.GetRawText() + " Independent feedback " + feedback +
@@ -461,6 +470,7 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
                 stop.ThrowIfCancellationRequested();
                 Validation.Check(candidate, active);
                 ProfilingSdk.ValidateObservedEvents(candidate, active, samples.Values);
+                ProfilingSdk.ValidateLearnedEvents(candidate,active,prior?.Cues);
                 if (Compact(candidate.Graph) == Compact(active.Graph) && Compact(candidate.Voices) == Compact(active.Voices))
                     throw new InvalidDataException("No meaningful change remains relative to the starting profile.");
                 if (Compact(store.Load(game.Id)!) != Compact(original!)) throw new IOException("Active profile changed. Re-run.");
@@ -478,7 +488,8 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
                 feedback = "Rejected " + call.GetRawText() + " " + e.Message;
                 progress(feedback);
                 Files.Save(file, new Decision(game.Build, candidate, "Rejected edit. " + e.Message, edits,
-                    samples.Values.Select(s => s.Key).Concat(prior?.Signatures ?? []).Distinct().Take(64).ToArray(), startingProfile));
+                    samples.Values.Select(s => s.Key).Concat(prior?.Signatures ?? []).Distinct().Take(64).ToArray(), startingProfile,
+                    ProfilingSdk.Knowledge(candidate,samples.Values,prior?.Cues)));
             }
         }
         throw new InvalidDataException("Edit budget exhausted. Previous profile retained.");
