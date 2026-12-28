@@ -40,7 +40,7 @@ public static partial class WasapiTestSignal
         var clock = new EventClock(live, (input, events, now) =>
         {
             engine.Render(input, samples, events, now);
-            observations?.Offer(engine.Features, input, now, events);
+            observations?.Offer(engine.Features, input, now, events, engine.FineFeatures);
             frames.TryWrite(samples);
         }, EventClock.TailFor(profile));
         HapticPcmHandler handler = (format, packet, bytes) =>

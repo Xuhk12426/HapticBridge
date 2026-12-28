@@ -23,9 +23,7 @@ internal static class NaturalAuditTests
         }
         if(clips.Count<4)throw new InvalidDataException("Missing independent natural fixtures");
         if(matrix){Matrix(clips);return;}
-        foreach(var (name,profile) in new[]{
-            ("V1",SpatialProfile.Default),("coarse V2",SpatialProfile.Universal with {Graph=ProgramGraph.Universal with {FineSteering=false}}),
-            ("fine V2",SpatialProfile.Universal)})
+        foreach(var (name,profile) in FullSpectrumAudit.Profiles())
         {
             foreach(var group in clips.GroupBy(c=>c.Category))
             {
@@ -62,9 +60,7 @@ internal static class NaturalAuditTests
         int length=clips.Min(c=>c.Samples.Length)/480*480;
         var left=clips.Select(c=>Pan(c.Samples[..length],false)).ToArray();
         var right=clips.Select(c=>Pan(c.Samples[..length],true)).ToArray();
-        foreach(var (name,profile) in new[]{
-            ("V1",SpatialProfile.Default),("coarse",SpatialProfile.Universal with {Graph=ProgramGraph.Universal with {FineSteering=false}}),
-            ("fine",SpatialProfile.Universal)})
+        foreach(var (name,profile) in FullSpectrumAudit.Profiles())
         {
             var isolatedLeft=left.Select(x=>Measure(profile,x).L).ToArray();
             var isolatedRight=right.Select(x=>Measure(profile,x).R).ToArray();

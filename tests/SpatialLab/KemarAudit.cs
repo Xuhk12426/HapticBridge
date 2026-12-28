@@ -11,10 +11,7 @@ internal static class KemarAudit
             .Select(line=>line.Split('\t')).Select(x=>(Path:x[0],Angle:int.Parse(x[1]),
                 Pan:double.Parse(x[2],CultureInfo.InvariantCulture))).ToArray();
         if(cases.Length!=12)throw new InvalidDataException("Expected twelve measured poses (including mirrors)");
-        foreach(var (name,profile) in new[]{
-            ("V1",SpatialProfile.Default),
-            ("V2 coarse",SpatialProfile.Universal with {Graph=ProgramGraph.Universal with {FineSteering=false}}),
-            ("V2 fine",SpatialProfile.Universal)})
+        foreach(var (name,profile) in FullSpectrumAudit.Profiles())
         {
             double error=0;int active=0,sign=0,lateral=0,ceiling=0;
             foreach(var item in cases)

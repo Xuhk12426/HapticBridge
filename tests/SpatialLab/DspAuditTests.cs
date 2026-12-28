@@ -22,6 +22,8 @@ internal static class DspAuditTests
             double panError=0, inputEnergy=0, outputEnergy=0, silenceEnergy=0;
             long clip=0, measured=0;
             for(int b=0;b<200;b++)engine.Render(input,output);
+            using var process=Process.GetCurrentProcess();
+            var cpuStart=process.TotalProcessorTime;long workingBefore=process.WorkingSet64;
             long alloc=GC.GetAllocatedBytesForCurrentThread();
             for(int b=0;b<Blocks;b++)
             {
@@ -57,9 +59,10 @@ internal static class DspAuditTests
                 {panError+=Math.Abs((r-l)/(r+l)-pan);measured++;}
             }
             long bytes=GC.GetAllocatedBytesForCurrentThread()-alloc;
+            process.Refresh();double cpuMs=(process.TotalProcessorTime-cpuStart).TotalMilliseconds;long workingAfter=process.WorkingSet64;
             Array.Sort(timings);
             double Us(long ticks)=>ticks*1e6/Stopwatch.Frequency;
-            Console.WriteLine($"{name}: 60s simulated; digital pan MAE {panError/Math.Max(1,measured):F3} ({measured} coherent active blocks), RMS output/input {Math.Sqrt(outputEnergy/inputEnergy):F4}, late-silence RMS {Math.Sqrt(silenceEnergy/(120*5*480)):F2}, limiter frames {clip}, us p50/p95/p99/max {Us(timings[Blocks/2]):F2}/{Us(timings[Blocks*95/100]):F2}/{Us(timings[Blocks*99/100]):F2}/{Us(timings[^1]):F2}, hot-loop allocated {bytes}");
+            Console.WriteLine($"{name}: 60s simulated; digital pan MAE {panError/Math.Max(1,measured):F3} ({measured} coherent active blocks), RMS output/input {Math.Sqrt(outputEnergy/inputEnergy):F4}, late-silence RMS {Math.Sqrt(silenceEnergy/(120*5*480)):F2}, limiter frames {clip}, us p50/p95/p99/max {Us(timings[Blocks/2]):F2}/{Us(timings[Blocks*95/100]):F2}/{Us(timings[Blocks*99/100]):F2}/{Us(timings[^1]):F2}, hot-loop allocated {bytes}; process CPU ms (includes fixture and measurement) {cpuMs:F1}; working-set MiB {workingBefore/1048576d:F1}->{workingAfter/1048576d:F1}");
             if(bytes>1024)throw new Exception("Unexpected steady state allocation");
             if(name=="fine"&&(measured<500||panError/Math.Max(1,measured)>.07))
                 throw new Exception("Coherent power-pan projection accuracy or active coverage regressed");

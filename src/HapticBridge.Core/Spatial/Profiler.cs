@@ -100,6 +100,31 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
     private static object Number() => new { type = "number" };
     private static string Compact(object? value) => JsonSerializer.Serialize(value, SpatialProfile.Options);
 
+    // A whole JSON result, not a prefix of a 50K character document.
+    // Preserve extrema and coarse evolution from the latest window; all
+    // complete windows still participate in the trusted evidence digest.
+    private static string TemporalEvidence(TemporalSummary[] summaries)
+    {
+        static double R(double x)=>Math.Round(x,3);
+        static double[][] Bands(IEnumerable<TemporalBin> bins)
+        {
+            var frames=bins.ToArray();
+            return Enumerable.Range(0,4).Select(k=>new[]{
+                R(frames.Average(b=>b.Bands[k].EnergyMean)),R(frames.Max(b=>b.Bands[k].EnergyPeak)),
+                R(frames.Max(b=>b.Bands[k].FluxPeak)),R(frames.Average(b=>b.Bands[k].PanMean)),
+                R(frames.Average(b=>b.Bands[k].DirectMean))}).ToArray();
+        }
+        var latest=summaries.FirstOrDefault();
+        return Compact(new {capture="opt-in derived five-second windows, 100ms buckets; latest grouped into 500ms; no speech/music labels",
+            columns=new[]{"energyMean","energyPeak","fluxPeak","panMean","directMean"},
+            bands=new[]{"Low","Body","Presence","Air"},
+            windows=summaries.Select(x=>Bands(x.Bins)),
+            latest=latest?.Bins.GroupBy(b=>b.OffsetMs/500).Select(g=>new{offsetMs=g.Key*500,bands=Bands(g)}),
+            fineCenters=latest?.Fine==null?null:SpatialEngine.FineFrequencies.ToArray(),
+            fineColumns=new[]{"energyMean","energyPeak","fluxMean","fluxPeak"},
+            fine=latest?.Fine?.Select(f=>new[]{R(f.EnergyMean),R(f.EnergyPeak),R(f.FluxMean),R(f.FluxPeak)})});
+    }
+
     private const int RejectionLimit=16;
     private static string DigestText(string text)=>Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(text)));
     private static bool IsDigest(string? text)=>text!=null&&System.Text.RegularExpressions.Regex.IsMatch(text,@"\A[0-9A-F]{64}\z");
@@ -343,11 +368,7 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
                     bands = a.Spectrum?.Select(f => Math.Round(f.Energy, 3))
                 })),
                 "timing" => Compact(samples.Values.Take(12).Select(s => new { s.Key, delay = Interchannel.Estimate(s.Pcm) })),
-                "temporal" => Compact(new {capture="opt-in derived features; five-second windows, 100ms buckets", summaries=temporal.Select(summary=>new {
-                    summary.DurationMs, bins=summary.Bins.Select(bin=>new {bin.OffsetMs,bands=bin.Bands.Select(b=>new {
-                        b.Band, energyMean=Math.Round(b.EnergyMean,3), energyPeak=Math.Round(b.EnergyPeak,3),
-                        fluxMean=Math.Round(b.FluxMean,3), fluxPeak=Math.Round(b.FluxPeak,3),
-                        panMean=Math.Round(b.PanMean,2), directMean=Math.Round(b.DirectMean,2)})})})}),
+                "temporal" => TemporalEvidence(temporal),
                 "resources" => Compact(new
                 {
                     memoryBudget = GC.GetGCMemoryInfo().TotalAvailableMemoryBytes,
@@ -404,7 +425,7 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
                 var routes = graph.Routes.ToList();
                 var voices = current.Voices.ToArray();
                 var op = operation.TryGetProperty("tool",out var selectedOperation)?selectedOperation.GetString():"route";
-                int index = op is "steering" or "fine-steering" or "tonal-gate" or "voice-add" ? -1 : Required("index").GetInt32();
+                int index = op is "steering" or "fine-steering" or "tonal-gate" or "high-detail" or "voice-add" ? -1 : Required("index").GetInt32();
                 if (op == "steering")
                 {
                     graph = graph with
@@ -417,6 +438,8 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
                     graph = graph with { FineSteering = Required("enabled").GetString() == "on" };
                 else if (op == "tonal-gate")
                     graph = graph with { SuppressTonalMix = Required("enabled").GetString() == "on" };
+                else if(op=="high-detail")
+                    graph=graph with{HighDetail=Required("enabled").GetString()=="on"};
                 else if (op=="voice-add")
                 {
                     if(voices.Length>=8)throw new InvalidDataException("Voice limit reached.");
@@ -501,6 +524,7 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
         object[] editSchemas=[
                 Schema(new{tool=Choice("fine-steering"),enabled=Choice("on","off")},"tool","enabled"),
                 Schema(new{tool=Choice("tonal-gate"),enabled=Choice("on","off")},"tool","enabled"),
+                Schema(new{tool=Choice("high-detail"),enabled=Choice("on","off")},"tool","enabled"),
                 Schema(new{tool=Choice("voice-gain"),index=new{type="integer"},gain=Number()},"tool","index","gain"),
                 Schema(new{tool=Choice("event-route"),index=new{type="integer"},sample=new{type="integer"},voice=new{type="integer"},
                     minimum=Number(),threshold=Number(),attackMs=Number(),releaseMs=Number()},"tool","index","sample","voice","minimum","threshold","attackMs","releaseMs"),

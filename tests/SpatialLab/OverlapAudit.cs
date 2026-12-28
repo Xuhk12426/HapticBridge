@@ -4,10 +4,7 @@ internal static class OverlapAudit
 {
     public static void Run()
     {
-        foreach (var (name, profile) in new[] {
-            ("V1", SpatialProfile.Default),
-            ("coarse", SpatialProfile.Universal with { Graph = ProgramGraph.Universal with { FineSteering = false } }),
-            ("fine", SpatialProfile.Universal) })
+        foreach(var (name,profile) in FullSpectrumAudit.Profiles())
         {
             var random = new Random(7501);
             double error = 0, reference = 0, motion = 0;

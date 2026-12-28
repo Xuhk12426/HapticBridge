@@ -155,6 +155,7 @@ internal static class FullSpectrumAudit
         {
             var profile=SpatialProfile.Universal;var engine=new SpatialEngine(profile);
             using var writer=new BinaryWriter(File.Create(Path.Combine(directory,name+".pcm")));
+            using var original=new BinaryWriter(File.Create(Path.Combine(directory,name+".input.pcm")));
             var input=new short[480];var output=new short[480];
             for(int b=0;b<240;b++)
             {
@@ -164,6 +165,7 @@ internal static class FullSpectrumAudit
                     input[i*2]=name=="bass-left"?x:(short)0;input[i*2+1]=name=="bass-left"?(short)0:x;
                 }
                 engine.Render(input,output);
+                foreach(short sample in input)original.Write(sample);
                 foreach(short sample in output)writer.Write(sample);
             }
         }

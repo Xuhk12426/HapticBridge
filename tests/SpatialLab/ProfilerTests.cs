@@ -272,7 +272,7 @@ internal static class ProfilerTests
                 var bands=new[]{new Feature(level,.25,.5,.2,level,Sound.Impact),
                     new Feature(.2,-.25,.4,.1,.05,Sound.Impact),new Feature(.1,0,.3,0,.02,Sound.Ambient),
                     new Feature(.05,0,.2,0,.01,Sound.Bright)};
-                cache.Offer(bands,new short[480],1000+block*5);
+                cache.Offer(bands,new short[480],1000+block*5,fine:Enumerable.Range(0,14).Select(k=>new Feature(k==13?level:.01,0,.7,.5,.02,Sound.Bright)).ToArray());
             }
         }
         await using(var reader=new Observations(cacheRoot,game))
@@ -285,14 +285,31 @@ internal static class ProfilerTests
             Check(early.EnergyMean<.2&&late.EnergyMean>.7&&late.FluxPeak>.7,"summary preserves a deterministic temporal change");
             string temporalFile=Directory.EnumerateFiles(cacheRoot,"*.hbtem").Single();
             string json=File.ReadAllText(temporalFile);
-            Check(!json.Contains("Pcm",StringComparison.OrdinalIgnoreCase)&&!json.Contains("1200",StringComparison.Ordinal),
-                "temporal artifact contains derived summaries and no raw PCM");
+            Check(!json.Contains("\"Pcm\"",StringComparison.OrdinalIgnoreCase)&&full.Fine is {Length:14}&&full.Fine[13].EnergyPeak>.7,
+                "temporal artifact contains fine derived summaries and no raw PCM");
+            string corrupt=Path.Combine(cacheRoot,CachePrefix(game)+Guid.NewGuid().ToString("N")+".hbtem");
+            File.WriteAllText(corrupt,"{\"CaptureId\":\""+Guid.NewGuid()+"\",\"DurationMs\":5000,\"Bins\":[null]}");
+            Check(reader.ReadTemporal().Length==1,"malformed null temporal records rejected without throwing");
         }
-        var worker=new FakeWorker(Plan(first:"temporal",second:"spectrum"),"{\"action\":\"stop\"}");
+        var worker=new FakeWorker(Plan(first:"temporal",second:"spectrum"),Edit(voice:1),"{\"action\":\"stop\"}");
         try{await new Profiler(root,game,"",_=>{},()=>worker).Run(default);}
         catch(OperationCanceledException){}
         Check(worker.Evidence.Any(e=>e.Contains("five-second windows")&&e.Contains("energyPeak")),"profiler exposes temporal controls and bucket evidence");
         Check(worker.Disposed,"worker terminates after profiling cancellation with temporal evidence");
+        string quota=Path.Combine(root,"zero-quota");
+        await using(var noSpace=new Observations(quota,game,1))
+            for(int block=0;block<=1000;block++)
+                noSpace.Offer(Bands(.2),new short[480],block*5);
+        Check(!Directory.EnumerateFiles(quota,"*.hbtem").Any()&&!Directory.EnumerateFiles(quota,"*.hbobs").Any(),"temporal and raw snapshots honor same byte quota");
+        string unrelated=Path.Combine(cacheRoot,"unrelated.hbtem");File.WriteAllText(unrelated,"keep");
+        for(int run=0;run<9;run++)
+        {
+            await using var cache=new Observations(cacheRoot,game);
+            for(int block=0;block<=1000;block++)cache.Offer(Bands(.02),new short[480],block*5);
+        }
+        Check(File.Exists(unrelated)&&Directory.EnumerateFiles(cacheRoot,CachePrefix(game)+"*.hbtem").Count()<=8,"managed temporal retention never deletes unrelated file");
+        Observations.Usage(cacheRoot,true);
+        Check(File.Exists(unrelated),"global cache clear leaves unrelated file");
         Console.WriteLine("PASS opt-in temporal summary: bounded 100 ms derived buckets, no raw PCM, profiler inspection and cancellation lifecycle");
     }
 

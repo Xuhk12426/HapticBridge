@@ -13,7 +13,8 @@ public sealed record Sample(string Key, Feature[] Bands, short[] Pcm, Emitter? E
 public sealed record TemporalBand(int Band, double EnergyMean, double EnergyPeak, double FluxMean, double FluxPeak,
     double PanMean, double DirectMean);
 public sealed record TemporalBin(int OffsetMs, TemporalBand[] Bands);
-public sealed record TemporalSummary(Guid CaptureId, int DurationMs, TemporalBin[] Bins);
+public sealed record FineTemporalBand(int Band,double EnergyMean,double EnergyPeak,double FluxMean,double FluxPeak);
+public sealed record TemporalSummary(Guid CaptureId, int DurationMs, TemporalBin[] Bins, FineTemporalBand[]? Fine = null);
 public sealed class Observations : IAsyncDisposable
 {
     private readonly Channel<Sample> pending = Channel.CreateBounded<Sample>(8);
@@ -28,6 +29,9 @@ public sealed class Observations : IAsyncDisposable
     private readonly double[,] peakEnergy = new double[50,4], peakFlux = new double[50,4];
     private readonly int[,] counts = new int[50,4];
     private long temporalStart = -1;
+    private int temporalBusy, fineCount;
+    private bool meaningful;
+    private readonly double[] fineEnergy=new double[14],finePeak=new double[14],fineFlux=new double[14],fineFluxPeak=new double[14];
     // A named mutex scoped to the normalized cache directory serializes
     // cooperating app processes as well as threads. Never acquired on the
     // audio callback. Abandoned ownership is recovered after a crash.
@@ -107,9 +111,9 @@ public sealed class Observations : IAsyncDisposable
         sample.Key == Key(sample.Bands, sample.Event);
 
     // One short phase-preserving attack snapshot per second at most. Explicit consent required.
-    public void Offer(ReadOnlySpan<Feature> bands, ReadOnlySpan<short> input, long now, ReadOnlySpan<Emitter> events = default)
+    public void Offer(ReadOnlySpan<Feature> bands, ReadOnlySpan<short> input, long now, ReadOnlySpan<Emitter> events = default, ReadOnlySpan<Feature> fine = default)
     {
-        OfferTemporal(bands, now);
+        if(input.Length==480)OfferTemporal(bands, fine, now);
         long available=Volatile.Read(ref next);
         if (Volatile.Read(ref disposed)!=0 || now < available || bands.Length != 4 || input.Length != 480) return;
         int best = Signature.Strongest(bands);
@@ -134,37 +138,66 @@ public sealed class Observations : IAsyncDisposable
     }
     // Called on the capture/render path. It performs bounded scalar updates;
     // serialization and disk work are handled by a separate worker.
-    private void OfferTemporal(ReadOnlySpan<Feature> bands,long now)
+    private void OfferTemporal(ReadOnlySpan<Feature> bands,ReadOnlySpan<Feature> fine,long now)
     {
-        if(Volatile.Read(ref disposed)!=0 || bands.Length!=4)return;
-        if(temporalStart<0){temporalStart=now;}
-        long elapsed=now-temporalStart;
-        if(elapsed<0){ResetTemporal(now);return;}
-        int bucket=(int)(elapsed/100);
-        if(bucket>=50)
+        if(Volatile.Read(ref disposed)!=0 || bands.Length!=4 || now<0 || limit==0)return;
+        // The production renderer owns this callback; guard accidental
+        // simultaneous callers without blocking either audio callback.
+        if(Interlocked.Exchange(ref temporalBusy,1)!=0){Interlocked.Increment(ref dropped);return;}
+        try
         {
-            var summary=BuildTemporal();
-            if(summary.Bins.Length>0 && !temporalPending.Writer.TryWrite(summary))Interlocked.Increment(ref dropped);
-            ResetTemporal(now);
-            bucket=0;
+            if(temporalStart<0)temporalStart=now;
+            if(now<temporalStart){ResetTemporal(now);return;}
+            long elapsed=now-temporalStart;
+            if(elapsed>=5000)
+            {
+                if(meaningful && elapsed<6000)
+                {
+                    var summary=BuildTemporal();
+                    if(summary.Bins.Length>=40 && !temporalPending.Writer.TryWrite(summary))Interlocked.Increment(ref dropped);
+                }
+                ResetTemporal(now);
+                elapsed=0;
+            }
+            int bucket=(int)(elapsed/100);
+            for(int band=0;band<4;band++)
+            {
+                var f=bands[band];
+                if(!double.IsFinite(f.Energy)||!double.IsFinite(f.Flux)||!double.IsFinite(f.Pan)||!double.IsFinite(f.Direct)||counts[bucket,band]>=100)continue;
+                var e=Math.Clamp(f.Energy,0,1);var rise=Math.Clamp(f.Flux,0,1);
+                meaningful|=e>.001||rise>.001;
+                energy[bucket,band]+=e; flux[bucket,band]+=rise;
+                pan[bucket,band]+=Math.Clamp(f.Pan,-1,1); direct[bucket,band]+=Math.Clamp(f.Direct,0,1);
+                peakEnergy[bucket,band]=Math.Max(peakEnergy[bucket,band],e);
+                peakFlux[bucket,band]=Math.Max(peakFlux[bucket,band],rise);
+                counts[bucket,band]++;
+            }
+            if(fine.Length==fineEnergy.Length&&fineCount<1200)
+            {
+                bool valid=true;
+                foreach(var f in fine)valid&=double.IsFinite(f.Energy)&&double.IsFinite(f.Flux);
+                if(valid)
+                {
+                    for(int k=0;k<fine.Length;k++)
+                    {
+                        double e=Math.Clamp(fine[k].Energy,0,1),rise=Math.Clamp(fine[k].Flux,0,1);
+                        fineEnergy[k]+=e;fineFlux[k]+=rise;finePeak[k]=Math.Max(finePeak[k],e);fineFluxPeak[k]=Math.Max(fineFluxPeak[k],rise);
+                        meaningful|=e>.001||rise>.001;
+                    }
+                    fineCount++;
+                }
+            }
         }
-        for(int band=0;band<4;band++)
-        {
-            var f=bands[band];
-            if(!double.IsFinite(f.Energy)||!double.IsFinite(f.Flux)||!double.IsFinite(f.Pan)||!double.IsFinite(f.Direct))continue;
-            energy[bucket,band]+=Math.Clamp(f.Energy,0,1); flux[bucket,band]+=Math.Clamp(f.Flux,0,1);
-            pan[bucket,band]+=Math.Clamp(f.Pan,-1,1); direct[bucket,band]+=Math.Clamp(f.Direct,0,1);
-            peakEnergy[bucket,band]=Math.Max(peakEnergy[bucket,band],Math.Clamp(f.Energy,0,1));
-            peakFlux[bucket,band]=Math.Max(peakFlux[bucket,band],Math.Clamp(f.Flux,0,1));
-            counts[bucket,band]++;
-        }
+        finally{Volatile.Write(ref temporalBusy,0);}
     }
     private void ResetTemporal(long now)
     {
-        temporalStart=now;
+        temporalStart=now;meaningful=false;fineCount=0;
         Array.Clear(energy);Array.Clear(flux);Array.Clear(pan);Array.Clear(direct);
         Array.Clear(peakEnergy);Array.Clear(peakFlux);Array.Clear(counts);
+        Array.Clear(fineEnergy);Array.Clear(finePeak);Array.Clear(fineFlux);Array.Clear(fineFluxPeak);
     }
+    private static double Round(double x)=>Math.Round(x,4);
     private TemporalSummary BuildTemporal()
     {
         var bins=new List<TemporalBin>(50);
@@ -174,14 +207,24 @@ public sealed class Observations : IAsyncDisposable
             for(int band=0;band<4;band++)
             {
                 int n=counts[bucket,band];any|=n>0;
-                bands[band]=new(band,n==0?0:energy[bucket,band]/n,peakEnergy[bucket,band],
-                    n==0?0:flux[bucket,band]/n,peakFlux[bucket,band],n==0?0:pan[bucket,band]/n,
-                    n==0?0:direct[bucket,band]/n);
+                bands[band]=new(band,n==0?0:Round(energy[bucket,band]/n),Round(peakEnergy[bucket,band]),
+                    n==0?0:Round(flux[bucket,band]/n),Round(peakFlux[bucket,band]),n==0?0:Round(pan[bucket,band]/n),
+                    n==0?0:Round(direct[bucket,band]/n));
             }
             if(any)bins.Add(new(bucket*100,bands));
         }
-        return new(Guid.NewGuid(),5000,[..bins]);
+        FineTemporalBand[]? fine=fineCount==0?null:Enumerable.Range(0,14).Select(k=>new FineTemporalBand(k,
+            Round(fineEnergy[k]/fineCount),Round(finePeak[k]),Round(fineFlux[k]/fineCount),Round(fineFluxPeak[k]))).ToArray();
+        return new(Guid.NewGuid(),5000,[..bins],fine);
     }
+    private static bool Managed(FileInfo file) => file.LinkTarget==null &&
+        !file.Attributes.HasFlag(FileAttributes.ReparsePoint) &&
+        (SnapshotName.IsMatch(file.Name)||TemporalName.IsMatch(file.Name));
+    private static bool ManagedTemporal(FileInfo file)=>Managed(file)&&TemporalName.IsMatch(file.Name);
+    // Both writers share the same byte quota and free-space gate under the
+    // same cross-process cache lease; unrelated files are never counted/pruned.
+    private bool CanWrite(long data,long replaced=0)=>new DriveInfo(Path.GetPathRoot(root)!).AvailableFreeSpace>=64_000_000&&
+        new DirectoryInfo(root).EnumerateFiles().Where(Managed).Sum(f=>f.Length)-replaced+data<=limit;
     private async Task WriteTemporal()
     {
         await foreach(var summary in temporalPending.Reader.ReadAllAsync())
@@ -189,8 +232,9 @@ public sealed class Observations : IAsyncDisposable
             {
                 using(Enter(root))
                 {
+                    if(!ValidTemporal(summary)){Interlocked.Increment(ref dropped);continue;}
                     var data=JsonSerializer.SerializeToUtf8Bytes(summary);
-                    if(data.Length>32768){Interlocked.Increment(ref dropped);continue;}
+                    if(data.Length>32768||!CanWrite(data.Length)){Interlocked.Increment(ref dropped);continue;}
                     string name=prefix+summary.CaptureId.ToString("N")+".hbtem";
                     string file=Path.Combine(root,name),part=file+"."+Guid.NewGuid().ToString("N")+".hbpart";
                     bool own=false;
@@ -198,37 +242,42 @@ public sealed class Observations : IAsyncDisposable
                     {
                         using(var stream=new FileStream(part,FileMode.CreateNew,FileAccess.Write,FileShare.None))
                         {own=true;stream.Write(data);stream.Flush(true);}
-                        File.Move(part,file,overwrite:true);
+                        File.Move(part,file,overwrite:false);
                     }
                     finally{if(own&&File.Exists(part))File.Delete(part);}
-                    foreach(var old in new DirectoryInfo(root).EnumerateFiles(prefix+"*.hbtem").OrderByDescending(f=>f.LastWriteTimeUtc).Skip(8))
-                        if(old.LinkTarget==null)old.Delete();
-                    foreach(var old in new DirectoryInfo(root).EnumerateFiles("*.hbtem").OrderByDescending(f=>f.LastWriteTimeUtc).Skip(64))
-                        if(old.LinkTarget==null)old.Delete();
+                    foreach(var old in new DirectoryInfo(root).EnumerateFiles(prefix+"*.hbtem").Where(ManagedTemporal).OrderByDescending(f=>f.LastWriteTimeUtc).ThenBy(f=>f.Name,StringComparer.Ordinal).Skip(8))
+                        old.Delete();
+                    foreach(var old in new DirectoryInfo(root).EnumerateFiles("*.hbtem").Where(ManagedTemporal).OrderByDescending(f=>f.LastWriteTimeUtc).ThenBy(f=>f.Name,StringComparer.Ordinal).Skip(64))
+                        old.Delete();
                 }
             }
             catch(Exception e) when(e is IOException or UnauthorizedAccessException){Interlocked.Increment(ref dropped);}
     }
-    private static bool ValidTemporal(TemporalSummary? summary)=>summary is {DurationMs:5000,Bins.Length:>0 and <=50} &&
-        summary.Bins.Select(b=>b.OffsetMs).Distinct().Count()==summary.Bins.Length && summary.Bins.All(b=>
-            b.OffsetMs is >=0 and <5000 && b.OffsetMs%100==0 && b.Bands is {Length:4} && b.Bands.Select(f=>f.Band).SequenceEqual([0,1,2,3]) &&
-            b.Bands.All(f=>double.IsFinite(f.EnergyMean)&&f.EnergyMean is >=0 and <=1 && double.IsFinite(f.EnergyPeak)&&f.EnergyPeak is >=0 and <=1 &&
-                double.IsFinite(f.FluxMean)&&f.FluxMean is >=0 and <=1 && double.IsFinite(f.FluxPeak)&&f.FluxPeak is >=0 and <=1 &&
-                double.IsFinite(f.PanMean)&&f.PanMean is >=-1 and <=1 && double.IsFinite(f.DirectMean)&&f.DirectMean is >=0 and <=1));
+    private static bool ValidTemporal(TemporalSummary? summary)=>summary is {DurationMs:5000,Bins.Length:>=40 and <=50} &&
+        summary.CaptureId!=Guid.Empty&&summary.Bins.All(b=>b!=null&&b.OffsetMs is >=0 and <5000&&b.OffsetMs%100==0&&
+            b.Bands is {Length:4}&&b.Bands.All(f=>f!=null&&f.EnergyMean is >=0 and <=1&&f.EnergyPeak>=f.EnergyMean&&f.EnergyPeak<=1&&
+                f.FluxMean is >=0 and <=1&&f.FluxPeak>=f.FluxMean&&f.FluxPeak<=1&&f.PanMean is >=-1 and <=1&&f.DirectMean is >=0 and <=1)&&
+            b.Bands.Select(f=>f.Band).SequenceEqual([0,1,2,3]))&&
+        summary.Bins.Select(b=>b.OffsetMs).SequenceEqual(summary.Bins.Select(b=>b.OffsetMs).Distinct().Order())&&
+        (summary.Fine==null||summary.Fine is {Length:14}&&summary.Fine.All(f=>f!=null&&f.EnergyMean is >=0 and <=1&&f.EnergyPeak>=f.EnergyMean&&f.EnergyPeak<=1&&
+            f.FluxMean is >=0 and <=1&&f.FluxPeak>=f.FluxMean&&f.FluxPeak<=1)&&summary.Fine.Select(f=>f.Band).SequenceEqual(Enumerable.Range(0,14)));
     public TemporalSummary[] ReadTemporal()
     {
         var result=new List<TemporalSummary>();
         using(Enter(root))
-            foreach(var entry in new DirectoryInfo(root).EnumerateFiles(prefix+"*.hbtem").Where(f=>f.LinkTarget==null)
-                .OrderByDescending(f=>f.LastWriteTimeUtc).Take(8))
+            foreach(var entry in new DirectoryInfo(root).EnumerateFiles(prefix+"*.hbtem").Where(ManagedTemporal)
+                .OrderByDescending(f=>f.LastWriteTimeUtc).ThenBy(f=>f.Name,StringComparer.Ordinal).Take(8))
                 try
                 {
                     if(entry.Length>32768)continue;
                     using var stream=Files.OpenScopedRead(root,entry.FullName);
-                    var item=JsonSerializer.Deserialize<TemporalSummary>(stream,SnapshotOptions);
-                    if(ValidTemporal(item))result.Add(item!);
+                    if(stream.Length>32768)continue;
+                    byte[] payload=new byte[(int)stream.Length];stream.ReadExactly(payload);
+                    if(stream.ReadByte()!=-1)continue;
+                    var item=JsonSerializer.Deserialize<TemporalSummary>(payload,SnapshotOptions);
+                    if(ValidTemporal(item)&&entry.Name==prefix+item!.CaptureId.ToString("N")+".hbtem")result.Add(item);
                 }
-                catch(Exception e) when(e is JsonException or IOException or UnauthorizedAccessException){}
+                catch(Exception e) when(e is JsonException or IOException or UnauthorizedAccessException or InvalidDataException){}
         return [..result];
     }
     private async Task Write()
@@ -247,8 +296,7 @@ public sealed class Observations : IAsyncDisposable
                     long priorBytes = existing.Exists ? existing.Length : 0;
                     if (existing.Exists && ReadSample(existing, out _) is { } valid && valid.Key == item.Key) continue;
                     byte[] data = JsonSerializer.SerializeToUtf8Bytes(item);
-                    if (new DriveInfo(Path.GetPathRoot(root)!).AvailableFreeSpace < 64_000_000 ||
-                        new DirectoryInfo(root).EnumerateFiles("*.hbobs").Where(f=>SnapshotName.IsMatch(f.Name) && f.LinkTarget==null).Sum(f => f.Length) - priorBytes + data.Length > limit)
+                    if (!CanWrite(data.Length,priorBytes))
                     { Interlocked.Increment(ref dropped); continue; }
                     string part=file+"."+Guid.NewGuid().ToString("N")+".hbpart";
                     bool own=false;
@@ -333,7 +381,7 @@ public sealed class Observations : IAsyncDisposable
         {
             foreach (var file in new DirectoryInfo(directory).EnumerateFiles("*.hbobs").Concat(new DirectoryInfo(directory).EnumerateFiles("*.hbtem")))
             {
-                if (file.LinkTarget != null || !(SnapshotName.IsMatch(file.Name) || TemporalName.IsMatch(file.Name))) continue;
+                if (!Managed(file)) continue;
                 count++; bytes += file.Length;
                 if (clear) file.Delete();
             }
@@ -345,7 +393,7 @@ public sealed class Observations : IAsyncDisposable
     {
         using (Enter(root))
             foreach(var file in new DirectoryInfo(root).EnumerateFiles(prefix+"*"))
-                if(file.LinkTarget==null && (SnapshotName.IsMatch(file.Name)||TemporalName.IsMatch(file.Name)))File.Delete(file.FullName);
+                if(Managed(file))File.Delete(file.FullName);
     }
     public async ValueTask DisposeAsync()
     {

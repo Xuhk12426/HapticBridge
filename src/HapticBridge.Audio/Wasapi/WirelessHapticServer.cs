@@ -790,7 +790,7 @@ public sealed class WirelessHapticServer : IAsyncDisposable
             {
                 if (renderer == null) return;
                 var spatialEvent = renderer.Render(pcm,generated,events,now);
-                Samples?.Offer(renderer.Features,pcm,now,events);
+                Samples?.Offer(renderer.Features,pcm,now,events,renderer.FineFeatures);
                 lock (hapticGate)
                 {
                     if (!(_nativePriority=priority.Active(Environment.TickCount64)) && !diagnosticsOwnOutput)
