@@ -770,6 +770,26 @@ public sealed class WirelessHapticServer : IAsyncDisposable
             byte[] packet = NewAudioPacket();
             int offset = 16;
             var continuity = new WasapiPacketContinuity();
+            var eventClock = new EventClock(renderer == null ? null : Integrated, (pcm, events, now) =>
+            {
+                if (renderer == null) return;
+                var spatialEvent = renderer.Render(pcm,generated,events,now);
+                Samples?.Offer(renderer.Features,pcm,now,events);
+                lock (hapticGate)
+                {
+                    if (!(_nativePriority=priority.Active(Environment.TickCount64)) && !diagnosticsOwnOutput)
+                    {
+                        Observations?.Observe(spatialEvent);
+                        var frame = new byte[timed ? 977 : 976];
+                        BinaryPrimitives.WriteInt64BigEndian(frame, sequence++);
+                        BinaryPrimitives.WriteInt64BigEndian(frame.AsSpan(8), clock.ElapsedMilliseconds);
+                        MemoryMarshal.AsBytes(generated.AsSpan()).CopyTo(frame.AsSpan(16));
+                        queue.Writer.TryWrite(frame);
+                    }
+                }
+            });
+            using var ticks = CancellationTokenSource.CreateLinkedTokenSource(session.Token);
+            var eventsTask = eventClock.Run(ticks.Token);
             _listeningError = null;
             try
             {
@@ -784,6 +804,7 @@ public sealed class WirelessHapticServer : IAsyncDisposable
             catch (Exception error) when (error is IOException or NotSupportedException or ArgumentException or
                 InvalidOperationException or System.Runtime.InteropServices.COMException)
             { _listeningError = error.Message; }
+            finally { ticks.Cancel(); await eventsTask.ConfigureAwait(false); }
 
             void Copy(HapticPcmFormat format, HapticPcmPacket info, ReadOnlySpan<byte> stereo)
             {
@@ -802,23 +823,7 @@ public sealed class WirelessHapticServer : IAsyncDisposable
                     BinaryPrimitives.WriteInt64BigEndian(packet.AsSpan(8), clock.ElapsedMilliseconds);
                     if (renderer is not null)
                     {
-                        long now=Environment.TickCount64;
-                        var pcm=MemoryMarshal.Cast<byte,short>(packet.AsSpan(16));
-                        var events = Integrated is {} live ? live.Drain() : default;
-                        var spatialEvent = renderer.Render(pcm,generated,events,now);
-                        Samples?.Offer(renderer.Features,pcm,now,events);
-                        lock (hapticGate)
-                        {
-                            if (!(_nativePriority=priority.Active(Environment.TickCount64)) && !diagnosticsOwnOutput)
-                            {
-                                Observations?.Observe(spatialEvent);
-                                var frame = new byte[timed ? 977 : 976];
-                                BinaryPrimitives.WriteInt64BigEndian(frame, sequence++);
-                                BinaryPrimitives.WriteInt64BigEndian(frame.AsSpan(8), clock.ElapsedMilliseconds);
-                                MemoryMarshal.AsBytes(generated.AsSpan()).CopyTo(frame.AsSpan(16));
-                                queue.Writer.TryWrite(frame);
-                            }
-                        }
+                        eventClock.Submit(MemoryMarshal.Cast<byte, short>(packet.AsSpan(16)), Environment.TickCount64);
                     }
                     if (ListeningEndpoint is not null || (TestListeningCapture is not null && SpatialEndpoint is null))
                         audioFrames.Writer.TryWrite(packet);

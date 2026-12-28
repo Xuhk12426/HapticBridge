@@ -36,6 +36,13 @@ public static partial class WasapiTestSignal
         var engine = new SpatialEngine(profile);
         short[] block = new short[480];
         int offset = 0;
+        var clock = new EventClock(live, (input, events, now) =>
+        {
+            short[] samples = new short[480];
+            engine.Render(input, samples, events, now);
+            observations?.Offer(engine.Features, input, now, events);
+            frames.Writer.TryWrite(samples);
+        });
         HapticPcmHandler handler = (format, packet, bytes) =>
         {
             if (packet.Flags.HasFlag(WasapiCaptureFlags.Discontinuity)) offset = 0;
@@ -45,12 +52,7 @@ public static partial class WasapiTestSignal
                     WirelessHapticServer.QuantizeFloat(MemoryMarshal.Read<float>(bytes[i..])) : MemoryMarshal.Read<short>(bytes[i..]);
                 if (offset < 480) continue;
                 offset = 0;
-                long now = Environment.TickCount64;
-                short[] samples = new short[480];
-                var events = live == null ? default : live.Drain();
-                engine.Render(block, samples, events, now);
-                observations?.Offer(engine.Features, block, now, events);
-                frames.Writer.TryWrite(samples);
+                clock.Submit(block, Environment.TickCount64);
             }
         };
         var capture = gamePid is int pid ? ProcessLoopback.Run(pid, handler, session.Token) :
@@ -77,8 +79,9 @@ public static partial class WasapiTestSignal
                 return length;
             };
         }, session.Token);
+        var eventsTask = clock.Run(session.Token);
         await Task.WhenAny(capture, render, monitor);
         session.Cancel();
-        await Task.WhenAll(capture, render, monitor);
+        await Task.WhenAll(capture, render, monitor, eventsTask);
     }
 }

@@ -43,6 +43,28 @@ internal static class LiveAdapterTests
                 await Task.Delay(10);
                 found = live.Drain().ToArray();
             }
+            var engine = new SpatialEngine(SpatialProfile.Universal);
+            int callbacks = 0, peak = 0;
+            var clock = new EventClock(live, (input, events, now) =>
+            {
+                callbacks++;
+                var output = new short[480];
+                engine.Render(input, output, events, now);
+                peak = Math.Max(peak, DiagnosticLab.Peaks(output).Right);
+            });
+            await File.AppendAllTextAsync(log, "ACTION[Server]: HB_CUE_V1 1.00000\n");
+            for (int n = 0; n < 100 && peak == 0; n++)
+            {
+                await Task.Delay(10);
+                clock.Tick(Environment.TickCount64);
+            }
+            Check(peak > 0, "event clock drives silence without capture packets");
+            long stamp = Environment.TickCount64;
+            clock.Submit(new short[480], stamp);
+            int before = callbacks;
+            clock.Tick(stamp + 5);
+            clock.Tick(stamp + 500);
+            Check(callbacks == before, "no duplicate while audio active or after release");
             cancel.Cancel();
             try { await follower; } catch (OperationCanceledException) { }
             Check(found.Length == 1 && found[0].Id == "player.orientation", "wait for and tail a fresh server log");

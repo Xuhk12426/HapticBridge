@@ -84,3 +84,52 @@ public sealed class NativePriority
         return Active(now);
     }
 }
+
+// WASAPI may stop returning packets for a silent game. Keep an event and its release
+// audible to the haptic sink even then, without feeding silence to the listening stream.
+public sealed class EventClock(LiveDig? feed, EventClock.Block render)
+{
+    public delegate void Block(ReadOnlySpan<short> input, ReadOnlySpan<Emitter> events, long now);
+    private readonly short[] silence = new short[480];
+    private long lastAudio = long.MinValue, tail;
+    private int rendering;
+
+    public void Submit(ReadOnlySpan<short> input, long now)
+    {
+        if (feed == null) { render(input, [], now); return; }
+        Volatile.Write(ref lastAudio, now);
+        Dispatch(input, now, false);
+    }
+
+    public void Tick(long now)
+    {
+        if (feed == null || Volatile.Read(ref lastAudio) > now - 15) return;
+        Dispatch(silence, now, true);
+    }
+
+    private void Dispatch(ReadOnlySpan<short> input, long now, bool synthetic)
+    {
+        // Neither producer may wait for the other on the audio path.
+        if (Interlocked.Exchange(ref rendering, 1) != 0) return;
+        try
+        {
+            if (synthetic && Volatile.Read(ref lastAudio) > now - 15) return;
+            var events = feed!.Drain();
+            foreach (var e in events)
+                if (e.Level > 0) tail = now + 350;
+            if (!synthetic || events.Length > 0 || now < tail) render(input, events, now);
+        }
+        finally { Volatile.Write(ref rendering, 0); }
+    }
+
+    public async Task Run(CancellationToken stop)
+    {
+        if (feed == null) return;
+        using var timer = new PeriodicTimer(TimeSpan.FromMilliseconds(5));
+        try
+        {
+            while (await timer.WaitForNextTickAsync(stop).ConfigureAwait(false)) Tick(Environment.TickCount64);
+        }
+        catch (OperationCanceledException) when (stop.IsCancellationRequested) { }
+    }
+}
