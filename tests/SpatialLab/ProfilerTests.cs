@@ -4,189 +4,190 @@ using HapticBridge.Core.Spatial;
 
 internal static class ProfilerTests
 {
-    private static void Check(bool condition,string message)
+    private static void Check(bool condition, string message)
     {
-        if(!condition)throw new Exception("Profiler test: "+message);
+        if (!condition) throw new Exception("Profiler test: " + message);
     }
-    private static string Plan(string skill="routing",string first="inventory",string second="spectrum") =>
-        JsonSerializer.Serialize(new{first,second,skill});
-    private static string Edit(int index=5,string source="Air",string match="Impact",int voice=2,double minimum=.3,double threshold=.008,double attackMs=2,double releaseMs=18) =>
-        JsonSerializer.Serialize(new{index,source,match,voice,minimum,threshold,attackMs,releaseMs});
+    private static string Plan(string skill = "routing", string first = "inventory", string second = "spectrum") =>
+        JsonSerializer.Serialize(new { first, second, skill });
+    private static string Edit(int index = 5, string source = "Air", string match = "Impact", int voice = 2, double minimum = .3, double threshold = .008, double attackMs = 2, double releaseMs = 18) =>
+        JsonSerializer.Serialize(new { index, source, match, voice, minimum, threshold, attackMs, releaseMs });
 
     private sealed class FakeWorker(params string[] responses) : IProfilerWorker
     {
         private int next;
-        public long PeakBytes=>123456;
-        public bool Started,Disposed;
-        public List<string> Evidence {get;}=[];
-        public Task Start(string directory,CancellationToken stop)
+        public long PeakBytes => 123456;
+        public bool Started, Disposed;
+        public List<string> Evidence { get; } = [];
+        public Task Start(string directory, CancellationToken stop)
         {
-            stop.ThrowIfCancellationRequested();Started=true;return Task.CompletedTask;
+            stop.ThrowIfCancellationRequested(); Started = true; return Task.CompletedTask;
         }
-        public Task<string> Ask(string system,string evidence,object schema,CancellationToken stop)
+        public Task<string> Ask(string system, string evidence, object schema, CancellationToken stop)
         {
             stop.ThrowIfCancellationRequested();
-            Check(system.Contains("typed tool call",StringComparison.OrdinalIgnoreCase),"master skill is supplied to each call");
+            Check(system.Contains("typed tool call", StringComparison.OrdinalIgnoreCase), "master skill is supplied to each call");
             Evidence.Add(evidence);
-            if(next>=responses.Length)throw new Exception("Unexpected additional model turn");
+            if (next >= responses.Length) throw new Exception("Unexpected additional model turn");
             return Task.FromResult(responses[next++]);
         }
-        public ValueTask DisposeAsync(){Disposed=true;return ValueTask.CompletedTask;}
-        public int Calls=>next;
+        public ValueTask DisposeAsync() { Disposed = true; return ValueTask.CompletedTask; }
+        public int Calls => next;
     }
 
-    private static Game MakeGame(string root,string name="fixture.exe",string contents="fixture build one")
+    private static Game MakeGame(string root, string name = "fixture.exe", string contents = "fixture build one")
     {
         Directory.CreateDirectory(root);
-        string exe=Path.Combine(root,name);
-        File.WriteAllText(exe,contents);
-        File.WriteAllText(Path.Combine(root,"audio.bank"),"metadata only");
-        File.WriteAllBytes(Path.Combine(root,"hit.wav"),[0x52,0x49,0x46,0x46]);
+        string exe = Path.Combine(root, name);
+        File.WriteAllText(exe, contents);
+        File.WriteAllText(Path.Combine(root, "audio.bank"), "metadata only");
+        File.WriteAllBytes(Path.Combine(root, "hit.wav"), [0x52, 0x49, 0x46, 0x46]);
         return Game.Manual(exe);
     }
 
-    private static Feature[] Bands(double flux=.2,double pan=.5) => [
+    private static Feature[] Bands(double flux = .2, double pan = .5) => [
         new(.4,pan,.8,.9,flux,Sound.Impact),new(.2,pan,.6,.8,.05,Sound.Impact),
         new(.1,0,.3,.5,.02,Sound.Ambient),new(.05,0,.1,.2,.01,Sound.Bright)];
-    private static short[] Pcm(short level=1200)
+    private static short[] Pcm(short level = 1200)
     {
-        var x=new short[480];for(int i=0;i<x.Length;i+=2){x[i]=level;x[i+1]=(short)-level;}return x;
+        var x = new short[480]; for (int i = 0; i < x.Length; i += 2) { x[i] = level; x[i + 1] = (short)-level; }
+        return x;
     }
-    private static async Task AddObservation(string root,Game game,int n=0)
+    private static async Task AddObservation(string root, Game game, int n = 0)
     {
-        await using var cache=new Observations(Path.Combine(root,"cache"),game);
-        cache.Offer(Bands(.2,.5+n*.4),Pcm((short)(1200+n)),n*1000L+1);
+        await using var cache = new Observations(Path.Combine(root, "cache"), game);
+        cache.Offer(Bands(.2, .5 + n * .4), Pcm((short)(1200 + n)), n * 1000L + 1);
     }
 
     public static async Task Run()
     {
-        string root=Directory.CreateTempSubdirectory("hb-profiler-tests-").FullName;
+        string root = Directory.CreateTempSubdirectory("hb-profiler-tests-").FullName;
         try
         {
-            await InitialIncrementalAndRecovery(Path.Combine(root,"workflow"));
-            await FailureCheckpointAndResume(Path.Combine(root,"resume"));
-            await CancellationAndGate(Path.Combine(root,"cancel"));
-            ObservationQuotas(Path.Combine(root,"quota"));
-            ProcessDetection(Path.Combine(root,"process"));
+            await InitialIncrementalAndRecovery(Path.Combine(root, "workflow"));
+            await FailureCheckpointAndResume(Path.Combine(root, "resume"));
+            await CancellationAndGate(Path.Combine(root, "cancel"));
+            ObservationQuotas(Path.Combine(root, "quota"));
+            ProcessDetection(Path.Combine(root, "process"));
             Console.WriteLine("PASS profiler tests: typed multi-turn initial and incremental workflows, replay feedback, checkpoint recovery, cancellation, cache quota and process exclusion");
         }
-        finally { Directory.Delete(root,true); }
+        finally { Directory.Delete(root, true); }
     }
 
     private static async Task InitialIncrementalAndRecovery(string root)
     {
         Directory.CreateDirectory(root);
-        var game=MakeGame(Path.Combine(root,"game"));
-        await AddObservation(root,game);
-        var initial=new FakeWorker(Plan(),Edit(voice:99),Edit(voice:1),"{\"action\":\"activate\"}");
-        var progress=new List<string>();
-        var profiler=new Profiler(root,game,"not-used-by-mock",progress.Add,()=>initial);
-        var candidate=await profiler.Run(default);
-        Check(initial.Started&&initial.Disposed&&initial.Calls==4,"initial worker lifetime and multi-turn calls");
-        Check(candidate.Version==2&&candidate.GameId==game.Id&&candidate.Build==game.Build,"validated profile identity committed");
-        Check(candidate.Graph!.Routes.Length==6,"agent appended a non-gain graph route");
-        Check(progress.Any(x=>x.Contains("Retrieved routing")),"relevant skill retrieval is surfaced");
-        Check(initial.Evidence.Any(x=>x.Contains("inventory ")&&x.Contains(".bank")),"agent sees scoped bank metadata");
-        Check(initial.Evidence.Any(x=>x.Contains("Rejected ")&&x.Contains("voice index")),"validation failure is returned to the agent for correction");
-        Check(initial.Evidence.Any(x=>x.Contains("Independent feedback")&&x.Contains("pass attack")),"production replay and independent validation feedback reaches agent");
-        Check(File.Exists(Path.Combine(root,game.Id+".json")),"active profile durably saved");
-        Check(File.Exists(Path.Combine(root,game.Id+".knowledge")),"compact learned decision persisted");
-        Check(!File.Exists(Path.Combine(root,game.Id+".checkpoint")),"successful checkpoint removed");
-        Check(!Directory.EnumerateFiles(Path.Combine(root,"cache"),"*.hbobs").Any(),"processed observation removed only after commit");
+        var game = MakeGame(Path.Combine(root, "game"));
+        await AddObservation(root, game);
+        var initial = new FakeWorker(Plan(), Edit(voice: 99), Edit(voice: 1), "{\"action\":\"activate\"}");
+        var progress = new List<string>();
+        var profiler = new Profiler(root, game, "not-used-by-mock", progress.Add, () => initial);
+        var candidate = await profiler.Run(default);
+        Check(initial.Started && initial.Disposed && initial.Calls == 4, "initial worker lifetime and multi-turn calls");
+        Check(candidate.Version == 2 && candidate.GameId == game.Id && candidate.Build == game.Build, "validated profile identity committed");
+        Check(candidate.Graph!.Routes.Length == 6, "agent appended a non-gain graph route");
+        Check(progress.Any(x => x.Contains("Retrieved routing")), "relevant skill retrieval is surfaced");
+        Check(initial.Evidence.Any(x => x.Contains("inventory ") && x.Contains(".bank")), "agent sees scoped bank metadata");
+        Check(initial.Evidence.Any(x => x.Contains("Rejected ") && x.Contains("voice index")), "validation failure is returned to the agent for correction");
+        Check(initial.Evidence.Any(x => x.Contains("Independent feedback") && x.Contains("pass attack")), "production replay and independent validation feedback reaches agent");
+        Check(File.Exists(Path.Combine(root, game.Id + ".json")), "active profile durably saved");
+        Check(File.Exists(Path.Combine(root, game.Id + ".knowledge")), "compact learned decision persisted");
+        Check(!File.Exists(Path.Combine(root, game.Id + ".checkpoint")), "successful checkpoint removed");
+        Check(!Directory.EnumerateFiles(Path.Combine(root, "cache"), "*.hbobs").Any(), "processed observation removed only after commit");
 
         // Simulate a crash orphan and verify startup cleanup while retaining useful bounded observations.
-        string cacheRoot=Path.Combine(root,"cache");
-        File.WriteAllText(Path.Combine(cacheRoot,"orphan.hbpart"),"partial");
-        await AddObservation(root,game,1);
-        Check(!File.Exists(Path.Combine(cacheRoot,"orphan.hbpart")),"startup recovers interrupted observation writes");
-        var incremental=new FakeWorker(Plan("acoustics","spectrum","inventory"),Edit(index:5,source:"Air",match:"Impact",voice:1,threshold:.03),"{\"action\":\"activate\"}");
-        await new Profiler(root,game,"not-used-by-mock",_=>{},()=>incremental).Run(default);
-        Check(incremental.Evidence[0].Contains("incremental"),"restart recovers initial profiling knowledge");
-        Check(incremental.Evidence[0].Contains("previous"),"prior compact learning is supplied after restart");
-        Check(incremental.Evidence[0].Contains("\"observations\":1"),"new unresolved observation survives restart for incremental processing");
-        Check(incremental.Disposed,"incremental worker is disposed");
-        Check(!Directory.EnumerateFiles(cacheRoot,"*.hbobs").Any(),"incremental commit clears processed observation");
+        string cacheRoot = Path.Combine(root, "cache");
+        File.WriteAllText(Path.Combine(cacheRoot, "orphan.hbpart"), "partial");
+        await AddObservation(root, game, 1);
+        Check(!File.Exists(Path.Combine(cacheRoot, "orphan.hbpart")), "startup recovers interrupted observation writes");
+        var incremental = new FakeWorker(Plan("acoustics", "spectrum", "inventory"), Edit(index: 5, source: "Air", match: "Impact", voice: 1, threshold: .03), "{\"action\":\"activate\"}");
+        await new Profiler(root, game, "not-used-by-mock", _ => { }, () => incremental).Run(default);
+        Check(incremental.Evidence[0].Contains("incremental"), "restart recovers initial profiling knowledge");
+        Check(incremental.Evidence[0].Contains("previous"), "prior compact learning is supplied after restart");
+        Check(incremental.Evidence[0].Contains("\"observations\":1"), "new unresolved observation survives restart for incremental processing");
+        Check(incremental.Disposed, "incremental worker is disposed");
+        Check(!Directory.EnumerateFiles(cacheRoot, "*.hbobs").Any(), "incremental commit clears processed observation");
 
         // A new executable build must not inherit stale profile or learned assumptions.
-        File.WriteAllText(game.Launch!,"fixture build two changed bytes");
-        var updated=Game.Manual(game.Launch!);
-        Check(updated.Id==game.Id&&updated.Build!=game.Build,"fixture models a stable game identity with changed build");
-        var changedBuild=new FakeWorker(Plan("providers","capabilities","inventory"),Edit(index:5,source:"Air",match:"Impact",voice:1),"{\"action\":\"activate\"}");
-        await new Profiler(root,updated,"not-used-by-mock",_=>{},()=>changedBuild).Run(default);
-        Check(changedBuild.Evidence[0].Contains("initial"),"build mismatch starts a fresh initial workflow");
-        Check(changedBuild.Evidence[0].Contains("\"previous\":null"),"build mismatch does not reuse prior knowledge");
+        File.WriteAllText(game.Launch!, "fixture build two changed bytes");
+        var updated = Game.Manual(game.Launch!);
+        Check(updated.Id == game.Id && updated.Build != game.Build, "fixture models a stable game identity with changed build");
+        var changedBuild = new FakeWorker(Plan("providers", "capabilities", "inventory"), Edit(index: 5, source: "Air", match: "Impact", voice: 1), "{\"action\":\"activate\"}");
+        await new Profiler(root, updated, "not-used-by-mock", _ => { }, () => changedBuild).Run(default);
+        Check(changedBuild.Evidence[0].Contains("initial"), "build mismatch starts a fresh initial workflow");
+        Check(changedBuild.Evidence[0].Contains("\"previous\":null"), "build mismatch does not reuse prior knowledge");
         Console.WriteLine("PASS profiler workflow: initial, incremental restart, durable commit, observation cleanup and build invalidation");
     }
 
     private static async Task FailureCheckpointAndResume(string root)
     {
-        Directory.CreateDirectory(root);var game=MakeGame(Path.Combine(root,"game"));
-        var stopped=new FakeWorker(Plan(),Edit(voice:1),"{\"action\":\"stop\"}");
-        bool interrupted=false;
-        try{await new Profiler(root,game,"unused",_=>{},()=>stopped).Run(default);}
-        catch(OperationCanceledException){interrupted=true;}
-        Check(interrupted&&stopped.Disposed,"agent stop ends job and releases worker");
-        Check(File.Exists(Path.Combine(root,game.Id+".checkpoint")),"failed candidate checkpoint retained");
-        Check(!File.Exists(Path.Combine(root,game.Id+".json")),"failed candidate cannot replace active profile");
-        var resumed=new FakeWorker(Plan(),Edit(index:5,source:"Air",match:"Impact",voice:1,threshold:.03),"{\"action\":\"activate\"}");
-        await new Profiler(root,game,"unused",_=>{},()=>resumed).Run(default);
-        Check(resumed.Evidence[0].Contains("resuming"),"checkpoint is offered to resumed session");
-        Check(resumed.Disposed&&File.Exists(Path.Combine(root,game.Id+".json")),"resumed candidate is independently validated and committed");
+        Directory.CreateDirectory(root); var game = MakeGame(Path.Combine(root, "game"));
+        var stopped = new FakeWorker(Plan(), Edit(voice: 1), "{\"action\":\"stop\"}");
+        bool interrupted = false;
+        try { await new Profiler(root, game, "unused", _ => { }, () => stopped).Run(default); }
+        catch (OperationCanceledException) { interrupted = true; }
+        Check(interrupted && stopped.Disposed, "agent stop ends job and releases worker");
+        Check(File.Exists(Path.Combine(root, game.Id + ".checkpoint")), "failed candidate checkpoint retained");
+        Check(!File.Exists(Path.Combine(root, game.Id + ".json")), "failed candidate cannot replace active profile");
+        var resumed = new FakeWorker(Plan(), Edit(index: 5, source: "Air", match: "Impact", voice: 1, threshold: .03), "{\"action\":\"activate\"}");
+        await new Profiler(root, game, "unused", _ => { }, () => resumed).Run(default);
+        Check(resumed.Evidence[0].Contains("resuming"), "checkpoint is offered to resumed session");
+        Check(resumed.Disposed && File.Exists(Path.Combine(root, game.Id + ".json")), "resumed candidate is independently validated and committed");
         Console.WriteLine("PASS profiler recovery: failed candidate retained and resumed safely");
     }
 
     private static async Task CancellationAndGate(string root)
     {
-        Directory.CreateDirectory(root);var game=MakeGame(Path.Combine(root,"game"));
-        var blocked=new BlockingWorker();using var cancel=new CancellationTokenSource();
-        var job=new Profiler(root,game,"unused",_=>{},()=>blocked).Run(cancel.Token);
+        Directory.CreateDirectory(root); var game = MakeGame(Path.Combine(root, "game"));
+        var blocked = new BlockingWorker(); using var cancel = new CancellationTokenSource();
+        var job = new Profiler(root, game, "unused", _ => { }, () => blocked).Run(cancel.Token);
         await blocked.Entered.Task.WaitAsync(TimeSpan.FromSeconds(3));
-        cancel.Cancel();bool wasCancelled=false;
-        try{await job;}catch(OperationCanceledException){wasCancelled=true;}
-        Check(wasCancelled&&blocked.Disposed,"cancellation terminates the worker and cleans it up");
-        Check(!File.Exists(Path.Combine(root,game.Id+".json")),"cancellation leaves no active profile");
+        cancel.Cancel(); bool wasCancelled = false;
+        try { await job; } catch (OperationCanceledException) { wasCancelled = true; }
+        Check(wasCancelled && blocked.Disposed, "cancellation terminates the worker and cleans it up");
+        Check(!File.Exists(Path.Combine(root, game.Id + ".json")), "cancellation leaves no active profile");
 
-        using var gate=new PlayGate();gate.Observe(false);
-        var entered=new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        Task gated=gate.Profile(async token=>{entered.SetResult();await Task.Delay(Timeout.Infinite,token);});
+        using var gate = new PlayGate(); gate.Observe(false);
+        var entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        Task gated = gate.Profile(async token => { entered.SetResult(); await Task.Delay(Timeout.Infinite, token); });
         await entered.Task.WaitAsync(TimeSpan.FromSeconds(3));
         await gate.Barrier();
-        try{await gated;}catch(OperationCanceledException){}
-        Check(gate.Busy,"launch barrier remains closed after cancellation");
+        try { await gated; } catch (OperationCanceledException) { }
+        Check(gate.Busy, "launch barrier remains closed after cancellation");
         gate.Observe(true);
-        Check(gate.Busy,"active game keeps profiling excluded");
+        Check(gate.Busy, "active game keeps profiling excluded");
         Console.WriteLine("PASS profiler lifecycle: cancellation and controlled launch barrier");
     }
 
     private sealed class BlockingWorker : IProfilerWorker
     {
-        public TaskCompletionSource Entered {get;}=new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public TaskCompletionSource Entered { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
         public bool Disposed;
-        public long PeakBytes=>0;
-        public Task Start(string directory,CancellationToken token)=>Task.CompletedTask;
-        public async Task<string> Ask(string system,string evidence,object schema,CancellationToken token)
-        {Entered.SetResult();await Task.Delay(Timeout.Infinite,token);return "{}";}
-        public ValueTask DisposeAsync(){Disposed=true;return ValueTask.CompletedTask;}
+        public long PeakBytes => 0;
+        public Task Start(string directory, CancellationToken token) => Task.CompletedTask;
+        public async Task<string> Ask(string system, string evidence, object schema, CancellationToken token)
+        { Entered.SetResult(); await Task.Delay(Timeout.Infinite, token); return "{}"; }
+        public ValueTask DisposeAsync() { Disposed = true; return ValueTask.CompletedTask; }
     }
 
     private static void ObservationQuotas(string root)
     {
-        Directory.CreateDirectory(root);var game=MakeGame(Path.Combine(root,"game"));
-        string cache=Path.Combine(root,"cache");
+        Directory.CreateDirectory(root); var game = MakeGame(Path.Combine(root, "game"));
+        string cache = Path.Combine(root, "cache");
         Directory.CreateDirectory(cache);
-        File.WriteAllText(Path.Combine(cache,"interrupted.hbpart"),"partial");
-        usingQuota(cache,game);
-        Check(!File.Exists(Path.Combine(cache,"interrupted.hbpart")),"interrupted cache write is cleaned on recovery");
-        Check(Directory.EnumerateFiles(cache,"*.hbobs").Sum(f=>new FileInfo(f).Length)<=128,"global cache limit rejects writes beyond quota");
-        var other=game with{Build=game.Build+"-other"};
-        var reader=new Observations(cache,other);
-        Check(reader.Read().Count==0,"observations are scoped by game build");
+        File.WriteAllText(Path.Combine(cache, "interrupted.hbpart"), "partial");
+        usingQuota(cache, game);
+        Check(!File.Exists(Path.Combine(cache, "interrupted.hbpart")), "interrupted cache write is cleaned on recovery");
+        Check(Directory.EnumerateFiles(cache, "*.hbobs").Sum(f => new FileInfo(f).Length) <= 128, "global cache limit rejects writes beyond quota");
+        var other = game with { Build = game.Build + "-other" };
+        var reader = new Observations(cache, other);
+        Check(reader.Read().Count == 0, "observations are scoped by game build");
         reader.DisposeAsync().AsTask().GetAwaiter().GetResult();
         Console.WriteLine("PASS profiler observations: crash cleanup, quota and build isolation");
-        static void usingQuota(string path,Game target)
+        static void usingQuota(string path, Game target)
         {
-            var cacheWriter=new Observations(path,target,128);
-            for(int i=0;i<20;i++)cacheWriter.Offer(Bands(.2,.2+i*.03),Pcm((short)(1000+i)),i*1000L+1);
+            var cacheWriter = new Observations(path, target, 128);
+            for (int i = 0; i < 20; i++) cacheWriter.Offer(Bands(.2, .2 + i * .03), Pcm((short)(1000 + i)), i * 1000L + 1);
             cacheWriter.DisposeAsync().AsTask().GetAwaiter().GetResult();
         }
     }
@@ -194,16 +195,16 @@ internal static class ProfilerTests
     private static void ProcessDetection(string root)
     {
         Directory.CreateDirectory(root);
-        if(!OperatingSystem.IsLinux()){Console.WriteLine("SKIP Linux executable process fixture on this OS");return;}
-        string exe=Path.Combine(root,"fixture.exe");File.Copy("/bin/sleep",exe);
-        File.SetUnixFileMode(exe,File.GetUnixFileMode("/bin/sleep"));
-        using var process=Process.Start(new ProcessStartInfo(exe,"4"){UseShellExecute=false})!;
-        var game=Game.Manual(exe);var watch=new ProcessWatch();long start=Environment.TickCount64;Game? seen=null;
-        while(Environment.TickCount64-start<2000&&seen==null){seen=watch.Scan([game]);if(seen==null)Thread.Sleep(20);}
-        long delay=Environment.TickCount64-start;
-        if(!process.HasExited)process.Kill();process.WaitForExit();
-        Check(seen?.Id==game.Id,"externally launched process is matched to scoped manual game");
-        Check(delay<2000,"external launch detection delay is bounded and measured");
+        if (!OperatingSystem.IsLinux()) { Console.WriteLine("SKIP Linux executable process fixture on this OS"); return; }
+        string exe = Path.Combine(root, "fixture.exe"); File.Copy("/bin/sleep", exe);
+        File.SetUnixFileMode(exe, File.GetUnixFileMode("/bin/sleep"));
+        using var process = Process.Start(new ProcessStartInfo(exe, "4") { UseShellExecute = false })!;
+        var game = Game.Manual(exe); var watch = new ProcessWatch(); long start = Environment.TickCount64; Game? seen = null;
+        while (Environment.TickCount64 - start < 2000 && seen == null) { seen = watch.Scan([game]); if (seen == null) Thread.Sleep(20); }
+        long delay = Environment.TickCount64 - start;
+        if (!process.HasExited) process.Kill(); process.WaitForExit();
+        Check(seen?.Id == game.Id, "externally launched process is matched to scoped manual game");
+        Check(delay < 2000, "external launch detection delay is bounded and measured");
         Console.WriteLine($"PASS profiler process fixture: external launch detection {delay} ms");
     }
 }

@@ -58,12 +58,12 @@ public static class CompanionGameControl
     private static string SafeText(string value, int limit)
     {
         var text = new StringBuilder();
-        foreach(var rune in (value ?? "").EnumerateRunes())
+        foreach (var rune in (value ?? "").EnumerateRunes())
         {
-            if(Rune.IsControl(rune)) continue;
-            if(rune.Utf8SequenceLength>limit) break;
+            if (Rune.IsControl(rune)) continue;
+            if (rune.Utf8SequenceLength > limit) break;
             text.Append(rune);
-            limit-=rune.Utf8SequenceLength;
+            limit -= rune.Utf8SequenceLength;
         }
         return text.ToString();
     }

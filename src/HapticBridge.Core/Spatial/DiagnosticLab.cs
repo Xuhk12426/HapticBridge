@@ -7,60 +7,60 @@ public static class DiagnosticLab
 {
     public static short[] Wave(string path)
     {
-        using var file=File.OpenRead(path);
-        if(file.Length>5_760_512)throw new InvalidDataException("Use a clip under 30 seconds.");
-        using var reader=new BinaryReader(file);
-        if(reader.ReadUInt32()!=0x46464952)throw new InvalidDataException("Expected RIFF WAV");
-        file.Position=8;
-        if(reader.ReadUInt32()!=0x45564157)throw new InvalidDataException("Expected WAVE");
-        bool pcm=false;
-        while(file.Position+8<=file.Length)
+        using var file = File.OpenRead(path);
+        if (file.Length > 5_760_512) throw new InvalidDataException("Use a clip under 30 seconds.");
+        using var reader = new BinaryReader(file);
+        if (reader.ReadUInt32() != 0x46464952) throw new InvalidDataException("Expected RIFF WAV");
+        file.Position = 8;
+        if (reader.ReadUInt32() != 0x45564157) throw new InvalidDataException("Expected WAVE");
+        bool pcm = false;
+        while (file.Position + 8 <= file.Length)
         {
-            var tag=reader.ReadUInt32();long size=reader.ReadUInt32();
-            long start=file.Position;
-            if(start+size>file.Length)break;
-            if(tag==0x20746d66 && size>=16)
-                pcm=reader.ReadUInt16()==1&&reader.ReadUInt16()==2&&reader.ReadInt32()==48000&&
-                    reader.ReadInt32()==192000&&reader.ReadUInt16()==4&&reader.ReadUInt16()==16;
-            if(tag==0x61746164 && pcm && size>=960 && size%4==0)
-                return MemoryMarshal.Cast<byte,short>(reader.ReadBytes((int)size)).ToArray();
-            file.Position=start+size+(size&1);
+            var tag = reader.ReadUInt32(); long size = reader.ReadUInt32();
+            long start = file.Position;
+            if (start + size > file.Length) break;
+            if (tag == 0x20746d66 && size >= 16)
+                pcm = reader.ReadUInt16() == 1 && reader.ReadUInt16() == 2 && reader.ReadInt32() == 48000 &&
+                    reader.ReadInt32() == 192000 && reader.ReadUInt16() == 4 && reader.ReadUInt16() == 16;
+            if (tag == 0x61746164 && pcm && size >= 960 && size % 4 == 0)
+                return MemoryMarshal.Cast<byte, short>(reader.ReadBytes((int)size)).ToArray();
+            file.Position = start + size + (size & 1);
         }
         throw new InvalidDataException("Use PCM16 stereo 48 kHz WAV.");
     }
-    public static short[] Motion(double hz,bool two)
+    public static short[] Motion(double hz, bool two)
     {
-        var data=new short[48000*6];
-        double phase=0;
-        for(int i=0;i<data.Length;i+=2)
+        var data = new short[48000 * 6];
+        double phase = 0;
+        for (int i = 0; i < data.Length; i += 2)
         {
-            double t=i/(double)data.Length;
-            phase+=Math.Tau*(hz==0?45+160*t:hz)/48000;
-            double sample=Math.Sin(phase)*12000*(.25+.75*t);
-            data[i]=(short)(sample*(1-t));
-            data[i+1]=(short)(sample*t+(two?7500*Math.Sin(Math.Tau*310*i/96000):0));
+            double t = i / (double)data.Length;
+            phase += Math.Tau * (hz == 0 ? 45 + 160 * t : hz) / 48000;
+            double sample = Math.Sin(phase) * 12000 * (.25 + .75 * t);
+            data[i] = (short)(sample * (1 - t));
+            data[i + 1] = (short)(sample * t + (two ? 7500 * Math.Sin(Math.Tau * 310 * i / 96000) : 0));
         }
         return data;
     }
-    public static (short[] Output,string Summary) Render(SpatialProfile profile,short[] source)
+    public static (short[] Output, string Summary) Render(SpatialProfile profile, short[] source)
     {
-        var engine=new SpatialEngine(profile);
-        short[] output=new short[source.Length];
-        int left=0,right=0,limits=0;
-        double confidence=0;
-        var watch=Stopwatch.StartNew();
-        int blocks=source.Length/480;
-        for(int i=0;i<blocks;i++)
+        var engine = new SpatialEngine(profile);
+        short[] output = new short[source.Length];
+        int left = 0, right = 0, limits = 0;
+        double confidence = 0;
+        var watch = Stopwatch.StartNew();
+        int blocks = source.Length / 480;
+        for (int i = 0; i < blocks; i++)
         {
-            var block=output.AsSpan(i*480,480);
-            confidence+=engine.Render(source.AsSpan(i*480,480),block).Confidence;
-            for(int j=0;j<480;j+=2)
+            var block = output.AsSpan(i * 480, 480);
+            confidence += engine.Render(source.AsSpan(i * 480, 480), block).Confidence;
+            for (int j = 0; j < 480; j += 2)
             {
-                int a=Math.Abs((int)block[j]),b=Math.Abs((int)block[j+1]);
-                left=Math.Max(left,a);right=Math.Max(right,b);
-                if(Math.Max(a,b)>0&&Math.Max(a,b)>=(int)(16000*profile.Strength))limits++;
+                int a = Math.Abs((int)block[j]), b = Math.Abs((int)block[j + 1]);
+                left = Math.Max(left, a); right = Math.Max(right, b);
+                if (Math.Max(a, b) > 0 && Math.Max(a, b) >= (int)(16000 * profile.Strength)) limits++;
             }
         }
-        return(output,$"v{profile.Version} · L {left} R {right} · {limits} limited frames · confidence {confidence/blocks:F2} · {watch.Elapsed.TotalMicroseconds/blocks:F1} µs/block");
+        return (output, $"v{profile.Version} · L {left} R {right} · {limits} limited frames · confidence {confidence / blocks:F2} · {watch.Elapsed.TotalMicroseconds / blocks:F1} µs/block");
     }
 }

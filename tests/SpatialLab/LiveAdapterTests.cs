@@ -103,11 +103,11 @@ internal static class LiveAdapterTests
             Check(!mods.EnumerateFileSystemInfos().Any(), "remove only owned adapter files");
             if (!OperatingSystem.IsWindows())
             {
-                string outside=Path.Combine(donor.FullName,".hb-previous");
-                File.WriteAllText(outside,v1);
-                Directory.CreateSymbolicLink(target,donor.FullName);
-                try { DigAdapter.Manage(migration.FullName,"recover"); throw new Exception("Linked recovery accepted"); }
-                catch(IOException) { Check(File.Exists(outside),"recovery must not touch linked sidecars"); }
+                string outside = Path.Combine(donor.FullName, ".hb-previous");
+                File.WriteAllText(outside, v1);
+                Directory.CreateSymbolicLink(target, donor.FullName);
+                try { DigAdapter.Manage(migration.FullName, "recover"); throw new Exception("Linked recovery accepted"); }
+                catch (IOException) { Check(File.Exists(outside), "recovery must not touch linked sidecars"); }
                 Directory.Delete(target);
             }
         }

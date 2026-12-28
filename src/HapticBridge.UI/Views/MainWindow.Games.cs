@@ -11,318 +11,353 @@ namespace HapticBridge.UI.Views;
 
 public partial class MainWindow
 {
-    private static readonly string SpatialRoot=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-        "HapticBridge","SpatialPrototype");
-    private readonly ProfileStore profiles=new(SpatialRoot);
-    private readonly Catalog catalog=new(SpatialRoot);
-    private readonly PlayGate playGate=new();
-    private readonly CancellationTokenSource gamesStop=new();
-    private readonly SemaphoreSlim switchLock=new(1);
-    private readonly List<Game> library=[Game.Desktop];
-    private Game selectedGame=Game.Desktop;
+    private static readonly string SpatialRoot = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+        "HapticBridge", "SpatialPrototype");
+    private readonly ProfileStore profiles = new(SpatialRoot);
+    private readonly Catalog catalog = new(SpatialRoot);
+    private readonly PlayGate playGate = new();
+    private readonly CancellationTokenSource gamesStop = new();
+    private readonly SemaphoreSlim switchLock = new(1);
+    private readonly List<Game> library = [Game.Desktop];
+    private Game selectedGame = Game.Desktop;
     private string? activeId;
     private CancellationTokenSource? spatialStop;
     private ControllerModeOwnership.Lease? localOwner;
     private int? detectedPid;
     private Game? detectedGame;
-    private Task? localOutput,followLog;
-    private string libraryStatus="Scanning…";
+    private Task? localOutput, followLog;
+    private string libraryStatus = "Scanning…";
     private Action? refreshGames;
-    private sealed record Preference(bool Enabled,bool Local,bool Collect,string? Log,double? Strength);
-    private static string PrefPath(Game g)=>Path.Combine(SpatialRoot,g.Id+".settings");
-    private static Preference Pref(Game g)=>Files.Load<Preference>(PrefPath(g))??new(false,false,false,null,null);
+    private sealed record Preference(bool Enabled, bool Local, bool Collect, string? Log, double? Strength);
+    private static string PrefPath(Game g) => Path.Combine(SpatialRoot, g.Id + ".settings");
+    private static Preference Pref(Game g) => Files.Load<Preference>(PrefPath(g)) ?? new(false, false, false, null, null);
     private SpatialProfile Compatible(Game g)
     {
-        var p=profiles.Load(g.Id);
-        if(p==null)return SpatialProfile.Universal;
-        if((p.GameId!=null&&p.GameId!=g.Id)||(p.Build!=null&&p.Build!=g.Build))
+        var p = profiles.Load(g.Id);
+        if (p == null) return SpatialProfile.Universal;
+        if ((p.GameId != null && p.GameId != g.Id) || (p.Build != null && p.Build != g.Build))
             throw new InvalidDataException("Game build changed. Set up again or restore a compatible profile.");
         return p;
     }
     private async void StartLibrary()
     {
         ConnectCatalog();
-        var watch=new ProcessWatch();
+        var watch = new ProcessWatch();
         try
         {
-            var games=await Task.Run(()=>catalog.Manual().Concat(GameLibrary.Steam(
-                Microsoft.Win32.Registry.GetValue(@"HKEY_CURRENT_USER\Software\Valve\Steam","SteamPath","") as string??""))
+            var games = await Task.Run(() => catalog.Manual().Concat(GameLibrary.Steam(
+                Microsoft.Win32.Registry.GetValue(@"HKEY_CURRENT_USER\Software\Valve\Steam", "SteamPath", "") as string ?? ""))
                 .Concat(Catalog.Epic(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData),
-                    "Epic","EpicGamesLauncher","Data","Manifests"))).OrderBy(g=>g.Title).ToList());
-            foreach(var g in games)
-                if(!library.Any(x=>x.Id==g.Id || x.Launch!=null&&x.Launch==g.Launch))library.Add(g);
-            libraryStatus="Ready";refreshGames?.Invoke();
+                    "Epic", "EpicGamesLauncher", "Data", "Manifests"))).OrderBy(g => g.Title).ToList());
+            foreach (var g in games)
+                if (!library.Any(x => x.Id == g.Id || x.Launch != null && x.Launch == g.Launch)) library.Add(g);
+            libraryStatus = "Ready"; refreshGames?.Invoke();
         }
-        catch(Exception e){libraryStatus=e.Message;return;}
-        Game? last=null;
-        while(!gamesStop.IsCancellationRequested)
+        catch (Exception e) { libraryStatus = e.Message; return; }
+        Game? last = null;
+        while (!gamesStop.IsCancellationRequested)
         {
             try
             {
-                var copy=library.ToArray();
-                var running=await Task.Run(()=>watch.Scan(copy));
-                bool remote=WirelessPanel.RemoteActive;
-                playGate.Observe(running!=null||remote);
-                if(last!=running||detectedPid!=watch.SelectedPid)
+                var copy = library.ToArray();
+                var running = await Task.Run(() => watch.Scan(copy));
+                bool remote = WirelessPanel.RemoteActive;
+                playGate.Observe(running != null || remote);
+                if (last != running || detectedPid != watch.SelectedPid)
                 {
-                    detectedPid=watch.SelectedPid;detectedGame=last=running;
-                    if(running!=null && Pref(running).Enabled)await Activate(running);
-                    else if(activeId!=null && activeId!="desktop")await Activate(Game.Desktop);
+                    detectedPid = watch.SelectedPid; detectedGame = last = running;
+                    if (running != null && Pref(running).Enabled) await Activate(running);
+                    else if (activeId != null && activeId != "desktop") await Activate(Game.Desktop);
                 }
             }
-            catch(Exception e){playGate.Observe(true);libraryStatus=e.Message;}
+            catch (Exception e) { playGate.Observe(true); libraryStatus = e.Message; }
             await Task.Delay(400);
         }
     }
     private async Task EndSpatial()
     {
         spatialStop?.Cancel();
-        foreach(var task in new[]{localOutput,followLog})
+        foreach (var task in new[] { localOutput, followLog })
         {
-            if(task==null)continue;
-            try{await task;}catch(OperationCanceledException){}catch(Exception e){libraryStatus=e.Message;}
+            if (task == null) continue;
+            try { await task; } catch (OperationCanceledException) { } catch (Exception e) { libraryStatus = e.Message; }
         }
-        localOutput=followLog=null;
-        localOwner?.Dispose();localOwner=null;WirelessPanel.GamePid=null;
-        spatialStop?.Dispose();spatialStop=null;
-        if(WirelessPanel.Samples!=null)await WirelessPanel.Samples.DisposeAsync();
-        WirelessPanel.Samples=null;
-        WirelessPanel.DigFeed=null;
-        WirelessPanel.NextSpatial=null;
-        WirelessPanel.ObserveGame=null;
-        activeId=null;
+        localOutput = followLog = null;
+        localOwner?.Dispose(); localOwner = null; WirelessPanel.GamePid = null;
+        spatialStop?.Dispose(); spatialStop = null;
+        if (WirelessPanel.Samples != null) await WirelessPanel.Samples.DisposeAsync();
+        WirelessPanel.Samples = null;
+        WirelessPanel.DigFeed = null;
+        WirelessPanel.NextSpatial = null;
+        WirelessPanel.ObserveGame = null;
+        activeId = null;
     }
     private async Task Activate(Game g)
     {
         await switchLock.WaitAsync();
         try
         {
-            if(gamesStop.IsCancellationRequested)return;
-            var pref=Pref(g);
+            if (gamesStop.IsCancellationRequested) return;
+            var pref = Pref(g);
             // Never collect an idle desktop mix on behalf of a game that is not running.
-            if(g!=Game.Desktop && detectedGame!=g)return;
-            bool restart=WirelessPanel.NextSpatial!=null || pref.Enabled&&!pref.Local;
+            if (g != Game.Desktop && detectedGame != g) return;
+            bool restart = WirelessPanel.NextSpatial != null || pref.Enabled && !pref.Local;
             await EndSpatial();
-            if(pref.Enabled)
+            if (pref.Enabled)
             {
-                if(g.Id.StartsWith("local-")&&Game.Manual(g.Launch!).Build!=g.Build)
+                if (g.Id.StartsWith("local-") && Game.Manual(g.Launch!).Build != g.Build)
                     throw new InvalidOperationException("Game updated. Re-add the executable and verify the profile.");
-                if(detectedGame==g && OperatingSystem.IsWindowsVersionAtLeast(10,0,20348))
-                    WirelessPanel.GamePid=detectedPid;
-                var p=Compatible(g);
-                p=p with {Strength=pref.Strength??Pref(Game.Desktop).Strength??p.Strength};
+                if (detectedGame == g && OperatingSystem.IsWindowsVersionAtLeast(10, 0, 20348))
+                    WirelessPanel.GamePid = detectedPid;
+                var p = Compatible(g);
+                p = p with { Strength = pref.Strength ?? Pref(Game.Desktop).Strength ?? p.Strength };
                 p.Validate();
-                spatialStop=CancellationTokenSource.CreateLinkedTokenSource(gamesStop.Token);
-                if(pref.Log!=null)
+                spatialStop = CancellationTokenSource.CreateLinkedTokenSource(gamesStop.Token);
+                if (pref.Log != null)
                 {
-                    WirelessPanel.DigFeed=new LiveDig();
-                    followLog=WirelessPanel.DigFeed.Follow(pref.Log,spatialStop.Token);
+                    WirelessPanel.DigFeed = new LiveDig();
+                    followLog = WirelessPanel.DigFeed.Follow(pref.Log, spatialStop.Token);
                 }
-                if(pref.Collect)
+                if (pref.Collect)
                 {
-                    WirelessPanel.Samples=new Observations(Path.Combine(SpatialRoot,"cache"),g);
-                    WirelessPanel.ObserveGame=g.Id;
+                    WirelessPanel.Samples = new Observations(Path.Combine(SpatialRoot, "cache"), g);
+                    WirelessPanel.ObserveGame = g.Id;
                 }
-                if(pref.Local)
+                if (pref.Local)
                 {
-                    if(WirelessPanel.RemoteActive)throw new InvalidOperationException("End wireless play before local output.");
-                    var audio=new WindowsAudioEndpointService();
-                    var endpoint=audio.GetAllRenderEndpoints().Single(x=>x.IsActive&&x.EndpointType==AudioEndpointType.VirtualDualSense);
-                    var source=audio.GetDefaultPlaybackEndpoint()??throw new IOException("No default playback");
-                    localOwner=WirelessPanel.Ownership?.TryAcquire(ControllerMode.NativeDualSense)??throw new InvalidOperationException("Controller busy");
-                    localOutput=WasapiTestSignal.LocalSpatialAsync(source,endpoint.Id,p,WirelessPanel.DigFeed,WirelessPanel.Samples,spatialStop.Token,WirelessPanel.GamePid);
-                    if(localOutput.IsFaulted)await localOutput;
+                    if (WirelessPanel.RemoteActive) throw new InvalidOperationException("End wireless play before local output.");
+                    var audio = new WindowsAudioEndpointService();
+                    var endpoint = audio.GetAllRenderEndpoints().Single(x => x.IsActive && x.EndpointType == AudioEndpointType.VirtualDualSense);
+                    var source = audio.GetDefaultPlaybackEndpoint() ?? throw new IOException("No default playback");
+                    localOwner = WirelessPanel.Ownership?.TryAcquire(ControllerMode.NativeDualSense) ?? throw new InvalidOperationException("Controller busy");
+                    localOutput = WasapiTestSignal.LocalSpatialAsync(source, endpoint.Id, p, WirelessPanel.DigFeed, WirelessPanel.Samples, spatialStop.Token, WirelessPanel.GamePid);
+                    if (localOutput.IsFaulted) await localOutput;
                 }
-                else WirelessPanel.NextSpatial=p;
-                activeId=g.Id;
+                else WirelessPanel.NextSpatial = p;
+                activeId = g.Id;
             }
-            if(restart)await WirelessPanel.Rearm();
+            if (restart) await WirelessPanel.Rearm();
         }
         catch
         {
-            await EndSpatial();await WirelessPanel.Rearm();throw;
+            await EndSpatial(); await WirelessPanel.Rearm(); throw;
         }
-        finally{switchLock.Release();}
+        finally { switchLock.Release(); }
     }
     private async Task Launch(Game game)
     {
-        if(game.Launch==null)throw new InvalidOperationException("Desktop needs no launch");
+        if (game.Launch == null) throw new InvalidOperationException("Desktop needs no launch");
         await playGate.Barrier();
-        bool manual=game.Id.StartsWith("local-");
-        if(manual&&Game.Manual(game.Launch).Build!=game.Build)throw new IOException("Executable changed. Refresh library first.");
-        if(Pref(game).Enabled && detectedGame==game)await Activate(game);
-        using var process=Process.Start(new ProcessStartInfo(game.Launch){UseShellExecute=!manual,
-            WorkingDirectory=manual?game.Folder!:""});
+        bool manual = game.Id.StartsWith("local-");
+        if (manual && Game.Manual(game.Launch).Build != game.Build) throw new IOException("Executable changed. Refresh library first.");
+        if (Pref(game).Enabled && detectedGame == game) await Activate(game);
+        using var process = Process.Start(new ProcessStartInfo(game.Launch)
+        {
+            UseShellExecute = !manual,
+            WorkingDirectory = manual ? game.Folder! : ""
+        });
     }
 
-    private async void OpenGames(object? sender,RoutedEventArgs args)
+    private async void OpenGames(object? sender, RoutedEventArgs args)
     {
-        var dialog=new Window{Title="Game library",Width=680,Height=760,MinHeight=420,MinWidth=380,
-            WindowStartupLocation=WindowStartupLocation.CenterOwner};
-        var search=new TextBox{PlaceholderText="Find a Steam, Epic or local game"};
-        var list=new ListBox{Height=165};
-        TextBlock Label(string text="")=>new(){Text=text,TextWrapping=TextWrapping.Wrap};
-        var title=Label();title.FontSize=21;
-        var status=Label();var runtime=Label();
-        var mode=new ComboBox{ItemsSource=new[]{"Native / conventional","Automatic · wireless","Universal stereo · wireless",
-            "Spatial · local four-channel endpoint"},SelectedIndex=0,HorizontalAlignment=HorizontalAlignment.Stretch};
-        var level=Label();
-        var strength=new Slider{Minimum=0,Maximum=100,Value=35};
-        var inherit=new CheckBox{Content="Use Desktop strength"};
-        var collect=new CheckBox{Content="Keep short stereo attack samples locally (may include speech)"};
-        var phones=WirelessPanel.Phones.ToArray();
-        var picker=new ComboBox{ItemsSource=phones.Select(p=>p.Name).ToList(),PlaceholderText="Paired phone"};
-        var log=Label();
-        string? logPath=null;
-        var main=new WrapPanel();var advanced=new WrapPanel();
+        var dialog = new Window
+        {
+            Title = "Game library",
+            Width = 680,
+            Height = 760,
+            MinHeight = 420,
+            MinWidth = 380,
+            WindowStartupLocation = WindowStartupLocation.CenterOwner
+        };
+        var search = new TextBox { PlaceholderText = "Find a Steam, Epic or local game" };
+        var list = new ListBox { Height = 165 };
+        TextBlock Label(string text = "") => new() { Text = text, TextWrapping = TextWrapping.Wrap };
+        var title = Label(); title.FontSize = 21;
+        var status = Label(); var runtime = Label();
+        var mode = new ComboBox
+        {
+            ItemsSource = new[]{"Native / conventional","Automatic · wireless","Universal stereo · wireless",
+            "Spatial · local four-channel endpoint"},
+            SelectedIndex = 0,
+            HorizontalAlignment = HorizontalAlignment.Stretch
+        };
+        var level = Label();
+        var strength = new Slider { Minimum = 0, Maximum = 100, Value = 35 };
+        var inherit = new CheckBox { Content = "Use Desktop strength" };
+        var collect = new CheckBox { Content = "Keep short stereo attack samples locally (may include speech)" };
+        var phones = WirelessPanel.Phones.ToArray();
+        var picker = new ComboBox { ItemsSource = phones.Select(p => p.Name).ToList(), PlaceholderText = "Paired phone" };
+        var log = Label();
+        string? logPath = null;
+        var main = new WrapPanel(); var advanced = new WrapPanel();
         void Refresh()
         {
-            var filtered=library.Where(g=>g.Title.Contains(search.Text??"",StringComparison.OrdinalIgnoreCase)).ToList();
-            list.ItemsSource=filtered;
-            list.SelectedItem=filtered.FirstOrDefault(g=>g.Id==selectedGame.Id)??filtered.FirstOrDefault();
+            var filtered = library.Where(g => g.Title.Contains(search.Text ?? "", StringComparison.OrdinalIgnoreCase)).ToList();
+            list.ItemsSource = filtered;
+            list.SelectedItem = filtered.FirstOrDefault(g => g.Id == selectedGame.Id) ?? filtered.FirstOrDefault();
         }
-        refreshGames=Refresh;
-        search.TextChanged+=(_,_)=>Refresh();
-        var remove=new CheckBox{Content="Allow deleting selected profile, settings and rollback"};
+        refreshGames = Refresh;
+        search.TextChanged += (_, _) => Refresh();
+        var remove = new CheckBox { Content = "Allow deleting selected profile, settings and rollback" };
         void Select(Game game)
         {
-            remove.IsChecked=false;
-            selectedGame=game;
-            title.Text=game.Title;
+            remove.IsChecked = false;
+            selectedGame = game;
+            title.Text = game.Title;
             try
             {
-                var pref=Pref(game);
-                mode.SelectedIndex=!pref.Enabled?0:pref.Local?3:pref.Log!=null?1:2;
-                inherit.IsEnabled=game!=Game.Desktop;
-                inherit.IsChecked=game!=Game.Desktop&&pref.Strength==null;
-                strength.Value=100*(pref.Strength??Pref(Game.Desktop).Strength??.35);
-                collect.IsChecked=pref.Collect;
-                logPath=pref.Log;log.Text=logPath??"No game event log attached";
-                var profile=Compatible(game);
-                status.Text=$"Build {game.Build} · "+(profiles.Load(game.Id)==null?"Factory settings":$"Saved v{profile.Version} profile");
+                var pref = Pref(game);
+                mode.SelectedIndex = !pref.Enabled ? 0 : pref.Local ? 3 : pref.Log != null ? 1 : 2;
+                inherit.IsEnabled = game != Game.Desktop;
+                inherit.IsChecked = game != Game.Desktop && pref.Strength == null;
+                strength.Value = 100 * (pref.Strength ?? Pref(Game.Desktop).Strength ?? .35);
+                collect.IsChecked = pref.Collect;
+                logPath = pref.Log; log.Text = logPath ?? "No game event log attached";
+                var profile = Compatible(game);
+                status.Text = $"Build {game.Build} · " + (profiles.Load(game.Id) == null ? "Factory settings" : $"Saved v{profile.Version} profile");
             }
-            catch(Exception e){status.Text=e.Message;}
+            catch (Exception e) { status.Text = e.Message; }
         }
-        list.SelectionChanged+=(_,_)=>{if(list.SelectedItem is Game g)Select(g);};
-        strength.ValueChanged+=(_,_)=>level.Text=$"Strength  ·  {strength.Value:F0}%";
-        level.Text="Strength  ·  35%";
-        inherit.IsCheckedChanged+=(_,_)=>strength.IsEnabled=inherit.IsChecked!=true;
-        void ButtonFor(WrapPanel row,string label,Func<Game,Task> action)
+        list.SelectionChanged += (_, _) => { if (list.SelectedItem is Game g) Select(g); };
+        strength.ValueChanged += (_, _) => level.Text = $"Strength  ·  {strength.Value:F0}%";
+        level.Text = "Strength  ·  35%";
+        inherit.IsCheckedChanged += (_, _) => strength.IsEnabled = inherit.IsChecked != true;
+        void ButtonFor(WrapPanel row, string label, Func<Game, Task> action)
         {
-            var button=new Button{Content=label,Margin=new Thickness(0,0,8,6)};
-            button.Click+=async(_,_)=>{
-                if(list.SelectedItem is not Game game)return;
-                button.IsEnabled=false;
-                try{await action(game);}
-                catch(OperationCanceledException){status.Text="Stopped. Previous profile retained.";}
-                catch(Exception e){status.Text=e.Message;}
-                finally{button.IsEnabled=true;}
+            var button = new Button { Content = label, Margin = new Thickness(0, 0, 8, 6) };
+            button.Click += async (_, _) =>
+            {
+                if (list.SelectedItem is not Game game) return;
+                button.IsEnabled = false;
+                try { await action(game); }
+                catch (OperationCanceledException) { status.Text = "Stopped. Previous profile retained."; }
+                catch (Exception e) { status.Text = e.Message; }
+                finally { button.IsEnabled = true; }
             };
             row.Children.Add(button);
         }
-        async Task<string?> Pick(string prompt)=>(await dialog.StorageProvider.OpenFilePickerAsync(new(){Title=prompt})).FirstOrDefault()?.TryGetLocalPath();
+        async Task<string?> Pick(string prompt) => (await dialog.StorageProvider.OpenFilePickerAsync(new() { Title = prompt })).FirstOrDefault()?.TryGetLocalPath();
         void SavePrefs(Game g)
         {
-            Files.Save(PrefPath(g),new Preference(mode.SelectedIndex!=0,mode.SelectedIndex==3,collect.IsChecked==true,
-                mode.SelectedIndex is 1 or 3?logPath:null,inherit.IsChecked==true?null:strength.Value/100));
+            Files.Save(PrefPath(g), new Preference(mode.SelectedIndex != 0, mode.SelectedIndex == 3, collect.IsChecked == true,
+                mode.SelectedIndex is 1 or 3 ? logPath : null, inherit.IsChecked == true ? null : strength.Value / 100));
         }
-        ButtonFor(main,"Play",async g=>{await Launch(g);status.Text="Launch requested";});
-        ButtonFor(main,"Apply",async g=>{
+        ButtonFor(main, "Play", async g => { await Launch(g); status.Text = "Launch requested"; });
+        ButtonFor(main, "Apply", async g =>
+        {
             SavePrefs(g);
-            if(profiles.Load(g.Id)==null)profiles.Save(g.Id,SpatialProfile.Universal with{GameId=g.Id,Build=g.Build});
-            await Activate(g);status.Text=g==Game.Desktop||g==detectedGame?"Preferences applied":"Saved. Applies when the game starts.";
+            if (profiles.Load(g.Id) == null) profiles.Save(g.Id, SpatialProfile.Universal with { GameId = g.Id, Build = g.Build });
+            await Activate(g); status.Text = g == Game.Desktop || g == detectedGame ? "Preferences applied" : "Saved. Applies when the game starts.";
         });
-        ButtonFor(main,"Set Up / Optimize Haptics",async g=>{
-            if(g==Game.Desktop)throw new InvalidOperationException("Select a game first.");
-            if(WirelessPanel.RemoteActive)throw new InvalidOperationException("End remote play first.");
-            if(activeId!=null){await EndSpatial();await WirelessPanel.Rearm();}
-            var capability=new Capabilities(OperatingSystem.IsWindowsVersionAtLeast(10,0,20348),
-                Pref(g).Log is string path && File.Exists(path),Pref(g).Local?"Local rear lanes":"Mobile PCM",
+        ButtonFor(main, "Set Up / Optimize Haptics", async g =>
+        {
+            if (g == Game.Desktop) throw new InvalidOperationException("Select a game first.");
+            if (WirelessPanel.RemoteActive) throw new InvalidOperationException("End remote play first.");
+            if (activeId != null) { await EndSpatial(); await WirelessPanel.Rearm(); }
+            var capability = new Capabilities(OperatingSystem.IsWindowsVersionAtLeast(10, 0, 20348),
+                Pref(g).Log is string path && File.Exists(path), Pref(g).Local ? "Local rear lanes" : "Mobile PCM",
                 WirelessPanel.TestStatus().Physical);
-            await playGate.Profile(async stop=>{
-                var job=new Profiler(SpatialRoot,g,Path.Combine(SpatialRoot,"profiler"),
-                    text=>Dispatcher.UIThread.Post(()=>status.Text=text),capabilities:capability);
+            await playGate.Profile(async stop =>
+            {
+                var job = new Profiler(SpatialRoot, g, Path.Combine(SpatialRoot, "profiler"),
+                    text => Dispatcher.UIThread.Post(() => status.Text = text), capabilities: capability);
                 await job.Run(stop);
             });
-            if(!Pref(g).Enabled)Files.Save(PrefPath(g),Pref(g) with {Enabled=true});
-            Select(g);status.Text="Validated and saved. Ready to play.";
+            if (!Pref(g).Enabled) Files.Save(PrefPath(g), Pref(g) with { Enabled = true });
+            Select(g); status.Text = "Validated and saved. Ready to play.";
         });
-        ButtonFor(main,"Cancel job",g=>{playGate.Cancel();return Task.CompletedTask;});
-        ButtonFor(main,"Add EXE",async _=>{
-            if(await Pick("Add a trusted local game executable") is not string path)return;
-            var game=Game.Manual(path);catalog.Change(game,false);
-            library.RemoveAll(x=>x.Id==game.Id);library.Add(game);selectedGame=game;search.Text="";Refresh();
+        ButtonFor(main, "Cancel job", g => { playGate.Cancel(); return Task.CompletedTask; });
+        ButtonFor(main, "Add EXE", async _ =>
+        {
+            if (await Pick("Add a trusted local game executable") is not string path) return;
+            var game = Game.Manual(path); catalog.Change(game, false);
+            library.RemoveAll(x => x.Id == game.Id); library.Add(game); selectedGame = game; search.Text = ""; Refresh();
         });
-        ButtonFor(advanced,"Forget manual entry",g=>{
-            catalog.Change(g,true);library.Remove(g);Refresh();return Task.CompletedTask;
+        ButtonFor(advanced, "Forget manual entry", g =>
+        {
+            catalog.Change(g, true); library.Remove(g); Refresh(); return Task.CompletedTask;
         });
-        ButtonFor(advanced,"Restore previous",async g=>{
-            var old=profiles.Load(g.Id,true)??throw new IOException("No backup");
-            if(old.Build!=null&&old.Build!=g.Build)throw new InvalidDataException("Backup is for another build");
-            profiles.Save(g.Id,old);Select(g);if(activeId==g.Id)await Activate(g);
+        ButtonFor(advanced, "Restore previous", async g =>
+        {
+            var old = profiles.Load(g.Id, true) ?? throw new IOException("No backup");
+            if (old.Build != null && old.Build != g.Build) throw new InvalidDataException("Backup is for another build");
+            profiles.Save(g.Id, old); Select(g); if (activeId == g.Id) await Activate(g);
         });
-        ButtonFor(advanced,"Clear observations",async g=>{
-            if(playGate.Profiling||activeId==g.Id)throw new IOException("Finish profiling, disable collection and stop output first.");
-            await using var cache=new Observations(Path.Combine(SpatialRoot,"cache"),g);
-            cache.Clear();status.Text="Build observations deleted.";
+        ButtonFor(advanced, "Clear observations", async g =>
+        {
+            if (playGate.Profiling || activeId == g.Id) throw new IOException("Finish profiling, disable collection and stop output first.");
+            await using var cache = new Observations(Path.Combine(SpatialRoot, "cache"), g);
+            cache.Clear(); status.Text = "Build observations deleted.";
         });
-        ButtonFor(advanced,"Storage usage",async _=>{
-            var usage=await Task.Run(()=>Observations.Usage(Path.Combine(SpatialRoot,"cache")));
-            status.Text=$"{usage.Count} snapshots · {usage.Bytes:N0} / 250,000,000 bytes shared across all games.";
+        ButtonFor(advanced, "Storage usage", async _ =>
+        {
+            var usage = await Task.Run(() => Observations.Usage(Path.Combine(SpatialRoot, "cache")));
+            status.Text = $"{usage.Count} snapshots · {usage.Bytes:N0} / 250,000,000 bytes shared across all games.";
         });
-        ButtonFor(advanced,"Clear all snapshots",async _=>{
-            if(playGate.Profiling||activeId!=null)throw new InvalidOperationException("Finish profiling and disable spatial output first.");
-            var usage=await Task.Run(()=>Observations.Usage(Path.Combine(SpatialRoot,"cache"),true));
-            status.Text=$"Deleted {usage.Count} snapshots. Profiles retained.";
+        ButtonFor(advanced, "Clear all snapshots", async _ =>
+        {
+            if (playGate.Profiling || activeId != null) throw new InvalidOperationException("Finish profiling and disable spatial output first.");
+            var usage = await Task.Run(() => Observations.Usage(Path.Combine(SpatialRoot, "cache"), true));
+            status.Text = $"Deleted {usage.Count} snapshots. Profiles retained.";
         });
-        ButtonFor(advanced,"Delete profile",g=>{
-            if(remove.IsChecked!=true||playGate.Profiling||activeId==g.Id)
+        ButtonFor(advanced, "Delete profile", g =>
+        {
+            if (remove.IsChecked != true || playGate.Profiling || activeId == g.Id)
                 throw new InvalidOperationException("Stop this profile, finish profiling and enable profile deletion first.");
-            profiles.Forget(g.Id);remove.IsChecked=false;Select(g);
+            profiles.Forget(g.Id); remove.IsChecked = false; Select(g);
             return Task.CompletedTask;
         });
-        ButtonFor(advanced,"Attach private log",async _=>{
-            if(await Pick("Choose Luanti server log") is not string file)return;
-            log.Text=logPath=file;mode.SelectedIndex=1;
+        ButtonFor(advanced, "Attach private log", async _ =>
+        {
+            if (await Pick("Choose Luanti server log") is not string file) return;
+            log.Text = logPath = file; mode.SelectedIndex = 1;
         });
-        ButtonFor(advanced,"Detach log",_=>{logPath=null;log.Text="No log attached";return Task.CompletedTask;});
-        ButtonFor(advanced,"Allow phone launch and control",g=>{
-            if(picker.SelectedIndex<0||g==Game.Desktop)throw new InvalidOperationException("Select a paired phone and game.");
-            string device=phones[picker.SelectedIndex].Id;
-            var entry=new CompanionGameControl.Entry(g.Id,g.Title,profiles.Load(g.Id)==null?"Factory":$"v{Compatible(g).Version} ready",true);
-            grants=[..grants.Where(x=>x.Device!=device||x.Game.Id!=g.Id),new Grant(device,g,entry)];
-            status.Text="Allowed until app exit. Reconnect the paired phone.";
+        ButtonFor(advanced, "Detach log", _ => { logPath = null; log.Text = "No log attached"; return Task.CompletedTask; });
+        ButtonFor(advanced, "Allow phone launch and control", g =>
+        {
+            if (picker.SelectedIndex < 0 || g == Game.Desktop) throw new InvalidOperationException("Select a paired phone and game.");
+            string device = phones[picker.SelectedIndex].Id;
+            var entry = new CompanionGameControl.Entry(g.Id, g.Title, profiles.Load(g.Id) == null ? "Factory" : $"v{Compatible(g).Version} ready", true);
+            grants = [.. grants.Where(x => x.Device != device || x.Game.Id != g.Id), new Grant(device, g, entry)];
+            status.Text = "Allowed until app exit. Reconnect the paired phone.";
             return Task.CompletedTask;
         });
-        ButtonFor(advanced,"Revoke all phones",_=>{grants=[];status.Text="Access revoked.";return Task.CompletedTask;});
-        foreach(string op in new[]{"install","verify","recover","remove"})
-            ButtonFor(advanced,op+" devtest mod",async _=>{
-                if(playGate.Busy||playGate.Profiling)throw new InvalidOperationException("Close games and finish profiling first.");
-                var world=(await dialog.StorageProvider.OpenFolderPickerAsync(new(){Title="Authorize "+op+" in private devtest world"})).FirstOrDefault()?.TryGetLocalPath();
-                if(world!=null)status.Text=await Task.Run(()=>DigAdapter.Manage(world,op));
+        ButtonFor(advanced, "Revoke all phones", _ => { grants = []; status.Text = "Access revoked."; return Task.CompletedTask; });
+        foreach (string op in new[] { "install", "verify", "recover", "remove" })
+            ButtonFor(advanced, op + " devtest mod", async _ =>
+            {
+                if (playGate.Busy || playGate.Profiling) throw new InvalidOperationException("Close games and finish profiling first.");
+                var world = (await dialog.StorageProvider.OpenFolderPickerAsync(new() { Title = "Authorize " + op + " in private devtest world" })).FirstOrDefault()?.TryGetLocalPath();
+                if (world != null) status.Text = await Task.Run(() => DigAdapter.Manage(world, op));
             });
-        ButtonFor(advanced,"Import profile",async g=>{
-            if(await Pick("Import compatible JSON") is not string path)return;
-            if(new FileInfo(path).Length>8192)throw new InvalidDataException("Profile too large");
-            var p=SpatialProfile.Parse(await File.ReadAllTextAsync(path));
-            if(p.GameId!=g.Id||p.Build!=g.Build)throw new InvalidDataException("Wrong game or build.");
-            status.Text=Validation.Check(p,SpatialProfile.Universal);profiles.Save(g.Id,p);
+        ButtonFor(advanced, "Import profile", async g =>
+        {
+            if (await Pick("Import compatible JSON") is not string path) return;
+            if (new FileInfo(path).Length > 8192) throw new InvalidDataException("Profile too large");
+            var p = SpatialProfile.Parse(await File.ReadAllTextAsync(path));
+            if (p.GameId != g.Id || p.Build != g.Build) throw new InvalidDataException("Wrong game or build.");
+            status.Text = Validation.Check(p, SpatialProfile.Universal); profiles.Save(g.Id, p);
         });
-        ButtonFor(advanced,"Export profile",async g=>{
-            var file=await dialog.StorageProvider.SaveFilePickerAsync(new(){SuggestedFileName=g.Id+".json"});
-            if(file?.TryGetLocalPath() is string path)
-                await File.WriteAllTextAsync(path,JsonSerializer.Serialize(Compatible(g) with {GameId=g.Id,Build=g.Build},SpatialProfile.Options));
+        ButtonFor(advanced, "Export profile", async g =>
+        {
+            var file = await dialog.StorageProvider.SaveFilePickerAsync(new() { SuggestedFileName = g.Id + ".json" });
+            if (file?.TryGetLocalPath() is string path)
+                await File.WriteAllTextAsync(path, JsonSerializer.Serialize(Compatible(g) with { GameId = g.Id, Build = g.Build }, SpatialProfile.Options));
         });
-        ButtonFor(advanced,"Spatial lab",g=>ShowLab(dialog,Compatible(g)));
-        var controls=new StackPanel{Spacing=8,Children={search,list,title,status,main,mode,level,strength,inherit,
+        ButtonFor(advanced, "Spatial lab", g => ShowLab(dialog, Compatible(g)));
+        var controls = new StackPanel
+        {
+            Spacing = 8,
+            Children ={search,list,title,status,main,mode,level,strength,inherit,
             Label("Apply saves mode and strength. Detected games use process audio on Windows build 20348+. Desktop and earlier systems use the full physical mix. Switching restarts wireless. Local output is for non-native games only."),
             new Expander{Header="Advanced · integration, privacy and diagnostics",HorizontalAlignment=HorizontalAlignment.Stretch,
-                Content=new StackPanel{Spacing=8,Children={collect,picker,log,remove,Label("Only modify compatible offline private worlds. Avoid protected competitive multiplayer. No anti-cheat or ban-risk guarantees."),advanced}}},runtime}};
-        dialog.Content=new ScrollViewer{Content=controls,Padding=new Thickness(20)};
-        var timer=new DispatcherTimer{Interval=TimeSpan.FromMilliseconds(500)};
-        timer.Tick+=(_,_)=>runtime.Text=localOutput?.Exception?.GetBaseException().Message??followLog?.Exception?.GetBaseException().Message??
-            $"{libraryStatus} · {(playGate.Profiling?"Profiling in progress":playGate.Busy?"Profiling paused":"Offline profiling available")} · {WirelessPanel.Samples?.Dropped??0} dropped";
-        timer.Start();Refresh();
-        try{await dialog.ShowDialog(this);}finally{timer.Stop();refreshGames=null;}
+                Content=new StackPanel{Spacing=8,Children={collect,picker,log,remove,Label("Only modify compatible offline private worlds. Avoid protected competitive multiplayer. No anti-cheat or ban-risk guarantees."),advanced}}},runtime}
+        };
+        dialog.Content = new ScrollViewer { Content = controls, Padding = new Thickness(20) };
+        var timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(500) };
+        timer.Tick += (_, _) => runtime.Text = localOutput?.Exception?.GetBaseException().Message ?? followLog?.Exception?.GetBaseException().Message ??
+            $"{libraryStatus} · {(playGate.Profiling ? "Profiling in progress" : playGate.Busy ? "Profiling paused" : "Offline profiling available")} · {WirelessPanel.Samples?.Dropped ?? 0} dropped";
+        timer.Start(); Refresh();
+        try { await dialog.ShowDialog(this); } finally { timer.Stop(); refreshGames = null; }
     }
 }

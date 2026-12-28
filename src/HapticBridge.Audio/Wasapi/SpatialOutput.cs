@@ -7,74 +7,77 @@ namespace HapticBridge.Audio.Wasapi;
 
 public static partial class WasapiTestSignal
 {
-    public static Task<int> PlaySpatialAsync(string endpointId,short[] samples,CancellationToken stop) =>
-        PlayAsync(endpointId,format=>{
+    public static Task<int> PlaySpatialAsync(string endpointId, short[] samples, CancellationToken stop) =>
+        PlayAsync(endpointId, format =>
+        {
             HapticChannelMap.ValidateSource(format);
-            var result=new byte[samples.Length/2*format.BlockAlign];
-            WriteRear(samples,result,format);
+            var result = new byte[samples.Length / 2 * format.BlockAlign];
+            WriteRear(samples, result, format);
             return result;
-        },stop);
+        }, stop);
 
-    internal static void WriteRear(ReadOnlySpan<short> source,Span<byte> output,WasapiMixFormat format)
+    internal static void WriteRear(ReadOnlySpan<short> source, Span<byte> output, WasapiMixFormat format)
     {
         output.Clear();
-        for(int i=0;i<source.Length;i++)
+        for (int i = 0; i < source.Length; i++)
         {
-            int lane=i/2*4+2+i%2;
-            if(format.Encoding==WasapiSampleEncoding.Float)MemoryMarshal.Cast<byte,float>(output)[lane]=source[i]/32768f;
-            else MemoryMarshal.Cast<byte,short>(output)[lane]=source[i];
+            int lane = i / 2 * 4 + 2 + i % 2;
+            if (format.Encoding == WasapiSampleEncoding.Float) MemoryMarshal.Cast<byte, float>(output)[lane] = source[i] / 32768f;
+            else MemoryMarshal.Cast<byte, short>(output)[lane] = source[i];
         }
     }
 
-    public static async Task LocalSpatialAsync(AudioEndpointModel source,string destination,SpatialProfile profile,
-        LiveDig? live,Observations? observations,CancellationToken token,int? gamePid=null)
+    public static async Task LocalSpatialAsync(AudioEndpointModel source, string destination, SpatialProfile profile,
+        LiveDig? live, Observations? observations, CancellationToken token, int? gamePid = null)
     {
-        if(source.Id==destination)throw new InvalidOperationException("Select separate listening and haptic endpoints");
-        using var session=CancellationTokenSource.CreateLinkedTokenSource(token);
-        var frames=Channel.CreateBounded<short[]>(new BoundedChannelOptions(4){SingleReader=true,SingleWriter=true,FullMode=BoundedChannelFullMode.DropOldest});
-        var engine=new SpatialEngine(profile);
-        short[] block=new short[480];
-        int offset=0;
-        HapticPcmHandler handler=(format,packet,bytes)=>
+        if (source.Id == destination) throw new InvalidOperationException("Select separate listening and haptic endpoints");
+        using var session = CancellationTokenSource.CreateLinkedTokenSource(token);
+        var frames = Channel.CreateBounded<short[]>(new BoundedChannelOptions(4) { SingleReader = true, SingleWriter = true, FullMode = BoundedChannelFullMode.DropOldest });
+        var engine = new SpatialEngine(profile);
+        short[] block = new short[480];
+        int offset = 0;
+        HapticPcmHandler handler = (format, packet, bytes) =>
         {
-            if(packet.Flags.HasFlag(WasapiCaptureFlags.Discontinuity))offset=0;
-            for(int i=0;i<bytes.Length;i+=format.BitsPerSample/8)
+            if (packet.Flags.HasFlag(WasapiCaptureFlags.Discontinuity)) offset = 0;
+            for (int i = 0; i < bytes.Length; i += format.BitsPerSample / 8)
             {
-                block[offset++]=format.Encoding==WasapiSampleEncoding.Float?
-                    WirelessHapticServer.QuantizeFloat(MemoryMarshal.Read<float>(bytes[i..])):MemoryMarshal.Read<short>(bytes[i..]);
-                if(offset<480)continue;
-                offset=0;
-                long now=Environment.TickCount64;
-                short[] samples=new short[480];
-                engine.Render(block,samples,live==null?default:live.Drain(),now);
-                observations?.Offer(engine.Features,block,now);
+                block[offset++] = format.Encoding == WasapiSampleEncoding.Float ?
+                    WirelessHapticServer.QuantizeFloat(MemoryMarshal.Read<float>(bytes[i..])) : MemoryMarshal.Read<short>(bytes[i..]);
+                if (offset < 480) continue;
+                offset = 0;
+                long now = Environment.TickCount64;
+                short[] samples = new short[480];
+                engine.Render(block, samples, live == null ? default : live.Drain(), now);
+                observations?.Offer(engine.Features, block, now);
                 frames.Writer.TryWrite(samples);
             }
         };
-        var capture=gamePid is int pid ? ProcessLoopback.Run(pid,handler,session.Token) :
-            new WasapiHapticCapture().StartStereoAsync(source,handler,session.Token);
-        var sessions=new NativeSessions();
-        var monitor=Task.Run(()=>sessions.Monitor(destination,session.Token),session.Token);
-        var render=PlaySignalAsync(destination,format=>{
+        var capture = gamePid is int pid ? ProcessLoopback.Run(pid, handler, session.Token) :
+            new WasapiHapticCapture().StartStereoAsync(source, handler, session.Token);
+        var sessions = new NativeSessions();
+        var monitor = Task.Run(() => sessions.Monitor(destination, session.Token), session.Token);
+        var render = PlaySignalAsync(destination, format =>
+        {
             HapticChannelMap.ValidateSource(format);
-            short[]? current=null;
-            int read=0;
-            return data=>{
+            short[]? current = null;
+            int read = 0;
+            return data =>
+            {
                 data.Clear();
-                int length=data.Length/format.BlockAlign;
-                for(int i=0;i<length;)
+                int length = data.Length / format.BlockAlign;
+                for (int i = 0; i < length;)
                 {
-                    if(current==null && !frames.Reader.TryRead(out current))break;
-                    int count=Math.Min(length-i,(480-read)/2);
-                    if(!sessions.Occupied)WriteRear(current.AsSpan(read,count*2),data.Slice(i*format.BlockAlign,count*format.BlockAlign),format);
-                    read+=count*2;i+=count;
-                    if(read==480){read=0;current=null;}
+                    if (current == null && !frames.Reader.TryRead(out current)) break;
+                    int count = Math.Min(length - i, (480 - read) / 2);
+                    if (!sessions.Occupied) WriteRear(current.AsSpan(read, count * 2), data.Slice(i * format.BlockAlign, count * format.BlockAlign), format);
+                    read += count * 2; i += count;
+                    if (read == 480) { read = 0; current = null; }
                 }
                 return length;
             };
-        },session.Token);
-        await Task.WhenAny(capture,render,monitor);
+        }, session.Token);
+        await Task.WhenAny(capture, render, monitor);
         session.Cancel();
-        await Task.WhenAll(capture,render,monitor);
+        await Task.WhenAll(capture, render, monitor);
     }
 }
