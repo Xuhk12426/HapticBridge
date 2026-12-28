@@ -102,7 +102,7 @@ internal fun PcGameLibraryContent(
         val canApply = ready && draftStrength!=null && draftSpatial!=null && edited
         Surface(shape=RoundedCornerShape(18.dp),color=MaterialTheme.colorScheme.surfaceContainer) {
             Column(Modifier.fillMaxWidth().padding(16.dp),verticalArrangement=Arrangement.spacedBy(12.dp)) {
-                if(fixedGameId==null) TextButton(onClick={selectedId=null;result=""}) {Text("‹ All PC games")}
+                if(fixedGameId==null) TextButton(onClick={selectedId=null;result=""}) {Text(L("‹ All PC games"))}
                 Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(12.dp)) {
                     GameCover(game.title,Modifier.size(76.dp))
                     Column(Modifier.weight(1f)) {
@@ -115,12 +115,12 @@ internal fun PcGameLibraryContent(
                     val playButton: @Composable (Modifier) -> Unit = { modifier ->
                         Button(enabled=game.launchEnabled&&ready,modifier=modifier,onClick={
                             result=if(RemoteGameHaptics.launch(game.id)) "Launch requested. Check the PC." else "Could not queue this launch."
-                        }) { Text("Play on PC") }
+                        }) { Text(L("Play on PC")) }
                     }
                     val streamButton: @Composable (Modifier) -> Unit = { modifier ->
                         if(stream!=null) OutlinedButton(enabled=game.launchEnabled&&ready,modifier=modifier,onClick={
                             result=if(stream(game.id)) "Opening Remote play…" else "Connect to the approved PC and retry."
-                        }) {Text("Remote play")}
+                        }) {Text(L("Remote play"))}
                     }
                     BoxWithConstraints {
                         if(stream!=null && maxWidth>=300.dp && LocalConfiguration.current.fontScale<=1.25f) {
@@ -133,7 +133,7 @@ internal fun PcGameLibraryContent(
                     }
                     if(remapStream!=null) TextButton(enabled=game.launchEnabled&&ready,onClick={
                         result=if(remapStream(game.id)) "Choose the linked streaming app." else "Connect to the approved PC and retry."
-                    }) {Text("Link streaming app")}
+                    }) {Text(L("Link streaming app"))}
                     if(remapStream!=null) Hint("First time: link the game’s Apollo entry. Later, Remote play opens it directly.")
                 }
                 HorizontalDivider()
@@ -147,26 +147,26 @@ internal fun PcGameLibraryContent(
                     Row(Modifier.fillMaxWidth().heightIn(min=48.dp).selectable(selected=draftSpatial==enabled,
                         role=Role.RadioButton,onClick={modes[game.id]=enabled}),verticalAlignment=Alignment.CenterVertically) {
                         RadioButton(draftSpatial==enabled,null)
-                        Text(label,Modifier.weight(1f))
+                        Text(L(label),Modifier.weight(1f))
                     }
                 }
                 val value=draftStrength ?: .35f
-                Text(if(draftStrength==null) "Spatial strength — not selected" else "Spatial strength · ${(value*100).roundToInt()}%")
+                Text(if(draftStrength==null) L("Spatial strength — not selected") else L("Spatial strength · {0}%").replace("{0}",(value*100).roundToInt().toString()))
                 Slider(value,{strengths[game.id]=it},valueRange=0f..1f,enabled=draftSpatial==true,
                     modifier=Modifier.semantics{contentDescription="PC spatial strength"})
-                if(draftStrength==null) TextButton(onClick={strengths[game.id]=.35f}) { Text("Select 35%") }
+                if(draftStrength==null) TextButton(onClick={strengths[game.id]=.35f}) { Text(L("Select 35%")) }
                 if(draftSpatial==false) Hint("Not used while spatial haptics are off.")
                 if(edited) OutlinedButton(onClick={strengths.remove(game.id);modes.remove(game.id);result=""},modifier=Modifier.fillMaxWidth()) {
-                    Text("Discard changes")
+                    Text(L("Discard changes"))
                 }
                 Button(enabled=canApply,modifier=Modifier.fillMaxWidth(),onClick={
                     val level=draftStrength ?: return@Button
                     val spatial=draftSpatial ?: return@Button
                     result=if(RemoteGameHaptics.apply(game.id,(level*100).roundToInt(),spatial))
                         "Settings requested. Check PC-reported values." else "Could not queue this update."
-                }) {Text("Apply on PC")}
+                }) {Text(L("Apply on PC"))}
                 Hint("AI adaptive profiling and profile management are on Windows.")
-                if(result.isNotEmpty()) Text(result,Modifier.semantics{liveRegion=LiveRegionMode.Polite},color=MaterialTheme.colorScheme.primary)
+                if(result.isNotEmpty()) Text(L(result),Modifier.semantics{liveRegion=LiveRegionMode.Polite},color=MaterialTheme.colorScheme.primary)
             }
         }
         return
@@ -177,12 +177,12 @@ internal fun PcGameLibraryContent(
         return
     }
     Heading("PC games")
-    if(result.isNotEmpty()) Text(result,Modifier.semantics{liveRegion=LiveRegionMode.Polite})
+    if(result.isNotEmpty()) Text(L(result),Modifier.semantics{liveRegion=LiveRegionMode.Polite})
     if(truncated) Hint("Only part of the approved library fits this connection. Manage approvals on Windows.")
     if(catalog.isEmpty()) {
         Surface(shape=RoundedCornerShape(14.dp),color=MaterialTheme.colorScheme.surfaceContainer) {
             Column(Modifier.fillMaxWidth().padding(16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
-                Text("No approved games",style=MaterialTheme.typography.titleMedium)
+                Text(L("No approved games"),style=MaterialTheme.typography.titleMedium)
                 Hint("Open Game library on Windows and approve this phone for the games you want to use.")
             }
         }
@@ -202,7 +202,7 @@ internal fun PcGameLibraryContent(
             }
         }
     }
-    OutlinedTextField(query,{query=it;maxVisible=12},Modifier.fillMaxWidth(),label={Text("Search PC games")},singleLine=true)
+    OutlinedTextField(query,{query=it;maxVisible=12},Modifier.fillMaxWidth(),label={Text(L("Search PC games"))},singleLine=true)
     val shown=catalog.filter{it.title.contains(query.trim(),ignoreCase=true)}
     if(shown.isEmpty()) Hint("No matching games.")
     val columns=if(LocalConfiguration.current.screenWidthDp<330 || LocalConfiguration.current.fontScale>1.4f) 1 else 2
@@ -214,7 +214,7 @@ internal fun PcGameLibraryContent(
                     GameCover(game.title,Modifier.fillMaxWidth().height(86.dp))
                     Column(Modifier.padding(12.dp),verticalArrangement=Arrangement.spacedBy(4.dp)) {
                         Text(game.title,style=MaterialTheme.typography.titleSmall,maxLines=2,overflow=TextOverflow.Ellipsis)
-                        Text(game.status,style=MaterialTheme.typography.bodySmall,maxLines=2,overflow=TextOverflow.Ellipsis,
+                        Text(L(game.status),style=MaterialTheme.typography.bodySmall,maxLines=2,overflow=TextOverflow.Ellipsis,
                             color=MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
@@ -222,7 +222,7 @@ internal fun PcGameLibraryContent(
         }
         repeat(columns-row.size){Spacer(Modifier.weight(1f))}
     }
-    if(shown.size>maxVisible) OutlinedButton(onClick={maxVisible+=12},modifier=Modifier.fillMaxWidth()) { Text("Show more") }
+    if(shown.size>maxVisible) OutlinedButton(onClick={maxVisible+=12},modifier=Modifier.fillMaxWidth()) { Text(L("Show more")) }
 }
 
 @Composable
@@ -231,8 +231,8 @@ internal fun FeatureStatus(feature: String, status: String, confirmed: Boolean) 
         horizontalArrangement=Arrangement.spacedBy(8.dp)) {
         Text(if(confirmed) "✓" else "–",style=MaterialTheme.typography.titleMedium,
             modifier=Modifier.clearAndSetSemantics{})
-        Text(feature,Modifier.weight(1f),style=MaterialTheme.typography.bodyMedium)
-        Text(status,style=MaterialTheme.typography.labelMedium,
+        Text(L(feature),Modifier.weight(1f),style=MaterialTheme.typography.bodyMedium)
+        Text(L(status),style=MaterialTheme.typography.labelMedium,
             color=MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
@@ -286,10 +286,10 @@ private fun LockedGameGallery(connect:(()->Unit)?) {
             Column(Modifier.padding(18.dp),horizontalAlignment=Alignment.CenterHorizontally,
                 verticalArrangement=Arrangement.spacedBy(8.dp)) {
                 Glyph(Mark.Lock,MaterialTheme.colorScheme.primary)
-                Text(if(connect!=null) "Connect to your PC" else "PC connection required",
+                Text(L(if(connect!=null) "Connect to your PC" else "PC connection required"),
                     style=MaterialTheme.typography.titleMedium,fontWeight=FontWeight.SemiBold)
-                Text("Unlock approved games and PC settings.",style=MaterialTheme.typography.bodySmall)
-                if(connect!=null) Button(onClick=connect,modifier=Modifier.fillMaxWidth()) {Text("Connect")}
+                Text(L("Unlock approved games and PC settings."),style=MaterialTheme.typography.bodySmall)
+                if(connect!=null) Button(onClick=connect,modifier=Modifier.fillMaxWidth()) {Text(L("Connect"))}
             }
         }
     }

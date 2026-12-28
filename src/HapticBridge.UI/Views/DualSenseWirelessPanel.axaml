@@ -56,7 +56,7 @@
         <TextBlock x:Name="SpatialStatus" TextWrapping="Wrap"/>
         <TextBlock Text="{DynamicResource UiText_b55b195120ed0813}"/>
         <ComboBox x:Name="AddressPicker" AutomationProperties.Name="{DynamicResource UiText_b55b195120ed0813}"/>
-        <TextBlock Classes="copy" Text="Applying settings restarts the listener. Choose a specific interface to export a legacy pairing file."/>
+        <TextBlock Classes="copy" Text="{DynamicResource UiText_c2f31a0cb1614528}"/>
         <WrapPanel>
           <Button x:Name="ApplyButton" Classes="primary" Content="{DynamicResource UiText_e3da1edb7bcd9303}" Click="ApplySettings"/>
           <Button x:Name="SavePairing" Content="{DynamicResource UiText_2720211d26617d3c}" Click="ExportPairing"/>

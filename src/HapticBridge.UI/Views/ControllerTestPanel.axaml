@@ -10,7 +10,7 @@
                     <TextBlock Text="{DynamicResource UiText_11812e4c9dbdf5a8}" FontSize="20" FontWeight="SemiBold" />
                     <TextBlock Classes="copy" x:Name="Source" Text="{DynamicResource UiText_e038b2242e4629fb}" Margin="0,3,0,0" />
                 </StackPanel>
-                <Button Grid.Column="1" Content="DualSense Wireless"
+                <Button Grid.Column="1" Content="{DynamicResource UiText_291da0fa7c899d47}"
                         VerticalAlignment="Center" Margin="8,0,0,0" Click="OpenWireless" />
             </Grid>
             <Grid x:Name="VisualPanel" Margin="0,10,0,7" Height="255">
@@ -26,17 +26,17 @@
                     </StackPanel>
                 </Border>
             </Grid>
-            <TextBlock Classes="copy" x:Name="Connection" Text="Mobile disconnected" Margin="0,0,0,8" />
+            <TextBlock Classes="copy" x:Name="Connection" Text="{DynamicResource UiText_c686f85847914d8c}" Margin="0,0,0,8" />
             <TextBlock Text="{DynamicResource UiText_f475f1010d068f7e}" Classes="section" Margin="0,12,0,6" />
             <ComboBox x:Name="CueRoute" SelectedIndex="0" Margin="0,0,0,8" AutomationProperties.Name="{DynamicResource UiText_6502abbf4715c261}">
-                <ComboBoxItem Content="End-to-end · DualSense audio (WASAPI)" />
-                <ComboBoxItem Content="Direct wireless · bypass Windows capture" />
+                <ComboBoxItem Content="{DynamicResource UiText_876b12b6cac5c59e}" />
+                <ComboBoxItem Content="{DynamicResource UiText_13d5d535bd87437a}" />
             </ComboBox>
             <WrapPanel x:Name="HapticActions" IsEnabled="False">
                 <Button Content="{DynamicResource UiText_a0b7658f6fabe1a9}" Tag="Left" Click="PlayCue" />
                 <Button Content="{DynamicResource UiText_3f899650304944b1}" Tag="Right" Click="PlayCue" />
-                <Button Content="Stereo" Tag="Stereo" Click="PlayCue" />
-                <Button Content="Pulse" Tag="Pulse" Click="PlayCue" />
+                <Button Content="{DynamicResource UiText_14f0f9082358a5c9}" Tag="Stereo" Click="PlayCue" />
+                <Button Content="{DynamicResource UiText_f7a403c6cdf31e72}" Tag="Pulse" Click="PlayCue" />
                 <Button Content="{DynamicResource UiText_310b02ef1be9f84e}" Tag="Sweep" Click="PlayCue" />
                 <Button x:Name="StopCueButton" Content="{DynamicResource UiText_cae7d57bc067a514}" IsVisible="False" Click="StopCue" />
             </WrapPanel>
@@ -45,9 +45,9 @@
                     <ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
                 <TextBlock Text="{DynamicResource UiText_58eb9032e3bb83f0}" Margin="0,0,6,0" />
-                <ProgressBar Maximum="32768" Height="9" x:Name="LeftPeak" Grid.Column="1" AutomationProperties.Name="Left grip PCM sent" />
+                <ProgressBar Maximum="32768" Height="9" x:Name="LeftPeak" Grid.Column="1" AutomationProperties.Name="{DynamicResource UiText_d8a5fa3f84b21cbd}" />
                 <TextBlock Grid.Column="2" Text="{DynamicResource UiText_883361d5d682a157}" Margin="10,0,6,0" />
-                <ProgressBar Maximum="32768" Height="9" x:Name="RightPeak" Grid.Column="3" AutomationProperties.Name="Right grip PCM sent" />
+                <ProgressBar Maximum="32768" Height="9" x:Name="RightPeak" Grid.Column="3" AutomationProperties.Name="{DynamicResource UiText_376be9edf5e17613}" />
             </Grid>
             <Grid>
                 <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
@@ -55,7 +55,7 @@
                     <TextBlock Classes="copy" x:Name="HapticStatus" />
                     <TextBlock Classes="copy" x:Name="AudioStatus" />
                 </StackPanel>
-                <Button x:Name="AudioButton" IsEnabled="False" Grid.Column="1" Content="Audio L/R tones" Margin="8,0,0,0" Click="PlayAudio" />
+                <Button x:Name="AudioButton" IsEnabled="False" Grid.Column="1" Content="{DynamicResource UiText_1fa7c09636d80cae}" Margin="8,0,0,0" Click="PlayAudio" />
             </Grid>
         </StackPanel>
     </Border>

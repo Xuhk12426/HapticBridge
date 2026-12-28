@@ -109,10 +109,10 @@ internal enum class Mark { Play, Studio, Devices, Monitor, Phone, Sound, Input, 
                     else if (selected) palette.primaryContainer else Color.Transparent
                 Box(Modifier.height(48.dp).widthIn(min = 64.dp)
                     .background(tint,shape).padding(horizontal = 10.dp),contentAlignment = Alignment.Center) {
-                    if (compact) Text(title,color = ink,style = MaterialTheme.typography.labelLarge)
+                    if (compact) Text(L(title),color = ink,style = MaterialTheme.typography.labelLarge)
                     else Row(verticalAlignment = Alignment.CenterVertically) {
                         Glyph(listOf(Mark.Play, Mark.Studio)[i],ink)
-                        Text(title, Modifier.padding(start = 6.dp), color = ink, style = MaterialTheme.typography.labelLarge)
+                        Text(L(title), Modifier.padding(start = 6.dp), color = ink, style = MaterialTheme.typography.labelLarge)
                     }
                 }
 

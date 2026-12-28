@@ -44,7 +44,7 @@
                 <Border Classes="section">
                     <StackPanel>
                         <DockPanel Margin="0,0,0,7">
-                            <TextBlock DockPanel.Dock="Right" Text="{Binding Updates.StatusText}"
+                            <TextBlock DockPanel.Dock="Right" Text="{Binding Updates.StatusText, Converter={StaticResource UiDisplayText}}"
                                        Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap"
                                        TextAlignment="Right" MaxWidth="300" Margin="12,0,0,0" />
                             <TextBlock Text="{DynamicResource UiText_22e2bada8f1c65cd}" FontSize="19" FontWeight="SemiBold" />

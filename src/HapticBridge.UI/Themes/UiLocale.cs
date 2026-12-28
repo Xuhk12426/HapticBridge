@@ -3,6 +3,8 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using Avalonia.Controls;
+using Avalonia.Data.Converters;
+using System.Text.RegularExpressions;
 
 namespace HapticBridge.UI.Themes;
 
@@ -23,6 +25,22 @@ internal static class UiLocale
            !new[]{"Hant","TW","HK","MO"}.Any(x=>culture.Name.Split('-').Contains(x,StringComparer.OrdinalIgnoreCase));
     internal static void Initialize(LanguageChoice language) => chinese=IsChinese(language,CultureInfo.CurrentUICulture);
     internal static string Text(string english) => chinese && Catalog.Value.TryGetValue(english,out var translation) ? translation : english;
+    internal static string Format(string english,params object[] values)=>string.Format(CultureInfo.CurrentCulture,Text(english),values);
+    // Translate app-owned compound statuses, retaining addresses, identifiers,
+    // numeric readings, and unknown technical text exactly.
+    internal static string Display(string english)
+    {
+        if (!chinese || string.IsNullOrEmpty(english)) return english;
+        if (Catalog.Value.TryGetValue(english,out var direct))return direct;
+        return string.Concat(Regex.Split(english,@"(\s*·\s*|\r?\n)").Select(part=>
+        {
+            var key=part.Trim();
+            if(key.Length==0||!Catalog.Value.TryGetValue(key,out var t))return part;
+            int leading=part.Length-part.TrimStart().Length;
+            int trailing=part.Length-part.TrimEnd().Length;
+            return part[..leading]+t+(trailing==0?"":part[^trailing..]);
+        }));
+    }
     internal static string ResourceKey(string original) => "UiText_"+Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(original)))[..16].ToLowerInvariant();
     internal static void ApplyResources(IResourceDictionary resources)
     {
@@ -32,4 +50,13 @@ internal static class UiLocale
             if(!resources.TryGetResource(key,null,out var current)||!Equals(current,value)) resources[key]=value;
         }
     }
+}
+
+public sealed class UiDisplayConverter : IValueConverter
+{
+    public object? Convert(object? value,Type targetType,object? parameter,CultureInfo culture) =>
+        parameter is string format ? UiLocale.Format(format,value??"") :
+        value is string text ? UiLocale.Display(text) : value;
+    public object? ConvertBack(object? value,Type targetType,object? parameter,CultureInfo culture) =>
+        throw new NotSupportedException("Display text is one-way.");
 }

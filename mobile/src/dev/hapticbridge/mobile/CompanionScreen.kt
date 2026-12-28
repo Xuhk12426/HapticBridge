@@ -70,6 +70,10 @@ internal class CompanionScreen(val ui: Activity) {
     }
     private var panel by mutableStateOf("")
     private var appearance by mutableIntStateOf(prefs.getInt("appearance", 0))
+    internal var fontChoice by mutableIntStateOf(prefs.getInt(FONT_PREFERENCE,0).coerceIn(FontNames.indices))
+        private set
+    internal var languageChoice by mutableIntStateOf(prefs.getInt(LANGUAGE_PREFERENCE,0).coerceIn(LanguageNames.indices))
+        private set
     private var accent by mutableIntStateOf(prefs.getInt("accent", 6).coerceIn(0, 6))
     private val dark get() = appearance == 2 ||
         (appearance == 0 && ui.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES)
@@ -80,6 +84,8 @@ internal class CompanionScreen(val ui: Activity) {
         prefs.edit().putInt(key, value).apply()
         if (key == "appearance") appearance = value
         if (key == "accent") accent = value
+        if (key == FONT_PREFERENCE) fontChoice = value.coerceIn(FontNames.indices)
+        if (key == LANGUAGE_PREFERENCE) languageChoice = value.coerceIn(LanguageNames.indices)
         if (ui is MainActivity) ui.refreshBars()
     }
 
@@ -111,7 +117,7 @@ internal class CompanionScreen(val ui: Activity) {
         Heading(routeName)
         Hint("Check installed firmware in Razer Nexus, then close Nexus. USB interface validation and acknowledgement are required. Physical output remains unverified. Approval applies to this attachment only.")
         if (requirePro) Hint("The Pro route requires 2.0.0.0.")
-        OutlinedTextField(revision, { revision = it.take(19) }, singleLine = true, label = { Text("Firmware version") })
+        OutlinedTextField(revision, { revision = it.take(19) }, singleLine = true, label = { Text(L("Firmware version")) })
         val valid = Regex("[0-9]{1,4}(\\.[0-9]{1,4}){1,3}").matches(revision) &&
             (!requirePro || revision == "2.0.0.0")
         Action("Enable output", valid) {
@@ -154,12 +160,17 @@ internal class CompanionScreen(val ui: Activity) {
         else lightColorScheme(primary = Color(color), surface = base, background = base,
             surfaceContainer = Color.White, onSurface = Color(0xff161c24),
             onSurfaceVariant = Color(0xff4c5966), outline = Color(0xff748190), outlineVariant = Color(0xffcbd4de))
-        MaterialTheme(colorScheme = palette.copy(
+        val locale=LocalConfiguration.current.locales[0]
+        val strings=remember(ui) { loadChinese(ui) }
+        val typography=remember(fontChoice) { appTypography(fontChoice) }
+        CompositionLocalProvider(LocalUiStrings provides if(useChinese(languageChoice,locale)) strings else emptyMap()) {
+        MaterialTheme(typography=typography,colorScheme = palette.copy(
             primaryContainer = palette.primary.copy(alpha = .17f).compositeOver(base),
             surfaceContainerHigh = palette.surfaceContainer,
             secondaryContainer = palette.outlineVariant,
             surfaceVariant = palette.outlineVariant
         ), content = content)
+        }
     }
 
     private fun root(playing: Boolean = false, content: @Composable () -> Unit): View {
@@ -173,8 +184,8 @@ internal class CompanionScreen(val ui: Activity) {
                         Surface(Modifier.fillMaxWidth().padding(16.dp), shape = RoundedCornerShape(18.dp),
                             color = MaterialTheme.colorScheme.surfaceContainerHigh, shadowElevation = 6.dp) {
                             Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                                Text("Direct Wi-Fi to your PC", style = MaterialTheme.typography.titleMedium)
-                                Text("Approve the upcoming request for a more stable connection, or decline to keep your current network.")
+                                Text(L("Direct Wi-Fi to your PC"), style = MaterialTheme.typography.titleMedium)
+                                Text(L("Approve the upcoming request for a more stable connection, or decline to keep your current network."))
                                 LinearProgressIndicator(Modifier.fillMaxWidth())
                             }
                         }
@@ -191,8 +202,8 @@ internal class CompanionScreen(val ui: Activity) {
                             shape = RoundedCornerShape(18.dp)) {
                             Column {
                                 Row(Modifier.fillMaxWidth().padding(start = 20.dp,end = 10.dp,top = 6.dp,bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                                    Text(panel, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
-                                    EdgeButton(onClick = { closePanel() }) { Text(if (cancelPin != null) "Cancel" else "Done") }
+                                    Text(L(panel), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+                                    EdgeButton(onClick = { closePanel() }) { Text(L(if (cancelPin != null) "Cancel" else "Done")) }
                                 }
                                 HorizontalDivider()
                                 EnterPanel(panel) {
@@ -303,7 +314,7 @@ internal class CompanionScreen(val ui: Activity) {
                 hosts.forEach { host ->
                     Text(host.address + " · " + host.id.take(8))
                     Action("Connect", !StreamingService.running) { closePanel(); main.connectSaved(host.id,host.address,true) }
-                    TextButton(onClick = { selection = host; show("Forget PC?") }) { Text("Forget PC") }
+                    TextButton(onClick = { selection = host; show("Forget PC?") }) { Text(L("Forget PC")) }
                     HorizontalDivider()
                 }
             }
@@ -320,7 +331,7 @@ internal class CompanionScreen(val ui: Activity) {
                 var code by remember { mutableStateOf("") }
                 var invalid by remember { mutableStateOf(false) }
                 OutlinedTextField(code, { code = it; invalid = false }, singleLine = true,
-                    label = { Text("IPv4 address or pairing code") }, modifier = Modifier.fillMaxWidth(),
+                    label = { Text(L("IPv4 address or pairing code")) }, modifier = Modifier.fillMaxWidth(),
                     visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(), isError = invalid)
                 if (invalid) Hint("Enter a valid PC address or full HB3 pairing code.")
                 Action("Connect", code.isNotBlank()) {
@@ -364,7 +375,7 @@ internal class CompanionScreen(val ui: Activity) {
             Column(horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(10.dp)) {
                 AndroidView(factory={LocalControllerDrawing(main).apply { accent(palette.primary.toArgb()) }},
                     modifier=Modifier.fillMaxWidth().height(if(wide) 90.dp else 126.dp))
-                Text("Starting your session",style=MaterialTheme.typography.titleLarge,fontWeight=FontWeight.Bold)
+                Text(L("Starting your session"),style=MaterialTheme.typography.titleLarge,fontWeight=FontWeight.Bold)
                 LinearProgressIndicator(progress={finished/4f},modifier=Modifier.fillMaxWidth(.84f))
             }
         }
@@ -377,8 +388,8 @@ internal class CompanionScreen(val ui: Activity) {
                             if(stage.busy) CircularProgressIndicator(Modifier.size(16.dp),strokeWidth=2.dp)
                             else Text(when { stage.done -> "✓"; stage.error -> "!"; stage.detail=="Skipped" -> "–"; else -> "○" },
                                 Modifier.width(16.dp),color=tint,fontWeight=FontWeight.Bold)
-                            Text(stage.title,Modifier.weight(1f).padding(start=8.dp),style=MaterialTheme.typography.bodyMedium)
-                            Text(stage.detail,color=tint,style=MaterialTheme.typography.labelLarge)
+                            Text(L(stage.title),Modifier.weight(1f).padding(start=8.dp),style=MaterialTheme.typography.bodyMedium)
+                            Text(L(stage.detail),color=tint,style=MaterialTheme.typography.labelLarge)
                         }
                     }
                 }
@@ -392,7 +403,7 @@ internal class CompanionScreen(val ui: Activity) {
                     Box(Modifier.weight(1.1f)) { Steps() }
                 } else { Hero(); Steps() }
             }
-            EdgeButton(main::showDashboard,Modifier.padding(top=8.dp).widthIn(min=150.dp)) { Text("Cancel") }
+            EdgeButton(main::showDashboard,Modifier.padding(top=8.dp).widthIn(min=150.dp)) { Text(L("Cancel")) }
         }
     }
 
@@ -407,7 +418,7 @@ internal class CompanionScreen(val ui: Activity) {
                 Text("HapticBridge", Modifier.weight(1f).padding(start = 10.dp),
                     style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                 if (wide) Box(Modifier.width(320.dp)) { Dock(page,false,select) }
-                EdgeButton({ show("Settings") }) { Text("Settings") }
+                EdgeButton({ show("Settings") }) { Text(L("Settings")) }
             }
             HorizontalDivider()
             Column(Modifier.weight(1f).widthIn(max = 860.dp).fillMaxWidth()
@@ -436,7 +447,7 @@ internal class CompanionScreen(val ui: Activity) {
                             Glyph(Mark.Radio,palette.primary)
                         }
                         Column {
-                            Text(s.host,style = MaterialTheme.typography.titleMedium,fontWeight = FontWeight.SemiBold)
+                            Text(L(s.host),style = MaterialTheme.typography.titleMedium,fontWeight = FontWeight.SemiBold)
                             Hint(s.network)
                         }
                     }
@@ -448,7 +459,7 @@ internal class CompanionScreen(val ui: Activity) {
                     if (!s.running) Hint("Open Wireless on your PC and join the same network.")
                     if (s.running) OutlinedButton(onClick = { show("Disconnect?") },
                         modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp), shape = RoundedCornerShape(11.dp)) {
-                        Text("Disconnect")
+                        Text(L("Disconnect"))
                     }
                 }
             }
@@ -485,7 +496,7 @@ internal class CompanionScreen(val ui: Activity) {
                 if (s.ready) main.returnToController() else main.chooseHost()
             }
             if (s.failed && !s.haptics) Surface(color = palette.errorContainer, shape = RoundedCornerShape(12.dp)) {
-                Text("Haptic feedback unavailable\nYou can still stream without haptics.", Modifier.padding(12.dp))
+                Text(L("Haptic feedback unavailable\nYou can still stream without haptics."), Modifier.padding(12.dp))
             }
             Link("Streaming library", "Browse the PC’s streaming apps.", mark = Mark.Phone) {
                 if (main.hasIntegratedLibrary()) main.openIntegratedLibrary() else show("Streaming setup")
@@ -518,15 +529,15 @@ internal class CompanionScreen(val ui: Activity) {
 
 }
 
-@Composable internal fun Heading(text: String) = Text(text, Modifier.padding(top = 8.dp).semantics { heading() },
+@Composable internal fun Heading(text: String) = Text(L(text), Modifier.padding(top = 8.dp).semantics { heading() },
     style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
 
 @Composable internal fun Hint(text: String) {
-    if (text.isNotBlank()) Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    if (text.isNotBlank()) Text(L(text), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
 }
 
 @Composable internal fun Action(text: String, enabled: Boolean = true, action: () -> Unit) {
-    EdgeButton(onClick = action, enabled = enabled) { Text(text) }
+    EdgeButton(onClick = action, enabled = enabled) { Text(L(text)) }
 }
 
 @Composable internal fun Link(title: String, detail: String, enabled: Boolean = true, mark: Mark? = null, action: () -> Unit) {
@@ -535,7 +546,7 @@ internal class CompanionScreen(val ui: Activity) {
         if (mark != null) Glyph(mark, if (enabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
             Modifier.padding(end = 14.dp))
         Column(Modifier.weight(1f)) {
-            Text(title, fontWeight = FontWeight.Medium, color = if (enabled) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(L(title), fontWeight = FontWeight.Medium, color = if (enabled) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant)
             Hint(detail)
         }
         Glyph(if (enabled) Mark.Next else Mark.Lock, MaterialTheme.colorScheme.onSurfaceVariant)
@@ -554,7 +565,7 @@ internal class CompanionScreen(val ui: Activity) {
             Column(Modifier.weight(1f).background(background)
                 .selectable(selected, interactionSource = interactions, indication = null, role = Role.Tab) { select(index) },
                 horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(title, Modifier.padding(vertical = 14.dp), style = MaterialTheme.typography.labelLarge,
+                Text(L(title), Modifier.padding(vertical = 14.dp), style = MaterialTheme.typography.labelLarge,
                     color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
                 HorizontalDivider(thickness = if (selected) 2.dp else 1.dp,
                     color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant)

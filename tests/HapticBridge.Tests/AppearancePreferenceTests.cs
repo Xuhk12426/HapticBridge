@@ -49,6 +49,8 @@ public class AppearancePreferenceTests
             Assert.AreEqual("游戏库",UiLocale.Text("Game library"));
             Assert.AreEqual("AI 自适应配置",UiLocale.Text("AI adaptive profiling"));
             Assert.AreEqual("Unknown log ID 123",UiLocale.Text("Unknown log ID 123"));
+            Assert.AreEqual("手机已连接  ·  手柄就绪\n192.0.2.1",UiLocale.Display("Phone connected  ·  Controller ready\n192.0.2.1"));
+            Assert.AreEqual("3 个游戏",UiLocale.Format("{0} games",3));
         } finally { UiLocale.Initialize(LanguageChoice.English); }
     }
 }

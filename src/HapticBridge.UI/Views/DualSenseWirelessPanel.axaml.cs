@@ -417,7 +417,7 @@ public partial class DualSenseWirelessPanel : UserControl
     {
         if (_server is not { } server) return;
         var list = new ListBox { MinHeight = 110, DisplayMemberBinding = new Avalonia.Data.Binding("Name") };
-        var revoke = new Button { Content = "Revoke selected", IsEnabled = false };
+        var revoke = new Button { Content = UiLocale.Text("Revoke selected"), IsEnabled = false };
         var dialog = new Window { Title = UiLocale.Text("Paired devices"), Width = 400,
             SizeToContent = SizeToContent.Height, WindowStartupLocation = WindowStartupLocation.CenterOwner };
         var page = new StackPanel { Margin = new Thickness(20) };
@@ -496,7 +496,7 @@ public partial class DualSenseWirelessPanel : UserControl
         void Step(TextBlock label, Avalonia.Controls.Shapes.Path light,
                   bool ready, string done, string waiting)
         {
-            string value = ready ? "✓  " + done : waiting;
+            string value = ready ? "✓  " + UiLocale.Text(done) : UiLocale.Text(waiting);
             if (label.Text == value) return;
             label.Text = value;
             label.Foreground = (Brush)Application.Current!.Resources[ready ? "TextPrimaryBrush" : "TextSecondaryBrush"]!;
@@ -528,7 +528,7 @@ public partial class DualSenseWirelessPanel : UserControl
                 .Where(text => !string.IsNullOrWhiteSpace(text)))
             : session.Running ? "On the same network, open Play → Connect on phone and select this PC."
             : "Resume wireless to accept a connection from Mobile.";
-        SessionButton.Content = session.Running ? "Pause wireless" : "Resume wireless";
+        SessionButton.Content = UiLocale.Text(session.Running ? "Pause wireless" : "Resume wireless");
         var actionStyle = session.Running ? "SecondaryButtonStyle" : "PrimaryButtonStyle";
         SessionButton.Classes.Set("primary", actionStyle == "PrimaryButtonStyle");
         DevicesButton.IsEnabled = session.Running;
@@ -584,6 +584,9 @@ public partial class DualSenseWirelessPanel : UserControl
             : session.AudioError ?? (session.Listening
                 ? session.Paired ? "Standalone listening enabled · volume on phone" : "Standalone listening enabled · waiting for phone"
                 : view.AudioRequested ? "Select a physical Windows playback device" : "Standalone listening off · optional");
+        foreach (var label in new[]{ConnectionHeadline,ConnectionDetails,OperatingStatus,OperatingDetails,PhysicalName,
+                     PhysicalStatus,VirtualStatus,CaptureStatus,HapticStatus,CompanionStatus,AudioStatus})
+            label.Text=UiLocale.Display(label.Text??"");
     }
 
     private void ResizeReadiness(object? sender, SizeChangedEventArgs args)

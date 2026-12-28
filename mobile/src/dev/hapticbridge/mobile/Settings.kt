@@ -43,7 +43,7 @@ internal fun CompanionScreen.showArtemisMixer() {
 
 @Composable internal fun Toggle(title: String, value: Boolean, enabled: Boolean = true, change: (Boolean) -> Unit) {
     Row(Modifier.fillMaxWidth().toggleable(value, enabled, Role.Switch, onValueChange = change), verticalAlignment = Alignment.CenterVertically) {
-        Text(title, Modifier.weight(1f).padding(end = 12.dp), style = MaterialTheme.typography.bodyMedium)
+        Text(L(title), Modifier.weight(1f).padding(end = 12.dp), style = MaterialTheme.typography.bodyMedium)
         Switch(value, null, enabled = enabled, modifier = Modifier.heightIn(min = 48.dp))
     }
 }
@@ -53,7 +53,7 @@ internal fun CompanionScreen.showArtemisMixer() {
     val ink = if (enabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline
     Column {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(title, Modifier.weight(1f), style = MaterialTheme.typography.labelLarge)
+            Text(L(title), Modifier.weight(1f), style = MaterialTheme.typography.labelLarge)
             Text("$value%", color = ink, style = MaterialTheme.typography.labelLarge)
         }
         Slider(value.toFloat(), { change(it.roundToInt()) }, modifier = Modifier.semantics { contentDescription = title },
@@ -74,21 +74,56 @@ internal fun CompanionScreen.showArtemisMixer() {
     var open by remember { mutableStateOf(false) }
     Box {
         EdgeButton(onClick = { open = true }, modifier = Modifier.fillMaxWidth(), enabled = enabled) {
-            if (title == "Controller renderer") {
+            if (title in listOf("Controller renderer", "Font", "Language")) {
                 Column(Modifier.fillMaxWidth()) {
-                    Text(title)
-                    Text(values[index.coerceIn(values.indices)] + "  ▾", color = MaterialTheme.colorScheme.primary)
+                    Text(L(title))
+                    Text(L(values[index.coerceIn(values.indices)]) + "  ▾", color = MaterialTheme.colorScheme.primary)
                 }
             } else {
-                Text(title, Modifier.weight(1f))
-                Text(values[index.coerceIn(values.indices)] + "  ▾", color = MaterialTheme.colorScheme.primary)
+                Text(L(title), Modifier.weight(1f))
+                Text(L(values[index.coerceIn(values.indices)]) + "  ▾", color = MaterialTheme.colorScheme.primary)
             }
         }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
             values.forEachIndexed { i, label ->
-                DropdownMenuItem(text = { Text(label) }, onClick = { change(i); open = false })
+                DropdownMenuItem(text = { Text(L(label)) }, onClick = { change(i); open = false })
             }
         }
+    }
+}
+
+/** Keep search results independent from the saved value. A filter never changes the preference. */
+@Composable internal fun SearchAppearanceChoice(title:String, searchLabel:String, values:List<String>,
+    index:Int, aliases:List<String> = values, change:(Int)->Unit) {
+    var open by remember { mutableStateOf(false) }
+    var query by remember { mutableStateOf("") }
+    EdgeButton(onClick={ query="";open=true },modifier=Modifier.fillMaxWidth()) {
+        Column(Modifier.fillMaxWidth()) {
+            Text(L(title))
+            Text(L(values[index.coerceIn(values.indices)])+"  ▾",color=MaterialTheme.colorScheme.primary)
+        }
+    }
+    if(open) {
+        val strings=LocalUiStrings.current
+        val matches=values.indices.filter { i ->
+            values[i].contains(query.trim(),ignoreCase=true) ||
+            (strings[values[i]] ?: values[i]).contains(query.trim(),ignoreCase=true) ||
+            aliases.getOrElse(i){""}.contains(query.trim(),ignoreCase=true)
+        }
+        AlertDialog(onDismissRequest={open=false}, title={Text(L(if(title=="Font")"Select font" else "Select language"))},
+            text={
+                Column(verticalArrangement=Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(query,{query=it},modifier=Modifier.fillMaxWidth(),
+                        label={Text(L(searchLabel))},singleLine=true)
+                    Column(Modifier.heightIn(max=260.dp).verticalScroll(rememberScrollState())) {
+                        if(matches.isEmpty()) Hint("No matches")
+                        matches.forEach { i ->
+                            DropdownMenuItem(text={Text((if(i==index)"✓  " else "")+L(values[i]))},
+                                onClick={change(i);open=false})
+                        }
+                    }
+                }
+            },confirmButton={TextButton(onClick={open=false}){Text(L("Cancel"))}})
     }
 }
 
@@ -118,6 +153,10 @@ internal fun CompanionScreen.showArtemisMixer() {
     Heading("Appearance")
     Choice("Theme",listOf("System","Light","Dark"),prefs.getInt("appearance",0)) { choose("appearance",it) }
     Choice("Accent",listOf("Violet","Blue","Green","Red","Orange","Graphite","Lagoon"),prefs.getInt("accent",6)) { choose("accent",it) }
+    SearchAppearanceChoice("Font","Search fonts",FontNames,fontChoice) { choose(FONT_PREFERENCE,it) }
+    SearchAppearanceChoice("Language","Search languages",LanguageNames,languageChoice, listOf("system automatic default 跟随系统","English 英语 英文 en","Chinese Mandarin Simplified Chinese 中文 汉语 zh zh-Hans")) { choose(LANGUAGE_PREFERENCE,it) }
+    Hint("Some advanced diagnostics and third-party screens use English.")
+    Text("Aa · HapticBridge 0123 · 触觉反馈",style=MaterialTheme.typography.titleMedium)
     Heading("Touchpad and motion")
     Preference("PlayStation specific buttons","virtualOptions",true)
     Preference("Gyroscope","gyro",true,main.motion.hasGyroscope()) { main.refreshMotion() }
@@ -191,7 +230,7 @@ internal fun CompanionScreen.showArtemisMixer() {
                 Column {
                     Hint("Current   $strength% · L $left% · R $right%")
                     if (valid) Hint("Saved   $a% · L $b% · R $c%")
-                    OutlinedTextField(name,{ name = it.take(32) },label = { Text("Name when saving") },singleLine = true)
+                    OutlinedTextField(name,{ name = it.take(32) },label = { Text(L("Name when saving")) },singleLine = true)
                 }
             }, confirmButton = {
                 EdgeButton({
@@ -199,10 +238,10 @@ internal fun CompanionScreen.showArtemisMixer() {
                         .putString(key+"Name",name.trim().ifEmpty { slot }).apply()
                     revision++
                     slot = ""
-                }) { Text(if (valid) "Overwrite" else "Save") }
+                }) { Text(L(if (valid) "Overwrite" else "Save")) }
             }, dismissButton = {
-                EdgeButton({ slot = "" }) { Text("Cancel") }
-                if (valid) EdgeButton({ strength = a; left = b; right = c; applyLevels(); slot = "" }) { Text("Apply") }
+                EdgeButton({ slot = "" }) { Text(L("Cancel")) }
+                if (valid) EdgeButton({ strength = a; left = b; right = c; applyLevels(); slot = "" }) { Text(L("Apply")) }
             })
     }
     if (RenderingMode.selected != RenderingMode.V2) return
@@ -278,11 +317,11 @@ internal fun CompanionScreen.showArtemisMixer() {
     if (warning != null && dismissed != warningKey) {
         Surface(color = MaterialTheme.colorScheme.errorContainer, shape = RoundedCornerShape(10.dp)) {
             Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(warning, color = MaterialTheme.colorScheme.onErrorContainer, style = MaterialTheme.typography.bodyMedium)
+                Text(L(warning), color = MaterialTheme.colorScheme.onErrorContainer, style = MaterialTheme.typography.bodyMedium)
                 EdgeButton({
                     dismissed = warningKey
                     prefs.edit().putString("dismissedRenderingWarning", warningKey).apply()
-                }) { Text("Dismiss") }
+                }) { Text(L("Dismiss")) }
             }
         }
     }

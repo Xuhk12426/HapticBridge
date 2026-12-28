@@ -4,7 +4,7 @@
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         mc:Ignorable="d"
-        Title="Diagnostics &amp; Inspection"
+        Title="{DynamicResource UiText_f60299ca6a11de6b}"
         Height="560" Width="640" MinHeight="350" MinWidth="420"
         Background="{DynamicResource BgBrush}"
         Foreground="{DynamicResource TextPrimaryBrush}"
@@ -23,14 +23,14 @@
                            FontSize="24"
                            FontWeight="Bold"
                            Foreground="{DynamicResource TextPrimaryBrush}" />
-                <TextBlock Text="Search this session or save a combined report. Android events require a compatible phone." TextWrapping="Wrap"
+                <TextBlock Text="{DynamicResource UiText_cc1a6713b0eb9205}" TextWrapping="Wrap"
                            FontSize="12"
                            Foreground="{DynamicResource TextSecondaryBrush}"
                            Margin="0,2,0,0" />
                 <DockPanel Margin="0,14,0,0">
                     <Button DockPanel.Dock="Right" Margin="6,0,0,0" Click="FindNext" IsDefault="True" Content="{DynamicResource UiText_b1fb4052eda8b74e}" />
                     <TextBlock DockPanel.Dock="Right" x:Name="MatchState" VerticalAlignment="Center" Margin="8,0" />
-                    <Label Target="{Binding ElementName=Query}" Content="_Search" Foreground="{DynamicResource TextPrimaryBrush}" VerticalAlignment="Center" />
+                    <Label Target="{Binding ElementName=Query}" Content="{DynamicResource UiText_096b6a747321a8dc}" Foreground="{DynamicResource TextPrimaryBrush}" VerticalAlignment="Center" />
                     <TextBox x:Name="Query" VerticalContentAlignment="Center" AutomationProperties.Name="{DynamicResource UiText_b3803b51f7b2128d}" />
                 </DockPanel>
             </StackPanel>

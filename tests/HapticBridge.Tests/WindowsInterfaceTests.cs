@@ -198,6 +198,30 @@ public sealed class WindowsInterfaceTests
             using(var frame=localized.CaptureRenderedFrame()??throw new AssertFailedException())
                 frame.Save(Path.Combine(directory!,"Appearance-Chinese.png"));
             localized.Close();
+            var chineseDashboard=new DashboardViewModel(new MockAudioEndpointService(),new EmptyControllers(),audio);
+            var chineseWindow=new MainWindow(chineseDashboard) { Width=1120 };
+            chineseWindow.Show(); Dispatcher.UIThread.RunJobs();
+            string fixture=Path.Combine(Path.GetTempPath(),"hb-chinese-ui-"+Guid.NewGuid());
+            Directory.CreateDirectory(fixture);
+            try
+            {
+                string exe=Path.Combine(fixture,"示例冒险.exe");File.WriteAllText(exe,"non-executable UI fixture");
+                var sample=HapticBridge.Core.Spatial.Game.Manual(exe);
+                const System.Reflection.BindingFlags flags=System.Reflection.BindingFlags.NonPublic|System.Reflection.BindingFlags.Instance;
+                ((List<HapticBridge.Core.Spatial.Game>)typeof(MainWindow).GetField("library",flags)!.GetValue(chineseWindow)!).Add(sample);
+                typeof(MainWindow).GetField("libraryReady",flags)!.SetValue(chineseWindow,true);
+                typeof(MainWindow).GetField("libraryStatus",flags)!.SetValue(chineseWindow,"测试示例 · 非真实游戏");
+                var search=chineseWindow.GetVisualDescendants().OfType<TextBox>().First(x=>x.PlaceholderText=="搜索 Steam、Epic 或本地游戏");
+                search.Text="not a match";search.Text="";
+                Dispatcher.UIThread.RunJobs();
+                Assert.AreEqual("游戏库",chineseDashboard.PageTitle);
+                var tile=chineseWindow.GetVisualDescendants().OfType<Button>().First(x=>Avalonia.Automation.AutomationProperties.GetName(x)?.StartsWith(sample.Title+",")==true);
+                tile.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));Dispatcher.UIThread.RunJobs();
+                Assert.IsTrue(chineseWindow.GetVisualDescendants().OfType<Button>().Any(x=>Equals(x.Content,"设置 AI 自适应配置")));
+                using(var frame=chineseWindow.CaptureRenderedFrame()??throw new AssertFailedException())
+                    frame.Save(Path.Combine(directory!,"Gallery-Chinese.png"));
+            }
+            finally { chineseWindow.Close();Directory.Delete(fixture,true); }
         }
         finally { UI.Themes.UiLocale.Initialize(UI.Themes.LanguageChoice.English);File.Delete(path);SynchronizationContext.SetSynchronizationContext(previous); }
     }

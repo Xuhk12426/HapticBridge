@@ -14,7 +14,7 @@
         <ScrollViewer VerticalScrollBarVisibility="Auto">
             <StackPanel x:Name="ContentPanel">
                 <StackPanel x:Name="SignInPanel" IsVisible="False">
-                    <TextBlock Text="Sign in with your Apollo web UI account. HapticBridge keeps the session in memory. Apollo may sign out another open browser session."
+                    <TextBlock Text="{DynamicResource UiText_540201f58fbe43dc}"
                                TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,10" />
                     <Label x:Name="UsernameLabel" Content="{DynamicResource UiText_4c8a3a3f95adfdc7}" Target="{Binding ElementName=Username}"
                            Foreground="{DynamicResource TextPrimaryBrush}" Padding="0,0,0,5" />
@@ -26,7 +26,7 @@
                 </StackPanel>
                 <StackPanel x:Name="DevicesPanel" IsVisible="False">
                     <TextBlock Text="{DynamicResource UiText_31a94a7e2429a9ee}" FontSize="22" FontWeight="SemiBold" />
-                    <TextBlock Text="Enter the four-digit PIN from Artemis. Pairing lets this phone launch apps on your PC."
+                    <TextBlock Text="{DynamicResource UiText_ebd28020d060254b}"
                                TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,4,0,10" />
                     <TextBlock Text="{DynamicResource UiText_155106be1173d757}" />
                     <TextBox x:Name="DeviceName" Text="{DynamicResource UiText_e3025e43344bf1fe}" MaxLength="64" Margin="0,4,0,8"
@@ -49,18 +49,18 @@
                     </WrapPanel>
                 </StackPanel>
                 <StackPanel x:Name="AudioPanel" IsVisible="False">
-                    <TextBlock Text="Use Remote Input in Artemis to play on the PC display. Enabling Controller + Audio also enables the Remote Input entry and Apollo audio streaming."
+                    <TextBlock Text="{DynamicResource UiText_c09e28698d27180a}"
                                TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,12" />
-                    <CheckBox x:Name="ControllerAudio" Content="Enable Controller + Audio" Foreground="{DynamicResource TextPrimaryBrush}"
+                    <CheckBox x:Name="ControllerAudio" Content="{DynamicResource UiText_a3ac9bba62f7182a}" Foreground="{DynamicResource TextPrimaryBrush}"
                               IsCheckedChanged="ControllerAudio_Changed" Margin="0,0,0,10" />
-                    <CheckBox x:Name="SeparateGrips" Content="Stream separate DualSense grip channels" Foreground="{DynamicResource TextPrimaryBrush}"
+                    <CheckBox x:Name="SeparateGrips" Content="{DynamicResource UiText_20c412ae3c1b8ac0}" Foreground="{DynamicResource TextPrimaryBrush}"
                               Margin="0,0,0,12" />
-                    <TextBlock Text="Use stereo in Artemis for separate grip channels. Listen to game audio through the PC output selected in HapticBridge."
+                    <TextBlock Text="{DynamicResource UiText_90bd1f44a0aff05b}"
                                TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,12" />
                     <Button Content="{DynamicResource UiText_5eb4cf4c67d210ee}" Click="SaveAudio_Click" Classes="primary" HorizontalAlignment="Left" />
                 </StackPanel>
                 <StackPanel x:Name="StopPanel" IsVisible="False">
-                    <TextBlock Text="Stopping Apollo ends all active streams. Paired devices are saved for next time."
+                    <TextBlock Text="{DynamicResource UiText_ab7af2be4ac60e63}"
                                TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,15" />
                     <Button Content="{DynamicResource UiText_a7d6b2f8e5a3eb28}" Click="Stop_Click" Classes="primary" HorizontalAlignment="Left" />
                 </StackPanel>

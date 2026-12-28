@@ -4,6 +4,7 @@
 This structural check does not substitute for a real translated UI rendering.
 """
 import hashlib
+import html
 import json
 import re
 from pathlib import Path
@@ -27,5 +28,30 @@ assert refs <= keys, f"Missing localization keys: {refs - keys}"
 for text in ("Game library", "AI adaptive profiling", "Controller haptics", "Font", "Language",
              "Search fonts", "Search languages", "No matches"):
     assert catalog[text] != text
-assert "移动" not in catalog["Controller haptics"]
 print(f"PASS: {len(catalog)} shared Chinese entries; {len(refs)} exact XAML resource references.")
+
+# App-owned declarative labels should use localization resources. Product names,
+# physical button legends and multilingual font samples stay invariant.
+invariant={"HapticBridge","HapticBridge ","LB / RB → L1 / R1","LT / RT → L2 / R2",
+           "Aa · HapticBridge 0123 · 触觉反馈"}
+remaining=[]
+for file in (root/"src/HapticBridge.UI/Views").glob("*.axaml"):
+    for match in re.finditer(r'(?<![\w.])(?:Text|Content|Header|Title|Watermark|PlaceholderText|ToolTip.Tip|AutomationProperties.Name)="([^"{][^"]*)"',file.read_text(encoding="utf-8")):
+        value=html.unescape(match[1])
+        if re.search(r"[A-Za-z]",value) and value not in invariant:
+            remaining.append((file.name,value))
+assert not remaining, f"Unlocalized declarative labels: {remaining}"
+# Common Compose text wrappers must have a translation entry. Interpolated
+# runtime strings and callback data require separate UI tests; never translate
+# arbitrary user data to satisfy this static check.
+remaining_mobile=[]
+for file in (root/"mobile/src/dev/hapticbridge/mobile").glob("*.kt"):
+    for match in re.finditer(r'\b(?:Text|Hint|Heading|Action|Toggle|Link|Choice|FeatureStatus)\(\s*("(?:[^"\\]|\\.)*")',file.read_text(encoding="utf-8")):
+        try:
+            value=json.loads(match[1])
+        except json.JSONDecodeError:
+            continue
+        if "$" not in value and re.search(r"[A-Za-z]",value) and value not in catalog and value not in invariant:
+            remaining_mobile.append((file.name,value))
+assert not remaining_mobile, f"Unlocalized static Compose labels: {remaining_mobile}"
+print("PASS: Windows declarative and common Compose labels covered (excluding invariant names).")

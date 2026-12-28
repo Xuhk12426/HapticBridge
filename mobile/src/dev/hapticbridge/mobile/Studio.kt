@@ -78,8 +78,8 @@ import kotlinx.coroutines.delay
         }
         Row(horizontalArrangement = gap) {
             EdgeButton(main::sweepCue, Modifier.weight(1f), state.cues.enabled,
-                chosen = state.selectedCue.text == "Selected: Sweep") { Text("Sweep") }
-            EdgeButton(main::chooseLocalFrequency, Modifier.weight(1f), state.cues.enabled) { Text("Test frequency") }
+                chosen = state.selectedCue.text == "Selected: Sweep") { Text(L("Sweep")) }
+            EdgeButton(main::chooseLocalFrequency, Modifier.weight(1f), state.cues.enabled) { Text(L("Test frequency")) }
         }
     }
 }
@@ -182,10 +182,10 @@ import kotlinx.coroutines.delay
                 Text("●  " + status.ifBlank { "Connected" } + if (battery >= 0) "   $battery%" else "",
                     Modifier.align(Alignment.CenterVertically).padding(end = 4.dp),
                     color = palette.primary,style = MaterialTheme.typography.labelLarge)
-                EdgeButton({ show("Game audio") }) { Text(if (ListeningAudio.enabled) "Audio on" else "Audio off") }
-                EdgeButton({ show("Settings") }) { Text("Settings") }
-                EdgeButton(main::showDashboard) { Text("Home") }
-                EdgeButton({ show("Disconnect?") }) { Text("Disconnect") }
+                EdgeButton({ show("Game audio") }) { Text(L(if (ListeningAudio.enabled) "Audio on" else "Audio off")) }
+                EdgeButton({ show("Settings") }) { Text(L("Settings")) }
+                EdgeButton(main::showDashboard) { Text(L("Home")) }
+                EdgeButton({ show("Disconnect?") }) { Text(L("Disconnect")) }
             }
             Row(Modifier.fillMaxWidth().weight(1f),verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(9.dp)) {
@@ -201,7 +201,7 @@ import kotlinx.coroutines.delay
                             for (y in 1 until (size.height/pitch).toInt())
                                 drawCircle(palette.primary.copy(alpha=.17f),1.dp.toPx(),androidx.compose.ui.geometry.Offset(x*pitch,y*pitch))
                     }
-                    Text("Touchpad",Modifier.padding(12.dp),style=MaterialTheme.typography.labelMedium,color=palette.onSurfaceVariant)
+                    Text(L("Touchpad"),Modifier.padding(12.dp),style=MaterialTheme.typography.labelMedium,color=palette.onSurfaceVariant)
                     AndroidView(factory = { pad },modifier = Modifier.matchParentSize())
                 }
                 if (wide) Column(Modifier.width(84.dp),verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -253,7 +253,7 @@ import kotlinx.coroutines.delay
         Hint("Haptic signal · PCM peak")
         listOf(true,false).forEach { left ->
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(if (left) "Left grip" else "Right grip", Modifier.width(100.dp))
+                Text(L(if (left) "Left grip" else "Right grip"), Modifier.width(100.dp))
                 Bar(left, Modifier.weight(1f).height(8.dp))
             }
         }

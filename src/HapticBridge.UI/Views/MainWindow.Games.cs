@@ -263,7 +263,7 @@ public partial class MainWindow
             VerticalAlignment = VerticalAlignment.Center });
         string availability = game.Build == "" ? "Unavailable" : "Installed";
         string profile;
-        try { profile = profiles.Load(game.Id) == null ? "Default" : $"Profile v{Compatible(game).Version}"; }
+        try { profile = profiles.Load(game.Id) == null ? "Default" : UiLocale.Format("Profile v{0}",Compatible(game).Version); }
         catch (Exception) { profile = "Check profile"; }
         var tile = new Button { Margin = new Thickness(0,0,12,14), Padding = new Thickness(0),
             CornerRadius = new CornerRadius(14), HorizontalContentAlignment = HorizontalAlignment.Stretch,
@@ -381,16 +381,16 @@ public partial class MainWindow
                 profilerPresent,grants.Count(g=>g.Game==game),
                 (DataContext as ViewModels.DashboardViewModel)?.ApolloSettings?.ReadyHost!=null);
             var rows=GameFeatureCompatibility.Describe(input);
-            var summary=string.Join(" · ",GameFeatureCompatibility.Summary(input).Split(" · ").Select(UiLocale.Text));
+            var summary=UiLocale.Display(GameFeatureCompatibility.Summary(input));
             if(featureSummary.Text!=summary)featureSummary.Text=summary;
             for(int i=0;i<featureLabels.Count;i++)
             {
                 var widgets=featureLabels[i]; var row=rows[i];
-                if(widgets.Value.Text==UiLocale.Text(row.Status) && widgets.Symbol.Text==row.Symbol &&
+                if(widgets.Value.Text==UiLocale.Display(row.Status) && widgets.Symbol.Text==row.Symbol &&
                     Avalonia.Automation.AutomationProperties.GetName(widgets.Row)==row.Feature+", "+row.Status+", "+row.Detail) continue;
                 widgets.Symbol.Text=row.Symbol;
-                widgets.Value.Text=UiLocale.Text(row.Status);
-                ToolTip.SetTip(widgets.Row,UiLocale.Text(row.Detail));
+                widgets.Value.Text=UiLocale.Display(row.Status);
+                ToolTip.SetTip(widgets.Row,UiLocale.Display(row.Detail));
                 Avalonia.Automation.AutomationProperties.SetName(widgets.Row,row.Feature+", "+row.Status+", "+row.Detail);
             }
         }
@@ -452,7 +452,7 @@ public partial class MainWindow
             setup.IsVisible = selectedGame != null && selectedGame != Game.Desktop;
             progress.IsVisible = progress.IsIndeterminate = playGate.Profiling;
             scan.Text = libraryRefreshing ? UiLocale.Text("Scanning Steam, Epic and local games…") :
-                !libraryReady ? libraryStatus + " · Refresh to retry." :
+                !libraryReady ? UiLocale.Display(libraryStatus + " · Refresh to retry.") :
                 library.Count == 1 ? UiLocale.Text("No games found. Add a local executable to start.") : libraryStatus;
             scan.IsVisible = scan.Text != "Ready";
             loading.IsVisible = loading.IsIndeterminate = libraryRefreshing;
@@ -506,8 +506,8 @@ public partial class MainWindow
             previous.IsEnabled = page > 0;
             searchStatus.Text = filtered.Count == 0 ? library.Count == 1 ? UiLocale.Text("Your games") :
                 UiLocale.Text("No matches. Clear your search or change the filter.") :
-                filtered.Count > pageSize ? $"{page * pageSize + 1}–{Math.Min((page+1)*pageSize, filtered.Count)} of {filtered.Count} games" :
-                filtered.Count == 1 ? UiLocale.Text("1 game") : UiLocale.Text("1 game")=="1 game" ? $"{filtered.Count} games" : $"{filtered.Count} 个游戏";
+                filtered.Count > pageSize ? UiLocale.Format("{0}–{1} of {2} games",page*pageSize+1,Math.Min((page+1)*pageSize,filtered.Count),filtered.Count) :
+                filtered.Count == 1 ? UiLocale.Text("1 game") : UiLocale.Format("{0} games",filtered.Count);
             tiles.Children.Clear();
             foreach (var game in filtered.Skip(page * pageSize).Take(pageSize))
             {
@@ -585,10 +585,10 @@ public partial class MainWindow
                 string build = game.Build.Split('+')[0];
                 string install = game == Game.Desktop ? "Default controller preferences" :
                     game.Build=="" ? "Installation unavailable" :
-                    game.Id.StartsWith("local-",StringComparison.Ordinal) ? "Local installation" : $"Build {build}";
+                    game.Id.StartsWith("local-",StringComparison.Ordinal) ? "Local installation" : UiLocale.Format("Build {0}",build);
                 ToolTip.SetTip(profileInfo,game==Game.Desktop||game.Build==""?null:$"Verified build identity: {build}");
-                profileInfo.Text = install + " · " +
-                    (pref.LegacySpatial ? "Original V1 renderer" : profiles.Load(game.Id) == null ? "Default settings" : $"Saved v{profile.Version} profile");
+                profileInfo.Text = UiLocale.Display(install) + " · " +
+                    (pref.LegacySpatial ? UiLocale.Text("Original V1 renderer") : profiles.Load(game.Id) == null ? UiLocale.Text("Default settings") : UiLocale.Format("Saved v{0} profile",profile.Version));
             }
             catch (Exception e) { profileInfo.Text = e.Message; }
         }
@@ -978,7 +978,7 @@ public partial class MainWindow
             var session = WirelessPanel.TestStatus();
             toggle.IsEnabled = WirelessPanel.CanToggleWireless;
             toggle.Content = UiLocale.Text(session.Running ? "Pause wireless" : "Resume wireless");
-            readiness.Text = UiLocale.Text(WirelessPanel.HomeStatus(session));
+            readiness.Text = UiLocale.Display(WirelessPanel.HomeStatus(session));
             RefreshCompatibility();
             runtime.Text = localOutput?.Exception?.GetBaseException().Message ?? followLog?.Exception?.GetBaseException().Message ??
             $"{libraryStatus} · {(playGate.Profiling ? "Profiling in progress" : playGate.Busy ? "Profiling unavailable while playing" : "AI profiling available")} · {WirelessPanel.Samples?.Dropped ?? 0} observations dropped" + TransportStatus();

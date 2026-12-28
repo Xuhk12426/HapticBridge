@@ -42,8 +42,8 @@ class ArtemisHostUi(private val activity: Activity, private val actions: Actions
                     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 6.dp),
                         verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            EdgeButton({ actions.action("", "dashboard") }) { Text("Back") }
-                            Text("Streaming library", Modifier.weight(1f).padding(start = 12.dp),
+                            EdgeButton({ actions.action("", "dashboard") }) { Text(L("Back")) }
+                            Text(L("Streaming library"), Modifier.weight(1f).padding(start = 12.dp),
                                 style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
                         }
                         HorizontalDivider()
@@ -98,7 +98,7 @@ class ArtemisHostUi(private val activity: Activity, private val actions: Actions
                 Hint(host.status)
             }
             Box {
-                EdgeButton({ menu = true }) { Text("Manage") }
+                EdgeButton({ menu = true }) { Text(L("Manage")) }
                 DropdownMenu(menu, { menu = false }) {
                     val options = buildList {
                         if (host.online && host.paired) {
@@ -116,7 +116,7 @@ class ArtemisHostUi(private val activity: Activity, private val actions: Actions
                         add("delete" to "Remove host")
                     }
                     options.forEach { (id, title) ->
-                        DropdownMenuItem(text = { Text(title) }, onClick = {
+                        DropdownMenuItem(text = { Text(L(title)) }, onClick = {
                             menu = false
                             actions.action(host.id, id)
                         })
@@ -135,8 +135,8 @@ internal fun GameHapticsDialog(context: Context, close: () -> Unit) {
             Column(Modifier.verticalScroll(rememberScrollState()).padding(20.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("PC games and haptics", Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
-                    TextButton(onClick = close) { Text("Done") }
+                    Text(L("PC games and haptics"), Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
+                    TextButton(onClick = close) { Text(L("Done")) }
                 }
                 // The upstream Artemis app grid remains the streaming launcher.
                 // This optional panel is only for the active HapticBridge PC's controls.
@@ -184,7 +184,7 @@ internal object AssociationDialog {
             theme.Theme {
                 AlertDialog(
                     onDismissRequest = { if (error != null) finish(null) },
-                    title = { Text(if (error == null) "Verifying Apollo host" else "Apollo association needs attention") },
+                    title = { Text(L(if (error == null) "Verifying Apollo host" else "Apollo association needs attention")) },
                     text = {
                         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                             Text(error ?: "Checking the paired Apollo host with Windows HapticBridge…")
@@ -192,14 +192,14 @@ internal object AssociationDialog {
                         }
                     },
                     confirmButton = {
-                        if (retry != null) Button(onClick = { finish(retry) }) { Text("Retry") }
-                        else if (cancel != null) TextButton(onClick = { finish(cancel) }) { Text("Cancel") }
-                        else Button(onClick = { finish(resolve) }) { Text("Resolve connection") }
+                        if (retry != null) Button(onClick = { finish(retry) }) { Text(L("Retry")) }
+                        else if (cancel != null) TextButton(onClick = { finish(cancel) }) { Text(L("Cancel")) }
+                        else Button(onClick = { finish(resolve) }) { Text(L("Resolve connection")) }
                     },
                     dismissButton = {
                         if (error != null) {
-                            TextButton(onClick = { finish(null) }) { Text("Close") }
-                            if (retry != null) TextButton(onClick = { finish(resolve) }) { Text("Resolve connection") }
+                            TextButton(onClick = { finish(null) }) { Text(L("Close")) }
+                            if (retry != null) TextButton(onClick = { finish(resolve) }) { Text(L("Resolve connection")) }
                         }
                     }
                 )
