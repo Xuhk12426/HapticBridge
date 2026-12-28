@@ -38,7 +38,7 @@ try {
     Clear-Package "$stage\runtime"
     Remove-Item "$stage\engine.zip"
     $model='Qwen3.5-4B-Q4_K_M.gguf'
-    Get-PinnedFile "https://huggingface.co/unsloth/Qwen3.5-4B-GGUF/resolve/main/$model" "$stage\$model" '00fe7986ff5f6b463e62455821146049db6f9313603938a70800d1fb69ef11a4'
+    Get-PinnedFile "https://huggingface.co/unsloth/Qwen3.5-4B-GGUF/resolve/e87f176479d0855a907a41277aca2f8ee7a09523/$model" "$stage\$model" '00fe7986ff5f6b463e62455821146049db6f9313603938a70800d1fb69ef11a4'
     if (Test-Path $dest) {Move-Item $dest $old}
     Move-Item $stage $dest
     Clear-Package $old

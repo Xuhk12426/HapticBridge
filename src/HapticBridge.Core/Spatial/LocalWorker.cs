@@ -25,6 +25,29 @@ public sealed class LocalWorker : IProfilerWorker
     private static int workers;
     public static bool Alive => Volatile.Read(ref workers) > 0;
     public long PeakBytes { get; private set; }
+    // Check both directions: an unexpected DLL and a missing pinned DLL must both fail.
+    public static async Task VerifyEngine(string directory, CancellationToken stop)
+    {
+        var root = Files.PlainDirectory(directory);
+        var hashes = Files.Load<Dictionary<string, string>>(Path.Combine(root, "engine.json"))
+            ?? throw new IOException("Missing engine manifest");
+        if (hashes.Count is < 1 or > 256 || !hashes.ContainsKey("llama-server.exe"))
+            throw new IOException("Incomplete engine manifest");
+        foreach (var file in Directory.EnumerateFiles(root))
+        {
+            stop.ThrowIfCancellationRequested();
+            string name = Path.GetFileName(file);
+            if (!name.EndsWith(".dll", StringComparison.OrdinalIgnoreCase) &&
+                !name.Equals("llama-server.exe", StringComparison.OrdinalIgnoreCase)) continue;
+            if (new FileInfo(file).LinkTarget != null || !hashes.Remove(name, out var hash))
+                throw new IOException("Unexpected engine file. Reinstall.");
+            await using var stream = File.OpenRead(file);
+            if (hash != Convert.ToHexString(await SHA256.HashDataAsync(stream, stop)))
+                throw new IOException("Engine integrity check failed. Reinstall.");
+        }
+        if (hashes.Count != 0) throw new IOException("Missing engine file. Reinstall.");
+    }
+
     public async Task Start(string directory, CancellationToken stop)
     {
         if (!OperatingSystem.IsWindows() || !Environment.Is64BitProcess)
@@ -42,16 +65,7 @@ public sealed class LocalWorker : IProfilerWorker
             throw new IOException("Insufficient memory or storage for profiling.");
         await using (var input = File.OpenRead(path))
             if (Convert.ToHexString(await SHA256.HashDataAsync(input, stop)) != Digest) throw new InvalidDataException("Model hash mismatch");
-        if (OperatingSystem.IsWindows())
-        {
-            var hashes = Files.Load<Dictionary<string, string>>(Path.Combine(root, "engine.json")) ?? throw new IOException("Missing engine manifest");
-            foreach (var file in Directory.GetFiles(root).Where(f => f.EndsWith(".dll", StringComparison.OrdinalIgnoreCase) || f == exe))
-            {
-                await using var stream = File.OpenRead(file);
-                if (new FileInfo(file).LinkTarget != null || !hashes.TryGetValue(Path.GetFileName(file), out var hash) || hash != Convert.ToHexString(await SHA256.HashDataAsync(stream, stop)))
-                    throw new IOException("Engine integrity check failed. Reinstall.");
-            }
-        }
+        await VerifyEngine(root, stop);
         int port;
         using (var listener = new TcpListener(IPAddress.Loopback, 0)) { listener.Start(); port = ((IPEndPoint)listener.LocalEndpoint).Port; }
         string key = Convert.ToHexString(RandomNumberGenerator.GetBytes(32));

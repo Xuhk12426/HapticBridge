@@ -21,6 +21,24 @@ static class BoundaryTests
         var temp = Directory.CreateTempSubdirectory();
         try
         {
+            var package = temp.CreateSubdirectory("manifest-fixture").FullName;
+            string[] names = ["llama-server.exe", "fixture.dll"];
+            foreach (var name in names) File.WriteAllText(Path.Combine(package, name), "inert fixture");
+            var digest = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData("inert fixture"u8));
+            Files.Save(Path.Combine(package, "engine.json"), names.ToDictionary(name => name, _ => digest));
+            await LocalWorker.VerifyEngine(package, default);
+            async Task RejectPackage()
+            {
+                try { await LocalWorker.VerifyEngine(package, default); throw new Exception("accepted damaged engine package"); }
+                catch (IOException) { }
+            }
+            File.WriteAllText(Path.Combine(package, "extra.dll"), "unexpected");
+            await RejectPackage();
+            File.Delete(Path.Combine(package, "extra.dll"));
+            File.WriteAllText(Path.Combine(package, "fixture.dll"), "changed");
+            await RejectPackage();
+            File.Delete(Path.Combine(package, "fixture.dll"));
+            await RejectPackage();
             var folder = temp.CreateSubdirectory("game");
             string exe = Path.Combine(folder.FullName, "test.exe");
             File.WriteAllText(exe, "fixture");
