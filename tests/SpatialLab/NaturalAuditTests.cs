@@ -8,7 +8,7 @@ internal static class NaturalAuditTests
 {
     private sealed record Clip(string Category,string Name,short[] Samples);
     private readonly record struct Score(double L,double R,double Coverage,int Limited);
-    public static void Run(string directory)
+    public static void Run(string directory,bool matrix=false)
     {
         var root=Path.GetFullPath(directory);
         var clips=new List<Clip>();
@@ -22,6 +22,7 @@ internal static class NaturalAuditTests
             clips.Add(new(fields[0],fields[1],DiagnosticLab.Wave(path)));
         }
         if(clips.Count<4)throw new InvalidDataException("Missing independent natural fixtures");
+        if(matrix){Matrix(clips);return;}
         foreach(var (name,profile) in new[]{
             ("V1",SpatialProfile.Default),("coarse V2",SpatialProfile.Universal with {Graph=ProgramGraph.Universal with {FineSteering=false}}),
             ("fine V2",SpatialProfile.Universal)})
@@ -50,6 +51,45 @@ internal static class NaturalAuditTests
                 for(int i=0;i<length;i++)mix[i]=(short)((int)isolatedL[i]+isolatedR[i]); // separate channels, identical isolated input
                 var a=Measure(profile,isolatedL[..length]);var b=Measure(profile,isolatedR[..length]);var c=Measure(profile,mix);
                 Console.WriteLine($"{name} independent natural overlap {left.Category}+{rightClip.Category}: isolated {a.L:F1}/{b.R:F1}, simultaneous {c.L:F1}/{c.R:F1}");
+            }
+        }
+    }
+    // Additional independent audit: every ordered pairing, not only the
+    // two clock examples used to select the DSP candidate. Isolated digital
+    // output is a controlled reference, not ground truth for tactile meaning.
+    private static void Matrix(List<Clip> clips)
+    {
+        int length=clips.Min(c=>c.Samples.Length)/480*480;
+        var left=clips.Select(c=>Pan(c.Samples[..length],false)).ToArray();
+        var right=clips.Select(c=>Pan(c.Samples[..length],true)).ToArray();
+        foreach(var (name,profile) in new[]{
+            ("V1",SpatialProfile.Default),("coarse",SpatialProfile.Universal with {Graph=ProgramGraph.Universal with {FineSteering=false}}),
+            ("fine",SpatialProfile.Universal)})
+        {
+            var isolatedLeft=left.Select(x=>Measure(profile,x).L).ToArray();
+            var isolatedRight=right.Select(x=>Measure(profile,x).R).ToArray();
+            double error2=0,reference2=0;int comparisons=0,quietInflated=0,limited=0;
+            var retention=new List<double>();var deviations=new List<double>();
+            var mixed=new short[length];
+            for(int a=0;a<clips.Count;a++)
+                for(int b=0;b<clips.Count;b++)
+                {
+                    if(a==b)continue;
+                    for(int k=0;k<length;k++)mixed[k]=(short)(left[a][k]+right[b][k]);
+                    var result=Measure(profile,mixed);
+                    limited+=result.Limited;
+                    double x=isolatedLeft[a],y=isolatedRight[b];
+                    Check(x,result.L);Check(y,result.R);
+                    Console.WriteLine(System.FormattableString.Invariant($"PAIR,{name},{a},{b},{clips[a].Category},{clips[b].Category},{x:F3},{y:F3},{result.L:F3},{result.R:F3}"));
+                }
+            retention.Sort();deviations.Sort();
+            Console.WriteLine(System.FormattableString.Invariant(
+                $"MATRIX,{name},pairs={comparisons/2},rms_error={Math.Sqrt(error2/Math.Max(1,reference2)):F4},median_retention={retention[retention.Count/2]:F4},median_deviation={deviations[deviations.Count/2]:F4},quiet_inflated={quietInflated},ceiling={limited}"));
+            void Check(double solo,double combined)
+            {
+                error2+=(combined-solo)*(combined-solo);reference2+=solo*solo;comparisons++;
+                if(solo>=20){retention.Add(combined/solo);deviations.Add(Math.Abs(combined/solo-1));}
+                if(solo<10&&combined>50)quietInflated++;
             }
         }
     }

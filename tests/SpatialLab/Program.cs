@@ -10,6 +10,7 @@ if(args is ["corrective"]) { await CorrectiveTests.Run();return; }
 if(args is ["overlap-audit"]) { OverlapAudit.Run();return; }
 if(args is ["dsp-audit"]) { DspAuditTests.Run();return; }
 if(args is ["transport-audit"]) { await TransportAuditTests.Run();return; }
+if(args is ["natural-matrix",var matrixDirectory]) { NaturalAuditTests.Run(matrixDirectory,true);return; }
 if(args is ["natural-audit",var naturalDirectory]) { NaturalAuditTests.Run(naturalDirectory);return; }
 if(args is ["verify-runtime",var package]) { await LocalWorker.VerifyEngine(package,default);Console.WriteLine("PASS pinned runtime archive contents (not executed)");return; }
 if(args is ["openal"]) { await OpenAlFixture.Run();return; }
