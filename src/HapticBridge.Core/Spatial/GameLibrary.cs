@@ -29,7 +29,7 @@ public sealed record Game(string Id, string Title, string? Launch, string Build)
         {
             if (new FileInfo(Manifest) is not { Exists: true, Length: <= 1048576, LinkTarget: null })
                 throw new IOException("Steam manifest unavailable.");
-            var text = File.ReadAllText(Manifest);
+            var text = Encoding.UTF8.GetString(Files.ReadBounded(Manifest,1048576));
             string Field(string key) => Regex.Match(text, "\"" + key + "\"\\s+\"([^\"]{1,256})\"").Groups[1].Value;
             if ("steam-" + Field("appid") == Id && Field("buildid") == (SourceBuild ?? Build) &&
                 Folder != null && Field("installdir") == Path.GetFileName(Folder) && Directory.Exists(Folder) &&
@@ -54,14 +54,29 @@ public sealed record Game(string Id, string Title, string? Launch, string Build)
     public static Game Desktop => new("desktop", "Desktop / controller only", null, "");
     public static Game Manual(string path)
     {
-        var file = new FileInfo(path);
-        if (!file.Exists || file.LinkTarget != null || !file.Extension.Equals(".exe", StringComparison.OrdinalIgnoreCase) ||
-            new Uri(file.FullName).IsUnc) throw new InvalidDataException("Choose a local game executable.");
-        var hash = SHA256.HashData(Encoding.UTF8.GetBytes(file.FullName.ToUpperInvariant()));
+        var file = ManualPath(path);
+        if (!file.Exists || file.LinkTarget != null || (file.Attributes&FileAttributes.ReparsePoint)!=0)
+            throw new InvalidDataException("Choose a local game executable.");
         string version = file.LastWriteTimeUtc.Ticks.ToString() + "-" + file.Length;
-        return new("local-" + Convert.ToHexString(hash), file.Name, file.FullName, GameBuildStamp.For(version, file.DirectoryName))
+        return new(ManualId(file), file.Name, file.FullName, GameBuildStamp.For(version, file.DirectoryName))
         { Folder = file.DirectoryName, ExecutablePath = file.FullName, SourceBuild = version };
     }
+    private static FileInfo ManualPath(string path)
+    {
+        var file=new FileInfo(path);
+        if(!Path.IsPathFullyQualified(path)||!file.Extension.Equals(".exe",StringComparison.OrdinalIgnoreCase)||new Uri(file.FullName).IsUnc)
+            throw new InvalidDataException("Choose a local game executable.");
+        return file;
+    }
+    private static string ManualId(FileInfo file)=>"local-"+Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(file.FullName.ToUpperInvariant())));
+    // Keep the original identity visible when its path becomes unavailable.
+    // No profile can activate because the current build cannot be validated.
+    internal static Game UnavailableManual(string path)
+    {
+        var file=ManualPath(path);
+        return new(ManualId(file),file.Name+" (unavailable)",file.FullName,"");
+    }
+
 }
 
 public static class GameLibrary
@@ -71,8 +86,11 @@ public static class GameLibrary
         if (string.IsNullOrWhiteSpace(root)) yield break;
         var folders = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { root };
         var index = Path.Combine(root, "steamapps", "libraryfolders.vdf");
-        if (File.Exists(index) && new FileInfo(index).Length < 1048576)
-            foreach (Match m in Regex.Matches(File.ReadAllText(index), "\"path\"\\s+\"([^\"]+)\""))
+        string? libraries=null;
+        try{if(File.Exists(index))libraries=Encoding.UTF8.GetString(Files.ReadBounded(index,1048576));}
+        catch(Exception e) when(e is IOException or UnauthorizedAccessException or InvalidDataException){}
+        if (libraries!=null)
+            foreach (Match m in Regex.Matches(libraries, "\"path\"\\s+\"([^\"]+)\""))
             {
                 var folder = m.Groups[1].Value.Replace(@"\\", @"\");
                 if (Path.IsPathFullyQualified(folder) && !folder.StartsWith(@"\") && !folder.StartsWith("//"))
@@ -90,9 +108,9 @@ public static class GameLibrary
                 try
                 {
                     if (new FileInfo(file) is not { Exists:true, Length:<=1048576, LinkTarget:null }) continue;
-                    manifest=File.ReadAllText(file);
+                    manifest=Encoding.UTF8.GetString(Files.ReadBounded(file,1048576));
                 }
-                catch (Exception e) when (e is IOException or UnauthorizedAccessException) {continue;}
+                catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidDataException) {continue;}
                 string Field(string key) => Regex.Match(manifest, "\"" + key + "\"\\s+\"([^\"]{1,256})\"").Groups[1].Value;
                 if (uint.TryParse(Field("appid"), out var id) && id > 0 && Field("name") is { Length: > 0 } name &&
                     Path.GetFileName(file) == $"appmanifest_{id}.acf")
@@ -102,7 +120,7 @@ public static class GameLibrary
                         Path.Combine(apps,"common",dir):null;
                     string version = Field("buildid");
                     Game game;
-                    try { game = new($"steam-{id}", name, $"steam://rungameid/{id}", GameBuildStamp.For(version, location))
+                    try { game = new($"steam-{id}", Catalog.SafeTitle(name,$"Steam {id}"), $"steam://rungameid/{id}", GameBuildStamp.For(version, location))
                         { Manifest = file, Folder = location, SourceBuild = version }; }
                     catch (Exception e) when (e is IOException or UnauthorizedAccessException) { continue; }
                     // A stale manifest from an old library must not shadow a

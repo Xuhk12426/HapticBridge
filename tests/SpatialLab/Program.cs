@@ -5,6 +5,9 @@ if(args is ["openal-feed",var openAlPath]) { NativeFeedInteropTests.RunOpenAL(op
 if(args is ["native-feed",var nativePath]) { NativeFeedInteropTests.Run(nativePath);return; }
 if(args is ["corrective"]) { await CorrectiveTests.Run();return; }
 if(args is ["dsp-audit"]) { DspAuditTests.Run();return; }
+if(args is ["transport-audit"]) { await TransportAuditTests.Run();return; }
+if(args is ["natural-audit",var naturalDirectory]) { NaturalAuditTests.Run(naturalDirectory);return; }
+if(args is ["verify-runtime",var package]) { await LocalWorker.VerifyEngine(package,default);Console.WriteLine("PASS pinned runtime archive contents (not executed)");return; }
 if(args is ["openal"]) { await OpenAlFixture.Run();return; }
 if(args is ["openal-render",var labRoot]) { await OpenAlFixture.Render(labRoot);return; }
 if(args is ["live",var logPath]) { await LiveTest.Listen(logPath);return; }

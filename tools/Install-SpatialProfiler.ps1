@@ -48,7 +48,8 @@ if ($Remove) {Clear-Package $dest; return}
 if ([IO.DriveInfo]::new([IO.Path]::GetPathRoot($dest)).AvailableFreeSpace -lt 10GB) {throw 'Allow 10 GiB free for download and update.'}
 $variant='cpu'
 $hash='6ddc1b22f4d41c191097cb1474e6ccc64d76f006c2b178cb04c61e64cddc103f'
-if ($Vulkan) {$variant='vulkan'; $hash='77549767d85ad0fa04d8c5823394baad7b24ee032e2f444b065c65d51e125a07'}
+$manifestPin='A5A00740C3B11A6563C4BEA913D6A6E6DDD840A41D59D6394C8CA7C6CE3709B8'
+if ($Vulkan) {$variant='vulkan'; $hash='77549767d85ad0fa04d8c5823394baad7b24ee032e2f444b065c65d51e125a07';$manifestPin='3019F6449103D4D879008897EC7969F8E728B26166FAB5479ED05733EA7E9BE6'}
 New-Item -ItemType Directory -Path $stage -Force | Out-Null
 try {
     function Get-PinnedFile($url,$file,$expected) {
@@ -65,7 +66,24 @@ try {
         Copy-Item $_.FullName $stage
         $manifest[$_.Name]=(Get-FileHash $_.FullName).Hash
     }
+    [string[]]$names=@($manifest.Keys)
+    [Array]::Sort($names,[StringComparer]::Ordinal)
+    $canonical=[Text.StringBuilder]::new()
+    foreach($name in $names){[void]$canonical.Append($name).Append([char]0).Append($manifest[$name].ToUpperInvariant()).Append([char]10)}
+    $sha=[Security.Cryptography.SHA256]::Create()
+    try{$actual=[BitConverter]::ToString($sha.ComputeHash([Text.Encoding]::UTF8.GetBytes($canonical.ToString()))).Replace('-','')}
+    finally{$sha.Dispose()}
+    if($actual -ne $manifestPin){throw 'Extracted runtime manifest differs from pinned archive.'}
     $manifest | ConvertTo-Json | Set-Content "$stage\engine.json" -Encoding Ascii
+    $notices=Join-Path $stage 'licenses'
+    New-Item -ItemType Directory -Path $notices -Force | Out-Null
+    foreach($notice in @('llama.cpp-LICENSE.txt','Qwen-Apache-2.0-LICENSE.txt','NOTICE.md')){
+        $source=Join-Path (Join-Path $PSScriptRoot 'profiler-licenses') $notice
+        if(!(Test-Path -LiteralPath $source -PathType Leaf)){throw 'Missing profiler license notice.'}
+        Copy-Item -LiteralPath $source -Destination $notices
+    }
+    Get-ChildItem $server.DirectoryName -File | Where-Object {$_.Name -like 'LICENSE*' -or $_.Name -like 'NOTICE*'} |
+        ForEach-Object {Copy-Item -LiteralPath $_.FullName -Destination $notices}
     Clear-Package "$stage\runtime"
     Remove-Item "$stage\engine.zip"
     $model='Qwen3.5-4B-Q4_K_M.gguf'

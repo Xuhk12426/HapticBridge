@@ -69,6 +69,7 @@ internal static class ProfilerTests
             await InterruptedCommitAndRollback(Path.Combine(root, "commit"));
             await AdaptiveInvestigation(Path.Combine(root, "adaptive"));
             await CorruptRecoveryAndLoop(Path.Combine(root, "corrective"));
+            await BatchEditing(Path.Combine(root,"batch"));
             await CancellationAndGate(Path.Combine(root, "cancel"));
             ObservationQuotas(Path.Combine(root, "quota"));
             ProcessDetection(Path.Combine(root, "process"));
@@ -177,6 +178,24 @@ internal static class ProfilerTests
         Check(rolledBack.Evidence[0].Contains("\"workflow\":\"initial\"") &&
               rolledBack.Evidence[0].Contains("\"previous\":null"), "rolled-back active profile rejects stale knowledge");
         Console.WriteLine("PASS interrupted profile commit, same-key observation preservation and knowledge rollback");
+    }
+
+    private static async Task BatchEditing(string root)
+    {
+        Directory.CreateDirectory(root);
+        var game=MakeGame(Path.Combine(root,"game"));
+        const string add="""{"tool":"voice-add","texture":"Sustained","gain":0.35,"width":0.9,"carrierHz":68}""";
+        string bad="{\"tool\":\"batch\",\"edits\":["+add+","+Edit(index:99,voice:2)+"]}";
+        string good="{\"tool\":\"batch\",\"edits\":["+add+","+Edit(index:1,source:"Low",match:"Engine",voice:2,
+            attackMs:1,releaseMs:16)+"]}";
+        var worker=new FakeWorker(Plan(),bad,good,"{\"action\":\"activate\"}");
+        var progress=new List<string>();
+        var profile=await new Profiler(root,game,"",progress.Add,()=>worker).Run(default);
+        Check(profile.Voices.Length==3&&profile.Graph!.Routes[1].Voice==2,"atomic new voice plus route");
+        Check(progress.Any(x=>x.Contains("Rejected")&&x.Contains("existing matching index"))&&worker.Disposed,
+            "invalid batch must not partially change candidate");
+        Check(Files.Load<Decision>(Path.Combine(root,game.Id+".knowledge"))?.Revisions==4,"each batch operation consumes edit budget");
+        Console.WriteLine("PASS typed atomic edit batch, rejected partial change, new independent voice and operation budget");
     }
 
     private static async Task CorruptRecoveryAndLoop(string root)

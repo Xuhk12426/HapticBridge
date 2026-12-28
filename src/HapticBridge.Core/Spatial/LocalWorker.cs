@@ -4,6 +4,7 @@ using System.Net.Http.Json;
 using System.Net.Sockets;
 using System.Security.Cryptography;
 using System.Text.Json;
+using System.Text;
 using System.Runtime.InteropServices;
 
 namespace HapticBridge.Core.Spatial;
@@ -27,23 +28,44 @@ public sealed class LocalWorker : IProfilerWorker
     private static int workers;
     public static bool Alive => Volatile.Read(ref workers) > 0;
     public long PeakBytes { get; private set; }
-    // Check both directions: an unexpected DLL and a missing pinned DLL must both fail.
-    public static async Task VerifyEngine(string directory, CancellationToken stop)
+    // Canonical manifests independently derived from the two pinned
+    // b13368 official Windows archive SHA-256s. A modified executable and
+    // its modified adjacent engine.json cannot authorize each other.
+    private static readonly string[] EnginePins=[
+        "A5A00740C3B11A6563C4BEA913D6A6E6DDD840A41D59D6394C8CA7C6CE3709B8",
+        "3019F6449103D4D879008897EC7969F8E728B26166FAB5479ED05733EA7E9BE6"];
+    public static string CanonicalEngineDigest(IReadOnlyDictionary<string,string> hashes)
+    {
+        if(hashes.Count is <1 or >256 || !hashes.ContainsKey("llama-server.exe") ||
+            hashes.Keys.Distinct(StringComparer.OrdinalIgnoreCase).Count()!=hashes.Count ||
+            hashes.Any(pair=>!System.Text.RegularExpressions.Regex.IsMatch(pair.Key,@"\A[A-Za-z0-9_.-]{1,128}\z") ||
+                !(pair.Key=="llama-server.exe" || pair.Key.EndsWith(".dll",StringComparison.OrdinalIgnoreCase)) ||
+                pair.Value==null || !System.Text.RegularExpressions.Regex.IsMatch(pair.Value,@"\A[0-9A-F]{64}\z")))
+            throw new IOException("Invalid engine manifest.");
+        var canonical=new StringBuilder();
+        foreach(var pair in hashes.OrderBy(p=>p.Key,StringComparer.Ordinal))
+            canonical.Append(pair.Key).Append('\0').Append(pair.Value).Append('\n');
+        return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(canonical.ToString())));
+    }
+    public static Task VerifyEngine(string directory,CancellationToken stop)=>VerifyEngineAgainst(directory,EnginePins,stop);
+    // The deterministic fixture uses its own pinned inert manifest, while the
+    // actual Start path always calls VerifyEngine with official pins.
+    public static async Task VerifyEngineAgainst(string directory,IReadOnlyCollection<string> expectedDigests,CancellationToken stop)
     {
         var root = Files.PlainDirectory(directory);
         var hashes = Files.Load<Dictionary<string, string>>(Path.Combine(root, "engine.json"))
             ?? throw new IOException("Missing engine manifest");
-        if (hashes.Count is < 1 or > 256 || !hashes.ContainsKey("llama-server.exe"))
-            throw new IOException("Incomplete engine manifest");
+        if(!expectedDigests.Contains(CanonicalEngineDigest(hashes),StringComparer.Ordinal))
+            throw new IOException("Engine manifest differs from the pinned runtime. Reinstall.");
         foreach (var file in Directory.EnumerateFiles(root))
         {
             stop.ThrowIfCancellationRequested();
             string name = Path.GetFileName(file);
             if (!name.EndsWith(".dll", StringComparison.OrdinalIgnoreCase) &&
-                !name.Equals("llama-server.exe", StringComparison.OrdinalIgnoreCase)) continue;
+                !name.EndsWith(".exe", StringComparison.OrdinalIgnoreCase)) continue;
             if (new FileInfo(file).LinkTarget != null || !hashes.Remove(name, out var hash))
                 throw new IOException("Unexpected engine file. Reinstall.");
-            await using var stream = File.OpenRead(file);
+            await using var stream = Files.OpenScopedRead(root,file);
             if (hash != Convert.ToHexString(await SHA256.HashDataAsync(stream, stop)))
                 throw new IOException("Engine integrity check failed. Reinstall.");
         }
@@ -99,7 +121,7 @@ public sealed class LocalWorker : IProfilerWorker
            memory.Available < 5_000_000_000 ||
            new DriveInfo(Path.GetPathRoot(root)!).AvailableFreeSpace < 128_000_000)
             throw new IOException("Insufficient memory or storage for profiling.");
-        await using (var input = File.OpenRead(path))
+        await using (var input = Files.OpenScopedRead(root,path))
             if (Convert.ToHexString(await SHA256.HashDataAsync(input, stop)) != Digest) throw new InvalidDataException("Model hash mismatch");
         await VerifyEngine(root, stop);
         int port;

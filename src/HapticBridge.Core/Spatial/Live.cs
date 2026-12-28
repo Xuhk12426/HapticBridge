@@ -87,6 +87,8 @@ public abstract class LiveEventFeed : ILiveEventFeed
     // bound both individual lines and unread file backlog, and tolerate rotation.
     public async Task Follow(string path, CancellationToken stop)
     {
+        // Start on the background worker even when invoked from the UI.
+        await Task.Delay(1,stop).ConfigureAwait(false);
         string fullPath = Path.GetFullPath(path);
         string directory = Path.GetDirectoryName(fullPath)!;
         Files.PlainDirectory(directory);
@@ -95,92 +97,111 @@ public abstract class LiveEventFeed : ILiveEventFeed
         var probe = new byte[64];
         var line = new StringBuilder(512);
         bool overflow = false, initialized = false, missing = false;
-        long sequence = 0, position = 0, generation = 0;
-        int boundaryLength = 0, changed = 0;
-        using var watcher = new FileSystemWatcher(directory, Path.GetFileName(fullPath))
-        { NotifyFilter = NotifyFilters.FileName };
-        watcher.Created += (_, _) => Interlocked.Exchange(ref changed, 1);
-        watcher.Deleted += (_, _) => Interlocked.Exchange(ref changed, 1);
-        watcher.Renamed += (_, _) => Interlocked.Exchange(ref changed, 1);
-        watcher.Error += (_, _) => Interlocked.Exchange(ref changed, 1);
-        watcher.EnableRaisingEvents = true;
-        while (true)
+        long sequence = 0, position = 0, generation = 0, nextIdentityCheck=0;
+        int boundaryLength = 0,dirty=1;
+        string? identity=null;
+        FileStream? file=null;
+        using var watcher = new FileSystemWatcher(directory,Path.GetFileName(fullPath))
+        {NotifyFilter=NotifyFilters.FileName};
+        watcher.Created+=(_,_)=>Interlocked.Exchange(ref dirty,1);
+        watcher.Deleted+=(_,_)=>Interlocked.Exchange(ref dirty,1);
+        watcher.Renamed+=(_,_)=>Interlocked.Exchange(ref dirty,1);
+        watcher.Error+=(_,_)=>Interlocked.Exchange(ref dirty,1);
+        watcher.EnableRaisingEvents=true;
+        void Reset()
         {
-            stop.ThrowIfCancellationRequested();
-            FileStream? opened = null;
-            try
+            position=0;boundaryLength=0;ResetDecoder();DiscardPending();
+            generation++;Interlocked.Increment(ref reconnects);line.Clear();overflow=false;
+        }
+        void SkipHistory(FileStream current)
+        {
+            position=current.Length;boundaryLength=(int)Math.Min(position,boundary.Length);
+            current.Position=position-boundaryLength;
+            boundaryLength=current.ReadAtLeast(boundary.AsSpan(0,boundaryLength),boundaryLength,false);
+            overflow=boundaryLength>0&&boundary[boundaryLength-1]!=(byte)'\n';
+        }
+        try
+        {
+            while(true)
             {
-                Files.PlainDirectory(directory);
-                var info = new FileInfo(fullPath);
-                if (info.LinkTarget != null || (info.Exists && (info.Attributes & FileAttributes.ReparsePoint) != 0))
-                    throw new InvalidDataException("Linked event logs are not supported.");
-                opened = new FileStream(fullPath, FileMode.Open, FileAccess.Read,
-                    FileShare.ReadWrite | FileShare.Delete, 4096, FileOptions.Asynchronous);
-            }
-            catch (FileNotFoundException) { missing = true; }
-            catch (DirectoryNotFoundException) { missing = true; }
-            // A Windows producer can temporarily open the file exclusively.
-            // Retain the cursor and retry; a changed checkpoint detects rotation.
-            catch (IOException) { }
-            if (opened == null) { await Task.Delay(50, stop); continue; }
-            using (var file = opened)
-            {
-                bool replaced = Interlocked.Exchange(ref changed, 0) != 0 || missing;
-                if (initialized && !replaced && file.Length >= position && boundaryLength > 0)
+                stop.ThrowIfCancellationRequested();
+                long now=Environment.TickCount64;
+                if(file==null || Interlocked.Exchange(ref dirty,0)!=0 || now>=nextIdentityCheck)
                 {
-                    file.Position = position - boundaryLength;
-                    int n = await file.ReadAtLeastAsync(probe.AsMemory(0, boundaryLength), boundaryLength, false, stop);
-                    replaced = n != boundaryLength || !probe.AsSpan(0, n).SequenceEqual(boundary.AsSpan(0, boundaryLength));
-                }
-                if (!initialized)
-                {
-                    // Do not replay historical logs. If we waited for a new
-                    // file, accept its first bounded records instead.
-                    position = missing ? 0 : file.Length;
-                    initialized = true;
-                }
-                else if (replaced || file.Length < position)
-                {
-                    position = 0;
-                    ResetDecoder(); DiscardPending();
-                    generation++; Interlocked.Increment(ref reconnects);
-                    line.Clear(); overflow = false;
-                }
-                missing = false;
-                if (file.Length - position > 65536)
-                {
-                    position = file.Length;
-                    DiscardPending(); line.Clear(); overflow = false;
-                }
-                file.Position = position;
-                int count = await file.ReadAsync(bytes.AsMemory(), stop);
-                position += count;
-                // Keep a checkpoint of bytes already consumed. Reopening the
-                // pathname avoids a detached file descriptor after rotation;
-                // the checkpoint also catches truncate-and-rewrite.
-                boundaryLength = (int)Math.Min(position, boundary.Length);
-                file.Position = position - boundaryLength;
-                boundaryLength = await file.ReadAtLeastAsync(boundary.AsMemory(0, boundaryLength), boundaryLength, false, stop);
-                for (int i = 0; i < count; i++)
-                {
-                    if (bytes[i] != (byte)'\n')
+                    nextIdentityCheck=now+250;
+                    FileStream? candidate=null;
+                    try
                     {
-                        if (line.Length < 2048) line.Append((char)bytes[i]);
-                        else overflow = true;
+                        // Same underlying identity retains the open handle.
+                        // Watcher is only a wake hint; a periodic check handles
+                        // missed notifications. Disable FileStream read buffering
+                        // so the checkpoint really observes in-place rewrites.
+                        candidate=Files.OpenScopedRead(directory,fullPath,FileShare.ReadWrite|FileShare.Delete,bufferSize:1);
+                        string currentIdentity=Files.FileIdentity(candidate);
+                        if(file==null || identity!=currentIdentity)
+                        {
+                            file?.Dispose();file=candidate;candidate=null;
+                            if(!initialized)
+                            {
+                                if(!missing)SkipHistory(file);
+                                initialized=true;
+                            }
+                            else if(missing || identity!=currentIdentity)Reset();
+                            identity=currentIdentity;
+                        }
+                        missing=false;
+                    }
+                    catch(FileNotFoundException){file?.Dispose();file=null;missing=true;}
+                    catch(DirectoryNotFoundException){file?.Dispose();file=null;missing=true;}
+                    catch(IOException)
+                    {
+                        // The producer may be replacing/exclusively opening
+                        // its file. Never continue replay from a detached handle.
+                        file?.Dispose();file=null;missing=true;
+                    }
+                    finally{candidate?.Dispose();}
+                }
+                if(file==null){await Task.Delay(50,stop).ConfigureAwait(false);continue;}
+                if(file.Length<position)Reset();
+                else if(boundaryLength>0)
+                {
+                    file.Position=position-boundaryLength;
+                    int n=file.ReadAtLeast(probe.AsSpan(0,boundaryLength),boundaryLength,false);
+                    if(n!=boundaryLength||!probe.AsSpan(0,n).SequenceEqual(boundary.AsSpan(0,boundaryLength)))Reset();
+                }
+                if(file.Length-position>65536)
+                {DiscardPending();line.Clear();SkipHistory(file);}
+                file.Position=position;
+                int count=file.Read(bytes,0,bytes.Length);
+                position+=count;
+                // checkpoint only bytes actually read, not a second read
+                // racing with a producer truncate/rewrite.
+                if(count>0)
+                {
+                    int append=Math.Min(count,boundary.Length);
+                    int retain=Math.Min(boundaryLength,boundary.Length-append);
+                    Array.Copy(boundary,boundaryLength-retain,boundary,0,retain);
+                    Array.Copy(bytes,count-append,boundary,retain,append);
+                    boundaryLength=retain+append;
+                }
+                for(int i=0;i<count;i++)
+                {
+                    if(bytes[i]!=(byte)'\n')
+                    {
+                        if(line.Length<2048)line.Append((char)bytes[i]);else overflow=true;
                         continue;
                     }
-                    string record = overflow ? string.Empty : line.ToString().TrimEnd('\r');
-                    line.Clear(); overflow = false;
-                    if (Decode(record, sequence + 1, Environment.TickCount64, out var emitter))
-                    {
-                        sequence++; Interlocked.Increment(ref received);
-                        Enqueue(emitter with { Generation = generation });
-                    }
+                    string record=overflow?string.Empty:line.ToString().TrimEnd('\r');
+                    line.Clear();overflow=false;
+                    if(Decode(record,sequence+1,Environment.TickCount64,out var emitter))
+                    {sequence++;Interlocked.Increment(ref received);Enqueue(emitter with {Generation=generation});}
                     else Interlocked.Increment(ref rejected);
                 }
+                await Task.Delay(10,stop).ConfigureAwait(false);
             }
-            await Task.Delay(10, stop);
         }
+        finally{file?.Dispose();}
+
     }
 }
 

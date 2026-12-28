@@ -20,7 +20,8 @@ public partial class MainWindow
         var sweep = new CheckBox { Content = "Sweep source frequency (20 Hz–20 kHz)" };
         var second = new CheckBox { Content = "Add simultaneous right source" };
         var renderer = new ComboBox { ItemsSource = new[] {"Current profile", "V2 coarse steering", "V2 fine steering", "Original V1 bass renderer"}, SelectedIndex = 0 };
-        var output = new CheckBox { Content = "Send to local DualSense rear lanes" };
+        var output = new ComboBox { ItemsSource=new[]{"Preview only (digital PCM)","Local DualSense rear lanes","Paired phone · actual WASAPI/provider path"},
+            SelectedIndex=0,HorizontalAlignment=HorizontalAlignment.Stretch };
         var status = new TextBlock { TextWrapping = TextWrapping.Wrap, Text = "Simulation only until local output is selected." };
         var label = new TextBlock();
         void Sync() => label.Text = $"Moving source · {SourceHz():F0} Hz input · {level.Value:F0}% output strength";
@@ -89,7 +90,7 @@ public partial class MainWindow
                     meters.Text = $"{caption} · L {peaks.Left} / R {peaks.Right}";
                 }
                 status.Text = "Simulated · " + result.Summary;
-                if (output.IsChecked != true)
+                if (output.SelectedIndex == 0)
                 {
                     var watch = System.Diagnostics.Stopwatch.StartNew();
                     while (cursor < result.Output.Length)
@@ -99,21 +100,32 @@ public partial class MainWindow
                     }
                     return;
                 }
-                if (localOutput != null || WirelessPanel.RemoteActive) throw new InvalidOperationException("Stop game and wireless output first.");
-                using var lease = WirelessPanel.Ownership?.TryAcquire(ControllerMode.NativeDualSense)
-                    ?? throw new InvalidOperationException("Controller busy");
-                var endpoint = new WindowsAudioEndpointService().GetAllRenderEndpoints().Single(x => x.IsActive && x.EndpointType == AudioEndpointType.VirtualDualSense);
-                status.Text = "Sending PCM · " + result.Summary;
-                int queued = 0;
-                var playback = WasapiTestSignal.PlaySpatialAsync(endpoint.Id, result.Output, session.Token,
-                    frames => System.Threading.Volatile.Write(ref queued, frames * 2));
+                if (localOutput!=null || activeGameCount!=0 || playGate.Profiling)
+                    throw new InvalidOperationException("Stop game output and profiling before diagnostic playback.");
+                int queued=0;
+                Action<int> progress=frames=>System.Threading.Volatile.Write(ref queued,frames*2);
+                using var lease=output.SelectedIndex==1
+                    ? WirelessPanel.Ownership?.TryAcquire(ControllerMode.NativeDualSense) : null;
+                Task<int> playback;
+                if(output.SelectedIndex==1)
+                {
+                    if(WirelessPanel.RemoteActive || lease==null)throw new InvalidOperationException("Stop wireless output; controller must be free for local playback.");
+                    var endpoint=new WindowsAudioEndpointService().GetAllRenderEndpoints().Single(x=>x.IsActive&&x.EndpointType==AudioEndpointType.VirtualDualSense);
+                    status.Text="Sending local PCM · "+result.Summary;
+                    playback=WasapiTestSignal.PlaySpatialAsync(endpoint.Id,result.Output,session.Token,progress);
+                }
+                else
+                {
+                    status.Text=$"Sending via actual WASAPI · phone renderer: {WirelessPanel.ActiveMobileRenderer??"not reported"} · "+result.Summary;
+                    playback=WirelessPanel.PlaySpatialLabAsync(result.Output,session.Token,progress);
+                }
                 while (!playback.IsCompleted)
                 {
                     await Task.WhenAny(playback, Task.Delay(40));
                     Display(System.Threading.Volatile.Read(ref queued), "Queued PCM");
                 }
                 await playback;
-                status.Text = "Sent · " + result.Summary;
+                status.Text = "PCM submitted · "+result.Summary+(output.SelectedIndex==2?$" · reported phone renderer: {WirelessPanel.ActiveMobileRenderer??"unknown"}; physical response requires grip test.":"");
             }
             catch (OperationCanceledException) { status.Text = "Stopped"; }
             catch (Exception e) { status.Text = e.Message; }
@@ -130,7 +142,7 @@ public partial class MainWindow
                 Margin = new Thickness(18),
                 Spacing = 8,
                 Children ={
-            label,hz,level,sweep,second,new TextBlock{Text="Renderer comparison"},renderer,output,
+            label,hz,level,sweep,second,new TextBlock{Text="Renderer comparison"},renderer,new TextBlock{Text="Output destination"},output,
             new TextBlock{Text="Cue projection · left to right (v2 cue route)"},pan,
             new WrapPanel{Children={motion,wav,cue,repeat,cancel}},inputMeters,inputLeft,inputRight,meters,new TextBlock{Text="Left grip (PCM)"},left,new TextBlock{Text="Right grip (PCM)"},right,status}
             }

@@ -1,6 +1,8 @@
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Text.Json;
+using System.Text;
+using Microsoft.Win32.SafeHandles;
 
 namespace HapticBridge.Core.Spatial;
 
@@ -31,13 +33,93 @@ public static class Files
         if (!File.Exists(path)) return default;
         return JsonSerializer.Deserialize<T>(ReadBounded(path,1048576), SpatialProfile.Options);
     }
+    [DllImport("kernel32.dll",CharSet=CharSet.Unicode,SetLastError=true)]
+    private static extern uint GetFinalPathNameByHandle(SafeFileHandle file,StringBuilder path,uint capacity,uint flags);
+    [StructLayout(LayoutKind.Sequential)]
+    private struct NativeFileId {public ulong Volume;public Guid Id;}
+    [StructLayout(LayoutKind.Sequential)]
+    private struct LegacyFileId
+    {
+        public uint Attributes,CreationLow,CreationHigh,AccessLow,AccessHigh,WriteLow,WriteHigh,Volume,
+            SizeHigh,SizeLow,Links,IndexHigh,IndexLow;
+    }
+    [DllImport("kernel32.dll",SetLastError=true)]
+    [return:MarshalAs(UnmanagedType.Bool)]
+    private static extern bool GetFileInformationByHandle(SafeFileHandle file,out LegacyFileId info);
+    [DllImport("kernel32.dll",SetLastError=true)]
+    [return:MarshalAs(UnmanagedType.Bool)]
+    private static extern bool GetFileInformationByHandleEx(SafeFileHandle file,int infoClass,out NativeFileId info,uint size);
+
+    // Verify the opened handle, not just the directory entry. This rejects a
+    // symlink/reparse substituted between the preflight and the open.
+    public static FileStream OpenScopedRead(string root,string path,FileShare sharing=FileShare.Read,int bufferSize=4096)
+    {
+        string scope=PlainDirectory(root),full=Path.GetFullPath(path);
+        var comparison=OperatingSystem.IsWindows()?StringComparison.OrdinalIgnoreCase:StringComparison.Ordinal;
+        string prefix=Path.EndsInDirectorySeparator(scope)?scope:scope+Path.DirectorySeparatorChar;
+        if(!full.StartsWith(prefix,comparison))throw new InvalidDataException("File is outside the authorized directory.");
+        PlainDirectory(Path.GetDirectoryName(full)!);
+        var info=new FileInfo(full);
+        if(info.LinkTarget!=null)throw new InvalidDataException("Linked files are not supported.");
+        if(!info.Exists)throw new FileNotFoundException("Scoped file is unavailable.",full);
+        if((info.Attributes&FileAttributes.ReparsePoint)!=0)throw new InvalidDataException("Linked files are not supported.");
+        var stream=new FileStream(full,FileMode.Open,FileAccess.Read,sharing,bufferSize);
+        try
+        {
+            string? actual;
+            if(OperatingSystem.IsWindows())
+            {
+                var buffer=new StringBuilder(1024);
+                uint n=GetFinalPathNameByHandle(stream.SafeFileHandle,buffer,(uint)buffer.Capacity,0);
+                if(n>=buffer.Capacity&&n<32768)
+                {buffer.EnsureCapacity((int)n+1);n=GetFinalPathNameByHandle(stream.SafeFileHandle,buffer,(uint)buffer.Capacity,0);}
+                if(n==0||n>=buffer.Capacity)throw new IOException("Cannot verify opened file path.");
+                actual=buffer.ToString();
+                if(actual.StartsWith(@"\\?\UNC\",StringComparison.OrdinalIgnoreCase))actual=@"\\"+actual[8..];
+                else if(actual.StartsWith(@"\\?\",StringComparison.Ordinal))actual=actual[4..];
+            }
+            else if(OperatingSystem.IsLinux())
+                actual=new FileInfo("/proc/self/fd/"+stream.SafeFileHandle.DangerousGetHandle().ToInt64()).LinkTarget;
+            else throw new PlatformNotSupportedException("Scoped file verification requires Windows or Linux.");
+            if(actual==null || !string.Equals(Path.GetFullPath(actual),full,comparison))
+                throw new IOException("Opened file path changed or does not match the authorized path.");
+            return stream;
+        }
+        catch{stream.Dispose();throw;}
+    }
+
+    // Identity follows the actual opened inode/file ID, not delayed watcher
+    // notifications, creation timestamps or a potentially detached pathname.
+    internal static string FileIdentity(FileStream stream)
+    {
+        if(OperatingSystem.IsWindows())
+        {
+            if(GetFileInformationByHandleEx(stream.SafeFileHandle,18,out var info,(uint)Marshal.SizeOf<NativeFileId>()))
+                return info.Volume.ToString("X")+":"+info.Id.ToString("N");
+            if(GetFileInformationByHandle(stream.SafeFileHandle,out var legacy))
+                return legacy.Volume.ToString("X")+":"+legacy.IndexHigh.ToString("X8")+legacy.IndexLow.ToString("X8");
+            throw new IOException("Cannot verify event-log file identity.");
+        }
+        if(OperatingSystem.IsLinux())
+        {
+            string? mount=null,inode=null;
+            foreach(string line in File.ReadLines("/proc/self/fdinfo/"+stream.SafeFileHandle.DangerousGetHandle().ToInt64()))
+            {
+                if(line.StartsWith("mnt_id:",StringComparison.Ordinal))mount=line[7..].Trim();
+                if(line.StartsWith("ino:",StringComparison.Ordinal))inode=line[4..].Trim();
+            }
+            if(mount!=null&&inode!=null)return mount+":"+inode;
+        }
+        throw new IOException("Cannot verify event-log file identity.");
+    }
+
     public static byte[] ReadBounded(string path, int maximum)
     {
         PlainDirectory(Path.GetDirectoryName(Path.GetFullPath(path))!);
         var info=new FileInfo(path);
         if (maximum<1 || info.LinkTarget!=null || (info.Attributes & FileAttributes.ReparsePoint)!=0 ||
             info.Length>maximum) throw new InvalidDataException("Invalid or oversized workspace file.");
-        using var stream=new FileStream(path,FileMode.Open,FileAccess.Read,FileShare.Read);
+        using var stream=OpenScopedRead(Path.GetDirectoryName(Path.GetFullPath(path))!,path);
         if(stream.Length>maximum)throw new InvalidDataException("Oversized workspace file.");
         var data=new byte[checked((int)stream.Length)];
         stream.ReadExactly(data);
@@ -70,7 +152,12 @@ public sealed class Catalog(string root)
         foreach (string path in Files.Load<string[]>(ManualPath) ?? [])
         {
             Game game;
-            try { game = Game.Manual(path); } catch (Exception e) when (e is IOException or InvalidDataException or UnauthorizedAccessException) { continue; }
+            try { game = Game.Manual(path); }
+            catch (Exception e) when (e is IOException or InvalidDataException or UnauthorizedAccessException or ArgumentException)
+            {
+                try{game=Game.UnavailableManual(path);}
+                catch(Exception invalid) when(invalid is ArgumentException or InvalidDataException){continue;}
+            }
             yield return game;
         }
     }
@@ -81,6 +168,17 @@ public sealed class Catalog(string root)
         if (remove) paths.Remove(game.Launch);
         else paths.Add(game.Launch);
         Files.Save(ManualPath, paths.ToArray());
+    }
+    public void Relocate(Game unavailable,Game replacement)
+    {
+        if(!unavailable.Id.StartsWith("local-",StringComparison.Ordinal)||unavailable.Build!=""||unavailable.Launch==null||
+            !replacement.Id.StartsWith("local-",StringComparison.Ordinal)||replacement.Launch==null)
+            throw new InvalidOperationException("Select an unavailable manual entry and a valid replacement executable.");
+        replacement.RequireCurrentBuild();
+        var paths=(Files.Load<string[]>(ManualPath)??[]).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        if(!paths.Remove(unavailable.Launch))throw new IOException("Original manual entry is no longer registered.");
+        paths.Add(replacement.Launch);
+        Files.Save(ManualPath,paths.ToArray());
     }
     // Deduplicate only proven identities and exactly matching launch/executable
     // paths. Callers put explicitly registered manual entries first so their
@@ -101,6 +199,11 @@ public sealed class Catalog(string root)
         }
     }
 
+    internal static string SafeTitle(string? value,string fallback)
+    {
+        string clean=new string((value??"").Where(c=>!char.IsControl(c)).Take(128).ToArray()).Trim();
+        return clean.Length==0?fallback:clean;
+    }
     public static IEnumerable<Game> Epic(string manifests)
     {
         if (!Directory.Exists(manifests)) yield break;
@@ -117,7 +220,7 @@ public sealed class Catalog(string root)
                 string exe = Path.GetFullPath(Get("LaunchExecutable"), folder);
                 if (!exe.StartsWith(folder + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase) || !File.Exists(exe)) continue;
                 game = new("epic-" + Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(app))),
-                    Get("DisplayName"), "com.epicgames.launcher://apps/" + app + "?action=launch&silent=true",
+                    SafeTitle(Get("DisplayName"),app), "com.epicgames.launcher://apps/" + app + "?action=launch&silent=true",
                     GameBuildStamp.For(Get("AppVersionString"), folder))
                 { Folder = folder, ExecutablePath = exe, Manifest = path, SourceBuild = Get("AppVersionString") };
             }
@@ -186,9 +289,19 @@ public sealed class ProcessWatch
                 if (p.Id == Environment.ProcessId) continue;
                 try
                 {
-                    if (p.MainModule?.FileName is not string path) continue;
                     long start = p.StartTime.Ticks;
                     candidates[p.Id] = start;
+                    string? path;
+                    try{path=p.MainModule?.FileName;}
+                    catch(Exception e) when(e is InvalidOperationException or System.ComponentModel.Win32Exception or NotSupportedException or IOException){path=null;}
+                    if(path==null)
+                    {
+                        // Only reuse a previously proven pid/start identity,
+                        // never infer a new game from an inaccessible process.
+                        if(tracked.TryGetValue(p.Id,out var known)&&known.Start==start&&list.Any(g=>g.Id==known.Game.Id&&g.Build==known.Game.Build))
+                            running[p.Id]=known;
+                        continue;
+                    }
                     Game? match=null;
                     int best=0;
                     List<string>? tied=null;
@@ -214,7 +327,11 @@ public sealed class ProcessWatch
                         list.Any(g=>g.Id==old.Game.Id && g.Build==old.Game.Build))
                         running[p.Id]=old;
                 }
-                catch (Exception e) when (e is InvalidOperationException or System.ComponentModel.Win32Exception or NotSupportedException or IOException) { }
+                catch (Exception e) when (e is InvalidOperationException or System.ComponentModel.Win32Exception or NotSupportedException or IOException)
+                {
+                    if(tracked.TryGetValue(p.Id,out var known)&&list.Any(g=>g.Id==known.Game.Id&&g.Build==known.Game.Build))
+                        ambiguous.Add(known.Game.Id);
+                }
             }
         for (int depth = 0; depth < 6; depth++)
             foreach (var (id, start) in candidates)

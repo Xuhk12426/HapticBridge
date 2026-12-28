@@ -228,7 +228,9 @@ public partial class MainWindow
         TextBlock Label(string text = "") => new() { Text = text, TextWrapping = TextWrapping.Wrap };
         var title = Label(); title.FontSize = 21;
         var searchStatus = Label();
-        var status = Label(); var runtime = Label();
+        var status = Label(); var runtime = Label(); var capabilityLabel=Label();
+        CancellationTokenSource? inspectSelection=null;
+        var inventoryCache=new Dictionary<(string Id,string Build),Profiler.Inventory>();
         var mode = new ComboBox
         {
             ItemsSource = new[]{"Native / conventional","Automatic · wireless","Universal stereo · wireless",
@@ -258,7 +260,9 @@ public partial class MainWindow
                 button.IsEnabled=!executing.Contains(button) && list.SelectedItem is Game game &&
                     (button.Content as string switch
                     {
-                        "Play" or "Set Up / Optimize Haptics" or "Allow phone launch and control" => game!=Game.Desktop,
+                        "Play" or "Set Up / Optimize Haptics" or "Allow phone launch and control" => game!=Game.Desktop && game.Build!="",
+                        "Relocate unavailable entry" => game.Id.StartsWith("local-",StringComparison.Ordinal)&&game.Build=="",
+                        "Restore factory profile" => game==Game.Desktop||game.Build!="",
                         "Forget manual entry" => game.Id.StartsWith("local-",StringComparison.Ordinal),
                         _ => true
                     });
@@ -270,18 +274,45 @@ public partial class MainWindow
             list.Height=Math.Clamp(filtered.Count*39,42,165);
             searchStatus.Text = filtered.Count == 0 ? "No matching games. Clear search or add a local game." :
                 $"{filtered.Count} of {library.Count} entries";
-            if (filtered.Count == 0) { title.Text = "Select a game"; status.Text = ""; }
+            if (filtered.Count == 0) { title.Text = "Select a game"; status.Text = ""; capabilityLabel.Text=""; inspectSelection?.Cancel(); }
             list.SelectedItem = filtered.FirstOrDefault(g => g.Id == selectedGame.Id) ?? filtered.FirstOrDefault();
             SyncSelection();
         }
         refreshGames = Refresh;
         search.TextChanged += (_, _) => Refresh();
         var remove = new CheckBox { Content = "Allow deleting selected profile, settings and rollback" };
+        async void UpdateCapability(Game game)
+        {
+            inspectSelection?.Cancel();inspectSelection?.Dispose();inspectSelection=null;
+            if(game==Game.Desktop){capabilityLabel.Text="Default playback · no game integration or local AI needed.";return;}
+            if(game.Folder==null){capabilityLabel.Text="Installation unavailable or ambiguous. Resolve its location first.";return;}
+            var tokenSource=inspectSelection=new CancellationTokenSource();var token=tokenSource.Token;
+            capabilityLabel.Text="Checking available audio information…";
+            try
+            {
+                var key=(game.Id,game.Build);
+                if(!inventoryCache.TryGetValue(key,out var inventory))
+                {
+                    inventory=await Task.Run(()=>Profiler.Inspect(game,token),token);
+                    token.ThrowIfCancellationRequested();
+                    if(inventoryCache.Count>=32)inventoryCache.Clear();
+                    inventoryCache[key]=inventory;
+                }
+                if(token.IsCancellationRequested||selectedGame.Id!=game.Id||selectedGame.Build!=game.Build)return;
+                string hints=inventory.assets.Count==0?"No recognized audio-file hints":string.Join(", ",inventory.assets.Take(6).Select(x=>$"{x.Key} ({x.Value})"));
+                var pref=Pref(game);
+                capabilityLabel.Text=hints+". File hints do not establish runtime support. "+
+                    (pref.Log==null?"Stereo fallback available when enabled.":$"Explicit {(pref.Adapter?.ToString()??"Luanti")} feed configured; runtime not yet confirmed.");
+            }
+            catch(OperationCanceledException){}
+            catch(Exception error){if(!token.IsCancellationRequested)capabilityLabel.Text="Audio information unavailable: "+error.Message;}
+        }
         void Select(Game game)
         {
             remove.IsChecked = false;
             selectedGame = game;
             title.Text = game.Title;
+            UpdateCapability(game);
             try
             {
                 var pref = Pref(game);
@@ -427,6 +458,30 @@ public partial class MainWindow
             await RefreshLibrary();
             status.Text = libraryStatus;
         }, global: true);
+        ButtonFor(advanced,"Relocate unavailable entry",async g=>
+        {
+            if(playGate.Profiling||activeGameCount!=0||WirelessPanel.RemoteActive)throw new InvalidOperationException("Finish gameplay and other jobs first.");
+            var path=await Pick("Choose the moved local game executable");
+            if(path==null)return;
+            var replacement=await Task.Run(()=>Game.Manual(path));
+            var old=Pref(g);
+            // Preserve user strength/preferences conservatively. No stale
+            // profile, feed, collection or remote authorization is migrated.
+            if(!File.Exists(PrefPath(replacement)))Files.Save(PrefPath(replacement),old with {Enabled=false,Collect=false,Log=null,Adapter=null});
+            catalog.Relocate(g,replacement);
+            grants=[..grants.Where(x=>x.Game.Id!=g.Id)];
+            library.Remove(g);library.RemoveAll(x=>x.Id==replacement.Id);library.Add(replacement);
+            selectedGame=replacement;search.Text="";Refresh();
+            status.Text="Location updated. Set up again for this build; old profile data was not deleted.";
+        });
+        ButtonFor(advanced, "Restore factory profile", async g =>
+        {
+            if(playGate.Profiling)throw new InvalidOperationException("Finish or cancel profiling first.");
+            var factory=SpatialProfile.Universal with {GameId=g.Id,Build=g.Build};
+            profiles.Save(g.Id,factory);
+            Select(g);if(activeId==g.Id)await Activate(g);
+            status.Text="Factory profile restored. Previous profile available under Restore previous.";
+        });
         ButtonFor(advanced, "Forget manual entry", g =>
         {
             catalog.Change(g, true); grants = grants.Where(x => x.Game.Id != g.Id).ToArray(); library.Remove(g); Refresh(); return Task.CompletedTask;
@@ -507,14 +562,18 @@ public partial class MainWindow
         {
             var file = await dialog.StorageProvider.SaveFilePickerAsync(new() { SuggestedFileName = g.Id + ".json" });
             if (file?.TryGetLocalPath() is string path)
-                await File.WriteAllTextAsync(path, JsonSerializer.Serialize(Compatible(g) with { GameId = g.Id, Build = g.Build }, SpatialProfile.Options));
+            {
+                var saved=profiles.Load(g.Id);
+                var exported=saved!=null?saved with {GameId=g.Id,Build=saved.Build??g.Build}:SpatialProfile.Universal with {GameId=g.Id,Build=g.Build};
+                await File.WriteAllTextAsync(path,JsonSerializer.Serialize(exported,SpatialProfile.Options));
+            }
         });
         ButtonFor(advanced, "Spatial lab", g => ShowLab(dialog, Compatible(g)));
         var controls = new StackPanel
         {
             Spacing = 8,
             Children ={Label("Select a game to customize its haptics. Desktop/controller-only works without setup."),
-            search,searchStatus,list,title,status,main,
+            search,searchStatus,list,title,status,capabilityLabel,main,
             Label("Playback mode"),mode,level,strength,inherit,
             Label("Apply saves mode and strength. Detected games use process audio on Windows build 20348+. Desktop and earlier systems use the full physical mix. Switching restarts wireless. Local output is for non-native games only."),
             new Expander{Header="Optional local AI setup",HorizontalAlignment=HorizontalAlignment.Stretch,
@@ -531,7 +590,7 @@ public partial class MainWindow
         timer.Tick += (_, _) => runtime.Text = localOutput?.Exception?.GetBaseException().Message ?? followLog?.Exception?.GetBaseException().Message ??
             $"{libraryStatus} · {(playGate.Profiling ? "Profiling in progress" : playGate.Busy ? "Profiling paused" : "Offline profiling available")} · {WirelessPanel.Samples?.Dropped ?? 0} observations dropped" + TransportStatus();
         timer.Start(); Refresh();
-        dialog.Closed += (_,_)=>{timer.Stop();refreshGames=null;};
+        dialog.Closed += (_,_)=>{timer.Stop();refreshGames=null;inspectSelection?.Cancel();inspectSelection?.Dispose();};
         return dialog;
     }
 }

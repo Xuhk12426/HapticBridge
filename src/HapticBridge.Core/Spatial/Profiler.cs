@@ -53,7 +53,8 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
         return reader.ReadToEnd();
     }
 
-    public static object Inspect(Game game)
+    public sealed record Inventory(string Id,string Build,Dictionary<string,int> assets,string access);
+    public static Inventory Inspect(Game game,CancellationToken stop=default)
     {
         var assets = new Dictionary<string, int>();
         if (game.Folder != null)
@@ -68,6 +69,7 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
             };
             foreach (string f in Directory.EnumerateFiles(dir, "*", options).Take(3000))
             {
+                stop.ThrowIfCancellationRequested();
                 string ext = Path.GetExtension(f).ToLowerInvariant();
                 string name = Path.GetFileName(f).ToLowerInvariant();
                 string? tag = ext switch
@@ -84,7 +86,7 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
                 if (tag != null) assets[tag] = assets.GetValueOrDefault(tag) + 1;
             }
         }
-        return new { game.Id, game.Build, assets, access = "Inventory hints are not runtime capabilities. Stereo fallback, private Luanti V1/V2 log, or explicitly configured authorized Generic/FmodStudio/Wwise/OpenAL JSONL developer export. Library presence is not runtime acquisition; no proprietary bank decoding." };
+        return new(game.Id, game.Build, assets, "Inventory hints are not runtime capabilities. Stereo fallback, private Luanti V1/V2 log, or explicitly configured authorized Generic/FmodStudio/Wwise/OpenAL JSONL developer export. Library presence is not runtime acquisition; no proprietary bank decoding.");
     }
 
     private static object Choice(params string[] values) => new { type = "string", @enum = values };
@@ -119,9 +121,13 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
             // not let it silently authorize deletion or block future setup.
             string invalid = journal + ".invalid";
             Files.PlainDirectory(Path.GetDirectoryName(journal)!);
-            if (File.Exists(journal) && !File.Exists(invalid) &&
-                new FileInfo(journal).LinkTarget == null && new FileInfo(invalid).LinkTarget == null)
-                File.Move(journal, invalid);
+            static bool Plain(string path)
+            {
+                var info=new FileInfo(path);
+                return info.LinkTarget==null&&(!info.Exists||(info.Attributes&FileAttributes.ReparsePoint)==0);
+            }
+            if (File.Exists(journal) && Plain(journal) && Plain(invalid))
+                File.Move(journal, invalid, overwrite:true); // retain one bounded, newest corrupt journal
             throw new InvalidDataException("Invalid pending profile transaction. Observations and active profile retained. Retry after recovery.", error);
         }
         if (pending.Build == game.Build && pending.Decision.Build == game.Build &&
@@ -257,12 +263,12 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
         }
         string InspectTool(string tool) => tool switch
             {
-                "inventory" => Compact(Inspect(game)),
+                "inventory" => Compact(Inspect(game,stop)),
                 "assets" => Compact(ProfilingSdk.Assets(game, stop).Take(6).Select(a => new
                 {
                     a.Format,
                     a.Bytes,
-                    a.PrefixHash,
+                    a.PrefixHash,a.Codec,a.Channels,a.SampleRate,
                     bands = a.Spectrum?.Select(f => Math.Round(f.Energy, 3))
                 })),
                 "timing" => Compact(samples.Values.Take(12).Select(s => new { s.Key, delay = Interchannel.Estimate(s.Pcm) })),
@@ -303,61 +309,9 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
         var attempts = new HashSet<string>();
         var evaluated = new HashSet<string> { ProfileStore.Fingerprint(candidate) };
         var investigations = new HashSet<string>();
-        int edits = 0, lookups = 0;
-        for (int step = 0; step < StepBudget && edits < EditBudget; step++)
+        SpatialProfile ApplyEdit(SpatialProfile current,JsonElement operation)
         {
-            stop.ThrowIfCancellationRequested();
-            progress($"Investigate / edit · {edits}/{EditBudget} edits, {lookups}/{InvestigationBudget} lookups");
-            var call = await Call("Current graph " + Compact(candidate.Graph) + " Voices " + Compact(candidate.Voices) + "\n" + feedback +
-                "\nChoose an investigation/reference or one meaningful edit. Request a specific observed event by its sample index when supported. Preserve known working effects, stereo fallback and exact units.",
-                new
-                {
-                    anyOf = new object[]{
-                Schema(new{tool=Choice("reference"),topic=Choice("workflow","troubleshooting","acoustics","validation","integration","tools","providers","routing")},"tool","topic"),
-                Schema(new{tool=Choice("inspect"),target=Choice("inventory","spectrum","capabilities","assets","timing","resources","compare")},"tool","target"),
-                Schema(new{tool=Choice("fine-steering"),enabled=Choice("on","off")},"tool","enabled"),
-                Schema(new{tool=Choice("tonal-gate"),enabled=Choice("on","off")},"tool","enabled"),
-                Schema(new{tool=Choice("voice-gain"),index=new{type="integer"},gain=Number()},"tool","index","gain"),
-                Schema(new{tool=Choice("event-route"),index=new{type="integer"},sample=new{type="integer"},voice=new{type="integer"},
-                    minimum=Number(),threshold=Number(),attackMs=Number(),releaseMs=Number()},"tool","index","sample","voice","minimum","threshold","attackMs","releaseMs"),
-                Schema(new{tool=Choice("steering"),timing=Choice("on","off"),ambient=Choice("separate","retain")},"tool","timing","ambient"),
-                Schema(new{tool=Choice("learn"),index=new{type="integer"},effect=Choice("suppress","impact","sustain")},"tool","index","effect"),
-                Schema(new{tool=Choice("voice"),index=new{type="integer"},width=Number(),carrierHz=Number()},"tool","index","width","carrierHz"),
-                Schema(new{tool=Choice("remove"),index=new{type="integer"}},"tool","index"),
-                Schema(new{index=new{type="integer"},source=Choice("Low","Body","Presence","Air","Event"),match=Choice("Impact","Engine","Any","Bright","Ambient","Dig"),
-                    voice=new{type="integer"},minimum=Number(),threshold=Number(),attackMs=Number(),releaseMs=Number()},
-                    "index","source","match","voice","minimum","threshold","attackMs","releaseMs")}
-                });
-            string? selectedTool = call.TryGetProperty("tool", out var selected) ? selected.GetString() : "route";
-            if (selectedTool is "reference" or "inspect")
-            {
-                if (++lookups > InvestigationBudget) throw new InvalidDataException("Investigation lookup budget exhausted. Previous profile retained.");
-                string target = call.GetProperty(selectedTool == "reference" ? "topic" : "target").GetString()!;
-                string key = (selectedTool == "reference" ? "skill:" : "tool:") + target;
-                stop.ThrowIfCancellationRequested();
-                // Revisit compare only after the candidate changes. Identical
-                // requests still consume the global bounded lookup/step budget.
-                string revision = target == "compare" ? key + ProfileStore.Fingerprint(candidate) : key;
-                if (!investigations.Add(revision))
-                {
-                    feedback = "Repeated investigation " + target + "; evidence is unchanged. Choose a different tool or meaningful edit.";
-                    progress(feedback);
-                    continue;
-                }
-                if (!evidence.ContainsKey(key) || target == "compare")
-                    Keep(key, selectedTool == "reference" ? Skill(target) : InspectTool(target));
-                progress("Retrieved " + target);
-                feedback = "Retrieved " + target + ". Use its bounded evidence to select the next edit.";
-                continue;
-            }
-            edits++;
-            try
-            {
-                string canonical = Compact(call.EnumerateObject().OrderBy(x=>x.Name,StringComparer.Ordinal)
-                    .ToDictionary(x=>x.Name,x=>x.Value));
-                string operationKey = ProfileStore.Fingerprint(candidate) + canonical;
-                if (!attempts.Add(operationKey)) throw new InvalidDataException("Repeated edit. Change source or threshold.");
-                JsonElement Required(string key) => call.TryGetProperty(key, out var value)
+                JsonElement Required(string key) => operation.TryGetProperty(key, out var value)
                     ? value : throw new InvalidDataException("Missing required field: " + key);
                 double Read(string key)
                 {
@@ -366,11 +320,11 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
                         throw new InvalidDataException("Expected numeric field: " + key);
                     return number;
                 }
-                var graph = candidate.Graph!;
+                var graph = current.Graph!;
                 var routes = graph.Routes.ToList();
-                var voices = candidate.Voices.ToArray();
-                var op = selectedTool;
-                int index = op is "steering" or "fine-steering" or "tonal-gate" ? -1 : Required("index").GetInt32();
+                var voices = current.Voices.ToArray();
+                var op = operation.TryGetProperty("tool",out var selectedOperation)?selectedOperation.GetString():"route";
+                int index = op is "steering" or "fine-steering" or "tonal-gate" or "voice-add" ? -1 : Required("index").GetInt32();
                 if (op == "steering")
                 {
                     graph = graph with
@@ -383,22 +337,42 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
                     graph = graph with { FineSteering = Required("enabled").GetString() == "on" };
                 else if (op == "tonal-gate")
                     graph = graph with { SuppressTonalMix = Required("enabled").GetString() == "on" };
+                else if (op=="voice-add")
+                {
+                    if(voices.Length>=8)throw new InvalidDataException("Voice limit reached.");
+                    voices=[..voices,new Voice(Enum.Parse<Texture>(Required("texture").GetString()!),Read("gain"),Read("width"),Read("carrierHz"))];
+                }
                 else if (op == "voice-gain")
                 {
                     if (index < 0 || index >= voices.Length) throw new InvalidDataException("Invalid voice index");
                     voices[index] = voices[index] with { Gain = Read("gain") };
                 }
-                else if (op == "event-route")
+                else if (op is "event-route" or "event-suppress" or "prior-event-route")
                 {
-                    int sampleIndex = Required("sample").GetInt32();
-                    if (sampleIndex < 0 || sampleIndex >= samples.Count || samples.Values.ElementAt(sampleIndex).Event is not { } ev)
-                        throw new InvalidDataException("Choose an actual observed event index.");
+                    Emitter ev;
+                    if(op=="prior-event-route")
+                    {
+                        int cueIndex=Required("cue").GetInt32();
+                        if(prior?.Cues is not { } cues || cueIndex<0 || cueIndex>=Math.Min(12,cues.Length) ||
+                            cues[cueIndex] is not {EventId:not null,Provenance:not null,Level:not null} cue)
+                            throw new InvalidDataException("Choose an actual previously validated authored cue index.");
+                        ev=new(cue.EventId,1,Phase.Start,0,cue.Category,cue.Pan,cue.Confidence,cue.Level.Value,cue.Provenance);
+                    }
+                    else
+                    {
+                        int sampleIndex=Required("sample").GetInt32();
+                        if(sampleIndex<0||sampleIndex>=samples.Count||samples.Values.ElementAt(sampleIndex).Event is not { } observed)
+                            throw new InvalidDataException("Choose an actual observed event index.");
+                        ev=observed;
+                    }
                     bool authorized = capabilities?.DeveloperFeed is { } adapter &&
                         ev.Provenance == AuthorizedEventFeed.Provenance(adapter);
                     if (!authorized && !(capabilities?.DigLog == true && (ev.Provenance is "HB_DIG_V1" or "Minetest.devtest.cue-v2")))
                         throw new InvalidDataException("Observed event provider is not configured.");
-                    var route = new Route(SourceBand.Event, ev.Category, Required("voice").GetInt32(), Read("minimum"),
-                        Read("attackMs"), Read("releaseMs"), ev.Id, Read("threshold"), EventProvenance: ev.Provenance);
+                    var route = op=="event-suppress"
+                        ? new Route(SourceBand.Event,ev.Category,0,EventId:ev.Id,Suppress:true,EventProvenance:ev.Provenance)
+                        : new Route(SourceBand.Event, ev.Category, Required("voice").GetInt32(), Read("minimum"),
+                            Read("attackMs"), Read("releaseMs"), ev.Id, Read("threshold"), EventProvenance: ev.Provenance);
                     if (index < 0 || index > routes.Count || (index < routes.Count &&
                         (routes[index].Source != SourceBand.Event || routes[index].EventId != ev.Id ||
                             (routes[index].EventProvenance != null && routes[index].EventProvenance != ev.Provenance))))
@@ -442,8 +416,85 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
                         throw new InvalidDataException("Keep the existing event ID or append another route.");
                     if (index == routes.Count) routes.Add(route); else routes[index] = route;
                 }
-                var edited = candidate with { Graph = graph with { Routes = routes.ToArray() }, Voices = voices, Build = game.Build, GameId = game.Id };
+                return current with { Graph = graph with { Routes = routes.ToArray() }, Voices = voices, Build = game.Build, GameId = game.Id };
+        }
+        object[] editSchemas=[
+                Schema(new{tool=Choice("fine-steering"),enabled=Choice("on","off")},"tool","enabled"),
+                Schema(new{tool=Choice("tonal-gate"),enabled=Choice("on","off")},"tool","enabled"),
+                Schema(new{tool=Choice("voice-gain"),index=new{type="integer"},gain=Number()},"tool","index","gain"),
+                Schema(new{tool=Choice("event-route"),index=new{type="integer"},sample=new{type="integer"},voice=new{type="integer"},
+                    minimum=Number(),threshold=Number(),attackMs=Number(),releaseMs=Number()},"tool","index","sample","voice","minimum","threshold","attackMs","releaseMs"),
+                Schema(new{tool=Choice("steering"),timing=Choice("on","off"),ambient=Choice("separate","retain")},"tool","timing","ambient"),
+                Schema(new{tool=Choice("learn"),index=new{type="integer"},effect=Choice("suppress","impact","sustain")},"tool","index","effect"),
+                Schema(new{tool=Choice("voice"),index=new{type="integer"},width=Number(),carrierHz=Number()},"tool","index","width","carrierHz"),
+                Schema(new{tool=Choice("remove"),index=new{type="integer"}},"tool","index"),
+                Schema(new{index=new{type="integer"},source=Choice("Low","Body","Presence","Air","Event"),match=Choice("Impact","Engine","Any","Bright","Ambient","Dig"),
+                    voice=new{type="integer"},minimum=Number(),threshold=Number(),attackMs=Number(),releaseMs=Number()},
+                    "index","source","match","voice","minimum","threshold","attackMs","releaseMs"),
+                Schema(new{tool=Choice("voice-add"),texture=Choice("Impact","Sustained","MidHigh"),gain=Number(),width=Number(),carrierHz=Number()},
+                    "tool","texture","gain","width","carrierHz"),
+                Schema(new{tool=Choice("event-suppress"),index=new{type="integer"},sample=new{type="integer"}},"tool","index","sample"),
+                Schema(new{tool=Choice("prior-event-route"),index=new{type="integer"},cue=new{type="integer"},voice=new{type="integer"},
+                    minimum=Number(),threshold=Number(),attackMs=Number(),releaseMs=Number()},
+                    "tool","index","cue","voice","minimum","threshold","attackMs","releaseMs")
+        ];
+        object[] toolSchemas=[
+            Schema(new{tool=Choice("reference"),topic=Choice("workflow","troubleshooting","acoustics","validation","integration","tools","providers","routing")},"tool","topic"),
+            Schema(new{tool=Choice("inspect"),target=Choice("inventory","spectrum","capabilities","assets","timing","resources","compare")},"tool","target"),
+            .. editSchemas,
+            Schema(new{tool=Choice("batch"),edits=new{type="array",minItems=1,maxItems=4,items=new{anyOf=editSchemas}}},"tool","edits")
+        ];
+        int edits = 0, lookups = 0;
+        for (int step = 0; step < StepBudget && edits < EditBudget; step++)
+        {
+            stop.ThrowIfCancellationRequested();
+            progress($"Investigate / edit · {edits}/{EditBudget} edits, {lookups}/{InvestigationBudget} lookups");
+            var call = await Call("Current graph " + Compact(candidate.Graph) + " Voices " + Compact(candidate.Voices) + "\n" + feedback +
+                "\nChoose an investigation/reference, one meaningful edit, or an atomic batch of up to four coordinated edits. Batches consume one budget unit per edit. Use actual observed sample indices or previously validated authored cue indices. Preserve known working effects, stereo fallback and exact units.",
+                new {anyOf=toolSchemas});
+            string? selectedTool = call.TryGetProperty("tool", out var selected) ? selected.GetString() : "route";
+            if (selectedTool is "reference" or "inspect")
+            {
+                if (++lookups > InvestigationBudget) throw new InvalidDataException("Investigation lookup budget exhausted. Previous profile retained.");
+                string target = call.GetProperty(selectedTool == "reference" ? "topic" : "target").GetString()!;
+                string key = (selectedTool == "reference" ? "skill:" : "tool:") + target;
+                stop.ThrowIfCancellationRequested();
+                // Revisit compare only after the candidate changes. Identical
+                // requests still consume the global bounded lookup/step budget.
+                string revision = target == "compare" ? key + ProfileStore.Fingerprint(candidate) : key;
+                if (!investigations.Add(revision))
+                {
+                    feedback = "Repeated investigation " + target + "; evidence is unchanged. Choose a different tool or meaningful edit.";
+                    progress(feedback);
+                    continue;
+                }
+                if (!evidence.ContainsKey(key) || target == "compare")
+                    Keep(key, selectedTool == "reference" ? Skill(target) : InspectTool(target));
+                progress("Retrieved " + target);
+                feedback = "Retrieved " + target + ". Use its bounded evidence to select the next edit.";
+                continue;
+            }
+            var operations=selectedTool=="batch"?call.GetProperty("edits").EnumerateArray().ToArray():[call];
+            if(edits+operations.Length>EditBudget)
+            {
+                edits++;
+                feedback="Batch exceeds the remaining edit budget. Choose fewer operations.";
+                progress(feedback);
+                continue;
+            }
+            edits+=operations.Length;
+            try
+            {
+                string canonical = Compact(call.EnumerateObject().OrderBy(x=>x.Name,StringComparer.Ordinal)
+                    .ToDictionary(x=>x.Name,x=>x.Value));
+                string operationKey = ProfileStore.Fingerprint(candidate) + canonical;
+                if (!attempts.Add(operationKey)) throw new InvalidDataException("Repeated edit. Change source or threshold.");
+                var edited=candidate;
+                foreach(var op in operations)edited=ApplyEdit(edited,op);
                 edited.Validate();
+                for(int voice=active.Voices.Length;voice<edited.Voices.Length;voice++)
+                    if(!edited.Graph!.Routes.Any(r=>r.Voice==voice&&!r.Suppress))
+                        throw new InvalidDataException("New voice is unused. Add a real route in the same batch.");
                 if (Compact(edited.Graph) == Compact(candidate.Graph) && Compact(edited.Voices) == Compact(candidate.Voices)) throw new InvalidDataException("Graph unchanged");
                 if (!evaluated.Add(ProfileStore.Fingerprint(edited))) throw new InvalidDataException("Candidate already evaluated; choose a new configuration.");
                 progress("Replay " + call.GetRawText());

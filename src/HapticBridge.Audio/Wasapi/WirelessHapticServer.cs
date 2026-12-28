@@ -130,6 +130,18 @@ public sealed class WirelessHapticServer : IAsyncDisposable
         return await WasapiTestSignal.PlayGripTestAsync(route.Id, cue, linked.Token).ConfigureAwait(false);
     }
 
+    // Diagnostic replay is written into the actual virtual DualSense rear
+    // lanes and captured through WASAPI. No direct mobile-provider bypass.
+    public async Task<int> PlayEndpointSpatialAsync(short[] samples,CancellationToken stop,Action<int>? queuedFrames=null)
+    {
+        if(samples is not {Length:>=480 and <=2880000} || samples.Length%2!=0)
+            throw new ArgumentException("Expected bounded stereo diagnostic PCM.");
+        var route=_route;
+        if(route==null || !HapticCaptureActive)throw new InvalidOperationException(Error??"Waiting for virtual DualSense WASAPI capture.");
+        using var linked=CancellationTokenSource.CreateLinkedTokenSource(stop,route.Lifetime);
+        return await WasapiTestSignal.PlaySpatialAsync(route.Id,samples,linked.Token,queuedFrames).ConfigureAwait(false);
+    }
+
     public bool HapticCaptureActive => _paired && _capture.Status.State == HapticCaptureState.Capturing;
     private PhoneConnection? _connectedPhone;
     public bool IsPaired => _paired;

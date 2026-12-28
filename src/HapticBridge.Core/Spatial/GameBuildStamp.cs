@@ -32,7 +32,7 @@ internal static class GameBuildStamp
             long length = f.Length, ticks = f.LastWriteTimeUtc.Ticks;
             Add(length.ToString(System.Globalization.CultureInfo.InvariantCulture));
             Add(ticks.ToString(System.Globalization.CultureInfo.InvariantCulture));
-            using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+            using var stream = Files.OpenScopedRead(folder,path,FileShare.ReadWrite|FileShare.Delete);
             // Three bounded windows, with full content when the windows
             // overlap. A same-length/same-timestamp middle edit will now
             // invalidate a sample when it hits the midpoint window.

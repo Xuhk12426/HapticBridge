@@ -25,17 +25,31 @@ static class BoundaryTests
             string[] names = ["llama-server.exe", "fixture.dll"];
             foreach (var name in names) File.WriteAllText(Path.Combine(package, name), "inert fixture");
             var digest = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData("inert fixture"u8));
-            Files.Save(Path.Combine(package, "engine.json"), names.ToDictionary(name => name, _ => digest));
+            var manifest=names.ToDictionary(name=>name,_=>digest);
+            string fixturePin=LocalWorker.CanonicalEngineDigest(manifest);
+            Files.Save(Path.Combine(package, "engine.json"), manifest);
+            if(OperatingSystem.IsLinux())
+            {
+                string outside=Path.Combine(temp.FullName,"outside.bin");
+                File.WriteAllText(outside,"fixture outside authorized package");
+                string link=Path.Combine(package,"linked.bin");
+                File.CreateSymbolicLink(link,outside);
+                try{using var denied=Files.OpenScopedRead(package,link);throw new Exception("linked scoped read accepted");}
+                catch(InvalidDataException){}
+                try{using var denied=Files.OpenScopedRead(package,outside);throw new Exception("outside scoped read accepted");}
+                catch(InvalidDataException){}
+                File.Delete(link);
+            }
             using(var lease=LocalWorker.AcquirePackageLease(package))
             {
                 try {using var concurrent=LocalWorker.AcquirePackageLease(package);throw new Exception("concurrent package access");}
                 catch(IOException){}
             }
             using(var recovered=LocalWorker.AcquirePackageLease(package)){}
-            await LocalWorker.VerifyEngine(package, default);
+            await LocalWorker.VerifyEngineAgainst(package,[fixturePin],default);
             async Task RejectPackage()
             {
-                try { await LocalWorker.VerifyEngine(package, default); throw new Exception("accepted damaged engine package"); }
+                try { await LocalWorker.VerifyEngineAgainst(package,[fixturePin],default); throw new Exception("accepted damaged engine package"); }
                 catch (IOException) { }
             }
             File.WriteAllText(Path.Combine(package, "extra.dll"), "unexpected");
@@ -43,6 +57,13 @@ static class BoundaryTests
             File.Delete(Path.Combine(package, "extra.dll"));
             File.WriteAllText(Path.Combine(package, "fixture.dll"), "changed");
             await RejectPackage();
+            // A coordinated file + adjacent manifest modification formerly
+            // passed self-referential verification; the independent pin vetoes it.
+            manifest["fixture.dll"]=Convert.ToHexString(System.Security.Cryptography.SHA256.HashData("changed"u8));
+            Files.Save(Path.Combine(package,"engine.json"),manifest);
+            await RejectPackage();
+            manifest["fixture.dll"]=digest;
+            Files.Save(Path.Combine(package,"engine.json"),manifest);
             File.Delete(Path.Combine(package, "fixture.dll"));
             await RejectPackage();
             var folder = temp.CreateSubdirectory("game");

@@ -10,14 +10,22 @@ public static class DiagnosticLab
     public static short[] Wave(string path,int maxSeconds=30)
     {
         if(maxSeconds is <1 or >30)throw new ArgumentOutOfRangeException(nameof(maxSeconds));
-        using var file=File.OpenRead(path);
-        using var reader=new BinaryReader(file);
+        using var file=Files.OpenScopedRead(Path.GetDirectoryName(Path.GetFullPath(path))!,path);
+        return Wave(file,maxSeconds);
+    }
+    public static short[] Wave(Stream file,int maxSeconds=30)
+    {
+        if(maxSeconds is <1 or >30 || !file.CanRead || !file.CanSeek)throw new ArgumentException("Expected bounded seekable WAV stream.");
+        file.Position=0;
+        using var reader=new BinaryReader(file,System.Text.Encoding.UTF8,leaveOpen:true);
         if(file.Length<12 || reader.ReadUInt32()!=0x46464952)throw new InvalidDataException("Expected RIFF WAV.");
         long end=8L+reader.ReadUInt32();
         if(end>file.Length || end<12 || reader.ReadUInt32()!=0x45564157)throw new InvalidDataException("Invalid WAV container.");
         int format=0,channels=0,rate=0,bits=0,align=0;
+        int chunks=0;
         while(file.Position+8<=end)
         {
+            if(++chunks>256 || file.Position>1048576)throw new InvalidDataException("Excessive WAV metadata chunks.");
             uint tag=reader.ReadUInt32();long size=reader.ReadUInt32(),start=file.Position;
             if(start+size>end)throw new InvalidDataException("Truncated WAV chunk.");
             if(tag==0x20746d66 && size>=16)

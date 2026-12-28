@@ -4,11 +4,60 @@ using System.Security.Cryptography;
 namespace HapticBridge.Core.Spatial;
 
 public sealed record Capabilities(bool GameLoopback, bool DigLog, string Output, bool HardwareConnected, EventAdapter? DeveloperFeed = null);
-public sealed record Asset(string Format, long Bytes, string PrefixHash, Feature[]? Spectrum);
+public sealed record Asset(string Format, long Bytes, string PrefixHash, Feature[]? Spectrum,
+    string? Codec=null,int? Channels=null,int? SampleRate=null);
+public readonly record struct AudioAssetHeader(string? Codec,int? Channels,int? SampleRate);
 public sealed record Measurements(double LeftRms, double RightRms, int Peak, int Limited, double MicrosecondsPerBlock);
 
 public static class ProfilingSdk
 {
+    // Bounded format evidence only. Public Ogg identification headers and
+    // WAV format descriptors do not constitute decoded audio or runtime support.
+    public static AudioAssetHeader InspectHeader(ReadOnlySpan<byte> b)
+    {
+        if(b.Length>=27&&b[..4].SequenceEqual("OggS"u8)&&b[4]==0)
+        {
+            int segments=b[26],start=27+segments;
+            if(start>b.Length)return default;
+            int packet=0;bool complete=false;
+            for(int i=0;i<segments;i++){packet+=b[27+i];if(b[27+i]<255){complete=true;break;}}
+            if(!complete||packet>b.Length-start)return default;
+            var header=b.Slice(start,packet);
+            if(header.Length>=16&&header[..8].SequenceEqual("OpusHead"u8)&&header[8] is >=1 and <=15 && header[9]>0)
+                return new("Ogg Opus",header[9],48000);
+            if(header.Length>=16&&header[0]==1&&header.Slice(1,6).SequenceEqual("vorbis"u8)&&
+                System.Buffers.Binary.BinaryPrimitives.ReadUInt32LittleEndian(header[7..])==0&&header[11]>0)
+            {
+                uint rate=System.Buffers.Binary.BinaryPrimitives.ReadUInt32LittleEndian(header[12..]);
+                if(rate is >=8000 and <=384000)return new("Ogg Vorbis",header[11],(int)rate);
+            }
+            return new("Ogg container",null,null);
+        }
+        if(b.Length>=12&&b[..4].SequenceEqual("RIFF"u8)&&b.Slice(8,4).SequenceEqual("WAVE"u8))
+        {
+            int p=12;
+            while(p<=b.Length-8)
+            {
+                var chunk=b[p..];uint size=System.Buffers.Binary.BinaryPrimitives.ReadUInt32LittleEndian(chunk[4..]);
+                if(size>(uint)(chunk.Length-8))break;
+                if(chunk[..4].SequenceEqual("fmt "u8)&&size>=16)
+                {
+                    var fmt=chunk[8..];int format=System.Buffers.Binary.BinaryPrimitives.ReadUInt16LittleEndian(fmt);
+                    int channels=System.Buffers.Binary.BinaryPrimitives.ReadUInt16LittleEndian(fmt[2..]);
+                    uint rate=System.Buffers.Binary.BinaryPrimitives.ReadUInt32LittleEndian(fmt[4..]);
+                    int bits=System.Buffers.Binary.BinaryPrimitives.ReadUInt16LittleEndian(fmt[14..]);
+                    if(channels is <1 or >32 || rate is <8000 or >384000)return default;
+                    return new(format==1?$"PCM{bits}":format==3?"IEEE float":$"WAVE codec {format}",channels,(int)rate);
+                }
+                p+=checked(8+(int)size+(int)(size&1));
+            }
+            return new("RIFF WAVE container",null,null);
+        }
+        if(b.Length>=4&&b[..4].SequenceEqual("BKHD"u8))return new("Wwise bank header hint",null,null);
+        if(b.Length>=4&&b[..4].SequenceEqual("FSB5"u8))return new("FSB5 container hint",null,null);
+        return default;
+    }
+
     public static Asset[] Assets(Game game, CancellationToken stop)
     {
         if (game.Folder == null) return [];
@@ -30,7 +79,7 @@ public static class ProfilingSdk
             {
                 Files.PlainDirectory(Path.GetDirectoryName(path)!);
                 if (new FileInfo(path).LinkTarget != null) continue;
-                using var stream = File.OpenRead(path);
+                using var stream = Files.OpenScopedRead(dir,path);
                 byte[] header = new byte[(int)Math.Min(4096, stream.Length)];
                 stream.ReadExactly(header);
                 Feature[]? spectrum = null;
@@ -38,7 +87,8 @@ public static class ProfilingSdk
                 {
                     try
                     {
-                        var samples = DiagnosticLab.Wave(path,maxSeconds:1);
+                        stream.Position=0;
+                        var samples = DiagnosticLab.Wave(stream,maxSeconds:1);
                         var engine = new SpatialEngine(SpatialProfile.Universal);
                         var output = new short[480];
                         double peak = 0;
@@ -50,9 +100,11 @@ public static class ProfilingSdk
                     }
                     catch (InvalidDataException) { }
                 }
-                assets.Add(new(ext, stream.Length, Convert.ToHexString(SHA256.HashData(header))[..16], spectrum));
+                var metadata=InspectHeader(header);
+                assets.Add(new(ext, stream.Length, Convert.ToHexString(SHA256.HashData(header))[..16], spectrum,
+                    metadata.Codec,metadata.Channels,metadata.SampleRate));
             }
-            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidDataException) { }
             if (assets.Count == 12) break;
         }
         return assets.ToArray();
@@ -154,6 +206,10 @@ public static class ProfilingSdk
             "object" => value.ValueKind == JsonValueKind.Object &&
                 spec.GetProperty("required").EnumerateArray().All(key => value.TryGetProperty(key.GetString()!, out _)) &&
                 value.EnumerateObject().All(field => spec.GetProperty("properties").TryGetProperty(field.Name, out var definition) && Accepts(definition, field.Value)),
+            "array" => value.ValueKind==JsonValueKind.Array &&
+                value.GetArrayLength()>=spec.GetProperty("minItems").GetInt32() &&
+                value.GetArrayLength()<=spec.GetProperty("maxItems").GetInt32() &&
+                value.EnumerateArray().All(element=>Accepts(spec.GetProperty("items"),element)),
             "integer" => value.ValueKind == JsonValueKind.Number && value.TryGetInt32(out _),
             "number" => value.ValueKind == JsonValueKind.Number && value.TryGetDouble(out double result) && double.IsFinite(result),
             _ => false

@@ -15,6 +15,7 @@ internal static class CorrectiveTests
         CommonLimiter();
         ExplicitSuppression();
         WaveImports();
+        AssetHeaders();
         await Concurrency();
         await LateConsumer();
         await Rotation();
@@ -161,6 +162,20 @@ internal static class CorrectiveTests
         finally{root.Delete(true);}
     }
 
+    private static void AssetHeaders()
+    {
+        byte[] opus=new byte[27+1+19];
+        "OggS"u8.CopyTo(opus);opus[26]=1;opus[27]=19;
+        "OpusHead"u8.CopyTo(opus.AsSpan(28));opus[36]=1;opus[37]=2;
+        Require(ProfilingSdk.InspectHeader(opus) is {Codec:"Ogg Opus",Channels:2,SampleRate:48000},"public Opus identification");
+        byte[] vorbis=new byte[27+1+30];
+        "OggS"u8.CopyTo(vorbis);vorbis[26]=1;vorbis[27]=30;vorbis[28]=1;"vorbis"u8.CopyTo(vorbis.AsSpan(29));
+        vorbis[39]=1;System.Buffers.Binary.BinaryPrimitives.WriteUInt32LittleEndian(vorbis.AsSpan(40),44100);
+        Require(ProfilingSdk.InspectHeader(vorbis) is {Codec:"Ogg Vorbis",Channels:1,SampleRate:44100},"public Vorbis identification");
+        Require(ProfilingSdk.InspectHeader(vorbis[..35]).Codec==null,"truncated header not recognized");
+        Console.WriteLine("PASS bounded public audio header evidence, no Ogg audio decoder claim");
+    }
+
     private static async Task Concurrency()
     {
         using var entered = new ManualResetEventSlim();
@@ -232,6 +247,11 @@ internal static class CorrectiveTests
             Require((await Wait(feed)).Phase==Phase.Update,"partial record completed");
             await File.AppendAllTextAsync(path,Record(5,third.Id,Phase.Stop,0));
             Require((await Wait(feed)).Phase==Phase.Stop && feed.SequenceGaps==2,"gapped sequence visible");
+            string same=Record(1,"rewritten-longer-than-before",Phase.Start,1);
+            File.Move(path,path+".old2");
+            await File.WriteAllTextAsync(path,same);
+            var fourth=await Wait(feed);
+            Require(fourth.Generation>third.Generation&&fourth.Id==third.Id,"same prefix replacement detected by file identity");
             Console.WriteLine($"PASS pathname replacement, sequence reset, stale generation, partial line and truncate/write; reconnects {feed.Reconnects}");
         }
         finally

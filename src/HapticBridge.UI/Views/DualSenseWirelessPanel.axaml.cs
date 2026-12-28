@@ -644,6 +644,20 @@ public partial class DualSenseWirelessPanel : UserControl
         }
     }
 
+    internal string? ActiveMobileRenderer=>_server?.ControllerMetadata?.Renderer;
+    internal async Task<int> PlaySpatialLabAsync(short[] samples,CancellationToken token,Action<int>? queuedFrames=null)
+    {
+        var server=_server;
+        var status=TestStatus();
+        if(server==null || !status.CanPlayWirelessTests || status.Generating || !server.HapticCaptureActive)
+            throw new InvalidOperationException("Pair a phone with the ready virtual DualSense endpoint and stop other tests first.");
+        _cues?.Stop();
+        if(_cues?.IsActive==true)throw new InvalidOperationException("Wait for the previous test to stop.");
+        using var stop=_endpointCue=CancellationTokenSource.CreateLinkedTokenSource(token);
+        try{return await server.PlayEndpointSpatialAsync(samples,stop.Token,queuedFrames);}
+        finally{_endpointCue=null;}
+    }
+
     internal void StopTest()
     {
         _endpointCue?.Cancel();

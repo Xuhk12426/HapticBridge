@@ -3142,3 +3142,7 @@ Apache License
 
    END OF TERMS AND CONDITIONS
 ~~~~
+
+## Optional 2.7.0 prototype profiler and developer integrations
+
+The optional local installer obtains llama.cpp b13368 CPU/Vulkan Windows binaries (MIT, including the archive's LLVM/OpenMP notice) and the pinned Unsloth Qwen3.5-4B Q4_K_M model (model card identifies Apache-2.0). No model weights or runtime archives are distributed in this development branch. The installer preserves the source-license copies and original archive notice; see [optional dependency notices](tools/profiler-licenses/NOTICE.md). Actual model selection and native runtime qualification are pending. OpenAL Soft is used via an installed runtime only in controlled developer tests; FMOD/Wwise native adapter source requires a separately authorized, matched SDK. No proprietary middleware binaries or SDK headers are shipped.

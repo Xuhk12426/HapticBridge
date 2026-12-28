@@ -128,7 +128,7 @@ public sealed class Observations : IAsyncDisposable
         try
         {
             if (entry.LinkTarget != null || (entry.Attributes & FileAttributes.ReparsePoint) != 0 || entry.Length >= 16384) return null;
-            using var stream = new FileStream(entry.FullName,FileMode.Open,FileAccess.Read,FileShare.Read);
+            using var stream = Files.OpenScopedRead(entry.DirectoryName!,entry.FullName);
             int length = checked((int)stream.Length);
             if (length >= 16384) return null;
             bytes = new byte[length];
@@ -136,7 +136,7 @@ public sealed class Observations : IAsyncDisposable
             if (stream.ReadByte() != -1) return null;
             return JsonSerializer.Deserialize<Sample>(bytes, SnapshotOptions) is { } sample && ValidSample(sample) ? sample : null;
         }
-        catch (Exception e) when (e is JsonException or IOException or UnauthorizedAccessException or OverflowException) { return null; }
+        catch (Exception e) when (e is JsonException or IOException or UnauthorizedAccessException or OverflowException or InvalidDataException) { return null; }
     }
     public Dictionary<string, Sample> Read() => Read(out _);
     public Dictionary<string, Sample> Read(out Dictionary<string, string> receipts)
