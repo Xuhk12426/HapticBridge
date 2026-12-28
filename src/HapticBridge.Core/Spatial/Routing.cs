@@ -232,7 +232,8 @@ internal sealed class Router
                     double pan = f.Pan;
                     if (Timing.Confidence > .4 && Math.Abs(pan) < .3 && Timing.Samples != 0)
                         pan = Math.Clamp(pan + Timing.Samples / 32d * Timing.Confidence, -1, 1);
-                    Target(j, f.Energy * (graph.SeparateAmbient ? f.Direct : 1), pan, f.Direct);
+                    Target(j, f.Energy * (graph.SeparateAmbient ? f.Direct : 1), pan, f.Direct,
+                        graph.FineSteering && f.Correlation>.7 && Math.Abs(f.Pan)<.99);
                 }
             }
         // Metadata is often partial. Preserve unrelated stereo evidence and
@@ -353,7 +354,7 @@ internal sealed class Router
         if (route.Match == kind) Target(index, energy, side, 1);
     }
 
-    private bool Project(int i, double level, double pan, double confidence, out double l, out double r)
+    private bool Project(int i, double level, double pan, double confidence, out double l, out double r,bool powerPan=false)
     {
         l = r = 0;
         var route = routes[i];
@@ -361,13 +362,24 @@ internal sealed class Router
         var v = profile.Voices[route.Voice];
         double g = Math.Min(1, level * 5) * v.Gain * .5;
         double d = pan * v.Width * confidence * (graph.Device == Projection.Mono ? 0 : graph.Device == Projection.Swap ? -1 : 1);
+        if(powerPan)
+        {
+            // Coherent stereo covariance pan is a power imbalance, while
+            // Project steers amplitudes. Convert the ratio exactly and
+            // preserve the original total projected power. Metadata, hard
+            // local evidence and unresolved/split mixtures keep their old
+            // projection semantics; the shared ceiling still limits output.
+            double amplitude=d/(1+Math.Sqrt(Math.Max(0,1-d*d)));
+            g*=Math.Sqrt((1+d*d)/(1+amplitude*amplitude));
+            d=amplitude;
+        }
         l = g * (1 - d); r = g * (1 + d);
         return true;
     }
 
-    private bool Target(int i, double level, double pan, double confidence)
+    private bool Target(int i, double level, double pan, double confidence,bool powerPan=false)
     {
-        if (!Project(i, level, pan, confidence, out double l, out double r)) return false;
+        if (!Project(i, level, pan, confidence, out double l, out double r,powerPan)) return false;
         targetL[i] += l; targetR[i] += r;
         return true;
     }

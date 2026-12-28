@@ -64,6 +64,8 @@ internal static class DspAuditTests
             double Us(long ticks)=>ticks*1e6/Stopwatch.Frequency;
             Console.WriteLine($"{name}: 60s simulated; digital pan MAE {panError/Math.Max(1,measured):F3} ({measured} coherent active blocks), RMS output/input {Math.Sqrt(outputEnergy/inputEnergy):F4}, late-silence RMS {Math.Sqrt(silenceEnergy/(120*5*480)):F2}, limiter frames {clip}, us p50/p95/p99/max {Us(timings[Blocks/2]):F2}/{Us(timings[Blocks*95/100]):F2}/{Us(timings[Blocks*99/100]):F2}/{Us(timings[^1]):F2}, hot-loop allocated {bytes}");
             if(bytes>1024)throw new Exception("Unexpected steady state allocation");
+            if(name=="V2 fine"&&(measured<500||panError/Math.Max(1,measured)>.07))
+                throw new Exception("Coherent power-pan projection accuracy or active coverage regressed");
         }
     }
 }

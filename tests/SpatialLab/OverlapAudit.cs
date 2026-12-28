@@ -64,7 +64,7 @@ internal static class OverlapAudit
                 }
             }
             if (name == "fine" && (!(Math.Sqrt(error/reference) < .65) || falseHits != 0 ||
-                hits < 45 || moving < 1400 || motion/moving > .25))
+                hits < 45 || moving < 1400 || motion/moving > .21))
                 throw new Exception("Fine steering lost attack, envelope, motion or anti-phase rejection");
             Console.WriteLine($"{name} burst envelope NRMSE {Math.Sqrt(error/reference):F3}, second-hop active {hits}/48, motion MAE {motion/Math.Max(1,moving):F3} ({moving}), late anti-phase active {falseHits}/240");
         }
