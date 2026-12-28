@@ -3,6 +3,7 @@ package dev.hapticbridge.mobile;
 import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Paint;
+import android.graphics.Path;
 import android.graphics.RectF;
 import android.graphics.Typeface;
 import android.view.MotionEvent;
@@ -19,6 +20,7 @@ final class KishiControllerDrawing extends View {
     private final Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Typeface zoneTypeface=Typeface.create("sans-serif-medium",Typeface.NORMAL);
     private final RectF rect=new RectF();
+    private final Path gripShape=makeGripShape(),triggerShape=makeTriggerShape(),bumperShape=makeBumperShape();
     private ControllerReports.State input=ControllerReports.UNAVAILABLE;
     private int shell=0xff354458,control=0xff202a38,ink=0xffe8edf4,accent=0xff83b5fc,screen=0xff101822;
     // Defaults for native view tests; Compose supplies the selected Material theme.
@@ -95,25 +97,18 @@ final class KishiControllerDrawing extends View {
         rounded(c,210,33,790,367,26,control);rounded(c,232,51,768,349,19,screen);
         int leftShell=mode==Mode.GRIP&&(selectedGrip==Grip.LEFT||selectedGrip==Grip.BOTH)?blend(shell,accent,.72f):shell;
         int rightShell=mode==Mode.GRIP&&(selectedGrip==Grip.RIGHT||selectedGrip==Grip.BOTH)?blend(shell,accent,.72f):shell;
-        rounded(c,15,23,250,382,76,leftShell);rounded(c,750,23,985,382,76,rightShell);
-        if(calibration){
-            outline(c,15,23,250,382,76,2.4f,mode==Mode.GRIP&&
-                (selectedGrip==Grip.LEFT||selectedGrip==Grip.BOTH)?accent:blend(shell,gray(zoneOutline),.55f));
-            outline(c,750,23,985,382,76,2.4f,mode==Mode.GRIP&&
-                (selectedGrip==Grip.RIGHT||selectedGrip==Grip.BOTH)?accent:blend(shell,gray(zoneOutline),.55f));
-        }
+        int leftEdge=calibration?(mode==Mode.GRIP&&(selectedGrip==Grip.LEFT||selectedGrip==Grip.BOTH)?
+            accent:blend(shell,gray(zoneOutline),.55f)):blend(shell,ink,.20f);
+        int rightEdge=calibration?(mode==Mode.GRIP&&(selectedGrip==Grip.RIGHT||selectedGrip==Grip.BOTH)?
+            accent:blend(shell,gray(zoneOutline),.55f)):blend(shell,ink,.20f);
+        gripSurface(c,false,leftShell,leftEdge);
+        gripSurface(c,true,rightShell,rightEdge);
         if(mode==Mode.ZONES){
             // Keep the schematic recognizable without competing with the target buttons.
             control=blend(shell,control,.34f);ink=blend(shell,ink,.22f);
         }
-        trigger(c,37,12,201,43,calibration?0:input.lt,"L2");
-        trigger(c,799,12,963,43,calibration?0:input.rt,"R2");
-        rounded(c,48,46,192,64,8,bit(0x100)?accent:control);
-        rounded(c,808,46,952,64,8,bit(0x200)?accent:control);
-        if(!calibration){
-            text(c,"L1",120,55,16,bit(0x100)?screen:ink);
-            text(c,"R1",880,55,16,bit(0x200)?screen:ink);
-        }
+        shoulder(c,false,calibration?0:input.lt,bit(0x100),leftShell);
+        shoulder(c,true,calibration?0:input.rt,bit(0x200),rightShell);
         // Left stick high and D-pad below, right face controls high and stick below,
         // matching a Kishi-style landscape controller rather than DualSense.
         stick(c,120,124,calibration?128:input.lx,calibration?128:input.ly,bit(0x4000));
@@ -154,10 +149,60 @@ final class KishiControllerDrawing extends View {
         }
         c.restore();
     }
-    private void trigger(Canvas c,float l,float t,float r,float b,int value,String label){
-        rounded(c,l,t,r,b,12,control);
-        if(value>0)rounded(c,l,t,l+(r-l)*Math.min(255,value)/255f,b,12,accent);
-        if(!visualCalibration())text(c,label,(l+r)*.5f,(t+b)*.5f,19,value>127?screen:ink);
+    /** One integrated grip silhouette, with a sloped shoulder rather than detached bars. */
+    private static Path makeGripShape(){
+        Path p=new Path();p.moveTo(15,103);
+        p.cubicTo(15,66,31,42,58,24);p.cubicTo(76,12,99,8,123,8);
+        p.lineTo(165,8);p.cubicTo(187,8,204,17,218,32);
+        p.cubicTo(238,53,250,79,250,106);p.lineTo(250,306);
+        p.cubicTo(250,348,216,382,174,382);p.lineTo(91,382);
+        p.cubicTo(49,382,15,348,15,306);p.close();return p;
+    }
+    private static Path makeTriggerShape(){
+        Path p=new Path();p.moveTo(35,51);
+        p.cubicTo(40,33,56,25,79,18);p.cubicTo(96,13,111,13,131,13);
+        p.lineTo(165,13);p.cubicTo(183,13,195,19,201,32);
+        p.lineTo(206,39);p.quadTo(208,44,201,44);p.lineTo(87,44);
+        p.cubicTo(64,44,47,46,35,51);p.close();return p;
+    }
+    private static Path makeBumperShape(){
+        Path p=new Path();p.moveTo(39,57);p.cubicTo(58,49,77,48,94,48);
+        p.lineTo(196,48);p.quadTo(206,48,207,55);p.lineTo(205,59);
+        p.quadTo(203,64,195,64);p.lineTo(94,64);
+        p.cubicTo(73,64,55,68,46,74);p.quadTo(39,69,39,57);p.close();return p;
+    }
+    private void pathFill(Canvas c,Path p,int color){
+        paint.setStyle(Paint.Style.FILL);paint.setColor(color);c.drawPath(p,paint);
+    }
+    private void pathOutline(Canvas c,Path p,int color,float width){
+        paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(width);paint.setColor(color);
+        c.drawPath(p,paint);paint.setStyle(Paint.Style.FILL);
+    }
+    private void mirrorGrip(Canvas c,boolean right){
+        c.save();if(right){c.translate(W,0);c.scale(-1,1);}
+    }
+    private void gripSurface(Canvas c,boolean right,int fill,int edge){
+        mirrorGrip(c,right);pathFill(c,gripShape,fill);pathOutline(c,gripShape,edge,2.4f);c.restore();
+    }
+    private void shoulder(Canvas c,boolean right,int value,boolean pressed,int gripColor){
+        boolean calibration=visualCalibration();
+        int triggerColor=calibration?blend(gripColor,control,mode==Mode.ZONES?.22f:.60f):control;
+        int edge=calibration?blend(gripColor,gray(zoneOutline),mode==Mode.ZONES?.18f:.42f):blend(gripColor,ink,.30f);
+        mirrorGrip(c,right);
+        pathFill(c,triggerShape,triggerColor);
+        if(value>0){
+            c.save();c.clipPath(triggerShape);paint.setStyle(Paint.Style.FILL);paint.setColor(accent);
+            c.drawRect(28,8,28+184*Math.min(255,value)/255f,60,paint);c.restore();
+        }
+        pathOutline(c,triggerShape,edge,2.2f);
+        pathFill(c,bumperShape,pressed?accent:triggerColor);
+        pathOutline(c,bumperShape,edge,1.8f);
+        c.restore();
+        if(!calibration){
+            float x=right?W-124:124;
+            text(c,right?"R2":"L2",x,30,19,value>127?screen:ink);
+            text(c,right?"R1":"L1",x,56,15,pressed?screen:ink);
+        }
     }
     private boolean bit(int mask){return !visualCalibration()&&(input.buttons&mask)!=0;}
     private void face(Canvas c,float x,float y,String label,int mask){

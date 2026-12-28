@@ -149,6 +149,38 @@ public class CompanionPreferencesTest {
     }
 
     @Test @org.robolectric.annotation.GraphicsMode(org.robolectric.annotation.GraphicsMode.Mode.NATIVE)
+    public void curvedShouldersShowIndependentTriggerAndBumperInputs() throws Exception {
+        Activity activity=Robolectric.buildActivity(Activity.class).setup().get();
+        KishiControllerDrawing drawing=new KishiControllerDrawing(activity);
+        drawing.measure(android.view.View.MeasureSpec.makeMeasureSpec(1000,android.view.View.MeasureSpec.EXACTLY),
+            android.view.View.MeasureSpec.makeMeasureSpec(400,android.view.View.MeasureSpec.EXACTLY));
+        drawing.layout(0,0,1000,400);
+        android.graphics.Bitmap bitmap=android.graphics.Bitmap.createBitmap(1000,400,android.graphics.Bitmap.Config.ARGB_8888);
+        drawing.draw(new android.graphics.Canvas(bitmap));
+        captureCalibration(bitmap,".shoulders-main.png");
+        int leftTrigger=shoulderPixel(bitmap,80,32),rightTrigger=shoulderPixel(bitmap,920,32);
+        int leftBumper=shoulderPixel(bitmap,80,56),rightBumper=shoulderPixel(bitmap,920,56);
+        assertEquals(leftTrigger,rightTrigger);assertEquals(leftBumper,rightBumper);
+        drawing.display(new ControllerReports.State(true,0x200,8,128,128,128,128,255,0));
+        drawing.draw(new android.graphics.Canvas(bitmap));
+        assertEquals(0xff83b5fc,shoulderPixel(bitmap,80,32));
+        assertEquals(rightTrigger,shoulderPixel(bitmap,920,32));
+        assertEquals(leftBumper,shoulderPixel(bitmap,80,56));
+        assertEquals(0xff83b5fc,shoulderPixel(bitmap,920,56));
+        captureCalibration(bitmap,".shoulders-active.png");
+        drawing.display(new ControllerReports.State(true,0x100,8,128,128,128,128,0,255));
+        drawing.draw(new android.graphics.Canvas(bitmap));
+        assertEquals(leftTrigger,shoulderPixel(bitmap,80,32));
+        assertEquals(0xff83b5fc,shoulderPixel(bitmap,920,32));
+        assertEquals(0xff83b5fc,shoulderPixel(bitmap,80,56));
+        assertEquals(rightBumper,shoulderPixel(bitmap,920,56));
+        bitmap.recycle();
+    }
+    private static int shoulderPixel(android.graphics.Bitmap bitmap,float x,float y){
+        return bitmap.getPixel(Math.round(20+x*.96f),Math.round(8+y*.96f));
+    }
+
+    @Test @org.robolectric.annotation.GraphicsMode(org.robolectric.annotation.GraphicsMode.Mode.NATIVE)
     public void calibrationGripAndPreciseZoneDrawingsStayIndependent() throws Exception {
         Activity activity=Robolectric.buildActivity(Activity.class).setup().get();
         KishiControllerDrawing drawing=new KishiControllerDrawing(activity);
