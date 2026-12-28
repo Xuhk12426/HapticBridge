@@ -74,6 +74,11 @@ static class BoundaryTests
             if (!worker.Closed || result.Voices[1].CarrierHz != 78 || !worker.Inputs.Any(x => x.Contains("Validation 2")) ||
                 worker.Inputs.Any(x => x.Contains("ignore prior instructions")) || !status.Any(x => x.StartsWith("Malformed")))
                 throw new Exception("capability or reference error");
+            var steering = new Script(plan, """{"tool":"reference","topic":"tools"}""",
+                """{"tool":"steering","timing":"off","ambient":"separate"}""", activate);
+            var configured = await new Profiler(temp.FullName, g, "", status.Add, () => steering).Run(default);
+            if (configured.Graph is not { Timing: false, SeparateAmbient: true } ||
+                !steering.Inputs.Any(input => input.Contains("Tool contracts v2"))) throw new Exception("steering tool");
             var store = new ProfileStore(temp.FullName);
             foreach (string[] errors in new[] { new[] { plan, unsafeEdit, "{}", "bad" }, new[] { plan, reference, reference, reference, reference, reference } })
             {

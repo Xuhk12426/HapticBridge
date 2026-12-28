@@ -186,7 +186,8 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
                 new
                 {
                     anyOf = new object[]{
-                Schema(new{tool=Choice("reference"),topic=Choice("workflow","troubleshooting","acoustics","validation","integration")},"tool","topic"),
+                Schema(new{tool=Choice("reference"),topic=Choice("workflow","troubleshooting","acoustics","validation","integration","tools")},"tool","topic"),
+                Schema(new{tool=Choice("steering"),timing=Choice("on","off"),ambient=Choice("separate","retain")},"tool","timing","ambient"),
                 Schema(new{tool=Choice("learn"),index=new{type="integer"},effect=Choice("suppress","impact","sustain")},"tool","index","effect"),
                 Schema(new{tool=Choice("voice"),index=new{type="integer"},width=Number(),carrierHz=Number()},"tool","index","width","carrierHz"),
                 Schema(new{tool=Choice("remove"),index=new{type="integer"}},"tool","index"),
@@ -211,11 +212,20 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
                     state += "\n" + Skill(topic.GetString()!);
                     continue;
                 }
-                int index = Required("index").GetInt32();
-                var routes = candidate.Graph!.Routes.ToList();
+                var graph = candidate.Graph!;
+                var routes = graph.Routes.ToList();
                 var voices = candidate.Voices.ToArray();
                 var op = call.TryGetProperty("tool", out var tool) ? tool.GetString() : "route";
-                if (op == "learn")
+                int index = op == "steering" ? -1 : Required("index").GetInt32();
+                if (op == "steering")
+                {
+                    graph = graph with
+                    {
+                        Timing = Required("timing").GetString() == "on",
+                        SeparateAmbient = Required("ambient").GetString() == "separate"
+                    };
+                }
+                else if (op == "learn")
                 {
                     if (index < 0 || index >= Math.Min(8, samples.Count)) throw new InvalidDataException("Choose an observed spectrum index.");
                     var sample = samples.Values.ElementAt(index);
@@ -251,7 +261,7 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
                         throw new InvalidDataException("Keep the existing event ID or append another route.");
                     if (index == routes.Count) routes.Add(route); else routes[index] = route;
                 }
-                var edited = candidate with { Graph = candidate.Graph with { Routes = routes.ToArray() }, Voices = voices, Build = game.Build, GameId = game.Id };
+                var edited = candidate with { Graph = graph with { Routes = routes.ToArray() }, Voices = voices, Build = game.Build, GameId = game.Id };
                 edited.Validate();
                 if (Compact(edited.Graph) == Compact(active.Graph) && Compact(edited.Voices) == Compact(active.Voices)) throw new InvalidDataException("Graph unchanged");
                 progress("Replay " + call.GetRawText());
