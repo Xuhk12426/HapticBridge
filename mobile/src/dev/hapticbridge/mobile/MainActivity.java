@@ -25,6 +25,8 @@ import dev.kishilab.diagnostics.LocalHapticSource;
 import dev.kishilab.diagnostics.PcmClip;
 import dev.kishilab.diagnostics.PcmPlayback;
 import dev.kishilab.diagnostics.TestSignals;
+import dev.kishilab.diagnostics.PerceptualCalibration;
+import dev.kishilab.diagnostics.CalibrationCurve;
 import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
@@ -76,6 +78,13 @@ public final class MainActivity extends androidx.activity.ComponentActivity impl
     private String lastProfile = "None", lastIntensity = "Unknown", exportSnapshot;
     private int processedStrength = 100;
     private long sourceWork;
+    private PerceptualCalibration.Session calibration;
+    private PerceptualCalibration.Trial calibrationTrial;
+    private PerceptualCalibration.Result calibrationResult;
+    private final java.util.Set<String> deferredCalibrations=new java.util.HashSet<>();
+    private String calibrationKey;
+    private Runnable connectAfterCalibration;
+    // 0 introduction, 1 next pulse, 2 playing, 3 feedback, 4 review, 5 retry, 6 preview.
     private boolean showDiagnostics, panel, companionVisible, scanning;
     private final CompanionNavigation navigation = new CompanionNavigation();
     private CompanionNavigation.Screen displayed;
@@ -189,6 +198,16 @@ public final class MainActivity extends androidx.activity.ComponentActivity impl
                 render();
                 return;
             }
+            // A newly selected/attached profile offers its own calibration
+            // before the wireless path starts. No controller or USB approval
+            // means no forced fake calibration.
+            if(!studio.calibrationOpen.getChecked()&&shouldOfferCalibration()){
+                connectAfterCalibration=()->connectCode(code,resolveSavedAddress,hostName);
+                openCalibration();
+                if(studio.calibrationOpen.getChecked())return;
+                connectAfterCalibration=null;
+            }
+            if(studio.calibrationOpen.getChecked())return;
             pairingError = null;
             pendingPairing = code.trim();
             session.disconnect();
@@ -222,13 +241,13 @@ public final class MainActivity extends androidx.activity.ComponentActivity impl
 
 
     boolean canChangeSensa() {
-        return !switchingMode && !startingService && !preparing && !usb.session.status().busy && (!StreamingService.running || usb.attached() == null);
+        return !studio.calibrationOpen.getChecked() && !switchingMode && !startingService && !preparing && !usb.session.status().busy && (!StreamingService.running || usb.attached() == null);
     }
 
     private boolean switchingMode;
 
     boolean canChangeRenderingMode() {
-        return !switchingMode && !startingService && !preparing && !usb.session.status().busy;
+        return !studio.calibrationOpen.getChecked() && !switchingMode && !startingService && !preparing && !usb.session.status().busy;
     }
 
     String identifiedController() {
@@ -806,6 +825,7 @@ public final class MainActivity extends androidx.activity.ComponentActivity impl
     @Override protected void onPause() {
         DirectRoute.pause(this);
         resumed = false;
+        if(studio.calibrationOpen.getChecked())closeCalibration(false,false);
         if (loadingView != null) {
             navigation.showDashboard();
             stopLoadingMotion();
@@ -1107,11 +1127,219 @@ public final class MainActivity extends androidx.activity.ComponentActivity impl
         return StreamingService.nativeConfiguration(this);
     }
 
+    private String currentCalibrationKey(){
+        if(usb==null||session==null||session.status().permission!=PlaybackSession.Permission.GRANTED)return null;
+        return CalibrationStorage.key(this,usb.attached());
+    }
+
+    private boolean shouldOfferCalibration(){
+        if(!resumed||switchingMode||startingService||preparing||usbCaptureRunning||StreamingService.running||
+                session.status().busy)return false;
+        String key=currentCalibrationKey();
+        return key!=null&&!deferredCalibrations.contains(key)&&CalibrationStorage.load(this,key)==null;
+    }
+
+    void openCalibration(){
+        if(studio.calibrationOpen.getChecked())return;
+        String key=currentCalibrationKey();
+        if(key==null||session.status().busy||preparing||switchingMode||startingService||StreamingService.running){
+            studio.calibrationStatus.setText("Initialize a supported controller and disconnect wireless play first.");
+            return;
+        }
+        calibrationKey=key;calibration=null;calibrationTrial=null;calibrationResult=null;
+        studio.calibrationProfile.setText(currentRenderer());
+        studio.calibrationPhase.setValue(0);
+        studio.calibrationStatus.setText("Each trial plays one brief pulse or silence. Rate what you actually feel.");
+        studio.calibrationProgress.setText("");
+        studio.calibrationSummary.setText("");
+        studio.calibrationOpen.setChecked(true);
+        studio.calibrationSaved.setChecked(CalibrationStorage.load(this,key)!=null);
+    }
+
+    void initializeCalibrationUsb(){
+        if(studio.calibrationOpen.getChecked()&&!session.status().busy&&!StreamingService.running)connectUsb();
+    }
+
+    void startCalibration(){
+        if(!studio.calibrationOpen.getChecked()||StreamingService.running||
+            session.status().connection!=PlaybackSession.Connection.READY||session.status().busy||
+            !java.util.Objects.equals(calibrationKey,currentCalibrationKey()))return;
+        calibration=new PerceptualCalibration.Session(new java.security.SecureRandom().nextLong());
+        calibrationResult=null;
+        studio.calibrationSummary.setText("");
+        nextCalibrationTrial();
+    }
+
+    private void nextCalibrationTrial(){
+        if(calibration==null)return;
+        calibrationTrial=calibration.next();
+        studio.calibrationProgress.setText(calibration.answered()+" answered · "+calibration.total()+" scheduled");
+        if(calibrationTrial!=null){
+            studio.calibrationPhase.setValue(1);
+            studio.calibrationStatus.setText("Hold the controller normally and tap Play pulse when ready.");
+        }else{
+            calibrationResult=calibration.result();
+            studio.calibrationPhase.setValue(calibrationResult.usable?4:5);
+            studio.calibrationStatus.setText(calibrationResult.message);
+            studio.calibrationSummary.setText(calibrationSummary(calibrationResult));
+        }
+    }
+
+    private String calibrationSummary(PerceptualCalibration.Result result){
+        StringBuilder b=new StringBuilder();
+        int[] frequencies={70,140,220};
+        for(int side=0;side<2;side++){
+            b.append(side==0?"Left grip":"Right grip").append(": ");
+            for(int i=0;i<3;i++){
+                if(i>0)b.append(" · ");
+                int threshold=result.threshold(side,i);
+                b.append(frequencies[i]).append(" Hz ").append(result.curve.gain(side,i)).append("% output");
+                b.append(threshold<0?" (unresolved)":" (felt at "+threshold+"% test)");
+            }
+            b.append("\n");
+        }
+        return b.toString();
+    }
+
+    void playCalibrationPulse(){
+        if(studio.calibrationPhase.getValue()!=1||calibrationTrial==null)return;
+        submitCalibrationPulse(calibrationTrial.source(),null,false);
+    }
+
+    void previewCalibration(boolean adjusted){
+        if(studio.calibrationPhase.getValue()!=4||calibrationResult==null||!calibrationResult.usable)return;
+        // Use the same bounded 140 Hz reference pulse for each comparison.
+        short[] pcm=new short[PcmClip.RATE*300/1000*2];
+        int pulse=PcmClip.RATE*120/1000,ramp=PcmClip.RATE*8/1000;
+        for(int i=0;i<pulse;i++){
+            double a=Math.min(1,Math.min(i/(double)ramp,(pulse-1-i)/(double)ramp));
+            short v=(short)Math.round(32767*.4*(.5-.5*Math.cos(Math.PI*a))*Math.sin(2*Math.PI*140*i/PcmClip.RATE));
+            pcm[2*i]=pcm[2*i+1]=v;
+        }
+        submitCalibrationPulse(LocalHapticSource.test(pcm),adjusted?calibrationResult.curve:null,true);
+    }
+
+    private void submitCalibrationPulse(LocalHapticSource source,CalibrationCurve preview,boolean reviewing){
+        if(!studio.calibrationOpen.getChecked()||preparing||StreamingService.running||
+            !java.util.Objects.equals(calibrationKey,currentCalibrationKey()))return;
+        long ticket=session.beginSubmission();
+        if(ticket==0){studio.calibrationStatus.setText("Controller is not ready. Reconnect or retry.");return;}
+        long job=++sourceWork;
+        boolean direct=sensaSelected();
+        CortexConfiguration configuration=direct?null:nativeIntensity();
+        preparing=true;
+        studio.calibrationPhase.setValue(reviewing?6:2);
+        studio.calibrationStatus.setText("Playing…");
+        sourceWorker.execute(()->{
+            PcmClip clip=null;
+            try{
+                clip=(direct?SensaHdOutput.prepare(source,100):FirmwareNativePreview.prepare(source,100,configuration))
+                    .atCalibration(preview);
+            }catch(RuntimeException ignored){}
+            PcmClip prepared=clip;
+            main.post(()->{
+                if(destroyed||job!=sourceWork||!studio.calibrationOpen.getChecked())return;
+                preparing=false;
+                if(prepared==null||StreamingService.running||
+                   !java.util.Objects.equals(calibrationKey,currentCalibrationKey())||!session.submit(ticket,prepared)){
+                    session.reject(ticket,"Calibration preparation failed.");
+                    studio.calibrationPhase.setValue(reviewing?4:1);
+                    studio.calibrationStatus.setText("Pulse couldn't be prepared. Retry.");
+                }else{
+                    session.setStrength(100);
+                    if(!session.start()){
+                        studio.calibrationPhase.setValue(reviewing?4:1);
+                        studio.calibrationStatus.setText("Playback couldn't start. Retry.");
+                    }
+                }
+                render();
+            });
+        });
+    }
+
+    private void observeCalibration(PlaybackSession.Status state){
+        if(!studio.calibrationOpen.getChecked()&&!companion.hapticsVisible())return;
+        String key=currentCalibrationKey();
+        studio.calibrationAvailable.setEnabled(key!=null&&!StreamingService.running&&!state.busy&&!preparing&&!switchingMode);
+        studio.calibrationSaved.setChecked(key!=null&&CalibrationStorage.load(this,key)!=null);
+        studio.calibrationAvailable.setChecked(state.connection==PlaybackSession.Connection.READY);
+        if(!studio.calibrationOpen.getChecked())return;
+        if(calibrationKey==null&&studio.calibrationPhase.getValue()==5)return;
+        if(!java.util.Objects.equals(calibrationKey,key)||StreamingService.running){
+            sourceWork++;preparing=false;session.stop();
+            calibration=null;calibrationTrial=null;calibrationResult=null;calibrationKey=null;
+            studio.calibrationSummary.setText("");
+            studio.calibrationPhase.setValue(5);
+            studio.calibrationStatus.setText("Controller or playback mode changed. Close and start a new calibration.");
+            return;
+        }
+        int phase=studio.calibrationPhase.getValue();
+        if((phase==2||phase==6)&&!preparing&&!state.busy){
+            if(state.completedSuccessfully){
+                studio.calibrationPhase.setValue(phase==6?4:3);
+                studio.calibrationStatus.setText(phase==6?"Compare the two reference pulses before saving.":
+                    "Did you feel the pulse? Report its strength and direction.");
+            }else{
+                studio.calibrationPhase.setValue(phase==6?4:1);
+                studio.calibrationStatus.setText("Playback was interrupted or failed; no response recorded. Retry.");
+            }
+        }
+    }
+
+    void answerCalibration(int strength,PerceptualCalibration.Grip felt,PerceptualCalibration.Confidence confidence){
+        if(studio.calibrationPhase.getValue()!=3||calibration==null||calibrationTrial==null)return;
+        try{calibration.answer(calibrationTrial.id,strength,felt,confidence);}
+        catch(RuntimeException invalid){studio.calibrationStatus.setText("Choose a consistent answer before continuing.");return;}
+        nextCalibrationTrial();render();
+    }
+
+    void retryCalibration(){
+        if(calibrationKey==null){closeCalibration(false,false);return;}
+        calibration=null;calibrationTrial=null;calibrationResult=null;
+        studio.calibrationSummary.setText("");
+        studio.calibrationPhase.setValue(0);
+        studio.calibrationStatus.setText("Retry when the controller is ready and your surroundings are quiet.");
+    }
+
+    void saveCalibration(){
+        if(studio.calibrationPhase.getValue()!=4||calibrationResult==null||!calibrationResult.usable||
+            !java.util.Objects.equals(calibrationKey,currentCalibrationKey()))return;
+        if(!CalibrationStorage.save(this,calibrationKey,calibrationResult)){
+            studio.calibrationStatus.setText("Calibration couldn't be saved. Defaults retained.");return;
+        }
+        closeCalibration(true,true);
+    }
+
+    void resetCalibration(){
+        String key=currentCalibrationKey();
+        if(key==null||StreamingService.running||session.status().busy)return;
+        CalibrationStorage.clear(this,key);
+        deferredCalibrations.remove(key);
+        studio.calibrationSaved.setChecked(false);
+        retryCalibration();
+    }
+
+    void deferCalibration(){closeCalibration(true,false);}
+    void cancelCalibration(){closeCalibration(false,false);}
+
+    private void closeCalibration(boolean continueConnection,boolean saved){
+        String key=calibrationKey;
+        if(key!=null)deferredCalibrations.add(key);
+        sourceWork++;preparing=false;
+        if(session!=null&&session.status().busy)session.stop();
+        calibration=null;calibrationTrial=null;calibrationResult=null;calibrationKey=null;
+        studio.calibrationOpen.setChecked(false);
+        Runnable next=connectAfterCalibration;connectAfterCalibration=null;
+        if(continueConnection&&next!=null&&resumed&&session!=null&&!session.status().busy)next.run();
+        else if(saved||resumed)render();
+    }
+
     private boolean localPlaybackAllowed() {
         return !localWavImported || studio.gameplayWav.getChecked();
     }
 
     void playLocal() {
+        if(studio.calibrationOpen.getChecked())return;
         if (switchingMode || retainedSource == null || preparing || startingService || !localPlaybackAllowed()) return;
         long ticket = session.beginSubmission();
         if (ticket == 0) return;
@@ -1120,6 +1348,7 @@ public final class MainActivity extends androidx.activity.ComponentActivity impl
         int level = studio.strength.getValue();
         CortexConfiguration intensity = direct ? null : nativeIntensity();
         LocalHapticSource source = retainedSource;
+        CalibrationCurve calibrated=CalibrationStorage.forDevice(this,usb.attached());
         preparing = true;
         localError = "";
         sourceWorker.execute(() -> {
@@ -1128,7 +1357,8 @@ public final class MainActivity extends androidx.activity.ComponentActivity impl
             try {
                 clip = direct ? SensaHdOutput.prepare(source, level)
                         : FirmwareNativePreview.prepare(source, level, intensity);
-                clip = clip.atGrips(companion.prefs.getInt("left", 100), companion.prefs.getInt("right", 100));
+                clip = clip.atGrips(companion.prefs.getInt("left", 100), companion.prefs.getInt("right", 100))
+                        .atCalibration(calibrated);
             } catch (RuntimeException error) {
                 failure = "Could not prepare stereo PCM.";
             }
@@ -1209,6 +1439,7 @@ public final class MainActivity extends androidx.activity.ComponentActivity impl
             });
         }
         PlaybackSession.Status state = session.status();
+        observeCalibration(state);
         if (ControllerReadiness.shouldRequestUsb(resumed && hasWindowFocus(), usb.attached() != null, state.permission)) {
             usb.requestPermission();
             state = session.status();
@@ -1218,6 +1449,8 @@ public final class MainActivity extends androidx.activity.ComponentActivity impl
                 state.permission == PlaybackSession.Permission.GRANTED &&
                 StreamingService.hapticsReady(usb.attached())) session.connect();
         if (!showDiagnostics && (!companionVisible || targetScreen() != displayed)) rebuildCompanion();
+        if(resumed&&hasWindowFocus()&&companion.hapticsVisible()&&state.connection==PlaybackSession.Connection.READY&&
+            !studio.calibrationOpen.getChecked()&&shouldOfferCalibration())openCalibration();
         renderCompanion();
         if (showDiagnostics || (companionVisible && companion.hapticsVisible())) renderHaptics(state);
         if (!showDiagnostics) return;
@@ -1304,7 +1537,7 @@ public final class MainActivity extends androidx.activity.ComponentActivity impl
     }
 
     private void renderHaptics(PlaybackSession.Status state) {
-        boolean canSelect = !switchingMode && !state.busy && !preparing && !startingService;
+        boolean canSelect = !studio.calibrationOpen.getChecked() && !switchingMode && !state.busy && !preparing && !startingService;
         boolean ready = state.connection == PlaybackSession.Connection.READY;
         boolean attached = state.connection != PlaybackSession.Connection.DETACHED;
         studio.connect.setEnabled(!usbCaptureRunning && canSelect &&

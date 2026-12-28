@@ -499,14 +499,28 @@ public partial class MainWindow
             foreach (var tile in tiles.Children) tile.Width = Math.Max(1, Math.Floor(width / columns) - 12);
         }
         tiles.SizeChanged += (_, e) => { if (e.WidthChanged) SizeCards(); };
+        CancellationTokenSource? detailTransition = null;
+        Closed += (_, _) => { detailTransition?.Cancel(); detailTransition?.Dispose(); };
+        void StopDetailTransition()
+        {
+            detailTransition?.Cancel();
+            detailTransition?.Dispose();
+            detailTransition = null;
+        }
         void Open(Game game)
         {
+            StopDetailTransition();
             if (selectedGame == null) galleryOffset = DashboardScroll.Offset;
             Select(game);
             SyncSelection();
             DashboardScroll.Offset = default;
             back.Focus();
             Refresh();
+            if (AllowEntranceAnimation())
+            {
+                detailTransition = new CancellationTokenSource();
+                _ = AnimateEntrance(detail, detailTransition.Token);
+            }
         }
         void Refresh()
         {
@@ -544,6 +558,7 @@ public partial class MainWindow
         desktop.Click += (_, _) => Open(Game.Desktop);
         back.Click += (_, _) =>
         {
+            StopDetailTransition();
             inspectSelection?.Cancel();
             selectedGame = null;
             if (!playGate.Profiling) status.Text = "";

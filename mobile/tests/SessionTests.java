@@ -27,6 +27,8 @@ public final class SessionTests {
     public static void main(String[] args) throws IOException {
         new SessionTests().testLifecycle();
         new SessionTests().testNativeDetach();
+        testCalibrationCompletion();
+        testCalibrationIdentity();
         testControllerReadiness();
         testWriterHandoff();
         testEventRecovery();
@@ -37,6 +39,55 @@ public final class SessionTests {
         testOtgReadiness();
         testHapticDiagnosticRotation();
         System.out.println("Mobile session tests passed.");
+    }
+
+    private static void testCalibrationIdentity() {
+        String e=CalibrationStorage.identityKey(0x1532,7,"1","E",":1:100","id");
+        equal(e,CalibrationStorage.identityKey(0x1532,7,"1","E",":1:100","id"));
+        java.util.Set<String> keys=new java.util.HashSet<>();
+        keys.add(e);
+        keys.add(CalibrationStorage.identityKey(0x1532,7,"1","F:BASELINE","","id"));
+        keys.add(CalibrationStorage.identityKey(0x1532,7,"1","G:BASELINE","","id"));
+        keys.add(CalibrationStorage.identityKey(0x1532,7,"1","G:preview:V2",":1:100","id"));
+        keys.add(CalibrationStorage.identityKey(0x1532,7,"1","E",":1:90","id"));
+        keys.add(CalibrationStorage.identityKey(0x1532,7,"2","E",":1:100","id"));
+        keys.add(CalibrationStorage.identityKey(0x1532,7,"1","E",":1:100","other"));
+        keys.add(CalibrationStorage.identityKey(0x1532,7,"1","E",":1:100",null));
+        keys.add(CalibrationStorage.identityKey(0x1532,7,"1","E",":1:100","model"));
+        equal(9,keys.size());
+        equal(true,e.matches("[0-9a-f]{64}"));
+    }
+
+    private static void testCalibrationCompletion() {
+        Queue<Runnable> pending = new ArrayDeque<>();
+        int[] behavior = {0};
+        PlaybackSession<String> unit = new PlaybackSession<>(pending::add, (target, pcm, rate, stop, events) -> {
+            events.initialized();
+            if (pcm == null) return;
+            if (behavior[0] == 1) return; // Missing result.
+            PcmPlayback.Result result = new PcmPlayback.Result();
+            result.startBytes = behavior[0] == 2 ? -1 : 64;
+            if (behavior[0] == 3) result.error = "USB error";
+            if (behavior[0] == 4) stop.request(10);
+            // A silent trial may have no nonzero reports, but must be initialized and finished.
+            events.finished(result);
+        }, () -> 7, PcmPlayback.PACKETS_PER_SECOND);
+        unit.setForeground(true);
+        unit.observeDevice("Kishi", true);
+        equal(true, unit.connect());
+        pending.remove().run();
+        equal(false, unit.status().completedSuccessfully);
+        for (int i=0;i<5;i++) {
+            behavior[0]=i;
+            equal(true, unit.submit(unit.beginSubmission(), nativeClip(new short[72])));
+            equal(false, unit.status().completedSuccessfully);
+            equal(true, unit.start());
+            pending.remove().run();
+            equal(i==0, unit.status().completedSuccessfully);
+        }
+        unit.stop();
+        equal(false, unit.status().completedSuccessfully);
+        unit.close();
     }
 
     private static void testWriterHandoff() throws IOException {

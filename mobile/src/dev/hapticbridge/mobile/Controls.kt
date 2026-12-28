@@ -1,6 +1,7 @@
 package dev.hapticbridge.mobile
 
 import androidx.compose.animation.core.*
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.*
 import androidx.compose.foundation.interaction.*
 import androidx.compose.foundation.layout.*
@@ -105,8 +106,10 @@ internal enum class Mark { Play, Studio, Devices, Monitor, Phone, Sound, Input, 
             Column(Modifier.weight(1f).selectable(selected,source,null,role = Role.Tab) { select(i) },
                 horizontalAlignment = Alignment.CenterHorizontally) {
                 val shape = RoundedCornerShape(18.dp)
-                val tint = if (pressed || focused) palette.outlineVariant
-                    else if (selected) palette.primaryContainer else Color.Transparent
+                val tint by animateColorAsState(
+                    if (pressed || focused) palette.outlineVariant
+                    else if (selected) palette.primaryContainer else Color.Transparent,
+                    animationSpec = tween(150), label = "Tab selection")
                 Box(Modifier.height(48.dp).widthIn(min = 64.dp)
                     .background(tint,shape).padding(horizontal = 10.dp),contentAlignment = Alignment.Center) {
                     if (compact) Text(L(title),color = ink,style = MaterialTheme.typography.labelLarge)
@@ -121,7 +124,12 @@ internal enum class Mark { Play, Studio, Devices, Monitor, Phone, Sound, Input, 
     }
 }
 
-// Content switches once. Navigation feedback is handled by the control itself.
+// Remove outgoing content immediately (including its focus/actions); only the new panel fades in.
+// Compose respects the system animator duration scale, including zero/reduced motion.
 @Composable internal fun EnterPanel(key: Any, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
-    Box(modifier) { androidx.compose.runtime.key(key) { content() } }
+    androidx.compose.runtime.key(key) {
+        val opacity = remember { Animatable(.82f) }
+        LaunchedEffect(Unit) { opacity.animateTo(1f, tween(150, easing = FastOutSlowInEasing)) }
+        Box(modifier.graphicsLayer { alpha = opacity.value }) { content() }
+    }
 }

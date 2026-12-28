@@ -37,6 +37,7 @@ internal fun PcGameLibraryContent(
     var connected by remember { mutableStateOf(RemoteGameHaptics.connected()) }
     var ready by remember { mutableStateOf(RemoteGameHaptics.ready()) }
     var catalog by remember { mutableStateOf(RemoteGameHaptics.catalog()) }
+    var received by remember { mutableStateOf(RemoteGameHaptics.catalogReceived()) }
     var truncated by remember { mutableStateOf(RemoteGameHaptics.truncated()) }
     var selectedId by remember { mutableStateOf<String?>(fixedGameId) }
     var recentId by remember { mutableStateOf<String?>(null) }
@@ -59,8 +60,9 @@ internal fun PcGameLibraryContent(
             epoch = nextEpoch
             connected = now
             catalog = RemoteGameHaptics.catalog()
+            received = RemoteGameHaptics.catalogReceived()
             truncated = RemoteGameHaptics.truncated()
-            if (selectedId != null && catalog.none { it.id == selectedId }) {
+            if (received && selectedId != null && catalog.none { it.id == selectedId }) {
                 selectedId = null
                 result = "This game is no longer shared. Check Windows approvals."
             }
@@ -91,6 +93,11 @@ internal fun PcGameLibraryContent(
         Hint("Reconnect after enabling, then approve games on Windows. Controller-only play needs no approval.")
         return
     }
+    if (!received || !RemoteGameHaptics.catalogReceived()) {
+        Heading("PC games")
+        LoadingGameGallery()
+        return
+    }
     if (selected != null) {
         val game=selected
         val hostStrength = game.currentStrength.takeIf { it in 0..100 }
@@ -100,6 +107,7 @@ internal fun PcGameLibraryContent(
         val edited = (strengths.containsKey(game.id) && draftStrength?.let { (it*100).roundToInt() }!=hostStrength) ||
             (modes.containsKey(game.id) && (if(draftSpatial==true) 1 else 0)!=hostMode)
         val canApply = ready && draftStrength!=null && draftSpatial!=null && edited
+        EnterPanel(game.id) {
         Surface(shape=RoundedCornerShape(18.dp),color=MaterialTheme.colorScheme.surfaceContainer) {
             Column(Modifier.fillMaxWidth().padding(16.dp),verticalArrangement=Arrangement.spacedBy(12.dp)) {
                 if(fixedGameId==null) TextButton(onClick={selectedId=null;result=""}) {Text(L("‹ All PC games"))}
@@ -168,6 +176,7 @@ internal fun PcGameLibraryContent(
                 Hint("AI adaptive profiling and profile management are on Windows.")
                 if(result.isNotEmpty()) Text(L(result),Modifier.semantics{liveRegion=LiveRegionMode.Polite},color=MaterialTheme.colorScheme.primary)
             }
+        }
         }
         return
     }
@@ -260,6 +269,32 @@ private fun GameCover(title:String,modifier:Modifier) {
         }
         Text(title.firstOrNull()?.uppercase() ?: "?",style=MaterialTheme.typography.headlineMedium,color=Color.White,
             fontWeight=FontWeight.SemiBold,modifier=Modifier.clearAndSetSemantics{})
+    }
+}
+
+/** The negotiated protocol is ready, but an authenticated catalog has not arrived yet. */
+@Composable
+private fun LoadingGameGallery() {
+    Surface(shape = RoundedCornerShape(15.dp), color = MaterialTheme.colorScheme.surfaceContainer) {
+        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.dp)
+                Column {
+                    Text(L("Loading approved games…"), style = MaterialTheme.typography.titleMedium,
+                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+                    Hint("Waiting for the PC game library.")
+                }
+            }
+            // Static art, not previous-session data or continuous shimmer.
+            repeat(2) {
+                Row(Modifier.clearAndSetSemantics {}, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    repeat(2) {
+                        Box(Modifier.weight(1f).height(64.dp)
+                            .background(MaterialTheme.colorScheme.outlineVariant.copy(alpha = .45f), RoundedCornerShape(10.dp)))
+                    }
+                }
+            }
+        }
     }
 }
 

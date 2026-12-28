@@ -10,6 +10,40 @@ public partial class MainWindow : Window
 {
     internal Task PageTransition { get; private set; } = Task.CompletedTask;
 
+    // Keep focus and layout untouched during navigation. Respect the Windows
+    // animation preference; headless and reduced-motion sessions switch instantly.
+    internal static bool AllowEntranceAnimation() =>
+        OperatingSystem.IsWindows() && WindowsMenuAnimationsEnabled();
+    // Prevent JIT resolution of WinForms when the headless Linux UI fixture
+    // invokes the guarded helper using its core-only runtime.
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+    private static bool WindowsMenuAnimationsEnabled() =>
+        System.Windows.Forms.SystemInformation.IsMenuAnimationEnabled;
+    internal static async Task AnimateEntrance(Control content, CancellationToken token)
+    {
+        if (!AllowEntranceAnimation()) return;
+        var enter = new Avalonia.Animation.Animation
+        {
+            Duration = TimeSpan.FromMilliseconds(140),
+            Easing = new Avalonia.Animation.Easings.CubicEaseOut(),
+            Children =
+            {
+                new Avalonia.Animation.KeyFrame
+                {
+                    Cue = new Avalonia.Animation.Cue(0),
+                    Setters = { new Avalonia.Styling.Setter(OpacityProperty, .85d) }
+                },
+                new Avalonia.Animation.KeyFrame
+                {
+                    Cue = new Avalonia.Animation.Cue(1),
+                    Setters = { new Avalonia.Styling.Setter(OpacityProperty, 1d) }
+                }
+            }
+        };
+        try { await enter.RunAsync(content, token); }
+        catch (OperationCanceledException) when (token.IsCancellationRequested) { }
+    }
+
     private WirelessLatency? _overviewSource;
     private long _overviewGeneration = -1;
     private WirelessLatency.OverviewReading? _stoppedInput, _stoppedHaptic;
@@ -189,29 +223,9 @@ public partial class MainWindow : Window
             transition?.Cancel();
             transition?.Dispose();
             transition = null;
-            static bool MenuAnimationsEnabled() => System.Windows.Forms.SystemInformation.IsMenuAnimationEnabled;
-            if (!OperatingSystem.IsWindows() || !MenuAnimationsEnabled()) return;
+            if (!AllowEntranceAnimation()) { PageTransition=Task.CompletedTask; return; }
             transition = new CancellationTokenSource();
-            PageBody.RenderTransform = new Avalonia.Media.TranslateTransform();
-            var enter = new Avalonia.Animation.Animation
-            {
-                Duration = TimeSpan.FromMilliseconds(120),
-                Easing = new Avalonia.Animation.Easings.CubicEaseOut(),
-                Children =
-                {
-                    new Avalonia.Animation.KeyFrame
-                    {
-                        Cue = new Avalonia.Animation.Cue(0),
-                        Setters = { new Avalonia.Styling.Setter(TranslateTransform.YProperty, 4d) }
-                    },
-                    new Avalonia.Animation.KeyFrame
-                    {
-                        Cue = new Avalonia.Animation.Cue(1),
-                        Setters = { new Avalonia.Styling.Setter(TranslateTransform.YProperty, 0d) }
-                    }
-                }
-            };
-            PageTransition = enter.RunAsync(PageBody, transition.Token);
+            PageTransition = AnimateEntrance(PageBody, transition.Token);
         }
         foreach (var option in new[] { PadChoice, PlaybackChoice, TimingChoice })
             option.IsCheckedChanged += (_, _) =>

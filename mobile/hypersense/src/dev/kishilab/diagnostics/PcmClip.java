@@ -77,6 +77,18 @@ public final class PcmClip {
         return new PcmClip(scaled, sourcePeak, peak, gain, rate, configuration);
     }
 
+    /** Optional conservative calibration. Exact identity keeps signed PCM unchanged. */
+    public PcmClip atCalibration(CalibrationCurve curve) {
+        CalibrationCurve.Filter filter=curve==null?null:curve.newFilter(rate);
+        if(filter==null)return this;
+        short[] calibrated=new short[samples.length]; int peak=0;
+        for(int i=0;i<samples.length;i++){
+            calibrated[i]=filter.process(samples[i],i&1);
+            peak=Math.max(peak,Math.abs((int)calibrated[i]));
+        }
+        return new PcmClip(calibrated,sourcePeak,peak,gain,rate,configuration);
+    }
+
     static LocalHapticSource readSource(InputStream input) throws IOException {
         final int maxBytes = 48000 * MAX_SECONDS * 4 + 65536;
         ByteArrayOutputStream bytes = new ByteArrayOutputStream();

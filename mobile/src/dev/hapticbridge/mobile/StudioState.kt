@@ -49,4 +49,12 @@ internal class StudioState {
     @JvmField val probeStatus = StudioField()
     @JvmField val strength = StudioField()
     @JvmField val channel = StudioField()
+    @JvmField val calibrationOpen = StudioField().apply { checked = false }
+    @JvmField val calibrationPhase = StudioField()
+    @JvmField val calibrationProgress = StudioField()
+    @JvmField val calibrationStatus = StudioField()
+    @JvmField val calibrationProfile = StudioField()
+    @JvmField val calibrationSummary = StudioField()
+    @JvmField val calibrationAvailable = StudioField()
+    @JvmField val calibrationSaved = StudioField()
 }

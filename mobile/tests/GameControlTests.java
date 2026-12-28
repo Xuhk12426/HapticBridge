@@ -6,6 +6,10 @@ public final class GameControlTests {
         if (reports.requestGameControl("steam-730", 35, true)) throw new AssertionError("No command before negotiation");
         long firstEpoch=reports.gameControlEpoch();
         reports.setGameControlProtocolSupported(true);
+        if(reports.gameCatalogReceived()) throw new AssertionError("Negotiation must not report a received catalog");
+        try { reports.acceptGameCatalog(new byte[]{0,7,1}); throw new AssertionError("Truncated first catalog accepted"); }
+        catch(java.io.IOException expected){}
+        if(reports.gameCatalogReceived()) throw new AssertionError("Malformed catalog marked received");
         if(reports.gameControlEpoch()==firstEpoch)throw new AssertionError("Connection epoch did not change at negotiation");
         if (reports.requestGameControl("steam-730", 35, true)) throw new AssertionError("No command before catalog approval");
         byte[] id="steam-730".getBytes(java.nio.charset.StandardCharsets.UTF_8);
@@ -16,6 +20,7 @@ public final class GameControlTests {
                 .put((byte)id.length).put((byte)title.length).put((byte)status.length).put((byte)1)
                 .put(id).put(title).put(status);
         reports.acceptGameCatalog(catalog.array(),true);
+        if(!reports.gameCatalogReceived()) throw new AssertionError("Valid catalog not marked received");
         if (!reports.gameCatalogTruncated() || reports.gameCatalog().size()!=1 || !reports.gameCatalog().get(0).launchEnabled ||
                 !reports.gameCatalog().get(0).id.equals("steam-730")) throw new AssertionError("Catalog did not round trip");
         if(reports.gameCatalog().get(0).currentStrength!=-1 || reports.gameCatalog().get(0).currentMode!=-1)
@@ -30,6 +35,7 @@ public final class GameControlTests {
         for(int i=0;i<8;i++)if(!reports.requestGameControl("steam-730",35,true))throw new AssertionError("Bounded queue not filled");
         if(reports.requestGameControl("steam-730",35,true))throw new AssertionError("Queue overflow not rejected");
         reports.acceptGameCatalog(new byte[]{0,1,0},false);
+        if(!reports.gameCatalogReceived() || !reports.gameCatalog().isEmpty()) throw new AssertionError("Confirmed empty catalog confused with awaiting first catalog");
         if(reports.gameCatalogTruncated() || reports.gameControlRequestForReport()!=null ||
             reports.requestGameControl("steam-730",35,true))throw new AssertionError("Revocation did not clear pending commands");
         try {reports.acceptGameCatalog(new byte[]{0,7,1});throw new AssertionError("Truncated frame accepted");}
@@ -50,13 +56,14 @@ public final class GameControlTests {
         if(reports.gameCatalog().get(0).currentStrength!=-1||reports.gameCatalog().get(0).currentMode!=-1)
             throw new AssertionError("Unknown current settings fabricated");
         reports.setGameControlProtocolSupported(true,false);
-        if(!reports.gameCatalog().isEmpty())throw new AssertionError("Protocol downgrade must clear prior catalog");
+        if(!reports.gameCatalog().isEmpty() || reports.gameCatalogReceived())throw new AssertionError("Protocol downgrade must clear prior catalog and receipt state");
         reports.acceptGameCatalog(catalog.array());
         if(reports.gameCatalog().get(0).currentStrength!=-1)throw new AssertionError("Old host did not remain unknown");
         long beforeDisconnect=reports.gameControlEpoch();
         GameStreamTicket staleStream=new GameStreamTicket();
         String staleToken=staleStream.begin("steam-730",beforeDisconnect,10);
         reports.setGameControlProtocolSupported(false);
+        if (reports.gameCatalogReceived()) throw new AssertionError("Catalog receipt state survived disconnect");
         if(staleStream.peek(staleToken,reports.gameControlEpoch(),11)!=null)
             throw new AssertionError("Old stream ticket survived disconnect");
         if (reports.requestGameControl("steam-730", 35, true)) throw new AssertionError("Command accepted after disconnect");

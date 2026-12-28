@@ -48,6 +48,7 @@ public final class LivePcmBuffer {
     private boolean idle = true;
     private boolean needsPrime = true;
 
+    private CalibrationCurve.Filter calibration;
     private int strength = 100;
     private int leftStrength = 100, rightStrength = 100;
 
@@ -115,6 +116,7 @@ public final class LivePcmBuffer {
         read = (read + pairs) % capacity;
         count -= pairs;
         dropped += pairs;
+        if(pairs>0&&calibration!=null)calibration.reset();
     }
 
     private void expire(long maximumAgeNs) {
@@ -221,6 +223,10 @@ public final class LivePcmBuffer {
             int i = 2 * pair;
             output[i] = FirmwareNativePreview.encodeSample(left, strength, leftStrength);
             output[i + 1] = FirmwareNativePreview.encodeSample(right, strength, rightStrength);
+            if(calibration!=null){
+                output[i]=calibration.process(output[i],0);
+                output[i+1]=calibration.process(output[i+1],1);
+            }
             if (signalStats != null) {
                 double gainedLeft = left * strength / 100 * leftStrength / 100;
                 double gainedRight = right * strength / 100 * rightStrength / 100;
@@ -233,6 +239,11 @@ public final class LivePcmBuffer {
         if (idle || closed) idlePairs += pairs - available;
         else underruns += pairs - available;
         java.util.Arrays.fill(output, available * 2, output.length, (short)0);
+        if(available<pairs&&calibration!=null)calibration.reset();
+    }
+
+    public synchronized void setCalibration(CalibrationCurve curve) {
+        calibration=curve==null?null:curve.newFilter(rate);
     }
 
     public synchronized void setStrength(int percent) {
@@ -267,6 +278,7 @@ public final class LivePcmBuffer {
     private void resetFilter() {
         lastInputAt = Long.MIN_VALUE;
         nativeStream.reset();
+        if(calibration!=null)calibration.reset();
     }
 
     public synchronized void markIdle() {

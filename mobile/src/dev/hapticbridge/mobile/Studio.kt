@@ -39,6 +39,10 @@ import kotlinx.coroutines.delay
     Hint("Phone settings · independent of PC game haptics.")
     val expansion = remember { mutableStateOf(false) }
     RenderingSettings(expansion.value)
+    Heading("Controller calibration")
+    Hint(if(main.studio.calibrationSaved.checked) "Saved calibration for this controller and renderer." else "No calibration for this controller and renderer. Defaults are active.")
+    Action("Calibrate controller",main.studio.calibrationAvailable.enabled,main::openCalibration)
+    Hint("Initialize USB and disconnect wireless play before calibration.")
     HorizontalDivider()
     Mixer(expansion)
     Heading("Live grip levels")

@@ -434,6 +434,7 @@ public final class StreamingService extends Service {
                             try {
                             current.discard();
                             if (!attached.equals(UsbController.findCompatible(usb))) continue;
+                            current.setCalibration(CalibrationStorage.forDevice(this,attached));
                             usbError = null;
                             usbState.begin(attached, stop);
                             try {

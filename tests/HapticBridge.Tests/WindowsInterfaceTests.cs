@@ -454,6 +454,23 @@ public sealed class WindowsInterfaceTests
             Assert.IsTrue(stopButton.IsEnabled);
             stopButton.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
             Pump();
+            var carrierPulse=buttons.First(b=>Equals(b.Content,"Test carrier pulse"));
+            var spatialPulse=buttons.First(b=>Equals(b.Content,"Test spatial pulse"));
+            carrierPulse.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+            Assert.IsTrue(stopButton.IsEnabled);
+            Assert.IsFalse(spatialPulse.IsEnabled);
+            for(int i=0;i<120 && stopButton.IsEnabled;i++)
+            {Dispatcher.UIThread.RunJobs();Thread.Sleep(10);}
+            Assert.IsFalse(stopButton.IsEnabled,"bounded carrier pulse completed");
+            Assert.IsTrue(lab.GetVisualDescendants().OfType<TextBlock>().Any(t=>t.Text?.Contains("Direct carrier PCM")==true));
+            spatialPulse.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+            for(int i=0;i<120 && stopButton.IsEnabled;i++)
+            {Dispatcher.UIThread.RunJobs();Thread.Sleep(10);}
+            Assert.IsFalse(stopButton.IsEnabled,"bounded spatial pulse completed");
+            Assert.IsTrue(lab.GetVisualDescendants().OfType<TextBlock>().Any(t=>t.Text?.Contains("Spatial pulse checked in this session")==true));
+            spatialPulse.BringIntoView();
+            Pump();
+            Save(lab, "SpatialLab-calibration");
             lab.Close();
             // Real UI listener controls must not start a session during a
             // profile transition or resurrect a deliberately stopped one.

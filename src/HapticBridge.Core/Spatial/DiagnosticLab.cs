@@ -118,6 +118,30 @@ public static class DiagnosticLab
         }
         return data;
     }
+    // A deliberately short, bounded synthetic diagnostic signal; this is
+    // digital PCM evidence, not a measurement of an actuator's frequency response.
+    // 120 ms pulse with 15 ms ramps and 180 ms of trailing silence.
+    public static short[] CalibrationPulse(double hz, double strength, double pan)
+    {
+        if (!double.IsFinite(hz) || hz is < 20 or > 20000)
+            throw new ArgumentOutOfRangeException(nameof(hz));
+        if (!double.IsFinite(strength) || strength is < 0 or > .5)
+            throw new ArgumentOutOfRangeException(nameof(strength));
+        if (!double.IsFinite(pan) || pan is < -1 or > 1)
+            throw new ArgumentOutOfRangeException(nameof(pan));
+        const int rate = 48000, pulseFrames = 5760, rampFrames = 720;
+        var output = new short[rate * 3 / 10 * 2];
+        for (int frame = 0; frame < pulseFrames; frame++)
+        {
+            double ramp = Math.Min(1, Math.Min(frame, pulseFrames - 1 - frame) / (double)rampFrames);
+            double envelope = .5 - .5 * Math.Cos(Math.PI * ramp);
+            double sample = Math.Sin(Math.Tau * hz * frame / rate) * envelope * 16000 * strength;
+            output[frame * 2] = (short)Math.Round(sample * (1 - Math.Max(0, pan)));
+            output[frame * 2 + 1] = (short)Math.Round(sample * (1 + Math.Min(0, pan)));
+        }
+        return output;
+    }
+
     public static (int Left, int Right) Peaks(ReadOnlySpan<short> samples)
     {
         int l = 0, r = 0;

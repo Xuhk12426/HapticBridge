@@ -13,6 +13,7 @@ static class AdditionalTests
 
     public static void Run()
     {
+        CalibrationPulseFixtures();
         StereoCueFixtures();
         SemanticApproximationFixtures();
         EventLifecycle();
@@ -20,6 +21,39 @@ static class AdditionalTests
         LibraryDedupAndRollback();
         RuntimeBenchmarks();
         Console.WriteLine("PASS independent DSP and SDK tests: delay/matrix limits, moving/mixed fixtures, event updates/stops, strict schema, dedup and rollback");
+    }
+
+    private static void CalibrationPulseFixtures()
+    {
+        var quiet = DiagnosticLab.CalibrationPulse(120, .1, -1);
+        var loud = DiagnosticLab.CalibrationPulse(120, .4, -1);
+        var right = DiagnosticLab.CalibrationPulse(120, .4, 1);
+        var both = DiagnosticLab.CalibrationPulse(120, .4, 0);
+        var silent = DiagnosticLab.CalibrationPulse(120, 0, 0);
+        Require(loud.Length == 28800 && loud[^1] == 0 && loud[0] == 0 &&
+            DiagnosticLab.Peaks(loud.AsSpan(11520)) == (0,0), "bounded pulse has silence tail and starts at zero");
+        Require(DiagnosticLab.Peaks(quiet) == (1600, 0) && DiagnosticLab.Peaks(loud) == (6400, 0),
+            "pulse strengths preserve relative digital amplitude, inactive grip is zero");
+        Require(DiagnosticLab.Peaks(right) == (0, 6400) && DiagnosticLab.Peaks(both) == (6400, 6400) &&
+            DiagnosticLab.Peaks(silent) == (0,0), "right/both/silent controls");
+        foreach(var hz in new[]{45d,80,120,160,200})
+        {
+            var pulse=DiagnosticLab.CalibrationPulse(hz,.5,0);
+            int rising=0;
+            for(int f=720; f<5040; f++)
+                if(pulse[(f-1)*2]<=0 && pulse[f*2]>0) rising++;
+            Require(Math.Abs(rising-hz*.09) <= 1, "carrier digital frequency is distinguishable");
+            Require(DiagnosticLab.Peaks(pulse).Left<=8000, "bounded direct PCM");
+        }
+        foreach(var invalid in new[]{double.NaN,double.PositiveInfinity,-1,.51})
+        {
+            try { DiagnosticLab.CalibrationPulse(120,invalid,0); throw new Exception("Invalid pulse accepted."); }
+            catch(ArgumentOutOfRangeException) { }
+        }
+        var rendered=DiagnosticLab.Render(SpatialProfile.Universal with { Strength=.25 },loud);
+        Require(rendered.Output.Length==loud.Length && DiagnosticLab.Peaks(rendered.Output).Left>0,
+            "spatial pulse runs through production renderer");
+        Console.WriteLine("PASS calibration PCM: bounded duration, tail silence, grip isolation, intensity ratios, carrier frequency, invalid strengths and production spatial render");
     }
 
     private static void StereoCueFixtures()

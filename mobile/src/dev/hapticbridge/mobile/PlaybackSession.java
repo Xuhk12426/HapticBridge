@@ -38,13 +38,13 @@ public final class PlaybackSession<D> implements AutoCloseable {
         public final long deliveredPairsPerSecond;
         public final int transferFailures;
         public final int strength;
-        public final boolean busy;
+        public final boolean busy, completedSuccessfully;
         public final String error;
 
         private Status(Permission permission, Connection connection, Playback playback, int bufferedPairs,
                 int remainingPairs, int completedPackets, int encodedPeakLeft, int encodedPeakRight,
                 long packetsPerSecond, int pairsPerPacket, int transferFailures,
-                int strength, boolean busy, String error) {
+                int strength, boolean busy, boolean completedSuccessfully, String error) {
             this.permission = permission;
             this.connection = connection;
             this.playback = playback;
@@ -58,6 +58,7 @@ public final class PlaybackSession<D> implements AutoCloseable {
             this.transferFailures = transferFailures;
             this.strength = strength;
             this.busy = busy;
+            this.completedSuccessfully=completedSuccessfully;
             this.error = error;
         }
     }
@@ -81,6 +82,7 @@ public final class PlaybackSession<D> implements AutoCloseable {
     private long packetsPerSecond;
     private int transferFailures;
     private String error;
+    private boolean completedSuccessfully;
 
     PlaybackSession(Executor worker, Backend<D> backend, LongSupplier clock, int packetRate) {
         this(worker, backend, clock, packetRate, device -> PcmPlayback.PAIRS_PER_PACKET);
@@ -155,6 +157,7 @@ public final class PlaybackSession<D> implements AutoCloseable {
         if (closed || !foreground || connection != Connection.READY || active != null) return 0;
         queued = null;
         error = null;
+        completedSuccessfully=false;
         return ++sourceRevision;
     }
 
@@ -212,7 +215,7 @@ public final class PlaybackSession<D> implements AutoCloseable {
         }
         return new Status(permission, connection, playback, queued == null ? 0 : queued.pairCount(),
                 remainingPairs, completedPackets, encodedPeakLeft, encodedPeakRight, packetsPerSecond, pairsPerPacket.applyAsInt(device),
-                transferFailures, strength, active != null, error);
+                transferFailures, strength, active != null, completedSuccessfully, error);
     }
 
     @Override public synchronized void close() {
@@ -227,6 +230,7 @@ public final class PlaybackSession<D> implements AutoCloseable {
     private void invalidate() {
         ++sourceRevision;
         queued = null;
+        completedSuccessfully=false;
         if (active != null) active.stop.request(clock.getAsLong());
     }
 
@@ -257,7 +261,7 @@ public final class PlaybackSession<D> implements AutoCloseable {
         final PcmClip clip;
         final int level;
         final PcmPlayback.Stop stop = new PcmPlayback.Stop();
-        boolean initialized;
+        boolean initialized, finishedSuccessfully;
 
         Run(D target, PcmClip clip, int level) {
             this.target = target;
@@ -286,6 +290,7 @@ public final class PlaybackSession<D> implements AutoCloseable {
                     } else if (connection == Connection.INITIALIZING) {
                         connection = Connection.DISCONNECTED;
                     }
+                    completedSuccessfully=clip!=null&&initialized&&finishedSuccessfully&&failure==null&&stop.requestedAt()<0;
                     active = null;
                 }
             }
@@ -314,6 +319,7 @@ public final class PlaybackSession<D> implements AutoCloseable {
 
         @Override public void finished(PcmPlayback.Result result) {
             synchronized (PlaybackSession.this) {
+                finishedSuccessfully=result!=null&&result.error==null&&result.startBytes>=0;
                 encodedPeakLeft = result.encodedPeakLeft;
                 encodedPeakRight = result.encodedPeakRight;
             }

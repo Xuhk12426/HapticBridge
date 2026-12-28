@@ -30,6 +30,8 @@ import android.view.*
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -216,7 +218,10 @@ internal class CompanionScreen(val ui: Activity) {
                                                 Action("$hz Hz") { closePanel(); main.testPulse(hz) }
                                             }
                                             "Connect to a PC" -> {
-                                                if (pcChoices.isEmpty()) Hint(if (searching) "Searching the local network…" else "Open Wireless on Windows, join the same network, then scan and approve the PIN.")
+                                                if (searching) {
+                                                    Text(L("Searching the local network…"), Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+                                                    LinearProgressIndicator(Modifier.fillMaxWidth())
+                                                } else if (pcChoices.isEmpty()) Hint("Open Wireless on Windows, join the same network, then scan and approve the PIN.")
                                                 pcChoices.forEach { (label, connect) ->
                                                     Action(label) { panel = ""; connect.run() }
                                                 }
@@ -244,6 +249,7 @@ internal class CompanionScreen(val ui: Activity) {
                             }
                         }
                     }
+                    CalibrationDialog()
                 }
             }
         }
@@ -376,7 +382,9 @@ internal class CompanionScreen(val ui: Activity) {
                 AndroidView(factory={LocalControllerDrawing(main).apply { accent(palette.primary.toArgb()) }},
                     modifier=Modifier.fillMaxWidth().height(if(wide) 90.dp else 126.dp))
                 Text(L("Starting your session"),style=MaterialTheme.typography.titleLarge,fontWeight=FontWeight.Bold)
-                LinearProgressIndicator(progress={finished/4f},modifier=Modifier.fillMaxWidth(.84f))
+                val completion by animateFloatAsState(finished / 4f, tween(180), label = "Session readiness")
+                if (stages.isEmpty()) LinearProgressIndicator(Modifier.fillMaxWidth(.84f))
+                else LinearProgressIndicator(progress={completion},modifier=Modifier.fillMaxWidth(.84f))
             }
         }
         @Composable fun Steps() {
@@ -410,7 +418,7 @@ internal class CompanionScreen(val ui: Activity) {
     fun dashboard() = root {
         val wide = LocalConfiguration.current.let { it.screenWidthDp >= 650 && it.fontScale <= 1.2f }
         val scroll = remember { listOf(ScrollState(0), ScrollState(0)) }
-        val select: (Int) -> Unit = { target -> page = target; main.render() }
+        val select: (Int) -> Unit = { target -> if (page != target) { page = target; main.render() } }
         Column {
             Row(Modifier.fillMaxWidth().padding(start = 20.dp,end = 14.dp,top = if (wide) 0.dp else 6.dp,bottom = if (wide) 0.dp else 6.dp),
                 verticalAlignment = Alignment.CenterVertically) {
@@ -424,9 +432,13 @@ internal class CompanionScreen(val ui: Activity) {
             Column(Modifier.weight(1f).widthIn(max = 860.dp).fillMaxWidth()
                 .verticalScroll(scroll[page]).padding(horizontal = 20.dp, vertical = 14.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                when (page) {
-                    0 -> session?.let { Play(it,wide) { select(2) } }
-                    1 -> HapticsPage()
+                EnterPanel(page) {
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        when (page) {
+                            0 -> session?.let { Play(it,wide) }
+                            1 -> HapticsPage()
+                        }
+                    }
                 }
             }
             if (!wide) {
@@ -436,7 +448,7 @@ internal class CompanionScreen(val ui: Activity) {
         }
     }
 
-    @Composable private fun Play(s: Session, wide: Boolean, review: () -> Unit) {
+    @Composable private fun Play(s: Session, wide: Boolean) {
         val palette = MaterialTheme.colorScheme
         val connection: @Composable () -> Unit = {
             Surface(shape = RoundedCornerShape(18.dp), color = palette.surfaceContainer,
@@ -456,6 +468,9 @@ internal class CompanionScreen(val ui: Activity) {
                         s.running -> "Not authenticated"
                         else -> "Disconnected"
                     },s.pcAuthenticated)
+                    if (s.network.startsWith("Starting connection") || s.network.startsWith("Searching the local network")) {
+                        LinearProgressIndicator(Modifier.fillMaxWidth())
+                    }
                     if (!s.running) Hint("Open Wireless on your PC and join the same network.")
                     if (s.running) OutlinedButton(onClick = { show("Disconnect?") },
                         modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp), shape = RoundedCornerShape(11.dp)) {

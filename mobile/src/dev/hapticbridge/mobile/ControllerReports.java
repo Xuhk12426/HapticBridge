@@ -88,6 +88,7 @@ final class ControllerReports {
     private volatile boolean gameCatalogTruncated;
     private long gameControlRevision;
     private boolean gameControlProtocolSupported,gameSettingsProtocolSupported;
+    private volatile boolean gameCatalogReceived;
     private long gameControlEpoch;
     private volatile java.util.List<GameEntry> gameCatalog = java.util.Collections.emptyList();
     private final ArrayDeque<String> canceledAssociationIds = new ArrayDeque<>();
@@ -115,7 +116,7 @@ final class ControllerReports {
         settings=supported&&settings;
         if (!supported || gameSettingsProtocolSupported!=settings || gameControlProtocolSupported!=supported) {
             gameControlEpoch++;
-            gameControlRequests.clear(); gameCatalog = java.util.Collections.emptyList(); gameCatalogTruncated=false;
+            gameControlRequests.clear(); gameCatalog = java.util.Collections.emptyList(); gameCatalogTruncated=false; gameCatalogReceived=false;
         }
         gameControlProtocolSupported = supported;
         gameSettingsProtocolSupported=settings;
@@ -128,6 +129,7 @@ final class ControllerReports {
     java.util.List<GameEntry> gameCatalog() { return gameCatalog; }
 
     boolean gameCatalogTruncated() { return gameCatalogTruncated; }
+    boolean gameCatalogReceived() { return gameCatalogReceived; }
     synchronized void acceptGameCatalog(byte[] payload) throws IOException { acceptGameCatalog(payload,false); }
     synchronized void acceptGameCatalog(byte[] payload, boolean truncated) throws IOException {
         if(payload==null || payload.length<3)throw new IOException("Truncated Windows game catalog.");
@@ -161,6 +163,7 @@ final class ControllerReports {
             if (input.hasRemaining()) throw new IOException("Trailing bytes in Windows game catalog.");
             gameCatalog = java.util.Collections.unmodifiableList(next);
             gameCatalogTruncated=truncated;
+            gameCatalogReceived=true;
             // Revoked or no-longer-visible entries cannot leave unsent commands.
             gameControlRequests.removeIf(request -> {
                 int n=request[12]&255;

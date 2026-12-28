@@ -38,6 +38,24 @@ public partial class MainWindow
         var wav = new Button { Content = UiLocale.Text("Load stereo WAV") };
         var cue = new Button { Content = UiLocale.Text("Replay cue") };
         var repeat = new Button { Content=UiLocale.Text("Repeat last input"), IsEnabled=false };
+        var directPulse = new Button { Content = UiLocale.Text("Test carrier pulse") };
+        var spatialPulse = new Button { Content = UiLocale.Text("Test spatial pulse") };
+        var carrier = new ComboBox { ItemsSource = new[]{"45 Hz", "80 Hz", "120 Hz", "160 Hz", "200 Hz"},
+            SelectedIndex = 2, HorizontalAlignment = HorizontalAlignment.Stretch };
+        var grip = new ComboBox { ItemsSource = new[]{"Left", "Both", "Right"}.Select(UiLocale.Text).ToArray(),
+            SelectedIndex = 1, HorizontalAlignment = HorizontalAlignment.Stretch };
+        Avalonia.Automation.AutomationProperties.SetName(carrier, "Diagnostic carrier frequency");
+        Avalonia.Automation.AutomationProperties.SetName(grip, "Diagnostic grip direction");
+        bool lastDirect = false;
+        var checkedRenderers = new HashSet<int>();
+        var firstUse = Copy("");
+        void SyncCheck()
+        {
+            firstUse.Text = checkedRenderers.Contains(renderer.SelectedIndex)
+                ? UiLocale.Text("Spatial pulse checked in this session. This is digital verification, not physical calibration.")
+                : UiLocale.Text("Optional first-use check for this renderer: test a spatial pulse before playback. Default profile behavior is unchanged if skipped.");
+        }
+        renderer.SelectionChanged += (_, _) => SyncCheck(); SyncCheck();
         short[]? lastInput=null; double? lastProjection=null;
         var pan = new Slider { Minimum = -1, Maximum = 1, Value = 0 };
         Avalonia.Automation.AutomationProperties.SetName(pan,"Cue projection, left to right");
@@ -69,8 +87,8 @@ public partial class MainWindow
         CancellationTokenSource? stop = null;
         window.Closed += (_, _) => stop?.Cancel();
         cancel.Click += (_, _) => stop?.Cancel();
-        Control[] sources = [motion, cue, wav, renderer, output, level, hz, sweep, second, pan];
-        async Task Run(bool import, bool replay = false, bool repeatInput=false)
+        Control[] sources = [motion, cue, wav, renderer, output, level, hz, sweep, second, pan, directPulse, spatialPulse, carrier, grip];
+        async Task Run(bool import, bool replay = false, bool repeatInput=false, bool carrierTest=false, bool spatialTest=false)
         {
             if (stop != null) return;
             using var session = new CancellationTokenSource();
@@ -91,10 +109,17 @@ public partial class MainWindow
                 var p = selected with { Strength = level.Value / 100 };
                 short[] data;
                 double? projection = replay ? pan.Value : null;
+                bool direct = carrierTest;
+                if (repeatInput) direct=lastDirect;
                 if(repeatInput)
                 {
                     data=lastInput??throw new InvalidOperationException("Run or import an input first.");
                     projection=lastProjection;
+                }
+                else if (carrierTest || spatialTest)
+                {
+                    double frequency = carrierTest ? new[]{45d,80,120,160,200}[Math.Max(0,carrier.SelectedIndex)] : SourceHz();
+                    data = DiagnosticLab.CalibrationPulse(frequency, carrierTest ? level.Value / 100 : .5, grip.SelectedIndex - 1);
                 }
                 else if (replay) data = new short[48000 * 6];
                 else if (import)
@@ -104,8 +129,11 @@ public partial class MainWindow
                     data = await Task.Run(() => DiagnosticLab.Wave(file));
                 }
                 else data = DiagnosticLab.Motion(sweep.IsChecked == true ? 0 : SourceHz(), second.IsChecked == true, fullSweep: true);
-                lastInput=data;lastProjection=projection;
-                var result = await Task.Run(() => DiagnosticLab.Render(p, data, projection, session.Token));
+                lastInput=data;lastProjection=projection; lastDirect=direct;
+                status.Text = UiLocale.Text(direct ? "Preparing bounded carrier pulse…" : "Rendering input…");
+                var result = direct
+                    ? (Output:data, Summary:$"Direct carrier PCM · L {DiagnosticLab.Peaks(data).Left} R {DiagnosticLab.Peaks(data).Right} · renderer bypassed")
+                    : await Task.Run(() => DiagnosticLab.Render(p, data, projection, session.Token));
                 session.Token.ThrowIfCancellationRequested();
                 int cursor = 0;
                 void Display(int end, string caption)
@@ -135,6 +163,7 @@ public partial class MainWindow
                         await Task.Delay(40, session.Token);
                         Display((int)Math.Min(result.Output.Length, watch.ElapsedMilliseconds * 96), "Preview PCM");
                     }
+                    if (spatialTest) { checkedRenderers.Add(renderer.SelectedIndex); SyncCheck(); }
                     return;
                 }
                 if (localOutput!=null || activeGameCount!=0 || playGate.Profiling)
@@ -162,6 +191,7 @@ public partial class MainWindow
                     Display(System.Threading.Volatile.Read(ref queued), "Queued PCM");
                 }
                 await playback;
+                if (spatialTest) { checkedRenderers.Add(renderer.SelectedIndex); SyncCheck(); }
                 status.Text = "PCM submitted · "+result.Summary+(output.SelectedIndex==2?$" · reported phone renderer: {WirelessPanel.ActiveMobileRenderer??"unknown"}; physical response requires grip test.":"");
             }
             catch (OperationCanceledException) { status.Text = "Stopped"; }
@@ -184,6 +214,8 @@ public partial class MainWindow
         cue.Click += async (_, _) => await Run(false, true);
         wav.Click += async (_, _) => await Run(true);
         repeat.Click += async (_,_)=>await Run(false,repeatInput:true);
+        directPulse.Click += async (_, _) => await Run(false, carrierTest:true);
+        spatialPulse.Click += async (_, _) => await Run(false, spatialTest:true);
         motion.Classes.Add("primary");
         Grid Channels(ProgressBar l, ProgressBar r)
         {
@@ -207,6 +239,11 @@ public partial class MainWindow
                 Copy("Bars · −60 to 0 dBFS     /     Values · PCM16 peaks"), status),
             new WrapPanel { Children = { motion, wav, cue, repeat } },
             Card(Heading(UiLocale.Text("Compare renderers")), renderer, Copy(UiLocale.Text("Output destination")), output, strengthLabel, level),
+            Card(Heading(UiLocale.Text("Calibration pulses")), firstUse,
+                Copy(UiLocale.Text("One short pulse, then silence. Carrier tests bypass spatial rendering to isolate the selected output path; spatial tests use the source frequency in Motion and replay and the selected renderer.")),
+                Copy(UiLocale.Text("Carrier frequency")), carrier, Copy(UiLocale.Text("Grip")), grip,
+                new WrapPanel { Children = { directPulse, spatialPulse } },
+                Copy(UiLocale.Text("Strength is bounded to 50%. Preview measures digital PCM only. Playback is optional and requires the existing safe output route; motor response and perceived strength must be verified separately."))),
             Card(Heading(UiLocale.Text("Motion and replay")), label, hz, sweep, second, Copy(UiLocale.Text("Cue projection · left to right (V2)")), pan)
         } };
         window.Content = new DockPanel { Children = { header, new ScrollViewer { Content = body } } };
