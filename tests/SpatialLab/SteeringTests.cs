@@ -7,6 +7,10 @@ static class SteeringTests
     {
         void Require(bool valid, string what) { if (!valid) throw new Exception(what); }
         var p = SpatialProfile.Universal;
+        var rightCue = DiagnosticLab.Render(p, new short[480 * 20], 1);
+        var peaks = DiagnosticLab.Peaks(rightCue.Output);
+        Require(peaks.Left == 0 && peaks.Right > 0, "Lab event should drive the right channel only");
+        Require(DiagnosticLab.Peaks([short.MinValue, 1]) == (32768, 1), "Meter signed range");
         var route = p.Graph!.Routes[0];
         foreach (var bad in new[]{route with{Voice=99},route with{Source=(SourceBand)80},route with{Minimum=double.NaN},
                 route with{Match=Sound.Music},route with{EventId="dig"},route with{AttackMs=0}})

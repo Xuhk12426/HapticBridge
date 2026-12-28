@@ -42,8 +42,22 @@ public static class DiagnosticLab
         }
         return data;
     }
-    public static (short[] Output, string Summary) Render(SpatialProfile profile, short[] source)
+    public static (int Left, int Right) Peaks(ReadOnlySpan<short> samples)
     {
+        int l = 0, r = 0;
+        for (int i = 0; i + 1 < samples.Length; i += 2)
+        {
+            l = Math.Max(l, Math.Abs((int)samples[i]));
+            r = Math.Max(r, Math.Abs((int)samples[i + 1]));
+        }
+        return (l, r);
+    }
+
+    public static (short[] Output, string Summary) Render(SpatialProfile profile, short[] source,
+        double? cuePan = null, CancellationToken stop = default)
+    {
+        if (source.Length < 480 || source.Length % 2 != 0 || cuePan is double pan && !(pan >= -1 && pan <= 1))
+            throw new InvalidDataException("Expected complete stereo frames and a valid cue projection.");
         var engine = new SpatialEngine(profile);
         short[] output = new short[source.Length];
         int left = 0, right = 0, limits = 0;
@@ -53,7 +67,10 @@ public static class DiagnosticLab
         for (int i = 0; i < blocks; i++)
         {
             var block = output.AsSpan(i * 480, 480);
-            confidence += engine.Render(source.AsSpan(i * 480, 480), block).Confidence;
+            stop.ThrowIfCancellationRequested();
+            Emitter[] events = cuePan.HasValue && i % 100 == 0
+                ? [new("cue", i + 1, Phase.Start, i * 5, Sound.Impact, cuePan, 1, .45, "Lab")] : [];
+            confidence += engine.Render(source.AsSpan(i * 480, 480), block, events, i * 5).Confidence;
             for (int j = 0; j < 480; j += 2)
             {
                 int a = Math.Abs((int)block[j]), b = Math.Abs((int)block[j + 1]);

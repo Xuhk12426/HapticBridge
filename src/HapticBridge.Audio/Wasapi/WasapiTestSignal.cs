@@ -60,7 +60,7 @@ public static partial class WasapiTestSignal
 
     private delegate int FillSignal(Span<byte> buffer);
 
-    private static Task<int> PlayAsync(string endpointId, Func<WasapiMixFormat, byte[]> build, CancellationToken stop) =>
+    private static Task<int> PlayAsync(string endpointId, Func<WasapiMixFormat, byte[]> build, CancellationToken stop, Action<int>? queuedFrames = null) =>
         PlaySignalAsync(endpointId, format =>
         {
             var samples = build(format);
@@ -70,6 +70,7 @@ public static partial class WasapiTestSignal
                 int count = Math.Min(buffer.Length, samples.Length - offset);
                 samples.AsSpan(offset, count).CopyTo(buffer);
                 offset += count;
+                queuedFrames?.Invoke(offset / format.BlockAlign);
                 return count / format.BlockAlign;
             };
         }, stop);

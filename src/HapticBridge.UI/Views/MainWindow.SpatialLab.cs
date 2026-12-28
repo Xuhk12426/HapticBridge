@@ -23,11 +23,16 @@ public partial class MainWindow
         hz.ValueChanged += (_, _) => Sync(); level.ValueChanged += (_, _) => Sync(); Sync();
         var motion = new Button { Content = "Run motion" };
         var wav = new Button { Content = "Load stereo WAV" };
+        var cue = new Button { Content = "Replay cue" };
+        var pan = new Slider { Minimum = -1, Maximum = 1, Value = 0 };
+        var left = new ProgressBar { Maximum = 16000, Height = 10 };
+        var right = new ProgressBar { Maximum = 16000, Height = 10 };
+        var meters = new TextBlock { Text = "Rendered PCM peaks · left / right" };
         var cancel = new Button { Content = "Stop" };
         CancellationTokenSource? stop = null;
         window.Closed += (_, _) => stop?.Cancel();
         cancel.Click += (_, _) => stop?.Cancel();
-        async Task Run(bool import)
+        async Task Run(bool import, bool replay = false)
         {
             if (stop != null) return;
             using var session = new CancellationTokenSource();
@@ -36,22 +41,52 @@ public partial class MainWindow
             {
                 var p = (baseline.IsChecked == true ? SpatialProfile.Default : profile) with { Strength = level.Value / 100 };
                 short[] data;
-                if (import)
+                double? projection = replay ? pan.Value : null;
+                if (replay) data = new short[48000 * 6];
+                else if (import)
                 {
                     var file = (await window.StorageProvider.OpenFilePickerAsync(new() { Title = "PCM16 48 kHz stereo WAV" })).FirstOrDefault()?.TryGetLocalPath();
                     if (file == null) return;
                     data = await Task.Run(() => DiagnosticLab.Wave(file));
                 }
                 else data = DiagnosticLab.Motion(sweep.IsChecked == true ? 0 : hz.Value, second.IsChecked == true);
-                var result = await Task.Run(() => DiagnosticLab.Render(p, data));
+                var result = await Task.Run(() => DiagnosticLab.Render(p, data, projection, session.Token));
+                session.Token.ThrowIfCancellationRequested();
+                int cursor = 0;
+                void Display(int end, string caption)
+                {
+                    int from = Math.Min(cursor, end);
+                    var peaks = DiagnosticLab.Peaks(result.Output.AsSpan(from, end - from));
+                    cursor = end;
+                    left.Value = peaks.Left;
+                    right.Value = peaks.Right;
+                    meters.Text = $"{caption} · L {peaks.Left} / R {peaks.Right}";
+                }
                 status.Text = "Simulated · " + result.Summary;
-                if (output.IsChecked != true) return;
+                if (output.IsChecked != true)
+                {
+                    var watch = System.Diagnostics.Stopwatch.StartNew();
+                    while (cursor < result.Output.Length)
+                    {
+                        await Task.Delay(40, session.Token);
+                        Display((int)Math.Min(result.Output.Length, watch.ElapsedMilliseconds * 96), "Preview PCM");
+                    }
+                    return;
+                }
                 if (localOutput != null || WirelessPanel.RemoteActive) throw new InvalidOperationException("Stop game and wireless output first.");
                 using var lease = WirelessPanel.Ownership?.TryAcquire(ControllerMode.NativeDualSense)
                     ?? throw new InvalidOperationException("Controller busy");
                 var endpoint = new WindowsAudioEndpointService().GetAllRenderEndpoints().Single(x => x.IsActive && x.EndpointType == AudioEndpointType.VirtualDualSense);
                 status.Text = "Sending PCM · " + result.Summary;
-                await WasapiTestSignal.PlaySpatialAsync(endpoint.Id, result.Output, session.Token);
+                int queued = 0;
+                var playback = WasapiTestSignal.PlaySpatialAsync(endpoint.Id, result.Output, session.Token,
+                    frames => System.Threading.Volatile.Write(ref queued, frames * 2));
+                while (!playback.IsCompleted)
+                {
+                    await Task.WhenAny(playback, Task.Delay(40));
+                    Display(System.Threading.Volatile.Read(ref queued), "Queued PCM");
+                }
+                await playback;
                 status.Text = "Sent · " + result.Summary;
             }
             catch (OperationCanceledException) { status.Text = "Stopped"; }
@@ -59,6 +94,7 @@ public partial class MainWindow
             finally { stop = null; }
         }
         motion.Click += async (_, _) => await Run(false);
+        cue.Click += async (_, _) => await Run(false, true);
         wav.Click += async (_, _) => await Run(true);
         window.Content = new ScrollViewer
         {
@@ -67,7 +103,9 @@ public partial class MainWindow
                 Margin = new Thickness(18),
                 Spacing = 8,
                 Children ={
-            label,hz,level,sweep,second,baseline,output,new WrapPanel{Children={motion,wav,cancel}},status}
+            label,hz,level,sweep,second,baseline,output,
+            new TextBlock{Text="Cue projection · left to right (v2 cue route)"},pan,
+            new WrapPanel{Children={motion,wav,cue,cancel}},meters,left,right,status}
             }
         };
         await window.ShowDialog(owner);

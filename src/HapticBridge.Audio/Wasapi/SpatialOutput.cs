@@ -7,14 +7,14 @@ namespace HapticBridge.Audio.Wasapi;
 
 public static partial class WasapiTestSignal
 {
-    public static Task<int> PlaySpatialAsync(string endpointId, short[] samples, CancellationToken stop) =>
+    public static Task<int> PlaySpatialAsync(string endpointId, short[] samples, CancellationToken stop, Action<int>? queuedFrames = null) =>
         PlayAsync(endpointId, format =>
         {
             HapticChannelMap.ValidateSource(format);
             var result = new byte[samples.Length / 2 * format.BlockAlign];
             WriteRear(samples, result, format);
             return result;
-        }, stop);
+        }, stop, queuedFrames);
 
     internal static void WriteRear(ReadOnlySpan<short> source, Span<byte> output, WasapiMixFormat format)
     {
