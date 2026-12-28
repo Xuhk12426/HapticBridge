@@ -212,6 +212,14 @@ public final class MainActivity extends androidx.activity.ComponentActivity impl
 
     ControllerReports reports() { return StreamingService.controllerReports; }
 
+    boolean gameHapticsChannelReady() {
+        return StreamingService.running && reports().gameControlProtocolSupported();
+    }
+
+    boolean setRemoteGameHaptics(String gameId, int strength, boolean spatial) {
+        return gameHapticsChannelReady() && reports().requestGameControl(gameId, strength, spatial);
+    }
+
 
     boolean canChangeSensa() {
         return !switchingMode && !startingService && !preparing && !usb.session.status().busy && (!StreamingService.running || usb.attached() == null);

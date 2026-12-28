@@ -24,7 +24,8 @@ internal static class WirelessControllerReader
     internal static async Task RunAsync(Stream stream, Action<WirelessControllerState> apply, CancellationToken stop,
         bool companion = false, Action? firstReport = null, WirelessLatency? latency = null, WirelessClock sync = default,
         Action<WirelessControllerMetadata>? metadata = null,
-        Action<WirelessAssociationRequest>? associationRequest = null, bool associationProtocol = false, Action<byte[]>? mobileEvent = null)
+        Action<WirelessAssociationRequest>? associationRequest = null, bool associationProtocol = false, Action<byte[]>? mobileEvent = null,
+        bool gameControlProtocol = false, Action<WirelessGameControlRequest>? gameControlRequest = null)
     {
         int payload = companion ? 42 : 20;
         byte[] frame = new byte[payload + (latency is null ? 0 : 1)];
@@ -44,7 +45,8 @@ internal static class WirelessControllerReader
                 deadline.CancelAfter(350);
                 await stream.ReadExactlyAsync(frame, deadline.Token).ConfigureAwait(false);
                 long received = latency is null ? 0 : await ReadTelemetryAsync(stream, frame[payload],
-                    extension, latency, deadline.Token, metadata is not null, associationProtocol, mobileEvent is not null).ConfigureAwait(false);
+                    extension, latency, deadline.Token, metadata is not null, associationProtocol,
+                    mobileEvent is not null, gameControlProtocol).ConfigureAwait(false);
                 WirelessControllerMetadata? snapshot = null;
                 if (metadata is not null && (frame[payload] & 32) != 0)
                     snapshot = await ReadMetadataAsync(stream, metadataLength, metadataBuffer, deadline.Token).ConfigureAwait(false);
@@ -57,6 +59,9 @@ internal static class WirelessControllerReader
                     await stream.ReadExactlyAsync(entry, deadline.Token).ConfigureAwait(false);
                     mobileEvent(entry);
                 }
+                WirelessGameControlRequest? gameControl = null;
+                if (gameControlProtocol && (frame[payload] & WirelessGameControl.Flag) != 0)
+                    gameControl = await ReadGameControlRequestAsync(stream, deadline.Token).ConfigureAwait(false);
                 // Receipt aggregation is local processing, outside the network deadline.
                 deadline.CancelAfter(Timeout.Infinite);
                 if (received != 0) latency!.CaptureHaptic(extension, sync);
@@ -95,6 +100,7 @@ internal static class WirelessControllerReader
                         throw new IOException("Wireless controller reports remained stale.");
                     if (snapshot is not null) metadata!(snapshot);
                     if (request is not null) associationRequest!(request);
+                    if (gameControl is not null) gameControlRequest!(gameControl);
                     continue;
                 }
                 staleSince = null;
@@ -109,6 +115,7 @@ internal static class WirelessControllerReader
                 apply(state);
                 if (snapshot is not null) metadata!(snapshot);
                 if (request is not null) associationRequest!(request);
+                if (gameControl is not null) gameControlRequest!(gameControl);
             }
         }
         catch (OperationCanceledException) when (!stop.IsCancellationRequested)
@@ -163,10 +170,24 @@ internal static class WirelessControllerReader
         catch (InvalidDataException error) { throw new IOException(error.Message, error); }
     }
 
-    private static async ValueTask<long> ReadTelemetryAsync(Stream stream, byte flags, byte[] extension,
-        WirelessLatency latency, CancellationToken stop, bool metadata = false, bool association = false, bool events = false)
+    private static async ValueTask<WirelessGameControlRequest> ReadGameControlRequestAsync(Stream stream, CancellationToken stop)
     {
-        int allowed = events ? 255 : association ? 127 : metadata ? 63 : 31;
+        byte[] prefix = new byte[13];
+        await stream.ReadExactlyAsync(prefix, stop).ConfigureAwait(false);
+        int idLength = prefix[12];
+        if (idLength is < 1 or > 80) throw new IOException("Invalid companion game ID length.");
+        byte[] payload = new byte[23 + idLength];
+        prefix.CopyTo(payload, 0);
+        await stream.ReadExactlyAsync(payload.AsMemory(13), stop).ConfigureAwait(false);
+        try { return WirelessGameControl.Parse(payload); }
+        catch (InvalidDataException error) { throw new IOException(error.Message, error); }
+    }
+
+    private static async ValueTask<long> ReadTelemetryAsync(Stream stream, byte flags, byte[] extension,
+        WirelessLatency latency, CancellationToken stop, bool metadata = false, bool association = false,
+        bool events = false, bool gameControl = false)
+    {
+        int allowed = events ? 255 : association || gameControl ? 127 : metadata ? 63 : 31;
         if ((flags & ~allowed) != 0) throw new IOException("Invalid Mobile latency flags.");
         Volatile.Write(ref latency.Remote, flags & 3);
         Volatile.Write(ref latency.Profile, (flags >> 3) & 3);

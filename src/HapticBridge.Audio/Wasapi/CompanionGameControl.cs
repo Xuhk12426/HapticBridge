@@ -1,4 +1,6 @@
 using System.Text.RegularExpressions;
+using System.Buffers.Binary;
+using System.Text;
 
 namespace HapticBridge.Audio.Wasapi;
 
@@ -9,7 +11,8 @@ namespace HapticBridge.Audio.Wasapi;
 /// </summary>
 public static class CompanionGameControl
 {
-    public sealed record Update(string DeviceId, string GameId, double Strength, bool UniversalSpatial, long Revision);
+    public sealed record Entry(string Id, string Title, string Status, bool LaunchEnabled);
+    public sealed record Update(string DeviceId, string GameId, double Strength, bool UniversalSpatial, long Revision, bool Launch = false);
 
     /// <summary>Raised on the caller's thread after validation. Handlers should marshal to their UI thread.</summary>
     public static event Action<Update>? Changed;
@@ -18,15 +21,52 @@ public static class CompanionGameControl
     /// device identity established by the TLS pairing handshake and enforce the per-device opt-in.</summary>
     public static Func<Update, bool>? Apply { get; set; }
 
+    /// <summary>Desktop-owned opt-in. An authenticated peer remains denied while this delegate is unset or returns false.</summary>
+    public static Func<string, bool>? IsEnabledForDevice { get; set; }
+
+    /// <summary>Desktop-owned allow-listed library snapshot for this paired device.</summary>
+    public static Func<string, IReadOnlyList<Entry>>? GetCatalogForDevice { get; set; }
+
+    internal static byte[] CatalogFrame(string deviceId)
+    {
+        IReadOnlyList<Entry> source = IsEnabledForDevice?.Invoke(deviceId) == true
+            ? GetCatalogForDevice?.Invoke(deviceId) ?? [] : [];
+        var bounded = source.Take(48).Where(entry =>
+            entry is not null && Regex.IsMatch(entry.Id ?? "", @"\A[a-zA-Z0-9_-]{1,80}\z"))
+            .Select(entry => new Entry(entry.Id, SafeText(entry.Title, 96), SafeText(entry.Status, 96), entry.LaunchEnabled))
+            .GroupBy(entry => entry.Id, StringComparer.Ordinal).Select(group => group.First()).ToArray();
+        using var content = new MemoryStream();
+        content.WriteByte(0);
+        byte count = 0;
+        foreach (Entry entry in bounded)
+        {
+            byte[] id = Encoding.UTF8.GetBytes(entry.Id), title = Encoding.UTF8.GetBytes(entry.Title), status = Encoding.UTF8.GetBytes(entry.Status);
+            int size = 4 + id.Length + title.Length + status.Length;
+            if (content.Length + size > 958 || count == 48) break;
+            content.WriteByte(checked((byte)id.Length)); content.WriteByte(checked((byte)title.Length));
+            content.WriteByte(checked((byte)status.Length)); content.WriteByte(entry.LaunchEnabled ? (byte)1 : (byte)0);
+            content.Write(id); content.Write(title); content.Write(status); count++;
+        }
+        byte[] encoded = content.ToArray(); encoded[0] = count;
+        byte[] frame = new byte[977];
+        BinaryPrimitives.WriteInt64BigEndian(frame, -9);
+        BinaryPrimitives.WriteUInt16BigEndian(frame.AsSpan(16), checked((ushort)encoded.Length));
+        encoded.CopyTo(frame, 18);
+        return frame;
+    }
+
+    private static string SafeText(string value, int limit) => new((value ?? "").Where(c => !char.IsControl(c)).Take(limit).ToArray());
+
     /// <summary>Call from a transport only after its own authentication and opt-in checks.</summary>
     public static bool TryApplyAuthenticated(string deviceId, string gameId, double strength,
-        bool universalSpatial, long revision)
+        bool universalSpatial, long revision, bool launch = false)
     {
         if (string.IsNullOrWhiteSpace(deviceId) || deviceId.Length > 128 || gameId is null ||
             !Regex.IsMatch(gameId, @"\A[a-z0-9A-F-]{1,80}\z") ||
             !double.IsFinite(strength) || strength is < 0 or > 1 || revision < 0)
             return false;
-        var update = new Update(deviceId, gameId, strength, universalSpatial, revision);
+        if (IsEnabledForDevice?.Invoke(deviceId) != true) return false;
+        var update = new Update(deviceId, gameId, strength, universalSpatial, revision, launch);
         var apply = Apply;
         if (apply is null || !apply(update)) return false;
         Changed?.Invoke(update);

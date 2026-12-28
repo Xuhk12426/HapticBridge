@@ -38,6 +38,7 @@ public final class WirelessReceiver implements AutoCloseable {
     private static final String CONTROLLER_PROTOCOL = "hb-controller-1";
     private static final String CONTROLLER_METADATA_PROTOCOL = "hb-controller-2";
     private static final String CONTROLLER_ASSOCIATION_PROTOCOL = "hb-controller-3";
+    private static final String GAME_CONTROL_PROTOCOL = "hb-controller-8";
     javax.net.SocketFactory socketFactory = javax.net.SocketFactory.getDefault();
     private boolean durableEvents;
     java.util.function.Consumer<byte[]> directOffer = ignored -> {};
@@ -181,7 +182,7 @@ public final class WirelessReceiver implements AutoCloseable {
                 if (latency != null) {
                     javax.net.ssl.SSLParameters parameters = tls.getSSLParameters();
                     parameters.setApplicationProtocols(requestControllerDiagnostics
-                            ? new String[]{"hb-controller-7", "hb-controller-6", "hb-controller-5", "hb-controller-4", CONTROLLER_ASSOCIATION_PROTOCOL, CONTROLLER_METADATA_PROTOCOL, CONTROLLER_PROTOCOL, LiveLatency.PROTOCOL}
+                            ? new String[]{GAME_CONTROL_PROTOCOL, "hb-controller-7", "hb-controller-6", "hb-controller-5", "hb-controller-4", CONTROLLER_ASSOCIATION_PROTOCOL, CONTROLLER_METADATA_PROTOCOL, CONTROLLER_PROTOCOL, LiveLatency.PROTOCOL}
                             : new String[]{CONTROLLER_METADATA_PROTOCOL, LiveLatency.PROTOCOL});
                     tls.setSSLParameters(parameters);
                 }
@@ -198,18 +199,21 @@ public final class WirelessReceiver implements AutoCloseable {
                 tls.getOutputStream().flush();
                 stage("Windows authorization");
                 DataInputStream input = new DataInputStream(tls.getInputStream());
-                routeProbeSupported = "hb-controller-7".equals(tls.getApplicationProtocol());
-                boolean structuredEvents = routeProbeSupported || "hb-controller-6".equals(tls.getApplicationProtocol());
+                routeProbeSupported = gameControlAlpn || "hb-controller-7".equals(tls.getApplicationProtocol());
+                boolean gameControlAlpn = GAME_CONTROL_PROTOCOL.equals(tls.getApplicationProtocol());
+                boolean structuredEvents = gameControlAlpn || routeProbeSupported || "hb-controller-6".equals(tls.getApplicationProtocol());
                 boolean events = structuredEvents || "hb-controller-4".equals(tls.getApplicationProtocol()) ||
                         "hb-controller-5".equals(tls.getApplicationProtocol());
                 durableEvents = structuredEvents || "hb-controller-5".equals(tls.getApplicationProtocol());
-                boolean associationAlpn = events || CONTROLLER_ASSOCIATION_PROTOCOL.equals(tls.getApplicationProtocol());
+                boolean associationAlpn = gameControlAlpn || events || CONTROLLER_ASSOCIATION_PROTOCOL.equals(tls.getApplicationProtocol());
+                boolean gameControlReady = gameControlAlpn;
                 controllerMetadataSupported = associationAlpn || CONTROLLER_METADATA_PROTOCOL.equals(tls.getApplicationProtocol());
                 controllerDiagnostics = controllerMetadataSupported || CONTROLLER_PROTOCOL.equals(tls.getApplicationProtocol());
                 int version = readVersion(input, reports != null, controllerDiagnostics, associationAlpn);
                 boolean associationReady = associationAlpn && version == 0x48423036 && reports != null;
                 companionReports = reports;
                 if (reports != null) reports.setAssociationProtocolSupported(associationReady);
+                if (reports != null) reports.setGameControlProtocolSupported(gameControlReady && version == 0x48423036);
                 associationSupported = associationReady;
                 LiveLatency timing = latency != null &&
                         (controllerDiagnostics || LiveLatency.PROTOCOL.equals(tls.getApplicationProtocol())) ? latency : null;
@@ -378,6 +382,10 @@ public final class WirelessReceiver implements AutoCloseable {
             if (sequence == -8 && companion != null && durableEvents) {
                 java.nio.ByteBuffer ack = java.nio.ByteBuffer.wrap(payload);
                 SessionEvents.acknowledge(ack.getLong(), ack.getLong());
+                continue;
+            }
+            if (sequence == -9 && companion != null && companion.gameControlProtocolSupported()) {
+                companion.acceptGameCatalog(payload);
                 continue;
             }
             if (sequence == -7 && companion != null && companion.eventProtocol) {

@@ -8,6 +8,13 @@ import java.util.ArrayDeque;
 
 /** Complete state snapshots. Preserve digital transitions and coalesce pending analog movement. */
 final class ControllerReports {
+    static final class GameEntry {
+        final String id, title, status;
+        final boolean launchEnabled;
+        GameEntry(String id, String title, String status, boolean launchEnabled) {
+            this.id=id; this.title=title; this.status=status; this.launchEnabled=launchEnabled;
+        }
+    }
     static final class Contact {
         final int id, x, y;
         Contact(int id, int x, int y) { this.id = id; this.x = x; this.y = y; }
@@ -75,6 +82,10 @@ final class ControllerReports {
     private boolean sending, overflow;
     private boolean associationProtocolSupported;
     private AssociationTransfer.Transfer associationTransfer;
+    private byte[] gameControlRequest;
+    private long gameControlRevision;
+    private boolean gameControlProtocolSupported;
+    private volatile java.util.List<GameEntry> gameCatalog = java.util.Collections.emptyList();
     private final ArrayDeque<String> canceledAssociationIds = new ArrayDeque<>();
     volatile String status = "Input disconnected";
     private volatile MotionDelivery motionDelivery;
@@ -93,6 +104,60 @@ final class ControllerReports {
 
     synchronized void setAssociationProtocolSupported(boolean supported) {
         associationProtocolSupported = supported;
+    }
+
+    synchronized void setGameControlProtocolSupported(boolean supported) {
+        gameControlProtocolSupported = supported;
+        if (!supported) gameControlRequest = null;
+        notifyAll();
+    }
+
+    synchronized boolean gameControlProtocolSupported() { return gameControlProtocolSupported; }
+
+    java.util.List<GameEntry> gameCatalog() { return gameCatalog; }
+
+    void acceptGameCatalog(byte[] payload) throws IOException {
+        int length = (payload[0] & 255) << 8 | payload[1] & 255;
+        if (length < 1 || length > 958) throw new IOException("Windows game catalog is oversized.");
+        try {
+            java.nio.ByteBuffer input = java.nio.ByteBuffer.wrap(payload, 2, length);
+            int count = input.get() & 255;
+            if (count > 48) throw new IOException("Windows game catalog has too many entries.");
+            java.util.ArrayList<GameEntry> next = new java.util.ArrayList<>(count);
+            java.util.HashSet<String> seen = new java.util.HashSet<>();
+            for (int i=0; i<count; i++) {
+                int idLength=input.get()&255, titleLength=input.get()&255, statusLength=input.get()&255;
+                int flags=input.get()&255;
+                if (idLength<1 || idLength>80 || titleLength>96 || statusLength>96 || flags>1 ||
+                        input.remaining()<idLength+titleLength+statusLength) throw new IOException("Invalid Windows game catalog entry length.");
+                byte[] idBytes=new byte[idLength], titleBytes=new byte[titleLength], statusBytes=new byte[statusLength];
+                input.get(idBytes).get(titleBytes).get(statusBytes);
+                String id=new String(idBytes,java.nio.charset.StandardCharsets.UTF_8);
+                String title=new String(titleBytes,java.nio.charset.StandardCharsets.UTF_8);
+                String status=new String(statusBytes,java.nio.charset.StandardCharsets.UTF_8);
+                if (!id.matches("[a-zA-Z0-9_-]{1,80}") || title.length()>96 || status.length()>96 || !seen.add(id))
+                    throw new IOException("Invalid Windows game catalog entry.");
+                next.add(new GameEntry(id,title,status,flags==1));
+            }
+            if (input.hasRemaining()) throw new IOException("Trailing bytes in Windows game catalog.");
+            gameCatalog = java.util.Collections.unmodifiableList(next);
+        } catch (java.nio.BufferUnderflowException error) { throw new IOException("Truncated Windows game catalog.", error); }
+    }
+
+    synchronized boolean requestGameControl(String gameId, int strength, boolean spatial) {
+        return requestGameControl(gameId, strength, spatial, false);
+    }
+
+    synchronized boolean requestGameControl(String gameId, int strength, boolean spatial, boolean launch) {
+        if (!gameControlProtocolSupported || gameId == null ||
+                !gameId.matches("[a-zA-Z0-9_-]{1,80}") || strength < 0 || strength > 100) return false;
+        byte[] id = gameId.getBytes(java.nio.charset.StandardCharsets.UTF_8);
+        java.nio.ByteBuffer frame = java.nio.ByteBuffer.allocate(23 + id.length).order(java.nio.ByteOrder.BIG_ENDIAN);
+        frame.put("HBG1".getBytes(java.nio.charset.StandardCharsets.US_ASCII)).putLong(++gameControlRevision)
+                .put((byte)id.length).put(id).put((byte)(launch ? 1 : 0)).putDouble(strength / 100.0).put((byte)(spatial ? 1 : 0));
+        gameControlRequest = frame.array();
+        notifyAll();
+        return true;
     }
 
     void acceptAssociationResponse(byte[] payload) throws IOException {
@@ -127,6 +192,12 @@ final class ControllerReports {
 
     private synchronized byte[] associationRequestForReport() {
         return associationTransfer == null ? null : associationTransfer.requestForReport();
+    }
+
+    private synchronized byte[] gameControlRequestForReport() {
+        byte[] current = gameControlRequest;
+        gameControlRequest = null;
+        return current;
     }
 
     static final class MotionDelivery {
@@ -336,7 +407,7 @@ final class ControllerReports {
         try {
             int payload = companion ? 42 : 20;
             java.nio.ByteBuffer report = java.nio.ByteBuffer.allocate(payload + (timing == null ? 0 :
-                    1 + LiveLatency.BYTES + 514 + 2 + AssociationTransfer.REQUEST_BYTES + 25));
+                    1 + LiveLatency.BYTES + 514 + 2 + AssociationTransfer.REQUEST_BYTES + 25 + 96));
             byte[] previousMetadata = null;
             for (int sequence = 0; !Thread.currentThread().isInterrupted(); sequence++) {
                 Pending pending = next(sequence == 0);
@@ -367,6 +438,11 @@ final class ControllerReports {
                     if (associationRequest != null) {
                         report.put(payload, (byte)(report.get(payload) | AssociationTransfer.REQUEST_FLAG));
                         report.putShort((short)associationRequest.length).put(associationRequest);
+                    }
+                    byte[] gameControl = gameControlRequestForReport();
+                    if (gameControl != null) {
+                        report.put(payload, (byte)(report.get(payload) | 64));
+                        report.put(gameControl);
                     }
                     if (eventProtocol && companion && (SessionEvents.finishing() || (written & 15) == 0)) {
                         byte[] event = SessionEvents.next(SessionEvents.structured);

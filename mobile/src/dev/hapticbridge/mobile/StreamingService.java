@@ -289,6 +289,8 @@ public final class StreamingService extends Service {
                     current.setStrength(strength);
                     current.setGripStrength(leftStrength, rightStrength);
                     WirelessReceiver network = new WirelessReceiver();
+                    network.requestControllerDiagnostics = getSharedPreferences("appearance_and_features", MODE_PRIVATE)
+                            .getBoolean("remoteGameHapticsOptIn", false);
                     String target = direct.target(network);
                     network.directOffer = data -> direct.offer(network, data);
                     network.remoteStop = () -> {
