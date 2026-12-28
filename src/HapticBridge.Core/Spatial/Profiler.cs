@@ -36,7 +36,8 @@ public static class Validation
     }
 }
 
-public sealed record Decision(string Build, SpatialProfile Candidate, string Feedback, int Revisions, string[]? Signatures = null);
+public sealed record Decision(string Build, SpatialProfile Candidate, string Feedback, int Revisions, string[]? Signatures = null, string? StartingProfile = null);
+public sealed record PendingProfileCommit(string Build, string StartingProfile, Decision Decision, Dictionary<string, string> Receipts);
 public sealed class Profiler(string root, Game game, string package, Action<string> progress, Func<IProfilerWorker>? workerFactory = null, Capabilities? capabilities = null)
 {
     private static string Skill(string name)
@@ -67,20 +68,54 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
                 string? tag = ext switch
                 {
                     ".bank" or ".bnk" or ".wav" or ".ogg" or ".wem" => ext,
-                    ".dll" when name.StartsWith("fmod") => "FMOD library",
-                    ".dll" when name.Contains("openal") => "OpenAL library",
+                    ".dll" or ".so" when name.Contains("fmod") => "FMOD library hint",
+                    ".dll" or ".so" when name.Contains("wwise") || name.Contains("aksoundengine") => "Wwise library hint",
+                    ".dll" or ".so" when name.Contains("openal") => "OpenAL library hint",
+                    ".dll" when name.StartsWith("xaudio2") => "XAudio2 library hint",
+                    ".dll" when name == "unityplayer.dll" => "Unity library hint",
+                    ".dll" or ".so" when name.Contains("steamaudio") || name.Contains("phonon") => "Steam Audio library hint",
                     _ => null
                 };
                 if (tag != null) assets[tag] = assets.GetValueOrDefault(tag) + 1;
             }
         }
-        return new { game.Id, game.Build, assets, access = "stereo only unless HB_DIG_V1 live feed is attached. No bank decoding." };
+        return new { game.Id, game.Build, assets, access = "Inventory hints are not runtime capabilities. Stereo fallback or explicitly configured private Luanti V1/V2 event log only; no FMOD/Wwise event acquisition or bank decoding." };
     }
 
     private static object Choice(params string[] values) => new { type = "string", @enum = values };
     private static object Schema(object properties, params string[] required) => new { type = "object", properties, required, additionalProperties = false };
     private static object Number() => new { type = "number" };
     private static string Compact(object? value) => JsonSerializer.Serialize(value, SpatialProfile.Options);
+
+    // A journal is written before the active profile is replaced. Interrupted
+    // activation must never publish knowledge for a different active profile.
+    private static void FinishPending(Game game, ProfileStore store, Observations cache, string journal, string knowledge, string checkpoint)
+    {
+        var pending = Files.Load<PendingProfileCommit>(journal);
+        if (pending == null) return;
+        if (pending.Build == game.Build && pending.Decision.Build == game.Build &&
+            pending.Decision.Candidate.GameId == game.Id && pending.Decision.Candidate.Build == game.Build &&
+            ProfileStore.Fingerprint(store.Load(game.Id)) == ProfileStore.Fingerprint(pending.Decision.Candidate))
+        {
+            Files.Save(knowledge, pending.Decision);
+            cache.ClearProcessed(pending.Receipts);
+            File.Delete(checkpoint);
+        }
+        // If activation never happened or the profile was rolled back, keep
+        // observations and checkpoint available; do not resurrect stale learning.
+        File.Delete(journal);
+    }
+
+    public static async Task RecoverPending(string root, Game game)
+    {
+        if (!System.Text.RegularExpressions.Regex.IsMatch(game.Id, @"\A[a-z0-9A-F-]{1,80}\z"))
+            throw new InvalidDataException("Invalid profile identity");
+        string journal = Path.Combine(root, game.Id + ".commit");
+        if (!File.Exists(journal)) return;
+        await using var cache = new Observations(Path.Combine(root, "cache"), game);
+        FinishPending(game, new ProfileStore(root), cache, journal,
+            Path.Combine(root, game.Id + ".knowledge"), Path.Combine(root, game.Id + ".checkpoint"));
+    }
 
     public async Task<SpatialProfile> Run(CancellationToken token)
     {
@@ -89,16 +124,21 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
         var stop = budget.Token;
         game.RequireCurrentBuild();
         var store = new ProfileStore(root);
-        var original = store.Load(game.Id);
-        var active = original?.Version == 2 && original.Build == game.Build ? original : SpatialProfile.Universal with { Strength = original?.Strength ?? .35 };
         string file = Path.Combine(root, game.Id + ".checkpoint");
         string knowledge = Path.Combine(root, game.Id + ".knowledge");
-        var prior = Files.Load<Decision>(knowledge);
-        var resume = Files.Load<Decision>(file);
-        var candidate = resume?.Build == game.Build ? resume.Candidate : active;
-        candidate.Validate();
+        string journal = Path.Combine(root, game.Id + ".commit");
         await using var cache = new Observations(Path.Combine(root, "cache"), game);
-        var samples = cache.Read();
+        FinishPending(game, store, cache, journal, knowledge, file);
+        var original = store.Load(game.Id);
+        var startingProfile = ProfileStore.Fingerprint(original);
+        var active = original?.Version == 2 && original.Build == game.Build ? original : SpatialProfile.Universal with { Strength = original?.Strength ?? .35 };
+        var prior = Files.Load<Decision>(knowledge);
+        if (prior?.Build != game.Build || ProfileStore.Fingerprint(prior.Candidate) != startingProfile) prior = null;
+        var resume = Files.Load<Decision>(file);
+        if (resume?.Build != game.Build || resume.StartingProfile != startingProfile) resume = null;
+        var candidate = resume?.Candidate ?? active;
+        candidate.Validate();
+        var samples = cache.Read(out var receipts);
         progress($"Verifying shared model · {samples.Count} unresolved snapshots");
         await using var worker = workerFactory?.Invoke() ?? new LocalWorker();
         await worker.Start(package, stop);
@@ -272,7 +312,7 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
                 feedback += " observation metrics " + Compact(before) + " -> " + Compact(after);
                 candidate = edited;
                 var checkpoint = new Decision(game.Build, candidate, feedback, i + 1,
-                    samples.Values.Select(s => s.Key).Concat(prior?.Build == game.Build ? prior.Signatures ?? [] : []).Distinct().Take(64).ToArray());
+                    samples.Values.Select(s => s.Key).Concat(prior?.Build == game.Build ? prior.Signatures ?? [] : []).Distinct().Take(64).ToArray(), startingProfile);
                 Files.Save(file, checkpoint);
                 progress(feedback);
                 var verdict = await Call("Proposed " + call.GetRawText() + " Independent feedback " + feedback +
@@ -286,10 +326,10 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
                 if (Compact(store.Load(game.Id)!) != Compact(original!)) throw new IOException("Active profile changed. Re-run.");
                 game.RequireCurrentBuild();
                 stop.ThrowIfCancellationRequested();
-                store.Save(game.Id, candidate);
-                Files.Save(knowledge, checkpoint);
-                foreach (var path in samples.Keys) File.Delete(path);
-                File.Delete(file);
+                Files.Save(journal, new PendingProfileCommit(game.Build, startingProfile, checkpoint, receipts));
+                store.SaveIfUnchanged(game.Id, candidate, startingProfile);
+                progress("Profile committed; finalizing knowledge and cache.");
+                FinishPending(game, store, cache, journal, knowledge, file);
                 progress($"Activated after {i + 1} edits. Worker peak {worker.PeakBytes} bytes.");
                 return candidate;
             }
@@ -297,7 +337,7 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
             {
                 feedback = "Rejected " + call.GetRawText() + " " + e.Message;
                 progress(feedback);
-                Files.Save(file, new Decision(game.Build, candidate, "Rejected edit. " + e.Message, i + 1));
+                Files.Save(file, new Decision(game.Build, candidate, "Rejected edit. " + e.Message, i + 1, StartingProfile: startingProfile));
             }
         }
         throw new InvalidDataException("Edit budget exhausted. Previous profile retained.");

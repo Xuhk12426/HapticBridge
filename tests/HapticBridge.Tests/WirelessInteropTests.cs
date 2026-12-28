@@ -324,7 +324,9 @@ public sealed class WirelessInteropTests
         var before = WirelessLatency.Now;
         recorder.Reset();
         recorder.Add(11, "Android input queue", 1501, 100, origin: before - 1);
-        Assert.IsFalse(recorder.Summary(true).Contains("1501"));
+        string afterReset = recorder.Summary(true);
+        Assert.IsFalse(afterReset.Contains("Android input queue,1501,", StringComparison.Ordinal));
+        StringAssert.Contains(afterReset, "Stage rows collected 0 · retained 0");
     }
 
     [TestMethod]
@@ -973,6 +975,9 @@ public sealed class WirelessInteropTests
 
             async Task Run(string mode, string pin, string secret, string expected, Action? sendCue = null)
             {
+                var authenticated = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+                void OnAuthenticated() => authenticated.TrySetResult();
+                server.Authenticated += OnAuthenticated;
                 using var process = Start(mode, pin, secret);
                 using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(12));
                 try
@@ -981,18 +986,21 @@ public sealed class WirelessInteropTests
                     var errors = process.StandardError.ReadToEndAsync(deadline.Token);
                     if (sendCue is not null)
                     {
-                        while (!server.Status.StartsWith("Connected to ", StringComparison.Ordinal))
-                        {
-                            if (process.HasExited) Assert.Fail(await errors);
-                            await Task.Delay(25, deadline.Token);
-                        }
+                        await Task.WhenAny(authenticated.Task, process.WaitForExitAsync(deadline.Token)).WaitAsync(deadline.Token);
+                        if (process.HasExited) Assert.Fail(await errors);
+                        await authenticated.Task.WaitAsync(deadline.Token);
+                        Assert.IsTrue(server.IsPaired);
                         sendCue();
                     }
                     await process.WaitForExitAsync(deadline.Token);
                     Assert.AreEqual(0, process.ExitCode, $"{mode}: {await errors}\nServer: {server.Error}");
                     StringAssert.Contains(await result, expected);
                 }
-                finally { if (!process.HasExited) process.Kill(); }
+                finally
+                {
+                    server.Authenticated -= OnAuthenticated;
+                    if (!process.HasExited) process.Kill();
+                }
             }
         }
         finally

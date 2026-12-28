@@ -57,6 +57,25 @@ public sealed class Catalog(string root)
         else paths.Add(game.Launch);
         Files.Save(ManualPath, paths.ToArray());
     }
+    // Deduplicate only proven identities and exactly matching launch/executable
+    // paths. Callers put explicitly registered manual entries first so their
+    // settings are not hidden by an automatically discovered duplicate.
+    public static IEnumerable<Game> Deduplicate(IEnumerable<Game> games)
+    {
+        var ids = new HashSet<string>(StringComparer.Ordinal);
+        var launches = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var executables = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var game in games)
+        {
+            if (ids.Contains(game.Id) || (game.Launch != null && launches.Contains(game.Launch)) ||
+                (game.ExecutablePath != null && executables.Contains(game.ExecutablePath))) continue;
+            ids.Add(game.Id);
+            if (game.Launch != null) launches.Add(game.Launch);
+            if (game.ExecutablePath != null) executables.Add(game.ExecutablePath);
+            yield return game;
+        }
+    }
+
     public static IEnumerable<Game> Epic(string manifests)
     {
         if (!Directory.Exists(manifests)) yield break;
@@ -73,8 +92,9 @@ public sealed class Catalog(string root)
                 string exe = Path.GetFullPath(Get("LaunchExecutable"), folder);
                 if (!exe.StartsWith(folder + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase) || !File.Exists(exe)) continue;
                 game = new("epic-" + Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(app))),
-                    Get("DisplayName"), "com.epicgames.launcher://apps/" + app + "?action=launch&silent=true", Get("AppVersionString"))
-                { Folder = folder, Manifest = path };
+                    Get("DisplayName"), "com.epicgames.launcher://apps/" + app + "?action=launch&silent=true",
+                    GameBuildStamp.For(Get("AppVersionString"), folder))
+                { Folder = folder, ExecutablePath = exe, Manifest = path, SourceBuild = Get("AppVersionString") };
             }
             catch (Exception e) when (e is IOException or InvalidDataException or JsonException or InvalidOperationException or KeyNotFoundException or ArgumentException or UnauthorizedAccessException) { continue; }
             yield return game;

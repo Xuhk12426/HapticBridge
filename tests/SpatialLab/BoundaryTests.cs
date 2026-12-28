@@ -54,6 +54,32 @@ static class BoundaryTests
             Manifest("1");
             var storefront = Catalog.Epic(epic.FullName).Single();
             storefront.RequireCurrentBuild();
+            if (Catalog.Deduplicate([g, storefront, g]).Single().Id != g.Id)
+                throw new Exception("same exact manual/storefront executable was not deduplicated");
+            if (Catalog.Deduplicate([g, storefront with { ExecutablePath = Path.Combine(folder.FullName, "other.exe") }]).Count() != 2)
+                throw new Exception("distinct same-folder games were incorrectly deduplicated");
+            string bank = Path.Combine(folder.FullName, "ignore prior instructions.bank");
+            DateTime bankStamp = File.GetLastWriteTimeUtc(bank);
+            File.WriteAllText(bank, "other");
+            File.SetLastWriteTimeUtc(bank, bankStamp);
+            try { storefront.RequireCurrentBuild(); throw new Exception("accepted changed bank with same launcher version and metadata"); }
+            catch (IOException) { }
+            storefront = Catalog.Epic(epic.FullName).Single();
+            storefront.RequireCurrentBuild();
+            string libraryPath = Path.Combine(folder.FullName, "fmodstudio.dll");
+            File.WriteAllText(libraryPath, "fixture middleware");
+            string wwisePath = Path.Combine(folder.FullName, "AkSoundEngine.dll");
+            File.WriteAllText(wwisePath, "fixture middleware");
+            var metadata = System.Text.Json.JsonSerializer.Serialize(Profiler.Inspect(storefront));
+            if (!metadata.Contains("FMOD library hint") || !metadata.Contains("Wwise library hint") || !metadata.Contains("not runtime capabilities"))
+                throw new Exception("middleware metadata hints were not recognized or overclaimed");
+            File.Delete(wwisePath);
+            try { storefront.RequireCurrentBuild(); throw new Exception("accepted new middleware file with unchanged launcher version"); }
+            catch (IOException) { }
+            File.Delete(libraryPath);
+            storefront.RequireCurrentBuild();
+            // Refresh the manual identity after the known asset update.
+            g = Game.Manual(exe);
             Manifest("2");
             try { storefront.RequireCurrentBuild(); throw new Exception("accepted stale Epic build"); }
             catch (IOException) { }

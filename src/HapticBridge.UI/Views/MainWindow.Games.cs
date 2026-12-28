@@ -27,6 +27,7 @@ public partial class MainWindow
     private Game? detectedGame;
     private Task? localOutput, followLog;
     private string libraryStatus = "Scanning…";
+    private bool libraryReady, libraryRefreshing;
     private Action? refreshGames;
     private sealed record Preference(bool Enabled, bool Local, bool Collect, string? Log, double? Strength);
     private static string PrefPath(Game g) => Path.Combine(SpatialRoot, g.Id + ".settings");
@@ -39,21 +40,40 @@ public partial class MainWindow
             throw new InvalidDataException("Game build changed. Set up again or restore a compatible profile.");
         return p;
     }
+    private async Task RefreshLibrary()
+    {
+        if (libraryRefreshing) return;
+        libraryRefreshing = true;
+        libraryStatus = "Scanning…";
+        try
+        {
+            var games = await Task.Run(() => Catalog.Deduplicate(catalog.Manual().Concat(GameLibrary.Steam(
+                Microsoft.Win32.Registry.GetValue(@"HKEY_CURRENT_USER\Software\Valve\Steam", "SteamPath", "") as string ?? ""))
+                .Concat(Catalog.Epic(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData),
+                    "Epic", "EpicGamesLauncher", "Data", "Manifests")))).OrderBy(g => g.Title).ToList());
+            // Complete interrupted metadata commits without starting the model.
+            await Task.Run(async () =>
+            {
+                foreach (var game in games) await Profiler.RecoverPending(SpatialRoot, game);
+            });
+            if (gamesStop.IsCancellationRequested) return;
+            library.Clear(); library.Add(Game.Desktop);
+            foreach (var g in games)
+                if (!library.Any(x => x.Id == g.Id || x.Launch != null && x.Launch == g.Launch)) library.Add(g);
+            // A new install identity requires explicit authorization again.
+            grants = [.. grants.Where(x => library.Any(g => g.Id == x.Game.Id && g.Build == x.Game.Build))];
+            libraryReady = true;
+            libraryStatus = "Ready"; refreshGames?.Invoke();
+        }
+        catch (Exception e) { libraryReady = false; libraryStatus = e.Message; }
+        finally { libraryRefreshing = false; }
+    }
+
     private async void StartLibrary()
     {
         ConnectCatalog();
         var watch = new ProcessWatch();
-        try
-        {
-            var games = await Task.Run(() => catalog.Manual().Concat(GameLibrary.Steam(
-                Microsoft.Win32.Registry.GetValue(@"HKEY_CURRENT_USER\Software\Valve\Steam", "SteamPath", "") as string ?? ""))
-                .Concat(Catalog.Epic(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData),
-                    "Epic", "EpicGamesLauncher", "Data", "Manifests"))).OrderBy(g => g.Title).ToList());
-            foreach (var g in games)
-                if (!library.Any(x => x.Id == g.Id || x.Launch != null && x.Launch == g.Launch)) library.Add(g);
-            libraryStatus = "Ready"; refreshGames?.Invoke();
-        }
-        catch (Exception e) { libraryStatus = e.Message; return; }
+        await RefreshLibrary();
         Game? last = null;
         while (!gamesStop.IsCancellationRequested)
         {
@@ -62,7 +82,7 @@ public partial class MainWindow
                 var copy = library.ToArray();
                 var running = await Task.Run(() => watch.Scan(copy));
                 bool remote = WirelessPanel.RemoteActive;
-                playGate.Observe(running != null || remote);
+                playGate.Observe(!libraryReady || libraryRefreshing || running != null || remote);
                 if (last != running || detectedPid != watch.SelectedPid)
                 {
                     detectedPid = watch.SelectedPid; detectedGame = last = running;
@@ -105,7 +125,7 @@ public partial class MainWindow
             await EndSpatial();
             if (pref.Enabled)
             {
-                g.RequireCurrentBuild();
+                await Task.Run(g.RequireCurrentBuild);
                 if (detectedGame == g && OperatingSystem.IsWindowsVersionAtLeast(10, 0, 20348))
                     WirelessPanel.GamePid = detectedPid;
                 var p = Compatible(g);
@@ -146,9 +166,10 @@ public partial class MainWindow
     private async Task Launch(Game game)
     {
         if (game.Launch == null) throw new InvalidOperationException("Desktop needs no launch");
+        if (libraryRefreshing || !libraryReady) throw new InvalidOperationException("Refresh the game library first.");
         await playGate.Barrier();
         bool manual = game.Id.StartsWith("local-");
-        game.RequireCurrentBuild();
+        await Task.Run(game.RequireCurrentBuild);
         if (Pref(game).Enabled && detectedGame == game) await Activate(game);
         using var process = Process.Start(new ProcessStartInfo(game.Launch)
         {
@@ -244,6 +265,7 @@ public partial class MainWindow
         ButtonFor(main, "Play", async g => { await Launch(g); status.Text = "Launch requested"; });
         ButtonFor(main, "Apply", async g =>
         {
+            if (playGate.Profiling) throw new InvalidOperationException("Finish or cancel profiling first.");
             SavePrefs(g);
             if (profiles.Load(g.Id) == null) profiles.Save(g.Id, SpatialProfile.Universal with { GameId = g.Id, Build = g.Build });
             await Activate(g); status.Text = g == Game.Desktop || g == detectedGame ? "Preferences applied" : "Saved. Applies when the game starts.";
@@ -251,9 +273,9 @@ public partial class MainWindow
         ButtonFor(main, "Set Up / Optimize Haptics", async g =>
         {
             if (g == Game.Desktop) throw new InvalidOperationException("Select a game first.");
-            if (WirelessPanel.RemoteActive || playGate.Busy || playGate.Profiling)
+            if (!libraryReady || libraryRefreshing || WirelessPanel.RemoteActive || playGate.Busy || playGate.Profiling)
                 throw new InvalidOperationException("Finish gameplay, streaming and other jobs first.");
-            g.RequireCurrentBuild();
+            await Task.Run(g.RequireCurrentBuild);
             if (activeId != null) { await EndSpatial(); await WirelessPanel.Rearm(); }
             var capability = new Capabilities(OperatingSystem.IsWindowsVersionAtLeast(10, 0, 20348),
                 Pref(g).Log is string path && File.Exists(path), Pref(g).Local ? "Local rear lanes" : "Mobile PCM",
@@ -270,9 +292,18 @@ public partial class MainWindow
         ButtonFor(main, "Cancel job", g => { playGate.Cancel(); return Task.CompletedTask; });
         ButtonFor(main, "Add EXE", async _ =>
         {
+            if (libraryRefreshing) throw new InvalidOperationException("Wait for the library refresh.");
             if (await Pick("Add a trusted local game executable") is not string path) return;
-            var game = Game.Manual(path); catalog.Change(game, false);
+            if (libraryRefreshing) throw new InvalidOperationException("Wait for the library refresh.");
+            var game = await Task.Run(() => Game.Manual(path)); catalog.Change(game, false);
             library.RemoveAll(x => x.Id == game.Id); library.Add(game); selectedGame = game; search.Text = ""; Refresh();
+        });
+        ButtonFor(main, "Refresh library", async _ =>
+        {
+            if (playGate.Profiling || detectedGame != null || WirelessPanel.RemoteActive)
+                throw new InvalidOperationException("Close games and finish profiling first.");
+            await RefreshLibrary();
+            status.Text = libraryStatus;
         });
         ButtonFor(advanced, "Forget manual entry", g =>
         {
@@ -280,6 +311,7 @@ public partial class MainWindow
         });
         ButtonFor(advanced, "Restore previous", async g =>
         {
+            if (playGate.Profiling) throw new InvalidOperationException("Finish or cancel profiling first.");
             var old = profiles.Load(g.Id, true) ?? throw new IOException("No backup");
             if (old.Build != null && old.Build != g.Build) throw new InvalidDataException("Backup is for another build");
             profiles.Save(g.Id, old); Select(g); if (activeId == g.Id) await Activate(g);
@@ -333,11 +365,13 @@ public partial class MainWindow
             });
         ButtonFor(advanced, "Import profile", async g =>
         {
+            if (playGate.Profiling) throw new InvalidOperationException("Finish or cancel profiling first.");
             if (await Pick("Import compatible JSON") is not string path) return;
+            if (playGate.Profiling) throw new InvalidOperationException("Finish or cancel profiling first.");
             if (new FileInfo(path).Length > 8192) throw new InvalidDataException("Profile too large");
             var p = SpatialProfile.Parse(await File.ReadAllTextAsync(path));
             if (p.GameId != g.Id || p.Build != g.Build) throw new InvalidDataException("Wrong game or build.");
-            g.RequireCurrentBuild();
+            await Task.Run(g.RequireCurrentBuild);
             status.Text = Validation.Check(p, SpatialProfile.Universal); profiles.Save(g.Id, p);
         });
         ButtonFor(advanced, "Export profile", async g =>

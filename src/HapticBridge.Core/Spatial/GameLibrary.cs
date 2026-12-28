@@ -8,7 +8,9 @@ namespace HapticBridge.Core.Spatial;
 public sealed record Game(string Id, string Title, string? Launch, string Build)
 {
     public string? Folder {get;init;}
+    public string? ExecutablePath {get;init;}
     internal string? Manifest { get; init; }
+    internal string? SourceBuild { get; init; }
 
     // Re-read only the identity fields. Launchers rewrite playtime and other unrelated fields.
     public void RequireCurrentBuild()
@@ -20,20 +22,22 @@ public sealed record Game(string Id, string Title, string? Launch, string Build)
             return;
         }
         if (Manifest == null) return;
-        if (string.IsNullOrWhiteSpace(Build)) throw new IOException("No verified build in launcher manifest.");
+        if (string.IsNullOrWhiteSpace(SourceBuild ?? Build)) throw new IOException("No verified build in launcher manifest.");
         if (Id.StartsWith("steam-", StringComparison.Ordinal))
         {
             if (new FileInfo(Manifest) is not { Exists: true, Length: <= 1048576, LinkTarget: null })
                 throw new IOException("Steam manifest unavailable.");
             var text = File.ReadAllText(Manifest);
             string Field(string key) => Regex.Match(text, "\"" + key + "\"\\s+\"([^\"]{1,256})\"").Groups[1].Value;
-            if ("steam-" + Field("appid") == Id && Field("buildid") == Build &&
-                Folder != null && Field("installdir") == Path.GetFileName(Folder) && Directory.Exists(Folder)) return;
+            if ("steam-" + Field("appid") == Id && Field("buildid") == (SourceBuild ?? Build) &&
+                Folder != null && Field("installdir") == Path.GetFileName(Folder) && Directory.Exists(Folder) &&
+                GameBuildStamp.For(Field("buildid"), Folder) == Build) return;
         }
         else if (Id.StartsWith("epic-", StringComparison.Ordinal))
         {
             var data = Files.Load<JsonElement>(Manifest);
-            if (data.ValueKind == JsonValueKind.Object && data.GetProperty("AppVersionString").GetString() == Build &&
+            if (data.ValueKind == JsonValueKind.Object && data.GetProperty("AppVersionString").GetString() == (SourceBuild ?? Build) &&
+                GameBuildStamp.For(SourceBuild ?? Build, Folder) == Build &&
                 data.GetProperty("InstallLocation").GetString() == Folder && Directory.Exists(Folder) &&
                 "com.epicgames.launcher://apps/" + data.GetProperty("AppName").GetString() + "?action=launch&silent=true" == Launch) return;
         }
@@ -47,7 +51,9 @@ public sealed record Game(string Id, string Title, string? Launch, string Build)
         if (!file.Exists || !file.Extension.Equals(".exe", StringComparison.OrdinalIgnoreCase) ||
             new Uri(file.FullName).IsUnc) throw new InvalidDataException("Choose a local game executable.");
         var hash = SHA256.HashData(Encoding.UTF8.GetBytes(file.FullName.ToUpperInvariant()));
-        return new("local-" + Convert.ToHexString(hash), file.Name, file.FullName, file.LastWriteTimeUtc.Ticks.ToString()+"-"+file.Length){Folder=file.DirectoryName};
+        string version = file.LastWriteTimeUtc.Ticks.ToString() + "-" + file.Length;
+        return new("local-" + Convert.ToHexString(hash), file.Name, file.FullName, GameBuildStamp.For(version, file.DirectoryName))
+        { Folder = file.DirectoryName, ExecutablePath = file.FullName, SourceBuild = version };
     }
 }
 
@@ -79,9 +85,14 @@ public static class GameLibrary
                     Path.GetFileName(file) == $"appmanifest_{id}.acf" && seen.Add(id))
                 {
                     string dir=Field("installdir");
-                    yield return new($"steam-{id}", name, $"steam://rungameid/{id}", Field("buildid"))
-                    {Manifest=file, Folder=dir.Length>0 && dir is not ("." or "..") && dir.IndexOfAny(['/', '\\', ':'])<0 ?
-                        Path.Combine(apps,"common",dir):null};
+                    string? location = dir.Length>0 && dir is not ("." or "..") && dir.IndexOfAny(['/', '\\', ':'])<0 ?
+                        Path.Combine(apps,"common",dir):null;
+                    string version = Field("buildid");
+                    Game game;
+                    try { game = new($"steam-{id}", name, $"steam://rungameid/{id}", GameBuildStamp.For(version, location))
+                        { Manifest = file, Folder = location, SourceBuild = version }; }
+                    catch (Exception e) when (e is IOException or UnauthorizedAccessException) { continue; }
+                    yield return game;
                 }
             }
         }
@@ -90,6 +101,7 @@ public static class GameLibrary
 
 public sealed class ProfileStore(string root)
 {
+    private static readonly object Gate = new();
     private string Location(string id)
     {
         if (!Regex.IsMatch(id, @"\A[a-z0-9A-F-]{1,80}\z")) throw new InvalidDataException();
@@ -100,8 +112,9 @@ public sealed class ProfileStore(string root)
     {
         var path=Location(id);
         Files.PlainDirectory(root);
-        foreach(string suffix in new[]{".json",".json.bak",".knowledge",".checkpoint",".settings"})
-            File.Delete(Path.Combine(root,id+suffix));
+        lock (Gate)
+            foreach(string suffix in new[]{".json",".json.bak",".knowledge",".checkpoint",".commit",".settings"})
+                File.Delete(Path.Combine(root,id+suffix));
     }
 
     public SpatialProfile? Load(string id, bool previous = false)
@@ -113,6 +126,25 @@ public sealed class ProfileStore(string root)
     }
 
     public void Save(string id, SpatialProfile profile)
+    {
+        lock (Gate) SaveCore(id, profile);
+    }
+
+    // Same-process compare-and-replace. Other app instances are not a supported
+    // shared workspace; native atomic replacement handles interrupted writes.
+    internal void SaveIfUnchanged(string id, SpatialProfile profile, string expected)
+    {
+        lock (Gate)
+        {
+            if (Fingerprint(Load(id)) != expected) throw new IOException("Active profile changed. Re-run.");
+            SaveCore(id, profile);
+        }
+    }
+
+    internal static string Fingerprint(SpatialProfile? profile) =>
+        Convert.ToHexString(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(profile, SpatialProfile.Options)));
+
+    private void SaveCore(string id, SpatialProfile profile)
     {
         var path = Location(id);
         Directory.CreateDirectory(root);

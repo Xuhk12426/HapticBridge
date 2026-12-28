@@ -66,6 +66,7 @@ internal static class ProfilerTests
         {
             await InitialIncrementalAndRecovery(Path.Combine(root, "workflow"));
             await FailureCheckpointAndResume(Path.Combine(root, "resume"));
+            await InterruptedCommitAndRollback(Path.Combine(root, "commit"));
             await CancellationAndGate(Path.Combine(root, "cancel"));
             ObservationQuotas(Path.Combine(root, "quota"));
             ProcessDetection(Path.Combine(root, "process"));
@@ -131,9 +132,47 @@ internal static class ProfilerTests
         Check(!File.Exists(Path.Combine(root, game.Id + ".json")), "failed candidate cannot replace active profile");
         var resumed = new FakeWorker(Plan(), Edit(index: 5, source: "Air", match: "Impact", voice: 1, threshold: .03), "{\"action\":\"activate\"}");
         await new Profiler(root, game, "unused", _ => { }, () => resumed).Run(default);
-        Check(resumed.Evidence[0].Contains("resuming"), "checkpoint is offered to resumed session");
+        Check(resumed.Evidence[0].Contains("\"resuming\":") && !resumed.Evidence[0].Contains("\"resuming\":null"), "checkpoint is offered to resumed session");
         Check(resumed.Disposed && File.Exists(Path.Combine(root, game.Id + ".json")), "resumed candidate is independently validated and committed");
         Console.WriteLine("PASS profiler recovery: failed candidate retained and resumed safely");
+    }
+
+    private static async Task InterruptedCommitAndRollback(string root)
+    {
+        Directory.CreateDirectory(root);
+        var game = MakeGame(Path.Combine(root, "game"));
+        var store = new ProfileStore(root);
+        var initial = SpatialProfile.Universal with { GameId = game.Id, Build = game.Build };
+        store.Save(game.Id, initial);
+        await AddObservation(root, game);
+        var worker = new FakeWorker(Plan(), Edit(voice: 1), "{\"action\":\"activate\"}");
+        try
+        {
+            await new Profiler(root, game, "", message =>
+            {
+                if (message.StartsWith("Profile committed;", StringComparison.Ordinal)) throw new IOException("Simulated process interruption");
+            }, () => worker).Run(default);
+            throw new Exception("commit interruption was not triggered");
+        }
+        catch (IOException e) when (e.Message == "Simulated process interruption") { }
+        string journal = Path.Combine(root, game.Id + ".commit");
+        Check(File.Exists(journal), "interrupted activation retains journal");
+        Check(store.Load(game.Id)!.Graph!.Routes.Length == 6, "validated profile remains active");
+        string cacheRoot = Path.Combine(root, "cache");
+        var previous = Directory.EnumerateFiles(cacheRoot, "*.hbobs").Single();
+        File.Delete(previous);
+        await AddObservation(root, game);
+        Check(File.Exists(previous), "new observation reproduces quantized key");
+        await Profiler.RecoverPending(root, game);
+        Check(!File.Exists(journal), "pending commit recovers on startup without worker");
+        Check(File.Exists(Path.Combine(root, game.Id + ".knowledge")), "recovery restores committed knowledge");
+        Check(File.Exists(previous), "recovery preserves replacement observation with same signature");
+        store.Save(game.Id, initial);
+        var rolledBack = new FakeWorker(Plan(), Edit(voice: 1), "{\"action\":\"activate\"}");
+        await new Profiler(root, game, "", _ => { }, () => rolledBack).Run(default);
+        Check(rolledBack.Evidence[0].Contains("\"workflow\":\"initial\"") &&
+              rolledBack.Evidence[0].Contains("\"previous\":null"), "rolled-back active profile rejects stale knowledge");
+        Console.WriteLine("PASS interrupted profile commit, same-key observation preservation and knowledge rollback");
     }
 
     private static async Task CancellationAndGate(string root)

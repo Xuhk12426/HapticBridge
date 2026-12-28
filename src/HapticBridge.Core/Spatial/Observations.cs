@@ -5,7 +5,7 @@ using System.Text;
 
 namespace HapticBridge.Core.Spatial;
 
-public sealed record Sample(string Key, Feature[] Bands, short[] Pcm, Emitter? Event = null);
+public sealed record Sample(string Key, Feature[] Bands, short[] Pcm, Emitter? Event = null, Guid CaptureId = default);
 public sealed class Observations : IAsyncDisposable
 {
     private readonly Channel<Sample> pending = Channel.CreateBounded<Sample>(8);
@@ -51,7 +51,7 @@ public sealed class Observations : IAsyncDisposable
         var key = Signature.Code(best, f).ToString(System.Globalization.CultureInfo.InvariantCulture);
         if (observed is { } effect)
             key += "-" + (effect.Id == "dig" ? 1 : 2) + (int)((effect.Pan!.Value + 1) * 4);
-        if (!pending.Writer.TryWrite(new(key, bands.ToArray(), input.ToArray(), observed))) Interlocked.Increment(ref dropped);
+        if (!pending.Writer.TryWrite(new(key, bands.ToArray(), input.ToArray(), observed, Guid.NewGuid()))) Interlocked.Increment(ref dropped);
     }
     private async Task Write()
     {
@@ -72,8 +72,10 @@ public sealed class Observations : IAsyncDisposable
             }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException) { Interlocked.Increment(ref dropped); }
     }
-    public Dictionary<string, Sample> Read()
+    public Dictionary<string, Sample> Read() => Read(out _);
+    public Dictionary<string, Sample> Read(out Dictionary<string, string> receipts)
     {
+        receipts = new(StringComparer.Ordinal);
         var result = new Dictionary<string, Sample>();
         lock (Gate)
             foreach (var file in Directory.EnumerateFiles(root, prefix + "*.hbobs").Take(8))
@@ -81,12 +83,32 @@ public sealed class Observations : IAsyncDisposable
                 if (new FileInfo(file) is not { Length: < 16384, LinkTarget: null }) continue;
                 try
                 {
-                    if (JsonSerializer.Deserialize<Sample>(File.ReadAllBytes(file)) is { Pcm.Length: 480, Bands.Length: 4 } sample)
+                    var bytes = File.ReadAllBytes(file);
+                    if (JsonSerializer.Deserialize<Sample>(bytes) is { Pcm.Length: 480, Bands.Length: 4 } sample)
+                    {
                         result[file] = sample;
+                        receipts[Path.GetFileName(file)] = Convert.ToHexString(SHA256.HashData(bytes));
+                    }
                 }
                 catch (JsonException) { }
             }
         return result;
+    }
+    // Only delete the exact observation read by the successful job. A newly
+    // captured observation with the same quantized key has a different CaptureId.
+    public void ClearProcessed(IReadOnlyDictionary<string, string> receipts)
+    {
+        lock (Gate)
+        {
+            foreach (var (name, digest) in receipts)
+            {
+                if (!name.StartsWith(prefix, StringComparison.Ordinal) ||
+                    !System.Text.RegularExpressions.Regex.IsMatch(name, @"\A[A-F0-9]{64}-[0-9-]{1,20}\.hbobs\z")) continue;
+                var file = Path.Combine(root, name);
+                if (new FileInfo(file) is not { Exists: true, Length: < 16384, LinkTarget: null }) continue;
+                if (Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(file))) == digest) File.Delete(file);
+            }
+        }
     }
     public static (int Count, long Bytes) Usage(string directory, bool clear = false)
     {

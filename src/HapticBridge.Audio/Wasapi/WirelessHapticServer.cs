@@ -463,6 +463,8 @@ public sealed class WirelessHapticServer : IAsyncDisposable
                     lock (_sessionGate) { _activeDevice = null; _activeSession = null; }
                     _eventSession = false;
                     _paired = false;
+                    _status = stop.IsCancellationRequested ? "Stopped" : "Waiting for paired phone";
+                    LocalRoute = null;
                     _controllerMetadata = null;
                     _connectedPhone = null;
                     Interlocked.Exchange(ref _hapticSentAt, 0);
