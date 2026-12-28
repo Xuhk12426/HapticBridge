@@ -28,6 +28,25 @@ public sealed class CompanionGameControlTests
     }
 
     [TestMethod]
+    public void CurrentSettingsAreOnlyAddedForVersionNine()
+    {
+        var enabled=CompanionGameControl.IsEnabledForDevice;
+        var catalog=CompanionGameControl.GetCatalogForDevice;
+        try
+        {
+            CompanionGameControl.IsEnabledForDevice=_=>true;
+            CompanionGameControl.GetCatalogForDevice=_=>[new("steam-42","Fixture","Ready",true,73,CompanionGameControl.PlaybackMode.LocalSpatial)];
+            byte[] old=CompanionGameControl.CatalogFrame("allowed"),current=CompanionGameControl.CatalogFrame("allowed",true);
+            Assert.AreEqual((byte)'s',old[23]);
+            Assert.AreEqual((byte)73,current[23]);Assert.AreEqual((byte)2,current[24]);Assert.AreEqual((byte)'s',current[25]);
+            CompanionGameControl.GetCatalogForDevice=_=>[new("steam-42","Fixture","Ready",true,101,CompanionGameControl.PlaybackMode.Off)];
+            current=CompanionGameControl.CatalogFrame("allowed",true);
+            Assert.AreEqual((byte)255,current[23]);Assert.AreEqual((byte)255,current[24]);
+        }
+        finally{CompanionGameControl.IsEnabledForDevice=enabled;CompanionGameControl.GetCatalogForDevice=catalog;}
+    }
+
+    [TestMethod]
     public void AppliesOnlyBoundedCommandsAfterTransportDelegateAccepts()
     {
         var received = new List<CompanionGameControl.Update>();

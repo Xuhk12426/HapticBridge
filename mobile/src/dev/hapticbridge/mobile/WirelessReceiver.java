@@ -39,6 +39,7 @@ public final class WirelessReceiver implements AutoCloseable {
     private static final String CONTROLLER_METADATA_PROTOCOL = "hb-controller-2";
     private static final String CONTROLLER_ASSOCIATION_PROTOCOL = "hb-controller-3";
     private static final String GAME_CONTROL_PROTOCOL = "hb-controller-8";
+    private static final String GAME_SETTINGS_PROTOCOL = "hb-controller-9";
     javax.net.SocketFactory socketFactory = javax.net.SocketFactory.getDefault();
     private boolean durableEvents;
     java.util.function.Consumer<byte[]> directOffer = ignored -> {};
@@ -46,6 +47,7 @@ public final class WirelessReceiver implements AutoCloseable {
     boolean isClosed() { return closed; }
     boolean requestControllerDiagnostics;
     boolean requestGameControl;
+    boolean requestGameSettings=true;
     volatile boolean controllerDiagnostics;
     private boolean controllerMetadataSupported;
     volatile boolean associationSupported, routeProbeSupported;
@@ -183,7 +185,9 @@ public final class WirelessReceiver implements AutoCloseable {
                 if (latency != null) {
                     javax.net.ssl.SSLParameters parameters = tls.getSSLParameters();
                     parameters.setApplicationProtocols(requestGameControl
-                            ? new String[]{GAME_CONTROL_PROTOCOL, "hb-controller-7", "hb-controller-6", "hb-controller-5", "hb-controller-4", CONTROLLER_ASSOCIATION_PROTOCOL, CONTROLLER_METADATA_PROTOCOL, CONTROLLER_PROTOCOL, LiveLatency.PROTOCOL}
+                            ? (requestGameSettings
+                            ? new String[]{GAME_SETTINGS_PROTOCOL,GAME_CONTROL_PROTOCOL,"hb-controller-7","hb-controller-6","hb-controller-5","hb-controller-4",CONTROLLER_ASSOCIATION_PROTOCOL,CONTROLLER_METADATA_PROTOCOL,CONTROLLER_PROTOCOL,LiveLatency.PROTOCOL}
+                            : new String[]{GAME_CONTROL_PROTOCOL,"hb-controller-7","hb-controller-6","hb-controller-5","hb-controller-4",CONTROLLER_ASSOCIATION_PROTOCOL,CONTROLLER_METADATA_PROTOCOL,CONTROLLER_PROTOCOL,LiveLatency.PROTOCOL})
                             : requestControllerDiagnostics ? new String[]{"hb-controller-7", "hb-controller-6", "hb-controller-5", "hb-controller-4", CONTROLLER_ASSOCIATION_PROTOCOL, CONTROLLER_METADATA_PROTOCOL, CONTROLLER_PROTOCOL, LiveLatency.PROTOCOL}
                             : new String[]{CONTROLLER_METADATA_PROTOCOL, LiveLatency.PROTOCOL});
                     tls.setSSLParameters(parameters);
@@ -201,7 +205,8 @@ public final class WirelessReceiver implements AutoCloseable {
                 tls.getOutputStream().flush();
                 stage("Windows authorization");
                 DataInputStream input = new DataInputStream(tls.getInputStream());
-                boolean gameControlAlpn = GAME_CONTROL_PROTOCOL.equals(tls.getApplicationProtocol());
+                boolean gameSettingsAlpn=GAME_SETTINGS_PROTOCOL.equals(tls.getApplicationProtocol());
+                boolean gameControlAlpn = gameSettingsAlpn||GAME_CONTROL_PROTOCOL.equals(tls.getApplicationProtocol());
                 routeProbeSupported = gameControlAlpn || "hb-controller-7".equals(tls.getApplicationProtocol());
                 boolean structuredEvents = gameControlAlpn || routeProbeSupported || "hb-controller-6".equals(tls.getApplicationProtocol());
                 boolean events = structuredEvents || "hb-controller-4".equals(tls.getApplicationProtocol()) ||
@@ -215,7 +220,7 @@ public final class WirelessReceiver implements AutoCloseable {
                 boolean associationReady = associationAlpn && version == 0x48423036 && reports != null;
                 companionReports = reports;
                 if (reports != null) reports.setAssociationProtocolSupported(associationReady);
-                if (reports != null) reports.setGameControlProtocolSupported(gameControlReady && version == 0x48423036);
+                if (reports != null) reports.setGameControlProtocolSupported(gameControlReady && version == 0x48423036,gameSettingsAlpn);
                 associationSupported = associationReady;
                 LiveLatency timing = latency != null &&
                         (controllerDiagnostics || LiveLatency.PROTOCOL.equals(tls.getApplicationProtocol())) ? latency : null;

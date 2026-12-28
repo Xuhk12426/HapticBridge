@@ -79,7 +79,9 @@ public sealed class WirelessInteropTests
     public Task VersionThreeAssociationRunsOverThePinnedPairedControllerStream() => VerifyAssociation(false);
 
     [TestMethod]
-    public async Task CompanionCatalogAndControlCoexistWithPinnedAssociation()
+    [DataRow(true)]
+    [DataRow(false)]
+    public async Task CompanionCatalogAndControlCoexistWithPinnedAssociation(bool settings)
     {
         var enabled=CompanionGameControl.IsEnabledForDevice;
         var catalog=CompanionGameControl.GetCatalogForDevice;
@@ -87,16 +89,20 @@ public sealed class WirelessInteropTests
         var accepted=new TaskCompletionSource<CompanionGameControl.Update>(TaskCreationOptions.RunContinuationsAsynchronously);
         try
         {
-            int grant=1;
+            int grant=1,commands=0,strength=73,mode=2;
             CompanionGameControl.IsEnabledForDevice=_=>Volatile.Read(ref grant)==1;
-            CompanionGameControl.GetCatalogForDevice=_=>[new("steam-42","Fixture","Ready",true)];
+            CompanionGameControl.GetCatalogForDevice=_=>[new("steam-42","Fixture","Ready",true,
+                Volatile.Read(ref strength),(CompanionGameControl.PlaybackMode)Volatile.Read(ref mode))];
             CompanionGameControl.Apply=command=>
             {
-                bool result=accepted.TrySetResult(command);
-                Volatile.Write(ref grant,0);
-                return result;
+                int n=Interlocked.Increment(ref commands);
+                accepted.TrySetResult(command);
+                if(settings&&n==1){Volatile.Write(ref strength,45);Volatile.Write(ref mode,1);}
+                else Volatile.Write(ref grant,0);
+                return true;
             };
-            await VerifyAssociation(true);
+            await VerifyAssociation(true,settings);
+            Assert.AreEqual(settings?2:1,Volatile.Read(ref commands));
             var update=await accepted.Task.WaitAsync(TimeSpan.FromSeconds(3));
             Assert.AreEqual("steam-42",update.GameId);
             Assert.AreEqual(.45,update.Strength,.00001);
@@ -110,7 +116,7 @@ public sealed class WirelessInteropTests
         }
     }
 
-    private static async Task VerifyAssociation(bool gameControl)
+    private static async Task VerifyAssociation(bool gameControl,bool settings=true)
     {
         string? java = Environment.GetEnvironmentVariable("HB_INTEROP_JAVA");
         string? classes = Environment.GetEnvironmentVariable("HB_INTEROP_CLASSES");
@@ -141,7 +147,7 @@ public sealed class WirelessInteropTests
         foreach (string argument in new[] { "-cp", classes, "dev.hapticbridge.mobile.WirelessInterop",
                      "association", server.BoundPort.ToString(), server.Fingerprint, server.PairingToken, uuid, apolloPin })
             start.ArgumentList.Add(argument);
-        if(gameControl)start.ArgumentList.Add("catalog");
+        if(gameControl)start.ArgumentList.Add(settings?"catalog":"catalog-v8");
         using var process = Process.Start(start)!;
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(20));
         Task<string> outputTask = process.StandardOutput.ReadToEndAsync(timeout.Token);

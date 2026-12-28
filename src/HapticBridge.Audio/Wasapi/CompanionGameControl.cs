@@ -11,7 +11,9 @@ namespace HapticBridge.Audio.Wasapi;
 /// </summary>
 public static class CompanionGameControl
 {
-    public sealed record Entry(string Id, string Title, string Status, bool LaunchEnabled);
+    public enum PlaybackMode : byte { Off, WirelessSpatial, LocalSpatial, LegacyV1 }
+    public sealed record Entry(string Id, string Title, string Status, bool LaunchEnabled,
+        int? CurrentStrength=null, PlaybackMode? CurrentMode=null);
     public sealed record Update(string DeviceId, string GameId, double Strength, bool UniversalSpatial, long Revision, bool Launch = false);
 
     /// <summary>Raised on the caller's thread after validation. Handlers should marshal to their UI thread.</summary>
@@ -27,13 +29,13 @@ public static class CompanionGameControl
     /// <summary>Desktop-owned allow-listed library snapshot for this paired device.</summary>
     public static Func<string, IReadOnlyList<Entry>>? GetCatalogForDevice { get; set; }
 
-    internal static byte[] CatalogFrame(string deviceId)
+    internal static byte[] CatalogFrame(string deviceId,bool includeSettings=false)
     {
         IReadOnlyList<Entry> source = IsEnabledForDevice?.Invoke(deviceId) == true
             ? GetCatalogForDevice?.Invoke(deviceId) ?? [] : [];
         var bounded = source.Take(48).Where(entry =>
             entry is not null && Regex.IsMatch(entry.Id ?? "", @"\A[a-zA-Z0-9_-]{1,80}\z"))
-            .Select(entry => new Entry(entry.Id, SafeText(entry.Title, 96), SafeText(entry.Status, 96), entry.LaunchEnabled))
+            .Select(entry => entry with {Title=SafeText(entry.Title,96),Status=SafeText(entry.Status,96)})
             .GroupBy(entry => entry.Id, StringComparer.Ordinal).Select(group => group.First()).ToArray();
         using var content = new MemoryStream();
         content.WriteByte(0);
@@ -41,10 +43,16 @@ public static class CompanionGameControl
         foreach (Entry entry in bounded)
         {
             byte[] id = Encoding.UTF8.GetBytes(entry.Id), title = Encoding.UTF8.GetBytes(entry.Title), status = Encoding.UTF8.GetBytes(entry.Status);
-            int size = 4 + id.Length + title.Length + status.Length;
+            int size = (includeSettings?6:4) + id.Length + title.Length + status.Length;
             if (content.Length + size > 958 || count == 48) break;
             content.WriteByte(checked((byte)id.Length)); content.WriteByte(checked((byte)title.Length));
             content.WriteByte(checked((byte)status.Length)); content.WriteByte(entry.LaunchEnabled ? (byte)1 : (byte)0);
+            if(includeSettings)
+            {
+                bool known=entry.CurrentStrength is >=0 and <=100 && entry.CurrentMode is { } mode && Enum.IsDefined(mode);
+                content.WriteByte(known?(byte)entry.CurrentStrength!.Value:(byte)255);
+                content.WriteByte(known?(byte)entry.CurrentMode!.Value:(byte)255);
+            }
             content.Write(id); content.Write(title); content.Write(status); count++;
         }
         bool truncated=source.Count>48 || bounded.Length>count;

@@ -8,6 +8,27 @@ public partial class MainWindow
     private sealed record Grant(string Device, Game Game, CompanionGameControl.Entry Entry);
     private volatile Grant[] grants = [];
     private long nextLaunch;
+    private CompanionGameControl.Entry WithSettings(CompanionGameControl.Entry entry,Game game,string? status=null)
+    {
+        try
+        {
+            var pref=Pref(game);
+            double strength=pref.Strength??Pref(Game.Desktop).Strength??.35;
+            if(!double.IsFinite(strength)||strength is <0 or >1)throw new InvalidDataException("Invalid haptic strength");
+            var mode=!pref.Enabled?CompanionGameControl.PlaybackMode.Off:
+                pref.LegacySpatial?CompanionGameControl.PlaybackMode.LegacyV1:
+                pref.Local?CompanionGameControl.PlaybackMode.LocalSpatial:CompanionGameControl.PlaybackMode.WirelessSpatial;
+            return entry with {Status=status??entry.Status,CurrentStrength=(int)Math.Round(strength*100),CurrentMode=mode};
+        }
+        catch(Exception error) when(error is IOException or UnauthorizedAccessException or System.Text.Json.JsonException or InvalidDataException)
+        {return entry with {Status="PC settings unavailable",CurrentStrength=null,CurrentMode=null};}
+    }
+    private void RefreshCompanionSettings(Game game,string? status=null)
+    {
+        // Desktop changes can affect inherited strength for every game.
+        grants=[..grants.Select(g=>game==Game.Desktop||g.Game.Id==game.Id
+            ? g with {Entry=WithSettings(g.Entry,g.Game,game==Game.Desktop?null:status)}:g)];
+    }
     private void ConnectCatalog()
     {
         CompanionGameControl.IsEnabledForDevice = device => device != "legacy" && grants.Any(g => g.Device == device);
@@ -35,11 +56,11 @@ public partial class MainWindow
                     else
                     {
                         Files.Save(PrefPath(game), Pref(game) with { Strength = command.Strength, Enabled = command.UniversalSpatial, Local = false, LegacySpatial = false });
+                        RefreshCompanionSettings(game,"Settings saved on PC");
                         if (activeId == game.Id) await Activate(game);
                     }
                     // Status is a host observation, not a per-command acknowledgement.
-                    grants=[..grants.Select(g=>g.Device==command.DeviceId && g.Game.Id==game.Id && g.Game.Build==game.Build
-                        ? g with {Entry=g.Entry with {Status=command.Launch?"Launch requested on PC":"Settings saved on PC"}}:g)];
+                    RefreshCompanionSettings(game,command.Launch?"Launch requested on PC":"Settings saved on PC");
                     libraryStatus = "Companion request applied · " + game.Title;
                 }
                 catch (Exception error) { libraryStatus = error.Message; }

@@ -69,7 +69,8 @@ public partial class MainWindow
             foreach (var g in games)
                 if (!library.Any(x => x.Id == g.Id || x.Launch != null && x.Launch == g.Launch)) library.Add(g);
             // A new install identity requires explicit authorization again.
-            grants = [.. grants.Where(x => library.Any(g => g.Id == x.Game.Id && g.Build == x.Game.Build))];
+            grants = [.. grants.Where(x => library.Any(g => g == x.Game))];
+            RefreshCompanionSettings(Game.Desktop);
             invalidatedBuilds.RemoveWhere(key=>!library.Any(g=>g.Id==key.Id && g.Build==key.Build));
             libraryReady = true;
             libraryStatus = recoveryWarnings.Length == 0 ? "Ready" :
@@ -380,6 +381,7 @@ public partial class MainWindow
             Files.Save(PrefPath(g), new Preference(mode.SelectedIndex != 0, mode.SelectedIndex == 3, collect.IsChecked == true,
                 mode.SelectedIndex is 1 or 3 ? logPath : null, inherit.IsChecked == true ? null : strength.Value / 100, mode.SelectedIndex == 4,
                 logFormat.SelectedIndex > 0 && (mode.SelectedIndex is 1 or 3) && logPath != null ? (EventAdapter)(logFormat.SelectedIndex - 1) : null));
+            RefreshCompanionSettings(g,"Settings saved on PC");
         }
         ButtonFor(main, "Play", async g => { await Launch(g); status.Text = "Launch requested"; });
         ButtonFor(main, "Apply", async g =>
@@ -469,6 +471,7 @@ public partial class MainWindow
                 await job.Run(stop);
             });
             if (!Pref(g).Enabled || Pref(g).LegacySpatial) Files.Save(PrefPath(g), Pref(g) with { Enabled = true, LegacySpatial = false });
+            RefreshCompanionSettings(g,"Validated profile saved");
             Select(g); status.Text = "Validated and saved. Ready to play.";
         });
         ButtonFor(main, "Cancel job", g => { playGate.Cancel(); return Task.CompletedTask; }, global: true);
@@ -509,6 +512,7 @@ public partial class MainWindow
             if(playGate.Profiling)throw new InvalidOperationException("Finish or cancel profiling first.");
             var factory=SpatialProfile.Universal with {GameId=g.Id,Build=g.Build};
             profiles.Save(g.Id,factory);
+            RefreshCompanionSettings(g,"Factory profile restored");
             Select(g);if(activeId==g.Id)await Activate(g);
             status.Text="Factory profile restored. Previous profile available under Restore previous.";
         });
@@ -521,7 +525,7 @@ public partial class MainWindow
             if (playGate.Profiling) throw new InvalidOperationException("Finish or cancel profiling first.");
             var old = profiles.Load(g.Id, true) ?? throw new IOException("No backup");
             if (old.Build != null && old.Build != g.Build) throw new InvalidDataException("Backup is for another build");
-            profiles.Save(g.Id, old); Select(g); if (activeId == g.Id) await Activate(g);
+            profiles.Save(g.Id, old); RefreshCompanionSettings(g,"Previous profile restored"); Select(g); if (activeId == g.Id) await Activate(g);
             status.Text = "Previous profile restored. Incompatible learned knowledge/checkpoints will not be reused.";
         });
         ButtonFor(advanced, "Clear observations", async g =>
@@ -559,7 +563,7 @@ public partial class MainWindow
         {
             if (remove.IsChecked != true || playGate.Profiling || activeId == g.Id)
                 throw new InvalidOperationException("Stop this profile, finish profiling and enable profile deletion first.");
-            profiles.Forget(g.Id); remove.IsChecked = false; Select(g);
+            profiles.Forget(g.Id); grants=[..grants.Where(x=>x.Game.Id!=g.Id)]; remove.IsChecked = false; Select(g);
             return Task.CompletedTask;
         });
         ButtonFor(advanced, "Attach event log", async _ =>
@@ -575,7 +579,7 @@ public partial class MainWindow
             if (picker.SelectedIndex < 0 || g == Game.Desktop) throw new InvalidOperationException("Select a paired phone and game.");
             string device = phones[picker.SelectedIndex].Id;
             var entry = new CompanionGameControl.Entry(g.Id, g.Title, profiles.Load(g.Id) == null ? "Factory" : $"v{Compatible(g).Version} ready", true);
-            grants = [.. grants.Where(x => x.Device != device || x.Game.Id != g.Id), new Grant(device, g, entry)];
+            grants = [.. grants.Where(x => x.Device != device || x.Game.Id != g.Id), new Grant(device, g, WithSettings(entry,g))];
             status.Text = "Allowed until app exit. Reconnect the paired phone.";
             return Task.CompletedTask;
         });
@@ -597,6 +601,7 @@ public partial class MainWindow
             await Task.Run(g.RequireCurrentBuild);
             status.Text = Validation.Check(p, p.Version == 1 ? SpatialProfile.Default : SpatialProfile.Universal);
             profiles.Save(g.Id, p);
+            RefreshCompanionSettings(g,"Compatible profile imported");
             Select(g);
             if (activeId == g.Id) await Activate(g);
             if (p.Graph?.Routes.Any(r => r.EventProvenance != null) == true)

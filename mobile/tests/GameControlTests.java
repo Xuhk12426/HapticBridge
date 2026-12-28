@@ -16,6 +16,8 @@ public final class GameControlTests {
         reports.acceptGameCatalog(catalog.array(),true);
         if (!reports.gameCatalogTruncated() || reports.gameCatalog().size()!=1 || !reports.gameCatalog().get(0).launchEnabled ||
                 !reports.gameCatalog().get(0).id.equals("steam-730")) throw new AssertionError("Catalog did not round trip");
+        if(reports.gameCatalog().get(0).currentStrength!=-1 || reports.gameCatalog().get(0).currentMode!=-1)
+            throw new AssertionError("Legacy catalog must not invent settings");
         if (!reports.requestGameControl("steam-730", 35, true) || !reports.requestGameControl("steam-730", 0, false,true))
             throw new AssertionError("Approved command rejected");
         byte[] settings=reports.gameControlRequestForReport(), launch=reports.gameControlRequestForReport();
@@ -30,8 +32,27 @@ public final class GameControlTests {
             reports.requestGameControl("steam-730",35,true))throw new AssertionError("Revocation did not clear pending commands");
         try {reports.acceptGameCatalog(new byte[]{0,7,1});throw new AssertionError("Truncated frame accepted");}
         catch(java.io.IOException expected){}
+        reports.setGameControlProtocolSupported(true,true);
+        java.nio.ByteBuffer v9=java.nio.ByteBuffer.allocate(2+1+6+id.length+title.length+status.length);
+        v9.putShort((short)(1+6+id.length+title.length+status.length)).put((byte)1)
+                .put((byte)id.length).put((byte)title.length).put((byte)status.length).put((byte)1)
+                .put((byte)73).put((byte)2).put(id).put(title).put(status);
+        reports.acceptGameCatalog(v9.array());
+        if(reports.gameCatalog().get(0).currentStrength!=73||reports.gameCatalog().get(0).currentMode!=2)
+            throw new AssertionError("Version nine current settings missing");
+        byte[] invalid=v9.array().clone();invalid[7]=(byte)101;
+        try{reports.acceptGameCatalog(invalid);throw new AssertionError("Invalid strength accepted");}
+        catch(java.io.IOException expected){}
+        byte[] unknown=v9.array().clone();unknown[7]=(byte)255;unknown[8]=(byte)255;
+        reports.acceptGameCatalog(unknown);
+        if(reports.gameCatalog().get(0).currentStrength!=-1||reports.gameCatalog().get(0).currentMode!=-1)
+            throw new AssertionError("Unknown current settings fabricated");
+        reports.setGameControlProtocolSupported(true,false);
+        if(!reports.gameCatalog().isEmpty())throw new AssertionError("Protocol downgrade must clear prior catalog");
+        reports.acceptGameCatalog(catalog.array());
+        if(reports.gameCatalog().get(0).currentStrength!=-1)throw new AssertionError("Old host did not remain unknown");
         reports.setGameControlProtocolSupported(false);
         if (reports.requestGameControl("steam-730", 35, true)) throw new AssertionError("Command accepted after disconnect");
-        System.out.println("Companion game control capability, bounded queue, catalog truncation and revocation passed.");
+        System.out.println("Companion game control capability, bounded queue, catalog truncation, v8/v9 settings validation, downgrade and revocation passed.");
     }
 }

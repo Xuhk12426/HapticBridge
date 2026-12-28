@@ -35,6 +35,10 @@ import kotlinx.coroutines.delay
         }
     }
     GripMeters(false)
+    var gameSettings by remember { mutableStateOf(false) }
+    if(gameSettings)GameHapticsDialog(main){gameSettings=false}
+    Action("PC game haptics (optional)") {gameSettings=true}
+    Hint("Request settings for approved PC games. Set up and optimize profiles on Windows; ordinary controller play needs no setup.")
     Heading("Rendering")
     val expansion = remember { mutableStateOf(false) }
     RenderingSettings(expansion.value)

@@ -38,3 +38,5 @@ For tools/create_corresponding_source.py supply --frontend-dir pointing to a dir
 
 * [Avalonia WPF migration](https://docs.avaloniaui.net/docs/migration/wpf) and [themes](https://docs.avaloniaui.net/docs/styling/themes)
 * [Compose in Views](https://developer.android.com/develop/ui/compose/migrate/interoperability-apis/compose-in-views) and [Compose BOM](https://developer.android.com/develop/ui/compose/bom)
+
+2.7.0 corrective companion work: the actual Compose Haptics page and paired Artemis host menu share the optional Game haptics dialog. Protocol 9 exposes PC-reported configured strength/mode while preserving protocol 8 compatibility; unknown legacy settings require explicit values. The dialog separates drafts from current host state, offers reset to PC, handles revocation and truncated/empty catalogs, and does not imply an apply/launch request is acknowledged. Local setup, optimization, profile import/export and physical/native diagnostics remain PC workflows. Kotlin/Java compile and real Linux pinned-TLS v8/v9 interop passed; Android device visual/landscape runtime checks are not claimed.

@@ -11,8 +11,10 @@ final class ControllerReports {
     static final class GameEntry {
         final String id, title, status;
         final boolean launchEnabled;
-        GameEntry(String id, String title, String status, boolean launchEnabled) {
+        final int currentStrength, currentMode; // -1 unknown/legacy catalog
+        GameEntry(String id, String title, String status, boolean launchEnabled, int strength, int mode) {
             this.id=id; this.title=title; this.status=status; this.launchEnabled=launchEnabled;
+            this.currentStrength=strength; this.currentMode=mode;
         }
     }
     static final class Contact {
@@ -85,7 +87,7 @@ final class ControllerReports {
     private final ArrayDeque<byte[]> gameControlRequests = new ArrayDeque<>();
     private volatile boolean gameCatalogTruncated;
     private long gameControlRevision;
-    private boolean gameControlProtocolSupported;
+    private boolean gameControlProtocolSupported,gameSettingsProtocolSupported;
     private volatile java.util.List<GameEntry> gameCatalog = java.util.Collections.emptyList();
     private final ArrayDeque<String> canceledAssociationIds = new ArrayDeque<>();
     volatile String status = "Input disconnected";
@@ -107,9 +109,14 @@ final class ControllerReports {
         associationProtocolSupported = supported;
     }
 
-    synchronized void setGameControlProtocolSupported(boolean supported) {
+    synchronized void setGameControlProtocolSupported(boolean supported) { setGameControlProtocolSupported(supported,false); }
+    synchronized void setGameControlProtocolSupported(boolean supported,boolean settings) {
+        settings=supported&&settings;
+        if (!supported || gameSettingsProtocolSupported!=settings) {
+            gameControlRequests.clear(); gameCatalog = java.util.Collections.emptyList(); gameCatalogTruncated=false;
+        }
         gameControlProtocolSupported = supported;
-        if (!supported) { gameControlRequests.clear(); gameCatalog = java.util.Collections.emptyList(); gameCatalogTruncated=false; }
+        gameSettingsProtocolSupported=settings;
         notifyAll();
     }
 
@@ -131,7 +138,12 @@ final class ControllerReports {
             java.util.HashSet<String> seen = new java.util.HashSet<>();
             for (int i=0; i<count; i++) {
                 int idLength=input.get()&255, titleLength=input.get()&255, statusLength=input.get()&255;
-                int flags=input.get()&255;
+                int flags=input.get()&255, strength=-1, mode=-1;
+                if(gameSettingsProtocolSupported){
+                    strength=input.get()&255;mode=input.get()&255;
+                    if(strength==255&&mode==255){strength=-1;mode=-1;}
+                    else if(strength>100||mode>3)throw new IOException("Invalid Windows game settings.");
+                }
                 if (idLength<1 || idLength>80 || titleLength>96 || statusLength>96 || flags>1 ||
                         input.remaining()<idLength+titleLength+statusLength) throw new IOException("Invalid Windows game catalog entry length.");
                 byte[] idBytes=new byte[idLength], titleBytes=new byte[titleLength], statusBytes=new byte[statusLength];
@@ -141,7 +153,7 @@ final class ControllerReports {
                 String status=new String(statusBytes,java.nio.charset.StandardCharsets.UTF_8);
                 if (!id.matches("[a-zA-Z0-9_-]{1,80}") || title.length()>96 || status.length()>96 || !seen.add(id))
                     throw new IOException("Invalid Windows game catalog entry.");
-                next.add(new GameEntry(id,title,status,flags==1));
+                next.add(new GameEntry(id,title,status,flags==1,strength,mode));
             }
             if (input.hasRemaining()) throw new IOException("Trailing bytes in Windows game catalog.");
             gameCatalog = java.util.Collections.unmodifiableList(next);

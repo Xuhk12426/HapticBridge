@@ -80,7 +80,8 @@ public final class WirelessInterop {
         try (WirelessReceiver receiver = new WirelessReceiver()) {
             receiver.latency = new dev.kishilab.diagnostics.LiveLatency();
             receiver.requestControllerDiagnostics = true;
-            receiver.requestGameControl = args.length > 6 && args[6].equals("catalog");
+            receiver.requestGameControl = args.length > 6 && args[6].startsWith("catalog");
+            receiver.requestGameSettings = args.length <= 6 || !args[6].equals("catalog-v8");
             Thread request = new Thread(() -> {
                 try {
                     long deadline = System.nanoTime() + 8_000_000_000L;
@@ -88,9 +89,22 @@ public final class WirelessInterop {
                     if (!receiver.associationSupported) throw new AssertionError("Windows did not negotiate association support.");
                     if (receiver.requestGameControl) {
                         while (reports.gameCatalog().isEmpty() && System.nanoTime() < deadline) Thread.sleep(5);
-                        if (reports.gameCatalog().size()!=1 || !reports.gameCatalog().get(0).id.equals("steam-42") ||
-                                !reports.requestGameControl("steam-42",45,true))
-                            throw new AssertionError("Catalog or game control negotiation failed.");
+                        if (reports.gameCatalog().size()!=1 || !reports.gameCatalog().get(0).id.equals("steam-42"))
+                            throw new AssertionError("Catalog negotiation failed.");
+                        ControllerReports.GameEntry initial=reports.gameCatalog().get(0);
+                        if(receiver.requestGameSettings?(initial.currentStrength!=73||initial.currentMode!=2):
+                                (initial.currentStrength!=-1||initial.currentMode!=-1))
+                            throw new AssertionError("Incorrect negotiated current settings.");
+                        if(!reports.requestGameControl("steam-42",45,true))
+                            throw new AssertionError("Game control negotiation failed.");
+                        if(receiver.requestGameSettings)
+                        {
+                            long changed=System.nanoTime()+4_000_000_000L;
+                            while(reports.gameCatalog().get(0).currentStrength!=45&&System.nanoTime()<changed)Thread.sleep(10);
+                            if(reports.gameCatalog().get(0).currentStrength!=45||reports.gameCatalog().get(0).currentMode!=1)
+                                throw new AssertionError("Authoritative host settings did not refresh.");
+                            if(!reports.requestGameControl("steam-42",45,true))throw new AssertionError("Second allowed command failed.");
+                        }
                         long revokeDeadline = System.nanoTime()+4_000_000_000L;
                         while(!reports.gameCatalog().isEmpty() && System.nanoTime()<revokeDeadline)Thread.sleep(10);
                         if(!reports.gameCatalog().isEmpty() || reports.requestGameControl("steam-42",45,true))

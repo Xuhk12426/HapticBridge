@@ -41,6 +41,7 @@ public sealed class WirelessHapticServer : IAsyncDisposable
     private static readonly SslApplicationProtocol StructuredEventsProtocol = new("hb-controller-6");
     private static readonly SslApplicationProtocol RouteAwareEventsProtocol = new("hb-controller-7");
     private static readonly SslApplicationProtocol GameControlProtocol = new("hb-controller-8");
+    private static readonly SslApplicationProtocol GameSettingsProtocol = new("hb-controller-9");
     private static readonly SslApplicationProtocol DurableEventsProtocol = new("hb-controller-5");
     internal static readonly string[] MobileEvents = [
         "Connecting", "Authenticated", "Connection lost", "Rejected", "USB attached", "USB detached",
@@ -339,7 +340,7 @@ public sealed class WirelessHapticServer : IAsyncDisposable
             await stream.AuthenticateAsServerAsync(new SslServerAuthenticationOptions
             {
                 ServerCertificate = _certificate,
-                ApplicationProtocols = [RouteProbeProtocol, GameControlProtocol, RouteAwareEventsProtocol, StructuredEventsProtocol, DurableEventsProtocol, EventsProtocol, ControllerAssociationProtocol, ControllerMetadataProtocol, ControllerProtocol, LatencyProtocol],
+                ApplicationProtocols = [RouteProbeProtocol, GameSettingsProtocol, GameControlProtocol, RouteAwareEventsProtocol, StructuredEventsProtocol, DurableEventsProtocol, EventsProtocol, ControllerAssociationProtocol, ControllerMetadataProtocol, ControllerProtocol, LatencyProtocol],
                 EnabledSslProtocols = SslProtocols.Tls12 | SslProtocols.Tls13
             }, handshakeTimeout.Token).ConfigureAwait(false);
             probe = stream.NegotiatedApplicationProtocol == RouteProbeProtocol;
@@ -391,7 +392,8 @@ public sealed class WirelessHapticServer : IAsyncDisposable
             {
                 using var active = CancellationTokenSource.CreateLinkedTokenSource(stop);
                 ControllerSession? controllerSession = null;
-                bool gameControl = stream.NegotiatedApplicationProtocol == GameControlProtocol;
+                bool gameSettings=stream.NegotiatedApplicationProtocol==GameSettingsProtocol;
+                bool gameControl = gameSettings || stream.NegotiatedApplicationProtocol == GameControlProtocol;
                 bool durableEvents = stream.NegotiatedApplicationProtocol == DurableEventsProtocol ||
                     stream.NegotiatedApplicationProtocol == StructuredEventsProtocol ||
                     stream.NegotiatedApplicationProtocol == RouteAwareEventsProtocol || gameControl;
@@ -445,7 +447,7 @@ public sealed class WirelessHapticServer : IAsyncDisposable
                             startup.Token).ConfigureAwait(false);
                         if (timed) timingClock = await WirelessLatency.SynchronizeAsync(stream, startup.Token).ConfigureAwait(false);
                         if (gameControl)
-                            await stream.WriteAsync(CompanionGameControl.CatalogFrame(device), startup.Token).ConfigureAwait(false);
+                            await stream.WriteAsync(CompanionGameControl.CatalogFrame(device,gameSettings), startup.Token).ConfigureAwait(false);
                         startup.Token.ThrowIfCancellationRequested();
                     }
                     Latency.Begin(timingClock.Session, _controller is not null, timed);
@@ -465,7 +467,7 @@ public sealed class WirelessHapticServer : IAsyncDisposable
                         ready => Record(attempt, ready ? "Virtual DualSense ready" : "Virtual DualSense unavailable"),
                         () => Record(attempt, "First controller report accepted"), timed, timingClock,
                         controllerDiagnostics, controllerMetadata, controllerAssociation, events, device != "legacy",
-                        gameControl,
+                        gameControl, gameSettings,
                         durableEvents, device)
                         .ConfigureAwait(false);
                 }
@@ -527,7 +529,7 @@ public sealed class WirelessHapticServer : IAsyncDisposable
     private async Task StreamAsync(Func<HapticPcmHandler, CancellationToken, Task> captureSource, SslStream stream,
         CancellationToken stop, ControllerSession? controllerSession, Action<bool> readinessChanged, Action firstInput,
         bool timed, WirelessClock timingClock, bool controllerDiagnostics, bool controllerMetadata,
-        bool controllerAssociation, bool events, bool namedDevice, bool gameControl, bool durableEvents, string device)
+        bool controllerAssociation, bool events, bool namedDevice, bool gameControl, bool gameSettings, bool durableEvents, string device)
     {
         using var session = CancellationTokenSource.CreateLinkedTokenSource(stop);
         var diagnosticQueue = Channel.CreateBounded<byte[]>(new BoundedChannelOptions(512)
@@ -984,7 +986,7 @@ public sealed class WirelessHapticServer : IAsyncDisposable
                 if(gameControl && clock.ElapsedMilliseconds>=nextCatalog)
                 {
                     nextCatalog=clock.ElapsedMilliseconds+1000;
-                    var catalog=CompanionGameControl.CatalogFrame(device);
+                    var catalog=CompanionGameControl.CatalogFrame(device,gameSettings);
                     if(previousCatalog==null || !catalog.AsSpan().SequenceEqual(previousCatalog))
                     {
                         await WriteAsync(catalog).ConfigureAwait(false);

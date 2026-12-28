@@ -125,7 +125,7 @@ class ArtemisHostUi(private val activity: Activity, private val actions: Actions
 }
 
 @Composable
-private fun GameHapticsDialog(context: Context, close: () -> Unit) {
+internal fun GameHapticsDialog(context: Context, close: () -> Unit) {
     var selectedId by remember { mutableStateOf<String?>(null) }
     var catalog by remember { mutableStateOf(RemoteGameHaptics.catalog()) }
     var ready by remember { mutableStateOf(RemoteGameHaptics.ready()) }
@@ -149,6 +149,19 @@ private fun GameHapticsDialog(context: Context, close: () -> Unit) {
         }
     }
     val selected = catalog.firstOrNull { it.id == selectedId }
+    val hostStrength = selected?.currentStrength?.takeIf { it in 0..100 }
+    val hostMode = selected?.currentMode?.takeIf { it in 0..3 }
+    val draftStrength = selected?.let { strengths[it.id] } ?: hostStrength?.let { it/100f }
+    val draftSpatial = selected?.let { modes[it.id] } ?: when(hostMode) { 0 -> false; 1 -> true; else -> null }
+    val edited = selected?.let { strengths.containsKey(it.id)||modes.containsKey(it.id) } == true
+    val canApply = ready && selected != null && draftStrength != null && draftSpatial != null && edited
+    fun modeName(mode: Int?) = when(mode) {
+        0 -> "Spatial off"
+        1 -> "Wireless spatial"
+        2 -> "Local spatial"
+        3 -> "Legacy V1"
+        else -> "Unknown"
+    }
     val filtered = catalog.filter { it.title.contains(query.trim(), ignoreCase = true) }
     AlertDialog(onDismissRequest = close,
         title = { Text("Game haptics") },
@@ -184,18 +197,29 @@ private fun GameHapticsDialog(context: Context, close: () -> Unit) {
                     HorizontalDivider()
                 }
                 if (selected != null) {
-                    val strength = strengths[selected.id] ?: .35f
-                    val spatial = modes[selected.id] ?: true
-                    Text("Requested settings · ${selected.title}", style = MaterialTheme.typography.titleSmall)
-                    Text("These are local drafts, not the current PC settings.", style = MaterialTheme.typography.bodySmall)
-                    Text("Strength ${(strength * 100).toInt()}%")
+                    val strength = draftStrength ?: .35f
+                    Text("Game settings · ${selected.title}", style = MaterialTheme.typography.titleSmall)
+                    Text(if(hostStrength!=null&&hostMode!=null)
+                        "PC reports ${hostStrength}% · ${modeName(hostMode)}"
+                        else "This PC has not reported its settings. Select both values before applying.",
+                        style=MaterialTheme.typography.bodySmall)
+                    if(hostMode==2||hostMode==3)
+                        Text("The PC uses ${modeName(hostMode)}. A phone request can switch it to wireless spatial or turn spatial off. Choose explicitly.",
+                            style=MaterialTheme.typography.bodySmall)
+                    Text(if(draftStrength==null) "Choose strength" else "Requested strength ${kotlin.math.round(strength * 100).toInt()}%")
                     Slider(strength, { strengths[selected.id] = it }, valueRange = 0f..1f,
                         modifier = Modifier.semantics { contentDescription = "Requested haptic strength" })
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("Universal spatial haptics", Modifier.weight(1f))
-                        Switch(spatial, { modes[selected.id] = it }, modifier = Modifier.semantics {
-                            contentDescription = "Request universal spatial haptics"
-                        })
+                    if(draftStrength==null)
+                        TextButton(onClick={strengths[selected.id]=.35f}) {Text("Select 35%")}
+                    for((enabled,label) in listOf(true to "Wireless spatial haptics",false to "Spatial off")) {
+                        Row(Modifier.fillMaxWidth().clickable {modes[selected.id]=enabled},verticalAlignment=Alignment.CenterVertically) {
+                            RadioButton(draftSpatial==enabled,{modes[selected.id]=enabled},
+                                modifier=Modifier.semantics {contentDescription="Request $label"})
+                            Text(label,Modifier.weight(1f))
+                        }
+                    }
+                    if(edited)TextButton(onClick={strengths.remove(selected.id);modes.remove(selected.id);result=""}) {
+                        Text("Reset draft to PC")
                     }
                 } else if (catalog.isNotEmpty()) Text("Select a game to request haptic settings.")
                 HorizontalDivider()
@@ -211,10 +235,12 @@ private fun GameHapticsDialog(context: Context, close: () -> Unit) {
             }
         },
         confirmButton = {
-            TextButton(enabled = ready && selected != null, onClick = {
+            TextButton(enabled = canApply, onClick = {
                 val game = selected ?: return@TextButton
-                result = if (RemoteGameHaptics.apply(game.id, ((strengths[game.id] ?: .35f) * 100).toInt(),
-                        modes[game.id] ?: true)) "Settings requested for ${game.title}" else "Could not queue this update"
+                val value=draftStrength ?: return@TextButton
+                val spatial=draftSpatial ?: return@TextButton
+                result = if (RemoteGameHaptics.apply(game.id, kotlin.math.round(value * 100).toInt(),spatial))
+                    "Settings requested for ${game.title}. Check the PC-reported values." else "Could not queue this update"
             }) { Text("Apply") }
         },
         dismissButton = { TextButton(onClick = close) { Text("Done") } })
