@@ -99,6 +99,8 @@ public partial class MainWindow
         {
             if(gamesStop.IsCancellationRequested)return;
             var pref=Pref(g);
+            // Never collect an idle desktop mix on behalf of a game that is not running.
+            if(g!=Game.Desktop && detectedGame!=g)return;
             bool restart=WirelessPanel.NextSpatial!=null || pref.Enabled&&!pref.Local;
             await EndSpatial();
             if(pref.Enabled)
@@ -181,8 +183,10 @@ public partial class MainWindow
         }
         refreshGames=Refresh;
         search.TextChanged+=(_,_)=>Refresh();
+        var remove=new CheckBox{Content="Allow deleting selected profile, settings and rollback"};
         void Select(Game game)
         {
+            remove.IsChecked=false;
             selectedGame=game;
             title.Text=game.Title;
             try
@@ -226,7 +230,7 @@ public partial class MainWindow
         ButtonFor(main,"Apply",async g=>{
             SavePrefs(g);
             if(profiles.Load(g.Id)==null)profiles.Save(g.Id,SpatialProfile.Universal with{GameId=g.Id,Build=g.Build});
-            await Activate(g);status.Text="Preferences applied";
+            await Activate(g);status.Text=g==Game.Desktop||g==detectedGame?"Preferences applied":"Saved. Applies when the game starts.";
         });
         ButtonFor(main,"Set Up / Optimize Haptics",async g=>{
             if(g==Game.Desktop)throw new InvalidOperationException("Select a game first.");
@@ -258,9 +262,24 @@ public partial class MainWindow
             profiles.Save(g.Id,old);Select(g);if(activeId==g.Id)await Activate(g);
         });
         ButtonFor(advanced,"Clear observations",async g=>{
-            if(activeId==g.Id)throw new IOException("Disable collection and stop output first.");
+            if(playGate.Profiling||activeId==g.Id)throw new IOException("Finish profiling, disable collection and stop output first.");
             await using var cache=new Observations(Path.Combine(SpatialRoot,"cache"),g);
             cache.Clear();status.Text="Build observations deleted.";
+        });
+        ButtonFor(advanced,"Storage usage",async _=>{
+            var usage=await Task.Run(()=>Observations.Usage(Path.Combine(SpatialRoot,"cache")));
+            status.Text=$"{usage.Count} snapshots · {usage.Bytes:N0} / 250,000,000 bytes shared across all games.";
+        });
+        ButtonFor(advanced,"Clear all snapshots",async _=>{
+            if(playGate.Profiling||activeId!=null)throw new InvalidOperationException("Finish profiling and disable spatial output first.");
+            var usage=await Task.Run(()=>Observations.Usage(Path.Combine(SpatialRoot,"cache"),true));
+            status.Text=$"Deleted {usage.Count} snapshots. Profiles retained.";
+        });
+        ButtonFor(advanced,"Delete profile",g=>{
+            if(remove.IsChecked!=true||playGate.Profiling||activeId==g.Id)
+                throw new InvalidOperationException("Stop this profile, finish profiling and enable profile deletion first.");
+            profiles.Forget(g.Id);remove.IsChecked=false;Select(g);
+            return Task.CompletedTask;
         });
         ButtonFor(advanced,"Attach private log",async _=>{
             if(await Pick("Choose Luanti server log") is not string file)return;
@@ -278,7 +297,7 @@ public partial class MainWindow
         ButtonFor(advanced,"Revoke all phones",_=>{grants=[];status.Text="Access revoked.";return Task.CompletedTask;});
         foreach(string op in new[]{"install","verify","recover","remove"})
             ButtonFor(advanced,op+" devtest mod",async _=>{
-                if(playGate.Busy)throw new InvalidOperationException("Close games first.");
+                if(playGate.Busy||playGate.Profiling)throw new InvalidOperationException("Close games and finish profiling first.");
                 var world=(await dialog.StorageProvider.OpenFolderPickerAsync(new(){Title="Authorize "+op+" in private devtest world"})).FirstOrDefault()?.TryGetLocalPath();
                 if(world!=null)status.Text=await Task.Run(()=>DigAdapter.Manage(world,op));
             });
@@ -298,11 +317,11 @@ public partial class MainWindow
         var controls=new StackPanel{Spacing=8,Children={search,list,title,status,main,mode,level,strength,inherit,
             Label("Apply saves mode and strength. Detected games use process audio on Windows build 20348+. Desktop and earlier systems use the full physical mix. Switching restarts wireless. Local output is for non-native games only."),
             new Expander{Header="Advanced · integration, privacy and diagnostics",HorizontalAlignment=HorizontalAlignment.Stretch,
-                Content=new StackPanel{Spacing=8,Children={collect,picker,log,Label("Only modify compatible offline private worlds. Avoid protected competitive multiplayer. No anti-cheat or ban-risk guarantees."),advanced}}},runtime}};
+                Content=new StackPanel{Spacing=8,Children={collect,picker,log,remove,Label("Only modify compatible offline private worlds. Avoid protected competitive multiplayer. No anti-cheat or ban-risk guarantees."),advanced}}},runtime}};
         dialog.Content=new ScrollViewer{Content=controls,Padding=new Thickness(20)};
         var timer=new DispatcherTimer{Interval=TimeSpan.FromMilliseconds(500)};
         timer.Tick+=(_,_)=>runtime.Text=localOutput?.Exception?.GetBaseException().Message??followLog?.Exception?.GetBaseException().Message??
-            $"{libraryStatus} · {(playGate.Busy?"Profiling paused":"Offline profiling available")} · {WirelessPanel.Samples?.Dropped??0} dropped";
+            $"{libraryStatus} · {(playGate.Profiling?"Profiling in progress":playGate.Busy?"Profiling paused":"Offline profiling available")} · {WirelessPanel.Samples?.Dropped??0} dropped";
         timer.Start();Refresh();
         try{await dialog.ShowDialog(this);}finally{timer.Stop();refreshGames=null;}
     }

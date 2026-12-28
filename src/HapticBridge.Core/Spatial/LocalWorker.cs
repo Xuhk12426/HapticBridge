@@ -21,17 +21,23 @@ public sealed class LocalWorker : IProfilerWorker
     private readonly HttpClient client=new(new HttpClientHandler{UseProxy=false,AllowAutoRedirect=false})
         {Timeout=TimeSpan.FromMinutes(5),MaxResponseContentBufferSize=65536};
     private Process? process;
+    private Microsoft.Win32.SafeHandles.SafeFileHandle? job;
     private static int workers;
     public static bool Alive=>Volatile.Read(ref workers)>0;
     public long PeakBytes {get;private set;}
     public async Task Start(string directory,CancellationToken stop)
     {
+        if(!OperatingSystem.IsWindows()||!Environment.Is64BitProcess)
+            throw new PlatformNotSupportedException("Real profiling is restricted to local 64-bit Windows. Run SpatialLab without arguments for deterministic fixtures.");
+        if(!Directory.Exists(directory))throw new IOException("Install the optional profiler with tools/Install-SpatialProfiler.ps1.");
         var root=Files.PlainDirectory(directory);
         string path=Path.Combine(root,Model);
-        string exe=Path.Combine(root,OperatingSystem.IsWindows()?"llama-server.exe":"llama-server");
+        string exe=Path.Combine(root,"llama-server.exe");
         if(new FileInfo(path) is not {Length:2740937888,LinkTarget:null} || !File.Exists(exe))
             throw new IOException("Install the optional profiler with tools/Install-SpatialProfiler.ps1.");
-        if(GC.GetGCMemoryInfo().TotalAvailableMemoryBytes<5_000_000_000 ||
+        var memory=GC.GetGCMemoryInfo();
+        if(memory.TotalAvailableMemoryBytes<8_000_000_000 ||
+           memory.TotalAvailableMemoryBytes-memory.MemoryLoadBytes<5_000_000_000 ||
            new DriveInfo(Path.GetPathRoot(root)!).AvailableFreeSpace<128_000_000)
             throw new IOException("Insufficient memory or storage for profiling.");
         await using(var input=File.OpenRead(path))
@@ -42,7 +48,7 @@ public sealed class LocalWorker : IProfilerWorker
             foreach(var file in Directory.GetFiles(root).Where(f=>f.EndsWith(".dll",StringComparison.OrdinalIgnoreCase)||f==exe))
             {
                 await using var stream=File.OpenRead(file);
-                if(!hashes.TryGetValue(Path.GetFileName(file),out var hash)||hash!=Convert.ToHexString(await SHA256.HashDataAsync(stream,stop)))
+                if(new FileInfo(file).LinkTarget!=null||!hashes.TryGetValue(Path.GetFileName(file),out var hash)||hash!=Convert.ToHexString(await SHA256.HashDataAsync(stream,stop)))
                     throw new IOException("Engine integrity check failed. Reinstall.");
             }
         }
@@ -53,12 +59,17 @@ public sealed class LocalWorker : IProfilerWorker
         client.DefaultRequestHeaders.Authorization=new("Bearer",key);
         var start=new ProcessStartInfo(exe){WorkingDirectory=root,UseShellExecute=false,CreateNoWindow=true,
             RedirectStandardError=true,RedirectStandardOutput=true};
-        foreach(var a in new[]{"-m",path,"--host","127.0.0.1","--port",port.ToString(),"--api-key",key,
+        foreach(var variable in start.Environment.Keys.ToArray())
+            if(variable.StartsWith("LLAMA_",StringComparison.OrdinalIgnoreCase)||variable.StartsWith("GGML_",StringComparison.OrdinalIgnoreCase))
+                start.Environment.Remove(variable);
+        start.Environment["LLAMA_API_KEY"]=key;
+        foreach(var a in new[]{"-m",path,"--host","127.0.0.1","--port",port.ToString(),"--log-disable",
             "--no-webui","--no-warmup","--reasoning","off","-c","16384","-np","1","-t",Math.Clamp(Environment.ProcessorCount-1,2,8).ToString()})
             start.ArgumentList.Add(a);
         stop.ThrowIfCancellationRequested();
         process=Process.Start(start)??throw new IOException("Cannot start local worker");
         Interlocked.Increment(ref workers);
+        job=WorkerLifetime.Attach(process);
         process.BeginErrorReadLine(); process.BeginOutputReadLine();
         for(int n=0;n<600;n++)
         {
@@ -73,7 +84,7 @@ public sealed class LocalWorker : IProfilerWorker
     public async Task<string> Ask(string system,string evidence,object schema,CancellationToken stop)
     {
         var body=new {messages=new[]{new{role="system",content=system},new{role="user",content=evidence}},
-            temperature=0,max_tokens=512,json_schema=schema,chat_template_kwargs=new{enable_thinking=false}};
+            temperature=0,max_tokens=512,response_format=new{type="json_object",schema},chat_template_kwargs=new{enable_thinking=false}};
         using var response=await client.PostAsJsonAsync("v1/chat/completions",body,stop);
         if(!response.IsSuccessStatusCode)throw new IOException($"Local completion returned {response.StatusCode}");
         using var json=JsonDocument.Parse(await response.Content.ReadAsStringAsync(stop));
@@ -86,7 +97,9 @@ public sealed class LocalWorker : IProfilerWorker
     {
         client.Dispose();
         if(process==null)return;
-        if(!process.HasExited)process.Kill(true);
+        job?.Dispose();
+        try{if(!process.HasExited)process.Kill(true);}
+        catch(InvalidOperationException) when(process.HasExited){}
         await process.WaitForExitAsync();
         process.Dispose();process=null;
         Interlocked.Decrement(ref workers);

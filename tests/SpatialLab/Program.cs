@@ -1,7 +1,8 @@
 using System.Diagnostics;
 using HapticBridge.Core.Spatial;
 
-if(args is ["profile",var package,var rootPath,var gamePath]) {var g=Game.Manual(gamePath);await new Profiler(rootPath,g,package,Console.WriteLine).Run(default);return;}
+if(args is ["openal"]) { await OpenAlFixture.Run();return; }
+if(args is ["openal-render",var labRoot]) { await OpenAlFixture.Render(labRoot);return; }
 if(args is ["live",var logPath]) { await LiveTest.Listen(logPath);return; }
 if (args is ["devtest", var operation, var worldPath])
 {

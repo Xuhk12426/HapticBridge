@@ -22,6 +22,7 @@ public sealed class Observations : IAsyncDisposable
         limit=Math.Clamp(bytes,0,1_000_000_000);
         prefix=Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(game.Id+"|"+game.Build)))+"-";
         Directory.CreateDirectory(root);
+        Files.PlainDirectory(root);
         lock(Gate)foreach(var p in Directory.EnumerateFiles(root,"*.hbpart")) File.Delete(p);
         writer=Task.Run(Write);
     }
@@ -49,7 +50,7 @@ public sealed class Observations : IAsyncDisposable
                 if(new DriveInfo(Path.GetPathRoot(root)!).AvailableFreeSpace<64_000_000 ||
                     new DirectoryInfo(root).EnumerateFiles("*.hbobs").Sum(f=>f.Length)+data.Length>limit)
                 {Interlocked.Increment(ref dropped);continue;}
-                File.WriteAllBytes(file+".hbpart",data);
+                using(var temporary=new FileStream(file+".hbpart",FileMode.CreateNew,FileAccess.Write,FileShare.None))temporary.Write(data);
                 File.Move(file+".hbpart",file);
             }
         }
@@ -70,6 +71,20 @@ public sealed class Observations : IAsyncDisposable
             catch(JsonException){}
         }
         return result;
+    }
+    public static (int Count,long Bytes) Usage(string directory,bool clear=false)
+    {
+        if(!Directory.Exists(directory))return default;
+        Files.PlainDirectory(directory);
+        int count=0;long bytes=0;
+        lock(Gate)
+        foreach(var file in new DirectoryInfo(directory).EnumerateFiles("*.hbobs"))
+        {
+            if(file.LinkTarget!=null || !System.Text.RegularExpressions.Regex.IsMatch(file.Name,@"\A[A-F0-9]{64}-[0-9-]{1,20}\.hbobs\z"))continue;
+            count++;bytes+=file.Length;
+            if(clear)file.Delete();
+        }
+        return(count,bytes);
     }
     public void Clear()
     {

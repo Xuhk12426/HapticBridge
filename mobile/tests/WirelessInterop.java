@@ -80,11 +80,19 @@ public final class WirelessInterop {
         try (WirelessReceiver receiver = new WirelessReceiver()) {
             receiver.latency = new dev.kishilab.diagnostics.LiveLatency();
             receiver.requestControllerDiagnostics = true;
+            receiver.requestGameControl = args.length > 6 && args[6].equals("catalog");
             Thread request = new Thread(() -> {
                 try {
                     long deadline = System.nanoTime() + 8_000_000_000L;
                     while (!receiver.associationSupported && System.nanoTime() < deadline) Thread.sleep(5);
                     if (!receiver.associationSupported) throw new AssertionError("Windows did not negotiate association support.");
+                    if (receiver.requestGameControl) {
+                        while (reports.gameCatalog().isEmpty() && System.nanoTime() < deadline) Thread.sleep(5);
+                        if (reports.gameCatalog().size()!=1 || !reports.gameCatalog().get(0).id.equals("steam-42") ||
+                                !reports.requestGameControl("steam-42",45,true))
+                            throw new AssertionError("Catalog or game control negotiation failed.");
+                        Thread.sleep(60);
+                    }
                     AssociationTransfer.Transfer transfer = new AssociationTransfer.Transfer(uuid, apolloPin, args[2]);
                     receiver.requestAssociation(transfer);
                     AssociationTransfer.Result result = transfer.await(8, java.util.concurrent.TimeUnit.SECONDS);

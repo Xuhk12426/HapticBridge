@@ -9,13 +9,18 @@ public static class Files
     public static void Save<T>(string path,T value)
     {
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-        string temp=path+".pending";
-        using(var f=new FileStream(temp,FileMode.Create,FileAccess.Write,FileShare.None))
+        PlainDirectory(Path.GetDirectoryName(path)!);
+        string temp=path+"."+Guid.NewGuid().ToString("N")+".pending";
+        try
         {
-            JsonSerializer.Serialize(f,value,SpatialProfile.Options);
-            f.Flush(true);
+            using(var f=new FileStream(temp,FileMode.CreateNew,FileAccess.Write,FileShare.None))
+            {
+                JsonSerializer.Serialize(f,value,SpatialProfile.Options);
+                f.Flush(true);
+            }
+            File.Move(temp,path,true);
         }
-        File.Move(temp,path,true);
+        finally{File.Delete(temp);}
     }
     public static T? Load<T>(string path)
     {
@@ -83,6 +88,7 @@ public sealed class PlayGate : IDisposable
     private Task running=Task.CompletedTask;
     private long blockedUntil;
     private bool busy=true,closed;
+    public bool Profiling {get{lock(sync)return !running.IsCompleted;}}
     public bool Busy {get{lock(sync)return busy||Environment.TickCount64<blockedUntil;}}
     public void Observe(bool playing)
     {
@@ -122,6 +128,7 @@ public sealed class ProcessWatch
     public Game? Scan(IEnumerable<Game> games)
     {
         var list=games.Where(g=>g.Folder!=null).ToArray();
+        if(list.Length==0){tracked.Clear();SelectedPid=null;return null;}
         var running=new Dictionary<int,(Game Game,long Start)>();
         var parents=OperatingSystem.IsWindows()?Parents():new Dictionary<int,int>();
         var candidates=new Dictionary<int,long>();

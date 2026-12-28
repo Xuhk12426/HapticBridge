@@ -157,7 +157,12 @@ public static class DigAdapter
     {
         var stage = Path.Combine(mods.FullName, StageName);
         var removing = Path.Combine(mods.FullName, RemovingName);
-        if (File.Exists(stage) || File.Exists(removing)) throw new IOException("Recovery path is a file");
+        foreach (string dir in new[]{stage,removing,target})
+        {
+            var info=new DirectoryInfo(dir);
+            if (File.Exists(dir) || info.LinkTarget!=null || info.Exists && info.Attributes.HasFlag(FileAttributes.ReparsePoint))
+                throw new IOException("Recovery paths must be ordinary directories.");
+        }
 
         if (Directory.Exists(stage))
         {
@@ -187,6 +192,10 @@ public static class DigAdapter
             var current = VersionOf(target);
             var pending = Path.Combine(target, PendingName);
             var previous = Path.Combine(target, PreviousName);
+            bool restoringMissing=current==0 && !File.Exists(Path.Combine(target,"init.lua")) &&
+                VersionOfFile(previous)==1 && Directory.EnumerateFileSystemEntries(target)
+                    .All(entry=>Path.GetFileName(entry) is PendingName or PreviousName);
+            if(current==0 && !restoringMissing)throw new IOException("Target changed. Preserve backup for manual review.");
             if (File.Exists(pending))
             {
                 if (FileInfoSafe(pending) && File.ReadAllText(pending) == ScriptV2) File.Delete(pending);
@@ -259,7 +268,7 @@ public static class DigAdapter
             string name = Path.GetFileName(entry);
             if (name == "init.lua") foundInit = true;
             else if (name is not (PendingName or PreviousName)) return 0;
-            else if (!FileInfoSafe(entry)) return 0;
+            else if (VersionOfFile(entry)!=(name==PendingName?2:1)) return 0;
         }
         return foundInit ? VersionOfFile(Path.Combine(directory, "init.lua")) : 0;
     }

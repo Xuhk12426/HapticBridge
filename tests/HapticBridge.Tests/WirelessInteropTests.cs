@@ -76,7 +76,35 @@ public sealed class WirelessInteropTests
     }
 
     [TestMethod]
-    public async Task VersionThreeAssociationRunsOverThePinnedPairedControllerStream()
+    public Task VersionThreeAssociationRunsOverThePinnedPairedControllerStream() => VerifyAssociation(false);
+
+    [TestMethod]
+    public async Task CompanionCatalogAndControlCoexistWithPinnedAssociation()
+    {
+        var enabled=CompanionGameControl.IsEnabledForDevice;
+        var catalog=CompanionGameControl.GetCatalogForDevice;
+        var apply=CompanionGameControl.Apply;
+        var accepted=new TaskCompletionSource<CompanionGameControl.Update>(TaskCreationOptions.RunContinuationsAsynchronously);
+        try
+        {
+            CompanionGameControl.IsEnabledForDevice=_=>true;
+            CompanionGameControl.GetCatalogForDevice=_=>[new("steam-42","Fixture","Ready",true)];
+            CompanionGameControl.Apply=command=>accepted.TrySetResult(command);
+            await VerifyAssociation(true);
+            var update=await accepted.Task.WaitAsync(TimeSpan.FromSeconds(3));
+            Assert.AreEqual("steam-42",update.GameId);
+            Assert.AreEqual(.45,update.Strength,.00001);
+            Assert.IsTrue(update.UniversalSpatial);
+        }
+        finally
+        {
+            CompanionGameControl.IsEnabledForDevice=enabled;
+            CompanionGameControl.GetCatalogForDevice=catalog;
+            CompanionGameControl.Apply=apply;
+        }
+    }
+
+    private static async Task VerifyAssociation(bool gameControl)
     {
         string? java = Environment.GetEnvironmentVariable("HB_INTEROP_JAVA");
         string? classes = Environment.GetEnvironmentVariable("HB_INTEROP_CLASSES");
@@ -107,6 +135,7 @@ public sealed class WirelessInteropTests
         foreach (string argument in new[] { "-cp", classes, "dev.hapticbridge.mobile.WirelessInterop",
                      "association", server.BoundPort.ToString(), server.Fingerprint, server.PairingToken, uuid, apolloPin })
             start.ArgumentList.Add(argument);
+        if(gameControl)start.ArgumentList.Add("catalog");
         using var process = Process.Start(start)!;
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(20));
         Task<string> outputTask = process.StandardOutput.ReadToEndAsync(timeout.Token);

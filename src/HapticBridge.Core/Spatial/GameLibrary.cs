@@ -65,18 +65,31 @@ public sealed class ProfileStore(string root)
         return Path.Combine(root, id + ".json");
     }
 
+    public void Forget(string id)
+    {
+        var path=Location(id);
+        Files.PlainDirectory(root);
+        foreach(string suffix in new[]{".json",".json.bak",".knowledge",".checkpoint",".settings"})
+            File.Delete(Path.Combine(root,id+suffix));
+    }
+
     public SpatialProfile? Load(string id, bool previous = false)
     {
         var file = Location(id) + (previous ? ".bak" : "");
         if (!File.Exists(file)) return null;
-        if (new FileInfo(file).Length > 8192) throw new InvalidDataException();
+        if (new FileInfo(file) is not {Length:<=8192, LinkTarget:null}) throw new InvalidDataException();
         return SpatialProfile.Parse(File.ReadAllText(file));
     }
 
     public void Save(string id, SpatialProfile profile)
     {
         var path = Location(id);
+        Directory.CreateDirectory(root);
+        Files.PlainDirectory(root);
+        if(new FileInfo(path).LinkTarget!=null || new FileInfo(path+".bak").LinkTarget!=null)
+            throw new IOException("Linked profiles are not supported.");
         var data = JsonSerializer.SerializeToUtf8Bytes(profile, SpatialProfile.Options);
+        if(data.Length>8192)throw new InvalidDataException("Profile exceeds byte budget");
         SpatialProfile.Parse(Encoding.UTF8.GetString(data));
         if (File.Exists(path) && new FileInfo(path).Length == data.Length && File.ReadAllBytes(path).AsSpan().SequenceEqual(data)) return;
         Directory.CreateDirectory(root);
