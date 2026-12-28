@@ -9,7 +9,7 @@ namespace HapticBridge.UI.ViewModels;
 
 public class DashboardViewModel : ViewModelBase
 {
-    internal enum DashboardPage { Wireless, Apollo, Testing, PcSetup }
+    internal enum DashboardPage { Wireless, Apollo, Testing, PcSetup, Games }
     public PcSetupViewModel PcSetup { get; } = new();
     public bool IsPcSetup => page == DashboardPage.PcSetup;
     public ICommand ShowPcSetupCommand { get; }
@@ -18,7 +18,7 @@ public class DashboardViewModel : ViewModelBase
     private readonly SetupRepairEngine? setup;
     private readonly WasapiStereoPlayback playback;
     private DispatcherTimer? timer;
-    private DashboardPage page;
+    private DashboardPage page = DashboardPage.Games;
     private AudioEndpointModel? selected;
     private string? preferred;
     private string audioStatus = "";
@@ -40,6 +40,7 @@ public class DashboardViewModel : ViewModelBase
         ApolloSettings = apolloSettings;
         Updates = updates;
         Testing = new GameFreeTestingViewModel(audio, controllers, controllerSession, () => CanSelectAudioOutput ? selected : null);
+        ShowGamesCommand = Track(new AsyncRelayCommand(() => SwitchPageAsync(DashboardPage.Games), () => !IsGames, AsyncRelayCommandOptions.AllowConcurrentExecutions));
         ShowPcSetupCommand = Track(new AsyncRelayCommand(() => SwitchPageAsync(DashboardPage.PcSetup), () => !IsPcSetup));
         ShowWirelessCommand = Track(new AsyncRelayCommand(() => SwitchPageAsync(DashboardPage.Wireless), () => page != DashboardPage.Wireless, CommunityToolkit.Mvvm.Input.AsyncRelayCommandOptions.AllowConcurrentExecutions));
         ShowTestingCommand = Track(new AsyncRelayCommand(() => SwitchPageAsync(DashboardPage.Testing), () => page != DashboardPage.Testing, CommunityToolkit.Mvvm.Input.AsyncRelayCommandOptions.AllowConcurrentExecutions));
@@ -57,12 +58,14 @@ public class DashboardViewModel : ViewModelBase
     public ApolloSettingsViewModel? ApolloSettings { get; }
     public UpdatesViewModel? Updates { get; }
     public GameFreeTestingViewModel Testing { get; }
+    public ICommand ShowGamesCommand { get; }
+    public bool IsGames => page == DashboardPage.Games;
     public bool IsWireless => page == DashboardPage.Wireless;
     public bool IsApollo => page == DashboardPage.Apollo;
     public bool IsTesting => page == DashboardPage.Testing;
     public bool UsesNativeAudio => true;
     public bool UsesExternalTools => false;
-    public string PageTitle => IsWireless ? "Wireless" : IsApollo ? "Remote play" : IsPcSetup ? "PC Setup" : "Haptics settings";
+    public string PageTitle => IsGames ? "Game library" : IsWireless ? "Wireless" : IsApollo ? "Remote play" : IsPcSetup ? "PC Setup" : "Haptics settings";
     public bool WirelessOwnsController { get; private set; }
     internal bool HasActiveControllerTest => repairing || Testing.UsesControllerDuringTest;
     internal void SetWirelessOwnership(bool owned)
@@ -133,7 +136,7 @@ public class DashboardViewModel : ViewModelBase
         if (IsApollo) ApolloSettings?.HideHotspotCredentials();
         page = target;
         OnPropertyChanged(nameof(IsTesting)); OnPropertyChanged(nameof(IsApollo)); OnPropertyChanged(nameof(IsWireless));
-        OnPropertyChanged(nameof(IsPcSetup));
+        OnPropertyChanged(nameof(IsPcSetup)); OnPropertyChanged(nameof(IsGames));
         OnPropertyChanged(nameof(PageTitle)); RefreshCommands();
         if (IsApollo) await ApolloSettings!.RefreshAsync(); else await RefreshAllAsync();
     }

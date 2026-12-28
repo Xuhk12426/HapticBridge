@@ -18,6 +18,29 @@
       <Setter Property="FontWeight" Value="SemiBold"/>
       <Setter Property="Margin" Value="0,0,0,6"/>
     </Style>
+    <Style Selector="Border.gameCard">
+      <Setter Property="Padding" Value="16"/>
+      <Setter Property="CornerRadius" Value="14"/>
+      <Setter Property="Background" Value="{DynamicResource CardBgBrush}"/>
+      <Setter Property="BorderBrush" Value="{DynamicResource CardBorderBrush}"/>
+      <Setter Property="BorderThickness" Value="1"/>
+    </Style>
+    <Style Selector="TextBox.gameSearch">
+      <Setter Property="PlaceholderForeground" Value="{DynamicResource TextSecondaryBrush}"/>
+    </Style>
+    <Style Selector="Button.chosen">
+      <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
+      <Setter Property="Background" Value="{DynamicResource SelectedBrush}"/>
+    </Style>
+    <Style Selector="Border.gameBadge">
+      <Setter Property="Background" Value="{DynamicResource SelectedBrush}"/>
+      <Setter Property="CornerRadius" Value="9"/>
+      <Setter Property="Padding" Value="10,7"/>
+    </Style>
+    <Style Selector="TextBlock.gameAccent">
+      <Setter Property="Foreground" Value="{DynamicResource AccentBrush}"/>
+      <Setter Property="FontWeight" Value="SemiBold"/>
+    </Style>
     <Style Selector="Border.section">
       <Setter Property="Padding" Value="0,16"/>
       <Setter Property="BorderThickness" Value="0,0,0,1"/>

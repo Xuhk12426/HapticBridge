@@ -13,16 +13,16 @@ public partial class MainWindow
 
     internal Window CreateSpatialLab(SpatialProfile profile)
     {
-        var window = new Window { Width = 600, Height = 740, MinWidth = 340, MinHeight = 320, Title = "Spatial lab", WindowStartupLocation = WindowStartupLocation.CenterOwner };
+        var window = new Window { Width = 680, Height = 840, MinWidth = 340, MinHeight = 320, Title = "Spatial Lab", WindowStartupLocation = WindowStartupLocation.CenterOwner };
         var hz = new Slider { Minimum = 0, Maximum = 3, Value = Math.Log10(90d / 20), };
         double SourceHz() => Math.Round(20 * Math.Pow(10, hz.Value));
         var level = new Slider { Minimum = 0, Maximum = 50, Value = 15 };
         var sweep = new CheckBox { Content = "Sweep source frequency (20 Hz–20 kHz)" };
         var second = new CheckBox { Content = "Add simultaneous right source" };
-        var renderer = new ComboBox { ItemsSource = new[] {"Current profile", "V2 coarse steering", "V2 fine steering", "Original V1 bass renderer"}, SelectedIndex = 0 };
+        var renderer = new ComboBox { ItemsSource = new[] {$"Current profile · V{profile.Version}", "V2 coarse steering", "V2 fine steering", "Original V1 bass renderer"}, SelectedIndex = 0 };
         var output = new ComboBox { ItemsSource=new[]{"Preview only (digital PCM)","Local DualSense rear lanes","Paired phone · actual WASAPI/provider path"},
             SelectedIndex=0,HorizontalAlignment=HorizontalAlignment.Stretch };
-        var status = new TextBlock { TextWrapping = TextWrapping.Wrap, Text = "Simulation only until local output is selected." };
+        var status = new TextBlock { TextWrapping = TextWrapping.Wrap, Text = "Choose a source to preview the current renderer." };
         var label = new TextBlock();
         var strengthLabel = new TextBlock();
         Avalonia.Automation.AutomationProperties.SetName(hz,"Source frequency, logarithmic");
@@ -40,22 +40,44 @@ public partial class MainWindow
         short[]? lastInput=null; double? lastProjection=null;
         var pan = new Slider { Minimum = -1, Maximum = 1, Value = 0 };
         Avalonia.Automation.AutomationProperties.SetName(pan,"Cue projection, left to right");
-        var left = new ProgressBar { Maximum = 16000, Height = 10 };
-        var right = new ProgressBar { Maximum = 16000, Height = 10 };
-        var meters = new TextBlock { Text = "Rendered PCM peaks · left / right" };
-        var inputLeft=new ProgressBar { Maximum=32768,Height=8 };
-        var inputRight=new ProgressBar { Maximum=32768,Height=8 };
-        var inputMeters=new TextBlock { Text="Input PCM peaks · left / right" };
+        ProgressBar Meter(string name)
+        {
+            var bar = new ProgressBar { Maximum = 60, MinWidth = 0, Height = 9, VerticalAlignment = VerticalAlignment.Center };
+            Avalonia.Automation.AutomationProperties.SetName(bar, name + " · 0 to 60 dB above −60 dBFS");
+            return bar;
+        }
+        static double Scale(int peak) => Math.Clamp(60 + 20 * Math.Log10(Math.Max(1, peak) / 32768d), 0, 60);
+        var left = Meter("Rendered left");
+        var right = Meter("Rendered right");
+        var inputLeft = Meter("Input left");
+        var inputRight = Meter("Input right");
+        var meters = Copy("Rendered PCM · idle");
+        var inputMeters = Copy("Input PCM · idle");
+        var balance = new Grid { Height = 22 };
+        var marker = new Border { Classes = { "gameBadge" }, Width = 18, Height = 18,
+            HorizontalAlignment = HorizontalAlignment.Left, IsVisible = false };
+        marker.Padding = new Thickness(0);
+        marker.Child = new TextBlock { Text = "●", Classes = { "gameAccent" }, HorizontalAlignment = HorizontalAlignment.Center };
+        balance.Children.Add(new Border { Classes = { "gameBadge" }, Height = 4, Padding = new Thickness(0) });
+        balance.Children.Add(marker);
+        var direction = Heading("Output balance");
+        Avalonia.Automation.AutomationProperties.SetName(renderer, "Comparison renderer");
+        Avalonia.Automation.AutomationProperties.SetName(output, "Output destination");
+        renderer.HorizontalAlignment = HorizontalAlignment.Stretch;
         var cancel = new Button { Content = "Stop", IsEnabled=false };
         CancellationTokenSource? stop = null;
         window.Closed += (_, _) => stop?.Cancel();
         cancel.Click += (_, _) => stop?.Cancel();
+        Control[] sources = [motion, cue, wav, renderer, output, level, hz, sweep, second, pan];
         async Task Run(bool import, bool replay = false, bool repeatInput=false)
         {
             if (stop != null) return;
             using var session = new CancellationTokenSource();
             stop = session;
             cancel.IsEnabled=true;
+            repeat.IsEnabled = false;
+            foreach (var control in sources)
+                control.IsEnabled = false;
             try
             {
                 var selected = renderer.SelectedIndex switch
@@ -81,7 +103,7 @@ public partial class MainWindow
                     data = await Task.Run(() => DiagnosticLab.Wave(file));
                 }
                 else data = DiagnosticLab.Motion(sweep.IsChecked == true ? 0 : SourceHz(), second.IsChecked == true, fullSweep: true);
-                lastInput=data;lastProjection=projection;repeat.IsEnabled=true;
+                lastInput=data;lastProjection=projection;
                 var result = await Task.Run(() => DiagnosticLab.Render(p, data, projection, session.Token));
                 session.Token.ThrowIfCancellationRequested();
                 int cursor = 0;
@@ -90,12 +112,17 @@ public partial class MainWindow
                     end=Math.Min(data.Length,Math.Max(0,end))&~1;
                     int from = Math.Min(cursor, end);
                     var sourcePeaks=DiagnosticLab.Peaks(data.AsSpan(from,end-from));
-                    inputLeft.Value=sourcePeaks.Left;inputRight.Value=sourcePeaks.Right;
+                    inputLeft.Value = Scale(sourcePeaks.Left); inputRight.Value = Scale(sourcePeaks.Right);
                     inputMeters.Text=$"Input PCM · L {sourcePeaks.Left} / R {sourcePeaks.Right}";
                     var peaks = DiagnosticLab.Peaks(result.Output.AsSpan(from, end - from));
                     cursor = end;
-                    left.Value = peaks.Left;
-                    right.Value = peaks.Right;
+                    left.Value = Scale(peaks.Left);
+                    right.Value = Scale(peaks.Right);
+                    int total = peaks.Left + peaks.Right;
+                    marker.IsVisible = total > 0;
+                    double share = total == 0 ? .5 : peaks.Right / (double)total;
+                    marker.Margin = new Thickness(Math.Max(0, balance.Bounds.Width - marker.Width) * share, 0, 0, 0);
+                    direction.Text = total == 0 ? "Output · silent" : $"Balance   L {(1-share)*100:F0}%   /   R {share*100:F0}%";
                     meters.Text = $"{caption} · L {peaks.Left} / R {peaks.Right}";
                 }
                 status.Text = "Simulated · " + result.Summary;
@@ -138,24 +165,50 @@ public partial class MainWindow
             }
             catch (OperationCanceledException) { status.Text = "Stopped"; }
             catch (Exception e) { status.Text = e.Message; }
-            finally { stop = null; cancel.IsEnabled=false; inputLeft.Value=inputRight.Value=left.Value=right.Value=0; }
+            finally
+            {
+                stop = null;
+                cancel.IsEnabled = false;
+                foreach (var control in sources)
+                    control.IsEnabled = true;
+                repeat.IsEnabled = lastInput != null;
+                marker.IsVisible = false;
+                direction.Text = "Output balance";
+                inputMeters.Text = "Input PCM · idle";
+                meters.Text = "Rendered PCM · idle";
+                inputLeft.Value = inputRight.Value = left.Value = right.Value = 0;
+            }
         }
         motion.Click += async (_, _) => await Run(false);
         cue.Click += async (_, _) => await Run(false, true);
         wav.Click += async (_, _) => await Run(true);
         repeat.Click += async (_,_)=>await Run(false,repeatInput:true);
-        window.Content = new ScrollViewer
+        motion.Classes.Add("primary");
+        Grid Channels(ProgressBar l, ProgressBar r)
         {
-            Content = new StackPanel
+            var grid = new Grid { ClipToBounds = true, ColumnDefinitions = new ColumnDefinitions("22,*,32,*") };
+            foreach (var item in new Control[] { Copy("L"), l, new TextBlock { Text = "R", HorizontalAlignment = HorizontalAlignment.Center }, r })
             {
-                Margin = new Thickness(18),
-                Spacing = 8,
-                Children ={
-            label,hz,strengthLabel,level,sweep,second,new TextBlock{Text="Renderer comparison"},renderer,new TextBlock{Text="Output destination"},output,
-            new TextBlock{Text="Cue projection · left to right (v2 cue route)"},pan,
-            new WrapPanel{Children={motion,wav,cue,repeat,cancel}},status,inputMeters,inputLeft,inputRight,meters,new TextBlock{Text="Left grip (PCM)"},left,new TextBlock{Text="Right grip (PCM)"},right}
+                Grid.SetColumn(item, grid.Children.Count);
+                grid.Children.Add(item);
             }
-        };
+            return grid;
+        }
+        var header = new DockPanel { Margin = new Thickness(18,12,12,8) };
+        DockPanel.SetDock(cancel, Dock.Right);
+        header.Children.Add(cancel);
+        header.Children.Add(new TextBlock { Text = "Spatial Lab", FontSize = 24, FontWeight = FontWeight.SemiBold,
+            VerticalAlignment = VerticalAlignment.Center });
+        DockPanel.SetDock(header, Dock.Top);
+        var body = new StackPanel { Margin = new Thickness(18,0,18,18), Spacing = 12, Children = {
+            Copy("Digital PCM peaks only. Physical vibration requires a connected device and separate verification."),
+            Card(direction, balance, inputMeters, Channels(inputLeft, inputRight), meters, Channels(left, right),
+                Copy("Bars · −60 to 0 dBFS     /     Values · PCM16 peaks"), status),
+            new WrapPanel { Children = { motion, wav, cue, repeat } },
+            Card(Heading("Compare renderers"), renderer, Copy("Output destination"), output, strengthLabel, level),
+            Card(Heading("Motion and replay"), label, hz, sweep, second, Copy("Cue projection · left to right (V2)"), pan)
+        } };
+        window.Content = new DockPanel { Children = { header, new ScrollViewer { Content = body } } };
         return window;
     }
 }

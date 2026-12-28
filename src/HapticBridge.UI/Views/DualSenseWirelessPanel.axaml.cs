@@ -147,9 +147,13 @@ public partial class DualSenseWirelessPanel : UserControl
     private void OpenTesting(object? sender, RoutedEventArgs args) => ShowTesting?.Invoke();
     private void OpenDevices(object? sender, RoutedEventArgs args) => ShowDevices();
 
-    private async void ToggleSession(object? sender, RoutedEventArgs args)
+    private async void ToggleSession(object? sender, RoutedEventArgs args) => await ToggleWirelessAsync();
+
+    internal bool CanToggleWireless => !_spatialTransition && !_settingsApplying && !_shuttingDown && _stopping is not { IsCompleted: false };
+
+    internal async Task ToggleWirelessAsync()
     {
-        if (_spatialTransition) return;
+        if (!CanToggleWireless) return;
         if (_server is null) StartListener();
         else await StopAsync();
         Refresh();
@@ -620,6 +624,19 @@ public partial class DualSenseWirelessPanel : UserControl
         }
         catch (Exception error) { _startupError = error.Message; }
         finally { if (server is not null) _previousDiagnostics = server.SessionDiagnostics(); }
+    }
+
+    internal string HomeStatus(WirelessTestStatus session)
+    {
+        if (_startupError is not null) return _startupError;
+        if (_server?.Status == "Error") return _server.Error ?? "Open Wireless to check the connection.";
+        if (!session.Running) return "Wireless paused · No game or profile required";
+        if (!session.Paired) return "Waiting for phone · Open Play → Connect on Mobile";
+        if (session.AudioError != null) return session.AudioError;
+        var controller = _server?.ControllerMetadata;
+        if (!(controller?.InputReady ?? session.Physical)) return "Phone connected · Check controller and USB permission";
+        if (!session.VirtualReady) return "Phone connected · Waiting for virtual controller";
+        return _server?.NativePriority == true ? "Controller ready · Native haptics active" : "Phone connected · Controller ready";
     }
 
     internal WirelessTestStatus TestStatus()

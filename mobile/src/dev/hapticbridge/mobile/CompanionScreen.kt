@@ -465,14 +465,20 @@ internal class CompanionScreen(val ui: Activity) {
         }
         val display: @Composable () -> Unit = {
             Heading("Play mode")
-            Link("DualSense controller", if (s.ready) "Play on your PC using your phone and controller." else s.requirement,
-                s.ready, Mark.Monitor, main::returnToController)
+            Link("Controller only", when {
+                s.ready -> "Use your phone and controller without streaming."
+                !s.running -> "Choose a PC to connect. No game library required."
+                else -> s.requirement
+            }, enabled = s.ready || !s.running, mark = Mark.Monitor) {
+                if (s.ready) main.returnToController() else main.chooseHost()
+            }
             if (!s.haptics) Surface(color = palette.errorContainer, shape = RoundedCornerShape(12.dp)) {
                 Text("Haptic feedback unavailable\nYou can still stream without haptics.", Modifier.padding(12.dp))
             }
             Link("Stream to phone", "Stream PC games to your phone.", mark = Mark.Phone) {
                 if (main.hasIntegratedLibrary()) main.openIntegratedLibrary() else show("Streaming setup")
             }
+            PcGameLibraryLink()
             Heading("Connections")
             Link("Paired PCs","Saved hosts and reconnection", mark = Mark.Monitor, action = main::connectionSettings)
         }

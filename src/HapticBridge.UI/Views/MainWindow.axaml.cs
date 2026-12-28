@@ -189,7 +189,8 @@ public partial class MainWindow : Window
             transition?.Cancel();
             transition?.Dispose();
             transition = null;
-            if (!System.Windows.Forms.SystemInformation.IsMenuAnimationEnabled) return;
+            static bool MenuAnimationsEnabled() => System.Windows.Forms.SystemInformation.IsMenuAnimationEnabled;
+            if (!OperatingSystem.IsWindows() || !MenuAnimationsEnabled()) return;
             transition = new CancellationTokenSource();
             PageBody.RenderTransform = new Avalonia.Media.TranslateTransform();
             var enter = new Avalonia.Animation.Animation
@@ -258,6 +259,7 @@ public partial class MainWindow : Window
         if (apolloHost is not null) Loaded += (_, _) => StartLibrary();
 
         DataContext = viewModel;
+        LibraryPage.Content = CreateGameLibrary();
         void SyncAudio() => AudioOutput.IsVisible =
             (viewModel.IsTesting && PlaybackChoice.IsChecked == true);
         PlaybackChoice.IsCheckedChanged += (_, _) => SyncAudio();

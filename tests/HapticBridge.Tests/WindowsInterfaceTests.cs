@@ -1,5 +1,6 @@
 using Avalonia;
 using Avalonia.Headless;
+using Avalonia.Input;
 using Avalonia.Controls;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
@@ -34,6 +35,9 @@ public sealed class WindowsInterfaceTests
                     new HapticBridge.Integrations.Apollo.ApolloIntegration())));
             var window = new MainWindow(dashboard);
             window.Show();
+            Dispatcher.UIThread.RunJobs();
+            Assert.IsTrue(dashboard.IsGames);
+            dashboard.ShowWirelessCommand.Execute(null);
             Dispatcher.UIThread.RunJobs();
             Assert.IsTrue(dashboard.IsWireless);
             using (var image = window.CaptureRenderedFrame() ?? throw new AssertFailedException("Dashboard did not render."))
@@ -135,30 +139,50 @@ public sealed class WindowsInterfaceTests
             using var audio=new WasapiStereoPlayback();
             var dashboard=new DashboardViewModel(new MockAudioEndpointService(),new EmptyControllers(),audio);
             var host=new MainWindow(dashboard);
-            var games=host.CreateGameLibraryDialog();
-            games.Show(); Dispatcher.UIThread.RunJobs();
-            var search=games.GetVisualDescendants().OfType<TextBox>().First(t=>Equals(t.PlaceholderText,"Find a Steam, Epic or local game"));
-            var play=games.GetVisualDescendants().OfType<Button>().First(b=>Equals(b.Content,"Apply"));
-            search.Text="no-such-game-fixture";
-            Dispatcher.UIThread.RunJobs();
-            Assert.IsFalse(play.IsEnabled,"no selection disables game actions");
-            search.Text="";Dispatcher.UIThread.RunJobs();
-            Assert.IsTrue(play.IsEnabled,"selection restored");
-            Assert.IsFalse(games.GetVisualDescendants().OfType<Button>().First(b=>Equals(b.Content,"Cancel job")).IsEnabled,"idle cancel disabled");
-            Assert.IsFalse(games.GetVisualDescendants().OfType<Button>().First(b=>Equals(b.Content,"Set Up / Optimize Haptics")).IsEnabled,"desktop setup disabled");
-            foreach(var theme in new[]{HapticBridge.UI.Themes.ThemeChoice.Light,HapticBridge.UI.Themes.ThemeChoice.Dark})
+            host.Show();
+            foreach (var width in new[] { 640, 1040 })
             {
-                ((App)Application.Current!).Appearance.Apply(theme);
-                foreach(int width in new[]{420,680})
-                {
-                    games.Width=width;
-                    Dispatcher.UIThread.RunJobs();
-                    using var frame=games.CaptureRenderedFrame()??throw new AssertFailedException("Game library did not render");
-                    frame.Save(Path.Combine(directory!,$"GameLibrary-{theme}-{width}.png"));
-                }
+                host.Width = width;
+                Dispatcher.UIThread.RunJobs();
+                using var frame = host.CaptureRenderedFrame() ?? throw new AssertFailedException();
+                frame.Save(Path.Combine(directory!, $"Navigation-{width}.png"));
             }
-            // A real library dialog with an explicitly simulated, non-executable
-            // game entry. Never launch it, persist it or pretend it is installed.
+            void Pump(int ms = 300)
+            {
+                var frame = new DispatcherFrame();
+                DispatcherTimer.RunOnce(() => frame.Continue = false, TimeSpan.FromMilliseconds(ms));
+                Dispatcher.UIThread.PushFrame(frame);
+            }
+            void Save(Window window, string name)
+            {
+                Pump();
+                using var frame = window.CaptureRenderedFrame() ?? throw new AssertFailedException();
+                frame.Save(Path.Combine(directory!, name + ".png"));
+            }
+            Pump();
+            Assert.IsTrue(dashboard.IsGames);
+            var games = host;
+            var page = host.FindControl<ContentControl>("LibraryPage")!;
+            Button Find(string caption) => page.GetVisualDescendants().OfType<Button>().First(b => Equals(b.Content, caption));
+            void Click(string caption)
+            {
+                var button = Find(caption);
+                Assert.IsTrue(button.IsEffectivelyEnabled, caption);
+                button.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+                Pump();
+            }
+            var search=games.GetVisualDescendants().OfType<TextBox>().First(t=>Equals(t.PlaceholderText,"Find a Steam, Epic or local game"));
+            Click("Desktop settings");
+            Assert.IsTrue(Find("Apply").IsEnabled);
+            Assert.IsFalse(Find("Set Up Haptics").IsEnabled);
+            Save(games, "Desktop");
+            Click("‹  All games");
+            Assert.IsFalse(Find("Apply").IsEnabled);
+            Assert.IsFalse(Find("Cancel job").IsEnabled);
+            search.Text = "no-such-game-fixture";
+            Pump();
+            Assert.IsFalse(Find("Play").IsEnabled);
+            // Non-executable fixtures go through the actual home gallery. Never launch or persist them.
             var fixtureFolder=Path.Combine(Path.GetTempPath(),"hb-ui-fixture-"+Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(fixtureFolder);
             var fixtureExe=Path.Combine(fixtureFolder,"Example adventure (fixture).exe");
@@ -166,19 +190,107 @@ public sealed class WindowsInterfaceTests
             var sample=HapticBridge.Core.Spatial.Game.Manual(fixtureExe);
             var entries=(List<HapticBridge.Core.Spatial.Game>)typeof(MainWindow)
                 .GetField("library",System.Reflection.BindingFlags.NonPublic|System.Reflection.BindingFlags.Instance)!.GetValue(host)!;
+            const System.Reflection.BindingFlags flags = System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance;
+            var scanning = typeof(MainWindow).GetField("libraryRefreshing", flags)!;
+            var libraryMessage = typeof(MainWindow).GetField("libraryStatus", flags)!;
+            scanning.SetValue(host, true);
+            Pump(550);
+            Save(host, "Loading-fixture");
+            scanning.SetValue(host, false);
+            libraryMessage.SetValue(host, "Test fixture · scan unavailable");
+            Pump(550);
+            Save(host, "Scan-error-fixture");
+            typeof(MainWindow).GetField("libraryReady", flags)!.SetValue(host, true);
+            Pump(550);
+            Save(host, "Empty-fixture");
+            libraryMessage.SetValue(host, "Test fixtures · no installed games");
+            var gate = (HapticBridge.Core.Spatial.PlayGate)typeof(MainWindow).GetField("playGate", flags)!.GetValue(host)!;
+            gate.Observe(false);
             entries.Add(sample);
-            search.Text="Example adventure";
-            Dispatcher.UIThread.RunJobs();
-            Assert.IsTrue(games.GetVisualDescendants().OfType<TextBlock>().Any(t=>t.Text==sample.Title),"selected example game");
-            games.Width=680;
+            foreach (var title in new[] { "Neon Trail", "Circuit", "Orbit", "Harbor" })
+            {
+                var file = Path.Combine(fixtureFolder, title + " (fixture).exe");
+                File.WriteAllText(file, title + " · non-executable fixture");
+                entries.Add(HapticBridge.Core.Spatial.Game.Manual(file));
+            }
+            entries.Add(sample with { Id = "local-fixture", Title = "Night drive (fixture)", Build = "", Launch = null, Folder = null });
+            search.Text = "";
+            void Choose(string title)
+            {
+                var card = page.GetVisualDescendants().OfType<Button>().Single(b =>
+                    Avalonia.Automation.AutomationProperties.GetName(b)?.StartsWith(title + ",") == true);
+                Assert.IsTrue(card.Focus(NavigationMethod.Tab));
+                host.KeyPressQwerty(PhysicalKey.Enter, RawInputModifiers.None);
+                host.KeyReleaseQwerty(PhysicalKey.Enter, RawInputModifiers.None);
+                Pump();
+            }
+            foreach (var theme in new[] { UI.Themes.ThemeChoice.Light, UI.Themes.ThemeChoice.Dark })
+            {
+                ((App)Application.Current!).Appearance.Apply(theme);
+                foreach (int width in new[] { 600, 1120 })
+                {
+                    games.Width = width;
+                    Save(games, $"Gallery-{theme}-{width}");
+                }
+            }
+            var filter = page.GetVisualDescendants().OfType<ComboBox>().Single(c =>
+                Avalonia.Automation.AutomationProperties.GetName(c) == "Filter games");
+            filter.SelectedIndex = 2;
+            Pump();
+            Assert.IsTrue(page.GetVisualDescendants().OfType<TextBlock>().Any(t => t.Text == "1 game"));
+            filter.SelectedIndex = 0;
+            search.Focus();
+            host.KeyTextInput("no such fixture");
+            Pump();
+            Assert.IsTrue(page.GetVisualDescendants().OfType<TextBlock>().Any(t => t.Text?.StartsWith("No matches.") == true));
+            Save(games, "Search-empty");
+            search.Text = "";
+            Pump();
+            Choose(sample.Title);
+            Assert.IsTrue(Find("Play").IsEnabled);
+            Save(games, "Selected-wide");
+            games.Width=640; Pump();
             for(int i=0;i<100 && games.GetVisualDescendants().OfType<TextBlock>().Any(t=>t.Text=="Checking available audio information…");i++)
             {Dispatcher.UIThread.RunJobs();Thread.Sleep(10);}
             ((App)Application.Current!).Appearance.Apply(HapticBridge.UI.Themes.ThemeChoice.Dark);
             Dispatcher.UIThread.RunJobs();
             using(var selectedFrame=games.CaptureRenderedFrame()??throw new AssertFailedException("Selected game did not render"))
                 selectedFrame.Save(Path.Combine(directory!,"GameLibrary-SelectedExample.png"));
+            games.Width = 1120;
+            Assert.IsTrue(Find("Optimize Haptics").IsEnabled);
+            Assert.IsFalse(Find("Cancel job").IsEnabled);
+            Click("Set Up Haptics");
+            Save(games, "Setup-fixture");
+            // Exercise the real job gate with a cancellable wait. No installer or model runs.
+            var wait = gate.Profile(token => Task.Delay(Timeout.Infinite, token));
+            Pump(600);
+            Assert.IsTrue(Find("Cancel job").IsEnabled);
+            Save(games, "Progress-test-wait");
+            Click("Cancel job");
+            Assert.IsTrue(wait.IsCanceled);
+            Pump(600);
+            Assert.IsFalse(Find("Cancel job").IsEnabled);
+            if (!OperatingSystem.IsWindows())
+            {
+                Click("Install / repair profiler");
+                Assert.IsTrue(page.GetVisualDescendants().OfType<TextBlock>().Any(t => t.Text?.Contains("requires Windows") == true));
+                Save(games, "Installation-error-Linux");
+            }
+            Click("‹  All games");
+            search.Text = "Night drive";
+            Pump();
+            Choose("Night drive (fixture)");
+            Assert.IsFalse(Find("Play").IsEnabled);
+            Save(games, "Unavailable-fixture");
+            dashboard.ShowWirelessCommand.Execute(null);
+            Pump();
+            Assert.IsTrue(dashboard.IsWireless);
+            Save(host, "Wireless");
+            dashboard.ShowGamesCommand.Execute(null);
+            Pump();
+            Assert.IsTrue(dashboard.IsGames);
+            Assert.IsFalse(Find("Play").IsEnabled, "Unavailable game retained across navigation");
             entries.Remove(sample);
-            games.Close();
             Directory.Delete(fixtureFolder,true);
             var lab=host.CreateSpatialLab(HapticBridge.Core.Spatial.SpatialProfile.Universal);
             lab.Height=880;
@@ -191,16 +303,33 @@ public sealed class WindowsInterfaceTests
             var stopButton=buttons.First(b=>Equals(b.Content,"Stop"));
             Assert.IsFalse(stopButton.IsEnabled,"idle lab stop disabled");
             run.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
-            for(int i=0;i<150&&!repeat.IsEnabled;i++){Dispatcher.UIThread.RunJobs();Thread.Sleep(10);}
-            Assert.IsTrue(repeat.IsEnabled);
+            Assert.IsFalse(repeat.IsEnabled);
             Assert.IsTrue(stopButton.IsEnabled,"running lab can stop");
             for(int i=0;i<150 && !lab.GetVisualDescendants().OfType<TextBlock>().Any(t=>t.Text?.StartsWith("Preview PCM · L ")==true);i++)
             {Dispatcher.UIThread.RunJobs();Thread.Sleep(10);}
             Assert.IsTrue(lab.GetVisualDescendants().OfType<TextBlock>().Any(t=>t.Text?.StartsWith("Preview PCM · L ")==true),"runtime preview meters updated");
             using(var frame=lab.CaptureRenderedFrame()??throw new AssertFailedException("Spatial lab did not render"))
                 frame.Save(Path.Combine(directory!,"SpatialLab-motion.png"));
+            lab.Width = 380;
+            ((App)Application.Current!).Appearance.Apply(HapticBridge.UI.Themes.ThemeChoice.Light);
+            Save(lab, "SpatialLab-narrow-light");
+            var bars = lab.GetVisualDescendants().OfType<ProgressBar>().ToArray();
+            Assert.AreEqual(4, bars.Length);
+            foreach (var bar in bars)
+            {
+                var meterGrid = (Grid)bar.Parent!;
+                Assert.IsTrue(bar.Bounds.Width > 40 && bar.Bounds.Right <= meterGrid.Bounds.Width + 1, "Meter fits at narrow width");
+            }
             buttons.First(b=>Equals(b.Content,"Stop")).RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
             Dispatcher.UIThread.RunJobs();
+            Pump();
+            Assert.IsTrue(repeat.IsEnabled);
+            Assert.IsFalse(stopButton.IsEnabled);
+            repeat.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+            Pump();
+            Assert.IsTrue(stopButton.IsEnabled);
+            stopButton.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+            Pump();
             lab.Close();
             // Real UI listener controls must not start a session during a
             // profile transition or resurrect a deliberately stopped one.

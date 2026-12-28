@@ -1,6 +1,13 @@
 package dev.hapticbridge.mobile
 
 import android.app.Activity
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import android.content.Context
 import android.graphics.BitmapFactory
 import androidx.compose.foundation.*
@@ -99,7 +106,7 @@ class ArtemisHostUi(private val activity: Activity, private val actions: Actions
                     val options = buildList {
                         if (host.online && host.paired) {
                             add("games" to "Open games")
-                            add("haptics" to "Game haptics")
+                            add("haptics" to "PC game library")
                             add("hidden" to "Show hidden games")
                             if (host.running) { add("resume" to "Resume"); add("quit" to "Quit game") }
                             add("unpair" to "Unpair")
@@ -144,7 +151,7 @@ internal fun GameHapticsDialog(context: Context, close: () -> Unit) {
                 selectedId = null
                 result = "The game is no longer available in the shared library. Check Windows approvals."
             }
-            strengths.keys.toList().filter { key -> catalog.none { it.id==key } }.forEach { strengths.remove(it); modes.remove(it) }
+            (strengths.keys + modes.keys).filter { key -> catalog.none { it.id==key } }.forEach { strengths.remove(it); modes.remove(it) }
             delay(500)
         }
     }
@@ -163,42 +170,64 @@ internal fun GameHapticsDialog(context: Context, close: () -> Unit) {
         else -> "Unknown"
     }
     val filtered = catalog.filter { it.title.contains(query.trim(), ignoreCase = true) }
-    AlertDialog(onDismissRequest = close,
-        title = { Text("Game haptics") },
-        text = {
-            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text(if (ready) "Connected · approved games" else "Waiting for the Windows game-control connection.",
-                    style = MaterialTheme.typography.bodyMedium)
-                if(truncated) Text("Only part of the approved library fits this connection. Manage approved games on Windows.",style=MaterialTheme.typography.bodySmall)
-                if (catalog.isEmpty()) {
-                    Text("Windows has not shared an approved game library yet.", style = MaterialTheme.typography.bodySmall)
-                } else {
-                    OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth(), label = { Text("Find a game") },
-                        singleLine = true)
-                    if (filtered.isEmpty()) Text("No matching games.")
+    fun back() {
+        if (selectedId == null) close() else {
+            selectedId = null
+            result = ""
+        }
+    }
+    Dialog(onDismissRequest = ::back, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        val focus = LocalFocusManager.current
+        val listScroll = rememberScrollState()
+        val detailsScroll = rememberScrollState()
+        Surface(Modifier.imePadding().padding(12.dp).widthIn(max = 600.dp).fillMaxWidth(),
+            shape = RoundedCornerShape(24.dp), color = MaterialTheme.colorScheme.surfaceContainer) {
+            Column(Modifier.verticalScroll(if (selected == null) listScroll else detailsScroll).padding(20.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(selected?.title ?: "PC game library", Modifier.weight(1f),
+                        style = MaterialTheme.typography.titleLarge)
+                    TextButton(onClick = ::back) { Text(if (selected == null) "Done" else "Back") }
                 }
-                filtered.forEach { game ->
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        RadioButton(selected = selectedId == game.id, onClick = {
-                            selectedId = game.id
-                            result = ""
-                        }, modifier = Modifier.semantics { contentDescription = "Select ${game.title}" })
-                        Column(Modifier.weight(1f).clickable {
-                            selectedId = game.id
-                            result = ""
-                        }) {
-                            Text(game.title, style = MaterialTheme.typography.titleSmall)
-                            Text(game.status, style = MaterialTheme.typography.bodySmall)
-                        }
-                        if (game.launchEnabled) TextButton(enabled = ready, onClick = {
-                            result = if (RemoteGameHaptics.launch(game.id)) "Launch requested for ${game.title}" else "Could not queue the launch request"
-                        }) { Text("Play") }
+                if (result.isNotEmpty()) Text(result, Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                    color = MaterialTheme.colorScheme.primary)
+                if (selected == null) {
+                    Text(if (ready) "Connected · ${catalog.size} approved" else "Waiting for game controls from Windows.")
+                    if (truncated) Hint("Only part of the library fits this connection. Manage approvals on Windows.")
+                    if (catalog.isEmpty()) {
+                        Hint("Enable controls below and reconnect. On Windows, open Game library and approve this phone for each game.")
+                    } else {
+                        OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth(),
+                            label = { Text("Find a game") }, singleLine = true)
+                        if (filtered.isEmpty()) Text("No matching games.")
                     }
+                    filtered.forEach { game ->
+                        key(game.id) {
+                            Surface(onClick = {
+                                focus.clearFocus()
+                                selectedId = game.id
+                                result = ""
+                            }, shape = RoundedCornerShape(14.dp), color = MaterialTheme.colorScheme.surface) {
+                                Row(Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(14.dp),
+                                    verticalAlignment = Alignment.CenterVertically) {
+                                    Column(Modifier.weight(1f)) {
+                                        Text(game.title, style = MaterialTheme.typography.titleMedium)
+                                        Hint(game.status)
+                                    }
+                                    Glyph(Mark.Next, MaterialTheme.colorScheme.primary)
+                                }
+                            }
+                        }
+                    }
+                } else {
+                    Text(selected.status, color = MaterialTheme.colorScheme.primary)
+                    if (selected.launchEnabled) Button(enabled = ready, modifier = Modifier.fillMaxWidth(), onClick = {
+                        result = if (RemoteGameHaptics.launch(selected.id)) "Launch requested for ${selected.title}"
+                            else "Could not queue the launch request"
+                    }) { Text("Play on PC") }
                     HorizontalDivider()
-                }
-                if (selected != null) {
                     val strength = draftStrength ?: .35f
-                    Text("Game settings · ${selected.title}", style = MaterialTheme.typography.titleSmall)
+                    Text("Haptic settings", style = MaterialTheme.typography.titleSmall)
                     Text(if(hostStrength!=null&&hostMode!=null)
                         "PC reports ${hostStrength}% · ${modeName(hostMode)}"
                         else "This PC has not reported its settings. Select both values before applying.",
@@ -212,16 +241,24 @@ internal fun GameHapticsDialog(context: Context, close: () -> Unit) {
                     if(draftStrength==null)
                         TextButton(onClick={strengths[selected.id]=.35f}) {Text("Select 35%")}
                     for((enabled,label) in listOf(true to "Wireless spatial haptics",false to "Spatial off")) {
-                        Row(Modifier.fillMaxWidth().clickable {modes[selected.id]=enabled},verticalAlignment=Alignment.CenterVertically) {
-                            RadioButton(draftSpatial==enabled,{modes[selected.id]=enabled},
-                                modifier=Modifier.semantics {contentDescription="Request $label"})
+                        Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).selectable(
+                            selected = draftSpatial == enabled, role = Role.RadioButton,
+                            onClick = { modes[selected.id] = enabled }), verticalAlignment = Alignment.CenterVertically) {
+                            RadioButton(draftSpatial == enabled, null)
                             Text(label,Modifier.weight(1f))
                         }
                     }
                     if(edited)TextButton(onClick={strengths.remove(selected.id);modes.remove(selected.id);result=""}) {
                         Text("Reset draft to PC")
                     }
-                } else if (catalog.isNotEmpty()) Text("Select a game to request haptic settings.")
+                    Button(enabled = canApply, modifier = Modifier.fillMaxWidth(), onClick = {
+                        val value = draftStrength ?: return@Button
+                        val spatial = draftSpatial ?: return@Button
+                        result = if (RemoteGameHaptics.apply(selected.id, kotlin.math.round(value * 100).toInt(), spatial))
+                            "Settings requested. Check the PC-reported values." else "Could not queue this update"
+                    }) { Text("Apply on PC") }
+                    LaunchedEffect(result) { if (result.isNotEmpty()) detailsScroll.scrollTo(0) }
+                }
                 HorizontalDivider()
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text("Request game controls on next connection", Modifier.weight(1f))
@@ -231,19 +268,10 @@ internal fun GameHapticsDialog(context: Context, close: () -> Unit) {
                     }, modifier = Modifier.semantics { contentDescription = "Request game controls on reconnect" })
                 }
                 Text("Windows must approve this paired phone and each game. Launch and settings requests are not confirmations.", style = MaterialTheme.typography.bodySmall)
-                if (result.isNotEmpty()) Text(result, color = MaterialTheme.colorScheme.primary)
+                Hint("Set up and optimize profiles on Windows. Controller play works without setup.")
             }
-        },
-        confirmButton = {
-            TextButton(enabled = canApply, onClick = {
-                val game = selected ?: return@TextButton
-                val value=draftStrength ?: return@TextButton
-                val spatial=draftSpatial ?: return@TextButton
-                result = if (RemoteGameHaptics.apply(game.id, kotlin.math.round(value * 100).toInt(),spatial))
-                    "Settings requested for ${game.title}. Check the PC-reported values." else "Could not queue this update"
-            }) { Text("Apply") }
-        },
-        dismissButton = { TextButton(onClick = close) { Text("Done") } })
+        }
+    }
 }
 
 internal object AssociationDialog {

@@ -38,7 +38,15 @@
           </StackPanel>
           <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
             <StackPanel AutomationProperties.Name="Workspaces">
-              <Button Classes="route" Content="Game library" Click="OpenGames"/>
+              <Button Classes="route" AutomationProperties.Name="Game library" ToolTip.Tip="Game library"
+                      Classes.active="{Binding IsGames}" Command="{Binding ShowGamesCommand}">
+                <StackPanel Orientation="Horizontal" Spacing="13">
+                  <Canvas Width="20" Height="20">
+                    <Path Data="M2,2 H8 V8 H2 Z M12,2 H18 V8 H12 Z M2,12 H8 V18 H2 Z M12,12 H18 V18 H12 Z" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ContentPresenter}}" StrokeThickness="1.6" StrokeLineCap="Round" StrokeJoin="Round"/>
+                  </Canvas>
+                  <TextBlock VerticalAlignment="Center" Text="Game library"/>
+                </StackPanel>
+              </Button>
               <Button Classes="route" AutomationProperties.Name="PC Setup" ToolTip.Tip="PC Setup"
                       Classes.active="{Binding IsPcSetup}" Command="{Binding ShowPcSetupCommand}">
                 <StackPanel Orientation="Horizontal" Spacing="13">
@@ -87,6 +95,7 @@
                 Command="{Binding ShowPcSetupCommand}" Margin="0,8,0,0" IsVisible="{Binding PcSetup.NeedsSetup}"/>
         <ScrollViewer x:Name="DashboardScroll" Padding="0,2,10,16" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
             <StackPanel x:Name="PageBody" Margin="0,0,0,12">
+                <ContentControl x:Name="LibraryPage" HorizontalContentAlignment="Stretch" IsVisible="{Binding IsGames}"/>
                 <views:PcSetupPanel DataContext="{Binding PcSetup}" IsVisible="{Binding $parent[Window].DataContext.IsPcSetup}"/>
                 <views:DualSenseWirelessPanel x:Name="WirelessPanel"
                     IsVisible="{Binding IsWireless}" />

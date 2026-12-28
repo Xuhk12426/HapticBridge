@@ -19,7 +19,7 @@ public partial class MainWindow
     private readonly CancellationTokenSource gamesStop = new();
     private readonly SemaphoreSlim switchLock = new(1);
     private readonly List<Game> library = [Game.Desktop];
-    private Game selectedGame = Game.Desktop;
+
     private string? activeId;
     private CancellationTokenSource? spatialStop;
     private ControllerModeOwnership.Lease? localOwner;
@@ -230,24 +230,94 @@ public partial class MainWindow
         });
     }
 
-    private async void OpenGames(object? sender, RoutedEventArgs args) =>
-        await CreateGameLibraryDialog().ShowDialog(this);
-
-    internal Window CreateGameLibraryDialog()
+    private static Border Card(params Control[] items)
     {
-        var dialog = new Window
+        var stack = new StackPanel { Spacing = 10 };
+        foreach (var item in items) stack.Children.Add(item);
+        return new Border { Classes = { "gameCard" }, Child = stack, VerticalAlignment = VerticalAlignment.Top };
+    }
+
+    private static TextBlock Heading(string title) => new() { Text = title, Classes = { "section" } };
+    private static TextBlock Copy(string text) => new() { Text = text, Classes = { "copy" } };
+
+    private Button GameTile(Game game, string source)
+    {
+        // Neutral geometric covers are generated locally. Never open game files as UI assets.
+        string[] colors = { "#215A69", "#514680", "#924B46", "#245C52", "#3C527E" };
+        int index = game.Title.Aggregate(0, (n, c) => (n * 31 + c) % colors.Length);
+        var cover = new Grid { Height = 100, ClipToBounds = true };
+        var rings = new Canvas { Width = 150, Height = 100, HorizontalAlignment = HorizontalAlignment.Right };
+        for (int i = 0; i < 5; i++)
         {
-            Title = "Game library",
-            Width = 680,
-            Height = 760,
-            MinHeight = 420,
-            MinWidth = 380,
-            WindowStartupLocation = WindowStartupLocation.CenterOwner
-        };
-        var search = new TextBox { PlaceholderText = "Find a Steam, Epic or local game" };
-        var list = new ListBox { Height = 165 };
+            var ring = new Avalonia.Controls.Shapes.Ellipse { Width = 78 + i * 28, Height = 78 + i * 28,
+                Stroke = Brushes.White, StrokeThickness = 2, Opacity = .24 };
+            Canvas.SetLeft(ring, 70 - i * 14);
+            Canvas.SetTop(ring, 14 - i * 14);
+            rings.Children.Add(ring);
+        }
+        cover.Children.Add(rings);
+        cover.Children.Add(new TextBlock { Text = System.Globalization.StringInfo.GetNextTextElement(game.Title).ToUpperInvariant(),
+            FontWeight = FontWeight.Bold, FontSize = 42, Foreground = Brushes.White, Margin = new Thickness(18,0),
+            VerticalAlignment = VerticalAlignment.Center });
+        string availability = game.Build == "" ? "Unavailable" : "Installed";
+        string profile;
+        try { profile = profiles.Load(game.Id) == null ? "Factory" : $"Profile v{Compatible(game).Version}"; }
+        catch (Exception) { profile = "Check profile"; }
+        var tile = new Button { Margin = new Thickness(0,0,12,14), Padding = new Thickness(0),
+            CornerRadius = new CornerRadius(14), HorizontalContentAlignment = HorizontalAlignment.Stretch,
+            Content = new StackPanel { Children = {
+                new Border { Background = Avalonia.Media.Brush.Parse(colors[index]), CornerRadius = new CornerRadius(13,13,0,0),
+                    ClipToBounds = true, Child = cover },
+                new StackPanel { Margin = new Thickness(14,12), Spacing = 6, Children = {
+                    new TextBlock { Text = game.Title, FontSize = 16, FontWeight = FontWeight.SemiBold,
+                        TextWrapping = TextWrapping.Wrap, MaxLines = 2, MinHeight = 40, TextTrimming = TextTrimming.CharacterEllipsis },
+                    Copy($"{source} · {availability} · {profile}") } } } } };
+        ToolTip.SetTip(tile, game.Title);
+        Avalonia.Automation.AutomationProperties.SetName(tile, $"{game.Title}, {source}, {availability}, {profile}");
+        return tile;
+    }
+
+    private Control CreateGameLibrary()
+    {
+        var search = new TextBox { Classes = { "gameSearch" }, PlaceholderText = "Find a Steam, Epic or local game" };
+        Game? selectedGame = null;
+        var workspace = new Grid();
+        bool split = false;
+        var gallery = new StackPanel { Spacing = 14 };
+        var tiles = new WrapPanel();
+        var filter = new ComboBox { ItemsSource = new[] { "All games", "Installed", "Unavailable", "Steam", "Epic", "Local" }, SelectedIndex = 0 };
+        Avalonia.Automation.AutomationProperties.SetName(search, "Search game library");
+        Avalonia.Automation.AutomationProperties.SetName(filter, "Filter games");
+        var next = new Button { Content = "Next" };
+        var previous = new Button { Content = "Previous" };
+        var back = new Button { Content = "‹  All games" };
+        var desktop = new Button { Content = "Desktop settings" };
+        var wireless = new Button { Content = "Pair & manage" };
+        var toggle = new Button { Classes = { "primary" } };
+        var readiness = Copy("");
+        wireless.Click += (_, _) => ((ViewModels.DashboardViewModel)DataContext!).ShowWirelessCommand.Execute(null);
+        int page = 0;
+        Vector galleryOffset = default;
+        const int pageSize = 12;
         TextBlock Label(string text = "") => new() { Text = text, TextWrapping = TextWrapping.Wrap };
-        var title = Label(); title.FontSize = 21;
+        var title = Heading(""); title.FontSize = 22;
+        var profileInfo = Copy("");
+        var detail = new StackPanel { Spacing = 12 };
+        var tools = new WrapPanel();
+        var packageStatus = Label();
+        var packageActions = new WrapPanel();
+        var removal = new WrapPanel();
+        var jobs = new WrapPanel();
+        var apply = new WrapPanel();
+        var privacy = new WrapPanel();
+        var access = new WrapPanel();
+        var feeds = new WrapPanel();
+        var backups = new WrapPanel();
+        var management = new WrapPanel();
+        var progress = new ProgressBar { Height = 5, IsVisible = false };
+        var scan = Copy("");
+        var loading = new ProgressBar { Height = 4, IsVisible = false };
+        var setup = new Expander { Header = "Set up haptics · Optional local AI", HorizontalAlignment = HorizontalAlignment.Stretch };
         var searchStatus = Label();
         var status = Label(); var runtime = Label(); var capabilityLabel=Label();
         CancellationTokenSource? inspectSelection=null;
@@ -259,6 +329,7 @@ public partial class MainWindow
             SelectedIndex = 0,
             HorizontalAlignment = HorizontalAlignment.Stretch
         };
+        Avalonia.Automation.AutomationProperties.SetName(mode, "Playback mode");
         var level = Label();
         var strength = new Slider { Minimum = 0, Maximum = 100, Value = 35 };
         Avalonia.Automation.AutomationProperties.SetName(strength,"Haptic strength percentage");
@@ -266,6 +337,14 @@ public partial class MainWindow
         var collect = new CheckBox { Content = "Keep short stereo attack samples locally (may include speech)" };
         var phones = WirelessPanel.Phones.ToArray();
         var picker = new ComboBox { ItemsSource = phones.Select(p => p.Name).ToList(), PlaceholderText = "Paired phone" };
+        picker.DropDownOpened += (_, _) =>
+        {
+            var current = WirelessPanel.Phones.ToArray();
+            if (phones.SequenceEqual(current)) return;
+            picker.SelectedIndex = -1;
+            phones = current;
+            picker.ItemsSource = phones.Select(p => p.Name).ToList();
+        };
         var log = Label();
         var logFormat = new ComboBox
         {
@@ -279,33 +358,107 @@ public partial class MainWindow
         var executing = new HashSet<Button>();
         void SyncSelection()
         {
+            bool wide = selectedGame != null && workspace.Bounds.Width >= 840;
+            if (wide != split)
+            {
+                split = wide;
+                workspace.ColumnDefinitions = new ColumnDefinitions(split ? "*,420" : "*");
+                Grid.SetColumn(detail, split ? 1 : 0);
+                gallery.Margin = split ? new Thickness(0,0,14,0) : default;
+            }
+            desktop.IsEnabled = selectedGame != Game.Desktop;
+            gallery.IsVisible = selectedGame == null || split;
+            jobs.IsVisible = playGate.Profiling;
+            back.IsVisible = selectedGame != null;
+            status.IsVisible = !string.IsNullOrEmpty(status.Text);
+            if (!progress.IsVisible && playGate.Profiling)
+                Dispatcher.UIThread.Post(() => progress.BringIntoView(), DispatcherPriority.Loaded);
+            if(cancelJob != null) cancelJob.IsVisible = playGate.Profiling;
+            detail.IsVisible = selectedGame is Game;
+            progress.IsVisible = progress.IsIndeterminate = playGate.Profiling;
+            scan.Text = libraryRefreshing ? "Scanning Steam, Epic and local games…" :
+                !libraryReady ? libraryStatus + " · Refresh to retry." :
+                library.Count == 1 ? "No games found. Add a local executable to start." : libraryStatus;
+            scan.IsVisible = scan.Text != "Ready";
+            loading.IsVisible = loading.IsIndeterminate = libraryRefreshing;
             if(cancelJob!=null)cancelJob.IsEnabled=playGate.Profiling&&!executing.Contains(cancelJob);
-            foreach(var button in selectionActions)
-                button.IsEnabled=!executing.Contains(button) && list.SelectedItem is Game game &&
-                    (button.Content as string switch
+            foreach (var button in selectionActions)
+            {
+                if (button.Content is "Play" or "Set Up Haptics" or "Optimize Haptics")
+                    button.IsVisible = selectedGame != Game.Desktop;
+                button.IsEnabled=!executing.Contains(button) && selectedGame is Game game &&
+                    ((button.Content as string) switch
                     {
-                        "Set Up / Optimize Haptics" => game!=Game.Desktop && game.Build!="" && libraryReady && !libraryRefreshing && !playGate.Busy && !playGate.Profiling && !WirelessPanel.RemoteActive,
+                        "Set Up Haptics" => game != Game.Desktop && game.Build != "",
+                        "Optimize Haptics" => game!=Game.Desktop && game.Build!="" && libraryReady && !libraryRefreshing && !playGate.Busy && !playGate.Profiling && !WirelessPanel.RemoteActive,
                         "Play" or "Allow phone launch and control" => game!=Game.Desktop && game.Build!="",
                         "Relocate unavailable entry" => game.Id.StartsWith("local-",StringComparison.Ordinal)&&game.Build=="",
                         "Restore factory profile" => game==Game.Desktop||game.Build!="",
                         "Forget manual entry" => game.Id.StartsWith("local-",StringComparison.Ordinal),
                         _ => true
                     });
+            }
+        }
+        static string Source(Game game) => game.Id.StartsWith("steam-", StringComparison.Ordinal) ? "Steam" :
+            game.Id.StartsWith("epic-", StringComparison.Ordinal) ? "Epic" : "Local";
+        void SizeCards()
+        {
+            var width = tiles.Bounds.Width;
+            int columns = Math.Max(1, (int)(width / (split ? 210 : 230)));
+            foreach (var tile in tiles.Children) tile.Width = Math.Max(1, Math.Floor(width / columns) - 12);
+        }
+        tiles.SizeChanged += (_, e) => { if (e.WidthChanged) SizeCards(); };
+        void Open(Game game)
+        {
+            if (selectedGame == null) galleryOffset = DashboardScroll.Offset;
+            Select(game);
+            SyncSelection();
+            DashboardScroll.Offset = default;
+            back.Focus();
+            Refresh();
         }
         void Refresh()
         {
-            var filtered = library.Where(g => g.Title.Contains(search.Text ?? "", StringComparison.OrdinalIgnoreCase)).ToList();
-            list.ItemsSource = filtered;
-            list.Height=Math.Clamp(filtered.Count*39,42,165);
-            searchStatus.Text = filtered.Count == 0 ? "No matching games. Clear search or add a local game." :
-                $"{filtered.Count} of {library.Count} entries";
-            if (filtered.Count == 0) { title.Text = "Select a game"; status.Text = ""; capabilityLabel.Text=""; inspectSelection?.Cancel(); }
-            list.SelectedItem = filtered.FirstOrDefault(g => g.Id == selectedGame.Id) ?? filtered.FirstOrDefault();
+            if (selectedGame != null && !library.Contains(selectedGame)) selectedGame = null;
+            string query = search.Text?.Trim() ?? "";
+            var filtered = library.Where(g => g != Game.Desktop && g.Title.Contains(query, StringComparison.OrdinalIgnoreCase) &&
+                (filter.SelectedIndex switch {
+                    1 => g.Build != "", 2 => g.Build == "", >= 3 => Source(g) == filter.SelectedItem as string, _ => true
+                })).ToList();
+            page = Math.Min(page, Math.Max(0, (filtered.Count - 1) / pageSize));
+            next.IsVisible = previous.IsVisible = filtered.Count > pageSize;
+            next.IsEnabled = (page + 1) * pageSize < filtered.Count;
+            previous.IsEnabled = page > 0;
+            searchStatus.Text = filtered.Count == 0 ? library.Count == 1 ? "Your games" :
+                "No matches. Clear your search or change the filter." :
+                filtered.Count > pageSize ? $"{page * pageSize + 1}–{Math.Min((page+1)*pageSize, filtered.Count)} of {filtered.Count} games" :
+                filtered.Count == 1 ? "1 game" : $"{filtered.Count} games";
+            tiles.Children.Clear();
+            foreach (var game in filtered.Skip(page * pageSize).Take(pageSize))
+            {
+                var tile = GameTile(game, Source(game));
+                if (selectedGame == game) tile.Classes.Add("chosen");
+                tile.Click += (_, _) => Open(game);
+                tiles.Children.Add(tile);
+            }
+            SizeCards();
             SyncSelection();
         }
-        refreshGames = Refresh;
-        search.TextChanged += (_, _) => Refresh();
         var remove = new CheckBox { Content = "Allow deleting selected profile, settings and rollback" };
+        refreshGames = Refresh;
+        search.TextChanged += (_, _) => { page = 0; Refresh(); };
+        filter.SelectionChanged += (_, _) => { page = 0; Refresh(); };
+        previous.Click += (_, _) => { page--; Refresh(); tiles.BringIntoView(); };
+        next.Click += (_, _) => { page++; Refresh(); tiles.BringIntoView(); };
+        desktop.Click += (_, _) => Open(Game.Desktop);
+        back.Click += (_, _) =>
+        {
+            inspectSelection?.Cancel();
+            selectedGame = null;
+            if (!playGate.Profiling) status.Text = "";
+            Refresh();
+            Dispatcher.UIThread.Post(() => { search.Focus(); DashboardScroll.Offset = galleryOffset; }, DispatcherPriority.Loaded);
+        };
         async void UpdateCapability(Game game)
         {
             inspectSelection?.Cancel();inspectSelection?.Dispose();inspectSelection=null;
@@ -323,7 +476,7 @@ public partial class MainWindow
                     if(inventoryCache.Count>=32)inventoryCache.Clear();
                     inventoryCache[key]=inventory;
                 }
-                if(token.IsCancellationRequested||selectedGame.Id!=game.Id||selectedGame.Build!=game.Build)return;
+                if(token.IsCancellationRequested||selectedGame?.Id!=game.Id||selectedGame.Build!=game.Build)return;
                 string hints=inventory.assets.Count==0?"No recognized audio-file hints":string.Join(", ",inventory.assets.Take(6).Select(x=>$"{x.Key} ({x.Value})"));
                 var pref=Pref(game);
                 capabilityLabel.Text=hints+". File hints do not establish runtime support. "+
@@ -337,6 +490,8 @@ public partial class MainWindow
             remove.IsChecked = false;
             selectedGame = game;
             title.Text = game.Title;
+            if (!playGate.Profiling) status.Text = "";
+            setup.IsExpanded = false;
             UpdateCapability(game);
             try
             {
@@ -353,13 +508,12 @@ public partial class MainWindow
                 string install = game == Game.Desktop ? "Default controller preferences" :
                     game.Build=="" ? "Installation unavailable" :
                     game.Id.StartsWith("local-",StringComparison.Ordinal) ? "Local installation" : $"Build {build}";
-                ToolTip.SetTip(status,game==Game.Desktop||game.Build==""?null:$"Verified build identity: {build}");
-                status.Text = install + " · " +
+                ToolTip.SetTip(profileInfo,game==Game.Desktop||game.Build==""?null:$"Verified build identity: {build}");
+                profileInfo.Text = install + " · " +
                     (pref.LegacySpatial ? "Original V1 renderer" : profiles.Load(game.Id) == null ? "Factory settings" : $"Saved v{profile.Version} profile");
             }
-            catch (Exception e) { status.Text = e.Message; }
+            catch (Exception e) { profileInfo.Text = e.Message; }
         }
-        list.SelectionChanged += (_, _) => { if (list.SelectedItem is Game g) Select(g); SyncSelection(); };
         strength.ValueChanged += (_, _) => level.Text = $"Strength  ·  {strength.Value:F0}%";
         level.Text = "Strength  ·  35%";
         inherit.IsCheckedChanged += (_, _) => strength.IsEnabled = inherit.IsChecked != true;
@@ -368,20 +522,32 @@ public partial class MainWindow
             var button = new Button { Content = label, Margin = new Thickness(0, 0, 8, 6) };
             button.Click += async (_, _) =>
             {
-                var game = list.SelectedItem as Game;
+                var game = selectedGame;
                 if (game == null && !global) return;
                 game ??= Game.Desktop;
                 executing.Add(button); button.IsEnabled = false;
-                try { await action(game); }
+                try
+                {
+                    if (row == packageActions || row == removal) status.Text = "Preparing local profiler…";
+                    await action(game);
+                }
                 catch (OperationCanceledException) { status.Text = "Stopped. Previous profile retained."; }
                 catch (Exception e) { status.Text = e.Message; }
-                finally { executing.Remove(button); if(global)button.IsEnabled=true; SyncSelection(); }
+                finally
+                {
+                    if (row == packageActions || row == removal) RefreshPackage();
+                    executing.Remove(button);
+                    if (global) button.IsEnabled = true;
+                    SyncSelection();
+                    if (status.IsVisible && LibraryPage.IsVisible)
+                        Dispatcher.UIThread.Post(() => status.BringIntoView(), DispatcherPriority.Loaded);
+                }
             };
             if(!global)selectionActions.Add(button);
             row.Children.Add(button);
             return button;
         }
-        async Task<string?> Pick(string prompt) => (await dialog.StorageProvider.OpenFilePickerAsync(new() { Title = prompt })).FirstOrDefault()?.TryGetLocalPath();
+        async Task<string?> Pick(string prompt) => (await StorageProvider.OpenFilePickerAsync(new() { Title = prompt })).FirstOrDefault()?.TryGetLocalPath();
         void SavePrefs(Game g)
         {
             if (logFormat.SelectedIndex > 0 && (mode.SelectedIndex is 1 or 3) && logPath != null &&
@@ -392,21 +558,30 @@ public partial class MainWindow
                 logFormat.SelectedIndex > 0 && (mode.SelectedIndex is 1 or 3) && logPath != null ? (EventAdapter)(logFormat.SelectedIndex - 1) : null));
             RefreshCompanionSettings(g,"Settings saved on PC");
         }
-        ButtonFor(main, "Play", async g => { await Launch(g); status.Text = "Launch requested"; });
-        ButtonFor(main, "Apply", async g =>
+        ButtonFor(main, "Play", async g => { await Launch(g); status.Text = "Launch requested"; }).Classes.Add("primary");
+        ButtonFor(main, "Set Up Haptics", _ =>
+        {
+            status.Text = "";
+            setup.IsExpanded = true;
+            Dispatcher.UIThread.Post(() => setup.BringIntoView(), DispatcherPriority.Loaded);
+            return Task.CompletedTask;
+        });
+        ButtonFor(apply, "Apply", async g =>
         {
             if (playGate.Profiling) throw new InvalidOperationException("Finish or cancel profiling first.");
             SavePrefs(g);
             await Activate(g); status.Text = g == Game.Desktop || g == detectedGame ? "Preferences applied" : "Saved. Applies when the game starts.";
         });
         var profilerVariant = new ComboBox { ItemsSource = new[] {"CPU runtime","Vulkan runtime (experimental)"}, SelectedIndex=0 };
-        var packageStatus = Label();
+        Avalonia.Automation.AutomationProperties.SetName(profilerVariant, "Local AI runtime");
+        Avalonia.Automation.AutomationProperties.SetName(picker, "Paired phone");
+        Avalonia.Automation.AutomationProperties.SetName(logFormat, "Authorized event log format");
+
         void RefreshPackage() => packageStatus.Text = File.Exists(Path.Combine(SpatialRoot,"profiler",LocalWorker.Model)) &&
             File.Exists(Path.Combine(SpatialRoot,"profiler","llama-server.exe"))
             ? "Optional local profiler files are present. Integrity is checked before each setup."
             : "Optional profiler not installed. Normal play and saved profiles do not need it.";
         RefreshPackage();
-        var packageActions = new WrapPanel();
         async Task Package(bool removePackage)
         {
             if (playGate.Busy || playGate.Profiling || WirelessPanel.RemoteActive || activeGameCount!=0)
@@ -449,11 +624,19 @@ public partial class MainWindow
         }
         ButtonFor(packageActions,"Install / repair profiler",_=>Package(false),global:true);
         var allowRemovePackage = new CheckBox {Content="Allow removing optional runtime and model weights"};
-        ButtonFor(packageActions,"Remove profiler",_=>allowRemovePackage.IsChecked==true?Package(true):
+        ButtonFor(removal,"Remove profiler",_=>allowRemovePackage.IsChecked==true?Package(true):
             throw new InvalidOperationException("Enable optional package removal first."),global:true);
-        ButtonFor(main, "Set Up / Optimize Haptics", async g =>
+        ButtonFor(main, "Optimize Haptics", async g =>
         {
             if (g == Game.Desktop) throw new InvalidOperationException("Select a game first.");
+            if (!File.Exists(Path.Combine(SpatialRoot, "profiler", LocalWorker.Model)) ||
+                !File.Exists(Path.Combine(SpatialRoot, "profiler", "llama-server.exe")))
+            {
+                status.Text = "";
+                setup.IsExpanded = true;
+                Dispatcher.UIThread.Post(() => setup.BringIntoView(), DispatcherPriority.Loaded);
+                return;
+            }
             if (!libraryReady || libraryRefreshing || WirelessPanel.RemoteActive || playGate.Busy || playGate.Profiling)
                 throw new InvalidOperationException("Finish gameplay, streaming and other jobs first.");
             await Task.Run(g.RequireCurrentBuild);
@@ -481,26 +664,28 @@ public partial class MainWindow
             });
             if (!Pref(g).Enabled || Pref(g).LegacySpatial) Files.Save(PrefPath(g), Pref(g) with { Enabled = true, LegacySpatial = false });
             RefreshCompanionSettings(g,"Validated profile saved");
-            Select(g); status.Text = "Validated and saved. Ready to play.";
+            if (selectedGame == g) Select(g);
+            Refresh();
+            status.Text = $"{g.Title} · Validated and saved. Ready to play.";
         });
-        cancelJob = ButtonFor(main, "Cancel job", g => { playGate.Cancel(); return Task.CompletedTask; }, global: true);
-        ButtonFor(main, "Add EXE", async _ =>
+        cancelJob = ButtonFor(jobs, "Cancel job", g => { playGate.Cancel(); return Task.CompletedTask; }, global: true);
+        ButtonFor(tools, "Add EXE", async _ =>
         {
             if (libraryRefreshing) throw new InvalidOperationException("Wait for the library refresh.");
             if (await Pick("Add a trusted local game executable") is not string path) return;
             if (libraryRefreshing) throw new InvalidOperationException("Wait for the library refresh.");
             var game = await Task.Run(() => Game.Manual(path)); catalog.Change(game, false);
             library.RemoveAll(x => x.Id == game.Id || (game.ExecutablePath != null &&
-                string.Equals(x.ExecutablePath, game.ExecutablePath, StringComparison.OrdinalIgnoreCase))); library.Add(game); selectedGame = game; search.Text = ""; Refresh();
+                string.Equals(x.ExecutablePath, game.ExecutablePath, StringComparison.OrdinalIgnoreCase))); library.Add(game); search.Text = ""; Refresh(); Open(game);
         }, global: true);
-        ButtonFor(main, "Refresh library", async _ =>
+        ButtonFor(tools, "Refresh library", async _ =>
         {
             if (playGate.Profiling || activeGameCount != 0 || WirelessPanel.RemoteActive)
                 throw new InvalidOperationException("Close games and finish profiling first.");
             await RefreshLibrary();
             status.Text = libraryStatus;
         }, global: true);
-        ButtonFor(advanced,"Relocate unavailable entry",async g=>
+        ButtonFor(management,"Relocate unavailable entry",async g=>
         {
             if(playGate.Profiling||activeGameCount!=0||WirelessPanel.RemoteActive)throw new InvalidOperationException("Finish gameplay and other jobs first.");
             var path=await Pick("Choose the moved local game executable");
@@ -513,31 +698,31 @@ public partial class MainWindow
             catalog.Relocate(g,replacement);
             grants=[..grants.Where(x=>x.Game.Id!=g.Id)];
             library.Remove(g);library.RemoveAll(x=>x.Id==replacement.Id);library.Add(replacement);
-            selectedGame=replacement;search.Text="";Refresh();
+            search.Text="";Refresh(); Open(replacement);
             status.Text="Location updated. Set up again for this build; old profile data was not deleted.";
         });
-        ButtonFor(advanced, "Restore factory profile", async g =>
+        ButtonFor(backups, "Restore factory profile", async g =>
         {
             if(playGate.Profiling)throw new InvalidOperationException("Finish or cancel profiling first.");
             var factory=SpatialProfile.Universal with {GameId=g.Id,Build=g.Build};
             profiles.Save(g.Id,factory);
             RefreshCompanionSettings(g,"Factory profile restored");
-            Select(g);if(activeId==g.Id)await Activate(g);
+            Select(g); Refresh(); if(activeId==g.Id)await Activate(g);
             status.Text="Factory profile restored. Previous profile available under Restore previous.";
         });
-        ButtonFor(advanced, "Forget manual entry", g =>
+        ButtonFor(management, "Forget manual entry", g =>
         {
             catalog.Change(g, true); grants = grants.Where(x => x.Game.Id != g.Id).ToArray(); library.Remove(g); Refresh(); return Task.CompletedTask;
         });
-        ButtonFor(advanced, "Restore previous", async g =>
+        ButtonFor(backups, "Restore previous", async g =>
         {
             if (playGate.Profiling) throw new InvalidOperationException("Finish or cancel profiling first.");
             var old = profiles.Load(g.Id, true) ?? throw new IOException("No backup");
             if (old.Build != null && old.Build != g.Build) throw new InvalidDataException("Backup is for another build");
-            profiles.Save(g.Id, old); RefreshCompanionSettings(g,"Previous profile restored"); Select(g); if (activeId == g.Id) await Activate(g);
+            profiles.Save(g.Id, old); RefreshCompanionSettings(g,"Previous profile restored"); Select(g); Refresh(); if (activeId == g.Id) await Activate(g);
             status.Text = "Previous profile restored. Incompatible learned knowledge/checkpoints will not be reused.";
         });
-        ButtonFor(advanced, "Clear observations", async g =>
+        ButtonFor(privacy, "Clear observations", async g =>
         {
             await switchLock.WaitAsync();
             try
@@ -552,12 +737,12 @@ public partial class MainWindow
             }
             finally { switchLock.Release(); }
         });
-        ButtonFor(advanced, "Storage usage", async _ =>
+        ButtonFor(privacy, "Storage usage", async _ =>
         {
             var usage = await Task.Run(() => Observations.Usage(Path.Combine(SpatialRoot, "cache")));
             status.Text = $"{usage.Count} snapshots · {usage.Bytes:N0} / 250,000,000 bytes shared across all games.";
         });
-        ButtonFor(advanced, "Clear all snapshots", async _ =>
+        ButtonFor(privacy, "Clear all snapshots", async _ =>
         {
             await switchLock.WaitAsync();
             try
@@ -568,39 +753,41 @@ public partial class MainWindow
             }
             finally { switchLock.Release(); }
         });
-        ButtonFor(advanced, "Delete profile", g =>
+        ButtonFor(management, "Delete profile", g =>
         {
             if (remove.IsChecked != true || playGate.Profiling || activeId == g.Id)
                 throw new InvalidOperationException("Stop this profile, finish profiling and enable profile deletion first.");
-            profiles.Forget(g.Id); grants=[..grants.Where(x=>x.Game.Id!=g.Id)]; remove.IsChecked = false; Select(g);
+            profiles.Forget(g.Id); grants=[..grants.Where(x=>x.Game.Id!=g.Id)]; remove.IsChecked = false; Select(g); Refresh();
             return Task.CompletedTask;
         });
-        ButtonFor(advanced, "Attach event log", async _ =>
+        ButtonFor(feeds, "Attach event log", async _ =>
         {
             if (await Pick("Choose an explicitly authorized private server or developer-exported JSONL log") is not string file) return;
             if (logFormat.SelectedIndex > 0 && !string.Equals(Path.GetExtension(file), ".jsonl", StringComparison.OrdinalIgnoreCase))
                 throw new InvalidDataException("Authorized event exporters must write a .jsonl file.");
             log.Text = logPath = file; mode.SelectedIndex = 1;
         });
-        ButtonFor(advanced, "Detach log", _ => { logPath = null; log.Text = "No log attached"; return Task.CompletedTask; });
-        ButtonFor(advanced, "Allow phone launch and control", g =>
+        ButtonFor(feeds, "Detach log", _ => { logPath = null; log.Text = "No log attached"; return Task.CompletedTask; });
+        ButtonFor(access, "Allow phone launch and control", g =>
         {
             if (picker.SelectedIndex < 0 || g == Game.Desktop) throw new InvalidOperationException("Select a paired phone and game.");
             string device = phones[picker.SelectedIndex].Id;
+            if (!WirelessPanel.Phones.Any(p => p.Id == device))
+                throw new InvalidOperationException("This phone is no longer paired. Choose a paired phone.");
             var entry = new CompanionGameControl.Entry(g.Id, g.Title, profiles.Load(g.Id) == null ? "Factory" : $"v{Compatible(g).Version} ready", true);
             grants = [.. grants.Where(x => x.Device != device || x.Game.Id != g.Id), new Grant(device, g, WithSettings(entry,g))];
             status.Text = "Allowed until app exit. Reconnect the paired phone.";
             return Task.CompletedTask;
         });
-        ButtonFor(advanced, "Revoke all phones", _ => { grants = []; status.Text = "Access revoked."; return Task.CompletedTask; });
+        ButtonFor(access, "Revoke all phones", _ => { grants = []; status.Text = "Access revoked."; return Task.CompletedTask; });
         foreach (string op in new[] { "install", "verify", "recover", "remove" })
             ButtonFor(advanced, op + " devtest mod", async _ =>
             {
                 if (playGate.Busy || playGate.Profiling) throw new InvalidOperationException("Close games and finish profiling first.");
-                var world = (await dialog.StorageProvider.OpenFolderPickerAsync(new() { Title = "Authorize " + op + " in private devtest world" })).FirstOrDefault()?.TryGetLocalPath();
+                var world = (await StorageProvider.OpenFolderPickerAsync(new() { Title = "Authorize " + op + " in private devtest world" })).FirstOrDefault()?.TryGetLocalPath();
                 if (world != null) status.Text = await Task.Run(() => DigAdapter.Manage(world, op));
             });
-        ButtonFor(advanced, "Import profile", async g =>
+        ButtonFor(backups, "Import profile", async g =>
         {
             if (playGate.Profiling) throw new InvalidOperationException("Finish or cancel profiling first.");
             if (await Pick("Import compatible JSON") is not string path) return;
@@ -611,14 +798,15 @@ public partial class MainWindow
             status.Text = Validation.Check(p, p.Version == 1 ? SpatialProfile.Default : SpatialProfile.Universal);
             profiles.Save(g.Id, p);
             RefreshCompanionSettings(g,"Compatible profile imported");
-            Select(g);
+            if (selectedGame == g) Select(g);
+            Refresh();
             if (activeId == g.Id) await Activate(g);
             if (p.Graph?.Routes.Any(r => r.EventProvenance != null) == true)
                 status.Text += " · Event-specific routes require their matching authorized log; stereo fallback remains available.";
         });
-        ButtonFor(advanced, "Export profile", async g =>
+        ButtonFor(backups, "Export profile", async g =>
         {
-            var file = await dialog.StorageProvider.SaveFilePickerAsync(new() { SuggestedFileName = g.Id + ".json" });
+            var file = await StorageProvider.SaveFilePickerAsync(new() { SuggestedFileName = g.Id + ".json" });
             if (file?.TryGetLocalPath() is string path)
             {
                 var saved=profiles.Load(g.Id);
@@ -626,21 +814,67 @@ public partial class MainWindow
                 await File.WriteAllTextAsync(path,JsonSerializer.Serialize(exported,SpatialProfile.Options));
             }
         });
-        ButtonFor(advanced, "Spatial lab", g => ShowLab(dialog, Compatible(g)));
-        var controls = new StackPanel
+        ButtonFor(main, "Spatial Lab", g => ShowLab(this, Compatible(g)));
+        setup.Content = new StackPanel { Spacing = 8, Children = {
+            Copy("Choose a playback mode and apply it for ordinary play. To build or refine a profile, install the profiler once, close games and streams, then optimize."),
+            packageStatus, Copy("Downloads about 2.7 GB and needs 10 GiB free. GPU performance is unqualified."),
+            profilerVariant, packageActions } };
+        var actions = new WrapPanel { Children = { toggle, wireless, desktop } };
+        var connection = new Grid { RowDefinitions = new RowDefinitions("Auto,Auto") };
+        var summaryText = new StackPanel { Children = { Heading("Desktop · Controller only"), readiness } };
+        connection.Children.Add(summaryText);
+        connection.Children.Add(actions);
+        Grid.SetRow(actions, 1);
+        connection.SizeChanged += (_, e) =>
         {
-            Spacing = 8,
-            Children ={Label("Select a game to customize its haptics. Desktop/controller-only works without setup."),
-            search,searchStatus,list,title,status,capabilityLabel,main,
-            Label("Playback mode"),mode,level,strength,inherit,
-            Label("Apply saves your settings. Switching modes restarts wireless. Local spatial output is for non-native games only."),
-            new Expander{Header="Optional local AI setup",HorizontalAlignment=HorizontalAlignment.Stretch,
-                Content=new StackPanel{Spacing=6,Children={packageStatus,Label("Installation can download approximately 2.7 GB of model weights and requires 10 GiB free. GPU performance is not yet qualified."),profilerVariant,packageActions,allowRemovePackage}}},
-            runtime,
-            new Expander{Header="Advanced · integration, privacy and diagnostics",HorizontalAlignment=HorizontalAlignment.Stretch,
-                Content=new StackPanel{Spacing=8,Children={Label("Detected games use process audio on Windows build 20348+. Desktop and earlier systems use the full physical mix."),collect,picker,Label("Optional developer event feed. The game must explicitly export events; middleware detection alone does not provide access."),logFormat,log,remove,Label("Only modify compatible offline private worlds. Avoid protected competitive multiplayer. No anti-cheat or ban-risk guarantees."),advanced}}}}
+            if (!e.WidthChanged) return;
+            bool wide = e.NewSize.Width >= 790;
+            connection.ColumnDefinitions = new ColumnDefinitions(wide ? "*,Auto" : "*");
+            Grid.SetColumn(actions, wide ? 1 : 0);
+            Grid.SetRow(actions, wide ? 0 : 1);
+            actions.Margin = wide ? new Thickness(14,0,0,0) : new Thickness(0,10,0,0);
         };
-        dialog.Content = new ScrollViewer { Content = controls, Padding = new Thickness(20) };
+        actions.VerticalAlignment = VerticalAlignment.Center;
+        var controller = Card(connection);
+        var toolbar = new DockPanel();
+        DockPanel.SetDock(filter, Dock.Right);
+        filter.Margin = new Thickness(10,0,0,0);
+        toolbar.Children.Add(filter);
+        toolbar.Children.Add(search);
+        gallery.Children.Add(toolbar);
+        var summary = new DockPanel();
+        DockPanel.SetDock(tools, Dock.Right);
+        summary.Children.Add(tools);
+        searchStatus.VerticalAlignment = VerticalAlignment.Center;
+        searchStatus.Classes.Add("section");
+        summary.Children.Add(searchStatus);
+        gallery.Children.Add(summary);
+        gallery.Children.Add(scan);
+        gallery.Children.Add(loading);
+        gallery.Children.Add(tiles);
+        gallery.Children.Add(new WrapPanel { Children = { previous, next } });
+        var advancedOptions = new Expander { Header = "Advanced settings", HorizontalAlignment = HorizontalAlignment.Stretch,
+            Content = new StackPanel { Spacing = 10, Children = {
+                Heading("Profiles and rollback"), backups,
+                Heading("Paired phone access"), picker, access,
+                Heading("Privacy and storage"), collect, privacy,
+                Heading("Developer integration"), capabilityLabel,
+                Copy("Detected games use process audio on Windows build 20348+. Desktop and earlier systems use the full physical mix."),
+                Copy("Use only explicitly exported game events. File detection cannot confirm middleware support."), logFormat, log, feeds,
+                Copy("Only modify compatible offline private worlds. Avoid protected competitive multiplayer. No anti-cheat or ban-risk guarantees."), advanced,
+                Heading("Remove optional AI"), allowRemovePackage, removal, Heading("Diagnostics"), runtime, Heading("Manage game"), remove, management } } };
+        detail.Children.Add(Card(title, profileInfo, main));
+        detail.Children.Add(Card(Heading("Playback mode"), mode, level, strength, inherit,
+            Copy("Applying a mode change restarts wireless. Use local spatial output only for games without native haptics."), apply));
+        detail.Children.Add(setup);
+        detail.Children.Add(advancedOptions);
+        var jobLabel = Copy("Local job in progress");
+        jobLabel.VerticalAlignment = VerticalAlignment.Center;
+        jobs.Children.Add(jobLabel);
+        workspace.Children.Add(gallery);
+        workspace.Children.Add(detail);
+        workspace.SizeChanged += (_, e) => { if (e.WidthChanged) SyncSelection(); };
+        var layout = new StackPanel { Spacing = 10, Children = { controller, back, status, progress, jobs, workspace } };
         var timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(500) };
         string TransportStatus() => WirelessPanel.DigFeed is LiveEventFeed feed
             ? $" · Feed: {feed.Counts.Received} received, {feed.Counts.Rejected} rejected, {feed.Counts.Dropped} dropped, {feed.Coalesced} coalesced, {feed.SequenceGaps} sequence gaps, {feed.StaleEvents} stale, {feed.Reconnects} reconnects · Audio: {feed.AudioDeferred} deferred, {feed.AudioDropped} dropped"
@@ -648,12 +882,17 @@ public partial class MainWindow
         void RefreshRuntime()
         {
             SyncSelection();
+            var session = WirelessPanel.TestStatus();
+            toggle.IsEnabled = WirelessPanel.CanToggleWireless;
+            toggle.Content = session.Running ? "Pause wireless" : "Resume wireless";
+            readiness.Text = WirelessPanel.HomeStatus(session);
             runtime.Text = localOutput?.Exception?.GetBaseException().Message ?? followLog?.Exception?.GetBaseException().Message ??
             $"{libraryStatus} · {(playGate.Profiling ? "Profiling in progress" : playGate.Busy ? "Profiling paused" : "Offline profiling available")} · {WirelessPanel.Samples?.Dropped ?? 0} observations dropped" + TransportStatus();
         }
-        timer.Tick += (_, _) => RefreshRuntime();
+        toggle.Click += async (_, _) => { toggle.IsEnabled = false; await WirelessPanel.ToggleWirelessAsync(); RefreshRuntime(); };
+        timer.Tick += (_, _) => { if (LibraryPage.IsVisible) RefreshRuntime(); };
         Refresh(); RefreshRuntime(); timer.Start();
-        dialog.Closed += (_,_)=>{timer.Stop();refreshGames=null;inspectSelection?.Cancel();inspectSelection?.Dispose();};
-        return dialog;
+        Closed += (_,_)=>{timer.Stop();refreshGames=null;inspectSelection?.Cancel();inspectSelection?.Dispose();};
+        return layout;
     }
 }

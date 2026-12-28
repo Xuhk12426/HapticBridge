@@ -21,6 +21,8 @@ public class ReadinessTests
         var dashboard = new DashboardViewModel(audio, new ControllerSnapshot(), playback);
 
         await dashboard.RefreshAllAsync();
+        Assert.IsTrue(dashboard.IsGames);
+        await dashboard.SwitchPageAsync(DashboardViewModel.DashboardPage.Wireless);
         Assert.IsTrue(dashboard.IsWireless);
         Assert.AreSame(speakers, dashboard.SelectedAudioDevice);
         Assert.AreEqual(100, dashboard.ListeningVolume);
