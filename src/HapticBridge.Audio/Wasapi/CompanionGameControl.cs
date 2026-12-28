@@ -5,7 +5,7 @@ using System.Text;
 namespace HapticBridge.Audio.Wasapi;
 
 /// <summary>
-/// In-process boundary for a future command carried by an already authenticated companion session.
+/// In-process boundary for a command carried by an already authenticated companion session.
 /// This class opens no listener and does not trust identifiers supplied by a peer until its caller
 /// has checked the active paired device and opted-in game library entry.
 /// </summary>

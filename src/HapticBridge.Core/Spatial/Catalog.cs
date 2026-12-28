@@ -88,7 +88,7 @@ public sealed class PlayGate : IDisposable
     {
         lock(sync)
         {
-            if(playing){blockedUntil=Environment.TickCount64+3000;job?.Cancel();}
+            if(playing){blockedUntil=Math.Max(blockedUntil,Environment.TickCount64+3000);job?.Cancel();}
             busy=playing;
         }
     }
@@ -108,7 +108,8 @@ public sealed class PlayGate : IDisposable
     {
         Task wait;
         lock(sync){blockedUntil=Environment.TickCount64+30000;job?.Cancel();wait=running;}
-        try{await wait;}catch(OperationCanceledException){}
+        // A failed job has already reported its error to the UI. Only a live worker can block launch.
+        try{await wait;}catch(Exception) when(!LocalWorker.Alive){}
         if(LocalWorker.Alive)throw new InvalidOperationException("Inference worker still running.");
     }
     public void Dispose(){lock(sync){closed=true;job?.Cancel();}}

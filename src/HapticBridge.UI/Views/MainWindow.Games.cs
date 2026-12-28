@@ -22,6 +22,9 @@ public partial class MainWindow
     private Game selectedGame=Game.Desktop;
     private string? activeId;
     private CancellationTokenSource? spatialStop;
+    private ControllerModeOwnership.Lease? localOwner;
+    private int? detectedPid;
+    private Game? detectedGame;
     private Task? localOutput,followLog;
     private string libraryStatus="Scanning…";
     private Action? refreshGames;
@@ -38,6 +41,7 @@ public partial class MainWindow
     }
     private async void StartLibrary()
     {
+        ConnectCatalog();
         var watch=new ProcessWatch();
         try
         {
@@ -59,9 +63,9 @@ public partial class MainWindow
                 var running=await Task.Run(()=>watch.Scan(copy));
                 bool remote=WirelessPanel.RemoteActive;
                 playGate.Observe(running!=null||remote);
-                if(last!=running)
+                if(last!=running||detectedPid!=watch.SelectedPid)
                 {
-                    last=running;
+                    detectedPid=watch.SelectedPid;detectedGame=last=running;
                     if(running!=null && Pref(running).Enabled)await Activate(running);
                     else if(activeId!=null && activeId!="desktop")await Activate(Game.Desktop);
                 }
@@ -79,6 +83,7 @@ public partial class MainWindow
             try{await task;}catch(OperationCanceledException){}catch(Exception e){libraryStatus=e.Message;}
         }
         localOutput=followLog=null;
+        localOwner?.Dispose();localOwner=null;WirelessPanel.GamePid=null;
         spatialStop?.Dispose();spatialStop=null;
         if(WirelessPanel.Samples!=null)await WirelessPanel.Samples.DisposeAsync();
         WirelessPanel.Samples=null;
@@ -98,6 +103,10 @@ public partial class MainWindow
             await EndSpatial();
             if(pref.Enabled)
             {
+                if(g.Id.StartsWith("local-")&&Game.Manual(g.Launch!).Build!=g.Build)
+                    throw new InvalidOperationException("Game updated. Re-add the executable and verify the profile.");
+                if(detectedGame==g && OperatingSystem.IsWindowsVersionAtLeast(10,0,20348))
+                    WirelessPanel.GamePid=detectedPid;
                 var p=Compatible(g);
                 p=p with {Strength=pref.Strength??Pref(Game.Desktop).Strength??p.Strength};
                 p.Validate();
@@ -118,13 +127,18 @@ public partial class MainWindow
                     var audio=new WindowsAudioEndpointService();
                     var endpoint=audio.GetAllRenderEndpoints().Single(x=>x.IsActive&&x.EndpointType==AudioEndpointType.VirtualDualSense);
                     var source=audio.GetDefaultPlaybackEndpoint()??throw new IOException("No default playback");
-                    localOutput=WasapiTestSignal.LocalSpatialAsync(source,endpoint.Id,p,WirelessPanel.DigFeed,WirelessPanel.Samples,spatialStop.Token);
+                    localOwner=WirelessPanel.Ownership?.TryAcquire(ControllerMode.NativeDualSense)??throw new InvalidOperationException("Controller busy");
+                    localOutput=WasapiTestSignal.LocalSpatialAsync(source,endpoint.Id,p,WirelessPanel.DigFeed,WirelessPanel.Samples,spatialStop.Token,WirelessPanel.GamePid);
                     if(localOutput.IsFaulted)await localOutput;
                 }
                 else WirelessPanel.NextSpatial=p;
                 activeId=g.Id;
             }
             if(restart)await WirelessPanel.Rearm();
+        }
+        catch
+        {
+            await EndSpatial();await WirelessPanel.Rearm();throw;
         }
         finally{switchLock.Release();}
     }
@@ -134,7 +148,7 @@ public partial class MainWindow
         await playGate.Barrier();
         bool manual=game.Id.StartsWith("local-");
         if(manual&&Game.Manual(game.Launch).Build!=game.Build)throw new IOException("Executable changed. Refresh library first.");
-        if(Pref(game).Enabled)await Activate(game);
+        if(Pref(game).Enabled && detectedGame==game)await Activate(game);
         using var process=Process.Start(new ProcessStartInfo(game.Launch){UseShellExecute=!manual,
             WorkingDirectory=manual?game.Folder!:""});
     }
@@ -154,6 +168,8 @@ public partial class MainWindow
         var strength=new Slider{Minimum=0,Maximum=100,Value=35};
         var inherit=new CheckBox{Content="Use Desktop strength"};
         var collect=new CheckBox{Content="Keep short stereo attack samples locally (may include speech)"};
+        var phones=WirelessPanel.Phones.ToArray();
+        var picker=new ComboBox{ItemsSource=phones.Select(p=>p.Name).ToList(),PlaceholderText="Paired phone"};
         var log=Label();
         string? logPath=null;
         var main=new WrapPanel();var advanced=new WrapPanel();
@@ -216,9 +232,12 @@ public partial class MainWindow
             if(g==Game.Desktop)throw new InvalidOperationException("Select a game first.");
             if(WirelessPanel.RemoteActive)throw new InvalidOperationException("End remote play first.");
             if(activeId!=null){await EndSpatial();await WirelessPanel.Rearm();}
+            var capability=new Capabilities(OperatingSystem.IsWindowsVersionAtLeast(10,0,20348),
+                Pref(g).Log is string path && File.Exists(path),Pref(g).Local?"Local rear lanes":"Mobile PCM",
+                WirelessPanel.TestStatus().Physical);
             await playGate.Profile(async stop=>{
                 var job=new Profiler(SpatialRoot,g,Path.Combine(SpatialRoot,"profiler"),
-                    text=>Dispatcher.UIThread.Post(()=>status.Text=text));
+                    text=>Dispatcher.UIThread.Post(()=>status.Text=text),capabilities:capability);
                 await job.Run(stop);
             });
             if(!Pref(g).Enabled)Files.Save(PrefPath(g),Pref(g) with {Enabled=true});
@@ -248,7 +267,16 @@ public partial class MainWindow
             log.Text=logPath=file;mode.SelectedIndex=1;
         });
         ButtonFor(advanced,"Detach log",_=>{logPath=null;log.Text="No log attached";return Task.CompletedTask;});
-        foreach(string op in new[]{"install","verify","remove"})
+        ButtonFor(advanced,"Allow phone launch and control",g=>{
+            if(picker.SelectedIndex<0||g==Game.Desktop)throw new InvalidOperationException("Select a paired phone and game.");
+            string device=phones[picker.SelectedIndex].Id;
+            var entry=new CompanionGameControl.Entry(g.Id,g.Title,profiles.Load(g.Id)==null?"Factory":$"v{Compatible(g).Version} ready",true);
+            grants=[..grants.Where(x=>x.Device!=device||x.Game.Id!=g.Id),new Grant(device,g,entry)];
+            status.Text="Allowed until app exit. Reconnect the paired phone.";
+            return Task.CompletedTask;
+        });
+        ButtonFor(advanced,"Revoke all phones",_=>{grants=[];status.Text="Access revoked.";return Task.CompletedTask;});
+        foreach(string op in new[]{"install","verify","recover","remove"})
             ButtonFor(advanced,op+" devtest mod",async _=>{
                 if(playGate.Busy)throw new InvalidOperationException("Close games first.");
                 var world=(await dialog.StorageProvider.OpenFolderPickerAsync(new(){Title="Authorize "+op+" in private devtest world"})).FirstOrDefault()?.TryGetLocalPath();
@@ -268,9 +296,9 @@ public partial class MainWindow
         });
         ButtonFor(advanced,"Spatial lab",g=>ShowLab(dialog,Compatible(g)));
         var controls=new StackPanel{Spacing=8,Children={search,list,title,status,main,mode,level,strength,inherit,
-            Label("Apply saves mode and strength. Wireless uses the default physical stereo mix and restarts the listener. Local output is for non-native games only."),
+            Label("Apply saves mode and strength. Detected games use process audio on Windows build 20348+. Desktop and earlier systems use the full physical mix. Switching restarts wireless. Local output is for non-native games only."),
             new Expander{Header="Advanced · integration, privacy and diagnostics",HorizontalAlignment=HorizontalAlignment.Stretch,
-                Content=new StackPanel{Spacing=8,Children={collect,log,Label("Only modify compatible offline private worlds. Avoid protected competitive multiplayer. No anti-cheat or ban-risk guarantees."),advanced}}},runtime}};
+                Content=new StackPanel{Spacing=8,Children={collect,picker,log,Label("Only modify compatible offline private worlds. Avoid protected competitive multiplayer. No anti-cheat or ban-risk guarantees."),advanced}}},runtime}};
         dialog.Content=new ScrollViewer{Content=controls,Padding=new Thickness(20)};
         var timer=new DispatcherTimer{Interval=TimeSpan.FromMilliseconds(500)};
         timer.Tick+=(_,_)=>runtime.Text=localOutput?.Exception?.GetBaseException().Message??followLog?.Exception?.GetBaseException().Message??

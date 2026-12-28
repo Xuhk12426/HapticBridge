@@ -1,0 +1,3 @@
+# Validation 2
+Host validation fixes test strength at 35 percent and requires attack RMS at least 50 and 70 percent of baseline, tail RMS at most max(900,1.15× baseline), left-to-right power leakage under 0.08, a right-dominant 83 Hz attack and bright 2400 Hz peak at most 600 counts. More than four extra limited frames in representative snapshots fails. Only real user feedback can confirm subjective improvement.
+Example voice edit {"tool":"voice","index":1,"width":0.92,"carrierHz":75}. Width ranges 0..1 and oscillator frequency 35..220 Hz. Example removal {"tool":"remove","index":5} only for redundant acoustic routes. Equal-energy mono should not drift. Never replace native PCM, tune firmware or infer output support from simulation.

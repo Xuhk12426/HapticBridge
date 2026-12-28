@@ -27,7 +27,7 @@ public static partial class WasapiTestSignal
     }
 
     public static async Task LocalSpatialAsync(AudioEndpointModel source,string destination,SpatialProfile profile,
-        LiveDig? live,Observations? observations,CancellationToken token)
+        LiveDig? live,Observations? observations,CancellationToken token,int? gamePid=null)
     {
         if(source.Id==destination)throw new InvalidOperationException("Select separate listening and haptic endpoints");
         using var session=CancellationTokenSource.CreateLinkedTokenSource(token);
@@ -35,7 +35,7 @@ public static partial class WasapiTestSignal
         var engine=new SpatialEngine(profile);
         short[] block=new short[480];
         int offset=0;
-        var capture=new WasapiHapticCapture().StartStereoAsync(source,(format,packet,bytes)=>
+        HapticPcmHandler handler=(format,packet,bytes)=>
         {
             if(packet.Flags.HasFlag(WasapiCaptureFlags.Discontinuity))offset=0;
             for(int i=0;i<bytes.Length;i+=format.BitsPerSample/8)
@@ -50,7 +50,11 @@ public static partial class WasapiTestSignal
                 observations?.Offer(engine.Features,block,now);
                 frames.Writer.TryWrite(samples);
             }
-        },session.Token);
+        };
+        var capture=gamePid is int pid ? ProcessLoopback.Run(pid,handler,session.Token) :
+            new WasapiHapticCapture().StartStereoAsync(source,handler,session.Token);
+        var sessions=new NativeSessions();
+        var monitor=Task.Run(()=>sessions.Monitor(destination,session.Token),session.Token);
         var render=PlaySignalAsync(destination,format=>{
             HapticChannelMap.ValidateSource(format);
             short[]? current=null;
@@ -62,15 +66,15 @@ public static partial class WasapiTestSignal
                 {
                     if(current==null && !frames.Reader.TryRead(out current))break;
                     int count=Math.Min(length-i,(480-read)/2);
-                    WriteRear(current.AsSpan(read,count*2),data.Slice(i*format.BlockAlign,count*format.BlockAlign),format);
+                    if(!sessions.Occupied)WriteRear(current.AsSpan(read,count*2),data.Slice(i*format.BlockAlign,count*format.BlockAlign),format);
                     read+=count*2;i+=count;
                     if(read==480){read=0;current=null;}
                 }
                 return length;
             };
         },session.Token);
-        await Task.WhenAny(capture,render);
+        await Task.WhenAny(capture,render,monitor);
         session.Cancel();
-        await Task.WhenAll(capture,render);
+        await Task.WhenAll(capture,render,monitor);
     }
 }

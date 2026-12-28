@@ -27,6 +27,7 @@ public sealed class WirelessHapticServer : IAsyncDisposable
     private long _lastPairRequest;
     public event Action<WirelessPinPairing>? PairingRequested;
     public event Action? Authenticated;
+    public Func<Task>? BeforeStreaming {get;init;}
     public sealed record ControllerSession(Func<Task> Release, Task<string>? Ended = null);
     public Func<CancellationToken, Task<ControllerSession>>? AcquireControllerSession { get; init; }
     public Func<string, string, CancellationToken, Task<WirelessAssociationResponse>>? AssociationProvider { get; set; }
@@ -405,6 +406,8 @@ public sealed class WirelessHapticServer : IAsyncDisposable
                     Record(attempt, events ? "Phone authorized · Android events enabled" : "Phone authorized");
                     using (var startup = CancellationTokenSource.CreateLinkedTokenSource(active.Token, handshakeTimeout.Token))
                     {
+                        if (BeforeStreaming is {} barrier)
+                            await barrier().WaitAsync(startup.Token).ConfigureAwait(false);
                         if (AcquireControllerSession is { } acquire)
                         {
                             stage = "Virtual DualSense acquisition";

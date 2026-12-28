@@ -138,7 +138,7 @@ private fun GameHapticsDialog(context: Context, close: () -> Unit) {
     AlertDialog(onDismissRequest = close,
         title = { Text("Game haptics") },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (catalog.isEmpty()) Text("Windows has not shared an approved game library yet.")
                 catalog.forEach { game ->
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -147,7 +147,7 @@ private fun GameHapticsDialog(context: Context, close: () -> Unit) {
                             Text(game.status, style = MaterialTheme.typography.bodySmall)
                         }
                         if (game.launchEnabled) TextButton(enabled=RemoteGameHaptics.ready(), onClick = {
-                            result = if (RemoteGameHaptics.launch(game.id)) "Launch requested for ${game.title}" else "Windows did not accept the launch request"
+                            result = if (RemoteGameHaptics.launch(game.id)) "Launch requested for ${game.title}" else "Could not queue the launch request"
                         }) { Text("Play") }
                     }
                     HorizontalDivider()
@@ -175,7 +175,7 @@ private fun GameHapticsDialog(context: Context, close: () -> Unit) {
         },
         confirmButton = {
             TextButton(enabled = RemoteGameHaptics.ready() && selectedId != null, onClick = {
-                result = if (RemoteGameHaptics.apply(selectedId!!, (strength * 100).toInt(), spatial)) "Settings sent" else "Windows did not accept this update"
+                result = if (RemoteGameHaptics.apply(selectedId!!, (strength * 100).toInt(), spatial)) "Settings sent" else "Could not queue this update"
             }) { Text("Apply") }
         },
         dismissButton = { TextButton(onClick = close) { Text("Done") } })

@@ -240,6 +240,7 @@ public partial class MainWindow : Window
         WirelessPanel.HasActiveTest = () => viewModel.HasActiveControllerTest;
         var ownership = new ControllerModeOwnership();
         WirelessPanel.Ownership = ownership;
+        WirelessPanel.BeforeStreaming=playGate.Barrier;
         WirelessPanel.ControllerStateChanged = state => viewModel.ControllerSession?.ObserveWireless(state);
         WirelessPanel.ControllerOwnershipChanged = viewModel.SetWirelessOwnership;
         if (apolloHost is not null) WirelessPanel.DirectNetwork = async token =>

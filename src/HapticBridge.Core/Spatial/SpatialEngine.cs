@@ -52,6 +52,7 @@ public sealed class SpatialEngine
     private double lowL, lowR, dcL, dcR, history;
     private long frame;
     private readonly Router? router;
+    public Interchannel Timing => router?.Timing??default;
     public ReadOnlySpan<Feature> Features => router?.Features;
 
     public SpatialEngine(SpatialProfile settings)
