@@ -1,6 +1,19 @@
 using System.Diagnostics;
 using HapticBridge.Core.Spatial;
 
+if (args is ["devtest", var operation, var worldPath])
+{
+    Console.WriteLine(DigAdapter.Manage(worldPath, operation));
+    return;
+}
+if (args is ["dig", var message])
+{
+    var pcm = new short[480];
+    new SpatialEngine(SpatialProfile.Default).RenderDig(message, pcm);
+    Console.WriteLine($"L {pcm.Where((_,i)=>i%2==0).Max()} R {pcm.Where((_,i)=>i%2==1).Max()}");
+    return;
+}
+if (args is ["replay", var action]) { ReplayTool.Run(action); return; }
 static void Check(bool condition, string message) { if (!condition) throw new Exception(message); }
 static short[] Tone(double hz, double leftGain, double rightGain, int offset = 0) {
     var x = new short[480];
@@ -50,3 +63,33 @@ for (int n = 0; n < 20; n++)
 }
 Console.WriteLine($"Competing treble: broadband balance sign {Math.Sign(baseline)}, bass pan {ev.Pan:F3}");
 Check(baseline > 0 && ev.Pan < -.6, "bass against treble");
+
+var evidence = new SessionEvidence("desktop");
+for (int i=0; i<2000; i++) evidence.Observe(new(i*240, Texture.Sustained, 0, 1, .15, 0, 1));
+var original = SpatialProfile.Default;
+var tuned = ProfileLab.Tune(original, evidence);
+var next = ProfileLab.Tune(tuned, evidence);
+var score = ProfileLab.Replay(original);
+var after = ProfileLab.Replay(next);
+Check(after.Tail < score.Tail && after.Attack >= .95 * score.Attack, "incremental tuning");
+Console.WriteLine($"Replay attack {score.Attack:F1} -> {after.Attack:F1}, tail {score.Tail:F1} -> {after.Tail:F1}");
+
+var world = Directory.CreateTempSubdirectory();
+try
+{
+    var mods = world.CreateSubdirectory("worldmods");
+    File.WriteAllText(Path.Combine(world.FullName, "world.mt"), "gameid = devtest");
+    DigAdapter.Manage(world.FullName, "install");
+    DigAdapter.Manage(world.FullName, "verify");
+    var marker = Path.Combine(mods.FullName, "hapticbridge", "user.txt");
+    File.WriteAllText(marker, "unrelated");
+    try { DigAdapter.Manage(world.FullName, "remove"); throw new Exception("Removed modified mod"); }
+    catch (IOException) { Check(File.Exists(marker), "mod conflict"); }
+    File.Delete(marker);
+    DigAdapter.Manage(world.FullName, "remove");
+    Check(!mods.EnumerateFileSystemInfos().Any(), "clean removal");
+    new SpatialEngine(original).RenderDig("HB_DIG_V1 1.00000", output);
+    Check(output.Where((_,i)=>i%2==0).All(x=>x==0) && output.Max()>0, "right dig");
+    Console.WriteLine("PASS devtest install, conflict, restoration and right impact");
+}
+finally { world.Delete(true); }

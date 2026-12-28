@@ -81,6 +81,18 @@ public sealed class SpatialEngine
             l+r < .1*total ? Texture.MidHigh :
             onset > .012 ? Texture.Impact : Texture.Sustained;
         var result = new SpatialEvent(frame, kind, pan, confidence, bass, onset, coherence);
+        Synthesize(kind, bass, pan, confidence, output);
+        return result;
+    }
+
+    public void RenderDig(string message, Span<short> output)
+    {
+        if (output.Length != 480) throw new ArgumentException("Expected 240 frames");
+        Synthesize(Texture.Impact, .2, DigAdapter.Parse(message), 1, output);
+    }
+
+    private void Synthesize(Texture kind, double bass, double pan, double confidence, Span<short> output)
+    {
         frame += 240;
         for (int i = 0; i < 480; i += 2)
         {
@@ -101,7 +113,6 @@ public sealed class SpatialEngine
             output[i] = Limit(a);
             output[i+1] = Limit(b);
         }
-        return result;
     }
 
     private short Limit(double x) => (short)(Math.Clamp(x,-1,1)*profile.Strength*16000);
