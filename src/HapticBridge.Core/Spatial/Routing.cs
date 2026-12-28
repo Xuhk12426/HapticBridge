@@ -50,6 +50,19 @@ internal sealed class Band(double hz, double q = 1)
     private readonly double alpha = Math.Sin(Math.Tau * hz / 48000) / (2 * q);
     private readonly double beta = 2 * Math.Cos(Math.Tau * hz / 48000);
     private double l1, l2, r1, r2, ll, rr, lr, mean;
+    public double Left { get; private set; }
+    public double Right { get; private set; }
+    public double LeftFlux { get; private set; }
+    public double RightFlux { get; private set; }
+    private double leftMean, rightMean;
+
+    private static double Flux(double energy, ref double average)
+    {
+        double rise = Math.Max(0, energy - average);
+        average += (energy > average ? .6 : .08) * (energy - average);
+        return rise;
+    }
+
     private double Step(double x, ref double a, ref double b)
     {
         double y = (alpha * x + a) / (1 + alpha);
@@ -65,9 +78,12 @@ internal sealed class Band(double hz, double q = 1)
             double x = Step(data[i] / 32768d, ref l1, ref l2), y = Step(data[i + 1] / 32768d, ref r1, ref r2);
             l += x * x; r += y * y; c += x * y;
         }
+        Left = Math.Sqrt(l / 480);
+        Right = Math.Sqrt(r / 480);
+        LeftFlux = Flux(Left, ref leftMean);
+        RightFlux = Flux(Right, ref rightMean);
         ll = .6 * ll + .4 * l; rr = .6 * rr + .4 * r; lr = .6 * lr + .4 * c;
-        double e = Math.Sqrt((l + r) / 480), flux = Math.Max(0, e - mean);
-        mean += (e > mean ? .6 : .08) * (e - mean);
+        double e = Math.Sqrt((l + r) / 480), flux = Flux(e, ref mean);
         double pan = (rr - ll) / (ll + rr + 1e-12);
         double corr = Math.Clamp(lr / Math.Sqrt(ll * rr + 1e-18), -1, 1);
         // Normalized eigenvalue spread with anti-phase centre veto.
@@ -89,7 +105,10 @@ internal sealed class Router
     public Feature[] FineFeatures { get; }
     public static ReadOnlySpan<double> FineCenters => Centers;
     public Interchannel Timing { get; private set; }
-    private int tonalBlocks;
+    private int tonalBlocks, leftTonal, rightTonal;
+
+    private static int UpdateGate(int count, double low, double body, double presence) =>
+        body > .008 && presence > .008 && low < presence * 3 ? Math.Min(32, count + 1) : Math.Max(0, count - 3);
     private double limiterGain = 1;
     private readonly Emitter?[] active = new Emitter?[32];
     private readonly SpatialProfile profile;
@@ -116,8 +135,18 @@ internal sealed class Router
         // mono/one-sided or silent blocks cannot provide meaningful evidence.
         Timing = graph.Timing ? Interchannel.Estimate(data) : default;
         // Sustained energy spread into the vocal range is ambiguous. Gate it after 60 ms.
-        bool broad = Features[2].Energy > .008 && Features[1].Energy > .008 && Features[0].Energy < Features[2].Energy * 3;
-        tonalBlocks = broad ? Math.Min(32, tonalBlocks + 1) : Math.Max(0, tonalBlocks - 3);
+        tonalBlocks = UpdateGate(tonalBlocks, Features[0].Energy, Features[1].Energy, Features[2].Energy);
+        leftTonal = UpdateGate(leftTonal, bands[0].Left, bands[1].Left, bands[2].Left);
+        rightTonal = UpdateGate(rightTonal, bands[0].Right, bands[1].Right, bands[2].Right);
+
+        // Require opposite spectral evidence across the bank. A quiet onset
+        // need not account for a fixed fraction of the louder band's power.
+        bool hasLeft = false, hasRight = false;
+        foreach (var bin in fineBands)
+        {
+            hasLeft |= bin.Left > .008 && bin.Left > 2 * bin.Right;
+            hasRight |= bin.Right > .008 && bin.Right > 2 * bin.Left;
+        }
         Array.Clear(coverL); Array.Clear(coverR);
         for (int i = 0; i < active.Length; i++)
             if (active[i] is { } old && (now - old.Milliseconds > 100 || now < old.Milliseconds)) active[i] = null;
@@ -185,6 +214,18 @@ internal sealed class Router
                 var f = Features[band];
                 if (route.SignatureCode == null && learned < 0 && TrySplit(j, band, f, graph.SuppressTonalMix && tonalBlocks >= 12))
                     continue;
+                // Preserve a resolved fine split. For unresolved mixtures,
+                // reject balanced coherent or anti-phase evidence. Local RMS
+                // squares sum to coarse power before route projection.
+                if (hasLeft && hasRight && learned < 0 && band < 2 &&
+                    route.Match is Sound.Impact or Sound.Engine &&
+                    (Math.Abs(f.Correlation) < .7 || Math.Abs(f.Pan) > .6))
+                {
+                    var source = bands[band];
+                    LocalTarget(j, source.Left, source.LeftFlux, -1, leftTonal);
+                    LocalTarget(j, source.Right, source.RightFlux, 1, rightTonal);
+                    continue;
+                }
                 if (graph.SuppressTonalMix && tonalBlocks >= 12 && f.Class != Sound.Impact) continue;
                 if (route.Match == Sound.Any || route.Match == f.Class)
                 {
@@ -302,6 +343,14 @@ internal sealed class Router
         }
         targetL[routeIndex] += Math.Sqrt(l2); targetR[routeIndex] += Math.Sqrt(r2);
         return true;
+    }
+
+    private void LocalTarget(int index, double energy, double flux, int side, int gate)
+    {
+        var route = routes[index];
+        var kind = flux > .012 ? Sound.Impact : Sound.Engine;
+        if (kind != Sound.Impact && graph.SuppressTonalMix && gate >= 12) return;
+        if (route.Match == kind) Target(index, energy, side, 1);
     }
 
     private bool Project(int i, double level, double pan, double confidence, out double l, out double r)

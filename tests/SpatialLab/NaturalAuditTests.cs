@@ -39,14 +39,18 @@ internal static class NaturalAuditTests
                 }
                 Console.WriteLine($"{name} {group.Key}: {count} clips, desired digital RMS {rms/count:F1}, opposite leakage {leak/count:F4}, active coverage {coverage/count:P1}, ceiling samples {limited}");
             }
-            var left=clips.FirstOrDefault(c=>c.Category=="helicopter")??clips[0];
-            var rightClip=clips.FirstOrDefault(c=>c.Category=="clock_tick")??clips[1];
-            var isolatedL=Pan(left.Samples,false);var isolatedR=Pan(rightClip.Samples,true);
-            int length=Math.Min(isolatedL.Length,isolatedR.Length);
-            var mix=new short[length];
-            for(int i=0;i<length;i++)mix[i]=(short)((int)isolatedL[i]+isolatedR[i]); // separate channels, identical isolated input
-            var a=Measure(profile,isolatedL[..length]);var b=Measure(profile,isolatedR[..length]);var c=Measure(profile,mix);
-            Console.WriteLine($"{name} independent natural overlap {left.Category}+{rightClip.Category}: isolated {a.L:F1}/{b.R:F1}, simultaneous {c.L:F1}/{c.R:F1}");
+            foreach(var (left,rightClip) in new[]{
+                (clips.First(c=>c.Category=="helicopter"),clips.First(c=>c.Category=="clock_tick")),
+                (clips.First(c=>c.Category=="chainsaw"),clips.First(c=>c.Category=="clock_tick")),
+                (clips.Last(c=>c.Category=="rain"),clips.First(c=>c.Category=="helicopter"))})
+            {
+                var isolatedL=Pan(left.Samples,false);var isolatedR=Pan(rightClip.Samples,true);
+                int length=Math.Min(isolatedL.Length,isolatedR.Length);
+                var mix=new short[length];
+                for(int i=0;i<length;i++)mix[i]=(short)((int)isolatedL[i]+isolatedR[i]); // separate channels, identical isolated input
+                var a=Measure(profile,isolatedL[..length]);var b=Measure(profile,isolatedR[..length]);var c=Measure(profile,mix);
+                Console.WriteLine($"{name} independent natural overlap {left.Category}+{rightClip.Category}: isolated {a.L:F1}/{b.R:F1}, simultaneous {c.L:F1}/{c.R:F1}");
+            }
         }
     }
     private static short[] Pan(short[] mono,bool right)

@@ -7,6 +7,7 @@ if(args is ["openal-feed",var openAlPath]) { NativeFeedInteropTests.RunOpenAL(op
 if(args is ["rolling-native",var rollingExecutable,var rollingDirectory]) { await NativeFeedInteropTests.RunRolling(rollingExecutable,rollingDirectory);return; }
 if(args is ["native-feed",var nativePath]) { NativeFeedInteropTests.Run(nativePath);return; }
 if(args is ["corrective"]) { await CorrectiveTests.Run();return; }
+if(args is ["overlap-audit"]) { OverlapAudit.Run();return; }
 if(args is ["dsp-audit"]) { DspAuditTests.Run();return; }
 if(args is ["transport-audit"]) { await TransportAuditTests.Run();return; }
 if(args is ["natural-audit",var naturalDirectory]) { NaturalAuditTests.Run(naturalDirectory);return; }
