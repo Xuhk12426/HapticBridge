@@ -1,0 +1,66 @@
+compact.zip: OK
+KEMAR,v1,-150,-0.500,-0.265,True
+KEMAR,v1,-120,-0.866,-0.381,True
+KEMAR,v1,-90,-1.000,-0.248,True
+KEMAR,v1,-60,-0.866,-0.298,True
+KEMAR,v1,-30,-0.500,-0.250,True
+KEMAR,v1,0,0.000,0.000,True
+KEMAR,v1,30,0.500,0.250,True
+KEMAR,v1,60,0.866,0.298,True
+KEMAR,v1,90,1.000,0.248,True
+KEMAR,v1,120,0.866,0.381,True
+KEMAR,v1,150,0.500,0.265,True
+KEMAR,v1,180,0.000,0.000,True
+KEMAR summary v1: lateral MAE 0.382; correct sign 10/10; active 12/12; ceiling 0
+KEMAR,coarse,-150,-0.500,-0.387,True
+KEMAR,coarse,-120,-0.866,-0.540,True
+KEMAR,coarse,-90,-1.000,-0.470,True
+KEMAR,coarse,-60,-0.866,-0.507,True
+KEMAR,coarse,-30,-0.500,-0.339,True
+KEMAR,coarse,0,0.000,0.000,True
+KEMAR,coarse,30,0.500,0.339,True
+KEMAR,coarse,60,0.866,0.507,True
+KEMAR,coarse,90,1.000,0.470,True
+KEMAR,coarse,120,0.866,0.540,True
+KEMAR,coarse,150,0.500,0.387,True
+KEMAR,coarse,180,0.000,0.000,True
+KEMAR summary coarse: lateral MAE 0.248; correct sign 10/10; active 12/12; ceiling 0
+KEMAR,fine-legacy,-150,-0.500,-0.386,True
+KEMAR,fine-legacy,-120,-0.866,-0.540,True
+KEMAR,fine-legacy,-90,-1.000,-0.470,True
+KEMAR,fine-legacy,-60,-0.866,-0.507,True
+KEMAR,fine-legacy,-30,-0.500,-0.338,True
+KEMAR,fine-legacy,0,0.000,0.000,True
+KEMAR,fine-legacy,30,0.500,0.338,True
+KEMAR,fine-legacy,60,0.866,0.507,True
+KEMAR,fine-legacy,90,1.000,0.470,True
+KEMAR,fine-legacy,120,0.866,0.540,True
+KEMAR,fine-legacy,150,0.500,0.386,True
+KEMAR,fine-legacy,180,0.000,0.000,True
+KEMAR summary fine-legacy: lateral MAE 0.249; correct sign 10/10; active 12/12; ceiling 0
+KEMAR,fine,-150,-0.500,-0.385,True
+KEMAR,fine,-120,-0.866,-0.548,True
+KEMAR,fine,-90,-1.000,-0.473,True
+KEMAR,fine,-60,-0.866,-0.512,True
+KEMAR,fine,-30,-0.500,-0.340,True
+KEMAR,fine,0,0.000,0.000,True
+KEMAR,fine,30,0.500,0.340,True
+KEMAR,fine,60,0.866,0.512,True
+KEMAR,fine,90,1.000,0.473,True
+KEMAR,fine,120,0.866,0.548,True
+KEMAR,fine,150,0.500,0.385,True
+KEMAR,fine,180,0.000,0.000,True
+KEMAR summary fine: lateral MAE 0.246; correct sign 10/10; active 12/12; ceiling 0
+KEMAR,manual,-150,-0.500,-0.404,True
+KEMAR,manual,-120,-0.866,-0.646,True
+KEMAR,manual,-90,-1.000,-0.509,True
+KEMAR,manual,-60,-0.866,-0.626,True
+KEMAR,manual,-30,-0.500,-0.435,True
+KEMAR,manual,0,0.000,0.000,True
+KEMAR,manual,30,0.500,0.435,True
+KEMAR,manual,60,0.866,0.626,True
+KEMAR,manual,90,1.000,0.509,True
+KEMAR,manual,120,0.866,0.646,True
+KEMAR,manual,150,0.500,0.404,True
+KEMAR,manual,180,0.000,0.000,True
+KEMAR summary manual: lateral MAE 0.185; correct sign 10/10; active 12/12; ceiling 0

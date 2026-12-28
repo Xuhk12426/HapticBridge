@@ -150,3 +150,8 @@ The current corrective engineering branch adds the real OpenAL SDK-owned-source 
 - Use `dotnet run --project tests/SpatialLab -c Release -- transport-audit` for idle and 32-source throughput/process CPU/allocations/capture queue measurements. Use `-- dsp-audit` for comparable continuous V1, coarse and fine V2 digital metrics. These are **not** end-to-end native scheduling guarantees. Record actual source-to-motor latency, CPU/GPU/RAM, native capture and model shutdown on the user's Intel Ultra 5 125H, 24 GB RAM, RTX 2080 8 GB via Thunderbolt before publishing minimum requirements.
 
 See [corrective acceptance audit](2.7.0_CORRECTIVE_ACCEPTANCE_AUDIT.md), [corrective tracker](2.7.0_CORRECTIVE_TRACKER.md), and [independent DSP review](2.7.0_DSP_INDEPENDENT_REVIEW.md) for the scoped current evidence. Optional measured binaural geometry audit: `tools/test-kemar-dsp.sh` (requires Python NumPy/SciPy and the pinned public MIT KEMAR HRIR archive). This measures digital left/right response, not human localization or tactile fidelity.
+
+
+## Full-spectrum validation (development checkpoint)
+
+See [Full-spectrum validation and measured digital limitations](2.7.0_FULL_SPECTRUM_VALIDATION.md), [profiling evidence](2.7.0_PROFILING_VALIDATION.md), and the [acceptance tracker](2.7.0_FULL_SPECTRUM_ACCEPTANCE.md). HighDetail is an optional deterministic fine-graph transient layer: default new Universal profiles render bounded high-band cues, old saved profiles remain compatible. The full-spectrum label refers to analysis and demonstrated digital contributions at tested frequencies, not faithful arbitrary source separation or native F/G tactile reproduction.

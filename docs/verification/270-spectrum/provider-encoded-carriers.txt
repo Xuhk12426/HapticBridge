@@ -1,0 +1,18 @@
+presence-right RMS per 10 ms 208.5 226.5 235.2 205.6, gap energy 4.40%
+presence-right F-PRO 56 active keys, mean encoded 178.8 Hz
+presence-right G-PRO 56 active keys, mean encoded 178.8 Hz
+presence-right F-ULTRA 69 active keys, mean encoded 153.3 Hz
+presence-right G-ULTRA 56 active keys, mean encoded 178.8 Hz
+presence-right F-XL_HID 56 active keys, mean encoded 178.8 Hz
+presence-right G-XL_HID 56 active keys, mean encoded 178.8 Hz
+presence-right F-XL_ANDROID 10 active keys, mean encoded 179.5 Hz
+presence-right G-XL_ANDROID 10 active keys, mean encoded 179.5 Hz
+air-right RMS per 10 ms 206.2 254.3 259.8 238.7, gap energy 3.27%
+air-right F-PRO 60 active keys, mean encoded 210.6 Hz
+air-right G-PRO 60 active keys, mean encoded 210.6 Hz
+air-right F-ULTRA 70 active keys, mean encoded 189.0 Hz
+air-right G-ULTRA 60 active keys, mean encoded 210.6 Hz
+air-right F-XL_HID 60 active keys, mean encoded 210.6 Hz
+air-right G-XL_HID 60 active keys, mean encoded 210.6 Hz
+air-right F-XL_ANDROID 16 active keys, mean encoded 210.6 Hz
+air-right G-XL_ANDROID 16 active keys, mean encoded 210.6 Hz

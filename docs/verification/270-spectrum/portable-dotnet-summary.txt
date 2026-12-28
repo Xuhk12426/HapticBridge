@@ -1,0 +1,6 @@
+Test run summary: Passed! - tests/HapticBridge.Tests/bin/Debug/net10.0-windows/HapticBridge.Tests.dll (net10.0|x64)
+  total: 60
+  failed: 0
+  succeeded: 58
+  skipped: 2
+  duration: 48s 095ms

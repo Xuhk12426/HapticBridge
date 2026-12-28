@@ -1,0 +1,45 @@
+v1 rain: 2 clips, desired digital RMS 22.2, opposite leakage 0.2916, active coverage 6.5 %, ceiling samples 0
+v1 clock_tick: 2 clips, desired digital RMS 13.0, opposite leakage 0.3907, active coverage 29.8 %, ceiling samples 0
+v1 sneezing: 1 clips, desired digital RMS 30.7, opposite leakage 0.0989, active coverage 14.3 %, ceiling samples 0
+v1 sea_waves: 2 clips, desired digital RMS 108.2, opposite leakage 0.2172, active coverage 39.4 %, ceiling samples 0
+v1 helicopter: 1 clips, desired digital RMS 462.4, opposite leakage 0.0392, active coverage 100.0 %, ceiling samples 0
+v1 chainsaw: 1 clips, desired digital RMS 192.3, opposite leakage 0.0907, active coverage 88.9 %, ceiling samples 0
+v1 independent natural overlap helicopter+clock_tick: isolated 462.4/25.1, simultaneous 454.6/32.6
+v1 independent natural overlap chainsaw+clock_tick: isolated 192.3/25.1, simultaneous 188.3/31.3
+v1 independent natural overlap rain+helicopter: isolated 8.5/462.4, simultaneous 25.7/457.9
+coarse rain: 2 clips, desired digital RMS 28.0, opposite leakage 0.0569, active coverage 10.4 %, ceiling samples 0
+coarse clock_tick: 2 clips, desired digital RMS 15.7, opposite leakage 0.0354, active coverage 35.6 %, ceiling samples 0
+coarse sneezing: 1 clips, desired digital RMS 81.8, opposite leakage 0.0082, active coverage 21.9 %, ceiling samples 0
+coarse sea_waves: 2 clips, desired digital RMS 123.5, opposite leakage 0.0080, active coverage 7.9 %, ceiling samples 0
+coarse helicopter: 1 clips, desired digital RMS 489.1, opposite leakage 0.0086, active coverage 60.6 %, ceiling samples 0
+coarse chainsaw: 1 clips, desired digital RMS 93.6, opposite leakage 0.0108, active coverage 8.9 %, ceiling samples 0
+coarse independent natural overlap helicopter+clock_tick: isolated 489.1/31.5, simultaneous 467.9/17.7
+coarse independent natural overlap chainsaw+clock_tick: isolated 93.6/31.5, simultaneous 92.5/9.7
+coarse independent natural overlap rain+helicopter: isolated 2.4/489.1, simultaneous 14.3/464.6
+fine-legacy rain: 2 clips, desired digital RMS 28.0, opposite leakage 0.0569, active coverage 10.4 %, ceiling samples 0
+fine-legacy clock_tick: 2 clips, desired digital RMS 15.7, opposite leakage 0.0354, active coverage 35.6 %, ceiling samples 0
+fine-legacy sneezing: 1 clips, desired digital RMS 81.8, opposite leakage 0.0082, active coverage 21.9 %, ceiling samples 0
+fine-legacy sea_waves: 2 clips, desired digital RMS 123.5, opposite leakage 0.0080, active coverage 7.9 %, ceiling samples 0
+fine-legacy helicopter: 1 clips, desired digital RMS 489.1, opposite leakage 0.0086, active coverage 60.6 %, ceiling samples 0
+fine-legacy chainsaw: 1 clips, desired digital RMS 93.6, opposite leakage 0.0108, active coverage 8.9 %, ceiling samples 0
+fine-legacy independent natural overlap helicopter+clock_tick: isolated 489.1/31.5, simultaneous 470.1/20.4
+fine-legacy independent natural overlap chainsaw+clock_tick: isolated 93.6/31.5, simultaneous 92.5/15.9
+fine-legacy independent natural overlap rain+helicopter: isolated 2.4/489.1, simultaneous 14.3/464.7
+fine rain: 2 clips, desired digital RMS 29.8, opposite leakage 0.0401, active coverage 11.4 %, ceiling samples 0
+fine clock_tick: 2 clips, desired digital RMS 17.4, opposite leakage 0.0351, active coverage 36.3 %, ceiling samples 0
+fine sneezing: 1 clips, desired digital RMS 82.1, opposite leakage 0.0082, active coverage 31.4 %, ceiling samples 0
+fine sea_waves: 2 clips, desired digital RMS 123.5, opposite leakage 0.0079, active coverage 7.8 %, ceiling samples 0
+fine helicopter: 1 clips, desired digital RMS 489.1, opposite leakage 0.0086, active coverage 61.1 %, ceiling samples 0
+fine chainsaw: 1 clips, desired digital RMS 93.9, opposite leakage 0.0108, active coverage 9.1 %, ceiling samples 0
+fine independent natural overlap helicopter+clock_tick: isolated 489.1/31.8, simultaneous 470.1/20.6
+fine independent natural overlap chainsaw+clock_tick: isolated 93.9/31.8, simultaneous 92.3/16.0
+fine independent natural overlap rain+helicopter: isolated 5.2/489.1, simultaneous 14.4/464.8
+manual rain: 2 clips, desired digital RMS 30.3, opposite leakage 0.0389, active coverage 12.1 %, ceiling samples 0
+manual clock_tick: 2 clips, desired digital RMS 18.7, opposite leakage 0.0337, active coverage 40.8 %, ceiling samples 0
+manual sneezing: 1 clips, desired digital RMS 82.3, opposite leakage 0.0082, active coverage 31.4 %, ceiling samples 0
+manual sea_waves: 2 clips, desired digital RMS 123.8, opposite leakage 0.0079, active coverage 8.2 %, ceiling samples 0
+manual helicopter: 1 clips, desired digital RMS 489.2, opposite leakage 0.0086, active coverage 63.7 %, ceiling samples 0
+manual chainsaw: 1 clips, desired digital RMS 95.6, opposite leakage 0.0106, active coverage 13.0 %, ceiling samples 0
+manual independent natural overlap helicopter+clock_tick: isolated 489.2/33.1, simultaneous 470.2/20.9
+manual independent natural overlap chainsaw+clock_tick: isolated 95.6/33.1, simultaneous 93.8/16.3
+manual independent natural overlap rain+helicopter: isolated 5.6/489.2, simultaneous 14.4/464.8

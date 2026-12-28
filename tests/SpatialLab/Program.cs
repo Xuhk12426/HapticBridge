@@ -14,6 +14,7 @@ if(args is ["full-spectrum-verify"]) { FullSpectrumAudit.Verify();return; }
 if(args is ["full-spectrum-mixtures"]) { FullSpectrumAudit.Mixtures();return; }
 if(args is ["full-spectrum-export",var spectralDirectory]) { FullSpectrumAudit.Export(spectralDirectory);return; }
 if(args is ["stem-audit",var stemDirectory]) { StemAudit.Run(stemDirectory);return; }
+if(args is ["envelope-audit"]) { EnvelopeAudit.Run();return; }
 if(args is ["kemar-audit",var kemarDirectory]) { KemarAudit.Run(kemarDirectory);return; }
 if(args is ["transport-audit"]) { await TransportAuditTests.Run();return; }
 if(args is ["natural-matrix",var matrixDirectory]) { NaturalAuditTests.Run(matrixDirectory,true);return; }

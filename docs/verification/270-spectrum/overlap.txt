@@ -1,0 +1,5 @@
+v1 burst envelope NRMSE 0.713, second-hop active 48/48, motion MAE 0.155 (1440), late anti-phase active 240/240
+coarse burst envelope NRMSE 0.887, second-hop active 48/48, motion MAE 0.233 (1440), late anti-phase active 0/240
+fine-legacy burst envelope NRMSE 0.448, second-hop active 48/48, motion MAE 0.195 (1440), late anti-phase active 0/240
+fine burst envelope NRMSE 0.448, second-hop active 48/48, motion MAE 0.195 (1440), late anti-phase active 0/240
+manual burst envelope NRMSE 0.448, second-hop active 48/48, motion MAE 0.195 (1440), late anti-phase active 0/240
