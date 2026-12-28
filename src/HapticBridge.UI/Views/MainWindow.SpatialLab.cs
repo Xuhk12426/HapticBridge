@@ -24,7 +24,14 @@ public partial class MainWindow
             SelectedIndex=0,HorizontalAlignment=HorizontalAlignment.Stretch };
         var status = new TextBlock { TextWrapping = TextWrapping.Wrap, Text = "Simulation only until local output is selected." };
         var label = new TextBlock();
-        void Sync() => label.Text = $"Moving source · {SourceHz():F0} Hz input · {level.Value:F0}% output strength";
+        var strengthLabel = new TextBlock();
+        Avalonia.Automation.AutomationProperties.SetName(hz,"Source frequency, logarithmic");
+        Avalonia.Automation.AutomationProperties.SetName(level,"Output strength percentage");
+        void Sync()
+        {
+            label.Text = $"Moving source · {SourceHz():F0} Hz input";
+            strengthLabel.Text = $"Output strength · {level.Value:F0}%";
+        }
         hz.ValueChanged += (_, _) => Sync(); level.ValueChanged += (_, _) => Sync(); Sync();
         var motion = new Button { Content = "Run motion" };
         var wav = new Button { Content = "Load stereo WAV" };
@@ -32,13 +39,14 @@ public partial class MainWindow
         var repeat = new Button { Content="Repeat last input", IsEnabled=false };
         short[]? lastInput=null; double? lastProjection=null;
         var pan = new Slider { Minimum = -1, Maximum = 1, Value = 0 };
+        Avalonia.Automation.AutomationProperties.SetName(pan,"Cue projection, left to right");
         var left = new ProgressBar { Maximum = 16000, Height = 10 };
         var right = new ProgressBar { Maximum = 16000, Height = 10 };
         var meters = new TextBlock { Text = "Rendered PCM peaks · left / right" };
         var inputLeft=new ProgressBar { Maximum=32768,Height=8 };
         var inputRight=new ProgressBar { Maximum=32768,Height=8 };
         var inputMeters=new TextBlock { Text="Input PCM peaks · left / right" };
-        var cancel = new Button { Content = "Stop" };
+        var cancel = new Button { Content = "Stop", IsEnabled=false };
         CancellationTokenSource? stop = null;
         window.Closed += (_, _) => stop?.Cancel();
         cancel.Click += (_, _) => stop?.Cancel();
@@ -47,6 +55,7 @@ public partial class MainWindow
             if (stop != null) return;
             using var session = new CancellationTokenSource();
             stop = session;
+            cancel.IsEnabled=true;
             try
             {
                 var selected = renderer.SelectedIndex switch
@@ -129,7 +138,7 @@ public partial class MainWindow
             }
             catch (OperationCanceledException) { status.Text = "Stopped"; }
             catch (Exception e) { status.Text = e.Message; }
-            finally { stop = null; inputLeft.Value=inputRight.Value=left.Value=right.Value=0; }
+            finally { stop = null; cancel.IsEnabled=false; inputLeft.Value=inputRight.Value=left.Value=right.Value=0; }
         }
         motion.Click += async (_, _) => await Run(false);
         cue.Click += async (_, _) => await Run(false, true);
@@ -142,9 +151,9 @@ public partial class MainWindow
                 Margin = new Thickness(18),
                 Spacing = 8,
                 Children ={
-            label,hz,level,sweep,second,new TextBlock{Text="Renderer comparison"},renderer,new TextBlock{Text="Output destination"},output,
+            label,hz,strengthLabel,level,sweep,second,new TextBlock{Text="Renderer comparison"},renderer,new TextBlock{Text="Output destination"},output,
             new TextBlock{Text="Cue projection · left to right (v2 cue route)"},pan,
-            new WrapPanel{Children={motion,wav,cue,repeat,cancel}},inputMeters,inputLeft,inputRight,meters,new TextBlock{Text="Left grip (PCM)"},left,new TextBlock{Text="Right grip (PCM)"},right,status}
+            new WrapPanel{Children={motion,wav,cue,repeat,cancel}},status,inputMeters,inputLeft,inputRight,meters,new TextBlock{Text="Left grip (PCM)"},left,new TextBlock{Text="Right grip (PCM)"},right}
             }
         };
         return window;

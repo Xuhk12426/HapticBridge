@@ -144,6 +144,8 @@ public sealed class WindowsInterfaceTests
             Assert.IsFalse(play.IsEnabled,"no selection disables game actions");
             search.Text="";Dispatcher.UIThread.RunJobs();
             Assert.IsTrue(play.IsEnabled,"selection restored");
+            Assert.IsFalse(games.GetVisualDescendants().OfType<Button>().First(b=>Equals(b.Content,"Cancel job")).IsEnabled,"idle cancel disabled");
+            Assert.IsFalse(games.GetVisualDescendants().OfType<Button>().First(b=>Equals(b.Content,"Set Up / Optimize Haptics")).IsEnabled,"desktop setup disabled");
             foreach(var theme in new[]{HapticBridge.UI.Themes.ThemeChoice.Light,HapticBridge.UI.Themes.ThemeChoice.Dark})
             {
                 ((App)Application.Current!).Appearance.Apply(theme);
@@ -155,18 +157,46 @@ public sealed class WindowsInterfaceTests
                     frame.Save(Path.Combine(directory!,$"GameLibrary-{theme}-{width}.png"));
                 }
             }
+            // A real library dialog with an explicitly simulated, non-executable
+            // game entry. Never launch it, persist it or pretend it is installed.
+            var fixtureFolder=Path.Combine(Path.GetTempPath(),"hb-ui-fixture-"+Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(fixtureFolder);
+            var fixtureExe=Path.Combine(fixtureFolder,"Example adventure (fixture).exe");
+            File.WriteAllText(fixtureExe,"Not an executable; for screenshot only.");
+            var sample=HapticBridge.Core.Spatial.Game.Manual(fixtureExe);
+            var entries=(List<HapticBridge.Core.Spatial.Game>)typeof(MainWindow)
+                .GetField("library",System.Reflection.BindingFlags.NonPublic|System.Reflection.BindingFlags.Instance)!.GetValue(host)!;
+            entries.Add(sample);
+            search.Text="Example adventure";
+            Dispatcher.UIThread.RunJobs();
+            Assert.IsTrue(games.GetVisualDescendants().OfType<TextBlock>().Any(t=>t.Text==sample.Title),"selected example game");
+            games.Width=680;
+            for(int i=0;i<100 && games.GetVisualDescendants().OfType<TextBlock>().Any(t=>t.Text=="Checking available audio information…");i++)
+            {Dispatcher.UIThread.RunJobs();Thread.Sleep(10);}
+            ((App)Application.Current!).Appearance.Apply(HapticBridge.UI.Themes.ThemeChoice.Dark);
+            Dispatcher.UIThread.RunJobs();
+            using(var selectedFrame=games.CaptureRenderedFrame()??throw new AssertFailedException("Selected game did not render"))
+                selectedFrame.Save(Path.Combine(directory!,"GameLibrary-SelectedExample.png"));
+            entries.Remove(sample);
             games.Close();
+            Directory.Delete(fixtureFolder,true);
             var lab=host.CreateSpatialLab(HapticBridge.Core.Spatial.SpatialProfile.Universal);
+            lab.Height=880;
             lab.Show();Dispatcher.UIThread.RunJobs();
             Assert.IsTrue(lab.GetVisualDescendants().OfType<TextBlock>().Any(t=>t.Text?.Contains("90 Hz input")==true),"default lab frequency");
             var buttons=lab.GetVisualDescendants().OfType<Button>().ToArray();
             var run=buttons.First(b=>Equals(b.Content,"Run motion"));
             var repeat=buttons.First(b=>Equals(b.Content,"Repeat last input"));
             Assert.IsFalse(repeat.IsEnabled);
+            var stopButton=buttons.First(b=>Equals(b.Content,"Stop"));
+            Assert.IsFalse(stopButton.IsEnabled,"idle lab stop disabled");
             run.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
             for(int i=0;i<150&&!repeat.IsEnabled;i++){Dispatcher.UIThread.RunJobs();Thread.Sleep(10);}
             Assert.IsTrue(repeat.IsEnabled);
-            for(int i=0;i<20;i++){Dispatcher.UIThread.RunJobs();Thread.Sleep(10);}
+            Assert.IsTrue(stopButton.IsEnabled,"running lab can stop");
+            for(int i=0;i<150 && !lab.GetVisualDescendants().OfType<TextBlock>().Any(t=>t.Text?.StartsWith("Preview PCM · L ")==true);i++)
+            {Dispatcher.UIThread.RunJobs();Thread.Sleep(10);}
+            Assert.IsTrue(lab.GetVisualDescendants().OfType<TextBlock>().Any(t=>t.Text?.StartsWith("Preview PCM · L ")==true),"runtime preview meters updated");
             using(var frame=lab.CaptureRenderedFrame()??throw new AssertFailedException("Spatial lab did not render"))
                 frame.Save(Path.Combine(directory!,"SpatialLab-motion.png"));
             buttons.First(b=>Equals(b.Content,"Stop")).RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
