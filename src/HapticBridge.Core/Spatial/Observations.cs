@@ -5,7 +5,7 @@ using System.Text;
 
 namespace HapticBridge.Core.Spatial;
 
-public sealed record Sample(string Key, Feature[] Bands, short[] Pcm);
+public sealed record Sample(string Key, Feature[] Bands, short[] Pcm, Emitter? Event = null);
 public sealed class Observations : IAsyncDisposable
 {
     private readonly Channel<Sample> pending = Channel.CreateBounded<Sample>(8);
@@ -27,15 +27,31 @@ public sealed class Observations : IAsyncDisposable
         writer = Task.Run(Write);
     }
     // One short phase-preserving attack snapshot per second at most. Explicit consent required.
-    public void Offer(ReadOnlySpan<Feature> bands, ReadOnlySpan<short> input, long now)
+    public void Offer(ReadOnlySpan<Feature> bands, ReadOnlySpan<short> input, long now, ReadOnlySpan<Emitter> events = default)
     {
         if (now < next || bands.Length != 4 || input.Length != 480) return;
         int best = Signature.Strongest(bands);
         var f = bands[best];
-        if (f.Flux < .012) return;
+        // Retain only the two declared effect types. Never persist listener poses or log text.
+        Emitter? observed = null;
+        foreach (var e in events[..Math.Min(16, events.Length)])
+        {
+            if (e is not { Phase: Phase.Start, Version: 1, Pan: >= -1 and <= 1,
+                    Confidence: >= 0 and <= 1, Level: > 0 and <= 1 } ||
+                e.Milliseconds > now || e.Milliseconds < now - 100) continue;
+            if (e is { Id: "dig", Category: Sound.Dig, Provenance: "HB_DIG_V1" }
+                or { Id: "cue", Category: Sound.Impact, Provenance: "Minetest.devtest.cue-v2" })
+            {
+                observed = new Emitter(e.Id, 1, Phase.Start, 0, e.Category, e.Pan, e.Confidence, e.Level, e.Provenance);
+                break;
+            }
+        }
+        if (observed == null && f.Flux < .012) return;
         next = now + 1000;
         var key = Signature.Code(best, f).ToString(System.Globalization.CultureInfo.InvariantCulture);
-        if (!pending.Writer.TryWrite(new(key, bands.ToArray(), input.ToArray()))) Interlocked.Increment(ref dropped);
+        if (observed is { } effect)
+            key += "-" + (effect.Id == "dig" ? 1 : 2) + (int)((effect.Pan!.Value + 1) * 4);
+        if (!pending.Writer.TryWrite(new(key, bands.ToArray(), input.ToArray(), observed))) Interlocked.Increment(ref dropped);
     }
     private async Task Write()
     {
@@ -60,7 +76,7 @@ public sealed class Observations : IAsyncDisposable
     {
         var result = new Dictionary<string, Sample>();
         lock (Gate)
-            foreach (var file in Directory.EnumerateFiles(root, prefix + "*.hbobs").Take(32))
+            foreach (var file in Directory.EnumerateFiles(root, prefix + "*.hbobs").Take(8))
             {
                 if (new FileInfo(file) is not { Length: < 16384, LinkTarget: null }) continue;
                 try

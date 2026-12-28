@@ -67,7 +67,7 @@ public static class ProfilingSdk
         foreach (var sample in samples.Take(32))
         {
             // Isolate independent attacks instead of joining unrelated pieces into a waveform.
-            new SpatialEngine(profile).Render(sample.Pcm, output);
+            new SpatialEngine(profile).Render(sample.Pcm, output, sample.Event is { } e ? [e] : [], 0);
             blocks++;
             for (int i = 0; i < 480; i += 2)
             {

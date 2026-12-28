@@ -165,6 +165,7 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
                 {
                     index,
                     s.Key,
+                    effect = s.Event is { } e ? new { e.Id, e.Pan, e.Confidence, e.Level } : null,
                     bands = s.Bands.Select(f => new[]{
                     Math.Round(f.Energy,3),Math.Round(f.Pan,2),Math.Round(f.Direct,2),Math.Round(f.Flux,3)})
                 })),
@@ -240,11 +241,13 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
                     var source = Enum.Parse<SourceBand>(Required("source").GetString()!);
                     var match = Enum.Parse<Sound>(Required("match").GetString()!);
                     var route = new Route(source, match, Required("voice").GetInt32(), Read("minimum"), Read("attackMs"), Read("releaseMs"),
-                        source == SourceBand.Event ? "dig" : null, Read("threshold"));
+                        source == SourceBand.Event ? (match == Sound.Impact ? "cue" : "dig") : null, Read("threshold"));
                     if (index < 0 || index > routes.Count || index < routes.Count && routes[index].Source == SourceBand.Event && source != SourceBand.Event)
                         throw new InvalidDataException("Use an existing matching index or append at " + routes.Count);
-                    if (source == SourceBand.Event && (match != Sound.Dig || capabilities?.DigLog != true))
-                        throw new InvalidDataException("Only dig events on a configured private log are supported.");
+                    if (source == SourceBand.Event && (match is not (Sound.Dig or Sound.Impact) || capabilities?.DigLog != true))
+                        throw new InvalidDataException("Only Dig (dig) and Impact (cue) events on a configured private log are supported.");
+                    if (index < routes.Count && routes[index].Source == SourceBand.Event && routes[index].EventId != route.EventId)
+                        throw new InvalidDataException("Keep the existing event ID or append another route.");
                     if (index == routes.Count) routes.Add(route); else routes[index] = route;
                 }
                 var edited = candidate with { Graph = candidate.Graph with { Routes = routes.ToArray() }, Voices = voices, Build = game.Build, GameId = game.Id };

@@ -47,8 +47,9 @@ public static partial class WasapiTestSignal
                 offset = 0;
                 long now = Environment.TickCount64;
                 short[] samples = new short[480];
-                engine.Render(block, samples, live == null ? default : live.Drain(), now);
-                observations?.Offer(engine.Features, block, now);
+                var events = live == null ? default : live.Drain();
+                engine.Render(block, samples, events, now);
+                observations?.Offer(engine.Features, block, now, events);
                 frames.Writer.TryWrite(samples);
             }
         };

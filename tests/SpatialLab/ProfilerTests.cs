@@ -182,7 +182,13 @@ internal static class ProfilerTests
         var other = game with { Build = game.Build + "-other" };
         var reader = new Observations(cache, other);
         Check(reader.Read().Count == 0, "observations are scoped by game build");
+        Emitter cue = new("cue", 7, Phase.Start, 99, Sound.Impact, 1, 1, .45, "Minetest.devtest.cue-v2", Listener: new(1,2,3));
+        reader.Offer(new Feature[4], new short[480], 100, [cue with { Id = "conversation" }]);
+        reader.Offer(new Feature[4], new short[480], 101, [cue]);
         reader.DisposeAsync().AsTask().GetAwaiter().GetResult();
+        var saved = reader.Read().Values.Single();
+        Check(saved.Event is { Id: "cue", Listener: null, Milliseconds: 0 }, "event snapshot strips listener and rebases time");
+        Check(ProfilingSdk.Replay(SpatialProfile.Universal, [saved]).Peak > 0, "event replay produces output on silent PCM");
         Console.WriteLine("PASS profiler observations: crash cleanup, quota and build isolation");
         static void usingQuota(string path, Game target)
         {

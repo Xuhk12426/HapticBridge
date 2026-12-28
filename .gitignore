@@ -15,3 +15,5 @@ __pycache__/
 *.gguf
 *.hbobs
 *.hbpart
+
+/mobile/standalone/build/
