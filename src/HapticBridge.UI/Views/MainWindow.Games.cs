@@ -105,8 +105,7 @@ public partial class MainWindow
             await EndSpatial();
             if (pref.Enabled)
             {
-                if (g.Id.StartsWith("local-") && Game.Manual(g.Launch!).Build != g.Build)
-                    throw new InvalidOperationException("Game updated. Re-add the executable and verify the profile.");
+                g.RequireCurrentBuild();
                 if (detectedGame == g && OperatingSystem.IsWindowsVersionAtLeast(10, 0, 20348))
                     WirelessPanel.GamePid = detectedPid;
                 var p = Compatible(g);
@@ -149,7 +148,7 @@ public partial class MainWindow
         if (game.Launch == null) throw new InvalidOperationException("Desktop needs no launch");
         await playGate.Barrier();
         bool manual = game.Id.StartsWith("local-");
-        if (manual && Game.Manual(game.Launch).Build != game.Build) throw new IOException("Executable changed. Refresh library first.");
+        game.RequireCurrentBuild();
         if (Pref(game).Enabled && detectedGame == game) await Activate(game);
         using var process = Process.Start(new ProcessStartInfo(game.Launch)
         {
@@ -252,7 +251,9 @@ public partial class MainWindow
         ButtonFor(main, "Set Up / Optimize Haptics", async g =>
         {
             if (g == Game.Desktop) throw new InvalidOperationException("Select a game first.");
-            if (WirelessPanel.RemoteActive) throw new InvalidOperationException("End remote play first.");
+            if (WirelessPanel.RemoteActive || playGate.Busy || playGate.Profiling)
+                throw new InvalidOperationException("Finish gameplay, streaming and other jobs first.");
+            g.RequireCurrentBuild();
             if (activeId != null) { await EndSpatial(); await WirelessPanel.Rearm(); }
             var capability = new Capabilities(OperatingSystem.IsWindowsVersionAtLeast(10, 0, 20348),
                 Pref(g).Log is string path && File.Exists(path), Pref(g).Local ? "Local rear lanes" : "Mobile PCM",
@@ -275,7 +276,7 @@ public partial class MainWindow
         });
         ButtonFor(advanced, "Forget manual entry", g =>
         {
-            catalog.Change(g, true); library.Remove(g); Refresh(); return Task.CompletedTask;
+            catalog.Change(g, true); grants = grants.Where(x => x.Game.Id != g.Id).ToArray(); library.Remove(g); Refresh(); return Task.CompletedTask;
         });
         ButtonFor(advanced, "Restore previous", async g =>
         {
@@ -336,6 +337,7 @@ public partial class MainWindow
             if (new FileInfo(path).Length > 8192) throw new InvalidDataException("Profile too large");
             var p = SpatialProfile.Parse(await File.ReadAllTextAsync(path));
             if (p.GameId != g.Id || p.Build != g.Build) throw new InvalidDataException("Wrong game or build.");
+            g.RequireCurrentBuild();
             status.Text = Validation.Check(p, SpatialProfile.Universal); profiles.Save(g.Id, p);
         });
         ButtonFor(advanced, "Export profile", async g =>

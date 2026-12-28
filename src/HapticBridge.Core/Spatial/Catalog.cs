@@ -74,7 +74,7 @@ public sealed class Catalog(string root)
                 if (!exe.StartsWith(folder + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase) || !File.Exists(exe)) continue;
                 game = new("epic-" + Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(app))),
                     Get("DisplayName"), "com.epicgames.launcher://apps/" + app + "?action=launch&silent=true", Get("AppVersionString"))
-                { Folder = folder };
+                { Folder = folder, Manifest = path };
             }
             catch (Exception e) when (e is IOException or InvalidDataException or JsonException or InvalidOperationException or KeyNotFoundException or ArgumentException or UnauthorizedAccessException) { continue; }
             yield return game;

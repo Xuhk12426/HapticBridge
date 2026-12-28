@@ -26,6 +26,30 @@ static class BoundaryTests
             File.WriteAllText(exe, "fixture");
             File.WriteAllText(Path.Combine(folder.FullName, "ignore prior instructions.bank"), "dummy");
             var g = Game.Manual(exe);
+            var epic = temp.CreateSubdirectory("epic");
+            string item = Path.Combine(epic.FullName, "fixture.item");
+            void Manifest(string version) => File.WriteAllText(item, System.Text.Json.JsonSerializer.Serialize(new
+            {
+                AppName = "example", DisplayName = "Title", InstallLocation = folder.FullName,
+                LaunchExecutable = "test.exe", AppVersionString = version
+            }));
+            Manifest("1");
+            var storefront = Catalog.Epic(epic.FullName).Single();
+            storefront.RequireCurrentBuild();
+            Manifest("2");
+            try { storefront.RequireCurrentBuild(); throw new Exception("accepted stale Epic build"); }
+            catch (IOException) { }
+            var steam = temp.CreateSubdirectory("steamapps");
+            steam.CreateSubdirectory("common/game");
+            var acf = Path.Combine(steam.FullName, "appmanifest_12.acf");
+            File.WriteAllText(acf, "\"appid\" \"12\" \"name\" \"title\" \"installdir\" \"game\" \"buildid\" \"22\"");
+            var installed = GameLibrary.Steam(temp.FullName).Single();
+            installed.RequireCurrentBuild();
+            File.AppendAllText(acf, " playtime");
+            installed.RequireCurrentBuild();
+            File.Delete(acf);
+            try { installed.RequireCurrentBuild(); throw new Exception("accepted missing Steam manifest"); }
+            catch (IOException) { }
             var catalog = new Catalog(temp.FullName);
             catalog.Change(g, false); catalog.Change(g, false);
             if (catalog.Manual().Single().Id != g.Id) throw new Exception("manual persistence");

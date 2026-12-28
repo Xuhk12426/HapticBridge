@@ -87,6 +87,7 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
         using var budget = CancellationTokenSource.CreateLinkedTokenSource(token);
         budget.CancelAfter(TimeSpan.FromMinutes(20));
         var stop = budget.Token;
+        game.RequireCurrentBuild();
         var store = new ProfileStore(root);
         var original = store.Load(game.Id);
         var active = original?.Version == 2 && original.Build == game.Build ? original : SpatialProfile.Universal with { Strength = original?.Strength ?? .35 };
@@ -273,6 +274,8 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
                 stop.ThrowIfCancellationRequested();
                 Validation.Check(candidate, active);
                 if (Compact(store.Load(game.Id)!) != Compact(original!)) throw new IOException("Active profile changed. Re-run.");
+                game.RequireCurrentBuild();
+                stop.ThrowIfCancellationRequested();
                 store.Save(game.Id, candidate);
                 Files.Save(knowledge, checkpoint);
                 foreach (var path in samples.Keys) File.Delete(path);

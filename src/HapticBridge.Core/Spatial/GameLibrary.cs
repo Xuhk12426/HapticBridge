@@ -8,6 +8,37 @@ namespace HapticBridge.Core.Spatial;
 public sealed record Game(string Id, string Title, string? Launch, string Build)
 {
     public string? Folder {get;init;}
+    internal string? Manifest { get; init; }
+
+    // Re-read only the identity fields. Launchers rewrite playtime and other unrelated fields.
+    public void RequireCurrentBuild()
+    {
+        if (Id.StartsWith("local-", StringComparison.Ordinal))
+        {
+            if (Launch == null || Manual(Launch) != this)
+                throw new IOException("Executable changed. Re-add the game.");
+            return;
+        }
+        if (Manifest == null) return;
+        if (string.IsNullOrWhiteSpace(Build)) throw new IOException("No verified build in launcher manifest.");
+        if (Id.StartsWith("steam-", StringComparison.Ordinal))
+        {
+            if (new FileInfo(Manifest) is not { Exists: true, Length: <= 1048576, LinkTarget: null })
+                throw new IOException("Steam manifest unavailable.");
+            var text = File.ReadAllText(Manifest);
+            string Field(string key) => Regex.Match(text, "\"" + key + "\"\\s+\"([^\"]{1,256})\"").Groups[1].Value;
+            if ("steam-" + Field("appid") == Id && Field("buildid") == Build &&
+                Folder != null && Field("installdir") == Path.GetFileName(Folder) && Directory.Exists(Folder)) return;
+        }
+        else if (Id.StartsWith("epic-", StringComparison.Ordinal))
+        {
+            var data = Files.Load<JsonElement>(Manifest);
+            if (data.ValueKind == JsonValueKind.Object && data.GetProperty("AppVersionString").GetString() == Build &&
+                data.GetProperty("InstallLocation").GetString() == Folder && Directory.Exists(Folder) &&
+                "com.epicgames.launcher://apps/" + data.GetProperty("AppName").GetString() + "?action=launch&silent=true" == Launch) return;
+        }
+        throw new IOException("Installation changed. Restart to rescan and validate the new build.");
+    }
     public override string ToString() => Title;
     public static Game Desktop => new("desktop", "Desktop / controller only", null, "");
     public static Game Manual(string path)
@@ -49,7 +80,7 @@ public static class GameLibrary
                 {
                     string dir=Field("installdir");
                     yield return new($"steam-{id}", name, $"steam://rungameid/{id}", Field("buildid"))
-                    {Folder=dir.Length>0 && dir is not ("." or "..") && dir.IndexOfAny(['/', '\\', ':'])<0 ?
+                    {Manifest=file, Folder=dir.Length>0 && dir is not ("." or "..") && dir.IndexOfAny(['/', '\\', ':'])<0 ?
                         Path.Combine(apps,"common",dir):null};
                 }
             }
