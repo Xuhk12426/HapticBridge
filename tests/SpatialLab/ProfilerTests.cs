@@ -187,10 +187,19 @@ internal static class ProfilerTests
             else
                 Check(messages.Any(x=>x.Contains("Repeated edit under unchanged evidence"))&&resumed.Evidence.Any(x=>x.Contains("failed-approaches")&&x.Contains("voice index")),
                     "same evidence and reordered fields do not repeat a known rejected approach");
-            Check(Files.Load<Decision>(Path.Combine(taskRoot,game.Id+".knowledge"))?.Rejected?.Length==(changedEvidence?2:1),
-                "bounded rejection history survives successful commit");
+            var committed=Files.Load<Decision>(Path.Combine(taskRoot,game.Id+".knowledge"));
+            Check(committed?.Rejected?.Length==(changedEvidence?2:1),"bounded rejection history survives successful commit");
+            Check(committed?.HoldoutPassed==true&&committed.HoldoutSeed.HasValue&&
+                (changedEvidence?committed.HoldoutSeed!=saved!.HoldoutSeed:committed.HoldoutSeed==saved!.HoldoutSeed),
+                "independent activation seed is deterministic per evidence, persisted only as local decision evidence");
+            Check(!resumed.Evidence.Any(e=>e.Contains("HoldoutSeed",StringComparison.OrdinalIgnoreCase)),
+                "trusted activation seed not exposed in tool context");
         }
-        Console.WriteLine("PASS persistent rejection memory, canonical reordered operation, changed-evidence reconsideration");
+        RegressionCorpus.CheckActivationHoldout(SpatialProfile.Universal,SpatialProfile.Universal,1729);
+        var degraded=SpatialProfile.Universal with {Graph=ProgramGraph.Universal with {Device=Projection.Swap}};
+        try{RegressionCorpus.CheckActivationHoldout(degraded,SpatialProfile.Universal,1729);throw new Exception("hidden holdout accepted wrong direction");}
+        catch(InvalidDataException){}
+        Console.WriteLine("PASS persistent rejection memory, canonical reordered operation, changed-evidence reconsideration and independent activation holdout");
     }
 
     private static async Task InterruptedCommitAndRollback(string root)

@@ -46,7 +46,8 @@ public sealed record KnowledgeCue(string Key,SourceBand Band,Sound Category,doub
 // hashes bind a rejection to the exact observed data and renderer build.
 public sealed record RejectedAttempt(string Candidate,string Operation,string Evidence,string Description,string Reason);
 public sealed record Decision(string Build, SpatialProfile Candidate, string Feedback, int Revisions, string[]? Signatures = null,
-    string? StartingProfile = null,KnowledgeCue[]? Cues=null,RejectedAttempt[]? Rejected=null);
+    string? StartingProfile = null,KnowledgeCue[]? Cues=null,RejectedAttempt[]? Rejected=null,
+    int? HoldoutSeed=null,bool HoldoutPassed=false);
 public sealed record PendingProfileCommit(string Build, string StartingProfile, Decision Decision, Dictionary<string, string> Receipts);
 public sealed class Profiler(string root, Game game, string package, Action<string> progress, Func<IProfilerWorker>? workerFactory = null, Capabilities? capabilities = null)
 {
@@ -155,7 +156,8 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
                 pending.Receipts is null || pending.Receipts.Count > 8 ||
                 pending.Receipts.Any(r => r.Key.Length > 128 || !Digest(r.Value)) ||
                 (decision.Signatures is { } keys && (keys.Length > 64 || keys.Any(k => k == null || k.Length > 48))) ||
-                !ProfilingSdk.ValidKnowledge(decision.Cues)||!ValidRejections(decision.Rejected))
+                !ProfilingSdk.ValidKnowledge(decision.Cues)||!ValidRejections(decision.Rejected)||
+                (decision.HoldoutSeed.HasValue!=decision.HoldoutPassed))
                 throw new InvalidDataException("Malformed profile transaction");
             decision.Candidate.Validate();
         }
@@ -234,7 +236,8 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
                 if (decision != null)
                 {
                     decision.Candidate.Validate();
-                    if (!ProfilingSdk.ValidKnowledge(decision.Cues) || !ValidRejections(decision.Rejected) || decision.Feedback is not {Length:<=8192} || decision.Revisions is <0 or >8 || decision.Candidate.GameId != game.Id || decision.Candidate.Build != game.Build ||
+                    if (!ProfilingSdk.ValidKnowledge(decision.Cues) || !ValidRejections(decision.Rejected) ||
+                        (decision.HoldoutPassed&&!decision.HoldoutSeed.HasValue) || decision.Feedback is not {Length:<=8192} || decision.Revisions is <0 or >8 || decision.Candidate.GameId != game.Id || decision.Candidate.Build != game.Build ||
                         (decision.Signatures is { } keys && (keys.Length > 64 ||
                             keys.Any(s => s == null || s.Length > 48 || !System.Text.RegularExpressions.Regex.IsMatch(s, @"\A[0-9A-F-]+\z"))))) return null;
                 }
@@ -256,6 +259,8 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
         string evidenceDigest=DigestText(Compact(new {game.Build,
             rendererBuild=typeof(Profiler).Assembly.ManifestModule.ModuleVersionId,capabilities,priorEvidence=prior?.Cues,
             receipts=receipts.OrderBy(r=>r.Key,StringComparer.Ordinal).ToArray()}));
+        int holdoutSeed=System.Buffers.Binary.BinaryPrimitives.ReadInt32LittleEndian(
+            SHA256.HashData(Encoding.UTF8.GetBytes("HapticBridge-activation-holdout-v1|"+evidenceDigest)));
         var failures=(prior?.Rejected??[]).Concat(resume?.Rejected??[])
             .GroupBy(r=>(r.Candidate,r.Operation,r.Evidence)).Select(g=>g.Last()).TakeLast(RejectionLimit).ToList();
         progress($"Verifying shared model · {samples.Count} unresolved snapshots");
@@ -551,7 +556,7 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
             }
             edits+=operations.Length;
             string canonical=Canonical(call), candidateDigest=ProfileStore.Fingerprint(candidate), operationDigest=DigestText(canonical);
-            bool validated=false;
+            bool validated=false,activationRejected=false;
             try
             {
                 var priorFailure=failures.LastOrDefault(r=>r.Candidate==candidateDigest&&r.Operation==operationDigest&&r.Evidence==evidenceDigest);
@@ -580,7 +585,7 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
                 KeepFailures();
                 var checkpoint = new Decision(game.Build, candidate, feedback, edits,
                     samples.Values.Select(s => s.Key).Concat(prior?.Build == game.Build ? prior.Signatures ?? [] : []).Distinct().Take(64).ToArray(), startingProfile,
-                    ProfilingSdk.Knowledge(candidate,samples.Values,prior?.Cues),failures.ToArray());
+                    ProfilingSdk.Knowledge(candidate,samples.Values,prior?.Cues),failures.ToArray(),holdoutSeed);
                 Files.Save(file, checkpoint);
                 progress(feedback);
                 var verdict = await Call("Proposed " + call.GetRawText() + " Independent feedback " + feedback +
@@ -595,6 +600,14 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
                 ProfilingSdk.ValidateLearnedEvents(candidate,active,prior?.Cues);
                 if (Compact(candidate.Graph) == Compact(active.Graph) && Compact(candidate.Voices) == Compact(active.Voices))
                     throw new InvalidDataException("No meaningful change remains relative to the starting profile.");
+                try { RegressionCorpus.CheckActivationHoldout(candidate,active,holdoutSeed); }
+                catch(InvalidDataException error)
+                {
+                    activationRejected=true;
+                    throw new InvalidDataException("Independent activation holdout rejected an established effect. "+error.Message,error);
+                }
+                checkpoint=checkpoint with {HoldoutPassed=true,Feedback=feedback+"; "+RegressionCorpus.ActivationHoldoutCases+" independent activation cases passed."};
+                Files.Save(file,checkpoint);
                 if (Compact(store.Load(game.Id)!) != Compact(original!)) throw new IOException("Active profile changed. Re-run.");
                 game.RequireCurrentBuild();
                 stop.ThrowIfCancellationRequested();
@@ -608,7 +621,7 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
             }
             catch (Exception e) when (e is InvalidDataException or FormatException or ArgumentException or OverflowException)
             {
-                if(!validated&&!failures.Any(r=>r.Candidate==candidateDigest&&r.Operation==operationDigest&&r.Evidence==evidenceDigest))
+                if((!validated||activationRejected)&&!failures.Any(r=>r.Candidate==candidateDigest&&r.Operation==operationDigest&&r.Evidence==evidenceDigest))
                 {
                     string reason=BoundedText(e.Message,256);
                     failures.Add(new(candidateDigest,operationDigest,evidenceDigest,BoundedText(canonical,600),
@@ -620,7 +633,7 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
                 progress(feedback);
                 Files.Save(file, new Decision(game.Build, candidate, "Rejected edit. " + e.Message, edits,
                     samples.Values.Select(s => s.Key).Concat(prior?.Signatures ?? []).Distinct().Take(64).ToArray(), startingProfile,
-                    ProfilingSdk.Knowledge(candidate,samples.Values,prior?.Cues),failures.ToArray()));
+                    ProfilingSdk.Knowledge(candidate,samples.Values,prior?.Cues),failures.ToArray(),holdoutSeed));
             }
         }
         throw new InvalidDataException("Edit budget exhausted. Previous profile retained.");

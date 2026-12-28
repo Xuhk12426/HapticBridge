@@ -95,9 +95,36 @@ public static class RegressionCorpus
         // from the baseline, not the proposed candidate or its tool arguments.
         int seed = baseline.Build == null ? 61803 : System.Buffers.Binary.BinaryPrimitives.ReadInt32LittleEndian(
             System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(baseline.Build)));
+        const int randomCases=12;
+        CheckRandomized(current,old,seed,randomCases);
+        // Explicit quiet/ambiguous controls prevent a candidate from
+        // increasing vibrations merely to score better on active cues.
+        string[] controls = ["silence","antiphase","diffuse","bright-harmonics","clipped"];
+        foreach(string kind in controls)
+        {
+            var b=Control(old,kind);var a=Control(current,kind);
+            if(a.Peak>5600)throw new InvalidDataException("Limiter exceeded on "+kind);
+            if(kind=="silence" && a.Peak!=0)throw new InvalidDataException("Non-silent idle");
+            if((kind is "antiphase" or "diffuse" or "bright-harmonics") &&
+                a.Final > Math.Max(25000,b.Final*1.6+10000))
+                throw new InvalidDataException("Increased ambiguous sustained output: "+kind);
+        }
+        return $"{cases.Length + controls.Length + randomCases} held-out directional, overlap, moving, quiet, ambiguous and clipped-input cases";
+    }
+
+    // Only the trusted profile manager invokes this separately seeded
+    // activation gate. The seed is bound to evidence before any tool edit,
+    // never supplied by the model or derived from the proposed candidate.
+    public const int ActivationHoldoutCases=24;
+    public static void CheckActivationHoldout(SpatialProfile candidate,SpatialProfile baseline,int evidenceSeed)
+    {
+        CheckRandomized(candidate with {Strength=.35},baseline with {Strength=.35},evidenceSeed,ActivationHoldoutCases);
+    }
+
+    private static void CheckRandomized(SpatialProfile current,SpatialProfile old,int seed,int count)
+    {
         var random = new Random(seed);
-        const int randomCases = 12;
-        for (int n = 0; n < randomCases; n++)
+        for (int n = 0; n < count; n++)
         {
             double hz = 22 * Math.Pow(1400d / 22, random.NextDouble());
             double other = hz * (.8 + .8 * random.NextDouble());
@@ -120,19 +147,6 @@ public static class RegressionCorpus
             if (a.Final > Math.Max(2500,b.Final*2+500))
                 throw new InvalidDataException("Excess randomized release "+n);
         }
-        // Explicit quiet/ambiguous controls prevent a candidate from
-        // increasing vibrations merely to score better on active cues.
-        string[] controls = ["silence","antiphase","diffuse","bright-harmonics","clipped"];
-        foreach(string kind in controls)
-        {
-            var b=Control(old,kind);var a=Control(current,kind);
-            if(a.Peak>5600)throw new InvalidDataException("Limiter exceeded on "+kind);
-            if(kind=="silence" && a.Peak!=0)throw new InvalidDataException("Non-silent idle");
-            if((kind is "antiphase" or "diffuse" or "bright-harmonics") &&
-                a.Final > Math.Max(25000,b.Final*1.6+10000))
-                throw new InvalidDataException("Increased ambiguous sustained output: "+kind);
-        }
-        return $"{cases.Length + controls.Length + randomCases} held-out directional, overlap, moving, quiet, ambiguous and clipped-input cases";
     }
 
     private static void PreserveDirection(double beforeWanted,double beforeOther,double afterWanted,double afterOther,string name)
