@@ -99,9 +99,11 @@ internal static class ProfilerTests
 
         // Simulate a crash orphan and verify startup cleanup while retaining useful bounded observations.
         string cacheRoot = Path.Combine(root, "cache");
-        File.WriteAllText(Path.Combine(cacheRoot, "orphan.hbpart"), "partial");
+        string managedPart=Path.Combine(cacheRoot,new string('A',64)+"-123.hbobs.hbpart");
+        File.WriteAllText(managedPart,"partial");
+        File.WriteAllText(Path.Combine(cacheRoot, "orphan.hbpart"), "unrelated");
         await AddObservation(root, game, 1);
-        Check(!File.Exists(Path.Combine(cacheRoot, "orphan.hbpart")), "startup recovers interrupted observation writes");
+        Check(!File.Exists(managedPart) && File.Exists(Path.Combine(cacheRoot,"orphan.hbpart")), "startup recovers only managed interrupted observation writes");
         var incremental = new FakeWorker(Plan("acoustics", "spectrum", "inventory"), Edit(index: 5, source: "Air", match: "Impact", voice: 1, threshold: .03), "{\"action\":\"activate\"}");
         await new Profiler(root, game, "not-used-by-mock", _ => { }, () => incremental).Run(default);
         Check(incremental.Evidence[0].Contains("incremental"), "restart recovers initial profiling knowledge");
@@ -256,9 +258,11 @@ internal static class ProfilerTests
         Directory.CreateDirectory(root); var game = MakeGame(Path.Combine(root, "game"));
         string cache = Path.Combine(root, "cache");
         Directory.CreateDirectory(cache);
-        File.WriteAllText(Path.Combine(cache, "interrupted.hbpart"), "partial");
+        string managed=Path.Combine(cache,new string('B',64)+"-456.hbobs."+Guid.NewGuid().ToString("N")+".hbpart");
+        File.WriteAllText(managed,"partial");
+        File.WriteAllText(Path.Combine(cache, "interrupted.hbpart"), "unrelated");
         usingQuota(cache, game);
-        Check(!File.Exists(Path.Combine(cache, "interrupted.hbpart")), "interrupted cache write is cleaned on recovery");
+        Check(!File.Exists(managed) && File.Exists(Path.Combine(cache,"interrupted.hbpart")), "only managed interrupted cache write is cleaned on recovery");
         Check(Directory.EnumerateFiles(cache, "*.hbobs").Sum(f => new FileInfo(f).Length) <= 128, "global cache limit rejects writes beyond quota");
         var other = game with { Build = game.Build + "-other" };
         var reader = new Observations(cache, other);
@@ -270,7 +274,13 @@ internal static class ProfilerTests
         var saved = reader.Read().Values.Single();
         Check(saved.Event is { Id: "cue", Listener: null, Milliseconds: 0 }, "event snapshot strips listener and rebases time");
         Check(ProfilingSdk.Replay(SpatialProfile.Universal, [saved]).Peak > 0, "event replay produces output on silent PCM");
-        Console.WriteLine("PASS profiler observations: crash cleanup, quota and build isolation");
+        string snapshot=Directory.EnumerateFiles(cache,"*.hbobs").Single();
+        string unrelated=Path.Combine(cache,Path.GetFileName(snapshot)[..65]+"unrelated.hbobs");
+        File.WriteAllText(unrelated,"not-managed");
+        reader.Clear();
+        Check(!File.Exists(snapshot) && File.Exists(unrelated),"clear removes only valid managed snapshot names");
+        Check(Observations.Usage(cache,true).Count==0 && File.Exists(unrelated),"global clear preserves unrelated files");
+        Console.WriteLine("PASS profiler observations: crash cleanup, quota, scoped deletion and build isolation");
         static void usingQuota(string path, Game target)
         {
             var cacheWriter = new Observations(path, target, 128);

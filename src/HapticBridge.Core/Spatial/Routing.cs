@@ -89,7 +89,7 @@ internal sealed class Router
     public static ReadOnlySpan<double> FineCenters => Centers;
     public Interchannel Timing { get; private set; }
     private int tonalBlocks;
-    private readonly Emitter?[] active = new Emitter?[16];
+    private readonly Emitter?[] active = new Emitter?[32];
     private readonly SpatialProfile profile;
     private readonly ProgramGraph graph;
     private readonly double[] phase, left, right, targetL, targetR;
@@ -120,7 +120,7 @@ internal sealed class Router
             if (active[i] is { } old && (now - old.Milliseconds > 100 || now < old.Milliseconds)) active[i] = null;
         foreach (var ev in events[..Math.Min(events.Length, 32)])
         {
-            if (ev.Version != 1 || !Enum.IsDefined(ev.Phase) || !Enum.IsDefined(ev.Category) ||
+            if (ev.Version != 1 || ev.Instance <= 0 || !Enum.IsDefined(ev.Phase) || !Enum.IsDefined(ev.Category) ||
                 ev.Confidence is not (>= 0 and <= 1) || ev.Level is not (>= 0 and <= 1) ||
                 (ev.Pan.HasValue && ev.Pan.Value is not (>= -1 and <= 1)) ||
                 ev.Milliseconds > now || ev.Milliseconds < now - 100 || !ProgramGraph.ValidId(ev.Id)) continue;

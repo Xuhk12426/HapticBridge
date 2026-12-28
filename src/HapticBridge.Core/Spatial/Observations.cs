@@ -3,6 +3,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Security.Cryptography;
 using System.Text;
+using System.Text.RegularExpressions;
 
 namespace HapticBridge.Core.Spatial;
 
@@ -24,9 +25,16 @@ public sealed class Observations : IAsyncDisposable
         prefix = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(game.Id + "|" + game.Build))) + "-";
         Directory.CreateDirectory(root);
         Files.PlainDirectory(root);
-        lock (Gate) foreach (var p in Directory.EnumerateFiles(root, "*.hbpart")) File.Delete(p);
+        lock (Gate)
+            foreach (var part in new DirectoryInfo(root).EnumerateFiles("*.hbpart"))
+                if (part.LinkTarget==null && PartName.IsMatch(part.Name))
+                    File.Delete(part.FullName);
         writer = Task.Run(Write);
     }
+    // Only touch our documented managed names, never arbitrary .hbpart files
+    // in the selected cache. Gate protects in-process writer/recovery races.
+    private static readonly Regex SnapshotName = new(@"\A[A-F0-9]{64}-[0-9A-F-]{1,48}\.hbobs\z",RegexOptions.CultureInvariant);
+    private static readonly Regex PartName = new(@"\A[A-F0-9]{64}-[0-9A-F-]{1,48}\.hbobs(?:\.[a-f0-9]{32})?\.hbpart\z",RegexOptions.CultureInvariant);
     private static readonly JsonSerializerOptions SnapshotOptions = new()
     {
         AllowDuplicateProperties = false,
@@ -55,7 +63,7 @@ public sealed class Observations : IAsyncDisposable
         var f = bands[best];
         // Retain explicitly supported meaningful event types only. Never persist listener poses or log text.
         Emitter? observed = null;
-        foreach (var e in events[..Math.Min(16, events.Length)])
+        foreach (var e in events[..Math.Min(32, events.Length)])
         {
             if (e is not { Phase: Phase.Start, Version: 1, Pan: >= -1 and <= 1,
                     Confidence: >= 0 and <= 1, Level: > 0 and <= 1 } ||
@@ -87,8 +95,17 @@ public sealed class Observations : IAsyncDisposable
                     if (new DriveInfo(Path.GetPathRoot(root)!).AvailableFreeSpace < 64_000_000 ||
                         new DirectoryInfo(root).EnumerateFiles("*.hbobs").Sum(f => f.Length) + data.Length > limit)
                     { Interlocked.Increment(ref dropped); continue; }
-                    using (var temporary = new FileStream(file + ".hbpart", FileMode.CreateNew, FileAccess.Write, FileShare.None)) temporary.Write(data);
-                    File.Move(file + ".hbpart", file);
+                    string part=file+"."+Guid.NewGuid().ToString("N")+".hbpart";
+                    bool own=false;
+                    try
+                    {
+                        using(var temporary=new FileStream(part,FileMode.CreateNew,FileAccess.Write,FileShare.None))
+                        {
+                            own=true;temporary.Write(data);temporary.Flush(true);
+                        }
+                        File.Move(part,file);
+                    }
+                    finally {if(own && File.Exists(part)) File.Delete(part);}
                 }
             }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException) { Interlocked.Increment(ref dropped); }
@@ -99,11 +116,14 @@ public sealed class Observations : IAsyncDisposable
         receipts = new(StringComparer.Ordinal);
         var result = new Dictionary<string, Sample>();
         lock (Gate)
-            foreach (var file in Directory.EnumerateFiles(root, prefix + "*.hbobs").Take(64))
+            foreach (var entry in new DirectoryInfo(root).EnumerateFiles(prefix+"*.hbobs")
+                .Where(f=>SnapshotName.IsMatch(f.Name) && f.LinkTarget==null)
+                .OrderByDescending(f=>f.LastWriteTimeUtc).ThenBy(f=>f.Name,StringComparer.Ordinal).Take(64))
             {
-                if (new FileInfo(file) is not { Length: < 16384, LinkTarget: null }) continue;
+                string file=entry.FullName;
                 try
                 {
+                    if(entry.Length>=16384)continue;
                     var bytes = File.ReadAllBytes(file);
                     if (JsonSerializer.Deserialize<Sample>(bytes, SnapshotOptions) is { } sample && ValidSample(sample) &&
                         Path.GetFileName(file) == prefix + sample.Key + ".hbobs")
@@ -126,7 +146,7 @@ public sealed class Observations : IAsyncDisposable
             foreach (var (name, digest) in receipts)
             {
                 if (!name.StartsWith(prefix, StringComparison.Ordinal) ||
-                    !System.Text.RegularExpressions.Regex.IsMatch(name, @"\A[A-F0-9]{64}-[0-9A-F-]{1,48}\.hbobs\z")) continue;
+                    !SnapshotName.IsMatch(name)) continue;
                 var file = Path.Combine(root, name);
                 if (new FileInfo(file) is not { Exists: true, Length: < 16384, LinkTarget: null }) continue;
                 if (Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(file))) == digest) File.Delete(file);
@@ -141,7 +161,7 @@ public sealed class Observations : IAsyncDisposable
         lock (Gate)
             foreach (var file in new DirectoryInfo(directory).EnumerateFiles("*.hbobs"))
             {
-                if (file.LinkTarget != null || !System.Text.RegularExpressions.Regex.IsMatch(file.Name, @"\A[A-F0-9]{64}-[0-9A-F-]{1,48}\.hbobs\z")) continue;
+                if (file.LinkTarget != null || !SnapshotName.IsMatch(file.Name)) continue;
                 count++; bytes += file.Length;
                 if (clear) file.Delete();
             }
@@ -149,7 +169,9 @@ public sealed class Observations : IAsyncDisposable
     }
     public void Clear()
     {
-        lock (Gate) foreach (var file in Directory.EnumerateFiles(root, prefix + "*.hbobs")) File.Delete(file);
+        lock (Gate)
+            foreach(var file in new DirectoryInfo(root).EnumerateFiles(prefix+"*.hbobs"))
+                if(file.LinkTarget==null && SnapshotName.IsMatch(file.Name))File.Delete(file.FullName);
     }
     public async ValueTask DisposeAsync() { pending.Writer.TryComplete(); await writer; }
 }

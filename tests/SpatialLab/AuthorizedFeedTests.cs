@@ -17,6 +17,13 @@ internal static class AuthorizedFeedTests
             return new[] { e };
         }
     }
+    private sealed class PressureFeed : LiveEventFeed
+    {
+        protected override bool Decode(string text,long sequence,long observedAt,out Emitter emitter)
+        {emitter=default;return false;}
+        public void Push(Emitter emitter)=>Enqueue(emitter);
+    }
+
     public static async Task Run()
     {
         var packet = new EventPacket(1, EventAdapter.FmodStudio, 1, "vehicle.engine", 7, Phase.Start,
@@ -34,6 +41,35 @@ internal static class AuthorizedFeedTests
         Require(!AuthorizedEventFeed.TryDecodePacket(new string('x', 2049), EventAdapter.FmodStudio, 0, out _, out _), "oversized record");
 
         var profile = SpatialProfile.Universal.WithAuthorizedEventDefaults();
+        // A burst of motion updates cannot crowd out the queued Start.
+        var pressure=new PressureFeed();
+        pressure.Push(e);
+        for(int i=1;i<=200;i++)pressure.Push(e with {Phase=Phase.Update,Milliseconds=i+10,Pan=i/100d-1});
+        pressure.Push(e with {Instance=8,Pan=-1,Milliseconds=211});
+        var batch=pressure.Drain().ToArray();
+        Require(batch is [{Phase:Phase.Start,Instance:7,Pan:1},{Phase:Phase.Start,Instance:8,Pan:-1}] &&
+            pressure.Coalesced==200 && pressure.Counts.Dropped==0,"coalesce motion without orphaned starts");
+        var burstEngine=new SpatialEngine(profile);
+        short[] silent=new short[480], burstOut=new short[480];
+        burstEngine.Render(silent,burstOut,batch,211);
+        Require(DiagnosticLab.Peaks(burstOut) is {Left:>0,Right:>0},"two coalesced voices render independently");
+        // Pressure preserves the Stop of an already rendered event. Unrelated
+        // orphan updates may be discarded but must never start new effects.
+        for(int i=10;i<74;i++)pressure.Push(e with {Instance=i,Phase=Phase.Update});
+        pressure.Push(e with {Instance=7,Phase=Phase.Stop,Milliseconds=216,Level=0});
+        var drainedA=pressure.Drain().ToArray();var drainedB=pressure.Drain().ToArray();
+        Require(drainedA.Length==32 && drainedB.Length==32 && drainedB.Any(x=>x.Instance==7&&x.Phase==Phase.Stop)
+            && pressure.Counts.Dropped==1,"stop prioritized at hard queue bound");
+        // More than the old 16 active emitter slots; multiple independent voices
+        // must not silently lose the later right-side source.
+        var crowd=new SpatialEngine(profile);
+        var simultaneous=Enumerable.Range(10,32).Select(i=>e with {Instance=i,Pan=i==41?1:-1,Level=.02,Milliseconds=0}).ToArray();
+        crowd.Render(silent,burstOut,simultaneous,0);
+        Require(DiagnosticLab.Peaks(burstOut).Right>0,"32 concurrently active sources");
+        var invalid=new SpatialEngine(profile);
+        invalid.Render(silent,burstOut,[e with {Instance=0,Milliseconds=0}],0);
+        Require(burstOut.All(x=>x==0),"invalid direct emitter cannot start an effect");
+
         var engine = new SpatialEngine(profile);
         short[] input = new short[480], output = new short[480];
         engine.Render(input, output, [e with { Phase = Phase.Update }], 10);

@@ -1,5 +1,4 @@
 using System.Text;
-using System.Threading.Channels;
 
 namespace HapticBridge.Core.Spatial;
 
@@ -10,22 +9,68 @@ public interface ILiveEventFeed
 
 public abstract class LiveEventFeed : ILiveEventFeed
 {
-    private readonly Channel<Emitter> queue;
-    private readonly Emitter[] batch = new Emitter[16];
-    private int received, rejected, dropped;
+    // Keep lifecycle messages under ordinary update pressure. The tailer
+    // owns this bounded queue; the audio callback never waits for it.
+    private const int Capacity = 64;
+    private readonly object gate = new();
+    private readonly List<Emitter> queue = new(Capacity);
+    private readonly Emitter[] batch = new Emitter[32];
+    private int received, rejected, dropped, coalesced;
     public (int Received, int Rejected, int Dropped) Counts =>
         (Volatile.Read(ref received), Volatile.Read(ref rejected), Volatile.Read(ref dropped));
-    protected LiveEventFeed() => queue = Channel.CreateBounded<Emitter>(
-        new BoundedChannelOptions(16) { FullMode = BoundedChannelFullMode.DropOldest, SingleWriter = true },
-        _ => Interlocked.Increment(ref dropped));
+    public int Coalesced => Volatile.Read(ref coalesced);
     protected abstract bool Decode(string text, long sequence, long observedAt, out Emitter emitter);
     protected virtual void ResetDecoder() { }
 
     public ReadOnlySpan<Emitter> Drain()
     {
-        int count = 0;
-        while (count < batch.Length && queue.Reader.TryRead(out var item)) batch[count++] = item;
-        return batch.AsSpan(0, count);
+        if(!Monitor.TryEnter(gate))return [];
+        try
+        {
+            int count=Math.Min(batch.Length,queue.Count);
+            queue.CopyTo(0,batch,0,count);
+            queue.RemoveRange(0,count);
+            return batch.AsSpan(0,count);
+        }
+        finally {Monitor.Exit(gate);}
+    }
+
+    protected void Enqueue(Emitter item)
+    {
+        lock(gate)
+        {
+            // Coalesce only consecutive pending updates of the same identity.
+            // Preserve the Start phase while retaining the latest position.
+            if(item.Phase==Phase.Update)
+                for(int i=queue.Count-1;i>=0;i--)
+                {
+                    var previous=queue[i];
+                    if(previous.Instance!=item.Instance || previous.Provenance!=item.Provenance)continue;
+                    if(previous.Id==item.Id && previous.Phase is Phase.Start or Phase.Update &&
+                        previous.Milliseconds<=item.Milliseconds)
+                    {
+                        queue[i]=item with {Phase=previous.Phase};
+                        Interlocked.Increment(ref coalesced);
+                        return;
+                    }
+                    break;
+                }
+            if(queue.Count==Capacity)
+            {
+                if(item.Phase==Phase.Update){Interlocked.Increment(ref dropped);return;}
+                int index=queue.FindIndex(e=>e.Phase==Phase.Update);
+                if(index<0 && item.Phase==Phase.Stop)index=queue.FindIndex(e=>e.Phase==Phase.Start);
+                if(index<0){Interlocked.Increment(ref dropped);return;}
+                queue.RemoveAt(index);
+                Interlocked.Increment(ref dropped);
+            }
+            queue.Add(item);
+        }
+    }
+
+    private void DiscardPending()
+    {
+        lock(gate){Interlocked.Add(ref dropped,queue.Count);queue.Clear();}
     }
 
     // The server may create its log after the client starts. Tail only new lines,
@@ -50,14 +95,14 @@ public abstract class LiveEventFeed : ILiveEventFeed
             {
                 file.Position = 0;
                 ResetDecoder();
-                while (queue.Reader.TryRead(out _)) { }
+                DiscardPending();
                 line.Clear();
                 overflow = false;
             }
             if (file.Length - file.Position > 65536)
             {
                 file.Position = file.Length;
-                while (queue.Reader.TryRead(out _)) { }
+                DiscardPending();
                 line.Clear();
                 overflow = false;
             }
@@ -77,7 +122,7 @@ public abstract class LiveEventFeed : ILiveEventFeed
                 {
                     sequence++;
                     Interlocked.Increment(ref received);
-                    queue.Writer.TryWrite(emitter);
+                    Enqueue(emitter);
                 }
                 else Interlocked.Increment(ref rejected);
             }
