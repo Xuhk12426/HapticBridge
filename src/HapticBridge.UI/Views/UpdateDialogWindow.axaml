@@ -4,11 +4,11 @@
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         mc:Ignorable="d"
-        Title="Update confirmation"
+        Title="{DynamicResource UiText_4c00ceaae391eebc}"
         Height="480" Width="520"
         Background="{DynamicResource BgBrush}"
         Foreground="{DynamicResource TextPrimaryBrush}"
-        FontFamily="Segoe UI, sans-serif"
+        FontFamily="{DynamicResource UiFontFamily}"
         WindowStartupLocation="CenterOwner">
     <Grid Margin="20">
         <Grid.RowDefinitions>
@@ -124,10 +124,10 @@
                 <ColumnDefinition Width="*" />
             </Grid.ColumnDefinitions>
             <Button Grid.Column="0"
-                    Content="Update" Classes="primary"
+                    Content="{DynamicResource UiText_c1c1009d3f37ec05}" Classes="primary"
                     Command="{Binding ApproveUpdateCommand}" />
             <Button Grid.Column="2"
-                    Content="Not now"
+                    Content="{DynamicResource UiText_a0e63d7c7125d29a}"
                     Command="{Binding DeclineUpdateCommand}" />
         </Grid>
     </Grid>

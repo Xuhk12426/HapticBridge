@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using HapticBridge.UI.Themes;
 using HapticBridge.Core.Models;
 using HapticBridge.Core.Services;
 using HapticBridge.Audio.Wasapi;
@@ -66,7 +67,7 @@ public class DashboardViewModel : ViewModelBase
     public bool IsTesting => page == DashboardPage.Testing;
     public bool UsesNativeAudio => true;
     public bool UsesExternalTools => false;
-    public string PageTitle => IsGames ? "Game library" : IsWireless ? "Wireless" : IsApollo ? "Remote play" : IsPcSetup ? "PC Setup" : "Controller tests";
+    public string PageTitle => UiLocale.Text(IsGames ? "Game library" : IsWireless ? "Wireless" : IsApollo ? "Remote play" : IsPcSetup ? "PC Setup" : "Controller tests");
     public bool WirelessOwnsController { get; private set; }
     internal bool HasActiveControllerTest => repairing || Testing.UsesControllerDuringTest;
     internal void SetWirelessOwnership(bool owned)

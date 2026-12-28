@@ -1,3 +1,4 @@
+using HapticBridge.UI.Themes;
 using HapticBridge.Core.Spatial;
 using System.Net;
 using System.Net.NetworkInformation;
@@ -232,7 +233,7 @@ public partial class DualSenseWirelessPanel : UserControl
             Margin = new Thickness(0, 10, 0, 12) };
         Avalonia.Automation.AutomationProperties.SetName(input, "Six-digit pairing PIN");
         input.TextInput += (_, args) => args.Handled = args.Text?.Any(c => c is < '0' or > '9') == true;
-        var confirm = new Button { Content = "Pair", IsDefault = true, IsEnabled = false };
+        var confirm = new Button { Content = UiLocale.Text("Pair"), IsDefault = true, IsEnabled = false };
         var reject = new Button { Content = "Reject", IsCancel = true, Margin = new Thickness(0, 0, 8, 0) };
         var feedback = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 8, 0, 0) };
         confirm.Classes.Add("primary");
@@ -252,7 +253,7 @@ public partial class DualSenseWirelessPanel : UserControl
             feedback.Text = request.Expired ? "This PIN expired. Try again on your phone." : "This request ended. Try again on your phone.";
             feedback.Foreground = (Brush)Application.Current!.Resources["ErrorBrush"]!;
             input.IsEnabled = false;
-            reject.Content = "Close";
+            reject.Content = UiLocale.Text("Close");
         };
         confirm.Click += (_, _) =>
         {
@@ -263,7 +264,7 @@ public partial class DualSenseWirelessPanel : UserControl
             timer.Stop();
             input.Text = "";
             input.IsEnabled = confirm.IsEnabled = false;
-            reject.Content = "Close";
+            reject.Content = UiLocale.Text("Close");
         };
         dialog.Closed += (_, _) =>
         {
@@ -417,7 +418,7 @@ public partial class DualSenseWirelessPanel : UserControl
         if (_server is not { } server) return;
         var list = new ListBox { MinHeight = 110, DisplayMemberBinding = new Avalonia.Data.Binding("Name") };
         var revoke = new Button { Content = "Revoke selected", IsEnabled = false };
-        var dialog = new Window { Title = "Paired devices", Width = 400,
+        var dialog = new Window { Title = UiLocale.Text("Paired devices"), Width = 400,
             SizeToContent = SizeToContent.Height, WindowStartupLocation = WindowStartupLocation.CenterOwner };
         var page = new StackPanel { Margin = new Thickness(20) };
         revoke.Margin = new Thickness(0, 10, 0, 0);

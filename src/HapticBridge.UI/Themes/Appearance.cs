@@ -1,5 +1,6 @@
 using System.IO;
 using Microsoft.Win32;
+using Avalonia.Media;
 
 namespace HapticBridge.UI.Themes;
 
@@ -8,7 +9,7 @@ internal enum AccentChoice { Blue, Purple, Green, Red, Orange, Graphite, Lagoon 
 
 internal sealed class Appearance
 {
-    private static readonly string Preferences = Path.Combine(
+    private static readonly string DefaultPreferences = Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "HapticBridge", "appearance.txt");
 
     private static readonly (string Key, uint Dark, uint Light)[] Surfaces =
@@ -33,17 +34,29 @@ internal sealed class Appearance
     ];
 
 
+    public const string SystemFont = "System default";
     public ThemeChoice Theme { get; private set; } = ThemeChoice.Dark;
     public AccentChoice Accent { get; private set; } = AccentChoice.Lagoon;
+    public string Font { get; private set; } = SystemFont;
+    public LanguageChoice Language { get; private set; } = LanguageChoice.System;
+    private readonly string preferences;
 
-    public Appearance()
+    public Appearance() : this(DefaultPreferences) { }
+    internal Appearance(string preferencesPath)
     {
+        preferences = preferencesPath;
         try
         {
-            if (File.Exists(Preferences) && File.ReadAllLines(Preferences) is [var theme, var accent])
+            if (File.Exists(preferences))
             {
-                if (Enum.TryParse<ThemeChoice>(theme, out var savedTheme) && Enum.IsDefined(savedTheme)) Theme = savedTheme;
-                if (Enum.TryParse<AccentChoice>(accent, out var savedAccent) && Enum.IsDefined(savedAccent)) Accent = savedAccent;
+                var lines=File.ReadAllLines(preferences);
+                if (lines.Length >= 2)
+                {
+                    if (Enum.TryParse<ThemeChoice>(lines[0], out var savedTheme) && Enum.IsDefined(savedTheme)) Theme = savedTheme;
+                    if (Enum.TryParse<AccentChoice>(lines[1], out var savedAccent) && Enum.IsDefined(savedAccent)) Accent = savedAccent;
+                }
+                if (lines.Length >= 3 && ValidFontName(lines[2])) Font=lines[2];
+                if (lines.Length >= 4 && Enum.TryParse<LanguageChoice>(lines[3], out var savedLanguage) && Enum.IsDefined(savedLanguage)) Language=savedLanguage;
             }
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
@@ -52,15 +65,60 @@ internal sealed class Appearance
         }
     }
 
-    public void Select(ThemeChoice theme, AccentChoice accent)
+    private static bool ValidFontName(string name) => !string.IsNullOrWhiteSpace(name) && name.Length <= 160 &&
+        !name.Any(char.IsControl) && !name.Contains(',') && !name.Contains('#');
+
+    // Some installed faces contain only isolated weights (or broken font files).
+    // The app uses normal, medium, semibold and bold, so validate each before
+    // offering a family. This prevents a missing face from crashing layout.
+    private static bool CanRender(string family)
+    {
+        try
+        {
+            var f=new FontFamily(family);
+            return new[]{FontWeight.Normal,FontWeight.Medium,FontWeight.SemiBold,FontWeight.Bold}
+                .All(weight=>FontManager.Current.TryGetGlyphTypeface(new Typeface(f,FontStyle.Normal,weight),out _));
+        }
+        catch (Exception e) when (e is ArgumentException or InvalidOperationException or IOException) { return false; }
+    }
+    internal static string[] AvailableFonts()
+    {
+        var names=FontManager.Current.SystemFonts.Select(x=>x.Name).Where(ValidFontName)
+            .Where(x=>!string.Equals(x,SystemFont,StringComparison.OrdinalIgnoreCase) && CanRender(x))
+            .Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(x=>x,StringComparer.CurrentCultureIgnoreCase);
+        return [SystemFont,..names];
+    }
+    private static FontFamily ResolveFont(string saved)
+    {
+        // Prefer the native Windows UI face; on other test platforms let the
+        // installed system font win if usable, then fall back to a common face.
+        var installed=FontManager.Current.SystemFonts.Select(x=>x.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var system=FontManager.Current.DefaultFontFamily.Name;
+        foreach(var name in new[]{saved,OperatingSystem.IsWindows()?"Segoe UI":system,
+                    "Inter","Noto Sans","DejaVu Sans","Arial",system})
+            if(name!=SystemFont && installed.Contains(name) && CanRender(name))return new FontFamily(name);
+        return FontFamily.Default;
+    }
+
+    internal static string ChooseInstalledFont(string name, IEnumerable<string> choices)
+        => choices.FirstOrDefault(x=>string.Equals(x,name,StringComparison.OrdinalIgnoreCase)) ?? SystemFont;
+
+    public void Select(ThemeChoice theme, AccentChoice accent, string font, LanguageChoice language)
     {
         Theme = theme;
         Accent = accent;
+        Font = ValidFontName(font) ? font : SystemFont;
+        Language = Enum.IsDefined(language) ? language : LanguageChoice.System;
         Apply();
+        Save();
+    }
+
+    internal void Save()
+    {
         try
         {
-            Directory.CreateDirectory(Path.GetDirectoryName(Preferences)!);
-            File.WriteAllLines(Preferences, [Theme.ToString(), Accent.ToString()]);
+            Directory.CreateDirectory(Path.GetDirectoryName(preferences)!);
+            File.WriteAllLines(preferences, [Theme.ToString(), Accent.ToString(), Font, Language.ToString()]);
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
@@ -73,11 +131,15 @@ internal sealed class Appearance
     internal void Apply(ThemeChoice theme)
     {
         bool dark = theme == ThemeChoice.Dark || (theme == ThemeChoice.System &&
-            Registry.GetValue(@"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize",
+            OperatingSystem.IsWindows() && Registry.GetValue(@"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize",
                 "AppsUseLightTheme", 1) is 0);
         var app = Application.Current!;
         app.RequestedThemeVariant = dark ? Avalonia.Styling.ThemeVariant.Dark : Avalonia.Styling.ThemeVariant.Light;
         var resources = app.Resources;
+        // Use an installed face or the platform default. A removed font must not
+        // break text rendering; preserve the saved choice until the user changes it.
+        resources["UiFontFamily"] = ResolveFont(Font);
+        UiLocale.ApplyResources(resources);
         void Set(string key, uint value) => resources[key + "Brush"] = new SolidColorBrush(Color.FromUInt32(0xff000000 | value));
         foreach (var (key, dim, bright) in Surfaces) Set(key, dark ? dim : bright);
         var colors = Accents[(int)Accent];

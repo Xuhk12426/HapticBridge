@@ -1,24 +1,44 @@
 <Window x:Class="HapticBridge.UI.Views.AppearanceWindow"
         xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Settings" Width="560" Height="556" MinWidth="410" MinHeight="340"
+        Title="{DynamicResource UiText_74a883a037bc227f}" Width="560" Height="556" MinWidth="410" MinHeight="340"
         WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
         Background="{DynamicResource BgBrush}" Foreground="{DynamicResource TextPrimaryBrush}"
-        FontFamily="Segoe UI">
+        FontFamily="{DynamicResource UiFontFamily}">
     <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
     <StackPanel Margin="20">
         <Border Classes="section">
         <StackPanel>
-        <TextBlock Text="Appearance" FontSize="23" FontWeight="SemiBold" Margin="0,0,0,16" />
-        <Label x:Name="ThemeLabel" Content="_Theme" Target="{Binding ElementName=ThemePicker}"
+        <TextBlock Text="{DynamicResource UiText_3907fa7f80722a6f}" FontSize="23" FontWeight="SemiBold" Margin="0,0,0,16" />
+        <Label x:Name="ThemeLabel" Content="{DynamicResource UiText_f52b45ae0f245db7}" Target="{Binding ElementName=ThemePicker}"
                Foreground="{DynamicResource TextPrimaryBrush}" Padding="0,0,0,5" />
         <ComboBox x:Name="ThemePicker" AutomationProperties.LabeledBy="{Binding ElementName=ThemeLabel}"
                   SelectionChanged="AppearanceChanged" Margin="0,0,0,13" />
-        <Label x:Name="AccentLabel" Content="_Accent color" Target="{Binding ElementName=AccentPicker}"
+        <Label x:Name="AccentLabel" Content="{DynamicResource UiText_f870b1171603d6f8}" Target="{Binding ElementName=AccentPicker}"
                Foreground="{DynamicResource TextPrimaryBrush}" Padding="0,0,0,5" />
         <ComboBox x:Name="AccentPicker" AutomationProperties.LabeledBy="{Binding ElementName=AccentLabel}"
-                  SelectionChanged="AppearanceChanged" />
-        <TextBlock Text="Changes are saved automatically on this PC." Margin="0,10,0,0" Foreground="{DynamicResource TextSecondaryBrush}" />
+                  SelectionChanged="AppearanceChanged" Margin="0,0,0,13" />
+        <Label x:Name="FontLabel" Content="{DynamicResource UiText_7b1aa1c598e9453d}" Target="{Binding ElementName=FontPicker}" Padding="0,0,0,5"/>
+        <Grid ColumnDefinitions="*,1.5*" ColumnSpacing="8">
+            <TextBox x:Name="FontSearch" PlaceholderText="{DynamicResource UiText_54f2d5992de42e13}" AutomationProperties.Name="{DynamicResource UiText_54f2d5992de42e13}"
+                     TextChanged="FontSearchChanged"/>
+            <ComboBox Grid.Column="1" x:Name="FontPicker" AutomationProperties.LabeledBy="{Binding ElementName=FontLabel}"
+                      SelectionChanged="AppearanceChanged" MaxDropDownHeight="300" HorizontalAlignment="Stretch"/>
+        </Grid>
+        <TextBlock x:Name="NoFonts" Text="{DynamicResource UiText_a3ce4d39cf4c542e}" IsVisible="False" Classes="copy"/>
+        <TextBlock Text="Aa · HapticBridge 0123 · 触觉反馈" FontSize="18" Margin="0,8,0,13" TextWrapping="Wrap"/>
+        <Label x:Name="LanguageLabel" Content="{DynamicResource UiText_07a6b661281972b5}" Target="{Binding ElementName=LanguagePicker}" Padding="0,0,0,5"/>
+        <Grid ColumnDefinitions="*,1.5*" ColumnSpacing="8">
+            <TextBox x:Name="LanguageSearch" PlaceholderText="{DynamicResource UiText_98cdcf4f2415ed0e}" AutomationProperties.Name="{DynamicResource UiText_98cdcf4f2415ed0e}"
+                     TextChanged="LanguageSearchChanged"/>
+            <ComboBox Grid.Column="1" x:Name="LanguagePicker" AutomationProperties.LabeledBy="{Binding ElementName=LanguageLabel}"
+                      SelectionChanged="AppearanceChanged" HorizontalAlignment="Stretch"/>
+        </Grid>
+        <TextBlock x:Name="NoLanguages" Text="{DynamicResource UiText_ee43d3205df19feb}" IsVisible="False" Classes="copy"/>
+        <TextBlock x:Name="LanguageNotice" Text="{DynamicResource UiText_2d44a71db154a68d}" Margin="0,8,0,0"
+                   TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}"/>
+        <TextBlock Text="{DynamicResource UiText_0a4f07bd066f31e5}" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}"/>
+        <TextBlock Text="{DynamicResource UiText_f7b96c392fa208ab}" Margin="0,10,0,0" Foreground="{DynamicResource TextSecondaryBrush}" />
         </StackPanel>
         </Border>
                 <Border Classes="section">
@@ -27,35 +47,35 @@
                             <TextBlock DockPanel.Dock="Right" Text="{Binding Updates.StatusText}"
                                        Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap"
                                        TextAlignment="Right" MaxWidth="300" Margin="12,0,0,0" />
-                            <TextBlock Text="Updates" FontSize="19" FontWeight="SemiBold" />
+                            <TextBlock Text="{DynamicResource UiText_22e2bada8f1c65cd}" FontSize="19" FontWeight="SemiBold" />
                         </DockPanel>
                         <WrapPanel>
-                            <TextBlock Text="Version: " Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center" />
+                            <TextBlock Text="{DynamicResource UiText_74f20322a42a4afa}" Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center" />
                             <TextBlock Text="{Binding Updates.CurrentVersion}" FontWeight="SemiBold"
                                        VerticalAlignment="Center" Margin="0,0,16,0" />
-                            <RadioButton Content="Stable" GroupName="UpdateChannel"
+                            <RadioButton Content="{DynamicResource UiText_90ee305714d71033}" GroupName="UpdateChannel"
                                          IsChecked="{Binding Updates.IsStableChannel, Mode=OneWay}"
                                          Command="{Binding Updates.SetChannelCommand}" CommandParameter="0"
                                          VerticalAlignment="Center" Margin="0,0,10,0" />
-                            <RadioButton Content="Stable + Pre-release" GroupName="UpdateChannel"
+                            <RadioButton Content="{DynamicResource UiText_ae1acf488f05ad4f}" GroupName="UpdateChannel"
                                          IsChecked="{Binding Updates.IsPrereleaseChannel, Mode=OneWay}"
                                          Command="{Binding Updates.SetChannelCommand}" CommandParameter="1"
                                          VerticalAlignment="Center" />
                         </WrapPanel>
                         <TextBlock Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,6,0,0" TextWrapping="Wrap">
-                            <Run Text="Latest: " /><Run Text="{Binding Updates.LatestText, Mode=OneWay}" />
-                            <Run Text="   ·   Last check: " /><Run Text="{Binding Updates.LastCheckText, Mode=OneWay}" />
+                            <Run Text="{DynamicResource UiText_12b314ec08ebba82}" /><Run Text="{Binding Updates.LatestText, Mode=OneWay}" />
+                            <Run Text="{DynamicResource UiText_0e0d1c39529d8f21}" /><Run Text="{Binding Updates.LastCheckText, Mode=OneWay}" />
                         </TextBlock>
                         <TextBlock Text="{Binding Updates.ReleaseNotes}" Foreground="{DynamicResource TextSecondaryBrush}"
                                    Margin="0,6,0,0" TextWrapping="Wrap"
                                    IsVisible="{Binding Updates.HasUpdate}" />
                         <WrapPanel Margin="0,10,0,0">
-                            <Button Content="Check for updates" Command="{Binding Updates.CheckCommand}" />
-                            <Button Content="Download and install" Command="{Binding Updates.InstallCommand}" Margin="10,0,0,0"
+                            <Button Content="{DynamicResource UiText_f26f3275e735bdf6}" Command="{Binding Updates.CheckCommand}" />
+                            <Button Content="{DynamicResource UiText_b697d4f9d76a4183}" Command="{Binding Updates.InstallCommand}" Margin="10,0,0,0"
                                     IsVisible="{Binding Updates.HasUpdate}" />
-                            <Button Content="Cancel" Command="{Binding Updates.CancelCommand}" Margin="10,0,0,0"
+                            <Button Content="{DynamicResource UiText_19766ed6ccb2f4a3}" Command="{Binding Updates.CancelCommand}" Margin="10,0,0,0"
                                     IsVisible="{Binding Updates.IsDownloading}" />
-                            <Button Content="Dismiss" Command="{Binding Updates.DismissCommand}" Margin="10,0,0,0"
+                            <Button Content="{DynamicResource UiText_48845bff334a50a5}" Command="{Binding Updates.DismissCommand}" Margin="10,0,0,0"
                                     IsVisible="{Binding Updates.HasUpdate}" />
                         </WrapPanel>
                         <ProgressBar Value="{Binding Updates.ProgressPercent, Mode=OneWay}" Maximum="100" Height="6"
@@ -63,7 +83,7 @@
                                      IsVisible="{Binding Updates.IsDownloading}" />
                     </StackPanel>
                 </Border>
-        <Button Content="Done" Click="Dismiss" IsCancel="True" HorizontalAlignment="Right" Margin="0,19,0,0" />
+        <Button Content="{DynamicResource UiText_11a6767d5674c7e4}" Click="Dismiss" IsCancel="True" HorizontalAlignment="Right" Margin="0,19,0,0" />
     </StackPanel>
     </ScrollViewer>
 </Window>

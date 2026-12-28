@@ -132,6 +132,77 @@ public sealed class WindowsInterfaceTests
     }
 
     [TestMethod]
+    public void AppearancePickerChangesRealWindowFontAndSavesLanguage()
+    {
+        string? directory=Environment.GetEnvironmentVariable("HB_UI_CAPTURE_DIR");
+        if(directory is null)Assert.Inconclusive("Set HB_UI_CAPTURE_DIR for actual headless rendering.");
+        Directory.CreateDirectory(directory!);
+        string path=Path.Combine(Path.GetTempPath(),"hb-font-picker-"+Guid.NewGuid()+".txt");
+        var previous=SynchronizationContext.Current;
+        try
+        {
+            AppBuilder.Configure<HeadlessSpatialApp>().UseSkia()
+                .UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing=false })
+                .SetupWithoutStarting();
+            UI.Themes.UiLocale.Initialize(UI.Themes.LanguageChoice.English);
+            var appearance=new UI.Themes.Appearance(path);
+            appearance.Apply();
+            using var audio=new WasapiStereoPlayback();
+            var dashboard=new DashboardViewModel(new MockAudioEndpointService(),new EmptyControllers(),audio);
+            var parent=new MainWindow(dashboard);
+            parent.Show();
+            var window=new AppearanceWindow(appearance);
+            window.Show();
+            Dispatcher.UIThread.RunJobs();
+            var font=window.FindControl<ComboBox>("FontPicker")!;
+            var language=window.FindControl<ComboBox>("LanguagePicker")!;
+            var available=UI.Themes.Appearance.AvailableFonts();
+            var target=available.Contains("Inter") ? "Inter" :
+                available.Skip(1).FirstOrDefault() ?? UI.Themes.Appearance.SystemFont;
+            var fontSearch=window.FindControl<TextBox>("FontSearch")!;
+            fontSearch.Text="no-such-font-123";
+            Dispatcher.UIThread.RunJobs();
+            Assert.AreEqual(0,font.ItemCount);
+            Assert.AreEqual(UI.Themes.Appearance.SystemFont,appearance.Font);
+            fontSearch.Text=target;
+            Dispatcher.UIThread.RunJobs();
+            Assert.IsTrue(font.Items.Cast<string>().Contains(target));
+            font.SelectedItem=target;
+            Dispatcher.UIThread.RunJobs();
+            Assert.AreEqual(target,appearance.Font);
+            if(target!=UI.Themes.Appearance.SystemFont)
+            {
+                Assert.AreEqual(target,window.FontFamily.Name);
+                Assert.AreEqual(target,parent.FontFamily.Name);
+            }
+            var languageSearch=window.FindControl<TextBox>("LanguageSearch")!;
+            languageSearch.Text="Chinese";
+            Dispatcher.UIThread.RunJobs();
+            Assert.AreEqual(1,language.ItemCount);
+            Assert.AreEqual(UI.Themes.LanguageChoice.System,appearance.Language);
+            language.SelectedIndex=0;
+            Dispatcher.UIThread.RunJobs();
+            var saved=new UI.Themes.Appearance(path);
+            Assert.AreEqual(target,saved.Font);
+            Assert.AreEqual(UI.Themes.LanguageChoice.SimplifiedChinese,saved.Language);
+            using(var frame=window.CaptureRenderedFrame()??throw new AssertFailedException())
+                frame.Save(Path.Combine(directory!,"Appearance-Font.png"));
+            using(var frame=parent.CaptureRenderedFrame()??throw new AssertFailedException())
+                frame.Save(Path.Combine(directory!,"Gallery-SelectedFont.png"));
+            window.Close();parent.Close();
+            UI.Themes.UiLocale.Initialize(saved.Language);
+            saved.Apply();
+            var localized=new AppearanceWindow(saved); localized.Show();
+            Dispatcher.UIThread.RunJobs();
+            Assert.IsTrue(localized.GetVisualDescendants().OfType<TextBlock>().Any(x=>x.Text=="外观"));
+            using(var frame=localized.CaptureRenderedFrame()??throw new AssertFailedException())
+                frame.Save(Path.Combine(directory!,"Appearance-Chinese.png"));
+            localized.Close();
+        }
+        finally { UI.Themes.UiLocale.Initialize(UI.Themes.LanguageChoice.English);File.Delete(path);SynchronizationContext.SetSynchronizationContext(previous); }
+    }
+
+    [TestMethod]
     public void HeadlessSpatialDialogsRenderAndInteract()
     {
         string? directory=Environment.GetEnvironmentVariable("HB_UI_CAPTURE_DIR");

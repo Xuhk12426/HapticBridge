@@ -7,8 +7,8 @@
             <Grid>
                 <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
                 <StackPanel>
-                    <TextBlock Text="Input monitor" FontSize="20" FontWeight="SemiBold" />
-                    <TextBlock Classes="copy" x:Name="Source" Text="Controller not connected" Margin="0,3,0,0" />
+                    <TextBlock Text="{DynamicResource UiText_11812e4c9dbdf5a8}" FontSize="20" FontWeight="SemiBold" />
+                    <TextBlock Classes="copy" x:Name="Source" Text="{DynamicResource UiText_e038b2242e4629fb}" Margin="0,3,0,0" />
                 </StackPanel>
                 <Button Grid.Column="1" Content="DualSense Wireless"
                         VerticalAlignment="Center" Margin="8,0,0,0" Click="OpenWireless" />
@@ -20,33 +20,33 @@
                 </Border>
                 <Border Grid.Column="1" Background="{DynamicResource CardBgBrush}" CornerRadius="10" Padding="10,8">
                     <StackPanel>
-                        <TextBlock Text="Motion" Classes="section" />
-                        <TextBlock Classes="copy" x:Name="MotionStatus" Text="Motion unavailable" Margin="0,2,0,6" />
+                        <TextBlock Text="{DynamicResource UiText_8ca344247c18317e}" Classes="section" />
+                        <TextBlock Classes="copy" x:Name="MotionStatus" Text="{DynamicResource UiText_efdec50ab7ad6e66}" Margin="0,2,0,6" />
                         <local:MotionTelemetry x:Name="Motion" Height="175" />
                     </StackPanel>
                 </Border>
             </Grid>
             <TextBlock Classes="copy" x:Name="Connection" Text="Mobile disconnected" Margin="0,0,0,8" />
-            <TextBlock Text="Grip tests" Classes="section" Margin="0,12,0,6" />
-            <ComboBox x:Name="CueRoute" SelectedIndex="0" Margin="0,0,0,8" AutomationProperties.Name="Grip test route">
+            <TextBlock Text="{DynamicResource UiText_f475f1010d068f7e}" Classes="section" Margin="0,12,0,6" />
+            <ComboBox x:Name="CueRoute" SelectedIndex="0" Margin="0,0,0,8" AutomationProperties.Name="{DynamicResource UiText_6502abbf4715c261}">
                 <ComboBoxItem Content="End-to-end · DualSense audio (WASAPI)" />
                 <ComboBoxItem Content="Direct wireless · bypass Windows capture" />
             </ComboBox>
             <WrapPanel x:Name="HapticActions" IsEnabled="False">
-                <Button Content="Left grip" Tag="Left" Click="PlayCue" />
-                <Button Content="Right grip" Tag="Right" Click="PlayCue" />
+                <Button Content="{DynamicResource UiText_a0b7658f6fabe1a9}" Tag="Left" Click="PlayCue" />
+                <Button Content="{DynamicResource UiText_3f899650304944b1}" Tag="Right" Click="PlayCue" />
                 <Button Content="Stereo" Tag="Stereo" Click="PlayCue" />
                 <Button Content="Pulse" Tag="Pulse" Click="PlayCue" />
-                <Button Content="Sweep" Tag="Sweep" Click="PlayCue" />
-                <Button x:Name="StopCueButton" Content="Stop" IsVisible="False" Click="StopCue" />
+                <Button Content="{DynamicResource UiText_310b02ef1be9f84e}" Tag="Sweep" Click="PlayCue" />
+                <Button x:Name="StopCueButton" Content="{DynamicResource UiText_cae7d57bc067a514}" IsVisible="False" Click="StopCue" />
             </WrapPanel>
             <Grid Margin="0,7,0,8">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
-                <TextBlock Text="Left" Margin="0,0,6,0" />
+                <TextBlock Text="{DynamicResource UiText_58eb9032e3bb83f0}" Margin="0,0,6,0" />
                 <ProgressBar Maximum="32768" Height="9" x:Name="LeftPeak" Grid.Column="1" AutomationProperties.Name="Left grip PCM sent" />
-                <TextBlock Grid.Column="2" Text="Right" Margin="10,0,6,0" />
+                <TextBlock Grid.Column="2" Text="{DynamicResource UiText_883361d5d682a157}" Margin="10,0,6,0" />
                 <ProgressBar Maximum="32768" Height="9" x:Name="RightPeak" Grid.Column="3" AutomationProperties.Name="Right grip PCM sent" />
             </Grid>
             <Grid>

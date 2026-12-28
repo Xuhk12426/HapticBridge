@@ -1,3 +1,4 @@
+using HapticBridge.UI.Themes;
 using Avalonia.Platform.Storage;
 using HapticBridge.Core.Spatial;
 using HapticBridge.Audio.Services;
@@ -13,7 +14,7 @@ public partial class MainWindow
 
     internal Window CreateSpatialLab(SpatialProfile profile)
     {
-        var window = new Window { Width = 680, Height = 840, MinWidth = 340, MinHeight = 320, Title = "Spatial Lab", WindowStartupLocation = WindowStartupLocation.CenterOwner };
+        var window = new Window { Width = 680, Height = 840, MinWidth = 340, MinHeight = 320, Title = UiLocale.Text("Spatial Lab"), WindowStartupLocation = WindowStartupLocation.CenterOwner };
         var hz = new Slider { Minimum = 0, Maximum = 3, Value = Math.Log10(90d / 20), };
         double SourceHz() => Math.Round(20 * Math.Pow(10, hz.Value));
         var level = new Slider { Minimum = 0, Maximum = 50, Value = 15 };
@@ -22,7 +23,7 @@ public partial class MainWindow
         var renderer = new ComboBox { ItemsSource = new[] {$"Current profile · V{profile.Version}", "V2 coarse steering", "V2 fine steering", "Original V1 bass renderer"}, SelectedIndex = 0 };
         var output = new ComboBox { ItemsSource=new[]{"Preview only (digital PCM)","Local DualSense rear lanes","Paired phone · actual WASAPI/provider path"},
             SelectedIndex=0,HorizontalAlignment=HorizontalAlignment.Stretch };
-        var status = new TextBlock { TextWrapping = TextWrapping.Wrap, Text = "Choose a source to preview the current renderer." };
+        var status = new TextBlock { TextWrapping = TextWrapping.Wrap, Text = UiLocale.Text("Choose a source to preview the current renderer.") };
         var label = new TextBlock();
         var strengthLabel = new TextBlock();
         Avalonia.Automation.AutomationProperties.SetName(hz,"Source frequency, logarithmic");
@@ -33,10 +34,10 @@ public partial class MainWindow
             strengthLabel.Text = $"Output strength · {level.Value:F0}%";
         }
         hz.ValueChanged += (_, _) => Sync(); level.ValueChanged += (_, _) => Sync(); Sync();
-        var motion = new Button { Content = "Run motion" };
-        var wav = new Button { Content = "Load stereo WAV" };
-        var cue = new Button { Content = "Replay cue" };
-        var repeat = new Button { Content="Repeat last input", IsEnabled=false };
+        var motion = new Button { Content = UiLocale.Text("Run motion") };
+        var wav = new Button { Content = UiLocale.Text("Load stereo WAV") };
+        var cue = new Button { Content = UiLocale.Text("Replay cue") };
+        var repeat = new Button { Content=UiLocale.Text("Repeat last input"), IsEnabled=false };
         short[]? lastInput=null; double? lastProjection=null;
         var pan = new Slider { Minimum = -1, Maximum = 1, Value = 0 };
         Avalonia.Automation.AutomationProperties.SetName(pan,"Cue projection, left to right");
@@ -60,11 +61,11 @@ public partial class MainWindow
         marker.Child = new TextBlock { Text = "●", Classes = { "gameAccent" }, HorizontalAlignment = HorizontalAlignment.Center };
         balance.Children.Add(new Border { Classes = { "gameBadge" }, Height = 4, Padding = new Thickness(0) });
         balance.Children.Add(marker);
-        var direction = Heading("Output balance");
+        var direction = Heading(UiLocale.Text("Output balance"));
         Avalonia.Automation.AutomationProperties.SetName(renderer, "Comparison renderer");
         Avalonia.Automation.AutomationProperties.SetName(output, "Output destination");
         renderer.HorizontalAlignment = HorizontalAlignment.Stretch;
-        var cancel = new Button { Content = "Stop", IsEnabled=false };
+        var cancel = new Button { Content = UiLocale.Text("Stop"), IsEnabled=false };
         CancellationTokenSource? stop = null;
         window.Closed += (_, _) => stop?.Cancel();
         cancel.Click += (_, _) => stop?.Cancel();
@@ -173,7 +174,7 @@ public partial class MainWindow
                     control.IsEnabled = true;
                 repeat.IsEnabled = lastInput != null;
                 marker.IsVisible = false;
-                direction.Text = "Output balance";
+                direction.Text = UiLocale.Text("Output balance");
                 inputMeters.Text = "Input PCM · idle";
                 meters.Text = "Rendered PCM · idle";
                 inputLeft.Value = inputRight.Value = left.Value = right.Value = 0;
@@ -197,7 +198,7 @@ public partial class MainWindow
         var header = new DockPanel { Margin = new Thickness(18,12,12,8) };
         DockPanel.SetDock(cancel, Dock.Right);
         header.Children.Add(cancel);
-        header.Children.Add(new TextBlock { Text = "Spatial Lab", FontSize = 24, FontWeight = FontWeight.SemiBold,
+        header.Children.Add(new TextBlock { Text = UiLocale.Text("Spatial Lab"), FontSize = 24, FontWeight = FontWeight.SemiBold,
             VerticalAlignment = VerticalAlignment.Center });
         DockPanel.SetDock(header, Dock.Top);
         var body = new StackPanel { Margin = new Thickness(18,0,18,18), Spacing = 12, Children = {
@@ -205,8 +206,8 @@ public partial class MainWindow
             Card(direction, balance, inputMeters, Channels(inputLeft, inputRight), meters, Channels(left, right),
                 Copy("Bars · −60 to 0 dBFS     /     Values · PCM16 peaks"), status),
             new WrapPanel { Children = { motion, wav, cue, repeat } },
-            Card(Heading("Compare renderers"), renderer, Copy("Output destination"), output, strengthLabel, level),
-            Card(Heading("Motion and replay"), label, hz, sweep, second, Copy("Cue projection · left to right (V2)"), pan)
+            Card(Heading(UiLocale.Text("Compare renderers")), renderer, Copy(UiLocale.Text("Output destination")), output, strengthLabel, level),
+            Card(Heading(UiLocale.Text("Motion and replay")), label, hz, sweep, second, Copy(UiLocale.Text("Cue projection · left to right (V2)")), pan)
         } };
         window.Content = new DockPanel { Children = { header, new ScrollViewer { Content = body } } };
         return window;

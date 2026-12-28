@@ -30,36 +30,36 @@
       </Grid>
     </Border>
     <WrapPanel>
-      <Button x:Name="DevicesButton" Content="Paired devices" Click="OpenDevices"/>
-      <Button Classes="primary" Content="Open Controller tests" Click="OpenTesting"/>
+      <Button x:Name="DevicesButton" Content="{DynamicResource UiText_f72c6a3382ada30b}" Click="OpenDevices"/>
+      <Button Classes="primary" Content="{DynamicResource UiText_dd76600a8680de89}" Click="OpenTesting"/>
     </WrapPanel>
     <Border BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="0,1,0,0" Padding="0,18,0,0">
-      <TextBlock Text="Session details" Classes="section" Margin="0"/>
+      <TextBlock Text="{DynamicResource UiText_caa57975e45173a0}" Classes="section" Margin="0"/>
     </Border>
     <UniformGrid x:Name="ReadinessGrid" Columns="3" SizeChanged="ResizeReadiness">
-      <StackPanel Spacing="3" Margin="0,0,12,18"><TextBlock Text="Physical controller" FontWeight="SemiBold"/><TextBlock x:Name="PhysicalName" TextWrapping="Wrap"/><TextBlock x:Name="PhysicalStatus" Classes="copy"/></StackPanel>
-      <StackPanel Spacing="3" Margin="0,0,12,18"><TextBlock Text="Virtual DualSense" FontWeight="SemiBold"/><TextBlock x:Name="VirtualStatus" Classes="copy"/></StackPanel>
-      <StackPanel Spacing="3" Margin="0,0,12,18"><TextBlock Text="Windows capture" FontWeight="SemiBold"/><TextBlock x:Name="CaptureStatus" Classes="copy"/></StackPanel>
-      <StackPanel Spacing="3" Margin="0,0,12,18"><TextBlock Text="Haptic feedback" FontWeight="SemiBold"/><TextBlock x:Name="HapticStatus" Classes="copy"/></StackPanel>
-      <StackPanel Spacing="3" Margin="0,0,12,18"><TextBlock Text="Touchpad and motion" FontWeight="SemiBold"/><TextBlock x:Name="CompanionStatus" Classes="copy"/></StackPanel>
-      <StackPanel Spacing="3" Margin="0,0,12,18"><TextBlock Text="Game audio" FontWeight="SemiBold"/><TextBlock x:Name="AudioStatus" Classes="copy"/></StackPanel>
+      <StackPanel Spacing="3" Margin="0,0,12,18"><TextBlock Text="{DynamicResource UiText_e172acc04c1a5e4c}" FontWeight="SemiBold"/><TextBlock x:Name="PhysicalName" TextWrapping="Wrap"/><TextBlock x:Name="PhysicalStatus" Classes="copy"/></StackPanel>
+      <StackPanel Spacing="3" Margin="0,0,12,18"><TextBlock Text="{DynamicResource UiText_99851a1cf5b61ddd}" FontWeight="SemiBold"/><TextBlock x:Name="VirtualStatus" Classes="copy"/></StackPanel>
+      <StackPanel Spacing="3" Margin="0,0,12,18"><TextBlock Text="{DynamicResource UiText_e86d352b500ed485}" FontWeight="SemiBold"/><TextBlock x:Name="CaptureStatus" Classes="copy"/></StackPanel>
+      <StackPanel Spacing="3" Margin="0,0,12,18"><TextBlock Text="{DynamicResource UiText_153d8baf1c5f3908}" FontWeight="SemiBold"/><TextBlock x:Name="HapticStatus" Classes="copy"/></StackPanel>
+      <StackPanel Spacing="3" Margin="0,0,12,18"><TextBlock Text="{DynamicResource UiText_e80d9a68fe727a36}" FontWeight="SemiBold"/><TextBlock x:Name="CompanionStatus" Classes="copy"/></StackPanel>
+      <StackPanel Spacing="3" Margin="0,0,12,18"><TextBlock Text="{DynamicResource UiText_96882965394f2a83}" FontWeight="SemiBold"/><TextBlock x:Name="AudioStatus" Classes="copy"/></StackPanel>
     </UniformGrid>
-    <Expander Header="Wireless settings">
+    <Expander Header="{DynamicResource UiText_b8bdef1ce6ecaa7f}">
       <StackPanel Spacing="8">
-        <TextBlock Text="Operating mode"/>
-        <ComboBox x:Name="ModePicker" SelectedIndex="0" SelectionChanged="ModeChanged" AutomationProperties.Name="Operating mode">
-          <ComboBoxItem Content="Automatic"/>
-          <ComboBoxItem Content="Haptic testing only"/>
+        <TextBlock Text="{DynamicResource UiText_61766d586f4d53ae}"/>
+        <ComboBox x:Name="ModePicker" SelectedIndex="0" SelectionChanged="ModeChanged" AutomationProperties.Name="{DynamicResource UiText_61766d586f4d53ae}">
+          <ComboBoxItem Content="{DynamicResource UiText_d461a493a3753877}"/>
+          <ComboBoxItem Content="{DynamicResource UiText_fb4105a3f8a846ac}"/>
         </ComboBox>
         <TextBlock x:Name="ModeDescription" Classes="copy"/>
-        <CheckBox x:Name="PhoneAudio" Content="Play PC audio on phone (controller-only)"/>
+        <CheckBox x:Name="PhoneAudio" Content="{DynamicResource UiText_63b745aa98e1e695}"/>
         <TextBlock x:Name="SpatialStatus" TextWrapping="Wrap"/>
-        <TextBlock Text="Network interface"/>
-        <ComboBox x:Name="AddressPicker" AutomationProperties.Name="Network interface"/>
+        <TextBlock Text="{DynamicResource UiText_b55b195120ed0813}"/>
+        <ComboBox x:Name="AddressPicker" AutomationProperties.Name="{DynamicResource UiText_b55b195120ed0813}"/>
         <TextBlock Classes="copy" Text="Applying settings restarts the listener. Choose a specific interface to export a legacy pairing file."/>
         <WrapPanel>
-          <Button x:Name="ApplyButton" Classes="primary" Content="Apply settings" Click="ApplySettings"/>
-          <Button x:Name="SavePairing" Content="Export pairing file" Click="ExportPairing"/>
+          <Button x:Name="ApplyButton" Classes="primary" Content="{DynamicResource UiText_e3da1edb7bcd9303}" Click="ApplySettings"/>
+          <Button x:Name="SavePairing" Content="{DynamicResource UiText_2720211d26617d3c}" Click="ExportPairing"/>
         </WrapPanel>
       </StackPanel>
     </Expander>

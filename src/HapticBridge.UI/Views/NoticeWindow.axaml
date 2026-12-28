@@ -3,14 +3,14 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Width="420" SizeToContent="Height" ShowInTaskbar="False"
         WindowStartupLocation="CenterOwner" Background="{DynamicResource BgBrush}"
-        Foreground="{DynamicResource TextPrimaryBrush}" FontFamily="Segoe UI">
+        Foreground="{DynamicResource TextPrimaryBrush}" FontFamily="{DynamicResource UiFontFamily}">
     <StackPanel Margin="22">
         <TextBlock x:Name="Heading" FontSize="20" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,0,0,10" />
         <ScrollViewer MaxHeight="260" VerticalScrollBarVisibility="Auto">
             <TextBlock x:Name="Message" FontSize="14" TextWrapping="Wrap" />
         </ScrollViewer>
         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,18,0,0">
-            <Button x:Name="CancelAction" Content="Cancel" IsCancel="True" Margin="0,0,8,0" />
+            <Button x:Name="CancelAction" Content="{DynamicResource UiText_19766ed6ccb2f4a3}" IsCancel="True" Margin="0,0,8,0" />
             <Button x:Name="AcceptAction" Click="Accept_Click" Classes="primary" />
         </StackPanel>
     </StackPanel>

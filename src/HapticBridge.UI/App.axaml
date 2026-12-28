@@ -4,7 +4,7 @@
     <Style Selector="Window">
       <Setter Property="Background" Value="{DynamicResource BgBrush}"/>
       <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
-      <Setter Property="FontFamily" Value="Segoe UI"/>
+      <Setter Property="FontFamily" Value="{DynamicResource UiFontFamily}"/>
       <Setter Property="Icon" Value="avares://HapticBridge/Assets/RazerDualSenseInstaller.ico"/>
     </Style>
     <Style Selector="TextBlock.copy">

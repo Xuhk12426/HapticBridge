@@ -3,49 +3,49 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
 
         Background="{DynamicResource BgBrush}" Foreground="{DynamicResource TextPrimaryBrush}"
-        FontFamily="Segoe UI" >
+        FontFamily="{DynamicResource UiFontFamily}" >
     <DockPanel Margin="4">
         <StackPanel DockPanel.Dock="Top" Margin="0,0,0,14">
 
             <TextBlock x:Name="Heading" FontSize="24" FontWeight="SemiBold" />
             <TextBlock x:Name="Notice" Margin="0,6,0,0" TextWrapping="Wrap" />
         </StackPanel>
-        <Button x:Name="CloseButton" DockPanel.Dock="Bottom" Content="Close" Click="Dismiss" IsCancel="True" HorizontalAlignment="Right" Margin="0,12,0,0" />
+        <Button x:Name="CloseButton" DockPanel.Dock="Bottom" Content="{DynamicResource UiText_7d9eb7acb13e2462}" Click="Dismiss" IsCancel="True" HorizontalAlignment="Right" Margin="0,12,0,0" />
         <ScrollViewer VerticalScrollBarVisibility="Auto">
             <StackPanel x:Name="ContentPanel">
                 <StackPanel x:Name="SignInPanel" IsVisible="False">
                     <TextBlock Text="Sign in with your Apollo web UI account. HapticBridge keeps the session in memory. Apollo may sign out another open browser session."
                                TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,10" />
-                    <Label x:Name="UsernameLabel" Content="Apollo _username" Target="{Binding ElementName=Username}"
+                    <Label x:Name="UsernameLabel" Content="{DynamicResource UiText_4c8a3a3f95adfdc7}" Target="{Binding ElementName=Username}"
                            Foreground="{DynamicResource TextPrimaryBrush}" Padding="0,0,0,5" />
                     <TextBox x:Name="Username" AutomationProperties.LabeledBy="{Binding ElementName=UsernameLabel}" Margin="0,0,0,12" />
-                    <Label x:Name="PasswordLabel" Content="Apollo _password" Target="{Binding ElementName=Password}"
+                    <Label x:Name="PasswordLabel" Content="{DynamicResource UiText_4d05f7cb53511d36}" Target="{Binding ElementName=Password}"
                            Foreground="{DynamicResource TextPrimaryBrush}" Padding="0,0,0,5" />
                     <TextBox PasswordChar="●" x:Name="Password" AutomationProperties.LabeledBy="{Binding ElementName=PasswordLabel}" Margin="0,0,0,14" />
-                    <Button Content="Sign in" Click="SignIn_Click" HorizontalAlignment="Left"  Classes="primary" />
+                    <Button Content="{DynamicResource UiText_bfd402b2f6f38125}" Click="SignIn_Click" HorizontalAlignment="Left"  Classes="primary" />
                 </StackPanel>
                 <StackPanel x:Name="DevicesPanel" IsVisible="False">
-                    <TextBlock Text="Pair a phone" FontSize="22" FontWeight="SemiBold" />
+                    <TextBlock Text="{DynamicResource UiText_31a94a7e2429a9ee}" FontSize="22" FontWeight="SemiBold" />
                     <TextBlock Text="Enter the four-digit PIN from Artemis. Pairing lets this phone launch apps on your PC."
                                TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,4,0,10" />
-                    <TextBlock Text="Device name" />
-                    <TextBox x:Name="DeviceName" Text="Artemis" MaxLength="64" Margin="0,4,0,8"
-                             AutomationProperties.Name="Device name" />
-                    <Label x:Name="PinLabel" Content="Pairing _PIN" Target="{Binding ElementName=Pin}"
+                    <TextBlock Text="{DynamicResource UiText_155106be1173d757}" />
+                    <TextBox x:Name="DeviceName" Text="{DynamicResource UiText_e3025e43344bf1fe}" MaxLength="64" Margin="0,4,0,8"
+                             AutomationProperties.Name="{DynamicResource UiText_155106be1173d757}" />
+                    <Label x:Name="PinLabel" Content="{DynamicResource UiText_8ff1e12705d2eb6a}" Target="{Binding ElementName=Pin}"
                            Foreground="{DynamicResource TextPrimaryBrush}" Padding="0,0,0,4" />
                     <DockPanel Margin="0,4,0,18" LastChildFill="False">
                         <TextBox x:Name="Pin" PasswordChar="●" MaxLength="4" Width="112" FontFamily="Consolas" FontSize="22" HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
                                  AutomationProperties.LabeledBy="{Binding ElementName=PinLabel}" Margin="0,0,8,0" />
-                        <Button Content="Pair phone" Click="Pair_Click" Classes="primary" />
+                        <Button Content="{DynamicResource UiText_598568ca5ff14e02}" Click="Pair_Click" Classes="primary" />
                     </DockPanel>
-                    <TextBlock Text="PAIRED DEVICES" Classes="section" />
+                    <TextBlock Text="{DynamicResource UiText_e0a981e7e37b3a8f}" Classes="section" />
                     <TextBlock x:Name="DeviceCount" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,4,0,8" />
                     <ListBox x:Name="DeviceList" DisplayMemberBinding="{Binding Label}" MaxHeight="150" MinHeight="55"
-                             AutomationProperties.Name="Paired Artemis devices" SelectionChanged="DeviceList_SelectionChanged" />
+                             AutomationProperties.Name="{DynamicResource UiText_f83db56df4412c16}" SelectionChanged="DeviceList_SelectionChanged" />
                     <WrapPanel Margin="0,9,0,0">
-                        <Button Content="Refresh list" Click="Refresh_Click" Margin="0,0,8,5" />
-                        <Button x:Name="DisconnectButton" Content="Disconnect" Click="Disconnect_Click" Margin="0,0,8,5" />
-                        <Button x:Name="ForgetButton" Content="Forget device" Click="Forget_Click" Margin="0,0,0,5" />
+                        <Button Content="{DynamicResource UiText_3cf8d66227384dc2}" Click="Refresh_Click" Margin="0,0,8,5" />
+                        <Button x:Name="DisconnectButton" Content="{DynamicResource UiText_acfc5be785a9bb3d}" Click="Disconnect_Click" Margin="0,0,8,5" />
+                        <Button x:Name="ForgetButton" Content="{DynamicResource UiText_042515c08725767b}" Click="Forget_Click" Margin="0,0,0,5" />
                     </WrapPanel>
                 </StackPanel>
                 <StackPanel x:Name="AudioPanel" IsVisible="False">
@@ -57,12 +57,12 @@
                               Margin="0,0,0,12" />
                     <TextBlock Text="Use stereo in Artemis for separate grip channels. Listen to game audio through the PC output selected in HapticBridge."
                                TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,12" />
-                    <Button Content="Save for next Apollo start" Click="SaveAudio_Click" Classes="primary" HorizontalAlignment="Left" />
+                    <Button Content="{DynamicResource UiText_5eb4cf4c67d210ee}" Click="SaveAudio_Click" Classes="primary" HorizontalAlignment="Left" />
                 </StackPanel>
                 <StackPanel x:Name="StopPanel" IsVisible="False">
                     <TextBlock Text="Stopping Apollo ends all active streams. Paired devices are saved for next time."
                                TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,15" />
-                    <Button Content="Stop host now" Click="Stop_Click" Classes="primary" HorizontalAlignment="Left" />
+                    <Button Content="{DynamicResource UiText_a7d6b2f8e5a3eb28}" Click="Stop_Click" Classes="primary" HorizontalAlignment="Left" />
                 </StackPanel>
             </StackPanel>
         </ScrollViewer>

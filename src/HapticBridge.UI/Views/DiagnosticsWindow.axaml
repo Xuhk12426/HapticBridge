@@ -8,7 +8,7 @@
         Height="560" Width="640" MinHeight="350" MinWidth="420"
         Background="{DynamicResource BgBrush}"
         Foreground="{DynamicResource TextPrimaryBrush}"
-        FontFamily="Segoe UI, sans-serif"
+        FontFamily="{DynamicResource UiFontFamily}"
         WindowStartupLocation="CenterOwner">
     <Grid Margin="18">
         <Grid.RowDefinitions>
@@ -19,7 +19,7 @@
         <!-- Header -->
         <Grid Grid.Row="0" Margin="0,0,0,12">
             <StackPanel>
-                <TextBlock Text="Diagnostic report"
+                <TextBlock Text="{DynamicResource UiText_abb39b8adf1f3176}"
                            FontSize="24"
                            FontWeight="Bold"
                            Foreground="{DynamicResource TextPrimaryBrush}" />
@@ -28,25 +28,25 @@
                            Foreground="{DynamicResource TextSecondaryBrush}"
                            Margin="0,2,0,0" />
                 <DockPanel Margin="0,14,0,0">
-                    <Button DockPanel.Dock="Right" Margin="6,0,0,0" Click="FindNext" IsDefault="True" Content="Find next" />
+                    <Button DockPanel.Dock="Right" Margin="6,0,0,0" Click="FindNext" IsDefault="True" Content="{DynamicResource UiText_b1fb4052eda8b74e}" />
                     <TextBlock DockPanel.Dock="Right" x:Name="MatchState" VerticalAlignment="Center" Margin="8,0" />
                     <Label Target="{Binding ElementName=Query}" Content="_Search" Foreground="{DynamicResource TextPrimaryBrush}" VerticalAlignment="Center" />
-                    <TextBox x:Name="Query" VerticalContentAlignment="Center" AutomationProperties.Name="Search report" />
+                    <TextBox x:Name="Query" VerticalContentAlignment="Center" AutomationProperties.Name="{DynamicResource UiText_b3803b51f7b2128d}" />
                 </DockPanel>
             </StackPanel>
         </Grid>
         <!-- Body: Scrollable Report Text -->
         <TextBox x:Name="Report" Grid.Row="1" Text="{Binding ReportContent, Mode=OneWay}"
                  IsReadOnly="True" Margin="0,0,0,12"
-                 AutomationProperties.Name="Diagnostic report"
+                 AutomationProperties.Name="{DynamicResource UiText_abb39b8adf1f3176}"
                  FontFamily="Cascadia Mono, Consolas, Courier New" FontSize="12"
                  ScrollViewer.HorizontalScrollBarVisibility="Auto" ScrollViewer.VerticalScrollBarVisibility="Auto" />
         <!-- Footer Actions -->
         <StackPanel Grid.Row="2">
             <WrapPanel>
-                <Button Content="Refresh"
+                <Button Content="{DynamicResource UiText_0e91610117029a62}"
                         Command="{Binding RefreshReportCommand}" Padding="14,8" FontSize="12" Margin="0,0,8,0" />
-                <Button Content="Save report…" Classes="primary"
+                <Button Content="{DynamicResource UiText_013a130627d5b339}" Classes="primary"
                         IsEnabled="{Binding CanSave}" Click="SaveReport_Click" Padding="14,8" FontSize="12" />
             </WrapPanel>
             <TextBlock Text="{Binding ExportStatusMessage}"
