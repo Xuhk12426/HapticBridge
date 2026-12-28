@@ -158,18 +158,42 @@ public static class GameLibrary
 
 public sealed class ProfileStore(string root)
 {
-    private static readonly object Gate = new();
-    private string Location(string id)
+    private static void CheckId(string id)
     {
-        if (!Regex.IsMatch(id, @"\A[a-z0-9A-F-]{1,80}\z")) throw new InvalidDataException();
-        return Path.Combine(root, id + ".json");
+        if (!Regex.IsMatch(id, @"\A[a-z0-9A-F-]{1,80}\z")) throw new InvalidDataException("Invalid profile identity.");
+    }
+    private string Location(string id){CheckId(id);return Path.Combine(root,id+".json");}
+    internal FileStream AcquireJob(string id)
+    {
+        CheckId(id);
+        Files.EnsureDirectory(root);
+        try {return Files.ExclusiveLease(root,id+".profile-job.lock");}
+        catch(IOException e){throw new IOException("A profiling or recovery job already owns this profile, or its lease is unavailable. Retry after it finishes.",e);}
+    }
+    private sealed class ProfileLease(Mutex mutex):IDisposable
+    {
+        public void Dispose(){mutex.ReleaseMutex();mutex.Dispose();}
+    }
+    private ProfileLease Enter(string id)
+    {
+        CheckId(id);
+        string scope=Files.EnsureDirectory(root);
+        string identity=OperatingSystem.IsWindows()?scope.ToUpperInvariant():scope;
+        string name="HapticBridge.ProfileStore."+Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(identity+"|"+(OperatingSystem.IsWindows()?id.ToUpperInvariant():id))));
+        var mutex=new Mutex(false,name);
+        try
+        {
+            try{if(!mutex.WaitOne(TimeSpan.FromSeconds(2)))throw new IOException("Profile storage is busy. Retry.");}
+            catch(AbandonedMutexException){}
+            return new ProfileLease(mutex);
+        }
+        catch{mutex.Dispose();throw;}
     }
 
     public void Forget(string id)
     {
-        var path=Location(id);
-        Files.PlainDirectory(root);
-        lock (Gate)
+        using var job=AcquireJob(id);
+        using (Enter(id))
             foreach(string suffix in new[]{".json",".json.bak",".knowledge",".checkpoint",".commit",".commit.invalid",".settings"})
                 File.Delete(Path.Combine(root,id+suffix));
     }
@@ -186,16 +210,18 @@ public sealed class ProfileStore(string root)
 
     public void Save(string id, SpatialProfile profile)
     {
-        lock (Gate) SaveCore(id, profile);
+        using (Enter(id)) SaveCore(id, profile);
     }
 
-    // Same-process compare-and-replace. Other app instances are not a supported
-    // shared workspace; native atomic replacement handles interrupted writes.
-    internal void SaveIfUnchanged(string id, SpatialProfile profile, string expected)
+    // Serialize compare, journal preparation and atomic replacement across
+    // cooperating processes. The asynchronous profiling job also holds its
+    // file lease; explicit manual profile saves can still invalidate its CAS.
+    internal void SaveIfUnchanged(string id, SpatialProfile profile, string expected, Action beforeReplace)
     {
-        lock (Gate)
+        using (Enter(id))
         {
             if (Fingerprint(Load(id)) != expected) throw new IOException("Active profile changed. Re-run.");
+            beforeReplace();
             SaveCore(id, profile);
         }
     }
@@ -204,7 +230,7 @@ public sealed class ProfileStore(string root)
     // This lock is never acquired from the audio path.
     internal bool WithCurrent(string id, string expected, Action action)
     {
-        lock (Gate)
+        using (Enter(id))
         {
             if (Fingerprint(Load(id)) != expected) return false;
             action();

@@ -64,28 +64,53 @@ public static class Files
         if(!info.Exists)throw new FileNotFoundException("Scoped file is unavailable.",full);
         if((info.Attributes&FileAttributes.ReparsePoint)!=0)throw new InvalidDataException("Linked files are not supported.");
         var stream=new FileStream(full,FileMode.Open,FileAccess.Read,sharing,bufferSize);
+        try { VerifyOpenedPath(stream,full); return stream; }
+        catch{stream.Dispose();throw;}
+    }
+
+    internal static void VerifyOpenedPath(FileStream stream,string full)
+    {
+        string? actual;
+        var comparison=OperatingSystem.IsWindows()?StringComparison.OrdinalIgnoreCase:StringComparison.Ordinal;
+        if(OperatingSystem.IsWindows())
+        {
+            var buffer=new StringBuilder(1024);
+            uint n=GetFinalPathNameByHandle(stream.SafeFileHandle,buffer,(uint)buffer.Capacity,0);
+            if(n>=buffer.Capacity&&n<32768)
+            {buffer.EnsureCapacity((int)n+1);n=GetFinalPathNameByHandle(stream.SafeFileHandle,buffer,(uint)buffer.Capacity,0);}
+            if(n==0||n>=buffer.Capacity)throw new IOException("Cannot verify opened file path.");
+            actual=buffer.ToString();
+            if(actual.StartsWith(@"\\?\UNC\",StringComparison.OrdinalIgnoreCase))actual=@"\\"+actual[8..];
+            else if(actual.StartsWith(@"\\?\",StringComparison.Ordinal))actual=actual[4..];
+        }
+        else if(OperatingSystem.IsLinux())
+            actual=new FileInfo("/proc/self/fd/"+stream.SafeFileHandle.DangerousGetHandle().ToInt64()).LinkTarget;
+        else throw new PlatformNotSupportedException("Scoped file verification requires Windows or Linux.");
+        if(actual==null || !string.Equals(Path.GetFullPath(actual),full,comparison))
+            throw new IOException("Opened file path changed or does not match the authorized path.");
+    }
+
+    // A durable empty lease file: an open exclusive handle, not the existence
+    // of the file, indicates ownership. Never truncate or remove it. A
+    // cooperating crashed process releases the handle automatically.
+    internal static FileStream ExclusiveLease(string directory,string leaf)
+    {
+        string root=PlainDirectory(directory);
+        if(Path.GetFileName(leaf)!=leaf)throw new InvalidDataException("Invalid lease name.");
+        string full=Path.Combine(root,leaf);
+        var info=new FileInfo(full);
+        if(info.LinkTarget!=null || info.Exists&&info.Attributes.HasFlag(FileAttributes.ReparsePoint))
+            throw new IOException("Linked lease files are unsupported.");
+        if(info.Exists)return OpenScopedRead(root,full,FileShare.None);
+        FileStream? created=null;
         try
         {
-            string? actual;
-            if(OperatingSystem.IsWindows())
-            {
-                var buffer=new StringBuilder(1024);
-                uint n=GetFinalPathNameByHandle(stream.SafeFileHandle,buffer,(uint)buffer.Capacity,0);
-                if(n>=buffer.Capacity&&n<32768)
-                {buffer.EnsureCapacity((int)n+1);n=GetFinalPathNameByHandle(stream.SafeFileHandle,buffer,(uint)buffer.Capacity,0);}
-                if(n==0||n>=buffer.Capacity)throw new IOException("Cannot verify opened file path.");
-                actual=buffer.ToString();
-                if(actual.StartsWith(@"\\?\UNC\",StringComparison.OrdinalIgnoreCase))actual=@"\\"+actual[8..];
-                else if(actual.StartsWith(@"\\?\",StringComparison.Ordinal))actual=actual[4..];
-            }
-            else if(OperatingSystem.IsLinux())
-                actual=new FileInfo("/proc/self/fd/"+stream.SafeFileHandle.DangerousGetHandle().ToInt64()).LinkTarget;
-            else throw new PlatformNotSupportedException("Scoped file verification requires Windows or Linux.");
-            if(actual==null || !string.Equals(Path.GetFullPath(actual),full,comparison))
-                throw new IOException("Opened file path changed or does not match the authorized path.");
-            return stream;
+            try{created=new FileStream(full,FileMode.CreateNew,FileAccess.ReadWrite,FileShare.None);}
+            catch(IOException) when(File.Exists(full)){return OpenScopedRead(root,full,FileShare.None);}
+            VerifyOpenedPath(created,full);
+            return created;
         }
-        catch{stream.Dispose();throw;}
+        catch{created?.Dispose();throw;}
     }
 
     // Identity follows the actual opened inode/file ID, not delayed watcher

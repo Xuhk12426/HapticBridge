@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using HapticBridge.Core.Spatial;
 
+if(args is ["hold-profile-job",var profileRoot,var executable]) { await ProfilerTests.HoldProfileJob(profileRoot,executable);return; }
 if(args is ["hold-observation-cache",var cacheRoot]) { ProfilerTests.HoldObservationCache(cacheRoot);return; }
 if(args is ["openal-feed",var openAlPath]) { NativeFeedInteropTests.RunOpenAL(openAlPath);return; }
 if(args is ["native-feed",var nativePath]) { NativeFeedInteropTests.Run(nativePath);return; }

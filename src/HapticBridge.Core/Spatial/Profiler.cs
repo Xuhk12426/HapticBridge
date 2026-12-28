@@ -96,13 +96,13 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
 
     // A journal is written before the active profile is replaced. Interrupted
     // activation must never publish knowledge for a different active profile.
-    private static void FinishPending(Game game, ProfileStore store, Observations cache, string journal, string knowledge, string checkpoint)
+    private static bool FinishPending(Game game, ProfileStore store, Observations cache, string journal, string knowledge, string checkpoint)
     {
         PendingProfileCommit? pending;
         try
         {
             pending = Files.Load<PendingProfileCommit>(journal);
-            if (pending == null) return;
+            if (pending == null) return false;
             var decision = pending.Decision;
             static bool Digest(string? value) => value != null && System.Text.RegularExpressions.Regex.IsMatch(value, @"\A[0-9A-F]{64}\z");
             if (decision?.Candidate == null || pending.Build == null || decision.Build != pending.Build ||
@@ -130,10 +130,11 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
                 File.Move(journal, invalid, overwrite:true); // retain one bounded, newest corrupt journal
             throw new InvalidDataException("Invalid pending profile transaction. Observations and active profile retained. Retry after recovery.", error);
         }
+        bool finalized=false;
         if (pending.Build == game.Build && pending.Decision.Build == game.Build &&
             pending.Decision.Candidate.GameId == game.Id && pending.Decision.Candidate.Build == game.Build)
         {
-            store.WithCurrent(game.Id, ProfileStore.Fingerprint(pending.Decision.Candidate), () =>
+            finalized=store.WithCurrent(game.Id, ProfileStore.Fingerprint(pending.Decision.Candidate), () =>
             {
                 Files.Save(knowledge, pending.Decision);
                 cache.ClearProcessed(pending.Receipts);
@@ -143,6 +144,7 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
         // If activation never happened or the profile was rolled back, keep
         // observations and checkpoint available; do not resurrect stale learning.
         File.Delete(journal);
+        return finalized;
     }
 
     public static async Task RecoverPending(string root, Game game)
@@ -151,8 +153,12 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
             throw new InvalidDataException("Invalid profile identity");
         string journal = Path.Combine(root, game.Id + ".commit");
         if (!File.Exists(journal)) return;
+        var store=new ProfileStore(root);
+        using var lease=store.AcquireJob(game.Id);
+        if(!File.Exists(journal))return;
+        game.RequireCurrentBuild();
         await using var cache = new Observations(Path.Combine(root, "cache"), game);
-        FinishPending(game, new ProfileStore(root), cache, journal,
+        FinishPending(game, store, cache, journal,
             Path.Combine(root, game.Id + ".knowledge"), Path.Combine(root, game.Id + ".checkpoint"));
     }
 
@@ -161,8 +167,9 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
         using var budget = CancellationTokenSource.CreateLinkedTokenSource(token);
         budget.CancelAfter(TimeSpan.FromMinutes(20));
         var stop = budget.Token;
-        game.RequireCurrentBuild();
         var store = new ProfileStore(root);
+        using var lease=store.AcquireJob(game.Id);
+        game.RequireCurrentBuild();
         string file = Path.Combine(root, game.Id + ".checkpoint");
         string knowledge = Path.Combine(root, game.Id + ".knowledge");
         string journal = Path.Combine(root, game.Id + ".commit");
@@ -527,10 +534,11 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
                 if (Compact(store.Load(game.Id)!) != Compact(original!)) throw new IOException("Active profile changed. Re-run.");
                 game.RequireCurrentBuild();
                 stop.ThrowIfCancellationRequested();
-                Files.Save(journal, new PendingProfileCommit(game.Build, startingProfile, checkpoint, receipts));
-                store.SaveIfUnchanged(game.Id, candidate, startingProfile);
+                store.SaveIfUnchanged(game.Id, candidate, startingProfile, ()=>
+                    Files.Save(journal, new PendingProfileCommit(game.Build, startingProfile, checkpoint, receipts)));
                 progress("Profile committed; finalizing knowledge and cache.");
-                FinishPending(game, store, cache, journal, knowledge, file);
+                if(!FinishPending(game, store, cache, journal, knowledge, file))
+                    throw new IOException("Active profile changed before finalization. Newer profile and observations retained.");
                 progress($"Activated after {edits} edits. Worker peak {worker.PeakBytes} bytes.");
                 return candidate;
             }

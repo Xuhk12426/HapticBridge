@@ -20,6 +20,7 @@ internal static class ProfilerTests
         private int next;
         public long PeakBytes => 123456;
         public bool Started, Disposed;
+        public Action<string>? BeforeAnswer;
         public List<string> Evidence { get; } = [];
         public Task Start(string directory, CancellationToken stop)
         {
@@ -31,7 +32,9 @@ internal static class ProfilerTests
             Check(system.Contains("typed tool call", StringComparison.OrdinalIgnoreCase), "master skill is supplied to each call");
             Evidence.Add(evidence);
             if (next >= responses.Length) throw new Exception("Unexpected additional model turn");
-            return Task.FromResult(responses[next++]);
+            string answer=responses[next++];
+            BeforeAnswer?.Invoke(answer);
+            return Task.FromResult(answer);
         }
         public ValueTask DisposeAsync() { Disposed = true; return ValueTask.CompletedTask; }
         public int Calls => next;
@@ -75,6 +78,9 @@ internal static class ProfilerTests
             await CancellationAndGate(Path.Combine(root, "cancel"));
             ObservationQuotas(Path.Combine(root, "quota"));
             await ObservationConcurrency(Path.Combine(root,"cache-lock"));
+            await ConcurrentProfileJob(Path.Combine(root,"profile-lock"));
+            await ManualProfileChangeInvalidatesCandidate(Path.Combine(root,"profile-cas"));
+            await ManualProfileChangeAfterCommit(Path.Combine(root,"profile-finalization"));
             ProcessDetection(Path.Combine(root, "process"));
             Console.WriteLine("PASS profiler tests: typed multi-turn initial and incremental workflows, replay feedback, checkpoint recovery, cancellation, cache quota and process exclusion");
         }
@@ -438,6 +444,110 @@ internal static class ProfilerTests
         if(!mutex.WaitOne(TimeSpan.FromSeconds(2)))throw new IOException("fixture lock unavailable");
         Console.WriteLine("READY");Console.Out.Flush();
         try{Thread.Sleep(15000);}finally{mutex.ReleaseMutex();}
+    }
+
+    private sealed class HoldingWorker : IProfilerWorker
+    {
+        public long PeakBytes=>0;
+        public Task Start(string directory,CancellationToken token)
+        {Console.WriteLine("READY");Console.Out.Flush();return Task.CompletedTask;}
+        public async Task<string> Ask(string system,string evidence,object schema,CancellationToken token)
+        {await Task.Delay(Timeout.Infinite,token);return "{}";}
+        public ValueTask DisposeAsync()=>ValueTask.CompletedTask;
+    }
+    public static async Task HoldProfileJob(string root,string executable)
+    {
+        await new Profiler(root,Game.Manual(executable),"",_=>{},()=>new HoldingWorker()).Run(default);
+    }
+    private static async Task ConcurrentProfileJob(string root)
+    {
+        Directory.CreateDirectory(root);
+        var game=MakeGame(Path.Combine(root,"game"));
+        var store=new ProfileStore(root);
+        var original=SpatialProfile.Universal with { GameId=game.Id,Build=game.Build };
+        store.Save(game.Id,original);
+        string exe=Environment.ProcessPath??throw new InvalidOperationException("No process executable");
+        var start=new ProcessStartInfo(exe){UseShellExecute=false,RedirectStandardOutput=true};
+        if(Path.GetFileNameWithoutExtension(exe).Equals("dotnet",StringComparison.OrdinalIgnoreCase))
+            start.ArgumentList.Add(typeof(ProfilerTests).Assembly.Location);
+        foreach(string arg in new[]{"hold-profile-job",root,game.ExecutablePath!})start.ArgumentList.Add(arg);
+        using var child=Process.Start(start)??throw new IOException("Could not start profile contention fixture");
+        var rejected=new FakeWorker();
+        string journal=Path.Combine(root,game.Id+".commit");
+        try
+        {
+            Check(await child.StandardOutput.ReadLineAsync().WaitAsync(TimeSpan.FromSeconds(10))=="READY","real child profiler holds job lease");
+            try{await new Profiler(root,game,"",_=>{},()=>rejected).Run(default);throw new Exception("concurrent profiler accepted");}
+            catch(IOException e){Check(e.Message.Contains("owns this profile"),"second profiler rejected before running worker");}
+            Check(!rejected.Started,"second worker not initialized");
+            try{store.Forget(game.Id);throw new Exception("concurrent forget accepted");}
+            catch(IOException){}
+            File.WriteAllText(journal,"{bad");
+            try{await Profiler.RecoverPending(root,game);throw new Exception("concurrent recovery accepted");}
+            catch(IOException){}
+            Check(File.Exists(journal)&&store.Load(game.Id)?.GameId==game.Id,"active job files preserved");
+            child.Kill();await child.WaitForExitAsync();
+            try{await Profiler.RecoverPending(root,game);throw new Exception("corrupt journal unexpectedly valid");}
+            catch(InvalidDataException){}
+            Check(!File.Exists(journal)&&File.Exists(journal+".invalid"),"crashed-job lease released and recovery quarantined journal");
+            Check(store.Load(game.Id)?.GameId==game.Id,"active profile retained after job crash");
+            if(OperatingSystem.IsLinux())
+            {
+                string lease=Path.Combine(root,game.Id+".profile-job.lock");
+                string sentinel=Path.Combine(root,"outside-lease.txt");
+                File.WriteAllText(sentinel,"preserve");
+                File.Delete(lease);File.CreateSymbolicLink(lease,sentinel);
+                try{await new Profiler(root,game,"",_=>{},()=>rejected).Run(default);throw new Exception("linked lease accepted");}
+                catch(IOException){}
+                Check(File.ReadAllText(sentinel)=="preserve"&&!rejected.Started,"linked lease rejected without touching target");
+                File.Delete(lease);
+            }
+            Console.WriteLine("PASS actual cross-process profiling lease excludes duplicate job, deletion and recovery; crash releases lease");
+        }
+        finally{if(!child.HasExited){child.Kill();await child.WaitForExitAsync();}}
+    }
+
+    private static async Task ManualProfileChangeInvalidatesCandidate(string root)
+    {
+        var game=MakeGame(Path.Combine(root,"game"));var store=new ProfileStore(root);
+        var original=SpatialProfile.Universal with {GameId=game.Id,Build=game.Build};
+        store.Save(game.Id,original);await AddObservation(root,game);
+        var replacement=original with {Strength=.42};
+        var worker=new FakeWorker(Plan(),Edit(voice:1),"{\"action\":\"activate\"}");
+        worker.BeforeAnswer=answer=>
+        {
+            if(answer.Contains("\"activate\""))new ProfileStore(root).Save(game.Id,replacement);
+        };
+        try{await new Profiler(root,game,"",_=>{},()=>worker).Run(default);throw new Exception("stale candidate activated");}
+        catch(IOException e){Check(e.Message.Contains("Active profile changed"),"stale candidate rejected after concurrent explicit save");}
+        Check(worker.Disposed&&store.Load(game.Id)?.Strength==.42&&!File.Exists(Path.Combine(root,game.Id+".commit")),
+            "manual profile retained, no stale journal written");
+        await using var cache=new Observations(Path.Combine(root,"cache"),game);
+        Check(cache.Read().Count==1,"candidate rejection retained exact observation");
+        Console.WriteLine("PASS concurrent explicit profile save invalidates candidate and retains observations");
+    }
+
+    private static async Task ManualProfileChangeAfterCommit(string root)
+    {
+        var game=MakeGame(Path.Combine(root,"game"));var store=new ProfileStore(root);
+        var original=SpatialProfile.Universal with {GameId=game.Id,Build=game.Build};
+        store.Save(game.Id,original);await AddObservation(root,game);
+        var worker=new FakeWorker(Plan(),Edit(voice:1),"{\"action\":\"activate\"}");
+        try
+        {
+            await new Profiler(root,game,"",message=>
+            {
+                if(message.StartsWith("Profile committed;",StringComparison.Ordinal))
+                    new ProfileStore(root).Save(game.Id,original with {Strength=.43});
+            },()=>worker).Run(default);
+            throw new Exception("overwritten candidate incorrectly reported activation");
+        }
+        catch(IOException e){Check(e.Message.Contains("before finalization"),"concurrent explicit save detected after commit");}
+        Check(worker.Disposed&&store.Load(game.Id)?.Strength==.43&&!File.Exists(Path.Combine(root,game.Id+".commit"))&&
+            !File.Exists(Path.Combine(root,game.Id+".knowledge")),"newer profile retained without stale learning");
+        await using var cache=new Observations(Path.Combine(root,"cache"),game);
+        Check(cache.Read().Count==1,"overwritten candidate retained observation");
+        Console.WriteLine("PASS post-commit manual save invalidates finalization and success claim");
     }
 
     private static void ProcessDetection(string root)
