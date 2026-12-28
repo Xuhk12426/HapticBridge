@@ -1151,7 +1151,7 @@ public final class MainActivity extends androidx.activity.ComponentActivity impl
         studio.calibrationPhase.setValue(0);
         studio.calibrationStatus.setText("Each trial plays one brief pulse or silence. Rate what you actually feel.");
         studio.calibrationProgress.setText("");
-        studio.calibrationSummary.setText("");
+        studio.calibrationSummary.setText(CalibrationStorage.savedSummary(this,key));
         studio.calibrationOpen.setChecked(true);
         studio.calibrationSaved.setChecked(CalibrationStorage.load(this,key)!=null);
     }
@@ -1195,9 +1195,13 @@ public final class MainActivity extends androidx.activity.ComponentActivity impl
                 int threshold=result.threshold(side,i);
                 b.append(frequencies[i]).append(" Hz ").append(result.curve.gain(side,i)).append("% output");
                 b.append(threshold<0?" (unresolved)":" (felt at "+threshold+"% test)");
+                PerceptualCalibration.Location where=result.perceivedLocation(side,i);
+                if(where!=PerceptualCalibration.Location.UNSURE)b.append(" · ").append(where.label);
             }
             b.append("\n");
         }
+        b.append("Location checks: ").append(result.locationMatches).append("/").append(result.locationConfirmed)
+            .append(" matched · ").append(result.locationUncertain).append(" uncertain\n");
         return b.toString();
     }
 
@@ -1286,9 +1290,9 @@ public final class MainActivity extends androidx.activity.ComponentActivity impl
         }
     }
 
-    void answerCalibration(int strength,PerceptualCalibration.Grip felt,PerceptualCalibration.Confidence confidence){
+    void answerCalibration(int strength,PerceptualCalibration.Location felt,PerceptualCalibration.Confidence confidence,PerceptualCalibration.Confidence locationConfidence){
         if(studio.calibrationPhase.getValue()!=3||calibration==null||calibrationTrial==null)return;
-        try{calibration.answer(calibrationTrial.id,strength,felt,confidence);}
+        try{calibration.answer(calibrationTrial.id,strength,felt,confidence,locationConfidence);}
         catch(RuntimeException invalid){studio.calibrationStatus.setText("Choose a consistent answer before continuing.");return;}
         nextCalibrationTrial();render();
     }

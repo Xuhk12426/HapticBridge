@@ -14,6 +14,52 @@ public final class PerceptualCalibration {
     public static final int TRIAL_LIMIT = 40;
     private static final int[] BASE_LEVELS = {20, 40, 65};
     public enum Grip { LEFT, RIGHT, BOTH, NONE, UNSURE }
+    /** Perceived location on a schematic, not a separately controllable actuator. */
+    public enum Location {
+        LEFT_SHOULDER(Grip.LEFT,"Left shoulder",.12f,.10f),
+        LEFT_STICK(Grip.LEFT,"Left stick",.12f,.31f),
+        LEFT_DPAD(Grip.LEFT,"Left D-pad center",.12f,.58f),
+        DPAD_UP(Grip.LEFT,"D-pad up",.12f,.51f),
+        DPAD_DOWN(Grip.LEFT,"D-pad down",.12f,.65f),
+        DPAD_LEFT(Grip.LEFT,"D-pad left",.09f,.58f),
+        DPAD_RIGHT(Grip.LEFT,"D-pad right",.15f,.58f),
+        LEFT_INNER(Grip.LEFT,"Left inner edge",.225f,.45f),
+        LEFT_MENU(Grip.LEFT,"Left buttons",.20f,.77f),
+        LEFT_UPPER_GRIP(Grip.LEFT,"Left upper grip",.045f,.37f),
+        LEFT_GRIP(Grip.LEFT,"Left lower grip",.075f,.87f),
+        RIGHT_SHOULDER(Grip.RIGHT,"Right shoulder",.88f,.10f),
+        BUTTON_Y(Grip.RIGHT,"Y button",.88f,.22f),
+        BUTTON_X(Grip.RIGHT,"X button",.835f,.32f),
+        BUTTON_B(Grip.RIGHT,"B button",.925f,.32f),
+        BUTTON_A(Grip.RIGHT,"A button",.88f,.42f),
+        RIGHT_STICK(Grip.RIGHT,"Right stick",.88f,.60f),
+        RIGHT_MENU(Grip.RIGHT,"Right buttons",.80f,.77f),
+        RIGHT_UPPER_GRIP(Grip.RIGHT,"Right upper grip",.955f,.42f),
+        RIGHT_INNER(Grip.RIGHT,"Right inner edge",.775f,.45f),
+        RIGHT_GRIP(Grip.RIGHT,"Right lower grip",.925f,.87f),
+        CENTER(Grip.UNSURE,"Phone / center",.50f,.50f),
+        BOTH(Grip.BOTH,"Both sides",.50f,.88f),
+        UNSURE(Grip.UNSURE,"Not sure where",.50f,.50f),
+        NONE(Grip.NONE,"Not felt",.50f,.50f);
+        public final Grip grip; public final String label; public final float x,y;
+        Location(Grip grip,String label,float x,float y){this.grip=grip;this.label=label;this.x=x;this.y=y;}
+        public static Location forGrip(Grip g){
+            if(g==null)return null;
+            switch(g){case LEFT:return LEFT_GRIP;case RIGHT:return RIGHT_GRIP;case BOTH:return BOTH;case NONE:return NONE;default:return UNSURE;}
+        }
+        public static Location at(float x,float y){
+            if(!Float.isFinite(x)||!Float.isFinite(y)||x<0||x>1||y<0||y>1)return UNSURE;
+            if(x>.25f&&x<.75f)return CENTER;
+            Grip side=x<=.25f?Grip.LEFT:Grip.RIGHT;
+            Location best=forGrip(side);double distance=Double.POSITIVE_INFINITY;
+            for(Location z:values())if(z.grip==side){
+                // The schematic is roughly 2.5 times wider than tall.
+                double dx=(x-z.x)*2.5,dy=y-z.y,d=dx*dx+dy*dy;
+                if(d<distance){distance=d;best=z;}
+            }
+            return best;
+        }
+    }
     public enum Confidence {
         UNCERTAIN(.25), SOMEWHAT(.65), CERTAIN(1);
         final double weight;
@@ -44,9 +90,9 @@ public final class PerceptualCalibration {
         }
     }
     static final class Response {
-        final Trial trial; final int strength; final Grip felt; final Confidence confidence;
-        Response(Trial trial,int strength,Grip felt,Confidence confidence){
-            this.trial=trial;this.strength=strength;this.felt=felt;this.confidence=confidence;
+        final Trial trial; final int strength; final Grip felt; final Location location; final Confidence confidence,locationConfidence;
+        Response(Trial trial,int strength,Location location,Confidence confidence,Confidence locationConfidence){
+            this.trial=trial;this.strength=strength;this.location=location;this.felt=location.grip;this.confidence=confidence;this.locationConfidence=locationConfidence;
         }
     }
     public static final class Result {
@@ -54,14 +100,19 @@ public final class PerceptualCalibration {
         public final String message;
         public final CalibrationCurve curve;
         public final int confident, catchConflicts, repeatConflicts, directionConflicts;
+        public final int locationMatches, locationConfirmed, locationUncertain;
         private final int[] thresholds;
-        Result(boolean usable,String message,CalibrationCurve curve,int confident,int catches,int repeats,int direction,int[] thresholds){
+        private final Location[] perceivedLocations;
+        Result(boolean usable,String message,CalibrationCurve curve,int confident,int catches,int repeats,int direction,int[] thresholds,int locations,int confirmed,int uncertain,Location[] perceivedLocations){
             this.usable=usable;this.message=message;this.curve=curve;this.confident=confident;
             catchConflicts=catches;repeatConflicts=repeats;directionConflicts=direction;
             this.thresholds=thresholds.clone();
+            this.perceivedLocations=perceivedLocations.clone();
+            locationMatches=locations;locationConfirmed=confirmed;locationUncertain=uncertain;
         }
         /** Lowest *reported* detected level. -1 means unresolved, not absence of response. */
         public int threshold(int side,int band){return thresholds[side*3+band];}
+        public Location perceivedLocation(int side,int band){return perceivedLocations[side*3+band];}
     }
     public static final class Session {
         private final Random rng;
@@ -110,14 +161,23 @@ public final class PerceptualCalibration {
         }
         /** Re-playing an already-issued trial does not submit a new answer. */
         public void answer(int id,int strength,Grip felt,Confidence confidence){
+            answer(id,strength,Location.forGrip(felt),confidence,confidence);
+        }
+        /** Strength and location are independently rated. A vague location
+         * does not turn a confident intensity response into a false negative. */
+        public void answer(int id,int strength,Grip felt,Confidence confidence,Confidence locationConfidence){
+            answer(id,strength,Location.forGrip(felt),confidence,locationConfidence);
+        }
+        public void answer(int id,int strength,Location location,Confidence confidence,Confidence locationConfidence){
+            Grip felt=location==null?null:location.grip;
             if(state!=State.ACTIVE||current==null||id!=current.id)throw new IllegalStateException("No matching unanswered pulse.");
-            if(strength<0||strength>4||felt==null||confidence==null||
+            if(strength<0||strength>4||felt==null||confidence==null||locationConfidence==null||
                 (strength==0&&felt!=Grip.NONE)||(strength>0&&felt==Grip.NONE))
                 throw new IllegalArgumentException("Invalid feedback.");
-            Response n=new Response(current,strength,felt,confidence);
+            Response n=new Response(current,strength,location,confidence,locationConfidence);
             if(current.silent()&&strength>0){catchConflicts++;catchWeight+=confidence.weight;}
-            if(!current.silent()&&strength>0&&felt!=Grip.UNSURE&&felt!=current.grip){
-                directionConflicts++;directionWeight+=confidence.weight;
+            if(!current.silent()&&strength>0&&felt!=Grip.UNSURE&&felt!=current.grip&&locationConfidence!=Confidence.UNCERTAIN){
+                directionConflicts++;directionWeight+=locationConfidence.weight;
             }
             // Detection disagreement or large rating changes on exact repeat
             // are evidence of inconsistency, not proof of malicious intent.
@@ -133,22 +193,43 @@ public final class PerceptualCalibration {
         }
 
         public Result result(){
-            int confident=0;double confidenceEvidence=0;
-            for(Response r:responses){if(r.confidence==Confidence.CERTAIN)confident++;confidenceEvidence+=r.confidence.weight;}
+            int confident=0,locations=0,confirmed=0,uncertain=0;double confidenceEvidence=0;
+            for(Response r:responses){
+                if(r.confidence==Confidence.CERTAIN)confident++;
+                confidenceEvidence+=r.confidence.weight;
+                if(!r.trial.silent()&&r.strength>0){
+                    if(r.location==Location.UNSURE||r.locationConfidence==Confidence.UNCERTAIN)uncertain++;
+                    else {confirmed++;if(r.felt==r.trial.grip)locations++;}
+                }
+            }
             int[] thresholds=new int[6];Arrays.fill(thresholds,-1);
+            Location[] perceived=new Location[6];Arrays.fill(perceived,Location.UNSURE);
+            double[][] localization=new double[6][Location.values().length];
             double[][] sums=new double[6][2], weights=new double[6][2];
             for(int i=0;i<6;i++){
                 int side=i/3,frequency=FREQUENCIES[i%3];Grip grip=side==0?Grip.LEFT:Grip.RIGHT;
                 for(Response r:responses){
                     if(r.trial.frequency!=frequency||r.trial.grip!=grip||r.confidence==Confidence.UNCERTAIN)continue;
-                    if(r.strength>0&&(r.felt==grip||r.felt==Grip.UNSURE)){
+                    boolean locationCompatible=r.felt==grip||r.felt==Grip.UNSURE||r.locationConfidence==Confidence.UNCERTAIN;
+                    if(r.strength>0&&r.locationConfidence!=Confidence.UNCERTAIN&&r.location!=Location.UNSURE)
+                        localization[i][r.location.ordinal()]+=r.locationConfidence.weight;
+
+                    if(r.strength>0&&locationCompatible){
                         thresholds[i]=thresholds[i]<0?r.trial.level:Math.min(thresholds[i],r.trial.level);
                     }
                     int a=r.trial.level==40?0:r.trial.level==65?1:-1;
-                    if(a>=0&&(r.felt==grip||r.felt==Grip.UNSURE||r.felt==Grip.NONE)){
+                    if(a>=0&&(locationCompatible||r.felt==Grip.NONE)){
                         sums[i][a]+=r.strength*r.confidence.weight;weights[i][a]+=r.confidence.weight;
                     }
                 }
+            }
+            for(int i=0;i<6;i++){
+                double best=0,second=0; Location winner=Location.UNSURE;
+                for(Location z:Location.values()){
+                    double w=localization[i][z.ordinal()];
+                    if(w>best){second=best;best=w;winner=z;}else second=Math.max(second,w);
+                }
+                if(best>=1&&best>second+.24)perceived[i]=winner;
             }
             int[] gains={100,100,100,100,100,100};
             double[][] ratings=new double[6][2];
@@ -171,11 +252,11 @@ public final class PerceptualCalibration {
                 double delta=Math.min(ratings[i][0]-reference[0],ratings[i][1]-reference[1]);
                 gains[i]=100-(int)Math.round(Math.min(20,Math.max(0,delta)*8));
             }
-            String message=state==State.UNRELIABLE?"Feedback was inconsistent. Pause and retry; no changes saved.":
+            String message=state==State.UNRELIABLE?(directionWeight>=3.5?"Reported locations repeatedly disagreed with the test channel. Check the selected controller route and retry; no changes saved.":"Feedback was inconsistent. Pause and retry; no changes saved."):
                 state!=State.COMPLETE?"Finish the remaining trials.":
                 !usable?"Not enough consistent, confident evidence. Defaults retained; retry when ready.":
                 "Reliable relative-strength evidence for "+cells+" of 6 grip/band regions. Unresolved regions remain unchanged.";
-            return new Result(usable,message,new CalibrationCurve(gains),confident,catchConflicts,repeatConflicts,directionConflicts,thresholds);
+            return new Result(usable,message,new CalibrationCurve(gains),confident,catchConflicts,repeatConflicts,directionConflicts,thresholds,locations,confirmed,uncertain,perceived);
         }
     }
 }

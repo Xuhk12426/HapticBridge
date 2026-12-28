@@ -23,12 +23,12 @@ import kotlinx.coroutines.delay
 
 @Composable internal fun CompanionScreen.HapticsPage() {
     Heading("Controller")
-    val drawing = remember { LocalControllerDrawing(main) }
-    val ink = MaterialTheme.colorScheme.primary
+    val drawing = remember { KishiControllerDrawing(main) }
+    val palette = MaterialTheme.colorScheme
     AndroidView(
         factory = { drawing },
         modifier = Modifier.fillMaxWidth().height(if (LocalConfiguration.current.screenHeightDp < 480) 108.dp else 144.dp),
-        update = { it.accent(ink.toArgb()) })
+        update = { it.colors(palette.surfaceVariant.toArgb(),palette.surfaceContainerHighest.toArgb(),palette.onSurface.toArgb(),palette.primary.toArgb(),palette.surfaceContainerLowest.toArgb()) })
     LaunchedEffect(drawing) {
         while (true) {
             drawing.display(main.reports().physicalState())

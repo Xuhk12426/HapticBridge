@@ -107,6 +107,53 @@ public final class SpatialProviderAudit {
             if(name.endsWith("right"))play("quiet-"+name,FirmwareNativePreview.prepare(source,10,config));
         }
     }
+    /** Independent packet inspection of a bounded calibration through each provider.
+     * This verifies digital effect changes, not measured force. */
+    static void calibrationProfiles() {
+        short[] pcm=new short[4000*2];
+        for(int i=0;i<4000;i++){
+            short sample=(short)Math.round(18000*Math.sin(2*Math.PI*140*i/4000));
+            pcm[i*2]=sample;pcm[i*2+1]=sample;
+        }
+        PcmClip original=FirmwareNativePreview.prepare(new LocalHapticSource(pcm,4000),100,null);
+        PcmClip adjusted=original.atCalibration(new CalibrationCurve(new int[]{80,80,80,100,100,100}));
+        for(SensaHdProtocol.Route route:SensaHdProtocol.Route.values()){
+            SensaHdCapabilities caps=SensaHdCapabilities.forApprovedRoute(route);
+            for(boolean universal:new boolean[]{false,true}){
+                Metrics base=calibrationSensa(original,caps,universal), after=calibrationSensa(adjusted,caps,universal);
+                String name=(universal?"G-":"F-")+route.name();
+                require(base.peakL>0&&base.peakR>0&&after.peakL>0,name+" lost test signal");
+                require(after.peakL<=base.peakL&&after.peakR==base.peakR,name+" incorrect grip adjustment");
+                System.out.printf(Locale.ROOT,"%s calibration digital peaks %d/%d -> %d/%d%n", name,base.peakL,base.peakR,after.peakL,after.peakR);
+            }
+        }
+        Metrics e0=new Metrics(),e1=new Metrics();
+        PcmPlayback.Result before=PcmPlayback.play(original,PcmPlayback.PACKETS_PER_SECOND,new Clock(),
+            packet->{pcmReport(packet,e0);return packet.length;},new PcmPlayback.Stop());
+        PcmPlayback.Result after=PcmPlayback.play(adjusted,PcmPlayback.PACKETS_PER_SECOND,new Clock(),
+            packet->{pcmReport(packet,e1);return packet.length;},new PcmPlayback.Stop());
+        require(before.error==null&&after.error==null&&e1.peakL<e0.peakL&&e1.peakR==e0.peakR,"E calibrated packet routing");
+        System.out.printf(Locale.ROOT,"E calibration digital peaks %d/%d -> %d/%d%n",e0.peakL,e0.peakR,e1.peakL,e1.peakR);
+        for(SensaPreviewTarget target:SensaPreviewTarget.values()){
+            Metrics a=new Metrics(),b=new Metrics();
+            PcmPlayback.Result ar=SensaPcmPreviewPlayback.play(target,original,null,new Clock(),packet->{pcmReport(packet,a);return packet.length;},new PcmPlayback.Stop(),(n,x,y)->{});
+            PcmPlayback.Result br=SensaPcmPreviewPlayback.play(target,adjusted,null,new Clock(),packet->{pcmReport(packet,b);return packet.length;},new PcmPlayback.Stop(),(n,x,y)->{});
+            require(ar.error==null&&br.error==null&&a.peakL>0&&b.peakL>0&&b.peakL<=a.peakL&&b.peakR==a.peakR,target+" calibrated preview routing");
+            System.out.printf(Locale.ROOT,"G-PCM-%s calibration digital peaks %d/%d -> %d/%d%n",target,a.peakL,a.peakR,b.peakL,b.peakR);
+        }
+    }
+    private static Metrics calibrationSensa(PcmClip clip,SensaHdCapabilities caps,boolean universal){
+        Metrics m=new Metrics();int pairs=caps.mode.pairs(),frames=(clip.pairCount()+pairs-1)/pairs;
+        SensaHdPlayback.Source slots=(out,n)->{
+            Arrays.fill(out,(short)0);int start=n*pairs*2;
+            if(start<clip.samples.length)System.arraycopy(clip.samples,start,out,0,Math.min(out.length,clip.samples.length-start));
+        };
+        PcmPlayback.Writer writer=packet->{if(packet.length==SensaHdProtocol.REPORT_BYTES)compact(packet,m);else extended(packet,m);return packet.length;};
+        PcmPlayback.Result result=universal?SensaHdPlayback.playUniversal(caps,slots,frames,new Clock(),writer,new PcmPlayback.Stop(),(n,a,b)->{}):
+            SensaHdPlayback.play(caps.mode,slots,frames,new Clock(),writer,new PcmPlayback.Stop(),(n,a,b)->{});
+        require(result.error==null&&m.maxBands<=caps.bands&&m.maxTransients<=caps.transients,"calibrated provider bounds");
+        return m;
+    }
     private static void play(String fixture,PcmClip decimated)throws Exception{
         Metrics e=new Metrics();
         PcmPlayback.Result er=PcmPlayback.play(decimated,PcmPlayback.PACKETS_PER_SECOND,new Clock(),

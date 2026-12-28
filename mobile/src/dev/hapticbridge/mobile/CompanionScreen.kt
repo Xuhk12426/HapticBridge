@@ -379,7 +379,8 @@ internal class CompanionScreen(val ui: Activity) {
         val finished = stages.take(4).count { it.done }
         @Composable fun Hero() {
             Column(horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(10.dp)) {
-                AndroidView(factory={LocalControllerDrawing(main).apply { accent(palette.primary.toArgb()) }},
+                AndroidView(factory={KishiControllerDrawing(main)},
+                    update={it.colors(palette.surfaceVariant.toArgb(),palette.surfaceContainerHighest.toArgb(),palette.onSurface.toArgb(),palette.primary.toArgb(),palette.surfaceContainerLowest.toArgb())},
                     modifier=Modifier.fillMaxWidth().height(if(wide) 90.dp else 126.dp))
                 Text(L("Starting your session"),style=MaterialTheme.typography.titleLarge,fontWeight=FontWeight.Bold)
                 val completion by animateFloatAsState(finished / 4f, tween(180), label = "Session readiness")

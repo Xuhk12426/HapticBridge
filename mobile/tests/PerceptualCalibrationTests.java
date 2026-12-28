@@ -8,8 +8,11 @@ public final class PerceptualCalibrationTests {
         reliableFit();
         rejectUnreliable();
         uncertainNoSave();
+        independentLocationConfidence();
+        mappedLocations();
         boundedPulse();
         filterSafetyAndParity();
+        SpatialProviderAudit.calibrationProfiles();
         System.out.println("Adaptive pulse scheduling, weighted feedback, negative controls, safe trims and live/finite calibration passed.");
     }
     private static void check(boolean b,String msg){if(!b)throw new AssertionError(msg);}
@@ -58,6 +61,47 @@ public final class PerceptualCalibrationTests {
         Session s=new Session(4);Trial t;
         while((t=s.next())!=null)s.answer(t.id,0,Grip.NONE,Confidence.CERTAIN);
         check(!s.result().usable,"no sensation must not invent a gain");
+    }
+    private static void independentLocationConfidence(){
+        Session unsure=new Session(38); Trial t;
+        while((t=unsure.next())!=null){
+            int rating=t.silent()||t.level<20?0:t.level<40?1:t.level<65?2:3;
+            if(t.grip==Grip.LEFT&&t.frequency==140&&rating>=2)rating++;
+            Grip felt=rating==0?Grip.NONE:t.grip==Grip.LEFT?Grip.RIGHT:Grip.LEFT;
+            unsure.answer(t.id,rating,felt,Confidence.CERTAIN,Confidence.UNCERTAIN);
+        }
+        Result r=unsure.result();
+        check(r.usable&&r.curve.gain(0,1)<100,"uncertain location must not erase confident strength evidence");
+        check(r.locationConfirmed==0&&r.locationUncertain>0&&r.directionConflicts==0,"uncertain location counted as verified or contradictory");
+        Session cross=new Session(39);
+        while((t=cross.next())!=null){
+            int rating=t.silent()?0:2;
+            cross.answer(t.id,rating,rating==0?Grip.NONE:t.grip==Grip.LEFT?Grip.RIGHT:Grip.LEFT,
+                Confidence.UNCERTAIN,Confidence.CERTAIN);
+        }
+        check(cross.state()==State.UNRELIABLE&&!cross.result().usable,"confident wrong locations must pause even when intensity unclear");
+        Result matched=run(19,Confidence.CERTAIN);
+        check(matched.locationConfirmed>0&&matched.locationMatches==matched.locationConfirmed,"location count mismatch");
+    }
+    private static void mappedLocations(){
+        for(Location location:Location.values()){
+            if(location==Location.NONE||location==Location.UNSURE||location==Location.BOTH)continue;
+            check(Location.at(location.x,location.y)==location,"drawing point maps to wrong location "+location);
+        }
+        check(Location.at(Float.NaN,0)==Location.UNSURE&&Location.at(-1,1)==Location.UNSURE,"invalid location accepted");
+        Session s=new Session(19);Trial t;
+        while((t=s.next())!=null){
+            int rating=t.silent()||t.level<20?0:t.level<40?1:t.level<65?2:3;
+            Location felt=rating==0?Location.NONE:t.grip==Grip.LEFT?Location.LEFT_STICK:
+                t.grip==Grip.RIGHT?Location.BUTTON_Y:Location.BOTH;
+            s.answer(t.id,rating,felt,Confidence.CERTAIN,Confidence.CERTAIN);
+        }
+        Result r=s.result();
+        check(r.usable,"reliable mapped locations rejected");
+        for(int i=0;i<3;i++){
+            check(r.perceivedLocation(0,i)==Location.LEFT_STICK,"left location lost");
+            check(r.perceivedLocation(1,i)==Location.BUTTON_Y,"button location lost");
+        }
     }
     private static void boundedPulse(){
         Session s=new Session(5);Trial t;

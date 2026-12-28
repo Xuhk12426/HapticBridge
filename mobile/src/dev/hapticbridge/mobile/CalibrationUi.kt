@@ -1,6 +1,8 @@
 package dev.hapticbridge.mobile
 
 import androidx.compose.foundation.layout.*
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -40,6 +42,7 @@ import dev.kishilab.diagnostics.PerceptualCalibration
                         Hint("Responses calibrate the selected physical renderer, including wireless and spatial output. No automatic amplification.")
                         if(s.calibrationSaved.checked){
                             Hint("A saved calibration is available.")
+                            if(s.calibrationSummary.text.isNotBlank())Text(s.calibrationSummary.text,style=MaterialTheme.typography.bodySmall)
                             Action("Reset calibration",s.calibrationAvailable.checked,main::resetCalibration)
                         }
                         if(!s.calibrationAvailable.checked){
@@ -55,40 +58,38 @@ import dev.kishilab.diagnostics.PerceptualCalibration
                     }
                     3 -> {
                         var strength by remember(s.calibrationProgress.text){mutableIntStateOf(-1)}
-                        var direction by remember(s.calibrationProgress.text){mutableStateOf<PerceptualCalibration.Grip?>(null)}
+                        var direction by remember(s.calibrationProgress.text){mutableStateOf<PerceptualCalibration.Location?>(null)}
                         var confidence by remember(s.calibrationProgress.text){mutableStateOf<PerceptualCalibration.Confidence?>(null)}
+                        var locationConfidence by remember(s.calibrationProgress.text){mutableStateOf<PerceptualCalibration.Confidence?>(null)}
                         Heading("Perceived strength")
                         val labels=listOf("Not felt","Faint","Light","Medium","Strong")
                         FlowRow(horizontalArrangement=Arrangement.spacedBy(6.dp)){
                             labels.forEachIndexed { index,label ->
                                 FilterChip(selected=strength==index,onClick={
                                     strength=index
-                                    direction=if(index==0)PerceptualCalibration.Grip.NONE else null
+                                    direction=if(index==0)PerceptualCalibration.Location.NONE else null
+                                    locationConfidence=if(index==0)PerceptualCalibration.Confidence.UNCERTAIN else null
                                 },label={Text(L(label))})
                             }
                         }
+                        Heading("How certain are you about the strength?")
+                        ConfidenceChoices(confidence){confidence=it}
                         if(strength>0){
                             Heading("Where did you feel it?")
-                            FlowRow(horizontalArrangement=Arrangement.spacedBy(6.dp)){
-                                listOf(PerceptualCalibration.Grip.LEFT to "Left grip",
-                                    PerceptualCalibration.Grip.RIGHT to "Right grip",
-                                    PerceptualCalibration.Grip.BOTH to "Both grips",
-                                    PerceptualCalibration.Grip.UNSURE to "Unsure").forEach{(grip,label)->
-                                    FilterChip(selected=direction==grip,onClick={direction=grip},label={Text(L(label))})
-                                }
+                            Hint("Tap anywhere on the Kishi where the pulse felt strongest, including a button or stick. This records perception, not an extra actuator.")
+                            PerceivedLocation(direction){grip->
+                                direction=grip
+                                locationConfidence=if(grip==PerceptualCalibration.Location.UNSURE)
+                                    PerceptualCalibration.Confidence.UNCERTAIN else null
                             }
+                            if(direction!=null)Heading("How certain are you about the location?")
+                            if(direction==PerceptualCalibration.Location.UNSURE){
+                                Hint("Location will be recorded as uncertain.")
+                            } else if(direction!=null)ConfidenceChoices(locationConfidence){locationConfidence=it}
                         }
-                        Heading("How certain are you?")
-                        FlowRow(horizontalArrangement=Arrangement.spacedBy(6.dp)){
-                            listOf(PerceptualCalibration.Confidence.CERTAIN to "Certain",
-                                PerceptualCalibration.Confidence.SOMEWHAT to "Somewhat certain",
-                                PerceptualCalibration.Confidence.UNCERTAIN to "Uncertain").forEach{(c,label)->
-                                FilterChip(selected=confidence==c,onClick={confidence=c},label={Text(L(label))})
-                            }
-                        }
-                        val g=direction;val c=confidence
-                        Action("Record feedback",strength>=0&&g!=null&&c!=null){
-                            if(strength>=0&&g!=null&&c!=null)main.answerCalibration(strength,g,c)
+                        val g=direction;val c=confidence;val lc=locationConfidence
+                        Action("Record feedback",strength>=0&&g!=null&&c!=null&&lc!=null){
+                            if(strength>=0&&g!=null&&c!=null&&lc!=null)main.answerCalibration(strength,g,c,lc)
                         }
                     }
                     4 -> {
@@ -106,6 +107,58 @@ import dev.kishilab.diagnostics.PerceptualCalibration
                         Action("Use defaults for now",action=main::deferCalibration)
                     }
                 }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable private fun ConfidenceChoices(
+    selected: PerceptualCalibration.Confidence?,
+    choose: (PerceptualCalibration.Confidence) -> Unit
+) {
+    FlowRow(horizontalArrangement=Arrangement.spacedBy(6.dp)){
+        listOf(PerceptualCalibration.Confidence.CERTAIN to "Certain",
+            PerceptualCalibration.Confidence.SOMEWHAT to "Somewhat certain",
+            PerceptualCalibration.Confidence.UNCERTAIN to "Uncertain").forEach{(c,label)->
+            FilterChip(selected=selected==c,onClick={choose(c)},label={Text(L(label))})
+        }
+    }
+}
+
+/** Shared Kishi drawing. Exact touch point is displayed; labeled zones are
+ * retained for the calibration summary. Accessible list is always available. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable private fun PerceivedLocation(
+    selected: PerceptualCalibration.Location?,
+    choose: (PerceptualCalibration.Location)->Unit
+){
+    val colors=MaterialTheme.colorScheme
+    var listExpanded by remember { mutableStateOf(false) }
+    val callback by rememberUpdatedState(choose)
+    AndroidView(
+        factory={context->KishiControllerDrawing(context).apply { onLocation { callback(it) } }},
+        modifier=Modifier.fillMaxWidth().aspectRatio(2.5f),
+        update={
+            it.colors(colors.surfaceVariant.toArgb(),colors.surfaceContainerHighest.toArgb(),
+                colors.onSurface.toArgb(),colors.primary.toArgb(),colors.surfaceContainerLowest.toArgb())
+            it.selectLocation(selected)
+        })
+    if(selected!=null&&selected!=PerceptualCalibration.Location.NONE)
+        Text(L(selected.label),style=MaterialTheme.typography.bodyMedium,color=colors.primary)
+    FlowRow(horizontalArrangement=Arrangement.spacedBy(6.dp)){
+        FilterChip(selected=selected==PerceptualCalibration.Location.BOTH,
+            onClick={choose(PerceptualCalibration.Location.BOTH)},label={Text(L("Both sides"))})
+        FilterChip(selected=selected==PerceptualCalibration.Location.UNSURE,
+            onClick={choose(PerceptualCalibration.Location.UNSURE)},label={Text(L("Uncertain — skip location"))})
+        FilterChip(selected=listExpanded,onClick={listExpanded=!listExpanded},label={Text(L("Choose location from list"))})
+    }
+    if(listExpanded){
+        FlowRow(horizontalArrangement=Arrangement.spacedBy(6.dp)){
+            PerceptualCalibration.Location.values().filter{
+                it!=PerceptualCalibration.Location.BOTH&&it!=PerceptualCalibration.Location.NONE&&it!=PerceptualCalibration.Location.UNSURE
+            }.forEach { location ->
+                FilterChip(selected=selected==location,onClick={choose(location)},label={Text(L(location.label))})
             }
         }
     }

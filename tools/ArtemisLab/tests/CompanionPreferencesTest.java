@@ -89,6 +89,62 @@ public class CompanionPreferencesTest {
         }
     }
 
+    @Test public void calibratedPerceptionPersistsPerControllerProfile() {
+        Activity activity=Robolectric.buildActivity(Activity.class).setup().get();
+        dev.kishilab.diagnostics.PerceptualCalibration.Session session=new dev.kishilab.diagnostics.PerceptualCalibration.Session(19);
+        dev.kishilab.diagnostics.PerceptualCalibration.Trial trial;
+        while((trial=session.next())!=null){
+            int rating=trial.silent()||trial.level<20?0:trial.level<40?1:trial.level<65?2:3;
+            dev.kishilab.diagnostics.PerceptualCalibration.Location location=rating==0?
+                dev.kishilab.diagnostics.PerceptualCalibration.Location.NONE:
+                trial.grip==dev.kishilab.diagnostics.PerceptualCalibration.Grip.LEFT?
+                dev.kishilab.diagnostics.PerceptualCalibration.Location.LEFT_STICK:
+                trial.grip==dev.kishilab.diagnostics.PerceptualCalibration.Grip.RIGHT?
+                dev.kishilab.diagnostics.PerceptualCalibration.Location.BUTTON_A:
+                dev.kishilab.diagnostics.PerceptualCalibration.Location.BOTH;
+            session.answer(trial.id,rating,location,dev.kishilab.diagnostics.PerceptualCalibration.Confidence.CERTAIN,
+                dev.kishilab.diagnostics.PerceptualCalibration.Confidence.CERTAIN);
+        }
+        String profileE=CalibrationStorage.identityKey(0x1532,7,"1","E",":1:100","device");
+        String profileG=CalibrationStorage.identityKey(0x1532,7,"1","G:preview:V2",":1:100","device");
+        assertEquals(true,CalibrationStorage.save(activity,profileE,session.result()));
+        assertEquals(null,CalibrationStorage.load(activity,profileG));
+        assertEquals(true,CalibrationStorage.savedSummary(activity,profileE).contains("A button"));
+        assertEquals(true,CalibrationStorage.savedSummary(activity,profileE).contains("Left stick"));
+        assertEquals(true,CalibrationStorage.save(activity,profileG,session.result()));
+        CalibrationStorage.clear(activity,profileE);
+        assertEquals(null,CalibrationStorage.load(activity,profileE));
+        assertEquals(true,CalibrationStorage.load(activity,profileG)!=null);
+        CalibrationStorage.clear(activity,profileG);
+    }
+
+    @Test @org.robolectric.annotation.GraphicsMode(org.robolectric.annotation.GraphicsMode.Mode.NATIVE)
+    public void kishiSchematicDrawsAndMarksActualLocation() throws Exception {
+        Activity activity=Robolectric.buildActivity(Activity.class).setup().get();
+        KishiControllerDrawing drawing=new KishiControllerDrawing(activity);
+        drawing.measure(android.view.View.MeasureSpec.makeMeasureSpec(1000,android.view.View.MeasureSpec.EXACTLY),
+            android.view.View.MeasureSpec.makeMeasureSpec(400,android.view.View.MeasureSpec.EXACTLY));
+        drawing.layout(0,0,1000,400);
+        final java.util.concurrent.atomic.AtomicReference<dev.kishilab.diagnostics.PerceptualCalibration.Location> selected=new java.util.concurrent.atomic.AtomicReference<>();
+        drawing.onLocation(selected::set);
+        android.graphics.Bitmap bitmap=android.graphics.Bitmap.createBitmap(1000,400,android.graphics.Bitmap.Config.ARGB_8888);
+        drawing.draw(new android.graphics.Canvas(bitmap));
+        // Same native geometry used in the Android popup; centered 96% scale.
+        float x=20+.88f*960,y=8+.42f*384;
+        android.view.MotionEvent down=android.view.MotionEvent.obtain(0,0,android.view.MotionEvent.ACTION_DOWN,x,y,0);
+        android.view.MotionEvent up=android.view.MotionEvent.obtain(0,10,android.view.MotionEvent.ACTION_UP,x,y,0);
+        try{assertEquals(true,drawing.onTouchEvent(down));assertEquals(true,drawing.onTouchEvent(up));}
+        finally{down.recycle();up.recycle();}
+        assertEquals(dev.kishilab.diagnostics.PerceptualCalibration.Location.BUTTON_A,selected.get());
+        drawing.draw(new android.graphics.Canvas(bitmap));
+        assertEquals(0xff83b5fc,bitmap.getPixel(Math.round(x),Math.round(y)));
+        String capture=System.getenv("HB_CALIBRATION_CAPTURE");
+        if(capture!=null&&!capture.isEmpty())try(java.io.OutputStream out=new java.io.FileOutputStream(capture)){
+            assertEquals(true,bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG,100,out));
+        }
+        bitmap.recycle();
+    }
+
     @Test public void migrationRemovesOnlyTheObsoleteComparisonSetting() {
         Activity activity = Robolectric.buildActivity(Activity.class).setup().get();
         SharedPreferences prefs = activity.getSharedPreferences("appearance_and_features", Context.MODE_PRIVATE);
