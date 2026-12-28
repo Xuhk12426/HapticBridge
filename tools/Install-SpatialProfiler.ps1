@@ -1,0 +1,48 @@
+[CmdletBinding()]
+param([switch]$Vulkan,[switch]$Remove)
+$ErrorActionPreference = 'Stop'
+$homePath = Join-Path $env:LOCALAPPDATA 'HapticBridge\SpatialPrototype'
+$dest = Join-Path $homePath 'profiler'
+$stage = "$dest.install"
+$old = "$dest.previous"
+function Clear-Package([string]$dir) {
+    if (Test-Path -LiteralPath $dir) {
+        if ((Get-Item -LiteralPath $dir).Attributes -band [IO.FileAttributes]::ReparsePoint) {throw 'Linked directory'}
+        Remove-Item -LiteralPath $dir -Recurse
+    }
+}
+if (!(Test-Path $dest) -and (Test-Path $old)) {Move-Item $old $dest}
+Clear-Package $stage
+Clear-Package $old
+if ($Remove) {Clear-Package $dest; return}
+if ([IO.DriveInfo]::new([IO.Path]::GetPathRoot($dest)).AvailableFreeSpace -lt 10GB) {throw 'Allow 10 GiB free for download and update.'}
+$variant='cpu'
+$hash='6ddc1b22f4d41c191097cb1474e6ccc64d76f006c2b178cb04c61e64cddc103f'
+if ($Vulkan) {$variant='vulkan'; $hash='77549767d85ad0fa04d8c5823394baad7b24ee032e2f444b065c65d51e125a07'}
+New-Item -ItemType Directory -Path $stage -Force | Out-Null
+try {
+    function Get-PinnedFile($url,$file,$expected) {
+        Invoke-WebRequest -UseBasicParsing -Uri $url -OutFile $file
+        if ((Get-FileHash $file).Hash -ne $expected) {throw "Hash mismatch for $file"}
+    }
+    Get-PinnedFile "https://github.com/ggml-org/llama.cpp/releases/download/b13368/llama-b13368-bin-win-$variant-x64.zip" "$stage\engine.zip" $hash
+    Expand-Archive "$stage\engine.zip" "$stage\runtime"
+    $server = Get-ChildItem "$stage\runtime" -Recurse -Filter llama-server.exe | Select-Object -First 1
+    if (!$server) {throw 'Missing server'}
+    $manifest=@{}
+    Get-ChildItem $server.DirectoryName -File | Where-Object {$_.Name -eq 'llama-server.exe' -or $_.Extension -eq '.dll'} | ForEach-Object {
+        Copy-Item $_.FullName $stage
+        $manifest[$_.Name]=(Get-FileHash $_.FullName).Hash
+    }
+    $manifest | ConvertTo-Json | Set-Content "$stage\engine.json" -Encoding Ascii
+    Clear-Package "$stage\runtime"
+    Remove-Item "$stage\engine.zip"
+    $model='Qwen3.5-4B-Q4_K_M.gguf'
+    Get-PinnedFile "https://huggingface.co/unsloth/Qwen3.5-4B-GGUF/resolve/main/$model" "$stage\$model" '00fe7986ff5f6b463e62455821146049db6f9313603938a70800d1fb69ef11a4'
+    if (Test-Path $dest) {Move-Item $dest $old}
+    Move-Item $stage $dest
+    Clear-Package $old
+} finally {
+    if (!(Test-Path $dest) -and (Test-Path $old)) {Move-Item $old $dest}
+    Clear-Package $stage
+}

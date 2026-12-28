@@ -11,6 +11,8 @@ public sealed record Voice(Texture Match, double Gain, double Width, double Carr
 public sealed record SpatialProfile(int Version, double Strength, Voice[] Voices)
 {
     public ProgramGraph? Graph { get; init; }
+    public string? Build {get;init;}
+    public string? GameId {get;init;}
     public static SpatialProfile Universal => Default with { Version=2, Graph=ProgramGraph.Universal };
     public static SpatialProfile Default => new(1, .35, [
         new(Texture.Impact, 1, 1, 125), new(Texture.Sustained, .35, .85, 68)]);
@@ -37,6 +39,7 @@ public sealed record SpatialProfile(int Version, double Strength, Voice[] Voices
             Voices.Any(v => v is null || !Enum.IsDefined(v.Match) || v.Match == Texture.Silence ||
                 !Within(v.Gain, 1) || !Within(v.Width, 1) || !Within(v.CarrierHz, 220) || v.CarrierHz < 35))
             throw new InvalidDataException("Invalid spatial profile");
+        if (Build is {Length:>128} || GameId is {Length:>80})throw new InvalidDataException("Invalid identity");
         Graph?.Check(Voices.Length);
     }
 }

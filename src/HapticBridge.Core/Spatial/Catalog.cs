@@ -1,0 +1,173 @@
+using System.Diagnostics;
+using System.Runtime.InteropServices;
+using System.Text.Json;
+
+namespace HapticBridge.Core.Spatial;
+
+public static class Files
+{
+    public static void Save<T>(string path,T value)
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        string temp=path+".pending";
+        using(var f=new FileStream(temp,FileMode.Create,FileAccess.Write,FileShare.None))
+        {
+            JsonSerializer.Serialize(f,value,SpatialProfile.Options);
+            f.Flush(true);
+        }
+        File.Move(temp,path,true);
+    }
+    public static T? Load<T>(string path)
+    {
+        if(!File.Exists(path))return default;
+        if(new FileInfo(path) is not {Length:<=1048576,LinkTarget:null})throw new InvalidDataException("Invalid workspace file");
+        return JsonSerializer.Deserialize<T>(File.ReadAllBytes(path),SpatialProfile.Options);
+    }
+    public static string PlainDirectory(string path)
+    {
+        var root=new DirectoryInfo(path);
+        for(var p=root;p!=null;p=p.Parent)
+            if(!p.Exists || p.Attributes.HasFlag(FileAttributes.ReparsePoint))throw new IOException("Missing or linked game folder");
+        return root.FullName;
+    }
+}
+
+public sealed class Catalog(string root)
+{
+    private string ManualPath => Path.Combine(root,"library.paths");
+    public IEnumerable<Game> Manual()
+    {
+        foreach(string path in Files.Load<string[]>(ManualPath)??[])
+        {
+            Game game;
+            try{game=Game.Manual(path);}catch(Exception e) when(e is IOException or InvalidDataException or UnauthorizedAccessException){continue;}
+            yield return game;
+        }
+    }
+    public void Change(Game game,bool remove)
+    {
+        if(!game.Id.StartsWith("local-") || game.Launch==null)throw new InvalidOperationException("Select a manual entry.");
+        var paths=(Files.Load<string[]>(ManualPath)??[]).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        if(remove)paths.Remove(game.Launch);
+        else paths.Add(game.Launch);
+        Files.Save(ManualPath,paths.ToArray());
+    }
+    public static IEnumerable<Game> Epic(string manifests)
+    {
+        if(!Directory.Exists(manifests))yield break;
+        foreach(string path in Directory.EnumerateFiles(manifests,"*.item").Take(2000))
+        {
+            Game game;
+            try
+            {
+                var data=Files.Load<JsonElement>(path);
+                string Get(string name)=>data.GetProperty(name).GetString()!;
+                string app=Get("AppName");
+                if(!ProgramGraph.ValidId(app))continue;
+                string folder=Files.PlainDirectory(Get("InstallLocation"));
+                string exe=Path.GetFullPath(Get("LaunchExecutable"),folder);
+                if(!exe.StartsWith(folder+Path.DirectorySeparatorChar,StringComparison.OrdinalIgnoreCase)||!File.Exists(exe))continue;
+                game=new("epic-"+Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(app))),
+                    Get("DisplayName"),"com.epicgames.launcher://apps/"+app+"?action=launch&silent=true",Get("AppVersionString")){Folder=folder};
+            }
+            catch(Exception e) when(e is IOException or InvalidDataException or JsonException or InvalidOperationException or KeyNotFoundException or ArgumentException or UnauthorizedAccessException){continue;}
+            yield return game;
+        }
+    }
+}
+
+public sealed class PlayGate : IDisposable
+{
+    private readonly object sync=new();
+    private CancellationTokenSource? job;
+    private Task running=Task.CompletedTask;
+    private long blockedUntil;
+    private bool busy=true,closed;
+    public bool Busy {get{lock(sync)return busy||Environment.TickCount64<blockedUntil;}}
+    public void Observe(bool playing)
+    {
+        lock(sync)
+        {
+            if(playing){blockedUntil=Environment.TickCount64+3000;job?.Cancel();}
+            busy=playing;
+        }
+    }
+    public Task Profile(Func<CancellationToken,Task> action)
+    {
+        lock(sync)
+        {
+            if(closed||Busy||!running.IsCompleted)throw new InvalidOperationException("Finish gameplay, remote sessions and other jobs first.");
+            job?.Dispose();
+            job=new();
+            var token=job.Token;
+            return running=Task.Run(()=>action(token),token);
+        }
+    }
+    public void Cancel(){lock(sync)job?.Cancel();}
+    public async Task Barrier()
+    {
+        Task wait;
+        lock(sync){blockedUntil=Environment.TickCount64+30000;job?.Cancel();wait=running;}
+        try{await wait;}catch(OperationCanceledException){}
+        if(LocalWorker.Alive)throw new InvalidOperationException("Inference worker still running.");
+    }
+    public void Dispose(){lock(sync){closed=true;job?.Cancel();}}
+}
+
+public sealed class ProcessWatch
+{
+    private Dictionary<int,(Game Game,long Start)> tracked=new();
+    public Game? Scan(IEnumerable<Game> games)
+    {
+        var list=games.Where(g=>g.Folder!=null).ToArray();
+        var running=new Dictionary<int,(Game Game,long Start)>();
+        var parents=OperatingSystem.IsWindows()?Parents():new Dictionary<int,int>();
+        var candidates=new Dictionary<int,long>();
+        foreach(var p in Process.GetProcesses())
+        using(p)
+        {
+            if(p.Id==Environment.ProcessId)continue;
+            try
+            {
+                if(p.MainModule?.FileName is not string path)continue;
+                long start=p.StartTime.Ticks;
+                candidates[p.Id]=start;
+                if(tracked.TryGetValue(p.Id,out var old)&&old.Start==start){running[p.Id]=old;continue;}
+                var match=list.FirstOrDefault(g=>g.Id.StartsWith("local-")?string.Equals(path,g.Launch,StringComparison.OrdinalIgnoreCase):
+                    path.StartsWith(g.Folder+Path.DirectorySeparatorChar,StringComparison.OrdinalIgnoreCase));
+                if(match!=null)running[p.Id]=(match,start);
+            }
+            catch(Exception e) when(e is InvalidOperationException or System.ComponentModel.Win32Exception or NotSupportedException or IOException){}
+        }
+        for(int depth=0;depth<6;depth++)
+        foreach(var (id,start) in candidates)
+            if(parents.TryGetValue(id,out int parent)&&running.TryGetValue(parent,out var owner)&&owner.Start<=start)
+                running.TryAdd(id,(owner.Game,start));
+        tracked=running;
+        return running.Values.FirstOrDefault().Game;
+    }
+    [StructLayout(LayoutKind.Sequential,CharSet=CharSet.Unicode)]
+    private struct Entry
+    {
+        public uint Size,Usage,Id;public nuint Heap;public uint Module,Threads,Parent,Priority,Flags;
+        [MarshalAs(UnmanagedType.ByValTStr,SizeConst=260)]public string Name;
+    }
+    [DllImport("kernel32")]private static extern nint CreateToolhelp32Snapshot(uint flags,uint process);
+    [DllImport("kernel32")]private static extern bool Process32FirstW(nint handle,ref Entry entry);
+    [DllImport("kernel32")]private static extern bool Process32NextW(nint handle,ref Entry entry);
+    [DllImport("kernel32")]private static extern bool CloseHandle(nint handle);
+    private static Dictionary<int,int> Parents()
+    {
+        var result=new Dictionary<int,int>();
+        var snapshot=CreateToolhelp32Snapshot(2,0);
+        if(snapshot==-1)throw new IOException("Process inventory unavailable");
+        try
+        {
+            var item=new Entry{Size=(uint)Marshal.SizeOf<Entry>()};
+            if(!Process32FirstW(snapshot,ref item))throw new IOException("Cannot read processes");
+            do{result[(int)item.Id]=(int)item.Parent;}while(Process32NextW(snapshot,ref item));
+        }
+        finally{CloseHandle(snapshot);}
+        return result;
+    }
+}

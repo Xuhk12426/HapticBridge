@@ -39,6 +39,15 @@ public partial class DualSenseWirelessPanel : UserControl
     private string? _startupError;
     private volatile bool _mobileController;
     internal HapticBridge.Core.Spatial.SpatialProfile? NextSpatial { get; set; }
+    internal LiveDig? DigFeed { get; set; }
+    internal Observations? Samples {get;set;}
+    internal bool RemoteActive => _server?.IsPaired==true;
+    internal async Task Rearm()
+    {
+        if(_server==null)return;
+        await StopAsync();
+        if(!_shuttingDown)StartListener();
+    }
     internal string? ObserveGame { get; set; }
     internal SessionEvidence? LastSession { get; set; }
     private bool _listeningRequested;
@@ -263,6 +272,7 @@ public partial class DualSenseWirelessPanel : UserControl
             _cues = new WirelessHapticCueSource();
             _server = new WirelessHapticServer(_listenAddress) { ListeningEndpoint = _listeningRequested ? listening : null, Latency = Latency,
                 Observations = spatial is not null && ObserveGame is string id ? new SessionEvidence(id) : null,
+                Samples = Samples, Integrated = DigFeed,
                 SpatialSettings = spatial, SpatialEndpoint = spatial is null ? null : listening,
                 DiagnosticCues = cuesOnly ? null : _cues,
                 AcquireControllerSession = _mode == WirelessMode.Standalone ? AcquireControllerAsync : null };

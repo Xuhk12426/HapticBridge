@@ -7,6 +7,7 @@ namespace HapticBridge.Core.Spatial;
 
 public sealed record Game(string Id, string Title, string? Launch, string Build)
 {
+    public string? Folder {get;init;}
     public override string ToString() => Title;
     public static Game Desktop => new("desktop", "Desktop / controller only", null, "");
     public static Game Manual(string path)
@@ -15,7 +16,7 @@ public sealed record Game(string Id, string Title, string? Launch, string Build)
         if (!file.Exists || !file.Extension.Equals(".exe", StringComparison.OrdinalIgnoreCase) ||
             new Uri(file.FullName).IsUnc) throw new InvalidDataException("Choose a local game executable.");
         var hash = SHA256.HashData(Encoding.UTF8.GetBytes(file.FullName.ToUpperInvariant()));
-        return new("local-" + Convert.ToHexString(hash), file.Name, file.FullName, file.LastWriteTimeUtc.Ticks.ToString());
+        return new("local-" + Convert.ToHexString(hash), file.Name, file.FullName, file.LastWriteTimeUtc.Ticks.ToString()+"-"+file.Length){Folder=file.DirectoryName};
     }
 }
 
@@ -45,7 +46,12 @@ public static class GameLibrary
                 string Field(string key) => Regex.Match(manifest, "\"" + key + "\"\\s+\"([^\"]{1,256})\"").Groups[1].Value;
                 if (uint.TryParse(Field("appid"), out var id) && id > 0 && Field("name") is { Length: > 0 } name &&
                     Path.GetFileName(file) == $"appmanifest_{id}.acf" && seen.Add(id))
-                    yield return new($"steam-{id}", name, $"steam://rungameid/{id}", Field("buildid"));
+                {
+                    string dir=Field("installdir");
+                    yield return new($"steam-{id}", name, $"steam://rungameid/{id}", Field("buildid"))
+                    {Folder=dir.Length>0 && dir is not ("." or "..") && dir.IndexOfAny(['/', '\\', ':'])<0 ?
+                        Path.Combine(apps,"common",dir):null};
+                }
             }
         }
     }

@@ -147,7 +147,14 @@ public partial class MainWindow : Window
         }
     }
 
-    internal Task ShutdownWirelessAsync() => WirelessPanel.ShutdownAsync();
+    internal async Task ShutdownWirelessAsync()
+    {
+        gamesStop.Cancel();
+        await WirelessPanel.ShutdownAsync();
+        await EndSpatial();
+        try { await playGate.Barrier(); } catch (Exception) when (!HapticBridge.Core.Spatial.LocalWorker.Alive) { }
+        playGate.Dispose();
+    }
 
     private void OpenSettings(object? sender, RoutedEventArgs args)
     {
@@ -242,6 +249,7 @@ public partial class MainWindow : Window
             return viewModel.ApolloSettings?.ConnectionMode == ApolloConnectionMode.Auto ? offer : null;
         };
         if (apolloHost is not null) Loaded += (_, _) => WirelessPanel.StartListener();
+        if (apolloHost is not null) Loaded += (_, _) => StartLibrary();
 
         DataContext = viewModel;
         void SyncAudio() => AudioOutput.IsVisible =

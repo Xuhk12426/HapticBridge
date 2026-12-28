@@ -1,0 +1,76 @@
+using System.Runtime.InteropServices;
+using System.Threading.Channels;
+using HapticBridge.Core.Models;
+using HapticBridge.Core.Spatial;
+
+namespace HapticBridge.Audio.Wasapi;
+
+public static partial class WasapiTestSignal
+{
+    public static Task<int> PlaySpatialAsync(string endpointId,short[] samples,CancellationToken stop) =>
+        PlayAsync(endpointId,format=>{
+            HapticChannelMap.ValidateSource(format);
+            var result=new byte[samples.Length/2*format.BlockAlign];
+            WriteRear(samples,result,format);
+            return result;
+        },stop);
+
+    internal static void WriteRear(ReadOnlySpan<short> source,Span<byte> output,WasapiMixFormat format)
+    {
+        output.Clear();
+        for(int i=0;i<source.Length;i++)
+        {
+            int lane=i/2*4+2+i%2;
+            if(format.Encoding==WasapiSampleEncoding.Float)MemoryMarshal.Cast<byte,float>(output)[lane]=source[i]/32768f;
+            else MemoryMarshal.Cast<byte,short>(output)[lane]=source[i];
+        }
+    }
+
+    public static async Task LocalSpatialAsync(AudioEndpointModel source,string destination,SpatialProfile profile,
+        LiveDig? live,Observations? observations,CancellationToken token)
+    {
+        if(source.Id==destination)throw new InvalidOperationException("Select separate listening and haptic endpoints");
+        using var session=CancellationTokenSource.CreateLinkedTokenSource(token);
+        var frames=Channel.CreateBounded<short[]>(new BoundedChannelOptions(4){SingleReader=true,SingleWriter=true,FullMode=BoundedChannelFullMode.DropOldest});
+        var engine=new SpatialEngine(profile);
+        short[] block=new short[480];
+        int offset=0;
+        var capture=new WasapiHapticCapture().StartStereoAsync(source,(format,packet,bytes)=>
+        {
+            if(packet.Flags.HasFlag(WasapiCaptureFlags.Discontinuity))offset=0;
+            for(int i=0;i<bytes.Length;i+=format.BitsPerSample/8)
+            {
+                block[offset++]=format.Encoding==WasapiSampleEncoding.Float?
+                    WirelessHapticServer.QuantizeFloat(MemoryMarshal.Read<float>(bytes[i..])):MemoryMarshal.Read<short>(bytes[i..]);
+                if(offset<480)continue;
+                offset=0;
+                long now=Environment.TickCount64;
+                short[] samples=new short[480];
+                engine.Render(block,samples,live==null?default:live.Drain(),now);
+                observations?.Offer(engine.Features,block,now);
+                frames.Writer.TryWrite(samples);
+            }
+        },session.Token);
+        var render=PlaySignalAsync(destination,format=>{
+            HapticChannelMap.ValidateSource(format);
+            short[]? current=null;
+            int read=0;
+            return data=>{
+                data.Clear();
+                int length=data.Length/format.BlockAlign;
+                for(int i=0;i<length;)
+                {
+                    if(current==null && !frames.Reader.TryRead(out current))break;
+                    int count=Math.Min(length-i,(480-read)/2);
+                    WriteRear(current.AsSpan(read,count*2),data.Slice(i*format.BlockAlign,count*format.BlockAlign),format);
+                    read+=count*2;i+=count;
+                    if(read==480){read=0;current=null;}
+                }
+                return length;
+            };
+        },session.Token);
+        await Task.WhenAny(capture,render);
+        session.Cancel();
+        await Task.WhenAll(capture,render);
+    }
+}
