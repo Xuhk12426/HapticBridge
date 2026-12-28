@@ -72,6 +72,7 @@ public sealed class ProfileStore(string root)
         var path = Location(id);
         var data = JsonSerializer.SerializeToUtf8Bytes(profile, SpatialProfile.Options);
         SpatialProfile.Parse(Encoding.UTF8.GetString(data));
+        if (File.Exists(path) && new FileInfo(path).Length == data.Length && File.ReadAllBytes(path).AsSpan().SequenceEqual(data)) return;
         Directory.CreateDirectory(root);
         var temp = path + "." + Guid.NewGuid().ToString("N");
         try

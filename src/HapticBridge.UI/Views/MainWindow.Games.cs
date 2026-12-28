@@ -77,16 +77,19 @@ public partial class MainWindow
             }
             catch (Exception e) { status.Text = e.Message; }
         };
+        var observe = new CheckBox { Content = "Keep aggregate bass counts in memory for tuning" };
         var actions = new WrapPanel();
         actions.Children.Add(ActionButton("Save & arm", game =>
         {
             var profile = current with { Strength = strength.Value / 100 };
             store.Save(game.Id, profile);
+            WirelessPanel.ObserveGame = observe.IsChecked == true ? game.Id : null;
             WirelessPanel.NextSpatial = current = profile;
             status.Text = $"{game.Title} armed. Apply settings in Wireless (standalone) before playing.";
         }));
         actions.Children.Add(ActionButton("Native only", _ =>
         {
+            WirelessPanel.ObserveGame = null;
             WirelessPanel.NextSpatial = null;
             status.Text = "Spatial disabled for the next session. Apply settings in Wireless.";
         }));
@@ -97,6 +100,23 @@ public partial class MainWindow
             current = previous;
             strength.Value = previous.Strength * 100;
             status.Text = "Restored. Save & arm to use it.";
+        }));
+        actions.Children.Add(ActionButton("Tune bass", game =>
+        {
+            if (WirelessPanel.LastSession is not { } evidence || evidence.GameId != game.Id)
+                throw new InvalidOperationException("Stop an observed wireless session for this game first.");
+            var baseline = store.Load(game.Id) ?? throw new InvalidDataException("Missing profile");
+            var candidate = ProfileLab.Tune(baseline, evidence);
+            store.Save(game.Id, candidate);
+            WirelessPanel.LastSession = null;
+            current = candidate;
+            strength.Value = candidate.Strength * 100;
+            status.Text = $"Tuned from {evidence.Blocks} blocks. Save & arm to use it.";
+        }));
+        actions.Children.Add(ActionButton("Clear counts", _ =>
+        {
+            WirelessPanel.LastSession = null;
+            status.Text = "Previous counts cleared. Stop any running session to finish collection.";
         }));
         actions.Children.Add(ActionButton("Launch", game =>
         {
@@ -113,7 +133,7 @@ public partial class MainWindow
             details, level, strength,
             new TextBlock { TextWrapping = TextWrapping.Wrap, Text =
                 "Experimental · Standalone wireless uses all audio on the default 48 kHz stereo output. The armed profile stays active across games until you change it and restart the listener." },
-            actions, status
+            observe, actions, status
         }};
         var header = new StackPanel { Spacing = 10, Children = { search, add } };
         DockPanel.SetDock(header, Dock.Top);

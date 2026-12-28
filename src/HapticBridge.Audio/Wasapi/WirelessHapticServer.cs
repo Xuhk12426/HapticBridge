@@ -97,6 +97,7 @@ public sealed class WirelessHapticServer : IAsyncDisposable
     internal static readonly SslApplicationProtocol ControllerMetadataProtocol = new("hb-controller-2");
     internal static readonly SslApplicationProtocol ControllerAssociationProtocol = new("hb-controller-3");
     private Func<bool>? _companionReady;
+    public SessionEvidence? Observations { get; init; }
     public SpatialProfile? SpatialSettings { get; init; }
     public AudioEndpointModel? SpatialEndpoint { get; init; }
     public AudioEndpointModel? ListeningEndpoint { get; init; }
@@ -127,6 +128,8 @@ public sealed class WirelessHapticServer : IAsyncDisposable
     public bool HapticCaptureActive => _paired && _capture.Status.State == HapticCaptureState.Capturing;
     private PhoneConnection? _connectedPhone;
     public bool IsPaired => _paired;
+    private volatile bool _nativePriority;
+    public bool NativePriority => _nativePriority && _paired;
     private volatile bool _paired;
 
     private long _hapticSentAt;
@@ -615,6 +618,7 @@ public sealed class WirelessHapticServer : IAsyncDisposable
             ? new SpatialEngine(SpatialSettings) : null;
         var generated = new short[480];
         bool nativeDetected = false;
+        _nativePriority = false;
         Task capture = DiagnosticCues is null && renderer is null ? captureSource(onPacket, session.Token) :
             captureSource((format, packet, bytes) =>
             {
@@ -625,7 +629,7 @@ public sealed class WirelessHapticServer : IAsyncDisposable
                     if (renderer is not null && !nativeDetected)
                     {
                         if (!bytes.ContainsAnyExcept((byte)0)) return;
-                        nativeDetected = true;
+                        _nativePriority = nativeDetected = true;
                         while (queue.Reader.TryRead(out _)) { }
                     }
                     onPacket(format, packet, bytes);
@@ -771,11 +775,12 @@ public sealed class WirelessHapticServer : IAsyncDisposable
                     BinaryPrimitives.WriteInt64BigEndian(packet.AsSpan(8), clock.ElapsedMilliseconds);
                     if (renderer is not null)
                     {
-                        renderer.Render(MemoryMarshal.Cast<byte, short>(packet.AsSpan(16)), generated);
+                        var spatialEvent = renderer.Render(MemoryMarshal.Cast<byte, short>(packet.AsSpan(16)), generated);
                         lock (hapticGate)
                         {
                             if (!nativeDetected && !diagnosticsOwnOutput)
                             {
+                                Observations?.Observe(spatialEvent);
                                 var frame = new byte[timed ? 977 : 976];
                                 BinaryPrimitives.WriteInt64BigEndian(frame, sequence++);
                                 BinaryPrimitives.WriteInt64BigEndian(frame.AsSpan(8), clock.ElapsedMilliseconds);
@@ -784,7 +789,7 @@ public sealed class WirelessHapticServer : IAsyncDisposable
                             }
                         }
                     }
-                    if (ListeningEndpoint is not null || TestListeningCapture is not null)
+                    if (ListeningEndpoint is not null || (TestListeningCapture is not null && SpatialEndpoint is null))
                         audioFrames.Writer.TryWrite(packet);
                     packet = NewAudioPacket();
                     offset = 16;

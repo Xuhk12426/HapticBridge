@@ -1,3 +1,4 @@
+using HapticBridge.Core.Spatial;
 using System.Net;
 using System.Net.NetworkInformation;
 using HapticBridge.Audio.Services;
@@ -38,6 +39,8 @@ public partial class DualSenseWirelessPanel : UserControl
     private string? _startupError;
     private volatile bool _mobileController;
     internal HapticBridge.Core.Spatial.SpatialProfile? NextSpatial { get; set; }
+    internal string? ObserveGame { get; set; }
+    internal SessionEvidence? LastSession { get; set; }
     private bool _listeningRequested;
     private WirelessMode _mode;
     private IPAddress _listenAddress = IPAddress.Any;
@@ -259,6 +262,7 @@ public partial class DualSenseWirelessPanel : UserControl
             bool cuesOnly = _mode == WirelessMode.HapticTesting;
             _cues = new WirelessHapticCueSource();
             _server = new WirelessHapticServer(_listenAddress) { ListeningEndpoint = _listeningRequested ? listening : null, Latency = Latency,
+                Observations = spatial is not null && ObserveGame is string id ? new SessionEvidence(id) : null,
                 SpatialSettings = spatial, SpatialEndpoint = spatial is null ? null : listening,
                 DiagnosticCues = cuesOnly ? null : _cues,
                 AcquireControllerSession = _mode == WirelessMode.Standalone ? AcquireControllerAsync : null };
@@ -426,6 +430,7 @@ public partial class DualSenseWirelessPanel : UserControl
         var server = _server;
         SpatialStatus.Text = server?.SpatialSettings is null ? "Universal Spatial off" :
             server.SpatialEndpoint is null ? "Spatial unavailable · select a physical stereo output" :
+            server.NativePriority ? "Native haptics active · spatial synthesis suspended until reconnect" :
             server.ListeningError ?? "Universal Spatial armed · native haptics take priority";
         var phone = server?.ConnectedPhone;
         string? error = _startupError;
@@ -577,7 +582,11 @@ public partial class DualSenseWirelessPanel : UserControl
         SessionButton.IsEnabled = ApplyButton.IsEnabled = false;
         try
         {
-            if (server is not null) await server.DisposeAsync();
+            if (server is not null)
+            {
+                await server.DisposeAsync();
+                if (server.Observations is { Blocks: > 0 } evidence) LastSession = evidence;
+            }
         }
         catch (Exception error) { _startupError = error.Message; }
         finally { if (server is not null) _previousDiagnostics = server.SessionDiagnostics(); }
