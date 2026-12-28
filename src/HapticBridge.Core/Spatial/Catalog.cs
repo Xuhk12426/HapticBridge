@@ -149,11 +149,12 @@ public sealed class ProcessWatch
     private Dictionary<int, (Game Game, long Start)> tracked = new();
     public Game? Scan(IEnumerable<Game> games)
     {
-        var list = games.Where(g => g.Folder != null).ToArray();
+        var list = games.Where(g => g.Folder != null || g.AmbiguousFolders is {Length:>0}).ToArray();
         if (list.Length == 0) { tracked.Clear(); SelectedPid = null; ActiveGameCount = 0; return null; }
         var running = new Dictionary<int, (Game Game, long Start)>();
         var parents = OperatingSystem.IsWindows() ? Parents() : new Dictionary<int, int>();
         var candidates = new Dictionary<int, long>();
+        var ambiguous = new HashSet<string>(StringComparer.Ordinal);
         foreach (var p in Process.GetProcesses())
             using (p)
             {
@@ -163,12 +164,30 @@ public sealed class ProcessWatch
                     if (p.MainModule?.FileName is not string path) continue;
                     long start = p.StartTime.Ticks;
                     candidates[p.Id] = start;
-                    if (tracked.TryGetValue(p.Id, out var old) && old.Start == start &&
-                        list.Any(g => g.Id == old.Game.Id && g.Build == old.Game.Build))
-                    { running[p.Id] = old; continue; }
-                    var match = list.FirstOrDefault(g => g.Id.StartsWith("local-") ? string.Equals(path, g.Launch, StringComparison.OrdinalIgnoreCase) :
-                        path.StartsWith(g.Folder + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase));
-                    if (match != null) running[p.Id] = (match, start);
+                    Game? match=null;
+                    int best=0;
+                    List<string>? tied=null;
+                    foreach(var g in list)
+                    {
+                        if(g.AmbiguousFolders is {Length:>0} folders)
+                        {
+                            if(folders.Any(folder=>path.StartsWith(folder+Path.DirectorySeparatorChar,StringComparison.OrdinalIgnoreCase)))
+                                ambiguous.Add(g.Id);
+                            continue;
+                        }
+                        bool manual=g.Id.StartsWith("local-");
+                        int score=string.Equals(path,g.ExecutablePath ?? (manual?g.Launch:null),StringComparison.OrdinalIgnoreCase)
+                            ? int.MaxValue : !manual && path.StartsWith(g.Folder+Path.DirectorySeparatorChar,StringComparison.OrdinalIgnoreCase)
+                            ? g.Folder!.Length : 0;
+                        if(score==0 || score<best)continue;
+                        if(score>best){match=g;best=score;tied=null;continue;}
+                        if(match!.Id!=g.Id) {tied??=[match.Id]; if(!tied.Contains(g.Id))tied.Add(g.Id);}
+                    }
+                    if(tied!=null)ambiguous.UnionWith(tied);
+                    else if(match!=null)running[p.Id]=(match,start);
+                    else if(tracked.TryGetValue(p.Id,out var old)&&old.Start==start &&
+                        list.Any(g=>g.Id==old.Game.Id && g.Build==old.Game.Build))
+                        running[p.Id]=old;
                 }
                 catch (Exception e) when (e is InvalidOperationException or System.ComponentModel.Win32Exception or NotSupportedException or IOException) { }
             }
@@ -177,10 +196,10 @@ public sealed class ProcessWatch
                 if (parents.TryGetValue(id, out int parent) && running.TryGetValue(parent, out var owner) && owner.Start <= start)
                     running.TryAdd(id, (owner.Game, start));
         tracked = running;
-        ActiveGameCount = running.Values.Select(x => x.Game.Id).Distinct(StringComparer.Ordinal).Count();
+        ActiveGameCount = running.Values.Select(x => x.Game.Id).Concat(ambiguous).Distinct(StringComparer.Ordinal).Count();
         // Avoid assigning another game's PCM/observations to an arbitrary
         // first match. Both still count as active for profiler exclusion.
-        if (ActiveGameCount != 1) { SelectedPid = null; return null; }
+        if (ActiveGameCount != 1 || ambiguous.Count>0 || running.Count==0) { SelectedPid = null; return null; }
         var first = running.OrderBy(x => x.Value.Start).ThenBy(x => x.Key).First();
         SelectedPid = first.Key;
         return first.Value.Game;

@@ -1,0 +1,40 @@
+using HapticBridge.Core.Spatial;
+
+// Replays records emitted by the independent C++ writer through the actual
+// decoder and spatial renderer. This is native producer interoperability,
+// not an FMOD or Wwise SDK test.
+internal static class NativeFeedInteropTests
+{
+    private static void Require(bool condition,string reason)
+    { if(!condition) throw new InvalidDataException("Native exporter: "+reason); }
+    public static void Run(string directory)
+    {
+        foreach (var adapter in new[]{EventAdapter.FmodStudio, EventAdapter.Wwise})
+        {
+            var records=File.ReadAllLines(Path.Combine(directory,adapter+".jsonl"));
+            Require(records.Length==7,"record count");
+            var engine=new SpatialEngine(SpatialProfile.Universal.WithAuthorizedEventDefaults());
+            var input=new short[480];var output=new short[480];
+            long previous=0, now=0;
+            Emitter? first=null;
+            for(int i=0;i<records.Length;i++)
+            {
+                now+=20;
+                Require(AuthorizedEventFeed.TryDecodePacket(records[i],adapter,now,out var e,out var seq) &&
+                    seq>previous && e.Provenance==AuthorizedEventFeed.Provenance(adapter),"decode and sequence");
+                previous=seq;
+                if(i==0) {first=e;Require(e.Pan==-1 && e.Phase==Phase.Start,"left start");}
+                if(i==1) Require(e.Instance!=first!.Value.Instance && e.Pan==1,"concurrent independent event");
+                if(i==2) Require(e.Instance==first!.Value.Instance && e.Pan==1 && e.Phase==Phase.Update,"moving event");
+                if(i==5) Require(e.Instance!=first!.Value.Instance && e.Pan==null && e.Confidence<=.25,"reused name, unknown direction");
+                engine.Render(input,output,[e],now);
+                var peaks=DiagnosticLab.Peaks(output);
+                if(i==0)Require(peaks.Left>0&&peaks.Right==0,"production left render");
+                if(i==1)Require(peaks.Left>0&&peaks.Right>0,"production concurrent render");
+            }
+            for(int i=0;i<700;i++)engine.Render(input,output,[],now+=5);
+            Require(output.All(x=>x==0),"stop and release");
+            Console.WriteLine($"PASS C++ {adapter} feed → production decoder and renderer (SDK-independent fixture)");
+        }
+    }
+}

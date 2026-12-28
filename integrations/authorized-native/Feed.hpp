@@ -1,0 +1,190 @@
+#pragma once
+// Optional source-only developer integration. No injected code or vendor binaries.
+#include <algorithm>
+#include <atomic>
+#include <cmath>
+#include <condition_variable>
+#include <cstdint>
+#include <cstdio>
+#include <deque>
+#include <filesystem>
+#include <iomanip>
+#include <locale>
+#include <mutex>
+#include <optional>
+#include <sstream>
+#include <stdexcept>
+#include <string>
+#include <string_view>
+#include <thread>
+#include <utility>
+#ifdef _WIN32
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <windows.h>
+#include <io.h>
+#include <fcntl.h>
+#endif
+
+namespace hb {
+enum class Adapter { Generic, FmodStudio, Wwise };
+enum class Category { Impact, Engine, Ambient, Bright, Dig, Dialogue, Music, Unknown, Any };
+enum class Phase { Start, Update, Stop };
+struct Vec3 { double x{}, y{}, z{}; };
+struct Spatial { Vec3 source, listener, right; };
+inline bool valid(Vec3 v) {
+    const auto component = [](double n){return std::isfinite(n) && std::abs(n) <= 1000000;};
+    return component(v.x) && component(v.y) && component(v.z);
+}
+inline double norm2(Vec3 v) { return v.x*v.x + v.y*v.y + v.z*v.z; }
+inline std::optional<double> project(const Spatial& s) {
+    if (!valid(s.source) || !valid(s.listener) || !valid(s.right) ||
+        norm2(s.right)<.5 || norm2(s.right)>1.5) return {};
+    Vec3 d{s.source.x-s.listener.x,s.source.y-s.listener.y,s.source.z-s.listener.z};
+    if (norm2(d)<1e-8) return 0.0;
+    return std::clamp((d.x*s.right.x+d.y*s.right.y+d.z*s.right.z)/
+        std::sqrt(norm2(d)*norm2(s.right)),-1.0,1.0);
+}
+inline bool validId(std::string_view id) {
+    if(id.empty() || id.size()>64) return false;
+    for(char c:id) if(!((c>='a'&&c<='z')||(c>='A'&&c<='Z')||(c>='0'&&c<='9')||c=='_'||c=='-'||c=='.')) return false;
+    return true;
+}
+inline const char* name(Adapter v) {
+    switch(v){case Adapter::Generic:return "Generic";case Adapter::FmodStudio:return "FmodStudio";case Adapter::Wwise:return "Wwise";}
+    return nullptr;
+}
+inline const char* name(Category v) {
+    switch(v){case Category::Impact:return "Impact";case Category::Engine:return "Engine";case Category::Ambient:return "Ambient";case Category::Bright:return "Bright";case Category::Dig:return "Dig";case Category::Dialogue:return "Dialogue";case Category::Music:return "Music";case Category::Unknown:return "Unknown";case Category::Any:return "Any";}
+    return nullptr;
+}
+inline const char* name(Phase v) {
+    switch(v){case Phase::Start:return "Start";case Phase::Update:return "Update";case Phase::Stop:return "Stop";}
+    return nullptr;
+}
+struct Packet { std::string id; std::int64_t instance; Phase phase; Category category; double level, confidence; std::optional<double> pan; };
+
+// Called on a game's update thread only. SDK callbacks use an atomic signal,
+// not this writer. Queue and file are bounded; no disk I/O on the update thread.
+class Writer {
+    Adapter adapter_;
+    std::FILE* file_;
+    const std::size_t cap_;
+    std::mutex mutex_;
+    std::condition_variable cv_;
+    std::deque<Packet> queue_;
+    bool closing_{};
+    std::thread thread_;
+    std::atomic<bool> full_{false}, failed_{false};
+    std::atomic<std::uint64_t> dropped_{0};
+    std::int64_t next_{};
+    void work() noexcept {
+        std::int64_t sequence=0; std::size_t written=0;
+        try {
+            for(;;) {
+                Packet p;
+                {
+                    std::unique_lock<std::mutex> lock(mutex_);
+                    cv_.wait(lock,[&]{return closing_ || !queue_.empty();});
+                    if(queue_.empty()) break;
+                    p=std::move(queue_.front()); queue_.pop_front();
+                }
+                std::ostringstream json; json.imbue(std::locale::classic());
+                json<<std::setprecision(9)<<"{\"Version\":1,\"Adapter\":\""<<name(adapter_)
+                    <<"\",\"Sequence\":"<<++sequence<<",\"Id\":\""<<p.id
+                    <<"\",\"Instance\":"<<p.instance<<",\"Phase\":\""<<name(p.phase)
+                    <<"\",\"Category\":\""<<name(p.category)<<"\",\"Level\":"<<(p.phase==Phase::Stop?0:p.level)
+                    <<",\"Confidence\":"<<p.confidence;
+                if(p.pan) json<<",\"Pan\":"<<*p.pan;
+                json<<"}\n";
+                auto line=json.str();
+                if(full_ || written+line.size()>cap_) {full_=true; ++dropped_;continue;}
+                if(std::fwrite(line.data(),1,line.size(),file_)!=line.size() || std::fflush(file_)!=0) {
+                    failed_=true; ++dropped_; break;
+                }
+                written+=line.size();
+            }
+        } catch(...) { failed_=true; }
+        if(std::fclose(file_)!=0) failed_=true;
+        std::lock_guard<std::mutex> lock(mutex_);
+        dropped_+=queue_.size(); queue_.clear(); closing_=true;
+    }
+public:
+    explicit Writer(const std::filesystem::path& path, Adapter adapter, std::size_t cap=8000000):
+        adapter_(adapter),file_(nullptr),cap_(std::clamp<std::size_t>(cap,1024,64000000)) {
+        if(!name(adapter_)) throw std::invalid_argument("unsupported adapter");
+        // The parent directory must be selected by the developer; do not write
+        // inside an unrelated game's files. Exclusive-create never truncates.
+#ifdef _WIN32
+        // Explicit Win32 sharing is needed: the .NET receiver tails while
+        // the writer holds the file. CREATE_NEW refuses existing targets.
+        HANDLE handle=CreateFileW(path.c_str(),GENERIC_WRITE,FILE_SHARE_READ,
+            nullptr,CREATE_NEW,FILE_ATTRIBUTE_NORMAL,nullptr);
+        if(handle!=INVALID_HANDLE_VALUE) {
+            const int fd=_open_osfhandle(reinterpret_cast<intptr_t>(handle),_O_WRONLY|_O_BINARY);
+            if(fd<0)CloseHandle(handle);
+            else {file_=_fdopen(fd,"wb");if(!file_)_close(fd);}
+        }
+#else
+        file_=std::fopen(path.c_str(),"wbx");
+#endif
+        if(!file_) throw std::runtime_error("cannot exclusively create event log");
+        try {thread_=std::thread([this]{work();});} catch(...) {std::fclose(file_);throw;}
+    }
+    Writer(const Writer&)=delete; Writer& operator=(const Writer&)=delete;
+    ~Writer(){close();}
+    void close() {
+        {std::lock_guard<std::mutex> lock(mutex_);closing_=true;}
+        cv_.notify_one(); if(thread_.joinable())thread_.join();
+    }
+    bool full() const {return full_;} bool failed() const {return failed_;}
+    std::uint64_t dropped() const {return dropped_;}
+    // Allocate monotonically unique IDs for every actual playback, not every event name.
+    std::int64_t allocate() {std::lock_guard<std::mutex> lock(mutex_);return next_==INT64_MAX?0:++next_;}
+    bool put(Packet p) {
+        if(!validId(p.id)||p.instance<=0||!name(p.phase)||!name(p.category)||
+            !(p.level>=0&&p.level<=1)||!(p.confidence>=0&&p.confidence<=1)||
+            (p.pan && !(*p.pan>=-1&&*p.pan<=1))) {++dropped_;return false;}
+        // Contended enqueue drops instead of waiting. The receiver expires stale voices.
+        std::unique_lock<std::mutex> lock(mutex_,std::try_to_lock);
+        if(!lock || closing_ || full_ || failed_) {++dropped_;return false;}
+        if(queue_.size()>=128){
+            auto update=std::find_if(queue_.begin(),queue_.end(),[](const Packet& item){return item.phase==Phase::Update;});
+            if(p.phase==Phase::Update || update==queue_.end()) {++dropped_;return false;}
+            queue_.erase(update);++dropped_;
+        }
+        queue_.push_back(std::move(p)); lock.unlock();cv_.notify_one();return true;
+    }
+};
+
+// Owned by the authorized game on its update thread; no game audio ownership.
+// Dispose/end before unloading its native event. Call update at 20–50 ms.
+class Voice {
+    Writer& writer_;
+    std::string id_; Category cat_; std::int64_t instance_{};
+    bool started_{};
+public:
+    Voice(Writer& writer,std::string id,Category category):writer_(writer),id_(std::move(id)),cat_(category){
+        if(!validId(id_)||!name(cat_))throw std::invalid_argument("invalid authored event");
+    }
+    Voice(const Voice&)=delete; Voice& operator=(const Voice&)=delete;
+    ~Voice(){end();}
+    bool tick(double level,double confidence,std::optional<Spatial> spatial={}) {
+        std::optional<double> pan;
+        if(spatial) {pan=project(*spatial);if(!pan)confidence=std::min(confidence,.25);}
+        else confidence=std::min(confidence,.25);
+        // If an earlier Start could not enqueue, retry it instead of creating an orphan Update.
+        if(!instance_) instance_=writer_.allocate();
+        const bool accepted=writer_.put({id_,instance_,started_?Phase::Update:Phase::Start,cat_,level,confidence,pan});
+        if(accepted)started_=true;
+        return accepted;
+    }
+    void end() noexcept {
+        if(started_) {
+            try {writer_.put({id_,instance_,Phase::Stop,cat_,0,0,{}});} catch(...) {}
+        }
+        started_=false;instance_=0;
+    }
+};
+} // namespace hb

@@ -46,14 +46,17 @@ static class BoundaryTests
             var g = Game.Manual(exe);
             var epic = temp.CreateSubdirectory("epic");
             string item = Path.Combine(epic.FullName, "fixture.item");
-            void Manifest(string version) => File.WriteAllText(item, System.Text.Json.JsonSerializer.Serialize(new
+            void Manifest(string version,string launch="test.exe") => File.WriteAllText(item, System.Text.Json.JsonSerializer.Serialize(new
             {
                 AppName = "example", DisplayName = "Title", InstallLocation = folder.FullName,
-                LaunchExecutable = "test.exe", AppVersionString = version
+                LaunchExecutable = launch, AppVersionString = version
             }));
             Manifest("1");
             var storefront = Catalog.Epic(epic.FullName).Single();
             storefront.RequireCurrentBuild();
+            Manifest("1","changed.exe");
+            try {storefront.RequireCurrentBuild();throw new Exception("accepted changed Epic executable");}catch(IOException){}
+            Manifest("1");
             if (Catalog.Deduplicate([g, storefront, g]).Single().Id != g.Id)
                 throw new Exception("same exact manual/storefront executable was not deduplicated");
             if (Catalog.Deduplicate([g, storefront with { ExecutablePath = Path.Combine(folder.FullName, "other.exe") }]).Count() != 2)

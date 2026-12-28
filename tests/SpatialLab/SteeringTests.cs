@@ -137,6 +137,10 @@ static class SteeringTests
             for (int i = 0; i < 480; i++) Require(Math.Abs(output[i] - priorPcm[i]) <= 1 && Math.Abs((int)output[i]) <= 16000, "route order and final limiter");
         }
         Console.WriteLine(RegressionCorpus.Check(p,p));
+        var noisy=p with { Graph=p.Graph! with {Routes=[..p.Graph.Routes,
+            new Route(SourceBand.Air,Sound.Any,0,0,1,16,Threshold:.001)],SuppressTonalMix=false} };
+        try {RegressionCorpus.Check(noisy,p);throw new Exception("accepted increased ambiguous sustained output");}
+        catch(InvalidDataException) {Console.WriteLine("PASS held-out corpus rejects noisy overbroad high-frequency candidate");}
         foreach (var profile in new[] { SpatialProfile.Default, p with { Graph = p.Graph! with { FineSteering = false } }, p })
         {
             engine = new(profile); var sample = DiagnosticLab.Motion(90, true);

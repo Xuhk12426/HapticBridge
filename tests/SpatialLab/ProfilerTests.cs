@@ -306,6 +306,16 @@ internal static class ProfilerTests
             do { ambiguous = watch.Scan([game, second]); if (watch.ActiveGameCount < 2) Thread.Sleep(20); }
             while (watch.ActiveGameCount < 2 && Environment.TickCount64 - bothStarted < 2000);
             Check(ambiguous == null && watch.ActiveGameCount == 2 && watch.SelectedPid == null, "multiple distinct games cannot be attributed to an arbitrary source");
+            // Identical broad roots from different launchers do not become an
+            // arbitrary first match; an explicit known executable disambiguates.
+            var broadA=new Game("steam-81","Broad A","steam://rungameid/81","1"){Folder=root};
+            var broadB=new Game("steam-82","Broad B","steam://rungameid/82","1"){Folder=root};
+            Check(watch.Scan([broadA,broadB])==null && watch.ActiveGameCount==2,"overlapping launcher roots are ambiguous");
+            Check(watch.Scan([game,broadA])==null && watch.ActiveGameCount==2,"known executable and different active broad root remain distinct");
+            // End the second fixture and verify explicit priority in the same root.
+            if(!two.HasExited)two.Kill();two.WaitForExit();
+            Check(watch.Scan([broadA,game])?.Id==game.Id && watch.ActiveGameCount==1,"exact path wins over broad root");
+            watch.Scan([broadA,broadB]);
             using var gate = new PlayGate(); gate.Observe(watch.ActiveGameCount > 0);
             Check(gate.Busy, "ambiguous multiple games still exclude profiling");
         }

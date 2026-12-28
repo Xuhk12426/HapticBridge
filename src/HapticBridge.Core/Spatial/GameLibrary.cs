@@ -11,10 +11,12 @@ public sealed record Game(string Id, string Title, string? Launch, string Build)
     public string? ExecutablePath {get;init;}
     internal string? Manifest { get; init; }
     internal string? SourceBuild { get; init; }
+    internal string[]? AmbiguousFolders { get; init; }
 
     // Re-read only the identity fields. Launchers rewrite playtime and other unrelated fields.
     public void RequireCurrentBuild()
     {
+        if(AmbiguousFolders is {Length:>0})throw new IOException("Multiple Steam installations found. Re-add the intended executable manually.");
         if (Id.StartsWith("local-", StringComparison.Ordinal))
         {
             if (Launch == null || Manual(Launch) != this)
@@ -36,10 +38,15 @@ public sealed record Game(string Id, string Title, string? Launch, string Build)
         else if (Id.StartsWith("epic-", StringComparison.Ordinal))
         {
             var data = Files.Load<JsonElement>(Manifest);
-            if (data.ValueKind == JsonValueKind.Object && data.GetProperty("AppVersionString").GetString() == (SourceBuild ?? Build) &&
-                GameBuildStamp.For(SourceBuild ?? Build, Folder) == Build &&
+            if (data.ValueKind == JsonValueKind.Object && Folder != null && ExecutablePath != null &&
+                data.TryGetProperty("LaunchExecutable", out var launchField) && launchField.ValueKind == JsonValueKind.String &&
+                launchField.GetString() is { Length: > 0 } relative &&
+                string.Equals(Path.GetFullPath(relative, Folder), ExecutablePath, StringComparison.OrdinalIgnoreCase) &&
+                File.Exists(ExecutablePath) &&
+                data.GetProperty("AppVersionString").GetString() == (SourceBuild ?? Build) &&
                 data.GetProperty("InstallLocation").GetString() == Folder && Directory.Exists(Folder) &&
-                "com.epicgames.launcher://apps/" + data.GetProperty("AppName").GetString() + "?action=launch&silent=true" == Launch) return;
+                "com.epicgames.launcher://apps/" + data.GetProperty("AppName").GetString() + "?action=launch&silent=true" == Launch &&
+                GameBuildStamp.For(SourceBuild ?? Build, Folder) == Build) return;
         }
         throw new IOException("Installation changed. Restart to rescan and validate the new build.");
     }
@@ -48,7 +55,7 @@ public sealed record Game(string Id, string Title, string? Launch, string Build)
     public static Game Manual(string path)
     {
         var file = new FileInfo(path);
-        if (!file.Exists || !file.Extension.Equals(".exe", StringComparison.OrdinalIgnoreCase) ||
+        if (!file.Exists || file.LinkTarget != null || !file.Extension.Equals(".exe", StringComparison.OrdinalIgnoreCase) ||
             new Uri(file.FullName).IsUnc) throw new InvalidDataException("Choose a local game executable.");
         var hash = SHA256.HashData(Encoding.UTF8.GetBytes(file.FullName.ToUpperInvariant()));
         string version = file.LastWriteTimeUtc.Ticks.ToString() + "-" + file.Length;
@@ -71,18 +78,24 @@ public static class GameLibrary
                 if (Path.IsPathFullyQualified(folder) && !folder.StartsWith(@"\") && !folder.StartsWith("//"))
                     folders.Add(folder);
             }
-        var seen = new HashSet<uint>();
+        var found = new Dictionary<uint,Game>();
+        var ambiguous = new HashSet<uint>();
         foreach (var folder in folders.Take(64))
         {
             var apps = Path.Combine(folder, "steamapps");
             if (!Directory.Exists(apps)) continue;
             foreach (var file in Directory.EnumerateFiles(apps, "appmanifest_*.acf").Take(5000))
             {
-                if (new FileInfo(file).Length > 1048576) continue;
-                var manifest = File.ReadAllText(file);
+                string manifest;
+                try
+                {
+                    if (new FileInfo(file) is not { Exists:true, Length:<=1048576, LinkTarget:null }) continue;
+                    manifest=File.ReadAllText(file);
+                }
+                catch (Exception e) when (e is IOException or UnauthorizedAccessException) {continue;}
                 string Field(string key) => Regex.Match(manifest, "\"" + key + "\"\\s+\"([^\"]{1,256})\"").Groups[1].Value;
                 if (uint.TryParse(Field("appid"), out var id) && id > 0 && Field("name") is { Length: > 0 } name &&
-                    Path.GetFileName(file) == $"appmanifest_{id}.acf" && seen.Add(id))
+                    Path.GetFileName(file) == $"appmanifest_{id}.acf")
                 {
                     string dir=Field("installdir");
                     string? location = dir.Length>0 && dir is not ("." or "..") && dir.IndexOfAny(['/', '\\', ':'])<0 ?
@@ -92,10 +105,36 @@ public static class GameLibrary
                     try { game = new($"steam-{id}", name, $"steam://rungameid/{id}", GameBuildStamp.For(version, location))
                         { Manifest = file, Folder = location, SourceBuild = version }; }
                     catch (Exception e) when (e is IOException or UnauthorizedAccessException) { continue; }
-                    yield return game;
+                    // A stale manifest from an old library must not shadow a
+                    // later existing installation. Don't infer an executable
+                    // or choose between two valid competing installs by title.
+                    if(ambiguous.Contains(id))
+                    {
+                        if(game.Folder!=null && Directory.Exists(game.Folder))
+                        {
+                            var prior=found[id];
+                            found[id]=prior with {AmbiguousFolders=[..prior.AmbiguousFolders!,game.Folder]};
+                        }
+                        continue;
+                    }
+                    bool available=game.Folder!=null && Directory.Exists(game.Folder);
+                    if(!found.TryGetValue(id,out var existing))found[id]=game;
+                    else
+                    {
+                        bool existingAvailable=existing.Folder!=null && Directory.Exists(existing.Folder);
+                        if(!existingAvailable && available)found[id]=game;
+                        else if(existingAvailable && available && !string.Equals(existing.Folder,game.Folder,StringComparison.OrdinalIgnoreCase))
+                        {
+                            // Preserve the launch identity but require manual
+                            // resolution before inspecting or profiling a folder.
+                            ambiguous.Add(id);
+                            found[id]=existing with {Folder=null,ExecutablePath=null,Build="",AmbiguousFolders=[existing.Folder!,game.Folder!]};
+                        }
+                    }
                 }
             }
         }
+        foreach(var game in found.Values) yield return game;
     }
 }
 

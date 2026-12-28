@@ -4,13 +4,14 @@ namespace HapticBridge.Core.Spatial;
 // behavior, not real-world recognition accuracy or physical tactile perception.
 public static class RegressionCorpus
 {
-    public readonly record struct Score(double Left, double Right, int Peak, double Final);
+    public readonly record struct Score(double Left, double Right, int Peak, double Final,
+        double EarlyL, double EarlyR, double LateL, double LateR);
     private static Score Measure(SpatialProfile profile, double leftHz, double rightHz, bool moving = false, bool metadata = false)
     {
         var engine = new SpatialEngine(profile);
         var input = new short[480];
         var output = new short[480];
-        double l = 0, r = 0, end = 0;
+        double l = 0, r = 0, end = 0, earlyL=0, earlyR=0, lateL=0, lateR=0;
         int peak = 0;
         for (int block = 0; block < 100; block++)
         {
@@ -29,11 +30,13 @@ public static class RegressionCorpus
             for (int i = 0; i < 480; i += 2)
             {
                 if (block < 24) { l += Math.Abs((int)output[i]); r += Math.Abs((int)output[i + 1]); }
+                if (block is >=4 and <12) {earlyL+=Math.Abs((int)output[i]);earlyR+=Math.Abs((int)output[i+1]);}
+                if (block is >=16 and <24) {lateL+=Math.Abs((int)output[i]);lateR+=Math.Abs((int)output[i+1]);}
                 if (block >= 95) end += Math.Abs((int)output[i]) + Math.Abs((int)output[i + 1]);
                 peak = Math.Max(peak, Math.Max(Math.Abs((int)output[i]), Math.Abs((int)output[i + 1])));
             }
         }
-        return new(l, r, peak, end);
+        return new(l, r, peak, end, earlyL, earlyR, lateL, lateR);
     }
 
     public static string Check(SpatialProfile candidate, SpatialProfile baseline)
@@ -47,7 +50,11 @@ public static class RegressionCorpus
             ("right 410Hz", 0d, 410d, false, false, 1),
             ("overlap 65/117Hz", 65d, 117d, false, false, 0),
             ("moving acoustic", 90d, 90d, true, false, 0),
-            ("moving cue", 0d, 0d, true, true, 0)
+            ("moving cue", 0d, 0d, true, true, 0),
+            ("overlap 35/145Hz", 35d, 145d, false, false, 0),
+            ("overlap 90/310Hz", 90d, 310d, false, false, 0),
+            ("right 24Hz", 0d, 24d, false, false, 1),
+            ("left 900Hz", 900d, 0d, false, false, -1)
         };
         foreach (var (name, left, right, moving, metadata, direction) in cases)
         {
@@ -66,9 +73,63 @@ public static class RegressionCorpus
                 if (previousUnwanted < previousWanted * .35 && unwanted > wanted * .55)
                     throw new InvalidDataException("Directional leakage in " + name);
             }
+            // Total energy alone can hide a lost source or a movement lag.
+            // When the old profile had independently meaningful output in
+            // both channels, require each channel to survive.
+            if (!moving && direction == 0 && b.Left > 120000 && b.Right > 120000 &&
+                (a.Left < b.Left * .45 || a.Right < b.Right * .45))
+                throw new InvalidDataException("Lost an independent overlapping effect: " + name);
+            if (moving)
+            {
+                PreserveDirection(b.EarlyL,b.EarlyR,a.EarlyL,a.EarlyR,name+" first segment");
+                PreserveDirection(b.LateR,b.LateL,a.LateR,a.LateL,name+" second segment");
+            }
             if (a.Final > Math.Max(1500, b.Final * 1.5 + 250))
                 throw new InvalidDataException("Excess release tail in " + name);
         }
-        return $"{cases.Length} held-out directional, overlap, sustained and moving-event cases";
+        // Explicit quiet/ambiguous controls prevent a candidate from
+        // increasing vibrations merely to score better on active cues.
+        string[] controls = ["silence","antiphase","diffuse","bright-harmonics","clipped"];
+        foreach(string kind in controls)
+        {
+            var b=Control(old,kind);var a=Control(current,kind);
+            if(a.Peak>5600)throw new InvalidDataException("Limiter exceeded on "+kind);
+            if(kind=="silence" && a.Peak!=0)throw new InvalidDataException("Non-silent idle");
+            if((kind is "antiphase" or "diffuse" or "bright-harmonics") &&
+                a.Final > Math.Max(25000,b.Final*1.6+10000))
+                throw new InvalidDataException("Increased ambiguous sustained output: "+kind);
+        }
+        return $"{cases.Length + controls.Length} held-out directional, overlap, moving, quiet, ambiguous and clipped-input cases";
+    }
+
+    private static void PreserveDirection(double beforeWanted,double beforeOther,double afterWanted,double afterOther,string name)
+    {
+        if(beforeWanted>120000 && beforeOther<beforeWanted*.35 &&
+            (afterWanted<beforeWanted*.45 || afterOther>afterWanted*.65))
+            throw new InvalidDataException("Lost movement direction: "+name);
+    }
+    private static (int Peak,double Final) Control(SpatialProfile profile,string kind)
+    {
+        var engine=new SpatialEngine(profile);var samples=new short[480];var output=new short[480];
+        var random=new Random(717);int peak=0;double final=0;
+        for(int b=0;b<90;b++)
+        {
+            for(int i=0;i<240;i++)
+            {
+                double t=(b*240+i)/48000d;
+                short a=kind switch {
+                    "antiphase" => (short)(11000*Math.Sin(Math.Tau*97*t)),
+                    "diffuse" => (short)random.Next(-8000,8001),
+                    "bright-harmonics" => (short)(3000*(Math.Sin(Math.Tau*680*t)+Math.Sin(Math.Tau*1360*t)+Math.Sin(Math.Tau*2720*t))),
+                    "clipped" => Math.Sin(Math.Tau*81*t)>0 ? short.MaxValue : short.MinValue,
+                    _ => 0
+                };
+                samples[2*i]=a;
+                samples[2*i+1]=kind=="antiphase"?(short)-a:kind=="diffuse"?(short)random.Next(-8000,8001):a;
+            }
+            engine.Render(samples,output,[],b*5);
+            foreach(short v in output){peak=Math.Max(peak,Math.Abs((int)v));if(b>=70)final+=Math.Abs((int)v);}
+        }
+        return(peak,final);
     }
 }

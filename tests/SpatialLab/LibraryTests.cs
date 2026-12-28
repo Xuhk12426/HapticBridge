@@ -14,6 +14,21 @@ public static class LibraryTests
             var games = GameLibrary.Steam(steam).ToArray();
             Assert(games.Length == 1 && games[0].Id == "steam-42" && games[0].Title == "Example Game", "Steam discovery");
 
+            // Stale Steam library entries must not shadow a real moved install;
+            // two existing candidates are explicitly unresolved.
+            string other=Path.Combine(root,"other-library");
+            Directory.CreateDirectory(Path.Combine(other,"steamapps","common","actual"));
+            File.WriteAllText(Path.Combine(apps,"libraryfolders.vdf"),$"\"path\" \"{other.Replace("\\","\\\\")}\"");
+            string duplicate=Path.Combine(other,"steamapps","appmanifest_42.acf");
+            File.WriteAllText(duplicate,"\"appid\" \"42\" \"name\" \"Example Game\" \"buildid\" \"124\" \"installdir\" \"actual\"");
+            var moved=GameLibrary.Steam(steam).Single();
+            Assert(moved.Folder==Path.Combine(other,"steamapps","common","actual"),"valid moved Steam install wins over stale record");
+            moved.RequireCurrentBuild();
+            Directory.CreateDirectory(Path.Combine(apps,"common","old"));
+            File.WriteAllText(Path.Combine(apps,"appmanifest_42.acf"),"\"appid\" \"42\" \"name\" \"Example Game\" \"buildid\" \"123\" \"installdir\" \"old\"");
+            var unresolved=GameLibrary.Steam(steam).Single();
+            Assert(unresolved.Folder==null && unresolved.Build=="","ambiguous installation must not select arbitrary folder");
+            try {unresolved.RequireCurrentBuild();throw new InvalidOperationException("ambiguous build accepted");}catch(IOException){}
             var store = new ProfileStore(Path.Combine(root, "profiles"));
             var initial = SpatialProfile.Default;
             store.Save("steam-42", initial);

@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using HapticBridge.Core.Spatial;
 
+if(args is ["native-feed",var nativePath]) { NativeFeedInteropTests.Run(nativePath);return; }
 if(args is ["openal"]) { await OpenAlFixture.Run();return; }
 if(args is ["openal-render",var labRoot]) { await OpenAlFixture.Render(labRoot);return; }
 if(args is ["live",var logPath]) { await LiveTest.Listen(logPath);return; }

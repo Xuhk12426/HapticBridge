@@ -1,0 +1,94 @@
+# Native SDK-side event exporter (developer integration source)
+
+This optional C++17 source is for **authorized game and SDK-sample source**, not
+arbitrary installed games. It only exports semantic event IDs, local instance IDs,
+normalized horizontal pan, declared strength and phase. It neither injects into
+other processes nor imports vendor code. The game continues owning all audio.
+
+- `Feed.hpp`: generic exporter, bounded worker/file, exclusive creation,
+  coordinate projection and per-playback lifecycle. Compiled and tested without
+  an SDK using `tools/test-native-event-feed.sh` (C++ → actual .NET decoder/renderer).
+- `FmodStudio.hpp`: source adapter for the FMOD Studio 2.04 native API. It polls
+  real owned event playback state, pause state, listener selection and event/listener
+  position from the SDK on the update thread.
+- `Wwise.hpp`: source adapter for the SoundEngine API's PostEvent playing ID and
+  end-of-event callback, using transforms the game itself submits to the sound
+  engine. A successful post is acceptance, not proof of an audible voice; the
+  game must publish calibrated audible level and correct listener association.
+
+The SDK-specific headers have **not** been compiled or executed against an actual
+vendor SDK here. Build them in a licensed SDK sample with the correct SDK include
+paths and libraries, supplied locally by its owner. No vendor headers/binaries,
+models or banks are included. No generic retail-game compatibility is claimed.
+
+## FMOD sample usage
+
+In the game's own event lifecycle/update code, keep the event instance valid until
+you stop tracking. A one-shot that starts and ends between polling intervals can
+be missed; use the game's own actual playback-start transition if its existing
+callback system already supplies it, and keep the instance owned until the stop.
+Do not invoke the exporter on the mixer thread.
+
+```cpp
+#include "FmodStudio.hpp"
+// Game initialization, in a trusted developer-owned local directory:
+hb::Writer writer(newPrivateLogPath, hb::Adapter::FmodStudio);
+hb::Voice cue(writer, "vehicle.engine", hb::Category::Engine);
+// After the game owns an event and starts playback, on its update thread:
+// listenerRight is the game's normalized right vector in the same SDK basis.
+// level is authored, normalized to 0..1, not a guess based on firmware output.
+hb::pollFmod(cue, *ownedEvent, *ownedStudio, selectedListener,
+             listenerRight, level, confidence);
+// Before the game releases/reuses the old SDK handle:
+cue.end();
+```
+
+Use only a listener the event actually targets. Recompute the right vector as
+the listener rotates. FMOD's coordinate conventions must be checked in the
+actual sample, not assumed. Poll at 20–50 ms; the receiver expires stale voices.
+
+## Wwise sample usage
+
+Use the game's registered object and authorized authored event ID. The cookie
+must remain valid until the sound engine has delivered its end callback or
+has been shut down with callbacks quiescent. Keep **one stable cookie per
+PostEvent**, not one reused cookie per sound name. If your game already has an
+end callback, set the matching `WwiseEndSignal.ended` flag within that callback using its own cookie design
+rather than replacing callbacks needed by the game. Never call the writer
+from the callback. The callback sets only an atomic completion flag.
+
+```cpp
+#include "Wwise.hpp"
+hb::Writer writer(newPrivateLogPath, hb::Adapter::Wwise);
+hb::Voice cue(writer, "footstep", hb::Category::Impact);
+hb::WwiseEndSignal signal; // lifetime controlled by game, no moving/reuse
+AkPlayingID playing = hb::postWwise(authoredEventId, registeredObject, signal);
+// In the game update loop, use its actual source and associated listener
+// coordinates from the same SetPosition/SetListeners calls:
+hb::pollWwise(cue, playing, signal, level, confidence,
+              hb::Spatial{source, listener, listenerRight});
+// Before exporter shutdown:
+cue.end();
+// Keep signal alive until callbacks have completed. Do not stop game audio
+// solely to remove HapticBridge.
+```
+
+Multiple instances need separate Voice and callback state. No position or
+confidence? Pass `std::nullopt`; confidence is capped and no direction is invented.
+Do not keep the adapter active in unintended competitive/online games. Stop all
+exporter update calls, end voices, and close the writer when removing the feed.
+The writer never edits game files; use a new log on reattach. The game can run
+normally without this optional exporter.
+
+The worker uses bounded buffered records, rejects invalid numeric inputs,
+does not truncate an existing file and reports overflow via dropped/full/failed.
+Queue pressure preferentially sheds updates for a lifecycle record, but transport
+is not lossless; missing Stop expires after 100 ms. A long filesystem stall can
+delay close while the background worker drains; never call close on an audio
+callback. Windows exclusive-create/reader-sharing code must be checked in the
+actual Windows SDK sample.
+
+Official API references: [FMOD Studio EventInstance](https://www.fmod.com/docs/2.04/api/studio-api-eventinstance.html),
+[Studio System](https://www.fmod.com/docs/2.04/api/studio-api-system.html),
+[Audiokinetic integration overview](https://www.audiokinetic.com/download/documents/TheWwiseApproach.pdf).
+See [the receiving protocol](../../docs/AUTHORIZED_EVENT_FEED.md).
