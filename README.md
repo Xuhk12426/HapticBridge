@@ -2,11 +2,15 @@
 
 <img src="src/HapticBridge.UI/Assets/RazerDualSenseInstaller.png" alt="HapticBridge logo" width="160">
 
-**Native PC game haptics on compatible Razer Kishi controllers.**
+**An open-source, AI-assisted spatial haptics platform for PC gaming.**
 
-HapticBridge turns an Android phone and compatible Razer Kishi controller into a wireless DualSense for PC gaming. VIIPER exposes an audio-capable virtual DualSense to Windows so compatible games can generate their own dedicated haptic waveforms. HapticBridge forwards those waveforms to Android instead of deriving vibration from ordinary game audio.
+HapticBridge began as a wireless DualSense bridge for Android phones and compatible Razer Kishi controllers. It is now expanding into an independent haptic rendering platform: preserving native game-authored haptics while developing generated, directional haptics for games without dedicated support. The released 2.6.x line uses VIIPER's audio-capable virtual DualSense to forward dedicated stereo haptic waveforms to Android.
 
-**Current stable release: 2.6.4 · Maintenance mode**
+**Current stable release: 2.6.4 · Active development resumed · Next major version: 3.0.0 (prototype)**
+
+**2.6.5:** feature work is reported substantially complete by the maintainer, but the official release remains pending access to the established signing keys and final release qualification. No unsigned replacement is planned.
+
+**3.0.0:** the former 2.7.0 spatial haptics research has expanded into a major development cycle. See the [development prototype](https://github.com/Xuhk12426/HapticBridge/tree/dev/2.7.0-prototype) and [technical handoff](https://github.com/Xuhk12426/HapticBridge/blob/dev/2.7.0-prototype/docs/SPATIAL_PROTOTYPE.md). The historical branch name is retained for now; the prototype is not an official release.
 
 [Project website](https://xuhk12426.github.io/HapticBridge/) · [Release notes](docs/RELEASE_2.6.4.md) · [Report an issue](https://github.com/Xuhk12426/HapticBridge/issues)
 
@@ -58,7 +62,7 @@ Standalone play does not need Apollo, Artemis, Cortex or virtual audio cables. P
 
 On Android, the **Haptics** page provides local cues, WAV playback, grip strength controls and signal visualization. Local testing does not require a PC.
 
-## Haptic profiles
+## Haptic profiles in 2.6.x
 
 A profile determines how HapticBridge turns the game's native DualSense haptic signal into output for the connected controller. It is not a game preset.
 
@@ -84,7 +88,7 @@ Profiles A–D were retired in 2.6.0 and are not selectable in the current relea
 
 Controller input compatibility does not necessarily mean native haptics are supported. Sensa HD output requires approval of the attached controller and firmware in the app.
 
-## Features
+## Features in the current stable 2.6.4 release
 
 - **Two play modes:** use the phone as a wireless DualSense while playing on the PC display, or stream video and ordinary audio to the phone via integrated Artemis/Apollo (experimental).
 - **Controller sessions:** buttons, triggers, touchpad and motion input, with session recovery and teardown. Switching play modes ends the active stream while preserving the saved Apollo pairing.
@@ -249,24 +253,32 @@ During the final alpha, the older Java gameplay and preparation layouts were use
 
 ## Development status and roadmap
 
-**I'm taking a break from active feature development after 2.6.4. HapticBridge is entering maintenance mode, not being abandoned.** Version 2.6.4 is the stopping point after the frontend rewrite, stabilization and installation fixes.
+**HapticBridge has exited maintenance mode and resumed active feature development.** Version 2.6.4 remains the current stable download; the former 2.7.0 research direction is now the planned 3.0.0 major release. There is no fixed release date.
 
-- **2.6.2:** completed frontend rewrite and released.
-- **2.6.3:** released PC Setup maintenance update.
-- **2.6.4:** Installer and dependency management maintenance update.
-- **Maintenance:** focus on reproducible bugs, security, installation/update reliability and necessary compatibility fixes. No feature development or further releases are scheduled.
-- **2.7.0 (proposed research and proof of concept; no ETA): Spatial Audio-to-Haptics.** Explore turning a game's existing 3D sound scene into directional controller haptics, with spatial audio metadata as the preferred source rather than relying primarily on ordinary audio-reactive vibration. The aim is to make sounds feel physically directional—including sources behind or outside the camera view—without requiring each game to implement HapticBridge support.
-  - **First: prove spatial data acquisition.** Research whether HapticBridge can safely observe spatial emitter and listener data from games using FMOD Studio and Audiokinetic Wwise. Investigate XAudio2/X3DAudio as a later, lower-level integration path. Middleware APIs expose useful data to integrated games, but external access is not guaranteed; each adapter's feasibility must be demonstrated.
-  - **Build a unified spatial event model.** Normalize source identity, listener-relative position and orientation, velocity, timestamps, intensity and confidence into a common event stream. Preserve the distinction between actual middleware metadata and estimated information.
-  - **Develop the spatial renderer.** Translate direction, distance, elevation and movement into controller effects, with perceptual response curves, temporal smoothing, source prioritization and controlled mixing for multiple simultaneous sounds.
-  - **Keep broad fallback coverage.** Use WASAPI loopback analysis when spatial metadata is unavailable. Audio analysis can estimate sound characteristics, but must not be presented as equivalent to true 3D emitter coordinates. Existing game-authored DualSense haptics remain a separate input and should continue working.
-  - **Integrate with the existing HapticBridge pipeline.** Reuse the current controller abstraction, Sensa HD rendering and supported USB backends wherever appropriate. Any game-process instrumentation helper is an implementation detail, not a separate user-facing product. Prefer read-only, low-impact integration; do not bypass anti-cheat or interfere with protected games.
-  - **Initial proof-of-concept acceptance:** demonstrate an FMOD game's source and listener positions being acquired reliably, transform them into listener-relative directions, and verify moving sources around and behind the player with measured latency and performance overhead. Do not claim universal game compatibility until adapters have been validated across real games.
-  - **Scope boundary:** 2.7.0 is initially about feasibility, the shared event model and a working spatial proof of concept—not a universal middleware injector or guaranteed FMOD/Wwise support. Wwise integration, broader middleware coverage, fallback refinement and public release qualification may follow in later milestones.
-  - Android game-authored Sensa HD effects and a public Android developer API remain separate research directions; they are not prerequisites for the initial spatial-audio proof of concept.
-- Longer-term platform and controller expansion remains exploratory. Spatial metadata availability, game integration, anti-cheat restrictions and physical controller capabilities will determine actual compatibility.
+| Version | Status | Focus |
+| --- | --- | --- |
+| 2.6.4 | Released, current stable | Installation and dependency reliability |
+| 2.6.5 | Pending signing and final qualification | Adjustable haptic response curves for F/G and a PC-hosted hotspot connection option; release not yet published |
+| 3.0.0 | Active prototype development | Independent AI-assisted spatial haptic generation, profiling and cross-device rendering |
 
-[Maintenance policy](docs/MAINTENANCE.md) · [Report an issue](https://github.com/Xuhk12426/HapticBridge/issues) — include versions, device models, reproduction steps and relevant redacted logs. Never include pairing secrets, signing keys or credentials.
+### 3.0.0 — AI-assisted spatial haptics
+
+HapticBridge is moving beyond translating existing controller effects to generating its own haptic signals, while retaining native DualSense support and the existing controller transports.
+
+- **Full-spectrum audio analysis:** analyze stereo game audio in real time, including fine filter centers from 32 Hz to 19 kHz, and map meaningful sound components into actuator-compatible effects. This is analysis bandwidth, not the physical vibration bandwidth of a controller.
+- **Spatial rendering:** use frequency-dependent stereo direction estimates, independent left/right effects and a shared event model; use explicit game-event metadata when available through authorized integrations. Stereo fallback does not recover true elevation, front/back position or distance.
+- **Offline AI profiling:** an optional local model investigates game-specific evidence and proposes bounded, validated haptic routing changes. Saved profiles run without the model during play. Incremental optimization uses opt-in bounded gameplay observations; rollback and independent replay checks protect existing effects.
+- **Hybrid native/generated haptics:** prioritize native game-authored haptic signals when present; generate effects when appropriate rather than requiring constant vibration. Retain the E/F/G controller paths and device-specific constraints.
+- **Game library and diagnostics:** game discovery, per-game configuration, waveform analysis and controlled test tools support reproducible tuning.
+- **Open development:** pursue hardware-independent rendering and authorized game integration without claiming universal controller support, official Razer SDK integration or compatibility with protected games.
+
+The development prototype already contains the spatial DSP, profile orchestration and controlled test fixtures. Real local model inference, native Windows runtime checks, physical actuator fidelity, end-to-end latency and broad retail-game compatibility remain to be validated. Dialogue/music separation and full 3D localization are not established capabilities. No 3.0.0 binaries or release date are announced.
+
+[Prototype branch](https://github.com/Xuhk12426/HapticBridge/tree/dev/2.7.0-prototype) · [Development handoff and verification boundaries](https://github.com/Xuhk12426/HapticBridge/blob/dev/2.7.0-prototype/docs/SPATIAL_PROTOTYPE.md) · [Development and maintenance policy](docs/MAINTENANCE.md)
+
+Security, reproducible bug fixes and installation/update reliability remain priorities for the 2.6.x line. Longer-term controller expansion and additional middleware integrations remain exploratory.
+
+[Report an issue](https://github.com/Xuhk12426/HapticBridge/issues) — include versions, device models, reproduction steps and relevant redacted logs. Never include pairing secrets, signing keys or credentials.
 
 ## Build from source
 
