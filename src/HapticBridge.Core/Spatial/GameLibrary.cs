@@ -16,7 +16,7 @@ public sealed record Game(string Id, string Title, string? Launch, string Build)
     // Re-read only the identity fields. Launchers rewrite playtime and other unrelated fields.
     public void RequireCurrentBuild()
     {
-        if(AmbiguousFolders is {Length:>0})throw new IOException("Multiple Steam installations found. Re-add the intended executable manually.");
+        if(AmbiguousFolders is {Length:>0})throw new IOException("Multiple conflicting game installations found. Register the intended executable manually.");
         if (Id.StartsWith("local-", StringComparison.Ordinal))
         {
             if (Launch == null || Manual(Launch) != this)
@@ -46,7 +46,11 @@ public sealed record Game(string Id, string Title, string? Launch, string Build)
                 data.GetProperty("AppVersionString").GetString() == (SourceBuild ?? Build) &&
                 data.GetProperty("InstallLocation").GetString() == Folder && Directory.Exists(Folder) &&
                 "com.epicgames.launcher://apps/" + data.GetProperty("AppName").GetString() + "?action=launch&silent=true" == Launch &&
-                GameBuildStamp.For(SourceBuild ?? Build, Folder) == Build) return;
+                GameBuildStamp.For(SourceBuild ?? Build, Folder, ExecutablePath) == Build)
+            {
+                using var verified=Files.OpenScopedRead(Folder,ExecutablePath,FileShare.ReadWrite|FileShare.Delete);
+                return;
+            }
         }
         throw new IOException("Installation changed. Restart to rescan and validate the new build.");
     }
@@ -58,7 +62,7 @@ public sealed record Game(string Id, string Title, string? Launch, string Build)
         if (!file.Exists || file.LinkTarget != null || (file.Attributes&FileAttributes.ReparsePoint)!=0)
             throw new InvalidDataException("Choose a local game executable.");
         string version = file.LastWriteTimeUtc.Ticks.ToString() + "-" + file.Length;
-        return new(ManualId(file), file.Name, file.FullName, GameBuildStamp.For(version, file.DirectoryName))
+        return new(ManualId(file), file.Name, file.FullName, GameBuildStamp.For(version, file.DirectoryName, file.FullName))
         { Folder = file.DirectoryName, ExecutablePath = file.FullName, SourceBuild = version };
     }
     private static FileInfo ManualPath(string path)

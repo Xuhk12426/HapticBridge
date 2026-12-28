@@ -81,6 +81,26 @@ static class BoundaryTests
             Manifest("1");
             var storefront = Catalog.Epic(epic.FullName).Single();
             storefront.RequireCurrentBuild();
+            string secondItem=Path.Combine(epic.FullName,"duplicate.item");
+            File.Copy(item,secondItem);
+            if(Catalog.Epic(epic.FullName).Count()!=1)throw new Exception("identical Epic metadata duplicated");
+            var relocated=temp.CreateSubdirectory("epic-other-install");
+            File.WriteAllText(Path.Combine(relocated.FullName,"test.exe"),"different installation");
+            File.WriteAllText(secondItem,System.Text.Json.JsonSerializer.Serialize(new
+            {
+                AppName="example",DisplayName="Title",InstallLocation=relocated.FullName,
+                LaunchExecutable="test.exe",AppVersionString="1"
+            }));
+            var ambiguity=Catalog.Epic(epic.FullName).Single();
+            if(ambiguity.Folder!=null||ambiguity.Build!="")throw new Exception("competing Epic install picked arbitrarily");
+            try{ambiguity.RequireCurrentBuild();throw new Exception("ambiguous Epic build accepted");}catch(IOException){}
+            File.WriteAllText(secondItem,System.Text.Json.JsonSerializer.Serialize(new
+            {
+                AppName="invalid",DisplayName="Title",InstallLocation=relocated.FullName,
+                LaunchExecutable="test.exe",AppVersionString=(string?)null
+            }));
+            if(Catalog.Epic(epic.FullName).Single().Id!=storefront.Id)throw new Exception("invalid version accepted");
+            File.Delete(secondItem);
             Manifest("1","changed.exe");
             try {storefront.RequireCurrentBuild();throw new Exception("accepted changed Epic executable");}catch(IOException){}
             Manifest("1");

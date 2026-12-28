@@ -8,7 +8,7 @@ namespace HapticBridge.Core.Spatial;
 // and trailing blocks catch common edits even if the launcher version is unchanged.
 internal static class GameBuildStamp
 {
-    internal static string For(string source, string? folder)
+    internal static string For(string source, string? folder,string? executable=null)
     {
         if (folder == null || !Directory.Exists(folder)) return source;
         Files.PlainDirectory(folder);
@@ -21,21 +21,19 @@ internal static class GameBuildStamp
         var options = new EnumerationOptions { RecurseSubdirectories = true, MaxRecursionDepth = 4,
             AttributesToSkip = FileAttributes.ReparsePoint, IgnoreInaccessible = true };
         var discovered = Directory.EnumerateFiles(folder, "*", options).Take(12001).ToArray();
-        var relevant = discovered.Take(12000).Where(Relevant).OrderBy(f => f, StringComparer.Ordinal).Take(513).ToArray();
-        Add(discovered.Length == 12001 || relevant.Length == 513 ? "bounded-partial" : "bounded");
+        var relevant = discovered.Take(12000).Where(Relevant).OrderBy(f => f, StringComparer.Ordinal).ToArray();
+        Add(discovered.Length == 12001 || relevant.Length > 512 ? "bounded-partial" : "bounded");
         var buffer = new byte[4096];
-        foreach (var path in relevant.Take(512))
+        void Sample(string path)
         {
             var f = new FileInfo(path);
-            if (f.LinkTarget != null) continue;
+            if (f.LinkTarget != null) throw new IOException("Linked game file changed during inspection.");
             Add(Path.GetRelativePath(folder, f.FullName).Replace('\\', '/'));
             long length = f.Length, ticks = f.LastWriteTimeUtc.Ticks;
             Add(length.ToString(System.Globalization.CultureInfo.InvariantCulture));
             Add(ticks.ToString(System.Globalization.CultureInfo.InvariantCulture));
             using var stream = Files.OpenScopedRead(folder,path,FileShare.ReadWrite|FileShare.Delete);
-            // Three bounded windows, with full content when the windows
-            // overlap. A same-length/same-timestamp middle edit will now
-            // invalidate a sample when it hits the midpoint window.
+            // Three bounded windows, with full content when the windows overlap.
             long[] offsets = [0, Math.Max(0,(stream.Length-buffer.Length)/2), Math.Max(0,stream.Length-buffer.Length)];
             foreach (long offset in offsets.Distinct())
             {
@@ -48,6 +46,32 @@ internal static class GameBuildStamp
             if (!f.Exists || length != f.Length || ticks != f.LastWriteTimeUtc.Ticks)
                 throw new IOException("Game files changed during compatibility inspection. Refresh the library.");
         }
+        var sampled=relevant.Take(512).ToArray();
+        foreach(string path in sampled)Sample(path);
+        // Preserve the previous stamp for small libraries. In larger games
+        // hash inexpensive metadata for every remaining bounded relevant file
+        // so a later bank update cannot silently disappear behind the content cap.
+        if(relevant.Length>512)
+        {
+            Add("hb-bounded-tail-metadata-v1");
+            foreach(string path in relevant.Skip(512))
+            {
+                var f=new FileInfo(path);
+                if(f.LinkTarget!=null||f.Attributes.HasFlag(FileAttributes.ReparsePoint))
+                    throw new IOException("Linked game file changed during inspection.");
+                Add(Path.GetRelativePath(folder,f.FullName).Replace('\\','/'));
+                Add(f.Length.ToString(System.Globalization.CultureInfo.InvariantCulture));
+                Add(f.LastWriteTimeUtc.Ticks.ToString(System.Globalization.CultureInfo.InvariantCulture));
+            }
+        }
+        // A known launch executable is mandatory content evidence even if
+        // enumeration or sorting would have omitted it. Do not move it into
+        // the prefix and unnecessarily invalidate smaller existing stamps.
+        if(executable!=null&&!sampled.Contains(Path.GetFullPath(executable),
+            OperatingSystem.IsWindows()?StringComparer.OrdinalIgnoreCase:StringComparer.Ordinal))
+        {
+            Add("hb-explicit-executable-sample-v1");Sample(Path.GetFullPath(executable));
+        }
         // Keep profile identity below its 128-character schema limit.
         return source[..Math.Min(source.Length, 48)] + "+" + Convert.ToHexString(hash.GetHashAndReset());
     }
@@ -57,7 +81,7 @@ internal static class GameBuildStamp
         var name = Path.GetFileName(path);
         var ext = Path.GetExtension(name).ToLowerInvariant();
         return ext is ".exe" or ".bank" or ".bnk" or ".wem" or ".wav" or ".ogg" ||
-            (ext is ".dll" or ".so" or ".dylib" && new[]{"fmod", "wwise", "aksoundengine", "openal", "steamaudio"}
+            (ext is ".dll" or ".so" or ".dylib" && new[]{"fmod", "wwise", "aksoundengine", "openal", "steamaudio", "phonon", "xaudio", "unityplayer"}
                 .Any(prefix => name.Contains(prefix, StringComparison.OrdinalIgnoreCase)));
     }
 }

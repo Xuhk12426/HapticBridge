@@ -97,7 +97,9 @@ public partial class MainWindow
                 activeGameCount = watch.ActiveGameCount;
                 playGate.Observe(!libraryReady || libraryRefreshing || activeGameCount != 0 || remote);
                 if (watch.ActiveGameCount > 1) libraryStatus = "Multiple registered games active; using Desktop preferences.";
-                else if (libraryStatus.StartsWith("Multiple registered games", StringComparison.Ordinal)) libraryStatus = "Ready";
+                else if(watch.AmbiguousSession) libraryStatus="Ambiguous game process trees; using Desktop preferences. Close other instances or register the intended executable.";
+                else if (libraryStatus.StartsWith("Multiple registered games", StringComparison.Ordinal)||
+                    libraryStatus.StartsWith("Ambiguous game process trees",StringComparison.Ordinal)) libraryStatus = "Ready";
                 if (running!=null && activeId==running.Id && Environment.TickCount64>=nextBuildCheck &&
                     !invalidatedBuilds.Contains((running.Id,running.Build)))
                 {

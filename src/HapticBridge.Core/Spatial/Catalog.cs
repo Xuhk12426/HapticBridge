@@ -188,7 +188,9 @@ public sealed class Catalog(string root)
     }
     public void Change(Game game, bool remove)
     {
-        if (!game.Id.StartsWith("local-") || game.Launch == null) throw new InvalidOperationException("Select a manual entry.");
+        if (!game.Id.StartsWith("local-",StringComparison.Ordinal) || game.Launch == null) throw new InvalidOperationException("Select a manual entry.");
+        if(!remove)game.RequireCurrentBuild();
+        using var lease=Files.ExclusiveLease(Files.EnsureDirectory(root),".catalog.lock");
         var paths = (Files.Load<string[]>(ManualPath) ?? []).ToHashSet(StringComparer.OrdinalIgnoreCase);
         if (remove) paths.Remove(game.Launch);
         else paths.Add(game.Launch);
@@ -200,6 +202,7 @@ public sealed class Catalog(string root)
             !replacement.Id.StartsWith("local-",StringComparison.Ordinal)||replacement.Launch==null)
             throw new InvalidOperationException("Select an unavailable manual entry and a valid replacement executable.");
         replacement.RequireCurrentBuild();
+        using var lease=Files.ExclusiveLease(Files.EnsureDirectory(root),".catalog.lock");
         var paths=(Files.Load<string[]>(ManualPath)??[]).ToHashSet(StringComparer.OrdinalIgnoreCase);
         if(!paths.Remove(unavailable.Launch))throw new IOException("Original manual entry is no longer registered.");
         paths.Add(replacement.Launch);
@@ -232,6 +235,7 @@ public sealed class Catalog(string root)
     public static IEnumerable<Game> Epic(string manifests)
     {
         if (!Directory.Exists(manifests)) yield break;
+        var discovered=new Dictionary<string,Game>(StringComparer.Ordinal);
         foreach (string path in Directory.EnumerateFiles(manifests, "*.item").Take(2000))
         {
             Game game;
@@ -239,19 +243,27 @@ public sealed class Catalog(string root)
             {
                 var data = Files.Load<JsonElement>(path);
                 string Get(string name) => data.GetProperty(name).GetString()!;
-                string app = Get("AppName");
-                if (!ProgramGraph.ValidId(app)) continue;
+                string app = Get("AppName"),version=Get("AppVersionString");
+                if (!ProgramGraph.ValidId(app)||string.IsNullOrWhiteSpace(version)||version.Length>256) continue;
                 string folder = Files.PlainDirectory(Get("InstallLocation"));
                 string exe = Path.GetFullPath(Get("LaunchExecutable"), folder);
-                if (!exe.StartsWith(folder + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase) || !File.Exists(exe)) continue;
+                if (!exe.StartsWith(folder + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase) ||
+                    !Path.GetExtension(exe).Equals(".exe",StringComparison.OrdinalIgnoreCase)||!File.Exists(exe)) continue;
+                using(var verified=Files.OpenScopedRead(folder,exe,FileShare.ReadWrite|FileShare.Delete)){}
                 game = new("epic-" + Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(app))),
                     SafeTitle(Get("DisplayName"),app), "com.epicgames.launcher://apps/" + app + "?action=launch&silent=true",
-                    GameBuildStamp.For(Get("AppVersionString"), folder))
-                { Folder = folder, ExecutablePath = exe, Manifest = path, SourceBuild = Get("AppVersionString") };
+                    GameBuildStamp.For(version, folder, exe))
+                { Folder = folder, ExecutablePath = exe, Manifest = path, SourceBuild = version };
             }
             catch (Exception e) when (e is IOException or InvalidDataException or JsonException or InvalidOperationException or KeyNotFoundException or ArgumentException or UnauthorizedAccessException) { continue; }
-            yield return game;
+            if(!discovered.TryGetValue(game.Id,out var old))discovered[game.Id]=game;
+            else if(old.AmbiguousFolders is {Length:>0} existing)
+                discovered[game.Id]=old with {AmbiguousFolders=[..existing.Append(game.Folder!).Distinct(StringComparer.OrdinalIgnoreCase)]};
+            else if(!string.Equals(old.Folder,game.Folder,StringComparison.OrdinalIgnoreCase)||
+                !string.Equals(old.ExecutablePath,game.ExecutablePath,StringComparison.OrdinalIgnoreCase)||old.Build!=game.Build)
+                discovered[game.Id]=old with {Folder=null,ExecutablePath=null,Build="",AmbiguousFolders=[..new[]{old.Folder!,game.Folder!}.Distinct(StringComparer.OrdinalIgnoreCase)]};
         }
+        foreach(var game in discovered.Values)yield return game;
     }
 }
 
@@ -299,15 +311,18 @@ public sealed class ProcessWatch
 {
     public int? SelectedPid { get; private set; }
     public int ActiveGameCount { get; private set; }
+    public bool AmbiguousSession { get; private set; }
     private Dictionary<int, (Game Game, long Start)> tracked = new();
     public Game? Scan(IEnumerable<Game> games)
     {
         var list = games.Where(g => g.Folder != null || g.AmbiguousFolders is {Length:>0}).ToArray();
+        AmbiguousSession=false;
         if (list.Length == 0) { tracked.Clear(); SelectedPid = null; ActiveGameCount = 0; return null; }
         var running = new Dictionary<int, (Game Game, long Start)>();
         var parents = OperatingSystem.IsWindows() ? Parents() : new Dictionary<int, int>();
         var candidates = new Dictionary<int, long>();
         var ambiguous = new HashSet<string>(StringComparer.Ordinal);
+        var unresolvedProcesses=new Dictionary<int,List<string>>();
         foreach (var p in Process.GetProcesses())
             using (p)
             {
@@ -316,6 +331,7 @@ public sealed class ProcessWatch
                 {
                     long start = p.StartTime.Ticks;
                     candidates[p.Id] = start;
+                    if(OperatingSystem.IsLinux()&&LinuxParent(p.Id) is int parentId)parents[p.Id]=parentId;
                     string? path;
                     try{path=p.MainModule?.FileName;}
                     catch(Exception e) when(e is InvalidOperationException or System.ComponentModel.Win32Exception or NotSupportedException or IOException){path=null;}
@@ -329,13 +345,13 @@ public sealed class ProcessWatch
                     }
                     Game? match=null;
                     int best=0;
-                    List<string>? tied=null;
+                    List<string>? tied=null, unresolved=null;
                     foreach(var g in list)
                     {
                         if(g.AmbiguousFolders is {Length:>0} folders)
                         {
                             if(folders.Any(folder=>path.StartsWith(folder+Path.DirectorySeparatorChar,StringComparison.OrdinalIgnoreCase)))
-                                ambiguous.Add(g.Id);
+                                (unresolved??=[]).Add(g.Id);
                             continue;
                         }
                         bool manual=g.Id.StartsWith("local-");
@@ -346,6 +362,11 @@ public sealed class ProcessWatch
                         if(score>best){match=g;best=score;tied=null;continue;}
                         if(match!.Id!=g.Id) {tied??=[match.Id]; if(!tied.Contains(g.Id))tied.Add(g.Id);}
                     }
+                    // Explicitly registering the exact executable resolves an
+                    // ambiguous store folder for this process. Other running
+                    // ambiguous installs still prevent attribution.
+                    bool explicitManual=match!=null&&tied==null&&best==int.MaxValue&&match.Id.StartsWith("local-",StringComparison.Ordinal);
+                    if(unresolved!=null&&!explicitManual)unresolvedProcesses[p.Id]=unresolved;
                     if(tied!=null)ambiguous.UnionWith(tied);
                     else if(match!=null)running[p.Id]=(match,start);
                     else if(tracked.TryGetValue(p.Id,out var old)&&old.Start==start &&
@@ -362,14 +383,38 @@ public sealed class ProcessWatch
             foreach (var (id, start) in candidates)
                 if (parents.TryGetValue(id, out int parent) && running.TryGetValue(parent, out var owner) && owner.Start <= start)
                     running.TryAdd(id, (owner.Game, start));
+        foreach(var (pid,ids) in unresolvedProcesses)
+            // A descendant of an explicitly matched manual root is part of
+            // that authorized process tree, not a second store installation.
+            if(!running.TryGetValue(pid,out var owner)||!owner.Game.Id.StartsWith("local-",StringComparison.Ordinal))
+                ambiguous.UnionWith(ids);
         tracked = running;
         ActiveGameCount = running.Values.Select(x => x.Game.Id).Concat(ambiguous).Distinct(StringComparer.Ordinal).Count();
         // Avoid assigning another game's PCM/observations to an arbitrary
         // first match. Both still count as active for profiler exclusion.
-        if (ActiveGameCount != 1 || ambiguous.Count>0 || running.Count==0) { SelectedPid = null; return null; }
-        var first = running.OrderBy(x => x.Value.Start).ThenBy(x => x.Key).First();
-        SelectedPid = first.Key;
-        return first.Value.Game;
+        if (ActiveGameCount != 1 || ambiguous.Count>0 || running.Count==0)
+        { AmbiguousSession=ActiveGameCount>0;SelectedPid = null; return null; }
+        // Process loopback follows descendants of one root. Multiple
+        // independent roots (including two instances of the same game) are
+        // not equivalent to one process tree; never choose the oldest helper
+        // arbitrarily or silently collect only one instance.
+        var roots=running.Where(x=>!parents.TryGetValue(x.Key,out int parent)||
+            !running.TryGetValue(parent,out var owner)||owner.Start>x.Value.Start).ToArray();
+        if(roots.Length!=1){AmbiguousSession=true;SelectedPid=null;return null;}
+        SelectedPid=roots[0].Key;
+        return roots[0].Value.Game;
+    }
+    private static int? LinuxParent(int pid)
+    {
+        try
+        {
+            string stat=File.ReadAllText("/proc/"+pid.ToString(System.Globalization.CultureInfo.InvariantCulture)+"/stat");
+            int end=stat.LastIndexOf(')');
+            if(end<0||end+2>=stat.Length)return null;
+            string[] fields=stat[(end+2)..].Split(' ',3,StringSplitOptions.RemoveEmptyEntries);
+            return fields.Length>1&&int.TryParse(fields[1],out int parent)&&parent>0?parent:null;
+        }
+        catch(Exception e) when(e is IOException or UnauthorizedAccessException){return null;}
     }
     [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
     private struct Entry

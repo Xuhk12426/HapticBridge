@@ -59,7 +59,26 @@ public static class LibraryTests
             manual.Relocate(unavailable,replacement);
             Assert(manual.Manual().Single()==replacement&&store.Load(original.Id)!=null&&store.Load(replacement.Id)==null,
                 "explicit relocation keeps old profile without silently activating it under new identity");
-            Console.WriteLine("PASS library tests: Steam discovery, explicit manual relocation, profile save/load/backup, invalid ids");
+            using(var held=new FileStream(Path.Combine(root,"manual-library",".catalog.lock"),FileMode.Open,FileAccess.Read,FileShare.None))
+            {
+                try{manual.Change(replacement,true);throw new InvalidOperationException("concurrent catalog write accepted");}catch(IOException){}
+                Assert(manual.Manual().Single().Id==replacement.Id,"busy catalog unchanged");
+            }
+            string large=Path.Combine(root,"bounded-large");Directory.CreateDirectory(large);
+            for(int i=0;i<520;i++)File.WriteAllText(Path.Combine(large,$"bank-{i:D4}.bank"),"abcd");
+            string preferred=Path.Combine(large,"zzz.exe");File.WriteAllText(preferred,"abcd");
+            var timer=System.Diagnostics.Stopwatch.StartNew();
+            var baseline=Game.Manual(preferred);
+            timer.Stop();
+            DateTime exeStamp=File.GetLastWriteTimeUtc(preferred);
+            File.WriteAllText(preferred,"abce");File.SetLastWriteTimeUtc(preferred,exeStamp);
+            var changedExe=Game.Manual(preferred);
+            Assert(changedExe.Id==baseline.Id&&changedExe.Build!=baseline.Build,"mandatory executable content outside sample cap");
+            string tail=Path.Combine(large,"bank-0519.bank");
+            File.SetLastWriteTimeUtc(tail,File.GetLastWriteTimeUtc(tail).AddSeconds(2));
+            var changedTail=Game.Manual(preferred);
+            Assert(changedTail.Build!=changedExe.Build,"metadata of later bank outside content sample cap invalidates build");
+            Console.WriteLine($"PASS library tests: Steam discovery, explicit manual relocation, profile save/load/backup, invalid ids, bounded-tail and mandatory executable evidence ({timer.ElapsedMilliseconds} ms for 521-file fixture)");
         }
         finally { if (Directory.Exists(root)) Directory.Delete(root, recursive: true); }
     }

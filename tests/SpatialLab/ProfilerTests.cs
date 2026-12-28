@@ -586,6 +586,30 @@ internal static class ProfilerTests
             // End the second fixture and verify explicit priority in the same root.
             if(!two.HasExited)two.Kill();two.WaitForExit();
             Check(watch.Scan([broadA,game])?.Id==game.Id && watch.ActiveGameCount==1,"exact path wins over broad root");
+            string duplicateRoot=Path.Combine(root,"duplicate-store");
+            Directory.CreateDirectory(duplicateRoot);
+            File.Copy(exe,Path.Combine(duplicateRoot,"fixture.exe"));
+            string manifests=Path.Combine(root,"manifests");Directory.CreateDirectory(manifests);
+            foreach(var (folder,name) in new[]{(root,"a"),(duplicateRoot,"b")})
+                File.WriteAllText(Path.Combine(manifests,name+".item"),JsonSerializer.Serialize(new
+                {AppName="duplicate",DisplayName="Duplicate",InstallLocation=folder,LaunchExecutable="fixture.exe",AppVersionString="1"}));
+            var unresolved=Catalog.Epic(manifests).Single();
+            game=Game.Manual(exe);
+            Check(watch.Scan([unresolved])==null&&watch.AmbiguousSession,"unresolved store install blocks automatic attribution");
+            Check(watch.Scan([unresolved,game])?.Id==game.Id&&!watch.AmbiguousSession,
+                "explicit manual registration resolves active ambiguous store folder");
+            using(var same=Process.Start(new ProcessStartInfo(exe,"4"){UseShellExecute=false})!)
+            {
+                try
+                {
+                    long wait=Environment.TickCount64+2000;
+                    while(Environment.TickCount64<wait){watch.Scan([game]);if(watch.AmbiguousSession)break;Thread.Sleep(20);}
+                    Check(watch.ActiveGameCount==1&&watch.AmbiguousSession&&watch.SelectedPid==null,
+                        "multiple instances of one game do not pick arbitrary process root");
+                }
+                finally{if(!same.HasExited)same.Kill();same.WaitForExit();}
+            }
+            Check(watch.Scan([game])?.Id==game.Id&&!watch.AmbiguousSession,"one remaining instance recovers attribution");
             watch.Scan([broadA,broadB]);
             using var gate = new PlayGate(); gate.Observe(watch.ActiveGameCount > 0);
             Check(gate.Busy, "ambiguous multiple games still exclude profiling");
@@ -596,6 +620,26 @@ internal static class ProfilerTests
             if (!two.HasExited) two.Kill();
             one.WaitForExit(); two.WaitForExit();
         }
-        Console.WriteLine($"PASS profiler process fixture: external launch detection {delay} ms and ambiguous multi-game exclusion");
+        // A game-owned launcher with a child outside its registered folder
+        // is one process tree. Process loopback should use its proven root.
+        string launch=Path.Combine(root,"launcher.exe");
+        File.Copy("/bin/sh",launch);File.SetUnixFileMode(launch,File.GetUnixFileMode("/bin/sh"));
+        var launcher=Game.Manual(launch);
+        var launchInfo=new ProcessStartInfo(launch){UseShellExecute=false};
+        launchInfo.ArgumentList.Add("-c");launchInfo.ArgumentList.Add("sleep 4 & wait");
+        using(var parent=Process.Start(launchInfo)!)
+        {
+            try
+            {
+                watch=new ProcessWatch();long until=Environment.TickCount64+2000;
+                while(Environment.TickCount64<until)
+                {if(watch.Scan([launcher])?.Id==launcher.Id)break;Thread.Sleep(20);}
+                Thread.Sleep(60);
+                Check(watch.Scan([launcher])?.Id==launcher.Id&&watch.SelectedPid==parent.Id&&!watch.AmbiguousSession,
+                    "launcher plus descendants uses proven common root");
+            }
+            finally{if(!parent.HasExited)parent.Kill(true);parent.WaitForExit();}
+        }
+        Console.WriteLine($"PASS profiler process fixture: external launch detection {delay} ms, ambiguous multi-game and same-game roots, explicit resolution and child ancestry");
     }
 }
