@@ -899,13 +899,32 @@ public sealed class WirelessInteropTests
                 "A Kishi press must reach one controller sink exactly once.");
             Assert.AreEqual(WirelessControllerState.Unavailable, states.Last());
 
-            static async Task Tone(HapticPcmHandler send, CancellationToken stop, bool audio)
+            await server.DisposeAsync();
+            var evidence = new HapticBridge.Core.Spatial.SessionEvidence("desktop");
+            server = new WirelessHapticServer(IPAddress.Loopback, 0, (_, stop) => Task.Delay(-1, stop))
+            {
+                SpatialEndpoint = new(),
+                SpatialSettings = new(1, .35, [
+                    new(HapticBridge.Core.Spatial.Texture.Impact, 1, 1, 125),
+                    new(HapticBridge.Core.Spatial.Texture.Sustained, .35, 1, 68)]),
+                Observations = evidence,
+                TestListeningCapture = (send, stop) => Tone(send, stop, false, 120),
+                AcquireControllerSession = _ => Task.FromResult(
+                    new WirelessHapticServer.ControllerSession(() => Task.CompletedTask))
+            };
+            _ = server.StartAsync(() => new(), states.Enqueue, () => true);
+            port = server.BoundPort;
+            await Run("duplex", server.Fingerprint, server.PairingToken, "DUPLEX PCM");
+            await server.DisposeAsync();
+            Assert.IsTrue(evidence.Blocks > 0, "Expected synthesized left-only wireless frames.");
+
+            static async Task Tone(HapticPcmHandler send, CancellationToken stop, bool audio, int halfPeriod = 30)
             {
                 byte[] bytes = new byte[960];
                 for (int i = 0; i < 240; i++)
                 {
                     BinaryPrimitives.WriteInt16LittleEndian(bytes.AsSpan(i * 4), audio ? (short)1111 :
-                        (short)(14000 * Math.Sin(i * Math.PI / 30)));
+                        (short)(14000 * Math.Sin(i * Math.PI / halfPeriod)));
                     if (audio) BinaryPrimitives.WriteInt16LittleEndian(bytes.AsSpan(i * 4 + 2), -2222);
                 }
                 while (true)
