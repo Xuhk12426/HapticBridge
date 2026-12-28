@@ -4,7 +4,7 @@ Branch `dev/2.7.0-prototype` only. Development base `99cbda3840ab1248bca36c6b5ad
 
 **Verification boundary.** As requested, real model inference, model selection benchmarks and GPU testing are deferred to local Windows. A download and an initial server run began before that instruction. The worker was stopped, the temporary weights were removed and no successful real candidate is claimed. All continuation profiler acceptance evidence below uses deterministic workers. No model is required to build or run the dashboards, library, capture or profiles. Do not use the historical Python lab as the Windows profiler.
 
-**Latest qualification:** [Full-spectrum renderer validation](2.7.0_FULL_SPECTRUM_VALIDATION.md) and [production wireless/provider path qualification](2.7.0_LIVE_PATH_QUALIFICATION.md), including live TLS, Android output encoding, native priority and remaining real-device gates.
+**Latest qualification:** [Full-spectrum renderer validation](2.7.0_FULL_SPECTRUM_VALIDATION.md), [production wireless/provider path qualification](2.7.0_LIVE_PATH_QUALIFICATION.md), and [independent cross-feature recheck](2.7.0_INDEPENDENT_CLOUD_RECHECK.md), including live TLS, Android output encoding, native priority and remaining real-device gates.
 
 ## Local build and tests
 

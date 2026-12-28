@@ -18,6 +18,7 @@ public final class SensaHdTests {
         wire();
         signals();
         buffer();
+        isolatedXlLiveCue();
         timingAndReconnect();
         extendedPlayback();
         benchmark();
@@ -123,8 +124,14 @@ public final class SensaHdTests {
         short[] frame = new short[PAIRS * 2];
         short[] scratch = new short[2 * PcmPlayback.PAIRS_PER_PACKET];
         for (int period = 0; period < 3; period++) {
-            live.submit(Arrays.copyOfRange(file, period * 2880, (period + 1) * 2880));
-            clock.time += PERIOD;
+            // A 30 ms slot consists of six actual 5 ms capture callbacks.
+            // Do not timestamp the whole burst 30 ms before its first read:
+            // that is an idle segment, not a still-arriving refill.
+            for(int packet=0;packet<6;packet++) {
+                clock.time += PERIOD/6;
+                int offset=period*2880+packet*480;
+                live.submit(Arrays.copyOfRange(file,offset,offset+480));
+            }
             boolean complete=live.readForSensa(frame, scratch);
             if (period == 0) {
                 check(!complete && Arrays.equals(frame,new short[frame.length]) && live.bufferedPairs()==113,
@@ -143,6 +150,37 @@ public final class SensaHdTests {
         live.recoverSensa(scratch);
         live.readForSensa(frame, scratch);
         check(Arrays.equals(frame, new short[frame.length]), "Recovery clears queued PCM and filter state");
+    }
+
+    private static void isolatedXlLiveCue() {
+        SensaHdCapabilities caps=SensaHdCapabilities.forApprovedRoute(SensaHdProtocol.Route.XL_ANDROID);
+        for(boolean universal:new boolean[]{false,true}){
+            FakeClock clock=new FakeClock();
+            LivePcmBuffer live=LivePcmBuffer.firmwareNative(null,clock::now);
+            short[] input=new short[480];
+            for(int i=0;i<240;i++)input[i*2]=(short)(24000*Math.sin(2*Math.PI*200*i/48000));
+            int[] active={0};
+            PcmPlayback.Writer writer=data->{
+                SensaExtendedReport.Frame frame=SensaExtendedReport.decode(data);
+                for(int side=0;side<2;side++){
+                    boolean nonzero=false;
+                    SensaExtendedReport.Grip grip=frame.grips[side];
+                    for(int b=0;b<grip.bandCount;b++)for(int a:grip.bands[b].amplitudes)nonzero|=a!=0;
+                    for(int t=0;t<grip.transientCount;t++)nonzero|=grip.transients[t].amplitude!=0;
+                    if(side==1)check(!nonzero,"Isolated XL cue did not preserve left grip");
+                    else if(nonzero)active[0]++;
+                }
+                return data.length;
+            };
+            SensaHdPlayback.Source source=SensaHdPlayback.liveSource(caps.mode,live);
+            // The source intentionally drops packets left by a prior session.
+            // Inject the new cue only once this playback instance is ready.
+            live.submit(input); // one 5 ms callback; no subsequent explicit idle record
+            PcmPlayback.Stop stop=new PcmPlayback.Stop();
+            PcmPlayback.Result result=universal?SensaHdPlayback.playUniversal(caps,source,3,clock,writer,stop,(a,b,c)->{}):
+                    SensaHdPlayback.play(caps.mode,source,3,clock,writer,stop,(a,b,c)->{});
+            check(result.error==null&&active[0]==1,"Isolated XL live cue should emit exactly one active device report: "+universal+" / "+active[0]);
+        }
     }
 
     private static void timingAndReconnect() {

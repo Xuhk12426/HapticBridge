@@ -8,12 +8,15 @@ import java.util.concurrent.locks.LockSupport;
  * USB. Only the physical writer is replaced with a report decoder. */
 public final class SpatialLiveProbe {
     private final String route;
-    private final boolean priority;
-    private int right, nativeLeft, afterNative, firstRight, packets;
+    private final boolean priority, left, silent, spread;
+    private int right, leftActive, nativeLeft, afterNative, firstRight, packets;
     private int peakRight, peakLeft;
     private long start;
     private final PcmPlayback.Stop stop = new PcmPlayback.Stop();
-    public SpatialLiveProbe(String route) { this.route=route; priority=route.equals("priority"); }
+    public SpatialLiveProbe(String route,String side) {
+        this.route=route; priority=route.equals("priority");
+        left=side.startsWith("left"); silent=side.equals("silent"); spread=side.equals("left-spread");
+    }
     public void stop(){stop.request(System.nanoTime());}
     private static int bits(byte[] data,int offset,int width){
         int result=0;
@@ -62,7 +65,11 @@ public final class SpatialLiveProbe {
             packets++;
             int[] level=levels(data,isPcm,compact[0]);
             peakLeft=Math.max(peakLeft,level[0]);peakRight=Math.max(peakRight,level[1]);
-            if(!priority&&level[0]!=0)throw new AssertionError("Unexpected opposite-side provider output "+route+" "+level[0]);
+            if(silent&&(level[0]!=0||level[1]!=0))
+                throw new AssertionError("Silence produced provider output "+route);
+            if(!silent&&!priority&&!spread&&level[left?1:0]!=0)
+                throw new AssertionError("Unexpected opposite-side provider output "+route);
+            if(left&&level[0]>0)leftActive++;
             if(level[1]>0){right++;if(nativeLeft==0)firstRight++;else if(level[0]==0)afterNative++;}
             return data.length;
         };
@@ -79,9 +86,15 @@ public final class SpatialLiveProbe {
         }
         if(result.error!=null)throw new AssertionError(route+": "+result.error);
         if(System.nanoTime()-start<3_400_000_000L)throw new AssertionError("Live session closed early");
-        if(right<3)throw new AssertionError("No sustained live high-band evidence "+route+" packets="+packets+" right="+right+" peak="+peakRight+" dropped="+live.droppedPairs()+" underrun="+live.underrunPairs()+" recoveries="+live.timingRecoveries());
+        if(!silent&&(left?leftActive:right)<3)throw new AssertionError("No sustained live frequency evidence "+route+" packets="+packets+" right="+right+" peak="+peakRight+" dropped="+live.droppedPairs()+" underrun="+live.underrunPairs()+" recoveries="+live.timingRecoveries());
+        // The direct DSP control measured 123/5600 peak in the default
+        // 113 Hz left-panned profile, zero with width=1. A 5% peak bound
+        // allows asynchronous transport to miss some active-side peaks,
+        // but rejects a reversed or centered result.
+        if(spread&&(peakRight>160||peakRight*20>peakLeft))
+            throw new AssertionError("Unexpected spread beyond authored profile: "+peakLeft+"/"+peakRight);
         if(priority&&(firstRight<3||nativeLeft<20||afterNative<3))
             throw new AssertionError("Native priority transition did not complete: "+firstRight+"/"+nativeLeft+"/"+afterNative);
-        System.out.println("SPATIAL_LIVE_OK "+route+" reports="+packets+" right="+right+" peak="+peakRight+" native="+nativeLeft+" resumed="+afterNative+" dropped="+live.droppedPairs()+" underrun="+live.underrunPairs()+" recoveries="+live.timingRecoveries());
+        System.out.println("SPATIAL_LIVE_OK "+route+" reports="+packets+" side="+(silent?"silent":left?"left":"right")+" active="+(left?leftActive:right)+" leftPeak="+peakLeft+" rightPeak="+peakRight+" native="+nativeLeft+" resumed="+afterNative+" dropped="+live.droppedPairs()+" underrun="+live.underrunPairs()+" recoveries="+live.timingRecoveries());
     }
 }

@@ -43,13 +43,29 @@ public sealed class WirelessInteropTests
     [DataRow("PCM-ULTRA")]
     [DataRow("PCM-XL_HID")]
     [DataRow("PCM-XL_ANDROID")]
-    public async Task V2HighBandTraversesProductionLiveWirelessAndProvider(string route)
+    [DataRow("E:left:113")]
+    [DataRow("E:left:113:full-width")]
+    [DataRow("F-XL_ANDROID:left:237")]
+    [DataRow("G-XL_ANDROID:left:587")]
+    [DataRow("PCM-XL_ANDROID:left:937")]
+    [DataRow("E:silent:0")]
+    [DataRow("G-XL_ANDROID:silent:0")]
+    public async Task V2SpatialTraversesProductionLiveWirelessAndProvider(string route)
     {
         string? java=Environment.GetEnvironmentVariable("HB_INTEROP_JAVA");
         string? classes=Environment.GetEnvironmentVariable("HB_INTEROP_CLASSES");
         if(java is null||classes is null){Assert.Inconclusive("Run Test-WirelessInterop.ps1.");return;}
-        bool priority=route=="priority",processCapture=route=="E-process";
+        string[] parts=route.Split(':');
+        string provider=parts[0],side=parts.Length>1?parts[1]:"right";
+        double frequency=parts.Length>2?double.Parse(parts[2],System.Globalization.CultureInfo.InvariantCulture):14200;
+        bool priority=provider=="priority",processCapture=provider=="E-process";
         var spatial=HapticBridge.Core.Spatial.SpatialProfile.Universal;
+        bool fullWidth=parts.Length>3&&parts[3]=="full-width";
+        if(fullWidth)spatial=spatial with { Voices=spatial.Voices.Select(v=>v with {Width=1}).ToArray() };
+        // Default sustained voice has intentional Width=.85. Compare that
+        // accurate, bounded spread against a full-width control, rather than
+        // erroneously requiring zero opposite-grip output from every profile.
+        string expectedSide=provider=="E"&&side=="left"&&!fullWidth?"left-spread":side;
         // The synthetic producer replaces only WASAPI. Every packet after
         // capture uses the actual renderer, TLS, Java receiver and playback.
         int leases=0,releases=0;
@@ -70,7 +86,7 @@ public sealed class WirelessInteropTests
         _=server.StartAsync(()=>new(),_=>{},()=>true);
         var start=new ProcessStartInfo(java){RedirectStandardOutput=true,RedirectStandardError=true,UseShellExecute=false};
         foreach(string arg in new[]{"-cp",classes,"dev.hapticbridge.mobile.WirelessInterop","spatial-live",
-            server.BoundPort.ToString(),server.Fingerprint,server.PairingToken,processCapture?"E":route})start.ArgumentList.Add(arg);
+            server.BoundPort.ToString(),server.Fingerprint,server.PairingToken,processCapture?"E":provider,expectedSide})start.ArgumentList.Add(arg);
         using var client=Process.Start(start)!;
         using var deadline=new CancellationTokenSource(TimeSpan.FromSeconds(18));
         try
@@ -87,7 +103,7 @@ public sealed class WirelessInteropTests
         }
         finally{if(!client.HasExited)client.Kill();}
 
-        static async Task Acoustic(HapticPcmHandler submit,CancellationToken stop)
+        async Task Acoustic(HapticPcmHandler submit,CancellationToken stop)
         {
             byte[] bytes=new byte[960];ulong position=0;var timeline=Stopwatch.StartNew();
             while(!stop.IsCancellationRequested)
@@ -96,7 +112,7 @@ public sealed class WirelessInteropTests
                 {
                     long n=(long)position+i,p=n%4800;
                     double env=p>=1920?0:Math.Min(1,Math.Min(p/120d,(1920-p)/240d));
-                    BinaryPrimitives.WriteInt16LittleEndian(bytes.AsSpan(i*4+2),(short)(.38*32767*env*Math.Sin(Math.Tau*14200*n/48000)));
+                    BinaryPrimitives.WriteInt16LittleEndian(bytes.AsSpan(i*4+(side=="left"?0:2)),(short)(.38*32767*env*Math.Sin(Math.Tau*frequency*n/48000)));
                 }
                 submit(new(48000,WasapiSampleEncoding.Pcm,16),new(240,position,1+position*10000000/48000,WasapiCaptureFlags.None),bytes);
                 position+=240;

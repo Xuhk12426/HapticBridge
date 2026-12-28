@@ -516,10 +516,15 @@ public class WindowsUpdateTests
                 selfProcessId: Environment.ProcessId + 1);
             Assert.IsFalse(other.TryAcquireLock(), "live updater holds the lock");
             // A lock left by a dead process is stale and reclaimable.
-            System.Diagnostics.Process dead = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System), "cmd.exe"), "/c exit"))!;
+            var exitCommand = OperatingSystem.IsWindows()
+                ? new System.Diagnostics.ProcessStartInfo(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System), "cmd.exe"), "/c exit")
+                : new System.Diagnostics.ProcessStartInfo("/bin/true");
+            using System.Diagnostics.Process dead = System.Diagnostics.Process.Start(exitCommand)!;
             int deadPid = dead.Id;
             dead.WaitForExit();
-            File.WriteAllText(installer.LockPath, JsonSerializer.Serialize(new { pid = deadPid, startedUtc = 0L }));
+            // Keep the timestamp fresh: prove the dead PID is reclaimed,
+            // not merely that an expired timestamp can be ignored.
+            File.WriteAllText(installer.LockPath, JsonSerializer.Serialize(new { pid = deadPid, startedUtc = DateTimeOffset.UtcNow.ToUnixTimeSeconds() }));
             UpdateInstaller reclaim = new UpdateInstaller(Path.Combine(dir, "install"), Path.Combine(dir, "root"), selfProcessId: Environment.ProcessId);
             Assert.IsTrue(reclaim.TryAcquireLock());
         }

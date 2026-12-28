@@ -169,12 +169,22 @@ public final class LivePcmBuffer {
             readFrame(frame, count);
             return true;
         }
-        // Real idle/tail may be read and padded. Only a genuinely stale
-        // segment is closed; an incomplete freshly arriving slot is not a
-        // capture discontinuity and must not consume/flush the FIR history.
-        if (!idle && lastInputAt != Long.MIN_VALUE && now.getAsLong() - lastInputAt > MAX_AGE_NS) {
-            resetFilter();
-            idle = true;
+        // Real idle/tail may be read and padded. Close quiescent or stale
+        // segments; an incomplete freshly arriving slot is not a capture
+        // discontinuity and must not consume/flush the FIR history.
+        if (!idle && lastInputAt != Long.MIN_VALUE) {
+            long sinceInput = now.getAsLong() - lastInputAt;
+            if (sinceInput > MAX_AGE_NS) {
+                resetFilter();
+                idle = true;
+            } else if (sinceInput >= PRIME_WAIT_NS) {
+                // A short cue can be the last capture callback, while the
+                // network idle marker arrives only after 100 ms. Close only
+                // genuinely quiet segments after the existing prime timeout
+                // so their fresh tail can play before the 40 ms age limit.
+                finishNativeSegment();
+                idle = true;
+            }
         }
         if (idle) {
             readFrame(frame, count);

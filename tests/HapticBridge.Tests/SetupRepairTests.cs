@@ -9,7 +9,10 @@ namespace HapticBridge.Tests;
 [TestClass]
 public sealed class SetupRepairTests
 {
-    private const string HidHideApplication = @"\Device\HarddiskVolume3\HapticBridge\HapticBridge.exe";
+    // This is an injected image string, not a real NT device path on
+    // Linux. Keep the NT prefix and native separator for Path.GetFileName
+    // so the fake list operations actually reach the code under test.
+    private static readonly string HidHideApplication = @"\Device\HarddiskVolume3\HapticBridge" + Path.DirectorySeparatorChar + "HapticBridge.exe";
     private const string OtherHidHideApplication = @"\Device\HarddiskVolume3\Tools\Other.exe";
     private static string NewFixtureDirectory() => Directory.CreateTempSubdirectory("HapticBridge-setup-").FullName;
 
@@ -59,7 +62,8 @@ public sealed class SetupRepairTests
         string invalidBackupRoot = Path.Combine(root, "file-at-backup-root");
         File.WriteAllText(invalidBackupRoot, "");
         hidHide = CreateHidHide(new ConfigurationBackupService(invalidBackupRoot), session);
-        Assert.ThrowsExactly<IOException>(() => hidHide.AllowAccess(approvedInverse: true));
+        // Filesystem failure may be a platform-specific IOException subclass.
+        Assert.Throws<IOException>(() => hidHide.AllowAccess(approvedInverse: true));
         Assert.AreEqual(0, session.Writes);
     }
 
@@ -74,8 +78,21 @@ public sealed class SetupRepairTests
         Assert.IsTrue(File.Exists(result.BackupPath));
     }
 
+    [TestMethod]
+    public void HidHideRejectsUnexpectedExecutableAndDeviceIdentity()
+    {
+        var session = new HidHideFixture();
+        var backups = new ConfigurationBackupService(NewFixtureDirectory());
+        string application = Path.Combine(Path.GetTempPath(),"HapticBridge","HapticBridge.exe");
+        var wrongApp = new HidHideAccessService(backups,Path.Combine(Path.GetTempPath(),"Wrong.exe"),()=>session,()=>HidHideApplication);
+        var wrongImage = new HidHideAccessService(backups,application,()=>session,()=>OtherHidHideApplication);
+        Assert.ThrowsExactly<IOException>(()=>wrongApp.AllowAccess(false));
+        Assert.ThrowsExactly<IOException>(()=>wrongImage.AllowAccess(false));
+        Assert.AreEqual(0,session.Writes);
+    }
+
     private static HidHideAccessService CreateHidHide(ConfigurationBackupService backups, HidHideFixture session) =>
-        new(backups, @"C:\HapticBridge\HapticBridge.exe", () => session, () => HidHideApplication);
+        new(backups, Path.Combine(Path.GetTempPath(),"HapticBridge","HapticBridge.exe"), () => session, () => HidHideApplication);
 
     private sealed class HidHideFixture : IHidHideSession
     {

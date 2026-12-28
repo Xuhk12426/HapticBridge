@@ -27,6 +27,7 @@ public final class LivePcmTests {
         checkLateWakeRecovery(signal);
         checkJitterBuffer(signal);
         checkLongSensaSlots();
+        checkIsolatedLongSlotCue();
         checkLatencyCorrelation();
         checkRemoteLatencyReset();
         System.out.println("Native PCM gap continuity and latency tests passed.");
@@ -123,6 +124,38 @@ public final class LivePcmTests {
         now[0]+=45_000_000;
         if(buffer.readForSensa(frame,scratch))throw new AssertionError("Stale long slot admitted");
         for(short v:frame)if(v!=0)throw new AssertionError("Stale long slot replayed");
+    }
+
+    // Different arrival pattern from the full-slot jitter test: some
+    // WASAPI capture clients stop invoking callbacks after a short cue.
+    // Their explicit network idle record may not arrive until 100 ms.
+    private static void checkIsolatedLongSlotCue() {
+        long[] now={0};
+        LivePcmBuffer buffer=new LivePcmBuffer(null,()->now[0]);
+        short[] source=new short[480],frame=new short[240],scratch=new short[24];
+        for(int i=0;i<240;i++) source[2*i]=2345;
+        buffer.submit(source);
+        now[0]=2_000_000;
+        if(buffer.readForSensa(frame,scratch)||buffer.bufferedPairs()!=13)
+            throw new AssertionError("Recently started cue should wait for a refill");
+        now[0]=32_000_000;
+        // No more callbacks and no explicit idle marker yet; the cue must
+        // reach the physical report scheduler within its bounded age.
+        if(buffer.readForSensa(frame,scratch))
+            throw new AssertionError("An isolated padded cue is not a continuous slot");
+        int active=0;
+        for(int i=0;i<frame.length;i+=2){
+            if(frame[i]!=0)active++;
+            if(frame[i+1]!=0)throw new AssertionError("Isolated cue leaked across grips");
+        }
+        if(active!=20)throw new AssertionError("Short live XL cue lost: "+active+" of 20 pairs");
+        now[0]=62_000_000;
+        buffer.readForSensa(frame,scratch);
+        for(short x:frame)if(x!=0)throw new AssertionError("Isolated cue played twice");
+        now[0]=102_000_000;
+        buffer.markIdle();
+        buffer.readForSensa(frame,scratch);
+        for(short x:frame)if(x!=0)throw new AssertionError("Late idle resurrected a cue");
     }
 
     private static void checkLatencyCorrelation() {

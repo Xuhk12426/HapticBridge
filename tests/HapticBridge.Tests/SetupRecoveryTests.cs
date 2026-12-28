@@ -9,7 +9,16 @@ namespace HapticBridge.Tests;
 public class SetupRecoveryTests
 {
     [TestMethod]
+    public void ExtractRepairCorruptManagedFolder() => CheckManagedFolder(false);
+
+    [TestMethod]
     public void ExtractRepairCorruptAndLockedManagedFolder()
+    {
+        if(!OperatingSystem.IsWindows()) Assert.Inconclusive("Windows file-sharing semantics required.");
+        CheckManagedFolder(true);
+    }
+
+    private static void CheckManagedFolder(bool checkWindowsLock)
     {
         var dir = Directory.CreateTempSubdirectory("HB setup é ");
         try
@@ -34,8 +43,11 @@ public class SetupRecoveryTests
             File.WriteAllText(Path.Combine(root, "licenses.txt"), "damaged");
             Assert.IsFalse(PcSetupService.Complete(root));
             Assert.ThrowsException<InvalidDataException>(() => PcSetupService.InstallViiperAt(package, "wrong", root));
-            using (File.OpenRead(exe)) Assert.ThrowsException<IOException>(Install);
-            Assert.IsTrue(File.Exists(exe));
+            if(checkWindowsLock)
+            {
+                using (File.OpenRead(exe)) Assert.ThrowsException<IOException>(Install);
+                Assert.IsTrue(File.Exists(exe));
+            }
             Install();
             Assert.IsTrue(PcSetupService.Complete(root));
             Assert.AreEqual(0, dir.GetDirectories("*.stage-*").Length);

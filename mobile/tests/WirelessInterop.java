@@ -386,7 +386,7 @@ public final class WirelessInterop {
     private static void spatialLive(String[] args) throws Exception {
         LivePcmBuffer buffer=LivePcmBuffer.firmwareNative(null);
         ControllerReports reports=new ControllerReports();
-        dev.kishilab.diagnostics.SpatialLiveProbe probe=new dev.kishilab.diagnostics.SpatialLiveProbe(args[4]);
+        dev.kishilab.diagnostics.SpatialLiveProbe probe=new dev.kishilab.diagnostics.SpatialLiveProbe(args[4],args.length>5?args[5]:"right");
         java.util.concurrent.atomic.AtomicBoolean complete=new java.util.concurrent.atomic.AtomicBoolean();
         java.util.concurrent.atomic.AtomicReference<Throwable> failure=new java.util.concurrent.atomic.AtomicReference<>();
         try(WirelessReceiver receiver=new WirelessReceiver()){
@@ -408,6 +408,7 @@ public final class WirelessInterop {
             finally{receiver.close();probe.stop();worker.join(7000);buffer.close();}
             if(worker.isAlive())throw new AssertionError("Playback did not stop");
             if(failure.get()!=null)throw new AssertionError("Live spatial path failed",failure.get());
+            if(receiver.receivedPackets<20)throw new AssertionError("Too few actual accepted PCM records: "+receiver.receivedPackets);
         }
     }
 
