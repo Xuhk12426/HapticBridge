@@ -88,6 +88,7 @@ final class ControllerReports {
     private volatile boolean gameCatalogTruncated;
     private long gameControlRevision;
     private boolean gameControlProtocolSupported,gameSettingsProtocolSupported;
+    private long gameControlEpoch;
     private volatile java.util.List<GameEntry> gameCatalog = java.util.Collections.emptyList();
     private final ArrayDeque<String> canceledAssociationIds = new ArrayDeque<>();
     volatile String status = "Input disconnected";
@@ -112,7 +113,8 @@ final class ControllerReports {
     synchronized void setGameControlProtocolSupported(boolean supported) { setGameControlProtocolSupported(supported,false); }
     synchronized void setGameControlProtocolSupported(boolean supported,boolean settings) {
         settings=supported&&settings;
-        if (!supported || gameSettingsProtocolSupported!=settings) {
+        if (!supported || gameSettingsProtocolSupported!=settings || gameControlProtocolSupported!=supported) {
+            gameControlEpoch++;
             gameControlRequests.clear(); gameCatalog = java.util.Collections.emptyList(); gameCatalogTruncated=false;
         }
         gameControlProtocolSupported = supported;
@@ -121,6 +123,7 @@ final class ControllerReports {
     }
 
     synchronized boolean gameControlProtocolSupported() { return gameControlProtocolSupported; }
+    synchronized long gameControlEpoch() { return gameControlEpoch; }
 
     java.util.List<GameEntry> gameCatalog() { return gameCatalog; }
 

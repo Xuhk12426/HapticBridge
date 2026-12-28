@@ -122,6 +122,54 @@ public final class ArtemisSession implements InputManager.InputDeviceListener {
         }
     }
 
+    /** Verify a deliberately selected Apollo host without launching any game.
+     * Shares the normal association gate and signed proof path. The caller
+     * must recheck its launch ticket and game authorization on completion. */
+    public static void verifyHost(Activity parent,String uuid,X509Certificate apollo,Runnable verified) {
+        if (HostAssociation.launchError(parent,uuid,apollo)==null) { verified.run(); return; }
+        StreamingService service=StreamingService.artemisOwner();
+        WirelessReceiver connection=service==null?null:service.artemisConnection();
+        if (connection==null || uuid==null || apollo==null || !connection.associationSupported ||
+                !HostAssociation.needsAutomaticAssociation(parent,uuid,apollo)) {
+            message(parent,"Connect to the paired HapticBridge PC and verify its Apollo host first.");
+            return;
+        }
+        synchronized(ASSOCIATION_GATE) {
+            if(associationPending){message(parent,"Apollo host verification is already in progress.");return;}
+            associationPending=true;
+        }
+        final AssociationTransfer.Transfer transfer;
+        try { transfer=connection.requestAssociation(HostAssociation.createTransfer(uuid,apollo)); }
+        catch(Exception error) {
+            synchronized(ASSOCIATION_GATE){associationPending=false;}
+            message(parent,"Could not start secure Apollo host verification.");return;
+        }
+        long generation=recoveryGeneration;
+        Runnable dismiss=AssociationDialog.show(parent,null,null,null,()->connection.cancelAssociation(transfer));
+        new Thread(()->{
+            boolean ok=false;
+            try{
+                AssociationTransfer.Result result=transfer.await(12,java.util.concurrent.TimeUnit.SECONDS);
+                HostAssociation.storeResponse(parent.getApplicationContext(),transfer,result);
+                ok=true;
+            }catch(Exception error){
+                connection.cancelAssociation(transfer);
+                if(error instanceof InterruptedException)Thread.currentThread().interrupt();
+            }
+            final boolean accepted=ok;
+            new Handler(Looper.getMainLooper()).post(()->{
+                synchronized(ASSOCIATION_GATE){associationPending=false;}
+                dismiss.run();
+                if(parent.isFinishing()||parent.isDestroyed()||generation!=recoveryGeneration)return;
+                if(!accepted||HostAssociation.launchError(parent,uuid,apollo)!=null||
+                    service.artemisConnection()!=connection){
+                    message(parent,"Apollo could not be verified for this PC. Check pairing and Remote play setup.");return;
+                }
+                verified.run();
+            });
+        },"hb-verify-stream-host").start();
+    }
+
     private static void beginAssociation(Activity parent, Intent intent, String uuid, X509Certificate apollo,
             WirelessReceiver connection) {
         synchronized (ASSOCIATION_GATE) {

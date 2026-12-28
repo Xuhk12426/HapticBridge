@@ -20,6 +20,14 @@ public sealed record SetupComponent(string Id, string Name, string Version, bool
     };
     public bool CanInstall => State == ComponentState.Missing;
     public bool CanRepair { get; init; }
+    public string StatusSymbol => State switch
+    {
+        ComponentState.Operational => "✓",
+        ComponentState.Compatible or ComponentState.Unverified => "?",
+        ComponentState.Missing => Optional ? "–" : "!",
+        ComponentState.Checking => "○",
+        _ => "!"
+    };
     public string Status => State switch
     {
         ComponentState.Compatible => "Installed - operation unverified",

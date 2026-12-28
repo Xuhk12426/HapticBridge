@@ -1,52 +1,65 @@
 namespace HapticBridge.UI.Views;
 
-/// <summary>Conservative per-game status. File inventory, installed packages and profile
-/// presence are not proof of native haptics, model quality or physical output.</summary>
+/// <summary>Short, evidence-based feature states; a check denotes the stated fact,
+/// not blanket compatibility or physical-device verification.</summary>
 internal static class GameFeatureCompatibility
 {
     internal sealed record Inputs(bool Desktop, bool Installed, bool Invalidated, bool NativeObserved,
         bool ProcessCaptureSupported, bool SpatialConfigured, bool ExplicitFeed, bool FeedReceived,
         bool SavedProfile, bool ProfileCompatible, bool ProfilerFilesPresent, int ApprovedPhones, bool ApolloReachable);
 
-    internal static string Summary(Inputs x)
+    internal enum State { Confirmed, Unknown, Optional, Attention, NotApplicable }
+    internal sealed record Row(string Feature, string Status, State Indicator, string Detail)
     {
-        if(!x.Desktop && (!x.Installed || x.Invalidated)) return x.Invalidated
-            ? "Build changed · refresh before launch" : "Installation unavailable · resolve first";
-        string native = x.NativeObserved ? "Native signal observed" : "Native: unverified";
-        string spatial = x.SpatialConfigured ? "Spatial: enabled (experimental)" : "Spatial: optional (experimental)";
-        string events = x.ExplicitFeed ? (x.FeedReceived ? "Events received" : "Feed configured · unverified") : "No authorized event feed";
-        return native + "  ·  " + spatial + "\n" + events;
+        internal string Symbol => Indicator switch
+        {
+            State.Confirmed => "✓", State.Unknown => "?", State.Attention => "!", _ => "–"
+        };
     }
 
-    internal static IReadOnlyList<(string Feature, string Status)> Describe(Inputs x)
+    internal static string Summary(Inputs x)
+    {
+        if (!x.Desktop && (!x.Installed || x.Invalidated))
+            return x.Invalidated ? "Game updated · Refresh required" : "Installation unavailable";
+        return (x.NativeObserved ? "Native signal observed" : "Native unverified") + "  ·  " +
+            (x.SpatialConfigured ? "Spatial on" : "Spatial off");
+    }
+
+    internal static IReadOnlyList<Row> Describe(Inputs x)
     {
         bool available = x.Desktop || x.Installed && !x.Invalidated;
         return
         [
-            ("PC launch", x.Desktop ? "Controller-only · no game required" :
-                !x.Installed ? "Unavailable · resolve installation" :
-                x.Invalidated ? "Build changed · refresh required" : "Available · build rechecked on launch"),
-            ("Game-authored native haptics", x.NativeObserved && available ?
-                "Observed during this wireless session · physical response unverified" :
-                "Game compatibility unverified · native output takes priority when present"),
-            ("Spatial audio fallback", !available ? "Unavailable for this entry" :
-                (x.SpatialConfigured ? "Enabled · experimental" : "Optional · experimental") +
-                (x.ProcessCaptureSupported && !x.Desktop ? " · per-process capture available" : " · desktop mix fallback")),
-            ("Developer / middleware events", !available ? "Unavailable for this entry" :
-                x.ExplicitFeed && x.FeedReceived ? "Events received in this session · game-wide coverage unverified" :
-                x.ExplicitFeed ? "Explicit feed configured · runtime unverified" :
-                "No authorized feed configured · file hints are not runtime compatibility"),
-            ("Custom PC profile", !available ? "Build must be available" :
-                !x.SavedProfile ? "Factory settings" :
-                x.ProfileCompatible ? "Saved profile accepted by compatibility checks · physical fidelity unverified" :
-                "Saved profile incompatible or unreadable · set up again"),
-            ("Optional local AI", x.ProfilerFilesPresent ? "Files present · integrity checked before use; model performance unverified" :
-                "Not installed · not required for gameplay"),
-            ("Phone launch / settings", !available || x.Desktop ? "Controller-only / game approval not applicable" :
-                x.ApprovedPhones==0 ? "Not shared · approve this game for a paired phone" :
-                $"{x.ApprovedPhones} paired phone(s) approved · session authorization required"),
-            ("Remote play", x.ApolloReachable ? "Apollo reachable · app mapping and stream compatibility checked on phone" :
-                "Apollo not confirmed · check Remote play setup")
+            x.Desktop ? new("PC launch", "Not applicable", State.NotApplicable, "Desktop and controller-only playback do not require a game.") :
+                !x.Installed ? new("PC launch", "Unavailable", State.Attention, "Resolve the game installation.") :
+                x.Invalidated ? new("PC launch", "Refresh required", State.Attention, "The game build changed. Refresh before launching.") :
+                new("PC launch", "Game found", State.Confirmed, "The installation is recognized. The build is checked again before launch."),
+            x.NativeObserved && available ?
+                new("Native game haptics", "Signal observed", State.Confirmed, "Native haptic signal received in this wireless session; physical output is unverified.") :
+                new("Native game haptics", "Unverified", State.Unknown, "Native output takes priority if received. This game's native haptics have not been confirmed."),
+            !available ? new("Spatial haptics", "Unavailable", State.Attention, "Resolve the installation first.") :
+                new("Spatial haptics", x.SpatialConfigured ? "Enabled" : "Off",
+                    x.SpatialConfigured ? State.Confirmed : State.Optional,
+                    "Experimental spatial audio fallback. " + (x.ProcessCaptureSupported && !x.Desktop ?
+                    "Per-game audio capture is supported by this Windows version; runtime unverified." : "Uses desktop audio mix.")),
+            !available ? new("Game event integration", "Unavailable", State.Attention, "Resolve the installation first.") :
+                x.ExplicitFeed && x.FeedReceived ? new("Game event integration", "Events received", State.Confirmed, "Authorized events received; complete game coverage is unverified.") :
+                x.ExplicitFeed ? new("Game event integration", "Unverified", State.Unknown, "Authorized event feed configured; runtime not confirmed.") :
+                new("Game event integration", "Not linked", State.Optional, "No authorized event feed. Middleware file detection does not establish runtime support."),
+            !available ? new("Game haptic profile", "Unavailable", State.Attention, "A recognized game build is required.") :
+                !x.SavedProfile ? new("Game haptic profile", "Default", State.Optional, "Uses built-in settings.") :
+                x.ProfileCompatible ? new("Game haptic profile", "Saved", State.Confirmed, "Saved profile passed compatibility checks; physical fidelity unverified.") :
+                new("Game haptic profile", "Needs setup", State.Attention, "Saved profile incompatible or unreadable."),
+            x.Desktop ? new("AI adaptive profiling", "Not applicable", State.NotApplicable, "AI profiling is for individual games.") :
+                !available ? new("AI adaptive profiling", "Unavailable", State.Attention, "Resolve the installation first.") :
+                x.ProfilerFilesPresent ? new("AI adaptive profiling", "Files present", State.Unknown, "Integrity checked before use; model performance is unverified.") :
+                new("AI adaptive profiling", "Not installed", State.Optional, "Optional AI for game-specific profile creation, not required during gameplay."),
+            x.Desktop ? new("Phone game controls", "Not applicable", State.NotApplicable, "Controller-only play does not need game approval.") :
+                !available ? new("Phone game controls", "Unavailable", State.Attention, "Resolve the installation first.") :
+                x.ApprovedPhones==0 ? new("Phone game controls", "Not shared", State.Optional, "Approve this game for a paired phone.") :
+                new("Phone game controls", $"Shared · {x.ApprovedPhones}", State.Confirmed, "Approved paired phones; live session authorization still required."),
+            x.ApolloReachable ? new("Remote play", "Host reachable", State.Confirmed, "Apollo responds. The phone verifies the app link and stream separately.") :
+                new("Remote play", "Host unverified", State.Unknown, "Check Apollo in Remote play settings.")
         ];
     }
 }

@@ -62,6 +62,10 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'Association preference tests failed.' }
     & $java -cp "$($classes.FullName);$($testClasses.FullName)" dev.hapticbridge.mobile.AssociationProofTests
     if ($LASTEXITCODE -ne 0) { throw 'Association proof tests failed.' }
+    & $java -cp "$($classes.FullName);$($testClasses.FullName)" dev.hapticbridge.mobile.GameControlTests
+    if ($LASTEXITCODE -ne 0) { throw 'Companion game control tests failed.' }
+    & $java -cp "$($classes.FullName);$($testClasses.FullName)" dev.hapticbridge.mobile.GameStreamLaunchTests
+    if ($LASTEXITCODE -ne 0) { throw 'Unified stream launch identity tests failed.' }
     & $java -cp "$($classes.FullName);$($testClasses.FullName)" dev.hapticbridge.mobile.ListeningAudioTests
     if ($LASTEXITCODE -ne 0) { throw 'Listening audio drain test failed.' }
     & $java -cp "$($classes.FullName);$($testClasses.FullName)" dev.hapticbridge.mobile.MotionValuesTests

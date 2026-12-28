@@ -10,7 +10,7 @@ namespace HapticBridge.UI.ViewModels;
 public class DashboardViewModel : ViewModelBase
 {
     internal enum DashboardPage { Wireless, Apollo, Testing, PcSetup, Games }
-    public PcSetupViewModel PcSetup { get; } = new();
+    public PcSetupViewModel PcSetup { get; }
     public bool IsPcSetup => page == DashboardPage.PcSetup;
     public ICommand ShowPcSetupCommand { get; }
     private readonly IAudioEndpointService audio;
@@ -30,8 +30,9 @@ public class DashboardViewModel : ViewModelBase
     public DashboardViewModel(IAudioEndpointService audio, IControllerDetectionService controllers,
         WasapiStereoPlayback playback, SetupRepairEngine? setup = null,
         ControllerSessionViewModel? controllerSession = null, ApolloSettingsViewModel? apolloSettings = null,
-        UpdatesViewModel? updates = null)
+        UpdatesViewModel? updates = null, PcSetupViewModel? pcSetup = null)
     {
+        PcSetup = pcSetup ?? new();
         this.audio = audio;
         this.controllers = controllers;
         this.playback = playback;
@@ -65,7 +66,7 @@ public class DashboardViewModel : ViewModelBase
     public bool IsTesting => page == DashboardPage.Testing;
     public bool UsesNativeAudio => true;
     public bool UsesExternalTools => false;
-    public string PageTitle => IsGames ? "Game library" : IsWireless ? "Wireless" : IsApollo ? "Remote play" : IsPcSetup ? "PC Setup" : "Haptics settings";
+    public string PageTitle => IsGames ? "Game library" : IsWireless ? "Wireless" : IsApollo ? "Remote play" : IsPcSetup ? "PC Setup" : "Controller tests";
     public bool WirelessOwnsController { get; private set; }
     internal bool HasActiveControllerTest => repairing || Testing.UsesControllerDuringTest;
     internal void SetWirelessOwnership(bool owned)

@@ -4,7 +4,9 @@ public final class GameControlTests {
     public static void main(String[] args) throws Exception {
         ControllerReports reports = new ControllerReports();
         if (reports.requestGameControl("steam-730", 35, true)) throw new AssertionError("No command before negotiation");
+        long firstEpoch=reports.gameControlEpoch();
         reports.setGameControlProtocolSupported(true);
+        if(reports.gameControlEpoch()==firstEpoch)throw new AssertionError("Connection epoch did not change at negotiation");
         if (reports.requestGameControl("steam-730", 35, true)) throw new AssertionError("No command before catalog approval");
         byte[] id="steam-730".getBytes(java.nio.charset.StandardCharsets.UTF_8);
         byte[] title="Example".getBytes(java.nio.charset.StandardCharsets.UTF_8);
@@ -51,7 +53,12 @@ public final class GameControlTests {
         if(!reports.gameCatalog().isEmpty())throw new AssertionError("Protocol downgrade must clear prior catalog");
         reports.acceptGameCatalog(catalog.array());
         if(reports.gameCatalog().get(0).currentStrength!=-1)throw new AssertionError("Old host did not remain unknown");
+        long beforeDisconnect=reports.gameControlEpoch();
+        GameStreamTicket staleStream=new GameStreamTicket();
+        String staleToken=staleStream.begin("steam-730",beforeDisconnect,10);
         reports.setGameControlProtocolSupported(false);
+        if(staleStream.peek(staleToken,reports.gameControlEpoch(),11)!=null)
+            throw new AssertionError("Old stream ticket survived disconnect");
         if (reports.requestGameControl("steam-730", 35, true)) throw new AssertionError("Command accepted after disconnect");
         System.out.println("Companion game control capability, bounded queue, catalog truncation, v8/v9 settings validation, downgrade and revocation passed.");
     }

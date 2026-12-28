@@ -31,7 +31,7 @@
     </Border>
     <WrapPanel>
       <Button x:Name="DevicesButton" Content="Paired devices" Click="OpenDevices"/>
-      <Button Classes="primary" Content="Open haptics settings" Click="OpenTesting"/>
+      <Button Classes="primary" Content="Open Controller tests" Click="OpenTesting"/>
     </WrapPanel>
     <Border BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="0,1,0,0" Padding="0,18,0,0">
       <TextBlock Text="Session details" Classes="section" Margin="0"/>
@@ -52,7 +52,7 @@
           <ComboBoxItem Content="Haptic testing only"/>
         </ComboBox>
         <TextBlock x:Name="ModeDescription" Classes="copy"/>
-        <CheckBox x:Name="PhoneAudio" Content="Enable standalone Mobile listening audio"/>
+        <CheckBox x:Name="PhoneAudio" Content="Play PC audio on phone (controller-only)"/>
         <TextBlock x:Name="SpatialStatus" TextWrapping="Wrap"/>
         <TextBlock Text="Network interface"/>
         <ComboBox x:Name="AddressPicker" AutomationProperties.Name="Network interface"/>

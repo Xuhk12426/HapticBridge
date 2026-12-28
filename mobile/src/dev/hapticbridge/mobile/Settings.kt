@@ -74,7 +74,7 @@ internal fun CompanionScreen.showArtemisMixer() {
     var open by remember { mutableStateOf(false) }
     Box {
         EdgeButton(onClick = { open = true }, modifier = Modifier.fillMaxWidth(), enabled = enabled) {
-            if (title == "Rendering mode") {
+            if (title == "Controller renderer") {
                 Column(Modifier.fillMaxWidth()) {
                     Text(title)
                     Text(values[index.coerceIn(values.indices)] + "  ▾", color = MaterialTheme.colorScheme.primary)
@@ -108,6 +108,13 @@ internal fun CompanionScreen.showArtemisMixer() {
             .putExtra(android.content.Intent.EXTRA_TEXT, SessionEvents.report())
         main.startActivity(android.content.Intent.createChooser(share, "Export diagnostic report"))
     }
+    Heading("PC connection")
+    Link("Saved PCs", "Pair, reconnect or manage saved hosts", mark = Mark.Monitor, action = main::connectionSettings)
+    var requestGames by remember { mutableStateOf(RemoteGameHaptics.optIn(main)) }
+    Toggle("Request PC game controls", requestGames) {
+        requestGames=it; RemoteGameHaptics.setOptIn(main,it)
+    }
+    Hint("Takes effect after reconnecting. PC approval required; phone settings work offline.")
     Heading("Appearance")
     Choice("Theme",listOf("System","Light","Dark"),prefs.getInt("appearance",0)) { choose("appearance",it) }
     Choice("Accent",listOf("Violet","Blue","Green","Red","Orange","Graphite","Lagoon"),prefs.getInt("accent",6)) { choose("accent",it) }
@@ -153,7 +160,7 @@ internal fun CompanionScreen.showArtemisMixer() {
         StreamingService.updateGrips(left,right)
     }
     var advanced by expansion
-    Level("Haptic strength", strength) { strength = it; applyLevels() }
+    Level("Controller strength", strength) { strength = it; applyLevels() }
     Action(if (advanced) "Advanced customization  ⌃" else "Advanced customization  ⌄") { advanced = !advanced }
     if (!advanced) return
     Heading("Grip balance")
@@ -205,8 +212,8 @@ internal fun CompanionScreen.showArtemisMixer() {
         sensitivity = it
         prefs.edit().putInt("nativeSensitivity",it).apply()
     }
-    Hint("Applies on next session or local playback. Independent master request " + StreamingService.DEFAULT_NATIVE_MASTER + ".")
-    Preference("Use Android media volume for firmware master","linkNativeMasterToMedia")
+    Hint("Applies on the next session or controller test.")
+    Preference("Link controller output to phone media volume","linkNativeMasterToMedia")
 }
 
 @Composable internal fun CompanionScreen.Timing() {
@@ -244,7 +251,7 @@ internal fun CompanionScreen.showArtemisMixer() {
 
 @Composable internal fun CompanionScreen.AudioSettings() {
     var volume by remember { mutableIntStateOf(prefs.getInt("volume", 70)) }
-    Level("PC display volume",volume) {
+    Level("PC audio on phone",volume) {
         volume = it
         prefs.edit().putInt("volume",it).apply()
         ListeningAudio.volume = it
@@ -258,7 +265,7 @@ internal fun CompanionScreen.showArtemisMixer() {
     val controller = identified ?: prefs.getString("lastController", null)
     val warning = RenderingMode.warning(modes[selected], controller)
     val warningKey = modes[selected].name + "|" + controller
-    Choice("Rendering mode", modes.map { it.label + " - " + it.profile }, selected, modeEnabled) { index ->
+    Choice("Controller renderer", modes.map { it.profile + " · " + it.label }, selected, modeEnabled) { index ->
         main.selectRenderingMode(index)
     }
     if (activeOutput.isNotEmpty()) Hint(activeOutput)

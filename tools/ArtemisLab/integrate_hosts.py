@@ -8,6 +8,7 @@ def integrate_hosts(output, replace):
     start = text.index("    private void initializeViews() {")
     end = text.index("    @Override\n    protected void onCreate(", start)
     text = text[:start] + """    private dev.hapticbridge.mobile.ArtemisHostUi hostUi;
+    private boolean hbQuickOpened;
 
     private final android.os.Handler discoveryHandler = new android.os.Handler(android.os.Looper.getMainLooper());
     private final Runnable updateDiscovery = new Runnable() {
@@ -40,6 +41,54 @@ def integrate_hosts(output, replace):
                     d.name == null ? "Host" : d.name, (managerBinder != null && managerBinder.wasSavedAtStartup(d.uuid) ? "Saved · " : "Discovered · ") + status, online, paired, d.runningGameId != 0));
         }
         hostUi.update(rows);
+        maybeOpenUnifiedGame();
+    }
+
+    private String hbStreamToken() {
+        return getIntent().getStringExtra(dev.hapticbridge.mobile.RemoteGameHaptics.STREAM_GAME_EXTRA);
+    }
+    private void maybeOpenUnifiedGame() {
+        String token = hbStreamToken();
+        if (hbQuickOpened || managerBinder == null || pcGridAdapter == null ||
+                dev.hapticbridge.mobile.RemoteGameHaptics.streamGame(token) == null) return;
+        dev.hapticbridge.mobile.GameStreamBinding link =
+            dev.hapticbridge.mobile.UnifiedGameStream.mapping(this, token);
+        ComputerDetails only = null;
+        int eligible = 0;
+        for (int i = 0; i < pcGridAdapter.getCount(); i++) {
+            ComputerDetails candidate = ((ComputerObject)pcGridAdapter.getItem(i)).details;
+            if (!dev.hapticbridge.mobile.UnifiedGameStream.eligible(this, token, candidate)) continue;
+            if (link != null) {
+                if (dev.hapticbridge.mobile.UnifiedGameStream.mappedHost(this, token, candidate)) {
+                    hbQuickOpened = true;
+                    dev.hapticbridge.mobile.UnifiedGameStream.launchMapped(this, token, candidate, managerBinder);
+                    return;
+                }
+            } else { only = candidate; eligible++; }
+        }
+        if (link == null && eligible == 1) {
+            hbQuickOpened = true;
+            doAppList(only, false, false);
+        }
+    }
+    private boolean handleUnifiedHost(ComputerDetails computer, boolean showHidden) {
+        String token = hbStreamToken();
+        if (dev.hapticbridge.mobile.RemoteGameHaptics.streamGame(token) == null) return false;
+        if (!dev.hapticbridge.mobile.UnifiedGameStream.eligible(this, token, computer)) {
+            // Only a deliberately selected host can start the signed association.
+            dev.hapticbridge.mobile.UnifiedGameStream.verifySelectedHost(this, token, computer,
+                () -> handleUnifiedHost(computer, showHidden));
+            return true;
+        }
+        dev.hapticbridge.mobile.GameStreamBinding link =
+            dev.hapticbridge.mobile.UnifiedGameStream.mapping(this, token);
+        hbQuickOpened = true;
+        if (link != null) {
+            if (dev.hapticbridge.mobile.UnifiedGameStream.mappedHost(this, token, computer))
+                dev.hapticbridge.mobile.UnifiedGameStream.launchMapped(this, token, computer, managerBinder);
+            else Toast.makeText(this,"This game is linked to a different host. Use Link / change streaming app.",Toast.LENGTH_LONG).show();
+        } else doAppList(computer, false, showHidden);
+        return true;
     }
 
     private void hostAction(String id, String action) {
@@ -59,6 +108,8 @@ def integrate_hosts(output, replace):
         if (host == null) return;
         final ComputerObject selected = host;
         final ComputerDetails d = selected.details;
+        if (("open".equals(action) || "games".equals(action) || "hidden".equals(action)) &&
+                handleUnifiedHost(d, "hidden".equals(action))) return;
         switch (action) {
             case "open":
                 if (d.state != ComputerDetails.State.ONLINE) return;
@@ -199,7 +250,78 @@ def integrate_hosts(output, replace):
     replace(audio, "                track = createAudioTrack(channelConfig, sampleRate, bufferSize, lowLatency);",
             """                track = createAudioTrack(channelConfig, sampleRate, bufferSize, lowLatency);
                 track.setVolume(dev.hapticbridge.mobile.ArtemisAudio.enabled ? 1f : 0f);""")
+    replace(pc, """        i.putExtra(AppView.SHOW_HIDDEN_APPS_EXTRA, showHiddenGames);
+        startActivity(i);""", """        i.putExtra(AppView.SHOW_HIDDEN_APPS_EXTRA, showHiddenGames);
+        String hbToken = hbStreamToken();
+        if (dev.hapticbridge.mobile.UnifiedGameStream.eligible(this, hbToken, computer))
+            i.putExtra(dev.hapticbridge.mobile.RemoteGameHaptics.STREAM_GAME_EXTRA, hbToken);
+        startActivity(i);""")
+    # Only the unified direct-launch preflight opts into exact peer pinning.
+    # Existing Artemis pairing, discovery and ordinary launcher behavior remain unchanged.
+    http = java / "nvstream/http/NvHTTP.java"
+    replace(http, "    private X509Certificate serverCert;", """    private X509Certificate serverCert;
+    private boolean hbStrictPin;
+    public void requireHapticBridgePinnedCertificate() throws IOException {
+        if (serverCert == null) throw new IOException("A paired Apollo certificate is required.");
+        hbStrictPin = true;
+    }""")
+    replace(http, """            public void checkServerTrusted(X509Certificate[] certs, String authType) throws CertificateException {
+                try {""", """            public void checkServerTrusted(X509Certificate[] certs, String authType) throws CertificateException {
+                if (hbStrictPin) {
+                    if (certs.length == 0 || serverCert == null || !certs[0].equals(serverCert))
+                        throw new CertificateException("Server certificate mismatch");
+                    return;
+                }
+                try {""")
+    replace(http, """            public boolean verify(String hostname, SSLSession session) {
+                try {""", """            public boolean verify(String hostname, SSLSession session) {
+                if (hbStrictPin) {
+                    try {
+                        Certificate[] chain = session.getPeerCertificates();
+                        return chain.length > 0 && chain[0].equals(NvHTTP.this.serverCert);
+                    } catch (SSLPeerUnverifiedException error) { return false; }
+                }
+                try {""")
+    replace(http, """                if (e.getErrorCode() == 401) {
+                    // Cert validation error - fall back to HTTP""", """                if (e.getErrorCode() == 401 && hbStrictPin) throw e;
+                if (e.getErrorCode() == 401) {
+                    // Cert validation error - fall back to HTTP""")
     library = java / "AppView.java"
+    replace(library, """        label.setText(computerName);
+
+        this.prefConfig""", """        label.setText(computerName);
+        String hbToken = getIntent().getStringExtra(dev.hapticbridge.mobile.RemoteGameHaptics.STREAM_GAME_EXTRA);
+        String hbTitle = dev.hapticbridge.mobile.UnifiedGameStream.selectedGameTitle(hbToken);
+        if (!hbTitle.isEmpty()) label.setText("Choose streaming app for " + hbTitle);
+
+        this.prefConfig""")
+    replace(library, """                AppObject app = (AppObject) appGridAdapter.getItem(pos);
+
+                // Only open the context menu""", """                AppObject app = (AppObject) appGridAdapter.getItem(pos);
+                String hbToken = getIntent().getStringExtra(dev.hapticbridge.mobile.RemoteGameHaptics.STREAM_GAME_EXTRA);
+                if (hbToken != null) {
+                    if (dev.hapticbridge.mobile.RemoteGameHaptics.streamGame(hbToken) == null) {
+                        Toast.makeText(AppView.this,"PC launch request expired. Return to Play and retry.",Toast.LENGTH_LONG).show();
+                        return;
+                    }
+                    dev.hapticbridge.mobile.UnifiedGameStream.linkAndLaunch(AppView.this, hbToken, computer, app.app, managerBinder);
+                    return;
+                }
+
+                // Only open the context menu""")
+    replace(library, """        menu.setHeaderTitle(selectedApp.app.getAppName());""",
+            """        menu.setHeaderTitle(selectedApp.app.getAppName());
+        if (dev.hapticbridge.mobile.UnifiedGameStream.mappedGame(this, computer, selectedApp.app) != null)
+            menu.add(Menu.NONE, 901, 8, "PC game haptics");""")
+    replace(library, """        int itemId = item.getItemId();
+        switch (itemId) {""", """        int itemId = item.getItemId();
+        if (itemId == 901) {
+            String linkedGame = dev.hapticbridge.mobile.UnifiedGameStream.mappedGame(this, computer, app.app);
+            if (linkedGame != null) dev.hapticbridge.mobile.LinkedGameHapticsUi.show(this, linkedGame);
+            else Toast.makeText(this, "Game link or approval changed.", Toast.LENGTH_LONG).show();
+            return true;
+        }
+        switch (itemId) {""")
     marker = "                getResources().getString(R.string.applist_refresh_msg), true);"
     replace(library, marker, marker + """
         SpinnerDialog pending = blockingLoadSpinner;

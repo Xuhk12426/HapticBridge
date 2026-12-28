@@ -43,7 +43,7 @@ class ArtemisHostUi(private val activity: Activity, private val actions: Actions
                         verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             EdgeButton({ actions.action("", "dashboard") }) { Text("Back") }
-                            Text("Stream to phone", Modifier.weight(1f).padding(start = 12.dp),
+                            Text("Streaming library", Modifier.weight(1f).padding(start = 12.dp),
                                 style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
                         }
                         HorizontalDivider()
@@ -51,6 +51,7 @@ class ArtemisHostUi(private val activity: Activity, private val actions: Actions
                             Action("Add host") { actions.action("", "add") }
                             Action("Stream settings") { actions.action("", "settings") }
                             Action("Streaming profiles") { actions.action("", "profiles") }
+                            Action("PC games") { gameHaptics = true }
                         }
                         var audio by remember { mutableStateOf(preferences.getBoolean("artemisAudio", true)) }
                         Toggle("Play PC audio", audio) {
@@ -61,14 +62,10 @@ class ArtemisHostUi(private val activity: Activity, private val actions: Actions
                         HorizontalDivider()
                         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                             Box(Modifier.weight(1f)) { Heading("Hosts") }
-                            var refreshing by remember { mutableStateOf(false) }
                             if (discoveryState == 1) CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
                             IconButton(onClick = {
-                                if (!refreshing) {
-                                    refreshing = true
-                                    actions.action("", "retry")
-                                }
-                            }, enabled = !refreshing, modifier = Modifier.size(48.dp).semantics {
+                                actions.action("", "retry")
+                            }, enabled = discoveryState != 1, modifier = Modifier.size(48.dp).semantics {
                                 contentDescription = "Refresh hosts"
                             }) { Glyph(Mark.Refresh, MaterialTheme.colorScheme.primary) }
                         }
@@ -79,7 +76,7 @@ class ArtemisHostUi(private val activity: Activity, private val actions: Actions
                                 else -> "Host discovery is paused."
                             })
                             hosts.forEach { host ->
-                                key(host.id) { Host(host, { gameHaptics = true }) }
+                                key(host.id) { Host(host) }
                                 HorizontalDivider()
                             }
                         }
@@ -93,7 +90,7 @@ class ArtemisHostUi(private val activity: Activity, private val actions: Actions
     fun discovery(state: Int) { discoveryState = state }
     fun update(rows: List<ArtemisHostRow>) { hosts = rows }
 
-    @Composable private fun Host(host: ArtemisHostRow, onHaptics: () -> Unit) {
+    @Composable private fun Host(host: ArtemisHostRow) {
         var menu by remember { mutableStateOf(false) }
         Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f).clickable { actions.action(host.id, "open") }.padding(vertical = 8.dp)) {
@@ -106,7 +103,6 @@ class ArtemisHostUi(private val activity: Activity, private val actions: Actions
                     val options = buildList {
                         if (host.online && host.paired) {
                             add("games" to "Open games")
-                            add("haptics" to "PC game library")
                             add("hidden" to "Show hidden games")
                             if (host.running) { add("resume" to "Resume"); add("quit" to "Quit game") }
                             add("unpair" to "Unpair")
@@ -122,7 +118,7 @@ class ArtemisHostUi(private val activity: Activity, private val actions: Actions
                     options.forEach { (id, title) ->
                         DropdownMenuItem(text = { Text(title) }, onClick = {
                             menu = false
-                            if (id == "haptics") onHaptics() else actions.action(host.id, id)
+                            actions.action(host.id, id)
                         })
                     }
                 }
@@ -133,144 +129,44 @@ class ArtemisHostUi(private val activity: Activity, private val actions: Actions
 
 @Composable
 internal fun GameHapticsDialog(context: Context, close: () -> Unit) {
-    var selectedId by remember { mutableStateOf<String?>(null) }
-    var catalog by remember { mutableStateOf(RemoteGameHaptics.catalog()) }
-    var ready by remember { mutableStateOf(RemoteGameHaptics.ready()) }
-    var truncated by remember { mutableStateOf(RemoteGameHaptics.truncated()) }
-    var query by remember { mutableStateOf("") }
-    val strengths = remember { mutableStateMapOf<String, Float>() }
-    val modes = remember { mutableStateMapOf<String, Boolean>() }
-    var result by remember { mutableStateOf("") }
-    var optedIn by remember { mutableStateOf(RemoteGameHaptics.optIn(context)) }
-    LaunchedEffect(Unit) {
-        while (true) {
-            catalog = RemoteGameHaptics.catalog()
-            ready = RemoteGameHaptics.ready()
-            truncated = RemoteGameHaptics.truncated()
-            if (selectedId != null && catalog.none { it.id == selectedId }) {
-                selectedId = null
-                result = "The game is no longer available in the shared library. Check Windows approvals."
-            }
-            (strengths.keys + modes.keys).filter { key -> catalog.none { it.id==key } }.forEach { strengths.remove(it); modes.remove(it) }
-            delay(500)
-        }
-    }
-    val selected = catalog.firstOrNull { it.id == selectedId }
-    val hostStrength = selected?.currentStrength?.takeIf { it in 0..100 }
-    val hostMode = selected?.currentMode?.takeIf { it in 0..3 }
-    val draftStrength = selected?.let { strengths[it.id] } ?: hostStrength?.let { it/100f }
-    val draftSpatial = selected?.let { modes[it.id] } ?: when(hostMode) { 0 -> false; 1 -> true; else -> null }
-    val edited = selected?.let { strengths.containsKey(it.id)||modes.containsKey(it.id) } == true
-    val canApply = ready && selected != null && draftStrength != null && draftSpatial != null && edited
-    fun modeName(mode: Int?) = when(mode) {
-        0 -> "Spatial off"
-        1 -> "Wireless spatial"
-        2 -> "Local spatial"
-        3 -> "Legacy V1"
-        else -> "Unknown"
-    }
-    val filtered = catalog.filter { it.title.contains(query.trim(), ignoreCase = true) }
-    fun back() {
-        if (selectedId == null) close() else {
-            selectedId = null
-            result = ""
-        }
-    }
-    Dialog(onDismissRequest = ::back, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        val focus = LocalFocusManager.current
-        val listScroll = rememberScrollState()
-        val detailsScroll = rememberScrollState()
+    Dialog(onDismissRequest = close, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Surface(Modifier.imePadding().padding(12.dp).widthIn(max = 600.dp).fillMaxWidth(),
             shape = RoundedCornerShape(24.dp), color = MaterialTheme.colorScheme.surfaceContainer) {
-            Column(Modifier.verticalScroll(if (selected == null) listScroll else detailsScroll).padding(20.dp),
+            Column(Modifier.verticalScroll(rememberScrollState()).padding(20.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(selected?.title ?: "PC game library", Modifier.weight(1f),
-                        style = MaterialTheme.typography.titleLarge)
-                    TextButton(onClick = ::back) { Text(if (selected == null) "Done" else "Back") }
+                    Text("PC games and haptics", Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
+                    TextButton(onClick = close) { Text("Done") }
                 }
-                if (result.isNotEmpty()) Text(result, Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-                    color = MaterialTheme.colorScheme.primary)
-                if (selected == null) {
-                    Text(if (ready) "Connected · ${catalog.size} approved" else "Waiting for game controls from Windows.")
-                    if (truncated) Hint("Only part of the library fits this connection. Manage approvals on Windows.")
-                    if (catalog.isEmpty()) {
-                        Hint("Enable controls below and reconnect. On Windows, open Game library and approve this phone for each game.")
-                    } else {
-                        OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth(),
-                            label = { Text("Find a game") }, singleLine = true)
-                        if (filtered.isEmpty()) Text("No matching games.")
-                    }
-                    filtered.forEach { game ->
-                        key(game.id) {
-                            Surface(onClick = {
-                                focus.clearFocus()
-                                selectedId = game.id
-                                result = ""
-                            }, shape = RoundedCornerShape(14.dp), color = MaterialTheme.colorScheme.surface) {
-                                Row(Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(14.dp),
-                                    verticalAlignment = Alignment.CenterVertically) {
-                                    Column(Modifier.weight(1f)) {
-                                        Text(game.title, style = MaterialTheme.typography.titleMedium)
-                                        Hint(game.status)
-                                    }
-                                    Glyph(Mark.Next, MaterialTheme.colorScheme.primary)
-                                }
-                            }
-                        }
-                    }
-                } else {
-                    Text(selected.status, color = MaterialTheme.colorScheme.primary)
-                    if (selected.launchEnabled) Button(enabled = ready, modifier = Modifier.fillMaxWidth(), onClick = {
-                        result = if (RemoteGameHaptics.launch(selected.id)) "Launch requested for ${selected.title}"
-                            else "Could not queue the launch request"
-                    }) { Text("Play on PC") }
-                    HorizontalDivider()
-                    val strength = draftStrength ?: .35f
-                    Text("Haptic settings", style = MaterialTheme.typography.titleSmall)
-                    Text(if(hostStrength!=null&&hostMode!=null)
-                        "PC reports ${hostStrength}% · ${modeName(hostMode)}"
-                        else "This PC has not reported its settings. Select both values before applying.",
-                        style=MaterialTheme.typography.bodySmall)
-                    if(hostMode==2||hostMode==3)
-                        Text("The PC uses ${modeName(hostMode)}. A phone request can switch it to wireless spatial or turn spatial off. Choose explicitly.",
-                            style=MaterialTheme.typography.bodySmall)
-                    Text(if(draftStrength==null) "Choose strength" else "Requested strength ${kotlin.math.round(strength * 100).toInt()}%")
-                    Slider(strength, { strengths[selected.id] = it }, valueRange = 0f..1f,
-                        modifier = Modifier.semantics { contentDescription = "Requested haptic strength" })
-                    if(draftStrength==null)
-                        TextButton(onClick={strengths[selected.id]=.35f}) {Text("Select 35%")}
-                    for((enabled,label) in listOf(true to "Wireless spatial haptics",false to "Spatial off")) {
-                        Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).selectable(
-                            selected = draftSpatial == enabled, role = Role.RadioButton,
-                            onClick = { modes[selected.id] = enabled }), verticalAlignment = Alignment.CenterVertically) {
-                            RadioButton(draftSpatial == enabled, null)
-                            Text(label,Modifier.weight(1f))
-                        }
-                    }
-                    if(edited)TextButton(onClick={strengths.remove(selected.id);modes.remove(selected.id);result=""}) {
-                        Text("Reset draft to PC")
-                    }
-                    Button(enabled = canApply, modifier = Modifier.fillMaxWidth(), onClick = {
-                        val value = draftStrength ?: return@Button
-                        val spatial = draftSpatial ?: return@Button
-                        result = if (RemoteGameHaptics.apply(selected.id, kotlin.math.round(value * 100).toInt(), spatial))
-                            "Settings requested. Check the PC-reported values." else "Could not queue this update"
-                    }) { Text("Apply on PC") }
-                    LaunchedEffect(result) { if (result.isNotEmpty()) detailsScroll.scrollTo(0) }
-                }
-                HorizontalDivider()
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("Request game controls on next connection", Modifier.weight(1f))
-                    Switch(optedIn, {
-                        optedIn = it
-                        RemoteGameHaptics.setOptIn(context, it)
-                    }, modifier = Modifier.semantics { contentDescription = "Request game controls on reconnect" })
-                }
-                Text("Windows must approve this paired phone and each game. Launch and settings requests are not confirmations.", style = MaterialTheme.typography.bodySmall)
-                Hint("Set up and optimize profiles on Windows. Controller play works without setup.")
+                // The upstream Artemis app grid remains the streaming launcher.
+                // This optional panel is only for the active HapticBridge PC's controls.
+                PcGameLibraryContent(context, connect = null, stream = null, allowLaunch = false)
             }
         }
+    }
+}
+
+/** Contextual settings for a single approved, explicitly linked Artemis app. */
+object LinkedGameHapticsUi {
+    @JvmStatic fun show(activity: Activity, gameId: String) {
+        val theme=CompanionScreen(activity)
+        val dialog=androidx.activity.ComponentDialog(activity)
+        dialog.setContentView(ComposeView(dialog.context).apply {
+            setContent {
+                theme.Theme {
+                    Surface {
+                        Column(Modifier.verticalScroll(rememberScrollState()).padding(18.dp),
+                            verticalArrangement=Arrangement.spacedBy(10.dp)) {
+                            Heading("Linked PC game")
+                            PcGameLibraryContent(activity,connect=null,stream=null,
+                                allowLaunch=false,fixedGameId=gameId)
+                            Action("Done",action=dialog::dismiss)
+                        }
+                    }
+                }
+            }
+        })
+        dialog.show()
     }
 }
 

@@ -7,26 +7,45 @@ namespace HapticBridge.Tests;
 public class GameFeatureCompatibilityTests
 {
     [TestMethod]
-    public void FileHintsAndSavedSettingsAreNotClaimedAsPhysicalCompatibility()
+    public void CompactStatesDoNotClaimUnverifiedCompatibility()
     {
         var rows=GameFeatureCompatibility.Describe(new(false,true,false,false,true,true,true,false,true,true,true,1,true));
-        var status=rows.ToDictionary(x=>x.Feature,x=>x.Status);
-        StringAssert.Contains(status["Game-authored native haptics"],"unverified");
-        StringAssert.Contains(status["Spatial audio fallback"],"experimental");
-        StringAssert.Contains(status["Developer / middleware events"],"runtime unverified");
-        StringAssert.Contains(status["Custom PC profile"],"physical fidelity unverified");
-        StringAssert.Contains(status["Optional local AI"],"model performance unverified");
-        StringAssert.Contains(status["Remote play"],"mapping");
+        var status=rows.ToDictionary(x=>x.Feature);
+        Assert.AreEqual("?",status["Native game haptics"].Symbol);
+        Assert.AreEqual("Enabled",status["Spatial haptics"].Status);
+        StringAssert.Contains(status["Spatial haptics"].Detail,"Experimental");
+        Assert.AreEqual("?",status["Game event integration"].Symbol);
+        StringAssert.Contains(status["Game haptic profile"].Detail,"physical fidelity unverified");
+        Assert.AreEqual("?",status["AI adaptive profiling"].Symbol);
+        Assert.AreEqual("Files present",status["AI adaptive profiling"].Status);
+        StringAssert.Contains(status["AI adaptive profiling"].Detail,"performance is unverified");
+        Assert.AreEqual("Host reachable",status["Remote play"].Status);
+        StringAssert.Contains(status["Remote play"].Detail,"separately");
+        Assert.IsTrue(rows.All(x=>x.Status.Length<=24));
     }
 
     [TestMethod]
     public void InvalidatedBuildDoesNotReportLaunchCompatibility()
     {
         var rows=GameFeatureCompatibility.Describe(new(false,true,true,true,true,true,true,true,true,true,false,1,true));
-        var status=rows.ToDictionary(x=>x.Feature,x=>x.Status);
-        StringAssert.Contains(status["PC launch"],"Build changed");
-        StringAssert.Contains(status["Spatial audio fallback"],"Unavailable");
-        StringAssert.Contains(status["Custom PC profile"],"Build must be available");
-        StringAssert.Contains(status["Game-authored native haptics"],"unverified");
+        var status=rows.ToDictionary(x=>x.Feature);
+        Assert.AreEqual("Refresh required",status["PC launch"].Status);
+        Assert.AreEqual("!",status["PC launch"].Symbol);
+        Assert.AreEqual("Unavailable",status["Spatial haptics"].Status);
+        Assert.AreEqual("Unavailable",status["Game haptic profile"].Status);
+        Assert.AreEqual("Unverified",status["Native game haptics"].Status);
+        Assert.AreEqual("Unavailable",status["Phone game controls"].Status);
+        Assert.AreEqual("Unavailable",status["AI adaptive profiling"].Status);
+    }
+
+    [TestMethod]
+    public void DesktopDoesNotSuggestGameSpecificAiOrPhoneApproval()
+    {
+        var status=GameFeatureCompatibility.Describe(new(true,true,false,false,true,false,false,false,false,false,true,0,false)).ToDictionary(x=>x.Feature);
+        Assert.AreEqual("Not applicable",status["PC launch"].Status);
+        Assert.AreEqual("Not applicable",status["AI adaptive profiling"].Status);
+        Assert.AreEqual("Not applicable",status["Phone game controls"].Status);
+        Assert.AreEqual("Off",status["Spatial haptics"].Status);
+        Assert.AreEqual("?",status["Remote play"].Symbol);
     }
 }

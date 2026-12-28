@@ -5,9 +5,9 @@ import dev.kishilab.diagnostics.SensaPreviewTarget;
 
 /** Saved rendering intent. USB authorization remains attachment-scoped in UsbController. */
 enum RenderingMode {
-    UNIVERSAL("Universal", "Profile G"),
-    SENSA("Sensa HD Hardware-Specific", "Profile F"),
-    V2("V2 Pro Specific", "Profile E");
+    UNIVERSAL("Sensa HD Universal (experimental)", "Profile G"),
+    SENSA("Sensa HD Direct (experimental)", "Profile F"),
+    V2("HyperSense Native (V2 Pro)", "Profile E");
 
     final String label, profile;
     RenderingMode(String label, String profile) { this.label = label; this.profile = profile; }
@@ -22,7 +22,7 @@ enum RenderingMode {
     static String warning(RenderingMode mode, String controller) {
         if (controller == null || controller.isEmpty()) return null;
         if ("V2 Pro".equals(controller)) {
-            if (mode == SENSA) return "V2 Pro has no Sensa HD USB interface. Select V2 Pro Specific or Universal for this controller.";
+            if (mode == SENSA) return "V2 Pro has no Sensa HD USB interface. Select HyperSense Native (Profile E) or the Universal preview (Profile G).";
             if (mode == UNIVERSAL) return "Universal uses a reconstruction preview on V2 Pro PCM. Sensa HD actuators are not present.";
             return null;
         }

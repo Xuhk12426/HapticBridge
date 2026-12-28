@@ -139,7 +139,7 @@ public partial class DualSenseWirelessPanel : UserControl
         PhoneAudio.IsEnabled = SelectedMode == WirelessMode.Standalone;
         ModeDescription.Text = SelectedMode switch
         {
-            WirelessMode.HapticTesting => "Send cues from haptics settings without creating a virtual controller.",
+            WirelessMode.HapticTesting => "Send cues from Controller tests without creating a virtual controller.",
             _ => "Authenticated Mobile connections use Native DualSense."
         };
     }
@@ -498,14 +498,14 @@ public partial class DualSenseWirelessPanel : UserControl
             string value = ready ? "✓  " + done : waiting;
             if (label.Text == value) return;
             label.Text = value;
-            label.Foreground = (Brush)Application.Current!.Resources[ready ? "AccentBrush" : "TextSecondaryBrush"]!;
+            label.Foreground = (Brush)Application.Current!.Resources[ready ? "TextPrimaryBrush" : "TextSecondaryBrush"]!;
             light.Stroke = (Brush)Avalonia.Media.Brush.Parse(ready ? "#5BEACA" : "#49616F")!;
         }
         {
-            Step(PairStep, LinkLight, session.Paired, "Phone paired", "01   Pair phone");
+            Step(PairStep, LinkLight, session.Paired, "Phone paired", "○  Pair phone");
             Step(InputStep, GripLights, inputReady, "Input live",
-                controller is { Attached: true } ? "02   Check input" : "02   Attach USB");
-            Step(FeedbackStep, SignalLight, feedback, "Haptics initialized", "03   Check haptics");
+                controller is { Attached: true } ? "○  Check input" : "○  Attach USB");
+            Step(FeedbackStep, SignalLight, feedback, "Haptics initialized", "○  Check haptics");
         }
         string missing = !session.Paired ? (session.Running ? "Awaiting an authenticated phone" : "Wireless paused")
             : controller is { Attached: false } ? "Waiting for controller"
@@ -525,7 +525,7 @@ public partial class DualSenseWirelessPanel : UserControl
         ConnectionDetails.Text = session.Paired
             ? string.Join("  ·  ", new[] { "Authenticated phone", view.PhoneName ?? "HapticBridge Mobile", view.PhoneAddress }
                 .Where(text => !string.IsNullOrWhiteSpace(text)))
-            : session.Running ? "On the same network, open Play → Connect on Mobile and select this PC."
+            : session.Running ? "On the same network, open Play → Connect on phone and select this PC."
             : "Resume wireless to accept a connection from Mobile.";
         SessionButton.Content = session.Running ? "Pause wireless" : "Resume wireless";
         var actionStyle = session.Running ? "SecondaryButtonStyle" : "PrimaryButtonStyle";
@@ -539,7 +539,7 @@ public partial class DualSenseWirelessPanel : UserControl
         OperatingDetails.Text = integrated ? streaming ? "Artemis streaming · Apollo gamepads suppressed for this stream"
                 : "Artemis is establishing the stream"
             : native ? $"HapticBridge input · {missing}"
-            : view.Mode == WirelessMode.HapticTesting ? "Controlled haptic playback from haptics settings"
+            : view.Mode == WirelessMode.HapticTesting ? "Controlled haptic playback from Controller tests"
             : missing;
         bool attached = controller is { Attached: true };
         bool physicalPresent = attached || inputReady;
@@ -554,34 +554,34 @@ public partial class DualSenseWirelessPanel : UserControl
         PhysicalStatus.Text = controller is { Attached: true } physical
             ? $"{physical.Connection ?? "Connection type unknown"}\n" + (inputReady ? "Input ready" : "Waiting for input")
             : controller is not null ? "Waiting for USB"
-            : view.Mode == WirelessMode.HapticTesting ? "Required for playback on Mobile"
+            : view.Mode == WirelessMode.HapticTesting ? "Required for playback on phone"
             : inputReady ? "Input received"
-            : session.Paired ? "Controller details unavailable" : "Waiting for Mobile";
+            : session.Paired ? "Controller details unavailable" : "Waiting for phone";
         VirtualStatus.Text = acquired ? "VIIPER DualSense · acquired"
             : view.Mode == WirelessMode.HapticTesting ? "Unused in this mode"
             : view.Error is not null ? "Acquisition unavailable · see session status"
-            : session.Paired ? "Waiting for virtual DualSense" : "Waiting for Mobile";
+            : session.Paired ? "Waiting for virtual DualSense" : "Waiting for phone";
         CaptureStatus.Text = view.Capturing ? "Windows capture active"
             : session.Generating ? "Sending a test cue"
-            : session.Paired ? "Waiting for capture endpoint" : "Waiting for Mobile";
+            : session.Paired ? "Waiting for capture endpoint" : "Waiting for phone";
         HapticStatus.Text = controller is { Attached: true }
             ? (controller.SensaHdSupported
                 ? controller.SensaHdInitialized ? "Sensa HD frame acknowledged" : "Waiting for Sensa HD initialization"
                 : controller.HapticsInitialized ? "HyperSense initialized" :
                 controller.HyperSenseSupported ? "Waiting for haptic initialization" : "HyperSense unavailable") +
                 (controller.Renderer is { } renderer ? $"\n{renderer} · {controller.Strength}%" : "")
-            : view.Capturing || session.Generating ? "Mobile delivery status unavailable"
-            : view.Mode == WirelessMode.HapticTesting && session.Paired ? "Play a cue from haptics settings"
-            : session.Paired ? controller is null ? "Mobile readiness unavailable" : "Waiting for a USB controller"
-            : "Waiting for Mobile";
+            : view.Capturing || session.Generating ? "Phone delivery status unavailable"
+            : view.Mode == WirelessMode.HapticTesting && session.Paired ? "Play a cue from Controller tests"
+            : session.Paired ? controller is null ? "Phone readiness unavailable" : "Waiting for a USB controller"
+            : "Waiting for phone";
         CompanionStatus.Text = view.Mode != WirelessMode.Standalone ? "Unavailable in this mode"
             : integrated ? "Motion forwarded when gameplay has focus"
-            : inputReady && acquired ? "Touchpad available · motion managed on Mobile"
+            : inputReady && acquired ? "Touchpad available · motion managed on phone"
             : "Waiting for controller readiness";
         AudioStatus.Text = integrated ? streaming ? "Artemis game audio · playback status unavailable"
                 : "Artemis game audio · stream starting"
             : session.AudioError ?? (session.Listening
-                ? session.Paired ? "Standalone listening enabled · volume on Mobile" : "Standalone listening enabled · waiting for Mobile"
+                ? session.Paired ? "Standalone listening enabled · volume on phone" : "Standalone listening enabled · waiting for phone"
                 : view.AudioRequested ? "Select a physical Windows playback device" : "Standalone listening off · optional");
     }
 
@@ -633,7 +633,7 @@ public partial class DualSenseWirelessPanel : UserControl
         if (_startupError is not null) return _startupError;
         if (_server?.Status == "Error") return _server.Error ?? "Open Wireless to check the connection.";
         if (!session.Running) return "Wireless paused · No game or profile required";
-        if (!session.Paired) return "Waiting for phone · Open Play → Connect on Mobile";
+        if (!session.Paired) return "Waiting for phone · Open Play → Connect on phone";
         if (session.AudioError != null) return session.AudioError;
         var controller = _server?.ControllerMetadata;
         if (!(controller?.InputReady ?? session.Physical)) return "Phone connected · Check controller and USB permission";

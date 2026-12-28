@@ -22,6 +22,7 @@ import dev.kishilab.diagnostics.GameplayCue
 import kotlinx.coroutines.delay
 
 @Composable internal fun CompanionScreen.HapticsPage() {
+    Heading("Controller")
     val drawing = remember { LocalControllerDrawing(main) }
     val ink = MaterialTheme.colorScheme.primary
     AndroidView(
@@ -34,15 +35,19 @@ import kotlinx.coroutines.delay
             kotlinx.coroutines.delay(50)
         }
     }
-    GripMeters(false)
-    PcGameLibraryLink()
-    Heading("Rendering")
+    Heading("Controller haptics")
+    Hint("Phone settings · independent of PC game haptics.")
     val expansion = remember { mutableStateOf(false) }
     RenderingSettings(expansion.value)
     HorizontalDivider()
     Mixer(expansion)
+    Heading("Live grip levels")
+    GripMeters(false)
     HorizontalDivider()
-    Heading("Local playback")
+    var diagnostics by remember { mutableStateOf(false) }
+    Action(if(diagnostics) "Local diagnostics  ⌃" else "Local diagnostics  ⌄") { diagnostics=!diagnostics }
+    if (!diagnostics) return
+    Heading("Controller test playback")
     Hint(main.studio.diagnosticHardware.text)
     if (main.studio.connect.enabled) Action("Initialize USB", action = main::connectUsb)
     if (main.studio.disconnect.enabled) Action("Disconnect USB", action = main::disconnectUsb)
@@ -253,12 +258,4 @@ import kotlinx.coroutines.delay
             }
         }
     }
-}
-
-@Composable internal fun CompanionScreen.PcGameLibraryLink() {
-    var open by remember { mutableStateOf(false) }
-    Link("PC game library", "Play approved games and adjust haptics on your paired PC.", mark = Mark.Studio) {
-        open = true
-    }
-    if (open) GameHapticsDialog(main) { open = false }
 }

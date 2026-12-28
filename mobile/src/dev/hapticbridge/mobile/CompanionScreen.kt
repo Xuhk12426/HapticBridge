@@ -40,7 +40,8 @@ import kotlinx.coroutines.delay
 internal data class Session(
     val ready: Boolean, val host: String, val network: String, val physical: String,
     val features: String, val requirement: String, val otg: OtgReadiness,
-    val permission: PlaybackSession.Permission, val running: Boolean, val haptics: Boolean, val failed: Boolean
+    val permission: PlaybackSession.Permission, val running: Boolean, val haptics: Boolean, val failed: Boolean,
+    val pcAuthenticated: Boolean
 )
 
 internal class CompanionScreen(val ui: Activity) {
@@ -140,7 +141,7 @@ internal class CompanionScreen(val ui: Activity) {
         activeOutput = main.outputSummary()
         session = Session(ready,host,network,physical,features,requirement,otg,permission,
             StreamingService.running,
-            main.usbReady(), StreamingService.hapticsError() != null)
+            main.usbReady(), StreamingService.hapticsError() != null, RemoteGameHaptics.connected())
     }
 
     @Composable
@@ -439,17 +440,28 @@ internal class CompanionScreen(val ui: Activity) {
                             Hint(s.network)
                         }
                     }
+                    FeatureStatus("PC game connection",when {
+                        s.pcAuthenticated -> "Connected"
+                        s.running -> "Not authenticated"
+                        else -> "Disconnected"
+                    },s.pcAuthenticated)
                     if (!s.running) Hint("Open Wireless on your PC and join the same network.")
-                    Button(onClick = { if (s.running) show("Disconnect?") else main.chooseHost() },
-                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp), shape = RoundedCornerShape(11.dp),
-                        border = BorderStroke(1.dp,palette.primary)) {
-                        Text(if (s.running) "Disconnect" else "Connect")
+                    if (s.running) OutlinedButton(onClick = { show("Disconnect?") },
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp), shape = RoundedCornerShape(11.dp)) {
+                        Text("Disconnect")
                     }
                 }
             }
+        }
+        val controller: @Composable () -> Unit = {
             Heading("Controller")
             Hint(s.physical)
             Hint(s.features)
+            FeatureStatus("Controller haptics",when {
+                s.haptics -> "Initialized"
+                s.failed -> "Unavailable"
+                else -> "Not initialized"
+            },s.haptics)
             if (s.permission == PlaybackSession.Permission.NONE) {
                 if (s.otg == OtgReadiness.DISABLED) Hint(s.otg.label)
                 Hint("Check USB host or OTG settings if available. Reconnect the controller, allow USB access and wait for haptics to initialize.")
@@ -463,7 +475,7 @@ internal class CompanionScreen(val ui: Activity) {
                 Action("Retry initialization", action = main::retryInitialization)
 
         }
-        val display: @Composable () -> Unit = {
+        val modes: @Composable () -> Unit = {
             Heading("Play mode")
             Link("Controller only", when {
                 s.ready -> "Use your phone and controller without streaming."
@@ -472,20 +484,35 @@ internal class CompanionScreen(val ui: Activity) {
             }, enabled = s.ready || !s.running, mark = Mark.Monitor) {
                 if (s.ready) main.returnToController() else main.chooseHost()
             }
-            if (!s.haptics) Surface(color = palette.errorContainer, shape = RoundedCornerShape(12.dp)) {
+            if (s.failed && !s.haptics) Surface(color = palette.errorContainer, shape = RoundedCornerShape(12.dp)) {
                 Text("Haptic feedback unavailable\nYou can still stream without haptics.", Modifier.padding(12.dp))
             }
-            Link("Stream to phone", "Stream PC games to your phone.", mark = Mark.Phone) {
+            Link("Streaming library", "Browse the PC’s streaming apps.", mark = Mark.Phone) {
                 if (main.hasIntegratedLibrary()) main.openIntegratedLibrary() else show("Streaming setup")
             }
-            PcGameLibraryLink()
+        }
+        val gallery: @Composable () -> Unit = {
+            PcGameLibraryContent(main, connect = if(!s.running) main::chooseHost else null,
+                stream = if(main.hasIntegratedLibrary()) main::openGameStream else null,
+                remapStream = if(main.hasIntegratedLibrary()) main::changeGameStream else null,
+                connectionVisible = s.pcAuthenticated)
+        }
+        val savedHosts: @Composable () -> Unit = {
             Heading("Connections")
             Link("Paired PCs","Saved hosts and reconnection", mark = Mark.Monitor, action = main::connectionSettings)
         }
-        if (wide) Row(horizontalArrangement = Arrangement.spacedBy(32.dp)) {
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) { connection() }
-            Column(Modifier.weight(1f)) { display() }
-        } else { connection(); HorizontalDivider(Modifier.padding(top = 8.dp)); display() }
+        if (wide) Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                connection(); modes(); controller(); savedHosts()
+            }
+            Column(Modifier.weight(1.2f)) { gallery() }
+        } else {
+            connection()
+            gallery()
+            modes()
+            controller()
+            savedHosts()
+        }
     }
 
 

@@ -380,7 +380,7 @@ dependencies {
     replace_once(gradle, 'versionName "20.2.6"', f'versionName "{hb.get(ANDROID + "versionName")}"')
     apply_branding(output, hb.find("application").get(ANDROID + "label"))
     mobile = output / "app/src/main/java/dev/hapticbridge/mobile"
-    for name in ("HostAssociation.java", "ArtemisSession.java"):
+    for name in ("HostAssociation.java", "ArtemisSession.java", "UnifiedGameStream.java"):
         shutil.copyfile(root / "tools/ArtemisLab" / name, mobile / name)
     service = mobile / "StreamingService.java"
     replace_once(service, "\n                    authenticated = false;\n",

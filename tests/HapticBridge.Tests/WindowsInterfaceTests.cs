@@ -8,6 +8,7 @@ using HapticBridge.Audio.Wasapi;
 using HapticBridge.Core.Models;
 using HapticBridge.Core.Services;
 using HapticBridge.UI;
+using HapticBridge.Setup.PcSetup;
 using HapticBridge.UI.ViewModels;
 using HapticBridge.UI.Views;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
@@ -26,13 +27,19 @@ public sealed class WindowsInterfaceTests
         var previousContext = SynchronizationContext.Current;
         try
         {
-            AppBuilder.Configure<App>().UseSkia()
-                .UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false })
-                .SetupWithoutStarting();
+            var builder = (OperatingSystem.IsWindows() ? AppBuilder.Configure<App>() : AppBuilder.Configure<HeadlessSpatialApp>())
+                .UseSkia().UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false });
+            if (!OperatingSystem.IsWindows()) builder.With(new Avalonia.Media.FontManagerOptions
+            {
+                DefaultFamilyName="DejaVu Sans",
+                FontFamilyMappings=new Dictionary<string,Avalonia.Media.FontFamily>{{"Segoe UI",new("DejaVu Sans")}}
+            });
+            builder.SetupWithoutStarting();
             using var audio = new WasapiStereoPlayback();
             var dashboard = new DashboardViewModel(new MockAudioEndpointService(), new EmptyControllers(), audio,
                 apolloSettings: new ApolloSettingsViewModel(new HapticBridge.Integrations.Apollo.ApolloHostClient(
-                    new HapticBridge.Integrations.Apollo.ApolloIntegration())));
+                    new HapticBridge.Integrations.Apollo.ApolloIntegration())),
+                pcSetup: OperatingSystem.IsWindows() ? null : new PcSetupViewModel(new HeadlessSetupFixture()));
             var window = new MainWindow(dashboard);
             window.Show();
             Dispatcher.UIThread.RunJobs();
@@ -51,6 +58,11 @@ public sealed class WindowsInterfaceTests
             Assert.IsTrue(dashboard.IsPcSetup);
             var setupPanel = window.FindDescendantOfType<PcSetupPanel>();
             Assert.IsNotNull(setupPanel);
+            if (!OperatingSystem.IsWindows())
+            {
+                var labels=setupPanel.GetVisualDescendants().OfType<TextBlock>().Select(t=>t.Text).ToArray();
+                foreach (var symbol in new[] { "✓", "?", "–", "!" }) Assert.IsTrue(labels.Contains(symbol), symbol);
+            }
             foreach (var theme in new[] { HapticBridge.UI.Themes.ThemeChoice.Light, HapticBridge.UI.Themes.ThemeChoice.Dark })
             {
                 ((App)Application.Current!).Appearance.Apply(theme);
@@ -174,7 +186,7 @@ public sealed class WindowsInterfaceTests
             var search=games.GetVisualDescendants().OfType<TextBox>().First(t=>Equals(t.PlaceholderText,"Find a Steam, Epic or local game"));
             Click("Desktop settings");
             Assert.IsTrue(Find("Apply").IsEnabled);
-            Assert.IsFalse(Find("Set Up Haptics").IsEnabled);
+            Assert.IsFalse(Find("Set up AI profiling").IsEnabled);
             Save(games, "Desktop");
             Click("‹  All games");
             Assert.IsFalse(Find("Apply").IsEnabled);
@@ -251,11 +263,15 @@ public sealed class WindowsInterfaceTests
             Save(games, "Selected-wide");
             var compatibility = page.GetVisualDescendants().OfType<TextBlock>().Single(t=>t.Text=="Feature compatibility");
             Assert.IsTrue(compatibility.IsVisible);
-            Assert.IsTrue(page.GetVisualDescendants().OfType<TextBlock>().Any(t=>t.Text?.Contains("Native: unverified")==true));
+            Assert.IsTrue(page.GetVisualDescendants().OfType<TextBlock>().Any(t=>t.Text?.Contains("Native unverified")==true));
             Save(games, "Feature-compatibility");
-            var fullCompatibility=page.GetVisualDescendants().OfType<Expander>().Single(e=>Equals(e.Header,"Full feature compatibility"));
+            var fullCompatibility=page.GetVisualDescendants().OfType<Expander>().Single(e=>Equals(e.Header,"Compatibility details"));
             fullCompatibility.IsExpanded=true; Pump();
-            Assert.IsTrue(page.GetVisualDescendants().OfType<TextBlock>().Any(t=>t.Text?.Contains("Game compatibility unverified")==true));
+            Assert.IsTrue(fullCompatibility.GetVisualDescendants().OfType<TextBlock>().Any(t=>t.Text=="AI adaptive profiling"));
+            Assert.IsTrue(fullCompatibility.GetVisualDescendants().OfType<TextBlock>().Any(t=>t.Text=="?"));
+            Assert.IsTrue(fullCompatibility.GetVisualDescendants().OfType<TextBlock>().Any(t=>t.Text=="✓"));
+            Assert.IsFalse(fullCompatibility.GetVisualDescendants().OfType<TextBlock>().Any(t=>t.Text=="Optional local AI"));
+            Assert.IsTrue(page.GetVisualDescendants().OfType<TextBlock>().Any(t=>t.Text=="Native game haptics"));
             var scroll=host.FindControl<ScrollViewer>("DashboardScroll")!;
             fullCompatibility.BringIntoView(); Pump();
             var offset=fullCompatibility.TranslatePoint(default,scroll);
@@ -270,9 +286,9 @@ public sealed class WindowsInterfaceTests
             using(var selectedFrame=games.CaptureRenderedFrame()??throw new AssertFailedException("Selected game did not render"))
                 selectedFrame.Save(Path.Combine(directory!,"GameLibrary-SelectedExample.png"));
             games.Width = 1120;
-            Assert.IsTrue(Find("Optimize Haptics").IsEnabled);
+            Assert.IsTrue(Find("Optimize haptics").IsEnabled);
             Assert.IsFalse(Find("Cancel job").IsEnabled);
-            Click("Set Up Haptics");
+            Click("Set up AI profiling");
             Save(games, "Setup-fixture");
             // Exercise the real job gate with a cancellable wait. No installer or model runs.
             var wait = gate.Profile(token => Task.Delay(Timeout.Infinite, token));
@@ -285,7 +301,7 @@ public sealed class WindowsInterfaceTests
             Assert.IsFalse(Find("Cancel job").IsEnabled);
             if (!OperatingSystem.IsWindows())
             {
-                Click("Install / repair profiler");
+                Click("Install / repair AI profiling");
                 Assert.IsTrue(page.GetVisualDescendants().OfType<TextBlock>().Any(t => t.Text?.Contains("requires Windows") == true));
                 Save(games, "Installation-error-Linux");
             }
@@ -369,6 +385,21 @@ public sealed class WindowsInterfaceTests
     public sealed class HeadlessSpatialApp : App
     {
         public override void OnFrameworkInitializationCompleted() { }
+    }
+
+    private sealed class HeadlessSetupFixture : IPcSetupService
+    {
+        // Synthetic dependency states exercise the actual UI; inspection is
+        // Windows-specific and is deliberately not claimed on Linux.
+        public IReadOnlyList<SetupComponent> Inspect() =>
+        [
+            new("viiper","VIIPER","0.1.9",false,ComponentState.Operational,"Fixture: last test passed"),
+            new("usbip","USB/IP","0.9.7.7",false,ComponentState.Compatible,"Fixture: operation unverified"),
+            new("apollo","Apollo","0.4.6",true,ComponentState.Missing,"Fixture: optional"),
+            new("hidhide","HidHide","1.5.230",true,ComponentState.RepairRequired,"Fixture: repair required")
+        ];
+        public Task InstallAsync(IEnumerable<string> ids, IProgress<string> progress, CancellationToken token = default, bool repair = false)
+            => throw new InvalidOperationException("The UI fixture must not install packages.");
     }
 
     private sealed class EmptyControllers : IControllerDetectionService

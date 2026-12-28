@@ -347,6 +347,19 @@ public final class MainActivity extends androidx.activity.ComponentActivity impl
         startActivity(artemisLibraryIntent());
     }
 
+    /** Pass a selected approved PC game to the existing integrated transport.
+     * The pinned Artemis integration independently checks host association,
+     * app mapping, approval and live app identity before any streaming launch. */
+    boolean openGameStream(String gameId) { return openGameStream(gameId,false); }
+    boolean changeGameStream(String gameId) { return openGameStream(gameId,true); }
+    private boolean openGameStream(String gameId,boolean remap) {
+        if (!hasIntegratedLibrary()) return false;
+        String token = RemoteGameHaptics.beginStream(gameId,remap);
+        if (token == null) return false;
+        startActivity(artemisLibraryIntent().putExtra(RemoteGameHaptics.STREAM_GAME_EXTRA, token));
+        return true;
+    }
+
     void showDiagnostics() {
         if (localDrawing == null) localDrawing = new LocalControllerDrawing(this);
         navigation.showDashboard();
