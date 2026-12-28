@@ -46,6 +46,15 @@ static class BoundaryTests
                 catch(IOException){}
             }
             using(var recovered=LocalWorker.AcquirePackageLease(package)){}
+            if(OperatingSystem.IsLinux())
+            {
+                string lockFile=Path.Combine(temp.FullName,".profiler.lock"),outside=Path.Combine(temp.FullName,"outside.bin");
+                File.Delete(lockFile);File.CreateSymbolicLink(lockFile,outside);
+                try{using var rejected=LocalWorker.AcquirePackageLease(package);throw new Exception("linked package lease accepted");}
+                catch(IOException){}
+                if(File.ReadAllText(outside)!="fixture outside authorized package")throw new Exception("lease modified linked target");
+                File.Delete(lockFile);
+            }
             await LocalWorker.VerifyEngineAgainst(package,[fixturePin],default);
             async Task RejectPackage()
             {

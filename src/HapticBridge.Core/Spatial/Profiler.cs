@@ -1,5 +1,7 @@
 using System.Diagnostics;
 using System.Text.Json;
+using System.Text;
+using System.Security.Cryptography;
 
 namespace HapticBridge.Core.Spatial;
 
@@ -40,8 +42,11 @@ public static class Validation
 // audio, timestamps, listener coordinates, game text or player identifiers.
 public sealed record KnowledgeCue(string Key,SourceBand Band,Sound Category,double Energy,double Pan,double Confidence,
     int Peak,double LeftRms,double RightRms,string? EventId=null,string? Provenance=null,double? Level=null);
+// Bounded structured failure history, not an inference transcript. Evidence
+// hashes bind a rejection to the exact observed data and renderer build.
+public sealed record RejectedAttempt(string Candidate,string Operation,string Evidence,string Description,string Reason);
 public sealed record Decision(string Build, SpatialProfile Candidate, string Feedback, int Revisions, string[]? Signatures = null,
-    string? StartingProfile = null,KnowledgeCue[]? Cues=null);
+    string? StartingProfile = null,KnowledgeCue[]? Cues=null,RejectedAttempt[]? Rejected=null);
 public sealed record PendingProfileCommit(string Build, string StartingProfile, Decision Decision, Dictionary<string, string> Receipts);
 public sealed class Profiler(string root, Game game, string package, Action<string> progress, Func<IProfilerWorker>? workerFactory = null, Capabilities? capabilities = null)
 {
@@ -94,6 +99,45 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
     private static object Number() => new { type = "number" };
     private static string Compact(object? value) => JsonSerializer.Serialize(value, SpatialProfile.Options);
 
+    private const int RejectionLimit=16;
+    private static string DigestText(string text)=>Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(text)));
+    private static bool IsDigest(string? text)=>text!=null&&System.Text.RegularExpressions.Regex.IsMatch(text,@"\A[0-9A-F]{64}\z");
+    private static string BoundedText(string text,int maximum)=>new(text.Where(c=>!char.IsControl(c)).Take(maximum).ToArray());
+    private static bool ValidRejections(RejectedAttempt[]? records)=>records==null||records.Length<=RejectionLimit&&
+        records.All(r=>r!=null&&IsDigest(r.Candidate)&&IsDigest(r.Operation)&&IsDigest(r.Evidence)&&
+            r.Description is {Length:>0 and <=600}&&r.Reason is {Length:>0 and <=256}&&
+            !r.Description.Any(char.IsControl)&&!r.Reason.Any(char.IsControl));
+
+    // Recursively canonicalize objects, preserving the execution order of
+    // arrays. Reordering fields in a nested edit does not create a new attempt.
+    private static string Canonical(JsonElement input)
+    {
+        using var buffer=new MemoryStream();
+        using(var writer=new Utf8JsonWriter(buffer))
+        {
+            void Write(JsonElement item)
+            {
+                switch(item.ValueKind)
+                {
+                    case JsonValueKind.Object:
+                        writer.WriteStartObject();
+                        foreach(var field in item.EnumerateObject().OrderBy(f=>f.Name,StringComparer.Ordinal))
+                        {writer.WritePropertyName(field.Name);Write(field.Value);}
+                        writer.WriteEndObject();break;
+                    case JsonValueKind.Array:
+                        writer.WriteStartArray();foreach(var child in item.EnumerateArray())Write(child);writer.WriteEndArray();break;
+                    case JsonValueKind.Number:
+                        if(item.TryGetInt64(out long integer))writer.WriteNumberValue(integer);
+                        else writer.WriteNumberValue(item.GetDouble());
+                        break;
+                    default: item.WriteTo(writer);break;
+                }
+            }
+            Write(input);
+        }
+        return Encoding.UTF8.GetString(buffer.ToArray());
+    }
+
     // A journal is written before the active profile is replaced. Interrupted
     // activation must never publish knowledge for a different active profile.
     private static bool FinishPending(Game game, ProfileStore store, Observations cache, string journal, string knowledge, string checkpoint)
@@ -111,7 +155,7 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
                 pending.Receipts is null || pending.Receipts.Count > 8 ||
                 pending.Receipts.Any(r => r.Key.Length > 128 || !Digest(r.Value)) ||
                 (decision.Signatures is { } keys && (keys.Length > 64 || keys.Any(k => k == null || k.Length > 48))) ||
-                !ProfilingSdk.ValidKnowledge(decision.Cues))
+                !ProfilingSdk.ValidKnowledge(decision.Cues)||!ValidRejections(decision.Rejected))
                 throw new InvalidDataException("Malformed profile transaction");
             decision.Candidate.Validate();
         }
@@ -165,6 +209,7 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
     public async Task<SpatialProfile> Run(CancellationToken token)
     {
         using var budget = CancellationTokenSource.CreateLinkedTokenSource(token);
+        var jobClock=Stopwatch.StartNew();
         budget.CancelAfter(TimeSpan.FromMinutes(20));
         var stop = budget.Token;
         var store = new ProfileStore(root);
@@ -189,7 +234,7 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
                 if (decision != null)
                 {
                     decision.Candidate.Validate();
-                    if (!ProfilingSdk.ValidKnowledge(decision.Cues) || decision.Feedback is not {Length:<=8192} || decision.Revisions is <0 or >8 || decision.Candidate.GameId != game.Id || decision.Candidate.Build != game.Build ||
+                    if (!ProfilingSdk.ValidKnowledge(decision.Cues) || !ValidRejections(decision.Rejected) || decision.Feedback is not {Length:<=8192} || decision.Revisions is <0 or >8 || decision.Candidate.GameId != game.Id || decision.Candidate.Build != game.Build ||
                         (decision.Signatures is { } keys && (keys.Length > 64 ||
                             keys.Any(s => s == null || s.Length > 48 || !System.Text.RegularExpressions.Regex.IsMatch(s, @"\A[0-9A-F-]+\z"))))) return null;
                 }
@@ -208,12 +253,17 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
         var candidate = (resume?.Candidate ?? active) with { GameId = game.Id, Build = game.Build };
         candidate.Validate();
         var samples = cache.Read(out var receipts);
+        string evidenceDigest=DigestText(Compact(new {game.Build,
+            rendererBuild=typeof(Profiler).Assembly.ManifestModule.ModuleVersionId,capabilities,priorEvidence=prior?.Cues,
+            receipts=receipts.OrderBy(r=>r.Key,StringComparer.Ordinal).ToArray()}));
+        var failures=(prior?.Rejected??[]).Concat(resume?.Rejected??[])
+            .GroupBy(r=>(r.Candidate,r.Operation,r.Evidence)).Select(g=>g.Last()).TakeLast(RejectionLimit).ToList();
         progress($"Verifying shared model · {samples.Count} unresolved snapshots");
         await using var worker = workerFactory?.Invoke() ?? new LocalWorker();
         await worker.Start(package, stop);
         string system = Skill("SKILL");
         const int EditBudget = 8, InvestigationBudget = 6, StepBudget = 16, RequestBudget = 48;
-        int requests = 0;
+        int requests = 0,edits=0,lookups=0;
         string baseState = Compact(new
         {
             workflow = prior?.Build == game.Build ? "incremental" : "initial",
@@ -226,12 +276,19 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
             observations = samples.Count
         });
         var evidence = new Dictionary<string,string>(StringComparer.Ordinal);
-        var priority = new[] {"tool:inventory", "tool:spectrum", "tool:capabilities", "skill:routing", "baseline", "validation"};
+        var priority = new[] {"tool:inventory", "tool:spectrum", "tool:capabilities", "failed-approaches", "skill:routing", "baseline", "validation"};
         void Keep(string key, string value)
         {
             // Keep the newest result per tool/reference, not a growing transcript.
             evidence[key] = value.Length <= 4000 ? value : value[..4000] + " [bounded]";
         }
+        void KeepFailures()
+        {
+            string current=ProfileStore.Fingerprint(candidate);
+            Keep("failed-approaches",Compact(failures.Where(r=>r.Evidence==evidenceDigest&&r.Candidate==current)
+                .TakeLast(4).Select(r=>new{r.Description,r.Reason})));
+        }
+        KeepFailures();
         string Context(string instruction)
         {
             var parts = new List<string> { baseState };
@@ -284,7 +341,11 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
                     memoryBudget = GC.GetGCMemoryInfo().TotalAvailableMemoryBytes,
                     disk = new DriveInfo(Path.GetPathRoot(Path.GetFullPath(root))!).AvailableFreeSpace,
                     routes = 16,
-                    turns = EditBudget
+                    editsRemaining = Math.Max(0,EditBudget-edits),
+                    lookupsRemaining = Math.Max(0,InvestigationBudget-lookups),
+                    requestsRemaining = Math.Max(0,RequestBudget-requests),
+                    contextCharacterLimit=30000,
+                    approximateSecondsLeft=Math.Max(0,1200-(int)jobClock.Elapsed.TotalSeconds)
                 }),
                 "compare" => Compact(new { before = ProfilingSdk.Replay(active, samples.Values), current = ProfilingSdk.Replay(candidate, samples.Values) }),
                 "spectrum" => Compact(samples.Values.Take(8).Select((s, index) => new
@@ -451,7 +512,6 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
             .. editSchemas,
             Schema(new{tool=Choice("batch"),edits=new{type="array",minItems=1,maxItems=4,items=new{anyOf=editSchemas}}},"tool","edits")
         ];
-        int edits = 0, lookups = 0;
         for (int step = 0; step < StepBudget && edits < EditBudget; step++)
         {
             stop.ThrowIfCancellationRequested();
@@ -490,11 +550,13 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
                 continue;
             }
             edits+=operations.Length;
+            string canonical=Canonical(call), candidateDigest=ProfileStore.Fingerprint(candidate), operationDigest=DigestText(canonical);
+            bool validated=false;
             try
             {
-                string canonical = Compact(call.EnumerateObject().OrderBy(x=>x.Name,StringComparer.Ordinal)
-                    .ToDictionary(x=>x.Name,x=>x.Value));
-                string operationKey = ProfileStore.Fingerprint(candidate) + canonical;
+                var priorFailure=failures.LastOrDefault(r=>r.Candidate==candidateDigest&&r.Operation==operationDigest&&r.Evidence==evidenceDigest);
+                if(priorFailure!=null)throw new InvalidDataException("Repeated edit under unchanged evidence. "+priorFailure.Reason);
+                string operationKey=candidateDigest+operationDigest;
                 if (!attempts.Add(operationKey)) throw new InvalidDataException("Repeated edit. Change source or threshold.");
                 var edited=candidate;
                 foreach(var op in operations)edited=ApplyEdit(edited,op);
@@ -514,9 +576,11 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
                 feedback += " observation metrics " + Compact(before) + " -> " + Compact(after);
                 Keep("validation", feedback);
                 candidate = edited;
+                validated=true;
+                KeepFailures();
                 var checkpoint = new Decision(game.Build, candidate, feedback, edits,
                     samples.Values.Select(s => s.Key).Concat(prior?.Build == game.Build ? prior.Signatures ?? [] : []).Distinct().Take(64).ToArray(), startingProfile,
-                    ProfilingSdk.Knowledge(candidate,samples.Values,prior?.Cues));
+                    ProfilingSdk.Knowledge(candidate,samples.Values,prior?.Cues),failures.ToArray());
                 Files.Save(file, checkpoint);
                 progress(feedback);
                 var verdict = await Call("Proposed " + call.GetRawText() + " Independent feedback " + feedback +
@@ -544,11 +608,19 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
             }
             catch (Exception e) when (e is InvalidDataException or FormatException or ArgumentException or OverflowException)
             {
+                if(!validated&&!failures.Any(r=>r.Candidate==candidateDigest&&r.Operation==operationDigest&&r.Evidence==evidenceDigest))
+                {
+                    string reason=BoundedText(e.Message,256);
+                    failures.Add(new(candidateDigest,operationDigest,evidenceDigest,BoundedText(canonical,600),
+                        reason.Length==0?"Invalid candidate":reason));
+                    if(failures.Count>RejectionLimit)failures.RemoveAt(0);
+                }
+                KeepFailures();
                 feedback = "Rejected " + call.GetRawText() + " " + e.Message;
                 progress(feedback);
                 Files.Save(file, new Decision(game.Build, candidate, "Rejected edit. " + e.Message, edits,
                     samples.Values.Select(s => s.Key).Concat(prior?.Signatures ?? []).Distinct().Take(64).ToArray(), startingProfile,
-                    ProfilingSdk.Knowledge(candidate,samples.Values,prior?.Cues)));
+                    ProfilingSdk.Knowledge(candidate,samples.Values,prior?.Cues),failures.ToArray()));
             }
         }
         throw new InvalidDataException("Edit budget exhausted. Previous profile retained.");

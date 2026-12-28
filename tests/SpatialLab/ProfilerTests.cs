@@ -71,6 +71,7 @@ internal static class ProfilerTests
         {
             await InitialIncrementalAndRecovery(Path.Combine(root, "workflow"));
             await FailureCheckpointAndResume(Path.Combine(root, "resume"));
+            await PersistentRejectedApproaches(Path.Combine(root,"failures"));
             await InterruptedCommitAndRollback(Path.Combine(root, "commit"));
             await AdaptiveInvestigation(Path.Combine(root, "adaptive"));
             await CorruptRecoveryAndLoop(Path.Combine(root, "corrective"));
@@ -150,6 +151,46 @@ internal static class ProfilerTests
         Check(resumed.Evidence[0].Contains("\"resuming\":") && !resumed.Evidence[0].Contains("\"resuming\":null"), "checkpoint is offered to resumed session");
         Check(resumed.Disposed && File.Exists(Path.Combine(root, game.Id + ".json")), "resumed candidate is independently validated and committed");
         Console.WriteLine("PASS profiler recovery: failed candidate retained and resumed safely");
+    }
+
+    private static async Task PersistentRejectedApproaches(string root)
+    {
+        foreach(bool changedEvidence in new[]{false,true})
+        {
+            string taskRoot=Path.Combine(root,changedEvidence?"changed":"same");
+            var game=MakeGame(Path.Combine(taskRoot,"game"));
+            await AddObservation(taskRoot,game);
+            string good=Edit(voice:1),bad=Edit(index:6,voice:99);
+            string invalid="{\"tool\":\"batch\",\"edits\":["+good+","+bad+"]}";
+            var crashing=new FakeWorker(Plan("routing","resources","spectrum"),invalid);
+            try{await new Profiler(taskRoot,game,"",_=>{},()=>crashing).Run(default);throw new Exception("worker crash did not occur");}
+            catch(Exception e) when(e.Message=="Unexpected additional model turn"){}
+            string file=Path.Combine(taskRoot,game.Id+".checkpoint");
+            var saved=Files.Load<Decision>(file);
+            Check(saved?.Rejected is [{ Reason:var reason }]&&reason.Contains("voice index"),"crashed worker preserves typed rejection");
+            if(changedEvidence)await AddObservation(taskRoot,game,1);
+            static string ReverseFields(string json)
+            {
+                using var parsed=JsonDocument.Parse(json);
+                return JsonSerializer.Serialize(parsed.RootElement.EnumerateObject().Reverse().ToDictionary(p=>p.Name,p=>p.Value));
+            }
+            string reordered="{\"edits\":["+ReverseFields(good)+","+ReverseFields(bad)+"],\"tool\":\"batch\"}";
+            var resumed=new FakeWorker(Plan("routing","resources","spectrum"),reordered,Edit(voice:1),"{\"action\":\"activate\"}");
+            var messages=new List<string>();
+            await new Profiler(taskRoot,game,"",messages.Add,()=>resumed).Run(default);
+            Check(resumed.Disposed&&resumed.Calls==4,"resumed worker replays and activates meaningful alternative");
+            Check(resumed.Evidence.Any(e=>e.Contains("editsRemaining")&&e.Contains("requestsRemaining")&&e.Contains("contextCharacterLimit")),
+                "current bounded budgets are available to the agent");
+            if(changedEvidence)
+                Check(!messages.Any(x=>x.Contains("Repeated edit under unchanged evidence"))&&messages.Any(x=>x.Contains("voice index")),
+                    "new evidence allows a formerly rejected approach to be reconsidered");
+            else
+                Check(messages.Any(x=>x.Contains("Repeated edit under unchanged evidence"))&&resumed.Evidence.Any(x=>x.Contains("failed-approaches")&&x.Contains("voice index")),
+                    "same evidence and reordered fields do not repeat a known rejected approach");
+            Check(Files.Load<Decision>(Path.Combine(taskRoot,game.Id+".knowledge"))?.Rejected?.Length==(changedEvidence?2:1),
+                "bounded rejection history survives successful commit");
+        }
+        Console.WriteLine("PASS persistent rejection memory, canonical reordered operation, changed-evidence reconsideration");
     }
 
     private static async Task InterruptedCommitAndRollback(string root)

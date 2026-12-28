@@ -77,11 +77,7 @@ public sealed class LocalWorker : IProfilerWorker
     public static FileStream AcquirePackageLease(string directory)
     {
         var parent=Files.PlainDirectory(Path.GetDirectoryName(Path.GetFullPath(directory))!);
-        string path=Path.Combine(parent,".profiler.lock");
-        var info=new FileInfo(path);
-        if(info.LinkTarget!=null || (info.Exists&&(info.Attributes&FileAttributes.ReparsePoint)!=0))
-            throw new IOException("Linked package lock is not supported.");
-        try { return new FileStream(path,FileMode.OpenOrCreate,FileAccess.ReadWrite,FileShare.None); }
+        try { return Files.ExclusiveLease(parent,".profiler.lock"); }
         catch(IOException error){throw new IOException("Profiler package is in use or being changed. Wait for it to finish.",error);}
     }
 
