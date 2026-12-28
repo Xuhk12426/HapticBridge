@@ -216,6 +216,7 @@ internal class CompanionScreen(val ui: Activity) {
                                             "Latency" -> Timing()
                                             "Game audio" -> {
                                                 AudioToggle("PC audio","standaloneAudio",prefs.getBoolean("audio", false)) { ListeningAudio.enabled = it }
+                                                Hint("Universal Spatial is configured in the Windows game library. It uses the PC stereo mix in standalone mode, even when phone audio is off.")
                                                 AudioSettings()
                                             }
                                             "Streaming setup" -> {

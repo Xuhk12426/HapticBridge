@@ -37,6 +37,7 @@ public partial class DualSenseWirelessPanel : UserControl
     private bool _shuttingDown;
     private string? _startupError;
     private volatile bool _mobileController;
+    internal HapticBridge.Core.Spatial.SpatialProfile? NextSpatial { get; set; }
     private bool _listeningRequested;
     private WirelessMode _mode;
     private IPAddress _listenAddress = IPAddress.Any;
@@ -252,11 +253,13 @@ public partial class DualSenseWirelessPanel : UserControl
             _mode = SelectedMode;
             _listeningRequested = _mode == WirelessMode.Standalone && PhoneAudio.IsChecked == true;
             _startupError = null;
-            var listening = _listeningRequested ? new WindowsAudioEndpointService().GetDefaultPlaybackEndpoint() : null;
+            var spatial = _mode == WirelessMode.Standalone ? NextSpatial : null;
+            var listening = _listeningRequested || spatial is not null ? new WindowsAudioEndpointService().GetDefaultPlaybackEndpoint() : null;
             if (listening is not { IsActive: true, EndpointType: AudioEndpointType.PhysicalPlayback }) listening = null;
             bool cuesOnly = _mode == WirelessMode.HapticTesting;
             _cues = new WirelessHapticCueSource();
-            _server = new WirelessHapticServer(_listenAddress) { ListeningEndpoint = listening, Latency = Latency,
+            _server = new WirelessHapticServer(_listenAddress) { ListeningEndpoint = _listeningRequested ? listening : null, Latency = Latency,
+                SpatialSettings = spatial, SpatialEndpoint = spatial is null ? null : listening,
                 DiagnosticCues = cuesOnly ? null : _cues,
                 AcquireControllerSession = _mode == WirelessMode.Standalone ? AcquireControllerAsync : null };
             var server = _server;
@@ -421,6 +424,9 @@ public partial class DualSenseWirelessPanel : UserControl
     private void Refresh()
     {
         var server = _server;
+        SpatialStatus.Text = server?.SpatialSettings is null ? "Universal Spatial off" :
+            server.SpatialEndpoint is null ? "Spatial unavailable · select a physical stereo output" :
+            server.ListeningError ?? "Universal Spatial armed · native haptics take priority";
         var phone = server?.ConnectedPhone;
         string? error = _startupError;
         if (error is null && server?.Status == "Error") error = server.Error;

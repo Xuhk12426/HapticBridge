@@ -1,3 +1,5 @@
+using HapticBridge.Core.Spatial;
+using System.Runtime.InteropServices;
 using System.Buffers.Binary;
 using System.Diagnostics;
 using System.Net;
@@ -95,6 +97,8 @@ public sealed class WirelessHapticServer : IAsyncDisposable
     internal static readonly SslApplicationProtocol ControllerMetadataProtocol = new("hb-controller-2");
     internal static readonly SslApplicationProtocol ControllerAssociationProtocol = new("hb-controller-3");
     private Func<bool>? _companionReady;
+    public SpatialProfile? SpatialSettings { get; init; }
+    public AudioEndpointModel? SpatialEndpoint { get; init; }
     public AudioEndpointModel? ListeningEndpoint { get; init; }
     public WirelessHapticCueSource? DiagnosticCues { get; init; }
     public sealed record PhoneConnection(string Name, string Address);
@@ -544,8 +548,8 @@ public sealed class WirelessHapticServer : IAsyncDisposable
         });
         var queue = Channel.CreateBounded<byte[]>(new BoundedChannelOptions(4)
         {
-            SingleReader = DiagnosticCues is null,
-            SingleWriter = DiagnosticCues is null,
+            SingleReader = DiagnosticCues is null && SpatialSettings is null,
+            SingleWriter = DiagnosticCues is null && SpatialSettings is null,
             FullMode = BoundedChannelFullMode.DropOldest
         });
         long sequence = 0;
@@ -607,11 +611,25 @@ public sealed class WirelessHapticServer : IAsyncDisposable
         };
         var hapticGate = new object();
         bool diagnosticsOwnOutput = false;
-        Task capture = DiagnosticCues is null ? captureSource(onPacket, session.Token) :
+        var renderer = SpatialSettings is not null && SpatialEndpoint is not null
+            ? new SpatialEngine(SpatialSettings) : null;
+        var generated = new short[480];
+        bool nativeDetected = false;
+        Task capture = DiagnosticCues is null && renderer is null ? captureSource(onPacket, session.Token) :
             captureSource((format, packet, bytes) =>
             {
                 lock (hapticGate)
-                    if (!diagnosticsOwnOutput) onPacket(format, packet, bytes);
+                {
+                    if (diagnosticsOwnOutput) return;
+                    // First non-silent native packet owns the remainder of the session.
+                    if (renderer is not null && !nativeDetected)
+                    {
+                        if (!bytes.ContainsAnyExcept((byte)0)) return;
+                        nativeDetected = true;
+                        while (queue.Reader.TryRead(out _)) { }
+                    }
+                    onPacket(format, packet, bytes);
+                }
             }, session.Token);
         Task? diagnostic = DiagnosticCues?.RunAsync((format, packet, bytes) =>
         {
@@ -630,7 +648,7 @@ public sealed class WirelessHapticServer : IAsyncDisposable
         {
             SingleReader = true, SingleWriter = true, FullMode = BoundedChannelFullMode.DropOldest
         });
-        Task? listening = _companionReady is not null && (ListeningEndpoint is not null || TestListeningCapture is not null)
+        Task? listening = _companionReady is not null && (ListeningEndpoint is not null || renderer is not null || TestListeningCapture is not null)
             ? CaptureListeningAsync() : null;
         Task? sender = null;
         Task? input = null;
@@ -729,7 +747,7 @@ public sealed class WirelessHapticServer : IAsyncDisposable
                 if (TestListeningCapture is { } synthetic)
                     await synthetic(Copy, session.Token).ConfigureAwait(false);
                 else
-                    await audio.StartStereoAsync(ListeningEndpoint!, Copy, session.Token).ConfigureAwait(false);
+                    await audio.StartStereoAsync((ListeningEndpoint ?? SpatialEndpoint)!, Copy, session.Token).ConfigureAwait(false);
             }
             catch (OperationCanceledException) when (session.IsCancellationRequested) { }
             catch (Exception error) when (error is IOException or NotSupportedException or ArgumentException or
@@ -751,7 +769,23 @@ public sealed class WirelessHapticServer : IAsyncDisposable
                     offset += 2;
                     if (offset != packet.Length) continue;
                     BinaryPrimitives.WriteInt64BigEndian(packet.AsSpan(8), clock.ElapsedMilliseconds);
-                    audioFrames.Writer.TryWrite(packet);
+                    if (renderer is not null)
+                    {
+                        renderer.Render(MemoryMarshal.Cast<byte, short>(packet.AsSpan(16)), generated);
+                        lock (hapticGate)
+                        {
+                            if (!nativeDetected && !diagnosticsOwnOutput)
+                            {
+                                var frame = new byte[timed ? 977 : 976];
+                                BinaryPrimitives.WriteInt64BigEndian(frame, sequence++);
+                                BinaryPrimitives.WriteInt64BigEndian(frame.AsSpan(8), clock.ElapsedMilliseconds);
+                                MemoryMarshal.AsBytes(generated.AsSpan()).CopyTo(frame.AsSpan(16));
+                                queue.Writer.TryWrite(frame);
+                            }
+                        }
+                    }
+                    if (ListeningEndpoint is not null || TestListeningCapture is not null)
+                        audioFrames.Writer.TryWrite(packet);
                     packet = NewAudioPacket();
                     offset = 16;
                 }

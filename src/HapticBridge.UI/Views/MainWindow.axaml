@@ -38,6 +38,7 @@
           </StackPanel>
           <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
             <StackPanel AutomationProperties.Name="Workspaces">
+              <Button Classes="route" Content="Game library" Click="OpenGames"/>
               <Button Classes="route" AutomationProperties.Name="PC Setup" ToolTip.Tip="PC Setup"
                       Classes.active="{Binding IsPcSetup}" Command="{Binding ShowPcSetupCommand}">
                 <StackPanel Orientation="Horizontal" Spacing="13">

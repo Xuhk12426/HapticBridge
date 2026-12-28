@@ -53,6 +53,7 @@
         </ComboBox>
         <TextBlock x:Name="ModeDescription" Classes="copy"/>
         <CheckBox x:Name="PhoneAudio" Content="Enable standalone Mobile listening audio"/>
+        <TextBlock x:Name="SpatialStatus" TextWrapping="Wrap"/>
         <TextBlock Text="Network interface"/>
         <ComboBox x:Name="AddressPicker" AutomationProperties.Name="Network interface"/>
         <TextBlock Classes="copy" Text="Applying settings restarts the listener. Choose a specific interface to export a legacy pairing file."/>
