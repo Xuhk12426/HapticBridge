@@ -133,34 +133,79 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
         var startingProfile = ProfileStore.Fingerprint(original);
         var active = original?.Version == 2 && original.Build == game.Build ? original : SpatialProfile.Universal with { Strength = original?.Strength ?? .35 };
         if (capabilities?.DeveloperFeed != null) active = active.WithAuthorizedEventDefaults();
-        var prior = Files.Load<Decision>(knowledge);
+        Decision? ReadOptional(string path)
+        {
+            try
+            {
+                var decision = Files.Load<Decision>(path);
+                if (decision != null)
+                {
+                    decision.Candidate.Validate();
+                    if (decision.Feedback == null || decision.Candidate.GameId != game.Id || decision.Candidate.Build != game.Build ||
+                        (decision.Signatures is { } keys && (keys.Length > 64 ||
+                            keys.Any(s => s == null || s.Length > 48 || !System.Text.RegularExpressions.Regex.IsMatch(s, @"\A[0-9A-F-]+\z"))))) return null;
+                }
+                return decision;
+            }
+            catch (Exception error) when (error is IOException or JsonException or InvalidDataException or ArgumentException or NullReferenceException)
+            {
+                progress("Ignoring invalid optional profile knowledge/checkpoint. Active profile retained.");
+                return null;
+            }
+        }
+        var prior = ReadOptional(knowledge);
         if (prior?.Build != game.Build || ProfileStore.Fingerprint(prior.Candidate) != startingProfile) prior = null;
-        var resume = Files.Load<Decision>(file);
+        var resume = ReadOptional(file);
         if (resume?.Build != game.Build || resume.StartingProfile != startingProfile) resume = null;
-        var candidate = resume?.Candidate ?? active;
+        var candidate = (resume?.Candidate ?? active) with { GameId = game.Id, Build = game.Build };
         candidate.Validate();
         var samples = cache.Read(out var receipts);
         progress($"Verifying shared model · {samples.Count} unresolved snapshots");
         await using var worker = workerFactory?.Invoke() ?? new LocalWorker();
         await worker.Start(package, stop);
         string system = Skill("SKILL");
-        string state = Compact(new
+        const int EditBudget = 8, InvestigationBudget = 6, StepBudget = 16, RequestBudget = 48;
+        int requests = 0;
+        string baseState = Compact(new
         {
             workflow = prior?.Build == game.Build ? "incremental" : "initial",
             game.Id,
             game.Build,
-            previous = prior?.Build == game.Build ? prior.Feedback : null,
+            previous = prior?.Build == game.Build ? prior.Feedback[..Math.Min(prior.Feedback.Length, 1800)] : null,
             signatures = prior?.Build == game.Build ? prior.Signatures : null,
-            resuming = resume?.Build == game.Build ? resume.Feedback : null,
+            resuming = resume?.Build == game.Build ? resume.Feedback[..Math.Min(resume.Feedback.Length, 1800)] : null,
             observations = samples.Count
         });
+        var evidence = new Dictionary<string,string>(StringComparer.Ordinal);
+        var priority = new[] {"tool:inventory", "tool:spectrum", "tool:capabilities", "skill:routing", "baseline", "validation"};
+        void Keep(string key, string value)
+        {
+            // Keep the newest result per tool/reference, not a growing transcript.
+            evidence[key] = value.Length <= 4000 ? value : value[..4000] + " [bounded]";
+        }
+        string Context(string instruction)
+        {
+            var parts = new List<string> { baseState };
+            int total = system.Length + instruction.Length + baseState.Length;
+            foreach (string key in priority.Concat(evidence.Keys.Reverse()).Distinct(StringComparer.Ordinal))
+            {
+                if (!evidence.TryGetValue(key, out var value)) continue;
+                if (total + value.Length + key.Length + 2 > 28000) continue;
+                parts.Add(key + " " + value);
+                total += value.Length + key.Length + 2;
+            }
+            return string.Join("\n", parts);
+        }
         async Task<JsonElement> Call(string instruction, object schema)
         {
             stop.ThrowIfCancellationRequested();
             var definition = JsonSerializer.SerializeToElement(schema);
             for (int retry = 0; retry < 3; retry++)
             {
-                if (state.Length + instruction.Length > 30000) throw new InvalidDataException("Context exhausted. Resume the checkpoint.");
+                if (++requests > RequestBudget) throw new InvalidDataException("Request budget exhausted. Resume the checkpoint.");
+                string state = Context(instruction);
+                if (system.Length + state.Length + instruction.Length > 30000)
+                    throw new InvalidDataException("Context exhausted. Resume the checkpoint.");
                 string text = await worker.Ask(system, state + "\n" + instruction, schema, stop);
                 if (text.Length > 4096) throw new InvalidDataException("Tool call too large");
                 try
@@ -174,17 +219,7 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
             }
             throw new InvalidDataException("Tool format retry limit reached.");
         }
-        var plan = await Call("Plan the investigation. Choose the first tool, second tool and skill. All remaining safety checks also run.",
-            Schema(new { first = Choice("inventory", "spectrum", "capabilities", "assets", "timing", "resources", "compare"), second = Choice("inventory", "spectrum", "capabilities", "assets", "timing", "resources", "compare"), skill = Choice("routing", "acoustics", "providers") }, "first", "second", "skill"));
-        string name = plan.GetProperty("skill").GetString()!;
-        if (name is not ("routing" or "acoustics" or "providers")) throw new InvalidDataException("Unsupported skill");
-        state += "\n" + Skill(name);
-        progress("Retrieved " + name);
-        foreach (string tool in new[] { plan.GetProperty("first").GetString(), plan.GetProperty("second").GetString(), "inventory", "spectrum", "capabilities" }.Distinct()!)
-        {
-            stop.ThrowIfCancellationRequested();
-            progress("Inspect " + tool);
-            state += "\n" + tool + " " + (tool switch
+        string InspectTool(string tool) => tool switch
             {
                 "inventory" => Compact(Inspect(game)),
                 "assets" => Compact(ProfilingSdk.Assets(game, stop).Take(6).Select(a => new
@@ -200,34 +235,53 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
                     memoryBudget = GC.GetGCMemoryInfo().TotalAvailableMemoryBytes,
                     disk = new DriveInfo(Path.GetPathRoot(Path.GetFullPath(root))!).AvailableFreeSpace,
                     routes = 16,
-                    turns = 5
+                    turns = EditBudget
                 }),
                 "compare" => Compact(new { before = ProfilingSdk.Replay(active, samples.Values), current = ProfilingSdk.Replay(candidate, samples.Values) }),
                 "spectrum" => Compact(samples.Values.Take(8).Select((s, index) => new
                 {
                     index,
                     s.Key,
-                    effect = s.Event is { } e ? new { e.Id, e.Pan, e.Confidence, e.Level } : null,
+                    effect = s.Event is { } e ? new { e.Id, e.Category, e.Provenance, e.Pan, e.Confidence, e.Level } : null,
                     bands = s.Bands.Select(f => new[]{
                     Math.Round(f.Energy,3),Math.Round(f.Pan,2),Math.Round(f.Direct,2),Math.Round(f.Flux,3)})
                 })),
                 "capabilities" => Compact(capabilities) + " " + Skill("providers"),
                 _ => throw new InvalidDataException("Unsupported operation")
-            });
-        }
-        state += "\n" + Skill("routing") + "\nBaseline " + Compact(ProfileLab.Replay(active));
-        string feedback = resume?.Build == game.Build ? resume.Feedback : "";
-        var attempts = new HashSet<string>();
-        for (int i = 0; i < 5; i++)
+            };
+        var plan = await Call("Plan the investigation. Choose the first tool, second tool and skill. All remaining safety checks also run.",
+            Schema(new { first = Choice("inventory", "spectrum", "capabilities", "assets", "timing", "resources", "compare"), second = Choice("inventory", "spectrum", "capabilities", "assets", "timing", "resources", "compare"), skill = Choice("routing", "acoustics", "providers") }, "first", "second", "skill"));
+        string name = plan.GetProperty("skill").GetString()!;
+        if (name is not ("routing" or "acoustics" or "providers")) throw new InvalidDataException("Unsupported skill");
+        Keep("skill:" + name, Skill(name));
+        progress("Retrieved " + name);
+        foreach (string tool in new[] { plan.GetProperty("first").GetString(), plan.GetProperty("second").GetString(), "inventory", "spectrum", "capabilities" }.Distinct()!)
         {
             stop.ThrowIfCancellationRequested();
-            progress("Edit and replay · attempt " + (i + 1));
+            progress("Inspect " + tool);
+            Keep("tool:" + tool, InspectTool(tool));
+        }
+        Keep("skill:routing", Skill("routing"));
+        Keep("baseline", Compact(ProfileLab.Replay(active)));
+        string feedback = resume?.Build == game.Build ? resume.Feedback : "";
+        var attempts = new HashSet<string>();
+        int edits = 0, lookups = 0;
+        for (int step = 0; step < StepBudget && edits < EditBudget; step++)
+        {
+            stop.ThrowIfCancellationRequested();
+            progress($"Investigate / edit · {edits}/{EditBudget} edits, {lookups}/{InvestigationBudget} lookups");
             var call = await Call("Current graph " + Compact(candidate.Graph) + " Voices " + Compact(candidate.Voices) + "\n" + feedback +
-                "\nChoose one meaningful route edit. Set index to an existing route or length to append. Use exact units. Preserve Low impact and Event dig.",
+                "\nChoose an investigation/reference or one meaningful edit. Request a specific observed event by its sample index when supported. Preserve known working effects, stereo fallback and exact units.",
                 new
                 {
                     anyOf = new object[]{
-                Schema(new{tool=Choice("reference"),topic=Choice("workflow","troubleshooting","acoustics","validation","integration","tools")},"tool","topic"),
+                Schema(new{tool=Choice("reference"),topic=Choice("workflow","troubleshooting","acoustics","validation","integration","tools","providers","routing")},"tool","topic"),
+                Schema(new{tool=Choice("inspect"),target=Choice("inventory","spectrum","capabilities","assets","timing","resources","compare")},"tool","target"),
+                Schema(new{tool=Choice("fine-steering"),enabled=Choice("on","off")},"tool","enabled"),
+                Schema(new{tool=Choice("tonal-gate"),enabled=Choice("on","off")},"tool","enabled"),
+                Schema(new{tool=Choice("voice-gain"),index=new{type="integer"},gain=Number()},"tool","index","gain"),
+                Schema(new{tool=Choice("event-route"),index=new{type="integer"},sample=new{type="integer"},voice=new{type="integer"},
+                    minimum=Number(),threshold=Number(),attackMs=Number(),releaseMs=Number()},"tool","index","sample","voice","minimum","threshold","attackMs","releaseMs"),
                 Schema(new{tool=Choice("steering"),timing=Choice("on","off"),ambient=Choice("separate","retain")},"tool","timing","ambient"),
                 Schema(new{tool=Choice("learn"),index=new{type="integer"},effect=Choice("suppress","impact","sustain")},"tool","index","effect"),
                 Schema(new{tool=Choice("voice"),index=new{type="integer"},width=Number(),carrierHz=Number()},"tool","index","width","carrierHz"),
@@ -236,6 +290,20 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
                     voice=new{type="integer"},minimum=Number(),threshold=Number(),attackMs=Number(),releaseMs=Number()},
                     "index","source","match","voice","minimum","threshold","attackMs","releaseMs")}
                 });
+            string? selectedTool = call.TryGetProperty("tool", out var selected) ? selected.GetString() : "route";
+            if (selectedTool is "reference" or "inspect")
+            {
+                if (++lookups > InvestigationBudget) throw new InvalidDataException("Investigation lookup budget exhausted. Previous profile retained.");
+                string target = call.GetProperty(selectedTool == "reference" ? "topic" : "target").GetString()!;
+                string key = (selectedTool == "reference" ? "skill:" : "tool:") + target;
+                stop.ThrowIfCancellationRequested();
+                if (!evidence.ContainsKey(key) || target == "compare")
+                    Keep(key, selectedTool == "reference" ? Skill(target) : InspectTool(target));
+                progress("Retrieved " + target);
+                feedback = "Retrieved " + target + ". Use its bounded evidence to select the next edit.";
+                continue;
+            }
+            edits++;
             try
             {
                 if (!attempts.Add(call.GetRawText())) throw new InvalidDataException("Repeated edit. Change source or threshold.");
@@ -248,16 +316,11 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
                         throw new InvalidDataException("Expected numeric field: " + key);
                     return number;
                 }
-                if (call.TryGetProperty("topic", out var topic))
-                {
-                    state += "\n" + Skill(topic.GetString()!);
-                    continue;
-                }
                 var graph = candidate.Graph!;
                 var routes = graph.Routes.ToList();
                 var voices = candidate.Voices.ToArray();
-                var op = call.TryGetProperty("tool", out var tool) ? tool.GetString() : "route";
-                int index = op == "steering" ? -1 : Required("index").GetInt32();
+                var op = selectedTool;
+                int index = op is "steering" or "fine-steering" or "tonal-gate" ? -1 : Required("index").GetInt32();
                 if (op == "steering")
                 {
                     graph = graph with
@@ -266,10 +329,37 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
                         SeparateAmbient = Required("ambient").GetString() == "separate"
                     };
                 }
+                else if (op == "fine-steering")
+                    graph = graph with { FineSteering = Required("enabled").GetString() == "on" };
+                else if (op == "tonal-gate")
+                    graph = graph with { SuppressTonalMix = Required("enabled").GetString() == "on" };
+                else if (op == "voice-gain")
+                {
+                    if (index < 0 || index >= voices.Length) throw new InvalidDataException("Invalid voice index");
+                    voices[index] = voices[index] with { Gain = Read("gain") };
+                }
+                else if (op == "event-route")
+                {
+                    int sampleIndex = Required("sample").GetInt32();
+                    if (sampleIndex < 0 || sampleIndex >= samples.Count || samples.Values.ElementAt(sampleIndex).Event is not { } ev)
+                        throw new InvalidDataException("Choose an actual observed event index.");
+                    bool authorized = capabilities?.DeveloperFeed is { } adapter &&
+                        ev.Provenance == AuthorizedEventFeed.Provenance(adapter);
+                    if (!authorized && !(capabilities?.DigLog == true && (ev.Provenance is "HB_DIG_V1" or "Minetest.devtest.cue-v2")))
+                        throw new InvalidDataException("Observed event provider is not configured.");
+                    var route = new Route(SourceBand.Event, ev.Category, Required("voice").GetInt32(), Read("minimum"),
+                        Read("attackMs"), Read("releaseMs"), ev.Id, Read("threshold"), EventProvenance: ev.Provenance);
+                    if (index < 0 || index > routes.Count || (index < routes.Count &&
+                        (routes[index].Source != SourceBand.Event || routes[index].EventId != ev.Id ||
+                            (routes[index].EventProvenance != null && routes[index].EventProvenance != ev.Provenance))))
+                        throw new InvalidDataException("Append or replace the exact observed event route.");
+                    if (index == routes.Count) routes.Add(route); else routes[index] = route;
+                }
                 else if (op == "learn")
                 {
                     if (index < 0 || index >= Math.Min(8, samples.Count)) throw new InvalidDataException("Choose an observed spectrum index.");
                     var sample = samples.Values.ElementAt(index);
+                    if (sample.Event != null) throw new InvalidDataException("Use event-route for explicit game events.");
                     int band = Signature.Strongest(sample.Bands);
                     int code = Signature.Code(band, sample.Bands[band]);
                     routes.RemoveAll(r => r.SignatureCode == code);
@@ -304,15 +394,17 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
                 }
                 var edited = candidate with { Graph = graph with { Routes = routes.ToArray() }, Voices = voices, Build = game.Build, GameId = game.Id };
                 edited.Validate();
-                if (Compact(edited.Graph) == Compact(active.Graph) && Compact(edited.Voices) == Compact(active.Voices)) throw new InvalidDataException("Graph unchanged");
+                if (Compact(edited.Graph) == Compact(candidate.Graph) && Compact(edited.Voices) == Compact(candidate.Voices)) throw new InvalidDataException("Graph unchanged");
                 progress("Replay " + call.GetRawText());
                 feedback = Validation.Check(edited, active);
                 var before = ProfilingSdk.Replay(active, samples.Values);
                 var after = ProfilingSdk.Replay(edited, samples.Values);
                 if (after.Limited > before.Limited + 4) throw new InvalidDataException("Increased clipping on observations.");
+                ProfilingSdk.ValidateObservedEvents(edited, active, samples.Values);
                 feedback += " observation metrics " + Compact(before) + " -> " + Compact(after);
+                Keep("validation", feedback);
                 candidate = edited;
-                var checkpoint = new Decision(game.Build, candidate, feedback, i + 1,
+                var checkpoint = new Decision(game.Build, candidate, feedback, edits,
                     samples.Values.Select(s => s.Key).Concat(prior?.Build == game.Build ? prior.Signatures ?? [] : []).Distinct().Take(64).ToArray(), startingProfile);
                 Files.Save(file, checkpoint);
                 progress(feedback);
@@ -324,6 +416,9 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
                 if (request != "activate") throw new OperationCanceledException("Model requested more evidence.");
                 stop.ThrowIfCancellationRequested();
                 Validation.Check(candidate, active);
+                ProfilingSdk.ValidateObservedEvents(candidate, active, samples.Values);
+                if (Compact(candidate.Graph) == Compact(active.Graph) && Compact(candidate.Voices) == Compact(active.Voices))
+                    throw new InvalidDataException("No meaningful change remains relative to the starting profile.");
                 if (Compact(store.Load(game.Id)!) != Compact(original!)) throw new IOException("Active profile changed. Re-run.");
                 game.RequireCurrentBuild();
                 stop.ThrowIfCancellationRequested();
@@ -331,14 +426,14 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
                 store.SaveIfUnchanged(game.Id, candidate, startingProfile);
                 progress("Profile committed; finalizing knowledge and cache.");
                 FinishPending(game, store, cache, journal, knowledge, file);
-                progress($"Activated after {i + 1} edits. Worker peak {worker.PeakBytes} bytes.");
+                progress($"Activated after {edits} edits. Worker peak {worker.PeakBytes} bytes.");
                 return candidate;
             }
             catch (Exception e) when (e is InvalidDataException or FormatException or ArgumentException or OverflowException)
             {
                 feedback = "Rejected " + call.GetRawText() + " " + e.Message;
                 progress(feedback);
-                Files.Save(file, new Decision(game.Build, candidate, "Rejected edit. " + e.Message, i + 1, StartingProfile: startingProfile));
+                Files.Save(file, new Decision(game.Build, candidate, "Rejected edit. " + e.Message, edits, StartingProfile: startingProfile));
             }
         }
         throw new InvalidDataException("Edit budget exhausted. Previous profile retained.");

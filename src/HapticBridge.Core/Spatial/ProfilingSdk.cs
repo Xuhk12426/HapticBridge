@@ -82,6 +82,26 @@ public static class ProfilingSdk
         return new(Math.Sqrt(l / count), Math.Sqrt(r / count), peak, limited, watch.Elapsed.TotalMicroseconds / Math.Max(1, blocks));
     }
 
+    // Explicit event labels/pans carry author-declared evidence. They are not a
+    // held-out acoustic recognition corpus; do not force output for unknown audio.
+    public static void ValidateObservedEvents(SpatialProfile candidate, SpatialProfile baseline, IEnumerable<Sample> samples)
+    {
+        foreach (var sample in samples.Take(8))
+        {
+            if (sample.Event is not { } ev) continue;
+            var a = Replay(candidate with { Strength = .35 }, [sample]);
+            var b = Replay(baseline with { Strength = .35 }, [sample]);
+            if (b.Peak > 100 && a.Peak < b.Peak * .45)
+                throw new InvalidDataException("Lost an established observed event: " + ev.Id);
+            if (ev.Pan is > .7 && b.RightRms > 2 * b.LeftRms && b.Peak > 100 &&
+                a.LeftRms > .8 * a.RightRms)
+                throw new InvalidDataException("Lost rightward event direction: " + ev.Id);
+            if (ev.Pan is < -.7 && b.LeftRms > 2 * b.RightRms && b.Peak > 100 &&
+                a.RightRms > .8 * a.LeftRms)
+                throw new InvalidDataException("Lost leftward event direction: " + ev.Id);
+        }
+    }
+
     // Validate the same small JSON-schema subset supplied to constrained decoding, even for alternate workers.
     public static bool Accepts(JsonElement spec, JsonElement value)
     {

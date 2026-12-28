@@ -5,12 +5,28 @@ $homePath = Join-Path $env:LOCALAPPDATA 'HapticBridge\SpatialPrototype'
 $dest = Join-Path $homePath 'profiler'
 $stage = "$dest.install"
 $old = "$dest.previous"
+function Assert-PlainPackage([string]$dir) {
+    if (Test-Path -LiteralPath $dir) {
+        if ((Get-Item -LiteralPath $dir -Force).Attributes -band [IO.FileAttributes]::ReparsePoint) {throw 'Linked directory'}
+        if (Get-ChildItem -LiteralPath $dir -Recurse -Force | Where-Object { $_.Attributes -band [IO.FileAttributes]::ReparsePoint } | Select-Object -First 1) {
+            throw 'Linked contents in profiler package. Inspect before proceeding.'
+        }
+    }
+}
 function Clear-Package([string]$dir) {
     if (Test-Path -LiteralPath $dir) {
-        if ((Get-Item -LiteralPath $dir).Attributes -band [IO.FileAttributes]::ReparsePoint) {throw 'Linked directory'}
+        Assert-PlainPackage $dir
         Remove-Item -LiteralPath $dir -Recurse
     }
 }
+# Do not terminate any process or remove a package in use. A process with
+# inaccessible executable identity is treated conservatively.
+foreach ($process in Get-Process -Name 'llama-server' -ErrorAction SilentlyContinue) {
+    if (!$process.Path -or $process.Path.StartsWith($dest, [StringComparison]::OrdinalIgnoreCase)) {
+        throw 'Finish or cancel local profiling before modifying the shared package.'
+    }
+}
+foreach ($dir in @($dest,$stage,$old)) { Assert-PlainPackage $dir }
 if (!(Test-Path $dest) -and (Test-Path $old)) {Move-Item $old $dest}
 Clear-Package $stage
 Clear-Package $old
@@ -38,7 +54,16 @@ try {
     Clear-Package "$stage\runtime"
     Remove-Item "$stage\engine.zip"
     $model='Qwen3.5-4B-Q4_K_M.gguf'
-    Get-PinnedFile "https://huggingface.co/unsloth/Qwen3.5-4B-GGUF/resolve/e87f176479d0855a907a41277aca2f8ee7a09523/$model" "$stage\$model" '00fe7986ff5f6b463e62455821146049db6f9313603938a70800d1fb69ef11a4'
+    $modelHash = '00fe7986ff5f6b463e62455821146049db6f9313603938a70800d1fb69ef11a4'
+    $existingModel = Join-Path $dest $model
+    if ((Test-Path -LiteralPath $existingModel -PathType Leaf) -and (Get-FileHash -LiteralPath $existingModel).Hash -eq $modelHash) {
+        # CPU/Vulkan engine changes do not need a second model download. Stage
+        # a temporary verified copy so interruption cannot remove the active model.
+        Copy-Item -LiteralPath $existingModel -Destination "$stage\$model"
+        if ((Get-FileHash -LiteralPath "$stage\$model").Hash -ne $modelHash) { throw 'Staged model copy failed integrity verification.' }
+    } else {
+        Get-PinnedFile "https://huggingface.co/unsloth/Qwen3.5-4B-GGUF/resolve/e87f176479d0855a907a41277aca2f8ee7a09523/$model" "$stage\$model" $modelHash
+    }
     if (Test-Path $dest) {Move-Item $dest $old}
     Move-Item $stage $dest
     Clear-Package $old

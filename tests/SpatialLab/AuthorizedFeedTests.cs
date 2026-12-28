@@ -7,6 +7,16 @@ internal static class AuthorizedFeedTests
     private static void Require(bool value, string message)
     { if (!value) throw new Exception("Authorized event feed: " + message); }
 
+    private sealed class OnceFeed(Emitter e) : ILiveEventFeed
+    {
+        private bool sent;
+        public ReadOnlySpan<Emitter> Drain()
+        {
+            if (sent) return [];
+            sent = true;
+            return new[] { e };
+        }
+    }
     public static async Task Run()
     {
         var packet = new EventPacket(1, EventAdapter.FmodStudio, 1, "vehicle.engine", 7, Phase.Start,
@@ -39,6 +49,32 @@ internal static class AuthorizedFeedTests
         engine.Render(input, output, [e with { Category = Sound.Unknown }], 10);
         Require(output.All(v => v == 0), "unknown metadata does not create haptics");
 
+        // Silent capture must keep ticking until the longest authorized route
+        // release has elapsed, not stop abruptly after a fixed 350 ms.
+        var tailProfile = SpatialProfile.Universal with { Graph = new([new(SourceBand.Event, Sound.Impact, 0, ReleaseMs:250, EventId:"cue")]) };
+        var tailEngine = new SpatialEngine(tailProfile);
+        var once = new OnceFeed(new Emitter("cue", 1, Phase.Start, 0, Sound.Impact, 1, 1, .4, "fixture"));
+        int count = 0, peakAt500 = 0, final = 0;
+        var clock = new EventClock(once, (pcm, events, now) =>
+        {
+            count++; tailEngine.Render(pcm, output, events, now);
+            final = DiagnosticLab.Peaks(output).Right;
+            if (now == 500) peakAt500 = final;
+        }, EventClock.TailFor(tailProfile));
+        for (int now = 0; now <= 3250; now += 5) clock.Tick(now);
+        Require(peakAt500 > 0 && final == 0 && count > 100, "long release tail reaches silence without truncation");
+        using (var queue = new PcmFrameQueue(2))
+        {
+            Array.Fill(input,(short)1); queue.TryWrite(input);
+            Array.Fill(input,(short)2); queue.TryWrite(input);
+            Array.Fill(input,(short)3); queue.TryWrite(input);
+            Require(queue.TryRead(out var first) && first![0] == 2, "bounded pooled PCM drops oldest only");
+            PcmFrameQueue.Release(first!);
+            Require(queue.TryRead(out var last) && last![479] == 3, "pooled PCM copies capture and preserves order");
+            PcmFrameQueue.Release(last!);
+            Require(!queue.TryRead(out _), "pooled queue empty after release");
+        }
+        Array.Clear(input);
         var root = Directory.CreateTempSubdirectory("hb-authorized-feed-");
         try
         {

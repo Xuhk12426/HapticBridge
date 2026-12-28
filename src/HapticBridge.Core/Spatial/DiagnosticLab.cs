@@ -28,14 +28,16 @@ public static class DiagnosticLab
         }
         throw new InvalidDataException("Use PCM16 stereo 48 kHz WAV.");
     }
-    public static short[] Motion(double hz, bool two)
+    public static short[] Motion(double hz, bool two, bool fullSweep = false)
     {
+        if (hz != 0 && hz is not (>= 20 and <= 20000)) throw new ArgumentOutOfRangeException(nameof(hz));
         var data = new short[48000 * 6];
         double phase = 0;
         for (int i = 0; i < data.Length; i += 2)
         {
             double t = i / (double)data.Length;
-            phase += Math.Tau * (hz == 0 ? 45 + 160 * t : hz) / 48000;
+            double sourceHz = hz == 0 ? (fullSweep ? 20 * Math.Pow(1000, t) : 45 + 160 * t) : hz;
+            phase = (phase + Math.Tau * sourceHz / 48000) % Math.Tau;
             double sample = Math.Sin(phase) * 12000 * (.25 + .75 * t);
             data[i] = (short)(sample * (1 - t));
             data[i + 1] = (short)(sample * t + (two ? 7500 * Math.Sin(Math.Tau * 310 * i / 96000) : 0));
@@ -63,15 +65,25 @@ public static class DiagnosticLab
         int left = 0, right = 0, limits = 0;
         double confidence = 0;
         var watch = Stopwatch.StartNew();
-        int blocks = source.Length / 480;
+        int blocks = (source.Length + 479) / 480;
+        Span<short> padded = stackalloc short[480], rendered = stackalloc short[480];
         for (int i = 0; i < blocks; i++)
         {
-            var block = output.AsSpan(i * 480, 480);
+            int count = Math.Min(480, source.Length - i * 480);
+            var block = output.AsSpan(i * 480, count);
             stop.ThrowIfCancellationRequested();
             Emitter[] events = cuePan.HasValue && i % 100 == 0
                 ? [new("cue", i + 1, Phase.Start, i * 5, Sound.Impact, cuePan, 1, .45, "Lab")] : [];
-            confidence += engine.Render(source.AsSpan(i * 480, 480), block, events, i * 5).Confidence;
-            for (int j = 0; j < 480; j += 2)
+            if (count == 480)
+                confidence += engine.Render(source.AsSpan(i * 480, count), block, events, i * 5).Confidence;
+            else
+            {
+                padded.Clear();
+                source.AsSpan(i * 480, count).CopyTo(padded);
+                confidence += engine.Render(padded, rendered, events, i * 5).Confidence;
+                rendered[..count].CopyTo(block);
+            }
+            for (int j = 0; j < count; j += 2)
             {
                 int a = Math.Abs((int)block[j]), b = Math.Abs((int)block[j + 1]);
                 left = Math.Max(left, a); right = Math.Max(right, b);

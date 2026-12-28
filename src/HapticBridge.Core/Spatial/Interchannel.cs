@@ -6,6 +6,18 @@ public readonly record struct Interchannel(int Samples, double Confidence)
     public static Interchannel Estimate(ReadOnlySpan<short> pcm)
     {
         if (pcm.Length != 480) throw new ArgumentException("Expected 240 stereo frames.");
+        // Silence, a single active channel and exact centered/antiphase
+        // signals cannot furnish unambiguous interchannel delay. Avoid the
+        // 65-lag search entirely for these common blocks.
+        long leftEnergy = 0, rightEnergy = 0;
+        bool identical = true, opposite = true;
+        for (int i = 2; i < pcm.Length; i += 2)
+        {
+            int l = pcm[i] - pcm[i-2], r = pcm[i+1] - pcm[i-1];
+            leftEnergy += (long)l*l; rightEnergy += (long)r*r;
+            identical &= l == r; opposite &= l == -r;
+        }
+        if (identical || opposite || leftEnergy < 256L * 239 || rightEnergy < 256L * 239) return default;
         Span<double> scores = stackalloc double[65];
         int best = 32;
         for (int lag = -32; lag <= 32; lag++)

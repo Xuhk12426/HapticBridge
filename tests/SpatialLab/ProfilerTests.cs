@@ -67,6 +67,7 @@ internal static class ProfilerTests
             await InitialIncrementalAndRecovery(Path.Combine(root, "workflow"));
             await FailureCheckpointAndResume(Path.Combine(root, "resume"));
             await InterruptedCommitAndRollback(Path.Combine(root, "commit"));
+            await AdaptiveInvestigation(Path.Combine(root, "adaptive"));
             await CancellationAndGate(Path.Combine(root, "cancel"));
             ObservationQuotas(Path.Combine(root, "quota"));
             ProcessDetection(Path.Combine(root, "process"));
@@ -175,6 +176,47 @@ internal static class ProfilerTests
         Console.WriteLine("PASS interrupted profile commit, same-key observation preservation and knowledge rollback");
     }
 
+    private static async Task AdaptiveInvestigation(string root)
+    {
+        Directory.CreateDirectory(root);
+        var game = MakeGame(Path.Combine(root, "game"));
+        // Optional corrupt metadata must not discard the active profile or
+        // require an actual model to recover.
+        File.WriteAllText(Path.Combine(root, game.Id + ".knowledge"), "{bad");
+        File.WriteAllText(Path.Combine(root, game.Id + ".checkpoint"), "{bad");
+        await using (var cache = new Observations(Path.Combine(root, "cache"), game))
+        {
+            var e = new Emitter("engine.alpha", 12, Phase.Start, 1, Sound.Engine, 1, 1, .4, "AuthorizedFeed.FmodStudio");
+            cache.Offer(Bands(), new short[480], 1, [e]);
+        }
+        var worker = new FakeWorker(Plan(), "{\"tool\":\"inspect\",\"target\":\"compare\"}",
+            "{\"tool\":\"reference\",\"topic\":\"integration\"}",
+            "{\"tool\":\"inspect\",\"target\":\"assets\"}",
+            "{\"tool\":\"event-route\",\"index\":7,\"sample\":0,\"voice\":1,\"minimum\":0.5,\"threshold\":0.01,\"attackMs\":1,\"releaseMs\":18}",
+            "{\"action\":\"revise\"}",
+            "{\"tool\":\"inspect\",\"target\":\"compare\"}",
+            "{\"tool\":\"fine-steering\",\"enabled\":\"off\"}",
+            "{\"tool\":\"voice\",\"index\":1,\"width\":0.9,\"carrierHz\":68}",
+            "{\"action\":\"activate\"}");
+        var messages = new List<string>();
+        var p = await new Profiler(root, game, "", messages.Add, () => worker,
+            new Capabilities(true, false, "fixture", false, EventAdapter.FmodStudio)).Run(default);
+        Check(worker.Disposed && worker.Calls == 10, "adaptive investigation, edit, revise, inspect and activate all executed");
+        Check(messages.Any(x => x.Contains("Ignoring invalid optional")), "corrupt optional state recovered conservatively");
+        Check(p.Graph!.Routes.Any(r => r.EventId == "engine.alpha" && r.EventProvenance == "AuthorizedFeed.FmodStudio"),
+            "observed event ID and declared provider scoped in actual candidate");
+        Check(p.Graph.FineSteering && p.Voices[1].Width == .9 && worker.Evidence.Any(x => x.Contains("tool:compare")) &&
+              messages.Any(x => x.Contains("Lost previously working effect: overlap")), "regressed steering edit rejected and alternative accepted");
+        var engine = new SpatialEngine(p);
+        var pcm = new short[480];
+        engine.Render(new short[480], pcm, [new Emitter("engine.alpha", 1, Phase.Start, 0, Sound.Engine,1,1,.4,"AuthorizedFeed.Wwise")], 0);
+        // A generic category fallback may still render a valid explicitly
+        // selected source; the specific route cannot claim Wwise identity.
+        Check(p.Graph.Routes.Where(r => r.EventId == "engine.alpha").All(r => r.EventProvenance == "AuthorizedFeed.FmodStudio"),
+            "specific route does not become a cross-provider claim");
+        Console.WriteLine("PASS adaptive typed investigations, event-specific configuration, provider binding, revalidation and corrupt-state recovery");
+    }
+
     private static async Task CancellationAndGate(string root)
     {
         Directory.CreateDirectory(root); var game = MakeGame(Path.Combine(root, "game"));
@@ -250,6 +292,29 @@ internal static class ProfilerTests
         if (!process.HasExited) process.Kill(); process.WaitForExit();
         Check(seen?.Id == game.Id, "externally launched process is matched to scoped manual game");
         Check(delay < 2000, "external launch detection delay is bounded and measured");
-        Console.WriteLine($"PASS profiler process fixture: external launch detection {delay} ms");
+        string secondExe = Path.Combine(root, "second.exe"); File.Copy("/bin/sleep", secondExe);
+        File.SetUnixFileMode(secondExe, File.GetUnixFileMode("/bin/sleep"));
+        game = Game.Manual(exe);
+        var second = Game.Manual(secondExe);
+        using var one = Process.Start(new ProcessStartInfo(exe, "4") { UseShellExecute = false })!;
+        using var two = Process.Start(new ProcessStartInfo(secondExe, "4") { UseShellExecute = false })!;
+        try
+        {
+            watch = new ProcessWatch();
+            Game? ambiguous = null;
+            long bothStarted = Environment.TickCount64;
+            do { ambiguous = watch.Scan([game, second]); if (watch.ActiveGameCount < 2) Thread.Sleep(20); }
+            while (watch.ActiveGameCount < 2 && Environment.TickCount64 - bothStarted < 2000);
+            Check(ambiguous == null && watch.ActiveGameCount == 2 && watch.SelectedPid == null, "multiple distinct games cannot be attributed to an arbitrary source");
+            using var gate = new PlayGate(); gate.Observe(watch.ActiveGameCount > 0);
+            Check(gate.Busy, "ambiguous multiple games still exclude profiling");
+        }
+        finally
+        {
+            if (!one.HasExited) one.Kill();
+            if (!two.HasExited) two.Kill();
+            one.WaitForExit(); two.WaitForExit();
+        }
+        Console.WriteLine($"PASS profiler process fixture: external launch detection {delay} ms and ambiguous multi-game exclusion");
     }
 }

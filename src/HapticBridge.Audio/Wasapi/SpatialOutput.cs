@@ -1,5 +1,4 @@
 using System.Runtime.InteropServices;
-using System.Threading.Channels;
 using HapticBridge.Core.Models;
 using HapticBridge.Core.Spatial;
 
@@ -32,17 +31,18 @@ public static partial class WasapiTestSignal
     {
         if (source.Id == destination) throw new InvalidOperationException("Select separate listening and haptic endpoints");
         using var session = CancellationTokenSource.CreateLinkedTokenSource(token);
-        var frames = Channel.CreateBounded<short[]>(new BoundedChannelOptions(4) { SingleReader = true, SingleWriter = true, FullMode = BoundedChannelFullMode.DropOldest });
+        using var frames = new PcmFrameQueue();
+        short[]? current = null;
+        var samples = new short[480];
         var engine = new SpatialEngine(profile);
         short[] block = new short[480];
         int offset = 0;
         var clock = new EventClock(live, (input, events, now) =>
         {
-            short[] samples = new short[480];
             engine.Render(input, samples, events, now);
             observations?.Offer(engine.Features, input, now, events);
-            frames.Writer.TryWrite(samples);
-        });
+            frames.TryWrite(samples);
+        }, EventClock.TailFor(profile));
         HapticPcmHandler handler = (format, packet, bytes) =>
         {
             if (packet.Flags.HasFlag(WasapiCaptureFlags.Discontinuity)) offset = 0;
@@ -62,7 +62,6 @@ public static partial class WasapiTestSignal
         var render = PlaySignalAsync(destination, format =>
         {
             HapticChannelMap.ValidateSource(format);
-            short[]? current = null;
             int read = 0;
             return data =>
             {
@@ -70,18 +69,26 @@ public static partial class WasapiTestSignal
                 int length = data.Length / format.BlockAlign;
                 for (int i = 0; i < length;)
                 {
-                    if (current == null && !frames.Reader.TryRead(out current)) break;
+                    if (current == null && !frames.TryRead(out current)) break;
                     int count = Math.Min(length - i, (480 - read) / 2);
                     if (!sessions.Occupied) WriteRear(current.AsSpan(read, count * 2), data.Slice(i * format.BlockAlign, count * format.BlockAlign), format);
                     read += count * 2; i += count;
-                    if (read == 480) { read = 0; current = null; }
+                    if (read == 480) { PcmFrameQueue.Release(current!); read = 0; current = null; }
                 }
                 return length;
             };
         }, session.Token);
         var eventsTask = clock.Run(session.Token);
-        await Task.WhenAny(capture, render, monitor);
-        session.Cancel();
-        await Task.WhenAll(capture, render, monitor, eventsTask);
+        try
+        {
+            await Task.WhenAny(capture, render, monitor);
+            session.Cancel();
+            await Task.WhenAll(capture, render, monitor, eventsTask);
+        }
+        finally
+        {
+            session.Cancel();
+            if (current != null) PcmFrameQueue.Release(current);
+        }
     }
 }

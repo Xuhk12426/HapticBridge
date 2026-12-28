@@ -111,12 +111,14 @@ public sealed class NativePriority
 
 // WASAPI may stop returning packets for a silent game. Keep an event and its release
 // audible to the haptic sink even then, without feeding silence to the listening stream.
-public sealed class EventClock(ILiveEventFeed? feed, EventClock.Block render)
+public sealed class EventClock(ILiveEventFeed? feed, EventClock.Block render, int tailMilliseconds = 350)
 {
     public delegate void Block(ReadOnlySpan<short> input, ReadOnlySpan<Emitter> events, long now);
     private readonly short[] silence = new short[480];
     private long lastAudio = long.MinValue, tail;
     private int rendering;
+    public static int TailFor(SpatialProfile? profile) => Math.Clamp(
+        100 + (int)Math.Ceiling(12 * (profile?.Graph?.Routes.Max(r => r.ReleaseMs) ?? 16)), 350, 3200);
 
     public void Submit(ReadOnlySpan<short> input, long now)
     {
@@ -140,7 +142,7 @@ public sealed class EventClock(ILiveEventFeed? feed, EventClock.Block render)
             if (synthetic && Volatile.Read(ref lastAudio) > now - 15) return;
             var events = feed!.Drain();
             foreach (var e in events)
-                if (e.Level > 0) tail = now + 350;
+                if (e.Level > 0) tail = now + Math.Clamp(tailMilliseconds, 350, 3200);
             if (!synthetic || events.Length > 0 || now < tail) render(input, events, now);
         }
         finally { Volatile.Write(ref rendering, 0); }

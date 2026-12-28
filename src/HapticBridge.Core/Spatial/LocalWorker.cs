@@ -4,6 +4,7 @@ using System.Net.Http.Json;
 using System.Net.Sockets;
 using System.Security.Cryptography;
 using System.Text.Json;
+using System.Runtime.InteropServices;
 
 namespace HapticBridge.Core.Spatial;
 
@@ -48,6 +49,24 @@ public sealed class LocalWorker : IProfilerWorker
         if (hashes.Count != 0) throw new IOException("Missing engine file. Reinstall.");
     }
 
+    [StructLayout(LayoutKind.Sequential)]
+    private struct MemoryStatus
+    {
+        public uint Length, MemoryLoad;
+        public ulong TotalPhysical, AvailablePhysical, TotalPageFile, AvailablePageFile,
+            TotalVirtual, AvailableVirtual, AvailableExtendedVirtual;
+    }
+    [DllImport("kernel32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool GlobalMemoryStatusEx(ref MemoryStatus status);
+
+    private static (ulong Total, ulong Available) PhysicalMemory()
+    {
+        var status = new MemoryStatus { Length = (uint)Marshal.SizeOf<MemoryStatus>() };
+        if (!GlobalMemoryStatusEx(ref status)) throw new IOException("Unable to verify available Windows physical memory.");
+        return (status.TotalPhysical, status.AvailablePhysical);
+    }
+
     public async Task Start(string directory, CancellationToken stop)
     {
         if (!OperatingSystem.IsWindows() || !Environment.Is64BitProcess)
@@ -58,9 +77,10 @@ public sealed class LocalWorker : IProfilerWorker
         string exe = Path.Combine(root, "llama-server.exe");
         if (new FileInfo(path) is not { Length: 2740937888, LinkTarget: null } || !File.Exists(exe))
             throw new IOException("Install the optional profiler with tools/Install-SpatialProfiler.ps1.");
-        var memory = GC.GetGCMemoryInfo();
-        if (memory.TotalAvailableMemoryBytes < 8_000_000_000 ||
-           memory.TotalAvailableMemoryBytes - memory.MemoryLoadBytes < 5_000_000_000 ||
+        var memory = PhysicalMemory();
+        // Provisional preflight, not a benchmarked minimum or GPU allocation guarantee.
+        if (memory.Total < 8_000_000_000 ||
+           memory.Available < 5_000_000_000 ||
            new DriveInfo(Path.GetPathRoot(root)!).AvailableFreeSpace < 128_000_000)
             throw new IOException("Insufficient memory or storage for profiling.");
         await using (var input = File.OpenRead(path))
@@ -122,12 +142,33 @@ public sealed class LocalWorker : IProfilerWorker
     public async ValueTask DisposeAsync()
     {
         client.Dispose();
-        if (process == null) return;
-        job?.Dispose();
-        try { if (!process.HasExited) process.Kill(true); }
-        catch (InvalidOperationException) when (process.HasExited) { }
-        await process.WaitForExitAsync();
-        process.Dispose(); process = null;
+        var running = Interlocked.Exchange(ref process, null);
+        if (running == null) return;
+        job?.Dispose(); job = null;
+        try
+        {
+            try { if (!running.HasExited) running.Kill(true); }
+            catch (InvalidOperationException) when (running.HasExited) { }
+            await running.WaitForExitAsync().WaitAsync(TimeSpan.FromSeconds(10));
+        }
+        catch (Exception error) when (error is TimeoutException or InvalidOperationException or System.ComponentModel.Win32Exception)
+        {
+            // Do not block the UI forever or falsely mark an unverified process
+            // as down. The controlled play barrier observes Alive until the
+            // native process has actually exited.
+            if (!running.HasExited)
+            {
+                _ = Task.Run(async () =>
+                {
+                    try { await running.WaitForExitAsync(); }
+                    catch (Exception) { return; } // stay fail-closed if exit cannot be verified
+                    running.Dispose();
+                    Interlocked.Decrement(ref workers);
+                });
+                throw new IOException("Profiling worker shutdown could not be verified. Controlled launch remains blocked until it exits.", error);
+            }
+        }
+        running.Dispose();
         Interlocked.Decrement(ref workers);
     }
 }

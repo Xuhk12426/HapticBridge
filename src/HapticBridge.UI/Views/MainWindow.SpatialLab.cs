@@ -11,15 +11,16 @@ public partial class MainWindow
     private async Task ShowLab(Window owner, SpatialProfile profile)
     {
         var window = new Window { Width = 540, Height = 490, MinWidth = 340, MinHeight = 320, Title = "Spatial lab", WindowStartupLocation = WindowStartupLocation.CenterOwner };
-        var hz = new Slider { Minimum = 40, Maximum = 220, Value = 90 };
+        var hz = new Slider { Minimum = 0, Maximum = 3, Value = Math.Log10(90d / 20), };
+        double SourceHz() => Math.Round(20 * Math.Pow(1000, hz.Value));
         var level = new Slider { Minimum = 0, Maximum = 50, Value = 15 };
-        var sweep = new CheckBox { Content = "Sweep frequency and intensity" };
+        var sweep = new CheckBox { Content = "Sweep source frequency (20 Hz–20 kHz)" };
         var second = new CheckBox { Content = "Add simultaneous right source" };
         var renderer = new ComboBox { ItemsSource = new[] {"Current profile", "V2 coarse steering", "V2 fine steering", "Original V1 bass renderer"}, SelectedIndex = 0 };
         var output = new CheckBox { Content = "Send to local DualSense rear lanes" };
         var status = new TextBlock { TextWrapping = TextWrapping.Wrap, Text = "Simulation only until local output is selected." };
         var label = new TextBlock();
-        void Sync() => label.Text = $"Moving left → right · {hz.Value:F0} Hz · {level.Value:F0}% strength";
+        void Sync() => label.Text = $"Moving source · {SourceHz():F0} Hz input · {level.Value:F0}% output strength";
         hz.ValueChanged += (_, _) => Sync(); level.ValueChanged += (_, _) => Sync(); Sync();
         var motion = new Button { Content = "Run motion" };
         var wav = new Button { Content = "Load stereo WAV" };
@@ -56,7 +57,7 @@ public partial class MainWindow
                     if (file == null) return;
                     data = await Task.Run(() => DiagnosticLab.Wave(file));
                 }
-                else data = DiagnosticLab.Motion(sweep.IsChecked == true ? 0 : hz.Value, second.IsChecked == true);
+                else data = DiagnosticLab.Motion(sweep.IsChecked == true ? 0 : SourceHz(), second.IsChecked == true, fullSweep: true);
                 var result = await Task.Run(() => DiagnosticLab.Render(p, data, projection, session.Token));
                 session.Token.ThrowIfCancellationRequested();
                 int cursor = 0;
@@ -112,7 +113,7 @@ public partial class MainWindow
                 Children ={
             label,hz,level,sweep,second,new TextBlock{Text="Renderer comparison"},renderer,output,
             new TextBlock{Text="Cue projection · left to right (v2 cue route)"},pan,
-            new WrapPanel{Children={motion,wav,cue,cancel}},meters,left,right,status}
+            new WrapPanel{Children={motion,wav,cue,cancel}},meters,new TextBlock{Text="Left grip (PCM)"},left,new TextBlock{Text="Right grip (PCM)"},right,status}
             }
         };
         await window.ShowDialog(owner);

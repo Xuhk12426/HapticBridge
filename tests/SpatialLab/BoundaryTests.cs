@@ -124,7 +124,7 @@ static class BoundaryTests
             if (configured.Graph is not { Timing: false, SeparateAmbient: true } ||
                 !steering.Inputs.Any(input => input.Contains("Tool contracts v2"))) throw new Exception("steering tool");
             var store = new ProfileStore(temp.FullName);
-            foreach (string[] errors in new[] { new[] { plan, unsafeEdit, "{}", "bad" }, new[] { plan, reference, reference, reference, reference, reference } })
+            foreach (string[] errors in new[] { new[] { plan, unsafeEdit, "{}", "bad" }, new[] { plan, reference, reference, reference, reference, reference, reference, reference } })
             {
                 var rejected = new Script(errors);
                 try { await new Profiler(temp.FullName, g, "", _ => { }, () => rejected).Run(default); throw new Exception("budget bypass"); }

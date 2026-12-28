@@ -145,11 +145,12 @@ public sealed class PlayGate : IDisposable
 public sealed class ProcessWatch
 {
     public int? SelectedPid { get; private set; }
+    public int ActiveGameCount { get; private set; }
     private Dictionary<int, (Game Game, long Start)> tracked = new();
     public Game? Scan(IEnumerable<Game> games)
     {
         var list = games.Where(g => g.Folder != null).ToArray();
-        if (list.Length == 0) { tracked.Clear(); SelectedPid = null; return null; }
+        if (list.Length == 0) { tracked.Clear(); SelectedPid = null; ActiveGameCount = 0; return null; }
         var running = new Dictionary<int, (Game Game, long Start)>();
         var parents = OperatingSystem.IsWindows() ? Parents() : new Dictionary<int, int>();
         var candidates = new Dictionary<int, long>();
@@ -162,7 +163,9 @@ public sealed class ProcessWatch
                     if (p.MainModule?.FileName is not string path) continue;
                     long start = p.StartTime.Ticks;
                     candidates[p.Id] = start;
-                    if (tracked.TryGetValue(p.Id, out var old) && old.Start == start) { running[p.Id] = old; continue; }
+                    if (tracked.TryGetValue(p.Id, out var old) && old.Start == start &&
+                        list.Any(g => g.Id == old.Game.Id && g.Build == old.Game.Build))
+                    { running[p.Id] = old; continue; }
                     var match = list.FirstOrDefault(g => g.Id.StartsWith("local-") ? string.Equals(path, g.Launch, StringComparison.OrdinalIgnoreCase) :
                         path.StartsWith(g.Folder + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase));
                     if (match != null) running[p.Id] = (match, start);
@@ -174,8 +177,13 @@ public sealed class ProcessWatch
                 if (parents.TryGetValue(id, out int parent) && running.TryGetValue(parent, out var owner) && owner.Start <= start)
                     running.TryAdd(id, (owner.Game, start));
         tracked = running;
-        SelectedPid = running.Count == 0 ? null : running.First().Key;
-        return running.Values.FirstOrDefault().Game;
+        ActiveGameCount = running.Values.Select(x => x.Game.Id).Distinct(StringComparer.Ordinal).Count();
+        // Avoid assigning another game's PCM/observations to an arbitrary
+        // first match. Both still count as active for profiler exclusion.
+        if (ActiveGameCount != 1) { SelectedPid = null; return null; }
+        var first = running.OrderBy(x => x.Value.Start).ThenBy(x => x.Key).First();
+        SelectedPid = first.Key;
+        return first.Value.Game;
     }
     [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
     private struct Entry

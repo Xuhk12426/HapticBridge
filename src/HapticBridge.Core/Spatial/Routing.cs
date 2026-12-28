@@ -5,7 +5,7 @@ public enum Sound { Any, Impact, Engine, Ambient, Bright, Dig, Dialogue, Music, 
 public enum Phase { Start, Update, Stop }
 public enum Projection { Stereo, Mono, Swap }
 public sealed record Route(SourceBand Source, Sound Match, int Voice, double Minimum = .3,
-    double AttackMs = 1, double ReleaseMs = 16, string? EventId = null, double Threshold = .008, int? SignatureCode = null, bool Suppress = false);
+    double AttackMs = 1, double ReleaseMs = 16, string? EventId = null, double Threshold = .008, int? SignatureCode = null, bool Suppress = false, string? EventProvenance = null);
 public sealed record ProgramGraph(Route[] Routes, Projection Device = Projection.Stereo,
     bool StereoFallback = true, bool SeparateAmbient = true, bool Timing = true, bool SuppressTonalMix = true, bool FineSteering = false)
 {
@@ -26,6 +26,9 @@ public sealed record ProgramGraph(Route[] Routes, Projection Device = Projection
                 (r.SignatureCode is int code && (r.Source == SourceBand.Event || code < 0 || code / 1000 != (int)r.Source ||
                     code % 1000 >= 900 || code % 100 >= 50)) ||
                 (r.EventId != null && (r.Source != SourceBand.Event || !ValidId(r.EventId))) ||
+                (r.EventProvenance != null && (r.Source != SourceBand.Event ||
+                    r.EventProvenance is not ("HB_DIG_V1" or "Minetest.devtest.cue-v2" or
+                    "AuthorizedFeed.Generic" or "AuthorizedFeed.FmodStudio" or "AuthorizedFeed.Wwise"))) ||
                 (r.Source != SourceBand.Event && r.Match is Sound.Dig or Sound.Music or Sound.Dialogue or Sound.Unknown))
                 throw new InvalidDataException("Invalid source, classification, voice index, threshold or envelope");
     }
@@ -143,6 +146,7 @@ internal sealed class Router
             if (route.Source != SourceBand.Event) continue;
             foreach (var entry in active)
                 if (entry is { } e && (route.EventId == null || route.EventId == e.Id) &&
+                    (route.EventProvenance == null || route.EventProvenance == e.Provenance) &&
                     EventMatches(route, e.Category))
                 {
                     // Explicit ID configuration wins over a category fallback,
@@ -211,7 +215,8 @@ internal sealed class Router
     private bool HasSpecificEventRoute(Emitter emitter)
     {
         foreach (var route in routes)
-            if (route.Source == SourceBand.Event && route.EventId == emitter.Id && EventMatches(route, emitter.Category)) return true;
+            if (route.Source == SourceBand.Event && route.EventId == emitter.Id &&
+                (route.EventProvenance == null || route.EventProvenance == emitter.Provenance) && EventMatches(route, emitter.Category)) return true;
         return false;
     }
 

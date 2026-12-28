@@ -104,7 +104,11 @@ static class SteeringTests
         Require(fine.FineFeatures[0].Pan < -.8 && fine.FineFeatures[2].Pan > .8, "same coarse band split");
         Require(fineL > 10000 && fineR > 10000, "separated overlap renders both sides");
         Console.WriteLine($"Within-low-band overlap: coarse L/R {coarseL:F0}/{coarseR:F0}, fine L/R {fineL:F0}/{fineR:F0}, feature pan {fine.FineFeatures[0].Pan:F3}/{fine.FineFeatures[2].Pan:F3}");
-        Require(SpatialEngine.FineFrequencies[0] == 32 && SpatialEngine.FineFrequencies[^1] == 19000, "full audible analysis centers");
+        Require(SpatialEngine.FineFrequencies[0] == 32 && SpatialEngine.FineFrequencies[^1] == 19000, "audible analysis centers");
+        var sweepSource = DiagnosticLab.Motion(0, false, fullSweep:true);
+        var sweepOutput = DiagnosticLab.Render(p, sweepSource[..(sweepSource.Length-20)]);
+        Require(sweepOutput.Output.Length == sweepSource.Length-20 && sweepOutput.Output.All(x => Math.Abs((int)x) <= 5600),
+            "full-frequency source sweep, partial final PCM block and output bounds");
         var ambiguous = new SpatialEngine(p);
         for (int b = 0; b < 40; b++)
         {
@@ -144,5 +148,6 @@ static class SteeringTests
             Require(bytes < 512, "hot path allocations");
         }
         Console.WriteLine(Validation.Check(p, p));
+        Console.WriteLine("V1 import baseline: " + Validation.Check(SpatialProfile.Default, SpatialProfile.Default));
     }
 }
