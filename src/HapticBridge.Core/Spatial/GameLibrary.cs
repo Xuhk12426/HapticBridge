@@ -1,0 +1,89 @@
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json;
+using System.Text.RegularExpressions;
+
+namespace HapticBridge.Core.Spatial;
+
+public sealed record Game(string Id, string Title, string? Launch, string Build)
+{
+    public override string ToString() => Title;
+    public static Game Desktop => new("desktop", "Desktop / controller only", null, "");
+    public static Game Manual(string path)
+    {
+        var file = new FileInfo(path);
+        if (!file.Exists || !file.Extension.Equals(".exe", StringComparison.OrdinalIgnoreCase) ||
+            new Uri(file.FullName).IsUnc) throw new InvalidDataException("Choose a local game executable.");
+        var hash = SHA256.HashData(Encoding.UTF8.GetBytes(file.FullName.ToUpperInvariant()));
+        return new("local-" + Convert.ToHexString(hash), file.Name, file.FullName, file.LastWriteTimeUtc.Ticks.ToString());
+    }
+}
+
+public static class GameLibrary
+{
+    public static IEnumerable<Game> Steam(string root)
+    {
+        if (string.IsNullOrWhiteSpace(root)) yield break;
+        var folders = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { root };
+        var index = Path.Combine(root, "steamapps", "libraryfolders.vdf");
+        if (File.Exists(index) && new FileInfo(index).Length < 1048576)
+            foreach (Match m in Regex.Matches(File.ReadAllText(index), "\"path\"\\s+\"([^\"]+)\""))
+            {
+                var folder = m.Groups[1].Value.Replace(@"\\", @"\");
+                if (Path.IsPathFullyQualified(folder) && !folder.StartsWith(@"\") && !folder.StartsWith("//"))
+                    folders.Add(folder);
+            }
+        var seen = new HashSet<uint>();
+        foreach (var folder in folders.Take(64))
+        {
+            var apps = Path.Combine(folder, "steamapps");
+            if (!Directory.Exists(apps)) continue;
+            foreach (var file in Directory.EnumerateFiles(apps, "appmanifest_*.acf").Take(5000))
+            {
+                if (new FileInfo(file).Length > 1048576) continue;
+                var manifest = File.ReadAllText(file);
+                string Field(string key) => Regex.Match(manifest, "\"" + key + "\"\\s+\"([^\"]{1,256})\"").Groups[1].Value;
+                if (uint.TryParse(Field("appid"), out var id) && id > 0 && Field("name") is { Length: > 0 } name &&
+                    Path.GetFileName(file) == $"appmanifest_{id}.acf" && seen.Add(id))
+                    yield return new($"steam-{id}", name, $"steam://rungameid/{id}", Field("buildid"));
+            }
+        }
+    }
+}
+
+public sealed class ProfileStore(string root)
+{
+    private string Location(string id)
+    {
+        if (!Regex.IsMatch(id, @"\A[a-z0-9A-F-]{1,80}\z")) throw new InvalidDataException();
+        return Path.Combine(root, id + ".json");
+    }
+
+    public SpatialProfile? Load(string id, bool previous = false)
+    {
+        var file = Location(id) + (previous ? ".bak" : "");
+        if (!File.Exists(file)) return null;
+        if (new FileInfo(file).Length > 8192) throw new InvalidDataException();
+        return SpatialProfile.Parse(File.ReadAllText(file));
+    }
+
+    public void Save(string id, SpatialProfile profile)
+    {
+        var path = Location(id);
+        var data = JsonSerializer.SerializeToUtf8Bytes(profile, SpatialProfile.Options);
+        SpatialProfile.Parse(Encoding.UTF8.GetString(data));
+        Directory.CreateDirectory(root);
+        var temp = path + "." + Guid.NewGuid().ToString("N");
+        try
+        {
+            using (var stream = new FileStream(temp, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+            {
+                stream.Write(data);
+                stream.Flush(true);
+            }
+            if (File.Exists(path)) File.Replace(temp, path, path + ".bak");
+            else File.Move(temp, path);
+        }
+        finally { File.Delete(temp); }
+    }
+}

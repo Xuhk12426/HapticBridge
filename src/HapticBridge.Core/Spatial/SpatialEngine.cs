@@ -1,0 +1,108 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
+
+namespace HapticBridge.Core.Spatial;
+
+public enum Texture { Silence, Impact, Sustained, MidHigh }
+public readonly record struct SpatialEvent(long Frame, Texture Kind, double Pan, double Confidence,
+    double Bass, double Onset, double Coherence);
+
+public sealed record Voice(Texture Match, double Gain, double Width, double CarrierHz);
+public sealed record SpatialProfile(int Version, double Strength, Voice[] Voices)
+{
+    public static SpatialProfile Default => new(1, .35, [
+        new(Texture.Impact, 1, 1, 125), new(Texture.Sustained, .35, .85, 68)]);
+    public static readonly JsonSerializerOptions Options = new()
+    {
+        UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow,
+        RespectRequiredConstructorParameters = true,
+        Converters = { new JsonStringEnumConverter<Texture>(allowIntegerValues: false) }
+    };
+
+    public static SpatialProfile Parse(string json)
+    {
+        if (json.Length > 8192) throw new InvalidDataException("Oversized profile");
+        var profile = JsonSerializer.Deserialize<SpatialProfile>(json, Options) ?? throw new InvalidDataException();
+        profile.Validate();
+        return profile;
+    }
+
+    public void Validate()
+    {
+        static bool Within(double x, double limit) => x >= 0 && x <= limit;
+        if (Version != 1 || !Within(Strength, 1) || Voices is not { Length: >= 1 and <= 8 } ||
+            Voices.Any(v => v is null || !Enum.IsDefined(v.Match) || v.Match == Texture.Silence ||
+                !Within(v.Gain, 1) || !Within(v.Width, 1) || !Within(v.CarrierHz, 220) || v.CarrierHz < 35))
+            throw new InvalidDataException("Invalid spatial profile");
+    }
+}
+
+/// <summary>One stream per instance. 5 ms interleaved signed stereo at 48 kHz.</summary>
+public sealed class SpatialEngine
+{
+    private readonly SpatialProfile profile;
+    private readonly double[] phase, left, right;
+    private double lowL, lowR, dcL, dcR, history;
+    private long frame;
+
+    public SpatialEngine(SpatialProfile settings)
+    {
+        settings.Validate();
+        profile = settings with { Voices = [.. settings.Voices] };
+        phase = new double[profile.Voices.Length];
+        left = new double[phase.Length];
+        right = new double[phase.Length];
+    }
+
+    public SpatialEvent Render(ReadOnlySpan<short> input, Span<short> output)
+    {
+        if (input.Length != 480 || output.Length != 480) throw new ArgumentException("Expected 240 frames");
+        double l = 0, r = 0, cross = 0, total = 0;
+        for (int i = 0; i < 480; i += 2)
+        {
+            double a = input[i] / 32768d, b = input[i+1] / 32768d;
+            // One-pole 24 Hz DC rejection and 180 Hz bass extraction.
+            dcL += .00314 * (a - dcL);
+            dcR += .00314 * (b - dcR);
+            lowL += .02329 * (a - dcL - lowL);
+            lowR += .02329 * (b - dcR - lowR);
+            l += lowL * lowL;
+            r += lowR * lowR;
+            cross += lowL * lowR;
+            total += a*a + b*b;
+        }
+        double bass = Math.Sqrt((l+r)/480);
+        double onset = Math.Max(0, bass-history);
+        history += (bass > history ? .65 : .08) * (bass-history);
+        double coherence = Math.Clamp(cross / Math.Sqrt(l*r + 1e-18), -1, 1);
+        double pan = (r-l)/(r+l+1e-12);
+        double confidence = Math.Min(1, bass*40) * Math.Max(Math.Abs(pan), Math.Max(0, coherence));
+        Texture kind = total < .001 ? Texture.Silence :
+            l+r < .1*total ? Texture.MidHigh :
+            onset > .012 ? Texture.Impact : Texture.Sustained;
+        var result = new SpatialEvent(frame, kind, pan, confidence, bass, onset, coherence);
+        frame += 240;
+        for (int i = 0; i < 480; i += 2)
+        {
+            double a = 0, b = 0;
+            for (int j = 0; j < phase.Length; j++)
+            {
+                var v = profile.Voices[j];
+                double gain = v.Match == kind ? Math.Min(1, bass*5) * v.Gain : 0;
+                double direction = pan * confidence * v.Width;
+                double speed = gain > 0 ? .025 : .0015;
+                left[j] += speed * (gain * (1-direction)*.5 - left[j]);
+                right[j] += speed * (gain * (1+direction)*.5 - right[j]);
+                double wave = Math.Sin(phase[j]);
+                phase[j] = (phase[j] + Math.Tau*v.CarrierHz/48000) % Math.Tau;
+                a += left[j]*wave;
+                b += right[j]*wave;
+            }
+            output[i] = Limit(a);
+            output[i+1] = Limit(b);
+        }
+        return result;
+    }
+
+    private short Limit(double x) => (short)(Math.Clamp(x,-1,1)*profile.Strength*16000);
+}
