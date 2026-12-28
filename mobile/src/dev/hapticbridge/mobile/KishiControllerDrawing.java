@@ -50,17 +50,21 @@ final class KishiControllerDrawing extends View {
         c.save();c.translate(ox,oy);c.scale(scale,scale);
         rounded(c,210,33,790,367,26,control);rounded(c,232,51,768,349,19,screen);
         rounded(c,15,23,250,382,76,shell);rounded(c,750,23,985,382,76,shell);
-        rounded(c,37,12,201,57,17,bit(0x100)||input.lt>0?accent:control);
-        rounded(c,799,12,963,57,17,bit(0x200)||input.rt>0?accent:control);
-        text(c,"L",120,39,25,bit(0x100)?screen:ink);
-        text(c,"R",880,39,25,bit(0x200)?screen:ink);
+        trigger(c,37,12,201,43,input.lt,"L2");
+        trigger(c,799,12,963,43,input.rt,"R2");
+        rounded(c,48,46,192,64,8,bit(0x100)?accent:control);
+        rounded(c,808,46,952,64,8,bit(0x200)?accent:control);
+        text(c,"L1",120,55,16,bit(0x100)?screen:ink);
+        text(c,"R1",880,55,16,bit(0x200)?screen:ink);
         // Left stick high and D-pad below, right face controls high and stick below,
         // matching a Kishi-style landscape controller rather than DualSense.
         stick(c,120,124,input.lx,input.ly,bit(0x4000));
         int hat=input.hat;
-        rounded(c,95,195,145,268,9,(hat==0||hat==1||hat==7||hat==3||hat==4||hat==5)?accent:control);
-        rounded(c,76,216,164,245,9,(hat==1||hat==2||hat==3||hat==5||hat==6||hat==7)?accent:control);
-        circle(c,120,231,13,shell);
+        rounded(c,95,195,145,221,7,(hat==0||hat==1||hat==7)?accent:control);
+        rounded(c,95,242,145,268,7,(hat==3||hat==4||hat==5)?accent:control);
+        rounded(c,76,216,105,245,7,(hat==5||hat==6||hat==7)?accent:control);
+        rounded(c,135,216,164,245,7,(hat==1||hat==2||hat==3)?accent:control);
+        rounded(c,103,218,137,243,6,control);
         face(c,880,88,"Y",0x80);face(c,835,128,"X",0x10);
         face(c,925,128,"B",0x40);face(c,880,168,"A",0x20);
         stick(c,880,240,input.rx,input.ry,bit(0x8000));
@@ -74,6 +78,11 @@ final class KishiControllerDrawing extends View {
             }else if(markedX>=0)ring(c,markedX*W,markedY*H);
         }
         c.restore();
+    }
+    private void trigger(Canvas c,float l,float t,float r,float b,int value,String label){
+        rounded(c,l,t,r,b,12,control);
+        if(value>0)rounded(c,l,t,l+(r-l)*Math.min(255,value)/255f,b,12,accent);
+        text(c,label,(l+r)*.5f,(t+b)*.5f,19,value>127?screen:ink);
     }
     private boolean bit(int mask){return (input.buttons&mask)!=0;}
     private void face(Canvas c,float x,float y,String label,int mask){

@@ -16,7 +16,8 @@ public final class PerceptualCalibration {
     public enum Grip { LEFT, RIGHT, BOTH, NONE, UNSURE }
     /** Perceived location on a schematic, not a separately controllable actuator. */
     public enum Location {
-        LEFT_SHOULDER(Grip.LEFT,"Left shoulder",.12f,.10f),
+        LEFT_SHOULDER(Grip.LEFT,"Left trigger",.12f,.065f),
+        LEFT_BUMPER(Grip.LEFT,"Left bumper",.12f,.1375f),
         LEFT_STICK(Grip.LEFT,"Left stick",.12f,.31f),
         LEFT_DPAD(Grip.LEFT,"Left D-pad center",.12f,.58f),
         DPAD_UP(Grip.LEFT,"D-pad up",.12f,.51f),
@@ -27,7 +28,8 @@ public final class PerceptualCalibration {
         LEFT_MENU(Grip.LEFT,"Left buttons",.20f,.77f),
         LEFT_UPPER_GRIP(Grip.LEFT,"Left upper grip",.045f,.37f),
         LEFT_GRIP(Grip.LEFT,"Left lower grip",.075f,.87f),
-        RIGHT_SHOULDER(Grip.RIGHT,"Right shoulder",.88f,.10f),
+        RIGHT_SHOULDER(Grip.RIGHT,"Right trigger",.88f,.065f),
+        RIGHT_BUMPER(Grip.RIGHT,"Right bumper",.88f,.1375f),
         BUTTON_Y(Grip.RIGHT,"Y button",.88f,.22f),
         BUTTON_X(Grip.RIGHT,"X button",.835f,.32f),
         BUTTON_B(Grip.RIGHT,"B button",.925f,.32f),

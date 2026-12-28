@@ -821,5 +821,9 @@
   "D-pad right": "方向键右",
   "Left inner edge": "左内侧",
   "Right inner edge": "右内侧",
-  "Uncertain — skip location": "不确定，跳过位置"
+  "Uncertain — skip location": "不确定，跳过位置",
+  "Left trigger": "左扳机键",
+  "Right trigger": "右扳机键",
+  "Left bumper": "左肩键",
+  "Right bumper": "右肩键"
 }

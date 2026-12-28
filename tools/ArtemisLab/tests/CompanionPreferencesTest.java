@@ -126,9 +126,13 @@ public class CompanionPreferencesTest {
             android.view.View.MeasureSpec.makeMeasureSpec(400,android.view.View.MeasureSpec.EXACTLY));
         drawing.layout(0,0,1000,400);
         final java.util.concurrent.atomic.AtomicReference<dev.kishilab.diagnostics.PerceptualCalibration.Location> selected=new java.util.concurrent.atomic.AtomicReference<>();
-        drawing.onLocation(selected::set);
         android.graphics.Bitmap bitmap=android.graphics.Bitmap.createBitmap(1000,400,android.graphics.Bitmap.Config.ARGB_8888);
         drawing.draw(new android.graphics.Canvas(bitmap));
+        String capture=System.getenv("HB_CALIBRATION_CAPTURE");
+        if(capture!=null&&!capture.isEmpty())try(java.io.OutputStream out=new java.io.FileOutputStream(capture+".main.png")){
+            assertEquals(true,bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG,100,out));
+        }
+        drawing.onLocation(selected::set);
         // Same native geometry used in the Android popup; centered 96% scale.
         float x=20+.88f*960,y=8+.42f*384;
         android.view.MotionEvent down=android.view.MotionEvent.obtain(0,0,android.view.MotionEvent.ACTION_DOWN,x,y,0);
@@ -138,7 +142,6 @@ public class CompanionPreferencesTest {
         assertEquals(dev.kishilab.diagnostics.PerceptualCalibration.Location.BUTTON_A,selected.get());
         drawing.draw(new android.graphics.Canvas(bitmap));
         assertEquals(0xff83b5fc,bitmap.getPixel(Math.round(x),Math.round(y)));
-        String capture=System.getenv("HB_CALIBRATION_CAPTURE");
         if(capture!=null&&!capture.isEmpty())try(java.io.OutputStream out=new java.io.FileOutputStream(capture)){
             assertEquals(true,bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG,100,out));
         }
