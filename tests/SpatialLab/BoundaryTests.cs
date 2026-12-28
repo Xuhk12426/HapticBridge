@@ -75,8 +75,85 @@ static class BoundaryTests
                 if(i>=9)x[2*i+1]=x[2*(i-9)];
             }
             if(Interchannel.Estimate(x) is not {Samples:-9,Confidence:>.5})throw new Exception("delay sign");
-            Console.WriteLine("PASS malformed tools, scoped assets, voice edit, reference lookup, retry and edit limits, manual catalog, failed job barrier, broadband delay");
+
+            // A per-game signature override must match exactly one measured feature
+            // cluster and leave unrelated attacks on the ordinary graph.
+            var acoustic=new short[480];
+            for(int i=0;i<240;i++)
+            {
+                short value=(short)(11000*Math.Sin(Math.Tau*90*i/48000d));
+                acoustic[2*i]=value;
+                acoustic[2*i+1]=value;
+            }
+            var calibration=new SpatialEngine(SpatialProfile.Universal);
+            calibration.Render(acoustic,new short[480]);
+            int band=Signature.Strongest(calibration.Features);
+            int signature=Signature.Code(band,calibration.Features[band]);
+            var baseGraph=SpatialProfile.Universal;
+            var suppress=baseGraph with
+            {
+                Graph=baseGraph.Graph! with
+                {
+                    Routes=baseGraph.Graph!.Routes.Append(new Route((SourceBand)band,Sound.Any,0,
+                        SignatureCode:signature,Suppress:true)).ToArray()
+                }
+            };
+            var normal=new SpatialEngine(baseGraph);
+            var filtered=new SpatialEngine(suppress);
+            short[] a=new short[480],b=new short[480];
+            normal.Render(acoustic,a); filtered.Render(acoustic,b);
+            long normalEnergy=a.Sum(sample=>(long)sample*sample);
+            long filteredEnergy=b.Sum(sample=>(long)sample*sample);
+            if(normalEnergy<1000||filteredEnergy>=normalEnergy/4)
+                throw new Exception($"signature suppression did not target observed event ({normalEnergy}, {filteredEnergy})");
+            var other=new short[480];
+            for(int i=0;i<240;i++)
+            {
+                short value=(short)(12000*Math.Sin(Math.Tau*170*i/48000d));
+                other[2*i]=value;other[2*i+1]=value;
+            }
+            for(int block=0;block<32;block++)filtered.Render(other,b);
+            if(b.All(sample=>sample==0))throw new Exception("signature suppression muted unrelated attack");
+            await LearningWorkflow(temp.FullName);
+            Console.WriteLine("PASS malformed tools, scoped assets, voice and signature edits, reference lookup, retries and limits, manual catalog, failed job barrier, broadband delay, and per-game signature suppression");
         }
         finally{temp.Delete(true);}
+    }
+
+    private static async Task LearningWorkflow(string root)
+    {
+        string directory=Path.Combine(root,"learning");
+        var gameDirectory=Directory.CreateDirectory(Path.Combine(directory,"game"));
+        string exe=Path.Combine(gameDirectory.FullName,"learn.exe");
+        File.WriteAllText(exe,"isolated mock game");
+        var game=Game.Manual(exe);
+        var input=new short[480];
+        for(int i=0;i<240;i++)
+        {
+            short value=(short)(11000*Math.Sin(Math.Tau*90*i/48000d));
+            input[2*i]=input[2*i+1]=value;
+        }
+        var engine=new SpatialEngine(SpatialProfile.Universal);
+        engine.Render(input,new short[480]);
+        int band=Signature.Strongest(engine.Features);
+        int expected=Signature.Code(band,engine.Features[band]);
+        await using(var observations=new Observations(Path.Combine(directory,"cache"),game))
+            observations.Offer(engine.Features,input,1001);
+        const string plan="""{"first":"spectrum","second":"compare","skill":"acoustics"}""";
+        const string learn="""{"tool":"learn","index":0,"effect":"suppress"}""";
+        const string activate="""{"action":"activate"}""";
+        var worker=new Script(plan,learn,activate);
+        var profile=await new Profiler(directory,game,"fixture-worker",_=>{},()=>worker).Run(default);
+        var learned=profile.Graph!.Routes.Single(route=>route.SignatureCode==expected);
+        if(!worker.Closed||!learned.Suppress||learned.Source!=(SourceBand)band)
+            throw new Exception("incremental tool did not persist the observed signature rule");
+        if(Directory.EnumerateFiles(Path.Combine(directory,"cache"),"*.hbobs").Any())
+            throw new Exception("successful signature commit retained processed observations");
+        var again=new SpatialEngine(profile);
+        var baseline=new SpatialEngine(SpatialProfile.Universal);
+        short[] a=new short[480],b=new short[480];
+        baseline.Render(input,a);again.Render(input,b);
+        if(a.All(sample=>sample==0)||b.Sum(sample=>(long)sample*sample)>=a.Sum(sample=>(long)sample*sample)/4)
+            throw new Exception("persisted signature edit did not affect production output after reload");
     }
 }
