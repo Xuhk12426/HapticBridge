@@ -26,11 +26,12 @@ public sealed class WirelessGameControlTests
     public void NegotiatedControllerFrameDispatchesBoundedCommand()
     {
         byte[] command = WirelessGameControl.Encode(4, "steam-42", .75, false);
-        byte[] frame = new byte[43 + command.Length];
+        byte[] frame = new byte[45 + command.Length];
         frame[9] = 8;
         frame[12] = frame[13] = frame[14] = frame[15] = 128;
         frame[42] = WirelessGameControl.Flag;
-        command.CopyTo(frame, 43);
+        frame[43] = 128; frame[44] = (byte)command.Length;
+        command.CopyTo(frame, 45);
         var received = new List<WirelessGameControlRequest>();
         using var input = new MemoryStream(frame);
         Assert.ThrowsExceptionAsync<EndOfStreamException>(() => WirelessControllerReader.RunAsync(input,

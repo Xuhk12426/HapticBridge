@@ -108,7 +108,7 @@ final class ControllerReports {
 
     synchronized void setGameControlProtocolSupported(boolean supported) {
         gameControlProtocolSupported = supported;
-        if (!supported) gameControlRequest = null;
+        if (!supported) { gameControlRequest = null; gameCatalog = java.util.Collections.emptyList(); }
         notifyAll();
     }
 
@@ -180,6 +180,7 @@ final class ControllerReports {
         if (associationTransfer != null) associationTransfer.fail(new IOException("The HapticBridge connection ended during association."));
         associationTransfer = null;
         associationProtocolSupported = false;
+        setGameControlProtocolSupported(false);
     }
 
     synchronized void cancelAssociation(AssociationTransfer.Transfer transfer) {
@@ -407,7 +408,7 @@ final class ControllerReports {
         try {
             int payload = companion ? 42 : 20;
             java.nio.ByteBuffer report = java.nio.ByteBuffer.allocate(payload + (timing == null ? 0 :
-                    1 + LiveLatency.BYTES + 514 + 2 + AssociationTransfer.REQUEST_BYTES + 25 + 96));
+                    1 + LiveLatency.BYTES + 514 + 2 + AssociationTransfer.REQUEST_BYTES + 25 + 105));
             byte[] previousMetadata = null;
             for (int sequence = 0; !Thread.currentThread().isInterrupted(); sequence++) {
                 Pending pending = next(sequence == 0);
@@ -439,10 +440,10 @@ final class ControllerReports {
                         report.put(payload, (byte)(report.get(payload) | AssociationTransfer.REQUEST_FLAG));
                         report.putShort((short)associationRequest.length).put(associationRequest);
                     }
-                    byte[] gameControl = gameControlRequestForReport();
+                    byte[] gameControl = associationRequest == null ? gameControlRequestForReport() : null;
                     if (gameControl != null) {
                         report.put(payload, (byte)(report.get(payload) | 64));
-                        report.put(gameControl);
+                        report.putShort((short)(0x8000 | gameControl.length)).put(gameControl);
                     }
                     if (eventProtocol && companion && (SessionEvents.finishing() || (written & 15) == 0)) {
                         byte[] event = SessionEvents.next(SessionEvents.structured);

@@ -51,17 +51,25 @@ internal static class WirelessControllerReader
                 if (metadata is not null && (frame[payload] & 32) != 0)
                     snapshot = await ReadMetadataAsync(stream, metadataLength, metadataBuffer, deadline.Token).ConfigureAwait(false);
                 WirelessAssociationRequest? request = null;
-                if (associationProtocol && (frame[payload] & WirelessHostAssociation.RequestFlag) != 0)
-                    request = await ReadAssociationRequestAsync(stream, deadline.Token).ConfigureAwait(false);
+                WirelessGameControlRequest? gameControl = null;
+                if ((associationProtocol || gameControlProtocol) && (frame[payload] & WirelessHostAssociation.RequestFlag) != 0)
+                {
+                    // hb-controller-8 multiplexes one bounded command using the length's high bit.
+                    byte[] prefix = new byte[2];
+                    await stream.ReadExactlyAsync(prefix, deadline.Token).ConfigureAwait(false);
+                    int length = BinaryPrimitives.ReadUInt16BigEndian(prefix);
+                    if (gameControlProtocol && (length & 0x8000) != 0)
+                        gameControl = await ReadGameControlRequestAsync(stream, length & 0x7fff, deadline.Token).ConfigureAwait(false);
+                    else if (associationProtocol)
+                        request = await ReadAssociationRequestAsync(stream, length, deadline.Token).ConfigureAwait(false);
+                    else throw new IOException("Unsupported controller extension.");
+                }
                 if (mobileEvent is not null && (frame[payload] & 128) != 0)
                 {
                     var entry = new byte[25];
                     await stream.ReadExactlyAsync(entry, deadline.Token).ConfigureAwait(false);
                     mobileEvent(entry);
                 }
-                WirelessGameControlRequest? gameControl = null;
-                if (gameControlProtocol && (frame[payload] & WirelessGameControl.Flag) != 0)
-                    gameControl = await ReadGameControlRequestAsync(stream, deadline.Token).ConfigureAwait(false);
                 // Receipt aggregation is local processing, outside the network deadline.
                 deadline.CancelAfter(Timeout.Infinite);
                 if (received != 0) latency!.CaptureHaptic(extension, sync);
@@ -157,11 +165,8 @@ internal static class WirelessControllerReader
         return WirelessControllerMetadata.Parse(buffer.AsSpan(0, length));
     }
 
-    private static async ValueTask<WirelessAssociationRequest> ReadAssociationRequestAsync(Stream stream, CancellationToken stop)
+    private static async ValueTask<WirelessAssociationRequest> ReadAssociationRequestAsync(Stream stream, int length, CancellationToken stop)
     {
-        byte[] prefix = new byte[2];
-        await stream.ReadExactlyAsync(prefix, stop).ConfigureAwait(false);
-        int length = BinaryPrimitives.ReadUInt16BigEndian(prefix);
         if (length != WirelessHostAssociation.RequestBytes)
             throw new IOException("Invalid wireless association request length.");
         byte[] request = new byte[length];
@@ -170,15 +175,11 @@ internal static class WirelessControllerReader
         catch (InvalidDataException error) { throw new IOException(error.Message, error); }
     }
 
-    private static async ValueTask<WirelessGameControlRequest> ReadGameControlRequestAsync(Stream stream, CancellationToken stop)
+    private static async ValueTask<WirelessGameControlRequest> ReadGameControlRequestAsync(Stream stream, int length, CancellationToken stop)
     {
-        byte[] prefix = new byte[13];
-        await stream.ReadExactlyAsync(prefix, stop).ConfigureAwait(false);
-        int idLength = prefix[12];
-        if (idLength is < 1 or > 80) throw new IOException("Invalid companion game ID length.");
-        byte[] payload = new byte[23 + idLength];
-        prefix.CopyTo(payload, 0);
-        await stream.ReadExactlyAsync(payload.AsMemory(13), stop).ConfigureAwait(false);
+        if (length is < 24 or > WirelessGameControl.MaxBytes) throw new IOException("Invalid game control length.");
+        byte[] payload = new byte[length];
+        await stream.ReadExactlyAsync(payload, stop).ConfigureAwait(false);
         try { return WirelessGameControl.Parse(payload); }
         catch (InvalidDataException error) { throw new IOException(error.Message, error); }
     }

@@ -10,9 +10,11 @@ public sealed class CompanionGameControlTests
     public void AppliesOnlyBoundedCommandsAfterTransportDelegateAccepts()
     {
         var received = new List<CompanionGameControl.Update>();
+        var enabled=CompanionGameControl.IsEnabledForDevice;
         var previous = CompanionGameControl.Apply;
         try
         {
+            CompanionGameControl.IsEnabledForDevice = id => id=="paired-phone";
             CompanionGameControl.Apply = update => { received.Add(update); return true; };
             Assert.IsTrue(CompanionGameControl.TryApplyAuthenticated("paired-phone", "steam-42", .6, true, 1));
             Assert.AreEqual(1, received.Count);
@@ -25,6 +27,6 @@ public sealed class CompanionGameControlTests
             Assert.IsFalse(CompanionGameControl.TryApplyAuthenticated("paired-phone", "steam-42", .6, false, 2));
             Assert.AreEqual(1, received.Count);
         }
-        finally { CompanionGameControl.Apply = previous; }
+        finally { CompanionGameControl.IsEnabledForDevice=enabled; CompanionGameControl.Apply = previous; }
     }
 }

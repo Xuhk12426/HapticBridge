@@ -55,7 +55,18 @@ public static class CompanionGameControl
         return frame;
     }
 
-    private static string SafeText(string value, int limit) => new((value ?? "").Where(c => !char.IsControl(c)).Take(limit).ToArray());
+    private static string SafeText(string value, int limit)
+    {
+        var text = new StringBuilder();
+        foreach(var rune in (value ?? "").EnumerateRunes())
+        {
+            if(Rune.IsControl(rune)) continue;
+            if(rune.Utf8SequenceLength>limit) break;
+            text.Append(rune);
+            limit-=rune.Utf8SequenceLength;
+        }
+        return text.ToString();
+    }
 
     /// <summary>Call from a transport only after its own authentication and opt-in checks.</summary>
     public static bool TryApplyAuthenticated(string deviceId, string gameId, double strength,

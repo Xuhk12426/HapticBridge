@@ -45,6 +45,7 @@ public final class WirelessReceiver implements AutoCloseable {
     Runnable remoteStop = () -> {};
     boolean isClosed() { return closed; }
     boolean requestControllerDiagnostics;
+    boolean requestGameControl;
     volatile boolean controllerDiagnostics;
     private boolean controllerMetadataSupported;
     volatile boolean associationSupported, routeProbeSupported;
@@ -181,8 +182,9 @@ public final class WirelessReceiver implements AutoCloseable {
                 tls.setEnabledProtocols(new String[]{"TLSv1.2"});
                 if (latency != null) {
                     javax.net.ssl.SSLParameters parameters = tls.getSSLParameters();
-                    parameters.setApplicationProtocols(requestControllerDiagnostics
+                    parameters.setApplicationProtocols(requestGameControl
                             ? new String[]{GAME_CONTROL_PROTOCOL, "hb-controller-7", "hb-controller-6", "hb-controller-5", "hb-controller-4", CONTROLLER_ASSOCIATION_PROTOCOL, CONTROLLER_METADATA_PROTOCOL, CONTROLLER_PROTOCOL, LiveLatency.PROTOCOL}
+                            : requestControllerDiagnostics ? new String[]{"hb-controller-7", "hb-controller-6", "hb-controller-5", "hb-controller-4", CONTROLLER_ASSOCIATION_PROTOCOL, CONTROLLER_METADATA_PROTOCOL, CONTROLLER_PROTOCOL, LiveLatency.PROTOCOL}
                             : new String[]{CONTROLLER_METADATA_PROTOCOL, LiveLatency.PROTOCOL});
                     tls.setSSLParameters(parameters);
                 }
@@ -199,8 +201,8 @@ public final class WirelessReceiver implements AutoCloseable {
                 tls.getOutputStream().flush();
                 stage("Windows authorization");
                 DataInputStream input = new DataInputStream(tls.getInputStream());
-                routeProbeSupported = gameControlAlpn || "hb-controller-7".equals(tls.getApplicationProtocol());
                 boolean gameControlAlpn = GAME_CONTROL_PROTOCOL.equals(tls.getApplicationProtocol());
+                routeProbeSupported = gameControlAlpn || "hb-controller-7".equals(tls.getApplicationProtocol());
                 boolean structuredEvents = gameControlAlpn || routeProbeSupported || "hb-controller-6".equals(tls.getApplicationProtocol());
                 boolean events = structuredEvents || "hb-controller-4".equals(tls.getApplicationProtocol()) ||
                         "hb-controller-5".equals(tls.getApplicationProtocol());
