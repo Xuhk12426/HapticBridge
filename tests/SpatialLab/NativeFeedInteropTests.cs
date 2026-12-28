@@ -1,4 +1,5 @@
 using HapticBridge.Core.Spatial;
+using System.Diagnostics;
 
 // Replays records emitted by the independent C++ writer through the actual
 // decoder and spatial renderer. This is native producer interoperability,
@@ -36,6 +37,41 @@ internal static class NativeFeedInteropTests
         for(int i=0;i<150;i++)engine.Render(zero,output,[],200+i*5);
         Require(output.All(x=>x==0),"actual stop leaves no persistent haptic");
         Console.WriteLine("PASS OpenAL SDK-generated events through production decoder and renderer; controlled null driver only");
+    }
+    public static async Task RunRolling(string executable,string directory)
+    {
+        string path=Path.Combine(directory,"rolling-native.jsonl");
+        using var stop=new CancellationTokenSource();
+        var feed=new AuthorizedEventFeed(EventAdapter.Generic);
+        var follow=feed.Follow(path,stop.Token);
+        var start=new ProcessStartInfo(executable){UseShellExecute=false};
+        start.ArgumentList.Add(directory);start.ArgumentList.Add("rolling");
+        using var child=Process.Start(start)??throw new IOException("Could not launch native rolling fixture");
+        var renderer=new SpatialEngine(SpatialProfile.Universal.WithAuthorizedEventDefaults());
+        short[] input=new short[480],output=new short[480];
+        bool resumed=false;
+        try
+        {
+            long deadline=Environment.TickCount64+10000;
+            while(!child.HasExited&&Environment.TickCount64<deadline)
+            {
+                await Task.Delay(10);
+                var records=feed.Drain().ToArray();
+                renderer.Render(input,output,records,Environment.TickCount64);
+                if(records.Any(e=>e.Phase==Phase.Start&&e.Generation>0)&&DiagnosticLab.Peaks(output).Right>0)resumed=true;
+            }
+            Require(child.HasExited&&child.ExitCode==0,"native rolling publisher completed within bound");
+            for(int i=0;i<130;i++)
+            {await Task.Delay(5);renderer.Render(input,output,feed.Drain(),Environment.TickCount64);}
+            Require(feed.Reconnects>=2&&resumed&&output.All(v=>v==0)&&new FileInfo(path).Length<=1024,
+                "actual native writer rollover and production C# receiver reattach, heartbeat, silence");
+            Console.WriteLine($"PASS live native rolling producer → production receiver: {feed.Reconnects} reconnects, {feed.Counts.Received} events, {feed.Counts.Rejected} rejected");
+        }
+        finally
+        {
+            if(!child.HasExited){child.Kill();await child.WaitForExitAsync();}
+            stop.Cancel();try{await follow;}catch(OperationCanceledException){}
+        }
     }
     public static void Run(string directory)
     {

@@ -10,8 +10,17 @@ template<typename F> static void accepted(F f) {
     throw std::runtime_error("fixture enqueue not accepted");
 }
 int main(int argc,char** argv) {
-    if(argc!=2) return 2;
+    if(argc!=2&&argc!=3) return 2;
     std::filesystem::path root(argv[1]);
+    if(argc==3&&std::string_view(argv[2])=="rolling"){
+        Writer rolling(root/"rolling-native.jsonl",Adapter::Generic,1024,true);
+        Voice cue(rolling,"engine.rolling",Category::Engine);
+        for(int i=0;i<60;i++){accepted([&]{return cue.tick(.4,1,Spatial{{2,0,0},{0,0,0},{1,0,0}});});wait(25);}
+        cue.end();wait(50);rolling.close();
+        assert(rolling.rollovers()>=3&&!rolling.full()&&!rolling.failed());
+        assert(std::filesystem::file_size(root/"rolling-native.jsonl")<=1024);
+        std::cout<<"PASS native rolling publisher, rotations "<<rolling.rollovers()<<"\n";return 0;
+    }
     assert(project({{1,0,0},{0,0,0},{1,0,0}})==1);
     assert(project({{0,0,0},{0,0,0},{1,0,0}})==0);
     assert(!project({{1,0,0},{0,0,0},{0,0,0}}));

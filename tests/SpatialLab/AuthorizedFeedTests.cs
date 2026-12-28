@@ -24,6 +24,44 @@ internal static class AuthorizedFeedTests
         public void Push(Emitter emitter)=>Enqueue(emitter);
     }
 
+    private static async Task Rolling(string path,SpatialProfile profile)
+    {
+        using var stop=new CancellationTokenSource();
+        var feed=new AuthorizedEventFeed(EventAdapter.Generic);
+        var follow=feed.Follow(path,stop.Token); // consumer can start first
+        var publisher=new AuthorizedEventPublisher(path,EventAdapter.Generic,1024,rolling:true);
+        var renderer=new SpatialEngine(profile);short[] input=new short[480],output=new short[480];
+        bool resumed=false;
+        try
+        {
+            using(var voice=publisher.CreateVoice("engine.roll",Sound.Engine))
+            {
+                for(int i=0;i<55;i++)
+                {
+                    Require(voice.Update(.4,1,pan:1),"rolling fixture callback accepted");
+                    await Task.Delay(24);
+                    var records=feed.Drain().ToArray();
+                    renderer.Render(input,output,records,Environment.TickCount64);
+                    if(records.Any(e=>e.Generation>0&&e.Phase==Phase.Start)&&DiagnosticLab.Peaks(output).Right>0)resumed=true;
+                }
+            }
+            await publisher.DisposeAsync();
+            for(int i=0;i<130;i++)
+            {
+                await Task.Delay(5);
+                renderer.Render(input,output,feed.Drain(),Environment.TickCount64);
+            }
+            Require(publisher.Rollovers>=3&&!publisher.Full&&new FileInfo(path).Length<=1024,"long rolling publisher stays bounded");
+            Require(feed.Reconnects>=2&&resumed&&output.All(v=>v==0),"actual rolling receiver reconnects, heartbeat resumes, stop/release clears");
+            Console.WriteLine($"PASS rolling C# publisher: {publisher.Rollovers} rotations, {feed.Reconnects} reconnects, {feed.Counts.Received} events, {feed.Counts.Rejected} rejected");
+        }
+        finally
+        {
+            stop.Cancel();try{await follow;}catch(OperationCanceledException){}
+            await publisher.DisposeAsync();
+        }
+    }
+
     public static async Task Run()
     {
         var packet = new EventPacket(1, EventAdapter.FmodStudio, 1, "vehicle.engine", 7, Phase.Start,
@@ -146,6 +184,7 @@ internal static class AuthorizedFeedTests
             for (int i = 1; i <= 64; i++) limited.TryPublish("test", i, Phase.Start, Sound.Impact, .4, 1, 0);
             await limited.DisposeAsync();
             Require(new FileInfo(bounded).Length <= 1024 && limited.Full && limited.Dropped > 0, "publisher file quota");
+            await Rolling(Path.Combine(root.FullName,"rolling.jsonl"),profile);
             // File contents are controlled exporter records, not evidence that a
             // commercial game provided them. The generic host does not install a hook.
             Require(File.ReadAllLines(path).Length == 2, "publisher drains queued messages");

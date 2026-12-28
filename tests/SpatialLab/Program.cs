@@ -4,6 +4,7 @@ using HapticBridge.Core.Spatial;
 if(args is ["hold-profile-job",var profileRoot,var executable]) { await ProfilerTests.HoldProfileJob(profileRoot,executable);return; }
 if(args is ["hold-observation-cache",var cacheRoot]) { ProfilerTests.HoldObservationCache(cacheRoot);return; }
 if(args is ["openal-feed",var openAlPath]) { NativeFeedInteropTests.RunOpenAL(openAlPath);return; }
+if(args is ["rolling-native",var rollingExecutable,var rollingDirectory]) { await NativeFeedInteropTests.RunRolling(rollingExecutable,rollingDirectory);return; }
 if(args is ["native-feed",var nativePath]) { NativeFeedInteropTests.Run(nativePath);return; }
 if(args is ["corrective"]) { await CorrectiveTests.Run();return; }
 if(args is ["dsp-audit"]) { DspAuditTests.Run();return; }

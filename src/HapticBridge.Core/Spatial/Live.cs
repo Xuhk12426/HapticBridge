@@ -1,4 +1,5 @@
 using System.Text;
+using System.Buffers.Text;
 
 namespace HapticBridge.Core.Spatial;
 
@@ -83,6 +84,32 @@ public abstract class LiveEventFeed : ILiveEventFeed
         lock(gate){Interlocked.Add(ref dropped,queue.Count);queue.Clear();}
     }
 
+    // Optional first JSONL record for a writer-owned bounded rolling log.
+    // Its generation changes even when an in-place rewrite happens to leave
+    // identical bytes at the consumer's old boundary.
+    private static long? ReadEpoch(FileStream file,byte[] buffer)
+    {
+        file.Position=0;
+        int count=file.ReadAtLeast(buffer.AsSpan(),buffer.Length,false);
+        var data=buffer.AsSpan(0,count);
+        int end=data.IndexOf((byte)'\n');
+        if(end<0)return null;
+        data=data[..end];
+        if(data.Length>0&&data[^1]==(byte)'\r')data=data[..^1];
+        ReadOnlySpan<byte> prefix="{\"HapticBridgeEpoch\":"u8;
+        if(data.Length<=prefix.Length+1||!data.StartsWith(prefix)||data[^1]!=(byte)'}')return null;
+        var number=data[prefix.Length..^1];
+        return Utf8Parser.TryParse(number,out long epoch,out int consumed)&&consumed==number.Length&&epoch>0?epoch:null;
+    }
+
+    private static bool IsEpochRecord(string record)
+    {
+        const string prefix="{\"HapticBridgeEpoch\":";
+        return record.StartsWith(prefix,StringComparison.Ordinal)&&record.EndsWith('}')&&
+            long.TryParse(record.AsSpan(prefix.Length,record.Length-prefix.Length-1),
+                System.Globalization.NumberStyles.None,System.Globalization.CultureInfo.InvariantCulture,out long epoch)&&epoch>0;
+    }
+
     // The server may create its log after the client starts. Tail only new lines,
     // bound both individual lines and unread file backlog, and tolerate rotation.
     public async Task Follow(string path, CancellationToken stop)
@@ -95,6 +122,8 @@ public abstract class LiveEventFeed : ILiveEventFeed
         var bytes = new byte[4096];
         var boundary = new byte[64];
         var probe = new byte[64];
+        var epochBytes=new byte[48];
+        long? epoch=null;
         var line = new StringBuilder(512);
         bool overflow = false, initialized = false, missing = false;
         long sequence = 0, position = 0, generation = 0, nextIdentityCheck=0;
@@ -148,6 +177,7 @@ public abstract class LiveEventFeed : ILiveEventFeed
                             }
                             else if(missing || identity!=currentIdentity)Reset();
                             identity=currentIdentity;
+                            epoch=ReadEpoch(file,epochBytes);
                         }
                         missing=false;
                     }
@@ -162,6 +192,15 @@ public abstract class LiveEventFeed : ILiveEventFeed
                     finally{candidate?.Dispose();}
                 }
                 if(file==null){await Task.Delay(50,stop).ConfigureAwait(false);continue;}
+                if(epoch.HasValue||position<epochBytes.Length)
+                {
+                    long? currentEpoch=ReadEpoch(file,epochBytes);
+                    if(currentEpoch.HasValue&&currentEpoch!=epoch)
+                    {
+                        if(position>0)Reset();
+                        epoch=currentEpoch;
+                    }
+                }
                 if(file.Length<position)Reset();
                 else if(boundaryLength>0)
                 {
@@ -173,6 +212,18 @@ public abstract class LiveEventFeed : ILiveEventFeed
                 {DiscardPending();line.Clear();SkipHistory(file);}
                 file.Position=position;
                 int count=file.Read(bytes,0,bytes.Length);
+                // A producer can rotate after our first identity/header
+                // probe. Discard the raced batch rather than enqueue it
+                // with an old generation. Legacy logs avoid the extra read.
+                if(epoch.HasValue||position==0&&count>0)
+                {
+                    long? after=ReadEpoch(file,epochBytes);
+                    if(after!=epoch)
+                    {
+                        Reset();epoch=after;
+                        await Task.Delay(10,stop).ConfigureAwait(false);continue;
+                    }
+                }
                 position+=count;
                 // checkpoint only bytes actually read, not a second read
                 // racing with a producer truncate/rewrite.
@@ -193,6 +244,7 @@ public abstract class LiveEventFeed : ILiveEventFeed
                     }
                     string record=overflow?string.Empty:line.ToString().TrimEnd('\r');
                     line.Clear();overflow=false;
+                    if(IsEpochRecord(record))continue;
                     if(Decode(record,sequence+1,Environment.TickCount64,out var emitter))
                     {sequence++;Interlocked.Increment(ref received);Enqueue(emitter with {Generation=generation});}
                     else Interlocked.Increment(ref rejected);

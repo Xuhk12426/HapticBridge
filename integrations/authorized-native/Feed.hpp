@@ -26,6 +26,8 @@
 #include <windows.h>
 #include <io.h>
 #include <fcntl.h>
+#else
+#include <unistd.h>
 #endif
 
 namespace hb {
@@ -72,17 +74,31 @@ class Writer {
     Adapter adapter_;
     std::FILE* file_;
     const std::size_t cap_;
+    const bool rolling_;
     std::mutex mutex_;
     std::condition_variable cv_;
     std::deque<Packet> queue_;
     bool closing_{};
     std::thread thread_;
     std::atomic<bool> full_{false}, failed_{false};
-    std::atomic<std::uint64_t> dropped_{0};
+    std::atomic<std::uint64_t> dropped_{0},rollovers_{0};
     std::int64_t next_{};
     void work() noexcept {
-        std::int64_t sequence=0; std::size_t written=0;
+        std::int64_t sequence=0,epoch=0; std::size_t written=0;
+        auto beginEpoch=[&] {
+            if(std::fflush(file_)!=0)return false;
+#ifdef _WIN32
+            if(_chsize_s(_fileno(file_),0)!=0)return false;
+#else
+            if(::ftruncate(::fileno(file_),0)!=0)return false;
+#endif
+            if(std::fseek(file_,0,SEEK_SET)!=0)return false;
+            const auto header=std::string("{\"HapticBridgeEpoch\":")+std::to_string(++epoch)+"}\n";
+            if(std::fwrite(header.data(),1,header.size(),file_)!=header.size()||std::fflush(file_)!=0)return false;
+            written=header.size();return true;
+        };
         try {
+            if(rolling_&&!beginEpoch())throw std::runtime_error("cannot initialize rolling log");
             for(;;) {
                 Packet p;
                 {
@@ -100,7 +116,12 @@ class Writer {
                 if(p.pan) json<<",\"Pan\":"<<*p.pan;
                 json<<"}\n";
                 auto line=json.str();
-                if(full_ || written+line.size()>cap_) {full_=true; ++dropped_;continue;}
+                if(full_ || written+line.size()>cap_) {
+                    if(!rolling_){full_=true; ++dropped_;continue;}
+                    if(!beginEpoch()){failed_=true;++dropped_;break;}
+                    ++rollovers_;
+                    if(written+line.size()>cap_) {++dropped_;continue;}
+                }
                 if(std::fwrite(line.data(),1,line.size(),file_)!=line.size() || std::fflush(file_)!=0) {
                     failed_=true; ++dropped_; break;
                 }
@@ -112,8 +133,8 @@ class Writer {
         dropped_+=queue_.size(); queue_.clear(); closing_=true;
     }
 public:
-    explicit Writer(const std::filesystem::path& path, Adapter adapter, std::size_t cap=8000000):
-        adapter_(adapter),file_(nullptr),cap_(std::clamp<std::size_t>(cap,1024,64000000)) {
+    explicit Writer(const std::filesystem::path& path, Adapter adapter, std::size_t cap=8000000, bool rolling=false):
+        adapter_(adapter),file_(nullptr),cap_(std::clamp<std::size_t>(cap,1024,64000000)),rolling_(rolling) {
         if(!name(adapter_)) throw std::invalid_argument("unsupported adapter");
         // The parent directory must be selected by the developer; do not write
         // inside an unrelated game's files. Exclusive-create never truncates.
@@ -141,6 +162,7 @@ public:
     }
     bool full() const {return full_;} bool failed() const {return failed_;}
     std::uint64_t dropped() const {return dropped_;}
+    std::uint64_t rollovers() const {return rollovers_;}
     // Allocate monotonically unique IDs for every actual playback, not every event name.
     std::int64_t allocate() {std::lock_guard<std::mutex> lock(mutex_);return next_==INT64_MAX?0:++next_;}
     bool put(Packet p) {

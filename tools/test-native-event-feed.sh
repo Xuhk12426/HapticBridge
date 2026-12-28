@@ -7,3 +7,4 @@ trap 'rm -rf "$work"' EXIT
 "${CXX:-c++}" -std=c++17 -O2 -pthread -Wall -Wextra -Werror tests/NativeEventFeed/main.cpp -o "$work/native-feed"
 "$work/native-feed" "$work"
 dotnet run --project tests/SpatialLab -c Release -- native-feed "$work"
+dotnet run --project tests/SpatialLab -c Release -- rolling-native "$work/native-feed" "$work"

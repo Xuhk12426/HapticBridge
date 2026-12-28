@@ -32,7 +32,7 @@ Do not invoke the exporter on the mixer thread.
 ```cpp
 #include "FmodStudio.hpp"
 // Game initialization, in a trusted developer-owned local directory:
-hb::Writer writer(newPrivateLogPath, hb::Adapter::FmodStudio);
+hb::Writer writer(newPrivateLogPath, hb::Adapter::FmodStudio, 8000000, true); // rolling, dedicated live log
 hb::Voice cue(writer, "vehicle.engine", hb::Category::Engine);
 // After the game owns an event and starts playback, on its update thread:
 // listenerRight is the game's normalized right vector in the same SDK basis.
@@ -59,7 +59,7 @@ from the callback. The callback sets only an atomic completion flag.
 
 ```cpp
 #include "Wwise.hpp"
-hb::Writer writer(newPrivateLogPath, hb::Adapter::Wwise);
+hb::Writer writer(newPrivateLogPath, hb::Adapter::Wwise, 8000000, true); // rolling, dedicated live log
 hb::Voice cue(writer, "footstep", hb::Category::Impact);
 hb::WwiseEndSignal signal; // lifetime controlled by game, no moving/reuse
 AkPlayingID playing = hb::postWwise(authoredEventId, registeredObject, signal);
@@ -81,7 +81,7 @@ The writer never edits game files; use a new log on reattach. The game can run
 normally without this optional exporter.
 
 The worker uses bounded buffered records, rejects invalid numeric inputs,
-does not truncate an existing file and reports overflow via dropped/full/failed.
+does not truncate a preexisting file and reports overflow via dropped/full/failed. With the optional fourth constructor argument `rolling=true`, the worker rewrites only its own exclusively created file handle at capacity, retains no old segment, emits a monotonically increasing JSONL epoch marker, and reports rollovers(). For long sessions use this mode with the authoritative Start heartbeat; default false preserves the original halt-at-capacity behavior. Do not use rolling mode for archival or shared logs.
 Queue pressure preferentially sheds updates for a lifecycle record, but transport
 is not lossless; missing Stop expires after 100 ms. A long filesystem stall can
 delay close while the background worker drains; never call close on an audio

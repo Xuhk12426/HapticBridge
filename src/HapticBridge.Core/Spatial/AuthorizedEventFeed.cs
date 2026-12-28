@@ -76,16 +76,17 @@ public sealed class AuthorizedEventPublisher : IAsyncDisposable
     private readonly Channel<Observation> queue = Channel.CreateBounded<Observation>(
         new BoundedChannelOptions(128) { SingleReader = true, FullMode = BoundedChannelFullMode.Wait });
     private readonly Task writer;
-    private int dropped;
+    private int dropped,rollovers;
     private long nextInstance;
     private volatile bool full;
     public int Dropped => Volatile.Read(ref dropped);
     public bool Full => full;
+    public int Rollovers => Volatile.Read(ref rollovers);
     public Task Completion => writer;
     private readonly record struct Observation(string Id, long Instance, Phase Phase, Sound Category,
         double Level, double Confidence, double? Pan, Vector3? Source, Vector3? Listener, Vector3? Right);
 
-    public AuthorizedEventPublisher(string newLog, EventAdapter adapter, long maxBytes = 8_000_000)
+    public AuthorizedEventPublisher(string newLog, EventAdapter adapter, long maxBytes = 8_000_000, bool rolling = false)
     {
         if (!Enum.IsDefined(adapter)) throw new ArgumentException("Unknown adapter.", nameof(adapter));
         this.adapter = adapter;
@@ -98,7 +99,18 @@ public sealed class AuthorizedEventPublisher : IAsyncDisposable
         writer = Task.Run(async () =>
         {
             await using var stream = new StreamWriter(file);
-            long seq = 0, written = 0;
+            long seq = 0, written = 0, epoch=0;
+            async Task BeginEpoch()
+            {
+                // This stream exclusively created the dedicated log. Rotate
+                // that exact open handle; never rename or overwrite a path.
+                await stream.FlushAsync();
+                file.SetLength(0); file.Position=0;
+                string header="{\"HapticBridgeEpoch\":"+(++epoch).ToString(System.Globalization.CultureInfo.InvariantCulture)+"}";
+                await stream.WriteLineAsync(header);await stream.FlushAsync();
+                written=Encoding.UTF8.GetByteCount(header)+Encoding.UTF8.GetByteCount(stream.NewLine);
+            }
+            if(rolling)await BeginEpoch();
             await foreach (var item in queue.Reader.ReadAllAsync())
             {
                 static float[]? Components(Vector3? value) => value is { } v ? [v.X,v.Y,v.Z] : null;
@@ -109,7 +121,11 @@ public sealed class AuthorizedEventPublisher : IAsyncDisposable
                 { Interlocked.Increment(ref dropped); continue; }
                 int bytes = Encoding.UTF8.GetByteCount(line) + Encoding.UTF8.GetByteCount(stream.NewLine);
                 if (full || written + bytes > maxBytes)
-                { full = true; Interlocked.Increment(ref dropped); continue; }
+                {
+                    if(!rolling){full=true;Interlocked.Increment(ref dropped);continue;}
+                    await BeginEpoch();Interlocked.Increment(ref rollovers);
+                    if(written+bytes>maxBytes){Interlocked.Increment(ref dropped);continue;}
+                }
                 await stream.WriteLineAsync(line);
                 await stream.FlushAsync();
                 written += bytes;
