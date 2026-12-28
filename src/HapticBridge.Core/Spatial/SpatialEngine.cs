@@ -10,13 +10,16 @@ public readonly record struct SpatialEvent(long Frame, Texture Kind, double Pan,
 public sealed record Voice(Texture Match, double Gain, double Width, double CarrierHz);
 public sealed record SpatialProfile(int Version, double Strength, Voice[] Voices)
 {
+    public ProgramGraph? Graph { get; init; }
+    public static SpatialProfile Universal => Default with { Version=2, Graph=ProgramGraph.Universal };
     public static SpatialProfile Default => new(1, .35, [
         new(Texture.Impact, 1, 1, 125), new(Texture.Sustained, .35, .85, 68)]);
     public static readonly JsonSerializerOptions Options = new()
     {
+        AllowDuplicateProperties = false,
         UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow,
         RespectRequiredConstructorParameters = true,
-        Converters = { new JsonStringEnumConverter<Texture>(allowIntegerValues: false) }
+        Converters = { new JsonStringEnumConverter(allowIntegerValues: false) }
     };
 
     public static SpatialProfile Parse(string json)
@@ -30,10 +33,11 @@ public sealed record SpatialProfile(int Version, double Strength, Voice[] Voices
     public void Validate()
     {
         static bool Within(double x, double limit) => x >= 0 && x <= limit;
-        if (Version != 1 || !Within(Strength, 1) || Voices is not { Length: >= 1 and <= 8 } ||
+        if (Version is not (1 or 2) || (Version==2)!=(Graph!=null) || !Within(Strength, 1) || Voices is not { Length: >= 1 and <= 8 } ||
             Voices.Any(v => v is null || !Enum.IsDefined(v.Match) || v.Match == Texture.Silence ||
                 !Within(v.Gain, 1) || !Within(v.Width, 1) || !Within(v.CarrierHz, 220) || v.CarrierHz < 35))
             throw new InvalidDataException("Invalid spatial profile");
+        Graph?.Check(Voices.Length);
     }
 }
 
@@ -44,19 +48,28 @@ public sealed class SpatialEngine
     private readonly double[] phase, left, right;
     private double lowL, lowR, dcL, dcR, history;
     private long frame;
+    private readonly Router? router;
+    public ReadOnlySpan<Feature> Features => router?.Features;
 
     public SpatialEngine(SpatialProfile settings)
     {
         settings.Validate();
         profile = settings with { Voices = [.. settings.Voices] };
+        if(profile.Graph!=null)router=new(profile);
         phase = new double[profile.Voices.Length];
         left = new double[phase.Length];
         right = new double[phase.Length];
     }
 
-    public SpatialEvent Render(ReadOnlySpan<short> input, Span<short> output)
+    public SpatialEvent Render(ReadOnlySpan<short> input, Span<short> output, ReadOnlySpan<Emitter> events = default, long? milliseconds = null)
     {
         if (input.Length != 480 || output.Length != 480) throw new ArgumentException("Expected 240 frames");
+        if(router!=null)
+        {
+            var resultV2=router.Run(frame,input,output,events,milliseconds??frame/48);
+            frame+=240;
+            return resultV2;
+        }
         double l = 0, r = 0, cross = 0, total = 0;
         for (int i = 0; i < 480; i += 2)
         {

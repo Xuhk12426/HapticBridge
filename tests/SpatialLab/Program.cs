@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using HapticBridge.Core.Spatial;
 
+if(args is ["live",var logPath]) { await LiveTest.Listen(logPath);return; }
 if (args is ["devtest", var operation, var worldPath])
 {
     Console.WriteLine(DigAdapter.Manage(worldPath, operation));

@@ -98,6 +98,8 @@ public sealed class WirelessHapticServer : IAsyncDisposable
     internal static readonly SslApplicationProtocol ControllerAssociationProtocol = new("hb-controller-3");
     private Func<bool>? _companionReady;
     public SessionEvidence? Observations { get; init; }
+    public LiveDig? Integrated { get; init; }
+    public Observations? Samples { get; init; }
     public SpatialProfile? SpatialSettings { get; init; }
     public AudioEndpointModel? SpatialEndpoint { get; init; }
     public AudioEndpointModel? ListeningEndpoint { get; init; }
@@ -617,7 +619,7 @@ public sealed class WirelessHapticServer : IAsyncDisposable
         var renderer = SpatialSettings is not null && SpatialEndpoint is not null
             ? new SpatialEngine(SpatialSettings) : null;
         var generated = new short[480];
-        bool nativeDetected = false;
+        var priority = new NativePriority();
         _nativePriority = false;
         Task capture = DiagnosticCues is null && renderer is null ? captureSource(onPacket, session.Token) :
             captureSource((format, packet, bytes) =>
@@ -625,12 +627,24 @@ public sealed class WirelessHapticServer : IAsyncDisposable
                 lock (hapticGate)
                 {
                     if (diagnosticsOwnOutput) return;
-                    // First non-silent native packet owns the remainder of the session.
-                    if (renderer is not null && !nativeDetected)
+
+                    if (renderer is not null)
                     {
-                        if (!bytes.ContainsAnyExcept((byte)0)) return;
-                        _nativePriority = nativeDetected = true;
-                        while (queue.Reader.TryRead(out _)) { }
+                        long now = Environment.TickCount64;
+                        if (format.Encoding == WasapiSampleEncoding.Float)
+                        {
+                            foreach (float value in MemoryMarshal.Cast<byte,float>(bytes))
+                                if (float.IsFinite(value) && Math.Abs(value)>8.5/32768)
+                                { priority.Observe([QuantizeFloat(value)],now); break; }
+                        }
+                        else priority.Observe(MemoryMarshal.Cast<byte,short>(bytes),now);
+                        if (!priority.Active(now)) { _nativePriority=false; used=0; return; }
+                        if (!_nativePriority)
+                        {
+                            _nativePriority=true;
+                            used=0;
+                            while (queue.Reader.TryRead(out _)) { }
+                        }
                     }
                     onPacket(format, packet, bytes);
                 }
@@ -775,10 +789,13 @@ public sealed class WirelessHapticServer : IAsyncDisposable
                     BinaryPrimitives.WriteInt64BigEndian(packet.AsSpan(8), clock.ElapsedMilliseconds);
                     if (renderer is not null)
                     {
-                        var spatialEvent = renderer.Render(MemoryMarshal.Cast<byte, short>(packet.AsSpan(16)), generated);
+                        long now=Environment.TickCount64;
+                        var pcm=MemoryMarshal.Cast<byte,short>(packet.AsSpan(16));
+                        var spatialEvent = renderer.Render(pcm,generated,Integrated is {} live ? live.Drain() : default,now);
+                        Samples?.Offer(renderer.Features,pcm,now);
                         lock (hapticGate)
                         {
-                            if (!nativeDetected && !diagnosticsOwnOutput)
+                            if (!(_nativePriority=priority.Active(Environment.TickCount64)) && !diagnosticsOwnOutput)
                             {
                                 Observations?.Observe(spatialEvent);
                                 var frame = new byte[timed ? 977 : 976];

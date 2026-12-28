@@ -1,0 +1,158 @@
+namespace HapticBridge.Core.Spatial;
+
+public enum SourceBand { Low, Body, Presence, Air, Event }
+public enum Sound { Any, Impact, Engine, Ambient, Bright, Dig, Dialogue, Music, Unknown }
+public enum Phase { Start, Update, Stop }
+public enum Projection { Stereo, Mono, Swap }
+public sealed record Route(SourceBand Source, Sound Match, int Voice, double Minimum = .3,
+    double AttackMs = 1, double ReleaseMs = 16, string? EventId = null, double Threshold = .008);
+public sealed record ProgramGraph(Route[] Routes, Projection Device = Projection.Stereo,
+    bool StereoFallback = true, bool SeparateAmbient = true)
+{
+    public static ProgramGraph Universal => new([
+        new(SourceBand.Low,Sound.Impact,0), new(SourceBand.Low,Sound.Engine,1),
+        new(SourceBand.Body,Sound.Impact,0,.45,1,9), new(SourceBand.Event,Sound.Dig,0,.5,1,22,"dig")]);
+
+    public void Check(int voices)
+    {
+        if (!Enum.IsDefined(Device) || Routes is not { Length: >=1 and <=16 }) throw new InvalidDataException("Invalid projection or route count");
+        foreach (var r in Routes)
+            if (r is null || !Enum.IsDefined(r.Source) || !Enum.IsDefined(r.Match) ||
+                r.Voice < 0 || r.Voice >= voices || r.Minimum is not (>=0 and <=1) ||
+                r.AttackMs is not (>=.25 and <=50) || r.ReleaseMs is not (>=1 and <=250) ||
+                r.Threshold is not (>=.001 and <=1) ||
+                (r.EventId != null && (r.Source != SourceBand.Event || !ValidId(r.EventId))) ||
+                (r.Source != SourceBand.Event && r.Match is Sound.Dig or Sound.Music or Sound.Dialogue or Sound.Unknown))
+                throw new InvalidDataException("Invalid source, classification, voice index, threshold or envelope");
+    }
+    internal static bool ValidId(string id) => id is {Length: >0 and <=64} && id.All(c => char.IsAsciiLetterOrDigit(c) || c is '_' or '-' or '.');
+}
+
+// Optional coordinates share the adapter's declared units. Pan is listener-relative rightward projection.
+public readonly record struct Emitter(string Id, long Instance, Phase Phase, long Milliseconds,
+    Sound Category, double? Pan, double Confidence, double Level, string Provenance,
+    System.Numerics.Vector3? Position = null, System.Numerics.Vector3? Listener = null, string? Units = null, int Version = 1);
+
+public readonly record struct Feature(double Energy, double Pan, double Direct, double Correlation, double Flux, Sound Class);
+
+internal sealed class Band(double hz)
+{
+    // Constant-Q biquad pair. Estimate covariance on a smoothed 5 ms hop, retain signed correlation.
+    private readonly double alpha = Math.Sin(Math.Tau*hz/48000)/2;
+    private readonly double beta = 2*Math.Cos(Math.Tau*hz/48000);
+    private double l1,l2,r1,r2,ll,rr,lr,mean;
+    private double Step(double x, ref double a, ref double b)
+    {
+        double y = (alpha*x+a)/(1+alpha);
+        a = beta*y+b;
+        b = -alpha*x-(1-alpha)*y;
+        return y;
+    }
+    public Feature Analyze(ReadOnlySpan<short> data, bool high)
+    {
+        double l=0,r=0,c=0;
+        for(int i=0;i<data.Length;i+=2)
+        {
+            double x=Step(data[i]/32768d,ref l1,ref l2), y=Step(data[i+1]/32768d,ref r1,ref r2);
+            l+=x*x; r+=y*y; c+=x*y;
+        }
+        ll=.6*ll+.4*l; rr=.6*rr+.4*r; lr=.6*lr+.4*c;
+        double e=Math.Sqrt((l+r)/480), flux=Math.Max(0,e-mean);
+        mean+= (e>mean?.6:.08)*(e-mean);
+        double pan=(rr-ll)/(ll+rr+1e-12);
+        double corr=Math.Clamp(lr/Math.Sqrt(ll*rr+1e-18),-1,1);
+        // Normalized eigenvalue spread with anti-phase centre veto.
+        double direct=Math.Sqrt(pan*pan+(1-pan*pan)*Math.Pow(Math.Max(0,corr),2));
+        var kind=direct<.32?Sound.Ambient:flux>.012?Sound.Impact:high?Sound.Bright:Sound.Engine;
+        return new(e,pan,direct,corr,flux,kind);
+    }
+}
+
+internal sealed class Router
+{
+    private readonly Band[] bands=[new(82),new(310),new(1300),new(4800)];
+    public Feature[] Features { get; } = new Feature[4];
+    private readonly Emitter?[] active=new Emitter?[16];
+    private readonly SpatialProfile profile;
+    private readonly ProgramGraph graph;
+    private readonly double[] phase,left,right,targetL,targetR;
+    private readonly Route[] routes;
+
+    public Router(SpatialProfile settings)
+    {
+        profile=settings;
+        graph=settings.Graph!;
+        routes=[..graph.Routes];
+        phase=new double[routes.Length]; left=new double[routes.Length]; right=new double[routes.Length];
+        targetL=new double[routes.Length]; targetR=new double[routes.Length];
+    }
+    public SpatialEvent Run(long frame,ReadOnlySpan<short> data,Span<short> output, ReadOnlySpan<Emitter> events,long now)
+    {
+        for(int i=0;i<4;i++) Features[i]=bands[i].Analyze(data,i>=2);
+        bool integrated=false;
+        for(int i=0;i<active.Length;i++)
+            if(active[i] is {} old && (now-old.Milliseconds>100 || now<old.Milliseconds)) active[i]=null;
+        foreach(var ev in events[..Math.Min(events.Length,32)])
+        {
+            if(ev.Version!=1 || !Enum.IsDefined(ev.Phase) || !Enum.IsDefined(ev.Category) ||
+                ev.Confidence is not (>=0 and <=1) || ev.Level is not (>=0 and <=1) ||
+                (ev.Pan.HasValue && ev.Pan.Value is not (>=-1 and <=1)) ||
+                ev.Milliseconds>now || ev.Milliseconds<now-100 || !ProgramGraph.ValidId(ev.Id)) continue;
+            int slot=-1;
+            for(int j=0;j<active.Length;j++)
+            {
+                if(active[j] is not {} item){slot=j;continue;}
+                if(item.Instance==ev.Instance && item.Provenance==ev.Provenance)
+                {slot=item.Milliseconds<=ev.Milliseconds?j:-1;break;}
+            }
+            if(slot>=0) active[slot]=ev.Phase==Phase.Stop?null:ev;
+        }
+        Array.Clear(targetL); Array.Clear(targetR);
+        for(int j=0;j<routes.Length;j++)
+        {
+            var route=routes[j];
+            if(route.Source!=SourceBand.Event) continue;
+            foreach(var entry in active)
+                if(entry is {} e && (route.EventId==null || route.EventId==e.Id)
+                    && (route.Match==e.Category || route.Match==Sound.Any && e.Category is not (Sound.Dialogue or Sound.Music)))
+                    integrated |= Target(j,e.Level,e.Pan??0,e.Confidence);
+        }
+        if(!integrated && graph.StereoFallback)
+            for(int j=0;j<routes.Length;j++)
+            {
+                var route=routes[j];
+                if(route.Source==SourceBand.Event)continue;
+                var f=Features[(int)route.Source];
+                if(route.Match==Sound.Any || route.Match==f.Class)
+                    Target(j,f.Energy*(graph.SeparateAmbient?f.Direct:1),f.Pan,f.Direct);
+            }
+        for(int j=0;j<routes.Length;j++)
+        {
+            var route=routes[j];
+            var hz=profile.Voices[route.Voice].CarrierHz;
+            for(int i=0;i<480;i+=2)
+            {
+                left[j]+=(targetL[j]-left[j])/(48*(targetL[j]>left[j]?route.AttackMs:route.ReleaseMs));
+                right[j]+=(targetR[j]-right[j])/(48*(targetR[j]>right[j]?route.AttackMs:route.ReleaseMs));
+                double wave=Math.Sin(phase[j])*profile.Strength*16000;
+                phase[j]=(phase[j]+Math.Tau*hz/48000)%Math.Tau;
+                output[i]=Mix(j==0?0:output[i],wave*left[j]);
+                output[i+1]=Mix(j==0?0:output[i+1],wave*right[j]);
+            }
+        }
+        var low=Features[0];
+        return new(frame,low.Energy<.001?Texture.Silence:low.Class==Sound.Impact?Texture.Impact:Texture.Sustained,
+            low.Pan,Math.Min(1,low.Energy*40)*low.Direct,low.Energy,low.Flux,low.Correlation);
+    }
+    private short Mix(double a,double b) => (short)Math.Clamp(a+b,-16000*profile.Strength,16000*profile.Strength);
+    private bool Target(int i,double level,double pan,double confidence)
+    {
+        var route=routes[i];
+        if(confidence<route.Minimum || level<route.Threshold)return false;
+        var v=profile.Voices[route.Voice];
+        double g=Math.Min(1,level*5)*v.Gain*.5;
+        double d=pan*v.Width*confidence*(graph.Device==Projection.Mono?0:graph.Device==Projection.Swap?-1:1);
+        targetL[i]+=g*(1-d); targetR[i]+=g*(1+d);
+        return true;
+    }
+}
