@@ -39,7 +39,7 @@ public sealed record ProgramGraph(Route[] Routes, Projection Device = Projection
 public readonly record struct Emitter(string Id, long Instance, Phase Phase, long Milliseconds,
     Sound Category, double? Pan, double Confidence, double Level, string Provenance,
     System.Numerics.Vector3? Position = null, System.Numerics.Vector3? Listener = null, string? Units = null, int Version = 1,
-    double? ListenerYawRadians = null, double? ListenerPitchRadians = null);
+    double? ListenerYawRadians = null, double? ListenerPitchRadians = null, long Generation = 0);
 
 public readonly record struct Feature(double Energy, double Pan, double Direct, double Correlation, double Flux, Sound Class);
 
@@ -89,10 +89,12 @@ internal sealed class Router
     public static ReadOnlySpan<double> FineCenters => Centers;
     public Interchannel Timing { get; private set; }
     private int tonalBlocks;
+    private double limiterGain = 1;
     private readonly Emitter?[] active = new Emitter?[32];
     private readonly SpatialProfile profile;
     private readonly ProgramGraph graph;
     private readonly double[] phase, left, right, targetL, targetR;
+    private readonly double[] coverL = new double[Enum.GetValues<Sound>().Length], coverR = new double[Enum.GetValues<Sound>().Length];
     private readonly Route[] routes;
 
     public Router(SpatialProfile settings)
@@ -115,7 +117,7 @@ internal sealed class Router
         // Sustained energy spread into the vocal range is ambiguous. Gate it after 60 ms.
         bool broad = Features[2].Energy > .008 && Features[1].Energy > .008 && Features[0].Energy < Features[2].Energy * 3;
         tonalBlocks = broad ? Math.Min(32, tonalBlocks + 1) : Math.Max(0, tonalBlocks - 3);
-        bool integrated = false;
+        Array.Clear(coverL); Array.Clear(coverR);
         for (int i = 0; i < active.Length; i++)
             if (active[i] is { } old && (now - old.Milliseconds > 100 || now < old.Milliseconds)) active[i] = null;
         foreach (var ev in events[..Math.Min(events.Length, 32)])
@@ -128,6 +130,8 @@ internal sealed class Router
             for (int j = 0; j < active.Length; j++)
             {
                 if (active[j] is not { } item) { if (free < 0) free = j; continue; }
+                if (item.Provenance == ev.Provenance && item.Generation != ev.Generation)
+                { active[j] = null; if (free < 0) free = j; continue; }
                 if (item.Instance == ev.Instance && item.Provenance == ev.Provenance)
                 { existing = j; break; }
             }
@@ -152,7 +156,14 @@ internal sealed class Router
                     // Explicit ID configuration wins over a category fallback,
                     // even if the explicit route's confidence gate rejects it.
                     if (route.EventId == null && HasSpecificEventRoute(e)) continue;
-                    integrated |= Target(j, e.Level, e.Pan ?? 0, e.Confidence);
+                    double l = targetL[j], r = targetR[j];
+                    if (Target(j, e.Level, e.Pan ?? 0, e.Confidence))
+                    {
+                        // Dig is a transient; other explicit categories are not guessed.
+                        int category = (int)(e.Category == Sound.Dig ? Sound.Impact : e.Category);
+                        coverL[category] += targetL[j] - l;
+                        coverR[category] += targetR[j] - r;
+                    }
                 }
         }
         int strongest = Signature.Strongest(Features);
@@ -163,7 +174,7 @@ internal sealed class Router
             for (int j = 0; j < routes.Length; j++)
                 if (routes[j].SignatureCode == code) { learned = j; break; }
         }
-        if (!integrated && graph.StereoFallback)
+        if (graph.StereoFallback)
             for (int j = 0; j < routes.Length; j++)
             {
                 var route = routes[j];
@@ -182,6 +193,26 @@ internal sealed class Router
                     Target(j, f.Energy * (graph.SeparateAmbient ? f.Direct : 1), pan, f.Direct);
                 }
             }
+        // Metadata is often partial. Preserve unrelated stereo evidence and
+        // subtract at most the rendered metadata budget from same-class,
+        // same-side stereo targets. This is a conservative overlap estimate,
+        // not source separation; a coincident same-class source is ambiguous.
+        Span<double> totalL = stackalloc double[coverL.Length], totalR = stackalloc double[coverR.Length];
+        totalL.Clear(); totalR.Clear();
+        int Category(Route route) => (int)(route.Match == Sound.Any ? Features[(int)route.Source].Class : route.Match);
+        for (int j = 0; j < routes.Length; j++)
+        {
+            if (routes[j].Source == SourceBand.Event) continue;
+            int category = Category(routes[j]);
+            totalL[category] += targetL[j]; totalR[category] += targetR[j];
+        }
+        for (int j = 0; j < routes.Length; j++)
+        {
+            if (routes[j].Source == SourceBand.Event) continue;
+            int category = Category(routes[j]);
+            if (totalL[category] > 0) targetL[j] *= Math.Max(0, 1 - coverL[category] / totalL[category]);
+            if (totalR[category] > 0) targetR[j] *= Math.Max(0, 1 - coverR[category] / totalR[category]);
+        }
         Span<double> mixed = stackalloc double[480];
         mixed.Clear();
         for (int j = 0; j < routes.Length; j++)
@@ -201,10 +232,15 @@ internal sealed class Router
                 mixed[i + 1] += wave * right[j];
             }
         }
-        // Clamp only after summation. Intermediate saturation used to make
-        // the result depend on route ordering and mask cancelling effects.
+        // One common stereo gain for a complete 5ms block preserves the
+        // channel ratio and waveform when emitters would otherwise clip.
+        // Immediate attenuation, gradual release, never boost above unity.
+        double ceiling = 16000 * profile.Strength, peak = 0;
+        foreach (double sample in mixed) peak = Math.Max(peak, Math.Abs(sample));
+        double allowed = peak > ceiling ? ceiling / peak : 1;
+        limiterGain = Math.Min(allowed, limiterGain + .1);
         for (int i = 0; i < output.Length; i++)
-            output[i] = (short)Math.Clamp(mixed[i], -16000 * profile.Strength, 16000 * profile.Strength);
+            output[i] = (short)Math.Clamp(mixed[i] * limiterGain, -ceiling, ceiling);
         var low = Features[0];
         return new(frame, low.Energy < .001 ? Texture.Silence : low.Class == Sound.Impact ? Texture.Impact : Texture.Sustained,
             low.Pan, Math.Min(1, low.Energy * 40) * low.Direct, low.Energy, low.Flux, low.Correlation);
@@ -239,6 +275,7 @@ internal sealed class Router
             if (f.Pan > .4) rightPower += power;
         }
         if (total <= 0 || leftPower < total * .12 || rightPower < total * .12) return false;
+        double l2 = 0, r2 = 0;
         for (int k = first; k < end; k++)
         {
             var f = FineFeatures[k];
@@ -246,19 +283,34 @@ internal sealed class Router
                 (suppressSustain && f.Class != Sound.Impact) ||
                 (route.Match != Sound.Any && route.Match != f.Class)) continue;
             double share = f.Energy * f.Energy / total;
-            Target(routeIndex, coarse.Energy * (graph.SeparateAmbient ? f.Direct : 1), f.Pan, f.Direct, share);
+            if (Project(routeIndex, coarse.Energy * (graph.SeparateAmbient ? f.Direct : 1), f.Pan, f.Direct, out double l, out double r))
+            {
+                // Weight powers, then take the RMS-equivalent amplitude.
+                // Linear amplitude weighting by power share squared the
+                // intended ratio and disproportionately weakened quiet sources.
+                l2 += l*l*share; r2 += r*r*share;
+            }
         }
+        targetL[routeIndex] += Math.Sqrt(l2); targetR[routeIndex] += Math.Sqrt(r2);
         return true;
     }
 
-    private bool Target(int i, double level, double pan, double confidence, double share = 1)
+    private bool Project(int i, double level, double pan, double confidence, out double l, out double r)
     {
+        l = r = 0;
         var route = routes[i];
         if (confidence < route.Minimum || level < route.Threshold) return false;
         var v = profile.Voices[route.Voice];
-        double g = Math.Min(1, level * 5) * v.Gain * .5 * share;
+        double g = Math.Min(1, level * 5) * v.Gain * .5;
         double d = pan * v.Width * confidence * (graph.Device == Projection.Mono ? 0 : graph.Device == Projection.Swap ? -1 : 1);
-        targetL[i] += g * (1 - d); targetR[i] += g * (1 + d);
+        l = g * (1 - d); r = g * (1 + d);
+        return true;
+    }
+
+    private bool Target(int i, double level, double pan, double confidence)
+    {
+        if (!Project(i, level, pan, confidence, out double l, out double r)) return false;
+        targetL[i] += l; targetR[i] += r;
         return true;
     }
 }

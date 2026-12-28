@@ -2,6 +2,8 @@ using System.Diagnostics;
 using HapticBridge.Core.Spatial;
 
 if(args is ["native-feed",var nativePath]) { NativeFeedInteropTests.Run(nativePath);return; }
+if(args is ["corrective"]) { await CorrectiveTests.Run();return; }
+if(args is ["dsp-audit"]) { DspAuditTests.Run();return; }
 if(args is ["openal"]) { await OpenAlFixture.Run();return; }
 if(args is ["openal-render",var labRoot]) { await OpenAlFixture.Render(labRoot);return; }
 if(args is ["live",var logPath]) { await LiveTest.Listen(logPath);return; }
@@ -61,6 +63,7 @@ await ProfilerTests.Run();
 await BoundaryTests.Run();
 await LiveAdapterTests.Run();
 await AuthorizedFeedTests.Run();
+await CorrectiveTests.Run();
 var mix = new SpatialEngine(SpatialProfile.Default);
 double baseline = 0;
 for (int n = 0; n < 20; n++)

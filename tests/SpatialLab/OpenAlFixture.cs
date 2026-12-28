@@ -101,7 +101,7 @@ internal static class OpenAlFixture
             foreach (double width in new[] { .91, .97 })
             {
                 gate.Observe(false);
-                await gate.Profile(async token => await new Profiler(root, game, "", _ => { }, () => new FixtureWorker(width)).Run(token));
+                await gate.Profile(async token => await new Profiler(root, game, "", Console.WriteLine, () => new FixtureWorker(width)).Run(token));
                 if (Directory.EnumerateFiles(Path.Combine(root, "cache"), "*.hbobs").Any()) throw new IOException("Unprocessed fixture samples");
                 await gate.Barrier();
                 var start = new ProcessStartInfo(exe) { UseShellExecute = false };

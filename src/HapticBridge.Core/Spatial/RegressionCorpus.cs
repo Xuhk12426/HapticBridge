@@ -6,30 +6,33 @@ public static class RegressionCorpus
 {
     public readonly record struct Score(double Left, double Right, int Peak, double Final,
         double EarlyL, double EarlyR, double LateL, double LateR);
-    private static Score Measure(SpatialProfile profile, double leftHz, double rightHz, bool moving = false, bool metadata = false)
+    private static Score Measure(SpatialProfile profile, double leftHz, double rightHz, bool moving = false, bool metadata = false, int amplitudeL = 11000, int amplitudeR = 11000, double phaseR = 0, int noise = 0, int activeBlocks = 24)
     {
         var engine = new SpatialEngine(profile);
         var input = new short[480];
         var output = new short[480];
         double l = 0, r = 0, end = 0, earlyL=0, earlyR=0, lateL=0, lateR=0;
         int peak = 0;
+        var random = new Random(439);
         for (int block = 0; block < 100; block++)
         {
             double pan = moving ? (block < 12 ? -1 : 1) : 1;
             for (int i = 0; i < 240; i++)
             {
                 double t = (block * 240 + i) / 48000d;
-                input[i * 2] = block >= 24 || leftHz == 0 || metadata ? (short)0 :
-                    (short)(11000 * Math.Sin(Math.Tau * leftHz * t) * (moving && pan > 0 ? 0 : 1));
-                input[i * 2 + 1] = block >= 24 || rightHz == 0 || metadata ? (short)0 :
-                    (short)(11000 * Math.Sin(Math.Tau * rightHz * t) * (moving && pan < 0 ? 0 : 1));
+                double lSignal = leftHz == 0 || moving && pan > 0 ? 0 : amplitudeL * Math.Sin(Math.Tau * leftHz * t);
+                double rSignal = rightHz == 0 || moving && pan < 0 ? 0 : amplitudeR * Math.Sin(Math.Tau * rightHz * t + phaseR);
+                input[i * 2] = block >= activeBlocks || metadata ? (short)0 :
+                    (short)Math.Clamp(lSignal + (noise > 0 ? random.Next(-noise, noise+1) : 0), short.MinValue, short.MaxValue);
+                input[i * 2 + 1] = block >= activeBlocks || metadata ? (short)0 :
+                    (short)Math.Clamp(rSignal + (noise > 0 ? random.Next(-noise, noise+1) : 0), short.MinValue, short.MaxValue);
             }
             Emitter[] events = metadata && block < 24 ?
                 [new("cue", 1, block == 0 ? Phase.Start : Phase.Update, block * 5, Sound.Impact, pan, 1, .4, "fixture")] : [];
             engine.Render(input, output, events, block * 5);
             for (int i = 0; i < 480; i += 2)
             {
-                if (block < 24) { l += Math.Abs((int)output[i]); r += Math.Abs((int)output[i + 1]); }
+                if (block < activeBlocks) { l += Math.Abs((int)output[i]); r += Math.Abs((int)output[i + 1]); }
                 if (block is >=4 and <12) {earlyL+=Math.Abs((int)output[i]);earlyR+=Math.Abs((int)output[i+1]);}
                 if (block is >=16 and <24) {lateL+=Math.Abs((int)output[i]);lateR+=Math.Abs((int)output[i+1]);}
                 if (block >= 95) end += Math.Abs((int)output[i]) + Math.Abs((int)output[i + 1]);
@@ -87,6 +90,36 @@ public static class RegressionCorpus
             if (a.Final > Math.Max(1500, b.Final * 1.5 + 250))
                 throw new InvalidDataException("Excess release tail in " + name);
         }
+        // Independently seeded off-center frequencies, amplitude imbalance,
+        // phase, diffuse noise and longer envelopes. The build identity comes
+        // from the baseline, not the proposed candidate or its tool arguments.
+        int seed = baseline.Build == null ? 61803 : System.Buffers.Binary.BinaryPrimitives.ReadInt32LittleEndian(
+            System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(baseline.Build)));
+        var random = new Random(seed);
+        const int randomCases = 12;
+        for (int n = 0; n < randomCases; n++)
+        {
+            double hz = 22 * Math.Pow(1400d / 22, random.NextDouble());
+            double other = hz * (.8 + .8 * random.NextDouble());
+            bool leftOnly = n % 4 == 0, rightOnly = n % 4 == 1;
+            double lHz = rightOnly ? 0 : hz, rHz = leftOnly ? 0 : other;
+            int ampL = random.Next(2500, 17000), ampR = random.Next(2500, 17000);
+            double phase = random.NextDouble() * Math.Tau;
+            int noise = n % 3 == 0 ? 0 : random.Next(100, 1000);
+            int duration = random.Next(20, 56);
+            var b = Measure(old,lHz,rHz,amplitudeL:ampL,amplitudeR:ampR,phaseR:phase,noise:noise,activeBlocks:duration);
+            var a = Measure(current,lHz,rHz,amplitudeL:ampL,amplitudeR:ampR,phaseR:phase,noise:noise,activeBlocks:duration);
+            if (a.Peak > 5600) throw new InvalidDataException("Limiter exceeded on randomized case " + n);
+            double total = b.Left + b.Right;
+            if (total > 200000 && a.Left+a.Right < total*.45)
+                throw new InvalidDataException("Lost established off-center effect " + n);
+            if (leftOnly) PreserveDirection(b.Left,b.Right,a.Left,a.Right,"random left "+n);
+            if (rightOnly) PreserveDirection(b.Right,b.Left,a.Right,a.Left,"random right "+n);
+            if (lHz > 0 && rHz > 0 && b.Left > 200000 && b.Right > 200000 && (a.Left < b.Left*.35 || a.Right < b.Right*.35))
+                throw new InvalidDataException("Lost independent randomized channel " + n);
+            if (a.Final > Math.Max(2500,b.Final*2+500))
+                throw new InvalidDataException("Excess randomized release "+n);
+        }
         // Explicit quiet/ambiguous controls prevent a candidate from
         // increasing vibrations merely to score better on active cues.
         string[] controls = ["silence","antiphase","diffuse","bright-harmonics","clipped"];
@@ -99,7 +132,7 @@ public static class RegressionCorpus
                 a.Final > Math.Max(25000,b.Final*1.6+10000))
                 throw new InvalidDataException("Increased ambiguous sustained output: "+kind);
         }
-        return $"{cases.Length + controls.Length} held-out directional, overlap, moving, quiet, ambiguous and clipped-input cases";
+        return $"{cases.Length + controls.Length + randomCases} held-out directional, overlap, moving, quiet, ambiguous and clipped-input cases";
     }
 
     private static void PreserveDirection(double beforeWanted,double beforeOther,double afterWanted,double afterOther,string name)

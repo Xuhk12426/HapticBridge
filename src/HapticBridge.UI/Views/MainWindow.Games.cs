@@ -430,8 +430,11 @@ public partial class MainWindow
         };
         dialog.Content = new ScrollViewer { Content = controls, Padding = new Thickness(20) };
         var timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(500) };
+        string TransportStatus() => WirelessPanel.DigFeed is LiveEventFeed feed
+            ? $" · Feed: {feed.Counts.Received} received, {feed.Counts.Rejected} rejected, {feed.Counts.Dropped} dropped, {feed.Coalesced} coalesced, {feed.SequenceGaps} sequence gaps, {feed.StaleEvents} stale, {feed.Reconnects} reconnects · Audio: {feed.AudioDeferred} deferred, {feed.AudioDropped} dropped"
+            : "";
         timer.Tick += (_, _) => runtime.Text = localOutput?.Exception?.GetBaseException().Message ?? followLog?.Exception?.GetBaseException().Message ??
-            $"{libraryStatus} · {(playGate.Profiling ? "Profiling in progress" : playGate.Busy ? "Profiling paused" : "Offline profiling available")} · {WirelessPanel.Samples?.Dropped ?? 0} dropped";
+            $"{libraryStatus} · {(playGate.Profiling ? "Profiling in progress" : playGate.Busy ? "Profiling paused" : "Offline profiling available")} · {WirelessPanel.Samples?.Dropped ?? 0} observations dropped" + TransportStatus();
         timer.Start(); Refresh();
         try { await dialog.ShowDialog(this); } finally { timer.Stop(); refreshGames = null; }
     }

@@ -61,6 +61,8 @@ public sealed class AuthorizedEventFeed(EventAdapter adapter) : LiveEventFeed
     {
         if (!TryDecodePacket(text, Adapter, observedAt, out emitter, out var receivedSequence) || receivedSequence <= lastSequence)
             return false;
+        if (lastSequence > 0 && receivedSequence - lastSequence > 1)
+            SequenceGap(receivedSequence - lastSequence - 1);
         lastSequence = receivedSequence;
         return true;
     }
