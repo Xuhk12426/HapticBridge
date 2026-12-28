@@ -54,7 +54,10 @@ Console.WriteLine($"Equivalent realtime budget: 5,000 us/block; utilization {sw.
 
 LibraryTests.Run();
 SteeringTests.Run();
+AdditionalTests.Run();
 await ProfilerTests.Run();
+await BoundaryTests.Run();
+await LiveAdapterTests.Run();
 var mix = new SpatialEngine(SpatialProfile.Default);
 double baseline = 0;
 for (int n = 0; n < 20; n++)

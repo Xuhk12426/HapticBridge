@@ -133,7 +133,7 @@ public sealed class Profiler(string root,Game game,string package,Action<string>
                 "resources"=>Compact(new{memoryBudget=GC.GetGCMemoryInfo().TotalAvailableMemoryBytes,
                     disk=new DriveInfo(Path.GetPathRoot(Path.GetFullPath(root))!).AvailableFreeSpace,routes=16,turns=5}),
                 "compare"=>Compact(new{before=ProfilingSdk.Replay(active,samples.Values),current=ProfilingSdk.Replay(candidate,samples.Values)}),
-                "spectrum"=>Compact(samples.Values.Take(8).Select(s=>new{s.Key,bands=s.Bands.Select(f=>new[]{
+                "spectrum"=>Compact(samples.Values.Take(8).Select((s,index)=>new{index,s.Key,bands=s.Bands.Select(f=>new[]{
                     Math.Round(f.Energy,3),Math.Round(f.Pan,2),Math.Round(f.Direct,2),Math.Round(f.Flux,3)})})),
                 "capabilities"=>Compact(capabilities)+" "+Skill("providers"),
                 _=>throw new InvalidDataException("Unsupported operation")});
@@ -149,6 +149,7 @@ public sealed class Profiler(string root,Game game,string package,Action<string>
                 "\nChoose one meaningful route edit. Set index to an existing route or length to append. Use exact units. Preserve Low impact and Event dig.",
                 new {anyOf=new object[]{
                 Schema(new{tool=Choice("reference"),topic=Choice("workflow","troubleshooting","acoustics","validation","integration")},"tool","topic"),
+                Schema(new{tool=Choice("learn"),index=new{type="integer"},effect=Choice("suppress","impact","sustain")},"tool","index","effect"),
                 Schema(new{tool=Choice("voice"),index=new{type="integer"},width=Number(),carrierHz=Number()},"tool","index","width","carrierHz"),
                 Schema(new{tool=Choice("remove"),index=new{type="integer"}},"tool","index"),
                 Schema(new{index=new{type="integer"},source=Choice("Low","Body","Presence","Air","Event"),match=Choice("Impact","Engine","Any","Bright","Ambient","Dig"),
@@ -175,7 +176,18 @@ public sealed class Profiler(string root,Game game,string package,Action<string>
                 var routes=candidate.Graph!.Routes.ToList();
                 var voices=candidate.Voices.ToArray();
                 var op=call.TryGetProperty("tool",out var tool)?tool.GetString():"route";
-                if(op=="voice")
+                if(op=="learn")
+                {
+                    if(index<0||index>=Math.Min(8,samples.Count))throw new InvalidDataException("Choose an observed spectrum index.");
+                    var sample=samples.Values.ElementAt(index);
+                    int band=Signature.Strongest(sample.Bands);
+                    int code=Signature.Code(band,sample.Bands[band]);
+                    routes.RemoveAll(r=>r.SignatureCode==code);
+                    string effect=Required("effect").GetString()!;
+                    routes.Add(new((SourceBand)band,Sound.Impact,effect=="sustain"?1:0,.4,
+                        SignatureCode:code,Suppress:effect=="suppress"));
+                }
+                else if(op=="voice")
                 {
                     if(index<0||index>=voices.Length)throw new InvalidDataException("Invalid voice index");
                     voices[index]=voices[index] with {Width=Read("width"),CarrierHz=Read("carrierHz")};

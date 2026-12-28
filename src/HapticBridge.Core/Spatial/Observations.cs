@@ -29,12 +29,11 @@ public sealed class Observations : IAsyncDisposable
     public void Offer(ReadOnlySpan<Feature> bands,ReadOnlySpan<short> input,long now)
     {
         if(now<next || bands.Length!=4 || input.Length!=480)return;
-        int best=0;
-        for(int j=1;j<4;j++)if(bands[j].Flux>bands[best].Flux)best=j;
+        int best=Signature.Strongest(bands);
         var f=bands[best];
         if(f.Flux<.012)return;
         next=now+1000;
-        var key=$"{best}-{(int)((f.Pan+1)*4)}-{(int)(f.Direct*4)}-{(int)Math.Min(9,f.Energy*30)}";
+        var key=Signature.Code(best,f).ToString(System.Globalization.CultureInfo.InvariantCulture);
         if(!pending.Writer.TryWrite(new(key,bands.ToArray(),input.ToArray())))Interlocked.Increment(ref dropped);
     }
     private async Task Write()

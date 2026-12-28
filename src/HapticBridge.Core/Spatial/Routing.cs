@@ -5,13 +5,14 @@ public enum Sound { Any, Impact, Engine, Ambient, Bright, Dig, Dialogue, Music, 
 public enum Phase { Start, Update, Stop }
 public enum Projection { Stereo, Mono, Swap }
 public sealed record Route(SourceBand Source, Sound Match, int Voice, double Minimum = .3,
-    double AttackMs = 1, double ReleaseMs = 16, string? EventId = null, double Threshold = .008);
+    double AttackMs = 1, double ReleaseMs = 16, string? EventId = null, double Threshold = .008, int? SignatureCode = null, bool Suppress = false);
 public sealed record ProgramGraph(Route[] Routes, Projection Device = Projection.Stereo,
-    bool StereoFallback = true, bool SeparateAmbient = true)
+    bool StereoFallback = true, bool SeparateAmbient = true, bool Timing = true, bool SuppressTonalMix = true)
 {
     public static ProgramGraph Universal => new([
         new(SourceBand.Low,Sound.Impact,0), new(SourceBand.Low,Sound.Engine,1),
-        new(SourceBand.Body,Sound.Impact,0,.45,1,9), new(SourceBand.Event,Sound.Dig,0,.5,1,22,"dig")]);
+        new(SourceBand.Body,Sound.Impact,0,.45,1,9), new(SourceBand.Event,Sound.Dig,0,.5,1,22,"dig"),
+        new(SourceBand.Event,Sound.Impact,0,.5,1,22,"cue")]);
 
     public void Check(int voices)
     {
@@ -21,6 +22,9 @@ public sealed record ProgramGraph(Route[] Routes, Projection Device = Projection
                 r.Voice < 0 || r.Voice >= voices || r.Minimum is not (>=0 and <=1) ||
                 r.AttackMs is not (>=.25 and <=50) || r.ReleaseMs is not (>=1 and <=250) ||
                 r.Threshold is not (>=.001 and <=1) ||
+                (r.Suppress && r.SignatureCode==null) ||
+                (r.SignatureCode is int code && (r.Source==SourceBand.Event || code<0 || code/1000!=(int)r.Source ||
+                    code%1000>=900 || code%100>=50)) ||
                 (r.EventId != null && (r.Source != SourceBand.Event || !ValidId(r.EventId))) ||
                 (r.Source != SourceBand.Event && r.Match is Sound.Dig or Sound.Music or Sound.Dialogue or Sound.Unknown))
                 throw new InvalidDataException("Invalid source, classification, voice index, threshold or envelope");
@@ -31,7 +35,8 @@ public sealed record ProgramGraph(Route[] Routes, Projection Device = Projection
 // Optional coordinates share the adapter's declared units. Pan is listener-relative rightward projection.
 public readonly record struct Emitter(string Id, long Instance, Phase Phase, long Milliseconds,
     Sound Category, double? Pan, double Confidence, double Level, string Provenance,
-    System.Numerics.Vector3? Position = null, System.Numerics.Vector3? Listener = null, string? Units = null, int Version = 1);
+    System.Numerics.Vector3? Position = null, System.Numerics.Vector3? Listener = null, string? Units = null, int Version = 1,
+    double? ListenerYawRadians = null, double? ListenerPitchRadians = null);
 
 public readonly record struct Feature(double Energy, double Pan, double Direct, double Correlation, double Flux, Sound Class);
 
@@ -72,6 +77,8 @@ internal sealed class Router
 {
     private readonly Band[] bands=[new(82),new(310),new(1300),new(4800)];
     public Feature[] Features { get; } = new Feature[4];
+    public Interchannel Timing {get;private set;}
+    private int tonalBlocks;
     private readonly Emitter?[] active=new Emitter?[16];
     private readonly SpatialProfile profile;
     private readonly ProgramGraph graph;
@@ -89,6 +96,10 @@ internal sealed class Router
     public SpatialEvent Run(long frame,ReadOnlySpan<short> data,Span<short> output, ReadOnlySpan<Emitter> events,long now)
     {
         for(int i=0;i<4;i++) Features[i]=bands[i].Analyze(data,i>=2);
+        Timing=graph.Timing ? Interchannel.Estimate(data) : default;
+        // Sustained energy spread into the vocal range is ambiguous. Gate it after 60 ms.
+        bool broad=Features[2].Energy>.008 && Features[1].Energy>.008 && Features[0].Energy<Features[2].Energy*3;
+        tonalBlocks=broad?Math.Min(32,tonalBlocks+1):Math.Max(0,tonalBlocks-3);
         bool integrated=false;
         for(int i=0;i<active.Length;i++)
             if(active[i] is {} old && (now-old.Milliseconds>100 || now<old.Milliseconds)) active[i]=null;
@@ -117,23 +128,41 @@ internal sealed class Router
                     && (route.Match==e.Category || route.Match==Sound.Any && e.Category is not (Sound.Dialogue or Sound.Music)))
                     integrated |= Target(j,e.Level,e.Pan??0,e.Confidence);
         }
+        int strongest=Signature.Strongest(Features);
+        int learned=-1;
+        if(Features[strongest].Flux>=.012)
+        {
+            int code=Signature.Code(strongest,Features[strongest]);
+            for(int j=0;j<routes.Length;j++)
+                if(routes[j].SignatureCode==code){learned=j;break;}
+        }
         if(!integrated && graph.StereoFallback)
             for(int j=0;j<routes.Length;j++)
             {
                 var route=routes[j];
-                if(route.Source==SourceBand.Event)continue;
+                if(route.Source==SourceBand.Event || route.Suppress || route.SignatureCode!=null&&j!=learned)continue;
+                if(learned>=0 && (int)route.Source==strongest && j!=learned)continue;
                 var f=Features[(int)route.Source];
+                if(graph.SuppressTonalMix && tonalBlocks>=12 && f.Class!=Sound.Impact)continue;
                 if(route.Match==Sound.Any || route.Match==f.Class)
-                    Target(j,f.Energy*(graph.SeparateAmbient?f.Direct:1),f.Pan,f.Direct);
+                {
+                    double pan=f.Pan;
+                    if(Timing.Confidence>.4 && Math.Abs(pan)<.3 && Timing.Samples!=0)
+                        pan=Math.Clamp(pan+Timing.Samples/32d*Timing.Confidence,-1,1);
+                    Target(j,f.Energy*(graph.SeparateAmbient?f.Direct:1),pan,f.Direct);
+                }
             }
         for(int j=0;j<routes.Length;j++)
         {
             var route=routes[j];
             var hz=profile.Voices[route.Voice].CarrierHz;
+            // An emitter changing direction is still active. Slew both channels together
+            // instead of leaving a long release on the previously dominant side.
+            bool steer=route.Source==SourceBand.Event && targetL[j]+targetR[j]>0;
             for(int i=0;i<480;i+=2)
             {
-                left[j]+=(targetL[j]-left[j])/(48*(targetL[j]>left[j]?route.AttackMs:route.ReleaseMs));
-                right[j]+=(targetR[j]-right[j])/(48*(targetR[j]>right[j]?route.AttackMs:route.ReleaseMs));
+                left[j]+=(targetL[j]-left[j])/(48*(steer||targetL[j]>left[j]?route.AttackMs:route.ReleaseMs));
+                right[j]+=(targetR[j]-right[j])/(48*(steer||targetR[j]>right[j]?route.AttackMs:route.ReleaseMs));
                 double wave=Math.Sin(phase[j])*profile.Strength*16000;
                 phase[j]=(phase[j]+Math.Tau*hz/48000)%Math.Tau;
                 output[i]=Mix(j==0?0:output[i],wave*left[j]);

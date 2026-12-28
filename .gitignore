@@ -11,3 +11,7 @@ obj/
 .vs/
 __pycache__/
 *.py[cod]
+.gradle/
+*.gguf
+*.hbobs
+*.hbpart
