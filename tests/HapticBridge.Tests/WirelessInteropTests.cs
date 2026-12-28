@@ -87,9 +87,15 @@ public sealed class WirelessInteropTests
         var accepted=new TaskCompletionSource<CompanionGameControl.Update>(TaskCreationOptions.RunContinuationsAsynchronously);
         try
         {
-            CompanionGameControl.IsEnabledForDevice=_=>true;
+            int grant=1;
+            CompanionGameControl.IsEnabledForDevice=_=>Volatile.Read(ref grant)==1;
             CompanionGameControl.GetCatalogForDevice=_=>[new("steam-42","Fixture","Ready",true)];
-            CompanionGameControl.Apply=command=>accepted.TrySetResult(command);
+            CompanionGameControl.Apply=command=>
+            {
+                bool result=accepted.TrySetResult(command);
+                Volatile.Write(ref grant,0);
+                return result;
+            };
             await VerifyAssociation(true);
             var update=await accepted.Task.WaitAsync(TimeSpan.FromSeconds(3));
             Assert.AreEqual("steam-42",update.GameId);

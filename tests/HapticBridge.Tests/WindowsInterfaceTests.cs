@@ -115,6 +115,75 @@ public sealed class WindowsInterfaceTests
         finally { SynchronizationContext.SetSynchronizationContext(previousContext); }
     }
 
+    [TestMethod]
+    public void HeadlessSpatialDialogsRenderAndInteract()
+    {
+        string? directory=Environment.GetEnvironmentVariable("HB_UI_CAPTURE_DIR");
+        if(directory is null)Assert.Inconclusive("Set HB_UI_CAPTURE_DIR for actual headless rendering.");
+        Directory.CreateDirectory(directory!);
+        var previous=SynchronizationContext.Current;
+        try
+        {
+            var builder=AppBuilder.Configure<HeadlessSpatialApp>().UseSkia()
+                .UseHeadless(new AvaloniaHeadlessPlatformOptions {UseHeadlessDrawing=false});
+            if(!OperatingSystem.IsWindows())builder.With(new Avalonia.Media.FontManagerOptions
+            {
+                DefaultFamilyName="DejaVu Sans",
+                FontFamilyMappings=new Dictionary<string,Avalonia.Media.FontFamily>{{"Segoe UI",new("DejaVu Sans")}}
+            });
+            builder.SetupWithoutStarting();
+            using var audio=new WasapiStereoPlayback();
+            var dashboard=new DashboardViewModel(new MockAudioEndpointService(),new EmptyControllers(),audio);
+            var host=new MainWindow(dashboard);
+            var games=host.CreateGameLibraryDialog();
+            games.Show(); Dispatcher.UIThread.RunJobs();
+            var search=games.GetVisualDescendants().OfType<TextBox>().First(t=>Equals(t.PlaceholderText,"Find a Steam, Epic or local game"));
+            var play=games.GetVisualDescendants().OfType<Button>().First(b=>Equals(b.Content,"Apply"));
+            search.Text="no-such-game-fixture";
+            Dispatcher.UIThread.RunJobs();
+            Assert.IsFalse(play.IsEnabled,"no selection disables game actions");
+            search.Text="";Dispatcher.UIThread.RunJobs();
+            Assert.IsTrue(play.IsEnabled,"selection restored");
+            foreach(var theme in new[]{HapticBridge.UI.Themes.ThemeChoice.Light,HapticBridge.UI.Themes.ThemeChoice.Dark})
+            {
+                ((App)Application.Current!).Appearance.Apply(theme);
+                foreach(int width in new[]{420,680})
+                {
+                    games.Width=width;
+                    Dispatcher.UIThread.RunJobs();
+                    using var frame=games.CaptureRenderedFrame()??throw new AssertFailedException("Game library did not render");
+                    frame.Save(Path.Combine(directory!,$"GameLibrary-{theme}-{width}.png"));
+                }
+            }
+            games.Close();
+            var lab=host.CreateSpatialLab(HapticBridge.Core.Spatial.SpatialProfile.Universal);
+            lab.Show();Dispatcher.UIThread.RunJobs();
+            Assert.IsTrue(lab.GetVisualDescendants().OfType<TextBlock>().Any(t=>t.Text?.Contains("90 Hz input")==true),"default lab frequency");
+            var buttons=lab.GetVisualDescendants().OfType<Button>().ToArray();
+            var run=buttons.First(b=>Equals(b.Content,"Run motion"));
+            var repeat=buttons.First(b=>Equals(b.Content,"Repeat last input"));
+            Assert.IsFalse(repeat.IsEnabled);
+            run.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+            for(int i=0;i<150&&!repeat.IsEnabled;i++){Dispatcher.UIThread.RunJobs();Thread.Sleep(10);}
+            Assert.IsTrue(repeat.IsEnabled);
+            for(int i=0;i<20;i++){Dispatcher.UIThread.RunJobs();Thread.Sleep(10);}
+            using(var frame=lab.CaptureRenderedFrame()??throw new AssertFailedException("Spatial lab did not render"))
+                frame.Save(Path.Combine(directory!,"SpatialLab-motion.png"));
+            buttons.First(b=>Equals(b.Content,"Stop")).RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+            Dispatcher.UIThread.RunJobs();
+            lab.Close(); host.Close();
+        }
+        finally{SynchronizationContext.SetSynchronizationContext(previous);}
+    }
+
+    // Rendering fixture deliberately omits desktop service startup, updater,
+    // and Windows SystemEvents registration. The actual dialog builders,
+    // theme, controls and event handlers are unchanged.
+    public sealed class HeadlessSpatialApp : App
+    {
+        public override void OnFrameworkInitializationCompleted() { }
+    }
+
     private sealed class EmptyControllers : IControllerDetectionService
     {
         public ControllerDetectionResult DetectControllers() => new();

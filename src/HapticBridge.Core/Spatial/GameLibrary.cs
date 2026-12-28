@@ -152,7 +152,7 @@ public sealed class ProfileStore(string root)
         var path=Location(id);
         Files.PlainDirectory(root);
         lock (Gate)
-            foreach(string suffix in new[]{".json",".json.bak",".knowledge",".checkpoint",".commit",".settings"})
+            foreach(string suffix in new[]{".json",".json.bak",".knowledge",".checkpoint",".commit",".commit.invalid",".settings"})
                 File.Delete(Path.Combine(root,id+suffix));
     }
 
@@ -160,8 +160,10 @@ public sealed class ProfileStore(string root)
     {
         var file = Location(id) + (previous ? ".bak" : "");
         if (!File.Exists(file)) return null;
-        if (new FileInfo(file) is not {Length:<=8192, LinkTarget:null}) throw new InvalidDataException();
-        return SpatialProfile.Parse(File.ReadAllText(file));
+        var bytes=Files.ReadBounded(file,8192);
+        var profile=SpatialProfile.Parse(Encoding.UTF8.GetString(bytes));
+        if (profile.GameId != null && profile.GameId != id) throw new InvalidDataException("Profile belongs to another game.");
+        return profile;
     }
 
     public void Save(string id, SpatialProfile profile)
@@ -180,32 +182,51 @@ public sealed class ProfileStore(string root)
         }
     }
 
+    // Keep profile identity stable while dependent knowledge/receipts commit.
+    // This lock is never acquired from the audio path.
+    internal bool WithCurrent(string id, string expected, Action action)
+    {
+        lock (Gate)
+        {
+            if (Fingerprint(Load(id)) != expected) return false;
+            action();
+            return true;
+        }
+    }
+
     internal static string Fingerprint(SpatialProfile? profile) =>
         Convert.ToHexString(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(profile, SpatialProfile.Options)));
 
     private void SaveCore(string id, SpatialProfile profile)
     {
         var path = Location(id);
-        Directory.CreateDirectory(root);
-        Files.PlainDirectory(root);
-        if(new FileInfo(path).LinkTarget!=null || new FileInfo(path+".bak").LinkTarget!=null)
+        if (profile.GameId != null && profile.GameId != id) throw new InvalidDataException("Profile belongs to another game.");
+        Files.EnsureDirectory(root);
+        static bool Linked(string file)
+        {
+            var info=new FileInfo(file);
+            return info.LinkTarget!=null || (info.Exists&&(info.Attributes&FileAttributes.ReparsePoint)!=0);
+        }
+        if(Linked(path) || Linked(path+".bak"))
             throw new IOException("Linked profiles are not supported.");
         var data = JsonSerializer.SerializeToUtf8Bytes(profile, SpatialProfile.Options);
         if(data.Length>8192)throw new InvalidDataException("Profile exceeds byte budget");
         SpatialProfile.Parse(Encoding.UTF8.GetString(data));
-        if (File.Exists(path) && new FileInfo(path).Length == data.Length && File.ReadAllBytes(path).AsSpan().SequenceEqual(data)) return;
+        if (File.Exists(path) && new FileInfo(path).Length == data.Length && Files.ReadBounded(path,8192).AsSpan().SequenceEqual(data)) return;
         Directory.CreateDirectory(root);
         var temp = path + "." + Guid.NewGuid().ToString("N");
+        bool ownsTemp=false;
         try
         {
             using (var stream = new FileStream(temp, FileMode.CreateNew, FileAccess.Write, FileShare.None))
             {
+                ownsTemp=true;
                 stream.Write(data);
                 stream.Flush(true);
             }
             if (File.Exists(path)) File.Replace(temp, path, path + ".bak");
             else File.Move(temp, path);
         }
-        finally { File.Delete(temp); }
+        finally { if(ownsTemp)File.Delete(temp); }
     }
 }

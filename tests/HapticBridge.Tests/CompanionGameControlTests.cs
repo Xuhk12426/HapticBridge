@@ -7,6 +7,27 @@ namespace HapticBridge.Tests;
 public sealed class CompanionGameControlTests
 {
     [TestMethod]
+    public void CatalogBoundsAndRevocationAreExplicit()
+    {
+        var oldEnabled=CompanionGameControl.IsEnabledForDevice;
+        var oldCatalog=CompanionGameControl.GetCatalogForDevice;
+        try
+        {
+            CompanionGameControl.IsEnabledForDevice=id=>id=="allowed";
+            CompanionGameControl.GetCatalogForDevice=_=>Enumerable.Range(1,60).Select(i=>
+                new CompanionGameControl.Entry("steam-"+i,new string('x',96),new string('y',96),true)).ToArray();
+            var frame=CompanionGameControl.CatalogFrame("allowed");
+            Assert.AreEqual(1L,System.Buffers.Binary.BinaryPrimitives.ReadInt64BigEndian(frame.AsSpan(8)));
+            Assert.IsTrue(frame[18]>0 && frame[18]<48);
+            Assert.IsTrue(System.Buffers.Binary.BinaryPrimitives.ReadUInt16BigEndian(frame.AsSpan(16))<=958);
+            var revoked=CompanionGameControl.CatalogFrame("other");
+            Assert.AreEqual(0,revoked[18]);
+            Assert.AreEqual(0L,System.Buffers.Binary.BinaryPrimitives.ReadInt64BigEndian(revoked.AsSpan(8)));
+        }
+        finally {CompanionGameControl.IsEnabledForDevice=oldEnabled;CompanionGameControl.GetCatalogForDevice=oldCatalog;}
+    }
+
+    [TestMethod]
     public void AppliesOnlyBoundedCommandsAfterTransportDelegateAccepts()
     {
         var received = new List<CompanionGameControl.Update>();

@@ -8,11 +8,14 @@ namespace HapticBridge.UI.Views;
 
 public partial class MainWindow
 {
-    private async Task ShowLab(Window owner, SpatialProfile profile)
+    private async Task ShowLab(Window owner, SpatialProfile profile) =>
+        await CreateSpatialLab(profile).ShowDialog(owner);
+
+    internal Window CreateSpatialLab(SpatialProfile profile)
     {
-        var window = new Window { Width = 540, Height = 490, MinWidth = 340, MinHeight = 320, Title = "Spatial lab", WindowStartupLocation = WindowStartupLocation.CenterOwner };
+        var window = new Window { Width = 600, Height = 740, MinWidth = 340, MinHeight = 320, Title = "Spatial lab", WindowStartupLocation = WindowStartupLocation.CenterOwner };
         var hz = new Slider { Minimum = 0, Maximum = 3, Value = Math.Log10(90d / 20), };
-        double SourceHz() => Math.Round(20 * Math.Pow(1000, hz.Value));
+        double SourceHz() => Math.Round(20 * Math.Pow(10, hz.Value));
         var level = new Slider { Minimum = 0, Maximum = 50, Value = 15 };
         var sweep = new CheckBox { Content = "Sweep source frequency (20 Hz–20 kHz)" };
         var second = new CheckBox { Content = "Add simultaneous right source" };
@@ -25,15 +28,20 @@ public partial class MainWindow
         var motion = new Button { Content = "Run motion" };
         var wav = new Button { Content = "Load stereo WAV" };
         var cue = new Button { Content = "Replay cue" };
+        var repeat = new Button { Content="Repeat last input", IsEnabled=false };
+        short[]? lastInput=null; double? lastProjection=null;
         var pan = new Slider { Minimum = -1, Maximum = 1, Value = 0 };
         var left = new ProgressBar { Maximum = 16000, Height = 10 };
         var right = new ProgressBar { Maximum = 16000, Height = 10 };
         var meters = new TextBlock { Text = "Rendered PCM peaks · left / right" };
+        var inputLeft=new ProgressBar { Maximum=32768,Height=8 };
+        var inputRight=new ProgressBar { Maximum=32768,Height=8 };
+        var inputMeters=new TextBlock { Text="Input PCM peaks · left / right" };
         var cancel = new Button { Content = "Stop" };
         CancellationTokenSource? stop = null;
         window.Closed += (_, _) => stop?.Cancel();
         cancel.Click += (_, _) => stop?.Cancel();
-        async Task Run(bool import, bool replay = false)
+        async Task Run(bool import, bool replay = false, bool repeatInput=false)
         {
             if (stop != null) return;
             using var session = new CancellationTokenSource();
@@ -50,7 +58,12 @@ public partial class MainWindow
                 var p = selected with { Strength = level.Value / 100 };
                 short[] data;
                 double? projection = replay ? pan.Value : null;
-                if (replay) data = new short[48000 * 6];
+                if(repeatInput)
+                {
+                    data=lastInput??throw new InvalidOperationException("Run or import an input first.");
+                    projection=lastProjection;
+                }
+                else if (replay) data = new short[48000 * 6];
                 else if (import)
                 {
                     var file = (await window.StorageProvider.OpenFilePickerAsync(new() { Title = "PCM16 48 kHz stereo WAV" })).FirstOrDefault()?.TryGetLocalPath();
@@ -58,12 +71,17 @@ public partial class MainWindow
                     data = await Task.Run(() => DiagnosticLab.Wave(file));
                 }
                 else data = DiagnosticLab.Motion(sweep.IsChecked == true ? 0 : SourceHz(), second.IsChecked == true, fullSweep: true);
+                lastInput=data;lastProjection=projection;repeat.IsEnabled=true;
                 var result = await Task.Run(() => DiagnosticLab.Render(p, data, projection, session.Token));
                 session.Token.ThrowIfCancellationRequested();
                 int cursor = 0;
                 void Display(int end, string caption)
                 {
+                    end=Math.Min(data.Length,Math.Max(0,end))&~1;
                     int from = Math.Min(cursor, end);
+                    var sourcePeaks=DiagnosticLab.Peaks(data.AsSpan(from,end-from));
+                    inputLeft.Value=sourcePeaks.Left;inputRight.Value=sourcePeaks.Right;
+                    inputMeters.Text=$"Input PCM · L {sourcePeaks.Left} / R {sourcePeaks.Right}";
                     var peaks = DiagnosticLab.Peaks(result.Output.AsSpan(from, end - from));
                     cursor = end;
                     left.Value = peaks.Left;
@@ -99,11 +117,12 @@ public partial class MainWindow
             }
             catch (OperationCanceledException) { status.Text = "Stopped"; }
             catch (Exception e) { status.Text = e.Message; }
-            finally { stop = null; }
+            finally { stop = null; inputLeft.Value=inputRight.Value=left.Value=right.Value=0; }
         }
         motion.Click += async (_, _) => await Run(false);
         cue.Click += async (_, _) => await Run(false, true);
         wav.Click += async (_, _) => await Run(true);
+        repeat.Click += async (_,_)=>await Run(false,repeatInput:true);
         window.Content = new ScrollViewer
         {
             Content = new StackPanel
@@ -113,9 +132,9 @@ public partial class MainWindow
                 Children ={
             label,hz,level,sweep,second,new TextBlock{Text="Renderer comparison"},renderer,output,
             new TextBlock{Text="Cue projection · left to right (v2 cue route)"},pan,
-            new WrapPanel{Children={motion,wav,cue,cancel}},meters,new TextBlock{Text="Left grip (PCM)"},left,new TextBlock{Text="Right grip (PCM)"},right,status}
+            new WrapPanel{Children={motion,wav,cue,repeat,cancel}},inputMeters,inputLeft,inputRight,meters,new TextBlock{Text="Left grip (PCM)"},left,new TextBlock{Text="Right grip (PCM)"},right,status}
             }
         };
-        await window.ShowDialog(owner);
+        return window;
     }
 }

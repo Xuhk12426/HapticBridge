@@ -28,6 +28,8 @@ public partial class MainWindow
     private Game? detectedGame;
     private Task? localOutput, followLog;
     private string libraryStatus = "Scanning…";
+    private readonly HashSet<(string Id,string Build)> invalidatedBuilds = [];
+    private long nextBuildCheck;
     private bool libraryReady, libraryRefreshing;
     private Action? refreshGames;
     private sealed record Preference(bool Enabled, bool Local, bool Collect, string? Log, double? Strength, bool LegacySpatial = false, EventAdapter? Adapter = null);
@@ -68,6 +70,7 @@ public partial class MainWindow
                 if (!library.Any(x => x.Id == g.Id || x.Launch != null && x.Launch == g.Launch)) library.Add(g);
             // A new install identity requires explicit authorization again.
             grants = [.. grants.Where(x => library.Any(g => g.Id == x.Game.Id && g.Build == x.Game.Build))];
+            invalidatedBuilds.RemoveWhere(key=>!library.Any(g=>g.Id==key.Id && g.Build==key.Build));
             libraryReady = true;
             libraryStatus = recoveryWarnings.Length == 0 ? "Ready" :
                 $"Ready · {recoveryWarnings.Length} game profile recovery issue(s) need attention.";
@@ -94,10 +97,24 @@ public partial class MainWindow
                 playGate.Observe(!libraryReady || libraryRefreshing || activeGameCount != 0 || remote);
                 if (watch.ActiveGameCount > 1) libraryStatus = "Multiple registered games active; using Desktop preferences.";
                 else if (libraryStatus.StartsWith("Multiple registered games", StringComparison.Ordinal)) libraryStatus = "Ready";
+                if (running!=null && activeId==running.Id && Environment.TickCount64>=nextBuildCheck &&
+                    !invalidatedBuilds.Contains((running.Id,running.Build)))
+                {
+                    nextBuildCheck=Environment.TickCount64+30000;
+                    try {await Task.Run(running.RequireCurrentBuild);}
+                    catch(Exception e) when(e is IOException or InvalidDataException or UnauthorizedAccessException or JsonException)
+                    {
+                        invalidatedBuilds.Add((running.Id,running.Build));
+                        grants=[..grants.Where(x=>x.Game.Id!=running.Id)];
+                        await Activate(Game.Desktop);
+                        libraryStatus="Game installation changed. Previous profile disabled; close the game, refresh and validate again.";
+                    }
+                }
                 if (last != running || detectedPid != watch.SelectedPid)
                 {
                     detectedPid = watch.SelectedPid; detectedGame = last = running;
-                    if (running != null && Pref(running).Enabled) await Activate(running);
+                    if (running != null && Pref(running).Enabled && !invalidatedBuilds.Contains((running.Id,running.Build)))
+                    { await Activate(running); nextBuildCheck=Environment.TickCount64+30000; }
                     else if (activeId != null && activeId != "desktop") await Activate(Game.Desktop);
                 }
             }
@@ -130,6 +147,7 @@ public partial class MainWindow
         {
             if (gamesStop.IsCancellationRequested) return;
             var pref = Pref(g);
+            if(invalidatedBuilds.Contains((g.Id,g.Build)))throw new InvalidDataException("Game build no longer compatible. Refresh the library.");
             // Never collect an idle desktop mix on behalf of a game that is not running.
             if (g != Game.Desktop && detectedGame != g) return;
             bool restart = WirelessPanel.NextSpatial != null || pref.Enabled && !pref.Local;
@@ -191,7 +209,10 @@ public partial class MainWindow
         });
     }
 
-    private async void OpenGames(object? sender, RoutedEventArgs args)
+    private async void OpenGames(object? sender, RoutedEventArgs args) =>
+        await CreateGameLibraryDialog().ShowDialog(this);
+
+    internal Window CreateGameLibraryDialog()
     {
         var dialog = new Window
         {
@@ -229,14 +250,29 @@ public partial class MainWindow
         };
         string? logPath = null;
         var main = new WrapPanel(); var advanced = new WrapPanel();
+        var selectionActions = new List<Button>();
+        var executing = new HashSet<Button>();
+        void SyncSelection()
+        {
+            foreach(var button in selectionActions)
+                button.IsEnabled=!executing.Contains(button) && list.SelectedItem is Game game &&
+                    (button.Content as string switch
+                    {
+                        "Play" or "Set Up / Optimize Haptics" or "Allow phone launch and control" => game!=Game.Desktop,
+                        "Forget manual entry" => game.Id.StartsWith("local-",StringComparison.Ordinal),
+                        _ => true
+                    });
+        }
         void Refresh()
         {
             var filtered = library.Where(g => g.Title.Contains(search.Text ?? "", StringComparison.OrdinalIgnoreCase)).ToList();
             list.ItemsSource = filtered;
+            list.Height=Math.Clamp(filtered.Count*39,42,165);
             searchStatus.Text = filtered.Count == 0 ? "No matching games. Clear search or add a local game." :
                 $"{filtered.Count} of {library.Count} entries";
             if (filtered.Count == 0) { title.Text = "Select a game"; status.Text = ""; }
             list.SelectedItem = filtered.FirstOrDefault(g => g.Id == selectedGame.Id) ?? filtered.FirstOrDefault();
+            SyncSelection();
         }
         refreshGames = Refresh;
         search.TextChanged += (_, _) => Refresh();
@@ -263,7 +299,7 @@ public partial class MainWindow
             }
             catch (Exception e) { status.Text = e.Message; }
         }
-        list.SelectionChanged += (_, _) => { if (list.SelectedItem is Game g) Select(g); };
+        list.SelectionChanged += (_, _) => { if (list.SelectedItem is Game g) Select(g); SyncSelection(); };
         strength.ValueChanged += (_, _) => level.Text = $"Strength  ·  {strength.Value:F0}%";
         level.Text = "Strength  ·  35%";
         inherit.IsCheckedChanged += (_, _) => strength.IsEnabled = inherit.IsChecked != true;
@@ -275,12 +311,13 @@ public partial class MainWindow
                 var game = list.SelectedItem as Game;
                 if (game == null && !global) return;
                 game ??= Game.Desktop;
-                button.IsEnabled = false;
+                executing.Add(button); button.IsEnabled = false;
                 try { await action(game); }
                 catch (OperationCanceledException) { status.Text = "Stopped. Previous profile retained."; }
                 catch (Exception e) { status.Text = e.Message; }
-                finally { button.IsEnabled = true; }
+                finally { executing.Remove(button); if(global)button.IsEnabled=true;else SyncSelection(); }
             };
+            if(!global)selectionActions.Add(button);
             row.Children.Add(button);
         }
         async Task<string?> Pick(string prompt) => (await dialog.StorageProvider.OpenFilePickerAsync(new() { Title = prompt })).FirstOrDefault()?.TryGetLocalPath();
@@ -300,6 +337,58 @@ public partial class MainWindow
             SavePrefs(g);
             await Activate(g); status.Text = g == Game.Desktop || g == detectedGame ? "Preferences applied" : "Saved. Applies when the game starts.";
         });
+        var profilerVariant = new ComboBox { ItemsSource = new[] {"CPU runtime","Vulkan runtime (experimental)"}, SelectedIndex=0 };
+        var packageStatus = Label();
+        void RefreshPackage() => packageStatus.Text = File.Exists(Path.Combine(SpatialRoot,"profiler",LocalWorker.Model)) &&
+            File.Exists(Path.Combine(SpatialRoot,"profiler","llama-server.exe"))
+            ? "Optional local profiler files are present. Integrity is checked before each setup."
+            : "Optional profiler not installed. Normal play and saved profiles do not need it.";
+        RefreshPackage();
+        var packageActions = new WrapPanel();
+        async Task Package(bool removePackage)
+        {
+            if (playGate.Busy || playGate.Profiling || WirelessPanel.RemoteActive || activeGameCount!=0)
+                throw new InvalidOperationException("Close games and finish other jobs first.");
+            if (!OperatingSystem.IsWindows()) throw new PlatformNotSupportedException("Optional profiler installation requires Windows.");
+            string script=Path.Combine(AppContext.BaseDirectory,"Tools","Install-SpatialProfiler.ps1");
+            if(!File.Exists(script))throw new IOException("Optional setup script missing from this build.");
+            bool vulkan=profilerVariant.SelectedIndex==1;
+            // Only the bundled, pinned installer may run. No elevated shell,
+            // arbitrary model-provided command or execution-policy bypass.
+            await playGate.Profile(async token=>
+            {
+                var start=new ProcessStartInfo(Path.Combine(Environment.SystemDirectory,"WindowsPowerShell","v1.0","powershell.exe"))
+                {UseShellExecute=false,CreateNoWindow=true,RedirectStandardOutput=true,RedirectStandardError=true};
+                foreach(string arg in new[]{"-NoProfile","-NonInteractive","-File",script})start.ArgumentList.Add(arg);
+                if(removePackage)start.ArgumentList.Add("-Remove");
+                else if(vulkan) start.ArgumentList.Add("-Vulkan");
+                using var process=Process.Start(start)??throw new IOException("Could not launch optional setup.");
+                async Task ReadProgress(StreamReader reader)
+                {
+                    while(await reader.ReadLineAsync() is { } line)
+                    {
+                        var message=line.Length>500?line[..500]:line;
+                        Dispatcher.UIThread.Post(()=>status.Text=message);
+                    }
+                }
+                var stdout=ReadProgress(process.StandardOutput); var stderr=ReadProgress(process.StandardError);
+                try {await process.WaitForExitAsync(token);}
+                catch(OperationCanceledException)
+                {
+                    if(!process.HasExited)process.Kill(true);
+                    await process.WaitForExitAsync().WaitAsync(TimeSpan.FromSeconds(15));
+                    throw;
+                }
+                finally {await Task.WhenAll(stdout,stderr).WaitAsync(TimeSpan.FromSeconds(15));}
+                if(process.ExitCode!=0)throw new IOException($"Optional profiler setup failed (exit {process.ExitCode}). Existing profiles retained. Check setup output and retry.");
+            });
+            RefreshPackage();
+            status.Text=removePackage?"Optional profiler removed; saved profiles retained.":"Optional profiler installed. No model was started.";
+        }
+        ButtonFor(packageActions,"Install / repair profiler",_=>Package(false),global:true);
+        var allowRemovePackage = new CheckBox {Content="Allow removing optional runtime and model weights"};
+        ButtonFor(packageActions,"Remove profiler",_=>allowRemovePackage.IsChecked==true?Package(true):
+            throw new InvalidOperationException("Enable optional package removal first."),global:true);
         ButtonFor(main, "Set Up / Optimize Haptics", async g =>
         {
             if (g == Game.Desktop) throw new InvalidOperationException("Select a game first.");
@@ -348,6 +437,7 @@ public partial class MainWindow
             var old = profiles.Load(g.Id, true) ?? throw new IOException("No backup");
             if (old.Build != null && old.Build != g.Build) throw new InvalidDataException("Backup is for another build");
             profiles.Save(g.Id, old); Select(g); if (activeId == g.Id) await Activate(g);
+            status.Text = "Previous profile restored. Incompatible learned knowledge/checkpoints will not be reused.";
         });
         ButtonFor(advanced, "Clear observations", async g =>
         {
@@ -403,12 +493,13 @@ public partial class MainWindow
             if (playGate.Profiling) throw new InvalidOperationException("Finish or cancel profiling first.");
             if (await Pick("Import compatible JSON") is not string path) return;
             if (playGate.Profiling) throw new InvalidOperationException("Finish or cancel profiling first.");
-            if (new FileInfo(path).Length > 8192) throw new InvalidDataException("Profile too large");
-            var p = SpatialProfile.Parse(await File.ReadAllTextAsync(path));
+            var p = SpatialProfile.Parse(System.Text.Encoding.UTF8.GetString(await Task.Run(()=>Files.ReadBounded(path,8192))));
             if (p.GameId != g.Id || p.Build != g.Build) throw new InvalidDataException("Wrong game or build.");
             await Task.Run(g.RequireCurrentBuild);
             status.Text = Validation.Check(p, p.Version == 1 ? SpatialProfile.Default : SpatialProfile.Universal);
             profiles.Save(g.Id, p);
+            Select(g);
+            if (activeId == g.Id) await Activate(g);
             if (p.Graph?.Routes.Any(r => r.EventProvenance != null) == true)
                 status.Text += " · Event-specific routes require their matching authorized log; stereo fallback remains available.";
         });
@@ -423,10 +514,14 @@ public partial class MainWindow
         {
             Spacing = 8,
             Children ={Label("Select a game to customize its haptics. Desktop/controller-only works without setup."),
-            search,searchStatus,list,title,status,main,Label("Playback mode"),mode,level,strength,inherit,
+            search,searchStatus,list,title,status,main,
+            Label("Playback mode"),mode,level,strength,inherit,
             Label("Apply saves mode and strength. Detected games use process audio on Windows build 20348+. Desktop and earlier systems use the full physical mix. Switching restarts wireless. Local output is for non-native games only."),
+            new Expander{Header="Optional local AI setup",HorizontalAlignment=HorizontalAlignment.Stretch,
+                Content=new StackPanel{Spacing=6,Children={packageStatus,Label("Installation can download approximately 2.7 GB of model weights and requires 10 GiB free. GPU performance is not yet qualified."),profilerVariant,packageActions,allowRemovePackage}}},
+            runtime,
             new Expander{Header="Advanced · integration, privacy and diagnostics",HorizontalAlignment=HorizontalAlignment.Stretch,
-                Content=new StackPanel{Spacing=8,Children={collect,picker,Label("Optional developer event feed. The game must explicitly export events; middleware detection alone does not provide access."),logFormat,log,remove,Label("Only modify compatible offline private worlds. Avoid protected competitive multiplayer. No anti-cheat or ban-risk guarantees."),advanced}}},runtime}
+                Content=new StackPanel{Spacing=8,Children={collect,picker,Label("Optional developer event feed. The game must explicitly export events; middleware detection alone does not provide access."),logFormat,log,remove,Label("Only modify compatible offline private worlds. Avoid protected competitive multiplayer. No anti-cheat or ban-risk guarantees."),advanced}}}}
         };
         dialog.Content = new ScrollViewer { Content = controls, Padding = new Thickness(20) };
         var timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(500) };
@@ -436,6 +531,7 @@ public partial class MainWindow
         timer.Tick += (_, _) => runtime.Text = localOutput?.Exception?.GetBaseException().Message ?? followLog?.Exception?.GetBaseException().Message ??
             $"{libraryStatus} · {(playGate.Profiling ? "Profiling in progress" : playGate.Busy ? "Profiling paused" : "Offline profiling available")} · {WirelessPanel.Samples?.Dropped ?? 0} observations dropped" + TransportStatus();
         timer.Start(); Refresh();
-        try { await dialog.ShowDialog(this); } finally { timer.Stop(); refreshGames = null; }
+        dialog.Closed += (_,_)=>{timer.Stop();refreshGames=null;};
+        return dialog;
     }
 }

@@ -387,7 +387,7 @@ public final class WirelessReceiver implements AutoCloseable {
                 continue;
             }
             if (sequence == -9 && companion != null && companion.gameControlProtocolSupported()) {
-                companion.acceptGameCatalog(payload);
+                companion.acceptGameCatalog(payload,sent==1);
                 continue;
             }
             if (sequence == -7 && companion != null && companion.eventProtocol) {

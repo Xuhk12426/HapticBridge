@@ -26,6 +26,12 @@ static class BoundaryTests
             foreach (var name in names) File.WriteAllText(Path.Combine(package, name), "inert fixture");
             var digest = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData("inert fixture"u8));
             Files.Save(Path.Combine(package, "engine.json"), names.ToDictionary(name => name, _ => digest));
+            using(var lease=LocalWorker.AcquirePackageLease(package))
+            {
+                try {using var concurrent=LocalWorker.AcquirePackageLease(package);throw new Exception("concurrent package access");}
+                catch(IOException){}
+            }
+            using(var recovered=LocalWorker.AcquirePackageLease(package)){}
             await LocalWorker.VerifyEngine(package, default);
             async Task RejectPackage()
             {

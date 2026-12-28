@@ -912,7 +912,8 @@ public sealed class WirelessHapticServer : IAsyncDisposable
             BinaryPrimitives.WriteInt64BigEndian(readiness, -2);
             bool? ready = null;
             string? reportedError = null;
-            long lastHaptic = -100;
+            long lastHaptic = -100, nextCatalog=0;
+            byte[]? previousCatalog=null;
             BinaryPrimitives.WriteInt64BigEndian(idle, -1);
             while (!session.IsCancellationRequested)
             {
@@ -966,6 +967,18 @@ public sealed class WirelessHapticServer : IAsyncDisposable
                 }
                 while (associationResponses.Reader.TryRead(out byte[]? associationFrame))
                     await WriteAsync(associationFrame).ConfigureAwait(false);
+                // The authenticated session can outlive host permission or
+                // profile changes. Refresh only on change, at a bounded rate.
+                if(gameControl && clock.ElapsedMilliseconds>=nextCatalog)
+                {
+                    nextCatalog=clock.ElapsedMilliseconds+1000;
+                    var catalog=CompanionGameControl.CatalogFrame(device);
+                    if(previousCatalog==null || !catalog.AsSpan().SequenceEqual(previousCatalog))
+                    {
+                        await WriteAsync(catalog).ConfigureAwait(false);
+                        previousCatalog=catalog;
+                    }
+                }
                 bool? current = _companionReady?.Invoke();
                 if (controllerDiagnostics && current.HasValue)
                 {

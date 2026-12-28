@@ -20,6 +20,7 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <None Include="../../tools/Install-SpatialProfiler.ps1" Link="Tools/Install-SpatialProfiler.ps1" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <AvaloniaResource Include="Assets\RazerDualSenseInstaller.ico" />
     <AvaloniaResource Include="Assets\RazerDualSenseInstaller.png" />
     <AvaloniaResource Include="Assets\DualSense.svg" />

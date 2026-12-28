@@ -91,7 +91,10 @@ public final class WirelessInterop {
                         if (reports.gameCatalog().size()!=1 || !reports.gameCatalog().get(0).id.equals("steam-42") ||
                                 !reports.requestGameControl("steam-42",45,true))
                             throw new AssertionError("Catalog or game control negotiation failed.");
-                        Thread.sleep(60);
+                        long revokeDeadline = System.nanoTime()+4_000_000_000L;
+                        while(!reports.gameCatalog().isEmpty() && System.nanoTime()<revokeDeadline)Thread.sleep(10);
+                        if(!reports.gameCatalog().isEmpty() || reports.requestGameControl("steam-42",45,true))
+                            throw new AssertionError("Windows revocation did not refresh the live catalog.");
                     }
                     AssociationTransfer.Transfer transfer = new AssociationTransfer.Transfer(uuid, apolloPin, args[2]);
                     receiver.requestAssociation(transfer);

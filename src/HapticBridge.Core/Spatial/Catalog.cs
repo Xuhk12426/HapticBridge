@@ -8,25 +8,50 @@ public static class Files
 {
     public static void Save<T>(string path, T value)
     {
-        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-        PlainDirectory(Path.GetDirectoryName(path)!);
+        EnsureDirectory(Path.GetDirectoryName(Path.GetFullPath(path))!);
+        var destination=new FileInfo(path);
+        if(destination.LinkTarget!=null || (destination.Exists&&(destination.Attributes&FileAttributes.ReparsePoint)!=0))
+            throw new IOException("Linked workspace destination.");
         string temp = path + "." + Guid.NewGuid().ToString("N") + ".pending";
+        bool ownsTemp=false;
         try
         {
             using (var f = new FileStream(temp, FileMode.CreateNew, FileAccess.Write, FileShare.None))
             {
+                ownsTemp=true;
                 JsonSerializer.Serialize(f, value, SpatialProfile.Options);
                 f.Flush(true);
             }
             File.Move(temp, path, true);
         }
-        finally { File.Delete(temp); }
+        finally { if(ownsTemp)File.Delete(temp); }
     }
     public static T? Load<T>(string path)
     {
         if (!File.Exists(path)) return default;
-        if (new FileInfo(path) is not { Length: <= 1048576, LinkTarget: null }) throw new InvalidDataException("Invalid workspace file");
-        return JsonSerializer.Deserialize<T>(File.ReadAllBytes(path), SpatialProfile.Options);
+        return JsonSerializer.Deserialize<T>(ReadBounded(path,1048576), SpatialProfile.Options);
+    }
+    public static byte[] ReadBounded(string path, int maximum)
+    {
+        PlainDirectory(Path.GetDirectoryName(Path.GetFullPath(path))!);
+        var info=new FileInfo(path);
+        if (maximum<1 || info.LinkTarget!=null || (info.Attributes & FileAttributes.ReparsePoint)!=0 ||
+            info.Length>maximum) throw new InvalidDataException("Invalid or oversized workspace file.");
+        using var stream=new FileStream(path,FileMode.Open,FileAccess.Read,FileShare.Read);
+        if(stream.Length>maximum)throw new InvalidDataException("Oversized workspace file.");
+        var data=new byte[checked((int)stream.Length)];
+        stream.ReadExactly(data);
+        if(stream.ReadByte()!=-1)throw new InvalidDataException("Workspace file changed while reading.");
+        return data;
+    }
+    public static string EnsureDirectory(string path)
+    {
+        var target=new DirectoryInfo(path);
+        for(var parent=target;parent!=null;parent=parent.Parent)
+            if(parent.Exists&&(parent.Attributes&FileAttributes.ReparsePoint)!=0)
+                throw new IOException("Linked workspace parent.");
+        Directory.CreateDirectory(target.FullName);
+        return PlainDirectory(target.FullName);
     }
     public static string PlainDirectory(string path)
     {

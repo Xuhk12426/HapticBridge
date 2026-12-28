@@ -14,6 +14,9 @@ internal static class GameBuildStamp
         Files.PlainDirectory(folder);
         using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
         void Add(string text) => hash.AppendData(Encoding.UTF8.GetBytes(text + "\0"));
+        // Changing the sampling scope intentionally invalidates older
+        // prototype fingerprints rather than pretending compatibility.
+        Add("hb-build-stamp-v2");
         Add(source);
         var options = new EnumerationOptions { RecurseSubdirectories = true, MaxRecursionDepth = 4,
             AttributesToSkip = FileAttributes.ReparsePoint, IgnoreInaccessible = true };
@@ -30,13 +33,16 @@ internal static class GameBuildStamp
             Add(length.ToString(System.Globalization.CultureInfo.InvariantCulture));
             Add(ticks.ToString(System.Globalization.CultureInfo.InvariantCulture));
             using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
-            int read = stream.ReadAtLeast(buffer, (int)Math.Min(stream.Length, buffer.Length), false);
-            hash.AppendData(buffer.AsSpan(0, read));
-            if (stream.Length > buffer.Length)
+            // Three bounded windows, with full content when the windows
+            // overlap. A same-length/same-timestamp middle edit will now
+            // invalidate a sample when it hits the midpoint window.
+            long[] offsets = [0, Math.Max(0,(stream.Length-buffer.Length)/2), Math.Max(0,stream.Length-buffer.Length)];
+            foreach (long offset in offsets.Distinct())
             {
-                stream.Position = Math.Max(buffer.Length, stream.Length - buffer.Length);
-                read = stream.ReadAtLeast(buffer, (int)Math.Min(stream.Length - stream.Position, buffer.Length), false);
-                hash.AppendData(buffer.AsSpan(0, read));
+                Add(offset.ToString(System.Globalization.CultureInfo.InvariantCulture));
+                stream.Position=offset;
+                int read=stream.ReadAtLeast(buffer,(int)Math.Min(stream.Length-offset,buffer.Length),false);
+                hash.AppendData(buffer.AsSpan(0,read));
             }
             f.Refresh();
             if (!f.Exists || length != f.Length || ticks != f.LastWriteTimeUtc.Ticks)
@@ -50,7 +56,7 @@ internal static class GameBuildStamp
     {
         var name = Path.GetFileName(path);
         var ext = Path.GetExtension(name).ToLowerInvariant();
-        return ext is ".exe" or ".bank" or ".bnk" or ".wem" ||
+        return ext is ".exe" or ".bank" or ".bnk" or ".wem" or ".wav" or ".ogg" ||
             (ext is ".dll" or ".so" or ".dylib" && new[]{"fmod", "wwise", "aksoundengine", "openal", "steamaudio"}
                 .Any(prefix => name.Contains(prefix, StringComparison.OrdinalIgnoreCase)));
     }

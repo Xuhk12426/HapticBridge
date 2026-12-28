@@ -79,7 +79,7 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
                 if (tag != null) assets[tag] = assets.GetValueOrDefault(tag) + 1;
             }
         }
-        return new { game.Id, game.Build, assets, access = "Inventory hints are not runtime capabilities. Stereo fallback or explicitly configured private Luanti V1/V2 event log only; no FMOD/Wwise event acquisition or bank decoding." };
+        return new { game.Id, game.Build, assets, access = "Inventory hints are not runtime capabilities. Stereo fallback, private Luanti V1/V2 log, or explicitly configured authorized Generic/FmodStudio/Wwise JSONL developer export. Library presence is not runtime acquisition; no proprietary bank decoding." };
     }
 
     private static object Choice(params string[] values) => new { type = "string", @enum = values };
@@ -91,15 +91,42 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
     // activation must never publish knowledge for a different active profile.
     private static void FinishPending(Game game, ProfileStore store, Observations cache, string journal, string knowledge, string checkpoint)
     {
-        var pending = Files.Load<PendingProfileCommit>(journal);
-        if (pending == null) return;
-        if (pending.Build == game.Build && pending.Decision.Build == game.Build &&
-            pending.Decision.Candidate.GameId == game.Id && pending.Decision.Candidate.Build == game.Build &&
-            ProfileStore.Fingerprint(store.Load(game.Id)) == ProfileStore.Fingerprint(pending.Decision.Candidate))
+        PendingProfileCommit? pending;
+        try
         {
-            Files.Save(knowledge, pending.Decision);
-            cache.ClearProcessed(pending.Receipts);
-            File.Delete(checkpoint);
+            pending = Files.Load<PendingProfileCommit>(journal);
+            if (pending == null) return;
+            var decision = pending.Decision;
+            static bool Digest(string? value) => value != null && System.Text.RegularExpressions.Regex.IsMatch(value, @"\A[0-9A-F]{64}\z");
+            if (decision?.Candidate == null || pending.Build == null || decision.Build != pending.Build ||
+                decision.StartingProfile != pending.StartingProfile || !Digest(pending.StartingProfile) ||
+                decision.Feedback is not {Length:<=8192} || decision.Revisions is < 0 or > 8 ||
+                pending.Receipts is null || pending.Receipts.Count > 8 ||
+                pending.Receipts.Any(r => r.Key.Length > 128 || !Digest(r.Value)) ||
+                (decision.Signatures is { } keys && (keys.Length > 64 || keys.Any(k => k == null || k.Length > 48))))
+                throw new InvalidDataException("Malformed profile transaction");
+            decision.Candidate.Validate();
+        }
+        catch (Exception error) when (error is JsonException or InvalidDataException or ArgumentException or OverflowException)
+        {
+            // Preserve the damaged transaction for manual diagnosis, but do
+            // not let it silently authorize deletion or block future setup.
+            string invalid = journal + ".invalid";
+            Files.PlainDirectory(Path.GetDirectoryName(journal)!);
+            if (File.Exists(journal) && !File.Exists(invalid) &&
+                new FileInfo(journal).LinkTarget == null && new FileInfo(invalid).LinkTarget == null)
+                File.Move(journal, invalid);
+            throw new InvalidDataException("Invalid pending profile transaction. Observations and active profile retained. Retry after recovery.", error);
+        }
+        if (pending.Build == game.Build && pending.Decision.Build == game.Build &&
+            pending.Decision.Candidate.GameId == game.Id && pending.Decision.Candidate.Build == game.Build)
+        {
+            store.WithCurrent(game.Id, ProfileStore.Fingerprint(pending.Decision.Candidate), () =>
+            {
+                Files.Save(knowledge, pending.Decision);
+                cache.ClearProcessed(pending.Receipts);
+                File.Delete(checkpoint);
+            });
         }
         // If activation never happened or the profile was rolled back, keep
         // observations and checkpoint available; do not resurrect stale learning.
@@ -128,7 +155,9 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
         string knowledge = Path.Combine(root, game.Id + ".knowledge");
         string journal = Path.Combine(root, game.Id + ".commit");
         await using var cache = new Observations(Path.Combine(root, "cache"), game);
-        FinishPending(game, store, cache, journal, knowledge, file);
+        try { FinishPending(game, store, cache, journal, knowledge, file); }
+        catch (InvalidDataException error) when (!File.Exists(journal))
+        { progress(error.Message); }
         var original = store.Load(game.Id);
         var startingProfile = ProfileStore.Fingerprint(original);
         var active = original?.Version == 2 && original.Build == game.Build ? original : SpatialProfile.Universal with { Strength = original?.Strength ?? .35 };
@@ -141,7 +170,7 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
                 if (decision != null)
                 {
                     decision.Candidate.Validate();
-                    if (decision.Feedback == null || decision.Candidate.GameId != game.Id || decision.Candidate.Build != game.Build ||
+                    if (decision.Feedback is not {Length:<=8192} || decision.Revisions is <0 or >8 || decision.Candidate.GameId != game.Id || decision.Candidate.Build != game.Build ||
                         (decision.Signatures is { } keys && (keys.Length > 64 ||
                             keys.Any(s => s == null || s.Length > 48 || !System.Text.RegularExpressions.Regex.IsMatch(s, @"\A[0-9A-F-]+\z"))))) return null;
                 }
@@ -207,9 +236,9 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
                 if (system.Length + state.Length + instruction.Length > 30000)
                     throw new InvalidDataException("Context exhausted. Resume the checkpoint.");
                 string text = await worker.Ask(system, state + "\n" + instruction, schema, stop);
-                if (text.Length > 4096) throw new InvalidDataException("Tool call too large");
                 try
                 {
+                    if (text is not { Length: >0 and <=4096 }) throw new JsonException("Tool call exceeds limit");
                     var result = JsonSerializer.Deserialize<JsonElement>(text, SpatialProfile.Options);
                     if (ProfilingSdk.Accepts(definition, result)) return result;
                 }
@@ -265,6 +294,8 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
         Keep("baseline", Compact(ProfileLab.Replay(active)));
         string feedback = resume?.Build == game.Build ? resume.Feedback : "";
         var attempts = new HashSet<string>();
+        var evaluated = new HashSet<string> { ProfileStore.Fingerprint(candidate) };
+        var investigations = new HashSet<string>();
         int edits = 0, lookups = 0;
         for (int step = 0; step < StepBudget && edits < EditBudget; step++)
         {
@@ -297,6 +328,15 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
                 string target = call.GetProperty(selectedTool == "reference" ? "topic" : "target").GetString()!;
                 string key = (selectedTool == "reference" ? "skill:" : "tool:") + target;
                 stop.ThrowIfCancellationRequested();
+                // Revisit compare only after the candidate changes. Identical
+                // requests still consume the global bounded lookup/step budget.
+                string revision = target == "compare" ? key + ProfileStore.Fingerprint(candidate) : key;
+                if (!investigations.Add(revision))
+                {
+                    feedback = "Repeated investigation " + target + "; evidence is unchanged. Choose a different tool or meaningful edit.";
+                    progress(feedback);
+                    continue;
+                }
                 if (!evidence.ContainsKey(key) || target == "compare")
                     Keep(key, selectedTool == "reference" ? Skill(target) : InspectTool(target));
                 progress("Retrieved " + target);
@@ -306,7 +346,10 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
             edits++;
             try
             {
-                if (!attempts.Add(call.GetRawText())) throw new InvalidDataException("Repeated edit. Change source or threshold.");
+                string canonical = Compact(call.EnumerateObject().OrderBy(x=>x.Name,StringComparer.Ordinal)
+                    .ToDictionary(x=>x.Name,x=>x.Value));
+                string operationKey = ProfileStore.Fingerprint(candidate) + canonical;
+                if (!attempts.Add(operationKey)) throw new InvalidDataException("Repeated edit. Change source or threshold.");
                 JsonElement Required(string key) => call.TryGetProperty(key, out var value)
                     ? value : throw new InvalidDataException("Missing required field: " + key);
                 double Read(string key)
@@ -395,6 +438,7 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
                 var edited = candidate with { Graph = graph with { Routes = routes.ToArray() }, Voices = voices, Build = game.Build, GameId = game.Id };
                 edited.Validate();
                 if (Compact(edited.Graph) == Compact(candidate.Graph) && Compact(edited.Voices) == Compact(candidate.Voices)) throw new InvalidDataException("Graph unchanged");
+                if (!evaluated.Add(ProfileStore.Fingerprint(edited))) throw new InvalidDataException("Candidate already evaluated; choose a new configuration.");
                 progress("Replay " + call.GetRawText());
                 feedback = Validation.Check(edited, active);
                 var before = ProfilingSdk.Replay(active, samples.Values);
@@ -433,7 +477,8 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
             {
                 feedback = "Rejected " + call.GetRawText() + " " + e.Message;
                 progress(feedback);
-                Files.Save(file, new Decision(game.Build, candidate, "Rejected edit. " + e.Message, edits, StartingProfile: startingProfile));
+                Files.Save(file, new Decision(game.Build, candidate, "Rejected edit. " + e.Message, edits,
+                    samples.Values.Select(s => s.Key).Concat(prior?.Signatures ?? []).Distinct().Take(64).ToArray(), startingProfile));
             }
         }
         throw new InvalidDataException("Edit budget exhausted. Previous profile retained.");

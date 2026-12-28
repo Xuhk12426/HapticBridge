@@ -27,6 +27,7 @@ public final class RemoteGameHaptics {
     public static boolean launch(String gameId) {
         return ready() && StreamingService.controllerReports.requestGameControl(gameId, 0, false, true);
     }
+    public static boolean truncated() { return StreamingService.controllerReports.gameCatalogTruncated(); }
     public static java.util.List<Entry> catalog() {
         java.util.ArrayList<Entry> result=new java.util.ArrayList<>();
         for (ControllerReports.GameEntry entry : StreamingService.controllerReports.gameCatalog()) result.add(new Entry(entry));

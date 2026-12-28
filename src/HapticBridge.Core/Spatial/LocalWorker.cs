@@ -22,6 +22,7 @@ public sealed class LocalWorker : IProfilerWorker
     private readonly HttpClient client = new(new HttpClientHandler { UseProxy = false, AllowAutoRedirect = false })
     { Timeout = TimeSpan.FromMinutes(5), MaxResponseContentBufferSize = 65536 };
     private Process? process;
+    private FileStream? packageLease;
     private Microsoft.Win32.SafeHandles.SafeFileHandle? job;
     private static int workers;
     public static bool Alive => Volatile.Read(ref workers) > 0;
@@ -49,6 +50,19 @@ public sealed class LocalWorker : IProfilerWorker
         if (hashes.Count != 0) throw new IOException("Missing engine file. Reinstall.");
     }
 
+    // Shared with the installer. Keep the lease outside the replaceable
+    // package directory and hold through verified process termination.
+    public static FileStream AcquirePackageLease(string directory)
+    {
+        var parent=Files.PlainDirectory(Path.GetDirectoryName(Path.GetFullPath(directory))!);
+        string path=Path.Combine(parent,".profiler.lock");
+        var info=new FileInfo(path);
+        if(info.LinkTarget!=null || (info.Exists&&(info.Attributes&FileAttributes.ReparsePoint)!=0))
+            throw new IOException("Linked package lock is not supported.");
+        try { return new FileStream(path,FileMode.OpenOrCreate,FileAccess.ReadWrite,FileShare.None); }
+        catch(IOException error){throw new IOException("Profiler package is in use or being changed. Wait for it to finish.",error);}
+    }
+
     [StructLayout(LayoutKind.Sequential)]
     private struct MemoryStatus
     {
@@ -73,6 +87,8 @@ public sealed class LocalWorker : IProfilerWorker
             throw new PlatformNotSupportedException("Real profiling is restricted to local 64-bit Windows. Run SpatialLab without arguments for deterministic fixtures.");
         if (!Directory.Exists(directory)) throw new IOException("Install the optional profiler with tools/Install-SpatialProfiler.ps1.");
         var root = Files.PlainDirectory(directory);
+        if(packageLease!=null)throw new InvalidOperationException("Worker already started.");
+        packageLease=AcquirePackageLease(root);
         string path = Path.Combine(root, Model);
         string exe = Path.Combine(root, "llama-server.exe");
         if (new FileInfo(path) is not { Length: 2740937888, LinkTarget: null } || !File.Exists(exe))
@@ -143,7 +159,8 @@ public sealed class LocalWorker : IProfilerWorker
     {
         client.Dispose();
         var running = Interlocked.Exchange(ref process, null);
-        if (running == null) return;
+        if (running == null) { Interlocked.Exchange(ref packageLease,null)?.Dispose(); return; }
+        var lease=Interlocked.Exchange(ref packageLease,null);
         job?.Dispose(); job = null;
         try
         {
@@ -163,12 +180,14 @@ public sealed class LocalWorker : IProfilerWorker
                     try { await running.WaitForExitAsync(); }
                     catch (Exception) { return; } // stay fail-closed if exit cannot be verified
                     running.Dispose();
+                    lease?.Dispose();
                     Interlocked.Decrement(ref workers);
                 });
                 throw new IOException("Profiling worker shutdown could not be verified. Controlled launch remains blocked until it exits.", error);
             }
         }
         running.Dispose();
+        lease?.Dispose();
         Interlocked.Decrement(ref workers);
     }
 }

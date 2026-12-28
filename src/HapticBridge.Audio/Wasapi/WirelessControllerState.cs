@@ -36,6 +36,7 @@ internal static class WirelessControllerReader
         long? staleSince = null;
         uint previousTime = 0;
         uint expectedSequence = 0;
+        long lastGameRevision=-1;
         using var deadline = CancellationTokenSource.CreateLinkedTokenSource(stop);
         var clock = Stopwatch.StartNew();
         try
@@ -108,7 +109,9 @@ internal static class WirelessControllerReader
                         throw new IOException("Wireless controller reports remained stale.");
                     if (snapshot is not null) metadata!(snapshot);
                     if (request is not null) associationRequest!(request);
-                    if (gameControl is not null) gameControlRequest!(gameControl);
+                    // A stale controller packet must not launch a game
+                    // later. Consume revision but do not apply its command.
+                    if(gameControl is not null)lastGameRevision=Math.Max(lastGameRevision,gameControl.Revision);
                     continue;
                 }
                 staleSince = null;
@@ -123,7 +126,11 @@ internal static class WirelessControllerReader
                 apply(state);
                 if (snapshot is not null) metadata!(snapshot);
                 if (request is not null) associationRequest!(request);
-                if (gameControl is not null) gameControlRequest!(gameControl);
+                if (gameControl is not null && gameControl.Revision>lastGameRevision)
+                {
+                    lastGameRevision=gameControl.Revision;
+                    gameControlRequest!(gameControl);
+                }
             }
         }
         catch (OperationCanceledException) when (!stop.IsCancellationRequested)

@@ -47,9 +47,13 @@ public static class CompanionGameControl
             content.WriteByte(checked((byte)status.Length)); content.WriteByte(entry.LaunchEnabled ? (byte)1 : (byte)0);
             content.Write(id); content.Write(title); content.Write(status); count++;
         }
+        bool truncated=source.Count>48 || bounded.Length>count;
         byte[] encoded = content.ToArray(); encoded[0] = count;
         byte[] frame = new byte[977];
         BinaryPrimitives.WriteInt64BigEndian(frame, -9);
+        // Special catalog records previously used a zero timestamp. Old
+        // protocol-8 clients ignore this field; newer clients expose truncation.
+        BinaryPrimitives.WriteInt64BigEndian(frame.AsSpan(8),truncated?1:0);
         BinaryPrimitives.WriteUInt16BigEndian(frame.AsSpan(16), checked((ushort)encoded.Length));
         encoded.CopyTo(frame, 18);
         return frame;

@@ -23,8 +23,7 @@ public sealed class Observations : IAsyncDisposable
         root = Path.GetFullPath(directory);
         limit = Math.Clamp(bytes, 0, 1_000_000_000);
         prefix = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(game.Id + "|" + game.Build))) + "-";
-        Directory.CreateDirectory(root);
-        Files.PlainDirectory(root);
+        Files.EnsureDirectory(root);
         lock (Gate)
             foreach (var part in new DirectoryInfo(root).EnumerateFiles("*.hbpart"))
                 if (part.LinkTarget==null && PartName.IsMatch(part.Name))
@@ -46,6 +45,15 @@ public sealed class Observations : IAsyncDisposable
         (e.Category is Sound.Impact or Sound.Engine && ProgramGraph.ValidId(e.Id) &&
             e.Provenance is "AuthorizedFeed.Generic" or "AuthorizedFeed.FmodStudio" or "AuthorizedFeed.Wwise");
     private static bool ValidKey(string? key) => key != null && System.Text.RegularExpressions.Regex.IsMatch(key, @"\A[0-9A-F-]{1,48}\z");
+    private static string Key(ReadOnlySpan<Feature> bands, Emitter? observed)
+    {
+        int best = Signature.Strongest(bands);
+        var key = Signature.Code(best, bands[best]).ToString(System.Globalization.CultureInfo.InvariantCulture);
+        if (observed is { } effect)
+            key += "-" + (int)effect.Category + "-" + (int)((effect.Pan!.Value + 1) * 4) + "-" +
+                Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(effect.Provenance + "|" + effect.Id)))[..16];
+        return key;
+    }
     private static bool ValidSample(Sample sample) => ValidKey(sample.Key) &&
         sample.Pcm is { Length:480 } && sample.Bands is { Length:4 } &&
         sample.Bands.All(f => f.Energy is >= 0 and <= 1 && f.Pan is >= -1 and <= 1 &&
@@ -53,7 +61,8 @@ public sealed class Observations : IAsyncDisposable
             Enum.IsDefined(f.Class)) &&
         (sample.Event == null || (sample.Event is { Version:1, Phase:Phase.Start, Instance:1, Milliseconds:0,
             Level:>0 and <=1, Confidence:>=0 and <=1, Pan:>=-1 and <=1, Position:null,Listener:null,Units:null,
-            ListenerYawRadians:null,ListenerPitchRadians:null } e && SupportedEvent(e)));
+            ListenerYawRadians:null,ListenerPitchRadians:null } e && SupportedEvent(e))) &&
+        sample.Key == Key(sample.Bands, sample.Event);
 
     // One short phase-preserving attack snapshot per second at most. Explicit consent required.
     public void Offer(ReadOnlySpan<Feature> bands, ReadOnlySpan<short> input, long now, ReadOnlySpan<Emitter> events = default)
@@ -76,10 +85,7 @@ public sealed class Observations : IAsyncDisposable
         }
         if (observed == null && f.Flux < .012) return;
         next = now + 1000;
-        var key = Signature.Code(best, f).ToString(System.Globalization.CultureInfo.InvariantCulture);
-        if (observed is { } effect)
-            key += "-" + (int)effect.Category + "-" + (int)((effect.Pan!.Value + 1) * 4) + "-" +
-                Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(effect.Provenance + "|" + effect.Id)))[..16];
+        var key = Key(bands, observed);
         if (!pending.Writer.TryWrite(new(key, bands.ToArray(), input.ToArray(), observed, Guid.NewGuid()))) Interlocked.Increment(ref dropped);
     }
     private async Task Write()
@@ -90,10 +96,16 @@ public sealed class Observations : IAsyncDisposable
                 string file = Path.Combine(root, prefix + item.Key + ".hbobs");
                 lock (Gate)
                 {
-                    if (File.Exists(file)) continue;
+                    if(!ValidSample(item)){Interlocked.Increment(ref dropped);continue;}
+                    Files.PlainDirectory(root);
+                    var existing = new FileInfo(file);
+                    if (existing.LinkTarget != null || (existing.Exists && (existing.Attributes & FileAttributes.ReparsePoint) != 0))
+                    { Interlocked.Increment(ref dropped); continue; }
+                    long priorBytes = existing.Exists ? existing.Length : 0;
+                    if (existing.Exists && ReadSample(existing, out _) is { } valid && valid.Key == item.Key) continue;
                     byte[] data = JsonSerializer.SerializeToUtf8Bytes(item);
                     if (new DriveInfo(Path.GetPathRoot(root)!).AvailableFreeSpace < 64_000_000 ||
-                        new DirectoryInfo(root).EnumerateFiles("*.hbobs").Sum(f => f.Length) + data.Length > limit)
+                        new DirectoryInfo(root).EnumerateFiles("*.hbobs").Where(f=>SnapshotName.IsMatch(f.Name) && f.LinkTarget==null).Sum(f => f.Length) - priorBytes + data.Length > limit)
                     { Interlocked.Increment(ref dropped); continue; }
                     string part=file+"."+Guid.NewGuid().ToString("N")+".hbpart";
                     bool own=false;
@@ -103,12 +115,28 @@ public sealed class Observations : IAsyncDisposable
                         {
                             own=true;temporary.Write(data);temporary.Flush(true);
                         }
-                        File.Move(part,file);
+                        File.Move(part,file,overwrite:existing.Exists);
                     }
                     finally {if(own && File.Exists(part)) File.Delete(part);}
                 }
             }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException) { Interlocked.Increment(ref dropped); }
+    }
+    private static Sample? ReadSample(FileInfo entry, out byte[] bytes)
+    {
+        bytes = [];
+        try
+        {
+            if (entry.LinkTarget != null || (entry.Attributes & FileAttributes.ReparsePoint) != 0 || entry.Length >= 16384) return null;
+            using var stream = new FileStream(entry.FullName,FileMode.Open,FileAccess.Read,FileShare.Read);
+            int length = checked((int)stream.Length);
+            if (length >= 16384) return null;
+            bytes = new byte[length];
+            stream.ReadExactly(bytes);
+            if (stream.ReadByte() != -1) return null;
+            return JsonSerializer.Deserialize<Sample>(bytes, SnapshotOptions) is { } sample && ValidSample(sample) ? sample : null;
+        }
+        catch (Exception e) when (e is JsonException or IOException or UnauthorizedAccessException or OverflowException) { return null; }
     }
     public Dictionary<string, Sample> Read() => Read(out _);
     public Dictionary<string, Sample> Read(out Dictionary<string, string> receipts)
@@ -123,9 +151,7 @@ public sealed class Observations : IAsyncDisposable
                 string file=entry.FullName;
                 try
                 {
-                    if(entry.Length>=16384)continue;
-                    var bytes = File.ReadAllBytes(file);
-                    if (JsonSerializer.Deserialize<Sample>(bytes, SnapshotOptions) is { } sample && ValidSample(sample) &&
+                    if (ReadSample(entry, out var bytes) is { } sample &&
                         Path.GetFileName(file) == prefix + sample.Key + ".hbobs")
                     {
                         result[file] = sample;
@@ -148,8 +174,10 @@ public sealed class Observations : IAsyncDisposable
                 if (!name.StartsWith(prefix, StringComparison.Ordinal) ||
                     !SnapshotName.IsMatch(name)) continue;
                 var file = Path.Combine(root, name);
-                if (new FileInfo(file) is not { Exists: true, Length: < 16384, LinkTarget: null }) continue;
-                if (Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(file))) == digest) File.Delete(file);
+                var entry = new FileInfo(file);
+                if (!entry.Exists || ReadSample(entry,out var bytes) is not { } sample ||
+                    name != prefix + sample.Key + ".hbobs") continue;
+                if (Convert.ToHexString(SHA256.HashData(bytes)) == digest) File.Delete(file);
             }
         }
     }

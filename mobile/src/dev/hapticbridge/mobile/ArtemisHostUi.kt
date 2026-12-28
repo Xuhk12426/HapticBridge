@@ -129,6 +129,7 @@ private fun GameHapticsDialog(context: Context, close: () -> Unit) {
     var selectedId by remember { mutableStateOf<String?>(null) }
     var catalog by remember { mutableStateOf(RemoteGameHaptics.catalog()) }
     var ready by remember { mutableStateOf(RemoteGameHaptics.ready()) }
+    var truncated by remember { mutableStateOf(RemoteGameHaptics.truncated()) }
     var query by remember { mutableStateOf("") }
     val strengths = remember { mutableStateMapOf<String, Float>() }
     val modes = remember { mutableStateMapOf<String, Boolean>() }
@@ -138,10 +139,12 @@ private fun GameHapticsDialog(context: Context, close: () -> Unit) {
         while (true) {
             catalog = RemoteGameHaptics.catalog()
             ready = RemoteGameHaptics.ready()
+            truncated = RemoteGameHaptics.truncated()
             if (selectedId != null && catalog.none { it.id == selectedId }) {
                 selectedId = null
-                result = "The game is no longer shared. Reconnect or ask Windows to approve it again."
+                result = "The game is no longer available in the shared library. Check Windows approvals."
             }
+            strengths.keys.toList().filter { key -> catalog.none { it.id==key } }.forEach { strengths.remove(it); modes.remove(it) }
             delay(500)
         }
     }
@@ -153,6 +156,7 @@ private fun GameHapticsDialog(context: Context, close: () -> Unit) {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(if (ready) "Connected · approved games" else "Waiting for the Windows game-control connection.",
                     style = MaterialTheme.typography.bodyMedium)
+                if(truncated) Text("Only part of the approved library fits this connection. Manage approved games on Windows.",style=MaterialTheme.typography.bodySmall)
                 if (catalog.isEmpty()) {
                     Text("Windows has not shared an approved game library yet.", style = MaterialTheme.typography.bodySmall)
                 } else {

@@ -68,6 +68,7 @@ internal static class ProfilerTests
             await FailureCheckpointAndResume(Path.Combine(root, "resume"));
             await InterruptedCommitAndRollback(Path.Combine(root, "commit"));
             await AdaptiveInvestigation(Path.Combine(root, "adaptive"));
+            await CorruptRecoveryAndLoop(Path.Combine(root, "corrective"));
             await CancellationAndGate(Path.Combine(root, "cancel"));
             ObservationQuotas(Path.Combine(root, "quota"));
             ProcessDetection(Path.Combine(root, "process"));
@@ -176,6 +177,59 @@ internal static class ProfilerTests
         Check(rolledBack.Evidence[0].Contains("\"workflow\":\"initial\"") &&
               rolledBack.Evidence[0].Contains("\"previous\":null"), "rolled-back active profile rejects stale knowledge");
         Console.WriteLine("PASS interrupted profile commit, same-key observation preservation and knowledge rollback");
+    }
+
+    private static async Task CorruptRecoveryAndLoop(string root)
+    {
+        Directory.CreateDirectory(root);
+        var game=MakeGame(Path.Combine(root,"game"));
+        var initial=SpatialProfile.Universal with {GameId=game.Id, Build=game.Build};
+        var store=new ProfileStore(root);
+        store.Save(game.Id,initial);
+        await AddObservation(root,game);
+        string cacheRoot=Path.Combine(root,"cache");
+        string snapshot=Directory.EnumerateFiles(cacheRoot,"*.hbobs").Single();
+        string journal=Path.Combine(root,game.Id+".commit");
+        File.WriteAllText(journal,"{bad");
+        try {await Profiler.RecoverPending(root,game);throw new Exception("bad journal accepted");}
+        catch(InvalidDataException){}
+        Check(!File.Exists(journal)&&File.Exists(journal+".invalid")&&File.Exists(snapshot),"corrupt journal quarantined without deleting observations");
+        Check(store.Load(game.Id)!.Graph!.Routes.Length==initial.Graph!.Routes.Length,"active profile retained");
+        // Same quantized key must be eligible for recovery after corruption.
+        File.WriteAllText(snapshot,"{bad");
+        await AddObservation(root,game);
+        await using(var cache=new Observations(cacheRoot,game))
+            Check(cache.Read().Count==1,"corrupt same-key snapshot replaced by valid capture");
+        // A malicious/mistaken record whose filename key disagrees with its
+        // feature signature cannot be learned or processed as that key.
+        string serialized=File.ReadAllText(snapshot).Replace("\"Pan\":0.5","\"Pan\":-0.5");
+        File.WriteAllText(snapshot,serialized);
+        await using(var cache=new Observations(cacheRoot,game))
+            Check(cache.Read().Count==0,"feature/key mismatch rejected");
+        await AddObservation(root,game);
+        var worker=new FakeWorker(Plan(),"{\"tool\":\"inspect\",\"target\":\"assets\"}",
+            "{\"tool\":\"inspect\",\"target\":\"assets\"}",
+            "{\"tool\":\"voice\",\"index\":42,\"width\":1,\"carrierHz\":99}",
+            "{\"carrierHz\":99,\"width\":1,\"index\":42,\"tool\":\"voice\"}",
+            new string('x',5000),Edit(voice:1),"{\"action\":\"activate\"}");
+        var messages=new List<string>();
+        await new Profiler(root,game,"",messages.Add,()=>worker).Run(default);
+        Check(messages.Any(x=>x.Contains("Repeated investigation"))&&messages.Any(x=>x.Contains("Repeated edit"))&&
+            messages.Any(x=>x.StartsWith("Malformed tool request")),"loop and oversized-call recovery");
+        Check(worker.Disposed && !File.Exists(journal),"valid candidate committed after recovery");
+        // A foreign profile cannot be saved under another identity.
+        try {store.Save(game.Id,initial with {GameId="foreign"});throw new Exception("foreign profile accepted");}
+        catch(InvalidDataException){}
+        // A bounded midpoint window catches a preserved-size/time bank edit.
+        string bank=Path.Combine(game.Folder!,"midpoint.bank");
+        File.WriteAllBytes(bank,new byte[65536]);
+        var before=Game.Manual(game.ExecutablePath!);
+        DateTime time=File.GetLastWriteTimeUtc(bank);
+        using(var file=File.OpenWrite(bank)){file.Position=32768;file.WriteByte(1);}
+        File.SetLastWriteTimeUtc(bank,time);
+        var after=Game.Manual(game.ExecutablePath!);
+        Check(before.Build!=after.Build,"midpoint bank edit invalidates build");
+        Console.WriteLine("PASS corrupt transaction/snapshot recovery, signature identity, canonical loop recovery, profile identity and midpoint build fingerprint");
     }
 
     private static async Task AdaptiveInvestigation(string root)

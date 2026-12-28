@@ -82,7 +82,8 @@ final class ControllerReports {
     private boolean sending, overflow;
     private boolean associationProtocolSupported;
     private AssociationTransfer.Transfer associationTransfer;
-    private byte[] gameControlRequest;
+    private final ArrayDeque<byte[]> gameControlRequests = new ArrayDeque<>();
+    private volatile boolean gameCatalogTruncated;
     private long gameControlRevision;
     private boolean gameControlProtocolSupported;
     private volatile java.util.List<GameEntry> gameCatalog = java.util.Collections.emptyList();
@@ -108,7 +109,7 @@ final class ControllerReports {
 
     synchronized void setGameControlProtocolSupported(boolean supported) {
         gameControlProtocolSupported = supported;
-        if (!supported) { gameControlRequest = null; gameCatalog = java.util.Collections.emptyList(); }
+        if (!supported) { gameControlRequests.clear(); gameCatalog = java.util.Collections.emptyList(); gameCatalogTruncated=false; }
         notifyAll();
     }
 
@@ -116,9 +117,12 @@ final class ControllerReports {
 
     java.util.List<GameEntry> gameCatalog() { return gameCatalog; }
 
-    void acceptGameCatalog(byte[] payload) throws IOException {
+    boolean gameCatalogTruncated() { return gameCatalogTruncated; }
+    synchronized void acceptGameCatalog(byte[] payload) throws IOException { acceptGameCatalog(payload,false); }
+    synchronized void acceptGameCatalog(byte[] payload, boolean truncated) throws IOException {
+        if(payload==null || payload.length<3)throw new IOException("Truncated Windows game catalog.");
         int length = (payload[0] & 255) << 8 | payload[1] & 255;
-        if (length < 1 || length > 958) throw new IOException("Windows game catalog is oversized.");
+        if (length < 1 || length > 958 || length>payload.length-2) throw new IOException("Windows game catalog is oversized.");
         try {
             java.nio.ByteBuffer input = java.nio.ByteBuffer.wrap(payload, 2, length);
             int count = input.get() & 255;
@@ -141,6 +145,16 @@ final class ControllerReports {
             }
             if (input.hasRemaining()) throw new IOException("Trailing bytes in Windows game catalog.");
             gameCatalog = java.util.Collections.unmodifiableList(next);
+            gameCatalogTruncated=truncated;
+            // Revoked or no-longer-visible entries cannot leave unsent commands.
+            gameControlRequests.removeIf(request -> {
+                int n=request[12]&255;
+                String requested=new String(request,13,n,java.nio.charset.StandardCharsets.UTF_8);
+                boolean launch=request[13+n]==1;
+                for(GameEntry entry:next)
+                    if(entry.id.equals(requested)&&(!launch||entry.launchEnabled))return false;
+                return true;
+            });
         } catch (java.nio.BufferUnderflowException error) { throw new IOException("Truncated Windows game catalog.", error); }
     }
 
@@ -150,12 +164,15 @@ final class ControllerReports {
 
     synchronized boolean requestGameControl(String gameId, int strength, boolean spatial, boolean launch) {
         if (!gameControlProtocolSupported || gameId == null ||
-                !gameId.matches("[a-zA-Z0-9_-]{1,80}") || strength < 0 || strength > 100) return false;
+                !gameId.matches("[a-zA-Z0-9_-]{1,80}") || strength < 0 || strength > 100 || gameControlRequests.size()>=8) return false;
+        boolean allowed=false;
+        for(GameEntry entry:gameCatalog)if(entry.id.equals(gameId)&&(!launch||entry.launchEnabled)){allowed=true;break;}
+        if(!allowed)return false;
         byte[] id = gameId.getBytes(java.nio.charset.StandardCharsets.UTF_8);
         java.nio.ByteBuffer frame = java.nio.ByteBuffer.allocate(23 + id.length).order(java.nio.ByteOrder.BIG_ENDIAN);
         frame.put("HBG1".getBytes(java.nio.charset.StandardCharsets.US_ASCII)).putLong(++gameControlRevision)
                 .put((byte)id.length).put(id).put((byte)(launch ? 1 : 0)).putDouble(strength / 100.0).put((byte)(spatial ? 1 : 0));
-        gameControlRequest = frame.array();
+        gameControlRequests.addLast(frame.array());
         notifyAll();
         return true;
     }
@@ -195,11 +212,7 @@ final class ControllerReports {
         return associationTransfer == null ? null : associationTransfer.requestForReport();
     }
 
-    private synchronized byte[] gameControlRequestForReport() {
-        byte[] current = gameControlRequest;
-        gameControlRequest = null;
-        return current;
-    }
+    synchronized byte[] gameControlRequestForReport() { return gameControlRequests.pollFirst(); }
 
     static final class MotionDelivery {
         private final long started = System.nanoTime();
