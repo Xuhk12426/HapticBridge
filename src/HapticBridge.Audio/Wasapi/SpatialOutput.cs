@@ -28,7 +28,7 @@ public static partial class WasapiTestSignal
     }
 
     public static async Task LocalSpatialAsync(AudioEndpointModel source, string destination, SpatialProfile profile,
-        LiveDig? live, Observations? observations, CancellationToken token, int? gamePid = null)
+        ILiveEventFeed? live, Observations? observations, CancellationToken token, int? gamePid = null)
     {
         if (source.Id == destination) throw new InvalidOperationException("Select separate listening and haptic endpoints");
         using var session = CancellationTokenSource.CreateLinkedTokenSource(token);

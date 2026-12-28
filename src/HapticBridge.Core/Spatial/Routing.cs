@@ -121,14 +121,20 @@ internal sealed class Router
                 ev.Confidence is not (>= 0 and <= 1) || ev.Level is not (>= 0 and <= 1) ||
                 (ev.Pan.HasValue && ev.Pan.Value is not (>= -1 and <= 1)) ||
                 ev.Milliseconds > now || ev.Milliseconds < now - 100 || !ProgramGraph.ValidId(ev.Id)) continue;
-            int slot = -1;
+            int existing = -1, free = -1;
             for (int j = 0; j < active.Length; j++)
             {
-                if (active[j] is not { } item) { slot = j; continue; }
+                if (active[j] is not { } item) { if (free < 0) free = j; continue; }
                 if (item.Instance == ev.Instance && item.Provenance == ev.Provenance)
-                { slot = item.Milliseconds <= ev.Milliseconds ? j : -1; break; }
+                { existing = j; break; }
             }
-            if (slot >= 0) active[slot] = ev.Phase == Phase.Stop ? null : ev;
+            if (existing >= 0)
+            {
+                var item = active[existing]!.Value;
+                if (item.Milliseconds > ev.Milliseconds || item.Id != ev.Id) continue;
+                active[existing] = ev.Phase == Phase.Stop ? null : ev;
+            }
+            else if (ev.Phase == Phase.Start && free >= 0) active[free] = ev;
         }
         Array.Clear(targetL); Array.Clear(targetR);
         for (int j = 0; j < routes.Length; j++)
@@ -136,9 +142,14 @@ internal sealed class Router
             var route = routes[j];
             if (route.Source != SourceBand.Event) continue;
             foreach (var entry in active)
-                if (entry is { } e && (route.EventId == null || route.EventId == e.Id)
-                    && (route.Match == e.Category || route.Match == Sound.Any && e.Category is not (Sound.Dialogue or Sound.Music)))
+                if (entry is { } e && (route.EventId == null || route.EventId == e.Id) &&
+                    EventMatches(route, e.Category))
+                {
+                    // Explicit ID configuration wins over a category fallback,
+                    // even if the explicit route's confidence gate rejects it.
+                    if (route.EventId == null && HasSpecificEventRoute(e)) continue;
                     integrated |= Target(j, e.Level, e.Pan ?? 0, e.Confidence);
+                }
         }
         int strongest = Signature.Strongest(Features);
         int learned = -1;
@@ -194,6 +205,16 @@ internal sealed class Router
         return new(frame, low.Energy < .001 ? Texture.Silence : low.Class == Sound.Impact ? Texture.Impact : Texture.Sustained,
             low.Pan, Math.Min(1, low.Energy * 40) * low.Direct, low.Energy, low.Flux, low.Correlation);
     }
+    private static bool EventMatches(Route route, Sound category) =>
+        route.Match == category || route.Match == Sound.Any &&
+        category is not (Sound.Dialogue or Sound.Music or Sound.Unknown or Sound.Ambient);
+    private bool HasSpecificEventRoute(Emitter emitter)
+    {
+        foreach (var route in routes)
+            if (route.Source == SourceBand.Event && route.EventId == emitter.Id && EventMatches(route, emitter.Category)) return true;
+        return false;
+    }
+
     // Only separate resolvable sub-band evidence; never infer two independent
     // sources from an exact same-frequency mixture. Split a bounded coarse-band
     // energy budget, not the sum of narrow-filter gains.

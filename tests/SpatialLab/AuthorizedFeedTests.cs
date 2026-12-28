@@ -1,0 +1,91 @@
+using System.Numerics;
+using System.Text.Json;
+using HapticBridge.Core.Spatial;
+
+internal static class AuthorizedFeedTests
+{
+    private static void Require(bool value, string message)
+    { if (!value) throw new Exception("Authorized event feed: " + message); }
+
+    public static async Task Run()
+    {
+        var packet = new EventPacket(1, EventAdapter.FmodStudio, 1, "vehicle.engine", 7, Phase.Start,
+            Sound.Engine, .4, 1, Source: [2,0,0], Listener: [0,0,0], ListenerRight: [1,0,0]);
+        string Json(EventPacket p) => JsonSerializer.Serialize(p, SpatialProfile.Options);
+        Require(AuthorizedEventFeed.TryDecodePacket(Json(packet), EventAdapter.FmodStudio, 10, out var e, out var seq) &&
+            e.Pan == 1 && e.Milliseconds == 10 && seq == 1 && e.Position == null && e.Provenance == "AuthorizedFeed.FmodStudio",
+            "normalize explicit positions; do not retain coordinates");
+        foreach (var bad in new[] { packet with { Adapter = EventAdapter.Wwise }, packet with { Version = 2 },
+            packet with { Instance = -1 }, packet with { Pan = .5 }, packet with { ListenerRight = [0,0,0] },
+            packet with { Id = "../bad" }, packet with { Level = 2 }, packet with { Sequence = 0 } })
+            Require(!AuthorizedEventFeed.TryDecodePacket(Json(bad), EventAdapter.FmodStudio, 10, out _, out _), "reject malformed/incorrect source");
+        Require(!AuthorizedEventFeed.TryDecodePacket(Json(packet).Replace("\"Version\":1", "\"Version\":1,\"Version\":1"),
+            EventAdapter.FmodStudio, 0, out _, out _), "duplicate member rejection");
+        Require(!AuthorizedEventFeed.TryDecodePacket(new string('x', 2049), EventAdapter.FmodStudio, 0, out _, out _), "oversized record");
+
+        var profile = SpatialProfile.Universal.WithAuthorizedEventDefaults();
+        var engine = new SpatialEngine(profile);
+        short[] input = new short[480], output = new short[480];
+        engine.Render(input, output, [e with { Phase = Phase.Update }], 10);
+        Require(output.All(v => v == 0), "orphan update must not start effect");
+        engine.Render(input, output, [e], 10);
+        var directional = DiagnosticLab.Peaks(output);
+        Require(directional.Right > 0 && directional.Right > directional.Left * 5, "normalized game event goes through production graph");
+        for (int i = 0; i < 120; i++) engine.Render(input, output, [], 15+i*5);
+        Require(DiagnosticLab.Peaks(output).Right == 0, "stale instance expires");
+        engine = new(profile);
+        engine.Render(input, output, [e with { Category = Sound.Dialogue }], 10);
+        Require(output.All(v => v == 0), "dialogue metadata does not create haptics");
+        engine.Render(input, output, [e with { Category = Sound.Unknown }], 10);
+        Require(output.All(v => v == 0), "unknown metadata does not create haptics");
+
+        var root = Directory.CreateTempSubdirectory("hb-authorized-feed-");
+        try
+        {
+            string path = Path.Combine(root.FullName, "sdk-events.jsonl");
+            await using (var publisher = new AuthorizedEventPublisher(path, EventAdapter.Wwise))
+            {
+                try { await using var other = new AuthorizedEventPublisher(path, EventAdapter.Generic); throw new Exception("existing log overwritten"); }
+                catch (IOException) { }
+                Require(!publisher.TryPublish("invalid", 2, Phase.Start, Sound.Impact, 1, 1,
+                    source: new(float.NaN,0,0), listener: Vector3.Zero, listenerRight: Vector3.UnitX),
+                    "invalid vector is rejected without faulting queue");
+                using var stop = new CancellationTokenSource();
+                var feed = new AuthorizedEventFeed(EventAdapter.Wwise);
+                Task follow = feed.Follow(path, stop.Token);
+                await Task.Delay(100);
+                Require(publisher.TryPublish("footstep", 12, Phase.Start, Sound.Impact, .4, 1,
+                    source: new(-2,0,0), listener: Vector3.Zero, listenerRight: Vector3.UnitX), "queue developer callback");
+                Emitter[] drained = [];
+                for (int i = 0; i < 100 && drained.Length == 0; i++)
+                { await Task.Delay(10); drained = feed.Drain().ToArray(); }
+                Require(drained is [{ Id: "footstep", Pan: -1 }], "actual publisher and consumer through bounded tail");
+                var renderer = new SpatialEngine(profile);
+                renderer.Render(input, output, drained, Environment.TickCount64);
+                Require(DiagnosticLab.Peaks(output) is { Left: > 0, Right: 0 }, "production render from exporter");
+                Require(publisher.TryPublish("footstep", 12, Phase.Stop, Sound.Impact, 0, 1, 0), "queue stop");
+                await Task.Delay(40);
+                stop.Cancel();
+                try { await follow; } catch (OperationCanceledException) { }
+                Require(feed.Counts.Received >= 1 && publisher.Dropped == 1, "bounded status counters");
+            }
+            string bounded = Path.Combine(root.FullName, "bounded.jsonl");
+            var limited = new AuthorizedEventPublisher(bounded, EventAdapter.Generic, 1024);
+            for (int i = 1; i <= 64; i++) limited.TryPublish("test", i, Phase.Start, Sound.Impact, .4, 1, 0);
+            await limited.DisposeAsync();
+            Require(new FileInfo(bounded).Length <= 1024 && limited.Full && limited.Dropped > 0, "publisher file quota");
+            // File contents are controlled exporter records, not evidence that a
+            // commercial game provided them. The generic host does not install a hook.
+            Require(File.ReadAllLines(path).Length == 2, "publisher drains queued messages");
+            var samples = new Observations(Path.Combine(root.FullName, "cache"), new Game("fixture", "Fixture", null, "1"));
+            var features = new Feature[4];
+            long now = Environment.TickCount64;
+            samples.Offer(features, input, now, [e with { Id = "engine.a", Milliseconds = now }]);
+            samples.Offer(features, input, now+1001, [e with { Id = "engine.b", Milliseconds = now+1001 }]);
+            await samples.DisposeAsync();
+            Require(samples.Read().Count == 2, "separate event IDs do not collide in observation signatures");
+        }
+        finally { root.Delete(true); }
+        Console.WriteLine("PASS authorized JSONL publisher/consumer, coordinates, lifecycle, bounds, privacy and production rendering (SDK fixture only)");
+    }
+}

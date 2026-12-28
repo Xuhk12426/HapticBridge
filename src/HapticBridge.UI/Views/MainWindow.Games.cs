@@ -29,7 +29,7 @@ public partial class MainWindow
     private string libraryStatus = "Scanning…";
     private bool libraryReady, libraryRefreshing;
     private Action? refreshGames;
-    private sealed record Preference(bool Enabled, bool Local, bool Collect, string? Log, double? Strength, bool LegacySpatial = false);
+    private sealed record Preference(bool Enabled, bool Local, bool Collect, string? Log, double? Strength, bool LegacySpatial = false, EventAdapter? Adapter = null);
     private static string PrefPath(Game g) => Path.Combine(SpatialRoot, g.Id + ".settings");
     private static Preference Pref(Game g) => Files.Load<Preference>(PrefPath(g)) ?? new(false, false, false, null, null);
     private SpatialProfile Compatible(Game g)
@@ -129,13 +129,15 @@ public partial class MainWindow
                 if (detectedGame == g && OperatingSystem.IsWindowsVersionAtLeast(10, 0, 20348))
                     WirelessPanel.GamePid = detectedPid;
                 var p = pref.LegacySpatial ? SpatialProfile.Default : Compatible(g);
+                if (pref.Adapter != null && pref.Log != null) p = p.WithAuthorizedEventDefaults();
                 p = p with { Strength = pref.Strength ?? Pref(Game.Desktop).Strength ?? p.Strength };
                 p.Validate();
                 spatialStop = CancellationTokenSource.CreateLinkedTokenSource(gamesStop.Token);
                 if (pref.Log != null)
                 {
-                    WirelessPanel.DigFeed = new LiveDig();
-                    followLog = WirelessPanel.DigFeed.Follow(pref.Log, spatialStop.Token);
+                    LiveEventFeed feed = pref.Adapter is { } adapter ? new AuthorizedEventFeed(adapter) : new LiveDig();
+                    WirelessPanel.DigFeed = feed;
+                    followLog = feed.Follow(pref.Log, spatialStop.Token);
                 }
                 if (pref.Collect && !pref.LegacySpatial)
                 {
@@ -208,6 +210,11 @@ public partial class MainWindow
         var phones = WirelessPanel.Phones.ToArray();
         var picker = new ComboBox { ItemsSource = phones.Select(p => p.Name).ToList(), PlaceholderText = "Paired phone" };
         var log = Label();
+        var logFormat = new ComboBox
+        {
+            ItemsSource = new[] { "Luanti private development log", "Authorized JSONL · generic", "Authorized JSONL · FMOD Studio exporter", "Authorized JSONL · Wwise exporter" },
+            SelectedIndex = 0, HorizontalAlignment = HorizontalAlignment.Stretch
+        };
         string? logPath = null;
         var main = new WrapPanel(); var advanced = new WrapPanel();
         void Refresh()
@@ -233,6 +240,7 @@ public partial class MainWindow
                 strength.Value = 100 * (pref.Strength ?? Pref(Game.Desktop).Strength ?? .35);
                 collect.IsChecked = pref.Collect;
                 logPath = pref.Log; log.Text = logPath ?? "No game event log attached";
+                logFormat.SelectedIndex = pref.Adapter is { } adapter ? (int)adapter + 1 : 0;
                 var profile = pref.LegacySpatial ? SpatialProfile.Default : Compatible(game);
                 status.Text = $"Build {game.Build} · " + (profiles.Load(game.Id) == null ? "Factory settings" : $"Saved v{profile.Version} profile");
             }
@@ -260,7 +268,8 @@ public partial class MainWindow
         void SavePrefs(Game g)
         {
             Files.Save(PrefPath(g), new Preference(mode.SelectedIndex != 0, mode.SelectedIndex == 3, collect.IsChecked == true,
-                mode.SelectedIndex is 1 or 3 ? logPath : null, inherit.IsChecked == true ? null : strength.Value / 100, mode.SelectedIndex == 4));
+                mode.SelectedIndex is 1 or 3 ? logPath : null, inherit.IsChecked == true ? null : strength.Value / 100, mode.SelectedIndex == 4,
+                logFormat.SelectedIndex > 0 && (mode.SelectedIndex is 1 or 3) && logPath != null ? (EventAdapter)(logFormat.SelectedIndex - 1) : null));
         }
         ButtonFor(main, "Play", async g => { await Launch(g); status.Text = "Launch requested"; });
         ButtonFor(main, "Apply", async g =>
@@ -276,9 +285,11 @@ public partial class MainWindow
                 throw new InvalidOperationException("Finish gameplay, streaming and other jobs first.");
             await Task.Run(g.RequireCurrentBuild);
             if (activeId != null) { await EndSpatial(); await WirelessPanel.Rearm(); }
+            var pref = Pref(g);
+            bool hasLog = pref.Log is string path && File.Exists(path);
             var capability = new Capabilities(OperatingSystem.IsWindowsVersionAtLeast(10, 0, 20348),
-                Pref(g).Log is string path && File.Exists(path), Pref(g).Local ? "Local rear lanes" : "Mobile PCM",
-                WirelessPanel.TestStatus().Physical);
+                hasLog && pref.Adapter == null, pref.Local ? "Local rear lanes" : "Mobile PCM",
+                WirelessPanel.TestStatus().Physical, hasLog ? pref.Adapter : null);
             await playGate.Profile(async stop =>
             {
                 var job = new Profiler(SpatialRoot, g, Path.Combine(SpatialRoot, "profiler"),
@@ -339,9 +350,11 @@ public partial class MainWindow
             profiles.Forget(g.Id); remove.IsChecked = false; Select(g);
             return Task.CompletedTask;
         });
-        ButtonFor(advanced, "Attach private log", async _ =>
+        ButtonFor(advanced, "Attach event log", async _ =>
         {
-            if (await Pick("Choose Luanti server log") is not string file) return;
+            if (await Pick("Choose an explicitly authorized private server or developer-exported JSONL log") is not string file) return;
+            if (logFormat.SelectedIndex > 0 && !string.Equals(Path.GetExtension(file), ".jsonl", StringComparison.OrdinalIgnoreCase))
+                throw new InvalidDataException("Authorized event exporters must write a .jsonl file.");
             log.Text = logPath = file; mode.SelectedIndex = 1;
         });
         ButtonFor(advanced, "Detach log", _ => { logPath = null; log.Text = "No log attached"; return Task.CompletedTask; });
@@ -386,7 +399,7 @@ public partial class MainWindow
             Children ={search,list,title,status,main,mode,level,strength,inherit,
             Label("Apply saves mode and strength. Detected games use process audio on Windows build 20348+. Desktop and earlier systems use the full physical mix. Switching restarts wireless. Local output is for non-native games only."),
             new Expander{Header="Advanced · integration, privacy and diagnostics",HorizontalAlignment=HorizontalAlignment.Stretch,
-                Content=new StackPanel{Spacing=8,Children={collect,picker,log,remove,Label("Only modify compatible offline private worlds. Avoid protected competitive multiplayer. No anti-cheat or ban-risk guarantees."),advanced}}},runtime}
+                Content=new StackPanel{Spacing=8,Children={collect,picker,Label("Optional developer event feed. The game must explicitly export events; middleware detection alone does not provide access."),logFormat,log,remove,Label("Only modify compatible offline private worlds. Avoid protected competitive multiplayer. No anti-cheat or ban-risk guarantees."),advanced}}},runtime}
         };
         dialog.Content = new ScrollViewer { Content = controls, Padding = new Thickness(20) };
         var timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(500) };

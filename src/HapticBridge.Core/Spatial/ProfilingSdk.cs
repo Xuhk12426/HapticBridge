@@ -3,7 +3,7 @@ using System.Security.Cryptography;
 
 namespace HapticBridge.Core.Spatial;
 
-public sealed record Capabilities(bool GameLoopback, bool DigLog, string Output, bool HardwareConnected);
+public sealed record Capabilities(bool GameLoopback, bool DigLog, string Output, bool HardwareConnected, EventAdapter? DeveloperFeed = null);
 public sealed record Asset(string Format, long Bytes, string PrefixHash, Feature[]? Spectrum);
 public sealed record Measurements(double LeftRms, double RightRms, int Peak, int Limited, double MicrosecondsPerBlock);
 

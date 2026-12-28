@@ -59,6 +59,7 @@ AdditionalTests.Run();
 await ProfilerTests.Run();
 await BoundaryTests.Run();
 await LiveAdapterTests.Run();
+await AuthorizedFeedTests.Run();
 var mix = new SpatialEngine(SpatialProfile.Default);
 double baseline = 0;
 for (int n = 0; n < 20; n++)

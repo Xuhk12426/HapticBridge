@@ -1,0 +1,140 @@
+using System.Numerics;
+using System.Text;
+using System.Text.Json;
+using System.Threading.Channels;
+
+namespace HapticBridge.Core.Spatial;
+
+// Adapter labels identify an explicitly selected developer feed. They do not
+// attest the producer's identity or prove actual vendor SDK integration.
+public enum EventAdapter { Generic, FmodStudio, Wwise }
+public sealed record EventPacket(int Version, EventAdapter Adapter, long Sequence, string Id, long Instance,
+    Phase Phase, Sound Category, double Level, double Confidence, double? Pan = null,
+    float[]? Source = null, float[]? Listener = null, float[]? ListenerRight = null);
+
+public sealed class AuthorizedEventFeed(EventAdapter adapter) : LiveEventFeed
+{
+    private long lastSequence;
+    public EventAdapter Adapter { get; } = adapter;
+    protected override void ResetDecoder() => lastSequence = 0;
+
+    public static string Provenance(EventAdapter adapter) => "AuthorizedFeed." + adapter;
+    public static bool TryDecodePacket(string text, EventAdapter expected, long observedAt, out Emitter emitter, out long sequence)
+    {
+        emitter = default; sequence = 0;
+        if (text.Length is < 2 or > 2048 || !Enum.IsDefined(expected)) return false;
+        try
+        {
+            var packet = JsonSerializer.Deserialize<EventPacket>(text, SpatialProfile.Options);
+            if (packet is not { Version: 1, Sequence: > 0, Instance: > 0, Level: >= 0 and <= 1, Confidence: >= 0 and <= 1 } ||
+                packet.Adapter != expected || !Enum.IsDefined(packet.Phase) || !Enum.IsDefined(packet.Category) ||
+                !ProgramGraph.ValidId(packet.Id)) return false;
+            if (packet.Pan is not null && packet.Pan.Value is not (>= -1 and <= 1)) return false;
+            double? pan = packet.Pan;
+            bool anyCoordinates = packet.Source != null || packet.Listener != null || packet.ListenerRight != null;
+            if (anyCoordinates)
+            {
+                if (pan != null || !Vector(packet.Source, out var source) || !Vector(packet.Listener, out var listener) ||
+                    !Vector(packet.ListenerRight, out var right) || right.LengthSquared() is < .5f or > 1.5f) return false;
+                var delta = source - listener;
+                pan = delta.LengthSquared() < 1e-8f ? 0 : Math.Clamp(Vector3.Dot(Vector3.Normalize(delta), Vector3.Normalize(right)), -1, 1);
+            }
+            // Explicit normalized pan is required to claim directional certainty.
+            double confidence = pan == null ? Math.Min(packet.Confidence, .25) : packet.Confidence;
+            sequence = packet.Sequence;
+            emitter = new(packet.Id, packet.Instance, packet.Phase, observedAt, packet.Category,
+                pan, confidence, packet.Phase == Phase.Stop ? 0 : packet.Level, Provenance(expected));
+            return true;
+        }
+        catch (JsonException) { return false; }
+
+        static bool Vector(float[]? values, out Vector3 vector)
+        {
+            vector = default;
+            if (values is not { Length: 3 } || values.Any(v => !float.IsFinite(v) || Math.Abs(v) > 1_000_000)) return false;
+            vector = new(values[0], values[1], values[2]);
+            return true;
+        }
+    }
+
+    protected override bool Decode(string text, long sequence, long observedAt, out Emitter emitter)
+    {
+        if (!TryDecodePacket(text, Adapter, observedAt, out emitter, out var receivedSequence) || receivedSequence <= lastSequence)
+            return false;
+        lastSequence = receivedSequence;
+        return true;
+    }
+}
+
+// This optional publisher is called by an authorized game's own SDK callback
+// or mod, not by a foreign-process hook. The writer owns its new file only.
+public sealed class AuthorizedEventPublisher : IAsyncDisposable
+{
+    private readonly EventAdapter adapter;
+    private readonly Channel<Observation> queue = Channel.CreateBounded<Observation>(
+        new BoundedChannelOptions(128) { SingleReader = true, FullMode = BoundedChannelFullMode.Wait });
+    private readonly Task writer;
+    private int dropped;
+    private volatile bool full;
+    public int Dropped => Volatile.Read(ref dropped);
+    public bool Full => full;
+    public Task Completion => writer;
+    private readonly record struct Observation(string Id, long Instance, Phase Phase, Sound Category,
+        double Level, double Confidence, double? Pan, Vector3? Source, Vector3? Listener, Vector3? Right);
+
+    public AuthorizedEventPublisher(string newLog, EventAdapter adapter, long maxBytes = 8_000_000)
+    {
+        if (!Enum.IsDefined(adapter)) throw new ArgumentException("Unknown adapter.", nameof(adapter));
+        this.adapter = adapter;
+        maxBytes = Math.Clamp(maxBytes, 1024, 64_000_000);
+        var path = Path.GetFullPath(newLog);
+        Files.PlainDirectory(Path.GetDirectoryName(path)!);
+        // Never overwrite a game log or unrelated file, including existing links.
+        var file = new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.Read,
+            4096, FileOptions.Asynchronous);
+        writer = Task.Run(async () =>
+        {
+            await using var stream = new StreamWriter(file);
+            long seq = 0, written = 0;
+            await foreach (var item in queue.Reader.ReadAllAsync())
+            {
+                static float[]? Components(Vector3? value) => value is { } v ? [v.X,v.Y,v.Z] : null;
+                string line = JsonSerializer.Serialize(new EventPacket(1, adapter, ++seq, item.Id, item.Instance,
+                    item.Phase, item.Category, item.Level, item.Confidence, item.Pan, Components(item.Source),
+                    Components(item.Listener), Components(item.Right)), SpatialProfile.Options);
+                if (!AuthorizedEventFeed.TryDecodePacket(line, adapter, 0, out _, out _))
+                { Interlocked.Increment(ref dropped); continue; }
+                int bytes = Encoding.UTF8.GetByteCount(line) + Encoding.UTF8.GetByteCount(stream.NewLine);
+                if (full || written + bytes > maxBytes)
+                { full = true; Interlocked.Increment(ref dropped); continue; }
+                await stream.WriteLineAsync(line);
+                await stream.FlushAsync();
+                written += bytes;
+            }
+        });
+    }
+
+    // Non-blocking bounded queue; no file I/O, SDK calls, serialized JSON, or
+    // waits occur on the caller's callback thread.
+    public bool TryPublish(string id, long instance, Phase phase, Sound category, double level,
+        double confidence, double? pan = null, Vector3? source = null, Vector3? listener = null, Vector3? listenerRight = null)
+    {
+        bool coordinates = source.HasValue || listener.HasValue || listenerRight.HasValue;
+        static bool Valid(Vector3? value) => value is { } v && float.IsFinite(v.X) && float.IsFinite(v.Y) && float.IsFinite(v.Z) &&
+            Math.Abs(v.X) <= 1_000_000 && Math.Abs(v.Y) <= 1_000_000 && Math.Abs(v.Z) <= 1_000_000;
+        if (full || writer.IsCompleted || !ProgramGraph.ValidId(id) || instance <= 0 || !Enum.IsDefined(phase) || !Enum.IsDefined(category) ||
+            level is not (>= 0 and <= 1) || confidence is not (>= 0 and <= 1) ||
+            (pan is double p && p is not (>= -1 and <= 1)) ||
+            (coordinates && (pan != null || !Valid(source) || !Valid(listener) || !Valid(listenerRight) ||
+                listenerRight!.Value.LengthSquared() is < .5f or > 1.5f)) ||
+            !queue.Writer.TryWrite(new(id, instance, phase, category, level, confidence, pan, source, listener, listenerRight)))
+        { Interlocked.Increment(ref dropped); return false; }
+        return true;
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        queue.Writer.TryComplete();
+        await writer;
+    }
+}

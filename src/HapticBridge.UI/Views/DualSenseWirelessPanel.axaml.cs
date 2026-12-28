@@ -39,7 +39,7 @@ public partial class DualSenseWirelessPanel : UserControl
     private string? _startupError;
     private volatile bool _mobileController;
     internal HapticBridge.Core.Spatial.SpatialProfile? NextSpatial { get; set; }
-    internal LiveDig? DigFeed { get; set; }
+    internal ILiveEventFeed? DigFeed { get; set; }
     internal Observations? Samples {get;set;}
     internal IReadOnlyList<(string Id,string Name)> Phones => _server?.PairedDevices??[];
     internal Func<Task>? BeforeStreaming {get;set;}

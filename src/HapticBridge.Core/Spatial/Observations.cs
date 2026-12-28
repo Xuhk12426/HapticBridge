@@ -1,5 +1,6 @@
 using System.Threading.Channels;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using System.Security.Cryptography;
 using System.Text;
 
@@ -26,21 +27,40 @@ public sealed class Observations : IAsyncDisposable
         lock (Gate) foreach (var p in Directory.EnumerateFiles(root, "*.hbpart")) File.Delete(p);
         writer = Task.Run(Write);
     }
+    private static readonly JsonSerializerOptions SnapshotOptions = new()
+    {
+        AllowDuplicateProperties = false,
+        UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow
+    };
+    private static bool SupportedEvent(Emitter e) =>
+        e is { Id: "dig", Category: Sound.Dig, Provenance: "HB_DIG_V1" } ||
+        e is { Id: "cue", Category: Sound.Impact, Provenance: "Minetest.devtest.cue-v2" } ||
+        (e.Category is Sound.Impact or Sound.Engine && ProgramGraph.ValidId(e.Id) &&
+            e.Provenance is "AuthorizedFeed.Generic" or "AuthorizedFeed.FmodStudio" or "AuthorizedFeed.Wwise");
+    private static bool ValidKey(string? key) => key != null && System.Text.RegularExpressions.Regex.IsMatch(key, @"\A[0-9A-F-]{1,48}\z");
+    private static bool ValidSample(Sample sample) => ValidKey(sample.Key) &&
+        sample.Pcm is { Length:480 } && sample.Bands is { Length:4 } &&
+        sample.Bands.All(f => f.Energy is >= 0 and <= 1 && f.Pan is >= -1 and <= 1 &&
+            f.Direct is >= 0 and <= 1 && f.Correlation is >= -1 and <= 1 && f.Flux is >= 0 and <= 1 &&
+            Enum.IsDefined(f.Class)) &&
+        (sample.Event == null || (sample.Event is { Version:1, Phase:Phase.Start, Instance:1, Milliseconds:0,
+            Level:>0 and <=1, Confidence:>=0 and <=1, Pan:>=-1 and <=1, Position:null,Listener:null,Units:null,
+            ListenerYawRadians:null,ListenerPitchRadians:null } e && SupportedEvent(e)));
+
     // One short phase-preserving attack snapshot per second at most. Explicit consent required.
     public void Offer(ReadOnlySpan<Feature> bands, ReadOnlySpan<short> input, long now, ReadOnlySpan<Emitter> events = default)
     {
         if (now < next || bands.Length != 4 || input.Length != 480) return;
         int best = Signature.Strongest(bands);
         var f = bands[best];
-        // Retain only the two declared effect types. Never persist listener poses or log text.
+        // Retain explicitly supported meaningful event types only. Never persist listener poses or log text.
         Emitter? observed = null;
         foreach (var e in events[..Math.Min(16, events.Length)])
         {
             if (e is not { Phase: Phase.Start, Version: 1, Pan: >= -1 and <= 1,
                     Confidence: >= 0 and <= 1, Level: > 0 and <= 1 } ||
                 e.Milliseconds > now || e.Milliseconds < now - 100) continue;
-            if (e is { Id: "dig", Category: Sound.Dig, Provenance: "HB_DIG_V1" }
-                or { Id: "cue", Category: Sound.Impact, Provenance: "Minetest.devtest.cue-v2" })
+            if (SupportedEvent(e))
             {
                 observed = new Emitter(e.Id, 1, Phase.Start, 0, e.Category, e.Pan, e.Confidence, e.Level, e.Provenance);
                 break;
@@ -50,7 +70,8 @@ public sealed class Observations : IAsyncDisposable
         next = now + 1000;
         var key = Signature.Code(best, f).ToString(System.Globalization.CultureInfo.InvariantCulture);
         if (observed is { } effect)
-            key += "-" + (effect.Id == "dig" ? 1 : 2) + (int)((effect.Pan!.Value + 1) * 4);
+            key += "-" + (int)effect.Category + "-" + (int)((effect.Pan!.Value + 1) * 4) + "-" +
+                Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(effect.Provenance + "|" + effect.Id)))[..16];
         if (!pending.Writer.TryWrite(new(key, bands.ToArray(), input.ToArray(), observed, Guid.NewGuid()))) Interlocked.Increment(ref dropped);
     }
     private async Task Write()
@@ -78,19 +99,21 @@ public sealed class Observations : IAsyncDisposable
         receipts = new(StringComparer.Ordinal);
         var result = new Dictionary<string, Sample>();
         lock (Gate)
-            foreach (var file in Directory.EnumerateFiles(root, prefix + "*.hbobs").Take(8))
+            foreach (var file in Directory.EnumerateFiles(root, prefix + "*.hbobs").Take(64))
             {
                 if (new FileInfo(file) is not { Length: < 16384, LinkTarget: null }) continue;
                 try
                 {
                     var bytes = File.ReadAllBytes(file);
-                    if (JsonSerializer.Deserialize<Sample>(bytes) is { Pcm.Length: 480, Bands.Length: 4 } sample)
+                    if (JsonSerializer.Deserialize<Sample>(bytes, SnapshotOptions) is { } sample && ValidSample(sample) &&
+                        Path.GetFileName(file) == prefix + sample.Key + ".hbobs")
                     {
                         result[file] = sample;
                         receipts[Path.GetFileName(file)] = Convert.ToHexString(SHA256.HashData(bytes));
+                        if (result.Count == 8) break;
                     }
                 }
-                catch (JsonException) { }
+                catch (Exception error) when (error is JsonException or IOException or UnauthorizedAccessException) { }
             }
         return result;
     }
@@ -103,7 +126,7 @@ public sealed class Observations : IAsyncDisposable
             foreach (var (name, digest) in receipts)
             {
                 if (!name.StartsWith(prefix, StringComparison.Ordinal) ||
-                    !System.Text.RegularExpressions.Regex.IsMatch(name, @"\A[A-F0-9]{64}-[0-9-]{1,20}\.hbobs\z")) continue;
+                    !System.Text.RegularExpressions.Regex.IsMatch(name, @"\A[A-F0-9]{64}-[0-9A-F-]{1,48}\.hbobs\z")) continue;
                 var file = Path.Combine(root, name);
                 if (new FileInfo(file) is not { Exists: true, Length: < 16384, LinkTarget: null }) continue;
                 if (Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(file))) == digest) File.Delete(file);
@@ -118,7 +141,7 @@ public sealed class Observations : IAsyncDisposable
         lock (Gate)
             foreach (var file in new DirectoryInfo(directory).EnumerateFiles("*.hbobs"))
             {
-                if (file.LinkTarget != null || !System.Text.RegularExpressions.Regex.IsMatch(file.Name, @"\A[A-F0-9]{64}-[0-9-]{1,20}\.hbobs\z")) continue;
+                if (file.LinkTarget != null || !System.Text.RegularExpressions.Regex.IsMatch(file.Name, @"\A[A-F0-9]{64}-[0-9A-F-]{1,48}\.hbobs\z")) continue;
                 count++; bytes += file.Length;
                 if (clear) file.Delete();
             }

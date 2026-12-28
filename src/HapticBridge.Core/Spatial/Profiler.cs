@@ -132,6 +132,7 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
         var original = store.Load(game.Id);
         var startingProfile = ProfileStore.Fingerprint(original);
         var active = original?.Version == 2 && original.Build == game.Build ? original : SpatialProfile.Universal with { Strength = original?.Strength ?? .35 };
+        if (capabilities?.DeveloperFeed != null) active = active.WithAuthorizedEventDefaults();
         var prior = Files.Load<Decision>(knowledge);
         if (prior?.Build != game.Build || ProfileStore.Fingerprint(prior.Candidate) != startingProfile) prior = null;
         var resume = Files.Load<Decision>(file);

@@ -101,7 +101,7 @@ public sealed class WirelessHapticServer : IAsyncDisposable
     private Func<bool>? _companionReady;
     public SessionEvidence? Observations { get; init; }
     public int? GamePid {get;init;}
-    public LiveDig? Integrated { get; init; }
+    public ILiveEventFeed? Integrated { get; init; }
     public Observations? Samples { get; init; }
     public SpatialProfile? SpatialSettings { get; init; }
     public AudioEndpointModel? SpatialEndpoint { get; init; }

@@ -128,54 +128,89 @@ class ArtemisHostUi(private val activity: Activity, private val actions: Actions
 private fun GameHapticsDialog(context: Context, close: () -> Unit) {
     var selectedId by remember { mutableStateOf<String?>(null) }
     var catalog by remember { mutableStateOf(RemoteGameHaptics.catalog()) }
-    var strength by remember { mutableFloatStateOf(.35f) }
-    var spatial by remember { mutableStateOf(true) }
+    var ready by remember { mutableStateOf(RemoteGameHaptics.ready()) }
+    var query by remember { mutableStateOf("") }
+    val strengths = remember { mutableStateMapOf<String, Float>() }
+    val modes = remember { mutableStateMapOf<String, Boolean>() }
     var result by remember { mutableStateOf("") }
     var optedIn by remember { mutableStateOf(RemoteGameHaptics.optIn(context)) }
     LaunchedEffect(Unit) {
-        while (true) { catalog = RemoteGameHaptics.catalog(); delay(500) }
+        while (true) {
+            catalog = RemoteGameHaptics.catalog()
+            ready = RemoteGameHaptics.ready()
+            if (selectedId != null && catalog.none { it.id == selectedId }) {
+                selectedId = null
+                result = "The game is no longer shared. Reconnect or ask Windows to approve it again."
+            }
+            delay(500)
+        }
     }
+    val selected = catalog.firstOrNull { it.id == selectedId }
+    val filtered = catalog.filter { it.title.contains(query.trim(), ignoreCase = true) }
     AlertDialog(onDismissRequest = close,
         title = { Text("Game haptics") },
         text = {
-            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (catalog.isEmpty()) Text("Windows has not shared an approved game library yet.")
-                catalog.forEach { game ->
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(if (ready) "Connected · approved games" else "Waiting for the Windows game-control connection.",
+                    style = MaterialTheme.typography.bodyMedium)
+                if (catalog.isEmpty()) {
+                    Text("Windows has not shared an approved game library yet.", style = MaterialTheme.typography.bodySmall)
+                } else {
+                    OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth(), label = { Text("Find a game") },
+                        singleLine = true)
+                    if (filtered.isEmpty()) Text("No matching games.")
+                }
+                filtered.forEach { game ->
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        Column(Modifier.weight(1f).clickable { selectedId=game.id }) {
+                        RadioButton(selected = selectedId == game.id, onClick = {
+                            selectedId = game.id
+                            result = ""
+                        }, modifier = Modifier.semantics { contentDescription = "Select ${game.title}" })
+                        Column(Modifier.weight(1f).clickable {
+                            selectedId = game.id
+                            result = ""
+                        }) {
                             Text(game.title, style = MaterialTheme.typography.titleSmall)
                             Text(game.status, style = MaterialTheme.typography.bodySmall)
                         }
-                        if (game.launchEnabled) TextButton(enabled=RemoteGameHaptics.ready(), onClick = {
+                        if (game.launchEnabled) TextButton(enabled = ready, onClick = {
                             result = if (RemoteGameHaptics.launch(game.id)) "Launch requested for ${game.title}" else "Could not queue the launch request"
                         }) { Text("Play") }
                     }
                     HorizontalDivider()
                 }
-                val selected = catalog.firstOrNull { it.id == selectedId }
                 if (selected != null) {
-                    Text("${selected.title} · strength ${(strength * 100).toInt()}%")
-                    Slider(strength, { strength = it }, valueRange = 0f..1f)
+                    val strength = strengths[selected.id] ?: .35f
+                    val spatial = modes[selected.id] ?: true
+                    Text("Requested settings · ${selected.title}", style = MaterialTheme.typography.titleSmall)
+                    Text("These are local drafts, not the current PC settings.", style = MaterialTheme.typography.bodySmall)
+                    Text("Strength ${(strength * 100).toInt()}%")
+                    Slider(strength, { strengths[selected.id] = it }, valueRange = 0f..1f,
+                        modifier = Modifier.semantics { contentDescription = "Requested haptic strength" })
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("Universal Spatial", Modifier.weight(1f))
-                        Switch(spatial, { spatial = it })
+                        Text("Universal spatial haptics", Modifier.weight(1f))
+                        Switch(spatial, { modes[selected.id] = it }, modifier = Modifier.semantics {
+                            contentDescription = "Request universal spatial haptics"
+                        })
                     }
-                }
-                Text(if (RemoteGameHaptics.ready()) "Authenticated control channel ready" else "Connect this phone to Windows HapticBridge and enable companion game controls on Windows.")
+                } else if (catalog.isNotEmpty()) Text("Select a game to request haptic settings.")
+                HorizontalDivider()
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("Request control channel after reconnect", Modifier.weight(1f))
+                    Text("Request game controls on next connection", Modifier.weight(1f))
                     Switch(optedIn, {
                         optedIn = it
                         RemoteGameHaptics.setOptIn(context, it)
-                    })
+                    }, modifier = Modifier.semantics { contentDescription = "Request game controls on reconnect" })
                 }
-                Text("Windows must separately enable this paired phone and approve game IDs.", style = MaterialTheme.typography.bodySmall)
+                Text("Windows must approve this paired phone and each game. Launch and settings requests are not confirmations.", style = MaterialTheme.typography.bodySmall)
                 if (result.isNotEmpty()) Text(result, color = MaterialTheme.colorScheme.primary)
             }
         },
         confirmButton = {
-            TextButton(enabled = RemoteGameHaptics.ready() && selectedId != null, onClick = {
-                result = if (RemoteGameHaptics.apply(selectedId!!, (strength * 100).toInt(), spatial)) "Settings sent" else "Could not queue this update"
+            TextButton(enabled = ready && selected != null, onClick = {
+                val game = selected ?: return@TextButton
+                result = if (RemoteGameHaptics.apply(game.id, ((strengths[game.id] ?: .35f) * 100).toInt(),
+                        modes[game.id] ?: true)) "Settings requested for ${game.title}" else "Could not queue this update"
             }) { Text("Apply") }
         },
         dismissButton = { TextButton(onClick = close) { Text("Done") } })

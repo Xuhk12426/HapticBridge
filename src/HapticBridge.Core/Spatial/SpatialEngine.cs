@@ -16,6 +16,17 @@ public sealed record SpatialProfile(int Version, double Strength, Voice[] Voices
     public static SpatialProfile Universal => Default with { Version=2, Graph=ProgramGraph.Universal };
     public static SpatialProfile Default => new(1, .35, [
         new(Texture.Impact, 1, 1, 125), new(Texture.Sustained, .35, .85, 68)]);
+    public SpatialProfile WithAuthorizedEventDefaults()
+    {
+        if (Version != 2 || Graph == null) return this;
+        var routes = Graph.Routes.ToList();
+        foreach (var category in new[]{Sound.Impact, Sound.Engine})
+            if (routes.Count < 16 && !routes.Any(r => r.Source == SourceBand.Event && r.EventId == null && r.Match == category))
+                routes.Add(new(SourceBand.Event, category, category == Sound.Engine && Voices.Length > 1 ? 1 : 0,
+                    .5, 1, 22));
+        return this with { Graph = Graph with { Routes = routes.ToArray() } };
+    }
+
     public static readonly JsonSerializerOptions Options = new()
     {
         AllowDuplicateProperties = false,

@@ -3,11 +3,23 @@ using System.Threading.Channels;
 
 namespace HapticBridge.Core.Spatial;
 
-public sealed class LiveDig
+public interface ILiveEventFeed
 {
-    private readonly Channel<Emitter> queue = Channel.CreateBounded<Emitter>(
-        new BoundedChannelOptions(16) { FullMode = BoundedChannelFullMode.DropOldest, SingleWriter = true });
+    ReadOnlySpan<Emitter> Drain();
+}
+
+public abstract class LiveEventFeed : ILiveEventFeed
+{
+    private readonly Channel<Emitter> queue;
     private readonly Emitter[] batch = new Emitter[16];
+    private int received, rejected, dropped;
+    public (int Received, int Rejected, int Dropped) Counts =>
+        (Volatile.Read(ref received), Volatile.Read(ref rejected), Volatile.Read(ref dropped));
+    protected LiveEventFeed() => queue = Channel.CreateBounded<Emitter>(
+        new BoundedChannelOptions(16) { FullMode = BoundedChannelFullMode.DropOldest, SingleWriter = true },
+        _ => Interlocked.Increment(ref dropped));
+    protected abstract bool Decode(string text, long sequence, long observedAt, out Emitter emitter);
+    protected virtual void ResetDecoder() { }
 
     public ReadOnlySpan<Emitter> Drain()
     {
@@ -16,19 +28,14 @@ public sealed class LiveDig
         return batch.AsSpan(0, count);
     }
 
-    public static bool TryParseLine(string text, long sequence, long observedAt, out Emitter emitter)
-    {
-        emitter = default;
-        if (!text.Contains("ACTION[Server]", StringComparison.OrdinalIgnoreCase)) return false;
-        return DigAdapter.TryParseLive(text, sequence, observedAt, out emitter);
-    }
-
     // The server may create its log after the client starts. Tail only new lines,
     // bound both individual lines and unread file backlog, and tolerate rotation.
     public async Task Follow(string path, CancellationToken stop)
     {
         string fullPath = Path.GetFullPath(path);
         while (!File.Exists(fullPath)) await Task.Delay(50, stop);
+        Files.PlainDirectory(Path.GetDirectoryName(fullPath)!);
+        if (new FileInfo(fullPath).LinkTarget != null) throw new IOException("Linked event logs are not supported.");
         using var file = new FileStream(fullPath, FileMode.Open, FileAccess.Read,
             FileShare.ReadWrite | FileShare.Delete);
         file.Seek(0, SeekOrigin.End);
@@ -42,12 +49,15 @@ public sealed class LiveDig
             if (file.Length < file.Position)
             {
                 file.Position = 0;
+                ResetDecoder();
+                while (queue.Reader.TryRead(out _)) { }
                 line.Clear();
                 overflow = false;
             }
             if (file.Length - file.Position > 65536)
             {
                 file.Position = file.Length;
+                while (queue.Reader.TryRead(out _)) { }
                 line.Clear();
                 overflow = false;
             }
@@ -56,21 +66,35 @@ public sealed class LiveDig
             {
                 if (bytes[i] != (byte)'\n')
                 {
-                    if (line.Length < 512) line.Append((char)bytes[i]);
+                    if (line.Length < 2048) line.Append((char)bytes[i]);
                     else overflow = true;
                     continue;
                 }
                 string text = overflow ? string.Empty : line.ToString().TrimEnd('\r');
                 line.Clear();
                 overflow = false;
-                if (TryParseLine(text, sequence + 1, Environment.TickCount64, out var emitter))
+                if (Decode(text, sequence + 1, Environment.TickCount64, out var emitter))
                 {
                     sequence++;
+                    Interlocked.Increment(ref received);
                     queue.Writer.TryWrite(emitter);
                 }
+                else Interlocked.Increment(ref rejected);
             }
         }
     }
+}
+
+public sealed class LiveDig : LiveEventFeed
+{
+    public static bool TryParseLine(string text, long sequence, long observedAt, out Emitter emitter)
+    {
+        emitter = default;
+        if (!text.Contains("ACTION[Server]", StringComparison.OrdinalIgnoreCase)) return false;
+        return DigAdapter.TryParseLive(text, sequence, observedAt, out emitter);
+    }
+    protected override bool Decode(string text, long sequence, long observedAt, out Emitter emitter) =>
+        TryParseLine(text, sequence, observedAt, out emitter);
 }
 
 public sealed class NativePriority
@@ -87,7 +111,7 @@ public sealed class NativePriority
 
 // WASAPI may stop returning packets for a silent game. Keep an event and its release
 // audible to the haptic sink even then, without feeding silence to the listening stream.
-public sealed class EventClock(LiveDig? feed, EventClock.Block render)
+public sealed class EventClock(ILiveEventFeed? feed, EventClock.Block render)
 {
     public delegate void Block(ReadOnlySpan<short> input, ReadOnlySpan<Emitter> events, long now);
     private readonly short[] silence = new short[480];
