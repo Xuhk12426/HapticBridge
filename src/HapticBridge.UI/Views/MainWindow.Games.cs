@@ -29,7 +29,7 @@ public partial class MainWindow
     private string libraryStatus = "Scanning…";
     private bool libraryReady, libraryRefreshing;
     private Action? refreshGames;
-    private sealed record Preference(bool Enabled, bool Local, bool Collect, string? Log, double? Strength);
+    private sealed record Preference(bool Enabled, bool Local, bool Collect, string? Log, double? Strength, bool LegacySpatial = false);
     private static string PrefPath(Game g) => Path.Combine(SpatialRoot, g.Id + ".settings");
     private static Preference Pref(Game g) => Files.Load<Preference>(PrefPath(g)) ?? new(false, false, false, null, null);
     private SpatialProfile Compatible(Game g)
@@ -128,7 +128,7 @@ public partial class MainWindow
                 await Task.Run(g.RequireCurrentBuild);
                 if (detectedGame == g && OperatingSystem.IsWindowsVersionAtLeast(10, 0, 20348))
                     WirelessPanel.GamePid = detectedPid;
-                var p = Compatible(g);
+                var p = pref.LegacySpatial ? SpatialProfile.Default : Compatible(g);
                 p = p with { Strength = pref.Strength ?? Pref(Game.Desktop).Strength ?? p.Strength };
                 p.Validate();
                 spatialStop = CancellationTokenSource.CreateLinkedTokenSource(gamesStop.Token);
@@ -137,7 +137,7 @@ public partial class MainWindow
                     WirelessPanel.DigFeed = new LiveDig();
                     followLog = WirelessPanel.DigFeed.Follow(pref.Log, spatialStop.Token);
                 }
-                if (pref.Collect)
+                if (pref.Collect && !pref.LegacySpatial)
                 {
                     WirelessPanel.Samples = new Observations(Path.Combine(SpatialRoot, "cache"), g);
                     WirelessPanel.ObserveGame = g.Id;
@@ -197,7 +197,7 @@ public partial class MainWindow
         var mode = new ComboBox
         {
             ItemsSource = new[]{"Native / conventional","Automatic · wireless","Universal stereo · wireless",
-            "Spatial · local four-channel endpoint"},
+            "Spatial · local four-channel endpoint", "Legacy stereo spatial (V1) · wireless"},
             SelectedIndex = 0,
             HorizontalAlignment = HorizontalAlignment.Stretch
         };
@@ -227,13 +227,13 @@ public partial class MainWindow
             try
             {
                 var pref = Pref(game);
-                mode.SelectedIndex = !pref.Enabled ? 0 : pref.Local ? 3 : pref.Log != null ? 1 : 2;
+                mode.SelectedIndex = !pref.Enabled ? 0 : pref.LegacySpatial ? 4 : pref.Local ? 3 : pref.Log != null ? 1 : 2;
                 inherit.IsEnabled = game != Game.Desktop;
                 inherit.IsChecked = game != Game.Desktop && pref.Strength == null;
                 strength.Value = 100 * (pref.Strength ?? Pref(Game.Desktop).Strength ?? .35);
                 collect.IsChecked = pref.Collect;
                 logPath = pref.Log; log.Text = logPath ?? "No game event log attached";
-                var profile = Compatible(game);
+                var profile = pref.LegacySpatial ? SpatialProfile.Default : Compatible(game);
                 status.Text = $"Build {game.Build} · " + (profiles.Load(game.Id) == null ? "Factory settings" : $"Saved v{profile.Version} profile");
             }
             catch (Exception e) { status.Text = e.Message; }
@@ -260,14 +260,13 @@ public partial class MainWindow
         void SavePrefs(Game g)
         {
             Files.Save(PrefPath(g), new Preference(mode.SelectedIndex != 0, mode.SelectedIndex == 3, collect.IsChecked == true,
-                mode.SelectedIndex is 1 or 3 ? logPath : null, inherit.IsChecked == true ? null : strength.Value / 100));
+                mode.SelectedIndex is 1 or 3 ? logPath : null, inherit.IsChecked == true ? null : strength.Value / 100, mode.SelectedIndex == 4));
         }
         ButtonFor(main, "Play", async g => { await Launch(g); status.Text = "Launch requested"; });
         ButtonFor(main, "Apply", async g =>
         {
             if (playGate.Profiling) throw new InvalidOperationException("Finish or cancel profiling first.");
             SavePrefs(g);
-            if (profiles.Load(g.Id) == null) profiles.Save(g.Id, SpatialProfile.Universal with { GameId = g.Id, Build = g.Build });
             await Activate(g); status.Text = g == Game.Desktop || g == detectedGame ? "Preferences applied" : "Saved. Applies when the game starts.";
         });
         ButtonFor(main, "Set Up / Optimize Haptics", async g =>
@@ -286,7 +285,7 @@ public partial class MainWindow
                     text => Dispatcher.UIThread.Post(() => status.Text = text), capabilities: capability);
                 await job.Run(stop);
             });
-            if (!Pref(g).Enabled) Files.Save(PrefPath(g), Pref(g) with { Enabled = true });
+            if (!Pref(g).Enabled || Pref(g).LegacySpatial) Files.Save(PrefPath(g), Pref(g) with { Enabled = true, LegacySpatial = false });
             Select(g); status.Text = "Validated and saved. Ready to play.";
         });
         ButtonFor(main, "Cancel job", g => { playGate.Cancel(); return Task.CompletedTask; });

@@ -79,7 +79,61 @@ static class SteeringTests
         }
         var arbitration = new NativePriority();
         Require(!arbitration.Observe([1, -2, 8], 0) && arbitration.Observe([9], 1) && arbitration.Active(300) && !arbitration.Active(301), "native hold");
-        foreach (var profile in new[] { SpatialProfile.Default, p })
+        // Both tones lie in the former broad Low band. The narrow analysis
+        // distinguishes two resolvable pan cues, not arbitrary source positions.
+        var fine = new SpatialEngine(p);
+        var coarse = new SpatialEngine(p with { Graph = p.Graph! with { FineSteering = false } });
+        double fineL = 0, fineR = 0, coarseL = 0, coarseR = 0;
+        short[] priorPcm = new short[480];
+        for (int b = 0; b < 80; b++)
+        {
+            for (int i = 0; i < 240; i++)
+            {
+                double t = (b * 240 + i) / 48000d;
+                data[i*2] = (short)(11000 * Math.Sin(Math.Tau * 32 * t));
+                data[i*2+1] = (short)(11000 * Math.Sin(Math.Tau * 145 * t));
+            }
+            fine.Render(data, output); coarse.Render(data, priorPcm);
+            if (b >= 40)
+                for (int i = 0; i < 480; i += 2)
+                {
+                    fineL += Math.Abs((int)output[i]); fineR += Math.Abs((int)output[i+1]);
+                    coarseL += Math.Abs((int)priorPcm[i]); coarseR += Math.Abs((int)priorPcm[i+1]);
+                }
+        }
+        Require(fine.FineFeatures[0].Pan < -.8 && fine.FineFeatures[2].Pan > .8, "same coarse band split");
+        Require(fineL > 10000 && fineR > 10000, "separated overlap renders both sides");
+        Console.WriteLine($"Within-low-band overlap: coarse L/R {coarseL:F0}/{coarseR:F0}, fine L/R {fineL:F0}/{fineR:F0}, feature pan {fine.FineFeatures[0].Pan:F3}/{fine.FineFeatures[2].Pan:F3}");
+        Require(SpatialEngine.FineFrequencies[0] == 32 && SpatialEngine.FineFrequencies[^1] == 19000, "full audible analysis centers");
+        var ambiguous = new SpatialEngine(p);
+        for (int b = 0; b < 40; b++)
+        {
+            for (int i = 0; i < 240; i++) data[i*2+1] = (short)-data[i*2];
+            ambiguous.Render(data, output);
+        }
+        Require(Math.Abs(ambiguous.FineFeatures[0].Pan) < .02 && ambiguous.FineFeatures[0].Direct < .02, "ambiguous antiphase is not invented spatial separation");
+        // The final limiter is independent of route order even when several
+        // high-amplitude carriers sum and then cancel.
+        var mixRoutes = new[]
+        {
+            new Route(SourceBand.Event, Sound.Impact, 0, EventId: "cue"),
+            new Route(SourceBand.Event, Sound.Impact, 1, EventId: "cue"),
+            new Route(SourceBand.Event, Sound.Impact, 2, EventId: "cue")
+        };
+        var mixProfile = p with { Strength = 1, Voices = [new(Texture.Impact, 1, 1, 80),
+            new(Texture.Impact, 1, 1, 125), new(Texture.Impact, 1, 1, 210)],
+            Graph = new(mixRoutes, StereoFallback: false) };
+        var mixA = new SpatialEngine(mixProfile);
+        var mixB = new SpatialEngine(mixProfile with { Graph = new(mixRoutes.Reverse().ToArray(), StereoFallback: false) });
+        Array.Clear(data);
+        for (int b = 0; b < 24; b++)
+        {
+            Emitter cue = new("cue", 1, b == 0 ? Phase.Start : Phase.Update, b*5, Sound.Impact, 1, 1, 1, "mix-fixture");
+            mixA.Render(data, output, [cue], b*5); mixB.Render(data, priorPcm, [cue], b*5);
+            for (int i = 0; i < 480; i++) Require(Math.Abs(output[i] - priorPcm[i]) <= 1 && Math.Abs((int)output[i]) <= 16000, "route order and final limiter");
+        }
+        Console.WriteLine(RegressionCorpus.Check(p,p));
+        foreach (var profile in new[] { SpatialProfile.Default, p with { Graph = p.Graph! with { FineSteering = false } }, p })
         {
             engine = new(profile); var sample = DiagnosticLab.Motion(90, true);
             for (int i = 0; i < 200; i++) engine.Render(sample.AsSpan(i * 480, 480), output);

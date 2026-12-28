@@ -7,12 +7,12 @@ public enum Projection { Stereo, Mono, Swap }
 public sealed record Route(SourceBand Source, Sound Match, int Voice, double Minimum = .3,
     double AttackMs = 1, double ReleaseMs = 16, string? EventId = null, double Threshold = .008, int? SignatureCode = null, bool Suppress = false);
 public sealed record ProgramGraph(Route[] Routes, Projection Device = Projection.Stereo,
-    bool StereoFallback = true, bool SeparateAmbient = true, bool Timing = true, bool SuppressTonalMix = true)
+    bool StereoFallback = true, bool SeparateAmbient = true, bool Timing = true, bool SuppressTonalMix = true, bool FineSteering = false)
 {
     public static ProgramGraph Universal => new([
         new(SourceBand.Low,Sound.Impact,0), new(SourceBand.Low,Sound.Engine,1),
         new(SourceBand.Body,Sound.Impact,0,.45,1,9), new(SourceBand.Event,Sound.Dig,0,.5,1,22,"dig"),
-        new(SourceBand.Event,Sound.Impact,0,.5,1,22,"cue")]);
+        new(SourceBand.Event,Sound.Impact,0,.5,1,22,"cue")], FineSteering: true);
 
     public void Check(int voices)
     {
@@ -40,10 +40,10 @@ public readonly record struct Emitter(string Id, long Instance, Phase Phase, lon
 
 public readonly record struct Feature(double Energy, double Pan, double Direct, double Correlation, double Flux, Sound Class);
 
-internal sealed class Band(double hz)
+internal sealed class Band(double hz, double q = 1)
 {
     // Constant-Q biquad pair. Estimate covariance on a smoothed 5 ms hop, retain signed correlation.
-    private readonly double alpha = Math.Sin(Math.Tau * hz / 48000) / 2;
+    private readonly double alpha = Math.Sin(Math.Tau * hz / 48000) / (2 * q);
     private readonly double beta = 2 * Math.Cos(Math.Tau * hz / 48000);
     private double l1, l2, r1, r2, ll, rr, lr, mean;
     private double Step(double x, ref double a, ref double b)
@@ -77,6 +77,13 @@ internal sealed class Router
 {
     private readonly Band[] bands = [new(82), new(310), new(1300), new(4800)];
     public Feature[] Features { get; } = new Feature[4];
+    // Fixed, narrow analysis bank. Covers 20 Hz to the last practical audible
+    // band without adding a real-time model or allocating per PCM block.
+    private static readonly double[] Centers = [32, 70, 145, 220, 340, 540, 820, 1300, 2100, 3400, 5500, 9000, 14500, 19000];
+    private static readonly int[] Offsets = [0, 3, 6, 9, 14];
+    private readonly Band[] fineBands;
+    public Feature[] FineFeatures { get; }
+    public static ReadOnlySpan<double> FineCenters => Centers;
     public Interchannel Timing { get; private set; }
     private int tonalBlocks;
     private readonly Emitter?[] active = new Emitter?[16];
@@ -90,12 +97,17 @@ internal sealed class Router
         profile = settings;
         graph = settings.Graph!;
         routes = [.. graph.Routes];
+        fineBands = graph.FineSteering ? Centers.Select(hz => new Band(hz, 2.4)).ToArray() : [];
+        FineFeatures = new Feature[fineBands.Length];
         phase = new double[routes.Length]; left = new double[routes.Length]; right = new double[routes.Length];
         targetL = new double[routes.Length]; targetR = new double[routes.Length];
     }
     public SpatialEvent Run(long frame, ReadOnlySpan<short> data, Span<short> output, ReadOnlySpan<Emitter> events, long now)
     {
         for (int i = 0; i < 4; i++) Features[i] = bands[i].Analyze(data, i >= 2);
+        for (int i = 0; i < fineBands.Length; i++) FineFeatures[i] = fineBands[i].Analyze(data, i >= 6);
+        // Delay estimation is useful only for coherent two-channel audio; pure
+        // mono/one-sided or silent blocks cannot provide meaningful evidence.
         Timing = graph.Timing ? Interchannel.Estimate(data) : default;
         // Sustained energy spread into the vocal range is ambiguous. Gate it after 60 ms.
         bool broad = Features[2].Energy > .008 && Features[1].Energy > .008 && Features[0].Energy < Features[2].Energy * 3;
@@ -142,7 +154,10 @@ internal sealed class Router
                 var route = routes[j];
                 if (route.Source == SourceBand.Event || route.Suppress || route.SignatureCode != null && j != learned) continue;
                 if (learned >= 0 && (int)route.Source == strongest && j != learned) continue;
-                var f = Features[(int)route.Source];
+                int band = (int)route.Source;
+                var f = Features[band];
+                if (route.SignatureCode == null && learned < 0 && TrySplit(j, band, f, graph.SuppressTonalMix && tonalBlocks >= 12))
+                    continue;
                 if (graph.SuppressTonalMix && tonalBlocks >= 12 && f.Class != Sound.Impact) continue;
                 if (route.Match == Sound.Any || route.Match == f.Class)
                 {
@@ -152,6 +167,8 @@ internal sealed class Router
                     Target(j, f.Energy * (graph.SeparateAmbient ? f.Direct : 1), pan, f.Direct);
                 }
             }
+        Span<double> mixed = stackalloc double[480];
+        mixed.Clear();
         for (int j = 0; j < routes.Length; j++)
         {
             var route = routes[j];
@@ -165,21 +182,55 @@ internal sealed class Router
                 right[j] += (targetR[j] - right[j]) / (48 * (steer || targetR[j] > right[j] ? route.AttackMs : route.ReleaseMs));
                 double wave = Math.Sin(phase[j]) * profile.Strength * 16000;
                 phase[j] = (phase[j] + Math.Tau * hz / 48000) % Math.Tau;
-                output[i] = Mix(j == 0 ? 0 : output[i], wave * left[j]);
-                output[i + 1] = Mix(j == 0 ? 0 : output[i + 1], wave * right[j]);
+                mixed[i] += wave * left[j];
+                mixed[i + 1] += wave * right[j];
             }
         }
+        // Clamp only after summation. Intermediate saturation used to make
+        // the result depend on route ordering and mask cancelling effects.
+        for (int i = 0; i < output.Length; i++)
+            output[i] = (short)Math.Clamp(mixed[i], -16000 * profile.Strength, 16000 * profile.Strength);
         var low = Features[0];
         return new(frame, low.Energy < .001 ? Texture.Silence : low.Class == Sound.Impact ? Texture.Impact : Texture.Sustained,
             low.Pan, Math.Min(1, low.Energy * 40) * low.Direct, low.Energy, low.Flux, low.Correlation);
     }
-    private short Mix(double a, double b) => (short)Math.Clamp(a + b, -16000 * profile.Strength, 16000 * profile.Strength);
-    private bool Target(int i, double level, double pan, double confidence)
+    // Only separate resolvable sub-band evidence; never infer two independent
+    // sources from an exact same-frequency mixture. Split a bounded coarse-band
+    // energy budget, not the sum of narrow-filter gains.
+    private bool TrySplit(int routeIndex, int band, Feature coarse, bool suppressSustain)
+    {
+        if (fineBands.Length == 0 || coarse.Energy < routes[routeIndex].Threshold) return false;
+        var route = routes[routeIndex];
+        int first = Offsets[band], end = Offsets[band + 1];
+        double total = 0, leftPower = 0, rightPower = 0;
+        for (int k = first; k < end; k++)
+        {
+            var f = FineFeatures[k];
+            if (f.Energy < coarse.Energy * .15 || f.Direct < .4) continue;
+            double power = f.Energy * f.Energy;
+            total += power;
+            if (f.Pan < -.4) leftPower += power;
+            if (f.Pan > .4) rightPower += power;
+        }
+        if (total <= 0 || leftPower < total * .12 || rightPower < total * .12) return false;
+        for (int k = first; k < end; k++)
+        {
+            var f = FineFeatures[k];
+            if (f.Energy < coarse.Energy * .15 || f.Direct < .4 ||
+                (suppressSustain && f.Class != Sound.Impact) ||
+                (route.Match != Sound.Any && route.Match != f.Class)) continue;
+            double share = f.Energy * f.Energy / total;
+            Target(routeIndex, coarse.Energy * (graph.SeparateAmbient ? f.Direct : 1), f.Pan, f.Direct, share);
+        }
+        return true;
+    }
+
+    private bool Target(int i, double level, double pan, double confidence, double share = 1)
     {
         var route = routes[i];
         if (confidence < route.Minimum || level < route.Threshold) return false;
         var v = profile.Voices[route.Voice];
-        double g = Math.Min(1, level * 5) * v.Gain * .5;
+        double g = Math.Min(1, level * 5) * v.Gain * .5 * share;
         double d = pan * v.Width * confidence * (graph.Device == Projection.Mono ? 0 : graph.Device == Projection.Swap ? -1 : 1);
         targetL[i] += g * (1 - d); targetR[i] += g * (1 + d);
         return true;

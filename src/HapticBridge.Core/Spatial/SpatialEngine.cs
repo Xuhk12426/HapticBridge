@@ -54,6 +54,8 @@ public sealed class SpatialEngine
     private readonly Router? router;
     public Interchannel Timing => router?.Timing??default;
     public ReadOnlySpan<Feature> Features => router?.Features;
+    public ReadOnlySpan<Feature> FineFeatures => router?.FineFeatures;
+    public static ReadOnlySpan<double> FineFrequencies => Router.FineCenters;
 
     public SpatialEngine(SpatialProfile settings)
     {

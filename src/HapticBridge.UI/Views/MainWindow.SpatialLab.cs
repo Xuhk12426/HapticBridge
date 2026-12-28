@@ -10,12 +10,12 @@ public partial class MainWindow
 {
     private async Task ShowLab(Window owner, SpatialProfile profile)
     {
-        var window = new Window { Width = 540, Height = 490, Title = "Spatial lab", WindowStartupLocation = WindowStartupLocation.CenterOwner };
+        var window = new Window { Width = 540, Height = 490, MinWidth = 340, MinHeight = 320, Title = "Spatial lab", WindowStartupLocation = WindowStartupLocation.CenterOwner };
         var hz = new Slider { Minimum = 40, Maximum = 220, Value = 90 };
         var level = new Slider { Minimum = 0, Maximum = 50, Value = 15 };
         var sweep = new CheckBox { Content = "Sweep frequency and intensity" };
         var second = new CheckBox { Content = "Add simultaneous right source" };
-        var baseline = new CheckBox { Content = "A/B · use original bass renderer" };
+        var renderer = new ComboBox { ItemsSource = new[] {"Current profile", "V2 coarse steering", "V2 fine steering", "Original V1 bass renderer"}, SelectedIndex = 0 };
         var output = new CheckBox { Content = "Send to local DualSense rear lanes" };
         var status = new TextBlock { TextWrapping = TextWrapping.Wrap, Text = "Simulation only until local output is selected." };
         var label = new TextBlock();
@@ -39,7 +39,14 @@ public partial class MainWindow
             stop = session;
             try
             {
-                var p = (baseline.IsChecked == true ? SpatialProfile.Default : profile) with { Strength = level.Value / 100 };
+                var selected = renderer.SelectedIndex switch
+                {
+                    1 => (profile.Version == 2 ? profile : SpatialProfile.Universal) with { Graph = (profile.Graph ?? ProgramGraph.Universal) with { FineSteering = false } },
+                    2 => (profile.Version == 2 ? profile : SpatialProfile.Universal) with { Graph = (profile.Graph ?? ProgramGraph.Universal) with { FineSteering = true } },
+                    3 => SpatialProfile.Default,
+                    _ => profile
+                };
+                var p = selected with { Strength = level.Value / 100 };
                 short[] data;
                 double? projection = replay ? pan.Value : null;
                 if (replay) data = new short[48000 * 6];
@@ -103,7 +110,7 @@ public partial class MainWindow
                 Margin = new Thickness(18),
                 Spacing = 8,
                 Children ={
-            label,hz,level,sweep,second,baseline,output,
+            label,hz,level,sweep,second,new TextBlock{Text="Renderer comparison"},renderer,output,
             new TextBlock{Text="Cue projection · left to right (v2 cue route)"},pan,
             new WrapPanel{Children={motion,wav,cue,cancel}},meters,left,right,status}
             }

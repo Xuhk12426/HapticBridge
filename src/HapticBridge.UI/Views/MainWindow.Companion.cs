@@ -30,7 +30,7 @@ public partial class MainWindow
                     }
                     else
                     {
-                        Files.Save(PrefPath(game), Pref(game) with { Strength = command.Strength, Enabled = command.UniversalSpatial, Local = false });
+                        Files.Save(PrefPath(game), Pref(game) with { Strength = command.Strength, Enabled = command.UniversalSpatial, Local = false, LegacySpatial = false });
                         if (activeId == game.Id) await Activate(game);
                     }
                     libraryStatus = "Companion request applied · " + game.Title;

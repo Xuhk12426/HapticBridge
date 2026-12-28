@@ -32,7 +32,7 @@ public static class Validation
             engine.Render(x, y);
             if (y.Any(n => Math.Abs((int)n) > 600)) throw new InvalidDataException("Bright tone false positive. Remove high band or increase threshold.");
         }
-        return $"pass attack {after.Attack:F0} tail {after.Tail:F0} leakage {after.Leakage:F3}, right 83Hz and bright veto";
+        return $"pass attack {after.Attack:F0} tail {after.Tail:F0} leakage {after.Leakage:F3}, right 83Hz and bright veto; {RegressionCorpus.Check(candidate, baseline)}";
     }
 }
 
