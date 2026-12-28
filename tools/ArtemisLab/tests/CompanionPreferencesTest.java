@@ -178,8 +178,27 @@ public class CompanionPreferencesTest {
         tapCalibration(drawing,.132f,.50f);
         assertEquals(dev.kishilab.diagnostics.PerceptualCalibration.Location.LEFT_CENTER,zone.get());
         drawing.draw(new android.graphics.Canvas(bitmap));
+        // Outline is sampled on the straight, upper edge, fill away from text.
+        assertZoneOutline(bitmap,.132f,.21f);
+        assertZoneOutline(bitmap,.132f,.50f);
+        assertZoneOutline(bitmap,.868f,.50f);
         captureCalibration(bitmap,".zone-selected.png");
+        drawing.colors(0xffdde2ea,0xffe7eaf0,0xff1d2025,0xff315da8,0xfffdfbff);
+        drawing.zoneAppearance(0xffe9edf4,0xff747c89,0xffbac2cf,0xffd4e3ff,0xff102d5a);
+        drawing.draw(new android.graphics.Canvas(bitmap));
+        assertZoneOutline(bitmap,.132f,.21f);
+        assertZoneOutline(bitmap,.132f,.50f);
+        assertZoneOutline(bitmap,.868f,.50f);
+        captureCalibration(bitmap,".zone-light.png");
         bitmap.recycle();
+    }
+
+    private static void assertZoneOutline(android.graphics.Bitmap bitmap,float x,float y){
+        int edge=bitmap.getPixel(Math.round(20+x*960),Math.round(8+y*384-36*.96f));
+        int fill=bitmap.getPixel(Math.round(20+x*960+55*.96f),Math.round(8+y*384));
+        int edgeLuma=(android.graphics.Color.red(edge)+android.graphics.Color.green(edge)+android.graphics.Color.blue(edge))/3;
+        int fillLuma=(android.graphics.Color.red(fill)+android.graphics.Color.green(fill)+android.graphics.Color.blue(fill))/3;
+        org.junit.Assert.assertTrue("Visible outline contrast at "+x+","+y,Math.abs(edgeLuma-fillLuma)>=18);
     }
 
     private static void tapCalibration(KishiControllerDrawing drawing,float x,float y) {

@@ -219,6 +219,8 @@ import dev.kishilab.diagnostics.PerceptualCalibration.Confidence
         update={
             it.colors(colors.surfaceVariant.toArgb(),colors.surfaceContainerHighest.toArgb(),
                 colors.onSurface.toArgb(),colors.primary.toArgb(),colors.surfaceContainerLowest.toArgb())
+            it.zoneAppearance(colors.surfaceContainerHigh.toArgb(),colors.outline.toArgb(),
+                colors.outlineVariant.toArgb(),colors.primaryContainer.toArgb(),colors.onPrimaryContainer.toArgb())
             it.selectZone(grip,selected)
         })
     Action("Choose location from list"){listExpanded=!listExpanded}

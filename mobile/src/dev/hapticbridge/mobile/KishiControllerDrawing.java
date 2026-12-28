@@ -4,6 +4,7 @@ import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.RectF;
+import android.graphics.Typeface;
 import android.view.MotionEvent;
 import android.view.View;
 import dev.kishilab.diagnostics.PerceptualCalibration.Location;
@@ -16,9 +17,13 @@ import java.util.function.Consumer;
 final class KishiControllerDrawing extends View {
     private static final float W=1000,H=400;
     private final Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Typeface zoneTypeface=Typeface.create("sans-serif-medium",Typeface.NORMAL);
     private final RectF rect=new RectF();
     private ControllerReports.State input=ControllerReports.UNAVAILABLE;
     private int shell=0xff354458,control=0xff202a38,ink=0xffe8edf4,accent=0xff83b5fc,screen=0xff101822;
+    // Defaults for native view tests; Compose supplies the selected Material theme.
+    private int zoneFill=0xff252d38,zoneOutline=0xff8b9aaf,zoneMutedOutline=0xff626870,
+        zoneSelectedFill=0xff293d58,zoneSelectedInk=0xffd9e8ff;
     private float scale,ox,oy;
     private Consumer<Location> listener;
     private Consumer<Grip> gripListener;
@@ -34,6 +39,10 @@ final class KishiControllerDrawing extends View {
     }
     void colors(int surface,int surfaceStrong,int foreground,int tint,int display){
         shell=surface;control=surfaceStrong;ink=foreground;accent=tint;screen=display;invalidate();
+    }
+    void zoneAppearance(int fill,int outline,int mutedOutline,int selectedFill,int selectedInk){
+        zoneFill=fill;zoneOutline=outline;zoneMutedOutline=mutedOutline;
+        zoneSelectedFill=selectedFill;zoneSelectedInk=selectedInk;invalidate();
     }
     void display(ControllerReports.State state){if(input!=state){input=state;invalidate();}}
     void selectLocation(Location value){
@@ -87,6 +96,16 @@ final class KishiControllerDrawing extends View {
         int leftShell=mode==Mode.GRIP&&(selectedGrip==Grip.LEFT||selectedGrip==Grip.BOTH)?blend(shell,accent,.72f):shell;
         int rightShell=mode==Mode.GRIP&&(selectedGrip==Grip.RIGHT||selectedGrip==Grip.BOTH)?blend(shell,accent,.72f):shell;
         rounded(c,15,23,250,382,76,leftShell);rounded(c,750,23,985,382,76,rightShell);
+        if(calibration){
+            outline(c,15,23,250,382,76,2.4f,mode==Mode.GRIP&&
+                (selectedGrip==Grip.LEFT||selectedGrip==Grip.BOTH)?accent:blend(shell,gray(zoneOutline),.55f));
+            outline(c,750,23,985,382,76,2.4f,mode==Mode.GRIP&&
+                (selectedGrip==Grip.RIGHT||selectedGrip==Grip.BOTH)?accent:blend(shell,gray(zoneOutline),.55f));
+        }
+        if(mode==Mode.ZONES){
+            // Keep the schematic recognizable without competing with the target buttons.
+            control=blend(shell,control,.34f);ink=blend(shell,ink,.22f);
+        }
         trigger(c,37,12,201,43,calibration?0:input.lt,"L2");
         trigger(c,799,12,963,43,calibration?0:input.rt,"R2");
         rounded(c,48,46,192,64,8,bit(0x100)?accent:control);
@@ -115,10 +134,15 @@ final class KishiControllerDrawing extends View {
                 float x=zone.x*W,y=zone.y*H;
                 boolean allowed=zoneSide==Grip.BOTH||zoneSide==zone.grip;
                 boolean active=allowed&&selection==zone;
-                int fill=active?accent:allowed?blend(shell,screen,.55f):blend(shell,screen,.25f);
-                int label=active?backupScreen:allowed?ink:blend(ink,shell,.65f);
-                rounded(c,x-82,y-38,x+82,y+38,24,fill);
-                text(c,zone.zoneCode(),x,y,44,label);
+                int fill=active?zoneSelectedFill:allowed?zoneFill:blend(shell,zoneFill,.42f);
+                int stroke=active?accent:allowed?zoneOutline:zoneMutedOutline;
+                int label=active?zoneSelectedInk:allowed?backupInk:blend(backupInk,shell,.50f);
+                // Compact Material-style outlined targets, with a clear selected stroke.
+                rounded(c,x-79,y-38,x+79,y+38,18,fill);
+                outline(c,x-79,y-38,x+79,y+38,18,active?4.5f:allowed?3.4f:2.6f,stroke);
+                paint.setTypeface(zoneTypeface);
+                text(c,zone.zoneCode(),x,y,42,label);
+                paint.setTypeface(Typeface.DEFAULT);
             }
         }
         shell=backupShell;control=backupControl;ink=backupInk;screen=backupScreen;
@@ -146,6 +170,13 @@ final class KishiControllerDrawing extends View {
     }
     private void rounded(Canvas c,float l,float t,float r,float b,float radius,int color){
         paint.setStyle(Paint.Style.FILL);paint.setColor(color);rect.set(l,t,r,b);c.drawRoundRect(rect,radius,radius,paint);
+    }
+    private void outline(Canvas c,float l,float t,float r,float b,float radius,float width,int color){
+        paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(width);paint.setColor(color);
+        float inset=width*.5f;
+        rect.set(l+inset,t+inset,r-inset,b-inset);
+        c.drawRoundRect(rect,Math.max(0,radius-inset),Math.max(0,radius-inset),paint);
+        paint.setStyle(Paint.Style.FILL);
     }
     private void circle(Canvas c,float x,float y,float radius,int color){
         paint.setStyle(Paint.Style.FILL);paint.setColor(color);c.drawCircle(x,y,radius,paint);
