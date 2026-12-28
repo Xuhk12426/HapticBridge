@@ -35,7 +35,7 @@ public partial class DualSenseWirelessPanel : UserControl
     private Task? _controllerTask, _stopping;
     private string[] _previousDiagnostics = [];
     private Window? _pairingDialog;
-    private bool _shuttingDown;
+    private bool _shuttingDown, _spatialTransition, _settingsApplying;
     private string? _startupError;
     private volatile bool _mobileController;
     internal HapticBridge.Core.Spatial.SpatialProfile? NextSpatial { get; set; }
@@ -45,11 +45,21 @@ public partial class DualSenseWirelessPanel : UserControl
     internal Func<Task>? BeforeStreaming {get;set;}
     internal int? GamePid {get;set;}
     internal bool RemoteActive => _server?.IsPaired==true;
-    internal async Task Rearm()
+    // Stop the old renderer/session before its observation store is
+    // disposed or a new profile is prepared. Preserve a deliberately
+    // stopped listener, and never resurrect it during app shutdown.
+    internal async Task<bool> PauseSpatialListener()
     {
-        if(_server==null)return;
-        await StopAsync();
-        if(!_shuttingDown)StartListener();
+        _spatialTransition=true;
+        SessionButton.IsEnabled = ApplyButton.IsEnabled = false;
+        bool running = _server != null || _settingsApplying;
+        if(running || _stopping is {IsCompleted:false}) await StopAsync();
+        return running;
+    }
+    internal void ResumeSpatialListener(bool wasRunning)
+    {
+        _spatialTransition=false;
+        if(wasRunning && !_shuttingDown) StartListener();
     }
     internal string? ObserveGame { get; set; }
     internal SessionEvidence? LastSession { get; set; }
@@ -139,6 +149,7 @@ public partial class DualSenseWirelessPanel : UserControl
 
     private async void ToggleSession(object? sender, RoutedEventArgs args)
     {
+        if (_spatialTransition) return;
         if (_server is null) StartListener();
         else await StopAsync();
         Refresh();
@@ -146,8 +157,14 @@ public partial class DualSenseWirelessPanel : UserControl
 
     private async void ApplySettings(object? sender, RoutedEventArgs args)
     {
-        await StopAsync();
-        if (!_shuttingDown) StartListener();
+        if (_spatialTransition || _settingsApplying) return;
+        _settingsApplying=true;
+        try
+        {
+            await StopAsync();
+            if (!_shuttingDown) StartListener();
+        }
+        finally { _settingsApplying=false; }
     }
 
     private void ExportPairing(object? sender, RoutedEventArgs args)
@@ -261,7 +278,7 @@ public partial class DualSenseWirelessPanel : UserControl
 
     internal void StartListener()
     {
-        if (_server is not null || _shuttingDown || _stopping is { IsCompleted: false }) return;
+        if (_server is not null || _shuttingDown || _spatialTransition || _stopping is { IsCompleted: false }) return;
         try
         {
             _listenAddress = AddressPicker.SelectedItem as IPAddress ?? IPAddress.Any;
@@ -454,7 +471,7 @@ public partial class DualSenseWirelessPanel : UserControl
         RenderStatus(new(TestStatus(), _mode, phone?.Name, phone?.Address,
             server?.HapticCaptureActive == true, _listeningRequested, error,
             server?.ControllerMetadata, Ownership?.Mode ?? ControllerMode.Idle));
-        bool busy = _stopping is { IsCompleted: false };
+        bool busy = _spatialTransition || _stopping is { IsCompleted: false };
         SessionButton.IsEnabled = ApplyButton.IsEnabled = !busy && !_shuttingDown;
 
         SavePairing.IsEnabled = server?.LegacyPairingEnabled == true && !_listenAddress.Equals(IPAddress.Any);

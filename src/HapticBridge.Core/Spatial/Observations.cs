@@ -15,8 +15,28 @@ public sealed class Observations : IAsyncDisposable
     private readonly long limit;
     private readonly Task writer;
     private long next;
-    private static readonly object Gate = new();
-    private int dropped;
+    private int dropped, disposed;
+    // A named mutex scoped to the normalized cache directory serializes
+    // cooperating app processes as well as threads. Never acquired on the
+    // audio callback. Abandoned ownership is recovered after a crash.
+    private sealed class CacheLease(Mutex mutex) : IDisposable
+    {
+        public void Dispose(){mutex.ReleaseMutex();mutex.Dispose();}
+    }
+    private static CacheLease Enter(string directory)
+    {
+        string root=Files.PlainDirectory(directory);
+        string identity=OperatingSystem.IsWindows()?root.ToUpperInvariant():root;
+        string name="HapticBridge.ObservationCache."+Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(identity)));
+        var mutex=new Mutex(false,name);
+        try
+        {
+            try {if(!mutex.WaitOne(TimeSpan.FromSeconds(2)))throw new IOException("Observation cache is busy. Retry after the current operation.");}
+            catch(AbandonedMutexException) { /* this thread owns the mutex */ }
+            return new CacheLease(mutex);
+        }
+        catch {mutex.Dispose();throw;}
+    }
     public int Dropped => Volatile.Read(ref dropped);
     public Observations(string directory, Game game, long bytes = 250_000_000)
     {
@@ -24,17 +44,25 @@ public sealed class Observations : IAsyncDisposable
         limit = Math.Clamp(bytes, 0, 1_000_000_000);
         prefix = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(game.Id + "|" + game.Build))) + "-";
         Files.EnsureDirectory(root);
-        lock (Gate)
-            foreach (var part in new DirectoryInfo(root).EnumerateFiles("*.hbpart"))
-                if (part.LinkTarget==null && PartName.IsMatch(part.Name))
-                    File.Delete(part.FullName);
+        using (Enter(root))
+            CleanupInterrupted(root,prefix);
         writer = Task.Run(Write);
     }
-    // Only touch our documented managed names, never arbitrary .hbpart files
-    // in the selected cache. Gate protects in-process writer/recovery races.
+    // Only touch managed names for this game/build during ordinary startup;
+    // explicit global clearing may remove stale parts from other games.
     private static readonly Regex SnapshotName = new(@"\A[A-F0-9]{64}-[0-9A-F-]{1,48}\.hbobs\z",RegexOptions.CultureInvariant);
     private static readonly Regex PartName = new(@"\A[A-F0-9]{64}-[0-9A-F-]{1,48}\.hbobs(?:\.[a-f0-9]{32})?\.hbpart\z",RegexOptions.CultureInvariant);
-    private static readonly JsonSerializerOptions SnapshotOptions = new()
+    private static void CleanupInterrupted(string directory,string? scope)
+    {
+        // Grace period preserves a recent partial managed write from an
+        // older process that did not participate in the named mutex.
+        var cutoff=DateTime.UtcNow.AddHours(-1);
+        foreach(var part in new DirectoryInfo(directory).EnumerateFiles((scope??"")+"*.hbpart"))
+            if(part.LinkTarget==null && !part.Attributes.HasFlag(FileAttributes.ReparsePoint) &&
+                PartName.IsMatch(part.Name) && part.LastWriteTimeUtc<cutoff)
+                File.Delete(part.FullName);
+    }
+        private static readonly JsonSerializerOptions SnapshotOptions = new()
     {
         AllowDuplicateProperties = false,
         UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow
@@ -67,7 +95,8 @@ public sealed class Observations : IAsyncDisposable
     // One short phase-preserving attack snapshot per second at most. Explicit consent required.
     public void Offer(ReadOnlySpan<Feature> bands, ReadOnlySpan<short> input, long now, ReadOnlySpan<Emitter> events = default)
     {
-        if (now < next || bands.Length != 4 || input.Length != 480) return;
+        long available=Volatile.Read(ref next);
+        if (Volatile.Read(ref disposed)!=0 || now < available || bands.Length != 4 || input.Length != 480) return;
         int best = Signature.Strongest(bands);
         var f = bands[best];
         // Retain explicitly supported meaningful event types only. Never persist listener poses or log text.
@@ -84,7 +113,7 @@ public sealed class Observations : IAsyncDisposable
             }
         }
         if (observed == null && f.Flux < .012) return;
-        next = now + 1000;
+        if(Interlocked.CompareExchange(ref next,now+1000,available)!=available || Volatile.Read(ref disposed)!=0) return;
         var key = Key(bands, observed);
         if (!pending.Writer.TryWrite(new(key, bands.ToArray(), input.ToArray(), observed, Guid.NewGuid()))) Interlocked.Increment(ref dropped);
     }
@@ -94,7 +123,7 @@ public sealed class Observations : IAsyncDisposable
             try
             {
                 string file = Path.Combine(root, prefix + item.Key + ".hbobs");
-                lock (Gate)
+                using (Enter(root))
                 {
                     if(!ValidSample(item)){Interlocked.Increment(ref dropped);continue;}
                     Files.PlainDirectory(root);
@@ -143,7 +172,7 @@ public sealed class Observations : IAsyncDisposable
     {
         receipts = new(StringComparer.Ordinal);
         var result = new Dictionary<string, Sample>();
-        lock (Gate)
+        using (Enter(root))
             foreach (var entry in new DirectoryInfo(root).EnumerateFiles(prefix+"*.hbobs")
                 .Where(f=>SnapshotName.IsMatch(f.Name) && f.LinkTarget==null)
                 .OrderByDescending(f=>f.LastWriteTimeUtc).ThenBy(f=>f.Name,StringComparer.Ordinal).Take(64))
@@ -167,7 +196,7 @@ public sealed class Observations : IAsyncDisposable
     // captured observation with the same quantized key has a different CaptureId.
     public void ClearProcessed(IReadOnlyDictionary<string, string> receipts)
     {
-        lock (Gate)
+        using (Enter(root))
         {
             foreach (var (name, digest) in receipts)
             {
@@ -186,20 +215,27 @@ public sealed class Observations : IAsyncDisposable
         if (!Directory.Exists(directory)) return default;
         Files.PlainDirectory(directory);
         int count = 0; long bytes = 0;
-        lock (Gate)
+        using (Enter(directory))
+        {
             foreach (var file in new DirectoryInfo(directory).EnumerateFiles("*.hbobs"))
             {
                 if (file.LinkTarget != null || !SnapshotName.IsMatch(file.Name)) continue;
                 count++; bytes += file.Length;
                 if (clear) file.Delete();
             }
+            if(clear)CleanupInterrupted(directory,null);
+        }
         return (count, bytes);
     }
     public void Clear()
     {
-        lock (Gate)
+        using (Enter(root))
             foreach(var file in new DirectoryInfo(root).EnumerateFiles(prefix+"*.hbobs"))
                 if(file.LinkTarget==null && SnapshotName.IsMatch(file.Name))File.Delete(file.FullName);
     }
-    public async ValueTask DisposeAsync() { pending.Writer.TryComplete(); await writer; }
+    public async ValueTask DisposeAsync()
+    {
+        if(Interlocked.Exchange(ref disposed,1)==0) pending.Writer.TryComplete();
+        await writer;
+    }
 }

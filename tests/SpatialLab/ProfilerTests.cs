@@ -1,5 +1,7 @@
 using System.Diagnostics;
 using System.Text.Json;
+using System.Text;
+using System.Security.Cryptography;
 using HapticBridge.Core.Spatial;
 
 internal static class ProfilerTests
@@ -72,6 +74,7 @@ internal static class ProfilerTests
             await BatchEditing(Path.Combine(root,"batch"));
             await CancellationAndGate(Path.Combine(root, "cancel"));
             ObservationQuotas(Path.Combine(root, "quota"));
+            await ObservationConcurrency(Path.Combine(root,"cache-lock"));
             ProcessDetection(Path.Combine(root, "process"));
             Console.WriteLine("PASS profiler tests: typed multi-turn initial and incremental workflows, replay feedback, checkpoint recovery, cancellation, cache quota and process exclusion");
         }
@@ -101,8 +104,9 @@ internal static class ProfilerTests
 
         // Simulate a crash orphan and verify startup cleanup while retaining useful bounded observations.
         string cacheRoot = Path.Combine(root, "cache");
-        string managedPart=Path.Combine(cacheRoot,new string('A',64)+"-123.hbobs.hbpart");
+        string managedPart=Path.Combine(cacheRoot,CachePrefix(game)+"123.hbobs.hbpart");
         File.WriteAllText(managedPart,"partial");
+        File.SetLastWriteTimeUtc(managedPart,DateTime.UtcNow.AddHours(-2));
         File.WriteAllText(Path.Combine(cacheRoot, "orphan.hbpart"), "unrelated");
         await AddObservation(root, game, 1);
         Check(!File.Exists(managedPart) && File.Exists(Path.Combine(cacheRoot,"orphan.hbpart")), "startup recovers only managed interrupted observation writes");
@@ -340,11 +344,17 @@ internal static class ProfilerTests
         Directory.CreateDirectory(root); var game = MakeGame(Path.Combine(root, "game"));
         string cache = Path.Combine(root, "cache");
         Directory.CreateDirectory(cache);
-        string managed=Path.Combine(cache,new string('B',64)+"-456.hbobs."+Guid.NewGuid().ToString("N")+".hbpart");
+        string managed=Path.Combine(cache,CachePrefix(game)+"456.hbobs."+Guid.NewGuid().ToString("N")+".hbpart");
         File.WriteAllText(managed,"partial");
+        File.SetLastWriteTimeUtc(managed,DateTime.UtcNow.AddHours(-2));
+        string recent=Path.Combine(cache,CachePrefix(game)+"789.hbobs."+Guid.NewGuid().ToString("N")+".hbpart");
+        string otherPart=Path.Combine(cache,new string('B',64)+"-456.hbobs."+Guid.NewGuid().ToString("N")+".hbpart");
+        File.WriteAllText(recent,"in progress"); File.WriteAllText(otherPart,"other game");
+        File.SetLastWriteTimeUtc(otherPart,DateTime.UtcNow.AddHours(-2));
         File.WriteAllText(Path.Combine(cache, "interrupted.hbpart"), "unrelated");
         usingQuota(cache, game);
-        Check(!File.Exists(managed) && File.Exists(Path.Combine(cache,"interrupted.hbpart")), "only managed interrupted cache write is cleaned on recovery");
+        Check(!File.Exists(managed) && File.Exists(recent) && File.Exists(otherPart) &&
+            File.Exists(Path.Combine(cache,"interrupted.hbpart")), "only stale managed writes from the same game are cleaned");
         Check(Directory.EnumerateFiles(cache, "*.hbobs").Sum(f => new FileInfo(f).Length) <= 128, "global cache limit rejects writes beyond quota");
         var other = game with { Build = game.Build + "-other" };
         var reader = new Observations(cache, other);
@@ -361,7 +371,10 @@ internal static class ProfilerTests
         File.WriteAllText(unrelated,"not-managed");
         reader.Clear();
         Check(!File.Exists(snapshot) && File.Exists(unrelated),"clear removes only valid managed snapshot names");
-        Check(Observations.Usage(cache,true).Count==0 && File.Exists(unrelated),"global clear preserves unrelated files");
+        Check(Observations.Usage(cache,true).Count==0 && File.Exists(unrelated) && !File.Exists(otherPart) &&
+            File.Exists(recent),"explicit global clear removes stale managed parts, preserves active and unrelated files");
+        reader.Offer(Bands(),Pcm(2345),5000);
+        Check(reader.Read().Count==0,"disposed collection rejects further captures");
         Console.WriteLine("PASS profiler observations: crash cleanup, quota, scoped deletion and build isolation");
         static void usingQuota(string path, Game target)
         {
@@ -369,6 +382,62 @@ internal static class ProfilerTests
             for (int i = 0; i < 20; i++) cacheWriter.Offer(Bands(.2, .2 + i * .03), Pcm((short)(1000 + i)), i * 1000L + 1);
             cacheWriter.DisposeAsync().AsTask().GetAwaiter().GetResult();
         }
+    }
+
+    private static string CachePrefix(Game game)=>Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(game.Id+"|"+game.Build)))+"-";
+
+    private static async Task ObservationConcurrency(string root)
+    {
+        Directory.CreateDirectory(root);
+        var game=MakeGame(Path.Combine(root,"game"));
+        string captures=Path.Combine(root,"captures");
+        await using(var observations=new Observations(captures,game))
+        {
+            Parallel.For(0,16,i=>observations.Offer(Bands(.2,-.8+i*.1),Pcm((short)(1000+i)),1000));
+            await observations.DisposeAsync();
+            Check(observations.Read().Count==1,"concurrent callbacks respect one snapshot per second");
+        }
+        if(OperatingSystem.IsLinux())
+        {
+            string denied=Path.Combine(root,"permission");
+            await using var observations=new Observations(denied,game);
+            var previous=File.GetUnixFileMode(denied);
+            try
+            {
+                File.SetUnixFileMode(denied,UnixFileMode.UserRead|UnixFileMode.UserExecute);
+                observations.Offer(Bands(),Pcm(),1000);
+                await observations.DisposeAsync();
+                Check(observations.Dropped==1 && !Directory.EnumerateFiles(denied,"*.hbobs").Any(),
+                    "permission error drops capture without partial observation");
+            }
+            finally{File.SetUnixFileMode(denied,previous);}
+        }
+        string executable=Environment.ProcessPath??throw new InvalidOperationException("No process executable");
+        var start=new ProcessStartInfo(executable){UseShellExecute=false,RedirectStandardOutput=true};
+        if(Path.GetFileNameWithoutExtension(executable).Equals("dotnet",StringComparison.OrdinalIgnoreCase))
+            start.ArgumentList.Add(typeof(ProfilerTests).Assembly.Location);
+        start.ArgumentList.Add("hold-observation-cache");start.ArgumentList.Add(root);
+        using var child=Process.Start(start)??throw new IOException("Could not start cache contention fixture");
+        try
+        {
+            Check(await child.StandardOutput.ReadLineAsync().WaitAsync(TimeSpan.FromSeconds(10))=="READY","child process acquired cache lock");
+            try{Observations.Usage(root);throw new Exception("Cache lock failed to exclude a second process");}
+            catch(IOException e){Check(e.Message.Contains("busy"),"bounded lock contention is actionable");}
+            child.Kill();await child.WaitForExitAsync();
+            Check(Observations.Usage(root).Count==0,"abandoned cache mutex recovered");
+            Console.WriteLine("PASS actual cross-process observation cache contention and crashed-lock recovery");
+        }
+        finally{if(!child.HasExited){child.Kill();await child.WaitForExitAsync();}}
+    }
+
+    public static void HoldObservationCache(string root)
+    {
+        string identity=Path.GetFullPath(root);
+        if(OperatingSystem.IsWindows())identity=identity.ToUpperInvariant();
+        using var mutex=new Mutex(false,"HapticBridge.ObservationCache."+Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(identity))));
+        if(!mutex.WaitOne(TimeSpan.FromSeconds(2)))throw new IOException("fixture lock unavailable");
+        Console.WriteLine("READY");Console.Out.Flush();
+        try{Thread.Sleep(15000);}finally{mutex.ReleaseMutex();}
     }
 
     private static void ProcessDetection(string root)

@@ -150,8 +150,13 @@ public partial class MainWindow : Window
     internal async Task ShutdownWirelessAsync()
     {
         gamesStop.Cancel();
-        await WirelessPanel.ShutdownAsync();
-        await EndSpatial();
+        await switchLock.WaitAsync();
+        try
+        {
+            await WirelessPanel.ShutdownAsync();
+            await EndSpatial();
+        }
+        finally { switchLock.Release(); }
         try { await playGate.Barrier(); } catch (Exception) when (!HapticBridge.Core.Spatial.LocalWorker.Alive) { }
         playGate.Dispose();
     }

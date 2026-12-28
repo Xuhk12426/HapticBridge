@@ -171,7 +171,22 @@ public sealed class WindowsInterfaceTests
                 frame.Save(Path.Combine(directory!,"SpatialLab-motion.png"));
             buttons.First(b=>Equals(b.Content,"Stop")).RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
             Dispatcher.UIThread.RunJobs();
-            lab.Close(); host.Close();
+            lab.Close();
+            // Real UI listener controls must not start a session during a
+            // profile transition or resurrect a deliberately stopped one.
+            var panel=host.FindControl<DualSenseWirelessPanel>("WirelessPanel")!;
+            var paused=panel.PauseSpatialListener();
+            Assert.IsTrue(paused.IsCompletedSuccessfully);
+            Assert.IsFalse(paused.Result);
+            panel.StartListener(); // blocked even if a delayed UI action arrives
+            Assert.IsFalse(panel.TestStatus().Running);
+            panel.ResumeSpatialListener(paused.Result);
+            Assert.IsFalse(panel.TestStatus().Running);
+            var shutdown=panel.ShutdownAsync();
+            Assert.IsTrue(shutdown.IsCompletedSuccessfully);
+            panel.ResumeSpatialListener(true);
+            Assert.IsFalse(panel.TestStatus().Running,"shutdown cannot resurrect a session");
+            host.Close();
         }
         finally{SynchronizationContext.SetSynchronizationContext(previous);}
     }

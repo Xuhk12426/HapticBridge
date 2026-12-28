@@ -92,6 +92,7 @@ public partial class MainWindow
             {
                 var copy = library.ToArray();
                 var running = await Task.Run(() => watch.Scan(copy));
+                if(gamesStop.IsCancellationRequested) return;
                 bool remote = WirelessPanel.RemoteActive;
                 activeGameCount = watch.ActiveGameCount;
                 playGate.Observe(!libraryReady || libraryRefreshing || activeGameCount != 0 || remote);
@@ -143,6 +144,7 @@ public partial class MainWindow
     private async Task Activate(Game g)
     {
         await switchLock.WaitAsync();
+        bool resumeListener=false, changing=false;
         try
         {
             if (gamesStop.IsCancellationRequested) return;
@@ -150,11 +152,16 @@ public partial class MainWindow
             if(invalidatedBuilds.Contains((g.Id,g.Build)))throw new InvalidDataException("Game build no longer compatible. Refresh the library.");
             // Never collect an idle desktop mix on behalf of a game that is not running.
             if (g != Game.Desktop && detectedGame != g) return;
+            if (pref.Enabled && pref.Local && WirelessPanel.RemoteActive)
+                throw new InvalidOperationException("End wireless play before local output.");
             bool restart = WirelessPanel.NextSpatial != null || pref.Enabled && !pref.Local;
+            changing=true;
+            if(restart) resumeListener=await WirelessPanel.PauseSpatialListener();
             await EndSpatial();
             if (pref.Enabled)
             {
                 await Task.Run(g.RequireCurrentBuild);
+                if(gamesStop.IsCancellationRequested) return;
                 if (detectedGame == g && OperatingSystem.IsWindowsVersionAtLeast(10, 0, 20348))
                     WirelessPanel.GamePid = detectedPid;
                 var p = pref.LegacySpatial ? SpatialProfile.Default : Compatible(g);
@@ -186,13 +193,24 @@ public partial class MainWindow
                 else WirelessPanel.NextSpatial = p;
                 activeId = g.Id;
             }
-            if (restart) await WirelessPanel.Rearm();
         }
         catch
         {
-            await EndSpatial(); await WirelessPanel.Rearm(); throw;
+            // A partial activation must never leave a disposed observation
+            // store or stale renderer attached to a running listener.
+            if(changing)
+            {
+                if(WirelessPanel.NextSpatial != null && !resumeListener)
+                    resumeListener=await WirelessPanel.PauseSpatialListener();
+                await EndSpatial();
+            }
+            throw;
         }
-        finally { switchLock.Release(); }
+        finally
+        {
+            if(!gamesStop.IsCancellationRequested) WirelessPanel.ResumeSpatialListener(resumeListener);
+            switchLock.Release();
+        }
     }
     private async Task Launch(Game game)
     {
@@ -426,7 +444,17 @@ public partial class MainWindow
             if (!libraryReady || libraryRefreshing || WirelessPanel.RemoteActive || playGate.Busy || playGate.Profiling)
                 throw new InvalidOperationException("Finish gameplay, streaming and other jobs first.");
             await Task.Run(g.RequireCurrentBuild);
-            if (activeId != null) { await EndSpatial(); await WirelessPanel.Rearm(); }
+            await switchLock.WaitAsync();
+            try
+            {
+                if (activeId != null)
+                {
+                    bool resume=WirelessPanel.NextSpatial != null && await WirelessPanel.PauseSpatialListener();
+                    try { await EndSpatial(); }
+                    finally { WirelessPanel.ResumeSpatialListener(resume); }
+                }
+            }
+            finally { switchLock.Release(); }
             var pref = Pref(g);
             bool hasLog = pref.Log is string path && File.Exists(path);
             var capability = new Capabilities(OperatingSystem.IsWindowsVersionAtLeast(10, 0, 20348),
@@ -496,9 +524,18 @@ public partial class MainWindow
         });
         ButtonFor(advanced, "Clear observations", async g =>
         {
-            if (playGate.Profiling || activeId == g.Id) throw new IOException("Finish profiling, disable collection and stop output first.");
-            await using var cache = new Observations(Path.Combine(SpatialRoot, "cache"), g);
-            cache.Clear(); status.Text = "Build observations deleted.";
+            await switchLock.WaitAsync();
+            try
+            {
+                if (playGate.Profiling || activeId == g.Id) throw new IOException("Finish profiling, disable collection and stop output first.");
+                await Task.Run(async ()=>
+                {
+                    await using var cache = new Observations(Path.Combine(SpatialRoot, "cache"), g);
+                    cache.Clear();
+                });
+                status.Text = "Build observations deleted. Future collection remains controlled by your opt-in setting.";
+            }
+            finally { switchLock.Release(); }
         });
         ButtonFor(advanced, "Storage usage", async _ =>
         {
@@ -507,9 +544,14 @@ public partial class MainWindow
         });
         ButtonFor(advanced, "Clear all snapshots", async _ =>
         {
-            if (playGate.Profiling || activeId != null) throw new InvalidOperationException("Finish profiling and disable spatial output first.");
-            var usage = await Task.Run(() => Observations.Usage(Path.Combine(SpatialRoot, "cache"), true));
-            status.Text = $"Deleted {usage.Count} snapshots. Profiles retained.";
+            await switchLock.WaitAsync();
+            try
+            {
+                if (playGate.Profiling || activeId != null) throw new InvalidOperationException("Finish profiling and disable spatial output first.");
+                var usage = await Task.Run(() => Observations.Usage(Path.Combine(SpatialRoot, "cache"), true));
+                status.Text = $"Deleted {usage.Count} snapshots. Profiles retained; future collection remains opt-in.";
+            }
+            finally { switchLock.Release(); }
         });
         ButtonFor(advanced, "Delete profile", g =>
         {
