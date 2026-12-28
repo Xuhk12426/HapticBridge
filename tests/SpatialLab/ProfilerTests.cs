@@ -10,7 +10,7 @@ internal static class ProfilerTests
     }
     private static string Plan(string skill="routing",string first="inventory",string second="spectrum") =>
         JsonSerializer.Serialize(new{first,second,skill});
-    private static string Edit(int index=4,string source="Air",string match="Impact",int voice=2,double minimum=.3,double threshold=.008,double attackMs=2,double releaseMs=18) =>
+    private static string Edit(int index=5,string source="Air",string match="Impact",int voice=2,double minimum=.3,double threshold=.008,double attackMs=2,double releaseMs=18) =>
         JsonSerializer.Serialize(new{index,source,match,voice,minimum,threshold,attackMs,releaseMs});
 
     private sealed class FakeWorker(params string[] responses) : IProfilerWorker
@@ -84,7 +84,7 @@ internal static class ProfilerTests
         var candidate=await profiler.Run(default);
         Check(initial.Started&&initial.Disposed&&initial.Calls==4,"initial worker lifetime and multi-turn calls");
         Check(candidate.Version==2&&candidate.GameId==game.Id&&candidate.Build==game.Build,"validated profile identity committed");
-        Check(candidate.Graph!.Routes.Length==5,"agent appended a non-gain graph route");
+        Check(candidate.Graph!.Routes.Length==6,"agent appended a non-gain graph route");
         Check(progress.Any(x=>x.Contains("Retrieved routing")),"relevant skill retrieval is surfaced");
         Check(initial.Evidence.Any(x=>x.Contains("inventory ")&&x.Contains(".bank")),"agent sees scoped bank metadata");
         Check(initial.Evidence.Any(x=>x.Contains("Rejected ")&&x.Contains("voice index")),"validation failure is returned to the agent for correction");
@@ -99,7 +99,7 @@ internal static class ProfilerTests
         File.WriteAllText(Path.Combine(cacheRoot,"orphan.hbpart"),"partial");
         await AddObservation(root,game,1);
         Check(!File.Exists(Path.Combine(cacheRoot,"orphan.hbpart")),"startup recovers interrupted observation writes");
-        var incremental=new FakeWorker(Plan("acoustics","spectrum","inventory"),Edit(index:4,source:"Air",match:"Impact",voice:1,threshold:.03),"{\"action\":\"activate\"}");
+        var incremental=new FakeWorker(Plan("acoustics","spectrum","inventory"),Edit(index:5,source:"Air",match:"Impact",voice:1,threshold:.03),"{\"action\":\"activate\"}");
         await new Profiler(root,game,"not-used-by-mock",_=>{},()=>incremental).Run(default);
         Check(incremental.Evidence[0].Contains("incremental"),"restart recovers initial profiling knowledge");
         Check(incremental.Evidence[0].Contains("previous"),"prior compact learning is supplied after restart");
@@ -111,7 +111,7 @@ internal static class ProfilerTests
         File.WriteAllText(game.Launch!,"fixture build two changed bytes");
         var updated=Game.Manual(game.Launch!);
         Check(updated.Id==game.Id&&updated.Build!=game.Build,"fixture models a stable game identity with changed build");
-        var changedBuild=new FakeWorker(Plan("providers","capabilities","inventory"),Edit(index:4,source:"Air",match:"Impact",voice:1),"{\"action\":\"activate\"}");
+        var changedBuild=new FakeWorker(Plan("providers","capabilities","inventory"),Edit(index:5,source:"Air",match:"Impact",voice:1),"{\"action\":\"activate\"}");
         await new Profiler(root,updated,"not-used-by-mock",_=>{},()=>changedBuild).Run(default);
         Check(changedBuild.Evidence[0].Contains("initial"),"build mismatch starts a fresh initial workflow");
         Check(changedBuild.Evidence[0].Contains("\"previous\":null"),"build mismatch does not reuse prior knowledge");
@@ -128,7 +128,7 @@ internal static class ProfilerTests
         Check(interrupted&&stopped.Disposed,"agent stop ends job and releases worker");
         Check(File.Exists(Path.Combine(root,game.Id+".checkpoint")),"failed candidate checkpoint retained");
         Check(!File.Exists(Path.Combine(root,game.Id+".json")),"failed candidate cannot replace active profile");
-        var resumed=new FakeWorker(Plan(),Edit(index:4,source:"Air",match:"Impact",voice:1,threshold:.03),"{\"action\":\"activate\"}");
+        var resumed=new FakeWorker(Plan(),Edit(index:5,source:"Air",match:"Impact",voice:1,threshold:.03),"{\"action\":\"activate\"}");
         await new Profiler(root,game,"unused",_=>{},()=>resumed).Run(default);
         Check(resumed.Evidence[0].Contains("resuming"),"checkpoint is offered to resumed session");
         Check(resumed.Disposed&&File.Exists(Path.Combine(root,game.Id+".json")),"resumed candidate is independently validated and committed");
