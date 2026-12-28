@@ -14,10 +14,7 @@ internal static class DspAuditTests
         for(int i=0;i<scenarios.Length;i++)
             scenarios[i]=(25*Math.Pow(18000d/25,random.NextDouble()),random.NextDouble()*2-1,
                 random.NextDouble()*Math.Tau,.03+random.NextDouble()*.75,random.Next(0,1200));
-        foreach(var (name,profile) in new[]{
-            ("V1",SpatialProfile.Default),
-            ("V2 coarse",SpatialProfile.Universal with {Graph=ProgramGraph.Universal with {FineSteering=false}}),
-            ("V2 fine",SpatialProfile.Universal)})
+        foreach(var (name,profile) in FullSpectrumAudit.Profiles())
         {
             var engine=new SpatialEngine(profile);
             var timings=new long[Blocks];
@@ -64,7 +61,7 @@ internal static class DspAuditTests
             double Us(long ticks)=>ticks*1e6/Stopwatch.Frequency;
             Console.WriteLine($"{name}: 60s simulated; digital pan MAE {panError/Math.Max(1,measured):F3} ({measured} coherent active blocks), RMS output/input {Math.Sqrt(outputEnergy/inputEnergy):F4}, late-silence RMS {Math.Sqrt(silenceEnergy/(120*5*480)):F2}, limiter frames {clip}, us p50/p95/p99/max {Us(timings[Blocks/2]):F2}/{Us(timings[Blocks*95/100]):F2}/{Us(timings[Blocks*99/100]):F2}/{Us(timings[^1]):F2}, hot-loop allocated {bytes}");
             if(bytes>1024)throw new Exception("Unexpected steady state allocation");
-            if(name=="V2 fine"&&(measured<500||panError/Math.Max(1,measured)>.07))
+            if(name=="fine"&&(measured<500||panError/Math.Max(1,measured)>.07))
                 throw new Exception("Coherent power-pan projection accuracy or active coverage regressed");
         }
     }

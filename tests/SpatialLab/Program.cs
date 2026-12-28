@@ -9,6 +9,10 @@ if(args is ["native-feed",var nativePath]) { NativeFeedInteropTests.Run(nativePa
 if(args is ["corrective"]) { await CorrectiveTests.Run();return; }
 if(args is ["overlap-audit"]) { OverlapAudit.Run();return; }
 if(args is ["dsp-audit"]) { DspAuditTests.Run();return; }
+if(args is ["full-spectrum-audit"]) { FullSpectrumAudit.Run();return; }
+if(args is ["full-spectrum-verify"]) { FullSpectrumAudit.Verify();return; }
+if(args is ["full-spectrum-mixtures"]) { FullSpectrumAudit.Mixtures();return; }
+if(args is ["full-spectrum-export",var spectralDirectory]) { FullSpectrumAudit.Export(spectralDirectory);return; }
 if(args is ["kemar-audit",var kemarDirectory]) { KemarAudit.Run(kemarDirectory);return; }
 if(args is ["transport-audit"]) { await TransportAuditTests.Run();return; }
 if(args is ["natural-matrix",var matrixDirectory]) { NaturalAuditTests.Run(matrixDirectory,true);return; }
@@ -68,6 +72,7 @@ Console.WriteLine($"Equivalent realtime budget: 5,000 us/block; utilization {sw.
 
 LibraryTests.Run();
 SteeringTests.Run();
+FullSpectrumAudit.Verify();
 AdditionalTests.Run();
 await ProfilerTests.Run();
 await BoundaryTests.Run();

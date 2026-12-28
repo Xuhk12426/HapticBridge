@@ -109,16 +109,55 @@ public static class RegressionCorpus
                 a.Final > Math.Max(25000,b.Final*1.6+10000))
                 throw new InvalidDataException("Increased ambiguous sustained output: "+kind);
         }
-        return $"{cases.Length + controls.Length + randomCases} held-out directional, overlap, moving, quiet, ambiguous and clipped-input cases";
+        CheckHighBand(current,old,seed);
+        return $"{cases.Length + controls.Length + randomCases + 4} held-out directional, overlap, moving, high-detail, quiet, ambiguous and clipped-input cases";
     }
 
     // Only the trusted profile manager invokes this separately seeded
     // activation gate. The seed is bound to evidence before any tool edit,
     // never supplied by the model or derived from the proposed candidate.
-    public const int ActivationHoldoutCases=24;
+    public const int ActivationHoldoutCases=28;
     public static void CheckActivationHoldout(SpatialProfile candidate,SpatialProfile baseline,int evidenceSeed)
     {
-        CheckRandomized(candidate with {Strength=.35},baseline with {Strength=.35},evidenceSeed,ActivationHoldoutCases);
+        var current=candidate with {Strength=.35};var old=baseline with {Strength=.35};
+        CheckRandomized(current,old,evidenceSeed,ActivationHoldoutCases-4);
+        CheckHighBand(current,old,evidenceSeed);
+    }
+
+    // Independent, off-center short high-frequency bursts. Preserve an
+    // established useful digital cue; do not demand a vibration if the
+    // baseline did not have intentional high detail. Seed belongs to the
+    // trusted activation process, not to the optimizing worker.
+    private static void CheckHighBand(SpatialProfile current,SpatialProfile old,int seed)
+    {
+        var rng=new Random(seed^0x29ab47);
+        for(int n=0;n<4;n++)
+        {
+            double hz=3500*Math.Pow(19500d/3500,(n+rng.NextDouble())/4);
+            int side=n%2,amp=rng.Next(8500,15000);
+            (double wanted,double unwanted,int peak) Score(SpatialProfile p)
+            {
+                var e=new SpatialEngine(p);short[] x=new short[480],y=new short[480];
+                double a=0,b=0;int peak=0;
+                for(int block=0;block<72;block++)
+                {
+                    for(int i=0;i<240;i++)
+                    {
+                        int t=block*240+i,phase=t%3840;
+                        double env=block<52&&phase<960?Math.Min(1,Math.Min(phase/120d,(960-phase)/120d)):0;
+                        x[2*i+side]=(short)(amp*env*Math.Sin(Math.Tau*hz*t/48000));
+                    }
+                    e.Render(x,y);
+                    for(int i=0;i<480;i+=2){a+=(double)y[i+side]*y[i+side];b+=(double)y[i+1-side]*y[i+1-side];peak=Math.Max(peak,Math.Max(Math.Abs((int)y[i]),Math.Abs((int)y[i+1])));}
+                }
+                return(Math.Sqrt(a/(72*240)),Math.Sqrt(b/(72*240)),peak);
+            }
+            var before=Score(old);var after=Score(current);
+            if(after.peak>5600)throw new InvalidDataException("High-detail strength ceiling exceeded.");
+            if(before.wanted>12&&(after.wanted<before.wanted*.35||
+                before.unwanted<before.wanted*.2&&after.unwanted>after.wanted*.35))
+                throw new InvalidDataException("Lost established high-frequency transient detail or direction.");
+        }
     }
 
     private static void CheckRandomized(SpatialProfile current,SpatialProfile old,int seed,int count)

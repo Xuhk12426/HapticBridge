@@ -7,12 +7,13 @@ public enum Projection { Stereo, Mono, Swap }
 public sealed record Route(SourceBand Source, Sound Match, int Voice, double Minimum = .3,
     double AttackMs = 1, double ReleaseMs = 16, string? EventId = null, double Threshold = .008, int? SignatureCode = null, bool Suppress = false, string? EventProvenance = null);
 public sealed record ProgramGraph(Route[] Routes, Projection Device = Projection.Stereo,
-    bool StereoFallback = true, bool SeparateAmbient = true, bool Timing = true, bool SuppressTonalMix = true, bool FineSteering = false)
+    bool StereoFallback = true, bool SeparateAmbient = true, bool Timing = true, bool SuppressTonalMix = true, bool FineSteering = false,
+    bool HighDetail = false)
 {
     public static ProgramGraph Universal => new([
         new(SourceBand.Low,Sound.Impact,0), new(SourceBand.Low,Sound.Engine,1),
         new(SourceBand.Body,Sound.Impact,0,.45,1,9), new(SourceBand.Event,Sound.Dig,0,.5,1,22,"dig"),
-        new(SourceBand.Event,Sound.Impact,0,.5,1,22,"cue")], FineSteering: true);
+        new(SourceBand.Event,Sound.Impact,0,.5,1,22,"cue")], FineSteering: true, HighDetail: true);
 
     public void Check(int voices)
     {
@@ -116,6 +117,7 @@ internal sealed class Router
     private readonly double[] phase, left, right, targetL, targetR;
     private readonly double[] coverL = new double[Enum.GetValues<Sound>().Length], coverR = new double[Enum.GetValues<Sound>().Length];
     private readonly Route[] routes;
+    private readonly SpectralDetail? detail;
 
     public Router(SpatialProfile settings)
     {
@@ -124,6 +126,8 @@ internal sealed class Router
         routes = [.. graph.Routes];
         fineBands = graph.FineSteering ? Centers.Select(hz => new Band(hz, 2.4)).ToArray() : [];
         FineFeatures = new Feature[fineBands.Length];
+        if (graph.HighDetail && graph.FineSteering && graph.StereoFallback)
+            detail = new SpectralDetail(profile);
         phase = new double[routes.Length]; left = new double[routes.Length]; right = new double[routes.Length];
         targetL = new double[routes.Length]; targetR = new double[routes.Length];
     }
@@ -274,6 +278,18 @@ internal sealed class Router
                 mixed[i] += wave * left[j];
                 mixed[i + 1] += wave * right[j];
             }
+        }
+        if(detail!=null)
+        {
+            // Fine filters overlap at the Presence/Air boundary. An active
+            // explicitly routed high cue (or metadata impact) owns that
+            // side's transient budget before complementary detail is mixed.
+            double representedL=coverL[(int)Sound.Impact],representedR=coverR[(int)Sound.Impact];
+            for(int j=0;j<routes.Length;j++)
+                if(routes[j].Source is SourceBand.Presence or SourceBand.Air)
+                { representedL+=targetL[j];representedR+=targetR[j]; }
+            detail.Mix(fineBands,FineFeatures,bands[0],bands[1],representedL,representedR,
+                learned>=0 && routes[learned].Suppress ? routes[learned].Source : null,mixed);
         }
         // One common stereo gain for a complete 5ms block preserves the
         // channel ratio and waveform when emitters would otherwise clip.
