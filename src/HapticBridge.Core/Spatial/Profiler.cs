@@ -134,10 +134,20 @@ public sealed class Profiler(string root,Game game,string package,Action<string>
             try
             {
                 if(!attempts.Add(call.GetRawText()))throw new InvalidDataException("Repeated edit. Change source or threshold.");
-                double Read(string key)=>call.GetProperty(key).GetDouble();
-                int index=call.GetProperty("index").GetInt32();
-                var route=new Route(Enum.Parse<SourceBand>(call.GetProperty("source").GetString()!),Enum.Parse<Sound>(call.GetProperty("match").GetString()!),
-                    call.GetProperty("voice").GetInt32(),Read("minimum"),Read("attackMs"),Read("releaseMs"),Threshold:Read("threshold"));
+                JsonElement Required(string key) => call.TryGetProperty(key,out var value)
+                    ? value : throw new InvalidDataException("Missing required field: "+key);
+                double Read(string key)
+                {
+                    var value=Required(key);
+                    if(value.ValueKind!=JsonValueKind.Number||!value.TryGetDouble(out double number))
+                        throw new InvalidDataException("Expected numeric field: "+key);
+                    return number;
+                }
+                int index=Required("index").GetInt32();
+                string source=Required("source").GetString()??throw new InvalidDataException("Missing source");
+                string match=Required("match").GetString()??throw new InvalidDataException("Missing match");
+                var route=new Route(Enum.Parse<SourceBand>(source),Enum.Parse<Sound>(match),
+                    Required("voice").GetInt32(),Read("minimum"),Read("attackMs"),Read("releaseMs"),Threshold:Read("threshold"));
                 var routes=candidate.Graph!.Routes.ToList();
                 if(index<0||index>routes.Count||index<routes.Count&&routes[index].Source==SourceBand.Event)
                     throw new InvalidDataException("Use an existing audio index or append at "+routes.Count);

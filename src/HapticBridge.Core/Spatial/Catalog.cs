@@ -116,6 +116,7 @@ public sealed class PlayGate : IDisposable
 
 public sealed class ProcessWatch
 {
+    public int? SelectedPid {get;private set;}
     private Dictionary<int,(Game Game,long Start)> tracked=new();
     public Game? Scan(IEnumerable<Game> games)
     {
@@ -144,6 +145,7 @@ public sealed class ProcessWatch
             if(parents.TryGetValue(id,out int parent)&&running.TryGetValue(parent,out var owner)&&owner.Start<=start)
                 running.TryAdd(id,(owner.Game,start));
         tracked=running;
+        SelectedPid=running.Count==0?null:running.First().Key;
         return running.Values.FirstOrDefault().Game;
     }
     [StructLayout(LayoutKind.Sequential,CharSet=CharSet.Unicode)]

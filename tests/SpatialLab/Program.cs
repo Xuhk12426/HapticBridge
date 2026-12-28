@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using HapticBridge.Core.Spatial;
 
+if(args is ["profile",var package,var rootPath,var gamePath]) {var g=Game.Manual(gamePath);await new Profiler(rootPath,g,package,Console.WriteLine).Run(default);return;}
 if(args is ["live",var logPath]) { await LiveTest.Listen(logPath);return; }
 if (args is ["devtest", var operation, var worldPath])
 {
@@ -52,6 +53,8 @@ Console.WriteLine($"Benchmark 10,000 blocks: {sw.Elapsed.TotalMilliseconds:F2} m
 Console.WriteLine($"Equivalent realtime budget: 5,000 us/block; utilization {sw.Elapsed.TotalMicroseconds/10000/5000*100:F3}%");
 
 LibraryTests.Run();
+SteeringTests.Run();
+await ProfilerTests.Run();
 var mix = new SpatialEngine(SpatialProfile.Default);
 double baseline = 0;
 for (int n = 0; n < 20; n++)
