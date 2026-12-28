@@ -189,6 +189,29 @@ internal static class FullSpectrumAudit
             Check(Math.Abs(mirror.L-a.R)<1&&mirror.R<1,"mirror output "+hz);
             Check(a.Peak<=5600&&a.Late<1,"ceiling / release "+hz);
         }
+        // Same onset, different duration. Measure the body well after the
+        // short burst has ended. A louder click or a timed hold fails this.
+        // Use off-grid carriers, non-hop-aligned edges and nonzero phase.
+        foreach(double hz in new[]{5273d,12839,17123})
+        {
+            double Burst(int n,int length)
+            {
+                int t=n-317;
+                return t<0||t>=length?0:.34*Math.Min(1,Math.Min(t/90d,(length-t)/90d))*Sin(hz,n+17);
+            }
+            Result Body(int length,SpatialProfile profile)=>Render(profile,n=>(0,Burst(n,length)),32,6,8,24);
+            var brief=Body(455,p);
+            var longPulse=Body(1720,p);
+            var half=Body(1720,p with{Strength=p.Strength*.5});
+            var steady=Body(9000,p);
+            Check(longPulse.R>brief.R*5&&longPulse.R>longPulse.Peak*.3,"pulse duration "+hz);
+            Check(longPulse.L==0&&longPulse.Late<1&&steady.Late<2,"side, release and steady veto "+hz);
+            Check(Math.Abs(half.R-longPulse.R*.5)<1,"linear strength "+hz);
+            Check(Body(1720,p with{Strength=0}).Peak==0,"zero strength "+hz);
+            var swap=Body(1720,p with{Graph=p.Graph! with{Device=Projection.Swap}});
+            Check(swap.R==0&&Math.Abs(swap.L-longPulse.R)<1,"swapped high detail "+hz);
+            Console.WriteLine(FormattableString.Invariant($"Pulse {hz} Hz, 30-40 ms RMS short {brief.R:F1}, long {longPulse.R:F1}, carrier {longPulse.Carrier} Hz, sustained late {steady.Late:F2}"));
+        }
         var anti=Render(p,n=>{double x=.32*Window(n,true)*Sin(11000,n);return(x,-x);},120,0,90,110);
         Check(anti.L<2&&anti.R<2,"unresolved antiphase is not directional");
         var center=Render(p,n=>{double x=.32*Window(n,true)*Sin(11000,n);return(x,x);},120,0,90,110);

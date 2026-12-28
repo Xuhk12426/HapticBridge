@@ -16,6 +16,12 @@ public final class SpatialProviderAudit {
     }
     private static final class Metrics {
         int total,active,peakL,peakR,maxBands,maxTransients;
+        int activeKeys;
+        double frequencySum;
+        int key(int amplitude,int frequency){
+            if(amplitude>0){activeKeys++;frequencySum+=SensaSpectralRenderer.hertz(frequency);}
+            return amplitude;
+        }
         void report(int l,int r){total++;if(l>0||r>0)active++;peakL=Math.max(peakL,l);peakR=Math.max(peakR,r);}
     }
     private static void require(boolean ok,String reason){if(!ok)throw new AssertionError(reason);}
@@ -28,7 +34,7 @@ public final class SpatialProviderAudit {
         int[] max=new int[2];int at=47;
         for(int side=0;side<2;side++){
             require(bits(packet,at++,1)==1,"compact grip");
-            for(int k=0;k<4;k++){max[side]=Math.max(max[side],bits(packet,at,6));at+=13;}
+            for(int k=0;k<4;k++){max[side]=Math.max(max[side],m.key(bits(packet,at,6),bits(packet,at+6,7)));at+=13;}
             require(bits(packet,at,2)==0,"compact terminators");at+=2;
         }
         m.maxBands=1;m.report(max[0],max[1]);
@@ -39,7 +45,11 @@ public final class SpatialProviderAudit {
         for(int side=0;side<2;side++){
             SensaExtendedReport.Grip grip=frame.grips[side];
             m.maxBands=Math.max(m.maxBands,grip.bandCount);m.maxTransients=Math.max(m.maxTransients,grip.transientCount);
-            for(int k=0;k<grip.bandCount;k++)for(int a:grip.bands[k].amplitudes)max[side]=Math.max(max[side],a);
+            for(int k=0;k<grip.bandCount;k++){
+                SensaExtendedReport.Band band=grip.bands[k];
+                for(int i=0;i<band.amplitudes.length;i++)
+                    max[side]=Math.max(max[side],m.key(band.amplitudes[i],band.frequencies[i]));
+            }
             for(int k=0;k<grip.transientCount;k++)max[side]=Math.max(max[side],grip.transients[k].amplitude);
         }
         m.report(max[0],max[1]);
@@ -55,44 +65,75 @@ public final class SpatialProviderAudit {
         System.out.printf(Locale.ROOT,"%s,%s,%d,%d,%d,%d,%d,%d%n",fixture,provider,m.total,m.active,m.peakL,m.peakR,m.maxBands,m.maxTransients);
         int wanted=fixture.endsWith("left")?m.peakL:m.peakR,other=fixture.endsWith("left")?m.peakR:m.peakL;
         require(other<=(fixture.startsWith("bass")?Math.max(1,wanted*.06):0),"cross-channel leakage "+fixture+" "+provider);
-        if(fixture.startsWith("bass")||provider.equals("E")) require(wanted>0,"lost established PCM "+fixture+" "+provider);
+        // Same waveforms at 10% mobile strength must still reach E but
+        // legitimately round to silence through the six-bit providers.
+        boolean quiet=fixture.startsWith("quiet-")&&!provider.equals("E");
+        require(quiet?wanted==0:wanted>0,"unexpected activity "+fixture+" "+provider);
+        if(!fixture.startsWith("bass")&&!provider.equals("E")&&!provider.startsWith("G-PCM-")){
+            require(wanted<=1,"unexpected high-band strength "+fixture+" "+provider);
+            if(!quiet){
+                require(m.activeKeys>0,"missing carrier "+fixture+" "+provider);
+                System.err.printf(Locale.ROOT,"%s %s %d active keys, mean encoded %.1f Hz%n",
+                    fixture,provider,m.activeKeys,m.frequencySum/m.activeKeys);
+            }
+        }
+    }
+    private static void envelope(String fixture,short[] pcm){
+        // Five 40 ms right pulses, spaced 100 ms apart. Measure actual
+        // decimated PCM over each quarter and the intervening 60 ms gap.
+        double[] power=new double[5];
+        for(int i=0;i<2000;i++){
+            double v=pcm[2*i+1];
+            power[Math.min(4,(i%400)/40)]+=v*v;
+        }
+        double body=power[0]+power[1]+power[2]+power[3];
+        System.err.printf(Locale.ROOT,"%s RMS per 10 ms %.1f %.1f %.1f %.1f, gap energy %.2f%%%n",
+            fixture,Math.sqrt(power[0]/200),Math.sqrt(power[1]/200),Math.sqrt(power[2]/200),
+            Math.sqrt(power[3]/200),100*power[4]/(body+power[4]));
+        require(power[2]+power[3]>body*.25&&power[4]<body*.1,"lost pulse shape "+fixture);
     }
     public static void main(String[] args)throws Exception{
         System.out.println("fixture,provider,reports,active_reports,peak_left,peak_right,max_bands,max_transients");
-        for(String fixture:new String[]{"bass-left","presence-right","air-right"}){
-            byte[] bytes=Files.readAllBytes(Paths.get(args[0],fixture+".pcm"));
+        for(String name:new String[]{"bass-left","presence-right","air-right"}){
+            byte[] bytes=Files.readAllBytes(Paths.get(args[0],name+".pcm"));
             require(bytes.length==230400,"expected exact 1.2 seconds PCM");
             short[] pcm=new short[bytes.length/2];
             ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN).asShortBuffer().get(pcm);
             LocalHapticSource source=new LocalHapticSource(pcm,48000);
-            PcmClip decimated=FirmwareNativePreview.prepare(source,100,new CortexConfiguration(CortexConfiguration.Sensitivity.MEDIUM,33));
-            Metrics e=new Metrics();
-            PcmPlayback.Result er=PcmPlayback.play(decimated,PcmPlayback.PACKETS_PER_SECOND,new Clock(),
-                packet->{pcmReport(packet,e);return packet.length;},new PcmPlayback.Stop());
-            require(er.error==null,"E playback: "+er.error);row(fixture,"E",e);
-            for(SensaHdProtocol.Route route:SensaHdProtocol.Route.values()){
-                SensaHdCapabilities caps=SensaHdCapabilities.forApprovedRoute(route);
-                for(boolean universal:new boolean[]{false,true}){
-                    Metrics m=new Metrics();int pairs=caps.mode.pairs(),frames=(decimated.pairCount()+pairs-1)/pairs;
-                    SensaHdPlayback.Source slots=(out,n)->{
-                        Arrays.fill(out,(short)0);int start=n*pairs*2;
-                        if(start<decimated.samples.length)System.arraycopy(decimated.samples,start,out,0,Math.min(out.length,decimated.samples.length-start));
-                    };
-                    PcmPlayback.Writer writer=packet->{if(packet.length==SensaHdProtocol.REPORT_BYTES)compact(packet,m);else extended(packet,m);return packet.length;};
-                    PcmPlayback.Result result=universal?SensaHdPlayback.playUniversal(caps,slots,frames,new Clock(),writer,new PcmPlayback.Stop(),(n,a,b)->{}):
-                            SensaHdPlayback.play(caps.mode,slots,frames,new Clock(),writer,new PcmPlayback.Stop(),(n,a,b)->{});
-                    require(result.error==null,"Sensa playback: "+result.error);
-                    require(m.maxBands<=caps.bands&&m.maxTransients<=caps.transients,"negotiated bounds");
-                    row(fixture,(universal?"G-":"F-")+route.name(),m);
-                }
+            CortexConfiguration config=new CortexConfiguration(CortexConfiguration.Sensitivity.MEDIUM,33);
+            PcmClip decimated=FirmwareNativePreview.prepare(source,100,config);
+            if(name.endsWith("right"))envelope(name,decimated.samples);
+            play(name,decimated);
+            if(name.endsWith("right"))play("quiet-"+name,FirmwareNativePreview.prepare(source,10,config));
+        }
+    }
+    private static void play(String fixture,PcmClip decimated)throws Exception{
+        Metrics e=new Metrics();
+        PcmPlayback.Result er=PcmPlayback.play(decimated,PcmPlayback.PACKETS_PER_SECOND,new Clock(),
+            packet->{pcmReport(packet,e);return packet.length;},new PcmPlayback.Stop());
+        require(er.error==null,"E playback: "+er.error);row(fixture,"E",e);
+        for(SensaHdProtocol.Route route:SensaHdProtocol.Route.values()){
+            SensaHdCapabilities caps=SensaHdCapabilities.forApprovedRoute(route);
+            for(boolean universal:new boolean[]{false,true}){
+                Metrics m=new Metrics();int pairs=caps.mode.pairs(),frames=(decimated.pairCount()+pairs-1)/pairs;
+                SensaHdPlayback.Source slots=(out,n)->{
+                    Arrays.fill(out,(short)0);int start=n*pairs*2;
+                    if(start<decimated.samples.length)System.arraycopy(decimated.samples,start,out,0,Math.min(out.length,decimated.samples.length-start));
+                };
+                PcmPlayback.Writer writer=packet->{if(packet.length==SensaHdProtocol.REPORT_BYTES)compact(packet,m);else extended(packet,m);return packet.length;};
+                PcmPlayback.Result result=universal?SensaHdPlayback.playUniversal(caps,slots,frames,new Clock(),writer,new PcmPlayback.Stop(),(n,a,b)->{}):
+                        SensaHdPlayback.play(caps.mode,slots,frames,new Clock(),writer,new PcmPlayback.Stop(),(n,a,b)->{});
+                require(result.error==null,"Sensa playback: "+result.error);
+                require(m.maxBands<=caps.bands&&m.maxTransients<=caps.transients,"negotiated bounds");
+                row(fixture,(universal?"G-":"F-")+route.name(),m);
             }
-            for(SensaPreviewTarget target:SensaPreviewTarget.values()){
-                Metrics m=new Metrics();
-                PcmPlayback.Result result=SensaPcmPreviewPlayback.play(target,decimated,null,new Clock(),packet->{
-                    pcmReport(packet,m);return packet.length;
-                },new PcmPlayback.Stop(),(n,a,b)->{});
-                require(result.error==null,"G preview "+result.error);row(fixture,"G-PCM-"+target.name(),m);
-            }
+        }
+        for(SensaPreviewTarget target:SensaPreviewTarget.values()){
+            Metrics m=new Metrics();
+            PcmPlayback.Result result=SensaPcmPreviewPlayback.play(target,decimated,null,new Clock(),packet->{
+                pcmReport(packet,m);return packet.length;
+            },new PcmPlayback.Stop(),(n,a,b)->{});
+            require(result.error==null,"G preview "+result.error);row(fixture,"G-PCM-"+target.name(),m);
         }
     }
 }

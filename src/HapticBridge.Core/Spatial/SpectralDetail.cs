@@ -23,6 +23,44 @@ internal sealed class SpectralDetail
     private readonly Projection projection;
     private readonly bool separateAmbient;
 
+    // Eight 5 ms hops span the spectral analysis window. Contrast with the
+    // recent trough follows short accents through their body, without a
+    // peak hold: a falling input immediately reduces the target and a steady
+    // tone becomes its own baseline. Keep both sides and Low/Body separate.
+    private const int Hops = 8;
+    private readonly double[,] history = new double[2 * (Count + 2), Hops];
+    private int hop;
+
+    private double Rise(int index, double level)
+    {
+        double baseline = level;
+        for (int j = 0; j < Hops; j++)
+            baseline = Math.Min(baseline, history[index, j]);
+        history[index, hop] = level;
+        return level - baseline;
+    }
+
+    // A single onset often lights up several neighboring filters. Rendering
+    // their separate carriers causes beats unrelated to the source envelope.
+    // Keep each local maximum (first of a tie) and share the strongest rise's
+    // budget across resolved peaks. Low/Body and explicit routes get priority.
+    private double Scale(Span<double> levels, double low, double body, double covered)
+    {
+        double previous = 0, strongest = 0, power = 0;
+        for (int i = 0; i < levels.Length; i++)
+        {
+            double value = levels[i];
+            if (value <= previous || (i + 1 < levels.Length && value < levels[i + 1]))
+                levels[i] = 0;
+            previous = value;
+            strongest = Math.Max(strongest, levels[i]);
+            power += levels[i] * levels[i];
+        }
+        double available = strongest - Math.Max(low, body);
+        double budget = Math.Max(0, available * DetailSlope * gain - covered);
+        return power > 1e-24 ? budget / Math.Sqrt(power) : 0;
+    }
+
     internal SpectralDetail(SpatialProfile p)
     {
         var graph=p.Graph!;
@@ -37,38 +75,20 @@ internal sealed class SpectralDetail
         if(gain==0)return;
         Span<double> tl=stackalloc double[Count],tr=stackalloc double[Count];
         tl.Clear();tr.Clear();
-        double energyL=0,energyR=0,maxL=0,maxR=0;
         for(int i=0;i<Count;i++)
         {
+            // Always advance history, including suppressed and diffuse hops.
+            var b = fine[First+i];
+            double l = Rise(2*i, b.Left), r = Rise(2*i+1, b.Right);
             if(suppressed==(i<3?SourceBand.Presence:SourceBand.Air))continue;
             var f=features[First+i];
             // Reject unresolved diffuse/antiphase fields, not centered cues.
-            // Power-derived steering remains independent on opposing bands.
             double confidence=separateAmbient?Math.Clamp((f.Direct-.35)/.65,0,1):1;
-            if(confidence==0)continue;
-            var b=fine[First+i];
-            // Relative-to-history positive spectral flux: no permanent
-            // vibration for a constant high tone and no fixed output floor.
-            double l=b.LeftFlux*confidence,r=b.RightFlux*confidence;
-            tl[i]=l;tr[i]=r;
-            energyL+=l*l;energyR+=r*r;
-            maxL=Math.Max(maxL,l);maxR=Math.Max(maxR,r);
+            tl[i]=l*confidence;tr[i]=r*confidence;
         }
-        double totalL=Math.Sqrt(energyL),totalR=Math.Sqrt(energyR);
-        // Adjacent constant-Q filters overlap. Limit their aggregate budget
-        // to the strongest transient per channel, instead of treating each
-        // filter as an independent sound and repeatedly increasing energy.
-        // Softly taper detail when the same transient is already represented
-        // by stronger Low/Body evidence on that side.
-        double Scale(double total,double max,double lowFlux,double bodyFlux,double covered)
-        {
-            if(total<=1e-12)return 0;
-            double available=max*Math.Clamp(1-Math.Max(lowFlux,bodyFlux)/(max+1e-12),0,1);
-            double budget=Math.Max(0,available*DetailSlope*gain-covered);
-            return budget/total;
-        }
-        double sl=Scale(totalL,maxL,low.LeftFlux,body.LeftFlux,coveredL);
-        double sr=Scale(totalR,maxR,low.RightFlux,body.RightFlux,coveredR);
+        double sl = Scale(tl, Rise(2*Count, low.Left), Rise(2*Count+2, body.Left), coveredL);
+        double sr = Scale(tr, Rise(2*Count+1, low.Right), Rise(2*Count+3, body.Right), coveredR);
+        hop = (hop + 1) % Hops;
         for(int k=0;k<Count;k++)
         {
             double a=tl[k]*sl,b=tr[k]*sr;
@@ -78,14 +98,14 @@ internal sealed class SpectralDetail
             if(projection==Projection.Mono)side=0;
             else if(projection==Projection.Swap)side=-side;
             a=mid-side;b=mid+side;
-            // Attack 1 ms, short 12 ms release. Preserve inter-block phase
+            // Attack 1 ms, release over one hop (5 ms). Preserve inter-block phase
             // and envelope; no per-block phase resets or zero-order clicks.
             if(a==0&&b==0&&left[k]<1e-8&&right[k]<1e-8){left[k]=right[k]=0;continue;}
             double step=Math.Tau*Carrier[k]/48000;
             for(int i=0;i<mixed.Length;i+=2)
             {
-                left[k]+=(a-left[k])/(a>left[k]?48:576);
-                right[k]+=(b-right[k])/(b>right[k]?48:576);
+                left[k]+=(a-left[k])/(a>left[k]?48:240);
+                right[k]+=(b-right[k])/(b>right[k]?48:240);
                 double wave=Math.Sin(phase[k])*strength;
                 mixed[i]+=wave*left[k];mixed[i+1]+=wave*right[k];
                 phase[k]+=step;if(phase[k]>=Math.Tau)phase[k]-=Math.Tau;
