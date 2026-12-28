@@ -256,9 +256,10 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
         var candidate = (resume?.Candidate ?? active) with { GameId = game.Id, Build = game.Build };
         candidate.Validate();
         var samples = cache.Read(out var receipts);
+        var temporal = cache.ReadTemporal();
         string evidenceDigest=DigestText(Compact(new {game.Build,
             rendererBuild=typeof(Profiler).Assembly.ManifestModule.ModuleVersionId,capabilities,priorEvidence=prior?.Cues,
-            receipts=receipts.OrderBy(r=>r.Key,StringComparer.Ordinal).ToArray()}));
+            receipts=receipts.OrderBy(r=>r.Key,StringComparer.Ordinal).ToArray(),temporalEvidence=temporal}));
         int holdoutSeed=System.Buffers.Binary.BinaryPrimitives.ReadInt32LittleEndian(
             SHA256.HashData(Encoding.UTF8.GetBytes("HapticBridge-activation-holdout-v1|"+evidenceDigest)));
         var failures=(prior?.Rejected??[]).Concat(resume?.Rejected??[])
@@ -277,6 +278,7 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
             previous = prior?.Build == game.Build ? prior.Feedback[..Math.Min(prior.Feedback.Length, 1800)] : null,
             signatures = prior?.Build == game.Build ? prior.Signatures : null,
             priorEvidence = prior?.Cues?.Take(12),
+            temporalSummaries = temporal.Length,
             resuming = resume?.Build == game.Build ? resume.Feedback[..Math.Min(resume.Feedback.Length, 1800)] : null,
             observations = samples.Count
         });
@@ -341,6 +343,11 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
                     bands = a.Spectrum?.Select(f => Math.Round(f.Energy, 3))
                 })),
                 "timing" => Compact(samples.Values.Take(12).Select(s => new { s.Key, delay = Interchannel.Estimate(s.Pcm) })),
+                "temporal" => Compact(new {capture="opt-in derived features; five-second windows, 100ms buckets", summaries=temporal.Select(summary=>new {
+                    summary.DurationMs, bins=summary.Bins.Select(bin=>new {bin.OffsetMs,bands=bin.Bands.Select(b=>new {
+                        b.Band, energyMean=Math.Round(b.EnergyMean,3), energyPeak=Math.Round(b.EnergyPeak,3),
+                        fluxMean=Math.Round(b.FluxMean,3), fluxPeak=Math.Round(b.FluxPeak,3),
+                        panMean=Math.Round(b.PanMean,2), directMean=Math.Round(b.DirectMean,2)})})})}),
                 "resources" => Compact(new
                 {
                     memoryBudget = GC.GetGCMemoryInfo().TotalAvailableMemoryBytes,
@@ -365,7 +372,7 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
                 _ => throw new InvalidDataException("Unsupported operation")
             };
         var plan = await Call("Plan the investigation. Choose the first tool, second tool and skill. All remaining safety checks also run.",
-            Schema(new { first = Choice("inventory", "spectrum", "capabilities", "assets", "timing", "resources", "compare"), second = Choice("inventory", "spectrum", "capabilities", "assets", "timing", "resources", "compare"), skill = Choice("routing", "acoustics", "providers") }, "first", "second", "skill"));
+            Schema(new { first = Choice("inventory", "spectrum", "capabilities", "assets", "timing", "temporal", "resources", "compare"), second = Choice("inventory", "spectrum", "capabilities", "assets", "timing", "temporal", "resources", "compare"), skill = Choice("routing", "acoustics", "providers") }, "first", "second", "skill"));
         string name = plan.GetProperty("skill").GetString()!;
         if (name is not ("routing" or "acoustics" or "providers")) throw new InvalidDataException("Unsupported skill");
         Keep("skill:" + name, Skill(name));
@@ -513,7 +520,7 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
         ];
         object[] toolSchemas=[
             Schema(new{tool=Choice("reference"),topic=Choice("workflow","troubleshooting","acoustics","validation","integration","tools","providers","routing")},"tool","topic"),
-            Schema(new{tool=Choice("inspect"),target=Choice("inventory","spectrum","capabilities","assets","timing","resources","compare")},"tool","target"),
+            Schema(new{tool=Choice("inspect"),target=Choice("inventory","spectrum","capabilities","assets","timing","temporal","resources","compare")},"tool","target"),
             .. editSchemas,
             Schema(new{tool=Choice("batch"),edits=new{type="array",minItems=1,maxItems=4,items=new{anyOf=editSchemas}}},"tool","edits")
         ];

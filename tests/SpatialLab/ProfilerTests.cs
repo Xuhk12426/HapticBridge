@@ -77,6 +77,7 @@ internal static class ProfilerTests
             await CorruptRecoveryAndLoop(Path.Combine(root, "corrective"));
             await BatchEditing(Path.Combine(root,"batch"));
             await CancellationAndGate(Path.Combine(root, "cancel"));
+            await TemporalEvidence(Path.Combine(root,"temporal"));
             ObservationQuotas(Path.Combine(root, "quota"));
             await ObservationConcurrency(Path.Combine(root,"cache-lock"));
             await ConcurrentProfileJob(Path.Combine(root,"profile-lock"));
@@ -256,6 +257,43 @@ internal static class ProfilerTests
             "invalid batch must not partially change candidate");
         Check(Files.Load<Decision>(Path.Combine(root,game.Id+".knowledge"))?.Revisions==4,"each batch operation consumes edit budget");
         Console.WriteLine("PASS typed atomic edit batch, rejected partial change, new independent voice and operation budget");
+    }
+
+    private static async Task TemporalEvidence(string root)
+    {
+        Directory.CreateDirectory(root);
+        var game=MakeGame(Path.Combine(root,"game"));
+        string cacheRoot=Path.Combine(root,"cache");
+        await using(var cache=new Observations(cacheRoot,game))
+        {
+            for(int block=0;block<=1040;block++)
+            {
+                double level=block<500?.1:.8;
+                var bands=new[]{new Feature(level,.25,.5,.2,level,Sound.Impact),
+                    new Feature(.2,-.25,.4,.1,.05,Sound.Impact),new Feature(.1,0,.3,0,.02,Sound.Ambient),
+                    new Feature(.05,0,.2,0,.01,Sound.Bright)};
+                cache.Offer(bands,new short[480],1000+block*5);
+            }
+        }
+        await using(var reader=new Observations(cacheRoot,game))
+        {
+            var summaries=reader.ReadTemporal();
+            Check(summaries.Length==1&&summaries[0].Bins.Length>=49,"bounded complete temporal summary survives capture shutdown");
+            var full=summaries.OrderByDescending(s=>s.Bins.Length).First();
+            var early=full.Bins.First(b=>b.OffsetMs<2000).Bands[0];
+            var late=full.Bins.First(b=>b.OffsetMs>=3000).Bands[0];
+            Check(early.EnergyMean<.2&&late.EnergyMean>.7&&late.FluxPeak>.7,"summary preserves a deterministic temporal change");
+            string temporalFile=Directory.EnumerateFiles(cacheRoot,"*.hbtem").Single();
+            string json=File.ReadAllText(temporalFile);
+            Check(!json.Contains("Pcm",StringComparison.OrdinalIgnoreCase)&&!json.Contains("1200",StringComparison.Ordinal),
+                "temporal artifact contains derived summaries and no raw PCM");
+        }
+        var worker=new FakeWorker(Plan(first:"temporal",second:"spectrum"),"{\"action\":\"stop\"}");
+        try{await new Profiler(root,game,"",_=>{},()=>worker).Run(default);}
+        catch(OperationCanceledException){}
+        Check(worker.Evidence.Any(e=>e.Contains("five-second windows")&&e.Contains("energyPeak")),"profiler exposes temporal controls and bucket evidence");
+        Check(worker.Disposed,"worker terminates after profiling cancellation with temporal evidence");
+        Console.WriteLine("PASS opt-in temporal summary: bounded 100 ms derived buckets, no raw PCM, profiler inspection and cancellation lifecycle");
     }
 
     private static async Task CorruptRecoveryAndLoop(string root)
