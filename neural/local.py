@@ -202,9 +202,13 @@ def transition(state, code, pause, now):
 def supervise(root):
     import msvcrt
     # Named lock is released by the OS on power loss/process termination.
-    lock = (root / "supervisor.lock").open("a+b")
-    lock.seek(0)
-    msvcrt.locking(lock.fileno(), msvcrt.LK_NBLCK, 1)
+    with (root / "supervisor.lock").open("a+b") as lock:
+        lock.seek(0)
+        msvcrt.locking(lock.fileno(), msvcrt.LK_NBLCK, 1)
+        supervise_locked(root)
+
+
+def supervise_locked(root):
     statefile = root / "state.json"
     state = read(statefile)
     if state["status"] in TERMINAL:
@@ -240,6 +244,11 @@ def supervise(root):
                 delta = monitor["cpu_seconds"] - last_sample["cpu_seconds"]
                 monitor["cpu_pct"] = max(0, delta) * 100 / (now - last_sample["at"]) / psutil.cpu_count()
             last_sample = monitor
+            usage = state.setdefault("usage", {})
+            for key in ("available", "free", "temp", "occupied", "rss", "vram", "gpu_pct", "cpu_pct"):
+                if key in monitor:
+                    reducer = min if key in {"available", "free"} else max
+                    usage[key] = reducer(usage.get(key, monitor[key]), monitor[key])
             pause = reason(monitor, state["status"] == "paused" and not child)
         except (Pause, OSError, ValueError, psutil.Error, subprocess.SubprocessError) as e:
             pause = f"resource monitor: {e}"

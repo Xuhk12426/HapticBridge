@@ -8,7 +8,7 @@ import sys
 import tempfile
 import time
 import unittest
-from unittest.mock import patch
+from unittest.mock import patch, Mock
 
 import local
 from local_guard import GB, Guard, Pause, atomic, check_capacity, digest, read, used
@@ -116,6 +116,33 @@ class Policy(unittest.TestCase):
             result = subprocess.run(local.command(i, self.root) + ["--help"], timeout=120,
                                     capture_output=True, text=True)
             self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_real_subprocess_lifecycle(self):
+        # Only Windows job, byte lock, hardware sensors and script names are fixtures.
+        # Launch three actual subprocesses and persist the same recovery state.
+        init = dict(stage=0, status="ready", commit="fixture", retries=0, train_seconds=0)
+        root = self.root
+        atomic(root / "state.json", init)
+        script = root / "worker.py"
+        script.write_text("import sys,os\nfrom pathlib import Path\n"
+                          "assert os.environ['HB_MONITOR']\n"
+                          "assert os.environ['CUDA_VISIBLE_DEVICES']=='GPU-fixture'\n"
+                          "with Path(sys.argv[-1], 'stages').open('a') as f: f.write(sys.argv[1])\n")
+        stages = [(str(i), str(script), [str(i)]) for i in range(3)]
+        healthy = dict(temp=50, vram=0, available=10 * GB, rss=GB, free=100 * GB,
+                       uuid="GPU-fixture", cpu_seconds=1)
+        sleep = time.sleep
+        with (patch.dict(sys.modules, msvcrt=Mock()), patch.dict(local.os.environ),
+              patch.object(local, "STAGES", stages), patch.object(local, "approved"),
+              patch.object(local, "job_limits", return_value=123),
+              patch.object(local, "sample", return_value=healthy),
+              patch.object(time, "sleep", side_effect=lambda _: sleep(.05))):
+            local.supervise(root)
+            local.supervise(root)  # terminal states do not retrain
+        self.assertEqual((root / "stages").read_text(), "012")
+        state = read(root / "state.json")
+        self.assertEqual(state["status"], "finished")
+        self.assertGreater(state["train_seconds"], 0.)
 
     def test_lock_fails_closed(self):
         from local_preflight import lock_corpus
