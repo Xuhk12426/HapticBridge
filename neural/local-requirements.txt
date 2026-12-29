@@ -1,0 +1,8 @@
+torch @ https://download.pytorch.org/whl/cu126/torch-2.7.1%2Bcu126-cp312-cp312-win_amd64.whl#sha256=7d897b5ff67e778de4a2a05d4528377003105e29854fd73ecbe965287533f08b
+numpy==2.3.5
+scipy==1.17.0
+soundfile==0.14.0
+onnx==1.24.0
+onnxruntime==1.32.0
+psutil==7.2.2
+pywin32==311
