@@ -112,13 +112,18 @@ def load(root,cache):
     if len(z)!=len(o):raise ValueError('cache length mismatch')
     return z,o
 
-def fit(train,cache,dev,dcache,out,steps,threads):
+def fit(train,cache,dev,dcache,out,steps,threads,train_difficulty=None):
     torch.set_num_threads(threads);torch.manual_seed(922091);rng=np.random.default_rng(922091)
     z,o=load(train,cache);vz,vo=load(dev,dcache);t=bounded(field(train/'clean.ev'),o)
+    training_cases=read(train/'cases.json')['cases'];pool=np.arange(len(z)//2)
+    if train_difficulty is not None:
+        pool=np.array([i for i,c in enumerate(training_cases) if c.get('difficulty') in train_difficulty])
+        if not len(pool):raise ValueError('empty progressive training subset')
+    training_ids=np.array([[j*2,j*2+1] for j in pool]).flatten()
     # Streaming train-only normalization, actual mixture features.
     sums=np.zeros(FEATS,'d');sq=sums.copy();n=0
-    for i in range(0,len(z),16):
-        a=np.asarray(z[i:i+16],dtype='float32').reshape(-1,FEATS);sums+=a.sum(0,dtype='float64');sq+=(a*a).sum(0,dtype='float64');n+=len(a)
+    for i in range(0,len(training_ids),16):
+        a=np.asarray(z[training_ids[i:i+16]],dtype='float32').reshape(-1,FEATS);sums+=a.sum(0,dtype='float64');sq+=(a*a).sum(0,dtype='float64');n+=len(a)
     mean=torch.from_numpy((sums/n).astype('f'));std=torch.from_numpy(np.sqrt(np.maximum(.0025,sq/n-(sums/n)**2)).astype('f'))
     model=Head();opt=torch.optim.Adam(model.parameters(),lr=.001);out.mkdir(exist_ok=False,parents=True)
     base=summarize(read(dev/'v2.json'));best=(-1,);curve=[]
@@ -129,12 +134,12 @@ def fit(train,cache,dev,dcache,out,steps,threads):
         if i%100==0 or i==steps:
             model.eval();tr=predict_all(z,o);pred=predict_all(vz,vo)
             dv=render(dev,out,f'dev-{i}',pred);tt=render(train,out,f'train-{i}',tr);k=key(dv,base)
-            cp=dict(model=model.state_dict(),mean=mean,std=std,step=i,training=digest(train/'cases.json'),development=digest(dev/'cases.json'),foundation=read(cache/'complete.json')['identity']['weights'])
+            cp=dict(model=model.state_dict(),mean=mean,std=std,step=i,training=digest(train/'cases.json'),development=digest(dev/'cases.json'),foundation=read(cache/'complete.json')['identity']['weights'],train_difficulty=train_difficulty)
             torch.save(cp,out/f'step-{i:04d}.pt')
             if k>best:best=k;torch.save(cp,out/'best.pt')
-            row=dict(step=i,dev=dv,train=tt,loss=float(balanced_loss(tr,t,phase)),score=k);curve.append(row);atomic(out/'train.json',dict(curve=curve,selected=best,qualified=False));print(row,flush=True)
+            row=dict(step=i,dev=dv,train=tt,loss=float(balanced_loss(tr[training_ids],t[training_ids],phase)),score=k);curve.append(row);atomic(out/'train.json',dict(curve=curve,selected=best,qualified=False));print(row,flush=True)
         if i==steps:break
-        model.train();ids=np.array([[j*2,j*2+1] for j in rng.choice(len(z)//2,min(8,len(z)//2),replace=False)]).flatten()
+        model.train();ids=np.array([[j*2,j*2+1] for j in rng.choice(pool,min(8,len(pool)),replace=False)]).flatten()
         y=model(torch.from_numpy(np.array(z[ids],dtype='float32')),o[ids],mean,std);l=balanced_loss(y,t[ids],phase);opt.zero_grad();l.backward();torch.nn.utils.clip_grad_norm_(model.parameters(),3);opt.step()
 def evaluate(root,cache,checkpoint,out,threads):
     torch.set_num_threads(threads);z,o=load(root,cache);cp=torch.load(checkpoint,map_location='cpu',weights_only=True)
@@ -150,10 +155,10 @@ if __name__=='__main__':
     q.add_argument('--threads',type=int,default=5);q.add_argument('--batch',type=int,default=4)
     q=sp.add_parser('fit')
     for k in ('train','cache','dev','dev_cache','out'):q.add_argument(k,type=Path)
-    q.add_argument('--steps',type=int,default=600);q.add_argument('--threads',type=int,default=4)
+    q.add_argument('--steps',type=int,default=600);q.add_argument('--threads',type=int,default=4);q.add_argument('--train-difficulty',type=int,nargs='+',choices=(0,1,2))
     q=sp.add_parser('evaluate')
     for k in ('panel','cache','checkpoint','out'):q.add_argument(k,type=Path)
     q.add_argument('--threads',type=int,default=4);a=p.parse_args()
     if a.action=='cache':cache(a.panel.resolve(),a.weights.resolve(),a.out.resolve(),a.threads,a.batch)
-    elif a.action=='fit':fit(a.train.resolve(),a.cache.resolve(),a.dev.resolve(),a.dev_cache.resolve(),a.out.resolve(),a.steps,a.threads)
+    elif a.action=='fit':fit(a.train.resolve(),a.cache.resolve(),a.dev.resolve(),a.dev_cache.resolve(),a.out.resolve(),a.steps,a.threads,a.train_difficulty)
     else:evaluate(a.panel.resolve(),a.cache.resolve(),a.checkpoint.resolve(),a.out.resolve(),a.threads)

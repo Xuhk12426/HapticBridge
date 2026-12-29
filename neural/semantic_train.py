@@ -17,7 +17,7 @@ ROLES=('physical','dialogue','music')
 FIXED_CUTOFF=3500
 SEED=1907
 
-def corpus(root,include_ambiguous=False):
+def corpus(root,include_ambiguous=False,required_splits=('train','validation'),required_roles=ROLES):
     rows=[json.loads(l) for l in (root/'manifest.jsonl').open()]
     eligible=[r for r in rows if r['eligible'] and not r.get('reasons') and r['split'] in ('train','validation') and r['label'] in ROLES and (include_ambiguous or not r.get('ambiguous_isolated'))]
     if not eligible:raise ValueError('no eligible data')
@@ -31,8 +31,8 @@ def corpus(root,include_ambiguous=False):
         for key,table in [('group',groups),('sha256',hashes),('fingerprint',fingerprints)]:
             if table.setdefault(row[key],row['split'])!=row['split']:raise ValueError('cross-partition '+key)
         if digest(Path(row['path']))!=row['sha256']:raise ValueError('audio identity changed')
-    for split in ('train','validation'):
-        for role in ROLES:
+    for split in required_splits:
+        for role in required_roles:
             if len({r['group'] for r in eligible if r['split']==split and r['label']==role})<1:
                 raise ValueError(f'missing role: {split} {role}')
     return eligible

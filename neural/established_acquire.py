@@ -34,13 +34,14 @@ def metadata(root):
         if not p.exists():put(p,get('https://zenodo.org/records/4060432/files/'+remote+'?download=1',cap))
         if digest(p)!=sha:raise ValueError('upstream metadata identity changed')
 
-def candidates(root,count,role_filter=None,exclude_ids=()):
+def candidates(root,count,role_filter=None,exclude_ids=(),partition="dev",exclude_groups=()):
+    if partition not in ("dev","eval"):raise ValueError("unsupported FSD50K partition")
     metadata(root)
-    info=json.loads(zipfile.ZipFile(root/'fsd-metadata.zip').read('FSD50K.metadata/dev_clips_info_FSD50K.json'))
-    labels=list(csv.DictReader(io.StringIO(zipfile.ZipFile(root/'fsd-ground.zip').read('FSD50K.ground_truth/dev.csv').decode())))
+    info=json.loads(zipfile.ZipFile(root/'fsd-metadata.zip').read(f'FSD50K.metadata/{partition}_clips_info_FSD50K.json'))
+    labels=list(csv.DictReader(io.StringIO(zipfile.ZipFile(root/'fsd-ground.zip').read(f'FSD50K.ground_truth/{partition}.csv').decode())))
     bucket=collections.defaultdict(list)
     for r in labels:
-        if r['split']!='train':continue
+        if partition=='dev' and r['split']!='train':continue
         m=info[r['fname']];lic=m['license']
         license='CC0-1.0' if '/publicdomain/zero/1.0' in lic else 'CC-BY-3.0' if '/licenses/by/3.0' in lic else 'CC-BY-4.0' if '/licenses/by/4.0' in lic else None
         if not license:continue
@@ -50,9 +51,9 @@ def candidates(root,count,role_filter=None,exclude_ids=()):
         cat=next((x for x in FOCUS if x in tags),None)
         if not cat:continue
         ident=r['fname']
-        if 'fsd-'+ident in exclude_ids:continue
-        url=f'https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/{FSD_REV}/clips/dev/{ident}.wav'
-        bucket[cat].append(dict(id='fsd-'+ident,url=url,license=license,role=role,group='FSD50K:'+m['uploader'],credit=f"{m['uploader']} / Freesound {ident}; https://freesound.org/people/{urllib.parse.quote(m['uploader'])}/sounds/{ident}/ ; official FSD50K metadata {lic}",category=cat,labels=sorted(tags),revision=FSD_REV,suffix='.wav'))
+        if 'fsd-'+ident in exclude_ids or 'FSD50K:'+m['uploader'] in exclude_groups:continue
+        url=f'https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/{FSD_REV}/clips/{partition}/{ident}.wav'
+        bucket[cat].append(dict(id='fsd-'+ident,url=url,license=license,role=role,group='FSD50K:'+m['uploader'],credit=f"{m['uploader']} / Freesound {ident}; https://freesound.org/people/{urllib.parse.quote(m['uploader'])}/sounds/{ident}/ ; official FSD50K metadata {lic}",category=cat,labels=sorted(tags),revision=FSD_REV,suffix='.wav',split='train' if partition=='dev' else 'validation'))
     # Deterministic round robin across categories, cap per source uploader.
     for rows in bucket.values():rows.sort(key=lambda r:hashlib.sha256(r['id'].encode()).hexdigest())
     result=[];seen=collections.Counter()
@@ -122,7 +123,7 @@ def fetch(root,r):
         put(p,blob);atomic(state,dict(id=r['id'],revision=r['revision'],sha256=digest(p)))
     # Do not record ephemeral credentials or signed URLs in project manifests.
     origin=r['url'].split('?')[0]
-    return asset(p,'FSD50K' if r['id'].startswith('fsd-') else 'MUSAN' if r['id'].startswith('musan-') else 'MLS',origin,r['revision'],r['license'],r['role'],r['group'],'train',credit=r['credit'],category=r['category'],dataset_id=r['id'])
+    return asset(p,'FSD50K' if r['id'].startswith('fsd-') else 'MUSAN' if r['id'].startswith('musan-') else 'MLS',origin,r['revision'],r['license'],r['role'],r['group'],r.get('split','train'),credit=r['credit'],category=r['category'],dataset_id=r['id'])
 
 def main(base,root,count,per_lang,include_musan=False,role_filter=None):
     root.mkdir(exist_ok=True,parents=True);g=Guard(root)
@@ -150,5 +151,37 @@ def main(base,root,count,per_lang,include_musan=False,role_filter=None):
     planned_ids={r['id'] for r in plan};accepted=[r for r in combined if r.get('dataset_id') in planned_ids and not r.get('reasons')]
     atomic(root/'acquisition.json',dict(requested=len(plan),downloaded=len(new),accepted=len(accepted),failures=failed,by_role=dict(collections.Counter(r['label'] for r in accepted)),by_source=dict(collections.Counter(r['source'] for r in accepted)),seconds=sum(r['duration'] for r in accepted),uploader_families=len({r['group'] for r in accepted})))
     print('accepted',len(accepted),'failed',len(failed),flush=True)
+def reserve_eval(root,prior,count):
+    """Official evaluation partition, disjoint from every existing uploader
+    and identifier. No new file is exposed to training. Prior raw recordings
+    need not be restored to reject exact or fingerprint-matched duplicates;
+    approximate duplicate detection without prior vectors is conservative.
+    This is a reserved evaluation set, not a claim of foundation-model
+    pretraining independence.
+    """
+    root.mkdir(exist_ok=True,parents=True);g=Guard(root)
+    old=[json.loads(l) for l in prior.open()];groups={r['group'] for r in old};ids={r.get('dataset_id') for r in old}
+    plan=[]
+    for role in ('physical','dialogue'):
+        plan+=candidates(root,count,role,ids,'eval',groups)
+    if not plan:raise ValueError('no rights-screened unseen FSD groups')
+    g.reserve(len(plan)*3_000_000);atomic(root/'selection.json',[{k:v for k,v in r.items() if k!='url'} for r in plan])
+    accepted=[];failed=[]
+    with concurrent.futures.ThreadPoolExecutor(max_workers=8) as pool:
+        jobs={pool.submit(fetch,root,r):r for r in plan}
+        for job in concurrent.futures.as_completed(jobs):
+            try:accepted.append(job.result())
+            except Exception as e:failed.append(dict(id=jobs[job]['id'],error=str(e)))
+    prior_sha={r.get('sha256') for r in old};prior_fp={r.get('fingerprint') for r in old};prior_sketch={r.get('sketch') for r in old if isinstance(r.get('sketch'),str)}
+    rows=list(audit(sorted(accepted,key=lambda r:r['dataset_id']),g))
+    for r in rows:
+        if r.get('sha256') in prior_sha or r.get('fingerprint') in prior_fp or (isinstance(r.get('sketch'),str) and r['sketch'] in prior_sketch):
+            r['split']='quarantine';r['reasons'].append('prior corpus duplicate or matching sketch')
+    write_manifest(root,rows);valid=[r for r in rows if r['split']=='validation' and not r['reasons']]
+    atomic(root/'acquisition.json',dict(prior=digest(prior),requested=len(plan),downloaded=len(accepted),accepted=len(valid),failures=failed,by_role=dict(collections.Counter(r['label'] for r in valid)),uploader_families=len({r['group'] for r in valid}),seconds=sum(r['duration'] for r in valid),reserved=True))
+    print('reserved',len(valid),'failed',len(failed),flush=True)
+
 if __name__=='__main__':
-    p=argparse.ArgumentParser();p.add_argument('base',type=Path);p.add_argument('root',type=Path);p.add_argument('--fsd',type=int,default=512);p.add_argument('--mls-per-language',type=int,default=24);p.add_argument('--musan',action='store_true');p.add_argument('--role',choices=('physical','dialogue'));a=p.parse_args();main(a.base.resolve(),a.root.resolve(),a.fsd,a.mls_per_language,a.musan,a.role)
+    p=argparse.ArgumentParser();p.add_argument('base',type=Path);p.add_argument('root',type=Path);p.add_argument('--fsd',type=int,default=512);p.add_argument('--mls-per-language',type=int,default=24);p.add_argument('--musan',action='store_true');p.add_argument('--role',choices=('physical','dialogue'));p.add_argument('--reserved-eval',action='store_true');a=p.parse_args()
+    if a.reserved_eval:reserve_eval(a.root.resolve(),a.base.resolve()/'manifest.jsonl',a.fsd)
+    else:main(a.base.resolve(),a.root.resolve(),a.fsd,a.mls_per_language,a.musan,a.role)

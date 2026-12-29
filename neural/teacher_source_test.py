@@ -87,4 +87,20 @@ class SourceTests(unittest.TestCase):
         self.assertTrue(MUSIC_RE.search('game soundtrack'))
         self.assertFalse(MUSIC_RE.search('racing engine revving'))
 
+    def test_reserved_eval_excludes_training_uploaders_and_music(self):
+        from unittest.mock import patch
+        from established_acquire import candidates
+        with tempfile.TemporaryDirectory() as directory:
+            p=Path(directory)
+            def meta(u):return dict(title='recorded sound',tags=[],license='http://creativecommons.org/publicdomain/zero/1.0/',uploader=u)
+            with zipfile.ZipFile(p/'fsd-metadata.zip','w') as z:
+                z.writestr('FSD50K.metadata/eval_clips_info_FSD50K.json',json.dumps({'1':meta('old'),'2':meta('new'),'3':meta('music')}))
+            with zipfile.ZipFile(p/'fsd-ground.zip','w') as z:
+                z.writestr('FSD50K.ground_truth/eval.csv','fname,labels,mids\n1,Engine,x\n2,Engine,x\n3,Music,x\n')
+            with patch('established_acquire.metadata'):
+                rows=candidates(p,10,'physical',partition='eval',exclude_groups={'FSD50K:old'})
+            self.assertEqual([r['id'] for r in rows],['fsd-2'])
+            self.assertEqual(rows[0]['split'],'validation')
+            self.assertIn('/clips/eval/',rows[0]['url'])
+
 if __name__=='__main__':unittest.main()
