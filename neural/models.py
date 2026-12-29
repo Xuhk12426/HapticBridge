@@ -5,6 +5,7 @@ import time
 import numpy as np
 import torch
 from torch import nn
+from local_guard import Pause
 
 FEATURES = 42
 KINDS = ('gru', 'tcn', 'hybrid', 'split')
@@ -67,7 +68,7 @@ class Hop(nn.Module):
         return self.net(features, self.zero)[0][:, -1]
 
 
-def export(net, samples, directory):
+def export(net, samples, directory, calibration, guard=None):
     import onnxruntime as ort
     from onnxruntime.quantization import (quantize_dynamic, QuantType, quantize_static,
                                           CalibrationDataReader)
@@ -82,13 +83,15 @@ def export(net, samples, directory):
 
     class Reader(CalibrationDataReader):
         def __init__(self):
-            self.rows = iter(samples.numpy())
+            self.rows = iter(calibration.cpu().numpy())
         def get_next(self):
             row = next(self.rows, None)
             return None if row is None else {'features': row[None]}
 
     report = {}
     for mode in ('fp32', 'dynamic', 'static'):
+        if guard:
+            guard.check()
         path = fp if mode == 'fp32' else directory / (mode+'.onnx')
         try:
             if mode == 'dynamic':
@@ -108,6 +111,8 @@ def export(net, samples, directory):
                 raise ValueError(f'ORT mismatch {error}')
             times = []
             for i in range(550):
+                if guard and i%50==0:
+                    guard.check()
                 start = time.perf_counter_ns()
                 infer(i)
                 times.append((time.perf_counter_ns()-start)/1e6)
@@ -115,6 +120,8 @@ def export(net, samples, directory):
             path.with_suffix('.onnx.json').write_text(json.dumps(meta))
             report[mode] = dict(**meta, max_error=error, bytes=path.stat().st_size,
                                 ms_p50_p95_p99=np.percentile(times[50:], [50,95,99]).tolist())
+        except Pause:
+            raise
         except Exception as exc:
             if mode == 'fp32':
                 raise

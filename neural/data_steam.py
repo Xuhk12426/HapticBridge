@@ -139,7 +139,8 @@ def approved(p, grant, root, g, source, version, identity, log):
     # No implicit license or distribution permission from owning a game.
     if not grant.get("training_allowed") or grant["training_allowed"] is not True:
         raise ValueError("no training permission")
-    if not grant.get("license") or not grant.get("evidence") or not grant.get("group"):
+    if any(not isinstance(grant.get(k),str) or not grant[k].strip()
+           for k in ("license","evidence","group")):
         raise ValueError("incomplete rights metadata")
     if grant.get("split") not in SPLITS:
         raise ValueError("missing split")
@@ -147,16 +148,20 @@ def approved(p, grant, root, g, source, version, identity, log):
         if grant.get("unencrypted") is not True:
             raise ValueError("refuse unverified protected containers")
         streams = grant.get("streams")
-        if not streams:
+        if not isinstance(streams,dict) or not streams:
             raise ValueError("bank needs per-stream permission and labels")
-    else:
+    elif p.suffix.lower() in AUDIO:
         streams = {"0": grant.get("label")}
+    else:
+        raise ValueError("unrecognized local format")
     for index, label in streams.items():
         if label not in LABELS:
             raise ValueError("unreviewed label")
         info, path = {}, p
         if index != "0" or p.suffix.lower() in MIDDLEWARE:
             path, info = unpack(p, index, root, g)
+            if digest(p)!=identity:
+                raise ValueError("approved container changed while decoding")
         log["status"] = "rights checked"
         yield dict(path=str(path), source=source, origin=str(p), version=version,
                    license=grant["license"], evidence=grant["evidence"], label=label,

@@ -26,6 +26,9 @@ STAGES = [
 ]
 TERMINAL = {"failed", "finished", "stopped"}
 BUDGET = 48 * 3600
+# Reserve time for one poll, sensor timeout and safe shutdown. An interrupted
+# supervisor charges the full reservation rather than forgetting the last poll.
+SHUTDOWN_RESERVE = 120
 
 
 def job_limits():
@@ -184,7 +187,9 @@ def inspect(root, use_ai=False):
 
 
 def transition(state, code, pause, now):
-    if code == 0:
+    if state['stage']==2 and state.get('train_seconds',0)>=BUDGET:
+        state.update(status="failed", reason="compute budget exhausted")
+    elif code == 0:
         state.update(stage=state["stage"] + 1, retries=0, pauses=[])
         state["status"] = "finished" if state["stage"] == len(STAGES) else "ready"
     elif code == 2:
@@ -216,6 +221,8 @@ def supervise_locked(root):
     approved(state["commit"])
     job = job_limits()
     if state["status"] == "running":
+        if state["stage"] == 2:
+            state["train_seconds"] += SHUTDOWN_RESERVE
         transition(state, -1, None, time.time())  # interrupted outside normal unwind
         atomic(statefile, state)
     token = secrets.token_hex()
@@ -252,7 +259,7 @@ def supervise_locked(root):
             pause = reason(monitor, state["status"] == "paused" and not child)
         except (Pause, OSError, ValueError, psutil.Error, subprocess.SubprocessError) as e:
             pause = f"resource monitor: {e}"
-        if state["train_seconds"] >= BUDGET:
+        if state["train_seconds"] + SHUTDOWN_RESERVE >= BUDGET:
             pause = "compute budget exhausted"
         if cmd != "run":
             pause = cmd
@@ -286,7 +293,7 @@ def supervise_locked(root):
                 deferred = now + (min(600, 15 * 2 ** state["retries"]) if code else 0)
                 due_scan = 0
         if not child and state["status"] not in TERMINAL:
-            if state["train_seconds"] >= BUDGET:
+            if state["train_seconds"] + SHUTDOWN_RESERVE >= BUDGET:
                 state.update(status="failed", reason="compute budget exhausted")
             elif pause:
                 state.update(status="stopped" if cmd == "stop" else "paused", reason=pause)
@@ -299,6 +306,7 @@ def supervise_locked(root):
                 log = root / f"{STAGES[state['stage']][0]}.log"
                 if log.is_file() and log.stat().st_size >= 50_000_000:
                     log.replace(log.with_suffix(".previous.log"))
+                atomic(statefile,state)  # persist stage and retry liability before spawn
                 with log.open("a", encoding="utf-8") as stream:
                     child = subprocess.Popen(command(state["stage"], root), cwd=HERE,
                                              stdout=stream, stderr=subprocess.STDOUT)

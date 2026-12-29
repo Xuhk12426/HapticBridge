@@ -1,0 +1,35 @@
+{
+  "rule": "estimated support <=4000 Hz predicts dialogue",
+  "strata": {
+    "train/dialogue": {
+      "correct": 1952,
+      "n": 1952,
+      "predicted_dialogue": 1952
+    },
+    "train/effect": {
+      "correct": 329,
+      "n": 338,
+      "predicted_dialogue": 9
+    },
+    "train/environment": {
+      "correct": 13,
+      "n": 15,
+      "predicted_dialogue": 2
+    },
+    "validation/dialogue": {
+      "correct": 493,
+      "n": 493,
+      "predicted_dialogue": 493
+    },
+    "validation/effect": {
+      "correct": 27,
+      "n": 28,
+      "predicted_dialogue": 1
+    },
+    "validation/environment": {
+      "correct": 4,
+      "n": 6,
+      "predicted_dialogue": 2
+    }
+  }
+}

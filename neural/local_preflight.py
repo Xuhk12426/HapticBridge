@@ -24,7 +24,8 @@ def export_probe(model, root):
     # Exercise the exact deployed fixed-window ABI and both quantization paths.
     scenes = Scenes(root, "train", frames=40, level=2)
     x = torch.stack([torch.from_numpy(scenes[i][0]) for i in range(16)])
-    results = export(model, x, root / "preflight-model")
+    calibration = torch.stack([torch.from_numpy(scenes[i][0]) for i in range(16,32)])
+    results = export(model, x, root / "preflight-model", calibration, Guard(root))
     atomic(root / "preflight-ort.json", results)
     p50, _, p99 = results["fp32"]["ms_p50_p95_p99"]
     return dict(ort_ms_p50=p50, ort_ms_p99=p99)

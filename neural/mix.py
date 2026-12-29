@@ -40,6 +40,12 @@ def verify(root):
         for row in map(json.loads,stream):
             if row['eligible'] is not True or row['split']=='quarantine':
                 continue
+            if 'parent_sha256' in row:
+                if not isinstance(row.get('evidence'),str) or not row['evidence'].strip():
+                    raise ValueError('missing local eligibility evidence')
+                parent = row['parent_sha256']
+                if not parent or index.setdefault(('parent',parent),row['split'])!=row['split']:
+                    raise ValueError('parent container leakage')
             for field in ('group','sha256','fingerprint'):
                 key = field,row[field]
                 if not key[1] or index.setdefault(key,row['split']) != row['split']:

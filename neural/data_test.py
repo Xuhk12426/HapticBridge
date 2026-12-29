@@ -56,6 +56,23 @@ class Tests(unittest.TestCase):
         with self.assertRaises(ValueError):
             data.write_manifest(self.root, [a])
 
+    def test_container_integrity_and_permission(self):
+        bank = self.root/"source.bnk"
+        bank.write_bytes(b"old")
+        grant = dict(training_allowed=True,license="fixture",evidence="  ",group="same",
+                     split="train",unencrypted=True,streams={"1":"effect"})
+        def approved():
+            return list(steam.approved(bank,grant,self.root,self.guard,"test","1",data.digest(bank),{}))
+        with self.assertRaisesRegex(ValueError,"rights metadata"):
+            approved()
+        grant["evidence"]="permission fixture"
+        def mutate(*_):
+            bank.write_bytes(b"new")
+            return bank,{}
+        with patch("data_steam.unpack",side_effect=mutate):
+            with self.assertRaisesRegex(ValueError,"changed"):
+                approved()
+
     def test_resume(self):
         path = self.root/"a"
         (self.root/"a.part").write_bytes(b"abc")

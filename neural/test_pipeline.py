@@ -124,6 +124,63 @@ class Probes(unittest.TestCase):
                        dict(delayed=False),dict(blockP99Ms=float('nan')),dict(blockP99Ms=5)]:
             self.assertGreater(len(gates({},bench|change,True)),len(baseline))
 
+    def test_real_optimizer_recovery(self):
+        import soundfile as sf
+        from train import fit, validation
+        from local_guard import Pause
+        from unittest.mock import patch
+
+        root = self.root
+        rows = []
+        for split in ('train','validation'):
+            for i,label in enumerate(('dialogue','effect')):
+                p = root/(split+label+'.wav')
+                sf.write(p,.2*np.sin(np.arange(12000)*(.02+i*.1)),48000)
+                rows.append(dict(eligible=True,path=str(p),label=label,group=p.stem,split=split,
+                                 channels=1,license='test fixture',confidence=1))
+        (root/'manifest.jsonl').write_text('\n'.join(map(json.dumps,rows)))
+        batches = validation(root,count=2)
+        config = dict(device='cpu',batch_size=2,workers=0,accumulation=2,prefetch=0,
+                      amp=False,manifest='test')
+        class Interrupt(Guard):
+            def progress(self,step,**kwargs):
+                self.step = step
+
+            def check(self):
+                if getattr(self,'step',0)==3:
+                    raise Pause('simulated cancellation')
+        def trial(folder,guard):
+            return fit(root,root/folder,config,guard,'gru',6,batches,2,60)
+
+        with patch('train.export',return_value={}):
+            trial('control',Guard(root))
+            with self.assertRaises(Pause):
+                trial('resume',Interrupt(root))
+            trial('resume',Guard(root))
+        identity = dict(config=config,kind='gru',steps=6,interval=2,version=2)
+        a,b = (restore(root/name/'checkpoints',identity) for name in ('control','resume'))
+        self.assertEqual(b['position'],24)
+        self.assertEqual(a['focus'],b['focus'])
+        for k in ('model','optimizer','scheduler','scaler','metrics','stage','best'):
+            torch.testing.assert_close(a[k],b[k],rtol=0,atol=0)
+        with patch('train.export',side_effect=Pause('export')):
+            with self.assertRaises(Pause):
+                trial('resume',Guard(root))
+        config['manifest']='changed'
+        with self.assertRaisesRegex(ValueError,'changed'):
+            trial('resume',Guard(root))
+
+    def test_torn_best_and_holdout(self):
+        from train import run
+        for generation in (1,2):
+            save(self.root,dict(identity='x',step=generation,best=1/generation),
+                 f'best-{generation%2}',Guard(self.root))
+        (self.root/'best-0.pt.sha256').write_text('torn')
+        self.assertEqual(restore(self.root,'x',True)['step'],1)
+        (self.root/'holdout.used').touch()
+        with self.assertRaisesRegex(ValueError,'already opened'):
+            run(self.root,True)
+
     def test_no_false_success_for_empty_report(self):
         self.assertTrue(gates({},dict(failed=False,hits=0,inferenceP99Ms=None,blockP99Ms=0)))
 

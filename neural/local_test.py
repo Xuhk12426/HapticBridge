@@ -90,6 +90,19 @@ class Policy(unittest.TestCase):
             self.assertEqual(s["stage"], i + 1)
         self.assertEqual(s["status"], "finished")
 
+    def test_crash_near_budget(self):
+        state = dict(stage=2,status="running",retries=0,commit="test",
+                     train_seconds=local.BUDGET-1)
+        atomic(self.root/"state.json",state)
+        with (patch.object(local,"approved"),patch.object(local,"job_limits",return_value=1),
+              patch.object(subprocess,"Popen") as start):
+            local.supervise_locked(self.root)
+            start.assert_not_called()
+        self.assertEqual(read(self.root/"state.json")["reason"],"compute budget exhausted")
+        state["train_seconds"]=local.BUDGET
+        local.transition(state,0,None,0.)
+        self.assertEqual(state["status"],"failed")
+
     def test_observer(self):
         root = self.root
         file = root / "qualification" / "gru" / "checkpoints" / "0.pt"

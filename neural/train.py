@@ -2,6 +2,7 @@
 import argparse
 import json
 import os
+import pickle
 import random
 import sys
 import time
@@ -40,26 +41,33 @@ def save(directory, state, name, guard):
     check = digest(tmp)
     torch.load(tmp, map_location='cpu', weights_only=True)
     side = dest.with_suffix('.check')
-    side.write_text(check)
+    with side.open('w') as f:
+        f.write(check)
+        f.flush()
+        os.fsync(f.fileno())
     tmp.replace(dest)
     side.replace(str(dest)+'.sha256')
 
 
 def restore(directory, identity, best=False):
     valid = []
-    files = list(directory.glob('best.pt' if best else '[012].pt'))
+    files = list(directory.glob('[012].pt')) + list(directory.glob('best.pt'))
+    files += list(directory.glob('best-*.pt'))
     for p in files:
         try:
             if digest(p) != Path(str(p)+'.sha256').read_text().strip():
                 continue
             obj = torch.load(p, map_location='cpu', weights_only=True)
-        except (OSError, EOFError, RuntimeError, ValueError):
+        except (OSError, EOFError, RuntimeError, ValueError, pickle.UnpicklingError):
             continue
         if obj['identity'] != identity:
             raise ValueError('dataset/config changed, refusing checkpoint')
-        valid.append(obj)
+        if not best or p.stem.startswith('best') or obj.get('best_step')==obj['step']:
+            valid.append(obj)
     if files and not valid:
         raise ValueError('all recovery generations damaged')
+    if best:
+        return min(valid,key=lambda x:(x['best'],-x['step']),default=None)
     return max(valid,key=lambda x:x['step'],default=None)
 
 
@@ -111,6 +119,7 @@ def fit(root, out, config, guard, kind, steps, batches, interval, budget, warm=N
             group['lr']=.001
     step = generation = stale = 0
     best = float('inf')
+    best_step = best_generation = 0
     metrics = validate(net,batches,device)
     focus = None
     if old:
@@ -122,13 +131,18 @@ def fit(root, out, config, guard, kind, steps, batches, interval, budget, warm=N
             torch.cuda.set_rng_state(old['cuda_rng'])
         step,generation,stale,best,metrics,focus = (old[k] for k in
             ('step','generation','stale','best','metrics','focus'))
+        if best<float('inf'):
+            recovered = restore(path,identity,True)
+            best,best_step = recovered['best'],recovered['step']
+            best_generation = recovered.get('best_generation',0)
     batch,acc = config['batch_size'],config['accumulation']
     def snapshot():
         return dict(identity=identity,model=net.state_dict(),optimizer=opt.state_dict(),
             scheduler=sched.state_dict(),scaler=scaler.state_dict(),torch_rng=torch.get_rng_state(),
             cuda_rng=torch.cuda.get_rng_state() if device.startswith('cuda') else None,
             python_rng=random.getstate(),step=step,position=step*batch*acc,seed=seed,
-            stage=stage,generation=generation,stale=stale,best=best,metrics=metrics,focus=focus)
+            stage=stage,best_step=best_step,best_generation=best_generation,
+            generation=generation,stale=stale,best=best,metrics=metrics,focus=focus)
     out.mkdir(exist_ok=True,parents=True)
     stage = 1
     it = None
@@ -161,9 +175,13 @@ def fit(root, out, config, guard, kind, steps, batches, interval, budget, warm=N
                     y,_ = net(x,net.initial(len(x)).to(device))
                 mse,env,delta,pan = loss_parts(x,y.float(),t)
                 loss = (mse+.2*env+.1*delta+.1*pan)/acc
+                if device=='cpu' and not torch.isfinite(loss):
+                    raise FloatingPointError('invalid loss at step '+str(step))
                 scaler.scale(loss).backward()
             scaler.unscale_(opt)
-            torch.nn.utils.clip_grad_norm_(net.parameters(),2.,error_if_nonfinite=True)
+            norm = torch.nn.utils.clip_grad_norm_(net.parameters(),2.)
+            if not torch.isfinite(norm) or not torch.isfinite(loss):
+                raise FloatingPointError('invalid loss or gradients at step '+str(step))
             scaler.step(opt)
             scaler.update()
             sched.step()
@@ -181,7 +199,9 @@ def fit(root, out, config, guard, kind, steps, batches, interval, budget, warm=N
                 generation += 1
                 if score<best:
                     best,stale = score,0
-                    save(path,snapshot(),'best',guard)
+                    best_step = step
+                    best_generation += 1
+                    save(path,snapshot(),f'best-{best_generation%2}',guard)
                 elif fraction>=.7:
                     stale += 1
                 save(path,snapshot(),generation%3,guard)
@@ -200,7 +220,11 @@ def fit(root, out, config, guard, kind, steps, batches, interval, budget, warm=N
         raise RuntimeError('no candidate within budget')
     net.load_state_dict(chosen['model'])
     guard.reserve(16_000_000)
-    bench = export(net,torch.cat([x for x,_ in batches.values()]),out)
+    guard.check()
+    calibration = Scenes(root,'train',seed=7831)
+    samples = torch.stack([torch.from_numpy(calibration[i][0]) for i in range(64)])
+    bench = export(net,torch.cat([x for x,_ in batches.values()]),out,samples,guard)
+    guard.check()
     report = dict(kind=kind,steps=step,best_step=chosen['step'],score=chosen['best'],
                   metrics=chosen['metrics'],parameters=sum(p.numel() for p in net.parameters()),
                   export=bench,elapsed=seconds(),manifest=config['manifest'])
@@ -212,6 +236,8 @@ def run(root,production,smoke_kinds=KINDS):
     guard = Guard(root)
     guard.check()
     torch.set_num_threads(1)
+    if production and (root/'holdout.used').exists():
+        raise ValueError('holdout already opened, preserve evidence for independent review')
     verify(root)
     identity = digest(root/'manifest.jsonl')
     if production:
@@ -250,6 +276,9 @@ if __name__=='__main__':
     except Pause as exc:
         print(exc)
         sys.exit(75)
+    except torch.cuda.OutOfMemoryError as exc:
+        atomic(args.root/'failure.json',dict(reason=str(exc),type='CUDA OOM',action='bounded supervisor retry'))
+        raise SystemExit(1) from exc
     except (ValueError,FloatingPointError) as exc:
         atomic(args.root/'failure.json',dict(reason=str(exc)))
         raise SystemExit(2) from exc

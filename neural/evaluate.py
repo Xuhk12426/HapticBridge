@@ -1,5 +1,6 @@
 import argparse
 import hashlib
+import os
 import subprocess
 import sys
 import tempfile
@@ -232,6 +233,8 @@ def metrics(env,segments):
             off = clean.max(1)<max(1,.05*clean.max())
             if off.any():
                 record('off_db',base[off],a[off])
+                if 'direction' in row and label=='opposite':
+                    record('resolvable_off_db',base[off],a[off])
             rows.append(row)
     return rows
 
@@ -247,7 +250,9 @@ def summarize(rows):
         for label,clips in path.items():
             valid = [r for r in clips if 'excluded' not in r]
             events = [e for r in valid for e in r.get('events',[])]
-            measured = sum('events' in r for r in valid)
+            evidence = 'attenuation_db' if label in ('dialogue','music','speech_control',
+                                                       'procedural_bed') else 'events'
+            measured = sum(evidence in r for r in valid)
             stats = dict(clips=len(clips),measurable=measured,excluded=len(clips)-measured,
                          events=len(events),missing=sum(e['lag_ms'] is None for e in events),
                          missed=sum(not e['detected'] for e in events))
@@ -257,7 +262,7 @@ def summarize(rows):
                                     p05_50_95=np.percentile(v,[5,50,95]).tolist())
             describe('lag_ms',[e['lag_ms'] for e in events if e['lag_ms'] is not None])
             describe('detected',[e['detected'] for e in events])
-            for k in ('peak','ref','amp','attenuation_db','off_db','retention','distortion',
+            for k in ('peak','ref','amp','attenuation_db','off_db','resolvable_off_db','retention','distortion',
                       'env_error','direction'):
                 describe(k,[r[k] for r in valid if k in r])
                 energies = [r[k+'_energy'] for r in valid if k+'_energy' in r]
@@ -274,7 +279,7 @@ def gates(summary,bench,live=False):
         if val is None or not np.isfinite(val) or (val<limit if lower else val>limit):
             errors.append(f'{group}.{key}.{stat} {val if val is not None else "missing"}')
     for label,key,target in [('dialogue','attenuation_db',15),('music','attenuation_db',15),
-                             ('opposite','off_db',10)]:
+                             ('opposite','off_db',10),('opposite','resolvable_off_db',10)]:
         check(label,key,target,stat='pooled')
         check(label,key,target,stat='mean')
     isolated = ('effect','environment','lateral','moving70','moving9000','moving19000')
@@ -306,8 +311,12 @@ def gates(summary,bench,live=False):
     return errors
 
 
-def compare(model,out,signals,live=False):
+def compare(model,out,signals,live=False,guard=None):
     waves,fixture = signals
+    if guard:
+        guard.check()
+        guard.reserve(12*waves[0].nbytes+32_000_000)
+        guard.progress('render',variant=out.name)
     out.mkdir(parents=True,exist_ok=True)
     if [hashlib.sha256(w).hexdigest() for w in waves]!=fixture['pcm']:
         raise ValueError('fixture changed')
@@ -315,10 +324,20 @@ def compare(model,out,signals,live=False):
     waves[1].tofile(out/'clean-input.pcm')
     subprocess.run(['dotnet',DLL,'live' if live else 'compare',out/'mixed-input.pcm',
                     out/'clean-input.pcm',model,out,LAB/'static.json'],check=True,timeout=1500)
+    atomic(out/'identity.json',dict(model=digest(model),pcm=fixture['pcm'],reference=fixture['reference']))
+    return score_render(out,fixture,model,live)
+
+
+def score_render(out,fixture,model,live=False):
+    # Recompute summaries without repeating costly inference or altering timings.
+    if [digest(out/(n+'-input.pcm')) for n in ('mixed','clean')]!=fixture['pcm']:
+        raise ValueError('render input identity mismatch')
+    if read(out/'identity.json')!=dict(model=digest(model),pcm=fixture['pcm'],reference=fixture['reference']):
+        raise ValueError('model or fixture changed')
     bench = read(out/'benchmark.json')
     if digest(out/'clean.raw')!=fixture['reference']:
         raise ValueError('V2 replay differs from calibration')
-    blocks = len(waves[0])//HOP
+    blocks = (out/'clean-input.pcm').stat().st_size//(4*HOP)
     env = {name:envelope(out/(name+'.raw'),blocks) for name in bench}
     rows = metrics(env,fixture['segments'])
     summary = summarize(rows)
@@ -327,7 +346,6 @@ def compare(model,out,signals,live=False):
         if bench[name]['blocks']!=blocks:
             raise ValueError('incomplete benchmark')
         failures.extend(name+'.'+s for s in gates(summary[name],bench[name],live))
-    atomic(out/'identity.json',dict(model=digest(model),pcm=fixture['pcm'],reference=fixture['reference']))
     atomic(out/'rows.json',rows)
     atomic(out/'summary.json',summary)
     atomic(out/'failures.json',failures)
@@ -344,22 +362,37 @@ def rank(result):
 
 
 def campaign(root,config,guard,batches,fit):
+    from train import restore
+    if (root/'holdout.used').exists():
+        raise ValueError('holdout already opened')
     guard.reserve(600_000_000)
     signals = stimuli(root,'validation',12)
-    scores = {}
-    for kind in KINDS:
-        guard.check()
-        path = root/'qualification'/kind
-        result = compare(path/'model.onnx',path/'render',signals)
-        if result[1]['inferenceP99Ms']<=2 and result[1]['blockP99Ms']<5:
-            scores[kind] = rank(result)
-    if not scores:
-        raise ValueError('no deployable architecture')
-    choice = min(scores,key=scores.get)
-    atomic(root/'selection.json',dict(scores=scores,choice=choice))
-    import torch
-    warm = torch.load(root/'qualification'/choice/'checkpoints/best.pt',
-                      map_location='cpu',weights_only=True)
+    selected = root/'selection.json'
+    identity = dict(manifest=config['manifest'],pcm=signals[1]['pcm'],
+                    reference=signals[1]['reference'],
+                    models={k:digest(root/'qualification'/k/'model.onnx') for k in KINDS})
+    saved = read(selected)
+    if saved is not None:
+        if saved.get('identity')!=identity or saved.get('choice') not in KINDS:
+            raise ValueError('qualification or fixture changed during recovery')
+        choice = saved['choice']
+    else:
+        scores = {}
+        for kind in KINDS:
+            guard.check()
+            path = root/'qualification'/kind
+            result = compare(path/'model.onnx',path/'render',signals,guard=guard)
+            if not any(s.endswith(('.inference','.block','missed deadlines','incomplete predictions'))
+                       for s in result[2]):
+                scores[kind] = rank(result)
+        if not scores:
+            raise ValueError('no deployable architecture')
+        choice = min(scores,key=scores.get)
+        atomic(selected,dict(scores=scores,choice=choice,identity=identity))
+    expected = dict(config=config,kind=choice,steps=2000,interval=100,version=2)
+    warm = restore(root/'qualification'/choice/'checkpoints',expected,True)
+    if warm is None:
+        raise ValueError('missing qualification checkpoint')
     # Size initial training by measured throughput. Absolute watchdog is independent.
     steps = max(1000,int(32*3600*config['sequences_s']/
                          (config['batch_size']*config['accumulation'])))
@@ -370,7 +403,7 @@ def campaign(root,config,guard,batches,fit):
         guard.check()
         if 'error' in report['export'][mode]:
             continue
-        result = compare(root/(file+'.onnx'),root/('validation-'+file),signals)
+        result = compare(root/(file+'.onnx'),root/('validation-'+file),signals,guard=guard)
         variants[file] = (result[2],rank(result),result[1]['inferenceP99Ms'])
     valid = [k for k,(errors,score,ms) in variants.items() if not errors
              and score<=variants['model'][1] and ms<=variants['model'][2]]
@@ -379,9 +412,12 @@ def campaign(root,config,guard,batches,fit):
         raise ValueError('validation gates failed, see variants.json. Holdout unused.')
     file = min(valid,key=lambda k:variants[k][2])
     guard.check()
+    guard.reserve(350_000_000)
     with (root/'holdout.used').open('x') as marker:
         marker.write(config['manifest'])
-    final = compare(root/(file+'.onnx'),root/'final',stimuli(root,'test',32),True)
+        marker.flush()
+        os.fsync(marker.fileno())
+    final = compare(root/(file+'.onnx'),root/'final',stimuli(root,'test',32),True,guard)
     if final[2]:
         raise ValueError('locked evaluation failed: '+str(final[2]))
     with (root/'providers.csv').open('w') as f:
