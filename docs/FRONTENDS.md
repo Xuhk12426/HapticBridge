@@ -112,3 +112,50 @@ controls are grouped under descriptive sections. See the actual
 [Windows rendered interaction and click-count audit](2.7.0_WINDOWS_NAVIGATION_AUDIT.md)
 and [Android source-level route and test audit](2.7.0_ANDROID_NAVIGATION_AUDIT.md).
 The latter does not claim a full emulator/physical Android UI pass.
+
+#### Navigation acceptance criteria (both frontends)
+
+* **Depth:** From the normal dashboard, primary user-facing features should
+  be reachable in one or two clicks/taps, ordinary features in at most
+  three, and specialized app-owned features in at most five. A route must
+  be straightforward, not merely a theoretical shortest path.
+* **Discoverability:** A first-time user should be able to identify the
+  entry point without knowing the application hierarchy. Use descriptive
+  section labels, relevant context, readable controls, accessible names and
+  tooltips where appropriate. Check that the action is actually revealed
+  after opening a section; a control hidden beyond a long unrelated list
+  fails this criterion even if its click count is small.
+* **Easy exit:** Every modal or multi-step workflow needs a clear, readily
+  reachable Cancel, Done, Back, or Home route, including when its content
+  scrolls. Back should behave predictably. Cancelling must stop outstanding
+  operation(s) safely when appropriate and preserve previously valid
+  settings/profiles; never silently discard or commit an unfinished draft.
+* **No artificial compliance:** Keep the main gallery focused on the most
+  common actions. Group secondary tasks by purpose, keep advanced
+  settings in labeled sections, and preserve readable responsive layouts.
+  Do not add redundant shortcuts, obscure icons, or clutter simply to
+  satisfy a numeric depth target.
+* **Workflow exemption:** Intrinsic steps in calibration, pairing,
+  permission/security confirmation, selecting a file/device, and similar
+  required workflows are excluded from navigation depth. They must still
+  be understandable, cancellable where safe, and no longer than necessary.
+  Do not skip approval, safety gates or required evidence to meet a click
+  target.
+
+Acceptance evidence must distinguish actual rendered interactions, source
+inspection, and unmet physical/environmental prerequisites. Record the
+route and click count, whether its labels are self-explanatory, whether
+its controls and exit remain visible in a narrow or scrolled view, and
+whether the dashboard remains uncluttered. Fix genuine usability problems
+rather than inventing changes to pass a checklist.
+
+The current Windows audit includes real Avalonia headless pointer
+interactions at narrow and wide sizes: direct Spatial Lab, persistent All
+games return, and named profile/phone-access sections that reveal their
+actions. The compact rail uses localized tooltips and accessible names.
+The Android audit includes source-level route review, compilation and
+modal/Back state regression tests. Android full-screen discoverability,
+small/large-text layouts and visible dismissal still require a running
+emulator/device check; do not describe the source audit as completed visual
+acceptance. The supplied audits exclude required calibration, pairing and
+security workflow steps and preserve those gates.
