@@ -55,3 +55,17 @@ diff -u neural/evidence/grip/providers.csv "$D/grip/providers.csv"
 The portable pilot identity removes only absolute path fields and pins row order and metadata. Checkpoint identity still binds the complete local manifest. The scripts never load final test waveforms for measurement. Keep source recordings, checkpoints, ONNX and raw streams outside Git. Checksum verification reads file bytes across partitions for integrity.
 
 Reject this estimator and keep the existing application path. Do not schedule another run of this experiment to chase the same clips. The matched opposite result indicates substantial estimator or domain error with room in the clean-informed target. The same-side and dense results expose limits even with perfect stem information. Challenge the measurement using identical reset histories and compare a direct causal tactile-energy target with calibrated uncertainty on independently eligible broadband speech and quiet effects. Retain the locked-test and deployment gates in [SPEC.md](SPEC.md).
+
+## Independent renderer state check
+
+The supplemental diagnostic in `grip_reset.py` starts a fresh SpatialEngine per 500 ms clip, replaying the same saved PCM before V2. It isolates V2 history while keeping estimates fixed. It does not test application discontinuity handling. The continuous test remains primary. The 20 previously eligible pairs per fixture all remained measurable after reset. Starts, changed onset lists, renderer digests, clip rows and summaries are in `evidence/grip/{original,matched,same}/reset.json`.
+
+| Fixture | Changed onset lists / 20 | New crossings | Mixed V2 hits | Two-band ideal hits | Learned hits |
+|---|---:|---:|---:|---:|---:|
+| Original opposite | 11 | 53 | 4 | 53 | 35 |
+| Matched opposite | 8 | 52 | 3 | 52 | 8 |
+| Matched same | 8 | 52 | 10 | 32 | 2 |
+
+All isolated V2 envelopes with identical inputs matched after reset. The learned path still missed 33/52 matched opposite isolated-effect attacks. The original dense two-band ideal missed 17/43. Resetting explains some apparent errors and changes the denominator. It cannot account for the same-side or learned failures.
+
+To repeat only this diagnostic, build NeuralLab Release, verify that the inputs and filtered PCM from the previous section still match the recorded digests, then run `python neural/grip_reset.py "$D"`. The independent [causal target comparison](ATTAINABLE.md) can run without the GRU or its saved output.

@@ -67,6 +67,11 @@ class Projections(unittest.TestCase):
         stats = summary(measure(env,cases,'anti'))['v2']['anti']
         self.assertEqual((stats['excluded'],stats['events']),(1,0))
 
+    def test_hybrid_is_locally_bounded(self):
+        y,_ = project(self.x,self.t,'hybrid')
+        local = lambda x: power(x.reshape(-1,HOP//5,2))
+        self.assertTrue((local(y)<=np.minimum(local(self.x),local(self.t))+1e-11).all())
+
     def test_invalid_values(self):
         self.x[0,0,0] = np.nan
         for name in METHODS:

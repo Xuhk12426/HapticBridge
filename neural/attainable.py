@@ -1,5 +1,6 @@
 """Clean-informed 5 ms representation tests. Never an estimator or shipping ABI."""
 import argparse
+import hashlib
 from pathlib import Path
 
 import numpy as np
@@ -9,7 +10,7 @@ from evaluate import attacks, metrics, rms, summarize
 from local_guard import Guard, atomic, digest, read
 from mix import pcm
 
-METHODS = ('v2','activity','attack','magnitude','phase','confidence')
+METHODS = ('v2','activity','attack','magnitude','phase','confidence','hybrid')
 # A group of three FFT coefficients per low band, merging upper rolloff.
 BINS = [*range(0,31,3),36,48,64,84,104]
 
@@ -53,6 +54,13 @@ def project(x,t,method):
         y = x
     elif method in ('activity','attack'):
         y = temporal(x,t,HOP if method=='activity' else HOP//5)
+    elif method=='hybrid':
+        # Preserve phase of the mixture in each group, then recover the
+        # 1 ms contour within a strict local energy ceiling on each side.
+        shape = (-1,HOP//5,2)
+        a = spectral(x,t,False).reshape(shape)
+        ceiling = np.minimum(power(x.reshape(shape)),power(t.reshape(shape)))
+        y = (a*np.sqrt(ratio(ceiling,power(a)))).reshape(x.shape)
     elif method in ('magnitude','phase','confidence'):
         y = spectral(x,t,method!='magnitude')
         if method=='confidence':
@@ -124,7 +132,7 @@ def summary(rows):
     return report
 
 
-def compare(root):
+def compare(root,reuse=False):
     guard = Guard(root)
     guard.check()
     guard.reserve(100_000_000)
@@ -149,11 +157,17 @@ def compare(root):
     # The C# command resets every clip, so identical silence, clean
     # controls and repeated sides can reuse the same measured output.
     cache = {}
-    import hashlib
     for i,clip in enumerate(t[::2]):
         cache[hashlib.sha256(clip).digest()] = clean[i]
     for method in METHODS:
         guard.check()
+        if reuse and method!='hybrid':
+            rec = read(INDEX/'render.json')[method]
+            data = np.load(folder/(method+'-envelope.npy'),allow_pickle=False)
+            if data.shape!=ref.shape or hashlib.sha256(data).hexdigest()!=rec['envelope']:
+                raise ValueError('cached envelope differs from pinned result')
+            records[method],env[method] = rec,data
+            continue
         out = np.empty_like(x)
         conf = []
         clipped = 0
@@ -201,4 +215,6 @@ def envelope_from_file(path,n):
 if __name__=='__main__':
     p = argparse.ArgumentParser()
     p.add_argument('root',type=Path)
-    compare(p.parse_args().root)
+    p.add_argument('--reuse',action='store_true',help='Use pinned diagnostic envelopes for the five prior targets and baseline')
+    args = p.parse_args()
+    compare(args.root,args.reuse)
