@@ -15,7 +15,7 @@ import traceback
 
 import psutil
 
-from local_guard import GB, RECOVERY, Guard, Pause, atomic, check_capacity, digest, read, used
+from local_guard import GB, RECOVERY, Guard, Pause, atomic, check_capacity, digest, read, training_gpu, used
 
 HERE = Path(__file__).resolve().parent
 ROOT = Path(r"D:\HapticBridge-Training")
@@ -58,12 +58,20 @@ def gpu():
         "--query-gpu=name,uuid,driver_version,temperature.gpu,memory.used,memory.total,utilization.gpu",
         "--format=csv,noheader,nounits",
     ], timeout=6, text=True)
-    rows = [line.split(", ") for line in result.splitlines() if "RTX 2080" in line]
+    rows = [[v.strip() for v in line.split(",")] for line in result.splitlines()
+            if training_gpu(line.partition(",")[0])]
     if len(rows) != 1:
         raise Pause("RTX 2080 unavailable or ambiguous")
-    name, uuid, driver, temp, used_mib, total_mib, pct = rows[0]
-    return dict(gpu=name, uuid=uuid, driver=driver, temp=int(temp), gpu_pct=int(pct),
-                vram=int(used_mib) * 2**20, vram_total=int(total_mib) * 2**20)
+    try:
+        name, uuid, driver, temp, used_mib, total_mib, pct = rows[0]
+        temp, used_mib, total_mib, pct = map(int, (temp, used_mib, total_mib, pct))
+    except ValueError as exc:
+        raise Pause("incomplete GPU telemetry") from exc
+    if (not uuid.startswith("GPU-") or len(uuid)<=4 or not driver or
+            temp<0 or not 0<=pct<=100 or not 0<=used_mib<=total_mib or total_mib*2**20<7*GB):
+        raise Pause("invalid GPU telemetry")
+    return dict(gpu=name, uuid=uuid, driver=driver, temp=temp, gpu_pct=pct,
+                vram=used_mib * 2**20, vram_total=total_mib * 2**20)
 
 
 def sample(root):

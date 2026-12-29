@@ -63,7 +63,12 @@ class Policy(unittest.TestCase):
 
     def test_device_mismatch(self):
         row = "NVIDIA GeForce RTX 2080, GPU-01, 1, 78, 300, 8192, 98\n"
-        for text in ("", row * 2, row.replace("2080", "3080")):
+        for text in ("", row * 2, row.replace("2080", "3080"),
+                     row.replace("2080", "2080 Ti"), row.replace("2080", "2080 SUPER"),
+                     row.replace("GPU-01", ""), row.replace("78", "-1"),
+                     row.replace("300", "-1"), row.replace("300", "8300"),
+                     row.replace("8192", "4096"), row.replace("98", "101"),
+                     row.replace("78", "N/A")):
             with patch("local.subprocess.check_output", return_value=text):
                 with self.assertRaises(Pause):
                     local.gpu()

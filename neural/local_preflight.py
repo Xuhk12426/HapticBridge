@@ -15,7 +15,7 @@ import onnxruntime as ort
 import psutil
 import torch
 
-from local_guard import Guard, Pause, atomic, digest, read
+from local_guard import Guard, Pause, atomic, digest, read, training_gpu
 from mix import Scenes, verify
 from models import Candidate, export
 from train import loss_parts
@@ -173,7 +173,7 @@ def main(root):
     if os.name != "nt" or not torch.cuda.is_available():
         raise RuntimeError("preflight requires Windows with the RTX 2080")
     if (torch.cuda.device_count() != 1 or torch.cuda.get_device_capability() != (7, 5)
-            or "RTX 2080" not in torch.cuda.get_device_name()):
+            or not training_gpu(torch.cuda.get_device_name())):
         raise RuntimeError("wrong training accelerator")
     torch.set_num_threads(1)
     torch.cuda.set_per_process_memory_fraction(6_000_000_000 / torch.cuda.get_device_properties(0).total_memory)

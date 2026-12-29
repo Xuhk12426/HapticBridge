@@ -16,6 +16,11 @@ FREE = 25 * GB
 RECOVERY = GB
 
 
+def training_gpu(name):
+    # Match driver variants of the requested board, excluding Ti/SUPER.
+    return name.strip().casefold() in {"nvidia geforce rtx 2080", "geforce rtx 2080", "rtx 2080"}
+
+
 class Pause(RuntimeError):
     pass
 
