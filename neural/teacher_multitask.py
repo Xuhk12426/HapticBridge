@@ -68,7 +68,9 @@ def spectral_loss(p,n,b,nb,t,target_bg,stage):
     background=F.l1_loss(b,target_bg)+F.l1_loss(nb,target_bg)
     return physical+.15*silence+[.1,.2,.3][stage]*null+.8*pair+.45*background
 def arrays(old,source,split):
-    d=load_cache(old,split);lst=[np.load(f) for f in sorted(source.glob(split+'-*.npy'))]
+    d=load_cache(old,split);info=read(source/'features.json');files=sorted(source.glob(split+'-*.npy'))
+    if any(digest(f)!=info['parts'].get(f.name) for f in files):raise ValueError('clean spectrum cache changed')
+    lst=[np.load(f) for f in files]
     d['physical_spectrum']=torch.from_numpy(np.concatenate(lst))
     if len(d['physical_spectrum'])!=len(d['x']):raise ValueError('wrong target length')
     return d
@@ -120,12 +122,31 @@ def evaluate(root,cp,tag,threads):
     q[...,6]=np.hypot(q[...,2],q[...,3]);ev=root/(tag+'.ev');raw=root/(tag+'.raw');e.tofile(ev)
     run('semantic-render',ev,root/'observed.ev',raw,PROFILE)
     rep=assess(root,raw);atomic(root/(tag+'.json'),rep);print(summarize(rep));ev.unlink();raw.unlink()
+def audit(old,source,out,threads):
+    torch.set_num_threads(threads);d=arrays(old,source,'validation')
+    a=roles(d['y'],d['role'])[...,:1].bool();result=[]
+    for cp in sorted(out.glob('step-*.pt')):
+        s=torch.load(cp,weights_only=True,map_location='cpu');net=Rich(s['dim'],s['width']).eval();net.load_state_dict(s['model'])
+        pp=[];nnn=[];sr=[];br=[];ss=[]
+        with torch.no_grad():
+            for i in range(0,len(d['x']),16):
+                x=d['x'][i:i+16].float();b=d['b'][i:i+16].float();t=d['physical_spectrum'][i:i+16].float()
+                _,r,p,bg=net.rich(x,d['o'][i:i+16]);_,nr,n,nbg=net.rich(b,d['no'][i:i+16])
+                pp.append(r[...,:1].sigmoid());nnn.append(nr[...,:1].sigmoid())
+                ss.append(float(spectral_loss(p,n,bg,nbg,t,magnitude(b),2)))
+                sr.append(float((p-t).abs().mean()));br.append(float((bg-magnitude(b)).abs().mean()))
+        p=torch.cat(pp);n=torch.cat(nnn)
+        result.append(dict(step=s['step'],source_objective=sum(ss)/len(ss),physical_mae=sum(sr)/len(sr),background_mae=sum(br)/len(br),physical_recall=float((p[a]>=.5).float().mean()),control_false_positive=float((n[a]>=.5).float().mean()),checkpoint=digest(cp)))
+    atomic(out/'source-audit.json',result);print(result)
+
 if __name__=='__main__':
     p=argparse.ArgumentParser();s=p.add_subparsers(dest='action',required=True)
     q=s.add_parser('cache');q.add_argument('root',type=Path);q.add_argument('old',type=Path);q.add_argument('out',type=Path);q.add_argument('--threads',type=int,default=4)
     q=s.add_parser('fit');q.add_argument('old',type=Path);q.add_argument('source',type=Path);q.add_argument('parent',type=Path);q.add_argument('out',type=Path);q.add_argument('--steps',type=int,default=900);q.add_argument('--threads',type=int,default=4)
     q=s.add_parser('evaluate');q.add_argument('root',type=Path);q.add_argument('checkpoint',type=Path);q.add_argument('--tag',default='rich');q.add_argument('--threads',type=int,default=4)
+    q=s.add_parser('audit');q.add_argument('old',type=Path);q.add_argument('source',type=Path);q.add_argument('out',type=Path);q.add_argument('--threads',type=int,default=2)
     a=p.parse_args()
-    if a.action=='cache':cache(a.root.resolve(),a.old.resolve(),a.out.resolve(),a.threads)
+    if a.action=='audit':audit(a.old.resolve(),a.source.resolve(),a.out.resolve(),a.threads)
+    elif a.action=='cache':cache(a.root.resolve(),a.old.resolve(),a.out.resolve(),a.threads)
     elif a.action=='fit':fit(a.old.resolve(),a.source.resolve(),a.parent.resolve(),a.out.resolve(),a.steps,a.threads)
     else:evaluate(a.root.resolve(),a.checkpoint.resolve(),a.tag,a.threads)

@@ -88,3 +88,10 @@ updates, reserved dev and independent 55-event final renderer scores.
 Selected 1/55 strict vs V2 3/55, quiet 0/23; preliminary gate fails.
 No student or production campaign. Rich spectral source supervision
 under investigation, original SPEC and live routes unchanged.
+
+Rich source-supervision continuation completed (900 further updates).
+Actual second locked panel: rich 3/59 strict, 0/27 quiet vs V2 5/59,
+0/27 quiet, clean-informed 56/59, 27/27 quiet. Clean spectral MAE improved
+but control false positives remained excessive. Both prototype gates fail.
+64 of 65 tests pass, one external-tool skip. No production or student
+training. Preserve curves, matched cases, checkpoints and exact SHA.

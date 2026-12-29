@@ -191,3 +191,96 @@ feature identity checks returned zero FP16 difference for all tested
 per-chunk mixture samples. Newly introduced heads are initialized without
 changing inherited tactile predictions; independent test confirms transfer
 parity and nonzero finite gradients in both source heads.
+
+## Rich physical/background spectral teacher — completed
+
+Transferred the selected absolute teacher (step 1,200); added two
+148-band private magnitude heads for physical and nuisance evidence and
+a zero-initialized tactile correction head (678,355 parameters total).
+All 2,304 training and 96 reserved-dev scenes regenerated exactly,
+using the same source IDs/crops and actual mixture feature identity
+(sampled pair checks zero FP16 difference). No reference sources are
+available to the model during inference. 900 additional train updates
+(10,800 scene draws); physical/background spectral supervision supplements,
+not replaces, the direct tactile field objective. Future context remains
+offline-only. Both the source target cache and every trained checkpoint
+are preserved independently. No crop/selection change after final scoring.
+
+| rich step | dev physical spectral MAE | dev background MAE | physical-frame recall | matched-control false positive |
+|---|---:|---:|---:|---:|
+| 0 | .71634 | .74772 | 31.2% | 7.8% |
+| 300 | .26602 | .30058 | 76.1% | 41.6% |
+| 600 | .12698 | .19741 | 61.7% | 26.2% |
+| 900 | .09955 | .17746 | 85.4% | 56.2% |
+
+The richer source model genuinely learns spectral targets, but its improved
+classification recall includes too many nuisance false activations.
+Selected step 300 by the same development-only trade-off criterion,
+excluding step zero because this must test a trained rich model. On dev
+it reached 13/85 strict, 28/85 relaxed, 23/77 relaxed quiet, 6.25 dB
+attenuation, compared with the inherited step 1,200's 11/85, 25/85,
+20/77, 11.08 dB. At 900 updates suppression rose to 23.76 dB at the
+expense of retention (7/85 strict, 18/85 relaxed). This loss curve alone
+does not justify further training.
+
+Held-out Minetest/SuperTux context panel, 64 cases / 59 measurable
+(27 quiet), randomized instances and same-side speech + music mixtures.
+These are original validation families, excluding both current fit and
+reserved development. Previous project experiments have used these
+recording families; do not call it a first-ever independent-game corpus.
+Both selected checkpoints evaluated once, after selection:
+
+| model | strict | relaxed | relaxed quiet | background attenuation |
+|---|---:|---:|---:|---:|
+| V2 | 5/59 | 16/59 | 1/27 | 0 dB |
+| inherited direct | 4/59 | 13/59 | 1/27 | 4.07 dB |
+| rich trained | 3/59 | 13/59 | 1/27 | 2.87 dB |
+| clean-informed | 56/59 | 59/59 | 27/27 | numerical silence |
+
+Quiet strict recall remains 0/27 for all learned candidates and V2;
+common-band strict result rich 1/30 vs V2 2/30. Rich median quiet
+amplitude 0.428 vs V2 0.215, but does not establish correct timing/shape
+or valid event retention. The preliminary gate failed. No teacher or
+student qualifies. Loss reductions, source MAE improvements and training
+fit gains are not substituted for rendered acceptance.
+
+## Disposition
+
+There were two independently evidenced defects: the earlier model
+incorrectly capped transient rises; and the tiny fixed training set plus
+an imbalanced field/semantic objective did not ensure physical-vs-nuisance
+discrimination. The corrected hardware-compatible bound and broader
+curriculum substantially improve in-sample diagnostic learning, but neither
+the 2,200-update broad prototype nor the 900-update rich source continuation
+establishes credible generalization to the independent mixtures. The
+same-side weak-effect inference problem remains the primary blocker, not
+a demonstrated impossibility of CPU training. Neither partial encoder
+adaptation nor direct spectral multitask learning establishes an adequate
+strategy as tested. Do not start repeated unchanged experiments or the
+48-hour campaign. A next meaningful approach would need stronger
+source-conditioned semantic pretraining and more diverse independently
+labelled real game mixtures/stems, then the same renderer gate; no
+claim these alone guarantee success. Preserve deployment requirements
+and causality tests; there is no qualified teacher to distill.
+
+Final exact regression: 65 tests run, 64 passed, one skip
+(vgmstream-cli unavailable). No new Astra calls. No production activation,
+release or stable merge.
+
+Reproduce final selected rich scores:
+```sh
+python neural/teacher_curriculum_select.py CACHE RICH_SELECTED RICH --min-step 1
+python neural/teacher_curriculum.py evaluate RICH_FINAL SELECTED --tag prior-selected
+python neural/teacher_multitask.py evaluate RICH_FINAL RICH_SELECTED/decoder.pt --tag rich-selected
+python neural/teacher_learning_gate.py RICH_FINAL/v2.json RICH_FINAL/rich-selected.json
+python neural/teacher_multitask.py audit CACHE RICH_CACHE RICH
+python neural/teacher_curriculum_plot.py neural/evidence/curriculum neural/evidence/curriculum/learning-curves.svg
+python -m unittest discover -s neural -p '*test.py' -v
+```
+
+[Development curves](evidence/curriculum/learning-curves.svg). All metrics
+digital and all model checkpoints private. Two private archives include
+optimizer state and selection metadata; no raw sound sources or original
+vendor checkpoints. Archive SHA-256:
+- curriculum checkpoints: 6bfda1e88b03d337bdbebaa2449ee1e76517c753e761e0264148992ef56748cc
+- rich checkpoints: 1b517635696b32a9fda8b0e15afd0b8feb62d258afb46aa20e8ec4e33b37c4fe
