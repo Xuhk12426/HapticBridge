@@ -5,6 +5,10 @@ import torch
 from semantic_train import features, sample, Semantic, group_gate, nuisance_strata, N, FRAMES, HOP, SEED
 
 class SemanticTests(unittest.TestCase):
+    def test_hard_negative_onset_does_not_penalize_overlapping_physics(self):
+        from semantic_train import hard_negative_weights
+        y=torch.tensor([[[0,0,0],[0,1,0],[0,1,1],[0,1,1],[1,1,1],[0,1,0],[0,0,0]]],dtype=torch.float32)
+        self.assertEqual(hard_negative_weights(y).tolist(),[[0.,2.,2.,1.,0.,2.,0.]])
     def test_texture_feature_independent_causality_and_silence(self):
         from semantic_alternative import checks
         checks()

@@ -17,9 +17,9 @@ ROLES=('physical','dialogue','music')
 FIXED_CUTOFF=3500
 SEED=1907
 
-def corpus(root):
+def corpus(root,include_ambiguous=False):
     rows=[json.loads(l) for l in (root/'manifest.jsonl').open()]
-    eligible=[r for r in rows if r['eligible'] and not r.get('reasons') and r['split'] in ('train','validation') and r['label'] in ROLES]
+    eligible=[r for r in rows if r['eligible'] and not r.get('reasons') and r['split'] in ('train','validation') and r['label'] in ROLES and (include_ambiguous or not r.get('ambiguous_isolated'))]
     if not eligible:raise ValueError('no eligible data')
     groups={};hashes={};fingerprints={}
     for row in eligible:
@@ -258,12 +258,32 @@ def select_features(mode):
         return texture
     raise ValueError('unknown feature mode')
 
-def run(root,steps,diverse=False,balance=False,mode='original'):
+def hard_negative_weights(y):
+    # Semantic-negative transients are harder than silence. Do not suppress
+    # a physical event merely because a dialogue/music source is also active.
+    n=(y[:,:,1:].sum(-1)>0)&(y[:,:,0]==0)
+    onset=n & ~nn.functional.pad(n[:,:-1],(1,0))
+    onset=onset|nn.functional.pad(onset[:,:-1],(1,0))
+    return n.float()*(1+onset.float())
+
+def run(root,steps,diverse=False,balance=False,mode='original',hard_negative=False,domain_balance=False):
     torch.set_num_threads(1);torch.manual_seed(SEED);rng=np.random.default_rng(SEED)
     rows=corpus(root);sets=prepare(root,rows,diverse,select_features(mode));train,val=sets['train'],sets['validation']
     tx,ty,tm=train;roles=np.array([m['role'] for m in tm]);groups={}
     for i,m in enumerate(tm):groups.setdefault((m['role'],m['group']),[]).append(i)
     byrole={k:[g for g in groups if g[0]==k] for k in range(3)}
+    # Otherwise 33 audiobook speaker groups swamp an entire game's dialogue
+    # family. Sample the recording domain, then a disjoint source family.
+    domain_groups=defaultdict(list)
+    for g,ids in groups.items():
+        domain_groups[(g[0],tm[ids[0]]['source'])].append(g)
+    def choose_group(pool,k):
+        if not domain_balance:return pool[rng.integers(len(pool))]
+        domain=[d for d,gs in domain_groups.items() if d[0]==k and any(g in pool for g in gs)]
+        d=domain[rng.integers(len(domain))]
+        gs=[g for g in domain_groups[d] if g in pool]
+        return gs[rng.integers(len(gs))]
+
     # Fixed representative training probe, selected independently of the optimizer.
     probe_rng=np.random.default_rng(911)
     probe_ix=sorted(i for ids in groups.values() for panel in ('matched','varied')
@@ -276,7 +296,7 @@ def run(root,steps,diverse=False,balance=False,mode='original'):
     keys=sorted(strata)
     net=Semantic();opt=torch.optim.AdamW(net.parameters(),lr=.0015)
     coverage={f'{split}/{role}':len({r['group'] for r in rows if r['split']==split and r['label']==role}) for split in ('train','validation') for role in ROLES}
-    report=dict(feature_mode=mode,diverse_crops=diverse,balanced_nuisance=balance,common_nuisance_strata=len(strata),
+    report=dict(feature_mode=mode,diverse_crops=diverse,balanced_nuisance=balance,hard_negative=hard_negative,domain_balance=domain_balance,common_nuisance_strata=len(strata),
         common_nuisance_examples=sum(len(ids) for r in strata.values() for g in r.values() for ids in g.values()),manifest=digest(root/'manifest.jsonl'),family_coverage=coverage,source_counts=dict(Counter(f"{r['split']}/{r['label']}" for r in rows)),
         train_examples=len(tx),validation_examples=len(val[0]),parameters=sum(p.numel() for p in net.parameters()),
         nuisance=nuisance_baseline(train,val),curve=[],qualified=False)
@@ -297,7 +317,7 @@ def run(root,steps,diverse=False,balance=False,mode='original'):
             genuine=[g for g in byrole[k] if not g[1].startswith('hyak')]
             for j in range(2 if balance else 8):
                 pool=genuine if genuine and (balance or j<6) else byrole[k]
-                ix.append(rng.choice(groups[pool[rng.integers(len(pool))]]))
+                ix.append(rng.choice(groups[choose_group(pool,k)]))
         x,y=tx[ix],ty[ix]
         logits=net(x);lossmap=nn.functional.binary_cross_entropy_with_logits(logits,y,reduction='none')
         pos=(lossmap*y).sum()/y.sum().clamp_min(1)
@@ -307,6 +327,13 @@ def run(root,steps,diverse=False,balance=False,mode='original'):
         pooled=(logits*a).sum(1)/a.sum(1).clamp_min(1)
         clip=nn.functional.cross_entropy(pooled,torch.tensor(roles[ix]))
         loss=.5*(pos+neg)+.4*clip
+        if hard_negative:
+            # Penalize physical false positives on active dialogue/music,
+            # rather than easy silence. Prioritize the first two hops of
+            # nuisance onsets, which the previous model misclassified.
+            w=hard_negative_weights(y)
+            penalty=(lossmap[:,:,0]*w).sum()/w.sum().clamp_min(1)
+            loss=loss+.5*penalty
         opt.zero_grad();loss.backward();torch.nn.utils.clip_grad_norm_(net.parameters(),2);opt.step()
         if step in (1,50,150,300,600,1000,1500,steps):
             net.eval();score=evaluate(net,val);training=evaluate(net,probe);net.train()
@@ -356,11 +383,11 @@ def assess(root,checkpoint,out,mode=None):
     print(result['all']['role_frames'])
 
 if __name__=='__main__':
- p=argparse.ArgumentParser();p.add_argument('root',type=Path);p.add_argument('--steps',type=int,default=1500);p.add_argument('--diverse-crops',action='store_true');p.add_argument('--balance-nuisance',action='store_true');p.add_argument('--assess',type=Path);p.add_argument('--assessment-output',type=Path);p.add_argument('--features',choices=('original','texture'))
+ p=argparse.ArgumentParser();p.add_argument('root',type=Path);p.add_argument('--steps',type=int,default=1500);p.add_argument('--diverse-crops',action='store_true');p.add_argument('--balance-nuisance',action='store_true');p.add_argument('--assess',type=Path);p.add_argument('--assessment-output',type=Path);p.add_argument('--features',choices=('original','texture'));p.add_argument('--hard-negative',action='store_true');p.add_argument('--domain-balance',action='store_true')
  a=p.parse_args()
  if a.assess:
     if not a.assessment_output:raise ValueError('assessment output required')
     assess(a.root.resolve(),a.assess,a.assessment_output,a.features)
  else:
     if not 1<=a.steps<=1500:raise ValueError('bounded isolated experiment only')
-    run(a.root.resolve(),a.steps,a.diverse_crops,a.balance_nuisance,a.features or 'original')
+    run(a.root.resolve(),a.steps,a.diverse_crops,a.balance_nuisance,a.features or 'original',a.hard_negative,a.domain_balance)

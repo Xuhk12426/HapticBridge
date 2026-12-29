@@ -1,0 +1,99 @@
+{
+  "normal": {
+    "physical": {
+      "old": {
+        "n": 43,
+        "kept": 41,
+        "attenuation_db": 0.2226404822374542
+      },
+      "new": {
+        "n": 43,
+        "kept": 10,
+        "attenuation_db": 1.8839308455268724
+      }
+    },
+    "dialogue": {
+      "old": {
+        "n": 36,
+        "kept": 0,
+        "attenuation_db": 4.052816870053567
+      },
+      "new": {
+        "n": 36,
+        "kept": 0,
+        "attenuation_db": 8.910526117123597
+      }
+    },
+    "music": {
+      "old": {
+        "n": 7,
+        "kept": 0,
+        "attenuation_db": 2.549938953087916
+      },
+      "new": {
+        "n": 7,
+        "kept": 0,
+        "attenuation_db": 4.413336280229745
+      }
+    }
+  },
+  "quiet": {
+    "physical": {
+      "old": {
+        "n": 28,
+        "kept": 27,
+        "attenuation_db": 0.1677053749968753
+      },
+      "new": {
+        "n": 28,
+        "kept": 6,
+        "attenuation_db": 3.0645591294227756
+      }
+    },
+    "dialogue": {
+      "old": {
+        "n": 11,
+        "kept": 0,
+        "attenuation_db": 1.6955864054113479
+      },
+      "new": {
+        "n": 11,
+        "kept": 0,
+        "attenuation_db": 6.452845646586271
+      }
+    },
+    "music": {
+      "old": {
+        "n": 5,
+        "kept": 0,
+        "attenuation_db": 0.9005488191467991
+      },
+      "new": {
+        "n": 5,
+        "kept": 0,
+        "attenuation_db": 1.1244967303535378
+      }
+    }
+  },
+  "isolated_prototype": {
+    "normal": {
+      "old": 0.9534883720930233,
+      "new": 0.23255813953488372,
+      "pass_retention": false
+    },
+    "quiet": {
+      "old": 0.9642857142857143,
+      "new": 0.21428571428571427,
+      "pass_retention": false
+    },
+    "dialogue": {
+      "gain_db": 4.85770924707003,
+      "pass_improvement": true
+    },
+    "music": {
+      "gain_db": 1.8633973271418292,
+      "pass_improvement": false
+    }
+  },
+  "production_qualified": false
+}
