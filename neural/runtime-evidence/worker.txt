@@ -1,0 +1,9 @@
+model
+Worker hits 88, fallbacks 11
+PASS mask, arbitration isolation, delay, discontinuity, integrity, CPU execution and rollback
+dynamic
+Worker hits 90, fallbacks 9
+PASS mask, arbitration isolation, delay, discontinuity, integrity, CPU execution and rollback
+static
+Worker hits 87, fallbacks 12
+PASS mask, arbitration isolation, delay, discontinuity, integrity, CPU execution and rollback

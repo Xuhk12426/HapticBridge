@@ -1,0 +1,86 @@
+{
+  "v1": {
+    "blocks": 200,
+    "hits": 0,
+    "misses": 0,
+    "failed": false,
+    "delayed": false,
+    "allocatedBytes": 0,
+    "blockP50Ms": 0.045336,
+    "blockP99Ms": 9.860713,
+    "inferenceP50Ms": null,
+    "inferenceP99Ms": null
+  },
+  "v2": {
+    "blocks": 200,
+    "hits": 0,
+    "misses": 0,
+    "failed": false,
+    "delayed": false,
+    "allocatedBytes": 0,
+    "blockP50Ms": 0.187867,
+    "blockP99Ms": 53.723123,
+    "inferenceP50Ms": null,
+    "inferenceP99Ms": null
+  },
+  "clean": {
+    "blocks": 200,
+    "hits": 0,
+    "misses": 0,
+    "failed": false,
+    "delayed": false,
+    "allocatedBytes": 0,
+    "blockP50Ms": 0.088655,
+    "blockP99Ms": 21.533431,
+    "inferenceP50Ms": null,
+    "inferenceP99Ms": null
+  },
+  "dsp": {
+    "blocks": 200,
+    "hits": 0,
+    "misses": 0,
+    "failed": false,
+    "delayed": false,
+    "allocatedBytes": 0,
+    "blockP50Ms": 0.094743,
+    "blockP99Ms": 23.014133,
+    "inferenceP50Ms": null,
+    "inferenceP99Ms": null
+  },
+  "neural": {
+    "blocks": 200,
+    "hits": 66,
+    "misses": 123,
+    "failed": false,
+    "delayed": true,
+    "allocatedBytes": 0,
+    "blockP50Ms": 0.116918,
+    "blockP99Ms": 9.554985,
+    "inferenceP50Ms": 0.196404,
+    "inferenceP99Ms": 0.950177
+  },
+  "static": {
+    "blocks": 200,
+    "hits": 0,
+    "misses": 0,
+    "failed": false,
+    "delayed": false,
+    "allocatedBytes": 0,
+    "blockP50Ms": 0.0806,
+    "blockP99Ms": 16.126768,
+    "inferenceP50Ms": null,
+    "inferenceP99Ms": null
+  },
+  "combined": {
+    "blocks": 200,
+    "hits": 58,
+    "misses": 131,
+    "failed": false,
+    "delayed": true,
+    "allocatedBytes": 0,
+    "blockP50Ms": 0.11257,
+    "blockP99Ms": 35.385817,
+    "inferenceP50Ms": 0.264513,
+    "inferenceP99Ms": 1.184445
+  }
+}
