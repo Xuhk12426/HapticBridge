@@ -722,6 +722,8 @@ The campaign may contain internal stages, controlled refinement and quantization
 
 The objective is to avoid unnecessary complete retraining, not to prohibit evidence-based improvement within the same campaign.
 
+Do not simply restart training from scratch whenever a metric fails.
+
 Retain earlier capabilities during refinement.
 
 Automatically identify weak classes and difficult mixtures through validation.
@@ -969,11 +971,11 @@ Test:
 
 Report class-specific results, worst-performing groups, percentile distributions and uncertainty where appropriate.
 
+Do not allow excellent average performance to conceal severe failures in individual classes.
+
 Account for nonlinear rendering when defining mixed-source evaluation metrics.
 
 Do not assume that subtracting two rendered signals perfectly isolates the unwanted contribution.
-
-Do not allow excellent average performance to conceal severe failures in individual classes.
 
 29. Real-time deployment
 
