@@ -94,6 +94,15 @@ internal sealed class Band(double hz, double q = 1)
         return f with { Energy=e, Flux=f.Energy > 0 ? f.Flux*e/f.Energy : 0, Pan=pan, Direct=direct };
     }
 
+    internal Feature ImportEvidence(ReadOnlySpan<double> v, bool high)
+    {
+        Left=v[0]; Right=v[1]; LeftFlux=v[2]; RightFlux=v[3];
+        double pan=v[4], corr=v[5], flux=v[6];
+        double direct=Math.Sqrt(pan*pan+(1-pan*pan)*Math.Pow(Math.Max(0,corr),2));
+        var kind=direct<.32?Sound.Ambient:flux>.012?Sound.Impact:high?Sound.Bright:Sound.Engine;
+        return new(Math.Sqrt(Left*Left+Right*Right),pan,direct,corr,flux,kind);
+    }
+
     public Feature Analyze(ReadOnlySpan<short> data, bool high)
     {
         double l = 0, r = 0, c = 0;

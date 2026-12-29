@@ -25,18 +25,58 @@ else if (args is ["masks", var mixedPath, var gainsPath, var renderedPath, var s
         engine.Render(pcm.AsSpan(i,480), result.AsSpan(i,480), default, i/480*5L);
     File.WriteAllBytes(renderedPath, MemoryMarshal.AsBytes(result.AsSpan()));
 }
-else if (args is ["reference" or "reference-clips", var input, var outputPath, var profilePath])
+else if (args is ["tactile-observe", var obsInput, var evidencePath, var obsProfile])
+{
+    var data=Read(obsInput); var profile=SpatialProfile.Parse(File.ReadAllText(obsProfile));
+    var settings=SpatialProfile.Universal with { Strength=profile.Strength,
+        Graph=SpatialProfile.Universal.Graph! with { Device=profile.Graph!.Device } };
+    var evidence=new double[data.Length/480*TactileEvidence.Length];
+    for(int start=0;start<data.Length;start+=480*100)
+    {
+        var engine=new SpatialEngine(settings);
+        for(int i=start;i<Math.Min(data.Length,start+480*100);i+=480)
+            engine.ObserveTactile(data.AsSpan(i,480),evidence.AsSpan(i/480*TactileEvidence.Length,TactileEvidence.Length));
+    }
+    File.WriteAllBytes(evidencePath,MemoryMarshal.AsBytes(evidence.AsSpan()));
+}
+else if (args is ["tactile-render" or "tactile-redistribute" or "tactile-render-profile", var predictedPath, var observedPath, var tactileOutput, var tactileProfile])
+{
+    var profile=SpatialProfile.Parse(File.ReadAllText(tactileProfile));
+    // Profile choice is independent of the prediction.
+    var settings=args[0]=="tactile-render-profile"?profile:SpatialProfile.Universal with { Strength=profile.Strength,
+        Graph=SpatialProfile.Universal.Graph! with { Device=profile.Graph!.Device } };
+    var predicted=MemoryMarshal.Cast<byte,double>(File.ReadAllBytes(predictedPath)).ToArray();
+    var observed=observedPath=="-"?null:MemoryMarshal.Cast<byte,double>(File.ReadAllBytes(observedPath)).ToArray();
+    if(predicted.Length%TactileEvidence.Length!=0 || observed!=null&&observed.Length!=predicted.Length)
+        throw new InvalidDataException("Invalid tactile frame data");
+    int n=predicted.Length/TactileEvidence.Length;var output=new short[n*480];
+    var bounded=new double[TactileEvidence.Length];
+    for(int start=0;start<n;start+=100)
+    {
+        var engine=new SpatialEngine(settings);
+        for(int i=start;i<Math.Min(n,start+100);i++)
+        {
+            var v=predicted.AsSpan(i*TactileEvidence.Length,TactileEvidence.Length);
+            if(observed!=null) {
+                TactileEvidence.Bound(v,observed.AsSpan(i*TactileEvidence.Length,TactileEvidence.Length),bounded,args[0]=="tactile-redistribute");
+                engine.RenderTactile(bounded,output.AsSpan(i*480,480));
+            } else engine.RenderTactile(v,output.AsSpan(i*480,480));
+        }
+    }
+    File.WriteAllBytes(tactileOutput,MemoryMarshal.AsBytes(output.AsSpan()));
+}
+else if (args is ["reference" or "reference-clips" or "reference-profile-clips", var input, var outputPath, var profilePath])
 {
     // Freeze eligibility on clean unmasked V2 before adding distractors or opening a model.
     var profile = SpatialProfile.Parse(File.ReadAllText(profilePath));
     var basis = SpatialProfile.Universal;
-    var settings = basis with { Strength = profile.Strength,
+    var settings = args[0]=="reference-profile-clips"?profile:basis with { Strength = profile.Strength,
         Graph = basis.Graph! with { Device = profile.Graph!.Device } };
     var sourcePcm = Read(input);
     var result = new short[sourcePcm.Length];
     // Fixed 500 ms diagnostic scenes start with fresh renderer history.
     // The ordinary reference command still plays a single continuous stream.
-    int length = args[0] == "reference-clips" ? 480*100 : sourcePcm.Length;
+    int length = args[0] != "reference" ? 480*100 : sourcePcm.Length;
     if (sourcePcm.Length % length != 0) throw new InvalidDataException("Incomplete reference clip");
     for (int start = 0; start < sourcePcm.Length; start += length)
     {

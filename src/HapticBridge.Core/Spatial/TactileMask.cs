@@ -27,6 +27,11 @@ internal sealed partial class Router
         if (pipeline is not { } p) return;
         p.Pending = false;
         Array.Clear(p.History);
+        ResetEvidence();
+    }
+
+    internal void ResetEvidence()
+    {
         Array.Clear(Features); Array.Clear(FineFeatures); Timing = default;
         foreach (var b in bands) b.Reset();
         foreach (var b in fineBands) b.Reset();

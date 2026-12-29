@@ -121,6 +121,24 @@ public sealed class SpatialEngine
         return result;
     }
 
+    // Use separate instances for observation and tactile rendering; imported
+    // evidence does not advance the waveform filter histories.
+    public void ObserveTactile(ReadOnlySpan<short> input, Span<double> evidence)
+    {
+        if(input.Length!=480 || router==null)throw new ArgumentException("Expected fine V2 and 240 stereo frames");
+        if (Interlocked.Exchange(ref reset,0)!=0) router.ResetEvidence();
+        router.ObserveTactile(input,evidence);
+    }
+
+    public SpatialEvent RenderTactile(ReadOnlySpan<double> evidence, Span<short> output,
+        ReadOnlySpan<Emitter> events=default, long? milliseconds=null)
+    {
+        if(output.Length!=480 || router==null)throw new ArgumentException("Expected fine V2 and 240 stereo frames");
+        if (Interlocked.Exchange(ref reset,0)!=0) router.ResetEvidence();
+        var result=router.RunTactile(frame,evidence,output,events,milliseconds??frame/48);
+        frame+=240;return result;
+    }
+
     public void RenderDig(string message, Span<short> output)
     {
         if (output.Length != 480) throw new ArgumentException("Expected 240 frames");
