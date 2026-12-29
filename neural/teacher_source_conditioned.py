@@ -24,12 +24,13 @@ from teacher_probe import load_model
 RATE=48000;CLIP=38400;CONTEXT=115200;CENTER=(CONTEXT-CLIP)//2
 MVSEP_SHA='dbb4db154df7e45a5cb72d1659c48937e757f6d6b0eef8ca4199e6e38f8d8f37'
 
-def panel(root,out,count,split,seed,diverse=False,expanded=False):
+def panel(root,out,count,split,seed,diverse=False,expanded=False,music_group=None,matched_bandwidth=False):
     out.mkdir(exist_ok=False,parents=True)
     rows=corpus(root)
     if split=='train':rows=[r for r in rows if r['split']=='train' and r['group'] not in DEV_GROUPS]
     elif split=='dev':rows=[r for r in rows if r['split']=='train' and r['group'] in DEV_GROUPS]
     else:rows=[r for r in rows if r['split']=='validation']
+    if music_group:rows=[r for r in rows if r['label']!='music' or r['group']==music_group]
     by=collections.defaultdict(lambda:collections.defaultdict(list))
     for r in sorted(rows,key=lambda r:r['sha256']):by[r['label']][r['group']].append(r)
     rng=np.random.default_rng(seed);cases=[];context=[];clean=[];isolated=[];true_stems=[]
@@ -37,15 +38,21 @@ def panel(root,out,count,split,seed,diverse=False,expanded=False):
     # established data against game assets rather than letting uploader-count
     # overwhelm the latter. Independently randomize each role; the old modulo
     # sampling correlated effect and music group in the 4-by-4 training panel.
+    wanted=None
     def choose(role,i):
-        gg=sorted(by[role])
+        pool=by[role]
+        if wanted is not None:
+            pool={g:[r for r in rows if (r['bandwidth_hz']>8000)==wanted] for g,rows in pool.items()}
+            pool={g:rows for g,rows in pool.items() if rows}
+            if not pool:raise ValueError('no sources for matched bandwidth tier: '+role)
+        gg=sorted(pool)
         if expanded:
             established=[g for g in gg if g.startswith(('FSD50K:','MLS:'))]
             original=[g for g in gg if g not in established]
             gg=(established if rng.random()<.55 else original) if established and original else gg
             group=gg[int(rng.integers(len(gg)))]
         else:group=gg[i%len(gg)]
-        return by[role][group][int(rng.integers(len(by[role][group])))]
+        return pool[group][int(rng.integers(len(pool[group])))]
     def center_crop(row):
         z=crop48(row,CONTEXT,rng)
         # If a short original recording was padded, center its active event
@@ -59,6 +66,7 @@ def panel(root,out,count,split,seed,diverse=False,expanded=False):
         if den<1e-7:raise ValueError('silent source')
         return v*(target/den)
     for i in range(count):
+        wanted=bool(rng.integers(2)) if matched_bandwidth else None
         f,d,m=[choose(r,i) for r in ('physical','dialogue','music')]
         duration=int(rng.integers(9000,18000));onset=int(rng.integers(3000,CLIP-duration-1200))
         a=np.zeros(CONTEXT,'f');a[CENTER+onset:CENTER+onset+duration]=crop48(f,duration,rng)
@@ -86,9 +94,14 @@ def panel(root,out,count,split,seed,diverse=False,expanded=False):
         true_stems.extend([np.stack((fpcm,dpcm,mpcm)),np.stack((fzero,dpcm,mpcm))])
         cases.append(dict(side=side,level=.1 if quiet else .5,band='common' if common else 'varied',
             effect=f['sha256'],speech=d['sha256'],music=m['sha256'],effect_group=f['group'],speech_group=d['group'],music_group=m['group'],onset=onset,duration=duration,difficulty=difficulty))
+        if matched_bandwidth:cases[-1]['original_bandwidth_hz']=[f['bandwidth_hz'],d['bandwidth_hz'],m['bandwidth_hz']]
     x=np.stack(context);x.tofile(out/'context.pcm');x[:,CENTER:CENTER+CLIP].copy().tofile(out/'mixed.pcm')
     np.stack(clean).tofile(out/'clean.pcm');np.stack(isolated).tofile(out/'isolated-context.pcm');np.stack(true_stems).tofile(out/'true-stems.pcm')
-    atomic(out/'cases.json',dict(seed=seed,split=split,diverse=diverse,expanded=expanded,manifest=digest(root/'manifest.jsonl'),center=CENTER,context=digest(out/'context.pcm'),mixed=digest(out/'mixed.pcm'),clean=digest(out/'clean.pcm'),cases=cases))
+    identity=dict(seed=seed,split=split,diverse=diverse,manifest=digest(root/'manifest.jsonl'),center=CENTER,context=digest(out/'context.pcm'),mixed=digest(out/'mixed.pcm'),clean=digest(out/'clean.pcm'),cases=cases)
+    if expanded or music_group:identity['expanded']=expanded
+    if music_group:identity['music_group']=music_group
+    if matched_bandwidth:identity['matched_bandwidth']=True
+    atomic(out/'cases.json',identity)
     for src,dst in [('clean','clean-reference'),('mixed','v2')]:run('semantic-reference',out/(src+'.pcm'),out/(dst+'.raw'),PROFILE)
     for src,dst in [('clean','clean'),('mixed','observed')]:run('semantic-observe',out/(src+'.pcm'),out/(dst+'.ev'),PROFILE)
     run('semantic-render',out/'clean.ev',out/'observed.ev',out/'oracle.raw',PROFILE)
@@ -264,10 +277,10 @@ def score(root,out):
       v2=summarize(read(root/'v2.json')),max_mixture_consistency_error=float(np.max(np.abs(x-stems.sum(1)))),candidates=stats))
 if __name__=='__main__':
     p=argparse.ArgumentParser();sp=p.add_subparsers(dest='cmd',required=True)
-    q=sp.add_parser('panel');q.add_argument('corpus',type=Path);q.add_argument('out',type=Path);q.add_argument('--count',type=int,default=24);q.add_argument('--split',choices=('train','dev','validation'),required=True);q.add_argument('--seed',type=int,required=True);q.add_argument('--diverse',action='store_true');q.add_argument('--expanded',action='store_true')
+    q=sp.add_parser('panel');q.add_argument('corpus',type=Path);q.add_argument('out',type=Path);q.add_argument('--count',type=int,default=24);q.add_argument('--split',choices=('train','dev','validation'),required=True);q.add_argument('--seed',type=int,required=True);q.add_argument('--diverse',action='store_true');q.add_argument('--expanded',action='store_true');q.add_argument('--music-group');q.add_argument('--matched-bandwidth',action='store_true')
     q=sp.add_parser('infer');q.add_argument('panel',type=Path);q.add_argument('out',type=Path);q.add_argument('weights',type=Path);q.add_argument('--kind',choices=('dbs','mvsep','audiosep'),required=True);q.add_argument('--seconds',type=float,default=.8);q.add_argument('--threads',type=int,default=4);q.add_argument('--isolated',action='store_true');q.add_argument('--batch',type=int,default=1);q.add_argument('--native-stereo',action='store_true')
     q=sp.add_parser('score');q.add_argument('panel',type=Path);q.add_argument('out',type=Path)
     a=p.parse_args()
-    if a.cmd=='panel':panel(a.corpus.resolve(),a.out.resolve(),a.count,a.split,a.seed,a.diverse,a.expanded)
+    if a.cmd=='panel':panel(a.corpus.resolve(),a.out.resolve(),a.count,a.split,a.seed,a.diverse,a.expanded,a.music_group,a.matched_bandwidth)
     elif a.cmd=='infer':infer(a.panel.resolve(),a.out.resolve(),a.kind,a.weights.resolve(),a.seconds,a.threads,a.isolated,a.batch,a.native_stereo)
     else:score(a.panel.resolve(),a.out.resolve())

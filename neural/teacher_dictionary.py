@@ -109,26 +109,29 @@ def role_power(p,basis,roles,prior=None,steps=36):
     return contrib/contrib.sum(1,keepdim=True).clamp_min(EPS)
 
 @torch.no_grad()
-def infer(root,cache,model,out,threads):
+def infer(root,cache,model,out,threads,standalone=False):
     torch.set_num_threads(threads);out.mkdir(exist_ok=False,parents=True)
     state=read(model/'training.json');path=model/'dictionary.npz'
     if state['sha256']!=digest(path):raise ValueError('dictionary changed')
     d=np.load(path);basis=torch.from_numpy(d['basis']);roles=torch.from_numpy(d['roles'])
-    if read(cache/'inference.json')['panel']!=digest(root/'cases.json'):raise ValueError('wrong separation cache')
+    if not standalone and read(cache/'inference.json')['panel']!=digest(root/'cases.json'):raise ValueError('wrong separation cache')
     x=np.fromfile(root/'mixed.pcm','<i2').reshape(-1,CLIP,2).astype('f')/32768
-    stems=np.load(cache/'stems.npy',allow_pickle=False);results={}
-    outputs={k:np.zeros_like(x) for k in ['dictionary','prior-hybrid','conservative-union']}
+    stems=None if standalone else np.load(cache/'stems.npy',allow_pickle=False);results={}
+    outputs={k:np.zeros_like(x) for k in (['dictionary'] if standalone else ['dictionary','prior-hybrid','conservative-union'])}
     start=time.monotonic()
     for i in range(0,len(x),4):
-        a=x[i:i+4];s=stems[i:i+4]
+        a=x[i:i+4]
         z=stft(a.transpose(0,2,1).reshape(-1,CLIP))
-        sz=stft(s.transpose(0,3,1,2).reshape(-1,CLIP)).reshape(len(z),3,*z.shape[1:])
-        p=spectrum(z);sp=spectrum(sz.flatten(0,1)).reshape(len(z),3,BINS,-1)
-        den=sp.sum((1,2));prior=sp.sum(2)/den[:,None,:].clamp_min(EPS)
-        post=role_power(p,basis,roles);hy=role_power(p,basis,roles,prior)
-        prev=sp[:,0]/sp.sum(1).clamp_min(EPS)
-        masks={'dictionary':post[:,0], 'prior-hybrid':hy[:,0],
-               'conservative-union':torch.maximum(hy[:,0],prev)}
+        p=spectrum(z);post=role_power(p,basis,roles)
+        masks={'dictionary':post[:,0]}
+        if not standalone:
+            s=stems[i:i+4]
+            sz=stft(s.transpose(0,3,1,2).reshape(-1,CLIP)).reshape(len(z),3,*z.shape[1:])
+            sp=spectrum(sz.flatten(0,1)).reshape(len(z),3,BINS,-1)
+            den=sp.sum((1,2));prior=sp.sum(2)/den[:,None,:].clamp_min(EPS)
+            hy=role_power(p,basis,roles,prior)
+            prev=sp[:,0]/sp.sum(1).clamp_min(EPS)
+            masks.update({'prior-hybrid':hy[:,0],'conservative-union':torch.maximum(hy[:,0],prev)})
         for name,m in masks.items():
             mask=torch.sqrt(m[:,MAP].clamp(0,1))
             y=torch.istft(z*mask,NFFT,HOP,window=torch.hann_window(NFFT),length=CLIP)
@@ -141,6 +144,6 @@ if __name__=='__main__':
     q=sp.add_parser('fit');q.add_argument('corpus',type=Path);q.add_argument('out',type=Path);q.add_argument('--seed',type=int,default=922054);q.add_argument('--atoms',nargs=3,type=int,default=[128,96,96])
     q=sp.add_parser('infer')
     for k in ('panel','cache','model','out'):q.add_argument(k,type=Path)
-    q.add_argument('--threads',type=int,default=3);a=p.parse_args()
+    q.add_argument('--threads',type=int,default=3);q.add_argument('--standalone',action='store_true');a=p.parse_args()
     if a.action=='fit':fit(a.corpus.resolve(),a.out.resolve(),a.seed,a.atoms)
-    else:infer(a.panel.resolve(),a.cache.resolve(),a.model.resolve(),a.out.resolve(),a.threads)
+    else:infer(a.panel.resolve(),a.cache.resolve(),a.model.resolve(),a.out.resolve(),a.threads,a.standalone)

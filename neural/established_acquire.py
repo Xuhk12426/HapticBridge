@@ -34,7 +34,7 @@ def metadata(root):
         if not p.exists():put(p,get('https://zenodo.org/records/4060432/files/'+remote+'?download=1',cap))
         if digest(p)!=sha:raise ValueError('upstream metadata identity changed')
 
-def candidates(root,count):
+def candidates(root,count,role_filter=None,exclude_ids=()):
     metadata(root)
     info=json.loads(zipfile.ZipFile(root/'fsd-metadata.zip').read('FSD50K.metadata/dev_clips_info_FSD50K.json'))
     labels=list(csv.DictReader(io.StringIO(zipfile.ZipFile(root/'fsd-ground.zip').read('FSD50K.ground_truth/dev.csv').decode())))
@@ -46,10 +46,12 @@ def candidates(root,count):
         if not license:continue
         tags=set(r['labels'].split(','))
         role='physical' if tags<=PHYSICAL else 'dialogue' if tags<=SPEECH else None
-        if not role or not tags or MUSIC_RE.search(' '.join([m['title'],*m['tags']])):continue
+        if not role or (role_filter and role!=role_filter) or not tags or MUSIC_RE.search(' '.join([m['title'],*m['tags']])):continue
         cat=next((x for x in FOCUS if x in tags),None)
         if not cat:continue
-        ident=r['fname']; url=f'https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/{FSD_REV}/clips/dev/{ident}.wav'
+        ident=r['fname']
+        if 'fsd-'+ident in exclude_ids:continue
+        url=f'https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/{FSD_REV}/clips/dev/{ident}.wav'
         bucket[cat].append(dict(id='fsd-'+ident,url=url,license=license,role=role,group='FSD50K:'+m['uploader'],credit=f"{m['uploader']} / Freesound {ident}; https://freesound.org/people/{urllib.parse.quote(m['uploader'])}/sounds/{ident}/ ; official FSD50K metadata {lic}",category=cat,labels=sorted(tags),revision=FSD_REV,suffix='.wav'))
     # Deterministic round robin across categories, cap per source uploader.
     for rows in bucket.values():rows.sort(key=lambda r:hashlib.sha256(r['id'].encode()).hexdigest())
@@ -122,15 +124,16 @@ def fetch(root,r):
     origin=r['url'].split('?')[0]
     return asset(p,'FSD50K' if r['id'].startswith('fsd-') else 'MUSAN' if r['id'].startswith('musan-') else 'MLS',origin,r['revision'],r['license'],r['role'],r['group'],'train',credit=r['credit'],category=r['category'],dataset_id=r['id'])
 
-def main(base,root,count,per_lang,include_musan=False):
+def main(base,root,count,per_lang,include_musan=False,role_filter=None):
     root.mkdir(exist_ok=True,parents=True);g=Guard(root)
-    plan=candidates(root,count)
+    old=[json.loads(l) for l in (base/'manifest.jsonl').open()]
+    plan=candidates(root,count,role_filter,{r.get('dataset_id') for r in old} if role_filter else ())
     if per_lang:plan+=mls(root,per_lang)
     if include_musan:plan+=musan(root)
     # FSD waveform cap is per asset. No large archives retained.
     g.reserve(len(plan)*3_000_000)
     atomic(root/'selection.json',[{k:v for k,v in r.items() if k!='url'} for r in plan])
-    old=[json.loads(l) for l in (base/'manifest.jsonl').open()];ok=[r for r in old if r['eligible'] and not r.get('reasons')]
+    ok=[r for r in old if r['eligible'] and not r.get('reasons')]
     if any(digest(Path(r['path']))!=r['sha256'] for r in ok):raise ValueError('base identity changed')
     new=[];failed=[]
     with concurrent.futures.ThreadPoolExecutor(max_workers=10) as pool:
@@ -148,4 +151,4 @@ def main(base,root,count,per_lang,include_musan=False):
     atomic(root/'acquisition.json',dict(requested=len(plan),downloaded=len(new),accepted=len(accepted),failures=failed,by_role=dict(collections.Counter(r['label'] for r in accepted)),by_source=dict(collections.Counter(r['source'] for r in accepted)),seconds=sum(r['duration'] for r in accepted),uploader_families=len({r['group'] for r in accepted})))
     print('accepted',len(accepted),'failed',len(failed),flush=True)
 if __name__=='__main__':
-    p=argparse.ArgumentParser();p.add_argument('base',type=Path);p.add_argument('root',type=Path);p.add_argument('--fsd',type=int,default=512);p.add_argument('--mls-per-language',type=int,default=24);p.add_argument('--musan',action='store_true');a=p.parse_args();main(a.base.resolve(),a.root.resolve(),a.fsd,a.mls_per_language,a.musan)
+    p=argparse.ArgumentParser();p.add_argument('base',type=Path);p.add_argument('root',type=Path);p.add_argument('--fsd',type=int,default=512);p.add_argument('--mls-per-language',type=int,default=24);p.add_argument('--musan',action='store_true');p.add_argument('--role',choices=('physical','dialogue'));a=p.parse_args();main(a.base.resolve(),a.root.resolve(),a.fsd,a.mls_per_language,a.musan,a.role)

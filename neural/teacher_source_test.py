@@ -55,6 +55,26 @@ class SourceTests(unittest.TestCase):
         self.assertEqual(y['hybrid'].shape,x.shape)
         self.assertTrue(np.isfinite(y['hybrid']).all())
 
+
+    def test_direct_latent_head_preserves_observed_bounds(self):
+        from teacher_mvsep_latent import Head,FEATS
+        z=torch.rand(1,160,18,FEATS);o=torch.rand(1,2,160,18,2)
+        o[...,1]=torch.minimum(o[...,1],o[...,0])
+        m=Head();r=m(z,o,torch.zeros(FEATS),torch.ones(FEATS))
+        self.assertTrue(torch.isfinite(r).all())
+        self.assertTrue(torch.all(r[...,0]<=o[...,0]))
+        self.assertTrue(torch.all(r[...,1]<=r[...,0]))
+        self.assertEqual(float(m(z,torch.zeros_like(o),torch.zeros(FEATS),torch.ones(FEATS)).sum()),0)
+
+    def test_latent_feature_pooling_preserves_axes(self):
+        from teacher_mvsep_latent import reduce_hidden,FEATS
+        freq=torch.ones(1,48,32,32)
+        temporal=torch.ones(1,48,4096)*2
+        z=reduce_hidden(freq,temporal,88200,88200)
+        self.assertEqual(z.shape,(1,160,18,FEATS))
+        self.assertTrue(torch.allclose(z[...,:96],torch.ones_like(z[...,:96]),atol=1e-5))
+        self.assertTrue(torch.allclose(z[...,96:],torch.full_like(z[...,96:],2.),atol=1e-5))
+
     def test_selection_gate_does_not_reward_silence(self):
         v={'all':dict(strict=4,relaxed=6,attenuation_db=0),'quiet':dict(strict=0)}
         c={'all':dict(strict=0,relaxed=0,attenuation_db=100),'quiet':dict(strict=0)}

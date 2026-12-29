@@ -20,10 +20,18 @@ from teacher_learning_gate import summarize
 HOOK=r"""
 (() => {
  const orig = AudioNode.prototype.connect;
+ const roleMap=new WeakMap();
+ const oldMedia=AudioContext.prototype.createMediaElementSource;
+ AudioContext.prototype.createMediaElementSource=function(el){
+   const src=oldMedia.call(this,el);roleMap.set(src,2);return src;
+ };
  const link=(s,d,...args)=>orig.call(s,d,...args);
  AudioNode.prototype.connect=function(dest,...args){
    const c=this.context;
-   if(dest!==c.destination || !c.createScriptProcessor) return link(this,dest,...args);
+   if(dest!==c.destination || !c.createScriptProcessor){
+     if(roleMap.has(this)&&dest instanceof AudioNode)roleMap.set(dest,roleMap.get(this));
+     return link(this,dest,...args);
+   }
    if(!window.hbCapture){
      const buses=Array.from({length:3},()=>c.createGain());
      const mix=c.createGain();mix.channelCount=2;mix.channelCountMode='explicit';mix.channelInterpretation='speakers'; for(const b of buses) { b.channelCount=2;b.channelCountMode='explicit';b.channelInterpretation='speakers';link(b,mix); }
@@ -80,14 +88,22 @@ HOOK=r"""
    }
    // Actual game's destination connection now enters physical role bus.
    if(window.hbCapture.ctx!==c)throw Error('multiple audio contexts require separate capture');
-   return link(this,window.hbCapture.buses[0],...args);
+   const role=roleMap.get(this)??(window.CA?.Audio?.musicGain===this?2:0);return link(this,window.hbCapture.buses[role],...args);
  };
 })();
 """
 
 GAME_SOURCES={
  'turbo':('jibarclay2006-sketch/turbo-circuit','1af73beec3ae179500792bb958b09d93da7deeeb',('LICENSE','README.md','index.html','src/core.js','src/game.js','style.css','manifest.webmanifest','sw.js')),
- 'shooter':('artinbahmani/space-shooter','51e6d0c83dc9139fc6991a542a7b12b2d1a3ca46',('LICENSE','README.md','index.html','app.js','logic.js','style.css'))
+ 'shooter':('artinbahmani/space-shooter','51e6d0c83dc9139fc6991a542a7b12b2d1a3ca46',('LICENSE','README.md','index.html','app.js','logic.js','style.css')),
+ # Original graphics CC BY-NC; private visual inspection only. Code MIT.
+ # Explicit CC0 Kenney effects and Abstraction gameplay music only; never
+ # fetch the protected menu track or unverified effects.
+ 'squeak':('lospolosadwords-dev/squeak-and-destroy','8121f1da74d6e7e7e588a24ffab1497f920708c9',
+   ('LICENSE','LICENSE-ASSETS.md','ATTRIBUTIONS.md','README.md','index.html','bundle.min.js','css/style.css','css/menu.css',
+    'assets/music/play.ogg',*('assets/audio/impact_'+k+'.ogg' for k in ('heavy','metal','punch','soft','wood')),
+    *('assets/audio/step_'+k+'.wav' for k in ('grass','rock','water','wood')),'assets/audio/pickup.ogg','assets/audio/coin.ogg',
+    *('assets/audio/ui_'+k+'.ogg' for k in ('click','hover','select'))))
 }
 def fetch_game(root,kind):
     from established_acquire import get
@@ -95,6 +111,7 @@ def fetch_game(root,kind):
     repo,rev,names=GAME_SOURCES[kind];root.mkdir(exist_ok=True,parents=True)
     tree=json.loads(get(f'https://api.github.com/repos/{repo}/git/trees/{rev}?recursive=1',2_000_000))
     index={r['path']:r for r in tree['tree'] if r['type']=='blob'}
+    if kind=='squeak':names=(*names,*sorted(x for x in index if x.startswith('js/') and x.endswith('.js')))
     for name in names:
         row=index[name];p=root/name;p.parent.mkdir(exist_ok=True,parents=True)
         if not p.exists():put(p,get(f'https://raw.githubusercontent.com/{repo}/{rev}/{name}',min(2_000_000,row['size']+10)))
@@ -127,12 +144,13 @@ def context_summary(root):
     atomic(root/'context-supervision.json',dict(capture=r['sha256'],labels='coarse 1s auxiliary context; not precise acoustic targets',rows=rows))
     print('coarse context',len(rows),flush=True)
 
-def make_overlay(root,game,split,seed):
+def make_overlay(root,game,split,seed,native_music=False,music_group=None):
     rows=corpus(root);rng=np.random.default_rng(seed);items=[];records=[]
     # Training vs held-out speaker/music families kept separate. No protected
     # music or external soundtrack audio is acquired by this script.
     for role,label,gains in ((1,'dialogue',[.035,.09,.17]),(2,'music',[.025,.07,.14])):
-        pool=[r for r in rows if r['split']==split and r['label']==label and (label!='music' or r['license']=='CC0-1.0')]
+        if role==2 and native_music:continue
+        pool=[r for r in rows if r['split']==split and r['label']==label and (label!='music' or (r['license']=='CC0-1.0' and (not music_group or r['group']==music_group)))]
         chosen=rng.choice(len(pool),size=min(10,len(pool)),replace=False)
         waves=[]
         for k in chosen:
@@ -148,13 +166,15 @@ def make_overlay(root,game,split,seed):
         items.append(dict(role=role,file=path.name,gain=1.0))
     return items,records
 
-def capture(game,out,base,kind,split,seed,seconds):
+def capture(game,out,base,kind,split,seed,seconds,music_group=None):
     from playwright.sync_api import sync_playwright
     repo,rev,source_files=GAME_SOURCES[kind]
+    if kind=='squeak':source_files=(*source_files,*sorted(str(p.relative_to(game)) for p in (game/'js').glob('*.js')))
     source_hashes={f:digest(game/f) for f in source_files}
     if 'MIT License' not in (game/'LICENSE').read_text():raise ValueError('unexpected game license')
     out.mkdir(exist_ok=False,parents=True);(out/'frames').mkdir()
-    items,records=make_overlay(base,game,split,seed)
+    items,records=make_overlay(base,game,split,seed,kind=='squeak' and not music_group,music_group)
+    if kind=='squeak':records.append(dict(role='music',sha=digest(game/'assets/music/play.ogg'),group='Abstraction:Tallbeard',license='CC0-1.0',credit='https://tallbeard.itch.io/music-loop-bundle; The Verdant Grove; pinned game ATTRIBUTIONS.md'))
     class Quiet(http.server.SimpleHTTPRequestHandler):
         def log_message(self,*a):pass
     server=http.server.ThreadingHTTPServer(('127.0.0.1',0),functools.partial(Quiet,directory=str(game)))
@@ -178,6 +198,11 @@ def capture(game,out,base,kind,split,seed,seconds):
                 # Wait for real countdown; skip nothing in production gameplay.
                 page.wait_for_function("window.__turboCircuit.game.state==='racing'",timeout=15000)
                 page.evaluate('window.__turboCircuit.setAutopilot(true)') # game’s own AI drives ordinary physics
+            elif kind=='squeak':
+                page.wait_for_function('window.CA && CA.newGame && CA.Audio',timeout=30000)
+                page.mouse.click(480,300)
+                page.evaluate("(extra)=>{const C=window.CA;if(extra&&C.settings)C.settings.musicVol=1;C.Audio.unlock();C.newGame({gameMode:'aivsai',theme:'grass',weather:'clear',teamSize:3,vsAI:true,numTeams:2,teams:[{kind:extra?'beaver':'capybara',name:'Team A',isAI:true,aiLevel:1,size:3},{kind:extra?'owl':'frog',name:'Team B',isAI:true,aiLevel:1,size:3}]});}",bool(music_group))
+                page.wait_for_function('window.hbCapture && CA.state.mode===CA.GameState.PLAYING',timeout=30000)
             else:
                 # Game's actual UI/input; no internal simulation or physics replacement.
                 page.locator('#btn-play').click()
@@ -196,8 +221,8 @@ def capture(game,out,base,kind,split,seed,seconds):
                     if newkey:page.keyboard.down(newkey)
                     key=newkey
                 if kind=='turbo' and frame%7==3:page.keyboard.press('Shift')
-                if kind!='turbo' and page.evaluate("window.__SS__.G.state==='over'"):page.keyboard.press('Enter')
-                scene=(page.evaluate('window.__turboCircuit.getState()') if kind=='turbo' else page.evaluate("({state:window.__SS__.G.state,score:window.__SS__.G.score,wave:window.__SS__.G.wave,lives:window.__SS__.G.lives})"))
+                if kind=='shooter' and page.evaluate("window.__SS__.G.state==='over'"):page.keyboard.press('Enter')
+                scene=(page.evaluate('window.__turboCircuit.getState()') if kind=='turbo' else page.evaluate("({state:CA.state.mode===CA.GameState.PLAYING?'playing':'other',turn:CA.state.turn,mode:CA.state.mode})") if kind=='squeak' else page.evaluate("({state:window.__SS__.G.state,score:window.__SS__.G.score,wave:window.__SS__.G.wave,lives:window.__SS__.G.lives})"))
                 page.screenshot(path=str(out/'frames'/f'{frame:04d}.jpg'),type='jpeg',quality=70)
                 events.append(dict(frame=frame,audio_time=st['time'],input=newkey,state=scene))
                 frame+=1;page.wait_for_timeout(900)
@@ -225,7 +250,7 @@ def capture(game,out,base,kind,split,seed,seconds):
         d=math.gcd(rate,RATE);a=resample_poly(a,RATE//d,rate//d,axis=0)
     # Compressed lossless 24-bit, eight channels; not full video recordings.
     sf.write(out/'stems.flac',a.reshape(-1,8),RATE,subtype='PCM_24')
-    atomic(out/'capture.json',dict(game=kind,repository=repo,revision=rev,source_hashes=source_hashes,split=split,seed=seed,sample_rate=rate,first_clock=meta[0]['clock'],duration=len(a)/RATE,frames=events,source_roles=records,errors=errors,physical_rms=float(np.sqrt(np.mean(a[:,0]**2))),residual=float(np.max(np.abs(residual))),sha256=digest(out/'stems.flac'),invalid_intervals=valid_gaps,gap_samples=gap_samples,capture_blocks=len(chunks),note='actual game sound with separately captured licensed overlays; no claim of authentic in-game commentary'))
+    atomic(out/'capture.json',dict(game=kind,repository=repo,revision=rev,source_hashes=source_hashes,split=split,seed=seed,sample_rate=rate,first_clock=meta[0]['clock'],duration=len(a)/RATE,frames=events,source_roles=records,errors=errors,physical_rms=float(np.sqrt(np.mean(a[:,0]**2))),music_rms=float(np.sqrt(np.mean(a[:,2]**2))),residual=float(np.max(np.abs(residual))),sha256=digest(out/'stems.flac'),invalid_intervals=valid_gaps,gap_samples=gap_samples,capture_blocks=len(chunks),note='actual game sound with separately captured licensed overlays; no claim of authentic in-game commentary; Squeak uses native CC0 soundtrack and private-only visual inspection'))
     print(kind,'captured',len(a)/RATE,'seconds',end,'residual',float(np.max(np.abs(residual))),flush=True)
 
 def panel(capture_dir,out,count):
@@ -265,12 +290,12 @@ if __name__=='__main__':
     p=argparse.ArgumentParser();sp=p.add_subparsers(dest='action',required=True)
     q=sp.add_parser('capture')
     for k in ('game','out','corpus'):q.add_argument(k,type=Path)
-    q.add_argument('--kind',choices=('turbo','shooter'),required=True);q.add_argument('--split',choices=('train','validation'),required=True);q.add_argument('--seed',type=int,required=True);q.add_argument('--seconds',type=int,default=45)
+    q.add_argument('--kind',choices=tuple(GAME_SOURCES),required=True);q.add_argument('--split',choices=('train','validation'),required=True);q.add_argument('--seed',type=int,required=True);q.add_argument('--seconds',type=int,default=45);q.add_argument('--music-group')
     q=sp.add_parser('panel');q.add_argument('capture',type=Path);q.add_argument('out',type=Path);q.add_argument('--count',type=int,default=16)
     q=sp.add_parser('fetch');q.add_argument('game',type=Path);q.add_argument('--kind',choices=tuple(GAME_SOURCES),required=True)
     q=sp.add_parser('context');q.add_argument('capture',type=Path)
     a=p.parse_args()
     if a.action=='fetch':fetch_game(a.game.resolve(),a.kind)
     elif a.action=='context':context_summary(a.capture.resolve())
-    elif a.action=='capture':capture(a.game.resolve(),a.out.resolve(),a.corpus.resolve(),a.kind,a.split,a.seed,a.seconds)
+    elif a.action=='capture':capture(a.game.resolve(),a.out.resolve(),a.corpus.resolve(),a.kind,a.split,a.seed,a.seconds,a.music_group)
     else:panel(a.capture.resolve(),a.out.resolve(),a.count)
