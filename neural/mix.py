@@ -105,8 +105,11 @@ class Scenes:
     def scene(self,index,labels=None):
         rng = np.random.default_rng([self.seed,index])
         if labels is None:
-            count = rng.integers(1,self.level+1)
-            labels = list(rng.choice(list(self.groups),count))
+            # Balance isolated role examples even late in the curriculum.
+            wanted = [k for k in self.groups if k in ('effect','environment')]
+            unwanted = [k for k in self.groups if k not in wanted]
+            count = 1 if self.level==1 or rng.random()<.5 else rng.integers(2,self.level+1)
+            labels = [rng.choice(wanted if rng.random()<.5 else unwanted) for _ in range(count)]
             if self.focus and rng.random()<.3:
                 labels[0] = self.focus
         clean = np.zeros((self.frames*HOP,2),dtype=np.float32)

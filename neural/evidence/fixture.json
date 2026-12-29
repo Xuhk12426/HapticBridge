@@ -1,0 +1,31 @@
+{
+  "sample_rate": 48000,
+  "channels": 2,
+  "duration_seconds": 6,
+  "seeds": [
+    491,
+    492,
+    493
+  ],
+  "counts_by_simultaneous_sources": {
+    "1": 15,
+    "2": 30,
+    "3": 30,
+    "4": 15,
+    "5": 3
+  },
+  "total_mixtures": 93,
+  "peak_mixture": 0.5510995762366363,
+  "max_float_reconstruction_error": 1.1102230246251565e-16,
+  "provenance": "original procedural effects/accompaniment and FFmpeg flite speech; not neural audio generation or trained model",
+  "sha256": {
+    "engine.wav": "c090a1249d0c91208819f802030f93bff1d813e17ff1fa7f973fc632fdd1343a",
+    "footstep.wav": "0fdb08c68cf25f3afbbb598ed6d36a3e730760a7e09f042c71605640dfcf206d",
+    "impact.wav": "220293ca885386c68174127fb15863fc819e0cf00711fb6800f1e23694d6deec",
+    "mixed-five-sources.wav": "55461c6a785ce43bf1c6497b210038b57c256e2998c083d624126ac47e9d7e73",
+    "music.wav": "4527ee8d63aa7a0c1521213d9dacfb49d0ee4ff25dfd985e8fc5a628b21ff1f4",
+    "physical-effects-reference.wav": "685391b6d8a4255e5800cb4d7aeb38d32199a22698250aa281ab10df72e37467",
+    "speech.wav": "ed2f843235f1f16f2ae6e87a4f1b8b76184ca818b8b860841eb0a49e71efa4db",
+    "unwanted-audio-reference.wav": "17cb613fc38c06693c9d0f289204a529d02bc77831e8931ed76db8223b035160"
+  }
+}

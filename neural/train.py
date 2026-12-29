@@ -101,7 +101,7 @@ def fit(root, out, config, guard, kind, steps, batches, interval, budget, warm=N
     opt = torch.optim.AdamW(net.parameters(),lr=.002)
     sched = torch.optim.lr_scheduler.CosineAnnealingLR(opt,steps,eta_min=.0001)
     scaler = torch.amp.GradScaler('cuda',enabled=config['amp'],init_scale=256)
-    identity = dict(config=config,kind=kind,steps=steps,interval=interval,version=1)
+    identity = dict(config=config,kind=kind,steps=steps,interval=interval,version=2)
     path = out/'checkpoints'
     old = restore(path,identity)
     if warm and not old:
@@ -208,7 +208,7 @@ def fit(root, out, config, guard, kind, steps, batches, interval, budget, warm=N
     return report,chosen
 
 
-def run(root,production):
+def run(root,production,smoke_kinds=KINDS):
     guard = Guard(root)
     guard.check()
     torch.set_num_threads(1)
@@ -216,7 +216,8 @@ def run(root,production):
     identity = digest(root/'manifest.jsonl')
     if production:
         config = read(root/'preflight.json',{})
-        if os.name!='nt' or config.get('manifest')!=identity:
+        if (os.name!='nt' or config.get('manifest')!=identity or
+                (root/'corpus.lock').read_text().strip()!=identity):
             raise ValueError('Windows preflight required')
         if config['ort_ms_p99']>2:
             raise ValueError('CPU preflight missed p99')
@@ -228,9 +229,9 @@ def run(root,production):
         config = dict(manifest=identity,device='cpu',batch_size=6,workers=0,
                       accumulation=1,prefetch=0,amp=False)
     batches = validation(root)
-    base = root/('qualification' if production else 'smoke')
-    for kind in KINDS:
-        fit(root,base/kind,config,guard,kind,2000 if production else 100,batches,
+    base = root/('qualification' if production else 'balanced')
+    for kind in KINDS if production else smoke_kinds:
+        fit(root,base/kind,config,guard,kind,2000 if production else 200,batches,
             100 if production else 25,3600 if production else 600)
     if production:
         from evaluate import campaign
@@ -242,9 +243,10 @@ if __name__=='__main__':
     parser = argparse.ArgumentParser()
     parser.add_argument('--root',type=Path,required=True)
     parser.add_argument('--production',action='store_true')
+    parser.add_argument('--smoke-kind',choices=KINDS)
     args = parser.parse_args()
     try:
-        sys.exit(run(args.root.resolve(),args.production))
+        sys.exit(run(args.root.resolve(),args.production,[args.smoke_kind] if args.smoke_kind else KINDS))
     except Pause as exc:
         print(exc)
         sys.exit(75)

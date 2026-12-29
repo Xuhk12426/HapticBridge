@@ -1,0 +1,11 @@
+test_corruption (__main__.Probes.test_corruption) ... ok
+test_group_and_hash (__main__.Probes.test_group_and_hash) ... ok
+test_no_false_success_for_empty_report (__main__.Probes.test_no_false_success_for_empty_report) ... ok
+test_no_future (__main__.Probes.test_no_future) ... ok
+test_oracle_null_and_lateral (__main__.Probes.test_oracle_null_and_lateral) ... ok
+test_reject_mute_swap_and_late (__main__.Probes.test_reject_mute_swap_and_late) ... ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 1.696s
+
+OK

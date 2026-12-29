@@ -229,11 +229,12 @@ if __name__=='__main__':
     p = argparse.ArgumentParser()
     p.add_argument('root',type=Path)
     p.add_argument('--pilot',type=Path)
+    p.add_argument('--run',default='balanced')
     p.add_argument('--live',action='store_true')
     p.add_argument('--kind',choices=KINDS)
     args=p.parse_args()
     signals = stimuli(args.root,'validation',8,args.pilot)
     for k in [args.kind] if args.kind else KINDS:
-        path=args.root/'smoke'/k
+        path=args.root/args.run/k
         result=compare(path/'model.onnx',path/('live' if args.live else 'render'),signals,args.live)
         print(k,rank(result),result[2])

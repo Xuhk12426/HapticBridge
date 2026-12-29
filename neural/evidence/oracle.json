@@ -1,0 +1,101 @@
+{
+  "opposite": {
+    "linked": 0.256622314453125,
+    "independent": 0.0,
+    "spatial_constraint": 0.13055472075939178,
+    "ms_power_only": 0.7653668522834778,
+    "temporal_gain": 0.3133602738380432,
+    "full_reference_features": 0.0,
+    "ideal_separated": 0.0
+  },
+  "center_under_speech": {
+    "linked": 0.0981728583574295,
+    "independent": 0.04663809761404991,
+    "spatial_constraint": 0.05414354428648949,
+    "ms_power_only": 0.0,
+    "temporal_gain": 0.17039181292057037,
+    "full_reference_features": 0.0,
+    "ideal_separated": 0.0
+  },
+  "opposing_effects": {
+    "linked": 0.07125139236450195,
+    "independent": 0.0652819275856018,
+    "spatial_constraint": 0.06589838862419128,
+    "ms_power_only": 0.7254655957221985,
+    "temporal_gain": 0.18516425788402557,
+    "full_reference_features": 0.0,
+    "ideal_separated": 0.0
+  },
+  "moving": {
+    "linked": 0.18436512351036072,
+    "independent": 0.030130626633763313,
+    "spatial_constraint": 0.06440989673137665,
+    "ms_power_only": 0.5639660358428955,
+    "temporal_gain": 0.26615652441978455,
+    "full_reference_features": 0.0,
+    "ideal_separated": 0.0
+  },
+  "reverb": {
+    "linked": 0.09355258196592331,
+    "independent": 0.06243906542658806,
+    "spatial_constraint": 0.06946390122175217,
+    "ms_power_only": 0.0,
+    "temporal_gain": 0.1618463695049286,
+    "full_reference_features": 0.0,
+    "ideal_separated": 0.0
+  },
+  "diffuse": {
+    "linked": 0.20578540861606598,
+    "independent": 0.1526101976633072,
+    "spatial_constraint": 0.1713205724954605,
+    "ms_power_only": 0.10951196402311325,
+    "temporal_gain": 0.2688387632369995,
+    "full_reference_features": 0.0,
+    "ideal_separated": 0.0
+  },
+  "antiphase": {
+    "linked": 0.10856162011623383,
+    "independent": 0.061209049075841904,
+    "spatial_constraint": 0.08327440917491913,
+    "ms_power_only": 0.0,
+    "temporal_gain": 0.18800121545791626,
+    "full_reference_features": 0.0,
+    "ideal_separated": 0.0
+  },
+  "ambiguous": {
+    "linked": 0.15577250719070435,
+    "independent": 0.15577250719070435,
+    "spatial_constraint": 0.15577250719070435,
+    "ms_power_only": 0.0,
+    "temporal_gain": 0.2439134120941162,
+    "full_reference_features": 0.0,
+    "ideal_separated": 0.0
+  },
+  "shared_frequency": {
+    "linked": 4.411229781453585e-08,
+    "independent": 2.168987833783831e-08,
+    "spatial_constraint": 4.411229781453585e-08,
+    "ms_power_only": 0.0,
+    "temporal_gain": 1.4367606127052568e-07,
+    "full_reference_features": 0.0,
+    "ideal_separated": 0.0
+  },
+  "cancellation": {
+    "linked": 1.0,
+    "independent": 1.0,
+    "spatial_constraint": 1.0,
+    "ms_power_only": 0.0,
+    "temporal_gain": 1.0,
+    "full_reference_features": 0.0,
+    "ideal_separated": 0.0
+  },
+  "recorded": {
+    "linked": 0.006840722169727087,
+    "independent": 0.0005151016521267593,
+    "spatial_constraint": 0.0023362543433904648,
+    "ms_power_only": 0.2362794578075409,
+    "temporal_gain": 0.017505960538983345,
+    "full_reference_features": 0.0,
+    "ideal_separated": 0.0
+  }
+}
