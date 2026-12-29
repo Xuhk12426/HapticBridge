@@ -6,7 +6,7 @@ from pathlib import Path
 import numpy as np,torch
 from scipy.signal import resample_poly
 from local_guard import atomic,digest,read
-from final_mixture_eval import assess
+from final_mixture_eval import assess,render_frozen_panel,verify_render_identity
 from semantic_render import run, PROFILE
 from semantic_train import FRAMES
 DBS_SHA='3d8205743f2a6f5a6704f5d4104d7cf5bf7bf02dab2fd728da31f4c69225cadb'
@@ -18,6 +18,7 @@ def subset(src,dst,per_panel):
     """Predetermined hash order, no selection based on renderer/model results."""
     r=read(src/'cases.json');n=len(r['cases'])
     if any(digest(src/(k+'.pcm'))!=r[k] for k in ('mixed','clean')):raise ValueError('source fixture changed')
+    verify_render_identity(src)
     groups={}
     for i,c in enumerate(r['cases']):groups.setdefault((c['level'],c['band']),[]).append(i)
     ids=sorted(i for ix in groups.values() for i in sorted(ix,key=lambda j:hashlib.sha256((str(r['cases'][j])+':teacher-20261229').encode()).hexdigest())[:per_panel])
@@ -26,11 +27,14 @@ def subset(src,dst,per_panel):
     for k in ('mixed','clean'):
         v=np.fromfile(src/(k+'.pcm'),'<i2').reshape(2*n,CLIP,2)
         v[ii].tofile(dst/(k+'.pcm'))
+    if 'context' in r:
+        if r['context']!=digest(src/'context.pcm'):raise ValueError('source context changed')
+        context=np.fromfile(src/'context.pcm','<i2').reshape(2*n,-1,2)
+        context[ii].tofile(dst/'context.pcm')
+        r['context']=digest(dst/'context.pcm')
     r.update(cases=[r['cases'][i] for i in ids],mixed=digest(dst/'mixed.pcm'),clean=digest(dst/'clean.pcm'),parent=digest(src/'cases.json'),selected_ids=ids)
     atomic(dst/'cases.json',r)
-    for k,output in [('clean','clean-reference'),('mixed','v2')]:
-        run('semantic-reference',dst/(k+'.pcm'),dst/(output+'.raw'),PROFILE)
-    run('semantic-observe',dst/'mixed.pcm',dst/'observed.ev',PROFILE)
+    render_frozen_panel(dst,oracle=False,score=False)
     return dst
 
 def load_model(weights,kind):

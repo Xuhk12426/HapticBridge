@@ -12,7 +12,7 @@ from scipy.signal import butter,sosfilt
 from semantic_train import corpus
 from teacher_context import crop48,pcm
 from semantic_render import run,PROFILE
-from final_mixture_eval import assess
+from final_mixture_eval import assess,render_frozen_panel
 from teacher_learning_gate import summarize,compare
 from local_guard import atomic,digest,read
 import mixed as m
@@ -239,10 +239,7 @@ def cache(root,out,count,devcount,threads):
         report['records'][split]=meta
         atomic(out/'cache.json',report)
     atomic(out/'cases.json',dict(seed=SEED,manifest=report['manifest'],cases=report['dev_cases'],mixed=digest(out/'mixed.pcm'),clean=digest(out/'clean.pcm')))
-    for src,dst in [('clean','clean-reference'),('mixed','v2')]:run('semantic-reference',out/(src+'.pcm'),out/(dst+'.raw'),PROFILE)
-    for src,dst in [('clean','clean'),('mixed','observed')]:run('semantic-observe',out/(src+'.pcm'),out/(dst+'.ev'),PROFILE)
-    run('semantic-render',out/'clean.ev',out/'observed.ev',out/'oracle.raw',PROFILE)
-    for tag in ('v2','oracle'):atomic(out/(tag+'.json'),assess(out,out/(tag+'.raw')))
+    render_frozen_panel(out)
     print('CACHE COMPLETE',flush=True)
 def load_cache(root,split):
     # 2k scenes ~500 MB RAM; feature FP16 stored, only batches converted FP32.
@@ -373,10 +370,7 @@ def freeze_final(root,out,exclude_files,count=16,groups=('openttd-opensfx',)):
                 cases.append(dict(side=side,level=level,band=band,effect=r['sha256'],speech=d['sha256'],music=m['sha256'],onset_sample=start-CENTER))
     for name,x in [('context',long),('mixed',short),('clean',clean)]:np.stack(x).tofile(out/(name+'.pcm'))
     atomic(out/'cases.json',dict(seed=SEED+99,manifest=digest(root/'manifest.jsonl'),cases=cases,mixed=digest(out/'mixed.pcm'),clean=digest(out/'clean.pcm'),context=digest(out/'context.pcm'),center=CENTER))
-    for src,dst in [('clean','clean-reference'),('mixed','v2')]:run('semantic-reference',out/(src+'.pcm'),out/(dst+'.raw'),PROFILE)
-    for src,dst in [('clean','clean'),('mixed','observed')]:run('semantic-observe',out/(src+'.pcm'),out/(dst+'.ev'),PROFILE)
-    run('semantic-render',out/'clean.ev',out/'observed.ev',out/'oracle.raw',PROFILE)
-    for tag in ('v2','oracle'):atomic(out/(tag+'.json'),assess(out,out/(tag+'.raw')))
+    render_frozen_panel(out)
     print('frozen',len(cases),'independent paired scenes',flush=True)
 
 if __name__=='__main__':

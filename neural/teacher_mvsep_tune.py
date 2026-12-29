@@ -13,7 +13,7 @@ from torch.nn import functional as F
 from scipy.signal import resample_poly
 from demucs.apply import TensorChunk
 from demucs.utils import center_trim
-from local_guard import atomic,digest,read
+from local_guard import atomic,digest,read,atomic_torch
 from teacher_source_conditioned import load_mvsep,CONTEXT,CLIP,CENTER,score
 
 def tensors(root):
@@ -63,10 +63,7 @@ def objective(p,t,phase):
     return err+.06*nuisance+(.005 if phase==0 else .035 if phase==1 else .1)*control
 
 def save_checkpoint(cp,path):
-    tmp=path.with_suffix('.partial')
-    with tmp.open('wb') as f:
-        torch.save(cp,f);f.flush();os.fsync(f.fileno())
-    tmp.replace(path)
+    atomic_torch(path,cp)
 
 def tune(train,dev,weights,out,steps,threads,resume=False):
     torch.set_num_threads(threads);torch.manual_seed(922079);rng=np.random.default_rng(922079)

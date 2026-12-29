@@ -9,7 +9,7 @@ from semantic_train import corpus
 from semantic_render import run,PROFILE
 from local_guard import atomic,read,digest
 from teacher_learning_gate import summarize
-from final_mixture_eval import assess
+from final_mixture_eval import assess,render_frozen_panel
 import mixed as m
 
 def build(root,cache,out,count):
@@ -44,10 +44,7 @@ def build(root,cache,out,count):
     np.save(out/'features.npy',z)
     cases=[dict(side=0,level=v['level'],band=v['band'],effect=v['sources']['physical'],speech=v['sources'].get('dialogue',''),music=v['sources'].get('music',''),stage=v['stage']) for v in scenes]
     atomic(out/'cases.json',dict(cases=cases,mixed=digest(out/'mixed.pcm'),clean=digest(out/'clean.pcm'),manifest=info['manifest'],indices=keep,cache_feature_maxdiff=maxdiff))
-    for src,dst in [('clean','clean-reference'),('mixed','v2')]:run('semantic-reference',out/(src+'.pcm'),out/(dst+'.raw'),PROFILE)
-    for src,dst in [('clean','clean'),('mixed','observed')]:run('semantic-observe',out/(src+'.pcm'),out/(dst+'.ev'),PROFILE)
-    run('semantic-render',out/'clean.ev',out/'observed.ev',out/'oracle.raw',PROFILE)
-    for tag in ('v2','oracle'):atomic(out/(tag+'.json'),assess(out,out/(tag+'.raw')))
+    render_frozen_panel(out)
     print('training probe ready',keep,flush=True)
 def evaluate(root,checkpoint,tag):
     torch.set_num_threads(2);s=torch.load(checkpoint,weights_only=True,map_location='cpu');net=Absolute(s['dim'],s['width']).eval();net.load_state_dict(s['model'])

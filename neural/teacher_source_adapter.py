@@ -5,7 +5,7 @@ positive/negative/hybrid estimates plus zero. Train on precise clean-source
 level/rise targets, stage nuisance losses independently. Actual NeuralLab
 renderer and unchanged strict scorer select/verify candidates.
 """
-import argparse,time
+import argparse,time,tempfile
 from pathlib import Path
 import numpy as np,torch
 from torch import nn
@@ -13,7 +13,7 @@ from torch.nn import functional as F
 from local_guard import atomic,digest,read
 from semantic_render import run,PROFILE
 from final_mixture_eval import assess
-from teacher_learning_gate import summarize,compare
+from teacher_learning_gate import summarize,compare,credible_summary
 from teacher_source_conditioned import CLIP,pcm
 from teacher_basic_fit import FR
 
@@ -74,7 +74,7 @@ def prepare(root,folder,training=False,contextual=False):
         # 50–150ms future/past context is legitimate only for offline teacher.
         x=torch.cat((x,global_context,shift(-10),shift(10),shift(-30),shift(30)),-1)
     # Only training/evaluation targets read clean observations, never feed to x.
-    target=bounded(field(root/'clean.ev'),o) if training else None
+    target=exact_renderer_target(root) if training else None
     return x,candidates,o,target
 
 class SourceAdapter(nn.Module):
@@ -90,11 +90,42 @@ class SourceAdapter(nn.Module):
         rise=torch.minimum((w[...,1,:]*c[...,1]).sum(-1),level)
         return torch.stack((level,rise),-1)
 
-def render(root,out,tag,pred):
+def evidence_with_prediction(root,pred):
+    """One construction path for actual replay and exact target derivation.
+    The learned level/rise fields never replace observable pan or timing.
+    Reject broadcastable but wrong-shaped predictions instead of silently
+    replaying a single clip over the whole benchmark.
+    """
     e=np.fromfile(root/'observed.ev','<f8').reshape(-1,FR,128)
-    b=e[...,:126].reshape(-1,FR,18,7);p=pred.detach().cpu().numpy()
+    b=e[...,:126].reshape(-1,FR,18,7)
+    p=pred.detach().cpu().numpy()
+    if p.shape!=(len(e),2,FR,18,2) or not np.isfinite(p).all():
+        raise ValueError('invalid direct tactile prediction shape or value')
+    if np.any(p<0) or np.any(p>2) or np.any(p[...,1]>p[...,0]+1e-7):
+        raise ValueError('invalid direct tactile level/rise evidence')
     for side in (0,1):b[...,side]=p[:,side,...,0];b[...,side+2]=p[:,side,...,1]
     b[...,6]=np.sqrt(b[...,2]**2+b[...,3]**2)
+    return e
+
+
+def exact_renderer_target(root):
+    """Feasible clean-informed training target under the unchanged actual
+    guard and the same mix spatial evidence used at inference.
+    This is supervision only, never an input to a realistic inference.
+    """
+    clean=field(root/'clean.ev')
+    # The raw observer rise can be greater than level; the C# guard caps it.
+    clean=torch.stack((clean[...,0],torch.minimum(clean[...,1],clean[...,0])),-1)
+    proposal=evidence_with_prediction(root,clean)
+    with tempfile.TemporaryDirectory() as tmp:
+        a=Path(tmp)/'proposal.ev';b=Path(tmp)/'guarded.ev'
+        proposal.tofile(a)
+        run('tactile-bound',a,root/'observed.ev',b,'per-band')
+        return field(b)
+
+
+def render(root,out,tag,pred):
+    e=evidence_with_prediction(root,pred)
     ev=out/(tag+'.ev');raw=out/(tag+'.raw');e.tofile(ev)
     run('semantic-render',ev,root/'observed.ev',raw,PROFILE)
     r=assess(root,raw);atomic(out/(tag+'.json'),r);ev.unlink();raw.unlink()
@@ -184,7 +215,7 @@ def balanced_loss(p,t,phase):
 
 def key(stats,v2):
     a=stats['all'];q=stats['quiet'];b=v2['all'];bq=v2['quiet']
-    gate=a['strict']>b['strict'] and q['strict']>bq['strict'] and a['relaxed']>=b['relaxed'] and a['attenuation_db']>=6
+    gate=credible_summary(v2,stats)
     return (int(gate),min(q['strict'],a['strict']),a['strict'],a['relaxed'],min(a['attenuation_db'],15))
 
 def fit(train,tfold,dev,dfold,out,steps=600,threads=4,extra=None,event_context=False,balanced=False):

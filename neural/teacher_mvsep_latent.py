@@ -9,11 +9,14 @@ import numpy as np,torch
 from torch import nn
 from torch.nn import functional as F
 from scipy.signal import resample_poly
-from demucs.apply import apply_model
-from local_guard import atomic,digest,read
+from demucs.apply import apply_model,TensorChunk
+from local_guard import atomic,digest,read,atomic_torch
 from teacher_source_conditioned import load_mvsep,CONTEXT,CLIP,CENTER
-from teacher_source_adapter import field,bounded,balanced_loss,render,key
+from teacher_source_adapter import field,bounded,balanced_loss,render,key,exact_renderer_target
 from teacher_learning_gate import summarize,compare
+from latent_geometry import DecoderGeometry,reduce_aligned
+from latent_cache_io import LatentWriter,ScaledView
+from fixture_integrity import panel_sources,require_disjoint_sources
 
 CENTERS=torch.tensor([82,310,1300,4800,32,70,145,220,340,540,820,1300,2100,3400,5500,9000,14500,19000])
 FR=160;FEATS=192
@@ -49,51 +52,73 @@ def reduce_hidden(freq,temporal,valid,source_len):
     return torch.cat((f,t),-1)
 
 @torch.inference_mode()
-def cache(root,weights,out,threads,batch):
+def cache(root,weights,out,threads,batch,geometry="aligned-v1",stage="terminal",channel_policy="duplicate-silent"):
     torch.set_num_threads(threads);m=load_mvsep(weights);m.eval()
-    r=read(root/'cases.json');identity=dict(panel=digest(root/'cases.json'),weights=digest(weights),features=FEATS)
+    r=read(root/'cases.json');base=dict(panel=digest(root/'cases.json'),weights=digest(weights),features=FEATS)
+    grid=DecoderGeometry.from_model(m)
+    aligned=geometry=='aligned-v1'
+    if not aligned and (geometry!='legacy' or stage!='terminal' or channel_policy!='duplicate-silent'):
+        raise ValueError('legacy geometry requires original terminal/duplicate-silent policy')
+    if geometry=='aligned-v1':
+        base.update(geometry=geometry,decoder_geometry=grid.dictionary(),
+            context=r['context'],observer=digest(root/'observed.ev'),
+            channel_policy=channel_policy,scale_schema='mixture-branch-std-v1')
     if r['context']!=digest(root/'context.pcm'):raise ValueError('panel changed')
     x=np.fromfile(root/'context.pcm','<i2').reshape(-1,CONTEXT,2).astype('f')/32768
-    out.mkdir(exist_ok=True,parents=True);progress=out/'progress.json';dest=out/'latent.partial.npy'
-    if (out/'complete.json').exists():
-        if read(out/'complete.json')['identity']!=identity:raise ValueError('cache changed')
-        return
-    if progress.exists():
-        s=read(progress)
-        if s['identity']!=identity:raise ValueError('cache identity changed')
-        a=np.load(dest,mmap_mode='r+')
-        for i,h in enumerate(s['hashes']):
-            if hashlib.sha256(a[i].tobytes()).hexdigest()!=h:raise ValueError('cached feature changed')
-    else:
-        s=dict(identity=identity,hashes=[]);a=np.lib.format.open_memmap(dest,mode='w+',dtype='float16',shape=(len(x),FR,18,FEATS))
+    if len(x)!=2*len(r['cases']):raise ValueError('latent panel clip count')
+    if stage not in ('early','terminal','both') or channel_policy not in ('duplicate-silent','native'):
+        raise ValueError('invalid latent feature mode')
+    stages=('early','terminal') if stage=='both' else (stage,)
+    writers={}
+    for name in stages:
+        identity=dict(base)
+        if aligned:identity['stage']=name
+        dest=out/name if stage=='both' else out
+        writers[name]=LatentWriter(dest,identity,(len(x),FR,18,FEATS),aligned)
+    if all(w.done for w in writers.values()):return
     captured={}
-    def hook(name):
+    def decoder_hook(name):
         def receive(module,inputs):captured[name]=inputs[0].detach()
         return receive
-    handles=[m.decoder[-1].conv_tr.register_forward_pre_hook(hook('frequency')),m.tdecoder[-1].conv_tr.register_forward_pre_hook(hook('temporal'))]
+    def encoder_hook(name):
+        def receive(module,inputs,value):captured[name]=value.detach()
+        return receive
+    handles=[]
+    if 'terminal' in stages:
+        handles.extend([m.decoder[-1].conv_tr.register_forward_pre_hook(decoder_hook('terminal-f')),
+                        m.tdecoder[-1].conv_tr.register_forward_pre_hook(decoder_hook('terminal-t'))])
+    if 'early' in stages:
+        handles.extend([m.encoder[0].register_forward_hook(encoder_hook('early-f')),
+                        m.tencoder[0].register_forward_hook(encoder_hook('early-t'))])
     start=time.monotonic()
     try:
-        for i in range(len(s['hashes']),len(x),batch):
+        for i in range(min(w.position for w in writers.values()),len(x),batch):
             end=min(i+batch,len(x));z=resample_poly(x[i:end],147,160,axis=1)
-            # Same native stereo channel input as actual game inference.
-            # Hard-panned panels duplicate the nonzero grip solely for model
-            # input, matching prior baseline; per-grip observer remains original.
-            for k in range(len(z)):
-                e=(z[k]**2).mean(0)
-                if e.min()<1e-12:z[k,:,e.argmin()]=z[k,:,e.argmax()]
+            if channel_policy=='duplicate-silent':
+                for k in range(len(z)):
+                    e=(z[k]**2).mean(0)
+                    if e.min()<1e-12:z[k,:,e.argmin()]=z[k,:,e.argmax()]
             v=torch.from_numpy(z.transpose(0,2,1).copy())
             valid=m.valid_length(v.shape[-1]);captured.clear()
+            scales=None
+            if aligned:
+                padded=TensorChunk(v).padded(valid)
+                mag=m._magnitude(m._spec(padded))
+                scales=torch.stack((mag.std(dim=(1,2,3)),padded.std(dim=(1,2))),-1).cpu().numpy()
+                del mag,padded
             apply_model(m,v,shifts=0,split=False,progress=False)
-            if set(captured)!= {'frequency','temporal'}:raise ValueError('missing actual decoder activations')
-            features=reduce_hidden(captured['frequency'],captured['temporal'],valid,v.shape[-1])
-            if features.shape!=(len(v),FR,18,FEATS) or not torch.isfinite(features).all():raise ValueError('invalid features')
-            a[i:end]=features.cpu().numpy().astype('float16');a.flush()
-            s['hashes'].extend(hashlib.sha256(a[j].tobytes()).hexdigest() for j in range(i,end));atomic(progress,s)
+            for name,w in writers.items():
+                if w.position>=end:continue
+                f,t=captured[name+'-f'],captured[name+'-t']
+                features=(reduce_aligned(f,t,valid,v.shape[-1],CENTERS,grid) if aligned else reduce_hidden(f,t,valid,v.shape[-1]))
+                if features.shape!=(len(v),FR,18,FEATS) or not torch.isfinite(features).all():raise ValueError('invalid features')
+                skip=w.position-i
+                if skip<0:raise ValueError('latent writer position')
+                w.append(w.position,features[skip:].cpu().numpy(),None if scales is None else scales[skip:])
             if i%16==0:print('latent',end,len(x),round(time.monotonic()-start,1),flush=True)
     finally:
         for h in handles:h.remove()
-    del a;dest.replace(out/'latent.npy')
-    atomic(out/'complete.json',dict(identity=identity,sha256=digest(out/'latent.npy'),count=len(x)))
+    for w in writers.values():w.finish()
 
 class Head(nn.Module):
     def __init__(self):
@@ -105,16 +130,40 @@ class Head(nn.Module):
         features=torch.cat((z,torch.log1p(o*1800),band/17,(band<4).float()),-1)
         p=self.net(features).sigmoid()*o
         return torch.stack((p[...,0],torch.minimum(p[...,1],p[...,0])),-1)
-def load(root,cache):
+def load(root,cache,feature_scale="normalized"):
     info=read(cache/'complete.json')
     if info['identity']['panel']!=digest(root/'cases.json') or info['sha256']!=digest(cache/'latent.npy'):raise ValueError('latent cache invalid')
-    z=np.load(cache/'latent.npy',mmap_mode='r');o=field(root/'observed.ev')
-    if len(z)!=len(o):raise ValueError('cache length mismatch')
+    ident=info['identity']
+    if ident.get('geometry')=='aligned-v1':
+        if ident.get('context')!=digest(root/'context.pcm') or ident.get('observer')!=digest(root/'observed.ev'):
+            raise ValueError('aligned feature source changed')
+    elif 'geometry' in ident:raise ValueError('unknown cache geometry')
+    z=np.load(cache/'latent.npy',mmap_mode='r',allow_pickle=False);o=field(root/'observed.ev')
+    if z.shape!=(len(o),FR,18,FEATS) or z.dtype!=np.float16 or info.get('count')!=len(o):
+        raise ValueError('cache shape or type mismatch')
+    for i in range(0,len(z),16):
+        if not np.isfinite(z[i:i+16]).all():raise ValueError('invalid cached latent values')
+    if not torch.isfinite(o).all():raise ValueError('invalid cached observer')
+    if ident.get('scale_schema')=='mixture-branch-std-v1':
+        if info.get('scales_sha256')!=digest(cache/'scales.npy'):raise ValueError('normalization cache invalid')
+        s=np.load(cache/'scales.npy',mmap_mode='r',allow_pickle=False)
+        if s.shape!=(len(z),2) or s.dtype!=np.float32 or not np.isfinite(s).all() or np.any(s<0):raise ValueError('invalid normalization cache')
+        if feature_scale=='scale-adjusted':z=ScaledView(z,s)
+    elif feature_scale!='normalized':raise ValueError('checkpoint lacks explicit mixture normalization metadata')
+    if feature_scale not in ('normalized','scale-adjusted'):raise ValueError('unknown feature scaling')
     return z,o
 
-def fit(train,cache,dev,dcache,out,steps,threads,train_difficulty=None):
+def fit(train,cache,dev,dcache,out,steps,threads,train_difficulty=None,feature_scale='normalized',resume=False,stop_after=None):
+    if steps<1 or (stop_after is not None and not 0<=stop_after<=steps):
+        raise ValueError('invalid bounded research step count')
     torch.set_num_threads(threads);torch.manual_seed(922091);rng=np.random.default_rng(922091)
-    z,o=load(train,cache);vz,vo=load(dev,dcache);t=bounded(field(train/'clean.ev'),o)
+    z,o=load(train,cache,feature_scale);vz,vo=load(dev,dcache,feature_scale)
+    a_id=read(cache/'complete.json')['identity'];b_id=read(dcache/'complete.json')['identity']
+    if any(a_id.get(k)!=b_id.get(k) for k in ('weights','geometry','decoder_geometry','channel_policy','stage','scale_schema')):
+        raise ValueError('train/development feature extractor mismatch')
+    train_sources=panel_sources(read(train/'cases.json'));dev_sources=panel_sources(read(dev/'cases.json'))
+    require_disjoint_sources(train_sources,dev_sources)
+    t=exact_renderer_target(train)
     training_cases=read(train/'cases.json')['cases'];pool=np.arange(len(z)//2)
     if train_difficulty is not None:
         pool=np.array([i for i,c in enumerate(training_cases) if c.get('difficulty') in train_difficulty])
@@ -124,26 +173,82 @@ def fit(train,cache,dev,dcache,out,steps,threads,train_difficulty=None):
     sums=np.zeros(FEATS,'d');sq=sums.copy();n=0
     for i in range(0,len(training_ids),16):
         a=np.asarray(z[training_ids[i:i+16]],dtype='float32').reshape(-1,FEATS);sums+=a.sum(0,dtype='float64');sq+=(a*a).sum(0,dtype='float64');n+=len(a)
-    mean=torch.from_numpy((sums/n).astype('f'));std=torch.from_numpy(np.sqrt(np.maximum(.0025,sq/n-(sums/n)**2)).astype('f'))
-    model=Head();opt=torch.optim.Adam(model.parameters(),lr=.001);out.mkdir(exist_ok=False,parents=True)
-    base=summarize(read(dev/'v2.json'));best=(-1,);curve=[]
+    mean=torch.from_numpy((sums/n).astype('f'))
+    var=np.maximum(0,sq/n-(sums/n)**2)
+    # Keep historical normalized probe floor; the scale-adjusted control
+    # needs a floor in its own units, not arbitrary 0.05 feature amplitude.
+    floor=.05 if feature_scale=='normalized' else max(1e-6,float(np.median(np.sqrt(var)))*.001)
+    std=torch.from_numpy(np.maximum(floor,np.sqrt(var)).astype('f'))
+    model=Head();opt=torch.optim.Adam(model.parameters(),lr=.001);out.mkdir(exist_ok=resume,parents=True)
+    base=summarize(read(dev/'v2.json'));best=(-1,);best_step=None;curve=[];first=0
+    config=dict(training=digest(train/'cases.json'),development=digest(dev/'cases.json'),
+        train_cache=digest(cache/'complete.json'),development_cache=digest(dcache/'complete.json'),
+        train_clean=digest(train/'clean.ev'),train_observed=digest(train/'observed.ev'),
+        dev_observed=digest(dev/'observed.ev'),train_baseline=digest(train/'v2.json'),
+        dev_baseline=digest(dev/'v2.json'),steps=steps,threads=threads,
+        train_difficulty=train_difficulty,feature_scale=feature_scale,version=3,target='exact-per-band-renderer-guard')
+    if resume:
+        files=sorted(out.glob('step-*.pt'))
+        if not files:raise ValueError('no resumable research checkpoint')
+        cp=torch.load(files[-1],map_location='cpu',weights_only=True)
+        if cp.get('config')!=config:raise ValueError('research resume identity changed')
+        if not torch.equal(cp['mean'],mean) or not torch.equal(cp['std'],std):
+            raise ValueError('research normalization changed')
+        model.load_state_dict(cp['model']);opt.load_state_dict(cp['optimizer'])
+        torch.set_rng_state(cp['torch_rng']);rng.bit_generator.state=cp['numpy_rng']
+        best=tuple(cp['best']);best_step=cp['best_step'];curve=cp['curve'];first=cp['step']
+        if not 0<=first<=steps:raise ValueError('invalid saved research step')
+        bp=out/f'step-{best_step:04d}.pt'
+        if not bp.exists():raise ValueError('best research checkpoint missing')
+        if not (out/'best.pt').exists() or digest(out/'best.pt')!=digest(bp):
+            import shutil
+            tmp=out/'best.partial';shutil.copyfile(bp,tmp);tmp.replace(out/'best.pt')
     def predict_all(zz,oo):
         with torch.no_grad():return torch.cat([model(torch.from_numpy(np.array(zz[i:i+16],dtype='float32')),oo[i:i+16],mean,std) for i in range(0,len(zz),16)])
-    for i in range(steps+1):
+    last=steps if stop_after is None else stop_after
+    if last<first:raise ValueError('stop step precedes checkpoint')
+    for i in range(first,last+1):
         phase=0 if i<steps//3 else 1 if i<2*steps//3 else 2
-        if i%100==0 or i==steps:
+        if (i%100==0 or i==steps or i==last) and not (resume and i==first):
             model.eval();tr=predict_all(z,o);pred=predict_all(vz,vo)
             dv=render(dev,out,f'dev-{i}',pred);tt=render(train,out,f'train-{i}',tr);k=key(dv,base)
-            cp=dict(model=model.state_dict(),mean=mean,std=std,step=i,training=digest(train/'cases.json'),development=digest(dev/'cases.json'),foundation=read(cache/'complete.json')['identity']['weights'],train_difficulty=train_difficulty)
-            torch.save(cp,out/f'step-{i:04d}.pt')
-            if k>best:best=k;torch.save(cp,out/'best.pt')
-            row=dict(step=i,dev=dv,train=tt,loss=float(balanced_loss(tr[training_ids],t[training_ids],phase)),score=k);curve.append(row);atomic(out/'train.json',dict(curve=curve,selected=best,qualified=False));print(row,flush=True)
-        if i==steps:break
+            actual=compare(read(dev/'v2.json'),read(out/f'dev-{i}.json'))
+            k=(int(actual['credible_learnability']),*k[1:])
+            if k>best:best=k;best_step=i
+            row=dict(step=i,dev=dv,train=tt,loss=float(balanced_loss(tr[training_ids],t[training_ids],phase)),score=k);curve.append(row)
+            cp=dict(model=model.state_dict(),mean=mean,std=std,step=i,training=config['training'],
+                development=config['development'],foundation=a_id['weights'],train_difficulty=train_difficulty,
+                geometry=a_id.get('geometry','legacy'),decoder_geometry=a_id.get('decoder_geometry'),
+                train_sources=train_sources,development_sources=dev_sources,feature_scale=feature_scale,
+                stage=a_id.get('stage'),channel_policy=a_id.get('channel_policy'),scale_schema=a_id.get('scale_schema'),
+                optimizer=opt.state_dict(),torch_rng=torch.get_rng_state(),numpy_rng=rng.bit_generator.state,
+                config=config,best=best,best_step=best_step,curve=curve)
+            atomic_torch(out/f'step-{i:04d}.pt',cp)
+            if best_step==i:
+                import shutil
+                tmp=out/'best.partial';shutil.copyfile(out/f'step-{i:04d}.pt',tmp);tmp.replace(out/'best.pt')
+            atomic(out/'train.json',dict(curve=curve,selected=best,best_step=best_step,
+                   completed=i==steps,qualified=False));print(row,flush=True)
+        if i==last:break
         model.train();ids=np.array([[j*2,j*2+1] for j in rng.choice(pool,min(8,len(pool)),replace=False)]).flatten()
-        y=model(torch.from_numpy(np.array(z[ids],dtype='float32')),o[ids],mean,std);l=balanced_loss(y,t[ids],phase);opt.zero_grad();l.backward();torch.nn.utils.clip_grad_norm_(model.parameters(),3);opt.step()
+        y=model(torch.from_numpy(np.array(z[ids],dtype='float32')),o[ids],mean,std);l=balanced_loss(y,t[ids],phase)
+        if not torch.isfinite(l):raise ValueError('nonfinite research objective')
+        opt.zero_grad();l.backward();norm=torch.nn.utils.clip_grad_norm_(model.parameters(),3)
+        if not torch.isfinite(norm):raise ValueError('nonfinite research gradient')
+        opt.step()
+    atomic(out/'train.json',dict(curve=curve,selected=best,best_step=best_step,completed=last==steps,qualified=False))
+
 def evaluate(root,cache,checkpoint,out,threads):
-    torch.set_num_threads(threads);z,o=load(root,cache);cp=torch.load(checkpoint,map_location='cpu',weights_only=True)
-    if digest(root/'cases.json') in (cp['training'],cp['development']) or cp['foundation']!=read(cache/'complete.json')['identity']['weights']:raise ValueError('evaluation identity mismatch')
+    torch.set_num_threads(threads);cp=torch.load(checkpoint,map_location='cpu',weights_only=True);z,o=load(root,cache,cp.get('feature_scale','normalized'))
+    ident=read(cache/'complete.json')['identity']
+    if digest(root/'cases.json') in (cp['training'],cp['development']) or cp['foundation']!=ident['weights'] or cp.get('geometry','legacy')!=ident.get('geometry','legacy') or cp.get('decoder_geometry')!=ident.get('decoder_geometry') or any(cp.get(k)!=ident.get(k) for k in ('stage','channel_policy','scale_schema')):
+        raise ValueError('evaluation identity mismatch')
+    if 'train_sources' in cp and 'development_sources' in cp:
+        test_sources=panel_sources(read(root/'cases.json'))
+        require_disjoint_sources(cp['train_sources'],test_sources)
+        require_disjoint_sources(cp['development_sources'],test_sources)
+    elif ident.get('geometry')=='aligned-v1':
+        raise ValueError('aligned checkpoint lacks source independence metadata')
     model=Head();model.load_state_dict(cp['model']);model.eval();out.mkdir(exist_ok=False,parents=True)
     with torch.no_grad():y=torch.cat([model(torch.from_numpy(np.array(z[i:i+16],dtype='float32')),o[i:i+16],cp['mean'],cp['std']) for i in range(0,len(z),16)])
     stats=render(root,out,'latent',y);v2=summarize(read(root/'v2.json'));gate=bool(key(stats,v2)[0]) and compare(read(root/'v2.json'),read(out/'latent.json'))['credible_learnability']
@@ -152,13 +257,13 @@ if __name__=='__main__':
     p=argparse.ArgumentParser();sp=p.add_subparsers(dest='action',required=True)
     q=sp.add_parser('cache')
     for k in ('panel','weights','out'):q.add_argument(k,type=Path)
-    q.add_argument('--threads',type=int,default=5);q.add_argument('--batch',type=int,default=4)
+    q.add_argument('--threads',type=int,default=5);q.add_argument('--batch',type=int,default=4);q.add_argument('--geometry',choices=('aligned-v1','legacy'),default='aligned-v1');q.add_argument('--stage',choices=('early','terminal','both'),default='terminal');q.add_argument('--channel-policy',choices=('duplicate-silent','native'),default='duplicate-silent')
     q=sp.add_parser('fit')
     for k in ('train','cache','dev','dev_cache','out'):q.add_argument(k,type=Path)
-    q.add_argument('--steps',type=int,default=600);q.add_argument('--threads',type=int,default=4);q.add_argument('--train-difficulty',type=int,nargs='+',choices=(0,1,2))
+    q.add_argument('--steps',type=int,default=600);q.add_argument('--threads',type=int,default=4);q.add_argument('--train-difficulty',type=int,nargs='+',choices=(0,1,2));q.add_argument('--feature-scale',choices=('normalized','scale-adjusted'),default='normalized');q.add_argument('--resume',action='store_true');q.add_argument('--stop-after',type=int)
     q=sp.add_parser('evaluate')
     for k in ('panel','cache','checkpoint','out'):q.add_argument(k,type=Path)
     q.add_argument('--threads',type=int,default=4);a=p.parse_args()
-    if a.action=='cache':cache(a.panel.resolve(),a.weights.resolve(),a.out.resolve(),a.threads,a.batch)
-    elif a.action=='fit':fit(a.train.resolve(),a.cache.resolve(),a.dev.resolve(),a.dev_cache.resolve(),a.out.resolve(),a.steps,a.threads,a.train_difficulty)
+    if a.action=='cache':cache(a.panel.resolve(),a.weights.resolve(),a.out.resolve(),a.threads,a.batch,a.geometry,a.stage,a.channel_policy)
+    elif a.action=='fit':fit(a.train.resolve(),a.cache.resolve(),a.dev.resolve(),a.dev_cache.resolve(),a.out.resolve(),a.steps,a.threads,a.train_difficulty,a.feature_scale,a.resume,a.stop_after)
     else:evaluate(a.panel.resolve(),a.cache.resolve(),a.checkpoint.resolve(),a.out.resolve(),a.threads)

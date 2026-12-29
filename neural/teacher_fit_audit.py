@@ -12,7 +12,7 @@ from teacher_tactile import Decoder
 from teacher_transfer import stft
 from teacher_curriculum import Direct,acoustic,decode,objective,PAD,CLIP,output_render
 from semantic_render import run,PROFILE
-from final_mixture_eval import assess
+from final_mixture_eval import assess,render_frozen_panel
 from teacher_learning_gate import summarize
 from local_guard import atomic,digest
 import mixed as m
@@ -28,10 +28,7 @@ def make_panel(cache,out,ids):
         v=d['train_meta'][i];src=v['sources']
         cases.append(dict(side=0,level=.1 if v['mode']==1 else .5,band='common' if v['common_band'] else 'varied',effect=src['physical'],speech=src.get('dialogue',''),music=src.get('music','')))
     atomic(out/'cases.json',dict(cases=cases,mixed=digest(out/'mixed.pcm'),clean=digest(out/'clean.pcm'),manifest=d['manifest'],indices=ids.tolist()))
-    for src,dst in [('clean','clean-reference'),('mixed','v2')]:run('semantic-reference',out/(src+'.pcm'),out/(dst+'.raw'),PROFILE)
-    for src,dst in [('clean','clean'),('mixed','observed')]:run('semantic-observe',out/(src+'.pcm'),out/(dst+'.ev'),PROFILE)
-    run('semantic-render',out/'clean.ev',out/'observed.ev',out/'oracle.raw',PROFILE)
-    for tag in ('v2','oracle'):atomic(out/(tag+'.json'),assess(out,out/(tag+'.raw')))
+    render_frozen_panel(out)
     ev=np.fromfile(out/'observed.ev','<f8').reshape(-1,160,128)
     target=np.fromfile(out/'clean.ev','<f8').reshape(-1,160,128)
     # Use exact production PCM observer target, independent of cached prediction.

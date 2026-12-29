@@ -9,7 +9,7 @@ from scipy.signal import resample_poly,butter,sosfilt
 from semantic_train import corpus
 from local_guard import digest,atomic,read
 from teacher_probe import load_model,separate
-from final_mixture_eval import assess
+from final_mixture_eval import assess,render_frozen_panel
 from semantic_render import run,PROFILE
 from teacher_transfer import snippet
 LEN=144000;CENTER=52800;CLIP=38400;SEED=759304
@@ -54,11 +54,7 @@ def freeze(root,folder,count=12,exclude_annotations=None,exclude_panel=None):
             cases.append(dict(side=side,level=level,band='varied',effect=r['sha256'],speech=d['sha256'],music=m['sha256']))
     for name,a in [('context',long),('mixed',short),('clean',clean)]:np.stack(a).tofile(folder/(name+'.pcm'))
     atomic(folder/'cases.json',dict(seed=SEED,manifest=digest(root/'manifest.jsonl'),cases=cases,mixed=digest(folder/'mixed.pcm'),clean=digest(folder/'clean.pcm'),context=digest(folder/'context.pcm'),center=CENTER))
-    for src,dst in [('clean','clean-reference'),('mixed','v2')]:run('semantic-reference',folder/(src+'.pcm'),folder/(dst+'.raw'),PROFILE)
-    run('semantic-observe',folder/'mixed.pcm',folder/'observed.ev',PROFILE)
-    run('semantic-observe',folder/'clean.pcm',folder/'clean.ev',PROFILE)
-    run('semantic-render',folder/'clean.ev',folder/'observed.ev',folder/'oracle.raw',PROFILE)
-    for tag in ('oracle','v2'):atomic(folder/(tag+'.json'),assess(folder,folder/(tag+'.raw')))
+    render_frozen_panel(folder)
     print('context pairs',len(cases),flush=True)
 
 def infer(folder,weights,kind,threads,tag,adapter=None):

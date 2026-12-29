@@ -1,0 +1,30 @@
+{
+  "arms": [
+    [
+      "early",
+      "normalized"
+    ],
+    [
+      "early",
+      "scale-adjusted"
+    ],
+    [
+      "terminal",
+      "normalized"
+    ],
+    [
+      "terminal",
+      "scale-adjusted"
+    ]
+  ],
+  "channel_policy": "duplicate-silent",
+  "development": "d7f7a52c2c992d7a6e81c48da7022fefac63ff4b1d3d4a43c77e215b41b0d246",
+  "geometry": "aligned-v1",
+  "qualification": "research only; no production/student activation",
+  "reserved_evaluation": "7028be661b20e26591c79ffee33f111a5209602646c18379f1c18cc072daee46",
+  "selection": "Freeze each arm on development; if step 0 wins, evaluate final changed checkpoint as a labeled failed-selection diagnostic.",
+  "steps": 120,
+  "target": "exact per-band renderer guard",
+  "train": "f170e2f3245a4072ba20bb8062af5c0d356556e58d5d364f78e4f7a317a75ba4",
+  "weights": "dbb4db154df7e45a5cb72d1659c48937e757f6d6b0eef8ca4199e6e38f8d8f37"
+}

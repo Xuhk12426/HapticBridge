@@ -9,7 +9,7 @@ import numpy as np
 from scipy.signal import butter,sosfilt,resample_poly
 from local_guard import atomic,digest,read
 from semantic_train import corpus,decode,N,HOP,FRAMES,RATE
-from semantic_render import run, PROFILE
+from semantic_render import run, PROFILE, DLL
 from evaluate import envelope
 
 SEED=482190;LEVELS=(.5,.1);SAMPLES=N*3
@@ -64,11 +64,46 @@ def freeze(root,folder):
     np.stack(mixed).tofile(folder/'mixed.pcm');np.stack(clean).tofile(folder/'clean.pcm')
     report=dict(seed=SEED,cases=cases,manifest=digest(root/'manifest.jsonl'),mixed=digest(folder/'mixed.pcm'),clean=digest(folder/'clean.pcm'))
     atomic(folder/'cases.json',report)
-    run('semantic-reference',folder/'clean.pcm',folder/'clean-reference.raw',PROFILE)
-    run('semantic-reference',folder/'mixed.pcm',folder/'v2.raw',PROFILE)
-    run('semantic-observe',folder/'mixed.pcm',folder/'observed.ev',PROFILE)
-    run('semantic-observe',folder/'clean.pcm',folder/'clean.ev',PROFILE)
+    render_frozen_panel(folder,oracle=False,score=False)
     print('fixed cases',len(cases),flush=True)
+
+PINNED_RENDER_FILES=('clean-reference.raw','v2.raw','clean.ev','observed.ev')
+
+def render_identity(folder):
+    return dict(schema=1,cases=digest(folder/'cases.json'),profile=digest(PROFILE),
+                core=digest(DLL.parent/'HapticBridge.Core.dll'),
+                renderer=digest(DLL),files={k:digest(folder/k) for k in PINNED_RENDER_FILES})
+
+
+def verify_render_identity(folder,required=False):
+    saved=read(folder/'render-identity.json')
+    if saved is None:
+        if required:raise ValueError('unbound legacy renderer evidence')
+        return None
+    if saved!=render_identity(folder):
+        raise ValueError('frozen renderer evidence changed')
+    return digest(folder/'render-identity.json')
+
+
+def render_frozen_panel(folder,oracle=True,score=True):
+    """One shared actual-renderer path for new panels: bind the clean
+    reference, baseline, evidence fields and profile before candidate scoring.
+    Never silently regenerate an existing freeze. Historical panels remain
+    replayable without retroactively pretending they were pinned.
+    """
+    folder=Path(folder)
+    if any((folder/k).exists() for k in (*PINNED_RENDER_FILES,'render-identity.json','oracle.raw','oracle.json','v2.json')):
+        raise ValueError('frozen renderer outputs already exist; use fresh folder')
+    for src,dst in [('clean','clean-reference'),('mixed','v2')]:
+        run('semantic-reference',folder/(src+'.pcm'),folder/(dst+'.raw'),PROFILE)
+    for src,dst in [('clean','clean'),('mixed','observed')]:
+        run('semantic-observe',folder/(src+'.pcm'),folder/(dst+'.ev'),PROFILE)
+    atomic(folder/'render-identity.json',render_identity(folder))
+    if oracle:run('semantic-render',folder/'clean.ev',folder/'observed.ev',folder/'oracle.raw',PROFILE)
+    if score:
+        for tag in (('oracle','v2') if oracle else ('v2',)):
+            atomic(folder/(tag+'.json'),assess(folder,folder/(tag+'.raw')))
+
 
 def directional_metrics(reference,output,control):
     """Paired diagnostic, not source separation: contrast is nonlinear.
@@ -91,6 +126,7 @@ def directional_metrics(reference,output,control):
 def assess(folder,raw):
     r=read(folder/'cases.json');cases=r['cases'];n=2*len(cases)
     if r['mixed']!=digest(folder/'mixed.pcm') or r['clean']!=digest(folder/'clean.pcm'):raise ValueError('fixture changed')
+    pinned=verify_render_identity(folder)
     expected=n*FRAMES*HOP*3*2*2
     if raw.stat().st_size!=expected:raise ValueError(f'invalid output size: {raw.stat().st_size} != {expected}')
     ref=envelope(folder/'clean-reference.raw',n*FRAMES).reshape(n,FRAMES,2)
@@ -119,7 +155,9 @@ def assess(folder,raw):
             summary[str(level)+'/'+band]=dict(total=expected_count,measurable=len(q),excluded=expected_count-len(q),retained=sum(x['kept'] for x in q),
                 mean_amplitude=float(np.mean([x['amp'] for x in q])) if q else None,
                 attenuation_db=float(10*math.log10(max(1e-18,sum(x['baseline_background_energy'] for x in q))/max(1e-18,sum(x['background_energy'] for x in q)))))
-    return dict(cases=digest(folder/'cases.json'),output=digest(raw),summary=summary,rows=results,production_qualified=False)
+    result=dict(cases=digest(folder/'cases.json'),output=digest(raw),summary=summary,rows=results,production_qualified=False)
+    if pinned:result['render_identity']=pinned
+    return result
 def semantic_baseline(folder,checkpoint,tag):
     """Reproduce the prior hard gate from mixture alone on each grip.
     This is a comparison, not a source-conditioned network."""

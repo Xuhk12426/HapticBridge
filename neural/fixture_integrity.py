@@ -28,3 +28,60 @@ def eligible_groups(groups, used=(), wide=None):
 
 def feasible_tiers(by, roles, used):
     return [wide for wide in (False,True) if all(eligible_groups(by[role],used.get(role,()),wide) for role in roles)]
+
+
+def panel_sources(meta):
+    """Identities across all roles, not merely the same role in two panels.
+    Native captures are grouped by game, in addition to capture digests.
+    Source hashes alone cannot prove uploader/book/game independence.
+    """
+    groups=set(); hashes=set()
+    for row in meta['cases']:
+        if row.get('game'):
+            if not row.get('capture'):
+                raise ValueError('native panel lacks capture identity')
+            groups.add('game:'+row['game']); hashes.add(row['capture'])
+        else:
+            for role in ('effect','speech','music'):
+                h=row.get(role); group=row.get(role+'_group')
+                if h:
+                    if not group:raise ValueError('panel lacks source family: '+role)
+                    hashes.add(h); groups.add(group)
+            if not row.get('effect'):
+                raise ValueError('panel lacks physical source identity')
+    if not groups or not hashes:raise ValueError('empty panel source identity')
+    return dict(groups=sorted(groups),hashes=sorted(hashes))
+
+
+def require_disjoint_sources(a,b):
+    for k in ('groups','hashes'):
+        overlap=set(a[k])&set(b[k])
+        if overlap:raise ValueError('source-family leakage: '+k+' '+str(sorted(overlap)[:3]))
+
+def cross_role_assignment(by,roles,used,wide,rng=None):
+    """One distinct family per role, excluding all earlier pair families.
+    Scarce-role-first backtracking avoids a physical selection consuming
+    the only available dialogue uploader. No IDs are inference features.
+    """
+    pools={role:eligible_groups(by[role],used,wide) for role in roles}
+    order=sorted(roles,key=lambda role:(len(pools[role]),role))
+    def visit(i,selected):
+        if i==len(order):return selected
+        role=order[i];keys=sorted(pools[role])
+        if rng is not None:keys=list(rng.permutation(keys))
+        for group in keys:
+            if group in selected.values():continue
+            found=visit(i+1,dict(selected,**{role:group}))
+            if found is not None:return found
+        return None
+    return visit(0,{})
+
+
+def zero_shift(x,offset):
+    """Finite clip translation. Do not circularly wrap tail audio into the
+    opposite boundary when centering an active short recording."""
+    a=np.asarray(x);out=np.zeros_like(a)
+    if offset>=len(a) or offset<=-len(a):return out
+    if offset>=0:out[offset:]=a[:len(a)-offset]
+    else:out[:offset]=a[-offset:]
+    return out

@@ -16,16 +16,16 @@ from torch.nn import functional as F
 from local_guard import digest, atomic, read
 from semantic_train import corpus
 from semantic_render import run,PROFILE
-from final_mixture_eval import assess
+from final_mixture_eval import assess,render_frozen_panel
 from teacher_learning_gate import summarize,compare
 from teacher_basic_fit import crop48,pcm,DEV_GROUPS
 from teacher_probe import load_model
-from fixture_integrity import snr_db,eligible_groups,feasible_tiers
+from fixture_integrity import snr_db,eligible_groups,feasible_tiers,cross_role_assignment,zero_shift
 
 RATE=48000;CLIP=38400;CONTEXT=115200;CENTER=(CONTEXT-CLIP)//2
 MVSEP_SHA='dbb4db154df7e45a5cb72d1659c48937e757f6d6b0eef8ca4199e6e38f8d8f37'
 
-def panel(root,out,count,split,seed,diverse=False,expanded=False,music_group=None,matched_bandwidth=False,nuisance_role="both",unique_families=False):
+def panel(root,out,count,split,seed,diverse=False,expanded=False,music_group=None,matched_bandwidth=False,nuisance_role="both",unique_families=False,family_policy="global",legacy_center=False):
     if nuisance_role not in ("both","dialogue","music"):raise ValueError("unknown nuisance role")
     out.mkdir(exist_ok=False,parents=True)
     rows=corpus(root) if nuisance_role=='both' else corpus(root,required_splits=('validation',) if split=='validation' else ('train',),required_roles=('physical',nuisance_role))
@@ -40,10 +40,13 @@ def panel(root,out,count,split,seed,diverse=False,expanded=False,music_group=Non
     # established data against game assets rather than letting uploader-count
     # overwhelm the latter. Independently randomize each role; the old modulo
     # sampling correlated effect and music group in the 4-by-4 training panel.
-    wanted=None;used=collections.defaultdict(set)
+    wanted=None;used=collections.defaultdict(set);global_used=set();assigned={}
     roles=tuple(r for r in ('physical','dialogue','music') if r=='physical' or nuisance_role=='both' or r==nuisance_role)
     def choose(role,i):
         if unique_families:
+            if family_policy=='global':
+                group=assigned[role];pool=eligible_groups(by[role],(),wanted)
+                return pool[group][int(rng.integers(len(pool[group])))]
             pool=eligible_groups(by[role],used[role],wanted)
             if not pool:raise ValueError('insufficient unused source families for: '+role)
             gg=sorted(pool);group=gg[int(rng.integers(len(gg)))];used[role].add(group)
@@ -66,7 +69,8 @@ def panel(root,out,count,split,seed,diverse=False,expanded=False,music_group=Non
         # If a short original recording was padded, center its active event
         # instead of selecting silent context. No artificial dialogue/music.
         if np.sqrt(np.mean(z[CENTER:CENTER+CLIP]**2))<1e-5:
-            k=int(np.argmax(np.abs(z)));z=np.roll(z,CENTER+CLIP//2-k)
+            k=int(np.argmax(np.abs(z)));offset=CENTER+CLIP//2-k
+            z=np.roll(z,offset) if legacy_center else zero_shift(z,offset)
         return z
     def norm(v,target,center=True):
         a=v[CENTER:CENTER+CLIP] if center else v
@@ -74,7 +78,14 @@ def panel(root,out,count,split,seed,diverse=False,expanded=False,music_group=Non
         if den<1e-7:raise ValueError('silent source')
         return v*(target/den)
     for i in range(count):
-        if unique_families and matched_bandwidth:
+        if unique_families and family_policy=='global':
+            tiers=[wide for wide in ((False,True) if matched_bandwidth else (None,))
+                   if cross_role_assignment(by,roles,global_used,wide) is not None]
+            if not tiers:raise ValueError('insufficient globally unused matched source families')
+            wanted=tiers[int(rng.integers(len(tiers)))]
+            assigned=cross_role_assignment(by,roles,global_used,wanted,rng)
+            global_used.update(assigned.values())
+        elif unique_families and matched_bandwidth:
             tiers=feasible_tiers(by,roles,used)
             if not tiers:raise ValueError('insufficient unused matched-bandwidth families')
             wanted=tiers[int(rng.integers(len(tiers)))]
@@ -120,12 +131,11 @@ def panel(root,out,count,split,seed,diverse=False,expanded=False,music_group=Non
     if music_group:identity['music_group']=music_group
     if matched_bandwidth:identity['matched_bandwidth']=True
     if unique_families:identity['unique_families']=True
+    if unique_families and family_policy=='global':identity['family_policy']='global'
+    if not legacy_center:identity['center_policy']='finite-zero-shift'
     if nuisance_role!='both':identity['nuisance_role']=nuisance_role
     atomic(out/'cases.json',identity)
-    for src,dst in [('clean','clean-reference'),('mixed','v2')]:run('semantic-reference',out/(src+'.pcm'),out/(dst+'.raw'),PROFILE)
-    for src,dst in [('clean','clean'),('mixed','observed')]:run('semantic-observe',out/(src+'.pcm'),out/(dst+'.ev'),PROFILE)
-    run('semantic-render',out/'clean.ev',out/'observed.ev',out/'oracle.raw',PROFILE)
-    for tag in ('oracle','v2'):atomic(out/(tag+'.json'),assess(out,out/(tag+'.raw')))
+    render_frozen_panel(out)
     print('fixed',split,count,'oracle',summarize(read(out/'oracle.json')),'V2',summarize(read(out/'v2.json')),flush=True)
 
 def load_dbs(weights):
@@ -270,11 +280,21 @@ def candidates(x,stems):
     positive=stems[:,0];negative=x-stems[:,1]-stems[:,2]
     return dict(positive=positive,negative=negative,hybrid=np.concatenate([hybrid(x[i:i+16],stems[i:i+16]) for i in range(0,len(x),16)]))
 
+def candidate_pcm_diagnostics(y):
+    a=np.asarray(y)
+    if a.ndim!=3 or a.shape[1:]!=(CLIP,2) or not np.isfinite(a).all():
+        raise ValueError('invalid candidate waveform')
+    counts=int(np.count_nonzero((a<-1)|(a>32767/32768)))
+    return dict(samples=int(a.size),clipped_samples=counts,peak=float(np.abs(a).max()))
+
+
 def score_wave(root,out,name,y):
+    diagnostics=candidate_pcm_diagnostics(y)
+    if len(y)!=2*len(read(root/'cases.json')['cases']):raise ValueError('candidate clip count changed')
     path=out/(name+'.pcm');ev=out/(name+'.ev');raw=out/(name+'.raw')
     pcm(y).tofile(path);run('semantic-observe',path,ev,PROFILE)
     run('semantic-render',ev,root/'observed.ev',raw,PROFILE)
-    result=assess(root,raw);atomic(out/(name+'.json'),result)
+    result=assess(root,raw);result['candidate_pcm']=diagnostics;atomic(out/(name+'.json'),result)
     return summarize(result)
 
 def score(root,out):
@@ -297,10 +317,10 @@ def score(root,out):
       v2=summarize(read(root/'v2.json')),max_mixture_consistency_error=float(np.max(np.abs(x-stems.sum(1)))),candidates=stats))
 if __name__=='__main__':
     p=argparse.ArgumentParser();sp=p.add_subparsers(dest='cmd',required=True)
-    q=sp.add_parser('panel');q.add_argument('corpus',type=Path);q.add_argument('out',type=Path);q.add_argument('--count',type=int,default=24);q.add_argument('--split',choices=('train','dev','validation'),required=True);q.add_argument('--seed',type=int,required=True);q.add_argument('--diverse',action='store_true');q.add_argument('--expanded',action='store_true');q.add_argument('--music-group');q.add_argument('--matched-bandwidth',action='store_true');q.add_argument('--unique-families',action='store_true');q.add_argument('--nuisance-role',choices=('both','dialogue','music'),default='both')
+    q=sp.add_parser('panel');q.add_argument('corpus',type=Path);q.add_argument('out',type=Path);q.add_argument('--count',type=int,default=24);q.add_argument('--split',choices=('train','dev','validation'),required=True);q.add_argument('--seed',type=int,required=True);q.add_argument('--diverse',action='store_true');q.add_argument('--expanded',action='store_true');q.add_argument('--music-group');q.add_argument('--matched-bandwidth',action='store_true');q.add_argument('--unique-families',action='store_true');q.add_argument('--family-policy',choices=('global','legacy-per-role'),default='global');q.add_argument('--legacy-center',action='store_true');q.add_argument('--nuisance-role',choices=('both','dialogue','music'),default='both')
     q=sp.add_parser('infer');q.add_argument('panel',type=Path);q.add_argument('out',type=Path);q.add_argument('weights',type=Path);q.add_argument('--kind',choices=('dbs','mvsep','audiosep'),required=True);q.add_argument('--seconds',type=float,default=.8);q.add_argument('--threads',type=int,default=4);q.add_argument('--isolated',action='store_true');q.add_argument('--batch',type=int,default=1);q.add_argument('--native-stereo',action='store_true')
     q=sp.add_parser('score');q.add_argument('panel',type=Path);q.add_argument('out',type=Path)
     a=p.parse_args()
-    if a.cmd=='panel':panel(a.corpus.resolve(),a.out.resolve(),a.count,a.split,a.seed,a.diverse,a.expanded,a.music_group,a.matched_bandwidth,a.nuisance_role,a.unique_families)
+    if a.cmd=='panel':panel(a.corpus.resolve(),a.out.resolve(),a.count,a.split,a.seed,a.diverse,a.expanded,a.music_group,a.matched_bandwidth,a.nuisance_role,a.unique_families,a.family_policy,a.legacy_center)
     elif a.cmd=='infer':infer(a.panel.resolve(),a.out.resolve(),a.kind,a.weights.resolve(),a.seconds,a.threads,a.isolated,a.batch,a.native_stereo)
     else:score(a.panel.resolve(),a.out.resolve())

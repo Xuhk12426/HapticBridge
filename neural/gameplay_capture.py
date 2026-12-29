@@ -14,7 +14,7 @@ from local_guard import atomic,digest,read
 from semantic_train import corpus
 from semantic_render import run,PROFILE
 from teacher_source_conditioned import CLIP,CONTEXT,CENTER,RATE,pcm
-from final_mixture_eval import assess
+from final_mixture_eval import assess,render_frozen_panel
 from teacher_learning_gate import summarize
 
 HOOK=r"""
@@ -281,10 +281,7 @@ def panel(capture_dir,out,count):
     x=np.stack(ctx);x.tofile(out/'context.pcm');x[:,CENTER:CENTER+CLIP].copy().tofile(out/'mixed.pcm')
     np.stack(clean).tofile(out/'clean.pcm');np.stack(isolated).tofile(out/'isolated-context.pcm');np.stack(stems).tofile(out/'true-stems.pcm')
     atomic(out/'cases.json',dict(split=info['split'],game=info['game'],capture=info['sha256'],context=digest(out/'context.pcm'),mixed=digest(out/'mixed.pcm'),clean=digest(out/'clean.pcm'),cases=cases))
-    for src,dst in [('clean','clean-reference'),('mixed','v2')]:run('semantic-reference',out/(src+'.pcm'),out/(dst+'.raw'),PROFILE)
-    for src,dst in [('clean','clean'),('mixed','observed')]:run('semantic-observe',out/(src+'.pcm'),out/(dst+'.ev'),PROFILE)
-    run('semantic-render',out/'clean.ev',out/'observed.ev',out/'oracle.raw',PROFILE)
-    for tag in ('oracle','v2'):atomic(out/(tag+'.json'),assess(out,out/(tag+'.raw')))
+    render_frozen_panel(out)
     print('gameplay',info['game'],len(cases),'oracle',summarize(read(out/'oracle.json')),'V2',summarize(read(out/'v2.json')),flush=True)
 if __name__=='__main__':
     p=argparse.ArgumentParser();sp=p.add_subparsers(dest='action',required=True)

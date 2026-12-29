@@ -9,7 +9,7 @@ import soundfile as sf
 from teacher_source_conditioned import CONTEXT, CLIP, CENTER, RATE, infer, candidates, pcm
 from teacher_source_adapter import field, bounded, render
 from semantic_render import run, PROFILE
-from final_mixture_eval import assess
+from final_mixture_eval import assess,render_frozen_panel
 from local_guard import atomic, digest, read
 from teacher_learning_gate import summarize
 
@@ -50,10 +50,7 @@ def freeze(captures, out, count):
                 cases.append(dict(side=side,level=.1 if db<0 else .5,band='varied',game=info['game'],capture=info['sha256'],offset=int(offset),role=role,snr_db=db,physical_rms=float(r[0]*scale)))
     x=np.stack(ctx);x.tofile(out/'context.pcm');x[:,CENTER:CENTER+CLIP].copy().tofile(out/'mixed.pcm');np.stack(clean).tofile(out/'clean.pcm')
     atomic(out/'cases.json',dict(diagnostic=True,context=digest(out/'context.pcm'),mixed=digest(out/'mixed.pcm'),clean=digest(out/'clean.pcm'),cases=cases))
-    for src,dst in [('clean','clean-reference'),('mixed','v2')]:run('semantic-reference',out/(src+'.pcm'),out/(dst+'.raw'),PROFILE)
-    for src,dst in [('clean','clean'),('mixed','observed')]:run('semantic-observe',out/(src+'.pcm'),out/(dst+'.ev'),PROFILE)
-    run('semantic-render',out/'clean.ev',out/'observed.ev',out/'oracle.raw',PROFILE)
-    for tag in ('oracle','v2'):atomic(out/(tag+'.json'),assess(out,out/(tag+'.raw')))
+    render_frozen_panel(out)
     print('frozen',len(cases),'paired diagnostic cases',flush=True)
 
 
@@ -176,16 +173,24 @@ def strengthen_dialogue(train,cache,out,new_cache):
             cases.append(dict(c,difficulty=1,role='dialogue',snr_db=db,speech=donor['speech'],speech_group=donor['speech_group'],music=None,music_group=None,original_bandwidth_hz=[c['original_bandwidth_hz'][0],donor['original_bandwidth_hz'][1],None],remixed=True))
     x=np.stack(contexts);x.tofile(out/'context.pcm');x[:,CENTER:CENTER+CLIP].copy().tofile(out/'mixed.pcm');np.stack(clean).tofile(out/'clean.pcm')
     atomic(out/'cases.json',dict(split='train',training_origin=digest(train/'cases.json'),context=digest(out/'context.pcm'),mixed=digest(out/'mixed.pcm'),clean=digest(out/'clean.pcm'),cases=cases,seed=12029))
-    for src,dst in [('clean','clean-reference'),('mixed','v2')]:run('semantic-reference',out/(src+'.pcm'),out/(dst+'.raw'),PROFILE)
-    for src,dst in [('clean','clean'),('mixed','observed')]:run('semantic-observe',out/(src+'.pcm'),out/(dst+'.ev'),PROFILE)
-    run('semantic-render',out/'clean.ev',out/'observed.ev',out/'oracle.raw',PROFILE)
-    for tag in ('oracle','v2'):atomic(out/(tag+'.json'),assess(out,out/(tag+'.raw')))
+    render_frozen_panel(out)
     z,_=load(train,cache);info=read(cache/'complete.json');a=np.lib.format.open_memmap(new_cache/'latent.partial.npy',mode='w+',dtype='float16',shape=(len(x),FR,18,FEATS));hashes=[]
     for k,j in enumerate(reused):
         if not np.array_equal(x[k],old[j]):raise ValueError('reused input changed')
         a[k]=z[j];hashes.append(hashlib.sha256(a[k].tobytes()).hexdigest())
     a.flush();del a
-    atomic(new_cache/'progress.json',dict(identity=dict(panel=digest(out/'cases.json'),weights=info['identity']['weights'],features=FEATS),hashes=hashes))
+    identity=dict(info['identity'],panel=digest(out/'cases.json'))
+    if identity.get('geometry')=='aligned-v1':
+        identity.update(context=digest(out/'context.pcm'),observer=digest(out/'observed.ev'))
+    progress=dict(identity=identity,hashes=hashes)
+    if identity.get('scale_schema')=='mixture-branch-std-v1':
+        from latent_cache_io import row_hash
+        scales=np.load(cache/'scales.npy',allow_pickle=False)
+        a=np.lib.format.open_memmap(new_cache/'scales.partial.npy',mode='w+',dtype='float32',shape=(len(x),2))
+        a[:len(reused)]=scales[reused];a.flush()
+        progress['scale_hashes']=[row_hash(a[k]) for k in range(len(reused))]
+        del a
+    atomic(new_cache/'progress.json',progress)
     print('strengthened dialogue training',len(cases),'pairs; reused',len(hashes),'exact latent rows',flush=True)
 
 

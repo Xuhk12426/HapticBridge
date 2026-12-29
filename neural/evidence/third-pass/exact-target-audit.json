@@ -1,0 +1,26 @@
+{
+  "hb-second-fresh-panel": {
+    "max_abs": 7.450580596923828e-09,
+    "relative_norm": 2.509334784406292e-08,
+    "changed_cells": 0,
+    "total_cells": 92160,
+    "old_norm": 0.42807477712631226,
+    "exact_norm": 0.42807477712631226
+  },
+  "hb-progressive-panel": {
+    "max_abs": 9.988434612751007e-08,
+    "relative_norm": 7.281209377651976e-07,
+    "changed_cells": 0,
+    "total_cells": 645120,
+    "old_norm": 1.4418686628341675,
+    "exact_norm": 1.441868543624878
+  },
+  "hb-unseen-dialogue-v1": {
+    "max_abs": 3.725290298461914e-09,
+    "relative_norm": 1.1090365958921211e-08,
+    "changed_cells": 0,
+    "total_cells": 552960,
+    "old_norm": 0.9861578345298767,
+    "exact_norm": 0.9861578345298767
+  }
+}

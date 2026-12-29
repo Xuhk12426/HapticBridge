@@ -18,7 +18,7 @@ def summarize(r):
         return dict(n=len(rows),strict=sum(x['kept'] for x in rows),relaxed=sum(relaxed(x) for x in rows),coarse_event=sum(coarse(x) for x in rows),
             attenuation_db=float(10*np.log10(max(1e-18,sum(x['baseline_background_energy'] for x in rows))/max(1e-18,sum(x['background_energy'] for x in rows)))),
             median_amp=float(np.median([x['amp'] for x in rows])),
-            direction_accuracy=(sum(x['direction_correct'] for x in rows)/max(1,sum(x['direction_frames'] for x in rows))) if all('direction_frames' in x for x in rows) else None)
+            direction_accuracy=(sum(x['direction_correct'] for x in rows)/sum(x['direction_frames'] for x in rows)) if all('direction_frames' in x for x in rows) and sum(x['direction_frames'] for x in rows)>0 else None)
     a=r['rows']
     return {k:stats(v) for k,v in [('all',a),('normal',[x for x in a if x['level']==.5]),('quiet',[x for x in a if x['level']==.1])]}
 
@@ -27,6 +27,7 @@ METRICS={'amp','cosine','lag_ms','off_ratio','kept','background_energy','baselin
 
 def validate_pair(old,new):
     if old['cases']!=new['cases']:raise ValueError('incomparable case identity')
+    if old.get('render_identity')!=new.get('render_identity'):raise ValueError('incomparable frozen renderer identity')
     if len(old['rows'])!=len(new['rows']):raise ValueError('measurability changed')
     for a,b in zip(old['rows'],new['rows']):
         if {k:v for k,v in a.items() if k not in METRICS|DIRECTION}!={k:v for k,v in b.items() if k not in METRICS|DIRECTION}:
@@ -55,20 +56,33 @@ def validate_pair(old,new):
         if a['baseline_background_energy']!=b['baseline_background_energy']:
             raise ValueError('baseline nuisance energy changed')
 
+def credible_summary(a,b):
+    """Single exploratory gate used by both checkpoint selection and replay.
+    Missing counts cannot qualify. Production qualification remains separate.
+    """
+    old=a['all'];new=b['all'];q=b['quiet'];oq=a['quiet'];n=new.get('n',0)
+    direction_old=old.get('direction_accuracy');direction_new=new.get('direction_accuracy')
+    return bool(n>0 and new.get('relaxed',0)>=old.get('relaxed',0)+max(2,.15*n)
+        and new.get('strict',0)>old.get('strict',0) and q.get('strict',0)>oq.get('strict',0)
+        and q.get('n',0)>0 and q.get('relaxed',0)>=max(2,.3*q['n'])
+        and new.get('attenuation_db') is not None and new['attenuation_db']>=6
+        and (direction_new is None or direction_old is None or direction_new>=direction_old))
+
+
 def compare(old,new):
     validate_pair(old,new)
     a,b=map(summarize,(old,new))
     if any(a[k]['n']!=b[k]['n'] for k in a):raise ValueError('measurability changed')
-    all_old=a['all'];all_new=b['all'];quiet=b['quiet'];n=all_new['n']
-    # An illustrative early gate, not production qualification. Needs
-    # relative improvement and substantial quiet event retention.
-    credible=(n>0 and all_new['relaxed']>=all_old['relaxed']+max(2,.15*n)
-              and all_new['strict']>all_old['strict']
-              and quiet['strict']>a['quiet']['strict']
-              and quiet['n']>0 and quiet['relaxed']>=max(2,.3*quiet['n'])
-              and all_new['attenuation_db']>=6
-              and (all_new['direction_accuracy'] is None or all_old['direction_accuracy'] is None or all_new['direction_accuracy']>=all_old['direction_accuracy']))
-    return dict(v2=a,candidate=b,credible_learnability=bool(credible),production_qualified=False)
+    clip=new.get('candidate_pcm')
+    clean_pcm=True
+    if clip is not None:
+        if (not isinstance(clip.get('samples'),int) or isinstance(clip['samples'],bool) or clip['samples']<=0
+            or not isinstance(clip.get('clipped_samples'),int) or isinstance(clip['clipped_samples'],bool)
+            or not 0<=clip['clipped_samples']<=clip['samples']
+            or not isinstance(clip.get('peak'),(float,int)) or not math.isfinite(clip['peak']) or clip['peak']<0):
+            raise ValueError('invalid candidate PCM diagnostics')
+        clean_pcm=clip['clipped_samples']==0
+    return dict(v2=a,candidate=b,credible_learnability=bool(clean_pcm and credible_summary(a,b)),production_qualified=False)
 if __name__=='__main__':
     p=argparse.ArgumentParser();p.add_argument('baseline',type=Path);p.add_argument('candidate',type=Path);p.add_argument('--report',type=Path);a=p.parse_args()
     r=compare(read(a.baseline),read(a.candidate));print(json.dumps(r,indent=2));a.report and atomic(a.report,r)

@@ -16,6 +16,22 @@ META={'fsd-metadata.zip':('FSD50K.metadata.zip','9a738e032546f9a2c6e3d04566928d0
 PHYSICAL=set('Vehicle Motor_vehicle_(road) Engine Car Explosion Mechanisms Door Glass Shatter Rail_transport Train Subway_and_metro_and_underground Water Liquid Rain Thunderstorm Thunder Fireworks Gunshot_and_gunfire Fire Walk_and_footsteps Splash_and_splatter Slam Thump_and_thud Wood Knock Run Ocean Wind Crushing Power_tool Drill Accelerating_and_revving_and_vroom Hammer Engine_starting Aircraft Car_passing_by Motorcycle Idling Race_car_and_auto_racing Domestic_sounds_and_home_sounds Tools Drawer_open_or_close Cupboard_open_or_close Sliding_door Boom Crack Sawing Whoosh_and_swoosh_and_swish Rattle Hiss Crackle Tap Squeak Tearing Scraping'.split())
 SPEECH=set('Speech Human_voice Female_speech_and_woman_speaking Male_speech_and_man_speaking Whispering Conversation Chatter Child_speech_and_kid_speaking'.split())
 FOCUS=['Walk_and_footsteps','Thump_and_thud','Explosion','Engine','Race_car_and_auto_racing','Accelerating_and_revving_and_vroom','Gunshot_and_gunfire','Door','Shatter','Thunder','Water','Hammer','Crushing','Slam','Wood','Whoosh_and_swoosh_and_swish','Power_tool','Train','Fire','Vehicle','Mechanisms','Speech','Conversation','Whispering']
+SPEECH_SPECIFIC=('Whispering','Conversation','Chatter','Child_speech_and_kid_speaking',
+                 'Female_speech_and_woman_speaking','Male_speech_and_man_speaking','Speech')
+PHYSICAL_SPECIFIC=('Race_car_and_auto_racing','Accelerating_and_revving_and_vroom','Car_passing_by',
+                   'Engine_starting','Idling','Motorcycle','Glass','Shatter','Walk_and_footsteps',
+                   'Drawer_open_or_close','Cupboard_open_or_close','Sliding_door','Power_tool','Drill',
+                   'Train','Aircraft','Rail_transport','Slam','Thump_and_thud','Hammer','Knock',
+                   'Splash_and_splatter','Thunderstorm','Thunder','Rain','Crushing','Scraping',
+                   'Sawing','Whoosh_and_swoosh_and_swish','Squeak','Rattle','Hiss','Crackle','Tap',
+                   'Explosion','Fireworks','Gunshot_and_gunfire','Fire','Engine','Door','Water',
+                   'Vehicle','Mechanisms')
+def source_category(tags,role,policy='legacy'):
+    if policy=='legacy':order=FOCUS
+    elif policy=='specific-v1':order=SPEECH_SPECIFIC if role=='dialogue' else PHYSICAL_SPECIFIC
+    else:raise ValueError('unknown source category policy')
+    return next((x for x in order if x in tags),None)
+
 MUSIC_RE=re.compile(r'\b(music|musical|melody|song|guitar|piano|singing|soundtrack|remix|beat|instrument|rap)\b',re.I)
 
 def get(url,cap,attempts=3):
@@ -34,7 +50,7 @@ def metadata(root):
         if not p.exists():put(p,get('https://zenodo.org/records/4060432/files/'+remote+'?download=1',cap))
         if digest(p)!=sha:raise ValueError('upstream metadata identity changed')
 
-def candidates(root,count,role_filter=None,exclude_ids=(),partition="dev",exclude_groups=()):
+def candidates(root,count,role_filter=None,exclude_ids=(),partition="dev",exclude_groups=(),existing_group_counts=None,category_policy="legacy"):
     if partition not in ("dev","eval"):raise ValueError("unsupported FSD50K partition")
     metadata(root)
     info=json.loads(zipfile.ZipFile(root/'fsd-metadata.zip').read(f'FSD50K.metadata/{partition}_clips_info_FSD50K.json'))
@@ -48,7 +64,7 @@ def candidates(root,count,role_filter=None,exclude_ids=(),partition="dev",exclud
         tags=set(r['labels'].split(','))
         role='physical' if tags<=PHYSICAL else 'dialogue' if tags<=SPEECH else None
         if not role or (role_filter and role!=role_filter) or not tags or MUSIC_RE.search(' '.join([m['title'],*m['tags']])):continue
-        cat=next((x for x in FOCUS if x in tags),None)
+        cat=source_category(tags,role,category_policy)
         if not cat:continue
         ident=r['fname']
         if 'fsd-'+ident in exclude_ids or 'FSD50K:'+m['uploader'] in exclude_groups:continue
@@ -56,7 +72,7 @@ def candidates(root,count,role_filter=None,exclude_ids=(),partition="dev",exclud
         bucket[cat].append(dict(id='fsd-'+ident,url=url,license=license,role=role,group='FSD50K:'+m['uploader'],credit=f"{m['uploader']} / Freesound {ident}; https://freesound.org/people/{urllib.parse.quote(m['uploader'])}/sounds/{ident}/ ; official FSD50K metadata {lic}",category=cat,labels=sorted(tags),revision=FSD_REV,suffix='.wav',split='train' if partition=='dev' else 'validation'))
     # Deterministic round robin across categories, cap per source uploader.
     for rows in bucket.values():rows.sort(key=lambda r:hashlib.sha256(r['id'].encode()).hexdigest())
-    result=[];seen=collections.Counter()
+    result=[];seen=collections.Counter(existing_group_counts or {})
     while bucket and len(result)<count:
         for k in sorted(list(bucket)):
             rows=bucket[k]
@@ -125,10 +141,17 @@ def fetch(root,r):
     origin=r['url'].split('?')[0]
     return asset(p,'FSD50K' if r['id'].startswith('fsd-') else 'MUSAN' if r['id'].startswith('musan-') else 'MLS',origin,r['revision'],r['license'],r['role'],r['group'],r.get('split','train'),credit=r['credit'],category=r['category'],dataset_id=r['id'],official_labels=r.get('labels',[]))
 
-def main(base,root,count,per_lang,include_musan=False,role_filter=None):
+def main(base,root,count,per_lang,include_musan=False,role_filter=None,category_policy='specific-v1'):
     root.mkdir(exist_ok=True,parents=True);g=Guard(root)
     old=[json.loads(l) for l in (base/'manifest.jsonl').open()]
-    plan=candidates(root,count,role_filter,{r.get('dataset_id') for r in old} if role_filter else ())
+    # Absolute uploader cap applies across repeated expansions, not only
+    # within a single invocation. Distinct ID count avoids snapshot inflation.
+    existing=collections.defaultdict(set)
+    for r in old:
+        if r.get('eligible') is True and not r.get('reasons') and isinstance(r.get('dataset_id'),str) and r['dataset_id'].startswith('fsd-'):
+            existing[r['group']].add(r['dataset_id'])
+    plan=candidates(root,count,role_filter,{r.get('dataset_id') for r in old},
+                    existing_group_counts={k:len(v) for k,v in existing.items()},category_policy=category_policy)
     if per_lang:plan+=mls(root,per_lang)
     if include_musan:plan+=musan(root)
     # FSD waveform cap is per asset. No large archives retained.
@@ -182,6 +205,6 @@ def reserve_eval(root,prior,count):
     print('reserved',len(valid),'failed',len(failed),flush=True)
 
 if __name__=='__main__':
-    p=argparse.ArgumentParser();p.add_argument('base',type=Path);p.add_argument('root',type=Path);p.add_argument('--fsd',type=int,default=512);p.add_argument('--mls-per-language',type=int,default=24);p.add_argument('--musan',action='store_true');p.add_argument('--role',choices=('physical','dialogue'));p.add_argument('--reserved-eval',action='store_true');a=p.parse_args()
+    p=argparse.ArgumentParser();p.add_argument('base',type=Path);p.add_argument('root',type=Path);p.add_argument('--fsd',type=int,default=512);p.add_argument('--mls-per-language',type=int,default=24);p.add_argument('--musan',action='store_true');p.add_argument('--role',choices=('physical','dialogue'));p.add_argument('--reserved-eval',action='store_true');p.add_argument('--category-policy',choices=('legacy','specific-v1'),default='specific-v1');a=p.parse_args()
     if a.reserved_eval:reserve_eval(a.root.resolve(),a.base.resolve()/'manifest.jsonl',a.fsd)
-    else:main(a.base.resolve(),a.root.resolve(),a.fsd,a.mls_per_language,a.musan,a.role)
+    else:main(a.base.resolve(),a.root.resolve(),a.fsd,a.mls_per_language,a.musan,a.role,a.category_policy)

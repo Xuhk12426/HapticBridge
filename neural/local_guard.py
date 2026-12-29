@@ -49,6 +49,15 @@ def atomic(path: Path, value):
             time.sleep(.05)
 
 
+def atomic_torch(path: Path, value):
+    """Commit a torch checkpoint atomically after content flush."""
+    import torch
+    tmp=path.with_name(f".{path.name}.{os.getpid()}.partial")
+    with tmp.open('wb') as f:
+        torch.save(value,f);f.flush();os.fsync(f.fileno())
+    os.replace(tmp,path)
+
+
 def digest(path):
     with Path(path).open("rb") as f:
         return hashlib.file_digest(f, "sha256").hexdigest()
