@@ -20,6 +20,12 @@ def main(root):
         if r.get('label') not in ('effect','environment') or r.get('split')!='train' or not r.get('eligible') or r.get('reasons'):continue
         if digest(Path(r['path']))!=r['sha256']:raise ValueError('effect bytes changed')
         original.append(r)
+    corpus=Path(__file__).parent/'evidence/foundation/corpus.json'
+    if corpus.exists():
+        wanted=[r['sha256'] for r in read(corpus) if r['label'] in ('effect','environment')]
+        available={r['sha256']:r for r in original}
+        if not set(wanted)<=available.keys():raise ValueError('missing pinned effects')
+        original=[available[k] for k in wanted]
     if len(original)<20:raise ValueError('too few screened effects')
     if len({r['group'] for r in original})<2:raise ValueError('need multiple packs')
     pinned=read(Path(__file__).parent/'evidence/attainable/sources.json')
@@ -47,6 +53,10 @@ def main(root):
     # speech as a separate role; downstream exact partition checks are mandatory.
     voices=list(audit(speech(),g))
     manifest=[*original,*voices]
+    if corpus.exists():
+        pinned_rows=read(corpus)
+        if [{k:r[k] for k in pinned_rows[0]} for r in manifest]!=pinned_rows:
+            raise ValueError('bounded corpus differs from recorded experiment')
     names={r['sha256'] for r in manifest if r['split']=='validation'}
     if not {r['sha256'] for r in pinned if r['source']=='LibriSpeech'}<=names:
         raise ValueError('missing frozen validation voices')

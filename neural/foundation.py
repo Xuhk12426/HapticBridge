@@ -159,7 +159,7 @@ def make_train(root,n):
         side=float(rng.choice([-1,0,1]))
         a=np.zeros((24000,2));b=a.copy()
         if i%5!=0:
-            a=stem(rng.choice([k for k in roles if k!='dialogue']),rate,side,rng.uniform(.04,.35))
+            a=stem('environment' if 'environment' in roles and rng.random()<.2 else 'effect',rate,side,rng.uniform(.04,.35))
         if i%5!=1:
             b=stem('dialogue',rate,side if i%3 else -side,rng.uniform(.15,.65))
         peak=max(1,abs(a+b).max()/.95)
@@ -176,50 +176,157 @@ def encode(a):
     out[...,-2]/=32
     return out.astype('float32')
 
+def acoustic_context(path):
+    """20 ms causal spectral texture (ending exactly at each 5 ms boundary).
+    Preserve information that the renderer's band energy summaries discard.
+    Each clip begins with zero past, never future samples."""
+    pcm16=np.fromfile(path,'<i2').reshape(-1,HOPS*240,2).astype(np.float32)/32768
+    a=np.pad(pcm16,((0,0),(720,0),(0,0)))
+    w=np.lib.stride_tricks.sliding_window_view(a,960,axis=1)[:,::240]
+    # [clip, hop, grip, sample]; normalize energy, with fixed filter bins.
+    spec=abs(np.fft.rfft(w*np.hanning(960),axis=-1))**2
+    centers=np.fft.rfftfreq(960,1/48000)
+    edges=np.geomspace(50,24001,33);edges[0]=0
+    result=[]
+    for lo,hi in zip(edges[:-1],edges[1:]):
+        selected=(centers>=lo)&(centers<hi)
+        level=np.sqrt(spec[...,selected].sum(-1))/480
+        result.append(np.log1p(100*level)/np.log(301))
+    return np.stack(result,-1).reshape(-1,HOPS,64).astype('float32')
+
+def direct_model():
+    import torch
+    from torch import nn
+    class Direct(nn.Module):
+        def __init__(self):
+            super().__init__();self.gru=nn.GRU(FIELDS+64,64,batch_first=True);self.head=nn.Linear(64,FIELDS+2)
+        def forward(self,z):
+            raw=self.head(self.gru(z)[0]);y=raw[...,:FIELDS];activity=raw[...,FIELDS:]
+            v=y[...,:126].reshape(*y.shape[:-1],18,7)
+            m=z[...,:126].reshape(*z.shape[:-1],18,7)
+            # Residual absolute evidence initialized from the observation,
+            # rather than a nearly silent constant. Independent flux,
+            # covariance and level corrections remain direct predictions.
+            # No band mask is applied to the mixture-derived class.
+            o=torch.stack([(torch.logit(m[...,k].clamp(1e-5,1-1e-5))+v[...,k]).sigmoid()
+                           if k in (0,1,2,3,6) else (m[...,k]+v[...,k]).clamp(-1,1)
+                           for k in range(7)],-1)
+            # Per-grip physical activity is a separately supervised decision.
+            # It conditions direct evidence without modifying listening audio.
+            # A soft probability avoids discontinuous hard gating.
+            g=activity.sigmoid().unsqueeze(-2)
+            o=torch.stack((o[...,0]*g[...,0],o[...,1]*g[...,1],
+                           o[...,2]*g[...,0],o[...,3]*g[...,1],
+                           o[...,4],o[...,5],o[...,6]*g.max(-1).values),-1)
+            return torch.cat((o.flatten(-2),(z[...,126:127]+y[...,-2:-1]).clamp(-1,1),
+                              (z[...,127:128]+y[...,-1:]).clamp(0,1)),-1),activity
+    return Direct()
+
 def learn(root,x,t,env,case,redistribute=False,steps=160):
     import torch
     from torch import nn
     torch.set_num_threads(1);torch.manual_seed(761)
     a,b,groups=make_train(root,192)
-    ax,by=map(lambda q:torch.from_numpy(encode(q)),(a,b))
-    class Direct(nn.Module):
-        def __init__(self):
-            super().__init__();self.gru=nn.GRU(FIELDS,80,batch_first=True);self.head=nn.Linear(80,FIELDS)
-        def forward(self,z):
-            y=self.head(self.gru(z)[0]);v=y[...,:126].reshape(*y.shape[:-1],18,7)
-            # Absolute physical evidence, not attenuation multipliers.
-            o=torch.stack([v[...,k].sigmoid() if k in (0,1,2,3,6) else v[...,k].tanh() for k in range(7)],-1)
-            return torch.cat((o.flatten(-2),y[...,-2:-1].tanh(),y[...,-1:].sigmoid()),-1)
-    net=Direct()
-    with torch.no_grad():net.head.bias[:126].reshape(18,7)[:,[0,1,2,3,6]]=-4
+    ax=torch.from_numpy(np.concatenate((encode(a),acoustic_context(root/'foundation/mix.pcm')),-1))
+    by=torch.from_numpy(encode(b))
+    net=direct_model()
+    with torch.no_grad():
+        net.head.weight.zero_();net.head.bias.zero_()
+        net.head.bias[FIELDS:]=2.
     opt=torch.optim.AdamW(net.parameters(),lr=.002)
     rng=np.random.default_rng(234)
-    losses=[]
+    # Training cue labels derived from clean physical source evidence and
+    # clean production output, not from speech bandwidth or dialogue loudness.
+    f=root/'foundation'
+    train_env=render(f/'clean.ev','-',f/'clean-physical.raw')
+    rawclean=b[...,:126].reshape(len(b),HOPS,18,7)
+    activity=torch.from_numpy(((rawclean[...,:2].max(2)>.002)|(train_env>1)).astype('float32'))
+    losses=[];active_losses=[];activity_losses=[]
     for i in range(steps):
-        ix=rng.integers(len(ax),size=8)
-        y=net(ax[ix]);target=by[ix]
+        # Warm up isolated roles without extra optimizer budget; keep them
+        # in the later mixed stage to prevent forgetting.
+        if i<50:
+            pool=np.array([j for j in range(len(ax)) if j%5 in (0,1)])
+            ix=rng.choice(pool,size=8)
+        else:ix=rng.integers(len(ax),size=8)
+        y,logit=net(ax[ix]);target=by[ix]
         v=y[...,:126].reshape(8,HOPS,18,7);r=target[...,:126].reshape(8,HOPS,18,7)
         # Balanced level and transient supervision with direction only where
         # the clean reference has support. No clean input reaches the model.
         ids=[0,1,2,3,6]; amp=r[...,:2].max(-1).values
-        loss=((v[...,ids]-r[...,ids]).abs()*(1+3*r[...,ids])).mean()+.25*((v[...,4:6]-r[...,4:6]).abs()*amp[...,None]).mean()+.1*(y[...,-2:]-target[...,-2:]).abs().mean()
+        # Give real active evidence a separate normalized loss, so thousands
+        # of silent/out-of-band values cannot dominate the optimizer.
+        delta=(v[...,ids]-r[...,ids]).abs()
+        active=(r[...,ids]>.075).float()
+        active_loss=(delta*active*(1+2*r[...,ids])).sum()/active.sum().clamp_min(1)
+        quiet=1-active
+        quiet_loss=(delta*quiet).sum()/quiet.sum().clamp_min(1)
+        # Penalize erased activity more than tiny errors below threshold;
+        # still penalize excess amplitude and all dialogue-only output.
+        missed=((r[...,ids]-v[...,ids]).relu()*active).sum()/active.sum().clamp_min(1)
+        direction=((v[...,4:6]-r[...,4:6]).abs()*amp[...,None]).sum()/(2*amp.sum().clamp_min(1))
+        physical=activity[ix]
+        bce=nn.functional.binary_cross_entropy_with_logits(logit,physical,reduction='none')
+        pos=(bce*physical).sum()/physical.sum().clamp_min(1)
+        neg=(bce*(1-physical)).sum()/(1-physical).sum().clamp_min(1)
+        gate_loss=(pos+neg)*.5
+        loss=active_loss+.9*quiet_loss+.8*missed+.15*direction+.05*(y[...,-2:]-target[...,-2:]).abs().mean()+.45*gate_loss
+        active_losses.append(float(active_loss.detach()));activity_losses.append(float(gate_loss.detach()))
         opt.zero_grad();loss.backward();torch.nn.utils.clip_grad_norm_(net.parameters(),2);opt.step()
         losses.append(float(loss.detach()))
     with torch.no_grad():
-        y=net(torch.from_numpy(encode(x))).numpy().astype('float64')
+        y,activity_pred=net(torch.from_numpy(np.concatenate((encode(x),acoustic_context(root/'diagnostic/mixed.pcm')),-1)))
+        y=y.numpy().astype('float64')
+        activity_pred=activity_pred.sigmoid().numpy()
     v=y[...,:126].reshape(*y.shape[:-1],18,7)
     for k in (0,1,2,3,6):v[...,k]=np.minimum(2,np.expm1(np.log(301)*v[...,k])/100)
     y[...,-2]=np.round(y[...,-2]*32)
     folder=root/'diagnostic';y.tofile(folder/'learned.ev')
     env['learned']=render(folder/'learned.ev',folder/'mixed.ev',folder/'direct-learned.raw',redistribute)
+    # Private development checkpoint. Never package or ship this model.
+    torch.save(dict(state=net.state_dict(),manifest=digest(root/'manifest.jsonl'),steps=steps,
+                    architecture='causal-acoustic-context-direct-activity'),root/'foundation'/'candidate.pt')
     r={m:summary(measure(env,case['cases'],m)) for m in ad.MODES}
     c=clip_metrics(env,case['cases'])
-    atomic(folder/'foundation-learned.json',dict(steps=steps,parameters=sum(p.numel() for p in net.parameters()),groups=groups,loss_first=losses[0],loss_last=losses[-1],report=r,clips=c))
+    atomic(folder/'foundation-learned-context.json',dict(architecture='causal-acoustic-context-direct-activity',steps=steps,parameters=sum(p.numel() for p in net.parameters()),groups=groups,loss_first=losses[0],loss_last=losses[-1],active_loss_first=active_losses[0],active_loss_last=active_losses[-1],activity_loss_first=activity_losses[0],activity_loss_last=activity_losses[-1],report=r,clips=c))
     print('Learned same-side', {k:{f:v for f,v in val.items() if f!='rows'} for k,val in c.items()})
 
+def isolated_probe(root):
+    import torch
+    torch.set_num_threads(1)
+    folder=root/'diagnostic';checkpoint=root/'foundation'/'candidate.pt'
+    state=torch.load(checkpoint,weights_only=True,map_location='cpu')
+    if state['manifest']!=digest(root/'manifest.jsonl') or state['architecture']!='causal-acoustic-context-direct-activity':
+        raise ValueError('candidate identity changed')
+    net=direct_model();net.load_state_dict(state['state']);net.eval()
+    x=np.fromfile(folder/'clean.ev','<f8').reshape(-1,HOPS,FIELDS)
+    with torch.no_grad():
+        y,_=net(torch.from_numpy(np.concatenate((encode(x),acoustic_context(folder/'clean.pcm')),-1)))
+        y=y.numpy().astype('float64')
+    v=y[...,:126].reshape(*y.shape[:-1],18,7)
+    for k in (0,1,2,3,6):v[...,k]=np.minimum(2,np.expm1(np.log(301)*v[...,k])/100)
+    y[...,-2]=np.round(y[...,-2]*32)
+    y.tofile(folder/'isolated-predicted.ev')
+    output=render(folder/'isolated-predicted.ev',folder/'clean.ev',folder/'isolated-learned.raw')
+    ref=envelope(folder/'clean-reference.raw',len(x)*HOPS).reshape(-1,HOPS,2)
+    cases=read(folder/'fixture.json')['cases']
+    rows=[]
+    for i,c in enumerate(cases):
+        if c['mode']!='same' or 'excluded' in c:continue
+        a,b=output[2*i],ref[2*i]
+        rows.append(dict(source=c['fx'],level=c['level'],retention=float(np.linalg.norm(a)/np.linalg.norm(b)),
+                         relative_error=float(np.linalg.norm(a-b)/np.linalg.norm(b))))
+    report=dict(checkpoint=digest(checkpoint),n=len(rows),mean=float(np.mean([r['retention'] for r in rows])),
+                worst=min(r['retention'] for r in rows),rows=rows,
+                within_10_percent=sum(.9<=r['retention']<=1.1 for r in rows))
+    atomic(folder/'foundation-isolated.json',report)
+    print('isolated effect retention:',{k:v for k,v in report.items() if k!='rows'})
+
 if __name__=='__main__':
-    p=argparse.ArgumentParser();p.add_argument('root',type=Path);p.add_argument('--learn',action='store_true')
+    p=argparse.ArgumentParser();p.add_argument('root',type=Path);p.add_argument('--learn',action='store_true');p.add_argument('--isolated-probe',action='store_true')
     args=p.parse_args();root=args.root.resolve()
+    if args.isolated_probe:
+        isolated_probe(root);raise SystemExit(0)
     validation(root)
     x,t,e,c=oracle(root)
     if args.learn:

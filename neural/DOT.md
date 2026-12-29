@@ -56,3 +56,6 @@ python tests/NeuralLab/providers.py "$D/balanced/gru/render"
 ```
 
 For the historical four-way experiment, copy the neural directory outside Git and replace mix.py, train.py, models.py and evaluate.py in that copy using git show c5d39cd:neural/FILE. Run copied train.py without --smoke-kind on the pilot, then current evaluate.py with --run smoke --kind gru. Reconstruct the old fixture only for comparison. Absolute source paths affect manifest digest. Compare source hashes and partitions as well. No need to repeat completed runs if reports suffice. Never use --production in Cloud.
+
+## December 29 Dot foundation checkpoint
+The exact newer instruction is preserved in FOUNDATION_REQUEST.md. FOUNDATION.md and evidence/foundation record direct tactile evidence feasibility and four bounded learning failures. The first outstanding blocker is no longer clean-informed representation on the same-side fixture (29/29 versus prior 23/29); it is mixed-only semantic inference and corpus diversity. Do not initiate production training. Preserve existing mask fallback, profile ordering, native priority, all SPEC gates and device routes. The new direct API is explicit/experimental, not enabled in live gameplay. Read the recorded failure metrics before any continuation and verify current HEAD. Do not repeat unchanged trials. No protected music acquisition or unlocked holdout.

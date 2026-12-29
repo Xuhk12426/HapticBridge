@@ -2,7 +2,7 @@
 import os, tempfile, unittest
 from pathlib import Path
 import numpy as np
-from foundation import observed, run, render, PROFILE, FIELDS
+from foundation import observed, run, render, PROFILE, FIELDS, acoustic_context
 
 class Foundation(unittest.TestCase):
     def setUp(self):
@@ -50,6 +50,14 @@ class Foundation(unittest.TestCase):
         _,z=self.obs(np.zeros_like(self.pcm),'silence')
         out=self.p/'redistributed.raw';render(q,z,out,True)
         self.assertFalse(np.fromfile(out,'<i2').any())
+    def test_acoustic_context_no_future(self):
+        a=self.p/'audio.pcm';b=self.p/'changed.pcm'
+        self.pcm.tofile(a)
+        changed=self.pcm.copy();changed[:,240*50:]=0;changed.tofile(b)
+        x,y=acoustic_context(a),acoustic_context(b)
+        self.assertEqual(x.shape,(4,100,64))
+        np.testing.assert_array_equal(x[:,:50],y[:,:50])
+        self.assertTrue(np.isfinite(x).all())
     def test_provider_ceiling(self):
         _,q=self.obs(self.pcm,'source')
         out=self.p/'output.raw';render(q,'-',out)
