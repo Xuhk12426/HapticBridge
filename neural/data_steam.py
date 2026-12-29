@@ -1,6 +1,7 @@
 """Read-only Steam discovery. Import requires affirmative, hash-bound local rights."""
 from __future__ import annotations
 from collections import Counter
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -11,7 +12,7 @@ import threading
 
 import soundfile as sf
 
-from local_guard import atomic, digest, read
+from local_guard import atomic, digest
 
 AUDIO = set(".wav .ogg .oga .flac .aiff .aif .mp3 .opus .caf .au .w64".split())
 MIDDLEWARE = {
@@ -171,7 +172,14 @@ def approved(p, grant, root, g, source, version, identity, log):
 
 
 def local(root, g, steam, initial=None):
-    grants = read(root/"rights.json", {})
+    try:
+        raw = (root/"rights.json").read_bytes()
+    except FileNotFoundError:
+        grants = {}
+    else:
+        grants = json.loads(raw)
+        rights_sha256 = hashlib.sha256(raw).hexdigest()
+        g.bind_rights(rights_sha256)
     errors, skipped = [], Counter()
     used = 0
     g.reserve(100_000_000)
@@ -188,7 +196,8 @@ def local(root, g, steam, initial=None):
         def inspect(path, grant, identity, source, version, row):
             try:
                 if grant:
-                    yield from approved(path, grant, root, g, source, version, identity, row)
+                    for item in approved(path, grant, root, g, source, version, identity, row):
+                        yield dict(item,rights_sha256=rights_sha256)
             except (OSError, ValueError, KeyError, subprocess.SubprocessError, sf.LibsndfileError) as e:
                 row["status"] = str(e)
             record(row)

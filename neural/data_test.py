@@ -73,6 +73,48 @@ class Tests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError,"changed"):
                 approved()
 
+    def test_private_grant_rechecked_on_restart_and_while_running(self):
+        from local_guard import Guard
+        from mix import verify
+        path = self.root/'approved.wav'
+        sf.write(path,np.sin(np.arange(4800)*.02)*.4,48000)
+        grants = self.root/'rights.json'
+        grant = dict(path=str(path),source='fixture',sha256=data.digest(path),
+                     training_allowed=True,license='fixture',evidence='created',
+                     label='effect',group='family',split='train')
+        data.atomic(grants,dict(files=[grant]))
+        rows = list(data.audit(steam.local(self.root,self.guard,False),self.guard))
+        self.assertEqual(rows[0]['split'],'train')
+        data.write_manifest(self.root,rows)
+        guard = Guard(self.root)
+        verify(self.root,guard)
+        data.atomic(grants,dict(files=[]))
+        guard.last_check = float('-inf')
+        with self.assertRaisesRegex(ValueError,'permission record changed'):
+            guard.check()
+        with self.assertRaisesRegex(ValueError,'permission record changed'):
+            verify(self.root)
+        grants.unlink()
+        with self.assertRaisesRegex(ValueError,'permission record unavailable'):
+            verify(self.root)
+
+    def test_private_parent_rechecked_after_decode(self):
+        from mix import verify
+        bank = self.root/'approved.bnk'
+        bank.write_bytes(b'fixture')
+        path = self.root/'decoded.wav'
+        sf.write(path,np.sin(np.arange(4800)*.03)*.4,48000)
+        grant = dict(path=str(bank),source='fixture',sha256=data.digest(bank),
+                     training_allowed=True,license='fixture',evidence='created',
+                     streams={'1':'effect'},unencrypted=True,group='family',split='train')
+        data.atomic(self.root/'rights.json',dict(files=[grant]))
+        with patch('data_steam.unpack',return_value=(path,{})):
+            data.write_manifest(self.root,data.audit(steam.local(self.root,self.guard,False),self.guard))
+        verify(self.root)
+        bank.write_bytes(b'changed after import')
+        with self.assertRaisesRegex(ValueError,'container changed'):
+            verify(self.root)
+
     def test_resume(self):
         path = self.root/"a"
         (self.root/"a.part").write_bytes(b"abc")

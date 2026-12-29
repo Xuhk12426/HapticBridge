@@ -83,6 +83,30 @@ class Guard:
     def __init__(self, root):
         self.root = Path(root)
         self.last_check = self.last_beat = self.scan = float("-inf")
+        self.rights_sha256 = None
+        self.rights_stamp = None
+
+    def bind_rights(self, expected):
+        if not expected:
+            raise ValueError("missing permission record identity")
+        self.rights_sha256 = expected
+        self.rights_checked = float("-inf")
+        self.check_rights(time.monotonic())
+
+    def check_rights(self, now):
+        if self.rights_sha256 is None:
+            return
+        path = self.root / "rights.json"
+        try:
+            st = path.stat()
+            stamp = st.st_ino, st.st_mtime_ns, st.st_size
+            if now - self.rights_checked >= 30 or self.rights_stamp != stamp:
+                if digest(path) != self.rights_sha256:
+                    raise ValueError("permission record changed")
+                self.rights_stamp = stamp
+                self.rights_checked = now
+        except OSError as exc:
+            raise ValueError("permission record unavailable") from exc
 
     def reserve(self, size):
         if size < 0:
@@ -101,6 +125,7 @@ class Guard:
         if now - self.last_check < .5:
             return
         self.last_check = now
+        self.check_rights(now)
         cmd = read(self.root / "control.json", "run")
         if cmd != "run":
             raise Pause(cmd)

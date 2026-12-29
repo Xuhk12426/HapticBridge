@@ -68,6 +68,8 @@ class Probes(unittest.TestCase):
             f.write(json.dumps(dict(row,split='test'))+'\n')
         with self.assertRaisesRegex(ValueError,'leakage'):
             verify(self.root)
+        # Isolate file corruption from the preceding partition violation.
+        manifest.write_text(json.dumps(row)+'\n')
         p.write_bytes(b'2')
         with self.assertRaisesRegex(ValueError,'changed'):
             verify(self.root)

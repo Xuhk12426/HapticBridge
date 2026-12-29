@@ -180,7 +180,7 @@ def main(root):
     torch.manual_seed(42)
     identity = digest(root/"manifest.jsonl")
     lock_corpus(root,identity,check_only=True)
-    verify(root)
+    verify(root,guard)
     representation = check_representation(root,guard)
     trials, failed = [], []
     facts = dict(system=platform.platform(), python=sys.version, cuda=torch.version.cuda,

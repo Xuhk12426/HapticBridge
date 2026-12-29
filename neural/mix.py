@@ -1,5 +1,4 @@
 """Stateless, replayable source-group sampler and V2 supervision."""
-import hashlib
 import json
 from math import gcd
 from pathlib import Path
@@ -33,9 +32,14 @@ def pcm(x):
     return np.clip(np.rint(x*32768),-32768,32767).astype('<i2')
 
 
-def verify(root):
+def verify(root,guard=None):
     """Verify once before workers start, including global split independence."""
+    from local_guard import Guard, digest
+    guard = guard or Guard(root)
     index = {}
+    permissions = set()
+    parents = set()
+    assets = []
     with (Path(root)/'manifest.jsonl').open(encoding='utf8') as stream:
         for row in map(json.loads,stream):
             if row['eligible'] is not True or row['split']=='quarantine':
@@ -44,17 +48,36 @@ def verify(root):
                 if not isinstance(row.get('evidence'),str) or not row['evidence'].strip():
                     raise ValueError('missing local eligibility evidence')
                 parent = row['parent_sha256']
+                permissions.add(row.get('rights_sha256'))
+                if row.get('stream')!='0':
+                    parents.add((row.get('origin'),parent))
+                elif parent!=row['sha256']:
+                    raise ValueError('local source identity mismatch')
                 if not parent or index.setdefault(('parent',parent),row['split'])!=row['split']:
                     raise ValueError('parent container leakage')
+            elif row.get("distribution")=="private only":
+                raise ValueError("missing local source identity")
             for field in ('group','sha256','fingerprint'):
                 key = field,row[field]
                 if not key[1] or index.setdefault(key,row['split']) != row['split']:
                     raise ValueError(f'partition leakage or missing identity: {key}')
             if not row['license'] or row.get('reasons') or row['confidence'] < .8:
                 raise ValueError('eligibility conflict')
-            with open(row['path'],'rb') as f:
-                if hashlib.file_digest(f,'sha256').hexdigest()!=row['sha256']:
-                    raise ValueError('source changed: '+row['path'])
+            assets.append((row['path'],row['sha256']))
+
+    if permissions:
+        if len(permissions)!=1 or None in permissions:
+            raise ValueError("missing or inconsistent permission record")
+        guard.bind_rights(permissions.pop())
+        for path,parent in parents:
+            guard.check()
+            if not path or digest(path)!=parent:
+                raise ValueError("approved container changed")
+
+    for path,expected in assets:
+        guard.check()
+        if digest(path)!=expected:
+            raise ValueError('source changed: '+path)
 
 
 class Scenes:
