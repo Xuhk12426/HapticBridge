@@ -309,8 +309,12 @@ public partial class MainWindow
         Avalonia.Automation.AutomationProperties.SetName(filter, "Filter games");
         var next = new Button { Content = UiLocale.Text("Next") };
         var previous = new Button { Content = UiLocale.Text("Previous") };
-        var back = new Button { Content = UiLocale.Text("‹  All games") };
+        // Outside DashboardScroll: return to the gallery even when advanced
+        // settings are expanded and the scroll position is far down the detail.
+        var back = LibraryBackButton;
+        back.Content = UiLocale.Text("‹  All games");
         var desktop = new Button { Content = UiLocale.Text("Desktop settings") };
+        var desktopLab = new Button { Content = UiLocale.Text("Spatial Lab") };
         var wireless = new Button { Content = UiLocale.Text("Pair & manage") };
         var toggle = new Button { Classes = { "primary" } };
         var readiness = Copy("");
@@ -446,6 +450,14 @@ public partial class MainWindow
         var selectionActions = new List<Button>();
         Button? cancelJob = null;
         var executing = new HashSet<Button>();
+        desktopLab.Click += async (_, _) =>
+        {
+            if (!desktopLab.IsEnabled) return;
+            desktopLab.IsEnabled = false;
+            try { await ShowLab(this, Compatible(Game.Desktop)); }
+            catch (Exception e) { status.Text = e.Message; }
+            finally { desktopLab.IsEnabled = true; SyncSelection(); }
+        };
         void SyncSelection()
         {
             bool wide = selectedGame != null && workspace.Bounds.Width >= 840;
@@ -460,6 +472,7 @@ public partial class MainWindow
             gallery.IsVisible = selectedGame == null || split;
             jobs.IsVisible = playGate.Profiling;
             back.IsVisible = selectedGame != null;
+            desktopLab.IsVisible = selectedGame == null;
             status.IsVisible = !string.IsNullOrEmpty(status.Text);
             if (!progress.IsVisible && playGate.Profiling)
                 Dispatcher.UIThread.Post(() => progress.BringIntoView(), DispatcherPriority.Loaded);
@@ -941,7 +954,7 @@ public partial class MainWindow
             Copy(UiLocale.Text("Create or refine a game-specific haptic profile. Install the optional AI once, close games and streams, then optimize.")),
             packageStatus, Copy(UiLocale.Text("Download: about 2.7 GB · Free space: 10 GiB · GPU performance unverified.")),
             profilerVariant, packageActions } };
-        var actions = new WrapPanel { Children = { toggle, wireless, desktop } };
+        var actions = new WrapPanel { Children = { toggle, wireless, desktop, desktopLab } };
         var connection = new Grid { RowDefinitions = new RowDefinitions("Auto,Auto") };
         var summaryText = new StackPanel { Children = { Heading(UiLocale.Text("Controller-only play")), readiness } };
         connection.Children.Add(summaryText);
@@ -977,8 +990,6 @@ public partial class MainWindow
         gallery.Children.Add(new WrapPanel { Children = { previous, next } });
         var advancedOptions = new Expander { Header = UiLocale.Text("Advanced settings"), HorizontalAlignment = HorizontalAlignment.Stretch,
             Content = new StackPanel { Spacing = 10, Children = {
-                Heading(UiLocale.Text("Profiles and rollback")), backups,
-                Heading(UiLocale.Text("Paired phone access")), picker, access,
                 Heading(UiLocale.Text("Privacy and storage")), collect, privacy,
                 Heading(UiLocale.Text("Developer integration")), capabilityLabel,
                 Copy("Per-game audio capture is available on supported Windows builds; otherwise the desktop mix is used."),
@@ -991,6 +1002,23 @@ public partial class MainWindow
         detail.Children.Add(new Expander { Header = UiLocale.Text("Compatibility details"), HorizontalAlignment=HorizontalAlignment.Stretch,
             Content=Card(featureRows, Copy(UiLocale.Text("✓ Confirmed · ? Unverified · – Optional / off · ! Attention\nSpatial is experimental. Hover a row for details."))) });
         detail.Children.Add(setup);
+        // These routine tasks have descriptive sections rather than being
+        // concealed among developer and package maintenance settings.
+        Expander RoutineSection(string label, Control content)
+        {
+            var section = new Expander { Header = UiLocale.Text(label),
+                HorizontalAlignment = HorizontalAlignment.Stretch, Content = content };
+            // A short ordinary section opened near the bottom of the viewport
+            // should reveal its actions instead of requiring a second search.
+            // Leave the lengthy advanced section under the user's scroll control.
+            section.Expanded += (_, _) => Dispatcher.UIThread.Post(() =>
+            {
+                if (section.IsExpanded && section.IsEffectivelyVisible) section.BringIntoView();
+            }, DispatcherPriority.Loaded);
+            return section;
+        }
+        detail.Children.Add(RoutineSection("Profiles and rollback", Card(backups)));
+        detail.Children.Add(RoutineSection("Paired phone access", Card(picker, access)));
         detail.Children.Add(advancedOptions);
         var jobLabel = Copy(UiLocale.Text("Background task running"));
         jobLabel.VerticalAlignment = VerticalAlignment.Center;
@@ -998,7 +1026,7 @@ public partial class MainWindow
         workspace.Children.Add(gallery);
         workspace.Children.Add(detail);
         workspace.SizeChanged += (_, e) => { if (e.WidthChanged) SyncSelection(); };
-        var layout = new StackPanel { Spacing = 10, Children = { controller, back, status, progress, jobs, workspace } };
+        var layout = new StackPanel { Spacing = 10, Children = { controller, status, progress, jobs, workspace } };
         var timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(500) };
         string TransportStatus() => WirelessPanel.DigFeed is LiveEventFeed feed
             ? $" · Feed: {feed.Counts.Received} received, {feed.Counts.Rejected} rejected, {feed.Counts.Dropped} dropped, {feed.Coalesced} coalesced, {feed.SequenceGaps} sequence gaps, {feed.StaleEvents} stale, {feed.Reconnects} reconnects · Audio: {feed.AudioDeferred} deferred, {feed.AudioDropped} dropped"

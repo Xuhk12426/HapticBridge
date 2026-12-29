@@ -103,3 +103,12 @@ Android Settings → Appearance offers System default, Serif, Monospace and Curs
 Windows-targeted compilation succeeded on Linux (.NET SDK 10.0.405). Eight targeted regression tests passed (appearance migration, language fallback, compatibility states, real searchable appearance window interaction, existing gallery/Spatial Lab and dashboard/PC Setup rendering). No failures or skips in that targeted set. The shared-catalog check passed (442 translated entries, 133 verified XAML references). Headless Windows renders are software-rendered fixtures; Inter was selected in the real appearance dialog and applied to the main window.
 
 Following the visual review, the Simplified Chinese preview now covers 728 shared app-owned text entries and 185 exact XAML resource references. All static Windows declarative labels are translated except the HapticBridge name, physical controller-button legends, and multilingual font sample; the static check also covers common Compose label helpers. Compound status localization preserves identifiers and readings. Actual Chinese game-library and settings screens were rendered and verified; translated theme/accent dropdown choices, search aliases, game actions and compatibility labels are included. Untranslated vendor UI, device-generated technical details and raw logs remain intentionally unmodified. Updated Windows-targeted build and six targeted appearance/compatibility checks passed; the dashboard rendering check also passed. Android host tests and the standalone debug APK build passed with JDK 17, Gradle 8.13 and SDK 36; the packaged JSON SHA-256 matches the shared source catalog. An initial disposable software-emulator boot succeeded but the emulator was killed during installation while other builds were active. A dedicated emulator run is separate from compilation; no real phone/PC pairing, streaming or physical-output verification is claimed.
+
+### 2.7.0 feature navigation audit
+
+The primary dashboard actions use direct shortcuts, ordinary app-owned
+functions are reachable within three navigation taps/clicks, and advanced
+controls are grouped under descriptive sections. See the actual
+[Windows rendered interaction and click-count audit](2.7.0_WINDOWS_NAVIGATION_AUDIT.md)
+and [Android source-level route and test audit](2.7.0_ANDROID_NAVIGATION_AUDIT.md).
+The latter does not claim a full emulator/physical Android UI pass.

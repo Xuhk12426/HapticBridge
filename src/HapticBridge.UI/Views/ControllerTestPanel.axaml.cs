@@ -56,23 +56,41 @@ public partial class ControllerTestPanel : UserControl
             _timer.Stop();
             ViiperControllerTest.DiagnosticReport -= _generated;
             _generated = null;
-            _hid?.Cancel();
+            // The watcher owns disposal. Clear our reference before asking
+            // it to stop so a completed older watcher cannot clear a new one.
+            var stop = _hid;
             _hid = null;
+            stop?.Cancel();
             _audio?.Cancel();
             WirelessPanel?.StopTest();
             _state = null;
         }
     }
 
-    private static async Task WatchAsync(ControllerTestDisplayState state, CancellationTokenSource stop)
+    private async Task WatchAsync(ControllerTestDisplayState state, CancellationTokenSource stop)
     {
         try
         {
+            // Native HID enumeration is only available on Windows. Other
+            // platforms (including headless UI verification) can still show
+            // generated diagnostic reports and exercise navigation.
+            if (!OperatingSystem.IsWindows()) return;
             await DualSenseHidMonitor.WatchAsync(value =>
                 state.Update(ControllerTestSource.WindowsHid, value, Stopwatch.GetTimestamp()), stop.Token);
         }
         catch (OperationCanceledException) when (stop.IsCancellationRequested) { }
-        finally { stop.Dispose(); }
+        catch (Exception error) when (error is DllNotFoundException or EntryPointNotFoundException or PlatformNotSupportedException)
+        {
+            // HID readback is optional; the rest of the diagnostic UI stays usable.
+            state.Update(ControllerTestSource.WindowsHid, null, Stopwatch.GetTimestamp());
+        }
+        finally
+        {
+            // Await resumes on the UI context. Never retain a disposed source
+            // if enumeration exits before the user navigates away.
+            if (ReferenceEquals(_hid, stop)) _hid = null;
+            stop.Dispose();
+        }
     }
 
     private void RenderLive()

@@ -44,12 +44,26 @@ public sealed class WindowsInterfaceTests
             window.Show();
             Dispatcher.UIThread.RunJobs();
             Assert.IsTrue(dashboard.IsGames);
-            dashboard.ShowWirelessCommand.Execute(null);
+            void ClickAt(Control control)
+            {
+                Dispatcher.UIThread.RunJobs();
+                Assert.IsTrue(control.IsEffectivelyVisible && control.IsEffectivelyEnabled);
+                var point=control.TranslatePoint(new Point(control.Bounds.Width/2,control.Bounds.Height/2),window);
+                Assert.IsNotNull(point);
+                Assert.IsTrue(new Rect(window.Bounds.Size).Contains(point.Value));
+                window.MouseMove(point.Value,RawInputModifiers.None);
+                window.MouseDown(point.Value,MouseButton.Left,RawInputModifiers.None);
+                window.MouseUp(point.Value,MouseButton.Left,RawInputModifiers.None);
+                Dispatcher.UIThread.RunJobs();
+            }
+            void Rail(string name) => ClickAt(window.GetVisualDescendants().OfType<Button>().Single(
+                b=>Avalonia.Automation.AutomationProperties.GetName(b)==name));
+            Rail("Wireless");
             Dispatcher.UIThread.RunJobs();
             Assert.IsTrue(dashboard.IsWireless);
             using (var image = window.CaptureRenderedFrame() ?? throw new AssertFailedException("Dashboard did not render."))
                 image.Save(Path.Combine(directory, "Windows-Wireless.png"));
-            dashboard.ShowPcSetupCommand.Execute(null);
+            Rail("PC Setup");
             var setupCheck = dashboard.PcSetup.RefreshAsync();
             for (int i = 0; i < 400 && !setupCheck.IsCompleted; i++) { Dispatcher.UIThread.RunJobs(); Thread.Sleep(25); }
             Assert.IsTrue(setupCheck.IsCompletedSuccessfully);
@@ -77,7 +91,28 @@ public sealed class WindowsInterfaceTests
                 }
             }
             window.Width = 1040;
-            dashboard.ShowWirelessCommand.Execute(null);
+            Rail("Controller tests");
+            Assert.IsTrue(dashboard.IsTesting);
+            ClickAt(window.FindControl<RadioButton>("TimingChoice")!);
+            Assert.IsTrue(window.FindControl<Button>("LatencyStart")!.IsEffectivelyVisible);
+            using(var frame=window.CaptureRenderedFrame()??throw new AssertFailedException())
+                frame.Save(Path.Combine(directory,"Navigation-latency.png"));
+            ClickAt(window.FindControl<RadioButton>("PlaybackChoice")!);
+            Assert.IsTrue(window.FindControl<Button>("PlaySpeakerTestButton")!.IsEffectivelyVisible);
+            using(var frame=window.CaptureRenderedFrame()??throw new AssertFailedException())
+                frame.Save(Path.Combine(directory,"Navigation-audio-test.png"));
+            ClickAt(window.FindControl<RadioButton>("PadChoice")!);
+            Rail("Game library");
+            Assert.IsTrue(dashboard.IsGames);
+            ClickAt(window.FindControl<Button>("OpenAppearance")!);
+            var appearance=window.OwnedWindows.Single(w=>w is AppearanceWindow);
+            Assert.IsTrue(appearance.FindControl<ComboBox>("LanguagePicker")!.IsEffectivelyVisible);
+            appearance.Close();Dispatcher.UIThread.RunJobs();
+            bool diagnosticRequested=false;
+            dashboard.RequestOpenDiagnostics+=()=>diagnosticRequested=true;
+            Rail("Diagnostics");
+            Assert.IsTrue(diagnosticRequested,"One-click diagnostics requests production app dialog");
+            Rail("Wireless");
             Dispatcher.UIThread.RunJobs();
             var diagnostics = new DiagnosticsWindow(new DiagnosticsViewModel(window.SessionReport));
             diagnostics.Show();
@@ -94,7 +129,7 @@ public sealed class WindowsInterfaceTests
                 dashboard.ShowWirelessCommand.Execute(null);
                 Dispatcher.UIThread.RunJobs();
             }
-            dashboard.ShowApolloCommand.Execute(null);
+            Rail("Remote play");
             for (int i = 0; i < 120; i++)
             {
                 Dispatcher.UIThread.RunJobs();
@@ -270,7 +305,9 @@ public sealed class WindowsInterfaceTests
             Assert.IsTrue(dashboard.IsGames);
             var games = host;
             var page = host.FindControl<ContentControl>("LibraryPage")!;
-            Button Find(string caption) => page.GetVisualDescendants().OfType<Button>().First(b => Equals(b.Content, caption));
+            Button Find(string caption) => caption == "‹  All games"
+                ? host.FindControl<Button>("LibraryBackButton")!
+                : page.GetVisualDescendants().OfType<Button>().First(b => Equals(b.Content, caption));
             void Click(string caption)
             {
                 var button = Find(caption);
@@ -278,12 +315,33 @@ public sealed class WindowsInterfaceTests
                 button.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
                 Pump();
             }
+            void PointerClick(Control control, Window window)
+            {
+                Pump();
+                Assert.IsTrue(control.IsEffectivelyVisible && control.IsEffectivelyEnabled, "Target available");
+                var point = control.TranslatePoint(new Point(control.Bounds.Width / 2, control.Bounds.Height / 2), window);
+                Assert.IsNotNull(point, "Target has a rendered location");
+                Assert.IsTrue(new Rect(window.Bounds.Size).Contains(point.Value), "Target center is in the viewport");
+                window.MouseMove(point.Value, RawInputModifiers.None);
+                window.MouseDown(point.Value, MouseButton.Left, RawInputModifiers.None);
+                window.MouseUp(point.Value, MouseButton.Left, RawInputModifiers.None);
+                Pump();
+            }
             var search=games.GetVisualDescendants().OfType<TextBox>().First(t=>Equals(t.PlaceholderText,"Find a Steam, Epic or local game"));
-            Click("Desktop settings");
+            // A genuine pointer click from the gallery opens the desktop
+            // diagnostic Lab; no game selection or hidden settings required.
+            var galleryLab = page.GetVisualDescendants().OfType<Button>()
+                .Single(b=>Equals(b.Content,"Spatial Lab")&&b.IsEffectivelyVisible);
+            PointerClick(galleryLab,host);
+            var quickLab = host.OwnedWindows.Single(w=>w.Title=="Spatial Lab");
+            Assert.IsTrue(quickLab.GetVisualDescendants().OfType<Button>().Any(b=>Equals(b.Content,"Test carrier pulse")));
+            Save(quickLab,"Navigation-direct-spatial-lab");
+            quickLab.Close(); Pump();
+            PointerClick(Find("Desktop settings"),host);
             Assert.IsTrue(Find("Apply").IsEnabled);
             Assert.IsFalse(Find("Set up AI profiling").IsEnabled);
             Save(games, "Desktop");
-            Click("‹  All games");
+            PointerClick(Find("‹  All games"),host);
             Assert.IsFalse(Find("Apply").IsEnabled);
             Assert.IsFalse(Find("Cancel job").IsEnabled);
             search.Text = "no-such-game-fixture";
@@ -372,7 +430,41 @@ public sealed class WindowsInterfaceTests
             var offset=fullCompatibility.TranslatePoint(default,scroll);
             if(offset is { } where) scroll.Offset=new Avalonia.Vector(0,Math.Max(0,scroll.Offset.Y+where.Y-12));
             Pump(); Save(games,"Feature-compatibility-expanded");
+            Assert.IsTrue(scroll.Offset.Y>0,"Test scrolled away from original gallery back position.");
+            PointerClick(Find("‹  All games"),host);
+            Assert.IsTrue(search.IsEffectivelyVisible && !Find("Apply").IsEnabled,"Sticky gallery return works from scrolled detail.");
+            Save(games,"Navigation-return-to-gallery");
+            Choose(sample.Title);
             fullCompatibility.IsExpanded=false; scroll.Offset=default; Pump();
+            // Descriptive independent sections expose common rollback/access
+            // actions in two navigation clicks (tile, section), not a hidden
+            // collection of developer options.
+            foreach(var (header,captions) in new[]{
+                ("Profiles and rollback",new[]{"Restore default profile","Restore previous","Import profile","Export profile"}),
+                ("Paired phone access",new[]{"Allow phone launch and control","Revoke all phones"}),
+                ("Advanced settings",new[]{"Clear observations","Storage usage","Attach event log","Detach log","Remove AI profiling","Delete profile"})
+            })
+            {
+                var section=page.GetVisualDescendants().OfType<Expander>().Single(e=>Equals(e.Header,header));
+                section.BringIntoView(); Pump();
+                // Use the real header toggle; do not run destructive actions.
+                var toggle=section.GetVisualDescendants().OfType<Avalonia.Controls.Primitives.ToggleButton>().First();
+                toggle.BringIntoView(); Pump(); PointerClick(toggle,host);
+                Assert.IsTrue(section.IsExpanded,header);
+                foreach(var caption in captions)
+                    Assert.IsTrue(Find(caption).IsEffectivelyVisible,caption+" is reachable");
+                if(header!="Advanced settings")
+                {
+                    var action=Find(captions[0]);
+                    var at=action.TranslatePoint(new Point(action.Bounds.Width/2,action.Bounds.Height/2),host);
+                    Assert.IsNotNull(at);
+                    Assert.IsTrue(new Rect(host.Bounds.Size).Contains(at.Value),header+" action enters viewport");
+                }
+                Save(games,"Navigation-"+header.Replace(' ','-'));
+                toggle.BringIntoView(); Pump(); PointerClick(toggle,host);
+                Assert.IsFalse(section.IsExpanded,header);
+            }
+            scroll.Offset=default; Pump();
             games.Width=640; Pump();
             for(int i=0;i<100 && games.GetVisualDescendants().OfType<TextBlock>().Any(t=>t.Text=="Checking available audio information…");i++)
             {Dispatcher.UIThread.RunJobs();Thread.Sleep(10);}

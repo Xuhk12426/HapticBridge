@@ -30,12 +30,14 @@ import dev.kishilab.diagnostics.PerceptualCalibration.Confidence
             shape=RoundedCornerShape(20.dp)) {
             val scroll=rememberScrollState()
             LaunchedEffect(phase){scroll.scrollTo(0)}
-            Column(Modifier.verticalScroll(scroll).padding(20.dp),
-                verticalArrangement=Arrangement.spacedBy(10.dp)) {
+            Column(Modifier.padding(20.dp),verticalArrangement=Arrangement.spacedBy(10.dp)) {
                 Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
                     Text(L("Controller calibration"),Modifier.weight(1f),style=MaterialTheme.typography.titleLarge)
                     EdgeButton(main::cancelCalibration){Text(L("Cancel"))}
                 }
+                HorizontalDivider()
+                Column(Modifier.weight(1f,fill=false).verticalScroll(scroll),
+                    verticalArrangement=Arrangement.spacedBy(10.dp)) {
                 Text(s.calibrationProfile.text,style=MaterialTheme.typography.labelMedium,
                     color=MaterialTheme.colorScheme.primary)
                 if(phase in 1..3&&s.calibrationTotal.value>0){
@@ -90,6 +92,7 @@ import dev.kishilab.diagnostics.PerceptualCalibration.Confidence
                         Action("Retry calibration",action=main::retryCalibration)
                         Action("Use defaults for now",action=main::deferCalibration)
                     }
+                }
                 }
             }
         }

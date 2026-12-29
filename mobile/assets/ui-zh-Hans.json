@@ -853,5 +853,13 @@
   "Location uncertain": "位置不确定",
   "Your strength rating is still useful. No precise location will be recorded.": "您的强度评分仍然有效，不会记录精确位置。",
   "No pulse felt": "未感到脉冲",
-  "Record without location": "记录强度，不记录位置"
+  "Record without location": "记录强度，不记录位置",
+  "Latency diagnostics": "延迟诊断",
+  "Support": "支持",
+  "Local reports": "本地报告",
+  "Save local test report": "保存本地测试报告",
+  "Export haptic trace": "导出触觉追踪记录",
+  "PC audio playback and volume": "电脑音频播放与音量",
+  "Measure controller input and haptic output": "测量手柄输入与触觉输出",
+  "Local diagnostics": "本地诊断"
 }

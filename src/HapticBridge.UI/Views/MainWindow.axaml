@@ -86,6 +86,9 @@
       </Border>
       <DockPanel Margin="24,14,14,0" MaxWidth="1140">
         <DockPanel DockPanel.Dock="Top" Margin="0,0,10,14">
+          <Border DockPanel.Dock="Right" IsVisible="{Binding IsGames}">
+            <Button x:Name="LibraryBackButton" IsVisible="False" Margin="8,4,0,4" />
+          </Border>
           <Button DockPanel.Dock="Right" x:Name="RefreshButton" Content="{DynamicResource UiText_0e91610117029a62}" IsVisible="{Binding IsApollo}" Command="{Binding RefreshCommand}" Margin="0,4"/>
           <TextBlock x:Name="PageTitle" Text="{Binding PageTitle}" FontSize="24" FontWeight="SemiBold" VerticalAlignment="Center"/>
         </DockPanel>

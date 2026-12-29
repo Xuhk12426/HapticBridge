@@ -71,6 +71,7 @@ internal class CompanionScreen(val ui: Activity) {
         ui.assets.open("logo.png").use { BitmapFactory.decodeStream(it, null, options)!!.asImageBitmap() }
     }
     private var panel by mutableStateOf("")
+    private var pairingBackPanel = "Paired PCs"
     private var appearance by mutableIntStateOf(prefs.getInt("appearance", 0))
     internal var fontChoice by mutableIntStateOf(prefs.getInt(FONT_PREFERENCE,0).coerceIn(FontNames.indices))
         private set
@@ -214,23 +215,31 @@ internal class CompanionScreen(val ui: Activity) {
                                         when(panel) {
                                             "Paired PCs", "Forget PC?", "Enter pairing code", "Pair with PC" -> Connections()
                                             "Enable output" -> Firmware()
-                                            "Test pulse" -> listOf(65,120,170,240,300).forEach { hz ->
-                                                Action("$hz Hz") { closePanel(); main.testPulse(hz) }
+                                            "Test pulse" -> {
+                                                listOf(65,120,170,240,300).forEach { hz ->
+                                                    Action("$hz Hz") { show("Local diagnostics"); main.testPulse(hz) }
+                                                }
+                                                Action("Back") { show("Local diagnostics") }
                                             }
                                             "Connect to a PC" -> {
                                                 if (searching) {
                                                     Text(L("Searching the local network…"), Modifier.semantics { liveRegion = LiveRegionMode.Polite })
                                                     LinearProgressIndicator(Modifier.fillMaxWidth())
-                                                } else if (pcChoices.isEmpty()) Hint("Open Wireless on Windows, join the same network, then scan and approve the PIN.")
+                                                } else {
+                                                    pcScanError?.let { Hint(it) }
+                                                    if (pcChoices.isEmpty()) Hint("Open Wireless on Windows, join the same network, then scan and approve the PIN.")
+                                                }
                                                 pcChoices.forEach { (label, connect) ->
                                                     Action(label) { panel = ""; connect.run() }
                                                 }
                                                 HorizontalDivider()
-                                                Action("Manage") { panel = ""; main.connectionSettings() }
-                                                if (!searching) Action("Scan network") { panel = ""; main.scanHosts() }
+                                                Action("Enter pairing code", !StreamingService.running) { main.manualPair() }
+                                                Action("Manage") { main.connectionSettings() }
+                                                Action("Scan network", !searching) { main.scanHosts() }
                                             }
                                             "Haptic mixer" -> Mixer()
                                             "Latency" -> Timing()
+                                            "Local diagnostics" -> LocalDiagnostics()
                                             "Game audio" -> {
                                                 AudioToggle("PC audio","standaloneAudio",prefs.getBoolean("audio", false)) { ListeningAudio.enabled = it }
                                                 Hint("Universal Spatial is configured in the Windows game library. It uses the PC stereo mix in standalone mode, even when phone audio is off.")
@@ -256,12 +265,21 @@ internal class CompanionScreen(val ui: Activity) {
     }
 
     fun back(): Boolean {
-        if (panel.isEmpty()) return false
-        closePanel()
-        return true
+        if (panel.isNotEmpty()) {
+            closePanel()
+            return true
+        }
+        // Android Back returns from the secondary dashboard tab, rather
+        // than accidentally exiting the app when no modal is open.
+        if (!controller && page != 0) {
+            showPlayPage()
+            return true
+        }
+        return false
     }
     private var pcChoices by mutableStateOf(listOf<Pair<String,Runnable>>())
     private var searching by mutableStateOf(false)
+    private var pcScanError by mutableStateOf<String?>(null)
     private var hosts by mutableStateOf(emptyList<SavedHosts.Host>())
     private var selection by mutableStateOf<SavedHosts.Host?>(null)
     private var cancelPin: Runnable? = null
@@ -271,6 +289,7 @@ internal class CompanionScreen(val ui: Activity) {
     private var pinError by mutableStateOf(false)
 
     private fun closePanel() {
+        val stopTest = panel == "Local diagnostics" && ui is MainActivity && main.studio.stop.enabled
         firmwareAction = null
         cancelPin?.run()
         cancelPin = null
@@ -278,6 +297,7 @@ internal class CompanionScreen(val ui: Activity) {
         retryPin = null
         pinText = ""
         panel = ""
+        if (stopTest) main.stopLocal()
     }
 
     fun beginPin(name: String, cancel: Runnable, retry: Runnable) {
@@ -349,7 +369,7 @@ internal class CompanionScreen(val ui: Activity) {
                     if (!invalid) { closePanel(); main.submitAddress(value) }
                 }
                 Action("Import file") { closePanel(); main.importPairing() }
-                Action("Back") { show("Paired PCs") }
+                Action("Back") { if (pairingBackPanel == "Connect to a PC") main.chooseHost() else show(pairingBackPanel) }
             }
             "Pair with PC" -> {
                 Text(pinText, style = MaterialTheme.typography.titleMedium)
@@ -360,13 +380,24 @@ internal class CompanionScreen(val ui: Activity) {
         }
     }
 
-    fun choosePc(labels: List<String>, actions: List<Runnable>, scanning: Boolean) {
+    fun choosePc(labels: List<String>, actions: List<Runnable>, scanning: Boolean, error: String?) {
         pcChoices = labels.zip(actions)
         searching = scanning
+        pcScanError = error
         show("Connect to a PC")
     }
-    fun show(name: String) { panel = name }
-    fun hapticsVisible() = page == 1
+    fun isChoosingPc() = panel == "Connect to a PC"
+    fun show(name: String) {
+        if (name == "Enter pairing code")
+            pairingBackPanel = if (isChoosingPc()) "Connect to a PC" else "Paired PCs"
+        panel = name
+    }
+    fun selectDashboardPage(target: Int) {
+        require(target in 0..1)
+        page = target
+    }
+    fun showPlayPage() { selectDashboardPage(0) }
+    fun hapticsVisible() = !controller && page == 1
     fun haptics() {
         if (ui is MainActivity) show("Haptic mixer")
         else showArtemisMixer()
@@ -419,7 +450,7 @@ internal class CompanionScreen(val ui: Activity) {
     fun dashboard() = root {
         val wide = LocalConfiguration.current.let { it.screenWidthDp >= 650 && it.fontScale <= 1.2f }
         val scroll = remember { listOf(ScrollState(0), ScrollState(0)) }
-        val select: (Int) -> Unit = { target -> if (page != target) { page = target; main.render() } }
+        val select: (Int) -> Unit = { target -> if (page != target) { selectDashboardPage(target); main.render() } }
         Column {
             Row(Modifier.fillMaxWidth().padding(start = 20.dp,end = 14.dp,top = if (wide) 0.dp else 6.dp,bottom = if (wide) 0.dp else 6.dp),
                 verticalAlignment = Alignment.CenterVertically) {
@@ -473,10 +504,11 @@ internal class CompanionScreen(val ui: Activity) {
                         LinearProgressIndicator(Modifier.fillMaxWidth())
                     }
                     if (!s.running) Hint("Open Wireless on your PC and join the same network.")
-                    if (s.running) OutlinedButton(onClick = { show("Disconnect?") },
-                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp), shape = RoundedCornerShape(11.dp)) {
-                        Text(L("Disconnect"))
-                    }
+                    QuickActionPair(
+                        first = if (s.running) "Disconnect" else "Connect",
+                        firstAction = { if (s.running) show("Disconnect?") else main.chooseHost() },
+                        second = "Paired PCs", secondAction = main::connectionSettings
+                    )
                 }
             }
         }
@@ -504,18 +536,17 @@ internal class CompanionScreen(val ui: Activity) {
         }
         val modes: @Composable () -> Unit = {
             Heading("Play mode")
-            Link("Controller only", when {
-                s.ready -> "Use your phone and controller without streaming."
-                !s.running -> "Choose a PC to connect. No game library required."
-                else -> s.requirement
-            }, enabled = s.ready || !s.running, mark = Mark.Monitor) {
-                if (s.ready) main.returnToController() else main.chooseHost()
-            }
+            // These are normal entry points, not settings nested beneath a
+            // scrolling game catalog. Keep them compact on portrait too.
+            QuickActionPair(
+                first = "Controller only", firstEnabled = s.ready || !s.running,
+                firstAction = { if (s.ready) main.returnToController() else main.chooseHost() },
+                second = "Streaming library",
+                secondAction = { if (main.hasIntegratedLibrary()) main.openIntegratedLibrary() else show("Streaming setup") }
+            )
+            if (s.running && !s.ready) Hint(s.requirement)
             if (s.failed && !s.haptics) Surface(color = palette.errorContainer, shape = RoundedCornerShape(12.dp)) {
                 Text(L("Haptic feedback unavailable\nYou can still stream without haptics."), Modifier.padding(12.dp))
-            }
-            Link("Streaming library", "Browse the PC’s streaming apps.", mark = Mark.Phone) {
-                if (main.hasIntegratedLibrary()) main.openIntegratedLibrary() else show("Streaming setup")
             }
         }
         val gallery: @Composable () -> Unit = {
@@ -524,25 +555,42 @@ internal class CompanionScreen(val ui: Activity) {
                 remapStream = if(main.hasIntegratedLibrary()) main::changeGameStream else null,
                 connectionVisible = s.pcAuthenticated)
         }
-        val savedHosts: @Composable () -> Unit = {
-            Heading("Connections")
-            Link("Paired PCs","Saved hosts and reconnection", mark = Mark.Monitor, action = main::connectionSettings)
-        }
         if (wide) Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                connection(); modes(); controller(); savedHosts()
+                connection(); modes(); controller()
             }
             Column(Modifier.weight(1.2f)) { gallery() }
         } else {
             connection()
-            gallery()
             modes()
-            controller()
-            savedHosts()
+            // Hardware recovery must not be hidden after a long game list.
+            val needsRecovery = s.failed || s.otg == OtgReadiness.DISABLED || s.permission == PlaybackSession.Permission.REQUIRED ||
+                s.permission == PlaybackSession.Permission.DENIED || s.permission == PlaybackSession.Permission.REQUESTING
+            if (needsRecovery) controller()
+            gallery()
+            if (!needsRecovery) controller()
         }
     }
 
 
+}
+
+/** Two frequently used actions remain above the library and wrap for large text. */
+@Composable internal fun QuickActionPair(
+    first: String, firstAction: () -> Unit, second: String, secondAction: () -> Unit,
+    firstEnabled: Boolean = true
+) {
+    BoxWithConstraints {
+        if (maxWidth >= 300.dp && LocalConfiguration.current.fontScale <= 1.2f) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                EdgeButton(firstAction,Modifier.weight(1f),firstEnabled) { Text(L(first)) }
+                EdgeButton(secondAction,Modifier.weight(1f)) { Text(L(second)) }
+            }
+        } else Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            EdgeButton(firstAction,Modifier.fillMaxWidth(),firstEnabled) { Text(L(first)) }
+            EdgeButton(secondAction,Modifier.fillMaxWidth()) { Text(L(second)) }
+        }
+    }
 }
 
 @Composable internal fun Heading(text: String) = Text(L(text), Modifier.padding(top = 8.dp).semantics { heading() },

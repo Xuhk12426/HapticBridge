@@ -28,11 +28,12 @@ internal fun CompanionScreen.showArtemisMixer() {
         setContent {
             Theme {
                 Surface {
-                    Column(Modifier.verticalScroll(rememberScrollState()).padding(18.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Heading("Haptic mixer")
-                        Mixer()
-                        Action("Done", action = dialog::dismiss)
+                    Column(Modifier.padding(18.dp),verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Row(verticalAlignment=Alignment.CenterVertically) {
+                            Box(Modifier.weight(1f)) { Heading("Haptic mixer") }
+                            EdgeButton(dialog::dismiss) { Text(L("Done")) }
+                        }
+                        Column(Modifier.weight(1f,fill=false).verticalScroll(rememberScrollState())) { Mixer() }
                     }
                 }
             }
@@ -138,11 +139,6 @@ internal fun CompanionScreen.showArtemisMixer() {
 }
 
 @Composable internal fun CompanionScreen.Settings() {
-    Action("Export diagnostic report") {
-        val share = android.content.Intent(android.content.Intent.ACTION_SEND).setType("text/plain")
-            .putExtra(android.content.Intent.EXTRA_TEXT, SessionEvents.report())
-        main.startActivity(android.content.Intent.createChooser(share, "Export diagnostic report"))
-    }
     Heading("PC connection")
     Link("Saved PCs", "Pair, reconnect or manage saved hosts", mark = Mark.Monitor, action = main::connectionSettings)
     var requestGames by remember { mutableStateOf(RemoteGameHaptics.optIn(main)) }
@@ -150,6 +146,7 @@ internal fun CompanionScreen.showArtemisMixer() {
         requestGames=it; RemoteGameHaptics.setOptIn(main,it)
     }
     Hint("Takes effect after reconnecting. PC approval required; phone settings work offline.")
+    Link("Game audio","PC audio playback and volume",mark=Mark.Sound) { show("Game audio") }
     Heading("Appearance")
     Choice("Theme",listOf("System","Light","Dark"),prefs.getInt("appearance",0)) { choose("appearance",it) }
     Choice("Accent",listOf("Violet","Blue","Green","Red","Orange","Graphite","Lagoon"),prefs.getInt("accent",6)) { choose("accent",it) }
@@ -174,9 +171,16 @@ internal fun CompanionScreen.showArtemisMixer() {
         choose("latencyDisplay",it)
         main.refreshMotion()
     }
+    Link("Latency diagnostics","Measure controller input and haptic output",mark=Mark.Latency) { latency() }
     if (ui is MainActivity) {
         Heading("Updates")
         Updates()
+    }
+    Heading("Support")
+    Action("Export diagnostic report") {
+        val share = android.content.Intent(android.content.Intent.ACTION_SEND).setType("text/plain")
+            .putExtra(android.content.Intent.EXTRA_TEXT, SessionEvents.report())
+        main.startActivity(android.content.Intent.createChooser(share, "Export diagnostic report"))
     }
 }
 
@@ -188,7 +192,11 @@ internal fun CompanionScreen.showArtemisMixer() {
     Action("Check for updates", state.updateCheck.enabled) { main.checkForUpdates(true) }
 }
 
-@Composable internal fun CompanionScreen.Mixer(expansion: MutableState<Boolean> = remember { mutableStateOf(false) }) {
+@Composable internal fun CompanionScreen.Mixer(
+    expansion: MutableState<Boolean> = remember { mutableStateOf(false) },
+    beforeAdvanced: @Composable () -> Unit = {},
+    rendererAdvanced: @Composable () -> Unit = {}
+) {
     val activity = ui as? MainActivity
     var strength by remember { mutableIntStateOf(prefs.getInt("strength", 100)) }
     var left by remember { mutableIntStateOf(prefs.getInt("left",100)) }
@@ -200,8 +208,10 @@ internal fun CompanionScreen.showArtemisMixer() {
     }
     var advanced by expansion
     Level("Controller strength", strength) { strength = it; applyLevels() }
+    beforeAdvanced()
     Action(if (advanced) "Advanced customization  ⌃" else "Advanced customization  ⌄") { advanced = !advanced }
     if (!advanced) return
+    rendererAdvanced()
     Heading("Grip balance")
     Level("Left grip", left) { left = it; applyLevels() }
     Level("Right grip", right) { right = it; applyLevels() }
@@ -297,7 +307,7 @@ internal fun CompanionScreen.showArtemisMixer() {
     }
 }
 
-@Composable internal fun CompanionScreen.RenderingSettings(advanced: Boolean) {
+@Composable internal fun CompanionScreen.RenderingSettings() {
     val modes = remember { RenderingMode.values().toList() }
     val selected = modeIndex
     var dismissed by remember { mutableStateOf(prefs.getString("dismissedRenderingWarning", "")) }
@@ -326,8 +336,12 @@ internal fun CompanionScreen.showArtemisMixer() {
         }
     }
     if (main.needsSensaApproval()) Action("Enable hardware output", main.canChangeSensa(), main::confirmSensa)
-    if (modes[selected] == RenderingMode.UNIVERSAL) {
-        if (advanced && (identified == "V2 Pro" || identified == null && controller == "V2 Pro")) {
+}
+
+@Composable internal fun CompanionScreen.RendererAdvancedSettings() {
+    val controller = identified ?: prefs.getString("lastController", null)
+    if (RenderingMode.values()[modeIndex] == RenderingMode.UNIVERSAL) {
+        if (identified == "V2 Pro" || identified == null && controller == "V2 Pro") {
             var target by remember { mutableIntStateOf(RenderingMode.preview.ordinal) }
             val targets = dev.kishilab.diagnostics.SensaPreviewTarget.values()
             Choice("Reconstruction preview target", targets.map { it.label }, target) {

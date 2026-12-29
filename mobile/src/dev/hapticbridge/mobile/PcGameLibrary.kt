@@ -5,6 +5,8 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -27,6 +29,7 @@ import kotlinx.coroutines.delay
 import kotlin.math.roundToInt
 
 /** Connection-scoped gallery. Placeholder artwork is not cached game data. */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun PcGameLibraryContent(
     context: Context, connect: (() -> Unit)?, stream: ((String) -> Boolean)?,
@@ -43,6 +46,8 @@ internal fun PcGameLibraryContent(
     var recentId by remember { mutableStateOf<String?>(null) }
     var query by remember { mutableStateOf("") }
     var maxVisible by remember { mutableIntStateOf(12) }
+    var revealGallery by remember { mutableStateOf(false) }
+    val galleryTop = remember { BringIntoViewRequester() }
     var optedIn by remember { mutableStateOf(RemoteGameHaptics.optIn(context)) }
     var result by remember { mutableStateOf("") }
     val strengths = remember { mutableStateMapOf<String, Float>() }
@@ -55,7 +60,7 @@ internal fun PcGameLibraryContent(
             ready = RemoteGameHaptics.ready()
             if (!now || nextEpoch != epoch) {
                 selectedId = null; recentId = null; query = ""; maxVisible = 12
-                strengths.clear(); modes.clear(); result = ""
+                strengths.clear(); modes.clear(); result = ""; revealGallery=false
             }
             epoch = nextEpoch
             connected = now
@@ -75,10 +80,13 @@ internal fun PcGameLibraryContent(
     }
     fun select(entry: RemoteGameHaptics.Entry) {
         focus.clearFocus()
-        selectedId=entry.id; recentId=entry.id; result=""
+        selectedId=entry.id; recentId=entry.id; result=""; revealGallery=false
+    }
+    fun returnToGallery() {
+        selectedId=null; result=""; revealGallery=true
     }
     val selected = catalog.firstOrNull { it.id == (fixedGameId ?: selectedId) }
-    BackHandler(enabled = selected != null && fixedGameId == null) { selectedId=null; result="" }
+    BackHandler(enabled = selected != null && fixedGameId == null) { returnToGallery() }
     if (!connected || !connectionVisible || !RemoteGameHaptics.connected()) {
         LockedGameGallery(connect)
         return
@@ -107,15 +115,24 @@ internal fun PcGameLibraryContent(
         val edited = (strengths.containsKey(game.id) && draftStrength?.let { (it*100).roundToInt() }!=hostStrength) ||
             (modes.containsKey(game.id) && (if(draftSpatial==true) 1 else 0)!=hostMode)
         val canApply = ready && draftStrength!=null && draftSpatial!=null && edited
+        val detailTop = remember(game.id) { BringIntoViewRequester() }
+        LaunchedEffect(game.id) {
+            // A card near the bottom of a long library must not open its
+            // detail with the old, deeply scrolled viewport.
+            withFrameNanos { }
+            detailTop.bringIntoView()
+        }
         EnterPanel(game.id) {
         Surface(shape=RoundedCornerShape(18.dp),color=MaterialTheme.colorScheme.surfaceContainer) {
             Column(Modifier.fillMaxWidth().padding(16.dp),verticalArrangement=Arrangement.spacedBy(12.dp)) {
-                if(fixedGameId==null) TextButton(onClick={selectedId=null;result=""}) {Text(L("‹ All PC games"))}
-                Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(12.dp)) {
-                    GameCover(game.title,Modifier.size(76.dp))
-                    Column(Modifier.weight(1f)) {
-                        Text(game.title,style=MaterialTheme.typography.titleLarge,fontWeight=FontWeight.SemiBold)
-                        Hint(game.status.ifBlank { "Approved on PC" })
+                Column(Modifier.fillMaxWidth().bringIntoViewRequester(detailTop)) {
+                    if(fixedGameId==null) TextButton(onClick={returnToGallery()}) {Text(L("‹ All PC games"))}
+                    Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(12.dp)) {
+                        GameCover(game.title,Modifier.size(76.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(game.title,style=MaterialTheme.typography.titleLarge,fontWeight=FontWeight.SemiBold)
+                            Hint(game.status.ifBlank { "Approved on PC" })
+                        }
                     }
                 }
                 if (allowLaunch) {
@@ -185,7 +202,14 @@ internal fun PcGameLibraryContent(
         Hint("Reconnect or approve the game on Windows. No settings request has been sent.")
         return
     }
-    Heading("PC games")
+    Box(Modifier.bringIntoViewRequester(galleryTop)) { Heading("PC games") }
+    LaunchedEffect(revealGallery) {
+        if (revealGallery) {
+            withFrameNanos { }
+            galleryTop.bringIntoView()
+            revealGallery=false
+        }
+    }
     if(result.isNotEmpty()) Text(L(result),Modifier.semantics{liveRegion=LiveRegionMode.Polite})
     if(truncated) Hint("Only part of the approved library fits this connection. Manage approvals on Windows.")
     if(catalog.isEmpty()) {

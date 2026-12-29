@@ -132,15 +132,16 @@ internal fun GameHapticsDialog(context: Context, close: () -> Unit) {
     Dialog(onDismissRequest = close, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Surface(Modifier.imePadding().padding(12.dp).widthIn(max = 600.dp).fillMaxWidth(),
             shape = RoundedCornerShape(24.dp), color = MaterialTheme.colorScheme.surfaceContainer) {
-            Column(Modifier.verticalScroll(rememberScrollState()).padding(20.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(Modifier.padding(20.dp),verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(L("PC games and haptics"), Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
                     TextButton(onClick = close) { Text(L("Done")) }
                 }
                 // The upstream Artemis app grid remains the streaming launcher.
                 // This optional panel is only for the active HapticBridge PC's controls.
-                PcGameLibraryContent(context, connect = null, stream = null, allowLaunch = false)
+                Column(Modifier.weight(1f,fill=false).verticalScroll(rememberScrollState())) {
+                    PcGameLibraryContent(context, connect = null, stream = null, allowLaunch = false)
+                }
             }
         }
     }
@@ -155,12 +156,15 @@ object LinkedGameHapticsUi {
             setContent {
                 theme.Theme {
                     Surface {
-                        Column(Modifier.verticalScroll(rememberScrollState()).padding(18.dp),
-                            verticalArrangement=Arrangement.spacedBy(10.dp)) {
-                            Heading("Linked PC game")
-                            PcGameLibraryContent(activity,connect=null,stream=null,
-                                allowLaunch=false,fixedGameId=gameId)
-                            Action("Done",action=dialog::dismiss)
+                        Column(Modifier.padding(18.dp),verticalArrangement=Arrangement.spacedBy(10.dp)) {
+                            Row(verticalAlignment=Alignment.CenterVertically) {
+                                Box(Modifier.weight(1f)) { Heading("Linked PC game") }
+                                EdgeButton(dialog::dismiss) { Text(L("Done")) }
+                            }
+                            Column(Modifier.weight(1f,fill=false).verticalScroll(rememberScrollState())) {
+                                PcGameLibraryContent(activity,connect=null,stream=null,
+                                    allowLaunch=false,fixedGameId=gameId)
+                            }
                         }
                     }
                 }

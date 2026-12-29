@@ -398,10 +398,12 @@ public final class MainActivity extends androidx.activity.ComponentActivity impl
         reports().loseCompanion();
         stopWireless();
         showDiagnostics = false;
+        companion.showPlayPage();
         rebuildCompanion();
     }
 
     void showDashboard() {
+        companion.showPlayPage();
         navigation.showDashboard();
         rebuildCompanion();
     }
@@ -590,7 +592,10 @@ public final class MainActivity extends androidx.activity.ComponentActivity impl
         StreamingService.updateGrips(companion.prefs.getInt("left", 100), companion.prefs.getInt("right", 100));
     }
 
-    void scanHosts() { startScan(true); }
+    void scanHosts() {
+        startScan(true);
+        if (companion.isChoosingPc()) chooseHost();
+    }
 
     private void startScan(boolean manual) {
         if (scanning) return;
@@ -604,7 +609,7 @@ public final class MainActivity extends androidx.activity.ComponentActivity impl
                     discovered = hosts;
                     scanning = false;
                     if (manual && hosts.isEmpty()) pairingError = "No PC found. Check HapticBridge is open and both devices are on the same network.";
-                    else if (manual && resumed && hasWindowFocus() && !StreamingService.running) chooseHost();
+                    if (companion.isChoosingPc()) chooseHost();
                     else if (!manual && companion.prefs.getBoolean("autoconnect", false)) {
                         String last = companion.prefs.getString("recentHost", "");
                         for (HostDiscovery.Host host : hosts) {
@@ -620,6 +625,7 @@ public final class MainActivity extends androidx.activity.ComponentActivity impl
                 main.post(() -> {
                     scanning = false;
                     if (manual) pairingError = "Network scan unavailable. Try advanced connection options.";
+                    if (companion.isChoosingPc()) chooseHost();
                 });
             }
         });
@@ -653,7 +659,7 @@ public final class MainActivity extends androidx.activity.ComponentActivity impl
             labels.add("Saved PC · " + host.address);
             choices.add(() -> connectSaved(host.id, host.address, true));
         }
-        companion.choosePc(labels, choices, scanning);
+        companion.choosePc(labels, choices, scanning, pairingError);
     }
 
     private void startPinPairing(String address, String name) {

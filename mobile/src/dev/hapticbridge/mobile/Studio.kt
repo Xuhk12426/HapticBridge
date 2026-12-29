@@ -38,19 +38,22 @@ import kotlinx.coroutines.delay
     Heading("Controller haptics")
     Hint("Phone settings · independent of PC game haptics.")
     val expansion = remember { mutableStateOf(false) }
-    RenderingSettings(expansion.value)
-    Heading("Controller calibration")
-    Hint(if(main.studio.calibrationSaved.checked) "Saved calibration for this controller and renderer." else "No calibration for this controller and renderer. Defaults are active.")
-    Action("Calibrate controller",main.studio.calibrationAvailable.enabled,main::openCalibration)
-    Hint("Initialize USB and disconnect wireless play before calibration.")
-    HorizontalDivider()
-    Mixer(expansion)
-    Heading("Live grip levels")
-    GripMeters(false)
-    HorizontalDivider()
-    var diagnostics by remember { mutableStateOf(false) }
-    Action(if(diagnostics) "Local diagnostics  ⌃" else "Local diagnostics  ⌄") { diagnostics=!diagnostics }
-    if (!diagnostics) return
+    Mixer(expansion, beforeAdvanced = {
+        RenderingSettings()
+        Heading("Controller calibration")
+        Hint(if(main.studio.calibrationSaved.checked) "Saved calibration for this controller and renderer." else "No calibration for this controller and renderer. Defaults are active.")
+        Action("Calibrate controller",main.studio.calibrationAvailable.enabled,main::openCalibration)
+        Hint("Initialize USB and disconnect wireless play before calibration.")
+        Heading("Live grip levels")
+        GripMeters(false)
+        Action("Local diagnostics") { show("Local diagnostics") }
+        HorizontalDivider()
+    }, rendererAdvanced = { RendererAdvancedSettings() })
+}
+
+/** The diagnostic tools retain their own scrollable, dismissible panel.
+ * Haptics remains the underlying page so live readiness is still updated. */
+@Composable internal fun CompanionScreen.LocalDiagnostics() {
     Heading("Controller test playback")
     Hint(main.studio.diagnosticHardware.text)
     if (main.studio.connect.enabled) Action("Initialize USB", action = main::connectUsb)
@@ -63,6 +66,10 @@ import kotlinx.coroutines.delay
         if (main.studio.stop.enabled) Action("Stop playback", action = main::stopLocal)
     }
     Waveforms()
+    Heading("Local reports")
+    Action("Latency diagnostics", !main.studio.stop.enabled, action={latency()})
+    Action("Save local test report", action=main::saveLocalReport)
+    Action("Export haptic trace", action=main::exportHapticTrace)
 }
 
 @Composable private fun CompanionScreen.CueGrid() {
@@ -187,6 +194,7 @@ import kotlinx.coroutines.delay
                     Modifier.align(Alignment.CenterVertically).padding(end = 4.dp),
                     color = palette.primary,style = MaterialTheme.typography.labelLarge)
                 EdgeButton({ show("Game audio") }) { Text(L(if (ListeningAudio.enabled) "Audio on" else "Audio off")) }
+                EdgeButton({ show("Haptic mixer") }) { Text(L("Haptics")) }
                 EdgeButton({ show("Settings") }) { Text(L("Settings")) }
                 EdgeButton(main::showDashboard) { Text(L("Home")) }
                 EdgeButton({ show("Disconnect?") }) { Text(L("Disconnect")) }

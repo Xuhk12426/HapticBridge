@@ -8,7 +8,7 @@ import xml.etree.ElementTree as ET
 PACKAGE = 'dev.hapticbridge.artemislab.noirdebug'
 
 
-def run(adb, serial, screenshot_dir=None):
+def run(adb, serial, screenshot_dir=None, package=PACKAGE):
     if not re.fullmatch(r'emulator-[0-9]+', serial):
         raise ValueError('Select a disposable Android emulator')
 
@@ -23,7 +23,7 @@ def run(adb, serial, screenshot_dir=None):
                 continue
             tree = ET.fromstring(xml[xml.index('<hierarchy'):xml.index('</hierarchy>') + len('</hierarchy>')])
             for node in tree.iter('node'):
-                if node.get('package') == PACKAGE and label in (node.get('text'), node.get('content-desc')):
+                if node.get('package') == package and label in (node.get('text'), node.get('content-desc')):
                     # Compose exposes text as a child of a disabled button.
                     parents = {child: parent for parent in tree.iter() for child in parent}
                     while node in parents and node.get("clickable") != "true" and node.get("enabled") != "false":
@@ -64,17 +64,27 @@ def run(adb, serial, screenshot_dir=None):
 
     from pathlib import Path
     screens = Path(screenshot_dir) if screenshot_dir else None
-    shell('am', 'start', '-S', '-W', '-n', PACKAGE + '/dev.hapticbridge.mobile.MainActivity')
+    shell('am', 'start', '-S', '-W', '-n', package + '/dev.hapticbridge.mobile.MainActivity')
     width, height = map(int, re.findall(r'(\d+)x(\d+)', shell('wm', 'size'))[-1])
     find('Connect')
+    # Ordinary routes must be discoverable without scrolling through the library.
+    find('Paired PCs')
+    find('Controller only')
+    find('Streaming library')
     assert not exists('Search PC games'), 'PC search must be locked before authentication'
     assert not exists('Play on PC'), 'No remote launch before authentication'
     assert not exists('DualSense controller input diagram and local touchpad')
     screenshot('Android-Play')
     tap('Connect')
-    find('Manage')
+    find('Enter pairing code')
     screenshot('Android-PC')
-    tap('Manage')
+    tap('Enter pairing code')
+    find('Import file')
+    tap('Back')
+    find('Manage')
+    tap('Done')
+    # Direct saved-host route, not Connect > Manage.
+    tap('Paired PCs')
     find('Automatic reconnect')
     tap('Automatic reconnect')
     tap('Automatic reconnect')
@@ -87,14 +97,16 @@ def run(adb, serial, screenshot_dir=None):
     tap('Back')
     tap('Done')
     tap('Haptics')
-    find('Controller renderer')
+    find('Controller strength')
     assert not exists('Initialize USB'), 'USB initialization requires a detected, authorized controller'
     assert not exists('Disconnect USB'), 'USB disconnect requires a local session'
-    find('DualSense controller input diagram and local touchpad')
+    find('Kishi controller input diagram')
     screenshot('Android-Haptics')
+    seek('Controller renderer')
     tap('Controller renderer')
     tap('Profile F · Sensa HD Direct (experimental)')
-    find('Profile F · Sensa HD Direct (experimental)  ▾')
+    seek('Profile F · Sensa HD Direct (experimental)  ▾')
+    seek('Controller renderer')
     tap('Controller renderer')
     tap('Profile E · HyperSense Native (V2 Pro)')
     seek('Advanced customization  ⌄')
@@ -102,9 +114,10 @@ def run(adb, serial, screenshot_dir=None):
     seek('Grip balance')
     screenshot('Android-Advanced')
     shell('input','swipe',width//2,height//4,width//2,height*3//4,350)
+    seek('Advanced customization  ⌃')
     tap('Advanced customization  ⌃')
-    seek('Local diagnostics  ⌄')
-    tap('Local diagnostics  ⌄')
+    seek('Local diagnostics')
+    tap('Local diagnostics')
     seek('Left grip')
     tap('Left grip')
     find('Selected: Left grip')
@@ -112,11 +125,19 @@ def run(adb, serial, screenshot_dir=None):
     find('Selected: Right grip')
     seek('Play selected')
     assert find('Play selected').get('enabled') == 'false', 'USB playback must be gated'
-    assert not exists('Diagnostics'), 'Diagnostics must remain in Windows'
-    tap('Play')
-    seek('Streaming library')
+    seek('Latency diagnostics')
+    tap('Latency diagnostics')
+    find('Export latency')
+    tap('Done')
+    # A secondary tab Back should go home rather than exit.
+    shell('input', 'keyevent', 'KEYCODE_BACK')
+    find('Controller only')
     tap('Settings')
-    find('Export diagnostic report')
+    seek('Game audio')
+    tap('Game audio')
+    find('PC audio on phone')
+    tap('Done')
+    tap('Settings')
     seek('Font')
     tap('Font')
     find('Search fonts')
@@ -142,14 +163,19 @@ def run(adb, serial, screenshot_dir=None):
     seek('PlayStation specific buttons')
     tap('PlayStation specific buttons')
     tap('PlayStation specific buttons')
+    seek('Export diagnostic report')
     tap('Done')
     seek('Streaming library')
     tap('Streaming library')
-    seek('Hosts')
-    screenshot('Android-Artemis')
-    tap('Play PC audio')
-    tap('Play PC audio')
-    shell('input', 'keyevent', 'KEYCODE_BACK')
+    if package == PACKAGE:
+        seek('Hosts')
+        screenshot('Android-Artemis')
+        tap('Play PC audio')
+        tap('Play PC audio')
+        shell('input', 'keyevent', 'KEYCODE_BACK')
+    else:
+        find('Streaming setup')
+        tap('Done')
     print('Compose interaction smoke passed')
 
 if __name__ == '__main__':
@@ -157,5 +183,6 @@ if __name__ == '__main__':
     parser.add_argument('--adb', default='adb')
     parser.add_argument('--serial', required=True)
     parser.add_argument('--screenshots')
+    parser.add_argument('--package', choices=(PACKAGE, 'dev.hapticbridge.mobile'), default=PACKAGE)
     args = parser.parse_args()
-    run(args.adb, args.serial, args.screenshots)
+    run(args.adb, args.serial, args.screenshots, args.package)

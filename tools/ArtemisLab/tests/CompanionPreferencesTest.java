@@ -12,6 +12,7 @@ import org.robolectric.RobolectricTestRunner;
 import org.robolectric.annotation.Config;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.assertNotEquals;
 
 @RunWith(RobolectricTestRunner.class)
@@ -255,6 +256,24 @@ public class CompanionPreferencesTest {
         if(path!=null&&!path.isEmpty())try(java.io.OutputStream out=new java.io.FileOutputStream(path+suffix)){
             assertEquals(true,bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG,100,out));
         }
+    }
+
+    @Test public void dashboardBackReturnsHomeAndConnectionDismissalStaysClosed() {
+        Activity activity = Robolectric.buildActivity(Activity.class).setup().get();
+        CompanionScreen screen = new CompanionScreen(activity);
+        screen.selectDashboardPage(1);
+        assertTrue(screen.hapticsVisible());
+        screen.choosePc(java.util.Collections.emptyList(), java.util.Collections.emptyList(), true, null);
+        assertTrue(screen.isChoosingPc());
+        assertTrue(screen.back()); // close only the connection modal
+        assertFalse(screen.isChoosingPc());
+        assertTrue(screen.hapticsVisible());
+        assertTrue(screen.back()); // second Back returns to Play
+        assertFalse(screen.hapticsVisible());
+        assertFalse(screen.back()); // cannot consume Back forever on Home
+        screen.selectDashboardPage(1);
+        screen.showPlayPage();
+        assertFalse(screen.hapticsVisible());
     }
 
     @Test public void migrationRemovesOnlyTheObsoleteComparisonSetting() {
