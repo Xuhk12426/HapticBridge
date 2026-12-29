@@ -32,6 +32,10 @@ public final class WirelessReceiver implements AutoCloseable {
             catch (InterruptedException error) { Thread.currentThread().interrupt(); return; }
         }
     }
+    static final String PROFILING_WAIT = "Adaptive profiling is running on the PC. Please wait for it to finish.";
+    static final class ProfilingWaitException extends IOException {
+        ProfilingWaitException() { super(PROFILING_WAIT); }
+    }
     static final class PairingException extends IOException {
         PairingException(String message) { super(message); }
     }
@@ -483,7 +487,9 @@ public final class WirelessReceiver implements AutoCloseable {
             if (length == 0 || length > 958) throw new IOException("Invalid Windows controller diagnostic.");
             byte[] text = new byte[length];
             input.readFully(text);
-            throw new PairingException(new String(text, java.nio.charset.StandardCharsets.UTF_8));
+            String reason = new String(text, java.nio.charset.StandardCharsets.UTF_8);
+            if (PROFILING_WAIT.equals(reason)) throw new ProfilingWaitException();
+            throw new PairingException(reason);
         }
         if (version == 0x48423036 && (!controller || !diagnostics || !associationProtocol))
             throw new PairingException("Windows and Mobile need compatible HapticBridge versions.");

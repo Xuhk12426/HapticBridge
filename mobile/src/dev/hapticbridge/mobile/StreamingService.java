@@ -315,7 +315,7 @@ public final class StreamingService extends Service {
                         buffer = null;
                         return false;
                     }
-                    status = "Connecting to Windows companion · attempt " + attempt;
+                    status = profilingWait ? WirelessReceiver.PROFILING_WAIT : "Connecting to Windows companion · attempt " + attempt;
                     authenticated = false;
                     java.util.concurrent.atomic.AtomicBoolean networkEnded = new java.util.concurrent.atomic.AtomicBoolean();
                     java.util.concurrent.atomic.AtomicBoolean rejected = new java.util.concurrent.atomic.AtomicBoolean();
@@ -337,6 +337,7 @@ public final class StreamingService extends Service {
                                 connectedAddress = target == null ? address[0] : target;
                                 connectedName = hostName;
                                 SessionEvents.add(SessionEvents.Event.AUTHENTICATED);
+                                profilingWait = false;
                                 authenticated = true;
                                 status = "Paired. Waiting for haptics";
                                 failures[0] = 0;
@@ -344,7 +345,15 @@ public final class StreamingService extends Service {
                                 notifyReadiness();
                             }, controllerReports);
                         }
+                        catch (WirelessReceiver.ProfilingWaitException error) {
+                            if (!stopping) {
+                                profilingWait = true;
+                                status = error.getMessage();
+                                notifyReadiness();
+                            }
+                        }
                         catch (WirelessReceiver.PairingException error) {
+                            profilingWait = false;
                             SessionEvents.add(SessionEvents.Event.REJECTED);
                             rejected.set(true);
                             if (!stopping) diagnostic("attempt=" + attempt + " Pairing rejected stage=" + network.stage);
@@ -561,7 +570,9 @@ public final class StreamingService extends Service {
                         return !stopping;
                     }
                     if (direct.switching()) return !stopping;
-                    return !rejected.get() && autoReconnect;
+                    // Continue a user-requested connection after a temporary
+                    // setup wait; Stop/Disconnect remains available.
+                    return !rejected.get() && (autoReconnect || profilingWait);
                 }, () -> {
                     if (direct.awaitingRoute()) {
                         diagnostic("Waiting for Direct Wi-Fi result before reconnecting");
@@ -570,7 +581,7 @@ public final class StreamingService extends Service {
                         }
                     }
                     long delay = Math.min(15000, 1000L << Math.min(4, Math.max(0, failures[0] - 1)));
-                    if (failures[0] >= 3) status = "Waiting for Windows · retrying automatically";
+                    if (failures[0] >= 3 && !profilingWait) status = "Waiting for Windows · retrying automatically";
                     return !stopRequested.await(delay, java.util.concurrent.TimeUnit.MILLISECONDS);
                 });
             } finally {
@@ -621,6 +632,12 @@ public final class StreamingService extends Service {
     static boolean hapticsReady(UsbDevice controller) {
         StreamingService service = owner;
         return service != null && service.usbState.ready(controller);
+    }
+
+    private volatile boolean profilingWait;
+    static boolean hostProfiling() {
+        StreamingService service = owner;
+        return service != null && !service.stopping && service.profilingWait;
     }
 
     private volatile UsbDevice retryDevice;

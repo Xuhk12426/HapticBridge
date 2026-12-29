@@ -861,5 +861,15 @@
   "Export haptic trace": "导出触觉追踪记录",
   "PC audio playback and volume": "电脑音频播放与音量",
   "Measure controller input and haptic output": "测量手柄输入与触觉输出",
-  "Local diagnostics": "本地诊断"
+  "Local diagnostics": "本地诊断",
+  "Adaptive profiling is running on the PC. Please wait for it to finish.": "电脑正在进行自适应配置，请等待完成。",
+  "Adaptive profiling in progress": "正在进行自适应配置",
+  "Preparing…": "正在准备…",
+  "Stopping safely…": "正在安全停止…",
+  "Please wait for adaptive profiling to finish before starting a game.": "请等待自适应配置完成后再启动游戏。",
+  "Preparing AI adaptive profiling": "正在准备 AI 自适应配置",
+  "Removing AI profiling": "正在移除 AI 自适应配置",
+  "Validating candidate profile…": "正在验证候选配置…",
+  "Retrieving setup guidance…": "正在获取配置指南…",
+  "Inspecting game installation…": "正在检查游戏安装…"
 }

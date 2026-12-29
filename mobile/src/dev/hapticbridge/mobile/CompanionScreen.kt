@@ -481,6 +481,13 @@ internal class CompanionScreen(val ui: Activity) {
     }
 
     @Composable private fun Play(s: Session, wide: Boolean) {
+        var profiling by remember { mutableStateOf(RemoteGameHaptics.profiling()) }
+        LaunchedEffect(Unit) {
+            while (true) {
+                profiling = RemoteGameHaptics.profiling()
+                delay(350)
+            }
+        }
         val palette = MaterialTheme.colorScheme
         val connection: @Composable () -> Unit = {
             Surface(shape = RoundedCornerShape(18.dp), color = palette.surfaceContainer,
@@ -541,10 +548,11 @@ internal class CompanionScreen(val ui: Activity) {
             QuickActionPair(
                 first = "Controller only", firstEnabled = s.ready || !s.running,
                 firstAction = { if (s.ready) main.returnToController() else main.chooseHost() },
-                second = "Streaming library",
+                second = "Streaming library", secondEnabled = !profiling,
                 secondAction = { if (main.hasIntegratedLibrary()) main.openIntegratedLibrary() else show("Streaming setup") }
             )
-            if (s.running && !s.ready) Hint(s.requirement)
+            if (profiling) Hint(WirelessReceiver.PROFILING_WAIT)
+            if (s.running && !s.ready && !profiling) Hint(s.requirement)
             if (s.failed && !s.haptics) Surface(color = palette.errorContainer, shape = RoundedCornerShape(12.dp)) {
                 Text(L("Haptic feedback unavailable\nYou can still stream without haptics."), Modifier.padding(12.dp))
             }
@@ -578,17 +586,17 @@ internal class CompanionScreen(val ui: Activity) {
 /** Two frequently used actions remain above the library and wrap for large text. */
 @Composable internal fun QuickActionPair(
     first: String, firstAction: () -> Unit, second: String, secondAction: () -> Unit,
-    firstEnabled: Boolean = true
+    firstEnabled: Boolean = true, secondEnabled: Boolean = true
 ) {
     BoxWithConstraints {
         if (maxWidth >= 300.dp && LocalConfiguration.current.fontScale <= 1.2f) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 EdgeButton(firstAction,Modifier.weight(1f),firstEnabled) { Text(L(first)) }
-                EdgeButton(secondAction,Modifier.weight(1f)) { Text(L(second)) }
+                EdgeButton(secondAction,Modifier.weight(1f),secondEnabled) { Text(L(second)) }
             }
         } else Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             EdgeButton(firstAction,Modifier.fillMaxWidth(),firstEnabled) { Text(L(first)) }
-            EdgeButton(secondAction,Modifier.fillMaxWidth()) { Text(L(second)) }
+            EdgeButton(secondAction,Modifier.fillMaxWidth(),secondEnabled) { Text(L(second)) }
         }
     }
 }

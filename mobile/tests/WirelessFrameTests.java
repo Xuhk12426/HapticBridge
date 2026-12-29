@@ -74,6 +74,17 @@ public final class WirelessFrameTests {
         } catch (WirelessReceiver.PairingException expected) {
             if (!"VIIPER backend unavailable".equals(expected.getMessage())) throw expected;
         }
+        response.reset();
+        reason = WirelessReceiver.PROFILING_WAIT.getBytes(java.nio.charset.StandardCharsets.UTF_8);
+        wire.writeInt(0x48424345);
+        wire.writeShort(reason.length);
+        wire.write(reason);
+        try {
+            WirelessReceiver.readVersion(new DataInputStream(new ByteArrayInputStream(response.toByteArray())), true, true);
+            throw new AssertionError("Profiling wait allowed controller acquisition.");
+        } catch (WirelessReceiver.ProfilingWaitException expected) {
+            if (!WirelessReceiver.PROFILING_WAIT.equals(expected.getMessage())) throw expected;
+        }
     }
 
     private static void rejected(long[] sequence, long[] sent, long[] received, String reason) throws Exception {

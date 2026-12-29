@@ -431,9 +431,15 @@ internal static class ProfilerTests
         var entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         Task gated = gate.Profile(async token => { entered.SetResult(); await Task.Delay(Timeout.Infinite, token); });
         await entered.Task.WaitAsync(TimeSpan.FromSeconds(3));
+        // Trying to play must reject, not abort the running setup.
+        try { await gate.RequireLaunchReady(); throw new Exception("Unexpected launch while profiling"); }
+        catch (ProfilingInProgressException) { }
+        Check(!gated.IsCompleted && gate.Profiling, "launch rejection does not cancel profiling");
         await gate.Barrier();
         try { await gated; } catch (OperationCanceledException) { }
         Check(gate.Busy, "launch barrier remains closed after cancellation");
+        await gate.RequireLaunchReady();
+        Check(!gate.Profiling && gate.Busy, "play becomes available after worker cleanup and reserves foreground session");
         gate.Observe(true);
         Check(gate.Busy, "active game keeps profiling excluded");
         Console.WriteLine("PASS profiler lifecycle: cancellation and controlled launch barrier");

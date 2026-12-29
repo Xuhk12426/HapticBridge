@@ -376,9 +376,14 @@ public sealed class WirelessInteropTests
     }
 
     [TestMethod]
-    public async Task IntegratedControllerFailureIsSentOnlyAfterAuthentication()
+    [DataRow(false)]
+    [DataRow(true)]
+    public async Task IntegratedControllerFailureIsSentOnlyAfterAuthentication(bool profiling)
     {
         const string reason = "VIIPER backend unavailable (simulated)";
+        using var gate = new HapticBridge.Core.Spatial.PlayGate();
+        gate.Observe(false);
+        Task job = profiling ? gate.Profile(token => Task.Delay(Timeout.Infinite, token)) : Task.CompletedTask;
         int acquisitions = 0;
         int captures = 0;
         await using var server = new WirelessHapticServer(IPAddress.Loopback, 0, (_, _) =>
@@ -387,6 +392,7 @@ public sealed class WirelessInteropTests
             return Task.CompletedTask;
         })
         {
+            BeforeStreaming = gate.RequireLaunchReady,
             AcquireControllerSession = _ =>
             {
                 Interlocked.Increment(ref acquisitions);
@@ -395,13 +401,30 @@ public sealed class WirelessInteropTests
         };
         _ = server.StartAsync(() => new(), _ => Assert.Fail("Controller input without a lease"), () => true);
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
-        await CheckAsync(new byte[32], "HBNO");
-        Assert.AreEqual(0, Volatile.Read(ref acquisitions));
-        await CheckAsync(Convert.FromHexString(server.PairingToken), "HBCE");
-        Assert.AreEqual(1, Volatile.Read(ref acquisitions));
-        Assert.AreEqual(0, Volatile.Read(ref captures));
+        try
+        {
+            await CheckAsync(new byte[32], "HBNO");
+            Assert.AreEqual(0, Volatile.Read(ref acquisitions));
+            if (profiling)
+            {
+                await CheckAsync(Convert.FromHexString(server.PairingToken), "HBCE",
+                    HapticBridge.Core.Spatial.ProfilingInProgressException.WaitMessage);
+                Assert.AreEqual(0, Volatile.Read(ref acquisitions));
+                Assert.IsFalse(job.IsCompleted, "Phone connection must not cancel adaptive setup.");
+                gate.Cancel();
+                try { await job; } catch (OperationCanceledException) { }
+            }
+            await CheckAsync(Convert.FromHexString(server.PairingToken), "HBCE", reason);
+            Assert.AreEqual(1, Volatile.Read(ref acquisitions));
+            Assert.AreEqual(0, Volatile.Read(ref captures));
+        }
+        finally
+        {
+            gate.Cancel();
+            try { await job; } catch (OperationCanceledException) { }
+        }
 
-        async Task CheckAsync(byte[] token, string expected)
+        async Task CheckAsync(byte[] token, string expected, string? expectedReason = null)
         {
             using var client = new System.Net.Sockets.TcpClient();
             await client.ConnectAsync(IPAddress.Loopback, server.BoundPort, timeout.Token);
@@ -422,7 +445,7 @@ public sealed class WirelessInteropTests
             await tls.ReadExactlyAsync(length, timeout.Token);
             byte[] message = new byte[BinaryPrimitives.ReadUInt16BigEndian(length)];
             await tls.ReadExactlyAsync(message, timeout.Token);
-            Assert.AreEqual(reason, System.Text.Encoding.UTF8.GetString(message));
+            Assert.AreEqual(expectedReason, System.Text.Encoding.UTF8.GetString(message));
         }
     }
 

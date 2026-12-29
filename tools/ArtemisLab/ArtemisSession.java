@@ -60,6 +60,10 @@ public final class ArtemisSession implements InputManager.InputDeviceListener {
     }
 
     public static void launch(Activity parent, Intent intent, String uuid, X509Certificate apollo) {
+        if (RemoteGameHaptics.profiling()) {
+            message(parent, WirelessReceiver.PROFILING_WAIT);
+            return;
+        }
         if (active != null) {
             message(parent, "A HapticBridge gameplay session is already active.");
             return;

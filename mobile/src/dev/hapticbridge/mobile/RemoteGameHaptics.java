@@ -37,8 +37,14 @@ public final class RemoteGameHaptics {
         return connected() && StreamingService.controllerReports.gameControlProtocolSupported();
     }
     public static long epoch() { return StreamingService.controllerReports.gameControlEpoch(); }
+    public static boolean profiling() {
+        if (StreamingService.hostProfiling()) return true;
+        if (!ready()) return false;
+        for (Entry e : catalog()) if (WirelessReceiver.PROFILING_WAIT.equals(e.status)) return true;
+        return false;
+    }
     public static boolean mayLaunch(String gameId) {
-        if (!ready() || gameId == null) return false;
+        if (profiling() || !ready() || gameId == null) return false;
         for (Entry e : catalog()) if (e.id.equals(gameId) && e.launchEnabled) return true;
         return false;
     }

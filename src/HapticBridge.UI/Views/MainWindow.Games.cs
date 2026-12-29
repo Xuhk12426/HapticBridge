@@ -237,7 +237,7 @@ public partial class MainWindow
     {
         if (game.Launch == null) throw new InvalidOperationException("Desktop needs no launch");
         if (libraryRefreshing || !libraryReady) throw new InvalidOperationException("Refresh the game library first.");
-        await playGate.Barrier();
+        await playGate.RequireLaunchReady();
         bool manual = game.Id.StartsWith("local-");
         await Task.Run(game.RequireCurrentBuild);
         if (Pref(game).Enabled && detectedGame == game) await Activate(game);
@@ -493,9 +493,10 @@ public partial class MainWindow
                 button.IsEnabled=!executing.Contains(button) && selectedGame is Game game &&
                     ((button.Tag as string) switch
                     {
-                        "Set up AI profiling" => game != Game.Desktop && game.Build != "" && !invalidatedBuilds.Contains((game.Id,game.Build)),
+                        "Set up AI profiling" => !playGate.Profiling && game != Game.Desktop && game.Build != "" && !invalidatedBuilds.Contains((game.Id,game.Build)),
                         "Optimize haptics" => game!=Game.Desktop && game.Build!="" && !invalidatedBuilds.Contains((game.Id,game.Build)) && libraryReady && !libraryRefreshing && !playGate.Busy && !playGate.Profiling && !WirelessPanel.RemoteActive,
-                        "Play" or "Allow phone launch and control" => game!=Game.Desktop && game.Build!="" && !invalidatedBuilds.Contains((game.Id,game.Build)),
+                        "Play" => !playGate.Profiling && game!=Game.Desktop && game.Build!="" && !invalidatedBuilds.Contains((game.Id,game.Build)),
+                        "Allow phone launch and control" => game!=Game.Desktop && game.Build!="" && !invalidatedBuilds.Contains((game.Id,game.Build)),
                         "Relocate unavailable entry" => game.Id.StartsWith("local-",StringComparison.Ordinal)&&game.Build=="",
                         "Restore default profile" => game==Game.Desktop||game.Build!="",
                         "Forget manual entry" => game.Id.StartsWith("local-",StringComparison.Ordinal),
@@ -727,7 +728,7 @@ public partial class MainWindow
             bool vulkan=profilerVariant.SelectedIndex==1;
             // Only the bundled, pinned installer may run. No elevated shell,
             // arbitrary model-provided command or execution-policy bypass.
-            await playGate.Profile(async token=>
+            await ShowProfilingProgress(removePackage ? "Removing AI profiling" : "Preparing AI adaptive profiling", async (token, report) =>
             {
                 var start=new ProcessStartInfo(Path.Combine(Environment.SystemDirectory,"WindowsPowerShell","v1.0","powershell.exe"))
                 {UseShellExecute=false,CreateNoWindow=true,RedirectStandardOutput=true,RedirectStandardError=true};
@@ -740,6 +741,7 @@ public partial class MainWindow
                     while(await reader.ReadLineAsync() is { } line)
                     {
                         var message=line.Length>500?line[..500]:line;
+                        report(message);
                         Dispatcher.UIThread.Post(()=>status.Text=message);
                     }
                 }
@@ -791,10 +793,10 @@ public partial class MainWindow
             var capability = new Capabilities(OperatingSystem.IsWindowsVersionAtLeast(10, 0, 20348),
                 hasLog && pref.Adapter == null, pref.Local ? "Local rear lanes" : "Mobile PCM",
                 WirelessPanel.TestStatus().Physical, hasLog ? pref.Adapter : null);
-            await playGate.Profile(async stop =>
+            await ShowProfilingProgress("AI adaptive profiling", async (stop, report) =>
             {
                 var job = new Profiler(SpatialRoot, g, Path.Combine(SpatialRoot, "profiler"),
-                    text => Dispatcher.UIThread.Post(() => status.Text = text), capabilities: capability);
+                    text => { report(text); Dispatcher.UIThread.Post(() => status.Text = text); }, capabilities: capability);
                 await job.Run(stop);
             });
             if (!Pref(g).Enabled || Pref(g).LegacySpatial) Files.Save(PrefPath(g), Pref(g) with { Enabled = true, LegacySpatial = false });

@@ -33,11 +33,17 @@ public partial class MainWindow
     private void ConnectCatalog()
     {
         CompanionGameControl.IsEnabledForDevice = device => device != "legacy" && grants.Any(g => g.Device == device);
-        CompanionGameControl.GetCatalogForDevice = device => grants.Where(g => g.Device == device).Select(g => g.Entry).ToArray();
+        CompanionGameControl.GetCatalogForDevice = device =>
+        {
+            bool profiling = playGate.Profiling;
+            return grants.Where(g => g.Device == device).Select(g => profiling
+                ? g.Entry with { LaunchEnabled = false, Status = ProfilingInProgressException.WaitMessage }
+                : g.Entry).ToArray();
+        };
         CompanionGameControl.Apply = command =>
         {
             var grant = grants.FirstOrDefault(g => g.Device == command.DeviceId && g.Game.Id == command.GameId);
-            if (grant == null || command.Launch && !grant.Entry.LaunchEnabled) return false;
+            if (grant == null || command.Launch && (!grant.Entry.LaunchEnabled || playGate.Profiling)) return false;
             Dispatcher.UIThread.Post(async () =>
             {
                 try
@@ -50,7 +56,7 @@ public partial class MainWindow
                     var game = current.Game;
                     if (command.Launch)
                     {
-                        if (Environment.TickCount64 < nextLaunch) return;
+                        if (playGate.Profiling || Environment.TickCount64 < nextLaunch) return;
                         nextLaunch = Environment.TickCount64 + 30000;
                         await Launch(game);
                     }

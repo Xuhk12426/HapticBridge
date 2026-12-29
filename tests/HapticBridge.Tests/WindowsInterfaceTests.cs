@@ -477,15 +477,31 @@ public sealed class WindowsInterfaceTests
             Assert.IsFalse(Find("Cancel job").IsEnabled);
             Click("Set up AI profiling");
             Save(games, "Setup-fixture");
-            // Exercise the real job gate with a cancellable wait. No installer or model runs.
-            var wait = gate.Profile(token => Task.Delay(Timeout.Infinite, token));
+            // Render the actual modal with a delayed-cleanup test worker.
+            // The popup must remain while cancellation is being finalized.
+            var cleanup = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            var wait = host.ShowProfilingProgress("AI adaptive profiling", async (token, report) =>
+            {
+                report("Inspect game installation");
+                try { await Task.Delay(Timeout.Infinite, token); }
+                finally { await cleanup.Task; }
+            });
             Pump(600);
-            Assert.IsTrue(Find("Cancel job").IsEnabled);
-            Save(games, "Progress-test-wait");
-            Click("Cancel job");
+            var progressWindow = host.OwnedWindows.Single(w => w.Title == "AI adaptive profiling");
+            Assert.IsTrue(progressWindow.GetVisualDescendants().OfType<TextBlock>()
+                .Any(t => t.Text == "Inspecting game installation…"));
+            Assert.IsFalse(Find("Play").IsEffectivelyEnabled);
+            Save(progressWindow, "Profiling-progress-modal");
+            PointerClick(progressWindow.GetVisualDescendants().OfType<Button>().Single(b => Equals(b.Content, "Cancel job")), progressWindow);
+            Assert.IsFalse(wait.IsCompleted, "Cancel must wait for cleanup");
+            Assert.IsTrue(progressWindow.IsVisible);
+            Assert.IsTrue(progressWindow.GetVisualDescendants().OfType<TextBlock>().Any(t => t.Text == "Stopping safely…"));
+            cleanup.SetResult();
+            Pump(600);
             Assert.IsTrue(wait.IsCanceled);
-            Pump(600);
+            Assert.IsFalse(progressWindow.IsVisible);
             Assert.IsFalse(Find("Cancel job").IsEnabled);
+            Assert.IsTrue(Find("Play").IsEnabled);
             if (!OperatingSystem.IsWindows())
             {
                 Click("Install / repair AI profiling");

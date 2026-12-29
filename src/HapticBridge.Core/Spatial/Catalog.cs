@@ -267,6 +267,12 @@ public sealed class Catalog(string root)
     }
 }
 
+public sealed class ProfilingInProgressException : InvalidOperationException
+{
+    public const string WaitMessage = "Adaptive profiling is running on the PC. Please wait for it to finish.";
+    public ProfilingInProgressException() : base(WaitMessage) { }
+}
+
 public sealed class PlayGate : IDisposable
 {
     private readonly object sync = new();
@@ -274,7 +280,7 @@ public sealed class PlayGate : IDisposable
     private Task running = Task.CompletedTask;
     private long blockedUntil;
     private bool busy = true, closed;
-    public bool Profiling { get { lock (sync) return !running.IsCompleted; } }
+    public bool Profiling { get { lock (sync) return !running.IsCompleted || LocalWorker.Alive; } }
     public bool Busy { get { lock (sync) return busy || Environment.TickCount64 < blockedUntil; } }
     public void Observe(bool playing)
     {
@@ -288,11 +294,23 @@ public sealed class PlayGate : IDisposable
     {
         lock (sync)
         {
-            if (closed || Busy || !running.IsCompleted) throw new InvalidOperationException("Finish gameplay, remote sessions and other jobs first.");
+            if (closed || Busy || Profiling) throw new InvalidOperationException("Finish gameplay, remote sessions and other jobs first.");
             job?.Dispose();
             job = new();
             var token = job.Token;
             return running = Task.Run(() => action(token), token);
+        }
+    }
+    // User-initiated launches must not silently cancel a profile. Reserve
+    // the foreground session under the same lock used to start profiling.
+    public Task RequireLaunchReady()
+    {
+        lock (sync)
+        {
+            if (closed) throw new ObjectDisposedException(nameof(PlayGate));
+            if (Profiling) throw new ProfilingInProgressException();
+            blockedUntil = Math.Max(blockedUntil, Environment.TickCount64 + 30000);
+            return Task.CompletedTask;
         }
     }
     public void Cancel() { lock (sync) job?.Cancel(); }

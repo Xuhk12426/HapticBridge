@@ -423,7 +423,19 @@ public sealed class WirelessHapticServer : IAsyncDisposable
                     using (var startup = CancellationTokenSource.CreateLinkedTokenSource(active.Token, handshakeTimeout.Token))
                     {
                         if (BeforeStreaming is {} barrier)
-                            await barrier().WaitAsync(startup.Token).ConfigureAwait(false);
+                        {
+                            try { await barrier().WaitAsync(startup.Token).ConfigureAwait(false); }
+                            catch (ProfilingInProgressException) when (controllerDiagnostics)
+                            {
+                                // This response is inside the authenticated TLS handshake,
+                                // before controller acquisition or any streaming starts.
+                                byte[] message = new byte[964];
+                                "HBCE"u8.CopyTo(message);
+                                int bytes = EncodeControllerDiagnostic(message.AsSpan(4), ProfilingInProgressException.WaitMessage);
+                                await stream.WriteAsync(message.AsMemory(0, 4 + bytes), startup.Token).ConfigureAwait(false);
+                                throw;
+                            }
+                        }
                         if (AcquireControllerSession is { } acquire)
                         {
                             stage = "Virtual DualSense acquisition";
