@@ -48,7 +48,8 @@ public static partial class WasapiTestSignal
         using var frames = new PcmFrameQueue();
         short[]? current = null;
         var samples = new short[480];
-        var engine = new SpatialEngine(profile);
+        using var mask = Neural.ModelStore.Local.Open(profile);
+        var engine = new SpatialEngine(profile, mask);
         short[] block = new short[480];
         int offset = 0;
         var clock = new EventClock(live, (input, events, now) =>
@@ -59,7 +60,7 @@ public static partial class WasapiTestSignal
         }, EventClock.TailFor(profile));
         HapticPcmHandler handler = (format, packet, bytes) =>
         {
-            if (packet.Flags.HasFlag(WasapiCaptureFlags.Discontinuity)) offset = 0;
+            if (packet.Flags.HasFlag(WasapiCaptureFlags.Discontinuity)) { offset = 0; engine.Discontinuity(); }
             for (int i = 0; i < bytes.Length; i += format.BitsPerSample / 8)
             {
                 block[offset++] = format.Encoding == WasapiSampleEncoding.Float ?

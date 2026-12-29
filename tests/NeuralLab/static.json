@@ -1,0 +1,17 @@
+{
+  "Version": 2,
+  "Strength": 0.35,
+  "Voices": [
+    {"Match":"Impact","Gain":1,"Width":1,"CarrierHz":125},
+    {"Match":"Sustained","Gain":0.35,"Width":0.85,"CarrierHz":68}
+  ],
+  "Graph": {
+    "FineSteering": true, "HighDetail": true,
+    "Routes": [
+      {"Source":"Low","Match":"Impact","Voice":0},
+      {"Source":"Low","Match":"Engine","Voice":1},
+      {"Source":"Body","Match":"Impact","Voice":0,"Minimum":0.45,"AttackMs":1,"ReleaseMs":9,"Threshold":0.004},
+      {"Source":"Presence","Match":"Impact","Voice":0,"Minimum":0.55,"AttackMs":1,"ReleaseMs":7,"Threshold":0.006}
+    ]
+  }
+}

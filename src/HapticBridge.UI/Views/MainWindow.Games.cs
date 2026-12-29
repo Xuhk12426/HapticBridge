@@ -345,6 +345,7 @@ public partial class MainWindow
         var status = Label(); var runtime = Label(); var capabilityLabel=Label();
         var featureRows = new StackPanel { Spacing = 2 };
         var featureSummary = Copy("");
+        var neuralStatus = Copy(UiLocale.Text(Neural.ModelStore.Local.Status));
         var featureLabels = new List<(TextBlock Symbol, TextBlock Label, TextBlock Value, Grid Row)>();
         foreach (var row in GameFeatureCompatibility.Describe(new(false,false,false,false,false,false,false,false,
                      false,false,false,0,false)))
@@ -402,6 +403,7 @@ public partial class MainWindow
                 (DataContext as ViewModels.DashboardViewModel)?.ApolloSettings?.ReadyHost!=null);
             var rows=GameFeatureCompatibility.Describe(input);
             var summary=UiLocale.Display(GameFeatureCompatibility.Summary(input));
+            neuralStatus.Text = UiLocale.Text(Neural.ModelStore.Local.Status);
             if(featureSummary.Text!=summary)featureSummary.Text=summary;
             for(int i=0;i<featureLabels.Count;i++)
             {
@@ -998,7 +1000,7 @@ public partial class MainWindow
                 Copy("Use only explicitly exported game events. File detection cannot confirm middleware support."), logFormat, log, feeds,
                 Copy("Only modify compatible offline private worlds. Avoid protected competitive multiplayer. No anti-cheat or ban-risk guarantees."), advanced,
                 Heading(UiLocale.Text("AI profiling storage")), allowRemovePackage, removal, Heading(UiLocale.Text("Diagnostics")), runtime, Heading(UiLocale.Text("Manage game")), remove, management } } };
-        detail.Children.Add(Card(title, profileInfo, main, Heading(UiLocale.Text("Feature compatibility")), featureSummary));
+        detail.Children.Add(Card(title, profileInfo, main, Heading(UiLocale.Text("Feature compatibility")), featureSummary, neuralStatus));
         detail.Children.Add(Card(Heading(UiLocale.Text("PC game haptics")), mode, level, strength, inherit,
             Copy(UiLocale.Text("Spatial playback is experimental. Changing mode restarts wireless. Use local spatial only for games without native haptics.")), apply));
         detail.Children.Add(new Expander { Header = UiLocale.Text("Compatibility details"), HorizontalAlignment=HorizontalAlignment.Stretch,

@@ -68,11 +68,16 @@ public sealed class SpatialEngine
     public ReadOnlySpan<Feature> FineFeatures => router?.FineFeatures;
     public static ReadOnlySpan<double> FineFrequencies => Router.FineCenters;
 
-    public SpatialEngine(SpatialProfile settings)
+    private int reset;
+    public void Discontinuity() => Interlocked.Exchange(ref reset, 1);
+
+    public SpatialEngine(SpatialProfile settings) : this(settings, null) { }
+
+    public SpatialEngine(SpatialProfile settings, ITactileMask? mask)
     {
         settings.Validate();
         profile = settings with { Voices = [.. settings.Voices] };
-        if(profile.Graph!=null)router=new(profile);
+        if(profile.Graph!=null)router=new(profile, mask);
         phase = new double[profile.Voices.Length];
         left = new double[phase.Length];
         right = new double[phase.Length];
@@ -83,6 +88,7 @@ public sealed class SpatialEngine
         if (input.Length != 480 || output.Length != 480) throw new ArgumentException("Expected 240 frames");
         if(router!=null)
         {
+            if (Interlocked.Exchange(ref reset, 0) != 0) router.ResetNeural();
             var resultV2=router.Run(frame,input,output,events,milliseconds??frame/48);
             frame+=240;
             return resultV2;

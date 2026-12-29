@@ -1,4 +1,9 @@
 {
+  "Real-time neural haptics unavailable · using standard V2": "实时神经网络触觉不可用 · 正在使用标准 V2",
+  "Real-time neural haptics · some blocks use standard V2": "实时神经网络触觉 · 部分区块使用标准 V2",
+  "Real-time neural haptics active · V2": "实时神经网络触觉已启用 · V2",
+  "Real-time neural haptics installed · checked at V2 startup": "实时神经网络触觉已安装 · 启动 V2 时检查",
+  "Real-time neural haptics off · no model installed": "实时神经网络触觉已关闭 · 未安装模型",
   "System language": "跟随系统语言",
   "System default": "系统默认",
   "Appearance": "外观",

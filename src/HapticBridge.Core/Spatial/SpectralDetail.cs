@@ -31,6 +31,12 @@ internal sealed class SpectralDetail
     private readonly double[,] history = new double[2 * (Count + 2), Hops];
     private int hop;
 
+    internal void Reset()
+    {
+        Array.Clear(history); Array.Clear(phase); Array.Clear(left); Array.Clear(right);
+        hop = 0;
+    }
+
     private double Rise(int index, double level)
     {
         double baseline = level;

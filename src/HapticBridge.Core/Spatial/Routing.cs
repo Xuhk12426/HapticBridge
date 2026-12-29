@@ -71,6 +71,29 @@ internal sealed class Band(double hz, double q = 1)
         b = -alpha * x - (1 - alpha) * y;
         return y;
     }
+    public double InstantCorrelation { get; private set; }
+    internal void Reset()
+    {
+        Left = Right = LeftFlux = RightFlux = InstantCorrelation = 0;
+        l1 = l2 = r1 = r2 = ll = rr = lr = mean = leftMean = rightMean = 0;
+    }
+
+    internal Feature Attenuate(Feature f, double l, double r)
+    {
+        // An unresolved field, coherent single source or opposite phase
+        // cannot justify independent steering based on a model prediction.
+        if (Math.Abs(f.Correlation) > .9 || f.Direct < .32)
+            l = r = Math.Max(l, r);
+        if (l == 1 && r == 1) return f;
+        Left *= l; Right *= r;
+        LeftFlux *= l; RightFlux *= r;
+        double e = Math.Sqrt(Left*Left + Right*Right);
+        double a = (1-f.Pan)*l*l, b = (1+f.Pan)*r*r;
+        double pan = a+b > 0 ? (b-a)/(a+b) : 0;
+        double direct = Math.Sqrt(pan*pan + (1-pan*pan)*Math.Pow(Math.Max(0, f.Correlation), 2));
+        return f with { Energy=e, Flux=f.Energy > 0 ? f.Flux*e/f.Energy : 0, Pan=pan, Direct=direct };
+    }
+
     public Feature Analyze(ReadOnlySpan<short> data, bool high)
     {
         double l = 0, r = 0, c = 0;
@@ -79,6 +102,7 @@ internal sealed class Band(double hz, double q = 1)
             double x = Step(data[i] / 32768d, ref l1, ref l2), y = Step(data[i + 1] / 32768d, ref r1, ref r2);
             l += x * x; r += y * y; c += x * y;
         }
+        InstantCorrelation = Math.Clamp(c / Math.Sqrt(l*r + 1e-18), -1, 1);
         Left = Math.Sqrt(l / 480);
         Right = Math.Sqrt(r / 480);
         LeftFlux = Flux(Left, ref leftMean);
@@ -94,7 +118,7 @@ internal sealed class Band(double hz, double q = 1)
     }
 }
 
-internal sealed class Router
+internal sealed partial class Router
 {
     private readonly Band[] bands = [new(82), new(310), new(1300), new(4800)];
     public Feature[] Features { get; } = new Feature[4];
@@ -119,9 +143,10 @@ internal sealed class Router
     private readonly Route[] routes;
     private readonly SpectralDetail? detail;
 
-    public Router(SpatialProfile settings)
+    public Router(SpatialProfile settings, ITactileMask? mask)
     {
         profile = settings;
+        if (mask != null && settings.Graph!.FineSteering && settings.Graph.StereoFallback) pipeline = new(mask);
         graph = settings.Graph!;
         routes = [.. graph.Routes];
         fineBands = graph.FineSteering ? Centers.Select(hz => new Band(hz, 2.4)).ToArray() : [];
@@ -131,13 +156,17 @@ internal sealed class Router
         phase = new double[routes.Length]; left = new double[routes.Length]; right = new double[routes.Length];
         targetL = new double[routes.Length]; targetR = new double[routes.Length];
     }
-    public SpatialEvent Run(long frame, ReadOnlySpan<short> data, Span<short> output, ReadOnlySpan<Emitter> events, long now)
+    private void Analyze(ReadOnlySpan<short> data)
     {
         for (int i = 0; i < 4; i++) Features[i] = bands[i].Analyze(data, i >= 2);
         for (int i = 0; i < fineBands.Length; i++) FineFeatures[i] = fineBands[i].Analyze(data, i >= 6);
         // Delay estimation is useful only for coherent two-channel audio; pure
         // mono/one-sided or silent blocks cannot provide meaningful evidence.
         Timing = graph.Timing ? Interchannel.Estimate(data) : default;
+    }
+
+    private SpatialEvent Synthesize(long frame, Span<short> output, ReadOnlySpan<Emitter> events, long now)
+    {
         // Sustained energy spread into the vocal range is ambiguous. Gate it after 60 ms.
         tonalBlocks = UpdateGate(tonalBlocks, Features[0].Energy, Features[1].Energy, Features[2].Energy);
         leftTonal = UpdateGate(leftTonal, bands[0].Left, bands[1].Left, bands[2].Left);

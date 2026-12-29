@@ -655,8 +655,9 @@ public sealed class WirelessHapticServer : IAsyncDisposable
         };
         var hapticGate = new object();
         bool diagnosticsOwnOutput = false;
+        using var mask = SpatialCaptureAvailable ? Neural.ModelStore.Local.Open(SpatialSettings) : null;
         var renderer = SpatialCaptureAvailable
-            ? new SpatialEngine(SpatialSettings!) : null;
+            ? new SpatialEngine(SpatialSettings!, mask) : null;
         var generated = new short[480];
         var priority = new NativePriority();
         _nativePriority = false;
@@ -840,7 +841,7 @@ public sealed class WirelessHapticServer : IAsyncDisposable
             void Copy(HapticPcmFormat format, HapticPcmPacket info, ReadOnlySpan<byte> stereo)
             {
                 var decision = continuity.Observe(info);
-                if (decision.Reset) offset = 16;
+                if (decision.Reset) { offset = 16; renderer?.Discontinuity(); }
                 int width = format.BitsPerSample / 8;
                 for (int i = -decision.SilenceFrames * 2 * width + decision.SkipFrames * 2 * width;
                      i < stereo.Length; i += width)

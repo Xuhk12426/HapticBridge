@@ -63,6 +63,9 @@ public final class SpatialProviderAudit {
     }
     private static void row(String fixture,String provider,Metrics m){
         System.out.printf(Locale.ROOT,"%s,%s,%d,%d,%d,%d,%d,%d%n",fixture,provider,m.total,m.active,m.peakL,m.peakR,m.maxBands,m.maxTransients);
+        // NeuralLab scenes can contain arbitrary stereo material, including silence.
+        // Report observations without imposing the fixed calibration fixtures' direction.
+        if(fixture.startsWith("scene-"))return;
         int wanted=fixture.endsWith("left")?m.peakL:m.peakR,other=fixture.endsWith("left")?m.peakR:m.peakL;
         require(other<=(fixture.startsWith("bass")?Math.max(1,wanted*.06):0),"cross-channel leakage "+fixture+" "+provider);
         // Same waveforms at 10% mobile strength must still reach E but
@@ -94,6 +97,25 @@ public final class SpatialProviderAudit {
     }
     public static void main(String[] args)throws Exception{
         System.out.println("fixture,provider,reports,active_reports,peak_left,peak_right,max_bands,max_transients");
+        if(args.length==2&&"--neural".equals(args[0])){
+            for(String name:new String[]{"v1","v2","clean","dsp","neural","static","combined"}){
+                Path input=Paths.get(args[1],name+".raw");
+                if(!Files.exists(input)&&(name.equals("static")||name.equals("combined")))continue;
+                long length=Files.size(input);
+                require(length>0&&length%960==0&&length<=115200000,"invalid renderer output");
+                ByteBuffer raw=ByteBuffer.wrap(Files.readAllBytes(input)).order(ByteOrder.LITTLE_ENDIAN);
+                int part=0;
+                while(raw.hasRemaining()){
+                    short[] pcm=new short[Math.min(raw.remaining()/2,48000*2*8)];
+                    raw.asShortBuffer().get(pcm);
+                    raw.position(raw.position()+2*pcm.length);
+                    PcmClip clip=FirmwareNativePreview.prepare(new LocalHapticSource(pcm,48000),100,
+                        new CortexConfiguration(CortexConfiguration.Sensitivity.MEDIUM,33));
+                    play("scene-"+name+"-"+part++,clip);
+                }
+            }
+            return;
+        }
         for(String name:new String[]{"bass-left","presence-right","air-right"}){
             byte[] bytes=Files.readAllBytes(Paths.get(args[0],name+".pcm"));
             require(bytes.length==230400,"expected exact 1.2 seconds PCM");
