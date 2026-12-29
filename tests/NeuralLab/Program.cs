@@ -8,6 +8,19 @@ if (args is ["install", var path, var digest]) ModelStore.Local.Install(path, di
 else if (args is ["remove"]) ModelStore.Local.Remove();
 else if (args is ["rollback"]) ModelStore.Local.Rollback();
 else if (args is ["check", var model]) Checks.Run(ModelStore.Verify(model));
+else if (args is ["reference", var input, var outputPath, var profilePath])
+{
+    // Freeze eligibility on clean unmasked V2 before adding distractors or opening a model.
+    var profile = SpatialProfile.Parse(File.ReadAllText(profilePath));
+    var basis = SpatialProfile.Universal;
+    var engine = new SpatialEngine(basis with { Strength = profile.Strength,
+        Graph = basis.Graph! with { Device = profile.Graph!.Device } });
+    var sourcePcm = Read(input);
+    var result = new short[sourcePcm.Length];
+    for (int i = 0; i < result.Length; i += 480)
+        engine.Render(sourcePcm.AsSpan(i,480), result.AsSpan(i,480), default, i/480*5L);
+    File.WriteAllBytes(outputPath, MemoryMarshal.AsBytes(result.AsSpan()));
+}
 else if (args is ["features", var source, var destination])
 {
     var pcm = Read(source);

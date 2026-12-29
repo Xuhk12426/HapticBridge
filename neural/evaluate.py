@@ -1,47 +1,91 @@
-"""Score rendered digital stereo, never audible reconstruction. Fail closed."""
 import argparse
-import json
+import hashlib
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 import numpy as np
 import soundfile as sf
 
-from local_guard import atomic, read, Guard
+from local_guard import atomic, read, Guard, digest
 from mix import Scenes, pcm, RATE, HOP
 from models import KINDS
 
 LAB = Path(__file__).resolve().parents[1]/'tests'/'NeuralLab'
 DLL = LAB/'bin/Release/net10.0/NeuralLab.dll'
+LEVELS = (.015625, .03125, .0625, .125, .25)
+
+
+def rms(x):
+    return float(np.sqrt(np.mean(np.square(x, dtype=float))))
+
+
+def envelope(path, blocks):
+    data = np.fromfile(path, dtype='<i2').reshape(blocks,HOP,2)
+    return np.sqrt(np.einsum('ijk,ijk->ik',data,data,dtype=float)/HOP)
+
+
+def crossings(level, threshold):
+    active = level >= threshold
+    return np.flatnonzero(active & ~np.r_[False, active[:-1]]).tolist()
+
+
+def attacks(clean):
+    threshold = max(1.,.2*float(clean.max()))
+    return threshold, crossings(clean.max(1),threshold) if rms(clean)>1 else []
+
+
+def pair(effect, speech, onset):
+    # Both sources are hard-panned. Align the strongest speech sample to
+    # the clean tactile onset and check actual PCM levels after cropping.
+    background = np.zeros_like(speech)
+    peak = np.abs(speech).max()
+    if not peak:
+        return None
+    offset = onset*HOP + HOP//2 - int(np.argmax(abs(speech).max(1)))
+    length = len(speech)-abs(offset)
+    if length<=0:
+        return None
+    start = max(0,offset)
+    background[start:start+length] = speech[max(0,-offset):max(0,-offset)+length]*(.9/peak)
+    bg = pcm(background)
+    window = slice(max(0,onset-2)*HOP,(onset+3)*HOP)
+    if rms(bg)<2*rms(effect) or rms(bg[window])<2*rms(effect[window]) or not rms(bg[window]):
+        return None
+    return bg
 
 
 def stimuli(root,split,n,pilot=None):
     ds = Scenes(root,split,frames=80,seed=237 if split=='validation' else 9721)
-    # Segments include release, followed by additional unscored decay time.
-    waves,segments = [],[]
+    waves,segments,pending = [],[],[]
     cursor = 0
-    def add(label,a,b):
+
+    def add(label,a,b,**meta):
         nonlocal cursor
-        assert a.shape==b.shape and len(a)%HOP==0
+        if a.shape!=b.shape or len(a)%HOP or not np.isfinite([a,b]).all():
+            raise ValueError('invalid fixture')
         waves.append(np.stack((pcm(a),pcm(b))))
         waves.append(np.zeros((2,60*HOP,2),dtype='<i2'))
-        segments.append((label,cursor,cursor+len(a)//HOP+20))
+        segments.append(dict(label=label,start=cursor,end=cursor+len(a)//HOP+20,**meta))
         cursor += len(a)//HOP+60
+        return segments[-1]
+
     z = np.zeros((RATE//2,2))
     add('silence',z,z)
+    stems = []
     for i in range(n):
         for label in ds.groups:
-            a,b = ds.scene(i,[label])
-            add(label,a,b)
+            add(label,*ds.scene(i,[label]))
         rng = np.random.default_rng([i,ds.seed])
         pan = (-1)**i
-        a,_ = ds.stem(rng,'effect',pan)
-        b,_ = ds.stem(rng,'dialogue',-pan)
+        a,fx = ds.stem(rng,'effect',pan)
+        b,voice = ds.stem(rng,'dialogue',-pan)
         add('lateral',a,a)
         add('opposite',.35*a+.6*b,.35*a)
-        add('quiet',.075*a+.75*b,.075*a)
+        add('quiet_negative',.075*a+.75*b,.075*a)
         add('dense',*ds.scene(i,list(ds.groups)*2))
+        stems.append((a,b,int(pan>0),fx['sha256'],voice['sha256']))
     t = np.arange(RATE)/RATE
     for hz in [70,9000,19000]:
         a = .25*np.sin(2*np.pi*hz*t)*(np.sin(2*np.pi*4*t)**4)
@@ -50,117 +94,240 @@ def stimuli(root,split,n,pilot=None):
     if pilot:
         def wave(name):
             x,sr = sf.read(pilot/(name+'.wav'))
-            assert sr==RATE
+            if sr!=RATE:
+                raise ValueError('pilot sample rate')
             return x
         add('pilot5',wave('mixed-five-sources'),wave('physical-effects-reference'))
         a = wave('music')
         add('procedural_bed',a,np.zeros_like(a))
-    return np.concatenate(waves,axis=1),segments
+    for i,(a,b,side,fx,voice) in enumerate(stems):
+        effect = a.copy()
+        effect[:,1-side] = 0
+        speech = b.copy()
+        speech[:,side] = 0
+        empty = np.zeros_like(effect)
+        for level in LEVELS:
+            cue = effect*(level/max(1e-12,float(abs(effect).max())))
+            seg = add('quiet',empty,cue,level=level,side=side,source=i,fx=fx,voice=voice)
+            seg['control'] = add('speech_control',empty,empty)['start']
+            pending.append((seg,speech))
+
+    waves = np.concatenate(waves,axis=1)
+    with tempfile.TemporaryDirectory(dir=root) as folder:
+        src,dst = Path(folder)/'clean.pcm',Path(folder)/'reference.pcm'
+        waves[1].tofile(src)
+        subprocess.run(['dotnet',DLL,'reference',src,dst,LAB/'static.json'],check=True,timeout=300)
+        ref = envelope(dst,cursor)
+        reference = digest(dst)
+    for seg,speech in pending:
+        start,end = seg['start'],seg['end']
+        clean = ref[start:end]
+        _,events = attacks(clean)
+        seg['onsets'] = events
+        if not events or events[0]==0 or events[0]>=ds.frames:
+            seg['excluded'] = 'no measurable clean onset'
+            continue
+        if any(clean[t,seg['side']]<=clean[t,1-seg['side']] for t in events):
+            seg['excluded'] = 'ambiguous clean side'
+            continue
+        sl = slice(start*HOP,start*HOP+len(speech))
+        effect = waves[1,sl]
+        background = pair(effect,speech,events[0])
+        if background is None:
+            seg['excluded'] = 'insufficient speech overlap'
+            continue
+        seg['speech_over_cue'] = rms(background)/rms(effect)
+        waves[0,sl] = effect+background
+        offset = seg['control']*HOP
+        waves[0,offset:offset+len(background)] = background
+    fixture = dict(version=2,split=split,n=n,seed=ds.seed,segments=segments,reference=reference,
+                   profile=digest(LAB/'static.json'),pcm=[hashlib.sha256(w).hexdigest() for w in waves])
+    file = root/f"fixture-{split}-{n}{'-pilot' if pilot else ''}.json"
+    pinned = Path(__file__).parent/'evidence'/'replay'/file.name
+    if pinned.exists() and read(pinned)!=fixture:
+        raise ValueError('pinned pilot changed')
+    if file.exists():
+        if read(file)!=fixture:
+            raise ValueError('frozen stimulus or reference changed')
+    else:
+        atomic(file,fixture)
+    return waves,fixture
 
 
-def rms(x):
-    return float(np.sqrt(np.mean(x*x)))
+def energy_db(base,output):
+    # A finite reporting floor for exactly muted output. Pool sums, never dB.
+    return float(10*np.log10(base/max(output,1e-18)))
 
 
-def db(x,y):
-    return float(20*np.log10((x+1e-9)/(y+1e-9)))
+def align(clean, signal, threshold, events, background=None, side=None):
+    if not events:
+        return []
+    if background is None:
+        observed = signal.max(1)
+    else:
+        if side not in (0,1) or background.shape!=signal.shape:
+            raise ValueError('invalid paired control')
+        # A cue must be lateral and independently visible above its paired
+        # distractor. This contrast is not a separated haptic waveform.
+        observed = np.where(signal[:,side]>signal[:,1-side],
+                            signal[:,side]-background[:,side],0.)
+    candidates = crossings(observed,threshold)
+    result = []
+    for i,t in enumerate(events):
+        left = (events[i-1]+t)//2+1 if i else 0
+        right = (t+events[i+1])//2+1 if i+1<len(events) else len(signal)
+        onset = min((j for j in candidates if left<=j<right),
+                    key=lambda j:abs(j-t),default=None)
+        lag = None if onset is None else (onset-t)*5
+        detected = lag is not None and abs(lag)<=5
+        if background is not None:
+            detected = detected and rms(observed[left:right])>=.5*rms(clean[left:right,side])
+        result.append(dict(onset=t,lag_ms=lag,detected=int(detected)))
+    return result
 
 
 def metrics(env,segments):
+    if any(a.shape!=env['clean'].shape or not np.isfinite(a).all() or (a<0).any()
+           for a in env.values()):
+        raise ValueError('invalid envelope')
     rows = []
-    for label,start,end in segments:
+    for seg in segments:
+        label,start,end = seg['label'],seg['start'],seg['end']
         clean = env['clean'][start:end]
         base = env['v2'][start:end]
         ref = rms(clean)
+        threshold,events = attacks(clean)
+        paired = label=='quiet'
+        if paired and events!=seg['onsets']:
+            raise ValueError('clean reference changed')
         for name,v in env.items():
             a = v[start:end]
             amp = rms(a)
-            row = dict(label=label,path=name,peak=float(a.max()),ref=ref,amp=amp)
-            if rms(base)>1:
-                row['attenuation_db'] = db(rms(base),amp)
-            if ref>1:
+            row = dict(label=label,path=name,start=start,peak=float(a.max()),ref=ref,amp=amp)
+            if paired:
+                row.update(level=seg['level'],source=seg['source'])
+                if 'excluded' in seg:
+                    row['excluded'] = seg['excluded']
+                    rows.append(row)
+                    continue
+                if not events or seg.get('speech_over_cue',0)<2:
+                    raise ValueError('unverified quiet pair')
+            def record(key,x,y):
+                if rms(x)>1:
+                    num,den = float(np.sum(x*x)),float(np.sum(y*y))
+                    row[key] = energy_db(num,den)
+                    row[key+'_energy'] = [num,den]
+            record('attenuation_db',base,a)
+            if events:
                 row['retention'] = amp/ref
                 row['distortion'] = abs(1-amp/ref)
                 row['env_error'] = rms(a-clean)/ref
-                threshold = max(1,.2*float(clean.max()))
-                onset = lambda w: int(np.flatnonzero(w.max(1)>=threshold)[0]) if w.max()>=threshold else len(w)
-                lag = onset(a)-onset(clean)
-                row['lag_ms'] = lag*5
-                row['detected'] = int(abs(lag)<=1 and amp>=.5*ref)
+                offset = seg.get('control')
+                bg = v[offset:offset+end-start] if paired else None
+                row['events'] = align(clean,a,threshold,events,bg,seg.get('side'))
                 p = clean[:,1]-clean[:,0]
-                usable = (abs(p)>.25*clean.sum(1)) & (clean.max(1)>threshold)
+                usable = (abs(p)>.25*clean.sum(1)) & (clean.max(1)>=threshold)
                 if usable.any():
                     row['direction'] = float(np.mean((p*(a[:,1]-a[:,0]))[usable]>0))
-            # Excess where the clean renderer is inactive, plus envelope error
-            # across the whole clip. Neither estimates isolated acoustic stems.
             off = clean.max(1)<max(1,.05*clean.max())
-            if off.any() and rms(base[off])>1:
-                row['off_db'] = db(rms(base[off]),rms(a[off]))
+            if off.any():
+                record('off_db',base[off],a[off])
             rows.append(row)
     return rows
 
 
 def summarize(rows):
-    result = {}
+    groups = {}
     for row in rows:
-        group = result.setdefault(row['path'],{}).setdefault(row['label'],{})
-        for k,v in row.items():
-            if k not in ('label','path'):
-                group.setdefault(k,[]).append(v)
-    for path in result.values():
-        for group in path.values():
-            for k,v in group.items():
-                group[k] = dict(n=len(v),mean=float(np.mean(v)),
-                                p05_50_95=np.percentile(v,[5,50,95]).tolist())
-    return result
+        path = groups.setdefault(row['path'],{})
+        path.setdefault(row['label'],[]).append(row)
+        if row['label']=='quiet':
+            path.setdefault(f"quiet@{row['level']}",[]).append(row)
+    for path in groups.values():
+        for label,clips in path.items():
+            valid = [r for r in clips if 'excluded' not in r]
+            events = [e for r in valid for e in r.get('events',[])]
+            measured = sum('events' in r for r in valid)
+            stats = dict(clips=len(clips),measurable=measured,excluded=len(clips)-measured,
+                         events=len(events),missing=sum(e['lag_ms'] is None for e in events),
+                         missed=sum(not e['detected'] for e in events))
+            def describe(k,v):
+                if v:
+                    stats[k] = dict(n=len(v),mean=float(np.mean(v)),min=min(v),max=max(v),
+                                    p05_50_95=np.percentile(v,[5,50,95]).tolist())
+            describe('lag_ms',[e['lag_ms'] for e in events if e['lag_ms'] is not None])
+            describe('detected',[e['detected'] for e in events])
+            for k in ('peak','ref','amp','attenuation_db','off_db','retention','distortion',
+                      'env_error','direction'):
+                describe(k,[r[k] for r in valid if k in r])
+                energies = [r[k+'_energy'] for r in valid if k+'_energy' in r]
+                if energies:
+                    stats[k]['pooled'] = energy_db(*np.sum(energies,axis=0))
+            path[label] = stats
+    return groups
 
 
 def gates(summary,bench,live=False):
     errors = []
-    def check(group,key,limit,lower=True):
-        val = summary.get(group,{}).get(key)
-        if not val or (val['mean']<limit if lower else val['mean']>limit):
-            errors.append(f'{group}.{key} '+(str(val['mean']) if val else 'missing'))
-    for label in ('dialogue','music'):
-        check(label,'attenuation_db',15)
-    for label in ('effect','environment','lateral','moving70','moving9000','moving19000'):
-        check(label,'retention',.9)
-        check(label,'distortion',.1,False)
-        check(label,'lag_ms',5,False)
+    def check(group,key,limit,lower=True,stat='mean'):
+        val = summary.get(group,{}).get(key,{}).get(stat)
+        if val is None or not np.isfinite(val) or (val<limit if lower else val>limit):
+            errors.append(f'{group}.{key}.{stat} {val if val is not None else "missing"}')
+    for label,key,target in [('dialogue','attenuation_db',15),('music','attenuation_db',15),
+                             ('opposite','off_db',10)]:
+        check(label,key,target,stat='pooled')
+        check(label,key,target,stat='mean')
+    isolated = ('effect','environment','lateral','moving70','moving9000','moving19000')
+    for label in isolated:
+        check(label,'retention',.9,stat='min')
+        check(label,'distortion',.1,False,'max')
+    for label in (*isolated,'quiet','opposite','dense'):
+        group = summary.get(label,{})
+        if not group.get('events') or group.get('missing')!=0:
+            errors.append(label+'.missing transients')
+        check(label,'lag_ms',5,False,'max')
+        check(label,'lag_ms',-5,True,'min')
     check('quiet','detected',.9)
-    check('opposite','off_db',10)
-    for label in ('lateral','opposite','moving70','moving9000','moving19000'):
+    for label in ('lateral','opposite','quiet','moving70','moving9000','moving19000'):
         check(label,'direction',.95)
-    check('silence','peak',0,False)
-    if bench['failed'] or not bench['hits'] or bench['inferenceP99Ms'] is None or bench['inferenceP99Ms']>2:
+    check('silence','peak',0,False,'max')
+    latency = bench.get('inferenceP99Ms')
+    if (bench.get('failed') is not False or not bench.get('hits') or latency is None
+            or not np.isfinite(latency) or not 0<latency<=2):
         errors.append('inference')
-    if bench['blockP99Ms']>=5:
+    block = bench.get('blockP99Ms')
+    if block is None or not np.isfinite(block) or not 0<block<5:
         errors.append('block')
-    if live and bench['misses']:
+    if bench.get('misses')!=0:
         errors.append('missed deadlines')
+    if (bench.get('delayed')!=live or bench.get('startupOrReset')!=int(live)
+            or bench.get('blocks')!=bench.get('hits',0)+int(live)):
+        errors.append('startup/reset or incomplete predictions')
     return errors
 
 
 def compare(model,out,signals,live=False):
-    waves,segments = signals
+    waves,fixture = signals
     out.mkdir(parents=True,exist_ok=True)
+    if [hashlib.sha256(w).hexdigest() for w in waves]!=fixture['pcm']:
+        raise ValueError('fixture changed')
     waves[0].tofile(out/'mixed-input.pcm')
     waves[1].tofile(out/'clean-input.pcm')
     subprocess.run(['dotnet',DLL,'live' if live else 'compare',out/'mixed-input.pcm',
-                    out/'clean-input.pcm',model,out,LAB/'static.json'],check=True,timeout=900)
+                    out/'clean-input.pcm',model,out,LAB/'static.json'],check=True,timeout=1500)
     bench = read(out/'benchmark.json')
-    env = {}
-    for name in bench:
-        data = np.fromfile(out/(name+'.raw'),dtype='<i2').reshape(-1,HOP,2).astype(float)
-        env[name] = np.sqrt((data*data).mean(1))
-    rows = metrics(env,segments)
+    if digest(out/'clean.raw')!=fixture['reference']:
+        raise ValueError('V2 replay differs from calibration')
+    blocks = len(waves[0])//HOP
+    env = {name:envelope(out/(name+'.raw'),blocks) for name in bench}
+    rows = metrics(env,fixture['segments'])
     summary = summarize(rows)
-    failures = gates(summary['neural'],bench['neural'],live)
-    for row in rows:
-        if (row['path']=='neural' and row['label'] in ('lateral','effect')
-                and row.get('lag_ms',0)>5):
-            failures.append('transient deadline')
-            break
+    failures = []
+    for name in ('neural','combined'):
+        if bench[name]['blocks']!=blocks:
+            raise ValueError('incomplete benchmark')
+        failures.extend(name+'.'+s for s in gates(summary[name],bench[name],live))
+    atomic(out/'identity.json',dict(model=digest(model),pcm=fixture['pcm'],reference=fixture['reference']))
     atomic(out/'rows.json',rows)
     atomic(out/'summary.json',summary)
     atomic(out/'failures.json',failures)

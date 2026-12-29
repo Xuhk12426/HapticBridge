@@ -75,11 +75,54 @@ class Probes(unittest.TestCase):
     def test_reject_mute_swap_and_late(self):
         x = np.zeros((40,2))
         x[10:25,0] = 1500
-        labels = [('lateral',0,40)]
+        labels = [dict(label='lateral',start=0,end=40)]
         for signal,bad in [(x[:,::-1],'direction'),(x*0,'retention'),(np.roll(x,2,0),'lag_ms')]:
             report = summarize(metrics(dict(v2=x,neural=signal,clean=x),labels))
             fails = gates(report['neural'],dict(failed=False,hits=40,inferenceP99Ms=1,blockP99Ms=2))
             self.assertTrue(any('lateral.'+bad in s for s in fails))
+
+    def test_all_attacks_and_control(self):
+        clean = np.zeros((80,2))
+        clean[6:12,0] = clean[21:28,0] = 20
+        seg = dict(label='quiet',start=0,end=40,level=.125,source=3,side=0,
+                   control=40,speech_over_cue=3,onsets=[6,21])
+        def score(out,bg=None):
+            signal = out.copy()
+            if bg is not None:
+                signal[40:] = bg[:40]
+            rows = metrics(dict(v2=clean,neural=signal,clean=clean),[seg])
+            return summarize(rows)['neural']['quiet']
+        self.assertEqual(score(clean)['missed'],0)
+        self.assertEqual(score(clean,clean)['missing'],2)
+        self.assertEqual(score(clean[:,::-1])['missed'],2)
+        lost = clean.copy()
+        lost[20:] = 0
+        report = score(lost)
+        self.assertEqual((report['missing'],report['lag_ms']['n']),(1,1))
+        late = clean.copy()
+        late[20:] = np.roll(late[20:],2,axis=0)
+        report = score(late)
+        self.assertEqual((report['missed'],report['missing']),(1,0))
+        self.assertEqual(report['lag_ms']['max'],10)
+        self.assertIn('quiet.lag_ms.max 10',gates({'quiet':report},{}))
+        with self.assertRaises(ValueError):
+            score(clean*np.nan)
+
+    def test_pool_before_log(self):
+        ref = np.repeat([[2.,2.],[200.,200.]],10,axis=0)
+        env = dict(clean=ref*0,v2=ref,neural=np.full_like(ref,2))
+        segments = [dict(label='dialogue',start=i,end=i+10) for i in (0,10)]
+        result = summarize(metrics(env,segments))['neural']['dialogue']['attenuation_db']
+        self.assertAlmostEqual(result['mean'],20.)
+        self.assertAlmostEqual(result['pooled'],10*np.log10(5000.5))
+
+    def test_deadline_accounting(self):
+        bench = dict(failed=False,hits=39,misses=0,blocks=40,delayed=True,
+                     startupOrReset=1,inferenceP99Ms=1,blockP99Ms=2)
+        baseline = gates({},bench,True)
+        for change in [dict(hits=38,startupOrReset=2),dict(misses=1,hits=38),
+                       dict(delayed=False),dict(blockP99Ms=float('nan')),dict(blockP99Ms=5)]:
+            self.assertGreater(len(gates({},bench|change,True)),len(baseline))
 
     def test_no_false_success_for_empty_report(self):
         self.assertTrue(gates({},dict(failed=False,hits=0,inferenceP99Ms=None,blockP99Ms=0)))
