@@ -1,0 +1,45 @@
+{
+  "semantic_gate": false,
+  "modes": {
+    "hard": {
+      "normal": {
+        "physical_clip_retention": 0.9534883720930233,
+        "physical_measurable": 43,
+        "physical_excluded": 0,
+        "mean_amplitude": 0.9908964060162089,
+        "dialogue_db": 4.052816870053567,
+        "music_db": 2.5499389530879157
+      },
+      "quiet": {
+        "physical_clip_retention": 0.9642857142857143,
+        "physical_measurable": 28,
+        "physical_excluded": 15,
+        "mean_amplitude": 0.9852801736240452,
+        "dialogue_db": 1.6955864054113479,
+        "music_db": 0.9005488191467991
+      },
+      "isolated_render_gate": false
+    },
+    "soft": {
+      "normal": {
+        "physical_clip_retention": 0.6744186046511628,
+        "physical_measurable": 43,
+        "physical_excluded": 0,
+        "mean_amplitude": 0.9139445443244667,
+        "dialogue_db": 5.555825737485302,
+        "music_db": 3.4297392611057265
+      },
+      "quiet": {
+        "physical_clip_retention": 0.4642857142857143,
+        "physical_measurable": 28,
+        "physical_excluded": 15,
+        "mean_amplitude": 0.8036211437038562,
+        "dialogue_db": 3.628740968927642,
+        "music_db": 1.609948643617867
+      },
+      "isolated_render_gate": false
+    }
+  },
+  "isolated_gate": false,
+  "production_qualified": false
+}

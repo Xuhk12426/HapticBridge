@@ -1,0 +1,74 @@
+[
+  {
+    "url": "https://upload.wikimedia.org/wikipedia/commons/3/34/Sousa%27s_%22Mikado_March%22_-_United_States_Marine_Band_%282016%29.ogg",
+    "path": "us-marine-band/Sousa's \"Mikado March\" - United States Marine Band (2016).ogg",
+    "group": "us-marine-band",
+    "split": "train",
+    "label": "music",
+    "license": "PD-US government performance and pre-1923 composition",
+    "proof": "https://commons.wikimedia.org/wiki/File:Sousa%27s_%22Mikado_March%22_-_United_States_Marine_Band_(2016).ogg",
+    "identity": "sha1:b138da8f24dc9879935390aed51179ef0d3e5dbb",
+    "size": 5999043,
+    "revision": "Wikimedia file SHA1"
+  },
+  {
+    "url": "https://upload.wikimedia.org/wikipedia/commons/2/24/Sousa%27s_%22Semper_Fidelis%22_-_United_States_Marine_Band_%282016%29.ogg",
+    "path": "us-marine-band/Sousa's \"Semper Fidelis\" - United States Marine Band (2016).ogg",
+    "group": "us-marine-band",
+    "split": "train",
+    "label": "music",
+    "license": "PD-US government performance and pre-1923 composition",
+    "proof": "https://commons.wikimedia.org/wiki/File:Sousa%27s_%22Semper_Fidelis%22_-_United_States_Marine_Band_(2016).ogg",
+    "identity": "sha1:3ac10ba1aeb15bab688c03fe315d15c6a4554f41",
+    "size": 7366054,
+    "revision": "Wikimedia file SHA1"
+  },
+  {
+    "url": "https://upload.wikimedia.org/wikipedia/commons/1/12/Sousa%27s_%22The_Liberty_Bell%22_-_United_States_Marine_Band_%282017%29.mp3",
+    "path": "us-marine-band/Sousa's \"The Liberty Bell\" - United States Marine Band (2017).mp3",
+    "group": "us-marine-band",
+    "split": "train",
+    "label": "music",
+    "license": "PD-US government performance and pre-1923 composition",
+    "proof": "https://commons.wikimedia.org/wiki/File:Sousa%27s_%22The_Liberty_Bell%22_-_United_States_Marine_Band_(2017).mp3",
+    "identity": "sha1:16766e5107ada9e1ecb729f7ae17fc0ad573434a",
+    "size": 8619926,
+    "revision": "Wikimedia file SHA1"
+  },
+  {
+    "url": "https://upload.wikimedia.org/wikipedia/commons/5/58/Sousa%27s_%22USAAC_March%22_-_United_States_Marine_Band_%282019%29.ogg",
+    "path": "us-marine-band/Sousa's \"USAAC March\" - United States Marine Band (2019).ogg",
+    "group": "us-marine-band",
+    "split": "train",
+    "label": "music",
+    "license": "PD-US government performance and pre-1923 composition",
+    "proof": "https://commons.wikimedia.org/wiki/File:Sousa%27s_%22USAAC_March%22_-_United_States_Marine_Band_(2019).ogg",
+    "identity": "sha1:4c469bd57be0d41dcc78959965d1e3a09f49aafa",
+    "size": 8073860,
+    "revision": "Wikimedia file SHA1"
+  },
+  {
+    "url": "https://upload.wikimedia.org/wikipedia/commons/9/98/The_Rifle_Regiment_-_U.S._Army_Band.ogg",
+    "path": "us-army-band/The Rifle Regiment - U.S. Army Band.ogg",
+    "group": "us-army-band",
+    "split": "validation",
+    "label": "music",
+    "license": "PD-US government performance and pre-1923 composition",
+    "proof": "https://commons.wikimedia.org/wiki/File:The_Rifle_Regiment_-_U.S._Army_Band.ogg",
+    "identity": "sha1:82c702e13659b52e5cd0ed1ff8aa068ffbaeaa62",
+    "size": 9501836,
+    "revision": "Wikimedia file SHA1"
+  },
+  {
+    "url": "https://upload.wikimedia.org/wikipedia/commons/f/fb/Washington_Post_March_-_U.S._Army_Band.ogg",
+    "path": "us-army-band/Washington Post March - U.S. Army Band.ogg",
+    "group": "us-army-band",
+    "split": "validation",
+    "label": "music",
+    "license": "PD-US government performance and pre-1923 composition",
+    "proof": "https://commons.wikimedia.org/wiki/File:Washington_Post_March_-_U.S._Army_Band.ogg",
+    "identity": "sha1:852dd6bf2d3556474cc9c04103d2e93044cc1d42",
+    "size": 7508797,
+    "revision": "Wikimedia file SHA1"
+  }
+]
