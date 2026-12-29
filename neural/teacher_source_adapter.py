@@ -29,6 +29,23 @@ def bounded(p,o):
     rise=torch.minimum(p[...,1].clamp_min(0)*level/p[...,0].clamp_min(1e-12),level)
     return torch.stack((level,rise),-1)
 
+RISE_POLICIES=('predicted-level-v1','observed-rise-legacy')
+
+
+def bounded_gain_output(logits,o,policy='predicted-level-v1'):
+    """Match the production guard: a predicted transient may exceed the
+    mixed observer's rise, but never its own bounded predicted level.
+    A quiet impact can occur under a loud sustained interferer. Keep old
+    checkpoint behavior explicitly selectable for frozen comparisons."""
+    if policy not in RISE_POLICIES:raise ValueError('unknown gain rise policy')
+    gains=logits.sigmoid()
+    if policy=='observed-rise-legacy':
+        p=gains*o
+        return torch.stack((p[...,0],torch.minimum(p[...,1],p[...,0])),-1)
+    level=gains[...,0]*o[...,0]
+    return torch.stack((level,gains[...,1]*level),-1)
+
+
 def nuisance_evidence(root,folder):
     stems=np.load(folder/'stems.npy',allow_pickle=False)
     for role,k in [('speech',1),('music',2)]:
@@ -90,7 +107,34 @@ class SourceAdapter(nn.Module):
         rise=torch.minimum((w[...,1,:]*c[...,1]).sum(-1),level)
         return torch.stack((level,rise),-1)
 
-def evidence_with_prediction(root,pred):
+AGGREGATE_POLICIES=('per-grip-legacy','level-history-v1')
+
+
+def aggregate_policy_for(rise_policy,requested=None):
+    policy=requested if requested is not None else AGGREGATE_POLICIES[0 if rise_policy==RISE_POLICIES[1] else 1]
+    if policy not in AGGREGATE_POLICIES:raise ValueError('unknown aggregate flux policy')
+    return policy
+
+
+def aggregate_flux(levels):
+    """Exact Router.Band.Flux recurrence for aggregate per-band energy.
+    Each clip begins with a fresh renderer; never share EMA state across
+    independent clips. A future streaming deployment must carry this state.
+    Input is (clip, frame, band, grip), no source identities or lookahead."""
+    level=np.asarray(levels,dtype=np.float64)
+    if level.ndim!=4 or level.shape[-1]!=2 or not np.isfinite(level).all() or np.any(level<0):
+        raise ValueError('invalid aggregate level sequence')
+    energy=np.linalg.norm(level,axis=-1)
+    avg=np.zeros((energy.shape[0],energy.shape[2]),dtype=np.float64)
+    out=np.empty_like(energy)
+    for i in range(energy.shape[1]):
+        d=energy[:,i]-avg
+        out[:,i]=np.maximum(0,d)
+        avg+=np.where(d>0,.6,.08)*d
+    return out
+
+
+def evidence_with_prediction(root,pred,aggregate_policy=AGGREGATE_POLICIES[0]):
     """One construction path for actual replay and exact target derivation.
     The learned level/rise fields never replace observable pan or timing.
     Reject broadcastable but wrong-shaped predictions instead of silently
@@ -104,7 +148,11 @@ def evidence_with_prediction(root,pred):
     if np.any(p<0) or np.any(p>2) or np.any(p[...,1]>p[...,0]+1e-7):
         raise ValueError('invalid direct tactile level/rise evidence')
     for side in (0,1):b[...,side]=p[:,side,...,0];b[...,side+2]=p[:,side,...,1]
-    b[...,6]=np.sqrt(b[...,2]**2+b[...,3]**2)
+    if aggregate_policy=='per-grip-legacy':
+        b[...,6]=np.sqrt(b[...,2]**2+b[...,3]**2)
+    elif aggregate_policy=='level-history-v1':
+        b[...,6]=aggregate_flux(b[...,:2])
+    else:raise ValueError('unknown aggregate flux policy')
     return e
 
 
@@ -124,8 +172,8 @@ def exact_renderer_target(root):
         return field(b)
 
 
-def render(root,out,tag,pred):
-    e=evidence_with_prediction(root,pred)
+def render(root,out,tag,pred,aggregate_policy=AGGREGATE_POLICIES[0]):
+    e=evidence_with_prediction(root,pred,aggregate_policy)
     ev=out/(tag+'.ev');raw=out/(tag+'.raw');e.tofile(ev)
     run('semantic-render',ev,root/'observed.ev',raw,PROFILE)
     r=assess(root,raw);atomic(out/(tag+'.json'),r);ev.unlink();raw.unlink()

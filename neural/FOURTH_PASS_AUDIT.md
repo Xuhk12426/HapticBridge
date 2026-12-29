@@ -124,7 +124,7 @@ of the disproven single-stage MLP or an expensive production campaign.
 Exact plan and frozen source cases in evidence/fourth-pass. Train/development
 extractor signature, source families and held-out checkpoint identity checked.
 New reserve measured only after both development checkpoints frozen.
-Results pending at this checkpoint.
+Results completed in [FIFTH_PASS_AUDIT.md](FIFTH_PASS_AUDIT.md); neither arm passed. New head defaults differ from the historical command below, which explicitly selects legacy rise behavior.
 
 Reproduce:
 ```sh
@@ -133,7 +133,7 @@ python neural/speech_diversity_acquire.py SECOND_RESERVE PRIOR_WITH_ALL_MANIFEST
 python neural/teacher_source_conditioned.py panel SPLITS/train-and-development EXT --count 48 --split train --seed 202612294 --diverse --expanded --matched-bandwidth --nuisance-role dialogue
 python neural/teacher_source_conditioned.py panel SECOND_RESERVE NEW_TEST --count 18 --split validation --seed 202612295 --matched-bandwidth --unique-families --nuisance-role dialogue
 python neural/teacher_mvsep_latent.py cache EXT DNR_TH EXT_CACHE --stage both --geometry aligned-v1 --channel-policy duplicate-silent --threads 4 --batch 4
-python neural/teacher_fusion_probe.py TRAIN TRAIN_CACHE EXT EXT_CACHE DEV DEV_CACHE NEW_TEST NEW_TEST_CACHE DNR_TH OUT --steps 200 --threads 4
+python neural/teacher_fusion_probe.py TRAIN TRAIN_CACHE EXT EXT_CACHE DEV DEV_CACHE NEW_TEST NEW_TEST_CACHE DNR_TH OUT --steps 200 --threads 4 --rise-policy observed-rise-legacy
 (cd neural && python -m unittest fusion_probe_test gameplay_integrity_test)
 ```
 

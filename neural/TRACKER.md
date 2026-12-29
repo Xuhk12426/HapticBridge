@@ -128,5 +128,19 @@ early/terminal and scale arms finished; all failed independent acceptance.
 See [THIRD_PASS_AUDIT.md](THIRD_PASS_AUDIT.md) and
 [FOURTH_PASS_AUDIT.md](FOURTH_PASS_AUDIT.md). A second fresh reserved-only
 165-recording corpus and controlled complementary-feature fusion comparison
-are prepared. No production/student training or model activation. All
+finished; no strict quiet recovery. No production/student training or model activation. All
 original acceptance and SPEC requirements remain in force.
+
+## Fifth independent audit
+
+See [FIFTH_PASS_AUDIT.md](FIFTH_PASS_AUDIT.md). Complementary latent fusion
+failed strict quiet retention despite improved suppression. Confirmed and
+corrected an unreachable observed-rise cap (77.1% of active held-out
+transient targets) and erroneous per-grip-derived aggregate stereo flux.
+Clean-informed diagnostics improved, and corrected rise-head matched
+training reached 1/8 dev strict from 0/8, but training fidelity and
+suppression worsened; no credible learned generalization. Both legacy
+checkpoints replay identically. Adjacent guard passes new clean-informed
+reserved 16/16; remains research-only. Corrected duration/strength bias
+and added independent case-turnover, source-family and planned-reference
+coverage statistics. All original SPEC/production gates remain in force.

@@ -47,7 +47,7 @@ The existing direct latent head completed all 600 optimizer updates on the exact
 A fundamentally different model was tested only for source availability, prior to any classification or training of an adapter: the official [FUSS dry universal separator](https://zenodo.org/records/3743844), 102,324,048-byte baseline model archive, SHA256 `49f49e9a9ce3bf78771418c342b031c770e0f0604cbf580eb474593af0589529` (publisher MD5 `aca2b32125659a420bd5c307e2505e43`), TF 2.18.1 CPU graph restore. Unlike cinematic role separation it estimates four unordered sources. For the same 28 cases, evaluate all 16 subsets of its outputs via the actual observer and choose, using clean knowledge, one fixed subset per grip/clip minimizing tactile-field error. Controls are deliberately zero for this optimistic diagnostic; the reported artificial suppression floor is **not** achieved by inference. This diagnostic choice is not a rigorous mathematical upper bound over arbitrary reconstruction; it tests whether a simple source-selection strategy can recover the physical effect. The model yielded only 8/28 strict, 0/12 quiet, 12/28 relaxed even with the idealized source selection. A resampling-only clean reference (48→16→48 kHz) retained 27/28 and 12/12 quiet. Thus low bandwidth alone does not explain the failure on these windows, although the model's 8 kHz analysis ceiling would violate final full-spectrum coverage. No classifier, student or deployment adapter was trained for FUSS. This rejects another existing foundation without adding production complexity.
 
 ```bash
-python neural/teacher_mvsep_latent.py fit TRAIN TRAIN_CACHE DEV DEV_CACHE OUTPUT --steps 600 --threads 4
+python neural/teacher_mvsep_latent.py fit TRAIN TRAIN_CACHE DEV DEV_CACHE OUTPUT --steps 600 --threads 4 --rise-policy observed-rise-legacy
 python neural/teacher_mvsep_latent.py evaluate PANEL PANEL_CACHE OUTPUT/best.pt PANEL_SCORE --threads 3
 # Isolated research environment: tensorflow-cpu==2.18.1, numpy, scipy.
 python neural/teacher_blind_source_bound.py infer PANEL OFFICIAL_FUSS_DRY_EXTRACTED_MODEL BLIND_CACHE --threads 3
@@ -71,10 +71,10 @@ A targeted training-data correction retains the 52 original isolated/dialogue pa
 Both candidates used identical optimizer settings and 600 updates; training source coverage was the intended change. On the strengthened training panel V2 retains 60/97 strict, bounded reference 93/97, corrected head 58/97 strict, with 15.68 dB nuisance reduction. At −12 dB the corrected head retains just 6/25 versus 5/25 V2 and 23/25 oracle. On the repeated gameplay diagnostic it retains 7/28 overall (0/12 quiet), dialogue-only 1/8 vs V2 4/8, and 5.29 dB aggregate suppression. Thus the documented coverage mismatch was real, but correcting it did **not** resolve learnability/generalization. Do not select another checkpoint on the reserved test. Do not train a student or start production training. A higher-capacity teacher with genuine acoustic separation ability and transfer remains necessary, not simply more output layers or another threshold.
 
 ```bash
-python neural/teacher_mvsep_latent.py fit TRAIN TRAIN_CACHE DEV DEV_CACHE SPEECH_ONLY --steps 600 --threads 5 --train-difficulty 0 1
+python neural/teacher_mvsep_latent.py fit TRAIN TRAIN_CACHE DEV DEV_CACHE SPEECH_ONLY --steps 600 --threads 5 --train-difficulty 0 1 --rise-policy observed-rise-legacy
 python neural/teacher_interference_diagnosis.py strengthen-dialogue TRAIN TRAIN_CACHE REMIX REMIX_CACHE
 python neural/teacher_mvsep_latent.py cache REMIX DNR_WEIGHTS REMIX_CACHE --threads 5 --batch 4
-python neural/teacher_mvsep_latent.py fit REMIX REMIX_CACHE DEV DEV_CACHE REMIX_HEAD --steps 600 --threads 5
+python neural/teacher_mvsep_latent.py fit REMIX REMIX_CACHE DEV DEV_CACHE REMIX_HEAD --steps 600 --threads 5 --rise-policy observed-rise-legacy
 python neural/teacher_mvsep_latent.py evaluate FRESH FRESH_CACHE REMIX_HEAD/step-0600.pt SCORE --threads 4
 ```
 

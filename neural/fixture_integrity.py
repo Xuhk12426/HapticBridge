@@ -85,3 +85,26 @@ def zero_shift(x,offset):
     if offset>=0:out[offset:]=a[:len(a)-offset]
     else:out[:offset]=a[-offset:]
     return out
+
+
+def fade_discontinuous_splice(x,maximum=48,ratio=5.):
+    """Research-mixture boundary correction, not a DSP preprocessor.
+    A finite cropped recording inserted into silence can contain an artificial
+    step independent of its real physical event. For a detected edge jump,
+    use at most 1ms at 48k of raised-cosine taper. Interior samples stay exact.
+    The same operation applies to physical and nuisance sources.
+    """
+    a=np.asarray(x)
+    if a.ndim!=1 or not np.issubdtype(a.dtype,np.floating) or not np.isfinite(a).all() or maximum<1 or ratio<=0:
+        raise ValueError('invalid splice audio or policy')
+    out=a.copy();n=min(maximum,len(a)//4)
+    if n<2:return out,(False,False)
+    ramp=(.5-.5*np.cos(np.linspace(0,np.pi,n))).astype(a.dtype)
+    applied=[]
+    for v in (out,out[::-1]):
+        local=v[:min(len(v),max(128,2*n))]
+        rms=float(np.sqrt(np.mean(np.square(np.diff(local),dtype=np.float64)))) if len(local)>1 else 0
+        flag=bool(abs(float(v[0]))>max(1e-8,ratio*rms))
+        if flag:v[:n]*=ramp
+        applied.append(flag)
+    return out,tuple(applied)

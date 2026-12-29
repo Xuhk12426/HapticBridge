@@ -20,13 +20,71 @@ from final_mixture_eval import assess,render_frozen_panel
 from teacher_learning_gate import summarize,compare
 from teacher_basic_fit import crop48,pcm,DEV_GROUPS
 from teacher_probe import load_model
-from fixture_integrity import snr_db,eligible_groups,feasible_tiers,cross_role_assignment,zero_shift
+from fixture_integrity import snr_db,eligible_groups,feasible_tiers,cross_role_assignment,zero_shift,fade_discontinuous_splice
 
 RATE=48000;CLIP=38400;CONTEXT=115200;CENTER=(CONTEXT-CLIP)//2
 MVSEP_SHA='dbb4db154df7e45a5cb72d1659c48937e757f6d6b0eef8ca4199e6e38f8d8f37'
 
-def panel(root,out,count,split,seed,diverse=False,expanded=False,music_group=None,matched_bandwidth=False,nuisance_role="both",unique_families=False,family_policy="global",legacy_center=False):
+def physical_placement(row,rng,index,policy):
+    """Source-aware time support for new fixtures. Do not create sustained
+    audio by looping short effects. Balance temporal formats independently
+    of class and label; preserve the original 0.187–0.375 s legacy policy.
+    """
+    if policy=='legacy-short':
+        n=int(rng.integers(9000,18000))
+        return n,int(rng.integers(3000,CLIP-n-1200)),'legacy-short'
+    if policy!='balanced-v1':raise ValueError('unknown physical duration policy')
+    available=max(1,min(CONTEXT,int(math.floor(row['duration']*RATE))))
+    requested=((2400,12000),(12000,28800),(28800,76800))[index%3]
+    hi=min(available,requested[1]);lo=min(hi,requested[0])
+    n=int(rng.integers(lo,hi+1)) if hi>lo else hi
+    if n<1:raise ValueError('empty effect')
+    # Even long effects must overlap the scored center substantially;
+    # preexisting sustained activity as well as in-window onsets are valid.
+    overlap=max(1,min(n//2,CLIP//2))
+    lowest=max(-CENTER,-n+overlap)
+    highest=min(CLIP-overlap,CONTEXT-CENTER-n)
+    if n<CLIP//2:
+        lowest=max(lowest,0);highest=min(highest,CLIP-n)
+    if lowest>highest:raise ValueError('physical interval cannot intersect center')
+    onset=int(rng.integers(lowest,highest+1))
+    bucket='short' if n<12000 else 'medium' if n<28800 else 'sustained'
+    return n,onset,bucket
+
+
+def short_dialogue(row,rng,physical_onset,physical_duration,splice_policy="legacy-none"):
+    """Original short spoken fragment overlaps the physical interval, without
+    circular wrapping or looping. No semantic claim from duration alone."""
+    available=max(1,min(CONTEXT,int(math.floor(row['duration']*RATE))))
+    hi=min(available,36000);lo=min(hi,4800)
+    length=int(rng.integers(lo,hi+1)) if hi>lo else hi
+    # Choose center of the speech fragment within the actual scored
+    # physical interval; preserve the source's waveform and level.
+    begin=max(0,physical_onset);end=min(CLIP,physical_onset+physical_duration)
+    if begin>=end:raise ValueError('no physical overlap for dialogue')
+    target=int(rng.integers(begin,end))
+    start=max(0,min(CONTEXT-length,CENTER+target-length//2))
+    v=crop48(row,length,rng)
+    if splice_policy=='bounded-fade-v1':v,_=fade_discontinuous_splice(v)
+    x=np.zeros(CONTEXT,'f');x[start:start+length]=v
+    return x,length,start-CENTER
+
+
+def normalize_activity(v,target,start,end):
+    """Normalize true active scored support instead of including zero padding.
+    Duration and level must not be mechanically coupled. This is a private
+    fixture level, not a claimed physical actuator intensity."""
+    lo=max(CENTER,CENTER+start);hi=min(CENTER+CLIP,CENTER+end)
+    if lo>=hi:raise ValueError('empty scored activity')
+    rms=float(np.sqrt(np.mean(np.square(v[lo:hi],dtype=np.float64))))
+    if not np.isfinite(rms) or rms<1e-7:raise ValueError('silent source')
+    return v*(target/rms)
+
+
+def panel(root,out,count,split,seed,diverse=False,expanded=False,music_group=None,matched_bandwidth=False,nuisance_role="both",unique_families=False,family_policy="global",legacy_center=False,duration_policy="legacy-short",splice_policy=None):
     if nuisance_role not in ("both","dialogue","music"):raise ValueError("unknown nuisance role")
+    if splice_policy is None:splice_policy='legacy-none' if duration_policy=='legacy-short' else 'bounded-fade-v1'
+    if splice_policy not in ('legacy-none','bounded-fade-v1'):raise ValueError('unknown splice policy')
     out.mkdir(exist_ok=False,parents=True)
     rows=corpus(root) if nuisance_role=='both' else corpus(root,required_splits=('validation',) if split=='validation' else ('train',),required_roles=('physical',nuisance_role))
     if split=='train':rows=[r for r in rows if r['split']=='train' and r['group'] not in DEV_GROUPS]
@@ -66,6 +124,7 @@ def panel(root,out,count,split,seed,diverse=False,expanded=False,music_group=Non
         return pool[group][int(rng.integers(len(pool[group])))]
     def center_crop(row):
         z=crop48(row,CONTEXT,rng)
+        if splice_policy=='bounded-fade-v1':z,_=fade_discontinuous_splice(z)
         # If a short original recording was padded, center its active event
         # instead of selecting silent context. No artificial dialogue/music.
         if np.sqrt(np.mean(z[CENTER:CENTER+CLIP]**2))<1e-5:
@@ -91,17 +150,27 @@ def panel(root,out,count,split,seed,diverse=False,expanded=False,music_group=Non
             wanted=tiers[int(rng.integers(len(tiers)))]
         else:wanted=bool(rng.integers(2)) if matched_bandwidth else None
         f=choose('physical',i);d=choose('dialogue',i) if nuisance_role!='music' else None;m=choose('music',i) if nuisance_role!='dialogue' else None
-        duration=int(rng.integers(9000,18000));onset=int(rng.integers(3000,CLIP-duration-1200))
-        a=np.zeros(CONTEXT,'f');a[CENTER+onset:CENTER+onset+duration]=crop48(f,duration,rng)
-        dx=center_crop(d) if d is not None else np.zeros(CONTEXT,'f');mx=center_crop(m) if m is not None else np.zeros(CONTEXT,'f')
+        duration,onset,bucket=physical_placement(f,rng,i,duration_policy)
+        v=crop48(f,duration,rng);splice=(False,False)
+        if splice_policy=='bounded-fade-v1':v,splice=fade_discontinuous_splice(v)
+        a=np.zeros(CONTEXT,'f');a[CENTER+onset:CENTER+onset+duration]=v
+        speech_duration=None;speech_offset=None
+        if duration_policy=='balanced-v1' and d is not None and i%4 in (1,2):
+            dx,speech_duration,speech_offset=short_dialogue(d,rng,onset,duration,splice_policy)
+        else:
+            dx=center_crop(d) if d is not None else np.zeros(CONTEXT,'f')
+        mx=center_crop(m) if m is not None else np.zeros(CONTEXT,'f')
         common=(i//2)%2==0;quiet=i%2==1
         if common:
             sos=butter(3,[250,2500],btype='bandpass',fs=RATE,output='sos')
             a,dx,mx=[sosfilt(sos,v).astype('f') for v in (a,dx,mx)]
         target=(float(np.exp(rng.uniform(np.log(.003 if quiet else .015),np.log(.012 if quiet else .055)))) if diverse else (.006 if quiet else .025))
         difficulty=min(2,0 if i%5==0 else 1 if i%5==1 else 2) if diverse else 2
-        a=norm(a,target)
-        dx=norm(dx,float(rng.uniform(.002,.012) if difficulty==1 else rng.uniform(.02,.065)) if diverse else .04) if difficulty and d is not None else np.zeros_like(a)
+        a=normalize_activity(a,target,onset,onset+duration) if duration_policy=='balanced-v1' else norm(a,target)
+        if difficulty and d is not None:
+            speech_target=float(rng.uniform(.002,.012) if difficulty==1 else rng.uniform(.02,.065)) if diverse else .04
+            dx=normalize_activity(dx,speech_target,speech_offset,speech_offset+speech_duration) if speech_duration is not None else norm(dx,speech_target)
+        else:dx=np.zeros_like(a)
         mx=norm(mx,float(rng.uniform(.015,.06)) if diverse else .035) if difficulty==2 and m is not None else np.zeros_like(a)
         nuisance=dx+mx;mixture=nuisance+a
         scale=min(1.,.94/max(.001,float(max(np.abs(v).max() for v in (a,dx,mx,nuisance,mixture)))))
@@ -117,6 +186,16 @@ def panel(root,out,count,split,seed,diverse=False,expanded=False,music_group=Non
         true_stems.extend([np.stack((fpcm,dpcm,mpcm)),np.stack((fzero,dpcm,mpcm))])
         cases.append(dict(side=side,level=.1 if quiet else .5,band='common' if common else 'varied',
             effect=f['sha256'],speech=d['sha256'] if d else None,music=m['sha256'] if m else None,effect_group=f['group'],speech_group=d['group'] if d else None,music_group=m['group'] if m else None,onset=onset,duration=duration,difficulty=difficulty))
+        if duration_policy!='legacy-short':
+            lo=max(CENTER,CENTER+onset);hi=min(CENTER+CLIP,CENTER+onset+duration)
+            dialogue_active=bool(d is not None and difficulty)
+            music_active=bool(m is not None and difficulty==2)
+            cases[-1].update(effect_duration_bin=bucket,dialogue_active=dialogue_active,music_active=music_active,
+                dialogue_fragment_samples=speech_duration if dialogue_active else None,
+                dialogue_fragment_offset=speech_offset if dialogue_active else None,
+                effect_active_rms=float(np.sqrt(np.mean(np.square(fpcm[lo:hi,side].astype('f')/32768)))),
+                effect_center_rms=float(np.sqrt(np.mean(np.square(fpcm[CENTER:CENTER+CLIP,side].astype('f')/32768)))),
+                effect_active_target_rms=target,common_safety_scale=scale,effect_splice_taper=list(splice))
         if matched_bandwidth:cases[-1]['original_bandwidth_hz']=[r['bandwidth_hz'] if r else None for r in (f,d,m)]
         if nuisance_role!='both':
             # The historical field measured full-context energy, not the actual
@@ -133,6 +212,8 @@ def panel(root,out,count,split,seed,diverse=False,expanded=False,music_group=Non
     if unique_families:identity['unique_families']=True
     if unique_families and family_policy=='global':identity['family_policy']='global'
     if not legacy_center:identity['center_policy']='finite-zero-shift'
+    if duration_policy!='legacy-short':identity['duration_policy']=duration_policy
+    if splice_policy!='legacy-none':identity['splice_policy']=splice_policy
     if nuisance_role!='both':identity['nuisance_role']=nuisance_role
     atomic(out/'cases.json',identity)
     render_frozen_panel(out)
@@ -317,10 +398,10 @@ def score(root,out):
       v2=summarize(read(root/'v2.json')),max_mixture_consistency_error=float(np.max(np.abs(x-stems.sum(1)))),candidates=stats))
 if __name__=='__main__':
     p=argparse.ArgumentParser();sp=p.add_subparsers(dest='cmd',required=True)
-    q=sp.add_parser('panel');q.add_argument('corpus',type=Path);q.add_argument('out',type=Path);q.add_argument('--count',type=int,default=24);q.add_argument('--split',choices=('train','dev','validation'),required=True);q.add_argument('--seed',type=int,required=True);q.add_argument('--diverse',action='store_true');q.add_argument('--expanded',action='store_true');q.add_argument('--music-group');q.add_argument('--matched-bandwidth',action='store_true');q.add_argument('--unique-families',action='store_true');q.add_argument('--family-policy',choices=('global','legacy-per-role'),default='global');q.add_argument('--legacy-center',action='store_true');q.add_argument('--nuisance-role',choices=('both','dialogue','music'),default='both')
+    q=sp.add_parser('panel');q.add_argument('corpus',type=Path);q.add_argument('out',type=Path);q.add_argument('--count',type=int,default=24);q.add_argument('--split',choices=('train','dev','validation'),required=True);q.add_argument('--seed',type=int,required=True);q.add_argument('--diverse',action='store_true');q.add_argument('--expanded',action='store_true');q.add_argument('--music-group');q.add_argument('--matched-bandwidth',action='store_true');q.add_argument('--unique-families',action='store_true');q.add_argument('--family-policy',choices=('global','legacy-per-role'),default='global');q.add_argument('--legacy-center',action='store_true');q.add_argument('--duration-policy',choices=('legacy-short','balanced-v1'),default='legacy-short');q.add_argument('--splice-policy',choices=('legacy-none','bounded-fade-v1'));q.add_argument('--nuisance-role',choices=('both','dialogue','music'),default='both')
     q=sp.add_parser('infer');q.add_argument('panel',type=Path);q.add_argument('out',type=Path);q.add_argument('weights',type=Path);q.add_argument('--kind',choices=('dbs','mvsep','audiosep'),required=True);q.add_argument('--seconds',type=float,default=.8);q.add_argument('--threads',type=int,default=4);q.add_argument('--isolated',action='store_true');q.add_argument('--batch',type=int,default=1);q.add_argument('--native-stereo',action='store_true')
     q=sp.add_parser('score');q.add_argument('panel',type=Path);q.add_argument('out',type=Path)
     a=p.parse_args()
-    if a.cmd=='panel':panel(a.corpus.resolve(),a.out.resolve(),a.count,a.split,a.seed,a.diverse,a.expanded,a.music_group,a.matched_bandwidth,a.nuisance_role,a.unique_families,a.family_policy,a.legacy_center)
+    if a.cmd=='panel':panel(a.corpus.resolve(),a.out.resolve(),a.count,a.split,a.seed,a.diverse,a.expanded,a.music_group,a.matched_bandwidth,a.nuisance_role,a.unique_families,a.family_policy,a.legacy_center,a.duration_policy,a.splice_policy)
     elif a.cmd=='infer':infer(a.panel.resolve(),a.out.resolve(),a.kind,a.weights.resolve(),a.seconds,a.threads,a.isolated,a.batch,a.native_stereo)
     else:score(a.panel.resolve(),a.out.resolve())

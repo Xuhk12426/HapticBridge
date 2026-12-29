@@ -253,6 +253,14 @@ def analyze(path):
     psd = power.mean(axis=0)
     bins = np.flatnonzero(psd > psd.max()*1e-5)
     bandwidth = int(bins[-1]*rate/n) if len(bins) else 0
+    # A faint high-frequency artifact can inflate the support cutoff.
+    # Record energy percentiles as a separate measured descriptor; do not
+    # reinterpret old bandwidth values or source sample rate.
+    cumulative=np.cumsum(psd,dtype=np.float64)
+    total_power=float(cumulative[-1])
+    def occupied(q):
+        return int(np.searchsorted(cumulative,total_power*q)*rate/n) if total_power>0 else 0
+    bandwidth95,bandwidth99=occupied(.95),occupied(.99)
     # 8 time x 8 absolute frequency buckets.
     edges = np.array([0, 100, 250, 500, 1000, 2000, 4000, 8000, 100000])
     bands = np.searchsorted(edges, np.fft.rfftfreq(n, 1/rate), side="right")-1
@@ -264,7 +272,7 @@ def analyze(path):
     fingerprint = hashlib.sha256(np.round(log*10).astype("u1").tobytes()).hexdigest()
     return dict(rate=rate, duration=total/rate, channels=channels, peak=peak,
                 rms=(energy/(total*channels))**.5, clipped=clips/(total*channels),
-                bandwidth_hz=bandwidth, stereo="mono" if channels == 1 else "unverified",
+                bandwidth_hz=bandwidth, energy_bandwidth95_hz=bandwidth95, energy_bandwidth99_hz=bandwidth99, stereo="mono" if channels == 1 else "unverified",
                 fingerprint=fingerprint, sketch=bits, vector=log.ravel().astype(np.float32))
 
 

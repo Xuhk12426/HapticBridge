@@ -232,7 +232,7 @@ python neural/teacher_source_conditioned.py panel SPLITS/train-and-development D
 python neural/teacher_source_conditioned.py panel SPLITS/reserved-evaluation TEST --count 8 --split validation --seed 202612293 --matched-bandwidth --unique-families --nuisance-role dialogue
 python neural/teacher_mvsep_latent.py cache TRAIN DNR_TH TRAIN_CACHE --stage both --geometry aligned-v1 --channel-policy duplicate-silent --threads 4 --batch 4
 python neural/teacher_mvsep_latent.py cache DEV DNR_TH DEV_CACHE --stage both --geometry aligned-v1 --channel-policy duplicate-silent --threads 4 --batch 4
-python neural/latent_probe_run.py TRAIN TRAIN_CACHE DEV DEV_CACHE TEST TEST_CACHE DNR_TH OUT --steps 120 --threads 4
+python neural/latent_probe_run.py TRAIN TRAIN_CACHE DEV DEV_CACHE TEST TEST_CACHE DNR_TH OUT --steps 120 --threads 4 --rise-policy observed-rise-legacy
 (cd neural && python -m unittest discover -p '*test*.py')
 ```
 

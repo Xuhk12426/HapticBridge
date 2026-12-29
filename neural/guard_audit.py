@@ -85,10 +85,64 @@ def panel(root,out):
     atomic(out/'audit.json',result)
     return result
 
+def rise_ceiling(root,out):
+    """Diagnostic oracle only: quantify an architecturally unreachable rise
+    target, independent of model training or semantic inference."""
+    import torch
+    from teacher_source_adapter import exact_renderer_target,field,render
+    torch.set_num_threads(2)
+    out.mkdir(exist_ok=False,parents=True)
+    t=exact_renderer_target(root);o=field(root/'observed.ev')
+    cap=torch.stack((t[...,0],torch.minimum(t[...,1],o[...,1])),dim=-1)
+    w=t[::2,...,1];q=o[::2,...,1];excess=(w-q).clamp_min(0)
+    mask=(w>=w.amax((1,2,3),keepdim=True).clamp_min(1e-7)*.035)&(w>1e-6)
+    missed=(excess>1e-7)&mask
+    r=dict(panel=digest(root/'cases.json'),diagnostic_only=True,active=int(mask.sum()),unreachable=int(missed.sum()),
+         unreachable_fraction=float(missed.sum()/mask.sum().clamp_min(1)),rise_energy_loss=float(excess.norm()/w.norm().clamp_min(1e-12)),
+         quiet_cases=[dict(index=k,ratio=float(excess[k].norm()/w[k].norm().clamp_min(1e-12)),unreachable=int(missed[k].sum())) for k,c in enumerate(read(root/'cases.json')['cases']) if c['level']==.1],
+         exact=render(root,out,'exact',t),observed_rise_ceiling=render(root,out,'legacy-ceiling',cap))
+    atomic(out/'rise-ceiling.json',r)
+    print(root.name,r['unreachable_fraction'],r['rise_energy_loss'],r['exact']['all']['strict'],r['observed_rise_ceiling']['all']['strict'])
+    return r
+
+
+def stereo_flux(out):
+    """Reproduce a global-rise bug with constant-total-energy moving signals.
+    All input is original procedural test audio, not a natural-audio claim.
+    Compare C# exported aggregate rise and actual renderer output."""
+    from teacher_source_adapter import aggregate_flux
+    out.mkdir(exist_ok=False,parents=True)
+    t=np.arange(38400)/48000;f=.2*np.sin(2*np.pi*145*t);pan=(1+np.sin(2*np.pi*3*t))/2
+    x=np.stack([np.stack([f*np.sqrt(1-pan),f*np.sqrt(pan)],axis=1),
+                np.stack([f*(pan>.5),f*(pan<=.5)],axis=1),
+                np.stack([f/np.sqrt(2),f/np.sqrt(2)],axis=1)])
+    np.rint(x*32768).astype('<i2').tofile(out/'input.pcm')
+    run('semantic-observe',out/'input.pcm',out/'input.ev',PROFILE)
+    e=np.fromfile(out/'input.ev','<f8').reshape(3,160,128)
+    b=e[...,:126].reshape(3,160,18,7)
+    agg=b[...,6];old=np.linalg.norm(b[...,2:4],axis=-1);new=aggregate_flux(b[...,:2])
+    r=dict(diagnostic_only=True,source='three original synthetic 145 Hz constant-power stereo movement cases',
+        exact_aggregate_max_error=float(np.abs(new-agg).max()),legacy_aggregate_max_error=float(np.abs(old-agg).max()),
+        false_impact_cells=((old>.012)&(agg<=.012)).sum((1,2)).tolist(),
+        missing_impact_cells=((old<=.012)&(agg>.012)).sum((1,2)).tolist(),arms={})
+    for name,pred in [('original',agg),('legacy',old),('derived',new)]:
+        q=e.copy();q[...,:126].reshape(3,160,18,7)[...,6]=pred
+        q.tofile(out/(name+'.ev'));run('semantic-render',out/(name+'.ev'),out/'input.ev',out/(name+'.raw'),PROFILE)
+    ref=np.fromfile(out/'original.raw','<i2').astype(float)
+    for name in ('legacy','derived'):
+        y=np.fromfile(out/(name+'.raw'),'<i2').astype(float)
+        r['arms'][name]=dict(relative_pcm_delta=float(np.linalg.norm(y-ref)/np.linalg.norm(ref)),max_pcm_delta=float(np.abs(y-ref).max()))
+    atomic(out/'audit.json',r);print(r);return r
+
+
 if __name__=='__main__':
     a=argparse.ArgumentParser();s=a.add_subparsers(dest='action',required=True)
     p=s.add_parser('random');p.add_argument('out',type=Path)
     p=s.add_parser('panel');p.add_argument('root',type=Path);p.add_argument('out',type=Path)
+    p=s.add_parser('rise-ceiling');p.add_argument('root',type=Path);p.add_argument('out',type=Path)
+    p=s.add_parser('stereo-flux');p.add_argument('out',type=Path)
     x=a.parse_args()
     if x.action=='random':adversarial(x.out)
-    else:panel(x.root,x.out)
+    elif x.action=='panel':panel(x.root,x.out)
+    elif x.action=='rise-ceiling':rise_ceiling(x.root,x.out)
+    else:stereo_flux(x.out)

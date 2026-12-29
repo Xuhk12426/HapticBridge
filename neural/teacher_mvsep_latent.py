@@ -12,7 +12,7 @@ from scipy.signal import resample_poly
 from demucs.apply import apply_model,TensorChunk
 from local_guard import atomic,digest,read,atomic_torch
 from teacher_source_conditioned import load_mvsep,CONTEXT,CLIP,CENTER
-from teacher_source_adapter import field,bounded,balanced_loss,render,key,exact_renderer_target
+from teacher_source_adapter import bounded_gain_output,RISE_POLICIES,AGGREGATE_POLICIES,aggregate_policy_for,field,bounded,balanced_loss,render,key,exact_renderer_target
 from teacher_learning_gate import summarize,compare
 from latent_geometry import DecoderGeometry,reduce_aligned
 from latent_cache_io import LatentWriter,ScaledView
@@ -123,13 +123,12 @@ def cache(root,weights,out,threads,batch,geometry="aligned-v1",stage="terminal",
 class Head(nn.Module):
     def __init__(self):
         super().__init__();self.net=nn.Sequential(nn.Linear(FEATS+4,96),nn.SiLU(),nn.Linear(96,64),nn.SiLU(),nn.Linear(64,2))
-    def forward(self,latent,o,mean,std):
+    def forward(self,latent,o,mean,std,rise_policy=RISE_POLICIES[0]):
         z=(latent-mean)/std
         z=z[:,None].expand(-1,2,-1,-1,-1)
         band=torch.arange(18,device=o.device,dtype=o.dtype).reshape(1,1,1,18,1).expand(*o.shape[:-1],1)
         features=torch.cat((z,torch.log1p(o*1800),band/17,(band<4).float()),-1)
-        p=self.net(features).sigmoid()*o
-        return torch.stack((p[...,0],torch.minimum(p[...,1],p[...,0])),-1)
+        return bounded_gain_output(self.net(features),o,rise_policy)
 def load(root,cache,feature_scale="normalized"):
     info=read(cache/'complete.json')
     if info['identity']['panel']!=digest(root/'cases.json') or info['sha256']!=digest(cache/'latent.npy'):raise ValueError('latent cache invalid')
@@ -153,9 +152,10 @@ def load(root,cache,feature_scale="normalized"):
     if feature_scale not in ('normalized','scale-adjusted'):raise ValueError('unknown feature scaling')
     return z,o
 
-def fit(train,cache,dev,dcache,out,steps,threads,train_difficulty=None,feature_scale='normalized',resume=False,stop_after=None):
-    if steps<1 or (stop_after is not None and not 0<=stop_after<=steps):
+def fit(train,cache,dev,dcache,out,steps,threads,train_difficulty=None,feature_scale='normalized',resume=False,stop_after=None,rise_policy=RISE_POLICIES[0],aggregate_policy=None):
+    if rise_policy not in RISE_POLICIES or steps<1 or (stop_after is not None and not 0<=stop_after<=steps):
         raise ValueError('invalid bounded research step count')
+    aggregate_policy=aggregate_policy_for(rise_policy,aggregate_policy)
     torch.set_num_threads(threads);torch.manual_seed(922091);rng=np.random.default_rng(922091)
     z,o=load(train,cache,feature_scale);vz,vo=load(dev,dcache,feature_scale)
     a_id=read(cache/'complete.json')['identity'];b_id=read(dcache/'complete.json')['identity']
@@ -187,6 +187,8 @@ def fit(train,cache,dev,dcache,out,steps,threads,train_difficulty=None,feature_s
         dev_observed=digest(dev/'observed.ev'),train_baseline=digest(train/'v2.json'),
         dev_baseline=digest(dev/'v2.json'),steps=steps,threads=threads,
         train_difficulty=train_difficulty,feature_scale=feature_scale,version=3,target='exact-per-band-renderer-guard')
+    if rise_policy!=RISE_POLICIES[1]:config.update(version=4,rise_policy=rise_policy)
+    if aggregate_policy!=AGGREGATE_POLICIES[0]:config.update(version=5,aggregate_policy=aggregate_policy)
     if resume:
         files=sorted(out.glob('step-*.pt'))
         if not files:raise ValueError('no resumable research checkpoint')
@@ -204,14 +206,14 @@ def fit(train,cache,dev,dcache,out,steps,threads,train_difficulty=None,feature_s
             import shutil
             tmp=out/'best.partial';shutil.copyfile(bp,tmp);tmp.replace(out/'best.pt')
     def predict_all(zz,oo):
-        with torch.no_grad():return torch.cat([model(torch.from_numpy(np.array(zz[i:i+16],dtype='float32')),oo[i:i+16],mean,std) for i in range(0,len(zz),16)])
+        with torch.no_grad():return torch.cat([model(torch.from_numpy(np.array(zz[i:i+16],dtype='float32')),oo[i:i+16],mean,std,rise_policy) for i in range(0,len(zz),16)])
     last=steps if stop_after is None else stop_after
     if last<first:raise ValueError('stop step precedes checkpoint')
     for i in range(first,last+1):
         phase=0 if i<steps//3 else 1 if i<2*steps//3 else 2
         if (i%100==0 or i==steps or i==last) and not (resume and i==first):
             model.eval();tr=predict_all(z,o);pred=predict_all(vz,vo)
-            dv=render(dev,out,f'dev-{i}',pred);tt=render(train,out,f'train-{i}',tr);k=key(dv,base)
+            dv=render(dev,out,f'dev-{i}',pred,aggregate_policy);tt=render(train,out,f'train-{i}',tr,aggregate_policy);k=key(dv,base)
             actual=compare(read(dev/'v2.json'),read(out/f'dev-{i}.json'))
             k=(int(actual['credible_learnability']),*k[1:])
             if k>best:best=k;best_step=i
@@ -231,7 +233,7 @@ def fit(train,cache,dev,dcache,out,steps,threads,train_difficulty=None,feature_s
                    completed=i==steps,qualified=False));print(row,flush=True)
         if i==last:break
         model.train();ids=np.array([[j*2,j*2+1] for j in rng.choice(pool,min(8,len(pool)),replace=False)]).flatten()
-        y=model(torch.from_numpy(np.array(z[ids],dtype='float32')),o[ids],mean,std);l=balanced_loss(y,t[ids],phase)
+        y=model(torch.from_numpy(np.array(z[ids],dtype='float32')),o[ids],mean,std,rise_policy);l=balanced_loss(y,t[ids],phase)
         if not torch.isfinite(l):raise ValueError('nonfinite research objective')
         opt.zero_grad();l.backward();norm=torch.nn.utils.clip_grad_norm_(model.parameters(),3)
         if not torch.isfinite(norm):raise ValueError('nonfinite research gradient')
@@ -250,8 +252,8 @@ def evaluate(root,cache,checkpoint,out,threads):
     elif ident.get('geometry')=='aligned-v1':
         raise ValueError('aligned checkpoint lacks source independence metadata')
     model=Head();model.load_state_dict(cp['model']);model.eval();out.mkdir(exist_ok=False,parents=True)
-    with torch.no_grad():y=torch.cat([model(torch.from_numpy(np.array(z[i:i+16],dtype='float32')),o[i:i+16],cp['mean'],cp['std']) for i in range(0,len(z),16)])
-    stats=render(root,out,'latent',y);v2=summarize(read(root/'v2.json'));gate=bool(key(stats,v2)[0]) and compare(read(root/'v2.json'),read(out/'latent.json'))['credible_learnability']
+    with torch.no_grad():y=torch.cat([model(torch.from_numpy(np.array(z[i:i+16],dtype='float32')),o[i:i+16],cp['mean'],cp['std'],cp.get('config',{}).get('rise_policy',RISE_POLICIES[1])) for i in range(0,len(z),16)])
+    stats=render(root,out,'latent',y,cp.get('config',{}).get('aggregate_policy',AGGREGATE_POLICIES[0]));v2=summarize(read(root/'v2.json'));gate=bool(key(stats,v2)[0]) and compare(read(root/'v2.json'),read(out/'latent.json'))['credible_learnability']
     atomic(out/'result.json',dict(candidate=stats,v2=v2,gate=gate,qualified=False,checkpoint=digest(checkpoint)));print(stats,gate,flush=True)
 if __name__=='__main__':
     p=argparse.ArgumentParser();sp=p.add_subparsers(dest='action',required=True)
@@ -260,10 +262,10 @@ if __name__=='__main__':
     q.add_argument('--threads',type=int,default=5);q.add_argument('--batch',type=int,default=4);q.add_argument('--geometry',choices=('aligned-v1','legacy'),default='aligned-v1');q.add_argument('--stage',choices=('early','terminal','both'),default='terminal');q.add_argument('--channel-policy',choices=('duplicate-silent','native'),default='duplicate-silent')
     q=sp.add_parser('fit')
     for k in ('train','cache','dev','dev_cache','out'):q.add_argument(k,type=Path)
-    q.add_argument('--steps',type=int,default=600);q.add_argument('--threads',type=int,default=4);q.add_argument('--train-difficulty',type=int,nargs='+',choices=(0,1,2));q.add_argument('--feature-scale',choices=('normalized','scale-adjusted'),default='normalized');q.add_argument('--resume',action='store_true');q.add_argument('--stop-after',type=int)
+    q.add_argument('--steps',type=int,default=600);q.add_argument('--threads',type=int,default=4);q.add_argument('--train-difficulty',type=int,nargs='+',choices=(0,1,2));q.add_argument('--feature-scale',choices=('normalized','scale-adjusted'),default='normalized');q.add_argument('--resume',action='store_true');q.add_argument('--stop-after',type=int);q.add_argument('--rise-policy',choices=RISE_POLICIES,default=RISE_POLICIES[0]);q.add_argument('--aggregate-policy',choices=AGGREGATE_POLICIES)
     q=sp.add_parser('evaluate')
     for k in ('panel','cache','checkpoint','out'):q.add_argument(k,type=Path)
     q.add_argument('--threads',type=int,default=4);a=p.parse_args()
     if a.action=='cache':cache(a.panel.resolve(),a.weights.resolve(),a.out.resolve(),a.threads,a.batch,a.geometry,a.stage,a.channel_policy)
-    elif a.action=='fit':fit(a.train.resolve(),a.cache.resolve(),a.dev.resolve(),a.dev_cache.resolve(),a.out.resolve(),a.steps,a.threads,a.train_difficulty,a.feature_scale,a.resume,a.stop_after)
+    elif a.action=='fit':fit(a.train.resolve(),a.cache.resolve(),a.dev.resolve(),a.dev_cache.resolve(),a.out.resolve(),a.steps,a.threads,a.train_difficulty,a.feature_scale,a.resume,a.stop_after,a.rise_policy,a.aggregate_policy)
     else:evaluate(a.panel.resolve(),a.cache.resolve(),a.checkpoint.resolve(),a.out.resolve(),a.threads)
