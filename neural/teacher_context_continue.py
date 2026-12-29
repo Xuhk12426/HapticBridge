@@ -32,7 +32,7 @@ def encoder(model,x):
     z=torch.stack(features,1)
     return model.separator(z.view(len(x),model.nband,model.feature_dim,-1)).reshape(len(x),model.nband,model.feature_dim,-1)
 def cropz(z,model):
-    start=CENTER/48000*44100/model.stride;count=int(round(.8*44100/model.stride))+1
+    start=CENTER/48000*44100/model.stride;count=int(.8*44100)//model.stride+1
     i=torch.arange(count)+start;left=i.floor().long();frac=i-left
     return z[...,left]*(1-frac)+z[...,left+1]*frac
 
@@ -107,6 +107,11 @@ def fit(base,context,parent,out,steps,threads):
     torch.set_num_threads(threads);torch.manual_seed(SEED);rng=np.random.default_rng(SEED)
     d=torch.load(base,weights_only=True,map_location='cpu');c=torch.load(context,weights_only=True,map_location='cpu')
     if d['teacher']!=c['teacher'] or d['manifest']!=c['manifest']:raise ValueError('source mismatch')
+    # Exact STFT length is floor(T/hop)+1, not rounded+1. Reuse already
+    # computed fractional-timestamp embeddings, removing the extra tail frame.
+    for k in ('train_z','null_z'):
+        if c[k].shape[-1]==d[k].shape[-1]+1:c[k]=c[k][...,:d[k].shape[-1]]
+        if c[k].shape[-1]!=d[k].shape[-1]:raise ValueError('context/short frame mismatch')
     prior=read(parent/'train.json');cp=parent/'decoder.pt'
     if prior['checkpoint']!=digest(cp):raise ValueError('parent changed')
     state=torch.load(cp,weights_only=True,map_location='cpu')

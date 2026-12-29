@@ -97,3 +97,94 @@ another model architecture or restart.
 
 All teacher and candidate weights/checkpoints stay private;
 only verified source metadata, code, JSON scores are committed.
+
+## Matched continuation and independent fresh test (completed)
+
+Both 600-step heads continued from their own saved weights for another 400
+updates, with identical 32 genuine long-context scenes, matched nuisance
+counterfactuals and 72 prior anchors. Context cache, source manifest, optimizer
+configuration, random seed and batch selection were identical; the only
+treatment difference was the supplementary eight role annotations. No new
+Astra calls. Both arms use source-supervised tactile targets independently
+of Astra. The 200-step mask fit plus both 1,000-step decoder fits total
+2,200 optimizer updates. Development amplitude ratios were close to 1, but
+did not generalize to independently sourced mixtures.
+
+| panel | model | strict events | relaxed events | relaxed quiet | nuisance-only attenuation |
+|---|---|---:|---:|---:|---:|
+| first (21 measurable) | V2 | 2/21 | 7/21 | 2/9 | 0 dB |
+| first | clean-informed | 19/21 | 21/21 | 9/9 | numerical silence |
+| first | without annotations | 2/21 | 4/21 | 2/9 | 39.42 dB |
+| first | with annotations | 1/21 | 5/21 | 1/9 | 76.62 dB |
+| fresh (13 measurable) | V2 | 4/13 | 6/13 | 2/5 | 0 dB |
+| fresh | clean-informed | 12/13 | 13/13 | 5/5 | numerical silence |
+| fresh | without annotations | 3/13 | 4/13 | 0/5 | 39.73 dB |
+| fresh | with annotations | 4/13 | 6/13 | 1/5 | 42.46 dB |
+
+The fresh panel consists of 16 paired scenes with eight different held-out
+OpenTTD recordings, disjoint from the first panel's physical recordings;
+three pairs did not meet the predetermined clean reference measurability
+gate. It uses held-out recording families, not independent unseen games for
+every source. Both arms score on the same cases through the real digital
+renderer. The attenuation column measures unwanted-only paired controls,
+not source separation fidelity inside active mixtures. Very high attenuation
+can reflect near-silence and is not itself success. All four post-continuation
+gates fail: neither arm exceeds V2's relaxed event retention, even while
+better suppressing isolated nuisance energy. The annotation treatment has mixed
+effects across panels and is too small for a general conclusion about semantic
+supervision. A larger, more diverse supervised acoustic representation or
+training corpus may be needed, but these experiments do not establish which
+would suffice. They establish that frozen cinematic acoustic features and the
+tested limited game-source decoder fit do not reliably recover useful quiet
+effects. This is not a proof that acoustic separation is impossible on CPU or
+that a differently trained teacher would fail.
+
+The teacher intentionally sees three-second context around the scored 0.8s
+segment. It is NOT causal and must never be deployed as the real-time
+student. A deterministic future-perturbation test confirms that changing
+future context can change earlier teacher predictions. Any eventual student
+must show future-sample independence with state reset, bounded onset delay and
+actual rendered event retention on matched unseen data; transfer under causal
+constraints remains unmeasured because the teacher has not demonstrated
+credible improvement. The student and 48-hour campaign have NOT started.
+
+### Reproduction
+
+Use Python 3.12, CPU torch 2.7.1, numpy 2.5.5, scipy, soundfile and the
+pinned TIGER weights/source above. Import the upstream TIGER model code with
+its original activations and normalization modules from the pinned revision
+(see teacher_setup.py for exact checkpoint pinning). Build the actual
+NeuralLab renderer with .NET 10.0.405:
+```sh
+dotnet build tests/NeuralLab -c Release -m:1 -p:UseSharedCompilation=false
+python neural/teacher_setup.py WEIGHTS
+python neural/teacher_acquire.py COMBINED TEACHER_EXTRA TEACHER_COMBINED
+python neural/teacher_transfer.py fit TEACHER_COMBINED WEIGHTS/tiger TRANSFER --train-count 72 --dev-count 18 --steps 200 --threads 4
+python neural/teacher_blind_labels.py prepare COMBINED BLIND
+# Validate the eight saved predictions against the pinned clip identities.
+# Use evidence/teacher/astra-prediction.json, not new teacher calls.
+python neural/teacher_tactile.py cache TRANSFER/features.pt WEIGHTS/tiger CACHE BLIND --threads 4
+python neural/teacher_tactile.py fit CACHE/direct-cache.pt NOASTRA --steps 600 --threads 4
+python neural/teacher_tactile.py fit CACHE/direct-cache.pt ASTRA --steps 600 --threads 4 --with-astra
+python neural/teacher_context.py freeze TEACHER_COMBINED PANEL --count 12 --exclude-annotations BLIND/key.json
+python neural/teacher_tactile.py encode-panel PANEL WEIGHTS/tiger --threads 2
+python neural/teacher_context_continue.py cache TEACHER_COMBINED WEIGHTS/tiger CTX --count 32 --threads 6
+python neural/teacher_context_continue.py fit CACHE/direct-cache.pt CTX/context-cache.pt NOASTRA CONT_NO --steps 400 --threads 4
+python neural/teacher_context_continue.py fit CACHE/direct-cache.pt CTX/context-cache.pt ASTRA CONT_YES --steps 400 --threads 4
+python neural/teacher_tactile.py evaluate PANEL WEIGHTS/tiger CONT_NO --tag no-astra-continued
+python neural/teacher_tactile.py evaluate PANEL WEIGHTS/tiger CONT_YES --tag with-astra-continued
+python neural/teacher_context.py freeze TEACHER_COMBINED FRESH --count 8 --exclude-annotations BLIND/key.json --exclude-panel PANEL/cases.json
+python neural/teacher_tactile.py encode-panel FRESH WEIGHTS/tiger --threads 2
+python neural/teacher_tactile.py evaluate FRESH WEIGHTS/tiger CONT_NO --tag no-astra-fresh
+python neural/teacher_tactile.py evaluate FRESH WEIGHTS/tiger CONT_YES --tag with-astra-fresh
+python neural/teacher_learning_gate.py FRESH/v2.json FRESH/no-astra-fresh.json
+python neural/teacher_learning_gate.py FRESH/v2.json FRESH/with-astra-fresh.json
+python -m unittest discover -s neural -p teacher_test.py
+```
+
+COMBINED is the preceding expanded corpus from FINAL_PROTOTYPE.md. Exact
+case identities, model and data hashes, per-event scores and learning curves
+are under evidence/teacher. Only metadata and code are checked in;
+checkpoint archives are preserved privately. Three teacher tests pass
+including bounded outputs, future sensitivity and rejection of energy-only
+false positives. Digital renderer results do not establish physical fidelity.

@@ -69,3 +69,14 @@ mixed and 0/85 quiet mixed, 9.20/6.20 dB isolated dialogue/music attenuation.
 Clean-informed direct 161/171; V2 26/171. Learnability gate failed, so
 conditional full cloud training not authorized to start. See
 FINAL_PROTOTYPE.md and MIXED_DIAGNOSTIC.md; all production targets unchanged.
+
+### Dec 29 offline teacher experiment
+See TEACHER.md and evidence/teacher for the 1,329-recording rights-audited
+corpus, three official pretrained references, 2,200 supervised updates and
+matched clean-source / eight-annotation ablation. Both continuations fail
+both actual-renderer panels (first 21, fresh 13 measurable events).
+Nuisance-only suppression improves but mixed effects remain lost; no
+reliable advantage over V2. Offline future context explicitly allowed,
+future-sensitive output tested; causal student transfer unmeasured, student
+training and lengthy production campaign withheld. No new Astra calls,
+deployment changes, releases or changes to SPEC.

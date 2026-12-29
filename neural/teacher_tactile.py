@@ -151,7 +151,7 @@ def panel_cache(folder,weights,threads,short=False):
                 z,_,_=extract(teacher,torch.tensor(y[None,:],dtype=torch.float32))
                 if not short:
                     start=52800/48000*RATE/teacher.stride
-                    count=int(round(.8*RATE/teacher.stride))+1
+                    count=int(.8*RATE)//teacher.stride+1
                     idx=torch.arange(count,dtype=torch.float32)+start
                     left=idx.floor().long();frac=idx-left
                     z=z[...,left]*(1-frac)+z[...,left+1]*frac
@@ -176,7 +176,7 @@ def evaluate(folder,weights,out,threads,tag,short=False):
         for j in range(0,len(d['ids']),8):
             ids=d['ids'][j:j+8]
             o=torch.from_numpy(np.concatenate([m.side_state(obs[i:i+1],side) for i,side in ids]))
-            _,pred=net(d['features'][j:j+len(ids)].float(),o)
+            _,pred=net(d['features'][j:j+len(ids),...,:69].float(),o)
             for z,(i,side) in zip(pred.numpy(),ids):
                 for k,a in enumerate(np.split(z,2,axis=-1)):m.bands(out_ev[i:i+1])[...,side+2*k]=a
     b=m.bands(out_ev);b[...,6]=np.hypot(b[...,2],b[...,3])
