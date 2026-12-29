@@ -135,20 +135,28 @@ def stereo_flux(out):
     atomic(out/'audit.json',r);print(r);return r
 
 
+def fusion_checkpoint_predictions(checkpoint,pairs):
+    """Shared forensic replay of one exact CPU fusion checkpoint; no fitting."""
+    import torch
+    from teacher_fusion_probe import bundle,FusionHead,extractor_signature
+    from teacher_source_adapter import exact_renderer_target,RISE_POLICIES
+    torch.set_num_threads(4)
+    ck=torch.load(checkpoint,weights_only=True,map_location='cpu');m=FusionHead()
+    m.load_state_dict(ck['model']);m.eval()
+    for root,cache in pairs:
+        if ck['config']['extractor']!=extractor_signature(cache):raise ValueError('incompatible checkpoint extractor')
+        E,L,O,S=bundle(root,cache)
+        with torch.no_grad():
+            y=torch.cat([m(torch.from_numpy(np.array(E[i:i+8],dtype='f')),torch.from_numpy(np.array(L[i:i+8],dtype='f')),O[i:i+8],S[i:i+8],ck['norm'],ck['config']['mode'],ck['config'].get('rise_policy',RISE_POLICIES[1])) for i in range(0,len(O),8)])
+        yield root,O,y,exact_renderer_target(root)[::2]
+
+
 def contrast_gradient(checkpoint,pairs,out):
     """Quantify target-active cells with zero clamp gradient in saved fusion
     checkpoints. No training or held-out selection; only train/dev diagnostics."""
     import torch
-    from teacher_fusion_probe import bundle,FusionHead
-    from teacher_source_adapter import exact_renderer_target,RISE_POLICIES
-    torch.set_num_threads(4)
-    ck=torch.load(checkpoint,weights_only=True,map_location='cpu');m=FusionHead()
-    m.load_state_dict(ck['model']);m.eval();results={}
-    for root,cache in pairs:
-        E,L,O,S=bundle(root,cache)
-        with torch.no_grad():
-            y=torch.cat([m(torch.from_numpy(np.array(E[i:i+8],dtype='f')),torch.from_numpy(np.array(L[i:i+8],dtype='f')),O[i:i+8],S[i:i+8],ck['norm'],ck['config']['mode'],ck['config'].get('rise_policy',RISE_POLICIES[1])) for i in range(0,len(O),8)])
-        target=exact_renderer_target(root)[::2]
+    results={}
+    for root,O,y,target in fusion_checkpoint_predictions(checkpoint,pairs):
         peak=target.amax((1,2,3,4),keepdim=True).clamp_min(2e-5)
         ref=target/peak;u=y[::2]/peak;v=y[1::2]/peak
         mask=ref>=.035;dead=(u-v<0)&mask
@@ -158,6 +166,39 @@ def contrast_gradient(checkpoint,pairs,out):
     r=dict(diagnostic_only=True,checkpoint=digest(checkpoint),panels=results);atomic(out,r);return r
 
 
+def field_stage(checkpoint,pairs,out,replay_aggregate=False):
+    """Trace target-active fields through actual predicted and observed
+    mixtures/control contrast, optionally replay identical predictions under
+    both aggregate policies (development diagnostics, no new inference method).
+    """
+    import torch
+    from teacher_source_adapter import render
+    out.mkdir(exist_ok=False,parents=True);results={}
+    for root,O,y,T in fusion_checkpoint_predictions(checkpoint,pairs):
+        rr=[]
+        for i,c in enumerate(read(root/'cases.json')['cases']):
+            record=dict(index=i,quiet=c['level']==.1,difficulty=c.get('difficulty'))
+            for k,name in enumerate(('level','rise')):
+                target=T[i,...,k];active=target>=max(1e-6,float(target.max())*.035)
+                if not active.any():continue
+                ref=target[active];den=ref.norm().clamp_min(1e-12)
+                obs=O[2*i,...,k];ctrl=O[2*i+1,...,k]
+                vals=dict(v2_observed=obs,predicted=y[2*i,...,k],
+                     v2_pair_contrast=(obs-ctrl).clamp_min(0),predicted_pair_contrast=(y[2*i,...,k]-y[2*i+1,...,k]).clamp_min(0))
+                record[name]={}
+                for label,v in vals.items():
+                    z=v[active]
+                    record[name][label]=dict(rms_ratio=float(z.norm()/den),cosine=float(torch.dot(z,ref)/(z.norm().clamp_min(1e-12)*den)),underactive=float((z<.5*ref).float().mean()))
+            rr.append(record)
+        result=dict(case_sha=digest(root/'cases.json'),rows=rr)
+        if replay_aggregate:
+            d=out/root.name;d.mkdir()
+            result['aggregate']={name:render(root,d,name,y,policy) for name,policy in [('legacy','per-grip-legacy'),('derived','level-history-v1')]}
+        results[root.name]=result
+    r=dict(checkpoint=digest(checkpoint),diagnostic_only=True,results=results)
+    atomic(out/'result.json',r);return r
+
+
 if __name__=='__main__':
     a=argparse.ArgumentParser();s=a.add_subparsers(dest='action',required=True)
     p=s.add_parser('random');p.add_argument('out',type=Path)
@@ -165,9 +206,11 @@ if __name__=='__main__':
     p=s.add_parser('rise-ceiling');p.add_argument('root',type=Path);p.add_argument('out',type=Path)
     p=s.add_parser('stereo-flux');p.add_argument('out',type=Path)
     p=s.add_parser('contrast-gradient');p.add_argument('checkpoint',type=Path);p.add_argument('out',type=Path);p.add_argument('--pair',action='append',nargs=2,type=Path,required=True)
+    p=s.add_parser('field-stage');p.add_argument('checkpoint',type=Path);p.add_argument('out',type=Path);p.add_argument('--pair',action='append',nargs=2,type=Path,required=True);p.add_argument('--replay-aggregate',action='store_true')
     x=a.parse_args()
     if x.action=='random':adversarial(x.out)
     elif x.action=='panel':panel(x.root,x.out)
     elif x.action=='rise-ceiling':rise_ceiling(x.root,x.out)
     elif x.action=='stereo-flux':stereo_flux(x.out)
-    else:contrast_gradient(x.checkpoint,x.pair,x.out)
+    elif x.action=='contrast-gradient':contrast_gradient(x.checkpoint,x.pair,x.out)
+    else:field_stage(x.checkpoint,x.pair,x.out,x.replay_aggregate)

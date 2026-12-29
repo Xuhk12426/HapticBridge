@@ -321,3 +321,46 @@ actual raw audio and complete frozen renderer privately checkpointed.
 
 Follow-up final regression: 156 tests, 155 passed, one existing
 platform-dependent skip, exit 0. No changes to SPEC or deployed renderer.
+
+### Last-stage trace: field fidelity improved, strict renderer still fails
+
+Trace saved step-200 models through target-active direct evidence on
+training extension and original dev only. No new reserve inference.
+Here the scored field contrast is a diagnostic difference between real
+independent mixed/control model runs, not a privileged model input. For
+four measurable quiet-overlap dev examples, median rise contrast
+amplitude ratio/cosine/under-half-active-cell fraction:
+
+* Raw observer: 0.657 / 0.756 / 0.737.
+* Legacy learned: 0.649 / 0.671 / 0.751.
+* Corrected-rise learned: 1.036 / 0.877 / 0.333.
+
+For 19 quiet-overlap training-extension examples, same values are
+0.722/0.726/0.720, 0.726/0.718/0.720, 0.865/0.834/0.290.
+Corrected-rise head materially improves actual field-level recovery on
+these development/training observations, but strict renderer evaluation
+still shows zero quiet retention. Active-only metrics omit off-event
+nuisance, envelope-state propagation and classification errors; they are
+not evidence of qualification. This locates useful information still
+present before rendering, not necessarily lost at the encoder. The
+acoustic bottleneck remains and the downstream interference/state penalty
+deserves investigation, not another automatic input feature expansion.
+
+Replayed the exact corrected-rise step-200 predictions with only the
+aggregate policy changed, no training or reserved evaluation.
+On dev: legacy 1/8 strict,0/4 quiet,1/8 relaxed,4.18 dB; derived 0/8,
+0/4,2/8,7.91 dB. Extension: legacy 9/45 strict,4/21 quiet,
+16/45 relaxed,12.28 dB; derived 17/45,5/21,24/45,13.54 dB.
+The deterministic stereo math correction does not guarantee learned
+quality; actual dev strict regressed while suppression and relaxed count
+improved. This is another reason not to qualify. All exact diagnostics
+and raw row-level field measurements in
+`field-stage-and-aggregate-replay.json.gz`.
+
+The existing guard-audit command now shares one checkpoint replay path
+for gradient/field-stage diagnostics, with extractor identity checks.
+Reproduce as:
+```sh
+python neural/guard_audit.py field-stage CHECKPOINT OUT --pair DEV DEV_CACHE --pair TRAIN_EXT EXT_CACHE --replay-aggregate
+```
+The scoped escalation package is [ASTRA_ACOUSTIC_ESCALATION.md](ASTRA_ACOUSTIC_ESCALATION.md).
