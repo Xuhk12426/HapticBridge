@@ -135,14 +135,39 @@ def stereo_flux(out):
     atomic(out/'audit.json',r);print(r);return r
 
 
+def contrast_gradient(checkpoint,pairs,out):
+    """Quantify target-active cells with zero clamp gradient in saved fusion
+    checkpoints. No training or held-out selection; only train/dev diagnostics."""
+    import torch
+    from teacher_fusion_probe import bundle,FusionHead
+    from teacher_source_adapter import exact_renderer_target,RISE_POLICIES
+    torch.set_num_threads(4)
+    ck=torch.load(checkpoint,weights_only=True,map_location='cpu');m=FusionHead()
+    m.load_state_dict(ck['model']);m.eval();results={}
+    for root,cache in pairs:
+        E,L,O,S=bundle(root,cache)
+        with torch.no_grad():
+            y=torch.cat([m(torch.from_numpy(np.array(E[i:i+8],dtype='f')),torch.from_numpy(np.array(L[i:i+8],dtype='f')),O[i:i+8],S[i:i+8],ck['norm'],ck['config']['mode'],ck['config'].get('rise_policy',RISE_POLICIES[1])) for i in range(0,len(O),8)])
+        target=exact_renderer_target(root)[::2]
+        peak=target.amax((1,2,3,4),keepdim=True).clamp_min(2e-5)
+        ref=target/peak;u=y[::2]/peak;v=y[1::2]/peak
+        mask=ref>=.035;dead=(u-v<0)&mask
+        quiet=torch.tensor([c['level']==.1 for c in read(root/'cases.json')['cases']])
+        def count(d,m):return dict(dead=int(d.sum()),active=int(m.sum()),fraction=float(d.sum()/m.sum().clamp_min(1)))
+        results[root.name]=dict(panel=digest(root/'cases.json'),all=count(dead,mask),quiet=count(dead[quiet],mask[quiet]))
+    r=dict(diagnostic_only=True,checkpoint=digest(checkpoint),panels=results);atomic(out,r);return r
+
+
 if __name__=='__main__':
     a=argparse.ArgumentParser();s=a.add_subparsers(dest='action',required=True)
     p=s.add_parser('random');p.add_argument('out',type=Path)
     p=s.add_parser('panel');p.add_argument('root',type=Path);p.add_argument('out',type=Path)
     p=s.add_parser('rise-ceiling');p.add_argument('root',type=Path);p.add_argument('out',type=Path)
     p=s.add_parser('stereo-flux');p.add_argument('out',type=Path)
+    p=s.add_parser('contrast-gradient');p.add_argument('checkpoint',type=Path);p.add_argument('out',type=Path);p.add_argument('--pair',action='append',nargs=2,type=Path,required=True)
     x=a.parse_args()
     if x.action=='random':adversarial(x.out)
     elif x.action=='panel':panel(x.root,x.out)
     elif x.action=='rise-ceiling':rise_ceiling(x.root,x.out)
-    else:stereo_flux(x.out)
+    elif x.action=='stereo-flux':stereo_flux(x.out)
+    else:contrast_gradient(x.checkpoint,x.pair,x.out)

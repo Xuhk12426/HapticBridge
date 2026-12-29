@@ -193,9 +193,9 @@ not merely count synthetic variants.
 Existing fourth-pass and third-pass historical commands must explicitly use
 `--rise-policy observed-rise-legacy` (aggregate defaults to legacy for
 that policy). New gain-head defaults record predicted-level-v1 and
-level-history-v1. To reproduce the isolated matched rise-only experiment,
+level-history-v1; see the signed paired-contrast follow-up below. To reproduce the isolated matched rise-only experiment,
 call `fit_group` with rise_policy='predicted-level-v1' and
-aggregate_policy='per-grip-legacy', exact frozen training/development pairs,
+aggregate_policy='per-grip-legacy', contrast_policy='legacy-clamped', exact frozen training/development pairs,
 seed, 200 steps, four threads and same dual-stage capacity. Do not evaluate
 newly selected checkpoints on exposed held-out panels. Use untouched
 recording families or independently captured games for the next acceptance.
@@ -234,3 +234,90 @@ The expected invalid-evidence negative test emitted its C# exception;
 ONNX runtime telemetry warning was nonfatal. Current actual NeuralLab
 renderer is unchanged from its successful build; Python changes do not
 modify deployed V2, providers or native haptic arbitration.
+
+
+### Follow-up: paired training gradient dead region
+
+The clamped positive-minus-control field contrast used for training made its
+recovery gradient exactly zero when a predicted nuisance-only control was
+larger than the corresponding mixed prediction. That is precisely a missed
+physical cue. The separate direct recovery and nuisance loss still carry
+gradients; therefore this is a *partial* optimization defect, not evidence
+that the loss caused all prior acoustic failures.
+
+On the two saved step-200 checkpoints, measured target-active cells with
+negative contrast in the actual model outputs (no reserved test inference):
+
+| Model/panel | All active dead region | Quiet active dead region |
+|---|---:|---:|
+| Legacy dual-stage training 1 | 812/31067 (2.61%) | 739/16035 (4.61%) |
+| Legacy dual-stage extension | 554/28782 (1.92%) | 465/13844 (3.36%) |
+| Legacy dual-stage dev | 221/5015 (4.41%) | 173/2503 (6.91%) |
+| Corrected rise training 1 | 783/31067 (2.52%) | 732/16035 (4.57%) |
+| Corrected rise extension | 545/28782 (1.89%) | 474/13844 (3.42%) |
+| Corrected rise dev | 202/5015 (4.03%) | 165/2503 (6.59%) |
+
+New versioned signed-v1 training-only contrast uses signed difference for
+field recovery, giving useful gradient to both mixture and control when
+the predicted control is too large. Retain nonnegative clamped contrast
+for energy/envelope terms; do **not** count negative differences as physical
+recovery or change actual renderer scoring. Older checkpoints and legacy
+training use legacy-clamped. Unit regression explicitly verifies gradient
+sign and equality for positive contrast. No learning/qualification claim
+until a separate properly controlled experiment. Avoid spending allowance
+on another unchanged repeat.
+
+Reproduce saved model diagnostics:
+```sh
+python neural/guard_audit.py contrast-gradient CHECKPOINT OUT_JSON --pair TRAIN1 CACHE1 --pair TRAIN2 CACHE2 --pair DEV DEV_CACHE
+```
+
+Nonexclusive strict criterion failures on the exposed 16-case fusion panel:
+V2 5 under/5 over amplitude, 11 shape failure, 6 timing failure, 8 off-event
+leakage; dual-stage 9 under/4 over, 8 shape, 6 timing, 6 off-event;
+duplicate-early 8 under/5 over, 9 shape, one missing onset + five wrong-time,
+7 off-event. Quiet cases in the dual-stage arm: 4 under/3 over, all seven
+shape failures, five timing failures, six off-event leakage. This is not
+merely a gain or onset threshold issue. All reasons are nonexclusive and
+descriptive; do not use the exposed panel to select thresholds.
+
+### New untouched reserve for the targeted escalation
+
+The original official FSD50K evaluation speech pool was exhausted after
+earlier family-disjoint acquisitions. Select the remaining previously
+unseen, individually rights-screened FSD50K **dev/train** dialogue uploaders
+as a project reserve (not claim official evaluation or foundation-pretraining
+disjointness) and select separately official FSD50K eval physical families.
+The new branch of the existing acquisition script selects scarce dialogue
+families first, excluding all their source IDs/uploaders from physical
+selection and all historical manifests from both.
+
+Downloaded 54 requested non-musical audio files with 0 failures, 51 accepted:
+22 dialogue, 29 physical, 44 distinct uploader families; three physical
+quarantines. All accepted groups and exact source hashes are disjoint from
+the concatenated historical manifest. Existing rights and audio audit
+remains in force. The 12-pair new dialogue-only reserve is frozen before
+any candidate training/selection and contains 24 globally unique source
+families and the corrected balanced-duration/conditional-splice policy.
+No teacher inference or reserved performance inspection was made.
+Baseline/clean-reference calculation completed privately; use only after
+development checkpoint selection. Manifest SHA
+`219831452cb9bfa5ee9d31c1326b9a75da45fc0bfa6db38fbe5a0e73cca782b4`;
+case SHA `ccc18c973facc1a30e209c6b14f53e45c4b66b5b9908d71d2da1145fa525861f`.
+This reserve is small and not actual game qualification; never include it
+in fitting/normalization or tune on it. The other reserved recordings can
+serve as additional future independent data only subject to whole-family
+holdout. No more duplicate routine external data acquisition required
+before the narrowly scoped acoustic escalation.
+
+```sh
+python neural/established_acquire.py HISTORICAL_MANIFEST_ROOT NEW_RESERVE --reserved-eval --dialogue-partition dev --fsd 32
+python neural/teacher_source_conditioned.py panel NEW_RESERVE UNTOUCHED_PANEL --count 12 --split validation --seed 202612297 --matched-bandwidth --unique-families --nuisance-role dialogue --duration-policy balanced-v1
+```
+
+Evidence: `contrast-gradient-and-failure-reasons.json.gz` and
+`sixth-reserve-{manifest.jsonl,acquisition.json,cases.json}.gz`;
+actual raw audio and complete frozen renderer privately checkpointed.
+
+Follow-up final regression: 156 tests, 155 passed, one existing
+platform-dependent skip, exit 0. No changes to SPEC or deployed renderer.

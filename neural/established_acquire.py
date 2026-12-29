@@ -174,7 +174,25 @@ def main(base,root,count,per_lang,include_musan=False,role_filter=None,category_
     planned_ids={r['id'] for r in plan};accepted=[r for r in combined if r.get('dataset_id') in planned_ids and not r.get('reasons')]
     atomic(root/'acquisition.json',dict(requested=len(plan),downloaded=len(new),accepted=len(accepted),failures=failed,by_role=dict(collections.Counter(r['label'] for r in accepted)),by_source=dict(collections.Counter(r['source'] for r in accepted)),seconds=sum(r['duration'] for r in accepted),uploader_families=len({r['group'] for r in accepted})))
     print('accepted',len(accepted),'failed',len(failed),flush=True)
-def reserve_eval(root,prior,count):
+def reserved_plan(root,count,ids,groups,dialogue_partition='eval'):
+    if dialogue_partition not in ('eval','dev'):raise ValueError('unknown reserved dialogue partition')
+    plan=[]
+    if dialogue_partition=='eval':
+        for role in ('physical','dialogue'):
+            plan+=candidates(root,count,role,ids,'eval',groups)
+    else:
+        # Official speech eval exhausted: explicitly reserve unseen dev
+        # families for our project, not claim upstream evaluation membership.
+        # Reserve scarce spoken uploaders before selecting physical families.
+        dialogue=candidates(root,count,'dialogue',ids,'dev',groups,category_policy='specific-v1')
+        for r in dialogue:r.update(split='validation',upstream_partition='FSD50K dev/train; project reserve only')
+        plan+=dialogue
+        physical=candidates(root,count,'physical',ids|{r['id'] for r in dialogue},'eval',groups|{r['group'] for r in dialogue},category_policy='specific-v1')
+        for r in physical:r['upstream_partition']='FSD50K official eval; project reserve'
+        plan+=physical
+    return plan
+
+def reserve_eval(root,prior,count,dialogue_partition="eval"):
     """Official evaluation partition, disjoint from every existing uploader
     and identifier. No new file is exposed to training. Prior raw recordings
     need not be restored to reject exact or fingerprint-matched duplicates;
@@ -184,16 +202,17 @@ def reserve_eval(root,prior,count):
     """
     root.mkdir(exist_ok=True,parents=True);g=Guard(root)
     old=[json.loads(l) for l in prior.open()];groups={r['group'] for r in old};ids={r.get('dataset_id') for r in old}
-    plan=[]
-    for role in ('physical','dialogue'):
-        plan+=candidates(root,count,role,ids,'eval',groups)
+    plan=reserved_plan(root,count,ids,groups,dialogue_partition)
     if not plan:raise ValueError('no rights-screened unseen FSD groups')
     g.reserve(len(plan)*3_000_000);atomic(root/'selection.json',[{k:v for k,v in r.items() if k!='url'} for r in plan])
     accepted=[];failed=[]
     with concurrent.futures.ThreadPoolExecutor(max_workers=8) as pool:
         jobs={pool.submit(fetch,root,r):r for r in plan}
         for job in concurrent.futures.as_completed(jobs):
-            try:accepted.append(job.result())
+            try:
+                row=job.result()
+                if 'upstream_partition' in jobs[job]:row['upstream_partition']=jobs[job]['upstream_partition']
+                accepted.append(row)
             except Exception as e:failed.append(dict(id=jobs[job]['id'],error=str(e)))
     prior_sha={r.get('sha256') for r in old};prior_fp={r.get('fingerprint') for r in old};prior_sketch={r.get('sketch') for r in old if isinstance(r.get('sketch'),str)}
     rows=list(audit(sorted(accepted,key=lambda r:r['dataset_id']),g))
@@ -201,10 +220,10 @@ def reserve_eval(root,prior,count):
         if r.get('sha256') in prior_sha or r.get('fingerprint') in prior_fp or (isinstance(r.get('sketch'),str) and r['sketch'] in prior_sketch):
             r['split']='quarantine';r['reasons'].append('prior corpus duplicate or matching sketch')
     write_manifest(root,rows);valid=[r for r in rows if r['split']=='validation' and not r['reasons']]
-    atomic(root/'acquisition.json',dict(prior=digest(prior),requested=len(plan),downloaded=len(accepted),accepted=len(valid),failures=failed,by_role=dict(collections.Counter(r['label'] for r in valid)),uploader_families=len({r['group'] for r in valid}),seconds=sum(r['duration'] for r in valid),reserved=True))
+    atomic(root/'acquisition.json',dict(prior=digest(prior),requested=len(plan),downloaded=len(accepted),accepted=len(valid),failures=failed,by_role=dict(collections.Counter(r['label'] for r in valid)),uploader_families=len({r['group'] for r in valid}),seconds=sum(r['duration'] for r in valid),reserved=True,**({'dialogue_partition':dialogue_partition} if dialogue_partition!='eval' else {})))
     print('reserved',len(valid),'failed',len(failed),flush=True)
 
 if __name__=='__main__':
-    p=argparse.ArgumentParser();p.add_argument('base',type=Path);p.add_argument('root',type=Path);p.add_argument('--fsd',type=int,default=512);p.add_argument('--mls-per-language',type=int,default=24);p.add_argument('--musan',action='store_true');p.add_argument('--role',choices=('physical','dialogue'));p.add_argument('--reserved-eval',action='store_true');p.add_argument('--category-policy',choices=('legacy','specific-v1'),default='specific-v1');a=p.parse_args()
-    if a.reserved_eval:reserve_eval(a.root.resolve(),a.base.resolve()/'manifest.jsonl',a.fsd)
+    p=argparse.ArgumentParser();p.add_argument('base',type=Path);p.add_argument('root',type=Path);p.add_argument('--fsd',type=int,default=512);p.add_argument('--mls-per-language',type=int,default=24);p.add_argument('--musan',action='store_true');p.add_argument('--role',choices=('physical','dialogue'));p.add_argument('--reserved-eval',action='store_true');p.add_argument('--dialogue-partition',choices=('dev','eval'),default='eval');p.add_argument('--category-policy',choices=('legacy','specific-v1'),default='specific-v1');a=p.parse_args()
+    if a.reserved_eval:reserve_eval(a.root.resolve(),a.base.resolve()/'manifest.jsonl',a.fsd,a.dialogue_partition)
     else:main(a.base.resolve(),a.root.resolve(),a.fsd,a.mls_per_language,a.musan,a.role,a.category_policy)

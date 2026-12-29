@@ -226,13 +226,32 @@ def loss(p,t,phase,event_context=False):
         physical+=.25*miss.mean()
     return physical+(.5 if phase==1 else 1.)*contrast+(.025 if phase==1 else .10)*control
 
-def balanced_loss(p,t,phase):
+CONTRAST_POLICIES=('legacy-clamped','signed-v1')
+
+
+def contrast_policy_for(rise_policy,requested=None):
+    policy=requested if requested is not None else CONTRAST_POLICIES[0 if rise_policy==RISE_POLICIES[1] else 1]
+    if policy not in CONTRAST_POLICIES:raise ValueError('unknown paired contrast policy')
+    return policy
+
+
+def paired_recovery_contrast(u,v,policy):
+    """A negative mixture-minus-control estimate is a miss, not a zero-gradient
+    region. Use signed contrast in the field recovery surrogate; keep clamped
+    nonnegative contrast for energy/envelope scoring. Training only."""
+    if policy not in CONTRAST_POLICIES:raise ValueError('unknown paired contrast policy')
+    signed=u-v
+    return signed.clamp_min(0) if policy=='legacy-clamped' else signed
+
+
+def balanced_loss(p,t,phase,contrast_policy='legacy-clamped'):
     """Active-event-first objective. The old squared loss averaged thousands
     of inactive cells, whose large nuisance energy overwhelmed quiet events.
     Normalize positive-active and negative/inactive groups separately; bound
     the influence of overshoots without excusing them, and prioritize missing
     relative intensity and onset before the nuisance-only penalty.
     """
+    if contrast_policy not in CONTRAST_POLICIES:raise ValueError('unknown paired contrast policy')
     pos=p[::2];ref=t[::2];null=p[1::2]
     peak=ref.amax((1,2,3,4),keepdim=True).clamp_min(2e-5)
     r=ref/peak;u=pos/peak;v=null/peak
@@ -251,7 +270,7 @@ def balanced_loss(p,t,phase):
     physical+=.04*inactive_loss
     if phase==0:return physical
     contrast=(u-v).clamp_min(0)
-    physical+=.65*recovery(contrast)
+    physical+=.65*recovery(paired_recovery_contrast(u,v,contrast_policy))
     # Guard complete event envelope, not isolated threshold crossings.
     env=(contrast[...,0].square().sum((-1,-3))+1e-12).sqrt()
     truth=(r[...,0].square().sum((-1,-3))+1e-12).sqrt()

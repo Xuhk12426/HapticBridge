@@ -144,3 +144,11 @@ checkpoints replay identically. Adjacent guard passes new clean-informed
 reserved 16/16; remains research-only. Corrected duration/strength bias
 and added independent case-turnover, source-family and planned-reference
 coverage statistics. All original SPEC/production gates remain in force.
+
+Follow-up: corrected paired-control gradient dead region (6.59% of active
+quiet development fields on the rise-corrected checkpoint). Preserved
+clamped actual scoring and legacy objective; new signed recovery surrogate
+versioned, not qualified. 51 further accepted FSD files /44 source families
+and a 12-pair untouched reserve from 24 globally distinct uploaders are
+frozen for next acoustic experiment, with no candidate inference or
+reserved score inspection. See fifth audit follow-up.

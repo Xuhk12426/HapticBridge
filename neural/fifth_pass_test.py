@@ -6,13 +6,51 @@ from unittest.mock import patch
 import numpy as np
 import soundfile as sf
 import torch
-from teacher_source_adapter import bounded_gain_output,aggregate_flux,evidence_with_prediction,aggregate_policy_for
+from teacher_source_adapter import bounded_gain_output,aggregate_flux,evidence_with_prediction,aggregate_policy_for,paired_recovery_contrast,contrast_policy_for
 from data import analyze
+from established_acquire import reserved_plan
 from fixture_integrity import fade_discontinuous_splice
 from teacher_source_conditioned import physical_placement,short_dialogue,normalize_activity,CLIP,CONTEXT,CENTER
-from teacher_statistics import clusters,paired,planned_coverage,dataset_bandwidth
+from teacher_statistics import clusters,paired,planned_coverage,dataset_bandwidth,strict_failure_breakdown
 
 class FifthPass(unittest.TestCase):
+    def test_nonexclusive_failure_breakdown(self):
+        rows=[dict(amp=.1,cosine=.5,lag_ms=None,off_ratio=.8),
+              dict(amp=1.2,cosine=.9,lag_ms=-10,off_ratio=.2)]
+        r=strict_failure_breakdown(rows)
+        self.assertEqual(r['n'],2)
+        self.assertEqual(r['under_amplitude'],1)
+        self.assertEqual(r['over_amplitude'],1)
+        self.assertEqual(r['shape'],1)
+        self.assertEqual(r['missing_onset'],1)
+        self.assertEqual(r['early_or_late_onset'],1)
+        self.assertEqual(r['off_event_leak'],1)
+    def test_reserve_dev_speech_does_not_leak_uploader_or_partition(self):
+        def pick(root,count,role,ids,partition,groups,**kwargs):
+            if role=='dialogue':
+                self.assertEqual(partition,'dev')
+                return [{'id':'new-speech','group':'shared','split':'train'}]
+            self.assertEqual(partition,'eval')
+            self.assertIn('shared',groups);self.assertIn('new-speech',ids)
+            return [{'id':'new-effect','group':'physical','split':'validation'}]
+        with patch('established_acquire.candidates',side_effect=pick):
+            plan=reserved_plan(Path('.'),32,{'old-id'},{'old-group'},'dev')
+        self.assertEqual(len(plan),2)
+        self.assertEqual(plan[0]['split'],'validation')
+        self.assertIn('project reserve only',plan[0]['upstream_partition'])
+        self.assertIn('official eval',plan[1]['upstream_partition'])
+    def test_negative_contrast_has_recovery_gradient(self):
+        pos=torch.tensor([.1,.6],requires_grad=True);null=torch.tensor([.2,.1],requires_grad=True);truth=torch.tensor([.3,.3])
+        old=paired_recovery_contrast(pos,null,'legacy-clamped')
+        ((old-truth)**2).sum().backward()
+        self.assertEqual(float(pos.grad[0]),0.);self.assertEqual(float(null.grad[0]),0.)
+        pos.grad.zero_();null.grad.zero_()
+        new=paired_recovery_contrast(pos,null,'signed-v1')
+        ((new-truth)**2).sum().backward()
+        self.assertLess(float(pos.grad[0]),0.);self.assertGreater(float(null.grad[0]),0.)
+        self.assertAlmostEqual(float(new[1]),float(old[1]))
+        self.assertEqual(contrast_policy_for('observed-rise-legacy'),'legacy-clamped')
+        self.assertEqual(contrast_policy_for('predicted-level-v1'),'signed-v1')
     def test_splice_fade_only_touch_detected_edge(self):
         x=np.ones(4000,'f')*.2
         y,f=fade_discontinuous_splice(x)

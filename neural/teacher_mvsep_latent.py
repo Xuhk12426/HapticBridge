@@ -12,7 +12,7 @@ from scipy.signal import resample_poly
 from demucs.apply import apply_model,TensorChunk
 from local_guard import atomic,digest,read,atomic_torch
 from teacher_source_conditioned import load_mvsep,CONTEXT,CLIP,CENTER
-from teacher_source_adapter import bounded_gain_output,RISE_POLICIES,AGGREGATE_POLICIES,aggregate_policy_for,field,bounded,balanced_loss,render,key,exact_renderer_target
+from teacher_source_adapter import bounded_gain_output,RISE_POLICIES,AGGREGATE_POLICIES,aggregate_policy_for,CONTRAST_POLICIES,contrast_policy_for,field,bounded,balanced_loss,render,key,exact_renderer_target
 from teacher_learning_gate import summarize,compare
 from latent_geometry import DecoderGeometry,reduce_aligned
 from latent_cache_io import LatentWriter,ScaledView
@@ -152,10 +152,11 @@ def load(root,cache,feature_scale="normalized"):
     if feature_scale not in ('normalized','scale-adjusted'):raise ValueError('unknown feature scaling')
     return z,o
 
-def fit(train,cache,dev,dcache,out,steps,threads,train_difficulty=None,feature_scale='normalized',resume=False,stop_after=None,rise_policy=RISE_POLICIES[0],aggregate_policy=None):
+def fit(train,cache,dev,dcache,out,steps,threads,train_difficulty=None,feature_scale='normalized',resume=False,stop_after=None,rise_policy=RISE_POLICIES[0],aggregate_policy=None,contrast_policy=None):
     if rise_policy not in RISE_POLICIES or steps<1 or (stop_after is not None and not 0<=stop_after<=steps):
         raise ValueError('invalid bounded research step count')
     aggregate_policy=aggregate_policy_for(rise_policy,aggregate_policy)
+    contrast_policy=contrast_policy_for(rise_policy,contrast_policy)
     torch.set_num_threads(threads);torch.manual_seed(922091);rng=np.random.default_rng(922091)
     z,o=load(train,cache,feature_scale);vz,vo=load(dev,dcache,feature_scale)
     a_id=read(cache/'complete.json')['identity'];b_id=read(dcache/'complete.json')['identity']
@@ -189,6 +190,7 @@ def fit(train,cache,dev,dcache,out,steps,threads,train_difficulty=None,feature_s
         train_difficulty=train_difficulty,feature_scale=feature_scale,version=3,target='exact-per-band-renderer-guard')
     if rise_policy!=RISE_POLICIES[1]:config.update(version=4,rise_policy=rise_policy)
     if aggregate_policy!=AGGREGATE_POLICIES[0]:config.update(version=5,aggregate_policy=aggregate_policy)
+    if contrast_policy!=CONTRAST_POLICIES[0]:config.update(version=6,contrast_policy=contrast_policy)
     if resume:
         files=sorted(out.glob('step-*.pt'))
         if not files:raise ValueError('no resumable research checkpoint')
@@ -217,7 +219,7 @@ def fit(train,cache,dev,dcache,out,steps,threads,train_difficulty=None,feature_s
             actual=compare(read(dev/'v2.json'),read(out/f'dev-{i}.json'))
             k=(int(actual['credible_learnability']),*k[1:])
             if k>best:best=k;best_step=i
-            row=dict(step=i,dev=dv,train=tt,loss=float(balanced_loss(tr[training_ids],t[training_ids],phase)),score=k);curve.append(row)
+            row=dict(step=i,dev=dv,train=tt,loss=float(balanced_loss(tr[training_ids],t[training_ids],phase,contrast_policy)),score=k);curve.append(row)
             cp=dict(model=model.state_dict(),mean=mean,std=std,step=i,training=config['training'],
                 development=config['development'],foundation=a_id['weights'],train_difficulty=train_difficulty,
                 geometry=a_id.get('geometry','legacy'),decoder_geometry=a_id.get('decoder_geometry'),
@@ -233,7 +235,7 @@ def fit(train,cache,dev,dcache,out,steps,threads,train_difficulty=None,feature_s
                    completed=i==steps,qualified=False));print(row,flush=True)
         if i==last:break
         model.train();ids=np.array([[j*2,j*2+1] for j in rng.choice(pool,min(8,len(pool)),replace=False)]).flatten()
-        y=model(torch.from_numpy(np.array(z[ids],dtype='float32')),o[ids],mean,std,rise_policy);l=balanced_loss(y,t[ids],phase)
+        y=model(torch.from_numpy(np.array(z[ids],dtype='float32')),o[ids],mean,std,rise_policy);l=balanced_loss(y,t[ids],phase,contrast_policy)
         if not torch.isfinite(l):raise ValueError('nonfinite research objective')
         opt.zero_grad();l.backward();norm=torch.nn.utils.clip_grad_norm_(model.parameters(),3)
         if not torch.isfinite(norm):raise ValueError('nonfinite research gradient')
@@ -262,10 +264,10 @@ if __name__=='__main__':
     q.add_argument('--threads',type=int,default=5);q.add_argument('--batch',type=int,default=4);q.add_argument('--geometry',choices=('aligned-v1','legacy'),default='aligned-v1');q.add_argument('--stage',choices=('early','terminal','both'),default='terminal');q.add_argument('--channel-policy',choices=('duplicate-silent','native'),default='duplicate-silent')
     q=sp.add_parser('fit')
     for k in ('train','cache','dev','dev_cache','out'):q.add_argument(k,type=Path)
-    q.add_argument('--steps',type=int,default=600);q.add_argument('--threads',type=int,default=4);q.add_argument('--train-difficulty',type=int,nargs='+',choices=(0,1,2));q.add_argument('--feature-scale',choices=('normalized','scale-adjusted'),default='normalized');q.add_argument('--resume',action='store_true');q.add_argument('--stop-after',type=int);q.add_argument('--rise-policy',choices=RISE_POLICIES,default=RISE_POLICIES[0]);q.add_argument('--aggregate-policy',choices=AGGREGATE_POLICIES)
+    q.add_argument('--steps',type=int,default=600);q.add_argument('--threads',type=int,default=4);q.add_argument('--train-difficulty',type=int,nargs='+',choices=(0,1,2));q.add_argument('--feature-scale',choices=('normalized','scale-adjusted'),default='normalized');q.add_argument('--resume',action='store_true');q.add_argument('--stop-after',type=int);q.add_argument('--rise-policy',choices=RISE_POLICIES,default=RISE_POLICIES[0]);q.add_argument('--aggregate-policy',choices=AGGREGATE_POLICIES);q.add_argument('--contrast-policy',choices=CONTRAST_POLICIES)
     q=sp.add_parser('evaluate')
     for k in ('panel','cache','checkpoint','out'):q.add_argument(k,type=Path)
     q.add_argument('--threads',type=int,default=4);a=p.parse_args()
     if a.action=='cache':cache(a.panel.resolve(),a.weights.resolve(),a.out.resolve(),a.threads,a.batch,a.geometry,a.stage,a.channel_policy)
-    elif a.action=='fit':fit(a.train.resolve(),a.cache.resolve(),a.dev.resolve(),a.dev_cache.resolve(),a.out.resolve(),a.steps,a.threads,a.train_difficulty,a.feature_scale,a.resume,a.stop_after,a.rise_policy,a.aggregate_policy)
+    elif a.action=='fit':fit(a.train.resolve(),a.cache.resolve(),a.dev.resolve(),a.dev_cache.resolve(),a.out.resolve(),a.steps,a.threads,a.train_difficulty,a.feature_scale,a.resume,a.stop_after,a.rise_policy,a.aggregate_policy,a.contrast_policy)
     else:evaluate(a.panel.resolve(),a.cache.resolve(),a.checkpoint.resolve(),a.out.resolve(),a.threads)

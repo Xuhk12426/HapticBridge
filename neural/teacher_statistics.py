@@ -104,6 +104,19 @@ def planned_coverage(score):
     return result
 
 
+def strict_failure_breakdown(rows):
+    """Nonexclusive strict failure reasons; never replace original kept gate."""
+    counts=collections.Counter()
+    for r in rows:
+        counts['under_amplitude']+=r['amp']<.9
+        counts['over_amplitude']+=r['amp']>1.1
+        counts['shape']+=r['cosine']<.8
+        counts['missing_onset']+=r['lag_ms'] is None
+        counts['early_or_late_onset']+=r['lag_ms'] is not None and abs(r['lag_ms'])>5
+        counts['off_event_leak']+=r['off_ratio']>.5
+    return dict(n=len(rows),**counts)
+
+
 def audit(baseline,candidate):
     validate_pair(baseline,candidate)
     a=baseline['rows'];b=candidate['rows'];quiet=[i for i,r in enumerate(a) if r['level']==.1]
@@ -112,6 +125,8 @@ def audit(baseline,candidate):
         raise ValueError('planned denominator changed')
     result=dict(cases=baseline['cases'],all=paired(a,b),quiet=paired([a[i] for i in quiet],[b[i] for i in quiet]),
                 planned_coverage=dict(baseline=ca,candidate=cb),
+                strict_failure_breakdown={name:{'all':strict_failure_breakdown(rows),'quiet':strict_failure_breakdown([rows[i] for i in quiet])}
+                    for name,rows in [('baseline',a),('candidate',b)]},
                 nuisance_per_case=attenuation(b),diagnostic_only=True,
                 warning='Small, possibly selected panels; no test of equivalence or multiple-arm production qualification.')
     return result
