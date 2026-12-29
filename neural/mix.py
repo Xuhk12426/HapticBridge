@@ -1,0 +1,134 @@
+"""Stateless, replayable source-group sampler and V2 supervision."""
+import hashlib
+import json
+from math import gcd
+from pathlib import Path
+
+import numpy as np
+import soundfile as sf
+from scipy.signal import lfilter, resample_poly
+
+CENTERS = np.array([32,70,145,220,340,540,820,1300,2100,3400,5500,9000,14500,19000])
+HOP = 240
+RATE = 48000
+
+
+def features(wave):
+    # Match Band.Analyze on signed stereo, starting with a reset filter bank.
+    out = []
+    for w in 2*np.pi*CENTERS/RATE:
+        a = np.sin(w)/4.8
+        pair = lfilter([a,0,-a], [1+a,-2*np.cos(w),1-a], wave.T)
+        l, r = pair.reshape(2,-1,HOP)
+        ll, rr, lr = [(x*y).sum(1) for x,y in ((l,l),(r,r),(l,r))]
+        out.extend([np.sqrt(ll/480), np.sqrt(rr/480), lr/np.sqrt(ll*rr+1e-18)])
+    return np.array(out, dtype=np.float32).T.copy()
+
+
+def energy(f):
+    return f.reshape(len(f),14,3)[:,:,:2].reshape(len(f),28)
+
+
+def pcm(x):
+    return np.clip(np.rint(x*32768),-32768,32767).astype('<i2')
+
+
+def verify(root):
+    """Verify once before workers start, including global split independence."""
+    index = {}
+    with (Path(root)/'manifest.jsonl').open(encoding='utf8') as stream:
+        for row in map(json.loads,stream):
+            if row['eligible'] is not True or row['split']=='quarantine':
+                continue
+            for field in ('group','sha256','fingerprint'):
+                key = field,row[field]
+                if not key[1] or index.setdefault(key,row['split']) != row['split']:
+                    raise ValueError(f'partition leakage or missing identity: {key}')
+            if not row['license'] or row.get('reasons') or row['confidence'] < .8:
+                raise ValueError('eligibility conflict')
+            with open(row['path'],'rb') as f:
+                if hashlib.file_digest(f,'sha256').hexdigest()!=row['sha256']:
+                    raise ValueError('source changed: '+row['path'])
+
+
+class Scenes:
+    """Position is the entire sampling state, independent of prefetch and workers."""
+    def __init__(self,root,split,frames=40,level=2,seed=491,focus=None):
+        self.groups = {}
+        self.frames,self.level,self.seed,self.focus = frames,level,seed,focus
+        with (Path(root)/'manifest.jsonl').open(encoding='utf8') as stream:
+            for row in map(json.loads,stream):
+                label = row['label']
+                if (row['eligible'] is True and row['split']==split and
+                    label in ('dialogue','effect','music','environment') and
+                    row['channels'] in (1,2) and row['confidence'] >= .8 and
+                    row['license'] and not row.get('reasons')):
+                    self.groups.setdefault(label,{}).setdefault(row['group'],[]).append(row)
+        if not {'effect','dialogue'} <= self.groups.keys():
+            raise ValueError('insufficient eligible '+split+' sources')
+
+    def stem(self,rng,label,pan=None):
+        groups = self.groups[label]
+        pool = groups[rng.choice(list(groups))]
+        row = pool[rng.integers(len(pool))]
+        n = self.frames*HOP
+        with sf.SoundFile(row['path']) as f:
+            rate = f.samplerate
+            count = int(np.ceil(n*rate/RATE))
+            f.seek(int(rng.integers(max(1,len(f)-count+1))))
+            a = f.read(count,always_2d=True,dtype='float32')
+        d = gcd(RATE,rate)
+        a = resample_poly(a,RATE//d,rate//d,axis=0)[:n]
+        if rng.random()<.25:
+            a = a[:int(rng.uniform(.35,1)*len(a))]
+        if rng.random()<.35:
+            pole = rng.uniform(-.45,.85)
+            a = lfilter([1-pole],[1,-pole],a,axis=0)
+        if rng.random()<.13:
+            a = np.tanh(6*lfilter([.15],[1,-.85],a,axis=0))
+        if pan is not None or a.shape[1]==1:
+            start,end = rng.uniform(-1,1,2) if pan is None else (pan,pan)
+            if rng.random()<.5:
+                end=start
+            p = np.linspace(start,end,len(a))
+            a = a.mean(1)[:,None]*np.sqrt(np.stack([1-p,1+p],1)/2)
+        dst = np.zeros((n,2),dtype=np.float32)
+        offset = rng.integers(n//3+1)
+        dst[offset:offset+len(a)] = a[:n-offset]
+        if rng.random()<.35:
+            for delay in rng.integers(60,n//3,3):
+                dst[delay:] += rng.uniform(.04,.23)*dst[:-delay,::-1]
+        if rng.random()<.35:
+            dst *= 1+.3*np.sin(np.arange(n)[:,None]*rng.uniform(.001,.01))
+        return dst*(10**rng.uniform(-1.8,-.1)/max(.01,abs(dst).max())),row
+
+    def scene(self,index,labels=None):
+        rng = np.random.default_rng([self.seed,index])
+        if labels is None:
+            count = rng.integers(1,self.level+1)
+            labels = list(rng.choice(list(self.groups),count))
+            if self.focus and rng.random()<.3:
+                labels[0] = self.focus
+        clean = np.zeros((self.frames*HOP,2),dtype=np.float32)
+        noise = clean.copy()
+        for label in labels:
+            a,_ = self.stem(rng,label)
+            if label in ('effect','environment'):
+                clean += a
+            else:
+                noise += a
+        # Apply the same time-varying bus gain to both references. A solo
+        # remaster would be a different counterfactual under compression.
+        mix = clean+noise
+        peak = np.max(abs(mix),axis=1,keepdims=True)
+        gain = np.minimum(1,.98/(peak+1e-8))
+        if rng.random()<.4:
+            gain *= (1+8*lfilter([.02],[1,-.98],peak,axis=0))**(-.55)
+        return mix*gain,clean*gain
+
+    def __getitem__(self,index):
+        wave,clean = self.scene(index)
+        x = features(pcm(wave)/32768.)
+        ref = energy(features(clean))
+        target = np.minimum(1,ref/np.maximum(1e-8,energy(x)))
+        return x,target
