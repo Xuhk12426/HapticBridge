@@ -272,7 +272,7 @@ def summarize(rows):
     return groups
 
 
-def gates(summary,bench,live=False):
+def quality_gates(summary):
     errors = []
     def check(group,key,limit,lower=True,stat='mean'):
         val = summary.get(group,{}).get(key,{}).get(stat)
@@ -296,6 +296,11 @@ def gates(summary,bench,live=False):
     for label in ('lateral','opposite','quiet','moving70','moving9000','moving19000'):
         check(label,'direction',.95)
     check('silence','peak',0,False,'max')
+    return errors
+
+
+def gates(summary,bench,live=False):
+    errors = quality_gates(summary)
     latency = bench.get('inferenceP99Ms')
     if (bench.get('failed') is not False or not bench.get('hits') or latency is None
             or not np.isfinite(latency) or not 0<latency<=2):

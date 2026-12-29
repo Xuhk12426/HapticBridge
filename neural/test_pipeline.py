@@ -72,6 +72,20 @@ class Probes(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,'changed'):
             verify(self.root)
 
+    def test_bank_cannot_cross_splits(self):
+        import hashlib
+        rows = []
+        for name in ('train','validation'):
+            p = self.root/name
+            p.write_bytes(name.encode())
+            rows.append(dict(eligible=True,path=str(p),split=name,group=name,
+                             license='fixture',evidence='test',confidence=1,
+                             parent_sha256='same bank',fingerprint=name,
+                             sha256=hashlib.sha256(p.read_bytes()).hexdigest()))
+        (self.root/'manifest.jsonl').write_text('\n'.join(map(json.dumps,rows)))
+        with self.assertRaisesRegex(ValueError,'container leakage'):
+            verify(self.root)
+
     def test_reject_mute_swap_and_late(self):
         x = np.zeros((40,2))
         x[10:25,0] = 1500
@@ -180,6 +194,16 @@ class Probes(unittest.TestCase):
         (self.root/'holdout.used').touch()
         with self.assertRaisesRegex(ValueError,'already opened'):
             run(self.root,True)
+
+    def test_real_stem_target_is_rejected(self):
+        from evaluate import quality_gates
+        folder = Path(__file__).parent/'evidence'/'replay'
+        results = json.loads((folder/'probes'/'summary.json').read_text())
+        for name in ('linked','stem_ratio'):
+            errors = quality_gates(results[name])
+            self.assertTrue(any(s.startswith('quiet.detected') for s in errors))
+        self.assertEqual(results['stem_ratio']['quiet']['events'],55)
+        self.assertEqual(results['stem_ratio']['quiet']['missed'],23)
 
     def test_no_false_success_for_empty_report(self):
         self.assertTrue(gates({},dict(failed=False,hits=0,inferenceP99Ms=None,blockP99Ms=0)))

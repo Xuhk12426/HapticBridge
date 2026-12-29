@@ -6,6 +6,7 @@ import gc
 import json
 import os
 import platform
+import subprocess
 import sys
 import time
 from pathlib import Path
@@ -15,7 +16,7 @@ import psutil
 import torch
 
 from local_guard import Guard, Pause, atomic, digest, read
-from mix import Scenes
+from mix import Scenes, verify
 from models import Candidate, export
 from train import loss_parts
 
@@ -106,7 +107,7 @@ def trial(root, guard, batch, workers, prefetch, amp):
                 monitor=read(root / "monitor.json"))
 
 
-def lock_corpus(root, identity):
+def lock_corpus(root, identity, *, check_only=False):
     """Lock after coverage checks. Never supersede or silently rewrite a lock."""
     manifest = root / "manifest.jsonl"
     required = {"effect", "dialogue", "music", "environment"}
@@ -127,6 +128,8 @@ def lock_corpus(root, identity):
         if lock.read_text().strip() != identity:
             raise ValueError("locked corpus identity mismatch")
         return
+    if check_only:
+        return
     # Single supervisor lock excludes concurrent controllers.
     tmp = root / "corpus.lock.new"
     with tmp.open("w") as f:
@@ -134,6 +137,33 @@ def lock_corpus(root, identity):
         f.flush()
         os.fsync(f.fileno())
     tmp.rename(lock)
+
+
+def check_representation(root,guard):
+    """Reject an unsuitable training target before committing any optimizer budget."""
+    from evaluate import DLL, LAB, quality_gates, stimuli
+    from replay_masks import probe
+
+    folder = root/'preflight-replay'
+    folder.mkdir(exist_ok=True)
+    guard.check()
+    guard.reserve(600_000_000)
+    waves,fixture = stimuli(root,'validation',12)
+    for wave,name,output in zip(waves,('mixed','clean'),('v2','clean')):
+        guard.check()
+        source = folder/(name+'-input.pcm')
+        wave.tofile(source)
+        subprocess.run(['dotnet',DLL,'reference',source,folder/(output+'.raw'),LAB/'static.json'],
+                       check=True,timeout=300)
+    guard.check()
+    probe(folder,fixture)
+    guard.check()
+    summary = read(folder/'probes'/'summary.json')
+    failures = quality_gates(summary['stem_ratio'])
+    atomic(folder/'failures.json',failures)
+    if failures:
+        raise ValueError('stem-informed target failed renderer validation. See preflight-replay')
+    return digest(root/'fixture-validation-12.json')
 
 
 def main(root):
@@ -148,10 +178,14 @@ def main(root):
     torch.set_num_threads(1)
     torch.cuda.set_per_process_memory_fraction(6_000_000_000 / torch.cuda.get_device_properties(0).total_memory)
     torch.manual_seed(42)
+    identity = digest(root/"manifest.jsonl")
+    lock_corpus(root,identity,check_only=True)
+    verify(root)
+    representation = check_representation(root,guard)
     trials, failed = [], []
     facts = dict(system=platform.platform(), python=sys.version, cuda=torch.version.cuda,
                  pytorch=torch.__version__, cudnn=torch.backends.cudnn.version(), ort=ort.__version__,
-                 gpu=torch.cuda.get_device_name(), manifest=digest(root / "manifest.jsonl"),
+                 gpu=torch.cuda.get_device_name(), manifest=identity, representation=representation,
                  disk_write_mib_s=disk_probe(root), h2d_mib_s=link_probe())
     facts.update(export_probe(Candidate("gru"), root))
     for amp in (True, False):

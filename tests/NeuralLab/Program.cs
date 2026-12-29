@@ -8,6 +8,23 @@ if (args is ["install", var path, var digest]) ModelStore.Local.Install(path, di
 else if (args is ["remove"]) ModelStore.Local.Remove();
 else if (args is ["rollback"]) ModelStore.Local.Rollback();
 else if (args is ["check", var model]) Checks.Run(ModelStore.Verify(model));
+else if (args is ["masks", var mixedPath, var gainsPath, var renderedPath, var settingsPath])
+{
+    // Validation only. Replay known stem ratios through the unmodified Router.
+    var pcm = Read(mixedPath);
+    var profile = SpatialProfile.Parse(File.ReadAllText(settingsPath));
+    var basis = SpatialProfile.Universal;
+    if (new FileInfo(gainsPath).Length != pcm.Length/480*28*sizeof(float))
+        throw new InvalidDataException("Wrong mask count");
+    var gains = MemoryMarshal.Cast<byte,float>(File.ReadAllBytes(gainsPath)).ToArray();
+    if (gains.Any(g=>g is not (>=0 and <=1))) throw new InvalidDataException("Invalid mask");
+    var engine = new SpatialEngine(basis with { Strength = profile.Strength,
+        Graph = basis.Graph! with { Device = profile.Graph!.Device } }, new Replay(gains));
+    var result = new short[pcm.Length];
+    for (int i = 0; i < result.Length; i += 480)
+        engine.Render(pcm.AsSpan(i,480), result.AsSpan(i,480), default, i/480*5L);
+    File.WriteAllBytes(renderedPath, MemoryMarshal.AsBytes(result.AsSpan()));
+}
 else if (args is ["reference", var input, var outputPath, var profilePath])
 {
     // Freeze eligibility on clean unmasked V2 before adding distractors or opening a model.
@@ -152,4 +169,15 @@ sealed class TraceFeatures(Stream stream) : ITactileMask
     public void Submit(long sequence, ReadOnlySpan<float> history) =>
         stream.Write(MemoryMarshal.AsBytes(history[^42..]));
     public bool TryGet(long sequence, Span<float> gains) => false;
+}
+
+sealed class Replay(float[] masks) : ITactileMask
+{
+    public bool Delayed => false;
+    public void Submit(long sequence, ReadOnlySpan<float> history) { }
+    public bool TryGet(long sequence, Span<float> gains)
+    {
+        masks.AsSpan(checked((int)(sequence-1)*28),28).CopyTo(gains);
+        return true;
+    }
 }

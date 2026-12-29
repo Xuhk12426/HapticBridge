@@ -245,6 +245,8 @@ def run(root,production,smoke_kinds=KINDS):
         if (os.name!='nt' or config.get('manifest')!=identity or
                 (root/'corpus.lock').read_text().strip()!=identity):
             raise ValueError('Windows preflight required')
+        if config.get('representation')!=digest(root/'fixture-validation-12.json'):
+            raise ValueError('missing or changed representation preflight')
         if config['ort_ms_p99']>2:
             raise ValueError('CPU preflight missed p99')
         torch.cuda.set_per_process_memory_fraction(6e9/torch.cuda.get_device_properties(0).total_memory)
