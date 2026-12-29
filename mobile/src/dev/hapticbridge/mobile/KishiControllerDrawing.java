@@ -149,27 +149,35 @@ final class KishiControllerDrawing extends View {
         }
         c.restore();
     }
-    /** One integrated grip silhouette, with a sloped shoulder rather than detached bars. */
+    /** Front-view Kishi grip. The shoulder paddles rise beyond the face shell,
+     * like the actual controller; they are not decorative bars on its face. */
     private static Path makeGripShape(){
         Path p=new Path();p.moveTo(15,103);
-        p.cubicTo(15,66,31,42,58,24);p.cubicTo(76,12,99,8,123,8);
-        p.lineTo(165,8);p.cubicTo(187,8,204,17,218,32);
-        p.cubicTo(238,53,250,79,250,106);p.lineTo(250,306);
+        p.cubicTo(19,72,31,53,53,43);p.cubicTo(72,34,91,33,113,33);
+        p.lineTo(205,33);p.cubicTo(230,33,250,47,250,73);
+        p.lineTo(250,306);
         p.cubicTo(250,348,216,382,174,382);p.lineTo(91,382);
         p.cubicTo(49,382,15,348,15,306);p.close();return p;
     }
     private static Path makeTriggerShape(){
-        Path p=new Path();p.moveTo(35,51);
-        p.cubicTo(40,33,56,25,79,18);p.cubicTo(96,13,111,13,131,13);
-        p.lineTo(165,13);p.cubicTo(183,13,195,19,201,32);
-        p.lineTo(206,39);p.quadTo(208,44,201,44);p.lineTo(87,44);
-        p.cubicTo(64,44,47,46,35,51);p.close();return p;
+        // Exposed rear trigger lip above the grip face, rounded at the outer corner.
+        Path p=new Path();p.moveTo(31,40);
+        p.cubicTo(32,24,42,13,57,8);
+        p.cubicTo(73,2,98,2,119,4);
+        p.cubicTo(135,5,149,9,155,17);
+        p.lineTo(169,23);p.quadTo(174,27,169,32);
+        p.cubicTo(131,22,82,20,53,29);
+        p.quadTo(39,33,31,40);p.close();return p;
     }
     private static Path makeBumperShape(){
-        Path p=new Path();p.moveTo(39,57);p.cubicTo(58,49,77,48,94,48);
-        p.lineTo(196,48);p.quadTo(206,48,207,55);p.lineTo(205,59);
-        p.quadTo(203,64,195,64);p.lineTo(94,64);
-        p.cubicTo(73,64,55,68,46,74);p.quadTo(39,69,39,57);p.close();return p;
+        // A separate lower shoulder paddle follows the rim and overlaps its seam.
+        Path p=new Path();p.moveTo(29,51);
+        p.cubicTo(31,37,40,29,56,25);
+        p.cubicTo(86,17,137,22,169,30);
+        p.quadTo(177,32,175,40);p.lineTo(171,49);
+        p.cubicTo(142,42,90,39,63,45);
+        p.quadTo(41,49,32,57);p.quadTo(28,56,29,51);
+        p.close();return p;
     }
     private void pathFill(Canvas c,Path p,int color){
         paint.setStyle(Paint.Style.FILL);paint.setColor(color);c.drawPath(p,paint);
@@ -192,16 +200,16 @@ final class KishiControllerDrawing extends View {
         pathFill(c,triggerShape,triggerColor);
         if(value>0){
             c.save();c.clipPath(triggerShape);paint.setStyle(Paint.Style.FILL);paint.setColor(accent);
-            c.drawRect(28,8,28+184*Math.min(255,value)/255f,60,paint);c.restore();
+            c.drawRect(28,0,28+148*Math.min(255,value)/255f,43,paint);c.restore();
         }
         pathOutline(c,triggerShape,edge,2.2f);
         pathFill(c,bumperShape,pressed?accent:triggerColor);
         pathOutline(c,bumperShape,edge,1.8f);
         c.restore();
         if(!calibration){
-            float x=right?W-124:124;
-            text(c,right?"R2":"L2",x,30,19,value>127?screen:ink);
-            text(c,right?"R1":"L1",x,56,15,pressed?screen:ink);
+            float x=right?W-99:99;
+            text(c,right?"R2":"L2",x,13,16,value>127?screen:ink);
+            text(c,right?"R1":"L1",x,33,15,pressed?screen:ink);
         }
     }
     private boolean bit(int mask){return !visualCalibration()&&(input.buttons&mask)!=0;}

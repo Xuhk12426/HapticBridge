@@ -12,6 +12,7 @@ import org.robolectric.RobolectricTestRunner;
 import org.robolectric.annotation.Config;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotEquals;
 
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 33)
@@ -158,22 +159,31 @@ public class CompanionPreferencesTest {
         android.graphics.Bitmap bitmap=android.graphics.Bitmap.createBitmap(1000,400,android.graphics.Bitmap.Config.ARGB_8888);
         drawing.draw(new android.graphics.Canvas(bitmap));
         captureCalibration(bitmap,".shoulders-main.png");
-        int leftTrigger=shoulderPixel(bitmap,80,32),rightTrigger=shoulderPixel(bitmap,920,32);
-        int leftBumper=shoulderPixel(bitmap,80,56),rightBumper=shoulderPixel(bitmap,920,56);
+        int leftTrigger=shoulderPixel(bitmap,64,15),rightTrigger=shoulderPixel(bitmap,936,15);
+        int leftBumper=shoulderPixel(bitmap,64,36),rightBumper=shoulderPixel(bitmap,936,36);
         assertEquals(leftTrigger,rightTrigger);assertEquals(leftBumper,rightBumper);
+        // The trigger protrudes above the main grip shell, not an inset bar.
+        assertNotEquals(0,android.graphics.Color.alpha(leftTrigger));
+        assertEquals(0,android.graphics.Color.alpha(shoulderPixel(bitmap,200,15)));
+        assertEquals(0,android.graphics.Color.alpha(shoulderPixel(bitmap,800,15)));
+        assertNotEquals(0,android.graphics.Color.alpha(shoulderPixel(bitmap,200,60)));
         drawing.display(new ControllerReports.State(true,0x200,8,128,128,128,128,255,0));
         drawing.draw(new android.graphics.Canvas(bitmap));
-        assertEquals(0xff83b5fc,shoulderPixel(bitmap,80,32));
-        assertEquals(rightTrigger,shoulderPixel(bitmap,920,32));
-        assertEquals(leftBumper,shoulderPixel(bitmap,80,56));
-        assertEquals(0xff83b5fc,shoulderPixel(bitmap,920,56));
+        assertEquals(0xff83b5fc,shoulderPixel(bitmap,64,15));
+        assertEquals(rightTrigger,shoulderPixel(bitmap,936,15));
+        assertEquals(leftBumper,shoulderPixel(bitmap,64,36));
+        assertEquals(0xff83b5fc,shoulderPixel(bitmap,936,36));
         captureCalibration(bitmap,".shoulders-active.png");
         drawing.display(new ControllerReports.State(true,0x100,8,128,128,128,128,0,255));
         drawing.draw(new android.graphics.Canvas(bitmap));
-        assertEquals(leftTrigger,shoulderPixel(bitmap,80,32));
-        assertEquals(0xff83b5fc,shoulderPixel(bitmap,920,32));
-        assertEquals(0xff83b5fc,shoulderPixel(bitmap,80,56));
-        assertEquals(rightBumper,shoulderPixel(bitmap,920,56));
+        assertEquals(leftTrigger,shoulderPixel(bitmap,64,15));
+        assertEquals(0xff83b5fc,shoulderPixel(bitmap,936,15));
+        assertEquals(0xff83b5fc,shoulderPixel(bitmap,64,36));
+        assertEquals(rightBumper,shoulderPixel(bitmap,936,36));
+        drawing.display(new ControllerReports.State(true,0,8,128,128,128,128,128,0));
+        drawing.draw(new android.graphics.Canvas(bitmap));
+        assertEquals(0xff83b5fc,shoulderPixel(bitmap,64,15));
+        assertNotEquals(0xff83b5fc,shoulderPixel(bitmap,130,15));
         bitmap.recycle();
     }
     private static int shoulderPixel(android.graphics.Bitmap bitmap,float x,float y){
