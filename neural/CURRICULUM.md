@@ -96,3 +96,98 @@ Four new unit checks pass: renderer-compatible rise, bounds/exact target,
 quiet gradient/paired retention, full-spectrum and noncausal future sensitivity.
 Actual renderer evaluation is separate from these unit checks. Stage 1/2
 training and final evaluation remain in progress.
+
+## First complete larger prototype
+
+Completed 2,200 updates on the 413,639-parameter estimator (600 easy,
+1,200 continuation, 400 balanced role-ranking updates). All 2,304 scene
+indices were sampled within the first 1,800 updates: 28,800 scene draws,
+12,643/8,989/7,168 by increasing difficulty, 1,102 unique source recordings
+(433 physical, 641 dialogue, 28 music, 37 training groups). Reserved dev
+96 scenes/76 unique source recordings/three disjoint groups.
+Stage 0/1/2 quiet counts 9/239/684 out of 768 each. Exact re-created 24
+training scenes had matching source identities and acoustic-cache parity.
+At 600 updates the measurable 8 easy, 8 moderate, 3 hard probe cases gave
+5/1/0 strict and 7/3/1 relaxed. At 1,200 updates, 5/2/0 strict, 7/4/1
+relaxed with much higher suppression for moderate and hard cases.
+The decline in active-frame mixture-vs-background feature contrast measured
+0.575→0.440→0.186 by stage (reserved hard dev 0.155), versus increasing
+background magnitude. These are feature-space measurements, not information
+theoretic limits.
+
+Reserved development curves (85 measurable events; 77 quiet):
+
+| checkpoint | strict | relaxed | relaxed quiet | attenuation |
+|---|---:|---:|---:|---:|
+| V2 | 21 | 34 | 27 | 0 dB |
+| 200 | 13 | 31 | 24 | 2.45 dB |
+| 600 | 10 | 28 | 20 | 1.87 dB |
+| 800 | 8 | 23 | 17 | 10.70 dB |
+| 1000 | 11 | 24 | 17 | 14.08 dB |
+| 1200 | 11 | 25 | 20 | 11.08 dB |
+| 1400 | 7 | 19 | 15 | 19.40 dB |
+| 1800 | 6 | 20 | 16 | 18.29 dB |
+| 2200 | 4 | 17 | 14 | 23.53 dB |
+
+At 1,200 updates, physical classifier recalls 31.2% of active dev frames
+at .5 threshold; the same positions in matched nuisance-only controls
+are 7.84% false positive. At 1,400 steps 32.8% / 9.58%.
+The 400 additional updates specifically balanced positive physical
+role loss and paired semantic ranking; dev result still declined.
+Five fixed confidence-triggered deterministic fallback mixtures were
+evaluated on dev only. None beat the chosen pure model by the recorded
+balanced criterion; no arbitrary gain above observed evidence allowed.
+Checkpoint selection (teacher_curriculum_select.py) uses minimum of
+relative relaxed retention, relative relaxed quiet retention, and
+six-dB-capped nuisance attenuation; ties use strict event counts, never
+final evaluation. Selected step 1,200 before final inference.
+
+Locked final panel: 64 pairs, 55 measurable (23 quiet). Results:
+
+| renderer | strict | relaxed | relaxed quiet | attenuation |
+|---|---:|---:|---:|---:|
+| V2 | 3/55 | 8/55 | 0/23 | 0 dB |
+| clean-informed | 46/55 | 53/55 | 23/23 | numerical silence |
+| selected trained teacher | 1/55 | 7/55 | 0/23 | 4.66 dB |
+
+The unchanged clean-informed bound itself misses nine strict cases on
+this more difficult panel (eight amplitude violations, three onset
+violations; overlap); do not weaken the production guard or claim exact
+recovery. Both the standard preliminary gate and user-specific simultaneous
+improvement criteria failed. The model cannot reliably infer physical
+activity from noisy mixtures; the larger curriculum did not correct this.
+No causal student, no production training, no deployment.
+Existing regression suite: 64 tests, 63 passed, one skipped (vgmstream-cli
+unavailable); initially missing local pinned psutil/ONNX dependencies,
+installed exact CPU-compatible pinned versions, then reran successfully.
+Four new curriculum checks included. Original SPEC unchanged.
+
+### Next focused learning change
+
+The tactile field alone supplies a compressed supervisory target.
+Test richer full-spectrum source supervision from the same 2,304 exact
+mixtures and clean references, adding physical and nuisance spectral heads
+to the transferred selected teacher. No audible-phase reconstruction
+objective, listening path changes or safety guard changes. Evaluation must
+use solely the mixture at inference. Clean spectra are training labels only.
+Reserve a separate final panel from original validation Minetest/SuperTux
+families. This second panel is separate from current model fitting and
+development; prior project experiments have used those families.
+
+```sh
+python neural/teacher_curriculum.py fit CACHE BALANCED --steps 2200 --threads 4 --resume CONTINUED/decoder.pt --balanced-roles
+python neural/teacher_curriculum_select.py CACHE SELECTED CONTINUED BALANCED
+python neural/teacher_confidence_fallback.py score CACHE SELECTED/decoder.pt FALLBACK
+python neural/teacher_curriculum.py evaluate FINAL SELECTED --tag selected-teacher
+python neural/teacher_learning_gate.py FINAL/v2.json FINAL/selected-teacher.json
+python neural/teacher_multitask.py cache TEACHER_COMBINED CACHE RICH_CACHE --threads 4
+python neural/teacher_curriculum.py freeze TEACHER_COMBINED RICH_FINAL FINAL/cases.json OLD_PANEL/cases.json OLD_FRESH/cases.json --groups minetest supertux --count 16
+python neural/teacher_multitask.py fit CACHE RICH_CACHE SELECTED/decoder.pt RICH --steps 900 --threads 4
+python neural/teacher_curriculum_select.py CACHE RICH_SELECTED RICH
+python -m unittest discover -s neural -p teacher_multitask_test.py
+```
+Clean-spectrum cache regenerated every training and reserved dev mixture;
+feature identity checks returned zero FP16 difference for all tested
+per-chunk mixture samples. Newly introduced heads are initialized without
+changing inherited tactile predictions; independent test confirms transfer
+parity and nonzero finite gradients in both source heads.

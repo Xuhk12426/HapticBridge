@@ -80,3 +80,11 @@ reliable advantage over V2. Offline future context explicitly allowed,
 future-sensitive output tested; causal student transfer unmeasured, student
 training and lengthy production campaign withheld. No new Astra calls,
 deployment changes, releases or changes to SPEC.
+
+### Corrective curriculum
+CURRICULUM.md records prior training-set failure and corrected transient
+cap, controlled encoder adaptation, 2,304 exact paired mixes and 2,200
+updates, reserved dev and independent 55-event final renderer scores.
+Selected 1/55 strict vs V2 3/55, quiet 0/23; preliminary gate fails.
+No student or production campaign. Rich spectral source supervision
+under investigation, original SPEC and live routes unchanged.

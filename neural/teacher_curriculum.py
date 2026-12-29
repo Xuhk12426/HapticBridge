@@ -263,7 +263,7 @@ def predictions(net,d,batch=16):
     for i in range(0,len(d['x']),batch):
         p,_=net(d['x'][i:i+batch].float(),d['o'][i:i+batch]);n,_=net(d['b'][i:i+batch].float(),d['no'][i:i+batch]);pp.append(p);nnn.append(n)
     return torch.cat(pp),torch.cat(nnn)
-def fit(root,out,steps,threads,width=160,resume=None,stop_at=None):
+def fit(root,out,steps,threads,width=160,resume=None,stop_at=None,balanced_roles=False):
     torch.set_num_threads(threads);torch.manual_seed(SEED)
     rng=np.random.default_rng(SEED);out.mkdir(exist_ok=False)
     d=load_cache(root,'train');v=load_cache(root,'validation')
@@ -275,11 +275,11 @@ def fit(root,out,steps,threads,width=160,resume=None,stop_at=None):
         net.load_state_dict(state['model']);opt.load_state_dict(state['optimizer']);rng.bit_generator.state=state['rng'];first=state['step']
         if first>=steps:raise ValueError('no remaining updates')
         for group in opt.param_groups:group['lr']=.00055
-    report=dict(strategy='absolute fields; explicit paired nuisance and physical contrast' if resume else 'absolute-log-energy + weighted physical miss + paired retention; independent rise',parent=digest(resume) if resume else None,first=first,cache=digest(root/'cache.json'),parameters=sum(p.numel() for p in net.parameters()),steps=steps,curve=[],qualified=False,threads=threads)
+    report=dict(strategy='balanced physical role ranking and absolute paired fields' if balanced_roles else 'absolute fields; explicit paired nuisance and physical contrast' if resume else 'absolute-log-energy + weighted physical miss + paired retention; independent rise',parent=digest(resume) if resume else None,first=first,cache=digest(root/'cache.json'),parameters=sum(p.numel() for p in net.parameters()),steps=steps,curve=[],qualified=False,threads=threads)
     end=min(steps,stop_at) if stop_at is not None else steps
     if end<first:raise ValueError('stop before resume')
     for step in range(first,end+1):
-        stage=min(2,3*step//max(1,steps))
+        stage=min(2,3*step//max(1,1800 if balanced_roles else steps))
         if step==first or step==end or step%200==0:
             net.eval();p,n=predictions(net,v);metric=output_render(root,p,n,'curriculum-'+str(step))
             with torch.no_grad():
@@ -309,6 +309,17 @@ def fit(root,out,steps,threads,width=160,resume=None,stop_at=None):
             # Clip-level nuisance roles are not frame annotations.
             loss+=.08*(F.binary_cross_entropy_with_logits(logit[...,:1],label[...,:1])+F.binary_cross_entropy_with_logits(nlogit[...,:1],null[...,:1]))
             loss+=.04*(F.binary_cross_entropy_with_logits(logit[...,1:].amax(1),r)+F.binary_cross_entropy_with_logits(nlogit[...,1:].amax(1),r))
+        if balanced_roles:
+            # Rebalance each clip rather than letting inactive bins dominate;
+            # matched semantic ranking gives a gradient even when the
+            # predicted tactile field is almost zero.
+            a=label[...,:1];l=logit[...,:1];nl=nlogit[...,:1]
+            def masked(v,m):return ((v*m).sum((1,2))/m.sum((1,2)).clamp_min(1)).mean()
+            positive=masked(F.softplus(-l),a);inactive=masked(F.softplus(l),1-a)
+            null=F.softplus(nl).mean();ranking=masked(F.softplus(1-(l-nl)),a)
+            loss=absolute_loss(q,y,o)+.08*absolute_loss(nq,torch.zeros_like(y),no,True)+1.4*paired_retention(p,n,y,o)+.12*noise.mean()
+            loss+=.7*positive+.2*inactive+.35*null+.75*ranking
+            loss+=.04*(F.binary_cross_entropy_with_logits(logit[...,1:].amax(1),r)+F.binary_cross_entropy_with_logits(nlogit[...,1:].amax(1),r))
         opt.zero_grad();loss.backward();nn.utils.clip_grad_norm_(net.parameters(),3,error_if_nonfinite=True);opt.step()
 def evaluate(root,out,tag,threads):
     torch.set_num_threads(threads);state=torch.load(out/'decoder.pt',weights_only=True,map_location='cpu')
@@ -328,14 +339,14 @@ def evaluate(root,out,tag,threads):
     run('semantic-render',ev,root/'observed.ev',raw,PROFILE)
     r=assess(root,raw);atomic(root/(tag+'.json'),r);print(summarize(r),flush=True)
     ev.unlink();raw.unlink()
-def freeze_final(root,out,exclude_files,count=16):
+def freeze_final(root,out,exclude_files,count=16,groups=('openttd-opensfx',)):
     """Locked original validation families, neither training nor dev groups.
     New physical IDs not present in either earlier contextual panel."""
     from teacher_context import LEN as LONG,CENTER,peak
     rng=np.random.default_rng(SEED+99)
     rows=[r for r in corpus(root) if r['split']=='validation']
     excluded={v['effect'] for f in exclude_files for v in read(f)['cases']}
-    physical=sorted([r for r in rows if r['label']=='physical' and r['group']=='openttd-opensfx' and r['sha256'] not in excluded],key=lambda r:r['sha256'])
+    physical=sorted([r for r in rows if r['label']=='physical' and r['group'] in groups and r['sha256'] not in excluded],key=lambda r:r['sha256'])
     speech=[r for r in rows if r['label']=='dialogue'];music=[r for r in rows if r['label']=='music' and r['duration']>=3.]
     if len(physical)<count:raise ValueError('insufficient fresh effects')
     out.mkdir(exist_ok=False)
@@ -371,11 +382,11 @@ def freeze_final(root,out,exclude_files,count=16):
 if __name__=='__main__':
     p=argparse.ArgumentParser();s=p.add_subparsers(dest='action',required=True)
     a=s.add_parser('cache');a.add_argument('root',type=Path);a.add_argument('out',type=Path);a.add_argument('--count',type=int,default=2048);a.add_argument('--devcount',type=int,default=96);a.add_argument('--threads',type=int,default=4)
-    a=s.add_parser('fit');a.add_argument('root',type=Path);a.add_argument('out',type=Path);a.add_argument('--steps',type=int,default=1600);a.add_argument('--threads',type=int,default=4);a.add_argument('--width',type=int,default=160);a.add_argument('--resume',type=Path);a.add_argument('--stop-at',type=int)
+    a=s.add_parser('fit');a.add_argument('root',type=Path);a.add_argument('out',type=Path);a.add_argument('--steps',type=int,default=1600);a.add_argument('--threads',type=int,default=4);a.add_argument('--width',type=int,default=160);a.add_argument('--resume',type=Path);a.add_argument('--stop-at',type=int);a.add_argument('--balanced-roles',action='store_true')
     a=s.add_parser('evaluate');a.add_argument('root',type=Path);a.add_argument('out',type=Path);a.add_argument('--tag',default='curriculum');a.add_argument('--threads',type=int,default=4)
-    a=s.add_parser('freeze');a.add_argument('root',type=Path);a.add_argument('out',type=Path);a.add_argument('exclude',type=Path,nargs='+');a.add_argument('--count',type=int,default=16)
+    a=s.add_parser('freeze');a.add_argument('root',type=Path);a.add_argument('out',type=Path);a.add_argument('exclude',type=Path,nargs='+');a.add_argument('--count',type=int,default=16);a.add_argument('--groups',nargs='+',default=['openttd-opensfx'])
     a=p.parse_args()
-    if a.action=='freeze':freeze_final(a.root.resolve(),a.out.resolve(),a.exclude,a.count)
+    if a.action=='freeze':freeze_final(a.root.resolve(),a.out.resolve(),a.exclude,a.count,a.groups)
     elif a.action=='cache':cache(a.root.resolve(),a.out.resolve(),a.count,a.devcount,a.threads)
-    elif a.action=='fit':fit(a.root.resolve(),a.out.resolve(),a.steps,a.threads,a.width,a.resume,a.stop_at)
+    elif a.action=='fit':fit(a.root.resolve(),a.out.resolve(),a.steps,a.threads,a.width,a.resume,a.stop_at,a.balanced_roles)
     else:evaluate(a.root.resolve(),a.out.resolve(),a.tag,a.threads)
