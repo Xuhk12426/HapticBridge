@@ -9,7 +9,6 @@ from local_guard import atomic,digest,read
 from final_mixture_eval import assess
 from semantic_render import run, PROFILE
 from semantic_train import FRAMES
-from dbs.models import DBSTIGER
 DBS_SHA='3d8205743f2a6f5a6704f5d4104d7cf5bf7bf02dab2fd728da31f4c69225cadb'
 DBS_CONFIG='c7f7893323e78f9b99747a13090558a13c4f4b77383a38acb9979709fd04d1d8'
 TIGER_SHA='dd1c696e72f6adea0085ef1af640882a8260519ad666422835e387a5b4abdd2a'
@@ -38,6 +37,7 @@ def load_model(weights,kind):
     key=DBS_SHA if kind=='dbs' else TIGER_SHA
     if digest(weights/'model.safetensors')!=key:raise ValueError('teacher weights changed')
     if kind=='dbs':
+        from dbs.models import DBSTIGER
         if digest(weights/'config.json')!=DBS_CONFIG:raise ValueError('teacher config changed')
         model=DBSTIGER.from_pretrained(str(weights)).eval()
         effect=1
