@@ -36,6 +36,11 @@ def crop48(row,n,rng):
         for p in rng.integers(0,max(1,len(f)-span+1),size=5):
             f.seek(int(p));z=f.read(span,always_2d=True,dtype='float32')
             if len(z):candidates.append(z[:,np.square(z).mean(0).argmax()])
+    if not candidates:
+        # Some Ogg decoders report empty data after a seek near stream
+        # boundaries. Reopen and read a bounded original fragment.
+        z,rate=sf.read(row['path'],frames=span,always_2d=True,dtype='float32')
+        if len(z):candidates.append(z[:,np.square(z).mean(0).argmax()])
     if not candidates:raise ValueError('no decoded samples '+row['sha256'])
     z=max(candidates,key=lambda v:np.square(v).mean())
     g=math.gcd(rate,RATE)
@@ -54,7 +59,7 @@ def bounds(t,o):
     r=torch.minimum(t[...,18:]*p/t[...,:18].clamp_min(1e-12),p)
     return torch.cat((p,r),-1)
 
-def make_scenes(rows,count,stage,seed):
+def make_scenes(rows,count,stage,seed,diverse=False):
     """Identical physical-source IDs and crops across stages; harder backgrounds
     are added to the same physical wave (gains change only if clipping).
     No arbitrary origin/sample-rate/band shortcuts; common-band matched subset.
@@ -69,6 +74,7 @@ def make_scenes(rows,count,stage,seed):
         return by[role][g][rng.integers(len(by[role][g]))]
     mix=[];clean=[];cases=[]
     for i in range(count):
+        difficulty=min(stage,(0 if i%5==0 else 1 if i%5==1 else stage)) if diverse else stage
         f=choose('physical',i);d=choose('dialogue',i);m=choose('music',i)
         n=int(rng.integers(9000,18000));begin=int(rng.integers(3000,CLIP-n-1200))
         a=np.zeros(CLIP,dtype='f');a[begin:begin+n]=crop48(f,n,rng)
@@ -83,28 +89,28 @@ def make_scenes(rows,count,stage,seed):
             if den<1e-7:raise ValueError('silent source crop')
             return v*(rms/den)
         quiet=i%2==1
-        fx=gain(a,.006 if quiet else .025)
+        fx=gain(a,float(np.exp(rng.uniform(np.log(.003 if quiet else .012),np.log(.012 if quiet else .055)))) if diverse else .006 if quiet else .025)
         # Same clean physical target at each stage; difficulty is nuisance level.
-        b=np.zeros_like(fx) if stage==0 else gain(dx,.003 if stage==1 else .04)
-        if stage==2:b=b+gain(mx,.035)
+        b=np.zeros_like(fx) if difficulty==0 else gain(dx,float(rng.uniform(.002,.012) if difficulty==1 else rng.uniform(.02,.07)) if diverse else .003 if difficulty==1 else .04)
+        if difficulty==2:b=b+gain(mx,float(rng.uniform(.015,.065)) if diverse else .035)
         scale=min(1.,.94/max(.001,float(max(abs(fx+b).max(),abs(fx).max(),abs(b).max()))))
         def stereo(v):
             z=np.zeros((CLIP,2),dtype='<i2');z[:,0]=pcm(v*scale);return z
         mix.extend([stereo(fx+b),stereo(b)]);clean.extend([stereo(fx),stereo(np.zeros_like(fx))])
         cases.append(dict(side=0,level=.1 if quiet else .5,band='common' if common else 'varied',
-            effect=f['sha256'],speech=d['sha256'] if stage else '',music=m['sha256'] if stage==2 else '',
-            effect_group=f['group'],speech_group=d['group'] if stage else '',music_group=m['group'] if stage==2 else '',begin=begin,duration=n))
+            effect=f['sha256'],speech=d['sha256'] if difficulty else '',music=m['sha256'] if difficulty==2 else '',
+            effect_group=f['group'],speech_group=d['group'] if difficulty else '',music_group=m['group'] if difficulty==2 else '',begin=begin,duration=n,difficulty=difficulty))
     return np.stack(mix),np.stack(clean),cases
 
-def panel(root,out,count,stage,seed,split):
+def panel(root,out,count,stage,seed,split,diverse=False):
     out.mkdir(exist_ok=False,parents=True)
     rows=corpus(root)
     if split=='train':rows=[r for r in rows if r['split']=='train' and r['group'] not in DEV_GROUPS]
     elif split=='dev':rows=[r for r in rows if r['split']=='train' and r['group'] in DEV_GROUPS]
     else:rows=[r for r in rows if r['split']=='validation']
-    x,y,cases=make_scenes(rows,count,stage,seed)
+    x,y,cases=make_scenes(rows,count,stage,seed,diverse)
     x.tofile(out/'mixed.pcm');y.tofile(out/'clean.pcm')
-    atomic(out/'cases.json',dict(seed=seed,stage=stage,split=split,manifest=digest(root/'manifest.jsonl'),
+    atomic(out/'cases.json',dict(seed=seed,stage=stage,split=split,diverse=diverse,manifest=digest(root/'manifest.jsonl'),
         mixed=digest(out/'mixed.pcm'),clean=digest(out/'clean.pcm'),cases=cases))
     for src,dst in [('clean','clean-reference'),('mixed','v2')]:
         run('semantic-reference',out/(src+'.pcm'),out/(dst+'.raw'),PROFILE)
@@ -157,7 +163,7 @@ def output(root,p,tag):
 def distance(a,b):
     return (a.square().sum(1)[:,None]+b.square().sum(1)[None,:]-2*a@b.T).clamp_min(0)/a.shape[1]
 
-def fit_kernel(root,out,mode,paired=True,threads=4):
+def fit_kernel(root,out,mode,paired=True,threads=4,normalized=False):
     torch.set_num_threads(threads)
     x,t,o=load_panel(root,mode)
     mask=torch.ones(x.shape[:2],dtype=torch.bool)
@@ -171,16 +177,18 @@ def fit_kernel(root,out,mode,paired=True,threads=4):
     d=distance(a[ix],a[ix]);width=d[d>1e-8].median().item()/16
     width=max(width,1e-5)
     k=torch.exp(-distance(a,a)/width)
+    target=y.double()*k.sum(1,keepdim=True) if normalized else y.double()
     k.diagonal().add_(1e-7)
-    w=torch.cholesky_solve(y.double(),torch.linalg.cholesky(k))
+    w=torch.cholesky_solve(target,torch.linalg.cholesky(k))
     out.mkdir(exist_ok=True,parents=True)
-    cp=out/(mode+('-paired' if paired else '-positive')+'.pt')
-    torch.save(dict(mode=mode,mean=mean,std=std,train=a.float(),weight=w.float(),width=width,paired=paired),cp)
+    suffix=('-paired' if paired else '-positive')+('-normalized' if normalized else '')
+    cp=out/(mode+suffix+'.pt')
+    torch.save(dict(mode=mode,mean=mean,std=std,train=a.float(),weight=w.float(),width=width,paired=paired,normalized=normalized),cp)
     # Use exact saved model, not fitted targets in the scoring path.
     p=predict_kernel(cp,x,o)
-    row=dict(mode=mode,paired=paired,training_frames=len(a),width=width,
+    row=dict(mode=mode,paired=paired,normalized=normalized,training_frames=len(a),width=width,
         field_l1=float((p-t).abs().mean()),field_relative=float((p-t).norm()/t.norm().clamp_min(1e-8)),
-        checkpoint=digest(cp),renderer=output(root,p,'kernel-'+mode+('-paired' if paired else '-positive')))
+        checkpoint=digest(cp),renderer=output(root,p,'kernel-'+mode+suffix))
     atomic(out/(cp.stem+'.json'),row);print(row,flush=True)
     return row
 
@@ -189,7 +197,15 @@ def predict_kernel(cp,x,o):
     s=torch.load(cp,weights_only=True,map_location='cpu');a=s['train'].double()
     q=((x.reshape(-1,x.shape[-1])-s['mean'])/s['std']).double()
     w=s['weight'].double()
-    y=torch.cat([torch.exp(-distance(v,a)/s['width'])@w for v in q.split(256)])
+    def predict(v):
+        logits=-distance(v,a)/s['width']
+        # The unnormalized narrow RBF fit silently approaches zero outside
+        # training support. This ablation separates that numerical failure
+        # from genuine inference. Stabilized normalization is NOT an
+        # authorization to extrapolate unsupported effects in deployment.
+        k=logits.softmax(1) if s.get('normalized') else logits.exp()
+        return k@w
+    y=torch.cat([predict(v) for v in q.split(256)])
     # No extrapolated energy above real observer bounds. No invented timing.
     return bounds((torch.sinh(y.clamp(0,12))*SCALE).float().reshape(*x.shape[:2],36),o)
 
@@ -217,13 +233,13 @@ def numerical_audit(root,models):
 
 def main():
     p=argparse.ArgumentParser();sub=p.add_subparsers(dest='cmd',required=True)
-    q=sub.add_parser('panel');q.add_argument('corpus',type=Path);q.add_argument('out',type=Path);q.add_argument('--count',type=int,default=16);q.add_argument('--stage',type=int,choices=(0,1,2),required=True);q.add_argument('--seed',type=int,default=SEED);q.add_argument('--split',choices=('train','dev','validation'),default='train')
-    q=sub.add_parser('fit');q.add_argument('panel',type=Path);q.add_argument('out',type=Path);q.add_argument('--mode',choices=('magnitude','complex','waveform'),required=True);q.add_argument('--positive-only',action='store_true');q.add_argument('--threads',type=int,default=4)
+    q=sub.add_parser('panel');q.add_argument('corpus',type=Path);q.add_argument('out',type=Path);q.add_argument('--count',type=int,default=16);q.add_argument('--stage',type=int,choices=(0,1,2),required=True);q.add_argument('--seed',type=int,default=SEED);q.add_argument('--split',choices=('train','dev','validation'),default='train');q.add_argument('--diverse',action='store_true')
+    q=sub.add_parser('fit');q.add_argument('panel',type=Path);q.add_argument('out',type=Path);q.add_argument('--mode',choices=('magnitude','complex','waveform'),required=True);q.add_argument('--positive-only',action='store_true');q.add_argument('--normalized',action='store_true');q.add_argument('--threads',type=int,default=4)
     q=sub.add_parser('evaluate');q.add_argument('panel',type=Path);q.add_argument('checkpoint',type=Path);q.add_argument('--tag',default='kernel-heldout')
     q=sub.add_parser('audit');q.add_argument('panel',type=Path);q.add_argument('models',type=Path)
     a=p.parse_args()
-    if a.cmd=='panel':panel(a.corpus.resolve(),a.out.resolve(),a.count,a.stage,a.seed,a.split)
-    elif a.cmd=='fit':fit_kernel(a.panel.resolve(),a.out.resolve(),a.mode,not a.positive_only,a.threads)
+    if a.cmd=='panel':panel(a.corpus.resolve(),a.out.resolve(),a.count,a.stage,a.seed,a.split,a.diverse)
+    elif a.cmd=='fit':fit_kernel(a.panel.resolve(),a.out.resolve(),a.mode,not a.positive_only,a.threads,a.normalized)
     elif a.cmd=='audit':numerical_audit(a.panel.resolve(),a.models.resolve())
     else:
         torch.set_num_threads(4);s=torch.load(a.checkpoint,weights_only=True,map_location='cpu');x,t,o=load_panel(a.panel,s['mode'])

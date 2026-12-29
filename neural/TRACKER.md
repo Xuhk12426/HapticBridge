@@ -95,3 +95,17 @@ Actual second locked panel: rich 3/59 strict, 0/27 quiet vs V2 5/59,
 but control false positives remained excessive. Both prototype gates fail.
 64 of 65 tests pass, one external-tool skip. No production or student
 training. Preserve curves, matched cases, checkpoints and exact SHA.
+
+### Basic mixed-source learnability corrective milestone
+BASIC_LEARNABILITY.md and TEACHER_FIT_ASTRA.md document successful near-oracle
+controlled training-fit diagnostics (Dot 13/16 strict, 8/8 quiet; Astra
+neural 9/10 strict, 3/4 quiet on a different measurable panel), numerical
+residue sensitivity and independently reproduced polarity failure/correction.
+Broader 192-mixture direct readout, active-only learning and an actual
+pretrained PANNs semantic conditioner all fail held-out mixed recovery,
+including 0/24 strict in each dev arm. Frozen Astra symmetric estimator
+independently 0/31 strict and 0/15 quiet; removing gate does not recover
+events. No credible mixed-source generalization. Restore 1,307 eligible
+assets and conserve checkpoints; no student, production training, deployment
+or release. Integrated 79/80 tests passed, one external-tool skip. SPEC
+unchanged.
