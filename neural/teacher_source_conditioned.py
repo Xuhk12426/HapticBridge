@@ -235,7 +235,7 @@ def hybrid(x,stems,nfft=1024,hop=240):
 
 def candidates(x,stems):
     positive=stems[:,0];negative=x-stems[:,1]-stems[:,2]
-    return dict(positive=positive,negative=negative,hybrid=hybrid(x,stems))
+    return dict(positive=positive,negative=negative,hybrid=np.concatenate([hybrid(x[i:i+16],stems[i:i+16]) for i in range(0,len(x),16)]))
 
 def score_wave(root,out,name,y):
     path=out/(name+'.pcm');ev=out/(name+'.ev');raw=out/(name+'.raw')

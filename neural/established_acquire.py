@@ -89,6 +89,23 @@ def mls(root,per_lang):
     atomic(root/'mls-queries.json',dict(errors=errors,count=len(rows)))
     return rows
 
+MUSAN_REV='3edcfdf89b56dbe6a395ff29f9c29489e03d1321'
+MUSAN_IDS={'0017','0032','0064','0074','0058','0029','0073','0062','0061','0048','0006','0033','0004','0066'}
+def musan(root):
+    # Only individually documented physical SoundBible recordings. Do not
+    # fetch the full music-containing archive or classify generic noise as
+    # a physical effect. The published MUSAN source is 16kHz mono.
+    rights=get(f'https://huggingface.co/datasets/FluidInference/musan/resolve/{MUSAN_REV}/noise/sound-bible/LICENSE',150_000).decode()
+    put(root/'musan-sound-bible-license.txt',rights.encode());rows=[]
+    for block in rights.split('='*72):
+        ident=re.search(r'noise-sound-bible-(\d+)',block);title=re.search(r'Title: (.*)',block);lic=re.search(r'License: (.*)',block)
+        if not ident or ident.group(1) not in MUSAN_IDS or not title or not lic:continue
+        rights_name=lic.group(1).strip()
+        license='CC-BY-3.0' if rights_name=='Attribution 3.0' else 'PD-US (MUSAN source attribution)' if rights_name=='Public Domain' else None
+        if not license:continue
+        name=ident.group();rows.append(dict(id='musan-'+name,url=f'https://huggingface.co/datasets/FluidInference/musan/resolve/{MUSAN_REV}/noise/sound-bible/{name}.wav',license=license,role='physical',group='MUSAN:SoundBible',credit=block.strip(),category=title.group(1),revision=MUSAN_REV,suffix='.wav'))
+    return rows
+
 def fetch(root,r):
     p=root/(r['id']+r['suffix']);state=p.with_suffix(p.suffix+'.json')
     # Signed URLs expire; use stable source identity and recorded digest,
@@ -103,12 +120,13 @@ def fetch(root,r):
         put(p,blob);atomic(state,dict(id=r['id'],revision=r['revision'],sha256=digest(p)))
     # Do not record ephemeral credentials or signed URLs in project manifests.
     origin=r['url'].split('?')[0]
-    return asset(p,'FSD50K' if r['id'].startswith('fsd-') else 'MLS',origin,r['revision'],r['license'],r['role'],r['group'],'train',credit=r['credit'],category=r['category'],dataset_id=r['id'])
+    return asset(p,'FSD50K' if r['id'].startswith('fsd-') else 'MUSAN' if r['id'].startswith('musan-') else 'MLS',origin,r['revision'],r['license'],r['role'],r['group'],'train',credit=r['credit'],category=r['category'],dataset_id=r['id'])
 
-def main(base,root,count,per_lang):
+def main(base,root,count,per_lang,include_musan=False):
     root.mkdir(exist_ok=True,parents=True);g=Guard(root)
     plan=candidates(root,count)
     if per_lang:plan+=mls(root,per_lang)
+    if include_musan:plan+=musan(root)
     # FSD waveform cap is per asset. No large archives retained.
     g.reserve(len(plan)*3_000_000)
     atomic(root/'selection.json',[{k:v for k,v in r.items() if k!='url'} for r in plan])
@@ -126,8 +144,8 @@ def main(base,root,count,per_lang):
                 atomic(root/'progress.json',dict(acquired=len(new),failures=failed,requested=len(plan)))
     combined=list(audit(ok+sorted(new,key=lambda r:r['dataset_id']),g))+[r for r in old if r not in ok]
     write_manifest(root,combined)
-    accepted=[r for r in combined if r.get('dataset_id') and not r.get('reasons')]
+    planned_ids={r['id'] for r in plan};accepted=[r for r in combined if r.get('dataset_id') in planned_ids and not r.get('reasons')]
     atomic(root/'acquisition.json',dict(requested=len(plan),downloaded=len(new),accepted=len(accepted),failures=failed,by_role=dict(collections.Counter(r['label'] for r in accepted)),by_source=dict(collections.Counter(r['source'] for r in accepted)),seconds=sum(r['duration'] for r in accepted),uploader_families=len({r['group'] for r in accepted})))
     print('accepted',len(accepted),'failed',len(failed),flush=True)
 if __name__=='__main__':
-    p=argparse.ArgumentParser();p.add_argument('base',type=Path);p.add_argument('root',type=Path);p.add_argument('--fsd',type=int,default=512);p.add_argument('--mls-per-language',type=int,default=24);a=p.parse_args();main(a.base.resolve(),a.root.resolve(),a.fsd,a.mls_per_language)
+    p=argparse.ArgumentParser();p.add_argument('base',type=Path);p.add_argument('root',type=Path);p.add_argument('--fsd',type=int,default=512);p.add_argument('--mls-per-language',type=int,default=24);p.add_argument('--musan',action='store_true');a=p.parse_args();main(a.base.resolve(),a.root.resolve(),a.fsd,a.mls_per_language,a.musan)

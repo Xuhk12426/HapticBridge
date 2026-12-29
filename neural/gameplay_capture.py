@@ -26,7 +26,7 @@ HOOK=r"""
    if(dest!==c.destination || !c.createScriptProcessor) return link(this,dest,...args);
    if(!window.hbCapture){
      const buses=Array.from({length:3},()=>c.createGain());
-     const mix=c.createGain(); for(const b of buses) { b.channelCount=2; link(b,mix); }
+     const mix=c.createGain();mix.channelCount=2;mix.channelCountMode='explicit';mix.channelInterpretation='speakers'; for(const b of buses) { b.channelCount=2;b.channelCountMode='explicit';b.channelInterpretation='speakers';link(b,mix); }
      // Connect audible mix and identical pre-output sample capture. Never
      // place capture callbacks in the game's own DSP chain.
      link(mix,c.destination);
@@ -85,6 +85,48 @@ HOOK=r"""
 })();
 """
 
+GAME_SOURCES={
+ 'turbo':('jibarclay2006-sketch/turbo-circuit','1af73beec3ae179500792bb958b09d93da7deeeb',('LICENSE','README.md','index.html','src/core.js','src/game.js','style.css','manifest.webmanifest','sw.js')),
+ 'shooter':('artinbahmani/space-shooter','51e6d0c83dc9139fc6991a542a7b12b2d1a3ca46',('LICENSE','README.md','index.html','app.js','logic.js','style.css'))
+}
+def fetch_game(root,kind):
+    from established_acquire import get
+    from data import put
+    repo,rev,names=GAME_SOURCES[kind];root.mkdir(exist_ok=True,parents=True)
+    tree=json.loads(get(f'https://api.github.com/repos/{repo}/git/trees/{rev}?recursive=1',2_000_000))
+    index={r['path']:r for r in tree['tree'] if r['type']=='blob'}
+    for name in names:
+        row=index[name];p=root/name;p.parent.mkdir(exist_ok=True,parents=True)
+        if not p.exists():put(p,get(f'https://raw.githubusercontent.com/{repo}/{rev}/{name}',min(2_000_000,row['size']+10)))
+        b=p.read_bytes()
+        if hashlib.sha1(f'blob {len(b)}\0'.encode()+b).hexdigest()!=row['sha']:raise ValueError('game source identity changed')
+    atomic(root/'hb-source.json',dict(repository=repo,revision=rev,files={n:digest(root/n) for n in names}))
+
+def context_summary(root):
+    """Coarse visual/telemetry supervision. Never interpret a screenshot as
+    5ms ground truth. Report time-window context and measured acoustic target
+    independently; no image or game state is consumed by deployed inference."""
+    r=read(root/'capture.json');a,rate=sf.read(root/'stems.flac',dtype='float32',always_2d=True)
+    a=a.reshape(-1,4,2);last=None;rows=[]
+    for frame in r['frames']:
+        s=frame.get('state')
+        if not s:continue
+        label=[]
+        if r['game']=='turbo':
+            if s.get('speed',0)>20:label.append('moving-vehicle')
+            if last and s.get('wallHits',0)>last.get('wallHits',0):label.append('collision-window')
+            if last and s.get('lap',0)>last.get('lap',0):label.append('lap-transition')
+        else:
+            if s.get('state')=='playing':label.append('active-combat')
+            if last and s.get('score',0)>last.get('score',0):label.append('score-change')
+            if last and s.get('lives',0)<last.get('lives',0):label.append('life-loss')
+        k=round((frame['audio_time']-r['first_clock'])*rate);end=min(len(a),k+rate)
+        if 0<=k<end and not any(k<e and b<end for b,e in r.get('invalid_intervals',[])):
+            rows.append(dict(frame=frame['frame'],start_seconds=k/rate,window_seconds=(end-k)/rate,tags=label,physical_rms=float(np.sqrt(np.mean(a[k:end,0]**2))),nuisance_rms=float(np.sqrt(np.mean(a[k:end,1:3].sum(1)**2)))))
+        last=s
+    atomic(root/'context-supervision.json',dict(capture=r['sha256'],labels='coarse 1s auxiliary context; not precise acoustic targets',rows=rows))
+    print('coarse context',len(rows),flush=True)
+
 def make_overlay(root,game,split,seed):
     rows=corpus(root);rng=np.random.default_rng(seed);items=[];records=[]
     # Training vs held-out speaker/music families kept separate. No protected
@@ -108,10 +150,7 @@ def make_overlay(root,game,split,seed):
 
 def capture(game,out,base,kind,split,seed,seconds):
     from playwright.sync_api import sync_playwright
-    revisions={'turbo':('jibarclay2006-sketch/turbo-circuit','1af73beec3ae179500792bb958b09d93da7deeeb'),
-               'shooter':('artinbahmani/space-shooter','51e6d0c83dc9139fc6991a542a7b12b2d1a3ca46')}
-    repo,rev=revisions[kind]
-    source_files=('LICENSE','README.md','index.html','src/core.js','src/game.js','style.css','manifest.webmanifest','sw.js') if kind=='turbo' else ('LICENSE','README.md','index.html','app.js','logic.js','style.css')
+    repo,rev,source_files=GAME_SOURCES[kind]
     source_hashes={f:digest(game/f) for f in source_files}
     if 'MIT License' not in (game/'LICENSE').read_text():raise ValueError('unexpected game license')
     out.mkdir(exist_ok=False,parents=True);(out/'frames').mkdir()
@@ -180,7 +219,7 @@ def capture(game,out,base,kind,split,seed,seconds):
     if gap_samples>len(a)*.15:raise ValueError(f'excessive audio loss {gap_samples}/{len(a)}')
     valid_gaps=[(int(math.floor(x*RATE/rate)),int(math.ceil(y*RATE/rate))) for x,y in gaps]
     residual=a[:,3]-a[:,:3].sum(1)
-    if np.max(np.abs(residual))>1e-5:raise ValueError('role sum is not sample-aligned')
+    if np.max(np.abs(residual))>1e-5:raise ValueError(f'role sum is not sample-aligned: {np.max(np.abs(residual))}')
     if np.max(np.abs(a))>=1:raise ValueError('clipped capture')
     if rate!=RATE:
         d=math.gcd(rate,RATE);a=resample_poly(a,RATE//d,rate//d,axis=0)
@@ -199,7 +238,7 @@ def panel(capture_dir,out,count):
     # reference activity and measured overlay, never model predictions.
     starts=range(int(11*RATE),len(a)-CONTEXT,CONTEXT)
     for k in starts:
-        if any(k<e and s<k+CONTEXT for s,e in info.get('invalid_intervals',[])):continue
+        if any(k<e+480 and s-480<k+CONTEXT for s,e in info.get('invalid_intervals',[])):continue
         begin=info['first_clock']+k/RATE;end=begin+CONTEXT/RATE
         scenes=[f['state'] for f in info['frames'] if 'state' in f and begin-.7<=f['audio_time']<=end+.7]
         if not scenes or any(s and s.get('state') not in ('playing','racing') for s in scenes):continue
@@ -228,6 +267,10 @@ if __name__=='__main__':
     for k in ('game','out','corpus'):q.add_argument(k,type=Path)
     q.add_argument('--kind',choices=('turbo','shooter'),required=True);q.add_argument('--split',choices=('train','validation'),required=True);q.add_argument('--seed',type=int,required=True);q.add_argument('--seconds',type=int,default=45)
     q=sp.add_parser('panel');q.add_argument('capture',type=Path);q.add_argument('out',type=Path);q.add_argument('--count',type=int,default=16)
+    q=sp.add_parser('fetch');q.add_argument('game',type=Path);q.add_argument('--kind',choices=tuple(GAME_SOURCES),required=True)
+    q=sp.add_parser('context');q.add_argument('capture',type=Path)
     a=p.parse_args()
-    if a.action=='capture':capture(a.game.resolve(),a.out.resolve(),a.corpus.resolve(),a.kind,a.split,a.seed,a.seconds)
+    if a.action=='fetch':fetch_game(a.game.resolve(),a.kind)
+    elif a.action=='context':context_summary(a.capture.resolve())
+    elif a.action=='capture':capture(a.game.resolve(),a.out.resolve(),a.corpus.resolve(),a.kind,a.split,a.seed,a.seconds)
     else:panel(a.capture.resolve(),a.out.resolve(),a.count)

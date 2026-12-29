@@ -3,7 +3,7 @@ from pathlib import Path
 import tempfile,json,zipfile,io
 import numpy as np
 import torch
-from teacher_source_adapter import bounded,SourceAdapter,key,loss
+from teacher_source_adapter import bounded,SourceAdapter,key,loss,balanced_loss
 from teacher_source_conditioned import candidates,CLIP
 from established_acquire import PHYSICAL,SPEECH,MUSIC_RE
 
@@ -22,6 +22,30 @@ class SourceTests(unittest.TestCase):
         self.assertTrue(torch.all(output[...,1]<=output[...,0]))
         self.assertEqual(float(m(torch.randn(2,2,6,18,8),torch.zeros_like(c)).abs().sum()),0)
         self.assertTrue(torch.isfinite(loss(output,o,2)))
+
+
+    def test_active_balanced_loss_rewards_quiet_event_not_silence(self):
+        t=torch.zeros(2,2,8,18,2)
+        t[0,0,3,4]=torch.tensor([.003,.001])
+        good=t.clone();silent=torch.zeros_like(t);wrong=t.clone()
+        wrong[0,0,3,4]*=4;wrong[1]=.003
+        for phase in (0,1,2):
+            self.assertLess(float(balanced_loss(good,t,phase)),float(balanced_loss(silent,t,phase)))
+            self.assertLess(float(balanced_loss(good,t,phase)),float(balanced_loss(wrong,t,phase)))
+
+    def test_role_dictionary_nonnegative_normalized(self):
+        from teacher_dictionary import role_power,BINS
+        basis=torch.zeros(3,3*BINS)
+        for i in range(3):
+            basis[i,10+i*20]=1
+            basis[i,BINS+10+i*20]=1
+            basis[i,2*BINS+10+i*20]=1
+        basis/=3
+        p=torch.zeros(1,BINS,10);p[:,10]=1
+        result=role_power(p,basis,torch.arange(3),steps=12)
+        self.assertEqual(result.shape,(1,3,BINS,10))
+        self.assertTrue(torch.isfinite(result).all())
+        self.assertGreater(float(result[:,0,10].mean()),.98)
 
     def test_positive_negative_and_hybrid_use_only_mix_and_roles(self):
         rng=np.random.default_rng(2);s=rng.normal(0,.001,(2,3,CLIP,2)).astype('f')
