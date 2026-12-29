@@ -1,4 +1,10 @@
-# Dot handoff • paused by owner • no campaign authorization
+# Dot handoff • cloud preparation resumed • no campaign authorization
+
+Andrew authorized continuation of the same goal after the quota reset. Verified GitHub and local baseline 4a4e48811081334b4ba23f418cbdf39ee85c619d. Follow [all 39 sections and the clarification](SPEC.md), [current tracker](TRACKER.md), [actual replay evidence](MEASUREMENT.md) and [independent assignments](REVIEW.md). Historical pause and first task below describe the prior checkpoint. The denominator repair is implemented. The prior first-GRU result is historical only.
+
+Next engineering decision concerns the failed stem-informed per-band supervision. Audit the crossing definition and mixed-history controls, then compare a causal per-grip temporal and spectral estimator against the same fixture on bandwidth-matched, rights-cleared sources. Preserve the synchronous and paced distinction. Do not pay for more training against a target already failing the clean-informed check. The production path must stay closed until the independent review, representation, data, hardware and safety gates are resolved.
+
+## Historical pause at 4a4e488
 
 Fetch https://github.com/Xuhk12426/HapticBridge branch dev/2.7.0-prototype. Identify this checkpoint with `git log -1 --format=%H -- neural/DOT.md` and record the audited SHA independently. Base 0556e1784d1cc215aebd45dd52a16f3ddc9e18a2 includes existing launch protection and progress. Preserve ab30ddc pilot, Qwen local-only boundary, stable, signing, and updates. SPEC.md holds the full instruction and numerical gates. The owner subsequently requested an immediate checkpoint, stop all work and leave continuation to Dot. Do not resume without direction. No direct Dot channel was available. No production run or final-test optimization occurred.
 
@@ -47,4 +53,4 @@ python neural/evaluate.py "$D" --pilot "$D/pilot" --kind gru
 python tests/NeuralLab/providers.py "$D/balanced/gru/render"
 ```
 
-For the historical four-way experiment, copy the neural directory outside Git and replace mix.py, train.py and evaluate.py in that copy using git show c5d39cd:neural/FILE. Run copied train.py without --smoke-kind on the pilot, then current evaluate.py with --run smoke --kind gru. Reconstruct the old fixture only for comparison. Absolute source paths affect manifest digest. Compare source hashes and partitions as well. No need to repeat completed runs if reports suffice. Never use --production in Cloud.
+For the historical four-way experiment, copy the neural directory outside Git and replace mix.py, train.py, models.py and evaluate.py in that copy using git show c5d39cd:neural/FILE. Run copied train.py without --smoke-kind on the pilot, then current evaluate.py with --run smoke --kind gru. Reconstruct the old fixture only for comparison. Absolute source paths affect manifest digest. Compare source hashes and partitions as well. No need to repeat completed runs if reports suffice. Never use --production in Cloud.
