@@ -25,17 +25,25 @@ else if (args is ["masks", var mixedPath, var gainsPath, var renderedPath, var s
         engine.Render(pcm.AsSpan(i,480), result.AsSpan(i,480), default, i/480*5L);
     File.WriteAllBytes(renderedPath, MemoryMarshal.AsBytes(result.AsSpan()));
 }
-else if (args is ["reference", var input, var outputPath, var profilePath])
+else if (args is ["reference" or "reference-clips", var input, var outputPath, var profilePath])
 {
     // Freeze eligibility on clean unmasked V2 before adding distractors or opening a model.
     var profile = SpatialProfile.Parse(File.ReadAllText(profilePath));
     var basis = SpatialProfile.Universal;
-    var engine = new SpatialEngine(basis with { Strength = profile.Strength,
-        Graph = basis.Graph! with { Device = profile.Graph!.Device } });
+    var settings = basis with { Strength = profile.Strength,
+        Graph = basis.Graph! with { Device = profile.Graph!.Device } };
     var sourcePcm = Read(input);
     var result = new short[sourcePcm.Length];
-    for (int i = 0; i < result.Length; i += 480)
-        engine.Render(sourcePcm.AsSpan(i,480), result.AsSpan(i,480), default, i/480*5L);
+    // Fixed 500 ms diagnostic scenes start with fresh renderer history.
+    // The ordinary reference command still plays a single continuous stream.
+    int length = args[0] == "reference-clips" ? 480*100 : sourcePcm.Length;
+    if (sourcePcm.Length % length != 0) throw new InvalidDataException("Incomplete reference clip");
+    for (int start = 0; start < sourcePcm.Length; start += length)
+    {
+        var engine = new SpatialEngine(settings);
+        for (int i = 0; i < length; i += 480)
+            engine.Render(sourcePcm.AsSpan(start+i,480), result.AsSpan(start+i,480), default, i/480*5L);
+    }
     File.WriteAllBytes(outputPath, MemoryMarshal.AsBytes(result.AsSpan()));
 }
 else if (args is ["features", var source, var destination])
