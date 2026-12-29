@@ -34,3 +34,34 @@ then fit an optional delayed copy via least squares if residual projection
 reaches 8% of direct gain. Both thresholds fixed before scoring. Pass the
 full 48 kHz residual through unchanged NeuralLab observer, mixture bound,
 renderer and strict paired scoring, each control processed independently.
+
+## Frozen result
+
+[Full report](evidence/echo/report.json.gz). Each pair of counts gives
+strict /16 and quiet strict /8. The same recordings recur across conditions.
+
+| Condition | V2 | Bounded clean | Estimate | Speech-only reduction |
+|---|---|---|---|---|
+| Isolated | 16, 8 | 16, 8 | 16, 8 | silent input |
+| Direct | 3, 1 | 15, 7 | 14, 6 | zero rendered control energy |
+| Reflected | 5, 3 | 14, 6 | 15, 7 | 55.57 dB |
+| Reflected, 1% faster | 6, 3 | 15, 7 | 6, 3 | 2.85 dB |
+
+Direct and reflected pass the exploratory learnability gate with exact
+bank coverage. All 16 direct cases selected a single tap and all 16
+reflected cases two. Bounded clean is a reference, not a mathematical
+maximum. The extra reflected pass (effect 6ee69fe7) crossed the 0.9
+amplitude cutoff from 0.876 to 0.911 with the same zero lag.
+The rate stress test fails, matching V2 on both strict and relaxed counts.
+Nine of its 16 mixed inputs did not trigger subtraction.
+No trained weights, no live bank access, no claim for unknown lines,
+arbitrary room responses, real games or general speech extraction.
+No music progression. If authorized for a later follow-up, test unknown
+playback-rate alignment and missing-line rejection on fresh families
+before considering any further use. Keep the present four rows frozen.
+
+Panel SHA-256 `3c87bcd4de92c304ba5447bb2e97ef4f601d277e851d3af64ff1f741606ccd93`.
+Estimated tactile PCM SHA-256
+`d90ad7278986a80792f27d1216060b5b8649cbc56fd0a66ba95148b89568eb39`.
+Recheck with `python -m unittest discover -s neural -p 'teacher_echo_test.py' -v`.
+Both tests passed, including a missing-line numerical control.
