@@ -58,3 +58,14 @@ See [exact follow-up](FOUNDATION_REQUEST.md) and [measured implementation](FOUND
 See SEMANTIC_REQUEST.md, SEMANTIC.md, evidence/semantic/*.json and gzip corpus manifests. Sections 6–9/12/16–17/27–29 now include substantive isolated recognition, nuisance-control and actual Router output evidence. Expanded 565 screened recordings (genuine game effects, Flare dialogue, documented CC0 music); 13 quarantined. Strong familiar-source results and weak unseen-source results establish generalization as a major blocker, not just undertraining. Best isolated quiet retention 23/28, normal 38/43; suppression below 15 dB. None qualifies. Independent role heads are present but simultaneous mixture learning is blocked by isolated qualification. Native, calibration, profiles, offline Qwen and original SPEC unchanged. No 48-hour campaign, production model, release or stable merge.
 
 Final semantic feature correction: independent Astra High ablation and Dot combined data trial, same 25,091 parameters. Combined hard 41/43 normal and 27/28 quiet isolated effect clips, mean 99.09%/98.53%, but 4.05/2.55 dB dialogue/music attenuation, 72.5% physical frame precision, 25.5% music frame precision. All candidate acceptance gates fail; quiet same-side mixed acceptance intentionally blocked, no new production path claim. Nine semantic tests and eight foundation tests pass. See SEMANTIC.md and machine-readable gate evidence.
+
+### Dec 29 final-prototype corrective milestone
+Expanded audited corpus 565→1,039 eligible recordings; 494/494 new pinned
+assets acquired, 33 quarantined. Independent matched and 172-case mixed
+actual renderer qualification completed, including two Astra direct models,
+two Dot hard-negative ablations, finer-frequency and gain-matched variants.
+Gain candidate retained 25/43 normal, 23/28 quiet isolated, 1/171 strict
+mixed and 0/85 quiet mixed, 9.20/6.20 dB isolated dialogue/music attenuation.
+Clean-informed direct 161/171; V2 26/171. Learnability gate failed, so
+conditional full cloud training not authorized to start. See
+FINAL_PROTOTYPE.md and MIXED_DIAGNOSTIC.md; all production targets unchanged.
