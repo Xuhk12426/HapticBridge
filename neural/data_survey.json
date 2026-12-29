@@ -1,0 +1,267 @@
+{
+  "quarantine_reasons": {
+    "overload": 10,
+    "possible acoustic duplicate": 76,
+    "rights or classification review": 124
+  },
+  "rows": 6442,
+  "seconds": {
+    "dialogue": 20689.82674999999,
+    "effect": 1334.9399739229036,
+    "environment": 907.2239238945579
+  },
+  "shards": {
+    "100-CC0-wood-metal-SFX": {
+      "count": 100,
+      "sorted_sha256_digest": "53f2321e84798a863f37d447d6b9de97024005ea5d5f99cb9ff057ad0eeb5c3d"
+    },
+    "LibriSpeech": {
+      "count": 2703,
+      "sorted_sha256_digest": "e58f390622bdaf03afe143e87326e5cf563e6dbe8cab3de17c3033e0f6def154"
+    },
+    "digits": {
+      "count": 3000,
+      "sorted_sha256_digest": "d4fa63416b041ba105fbe37dfe46bb24c0364bce8fb319412c8ed243bfbf160b"
+    },
+    "feet": {
+      "count": 78,
+      "sorted_sha256_digest": "7aa7d512c3277bad0e16d96cb552b1e25b8c2484025ef2d0fa39be5f16203d8e"
+    },
+    "mt": {
+      "count": 37,
+      "sorted_sha256_digest": "e6b74efce4011e48e73f583ed5734d40169f7df3521160e7f8c962f070a5b5a9"
+    },
+    "oculus": {
+      "count": 274,
+      "sorted_sha256_digest": "395b1b2a8cd0cdd867a077be40a92d0e6a695b12ce7a75706b796d0ce4125612"
+    },
+    "rubber": {
+      "count": 100,
+      "sorted_sha256_digest": "cd8807104385840ac29590a809154f0377fa984858e878272f63ca18214a8c30"
+    },
+    "sci-fi-sfx": {
+      "count": 50,
+      "sorted_sha256_digest": "edc7badaa2d228212c9e6d0d53205e57d330776b75f8a44a5d97fb0161f5cc2d"
+    },
+    "sfx_100_v2": {
+      "count": 100,
+      "sorted_sha256_digest": "2f62f68234495a1523c14d00dcf2647100b57246c737dc1a7f8cc70cc978e085"
+    }
+  },
+  "strata": {
+    "test/LibriSpeech/dialogue": {
+      "bandwidth_hz_p10_p50_p90": [
+        7583.8,
+        8000.0,
+        8000.0
+      ],
+      "count": 257,
+      "groups": 4,
+      "rates": {
+        "16000": 257
+      },
+      "seconds": 1940.3499375
+    },
+    "test/digits/dialogue": {
+      "bandwidth_hz_p10_p50_p90": [
+        3601.0,
+        3960.0,
+        4000.0
+      ],
+      "count": 499,
+      "groups": 1,
+      "rates": {
+        "8000": 499
+      },
+      "seconds": 286.66825
+    },
+    "test/feet/effect": {
+      "bandwidth_hz_p10_p50_p90": [
+        10619.8,
+        13522.0,
+        16330.6
+      ],
+      "count": 57,
+      "groups": 1,
+      "rates": {
+        "44100": 49,
+        "48000": 8
+      },
+      "seconds": 12.265453231292517
+    },
+    "train/100-CC0-wood-metal-SFX/effect": {
+      "bandwidth_hz_p10_p50_p90": [
+        10406.0,
+        15468.0,
+        15703.0
+      ],
+      "count": 71,
+      "groups": 1,
+      "rates": {
+        "48000": 71
+      },
+      "seconds": 33.511895833333334
+    },
+    "train/LibriSpeech/dialogue": {
+      "bandwidth_hz_p10_p50_p90": [
+        7875.0,
+        8000.0,
+        8000.0
+      ],
+      "count": 2203,
+      "groups": 29,
+      "rates": {
+        "16000": 2203
+      },
+      "seconds": 16003.580875
+    },
+    "train/digits/dialogue": {
+      "bandwidth_hz_p10_p50_p90": [
+        3804.0,
+        3984.0,
+        4000.0
+      ],
+      "count": 1952,
+      "groups": 4,
+      "rates": {
+        "8000": 1952
+      },
+      "seconds": 751.99975
+    },
+    "train/oculus/effect": {
+      "bandwidth_hz_p10_p50_p90": [
+        11437.0,
+        19921.0,
+        21140.0
+      ],
+      "count": 259,
+      "groups": 1,
+      "rates": {
+        "48000": 259
+      },
+      "seconds": 1145.5041041666666
+    },
+    "train/oculus/environment": {
+      "bandwidth_hz_p10_p50_p90": [
+        5446.0,
+        19781.0,
+        20250.0
+      ],
+      "count": 15,
+      "groups": 1,
+      "rates": {
+        "48000": 15
+      },
+      "seconds": 785.6605833333333
+    },
+    "train/rubber/effect": {
+      "bandwidth_hz_p10_p50_p90": [
+        9805.6,
+        15328.0,
+        15562.0
+      ],
+      "count": 79,
+      "groups": 1,
+      "rates": {
+        "48000": 79
+      },
+      "seconds": 60.052
+    },
+    "train/sci-fi-sfx/effect": {
+      "bandwidth_hz_p10_p50_p90": [
+        2598.2000000000003,
+        14125.0,
+        19677.600000000002
+      ],
+      "count": 7,
+      "groups": 1,
+      "rates": {
+        "44100": 4,
+        "48000": 3
+      },
+      "seconds": 7.769798327664399
+    },
+    "train/sfx_100_v2/effect": {
+      "bandwidth_hz_p10_p50_p90": [
+        11676.1,
+        15468.0,
+        15703.0
+      ],
+      "count": 54,
+      "groups": 1,
+      "rates": {
+        "48000": 54
+      },
+      "seconds": 53.031062500000004
+    },
+    "train/sfx_100_v2/environment": {
+      "bandwidth_hz_p10_p50_p90": [
+        8399.6,
+        12750.0,
+        15562.0
+      ],
+      "count": 9,
+      "groups": 1,
+      "rates": {
+        "48000": 9
+      },
+      "seconds": 82.71689583333334
+    },
+    "validation/LibriSpeech/dialogue": {
+      "bandwidth_hz_p10_p50_p90": [
+        7031.0,
+        8000.0,
+        8000.0
+      ],
+      "count": 243,
+      "groups": 3,
+      "rates": {
+        "16000": 243
+      },
+      "seconds": 1452.1899375
+    },
+    "validation/digits/dialogue": {
+      "bandwidth_hz_p10_p50_p90": [
+        3734.0,
+        3992.0,
+        4000.0
+      ],
+      "count": 493,
+      "groups": 1,
+      "rates": {
+        "8000": 493
+      },
+      "seconds": 255.038
+    },
+    "validation/mt/effect": {
+      "bandwidth_hz_p10_p50_p90": [
+        10738.4,
+        19031.0,
+        22050.0
+      ],
+      "count": 28,
+      "groups": 1,
+      "rates": {
+        "8000": 1,
+        "22050": 3,
+        "44100": 16,
+        "48000": 8
+      },
+      "seconds": 22.80565986394558
+    },
+    "validation/mt/environment": {
+      "bandwidth_hz_p10_p50_p90": [
+        710.0,
+        21069.5,
+        21116.5
+      ],
+      "count": 6,
+      "groups": 1,
+      "rates": {
+        "22050": 2,
+        "48000": 4
+      },
+      "seconds": 38.84644472789115
+    }
+  }
+}

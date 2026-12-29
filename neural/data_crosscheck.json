@@ -1,0 +1,103 @@
+{
+  "train/digits/dialogue": {
+    "flags": [],
+    "samples": [
+      "4_george_11.wav",
+      "0_george_4.wav",
+      "2_george_11.wav",
+      "5_nicolas_12.wav",
+      "0_george_31.wav",
+      "0_nicolas_28.wav",
+      "4_yweweler_9.wav",
+      "9_george_25.wav",
+      "3_yweweler_33.wav",
+      "6_theo_5.wav"
+    ]
+  },
+  "train/oculus/effect": {
+    "flags": [],
+    "samples": [
+      "DRWRWood_DrawerOpen_OS_01.ogg",
+      "WATRPlmb_FaucetOn_OS_01.ogg",
+      "WEAPSwrd_Sword_OS_01.ogg",
+      "DOORWood_FrontDoorOpen_OS_01.ogg",
+      "TOOLHand_WoodCutSaw_OS_01.ogg",
+      "FEETHmn_ShoeMetalRun_OS_05.ogg",
+      "WOODFric_LargeWoodMetalDrag_OS_01.ogg",
+      "FEETHmn_ShoeGrassWalk_OS_03.ogg",
+      "FEETHmn_ShoeDirtWalk_OS_01.ogg",
+      "FEETHmn_ShoeSnowRun_OS_04.ogg"
+    ]
+  },
+  "train/oculus/environment": {
+    "flags": [],
+    "samples": [
+      "AMBCnst_ConstructionSiteMedium_LOOP_01.ogg",
+      "AMBHome_RoomTone_LOOP_01.ogg",
+      "AMBUrbn_CityAmerican_LOOP_01.ogg",
+      "AMBHome_RoomTone_LOOP_02.ogg",
+      "AMBInd_RoomToneMachineRoom_LOOP_01.ogg",
+      "AMBFarm_FarmGeneric_LOOP_01.ogg",
+      "AMBUndwtr_Underwater_LOOP_01.ogg",
+      "AMBLake_LakeShore_LOOP_01.ogg",
+      "AMBForst_Forest_LOOP_01.ogg",
+      "AMBForst_ForestBirds_OS_02.ogg"
+    ]
+  },
+  "train/rubber/effect": {
+    "flags": [],
+    "samples": [
+      "spring_02.ogg",
+      "metal_09.ogg",
+      "metal_07.ogg",
+      "glass_01.ogg",
+      "hit_02.ogg",
+      "machine_02.ogg",
+      "slam_04.ogg",
+      "slam_01.ogg",
+      "microwave_door_open.ogg",
+      "metal_03.ogg"
+    ]
+  },
+  "validation/digits/dialogue": {
+    "flags": [],
+    "samples": [
+      "3_jackson_41.wav",
+      "0_jackson_14.wav",
+      "5_jackson_29.wav",
+      "1_jackson_39.wav",
+      "5_jackson_35.wav",
+      "8_jackson_20.wav",
+      "4_jackson_13.wav",
+      "8_jackson_19.wav",
+      "8_jackson_43.wav",
+      "5_jackson_0.wav"
+    ]
+  },
+  "validation/mt/effect": {
+    "flags": [],
+    "samples": [
+      "default_dug_metal.2.ogg",
+      "default_sand_footstep.3.ogg",
+      "default_dig_choppy.3.ogg",
+      "default_dig_choppy.1.ogg",
+      "doors_glass_door_close.ogg",
+      "default_snow_footstep.4.ogg",
+      "default_sand_footstep.1.ogg",
+      "default_dig_snappy.ogg",
+      "default_dig_choppy.2.ogg",
+      "tnt_gunpowder_burning.ogg"
+    ]
+  },
+  "validation/mt/environment": {
+    "flags": [],
+    "samples": [
+      "env_sounds_water.2.ogg",
+      "env_sounds_water.4.ogg",
+      "env_sounds_lava.1.ogg",
+      "env_sounds_lava.2.ogg",
+      "env_sounds_water.1.ogg",
+      "env_sounds_water.3.ogg"
+    ]
+  }
+}
