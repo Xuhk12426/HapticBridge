@@ -1,7 +1,6 @@
 package dev.hapticbridge.mobile;
 
 import java.io.File;
-import java.nio.ByteBuffer;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Comparator;
@@ -17,11 +16,17 @@ public final class SessionRecoveryTests {
             if (args[0].equals("crash")) {
                 SessionEvents.begin(A);
                 SessionEvents.add(SessionEvents.Event.USB_FAILED);
-                File active = new File(folder, "session-diagnostics/active");
+                // CONNECT alone is already 107 bytes. Wait for USB_FAILED
+                // in the committed snapshot before simulating a crash.
+                SessionJournal journal = new SessionJournal(new File(folder, "session-diagnostics"));
                 long deadline = System.nanoTime() + 5_000_000_000L;
-                while ((!active.isFile() || active.length() < 100) && System.nanoTime() < deadline)
+                while (true) {
+                    SessionJournal.Session active = journal.read("active");
+                    if (active != null && A.equals(active.peer) && active.events.stream().anyMatch(
+                            event -> (event[24] & 255) == SessionEvents.Event.USB_FAILED.ordinal())) break;
+                    if (System.nanoTime() >= deadline) throw new AssertionError("Failure was not journaled");
                     Thread.sleep(10);
-                if (!active.isFile() || active.length() < 100) throw new AssertionError("Journal was not written");
+                }
                 Runtime.getRuntime().halt(0);
             }
             SessionEvents.begin(B);
