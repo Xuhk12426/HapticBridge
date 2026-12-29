@@ -109,15 +109,16 @@ def trial(root, guard, batch, workers, prefetch, amp):
 
 def lock_corpus(root, identity, *, check_only=False):
     """Lock after coverage checks. Never supersede or silently rewrite a lock."""
+    from mix import training_role,valid_confidence
     manifest = root / "manifest.jsonl"
     required = {"effect", "dialogue", "music", "environment"}
     missing = {k: required.copy() for k in ("train", "validation", "test")}
     with manifest.open(encoding="utf8") as rows:
         for row in map(json.loads, rows):
             if (row["split"] in missing and row["eligible"] is True and row.get("license")
-                    and not row.get("reasons") and row["confidence"] >= .8
+                    and not row.get("reasons") and valid_confidence(row.get("confidence"))
                     and row["channels"] in (1, 2)):
-                missing[row["split"]].discard(row["label"])
+                missing[row["split"]].discard(training_role(row["label"]))
     if any(missing.values()):
         atomic(root / "missing.json", {k: sorted(v) for k, v in missing.items()})
         raise ValueError("incomplete supervised corpus; see missing.json")

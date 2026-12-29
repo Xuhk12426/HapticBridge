@@ -41,7 +41,7 @@ else if (args is ["tactile-observe" or "semantic-observe", var obsInput, var evi
     }
     File.WriteAllBytes(evidencePath,MemoryMarshal.AsBytes(evidence.AsSpan()));
 }
-else if (args is ["tactile-render" or "tactile-redistribute" or "tactile-render-profile" or "semantic-render", var predictedPath, var observedPath, var tactileOutput, var tactileProfile])
+else if (args is ["tactile-render" or "tactile-redistribute" or "tactile-render-profile" or "semantic-render" or "semantic-redistribute", var predictedPath, var observedPath, var tactileOutput, var tactileProfile])
 {
     var profile=SpatialProfile.Parse(File.ReadAllText(tactileProfile));
     // Profile choice is independent of the prediction.
@@ -53,8 +53,9 @@ else if (args is ["tactile-render" or "tactile-redistribute" or "tactile-render-
         throw new InvalidDataException("Invalid tactile frame data");
     int n=predicted.Length/TactileEvidence.Length;var output=new short[n*480];
     var bounded=new double[TactileEvidence.Length];
-    int tactileHops=args[0]=="semantic-render"?160:100;
-    if(args[0]=="semantic-render" && n%tactileHops!=0)throw new InvalidDataException("Incomplete tactile clip");
+    bool semantic=args[0] is "semantic-render" or "semantic-redistribute";
+    int tactileHops=semantic?160:100;
+    if(semantic && n%tactileHops!=0)throw new InvalidDataException("Incomplete tactile clip");
     for(int start=0;start<n;start+=tactileHops)
     {
         var engine=new SpatialEngine(settings);
@@ -62,7 +63,7 @@ else if (args is ["tactile-render" or "tactile-redistribute" or "tactile-render-
         {
             var v=predicted.AsSpan(i*TactileEvidence.Length,TactileEvidence.Length);
             if(observed!=null) {
-                TactileEvidence.Bound(v,observed.AsSpan(i*TactileEvidence.Length,TactileEvidence.Length),bounded,args[0]=="tactile-redistribute");
+                TactileEvidence.Bound(v,observed.AsSpan(i*TactileEvidence.Length,TactileEvidence.Length),bounded,args[0] is "tactile-redistribute" or "semantic-redistribute");
                 engine.RenderTactile(bounded,output.AsSpan(i*480,480));
             } else engine.RenderTactile(v,output.AsSpan(i*480,480));
         }

@@ -5,6 +5,7 @@ from collections import Counter, defaultdict
 from http.client import IncompleteRead
 import hashlib
 import json
+import math
 import os
 from pathlib import Path
 import re
@@ -284,7 +285,12 @@ def audit(rows, g):
                 reasons.append("silent or too short")
             if row["clipped"] > .005 or row["peak"] > 1.1:
                 reasons.append("overload")
-            if not row["eligible"] or row["label"] == "uncertain" or row["confidence"] < .8:
+            confidence=row.get("confidence")
+            if (row.get("eligible") is not True or row.get("label") not in
+                    ("physical","effect","environment","dialogue","music") or
+                    not isinstance(confidence,(float,int)) or isinstance(confidence,bool) or
+                    not math.isfinite(confidence) or not .8<=confidence<=1 or
+                    not isinstance(row.get("license"),str) or not row["license"].strip()):
                 reasons.append("rights or classification review")
             if not reasons:
                 fp = row["fingerprint"]

@@ -1,6 +1,6 @@
 """Stateless, replayable source-group sampler and V2 supervision."""
 import json
-from math import gcd
+from math import gcd, isfinite
 from pathlib import Path
 
 import numpy as np
@@ -32,7 +32,19 @@ def pcm(x):
     return np.clip(np.rint(x*32768),-32768,32767).astype('<i2')
 
 
-def verify(root,guard=None):
+def training_role(label):
+    return 'effect' if label=='physical' else label
+
+
+def semantic_role(label):
+    return 'physical' if label in ('effect','environment') else label
+
+
+def valid_confidence(value):
+    return isinstance(value,(int,float)) and not isinstance(value,bool) and isfinite(value) and .8<=value<=1
+
+
+def verify(root,guard=None,verify_assets_in=None):
     """Verify once before workers start, including global split independence."""
     from local_guard import Guard, digest
     guard = guard or Guard(root)
@@ -44,13 +56,16 @@ def verify(root,guard=None):
         for row in map(json.loads,stream):
             if row['eligible'] is not True or row['split']=='quarantine':
                 continue
+            if row['split'] not in ('train','validation','test'):
+                raise ValueError('unknown eligible partition')
+            verify_asset=verify_assets_in is None or row['split'] in verify_assets_in
             if 'parent_sha256' in row:
                 if not isinstance(row.get('evidence'),str) or not row['evidence'].strip():
                     raise ValueError('missing local eligibility evidence')
                 parent = row['parent_sha256']
                 permissions.add(row.get('rights_sha256'))
                 if row.get('stream')!='0':
-                    parents.add((row.get('origin'),parent))
+                    if verify_asset:parents.add((row.get('origin'),parent))
                 elif parent!=row['sha256']:
                     raise ValueError('local source identity mismatch')
                 if not parent or index.setdefault(('parent',parent),row['split'])!=row['split']:
@@ -61,9 +76,13 @@ def verify(root,guard=None):
                 key = field,row[field]
                 if not key[1] or index.setdefault(key,row['split']) != row['split']:
                     raise ValueError(f'partition leakage or missing identity: {key}')
-            if not row['license'] or row.get('reasons') or row['confidence'] < .8:
+            if not isinstance(row.get('license'),str) or not row['license'].strip() or row.get('reasons') or not valid_confidence(row.get('confidence')):
                 raise ValueError('eligibility conflict')
-            assets.append((row['path'],row['sha256']))
+            if row.get('label')=='music' and 'parent_sha256' not in row and row['license'] not in (
+                    'CC0-1.0','PD-US pre-1923 composition and recording',
+                    'PD-US government performance and pre-1923 composition'):
+                raise ValueError('external music is not explicitly public-domain eligible')
+            if verify_asset:assets.append((row['path'],row['sha256']))
 
     if permissions:
         if len(permissions)!=1 or None in permissions:
@@ -87,10 +106,10 @@ class Scenes:
         self.frames,self.level,self.seed,self.focus = frames,level,seed,focus
         with (Path(root)/'manifest.jsonl').open(encoding='utf8') as stream:
             for row in map(json.loads,stream):
-                label = row['label']
+                label = training_role(row['label'])
                 if (row['eligible'] is True and row['split']==split and
                     label in ('dialogue','effect','music','environment') and
-                    row['channels'] in (1,2) and row['confidence'] >= .8 and
+                    row['channels'] in (1,2) and valid_confidence(row.get('confidence')) and
                     row['license'] and not row.get('reasons')):
                     self.groups.setdefault(label,{}).setdefault(row['group'],[]).append(row)
         if not {'effect','dialogue'} <= self.groups.keys():

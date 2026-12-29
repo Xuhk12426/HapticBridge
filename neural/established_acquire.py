@@ -123,7 +123,7 @@ def fetch(root,r):
         put(p,blob);atomic(state,dict(id=r['id'],revision=r['revision'],sha256=digest(p)))
     # Do not record ephemeral credentials or signed URLs in project manifests.
     origin=r['url'].split('?')[0]
-    return asset(p,'FSD50K' if r['id'].startswith('fsd-') else 'MUSAN' if r['id'].startswith('musan-') else 'MLS',origin,r['revision'],r['license'],r['role'],r['group'],r.get('split','train'),credit=r['credit'],category=r['category'],dataset_id=r['id'])
+    return asset(p,'FSD50K' if r['id'].startswith('fsd-') else 'MUSAN' if r['id'].startswith('musan-') else 'MLS',origin,r['revision'],r['license'],r['role'],r['group'],r.get('split','train'),credit=r['credit'],category=r['category'],dataset_id=r['id'],official_labels=r.get('labels',[]))
 
 def main(base,root,count,per_lang,include_musan=False,role_filter=None):
     root.mkdir(exist_ok=True,parents=True);g=Guard(root)

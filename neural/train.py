@@ -238,6 +238,9 @@ def run(root,production,smoke_kinds=KINDS):
     torch.set_num_threads(1)
     if production and (root/'holdout.used').exists():
         raise ValueError('holdout already opened, preserve evidence for independent review')
+    if production:
+        from production_readiness import require_qualified_production_route
+        require_qualified_production_route()
     verify(root,guard)
     identity = digest(root/'manifest.jsonl')
     if production:

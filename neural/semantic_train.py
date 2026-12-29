@@ -18,18 +18,35 @@ FIXED_CUTOFF=3500
 SEED=1907
 
 def corpus(root,include_ambiguous=False,required_splits=('train','validation'),required_roles=ROLES):
-    rows=[json.loads(l) for l in (root/'manifest.jsonl').open()]
-    eligible=[r for r in rows if r['eligible'] and not r.get('reasons') and r['split'] in ('train','validation') and r['label'] in ROLES and (include_ambiguous or not r.get('ambiguous_isolated'))]
+    with (root/'manifest.jsonl').open(encoding='utf8') as stream:
+        rows=[json.loads(l) for l in stream]
+    from mix import semantic_role,valid_confidence,verify
+    eligible=[]
+    for original in rows:
+        role=semantic_role(original['label'])
+        if (original['eligible'] is True and not original.get('reasons') and
+            original['split'] in ('train','validation') and role in ROLES and
+            (include_ambiguous or not original.get('ambiguous_isolated'))):
+            row=dict(original,label=role)
+            if role!=original['label']:row['original_label']=original['label']
+            eligible.append(row)
     if not eligible:raise ValueError('no eligible data')
     groups={};hashes={};fingerprints={}
+    # Only metadata from the locked test partition is inspected. A test-only
+    # source family must not silently leak into training even when not decoded.
+    for row in rows:
+        if row['eligible'] is not True or row.get('reasons') or row['split']=='quarantine':continue
+        if row['split'] not in ('train','validation','test'):raise ValueError('unknown eligible partition')
+        for key,table in [('group',groups),('sha256',hashes),('fingerprint',fingerprints)]:
+            if not row.get(key) or table.setdefault(row[key],row['split'])!=row['split']:raise ValueError('cross-partition '+key)
+    if any(r.get('distribution')=='private only' or 'parent_sha256' in r for r in eligible):
+        verify(root,verify_assets_in=('train','validation'))
     for row in eligible:
-        if not row.get('license') or not row.get('credit') or row.get('confidence',0)<.8:
+        if not row.get('license') or not row.get('credit') or not valid_confidence(row.get('confidence')):
             raise ValueError('missing reviewed source attribution')
         if row['label']=='music' and row['license'] not in (
             'CC0-1.0','PD-US pre-1923 composition and recording','PD-US government performance and pre-1923 composition'):
             raise ValueError('music is not explicitly public-domain eligible')
-        for key,table in [('group',groups),('sha256',hashes),('fingerprint',fingerprints)]:
-            if table.setdefault(row[key],row['split'])!=row['split']:raise ValueError('cross-partition '+key)
         if digest(Path(row['path']))!=row['sha256']:raise ValueError('audio identity changed')
     for split in required_splits:
         for role in required_roles:

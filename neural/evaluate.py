@@ -57,6 +57,13 @@ def pair(effect, speech, onset):
     return bg
 
 
+def add_pcm_checked(a,b):
+    summed=np.asarray(a,dtype=np.int32)+np.asarray(b,dtype=np.int32)
+    if np.any((summed<-32768)|(summed>32767)):
+        raise ValueError('paired fixture PCM would clip')
+    return summed.astype('<i2')
+
+
 def stimuli(root,split,n,pilot=None):
     ds = Scenes(root,split,frames=80,seed=237 if split=='validation' else 9721)
     waves,segments,pending = [],[],[]
@@ -138,7 +145,7 @@ def stimuli(root,split,n,pilot=None):
             seg['excluded'] = 'insufficient speech overlap'
             continue
         seg['speech_over_cue'] = rms(background)/rms(effect)
-        waves[0,sl] = effect+background
+        waves[0,sl] = add_pcm_checked(effect,background)
         offset = seg['control']*HOP
         waves[0,offset:offset+len(background)] = background
     fixture = dict(version=2,split=split,n=n,seed=ds.seed,segments=segments,reference=reference,
@@ -370,6 +377,8 @@ def campaign(root,config,guard,batches,fit):
     from train import restore
     if (root/'holdout.used').exists():
         raise ValueError('holdout already opened')
+    from production_readiness import require_qualified_production_route
+    require_qualified_production_route()
     guard.reserve(600_000_000)
     signals = stimuli(root,'validation',12)
     selected = root/'selection.json'

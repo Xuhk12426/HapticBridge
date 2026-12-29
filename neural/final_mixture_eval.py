@@ -70,6 +70,24 @@ def freeze(root,folder):
     run('semantic-observe',folder/'clean.pcm',folder/'clean.ev',PROFILE)
     print('fixed cases',len(cases),flush=True)
 
+def directional_metrics(reference,output,control):
+    """Paired diagnostic, not source separation: contrast is nonlinear.
+    Resolve only clean-active frames with >5% lateral dominance. A muted
+    prediction is incorrect, not an unmeasurable success. Preserve the
+    established dominant-side strict metric; report lateral failure separately.
+    """
+    contrast=np.maximum(0,output-control)
+    peak=np.max(reference,axis=1)
+    active=peak>=max(1.,.2*float(peak.max()))
+    resolvable=active & (np.min(reference,axis=1)<.95*peak)
+    expected=np.argmax(reference,axis=1)
+    estimated=np.argmax(contrast,axis=1)
+    dominant=np.max(contrast,axis=1)>np.min(contrast,axis=1)*1.05
+    hits=resolvable & (estimated==expected) & dominant & (np.max(contrast,axis=1)>=1.)
+    n=int(resolvable.sum())
+    return dict(direction_frames=n,direction_correct=int(hits.sum()),
+                opposite_grip_error_relative=float(np.linalg.norm(contrast[:,1-int(np.argmax(reference.sum(0)))]-reference[:,1-int(np.argmax(reference.sum(0)))])/max(1e-12,np.linalg.norm(reference))))
+
 def assess(folder,raw):
     r=read(folder/'cases.json');cases=r['cases'];n=2*len(cases)
     if r['mixed']!=digest(folder/'mixed.pcm') or r['clean']!=digest(folder/'clean.pcm'):raise ValueError('fixture changed')
@@ -91,7 +109,8 @@ def assess(folder,raw):
         leak=float(np.linalg.norm(np.maximum(0,signal[~active]-t[~active]))/max(1e-12,np.linalg.norm(t)))
         kept=.9<=amp<=1.1 and cosine>=.8 and lag is not None and abs(lag)<=5 and leak<=.5
         bg=float(np.sum(v[2*i+1]**2));bgv2=float(np.sum(v2[2*i+1]**2))
-        results.append(dict(c,amp=amp,cosine=cosine,lag_ms=lag,off_ratio=leak,kept=bool(kept),background_energy=bg,baseline_background_energy=bgv2))
+        direction=directional_metrics(ref[2*i],v[2*i],v[2*i+1])
+        results.append(dict(c,amp=amp,cosine=cosine,lag_ms=lag,off_ratio=leak,kept=bool(kept),background_energy=bg,baseline_background_energy=bgv2,**direction))
     summary={}
     for level in LEVELS:
         for band in ('common','varied'):

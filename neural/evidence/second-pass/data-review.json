@@ -1,0 +1,61 @@
+{
+  "cross_snapshot_partitions": {
+    "fingerprint": 13,
+    "group": 10,
+    "sha256": 1
+  },
+  "digests": 2516,
+  "groups": 596,
+  "historical_source_snapshots": 4918,
+  "reported_expanded_corpus": {
+    "train/dialogue": {
+      "families": 129,
+      "median_bandwidth_hz": 8000.0,
+      "n": 1068,
+      "n_below_8k": 727,
+      "seconds": 5419.366608701814,
+      "stereo": 0
+    },
+    "train/music": {
+      "families": 7,
+      "median_bandwidth_hz": 10120,
+      "n": 69,
+      "n_below_8k": 28,
+      "seconds": 6257.8903697562355,
+      "stereo": 69
+    },
+    "train/physical": {
+      "families": 257,
+      "median_bandwidth_hz": 15515.0,
+      "n": 950,
+      "n_below_8k": 162,
+      "seconds": 6992.055033872131,
+      "stereo": 145
+    },
+    "validation/dialogue": {
+      "families": 5,
+      "median_bandwidth_hz": 8000.0,
+      "n": 36,
+      "n_below_8k": 24,
+      "seconds": 127.27482412131519,
+      "stereo": 4
+    },
+    "validation/music": {
+      "families": 5,
+      "median_bandwidth_hz": 19272.0,
+      "n": 14,
+      "n_below_8k": 2,
+      "seconds": 866.7751506519274,
+      "stereo": 14
+    },
+    "validation/physical": {
+      "families": 3,
+      "median_bandwidth_hz": 12752.0,
+      "n": 82,
+      "n_below_8k": 23,
+      "seconds": 185.19337525458903,
+      "stereo": 0
+    }
+  },
+  "warning": "Historical snapshots are not one training corpus. Each exact manifest must independently be checked; these counts are not evidence of leakage in a given experiment."
+}
