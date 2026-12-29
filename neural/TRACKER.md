@@ -117,3 +117,16 @@ Two actual gameplay recordings captured with independently synchronized role bus
 
 ## Dec 29 continuous empirical correction
 Direct decoder-head fine-tune actually ran (36 updates, 26.9M retained, 62,418 trainable). Independent third game low-music/strong-speech panel passes limited preliminary gate (3/10 versus 2/10 V2, quiet 2/7 vs 1/7, 10/10 relaxed vs 8/10), but hard repeat with independently licensed unseen music fails 0/11, and shooter fails 0/16. Do not qualify. Total 2,219 eligible records after FMA CC0-only ranged acquisition and extra 253 FSD speech. Balanced matched-bandwidth sampling and true native MVSEP frequency/time decoder-latent analysis launched (128 matched pairs). Continue actual measurements, do not repeat failed decoder/output calibration or begin student/local production training until broader independent gate passes. All acceptance/resource restrictions unchanged.
+
+## 2026-12-29 independent corrective checkpoints
+
+Third audit: exact MVSEP nominal frequency/time registration, mixture
+normalization-scale diagnosis, native estimate replay, renderer guard
+adversarial tests, 249 new rights-screened speech/effect recordings, pinned
+renderer evidence and resumable research cache/checkpoints. Four matched
+early/terminal and scale arms finished; all failed independent acceptance.
+See [THIRD_PASS_AUDIT.md](THIRD_PASS_AUDIT.md) and
+[FOURTH_PASS_AUDIT.md](FOURTH_PASS_AUDIT.md). A second fresh reserved-only
+165-recording corpus and controlled complementary-feature fusion comparison
+are prepared. No production/student training or model activation. All
+original acceptance and SPEC requirements remain in force.

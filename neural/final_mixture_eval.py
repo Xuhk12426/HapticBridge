@@ -123,6 +123,26 @@ def directional_metrics(reference,output,control):
     return dict(direction_frames=n,direction_correct=int(hits.sum()),
                 opposite_grip_error_relative=float(np.linalg.norm(contrast[:,1-int(np.argmax(reference.sum(0)))]-reference[:,1-int(np.argmax(reference.sum(0)))])/max(1e-12,np.linalg.norm(reference))))
 
+def observable_direction(reference,output,control):
+    """Count amplitude-observable direction separately from historical
+    direction-only scoring. A correctly panned one-count vibration must not
+    earn detection credit for a large resolvable reference.
+    """
+    r,o,c=map(np.asarray,(reference,output,control))
+    if r.ndim!=2 or r.shape[1]!=2 or r.shape!=o.shape or r.shape!=c.shape or not np.isfinite([r,o,c]).all():
+        raise ValueError('invalid directional evidence')
+    p=np.maximum(0,o-c);peak=r.max(1)
+    active=peak>=max(1.,.2*float(peak.max()));resolved=active&(r.min(1)<.95*peak)
+    dominance=p.max(1)>1.05*p.min(1)
+    detectable=p.max(1)>=np.maximum(1.,.2*peak)
+    correct=resolved&dominance&detectable&(r.argmax(1)==p.argmax(1))
+    side=1-r.argmax(1);idx=np.arange(len(r))
+    off=p[idx,side]-r[idx,side]
+    n=int(resolved.sum())
+    return dict(resolvable=n,correct=int(correct.sum()),accuracy=float(correct.sum()/n) if n else None,
+        opposite_error_relative=float(np.linalg.norm(off[resolved])/max(1e-12,np.linalg.norm(r[resolved]))) if n else None)
+
+
 def assess(folder,raw):
     r=read(folder/'cases.json');cases=r['cases'];n=2*len(cases)
     if r['mixed']!=digest(folder/'mixed.pcm') or r['clean']!=digest(folder/'clean.pcm'):raise ValueError('fixture changed')
@@ -146,6 +166,12 @@ def assess(folder,raw):
         kept=.9<=amp<=1.1 and cosine>=.8 and lag is not None and abs(lag)<=5 and leak<=.5
         bg=float(np.sum(v[2*i+1]**2));bgv2=float(np.sum(v2[2*i+1]**2))
         direction=directional_metrics(ref[2*i],v[2*i],v[2*i+1])
+        observable=observable_direction(ref[2*i],v[2*i],v[2*i+1])
+        baseline_observable=observable_direction(ref[2*i],v2[2*i],v2[2*i+1])
+        direction.update(observable_direction_frames=observable['resolvable'],
+                         observable_direction_correct=observable['correct'],
+                         baseline_observable_direction_correct=baseline_observable['correct'],
+                         opposite_frame_error_relative=observable['opposite_error_relative'])
         results.append(dict(c,amp=amp,cosine=cosine,lag_ms=lag,off_ratio=leak,kept=bool(kept),background_energy=bg,baseline_background_energy=bgv2,**direction))
     summary={}
     for level in LEVELS:

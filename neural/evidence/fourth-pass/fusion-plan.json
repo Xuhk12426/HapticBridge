@@ -1,0 +1,18 @@
+{
+  "dev": "d7f7a52c2c992d7a6e81c48da7022fefac63ff4b1d3d4a43c77e215b41b0d246",
+  "direction_gate": "strict + observable amplitude-qualified direction non-regression",
+  "feature_scale": "train-only normalized + explicit input-derived mixture std",
+  "modes": [
+    "dual-stage",
+    "duplicate-early"
+  ],
+  "qualification": "hypothesis probe only; no student/production training",
+  "steps": 200,
+  "target": "exact-renderer-per-band",
+  "test": "5595247e9f50f35d527f33bd629b6dac7b6b83be468364bbb7a9bf9d5387f01b",
+  "train": [
+    "f170e2f3245a4072ba20bb8062af5c0d356556e58d5d364f78e4f7a317a75ba4",
+    "3385ca09b939f452bfa4cb30573ab2291820e0331464faacd8f76d0cc1ae5b1c"
+  ],
+  "weights": "dbb4db154df7e45a5cb72d1659c48937e757f6d6b0eef8ca4199e6e38f8d8f37"
+}

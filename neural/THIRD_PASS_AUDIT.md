@@ -209,7 +209,7 @@ on development only; if step zero wins, test final changed checkpoint as
 a labeled failed-selection diagnostic. Do not tune on the new held-out set.
 If no arm significantly improves all three metrics, report the failure and
 do NOT escalate an unchanged retry. The predeclared case and weight hashes
-are in evidence/third-pass/probe-plan.json. Results pending in this checkpoint.
+are in evidence/third-pass/probe-plan.json. Completed subsequently: see [FOURTH_PASS_AUDIT.md](FOURTH_PASS_AUDIT.md); all four arms failed the held-out gate. No production claim.
 
 ## Reproduction and verification
 

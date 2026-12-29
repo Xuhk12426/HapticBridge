@@ -71,11 +71,13 @@ def vctk_rows(split,offset,length=4):
     url='https://datasets-server.huggingface.co/rows?'+urllib.parse.urlencode(dict(dataset=VCTK_REPO,config='default',split=split,offset=offset,length=length))
     return json.loads(get(url,2_000_000)).get('rows',[])
 
-def vctk_plan(prior_groups,train_n=16,val_n=8):
+def vctk_plan(prior_groups,train_n=16,val_n=8,reserved_only=False):
     out=[]
     # Use only one upstream channel split and record the actual mic token in
     # the source filename. The mirror's mic1 label is not a reliable mic ID.
-    for upstream,split,limit,max_offset,step in [('train_mic1','train',train_n,35000,790),('val_mic1','validation',val_n,4100,390)]:
+    partitions=[('test_mic1','validation',val_n,3700,350)] if reserved_only else [
+        ('train_mic1','train',train_n,35000,790),('val_mic1','validation',val_n,4100,390)]
+    for upstream,split,limit,max_offset,step in partitions:
         groups=set();used=set()
         for offset in range(0,max_offset,step):
             if len(groups)>=limit:break
@@ -120,7 +122,7 @@ def vctk_file(root,row):
         upstream_partition=row['upstream'],dataset_id=row['id'],source_encoding='48k mono Opus mirror decoded to WAV by dataset-server',
         source_record=row['name'],dataset_row=row['row'])
 
-def acquire(root,prior,train_physical=64,validation_physical=24):
+def acquire(root,prior,train_physical=64,validation_physical=24,reserved_only=False):
     root.mkdir(exist_ok=True,parents=True);g=Guard(root)
     with prior.open(encoding='utf8') as f:old=[json.loads(l) for l in f]
     groups={r['group'] for r in old};ids={r.get('dataset_id') for r in old}
@@ -134,12 +136,13 @@ def acquire(root,prior,train_physical=64,validation_physical=24):
     if git_blob(license)!=source['sha'] or 'Open Database License' not in ' '.join(license.decode().split()) or 'Database Contents License' not in ' '.join(license.decode().split()):
         raise ValueError('CREMA-D license identity changed')
     put(root/'crema-LICENSE.txt',license)
-    cp=crema_plan(tree,groups);vp=vctk_plan(groups)
+    cp=crema_plan(tree,groups,0,16) if reserved_only else crema_plan(tree,groups)
+    vp=vctk_plan(groups,0,10,True) if reserved_only else vctk_plan(groups)
     # The official eval spoken partition is exhausted after previous reserves.
     # These FSD dev physical groups are *project* holdout, not upstream eval.
-    fp=candidates(root,train_physical,'physical',ids,'dev',groups)
+    fp=[] if reserved_only else candidates(root,train_physical,'physical',ids,'dev',groups)
     groups2=groups|{r['group'] for r in fp};ids2=ids|{r['id'] for r in fp}
-    ep=candidates(root,validation_physical,'physical',ids2,'dev',groups2)
+    ep=candidates(root,64 if reserved_only else validation_physical,'physical',ids2,'dev',groups2,category_policy='specific-v1' if reserved_only else 'legacy')
     for r in ep:r['split']='validation'
     tasks=[(crema_file,x) for x in cp]+[(vctk_file,x) for x in vp]+[(fetch,x) for x in fp+ep]
     g.reserve(len(tasks)*3_000_000)
@@ -170,11 +173,11 @@ def acquire(root,prior,train_physical=64,validation_physical=24):
     write_manifest(root,checked);ok=[r for r in checked if r['split']!='quarantine' and not r.get('reasons')]
     counts=collections.Counter((r['split'],r['source'],r['label'],'wide' if r['bandwidth_hz']>8000 else 'limited') for r in ok)
     group_counts={k:len({r['group'] for r in ok if r['split']==k}) for k in ('train','validation')}
-    result=dict(prior_metadata=digest(prior),requested=len(tasks),downloaded=len(rows),accepted=len(ok),
+    result=dict(reserved_only=reserved_only,prior_metadata=digest(prior),requested=len(tasks),downloaded=len(rows),accepted=len(ok),
       counts={'/'.join(k):v for k,v in counts.items()},groups=group_counts,failed=failed,
       licenses={'CREMA-D':CREMA_LICENSE,'VCTK':'CC-BY-4.0','FSD50K':'individual CC0/CC BY'},
       provenance='Research subset; no model training or protected music; new FSD dev holdout is project-disjoint, not pretraining-disjoint.')
     atomic(root/'acquisition.json',result);print(result,flush=True)
 
 if __name__=='__main__':
-    p=argparse.ArgumentParser();p.add_argument('root',type=Path);p.add_argument('prior',type=Path);a=p.parse_args();acquire(a.root,a.prior)
+    p=argparse.ArgumentParser();p.add_argument('root',type=Path);p.add_argument('prior',type=Path);p.add_argument('--reserved-only',action='store_true');a=p.parse_args();acquire(a.root,a.prior,reserved_only=a.reserved_only)
