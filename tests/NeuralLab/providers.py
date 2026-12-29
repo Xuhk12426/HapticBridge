@@ -10,5 +10,8 @@ sources = sorted(p for p in (root / 'mobile/hypersense/src').rglob('*.java')
 sources.append(root / 'mobile/tests/SpatialProviderAudit.java')
 with tempfile.TemporaryDirectory() as out:
     subprocess.run(['javac', '--release', '8', '-encoding', 'UTF-8', '-d', out, *sources], check=True)
-    subprocess.run(['java', '-cp', out, 'dev.kishilab.diagnostics.SpatialProviderAudit',
-                    '--neural', sys.argv[1]], check=True)
+    command = ['java', '-cp', out, 'dev.kishilab.diagnostics.SpatialProviderAudit']
+    if sys.argv[1:]==['--pairs']:
+        subprocess.run(command+['--pairs'], check=True)
+    else:
+        subprocess.run(command+['--neural', sys.argv[1]], check=True)

@@ -97,6 +97,28 @@ public final class SpatialProviderAudit {
     }
     public static void main(String[] args)throws Exception{
         System.out.println("fixture,provider,reports,active_reports,peak_left,peak_right,max_bands,max_transients");
+        if(args.length==1&&"--pairs".equals(args[0])){
+            // Exactly one 500 ms clip per record, paired with an independent
+            // 500 ms distractor. Fail on short clips and trailing bytes.
+            java.io.DataInputStream input=new java.io.DataInputStream(new java.io.BufferedInputStream(System.in));
+            byte[] raw=new byte[48000*2];
+            for(String version:new String[]{"original","matched","same"}){
+                for(String name:new String[]{"clean","v2","oracle","learned"}){
+                    for(int i=0;i<20;i++){
+                        for(String role:new String[]{"cue","control"}){
+                            input.readFully(raw);
+                            short[] pcm=new short[raw.length/2];
+                            ByteBuffer.wrap(raw).order(ByteOrder.LITTLE_ENDIAN).asShortBuffer().get(pcm);
+                            PcmClip clip=FirmwareNativePreview.prepare(new LocalHapticSource(pcm,48000),100,
+                                new CortexConfiguration(CortexConfiguration.Sensitivity.MEDIUM,33));
+                            play("scene-"+version+"-"+name+"-"+i+"-"+role,clip);
+                        }
+                    }
+                }
+            }
+            require(input.read()==-1,"extra paired PCM");
+            return;
+        }
         if(args.length==2&&"--neural".equals(args[0])){
             for(String name:new String[]{"v1","v2","clean","dsp","neural","static","combined"}){
                 Path input=Paths.get(args[1],name+".raw");
