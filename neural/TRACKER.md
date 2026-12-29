@@ -109,3 +109,6 @@ events. No credible mixed-source generalization. Restore 1,307 eligible
 assets and conserve checkpoints; no student, production training, deployment
 or release. Integrated 79/80 tests passed, one external-tool skip. SPEC
 unchanged.
+
+## Source-conditioned and established-dataset correction (Dec 29)
+See [SOURCE_CONDITIONED.md](SOURCE_CONDITIONED.md). Source-conditioned research implemented and measured through unchanged actual renderer. Development MVSEP bounded adapter modest 5/21 vs 4/21 V2 and 2/9 quiet vs 0/9; independent holdout fails 1/30 vs 2/30, quiet 0/14 vs 1/14. Three foundations and three strategies evaluated, exact resampling control. 509 FSD50K and 96 MLS recordings newly audited; training sampling family correlation corrected. Genuine local gameplay capture path under qualification. Expanded training in progress. No production, student or local 48-hour launch authorized. All specifications and gates preserved.

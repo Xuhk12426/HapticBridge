@@ -1,0 +1,133 @@
+"""Resumable, bounded selective ingestion of established speech/effect datasets.
+
+Official FSD50K labels and individual licenses drive selection *before audio
+download*. Audio lives outside Git. Never download music from mixed-license
+archives. MLS is CC BY 4.0 read speech, not a claim of game dialogue.
+"""
+import argparse, collections, concurrent.futures, csv, hashlib, io, json, re, time, urllib.request, urllib.parse, zipfile
+from pathlib import Path
+from local_guard import Guard, atomic, digest, read
+from data import asset, audit, put, write_manifest
+import soundfile as sf
+
+FSD_REV='ccf1acaff12f3f4a4c10052dddafbb6d22152c9b'
+META={'fsd-metadata.zip':('FSD50K.metadata.zip','9a738e032546f9a2c6e3d04566928d04a65fb79b422cc9d78bb781723537bd19',8_000_000),
+'fsd-ground.zip':('FSD50K.ground_truth.zip','db2396260a7b1fb06feb6ccac71685794fc89917d71c3a8d64a1de85c2cc0ebf',1_000_000)}
+PHYSICAL=set('Vehicle Motor_vehicle_(road) Engine Car Explosion Mechanisms Door Glass Shatter Rail_transport Train Subway_and_metro_and_underground Water Liquid Rain Thunderstorm Thunder Fireworks Gunshot_and_gunfire Fire Walk_and_footsteps Splash_and_splatter Slam Thump_and_thud Wood Knock Run Ocean Wind Crushing Power_tool Drill Accelerating_and_revving_and_vroom Hammer Engine_starting Aircraft Car_passing_by Motorcycle Idling Race_car_and_auto_racing Domestic_sounds_and_home_sounds Tools Drawer_open_or_close Cupboard_open_or_close Sliding_door Boom Crack Sawing Whoosh_and_swoosh_and_swish Rattle Hiss Crackle Tap Squeak Tearing Scraping'.split())
+SPEECH=set('Speech Human_voice Female_speech_and_woman_speaking Male_speech_and_man_speaking Whispering Conversation Chatter Child_speech_and_kid_speaking'.split())
+FOCUS=['Walk_and_footsteps','Thump_and_thud','Explosion','Engine','Race_car_and_auto_racing','Accelerating_and_revving_and_vroom','Gunshot_and_gunfire','Door','Shatter','Thunder','Water','Hammer','Crushing','Slam','Wood','Whoosh_and_swoosh_and_swish','Power_tool','Train','Fire','Vehicle','Mechanisms','Speech','Conversation','Whispering']
+MUSIC_RE=re.compile(r'\b(music|musical|melody|song|guitar|piano|singing|soundtrack|remix|beat|instrument|rap)\b',re.I)
+
+def get(url,cap,attempts=3):
+    for i in range(attempts):
+        try:
+            with urllib.request.urlopen(urllib.request.Request(url,headers={'User-Agent':'HapticBridge research dataset acquisition'}),timeout=35) as r:b=r.read(cap+1)
+            if len(b)>cap:raise ValueError('download exceeds cap')
+            return b
+        except Exception:
+            if i+1==attempts:raise
+            time.sleep(i+1)
+
+def metadata(root):
+    for name,(remote,sha,cap) in META.items():
+        p=root/name
+        if not p.exists():put(p,get('https://zenodo.org/records/4060432/files/'+remote+'?download=1',cap))
+        if digest(p)!=sha:raise ValueError('upstream metadata identity changed')
+
+def candidates(root,count):
+    metadata(root)
+    info=json.loads(zipfile.ZipFile(root/'fsd-metadata.zip').read('FSD50K.metadata/dev_clips_info_FSD50K.json'))
+    labels=list(csv.DictReader(io.StringIO(zipfile.ZipFile(root/'fsd-ground.zip').read('FSD50K.ground_truth/dev.csv').decode())))
+    bucket=collections.defaultdict(list)
+    for r in labels:
+        if r['split']!='train':continue
+        m=info[r['fname']];lic=m['license']
+        license='CC0-1.0' if '/publicdomain/zero/1.0' in lic else 'CC-BY-3.0' if '/licenses/by/3.0' in lic else 'CC-BY-4.0' if '/licenses/by/4.0' in lic else None
+        if not license:continue
+        tags=set(r['labels'].split(','))
+        role='physical' if tags<=PHYSICAL else 'dialogue' if tags<=SPEECH else None
+        if not role or not tags or MUSIC_RE.search(' '.join([m['title'],*m['tags']])):continue
+        cat=next((x for x in FOCUS if x in tags),None)
+        if not cat:continue
+        ident=r['fname']; url=f'https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/{FSD_REV}/clips/dev/{ident}.wav'
+        bucket[cat].append(dict(id='fsd-'+ident,url=url,license=license,role=role,group='FSD50K:'+m['uploader'],credit=f"{m['uploader']} / Freesound {ident}; https://freesound.org/people/{urllib.parse.quote(m['uploader'])}/sounds/{ident}/ ; official FSD50K metadata {lic}",category=cat,labels=sorted(tags),revision=FSD_REV,suffix='.wav'))
+    # Deterministic round robin across categories, cap per source uploader.
+    for rows in bucket.values():rows.sort(key=lambda r:hashlib.sha256(r['id'].encode()).hexdigest())
+    result=[];seen=collections.Counter()
+    while bucket and len(result)<count:
+        for k in sorted(list(bucket)):
+            rows=bucket[k]
+            while rows and seen[rows[0]['group']]>=8:rows.pop(0)
+            if not rows:del bucket[k];continue
+            row=rows.pop(0);result.append(row);seen[row['group']]+=1
+            if len(result)>=count:break
+    return result
+
+def mls(root,per_lang):
+    def language(lang):
+        rows=[];errors=[];by=collections.Counter()
+        for offset in (0,1000,5000,15000,30000,60000,100000,200000):
+            if len(rows)>=per_lang:break
+            url=f'https://datasets-server.huggingface.co/rows?dataset=facebook%2Fmultilingual_librispeech&config={lang}&split=train&offset={offset}&length=30'
+            cache=root/f'mls-{lang}-{offset}.json'
+            try:
+                # Refresh signed row URLs, but retain metadata for diagnosis.
+                d=json.loads(get(url,2_000_000)); atomic(cache,d)
+            except Exception as e:errors.append([lang,offset,str(e)]);continue
+            for entry in d.get('rows',[]):
+                r=entry['row'];speaker=r['speaker_id'];group='MLS:'+speaker
+                if by[group]>=4 or not 1<=r['audio_duration']<=20:continue
+                audio=r['audio'][0]['src'];revision=audio.split('/--/')[1]
+                rows.append(dict(id='mls-'+lang+'-'+r['id'],url=audio,license='CC-BY-4.0',role='dialogue',group=group,credit=f"Multilingual LibriSpeech (Pratap et al.), {lang}, speaker {speaker}, {r['original_path']}; https://openslr.org/94",revision=revision,suffix='.opus',category=lang,dataset_row=entry['row_idx']))
+                by[group]+=1
+                if len(rows)>=per_lang:break
+        return rows,errors
+    rows=[];errors=[]
+    with concurrent.futures.ThreadPoolExecutor(max_workers=7) as pool:
+        for rr,ee in pool.map(language,('german','french','spanish','italian','dutch','portuguese','polish')):
+            rows.extend(rr);errors.extend(ee)
+    atomic(root/'mls-queries.json',dict(errors=errors,count=len(rows)))
+    return rows
+
+def fetch(root,r):
+    p=root/(r['id']+r['suffix']);state=p.with_suffix(p.suffix+'.json')
+    # Signed URLs expire; use stable source identity and recorded digest,
+    # not stale download URLs for resumption.
+    if state.exists():
+        s=read(state)
+        if not p.exists() or digest(p)!=s['sha256'] or s['id']!=r['id'] or s['revision']!=r['revision']:raise ValueError('cached identity changed')
+    else:
+        blob=get(r['url'],3_000_000)
+        with sf.SoundFile(io.BytesIO(blob)) as f:
+            if not .05<=len(f)/f.samplerate<=35:raise ValueError('duration cap')
+        put(p,blob);atomic(state,dict(id=r['id'],revision=r['revision'],sha256=digest(p)))
+    # Do not record ephemeral credentials or signed URLs in project manifests.
+    origin=r['url'].split('?')[0]
+    return asset(p,'FSD50K' if r['id'].startswith('fsd-') else 'MLS',origin,r['revision'],r['license'],r['role'],r['group'],'train',credit=r['credit'],category=r['category'],dataset_id=r['id'])
+
+def main(base,root,count,per_lang):
+    root.mkdir(exist_ok=True,parents=True);g=Guard(root)
+    plan=candidates(root,count)
+    if per_lang:plan+=mls(root,per_lang)
+    # FSD waveform cap is per asset. No large archives retained.
+    g.reserve(len(plan)*3_000_000)
+    atomic(root/'selection.json',[{k:v for k,v in r.items() if k!='url'} for r in plan])
+    old=[json.loads(l) for l in (base/'manifest.jsonl').open()];ok=[r for r in old if r['eligible'] and not r.get('reasons')]
+    if any(digest(Path(r['path']))!=r['sha256'] for r in ok):raise ValueError('base identity changed')
+    new=[];failed=[]
+    with concurrent.futures.ThreadPoolExecutor(max_workers=10) as pool:
+        jobs={pool.submit(fetch,root,r):r for r in plan}
+        for job in concurrent.futures.as_completed(jobs):
+            r=jobs[job]
+            try:new.append(job.result())
+            except Exception as e:failed.append(dict(id=r['id'],failure=str(e)))
+            if (len(new)+len(failed))%25==0:
+                print('acquisition',len(new),len(failed),len(plan),flush=True)
+                atomic(root/'progress.json',dict(acquired=len(new),failures=failed,requested=len(plan)))
+    combined=list(audit(ok+sorted(new,key=lambda r:r['dataset_id']),g))+[r for r in old if r not in ok]
+    write_manifest(root,combined)
+    accepted=[r for r in combined if r.get('dataset_id') and not r.get('reasons')]
+    atomic(root/'acquisition.json',dict(requested=len(plan),downloaded=len(new),accepted=len(accepted),failures=failed,by_role=dict(collections.Counter(r['label'] for r in accepted)),by_source=dict(collections.Counter(r['source'] for r in accepted)),seconds=sum(r['duration'] for r in accepted),uploader_families=len({r['group'] for r in accepted})))
+    print('accepted',len(accepted),'failed',len(failed),flush=True)
+if __name__=='__main__':
+    p=argparse.ArgumentParser();p.add_argument('base',type=Path);p.add_argument('root',type=Path);p.add_argument('--fsd',type=int,default=512);p.add_argument('--mls-per-language',type=int,default=24);a=p.parse_args();main(a.base.resolve(),a.root.resolve(),a.fsd,a.mls_per_language)
