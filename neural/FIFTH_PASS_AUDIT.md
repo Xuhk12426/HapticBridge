@@ -364,3 +364,28 @@ Reproduce as:
 python neural/guard_audit.py field-stage CHECKPOINT OUT --pair DEV DEV_CACHE --pair TRAIN_EXT EXT_CACHE --replay-aggregate
 ```
 The scoped escalation package is [ASTRA_ACOUSTIC_ESCALATION.md](ASTRA_ACOUSTIC_ESCALATION.md).
+
+### Prepared corrected training-only mixture bank
+
+Before finishing direct work, generated a new training-only bank of 96
+paired cases with the corrected duration, active-level normalization and
+conditional splice policy, independently checked against all original
+development and reserve source groups/hashes. 57 source families, 88
+recordings, 32 short/36 medium/28 sustained effects; 76 dialogue-present
+(38 short dialogue fragments) plus 20 isolated controls, 115 corrected
+physical splice boundaries. This is directly reusable by a new teacher
+without rerunning acquisition or preprocessing. Not a learned candidate.
+
+Actual renderer V2 40/79 strict, quiet 11/31; clean-informed per-band
+78/79, quiet 31/31. Seventeen of 96 intended events are below the
+measurable clean-reference threshold (all nominal quiet); keep denominator
+visible and don't treat them as negative labels or acceptance successes.
+New training-bank case SHA
+`0a80aa8c96ff6670202e72129151cf882aca00851e30c3c1c351fd7a6e6e18d8`.
+Summary and exact cases: `corrected-training-panel.json.gz`.
+Full non-musical context/clean/mix and renderer evidence privately saved.
+No inference/training executed on the new bank; no reserved score read.
+
+```sh
+python neural/teacher_source_conditioned.py panel TRAIN_ROOT TRAIN_NEW --count 96 --split train --seed 202612298 --diverse --expanded --matched-bandwidth --nuisance-role dialogue --duration-policy balanced-v1
+```
