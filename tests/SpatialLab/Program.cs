@@ -3,12 +3,14 @@ using HapticBridge.Core.Spatial;
 
 if(args is ["persistent-source-identity"]){ProfilerTests.PersistentSourceIdentity();return;}
 if(args is ["external-launch-quiescence"]){await ProfilerTests.ExternalLaunchQuiescence();return;}
+if(args is ["maintenance-gate"]){await PlayGateMaintenanceTests.Run();return;}
 if(args is ["production-intensity-control"]){ProfilerTests.ProductionIntensityControl();return;}
 if(args is ["concurrent-identity-budget"]){ProfilerTests.ConcurrentIdentityBudget();return;}
 if(args is ["independent-amplitude-control"]){GameProfileHoldout.IndependentAmplitudeControl();return;}
 if(args is ["event-phase-isolation"]){GameProfileHoldout.EventPhaseIsolationControl();return;}
 if(args is ["repeated-edit-recovery"]){await ProfilerTests.RunRepeatedEditRecovery();return;}
 if(args is ["classification-review-scope"]){await ProfilerTests.RunClassificationReviewScope();return;}
+if(args is ["discovery-scheduling"]){await ProfilerTests.RunDiscoveryScheduling();return;}
 if(args is ["abstention-review"]){await ProfilerTests.RunAbstentionReview();return;}
 if(args is ["runtime-game-observe",var feedPath,var exePath,var libraryPath,var rootPath,var secondsPath,var reportPath]) {
     var game=Game.Manual(Path.GetFullPath(exePath));var runtime=RuntimeSourceIdentity.OpenALQualification(game,Path.GetFullPath(libraryPath));
@@ -21,6 +23,21 @@ if(args is ["runtime-game-profile",var activeFeed,var activeExe,var activeLib,va
 if(args is ["qualify-runtime-profiler",var runtimeRoot,var runtimeExe,var runtimeLibrary,var runtimePackage,var runtimeArchive,var runtimeReport]) {
     var game=Game.Manual(Path.GetFullPath(runtimeExe));var runtime=RuntimeSourceIdentity.OpenALQualification(game,Path.GetFullPath(runtimeLibrary));
     await LocalProfilerQualification.Run(runtimeRoot,runtimeExe,runtimePackage,runtimeArchive,runtimeReport,runtime);return; }
+if(args is ["runtime-unity-install-candidate",var approvedGame,var approvedArchive]){
+    var game=Game.Manual(Path.GetFullPath(approvedGame));
+    var pin=UnityObserverPackageCatalog.Find(RuntimeAdapterDiscovery.Inspect(game))??throw new InvalidDataException("No exact package candidate");
+    Console.WriteLine(System.Text.Json.JsonSerializer.Serialize(UnityObserverPackage.Install(game,Path.GetFullPath(approvedArchive),pin.ArchiveSha256)));
+    var refreshed=Game.Manual(Path.GetFullPath(approvedGame));
+    if(!UnityObserverPackageCatalog.ApprovedInstalled(refreshed))throw new InvalidDataException("Installed bytes failed exact package pin");
+    return;}
+if(args is ["runtime-unity-remove-candidate",var removeGame]){
+    UnityObserverPackage.Remove(Game.Manual(Path.GetFullPath(removeGame)));return;}
+if(args is ["runtime-unity-binding",var unityExe]) {
+    var game=Game.Manual(Path.GetFullPath(unityExe));
+    var manifest=AuthorizedGameDescriptor.Read(game);
+    var identity=RuntimeSourceIdentity.TryDeclaredUnity(game,manifest);
+    if(identity==null||!identity.Matches(game))throw new InvalidDataException("No exact compatible installed runtime package");
+    Console.WriteLine(System.Text.Json.JsonSerializer.Serialize(identity,SpatialProfile.Options));return; }
 if(args is ["runtime-evidence-tests"]){RuntimeEvidenceTests.Run();return;}
 if(args is ["runtime-asset-references",var referenceExe,var trace]) {
     var game=Game.Manual(Path.GetFullPath(referenceExe));
@@ -70,6 +87,7 @@ if(args is ["openal-snapshot",var snapshotPath]) { NativeFeedInteropTests.RunOpe
 if(args is ["openal-feed",var openAlPath]) { NativeFeedInteropTests.RunOpenAL(openAlPath);return; }
 if(args is ["rolling-native",var rollingExecutable,var rollingDirectory]) { await NativeFeedInteropTests.RunRolling(rollingExecutable,rollingDirectory);return; }
 if(args is ["native-feed",var nativePath]) { NativeFeedInteropTests.Run(nativePath);return; }
+if(args is ["partial-runtime-interop",var dotnetPath,var legacyProducer]){await PartialRuntimeOwnershipTests.RunLegacyInterop(dotnetPath,legacyProducer);return;}
 if(args is ["authorized-feed"]) { await AuthorizedFeedTests.Run();return; }
 if(args is ["corrective"]) { await CorrectiveTests.Run();return; }
 if(args is ["overlap-audit"]) { OverlapAudit.Run();return; }

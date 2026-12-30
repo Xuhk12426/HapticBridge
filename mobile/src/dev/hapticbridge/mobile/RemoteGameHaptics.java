@@ -43,8 +43,15 @@ public final class RemoteGameHaptics {
         for (Entry e : catalog()) if (WirelessReceiver.PROFILING_WAIT.equals(e.status)) return true;
         return false;
     }
+    public static final String ADAPTER_WAIT = WirelessReceiver.ADAPTER_WAIT;
+    public static boolean maintenance() {
+        if (StreamingService.hostMaintenance()) return true;
+        if (!ready()) return false;
+        for (Entry e : catalog()) if (ADAPTER_WAIT.equals(e.status)) return true;
+        return false;
+    }
     public static boolean mayLaunch(String gameId) {
-        if (profiling() || !ready() || gameId == null) return false;
+        if (profiling() || maintenance() || !ready() || gameId == null) return false;
         for (Entry e : catalog()) if (e.id.equals(gameId) && e.launchEnabled) return true;
         return false;
     }
@@ -57,7 +64,7 @@ public final class RemoteGameHaptics {
                 .edit().putBoolean("remoteGameHapticsOptIn", enabled).apply();
     }
     public static boolean apply(String gameId, int strength, boolean universalSpatial) {
-        return !profiling() && ready() && StreamingService.controllerReports.requestGameControl(gameId, strength, universalSpatial);
+        return !profiling() && !maintenance() && ready() && StreamingService.controllerReports.requestGameControl(gameId, strength, universalSpatial);
     }
     public static boolean launch(String gameId) {
         return mayLaunch(gameId) && StreamingService.controllerReports.requestGameControl(gameId, 0, false, true);

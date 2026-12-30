@@ -662,7 +662,7 @@ public partial class DualSenseWirelessPanel : UserControl
         long now=Environment.TickCount64;
         return PlaybackPathPresentation.Describe(server.IsPaired,server.NativePriority,server.DiagnosticCues?.IsActive==true,
             server.PlaybackTelemetry.RecentPath(now),server.PrimaryEffectsConfigured,server.PrimaryEffectsLive,
-            server.PlaybackTelemetry.StereoRecent(now),server.SpatialSettings!=null,server.HapticCaptureActive);
+            server.PlaybackTelemetry.StereoRecent(now),server.SpatialSettings!=null,server.HapticCaptureActive,server.PrimaryEffectsPartial,server.PrimaryEffectsObservationOnly);
     }
 
 

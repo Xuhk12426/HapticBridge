@@ -1,0 +1,863 @@
+{
+  "testedRevision": "0e327513c6b7835048a983b8a9d8176cf1f865a0",
+  "testedTree": "757489d5e4af35913d19280b83b5f1a298a9b641",
+  "suites": [
+    {
+      "suite": "native-feed",
+      "exit": 0,
+      "scopeNote": "",
+      "command": "bash tools/test-native-event-feed.sh",
+      "tests": {},
+      "duration": null,
+      "passMarkers": 11,
+      "buildWarningsErrors": null,
+      "failureExcerpt": []
+    },
+    {
+      "suite": "openal-sdk",
+      "exit": 0,
+      "scopeNote": "",
+      "command": "bash tools/test-openal-event-feed.sh",
+      "tests": {},
+      "duration": null,
+      "passMarkers": 6,
+      "buildWarningsErrors": null,
+      "failureExcerpt": []
+    },
+    {
+      "suite": "source-taps",
+      "exit": 0,
+      "scopeNote": "",
+      "command": "bash tools/test-source-taps.sh",
+      "tests": {},
+      "duration": null,
+      "passMarkers": 3,
+      "buildWarningsErrors": null,
+      "failureExcerpt": []
+    },
+    {
+      "suite": "fmod-transparency",
+      "exit": 0,
+      "scopeNote": "",
+      "command": "bash tools/test-fmod-fft-transparency.sh",
+      "tests": {},
+      "duration": null,
+      "passMarkers": 1,
+      "buildWarningsErrors": [
+        "0",
+        "0"
+      ],
+      "failureExcerpt": []
+    },
+    {
+      "suite": "wwise-16",
+      "exit": 0,
+      "scopeNote": "",
+      "command": "bash tools/test-wwise-sdk-headers.sh <workspace>/wwise-includes16/SDK/include",
+      "tests": {},
+      "duration": null,
+      "passMarkers": 8,
+      "buildWarningsErrors": null,
+      "failureExcerpt": []
+    },
+    {
+      "suite": "wwise-17",
+      "exit": 0,
+      "scopeNote": "",
+      "command": "bash tools/test-wwise-sdk-headers.sh <workspace>/wwise-includes17/SDK/include",
+      "tests": {},
+      "duration": null,
+      "passMarkers": 8,
+      "buildWarningsErrors": null,
+      "failureExcerpt": []
+    },
+    {
+      "suite": "wwise-master",
+      "exit": 0,
+      "scopeNote": "",
+      "command": "bash tools/test-wwise-sdk-headers.sh <workspace>/wwise-includes-master/SDK/include",
+      "tests": {},
+      "duration": null,
+      "passMarkers": 8,
+      "buildWarningsErrors": null,
+      "failureExcerpt": []
+    },
+    {
+      "suite": "fmod-20123-build",
+      "exit": 0,
+      "scopeNote": "",
+      "command": "dotnet build tests/FmodAdapterContract -c Release -m:1 -t:Rebuild -p:FmodBindings=<workspace>/fmod-official201-bindings -p:FmodSystemGuid=true -p:Fmod203Plus=false",
+      "tests": {},
+      "duration": null,
+      "passMarkers": 0,
+      "buildWarningsErrors": [
+        "27",
+        "0"
+      ],
+      "failureExcerpt": []
+    },
+    {
+      "suite": "fmod-20123-test",
+      "exit": 0,
+      "scopeNote": "",
+      "command": "dotnet tests/FmodAdapterContract/bin/Release/net10.0/FmodAdapterContract.dll",
+      "tests": {},
+      "duration": null,
+      "passMarkers": 1,
+      "buildWarningsErrors": null,
+      "failureExcerpt": []
+    },
+    {
+      "suite": "fmod-20205-build",
+      "exit": 0,
+      "scopeNote": "",
+      "command": "dotnet build tests/FmodAdapterContract -c Release -m:1 -t:Rebuild -p:FmodBindings=<workspace>/fmod-officialmaster-bindings -p:FmodSystemGuid=false -p:Fmod203Plus=false",
+      "tests": {},
+      "duration": null,
+      "passMarkers": 0,
+      "buildWarningsErrors": [
+        "23",
+        "0"
+      ],
+      "failureExcerpt": []
+    },
+    {
+      "suite": "fmod-20205-test",
+      "exit": 0,
+      "scopeNote": "",
+      "command": "dotnet tests/FmodAdapterContract/bin/Release/net10.0/FmodAdapterContract.dll",
+      "tests": {},
+      "duration": null,
+      "passMarkers": 1,
+      "buildWarningsErrors": null,
+      "failureExcerpt": []
+    },
+    {
+      "suite": "fmod-20218-build",
+      "exit": 0,
+      "scopeNote": "",
+      "command": "dotnet build tests/FmodAdapterContract -c Release -m:1 -t:Rebuild -p:FmodBindings=<workspace>/celeste-stable/Source/Audio/FMOD -p:FmodSystemGuid=false -p:Fmod203Plus=false",
+      "tests": {},
+      "duration": null,
+      "passMarkers": 0,
+      "buildWarningsErrors": [
+        "0",
+        "0"
+      ],
+      "failureExcerpt": []
+    },
+    {
+      "suite": "fmod-20218-test",
+      "exit": 0,
+      "scopeNote": "",
+      "command": "dotnet tests/FmodAdapterContract/bin/Release/net10.0/FmodAdapterContract.dll",
+      "tests": {},
+      "duration": null,
+      "passMarkers": 1,
+      "buildWarningsErrors": null,
+      "failureExcerpt": []
+    },
+    {
+      "suite": "fmod-20315-build",
+      "exit": 0,
+      "scopeNote": "",
+      "command": "dotnet build tests/FmodAdapterContract -c Release -m:1 -t:Rebuild -p:FmodBindings=<workspace>/fmod-official203-bindings -p:FmodSystemGuid=false -p:Fmod203Plus=true",
+      "tests": {},
+      "duration": null,
+      "passMarkers": 0,
+      "buildWarningsErrors": [
+        "31",
+        "0"
+      ],
+      "failureExcerpt": []
+    },
+    {
+      "suite": "fmod-20315-test",
+      "exit": 0,
+      "scopeNote": "",
+      "command": "dotnet tests/FmodAdapterContract/bin/Release/net10.0/FmodAdapterContract.dll",
+      "tests": {},
+      "duration": null,
+      "passMarkers": 1,
+      "buildWarningsErrors": null,
+      "failureExcerpt": []
+    },
+    {
+      "suite": "spatiallab",
+      "exit": 0,
+      "scopeNote": "",
+      "command": "dotnet run --project tests/SpatialLab -c Release",
+      "tests": {},
+      "duration": null,
+      "passMarkers": 71,
+      "buildWarningsErrors": null,
+      "failureExcerpt": []
+    },
+    {
+      "suite": "primary-spectrum-benchmark",
+      "exit": 0,
+      "scopeNote": "",
+      "command": "dotnet run --project tests/SpatialLab -c Release -- primary-spectrum-benchmark <workspace>/evidence-overnight/final-exact-0e327513c6b7835048a983b8a9d8176cf1f865a0/primary-spectrum.json",
+      "tests": {},
+      "duration": null,
+      "passMarkers": 0,
+      "buildWarningsErrors": null,
+      "failureExcerpt": []
+    },
+    {
+      "suite": "observation-benchmark",
+      "exit": 0,
+      "scopeNote": "",
+      "command": "dotnet run --project tests/SpatialLab -c Release -- observation-benchmark <workspace>/evidence-overnight/final-exact-0e327513c6b7835048a983b8a9d8176cf1f865a0/observation-benchmark.json",
+      "tests": {},
+      "duration": null,
+      "passMarkers": 0,
+      "buildWarningsErrors": null,
+      "failureExcerpt": []
+    },
+    {
+      "suite": "observation-churn",
+      "exit": 0,
+      "scopeNote": "",
+      "command": "dotnet run --project tests/SpatialLab -c Release -- observation-churn 90 <workspace>/evidence-overnight/final-exact-0e327513c6b7835048a983b8a9d8176cf1f865a0/observation-churn.json",
+      "tests": {},
+      "duration": null,
+      "passMarkers": 0,
+      "buildWarningsErrors": null,
+      "failureExcerpt": []
+    },
+    {
+      "suite": "discovery",
+      "exit": 0,
+      "scopeNote": "",
+      "command": "dotnet run --project tests/SpatialLab -c Release -- discovery-contract",
+      "tests": {},
+      "duration": null,
+      "passMarkers": 26,
+      "buildWarningsErrors": null,
+      "failureExcerpt": []
+    },
+    {
+      "suite": "prior-build-hint",
+      "exit": 0,
+      "scopeNote": "",
+      "command": "dotnet run --project tests/SpatialLab -c Release -- prior-build-source-hint",
+      "tests": {},
+      "duration": null,
+      "passMarkers": 3,
+      "buildWarningsErrors": null,
+      "failureExcerpt": []
+    },
+    {
+      "suite": "legacy-source",
+      "exit": 0,
+      "scopeNote": "",
+      "command": "bash tools/test-legacy-effect-feed.sh",
+      "tests": {},
+      "duration": null,
+      "passMarkers": 3,
+      "buildWarningsErrors": [
+        "0",
+        "0"
+      ],
+      "failureExcerpt": []
+    },
+    {
+      "suite": "spatial-providers",
+      "exit": 0,
+      "scopeNote": "",
+      "command": "bash tools/test-spatial-providers.sh",
+      "tests": {},
+      "duration": null,
+      "passMarkers": 0,
+      "buildWarningsErrors": null,
+      "failureExcerpt": []
+    },
+    {
+      "suite": "kemar",
+      "exit": 0,
+      "scopeNote": "",
+      "command": "timeout -k 5s 180s bash tools/test-kemar-dsp.sh",
+      "tests": {},
+      "duration": null,
+      "passMarkers": 0,
+      "buildWarningsErrors": null,
+      "failureExcerpt": []
+    },
+    {
+      "suite": "natural",
+      "exit": 0,
+      "scopeNote": "",
+      "command": "timeout -k 5s 240s bash tools/test-natural-dsp.sh",
+      "tests": {},
+      "duration": null,
+      "passMarkers": 0,
+      "buildWarningsErrors": null,
+      "failureExcerpt": []
+    },
+    {
+      "suite": "portable",
+      "exit": 0,
+      "scopeNote": "",
+      "command": "bash tools/test-portable-dotnet.sh",
+      "tests": {
+        "total": 106,
+        "failed": 0,
+        "succeeded": 106,
+        "skipped": 0
+      },
+      "duration": "3m 34s 692ms",
+      "passMarkers": 0,
+      "buildWarningsErrors": [
+        "22",
+        "0"
+      ],
+      "failureExcerpt": []
+    },
+    {
+      "suite": "additional-host-dotnet",
+      "exit": 2,
+      "scopeNote": "Three Windows-only checks fail on Linux (two native TCP-owner proof cases, one Windows Registry inspection); exact original failure retained.",
+      "command": "dotnet exec --runtimeconfig <workspace>/evidence-overnight/final-exact-0e327513c6b7835048a983b8a9d8176cf1f865a0/core-only.json tests/HapticBridge.Tests/bin/Debug/net10.0-windows/HapticBridge.Tests.dll --filter \\(FullyQualifiedName~ApolloAdminTests\\|FullyQualifiedName~ApolloAssociationResponderTests\\|FullyQualifiedName~AppearancePreferenceTests\\|FullyQualifiedName~ControllerGraphicsTests\\|FullyQualifiedName~DiagnosticExportTests\\|FullyQualifiedName~HapticPcmCaptureTests\\|FullyQualifiedName~MobileDiagnosticStoreTests\\|FullyQualifiedName~NativeTestSessionTests\\|FullyQualifiedName~PcSetupTests\\|FullyQualifiedName~ReadinessTests\\|FullyQualifiedName~SetupRecoveryTests\\|FullyQualifiedName~SetupRepairTests\\|FullyQualifiedName~ComprehensiveUnitTests\\|FullyQualifiedName~WasapiLoopbackTests\\|FullyQualifiedName~WasapiTestSignalTests\\|FullyQualifiedName~WirelessAssociationTests\\|FullyQualifiedName~PlaybackPathPresentationTests\\|FullyQualifiedName~GameFeatureCompatibilityTests\\)\\&Name\\!~LiveInstalledHostIdentity --results-directory <workspace>/evidence-overnight/final-exact-0e327513c6b7835048a983b8a9d8176cf1f865a0/additional-results",
+      "tests": {
+        "total": 127,
+        "failed": 3,
+        "succeeded": 123,
+        "skipped": 1
+      },
+      "duration": "5s 476ms",
+      "passMarkers": 0,
+      "buildWarningsErrors": null,
+      "failureExcerpt": [
+        "System.Net.Http.HttpRequestException: Unable to load shared library 'iphlpapi.dll' or one of its dependencies. In order to help diagnose loading problems, consider using a tool like strace. If you're using glibc, consider setting the LD_DEBUG environment variable:",
+        "(localhost:33321) ---> System.DllNotFoundException: Unable to load shared library 'iphlpapi.dll' or one of its dependencies. In order to help diagnose loading problems, consider using a tool like strace. If you're using glibc, consider setting the LD_DEBUG environment variable:",
+        "--- End of inner exception stack trace ---",
+        "Assert.Inconclusive failed. Windows file-sharing semantics required.",
+        "failed NormalInspectionNeverClaimsOperational (10ms)",
+        "Test method HapticBridge.Tests.SetupRecoveryTests.NormalInspectionNeverClaimsOperational threw exception:",
+        "Test run summary: Failed! - <workspace>/hb-proto-source-final/tests/HapticBridge.Tests/bin/Debug/net10.0-windows/HapticBridge.Tests.dll (net10.0|x64)",
+        "failed: 3"
+      ]
+    },
+    {
+      "suite": "signer-guard",
+      "exit": 8,
+      "scopeNote": "Expected fail-closed: all six trusted signing callers explicitly skip before certificate lookup. MSTest all-skipped exit 8; no signed updater qualification.",
+      "command": "dotnet exec --runtimeconfig <workspace>/evidence-overnight/final-exact-0e327513c6b7835048a983b8a9d8176cf1f865a0/core-only.json tests/HapticBridge.Tests/bin/Debug/net10.0-windows/HapticBridge.Tests.dll --filter \\(FullyQualifiedName~WindowsUpdateEndToEndTests\\|Name~InPlaceInstallReplacesFilesAndCommits\\|Name~FailedStartupRollsBackToPreviousVersion\\|Name~LockedFileFailureRestoresBackup\\) --results-directory <workspace>/evidence-overnight/final-exact-0e327513c6b7835048a983b8a9d8176cf1f865a0/signer-guard-results",
+      "tests": {
+        "total": 6,
+        "failed": 0,
+        "succeeded": 0,
+        "skipped": 6
+      },
+      "duration": "390ms",
+      "passMarkers": 0,
+      "buildWarningsErrors": null,
+      "failureExcerpt": [
+        "Assert.Inconclusive failed. Trusted signing tests require native Windows and explicit maintainer opt-in; unsigned qualification must not sign.",
+        "Assert.Inconclusive failed. Trusted signing tests require native Windows and explicit maintainer opt-in; unsigned qualification must not sign.",
+        "Assert.Inconclusive failed. Trusted signing tests require native Windows and explicit maintainer opt-in; unsigned qualification must not sign.",
+        "Assert.Inconclusive failed. Trusted signing tests require native Windows and explicit maintainer opt-in; unsigned qualification must not sign.",
+        "Assert.Inconclusive failed. Trusted signing tests require native Windows and explicit maintainer opt-in; unsigned qualification must not sign.",
+        "Assert.Inconclusive failed. Trusted signing tests require native Windows and explicit maintainer opt-in; unsigned qualification must not sign.",
+        "failed: 0"
+      ]
+    },
+    {
+      "suite": "HeadlessSpatialDialogsRenderAndInteract",
+      "exit": 0,
+      "scopeNote": "",
+      "command": "dotnet exec --runtimeconfig <workspace>/evidence-overnight/final-exact-0e327513c6b7835048a983b8a9d8176cf1f865a0/core-only.json tests/HapticBridge.Tests/bin/Debug/net10.0-windows/HapticBridge.Tests.dll --filter FullyQualifiedName~HeadlessSpatialDialogsRenderAndInteract --results-directory <workspace>/evidence-overnight/final-exact-0e327513c6b7835048a983b8a9d8176cf1f865a0/HeadlessSpatialDialogsRenderAndInteract-results",
+      "tests": {
+        "total": 1,
+        "failed": 0,
+        "succeeded": 1,
+        "skipped": 0
+      },
+      "duration": "49s 297ms",
+      "passMarkers": 0,
+      "buildWarningsErrors": null,
+      "failureExcerpt": []
+    },
+    {
+      "suite": "HeadlessDashboardAndDiagnosticsRender",
+      "exit": 0,
+      "scopeNote": "",
+      "command": "dotnet exec --runtimeconfig <workspace>/evidence-overnight/final-exact-0e327513c6b7835048a983b8a9d8176cf1f865a0/core-only.json tests/HapticBridge.Tests/bin/Debug/net10.0-windows/HapticBridge.Tests.dll --filter FullyQualifiedName~HeadlessDashboardAndDiagnosticsRender --results-directory <workspace>/evidence-overnight/final-exact-0e327513c6b7835048a983b8a9d8176cf1f865a0/HeadlessDashboardAndDiagnosticsRender-results",
+      "tests": {
+        "total": 1,
+        "failed": 0,
+        "succeeded": 1,
+        "skipped": 0
+      },
+      "duration": "20s 129ms",
+      "passMarkers": 0,
+      "buildWarningsErrors": null,
+      "failureExcerpt": []
+    },
+    {
+      "suite": "AppearancePickerChangesRealWindowFontAndSavesLanguage",
+      "exit": 0,
+      "scopeNote": "",
+      "command": "dotnet exec --runtimeconfig <workspace>/evidence-overnight/final-exact-0e327513c6b7835048a983b8a9d8176cf1f865a0/core-only.json tests/HapticBridge.Tests/bin/Debug/net10.0-windows/HapticBridge.Tests.dll --filter FullyQualifiedName~AppearancePickerChangesRealWindowFontAndSavesLanguage --results-directory <workspace>/evidence-overnight/final-exact-0e327513c6b7835048a983b8a9d8176cf1f865a0/AppearancePickerChangesRealWindowFontAndSavesLanguage-results",
+      "tests": {
+        "total": 1,
+        "failed": 0,
+        "succeeded": 1,
+        "skipped": 0
+      },
+      "duration": "13s 843ms",
+      "passMarkers": 0,
+      "buildWarningsErrors": null,
+      "failureExcerpt": []
+    },
+    {
+      "suite": "mobile-host",
+      "exit": 1,
+      "scopeNote": "Invocation used absent platform directory; compile errors are missing SDK classes, not source errors; exact API29 path rerun separately.",
+      "command": "bash tools/test-mobile-host.sh <workspace>/hb-sdk/platforms/android-29/android.jar",
+      "tests": {},
+      "duration": null,
+      "passMarkers": 0,
+      "buildWarningsErrors": null,
+      "failureExcerpt": [
+        "mobile/src/dev/hapticbridge/mobile/SavedHosts.java:5: error: package android.security.keystore does not exist",
+        "mobile/src/dev/hapticbridge/mobile/SavedHosts.java:6: error: package android.security.keystore does not exist",
+        "mobile/src/dev/hapticbridge/mobile/SavedHosts.java:7: error: package android.util does not exist",
+        "mobile/src/dev/hapticbridge/mobile/SavedHosts.java:20: error: cannot find symbol",
+        "mobile/src/dev/hapticbridge/mobile/SavedHosts.java:22: error: cannot find symbol",
+        "mobile/src/dev/hapticbridge/mobile/ListeningAudio.java:3: error: package android.media does not exist",
+        "mobile/src/dev/hapticbridge/mobile/ListeningAudio.java:4: error: package android.media does not exist",
+        "mobile/src/dev/hapticbridge/mobile/ListeningAudio.java:5: error: package android.media does not exist"
+      ]
+    },
+    {
+      "suite": "localization",
+      "exit": 0,
+      "scopeNote": "",
+      "command": "python tools/test-ui-localization.py",
+      "tests": {},
+      "duration": null,
+      "passMarkers": 2,
+      "buildWarningsErrors": null,
+      "failureExcerpt": []
+    },
+    {
+      "suite": "artemis-source",
+      "exit": 0,
+      "scopeNote": "",
+      "command": "python tools/test-unified-artemis-source.py <workspace>/hb-artemis-pinned",
+      "tests": {},
+      "duration": null,
+      "passMarkers": 1,
+      "buildWarningsErrors": null,
+      "failureExcerpt": []
+    },
+    {
+      "suite": "alpha-stage",
+      "exit": 0,
+      "scopeNote": "",
+      "command": "python -m unittest discover -s tools -p test_check_alpha_stage.py",
+      "tests": {},
+      "duration": null,
+      "passMarkers": 0,
+      "buildWarningsErrors": null,
+      "failureExcerpt": []
+    },
+    {
+      "suite": "diff",
+      "exit": 0,
+      "scopeNote": "",
+      "command": "git diff --check",
+      "tests": {},
+      "duration": null,
+      "passMarkers": 0,
+      "buildWarningsErrors": null,
+      "failureExcerpt": []
+    },
+    {
+      "suite": "mobile-host-api29",
+      "exit": 0,
+      "scopeNote": "Rerun with verified Android 10 API29 platform jar after wrong path; actual host Java fixtures.",
+      "command": "bash tools/test-mobile-host.sh <workspace>/hb-sdk/android-10/android.jar",
+      "tests": {},
+      "duration": null,
+      "passMarkers": 1,
+      "buildWarningsErrors": null,
+      "failureExcerpt": []
+    },
+    {
+      "suite": "additional-portable-reviewed",
+      "exit": 0,
+      "scopeNote": "Rerun excludes only the explicitly identified three native-only cases; Windows file-sharing skip persists.",
+      "command": "dotnet exec --runtimeconfig <workspace>/evidence-overnight/final-exact-0e327513c6b7835048a983b8a9d8176cf1f865a0/core-only.json tests/HapticBridge.Tests/bin/Debug/net10.0-windows/HapticBridge.Tests.dll --filter \\(FullyQualifiedName~ApolloAdminTests\\|FullyQualifiedName~ApolloAssociationResponderTests\\|FullyQualifiedName~AppearancePreferenceTests\\|FullyQualifiedName~ControllerGraphicsTests\\|FullyQualifiedName~DiagnosticExportTests\\|FullyQualifiedName~HapticPcmCaptureTests\\|FullyQualifiedName~MobileDiagnosticStoreTests\\|FullyQualifiedName~NativeTestSessionTests\\|FullyQualifiedName~PcSetupTests\\|FullyQualifiedName~ReadinessTests\\|FullyQualifiedName~SetupRecoveryTests\\|FullyQualifiedName~SetupRepairTests\\|FullyQualifiedName~ComprehensiveUnitTests\\|FullyQualifiedName~WasapiLoopbackTests\\|FullyQualifiedName~WasapiTestSignalTests\\|FullyQualifiedName~WirelessAssociationTests\\|FullyQualifiedName~PlaybackPathPresentationTests\\|FullyQualifiedName~GameFeatureCompatibilityTests\\)\\&Name\\!~LiveInstalledHostIdentity\\&Name\\!~ProtectedCertificateFallbackVerifiesTheWindowsPeerBeforeTls\\&Name\\!~NormalInspectionNeverClaimsOperational --results-directory <workspace>/evidence-overnight/final-exact-0e327513c6b7835048a983b8a9d8176cf1f865a0/additional-reviewed-results",
+      "tests": {
+        "total": 124,
+        "failed": 0,
+        "succeeded": 123,
+        "skipped": 1
+      },
+      "duration": "6s 592ms",
+      "passMarkers": 0,
+      "buildWarningsErrors": null,
+      "failureExcerpt": []
+    },
+    {
+      "suite": "fallback-phase-probe",
+      "exit": 0,
+      "scopeNote": "Supplemental independent actual V2 waveform sensitivity probe; numerical behavior is not a pass/fail physical claim.",
+      "command": "dotnet run --project hb-fallback-phase-probe -c Release",
+      "tests": {},
+      "duration": null,
+      "passMarkers": 0,
+      "buildWarningsErrors": null,
+      "failureExcerpt": []
+    }
+  ],
+  "metrics": {
+    "primary-spectrum.json": [
+      {
+        "Emitters": 1,
+        "Routes": 1,
+        "Spectrum": false,
+        "Blocks": 3000,
+        "MedianUs": 46.429,
+        "P95Us": 78.708,
+        "P99Us": 130.776,
+        "WorstUs": 1164.023,
+        "AllocatedBytes": 128,
+        "SteadyRenderAllocatedBytes": 0,
+        "Peak": 377
+      },
+      {
+        "Emitters": 1,
+        "Routes": 1,
+        "Spectrum": true,
+        "Blocks": 3000,
+        "MedianUs": 68.112,
+        "P95Us": 101.612,
+        "P99Us": 120.361,
+        "WorstUs": 3541.634,
+        "AllocatedBytes": 0,
+        "SteadyRenderAllocatedBytes": 0,
+        "Peak": 1110
+      },
+      {
+        "Emitters": 6,
+        "Routes": 6,
+        "Spectrum": false,
+        "Blocks": 3000,
+        "MedianUs": 77.576,
+        "P95Us": 111.788,
+        "P99Us": 148.633,
+        "WorstUs": 2973.612,
+        "AllocatedBytes": 0,
+        "SteadyRenderAllocatedBytes": 0,
+        "Peak": 1259
+      },
+      {
+        "Emitters": 6,
+        "Routes": 6,
+        "Spectrum": true,
+        "Blocks": 3000,
+        "MedianUs": 203.135,
+        "P95Us": 258.398,
+        "P99Us": 376.224,
+        "WorstUs": 3128.204,
+        "AllocatedBytes": 0,
+        "SteadyRenderAllocatedBytes": 0,
+        "Peak": 3702
+      },
+      {
+        "Emitters": 32,
+        "Routes": 16,
+        "Spectrum": false,
+        "Blocks": 3000,
+        "MedianUs": 119.579,
+        "P95Us": 353.471,
+        "P99Us": 1061.533,
+        "WorstUs": 8223.76,
+        "AllocatedBytes": 0,
+        "SteadyRenderAllocatedBytes": 0,
+        "Peak": 5600
+      },
+      {
+        "Emitters": 32,
+        "Routes": 16,
+        "Spectrum": true,
+        "Blocks": 3000,
+        "MedianUs": 530.896,
+        "P95Us": 1454.832,
+        "P99Us": 3079.489,
+        "WorstUs": 12216.079,
+        "AllocatedBytes": 0,
+        "SteadyRenderAllocatedBytes": 0,
+        "Peak": 5600
+      }
+    ],
+    "observation-benchmark.json": {
+      "frames": 2000,
+      "voices": 16,
+      "Milliseconds": 10000,
+      "MedianUs": 8.3,
+      "P95Us": 34,
+      "P99Us": 476.8,
+      "WorstUs": 17829.9,
+      "WorstFrame": 0,
+      "WorstFrames": [
+        {
+          "frame": 0,
+          "us": 17829.9,
+          "LateMs": 13.0775
+        },
+        {
+          "frame": 300,
+          "us": 7719.3,
+          "LateMs": 11.375500000000102
+        },
+        {
+          "frame": 281,
+          "us": 4938.7,
+          "LateMs": 3.2684999999999036
+        },
+        {
+          "frame": 308,
+          "us": 3644.6,
+          "LateMs": 4.026599999999917
+        },
+        {
+          "frame": 729,
+          "us": 3113.2,
+          "LateMs": 3.4587000000001353
+        },
+        {
+          "frame": 602,
+          "us": 2544.8,
+          "LateMs": 0
+        },
+        {
+          "frame": 314,
+          "us": 2460.6,
+          "LateMs": 12.2333000000001
+        },
+        {
+          "frame": 286,
+          "us": 2250.2,
+          "LateMs": 0
+        },
+        {
+          "frame": 293,
+          "us": 2205,
+          "LateMs": 2.333499999999958
+        },
+        {
+          "frame": 1250,
+          "us": 2203.6,
+          "LateMs": 0
+        }
+      ],
+      "DeadlineP99Ms": 0,
+      "DeadlineMaxMs": 13.0775,
+      "GcCollections": [
+        1,
+        0,
+        0
+      ],
+      "AllocatedBytesPerBlock": 19.204,
+      "Drops": 0,
+      "StoredRecords": 26,
+      "Histories": 16,
+      "CompleteHistories": 16,
+      "DownsampledHistories": 16,
+      "Scope": "dedicated paced software observation producer; 16 synthetic source identities; no model, controller or native Windows execution"
+    },
+    "observation-churn.json": {
+      "Seconds": 90,
+      "Frames": 18000,
+      "Voices": 16,
+      "Started": 3205,
+      "Stopped": 3205,
+      "MedianUs": 13.7,
+      "P95Us": 86.6,
+      "P99Us": 430.7,
+      "WorstUs": 34062.8,
+      "DeadlineP99Ms": 0.27830000000540167,
+      "DeadlineMaxMs": 43.53129999999874,
+      "CpuSeconds": 13.938787,
+      "AverageCpuCores": 0.1548754111111111,
+      "PeakWorkingSetBytes": 85557248,
+      "AllocatedBytesPerBlock": 14.359555555555556,
+      "GcCollections": [
+        132,
+        9,
+        1
+      ],
+      "Dropped": 0,
+      "IntentionallyPruned": 3141,
+      "Stored": 64,
+      "Complete": 64,
+      "DistinctIdentities": 16,
+      "RareRetained": true,
+      "StoredRecords": 86,
+      "StorageBytes": 353790,
+      "Scope": "paced 5ms controlled isolated source churn; digital software logging, not Windows WASAPI or hardware latency"
+    },
+    "interopResourceRows": [
+      {
+        "phase": "listener",
+        "handles": "205",
+        "threads": "19",
+        "leases": "0",
+        "captures": "0",
+        "established": "0"
+      },
+      {
+        "phase": "input-1",
+        "handles": "207",
+        "threads": "19",
+        "leases": "1",
+        "captures": "1",
+        "established": "1"
+      },
+      {
+        "phase": "release-1",
+        "handles": "208",
+        "threads": "19",
+        "leases": "0",
+        "captures": "0",
+        "established": "1"
+      },
+      {
+        "phase": "input-20",
+        "handles": "205",
+        "threads": "19",
+        "leases": "1",
+        "captures": "1",
+        "established": "1"
+      },
+      {
+        "phase": "release-20",
+        "handles": "205",
+        "threads": "19",
+        "leases": "0",
+        "captures": "0",
+        "established": "1"
+      },
+      {
+        "phase": "input-100",
+        "handles": "205",
+        "threads": "16",
+        "leases": "1",
+        "captures": "1",
+        "established": "1"
+      },
+      {
+        "phase": "release-100",
+        "handles": "205",
+        "threads": "17",
+        "leases": "0",
+        "captures": "0",
+        "established": "0"
+      },
+      {
+        "phase": "settled",
+        "handles": "204",
+        "threads": "17",
+        "leases": "0",
+        "captures": "0",
+        "established": "0"
+      }
+    ],
+    "KEMARSummary": [
+      "KEMAR summary v1: lateral MAE 0.382; correct sign 10/10; active 12/12; ceiling 0",
+      "KEMAR summary coarse: lateral MAE 0.248; correct sign 10/10; active 12/12; ceiling 0",
+      "KEMAR summary fine-legacy: lateral MAE 0.249; correct sign 10/10; active 12/12; ceiling 0",
+      "KEMAR summary fine: lateral MAE 0.238; correct sign 10/10; active 12/12; ceiling 0",
+      "KEMAR summary manual: lateral MAE 0.183; correct sign 10/10; active 12/12; ceiling 0"
+    ],
+    "naturalSummary": [
+      "v1 rain: 2 clips, desired digital RMS 22.2, opposite leakage 0.2916, active coverage 6.5 %, ceiling samples 0",
+      "v1 clock_tick: 2 clips, desired digital RMS 13.0, opposite leakage 0.3907, active coverage 29.8 %, ceiling samples 0",
+      "v1 sneezing: 1 clips, desired digital RMS 30.7, opposite leakage 0.0989, active coverage 14.3 %, ceiling samples 0",
+      "v1 sea_waves: 2 clips, desired digital RMS 108.2, opposite leakage 0.2172, active coverage 39.4 %, ceiling samples 0",
+      "v1 helicopter: 1 clips, desired digital RMS 462.4, opposite leakage 0.0392, active coverage 100.0 %, ceiling samples 0",
+      "v1 chainsaw: 1 clips, desired digital RMS 192.3, opposite leakage 0.0907, active coverage 88.9 %, ceiling samples 0",
+      "v1 independent natural overlap helicopter+clock_tick: isolated 462.4/25.1, simultaneous 454.6/32.6",
+      "v1 independent natural overlap chainsaw+clock_tick: isolated 192.3/25.1, simultaneous 188.3/31.3",
+      "v1 independent natural overlap rain+helicopter: isolated 8.5/462.4, simultaneous 25.7/457.9",
+      "coarse rain: 2 clips, desired digital RMS 28.0, opposite leakage 0.0569, active coverage 10.4 %, ceiling samples 0",
+      "coarse clock_tick: 2 clips, desired digital RMS 15.7, opposite leakage 0.0354, active coverage 35.6 %, ceiling samples 0",
+      "coarse sneezing: 1 clips, desired digital RMS 81.8, opposite leakage 0.0082, active coverage 21.9 %, ceiling samples 0",
+      "coarse sea_waves: 2 clips, desired digital RMS 123.5, opposite leakage 0.0080, active coverage 7.9 %, ceiling samples 0",
+      "coarse helicopter: 1 clips, desired digital RMS 489.1, opposite leakage 0.0086, active coverage 60.6 %, ceiling samples 0",
+      "coarse chainsaw: 1 clips, desired digital RMS 93.6, opposite leakage 0.0108, active coverage 8.9 %, ceiling samples 0",
+      "coarse independent natural overlap helicopter+clock_tick: isolated 489.1/31.5, simultaneous 467.9/17.7",
+      "coarse independent natural overlap chainsaw+clock_tick: isolated 93.6/31.5, simultaneous 92.5/9.7",
+      "coarse independent natural overlap rain+helicopter: isolated 2.4/489.1, simultaneous 14.3/464.6",
+      "fine-legacy rain: 2 clips, desired digital RMS 28.0, opposite leakage 0.0569, active coverage 10.4 %, ceiling samples 0",
+      "fine-legacy clock_tick: 2 clips, desired digital RMS 15.7, opposite leakage 0.0354, active coverage 35.6 %, ceiling samples 0",
+      "fine-legacy sneezing: 1 clips, desired digital RMS 81.8, opposite leakage 0.0082, active coverage 21.9 %, ceiling samples 0",
+      "fine-legacy sea_waves: 2 clips, desired digital RMS 123.5, opposite leakage 0.0080, active coverage 7.9 %, ceiling samples 0",
+      "fine-legacy helicopter: 1 clips, desired digital RMS 489.1, opposite leakage 0.0086, active coverage 60.6 %, ceiling samples 0",
+      "fine-legacy chainsaw: 1 clips, desired digital RMS 93.6, opposite leakage 0.0108, active coverage 8.9 %, ceiling samples 0",
+      "fine-legacy independent natural overlap helicopter+clock_tick: isolated 489.1/31.5, simultaneous 470.1/20.4",
+      "fine-legacy independent natural overlap chainsaw+clock_tick: isolated 93.6/31.5, simultaneous 92.5/15.9",
+      "fine-legacy independent natural overlap rain+helicopter: isolated 2.4/489.1, simultaneous 14.3/464.7",
+      "fine rain: 2 clips, desired digital RMS 29.8, opposite leakage 0.0401, active coverage 11.4 %, ceiling samples 0",
+      "fine clock_tick: 2 clips, desired digital RMS 17.4, opposite leakage 0.0351, active coverage 36.3 %, ceiling samples 0",
+      "fine sneezing: 1 clips, desired digital RMS 82.1, opposite leakage 0.0082, active coverage 31.4 %, ceiling samples 0",
+      "fine sea_waves: 2 clips, desired digital RMS 123.5, opposite leakage 0.0079, active coverage 7.8 %, ceiling samples 0",
+      "fine helicopter: 1 clips, desired digital RMS 489.1, opposite leakage 0.0086, active coverage 61.1 %, ceiling samples 0",
+      "fine chainsaw: 1 clips, desired digital RMS 93.9, opposite leakage 0.0108, active coverage 9.1 %, ceiling samples 0",
+      "fine independent natural overlap helicopter+clock_tick: isolated 489.1/31.8, simultaneous 470.1/20.6",
+      "fine independent natural overlap chainsaw+clock_tick: isolated 93.9/31.8, simultaneous 92.3/16.0",
+      "fine independent natural overlap rain+helicopter: isolated 5.2/489.1, simultaneous 14.4/464.8",
+      "manual rain: 2 clips, desired digital RMS 30.3, opposite leakage 0.0389, active coverage 12.1 %, ceiling samples 0",
+      "manual clock_tick: 2 clips, desired digital RMS 18.7, opposite leakage 0.0337, active coverage 40.8 %, ceiling samples 0",
+      "manual sneezing: 1 clips, desired digital RMS 82.3, opposite leakage 0.0082, active coverage 31.4 %, ceiling samples 0",
+      "manual sea_waves: 2 clips, desired digital RMS 123.8, opposite leakage 0.0079, active coverage 8.2 %, ceiling samples 0",
+      "manual helicopter: 1 clips, desired digital RMS 489.2, opposite leakage 0.0086, active coverage 63.7 %, ceiling samples 0",
+      "manual chainsaw: 1 clips, desired digital RMS 95.6, opposite leakage 0.0106, active coverage 13.0 %, ceiling samples 0",
+      "manual independent natural overlap helicopter+clock_tick: isolated 489.2/33.1, simultaneous 470.2/20.9",
+      "manual independent natural overlap chainsaw+clock_tick: isolated 95.6/33.1, simultaneous 93.8/16.3",
+      "manual independent natural overlap rain+helicopter: isolated 5.6/489.2, simultaneous 14.4/464.8"
+    ],
+    "digitalProviderQuietRows": [
+      "quiet-air-right,E,404,101,0,36,0,0",
+      "quiet-air-right,F-PRO,121,0,0,0,0,0",
+      "quiet-air-right,G-PRO,121,0,0,0,0,0",
+      "quiet-air-right,F-ULTRA,121,0,0,0,1,0",
+      "quiet-air-right,G-ULTRA,121,0,0,0,1,0",
+      "quiet-air-right,F-XL_HID,121,0,0,0,1,0",
+      "quiet-air-right,G-XL_HID,121,0,0,0,0,0",
+      "quiet-air-right,F-XL_ANDROID,1,0,0,0,1,0",
+      "quiet-air-right,G-XL_ANDROID,1,0,0,0,1,0",
+      "quiet-air-right,G-PCM-V2,404,0,0,0,0,0",
+      "quiet-air-right,G-PCM-ULTRA,404,0,0,0,0,0",
+      "quiet-air-right,G-PCM-PRO,404,0,0,0,0,0",
+      "quiet-air-right,G-PCM-XL_HID,404,0,0,0,0,0",
+      "quiet-air-right,G-PCM-XL_ANDROID,404,0,0,0,0,0"
+    ],
+    "fallbackPhaseProbe": [
+      "hz=1300 prior=1300 peaks=489/465 rmsRatio=0.909481 maxDiff=159 relWaveDiff=0.385267",
+      "hz=1300 prior=820 peaks=465/465 rmsRatio=1.000000 maxDiff=0 relWaveDiff=0.000000",
+      "hz=1300 prior=3600 peaks=465/465 rmsRatio=1.000000 maxDiff=0 relWaveDiff=0.000000",
+      "hz=3400 prior=3400 peaks=149/148 rmsRatio=0.998792 maxDiff=89 relWaveDiff=0.612135",
+      "hz=3400 prior=820 peaks=148/148 rmsRatio=1.000000 maxDiff=0 relWaveDiff=0.000000",
+      "hz=3400 prior=3600 peaks=149/148 rmsRatio=0.998792 maxDiff=89 relWaveDiff=0.612135",
+      "hz=6200 prior=6200 peaks=132/131 rmsRatio=1.001052 maxDiff=41 relWaveDiff=0.310401",
+      "hz=6200 prior=820 peaks=131/131 rmsRatio=1.000000 maxDiff=0 relWaveDiff=0.000000",
+      "hz=6200 prior=3600 peaks=131/131 rmsRatio=1.000000 maxDiff=0 relWaveDiff=0.000000",
+      "hz=9000 prior=9000 peaks=159/159 rmsRatio=1.000000 maxDiff=0 relWaveDiff=0.000000",
+      "hz=9000 prior=820 peaks=159/159 rmsRatio=1.000000 maxDiff=0 relWaveDiff=0.000000",
+      "hz=9000 prior=3600 peaks=159/159 rmsRatio=1.000000 maxDiff=0 relWaveDiff=0.000000",
+      "hz=14500 prior=14500 peaks=160/161 rmsRatio=0.999323 maxDiff=51 relWaveDiff=0.311864",
+      "hz=14500 prior=820 peaks=161/161 rmsRatio=1.000000 maxDiff=0 relWaveDiff=0.000000",
+      "hz=14500 prior=3600 peaks=161/161 rmsRatio=1.000000 maxDiff=0 relWaveDiff=0.000000",
+      "hz=19000 prior=19000 peaks=163/160 rmsRatio=0.997632 maxDiff=100 relWaveDiff=0.615732",
+      "hz=19000 prior=820 peaks=160/160 rmsRatio=1.000000 maxDiff=0 relWaveDiff=0.000000",
+      "hz=19000 prior=3600 peaks=160/160 rmsRatio=1.000000 maxDiff=0 relWaveDiff=0.000000"
+    ]
+  },
+  "scope": "Exact serial cloud software tests. Native Windows, physical Android/controller, actual licensed Wwise/Unreal/XAudio runtime, trusted production signer and qualified separator remain distinct. No Android emulator or production signing."
+}

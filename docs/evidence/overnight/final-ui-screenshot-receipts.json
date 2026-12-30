@@ -1,0 +1,66 @@
+[
+  {
+    "file": "HapticBridge-3.0-Gallery-Dark-1120.png",
+    "sha256": "b9cacd730f188ffaeaf8efe8c6d36453f0db1fd533706d1a08a7176eb2f6236d",
+    "width": 1120,
+    "height": 760,
+    "environment": "Actual compiled Avalonia/Skia headless Linux fixture, not native Windows or Android",
+    "testedRevision": "12b5fb3c9c7e798854bfeaab6d5d4f92f11ac109"
+  },
+  {
+    "file": "HapticBridge-3.0-Gallery-Dark-600.png",
+    "sha256": "1188280e0825a13cd0c03bd1c5e6961b15615d9f6906713b3ced97351687b38f",
+    "width": 600,
+    "height": 760,
+    "environment": "Actual compiled Avalonia/Skia headless Linux fixture, not native Windows or Android",
+    "testedRevision": "12b5fb3c9c7e798854bfeaab6d5d4f92f11ac109"
+  },
+  {
+    "file": "HapticBridge-3.0-Navigation-engine-setup.png",
+    "sha256": "5ba6a653b3756b972c0a65855272b3fa877db5449be7696fba7702bce7ffa5fb",
+    "width": 1120,
+    "height": 760,
+    "environment": "Actual compiled Avalonia/Skia headless Linux fixture, not native Windows or Android",
+    "testedRevision": "12b5fb3c9c7e798854bfeaab6d5d4f92f11ac109"
+  },
+  {
+    "file": "HapticBridge-3.0-Feature-compatibility-expanded.png",
+    "sha256": "a914765c8d73e6bb721625cc7db592a1372eb43d40d207962a40e7fbf9944a20",
+    "width": 1120,
+    "height": 760,
+    "environment": "Actual compiled Avalonia/Skia headless Linux fixture, not native Windows or Android",
+    "testedRevision": "12b5fb3c9c7e798854bfeaab6d5d4f92f11ac109"
+  },
+  {
+    "file": "HapticBridge-3.0-Profiling-progress-modal.png",
+    "sha256": "f36f02bdfd5dab13b952a0d7afe4bda0b90f5591f6e8490100ff857a8763d04e",
+    "width": 460,
+    "height": 243,
+    "environment": "Actual compiled Avalonia/Skia headless Linux fixture, not native Windows or Android",
+    "testedRevision": "12b5fb3c9c7e798854bfeaab6d5d4f92f11ac109"
+  },
+  {
+    "file": "HapticBridge-3.0-Windows-Remote.png",
+    "sha256": "7d86b6cf2a1086f3e013090149e92eb3443354e1129d6dba8349f0f598e85639",
+    "width": 1040,
+    "height": 760,
+    "environment": "Actual compiled Avalonia/Skia headless Linux fixture, not native Windows or Android",
+    "testedRevision": "12b5fb3c9c7e798854bfeaab6d5d4f92f11ac109"
+  },
+  {
+    "file": "HapticBridge-3.0-SpatialLab-calibration.png",
+    "sha256": "3e3f7fc9e44fbec6e719776311dcee23c10760e68924a28ceb17395b7fea9e82",
+    "width": 380,
+    "height": 880,
+    "environment": "Actual compiled Avalonia/Skia headless Linux fixture, not native Windows or Android",
+    "testedRevision": "12b5fb3c9c7e798854bfeaab6d5d4f92f11ac109"
+  },
+  {
+    "file": "HapticBridge-3.0-Gallery-Chinese.png",
+    "sha256": "31ed7415871f9f242330ecf38cb065fd7ba4e349ae064aaa3c5b85b5cd0adb0c",
+    "width": 1120,
+    "height": 760,
+    "environment": "Actual compiled Avalonia/Skia headless Linux fixture, not native Windows or Android",
+    "testedRevision": "12b5fb3c9c7e798854bfeaab6d5d4f92f11ac109"
+  }
+]

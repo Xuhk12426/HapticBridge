@@ -273,15 +273,54 @@ public sealed class ProfilingInProgressException : InvalidOperationException
     public ProfilingInProgressException() : base(WaitMessage) { }
 }
 
+public sealed class MaintenanceInProgressException : InvalidOperationException
+{
+    public const string WaitMessage = "Game adapter maintenance is in progress on the PC. Please wait for it to finish.";
+    public MaintenanceInProgressException() : base(WaitMessage) { }
+}
+
 public sealed class PlayGate : IDisposable
 {
     private readonly object sync = new();
     private CancellationTokenSource? job;
     private Task running = Task.CompletedTask;
+    private TaskCompletionSource? maintenance;
     private long blockedUntil;
     private bool busy = true, closed;
     public bool Profiling { get { lock (sync) return !running.IsCompleted || LocalWorker.Alive; } }
-    public bool Busy { get { lock (sync) return busy || Environment.TickCount64 < blockedUntil; } }
+    public bool Maintenance { get { lock(sync) return maintenance!=null; } }
+    public bool Busy { get { lock (sync) return busy || maintenance!=null || Environment.TickCount64 < blockedUntil; } }
+
+    // Directory mutations must be mutually exclusive with an app-managed
+    // launch reservation and with profiling, but are not AI jobs. Do not
+    // cancel an installer midway through its durable/reversible operation.
+    public IDisposable BeginMaintenance()
+    {
+        lock(sync)
+        {
+            if(closed)throw new ObjectDisposedException(nameof(PlayGate));
+            if(maintenance!=null)throw new MaintenanceInProgressException();
+            if(Busy||Profiling)throw new InvalidOperationException("Finish gameplay, remote sessions and other jobs first.");
+            maintenance=new(TaskCreationOptions.RunContinuationsAsynchronously);
+            return new MaintenanceLease(this,maintenance);
+        }
+    }
+    private sealed class MaintenanceLease(PlayGate owner,TaskCompletionSource completion) : IDisposable
+    {
+        private int released;
+        public void Dispose()
+        {
+            if(Interlocked.Exchange(ref released,1)!=0)return;
+            lock(owner.sync)
+            {
+                if(!ReferenceEquals(owner.maintenance,completion))return;
+                owner.maintenance=null;
+                completion.TrySetResult();
+            }
+        }
+    }
+    private Task Quiescence()
+        => maintenance is {} active ? Task.WhenAll(running,active.Task) : running;
     public void Observe(bool playing)
     {
         lock (sync)
@@ -300,7 +339,7 @@ public sealed class PlayGate : IDisposable
         {
             if(closed)throw new ObjectDisposedException(nameof(PlayGate));
             Observe(true);
-            wait=running;
+            wait=Quiescence();
         }
         try { await wait.ConfigureAwait(false); }
         catch(Exception) when(!LocalWorker.Alive) { }
@@ -310,6 +349,7 @@ public sealed class PlayGate : IDisposable
     {
         lock (sync)
         {
+            if(maintenance!=null)throw new MaintenanceInProgressException();
             if (closed || Busy || Profiling) throw new InvalidOperationException("Finish gameplay, remote sessions and other jobs first.");
             job?.Dispose();
             job = new();
@@ -324,6 +364,7 @@ public sealed class PlayGate : IDisposable
         lock (sync)
         {
             if (closed) throw new ObjectDisposedException(nameof(PlayGate));
+            if(maintenance!=null)throw new MaintenanceInProgressException();
             if (Profiling) throw new ProfilingInProgressException();
             blockedUntil = Math.Max(blockedUntil, Environment.TickCount64 + 30000);
             return Task.CompletedTask;
@@ -333,7 +374,7 @@ public sealed class PlayGate : IDisposable
     public async Task Barrier()
     {
         Task wait;
-        lock (sync) { blockedUntil = Environment.TickCount64 + 30000; job?.Cancel(); wait = running; }
+        lock (sync) { blockedUntil = Environment.TickCount64 + 30000; job?.Cancel(); wait = Quiescence(); }
         // A failed job has already reported its error to the UI. Only a live worker can block launch.
         try { await wait; } catch (Exception) when (!LocalWorker.Alive) { }
         if (LocalWorker.Alive) throw new InvalidOperationException("Inference worker still running.");

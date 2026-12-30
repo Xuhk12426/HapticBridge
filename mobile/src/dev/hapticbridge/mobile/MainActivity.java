@@ -361,8 +361,8 @@ public final class MainActivity extends androidx.activity.ComponentActivity impl
     }
 
     void openIntegratedLibrary() {
-        if (RemoteGameHaptics.profiling()) {
-            android.widget.Toast.makeText(this, WirelessReceiver.PROFILING_WAIT, android.widget.Toast.LENGTH_LONG).show();
+        if (RemoteGameHaptics.profiling() || RemoteGameHaptics.maintenance()) {
+            android.widget.Toast.makeText(this, RemoteGameHaptics.profiling()?WirelessReceiver.PROFILING_WAIT:RemoteGameHaptics.ADAPTER_WAIT, android.widget.Toast.LENGTH_LONG).show();
             return;
         }
         if (!hasIntegratedLibrary()) return;

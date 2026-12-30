@@ -109,11 +109,14 @@ public sealed class WirelessHapticServer : IAsyncDisposable
     // Process loopback selects a process tree, not a physical endpoint.
     public SpatialPlaybackTelemetry PlaybackTelemetry { get; }=new();
     public bool PrimaryEffectsConfigured => SpatialSettings?.Graph?.PreferAuthorizedEffects==true && Integrated is AuthorizedEventFeed;
+    public bool PrimaryEffectsCanOwn => PrimaryEffectsConfigured && Integrated is AuthorizedEventFeed {Policy: not EngineFeedPolicy.ObserveOnly};
     public bool StereoCaptureAvailable => SpatialEndpoint is not null || GamePid is > 0 || TestListeningCapture is not null;
     // The actual game-owned effect stream does not require a Windows audio
     // endpoint. Stereo/process capture is optional fallback evidence only.
-    public bool SpatialCaptureAvailable => SpatialSettings is not null && (StereoCaptureAvailable || PrimaryEffectsConfigured);
-    public bool PrimaryEffectsLive => PrimaryEffectsConfigured && Integrated is AuthorizedEventFeed feed && feed.EffectsAlive(Environment.TickCount64);
+    public bool SpatialCaptureAvailable => SpatialSettings is not null && (StereoCaptureAvailable || PrimaryEffectsCanOwn);
+    public bool PrimaryEffectsLive => PrimaryEffectsCanOwn && Integrated is AuthorizedEventFeed feed && feed.EffectsAlive(Environment.TickCount64);
+    public bool PrimaryEffectsPartial => Integrated is AuthorizedEventFeed feed && feed.Policy==EngineFeedPolicy.PartialIsolated;
+    public bool PrimaryEffectsObservationOnly => Integrated is AuthorizedEventFeed feed && feed.Policy==EngineFeedPolicy.ObserveOnly;
     private bool _primaryOwnedOutput;
     public AudioEndpointModel? ListeningEndpoint { get; init; }
     public WirelessHapticCueSource? DiagnosticCues { get; init; }
@@ -441,13 +444,13 @@ public sealed class WirelessHapticServer : IAsyncDisposable
                         if (BeforeStreaming is {} barrier)
                         {
                             try { await barrier().WaitAsync(startup.Token).ConfigureAwait(false); }
-                            catch (ProfilingInProgressException) when (controllerDiagnostics)
+                            catch (Exception wait) when (controllerDiagnostics && wait is ProfilingInProgressException or MaintenanceInProgressException)
                             {
                                 // This response is inside the authenticated TLS handshake,
                                 // before controller acquisition or any streaming starts.
                                 byte[] message = new byte[964];
                                 "HBCE"u8.CopyTo(message);
-                                int bytes = EncodeControllerDiagnostic(message.AsSpan(4), ProfilingInProgressException.WaitMessage);
+                                int bytes = EncodeControllerDiagnostic(message.AsSpan(4), wait.Message);
                                 await stream.WriteAsync(message.AsMemory(0, 4 + bytes), startup.Token).ConfigureAwait(false);
                                 throw;
                             }
@@ -849,7 +852,7 @@ public sealed class WirelessHapticServer : IAsyncDisposable
                     await audio.StartStereoAsync(endpoint, Copy, session.Token).ConfigureAwait(false);
                 else if(PrimaryEffectsConfigured)
                 {
-                    _listeningError="Stereo fallback unavailable; live authorized effects remain enabled.";
+                    _listeningError=PrimaryEffectsCanOwn?"Stereo fallback unavailable; live authorized effects remain enabled.":"Stereo fallback unavailable; engine observation only, no spatial haptic output.";
                     await Task.Delay(Timeout.Infinite,session.Token).ConfigureAwait(false);
                 }
                 if(!session.IsCancellationRequested)

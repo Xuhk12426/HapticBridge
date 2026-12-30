@@ -482,9 +482,11 @@ internal class CompanionScreen(val ui: Activity) {
 
     @Composable private fun Play(s: Session, wide: Boolean) {
         var profiling by remember { mutableStateOf(RemoteGameHaptics.profiling()) }
+        var maintenance by remember { mutableStateOf(RemoteGameHaptics.maintenance()) }
         LaunchedEffect(Unit) {
             while (true) {
                 profiling = RemoteGameHaptics.profiling()
+                maintenance = RemoteGameHaptics.maintenance()
                 delay(350)
             }
         }
@@ -548,11 +550,11 @@ internal class CompanionScreen(val ui: Activity) {
             QuickActionPair(
                 first = "Controller only", firstEnabled = s.ready || !s.running,
                 firstAction = { if (s.ready) main.returnToController() else main.chooseHost() },
-                second = "Streaming library", secondEnabled = !profiling,
+                second = "Streaming library", secondEnabled = !profiling && !maintenance,
                 secondAction = { if (main.hasIntegratedLibrary()) main.openIntegratedLibrary() else show("Streaming setup") }
             )
-            if (profiling) Hint(WirelessReceiver.PROFILING_WAIT)
-            if (s.running && !s.ready && !profiling) Hint(s.requirement)
+            if (profiling || maintenance) Hint(if (profiling) WirelessReceiver.PROFILING_WAIT else RemoteGameHaptics.ADAPTER_WAIT)
+            if (s.running && !s.ready && !profiling && !maintenance) Hint(s.requirement)
             if (s.failed && !s.haptics) Surface(color = palette.errorContainer, shape = RoundedCornerShape(12.dp)) {
                 Text(L("Haptic feedback unavailable\nYou can still stream without haptics."), Modifier.padding(12.dp))
             }

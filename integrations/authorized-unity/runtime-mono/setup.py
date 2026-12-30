@@ -85,14 +85,15 @@ def inspect(player):
             ("mscorlib", "netstandard", "System", "System.Core", "UnityEngine",
              "UnityEngine.AudioModule", "UnityEngine.CoreModule")]
     refs.extend(root / "BepInEx/core" / name for name in ("BepInEx.dll", "0Harmony.dll"))
-    for path in [data / "MonoBleedingEdge/x86_64" / runtime, *refs]:
+    loader_files = ["winhttp.dll", "doorstop_config.ini"] if player.suffix.lower()==".exe" else ["libdoorstop.so","run_bepinex.sh"]
+    for path in [data / "MonoBleedingEdge/x86_64" / runtime, *refs, *(root / name for name in loader_files)]:
         plain(root,path)
         if not path.is_file():
             raise ValueError(f"Required Mono/BepInEx file missing: {path.name}")
-    return version, refs
+    return version, refs, loader_files
 
 
-def install(root, version, refs, compiler):
+def install(root, version, refs, compiler, loader_files):
     plugin = root / PLUGIN
     manifest = root / MANIFEST
     receipt = root / RECEIPT
@@ -102,7 +103,7 @@ def install(root, version, refs, compiler):
         raise ValueError("Expected unused local plugin and descriptor paths")
     descriptor = dict(Version=1, Adapter="Generic", IntegrationKind="ReusableRuntime", CompleteEffects=False, Effects=[],
                       EngineVersion="Unity Mono " + version, MiddlewareVersion="Unity AudioSource",
-                      AdapterAssets=[PLUGIN, "BepInEx/core/BepInEx.dll", "BepInEx/core/0Harmony.dll"])
+                      AdapterAssets=[PLUGIN, "BepInEx/core/BepInEx.dll", "BepInEx/core/0Harmony.dll", *loader_files])
     with tempfile.TemporaryDirectory() as tmp:
         dll = Path(tmp) / plugin.name
         subprocess.run([compiler, "-target:library", "-nostdlib", "-out:" + str(dll),
@@ -142,10 +143,10 @@ if __name__ == "__main__":
             remove(exe.parent)
             print("Removed only receipt-verified adapter files.")
             raise SystemExit(0)
-        version, refs = inspect(exe)
+        version, refs, loader_files = inspect(exe)
         print("Unity Mono", version, "candidate layout only. Gameplay unverified.")
         if args.install_authorized_offline:
-            install(exe.parent, version, refs, args.compiler)
+            install(exe.parent, version, refs, args.compiler, loader_files)
             print("Installed. Activation requires a fresh HB_GENERIC_EVENT_FEED at launch.")
     except (OSError, ValueError, subprocess.CalledProcessError) as error:
         parser.error(str(error))

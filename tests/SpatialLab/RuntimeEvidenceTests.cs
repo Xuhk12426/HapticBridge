@@ -35,6 +35,31 @@ internal static class RuntimeEvidenceTests
             using var stream=new MemoryStream(bad);
             var probe=RuntimeAdapterDiscovery.InspectBinary(stream);
             if(probe.Dependencies.Length!=0||probe.RuntimeDetected||probe.ApiAbiVerified||probe.AutomaticExistingGameVerified)throw new Exception("Malformed ELF granted runtime support");
+            string fp=new string('A',64);
+            var profile=SpatialProfile.Universal.WithAuthorizedEventDefaults() with {GameId=game.Id,Build=game.Build,Route=ProfileRoute.Engine,RuntimeAdapterFingerprint=fp};
+            RouteProfiles.Store(folder,ProfileRoute.Engine).Save(game.Id,profile);
+            if(RouteProfiles.Load(folder,game,ProfileRoute.Engine,runtimeFingerprint:fp)==null||
+                RouteProfiles.Load(folder,game,ProfileRoute.Engine,runtimeFingerprint:new string('B',64))!=null||
+                RouteProfiles.Load(folder,game,ProfileRoute.Engine)!=null||
+                RouteProfiles.Load(folder,game,ProfileRoute.MixedStereo,runtimeFingerprint:fp)!=null)
+                throw new Exception("Runtime profile crossed acquisition or package boundary");
+            var identity=new RuntimeSourceIdentity(EventAdapter.Generic,game.Build,"Unity AudioSource","Windows x64",fp,"Unity Mono 2019.4.40f1");
+            if(!identity.Matches(game)||(identity with {EngineVersion="Unity Mono 6000.3.6f1"}).Matches(game)||
+                identity.Matches(game with {Build="different"}))throw new Exception("Runtime identity accepted incompatible build/version");
+            var classified=new EventClassification("unity.clip.hit","AuthorizedFeed.Generic",Sound.Impact,true,fp,"Measured physical source");
+            var playable=profile with {Classifications=[classified]};
+            if(identity.HasPlayableProfile(game,profile)||!identity.HasPlayableProfile(game,playable)||
+                identity.HasPlayableProfile(game,playable with {RuntimeAdapterFingerprint=new string('B',64)})||
+                identity.HasPlayableProfile(game,playable with {Classifications=[classified with {Category=Sound.Music}]})||
+                identity.HasPlayableProfile(game,playable with {Classifications=[classified with {Provenance="AuthorizedFeed.OpenAL"}]})||
+                identity.HasPlayableProfile(game,playable with {Graph=playable.Graph! with {Routes=[..playable.Graph.Routes,
+                    new Route(SourceBand.Event,Sound.Any,0,EventId:classified.Id,Suppress:true,EventProvenance:classified.Provenance)]}}))
+                throw new Exception("Partial playback may not own output without an exact renderable saved classification");
+            var mutedSpecific=playable with {Voices=[..playable.Voices,new Voice(Texture.Impact,0,1,125)],
+                Graph=playable.Graph! with {Routes=[..playable.Graph.Routes,new Route(SourceBand.Event,Sound.Impact,
+                    playable.Voices.Length,EventId:classified.Id,EventProvenance:classified.Provenance)]}};
+            if(identity.HasPlayableProfile(game,mutedSpecific))throw new Exception("Muted specific route cannot qualify using a shadowed category route");
+
         }finally{Directory.Delete(folder,true);}
         var sessionOnly=new EventClassification("unity.session.0123456789abcdef0123456789abcdef.00000001",
             "AuthorizedFeed.Generic",Sound.Impact,true,new string('A',64),"Measured physical source");

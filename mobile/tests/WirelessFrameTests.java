@@ -85,6 +85,17 @@ public final class WirelessFrameTests {
         } catch (WirelessReceiver.ProfilingWaitException expected) {
             if (!WirelessReceiver.PROFILING_WAIT.equals(expected.getMessage())) throw expected;
         }
+        response.reset();
+        reason = WirelessReceiver.ADAPTER_WAIT.getBytes(java.nio.charset.StandardCharsets.UTF_8);
+        wire.writeInt(0x48424345);
+        wire.writeShort(reason.length);
+        wire.write(reason);
+        try {
+            WirelessReceiver.readVersion(new DataInputStream(new ByteArrayInputStream(response.toByteArray())), true, true);
+            throw new AssertionError("Adapter maintenance allowed controller acquisition.");
+        } catch (WirelessReceiver.MaintenanceWaitException expected) {
+            if (!WirelessReceiver.ADAPTER_WAIT.equals(expected.getMessage())) throw expected;
+        }
     }
 
     private static void rejected(long[] sequence, long[] sent, long[] received, String reason) throws Exception {

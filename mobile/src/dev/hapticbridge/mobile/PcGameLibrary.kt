@@ -40,6 +40,7 @@ internal fun PcGameLibraryContent(
     var epoch by remember { mutableStateOf(RemoteGameHaptics.epoch()) }
     var connected by remember { mutableStateOf(RemoteGameHaptics.connected()) }
     var profiling by remember { mutableStateOf(RemoteGameHaptics.profiling()) }
+    var maintenance by remember { mutableStateOf(RemoteGameHaptics.maintenance()) }
     var ready by remember { mutableStateOf(RemoteGameHaptics.ready()) }
     var catalog by remember { mutableStateOf(RemoteGameHaptics.catalog()) }
     var received by remember { mutableStateOf(RemoteGameHaptics.catalogReceived()) }
@@ -61,6 +62,7 @@ internal fun PcGameLibraryContent(
             val nextEpoch = RemoteGameHaptics.epoch()
             ready = RemoteGameHaptics.ready()
             profiling = RemoteGameHaptics.profiling()
+            maintenance = RemoteGameHaptics.maintenance()
             if (!now || nextEpoch != epoch) {
                 selectedId = null; recentId = null; query = ""; maxVisible = 12
                 strengths.clear(); modes.clear(); result = ""; revealGallery=false
@@ -90,14 +92,14 @@ internal fun PcGameLibraryContent(
     }
     val selected = catalog.firstOrNull { it.id == (fixedGameId ?: selectedId) }
     BackHandler(enabled = selected != null && fixedGameId == null) { returnToGallery() }
-    if (profiling) {
+    if (profiling || maintenance) {
         Heading("PC games")
         Surface(shape=RoundedCornerShape(16.dp),color=MaterialTheme.colorScheme.surfaceContainer) {
             Column(Modifier.fillMaxWidth().padding(18.dp),verticalArrangement=Arrangement.spacedBy(10.dp)) {
-                Text(L("Adaptive profiling in progress"),style=MaterialTheme.typography.titleMedium,
+                Text(L(if (profiling) "Adaptive profiling in progress" else "Game adapter setup in progress"),style=MaterialTheme.typography.titleMedium,
                     modifier=Modifier.semantics { liveRegion=LiveRegionMode.Polite })
                 LinearProgressIndicator(Modifier.fillMaxWidth())
-                Hint(WirelessReceiver.PROFILING_WAIT)
+                Hint(if (profiling) WirelessReceiver.PROFILING_WAIT else RemoteGameHaptics.ADAPTER_WAIT)
             }
         }
         return

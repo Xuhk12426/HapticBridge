@@ -5,21 +5,54 @@ using System.Text;
 namespace HapticBridge.Core.Spatial;
 
 public sealed record RuntimeImport(string Middleware, string Library, string Evidence);
+public sealed record UnityRuntimeLayout(string Version,string Backend,bool LoaderFilesPresent,bool CandidateVersion,string Evidence);
 /// <summary>Read-only concrete dependency evidence. No game code executed and
 /// no runtime or ABI claim from an import name. Later qualification evidence
 /// must be attached independently, not inferred from these fields.</summary>
 public sealed record RuntimeDiscovery(string Architecture, RuntimeImport[] Dependencies,
     bool RuntimeDetected=false, bool ApiAbiVerified=false, bool SourceMetadataAccessible=false,
     bool IndividualLiveSourcesAccessible=false, bool GameplayVerified=false,
-    bool AutomaticExistingGameVerified=false, bool PhysicalHardwareVerified=false);
+    bool AutomaticExistingGameVerified=false, bool PhysicalHardwareVerified=false,UnityRuntimeLayout? UnityLayout=null);
 
 public static class RuntimeAdapterDiscovery
 {
     public static RuntimeDiscovery Inspect(Game game)
     {
         if(game.Folder==null||game.ExecutablePath==null)return new("Unknown",[]);
-        try {using var f=Files.OpenScopedRead(game.Folder,game.ExecutablePath,FileShare.ReadWrite|FileShare.Delete);return InspectBinary(f);}
+        try {using var f=Files.OpenScopedRead(game.Folder,game.ExecutablePath,FileShare.ReadWrite|FileShare.Delete);
+            var binary=InspectBinary(f);return binary with {UnityLayout=InspectUnityLayout(game,binary.Architecture)};}
         catch(Exception e) when(e is IOException or InvalidDataException or UnauthorizedAccessException or BadImageFormatException){return new("Unknown",[]);}
+    }
+    public static UnityRuntimeLayout? InspectUnityLayout(Game game,string architecture)
+    {
+        if(game.Folder==null||game.ExecutablePath==null||architecture is not("ELF x64" or "Windows x64" or "Windows x86"))return null;
+        string root=game.Folder,stem=Path.GetFileNameWithoutExtension(game.ExecutablePath),data=Path.Combine(root,stem+"_Data");
+        try{
+            using var f=Files.OpenScopedRead(root,Path.Combine(data,"globalgamemanagers"));
+            var h=Read(f,0,80);if(h==null)return null;
+            int version=BinaryPrimitives.ReadInt32BigEndian(h.AsSpan(8,4));
+            int offset=version switch{21=>20,22=>48,_=>-1};
+            if(offset<0)return null;
+            int end=Array.IndexOf(h,(byte)0,offset);if(end<=offset||end-offset>30)return null;
+            var name=Encoding.ASCII.GetString(h,offset,end-offset);
+            if(!System.Text.RegularExpressions.Regex.IsMatch(name,@"\A[0-9]{1,4}\.[0-9]{1,2}\.[0-9]{1,3}[abfp][0-9]{1,4}\z"))return null;
+            bool Exists(params string[] parts)
+            {
+                string path=Path.Combine(parts);
+                try{using var check=Files.OpenScopedRead(root,path);return check.Length>0;}
+                catch(Exception e)when(e is IOException or UnauthorizedAccessException or InvalidDataException){return false;}
+            }
+            bool il2cpp=Exists(root,"GameAssembly.dll")||Exists(root,"GameAssembly.so")||Exists(data,"Native","GameAssembly.so")||
+                Directory.Exists(Path.Combine(data,"il2cpp_data"));
+            string platform=architecture=="Windows x86"?"x86":"x86_64",lib=architecture.StartsWith("Windows",StringComparison.Ordinal)?"mono-2.0-bdwgc.dll":"libmonobdwgc-2.0.so";
+            bool mono=Exists(data,"MonoBleedingEdge",platform,lib)&&Exists(data,"Managed","UnityEngine.AudioModule.dll");
+            string backend=il2cpp?(mono?"Mixed/unsupported":"IL2CPP"):mono?"Mono":"Unknown";
+            bool loader=Exists(root,"BepInEx","core","BepInEx.dll")&&Exists(root,"BepInEx","core","0Harmony.dll");
+            bool candidate=backend=="Mono"&&(architecture is "Windows x64" or "ELF x64")&&(name is "2019.4.40f1" or "2022.3.5f1");
+            // CandidateVersion means only exact source-target layout. It is
+            // explicitly not a successfully loaded/qualified game adapter.
+            return new(name,backend,loader,candidate,"Serialized Unity globalgamemanagers + scoped runtime layout; not live verification");
+        }catch(Exception e)when(e is IOException or UnauthorizedAccessException or InvalidDataException or ArgumentException){return null;}
     }
     public static RuntimeDiscovery InspectBinary(Stream f)
     {
@@ -48,7 +81,7 @@ public static class RuntimeAdapterDiscovery
         if(n.Contains("fmodex",StringComparison.Ordinal))return "FMOD Ex";
         if(n.StartsWith("fmodstudio",StringComparison.Ordinal)||n.StartsWith("libfmodstudio",StringComparison.Ordinal))return "FMOD Studio";
         if(n.StartsWith("fmod",StringComparison.Ordinal)||n.StartsWith("libfmod",StringComparison.Ordinal))return "FMOD Core (generation unverified)";
-        if(n.Contains("aksoundengine",StringComparison.Ordinal)||n.Contains("wwise",StringComparison.Ordinal))return "Wwise";
+        if(n.Contains("aksoundengine",StringComparison.Ordinal)||n.Contains("akunitysoundengine",StringComparison.Ordinal)||n.Contains("wwise",StringComparison.Ordinal))return "Wwise";
         if(n.StartsWith("xaudio2",StringComparison.Ordinal))return "XAudio2";
         if(n is "unityplayer.dll" or "unityplayer.so")return "Unity";
         return null;
@@ -112,9 +145,85 @@ public static class RuntimeAdapterDiscovery
 public sealed record RuntimeSourceIdentity(EventAdapter Adapter,string GameBuild,string RuntimeVersion,
     string Architecture,string AdapterFingerprint,string? EngineVersion=null)
 {
-    public bool Matches(Game game)=>GameBuild==game.Build&&Adapter==EventAdapter.OpenAL&&
-        RuntimeVersion=="OpenAL Soft 1.25.2"&&Architecture=="ELF x64"&&
-        AdapterFingerprint.Length==64&&AdapterFingerprint.All(char.IsAsciiHexDigitUpper);
+    public bool Matches(Game game)=>GameBuild==game.Build&&AdapterFingerprint is {Length:64}&&AdapterFingerprint.All(char.IsAsciiHexDigitUpper)&&
+        (Adapter==EventAdapter.OpenAL&&RuntimeVersion=="OpenAL Soft 1.25.2"&&Architecture=="ELF x64"||
+         Adapter==EventAdapter.Generic&&RuntimeVersion=="Unity AudioSource"&&(Architecture is "ELF x64" or "Windows x64")&&
+         (EngineVersion is "Unity Mono 2019.4.40f1" or "Unity Mono 2022.3.5f1"));
+    // An observation-only setup must not silence the universal fallback
+    // before the saved exact profile has a genuinely renderable source.
+    public bool HasPlayableProfile(Game game,SpatialProfile? profile)
+    {
+        if(!Matches(game)||profile is not {Route:ProfileRoute.Engine,Graph:{},Classifications:{}}||
+            profile.GameId!=game.Id||profile.Build!=game.Build||profile.RuntimeAdapterFingerprint!=AdapterFingerprint)return false;
+        try{profile.Validate();}catch(InvalidDataException){return false;}
+        profile=profile.WithAuthorizedEventDefaults();
+        string provenance=AuthorizedEventFeed.Provenance(Adapter);
+        foreach(var c in profile.Classifications!)
+        {
+            if(!c.Certain||c.Provenance!=provenance||c.Category is Sound.Unknown or Sound.Music or Sound.Dialogue or Sound.Ui)continue;
+            var routes=profile.Graph!.Routes;
+            if(routes.Any(r=>r.Source==SourceBand.Event&&r.Suppress&&r.EventId==c.Id&&
+                (r.EventProvenance==null||r.EventProvenance==provenance)&&(r.Match==Sound.Any||r.Match==c.Category)))continue;
+            bool Match(Route r)=>r.Source==SourceBand.Event&&!r.Suppress&&
+                (r.EventId==null||r.EventId==c.Id)&&(r.EventProvenance==null||r.EventProvenance==provenance)&&
+                (r.Match==c.Category||r.Match==Sound.Any&&c.Category!=Sound.Ambient);
+            // Same precedence as Router: an explicit ID route overrides
+            // category defaults, even when the explicit route is muted.
+            bool specific=routes.Any(r=>Match(r)&&r.EventId!=null);
+            if(routes.Any(r=>Match(r)&&(!specific||r.EventId!=null)&&
+                profile.Voices[r.Voice].Gain>0&&r.Threshold<1))return true;
+        }
+        return false;
+    }
+
+    // Development-only source installer remains available as a scoped
+    // observation candidate, but cannot grant packaged runtime ownership.
+    private static bool LegacyReceiptMatches(Game game)
+    {
+        if(game.Folder==null)return false;
+        try{
+            using var f=Files.OpenScopedRead(game.Folder,Path.Combine(game.Folder,"hapticbridge.runtime-mono.install.json"));
+            if(f.Length is <1 or >4096)return false;
+            var receipt=System.Text.Json.JsonSerializer.Deserialize<Dictionary<string,string>>(f);
+            if(receipt==null||receipt.Count!=2)return false;
+            foreach(string relative in new[]{UnityObserverPackage.PluginRelative,AuthorizedGameDescriptor.FileName}){
+                if(!receipt.TryGetValue(relative,out var value)||value==null||value.Length!=64)return false;
+                using var entry=Files.OpenScopedRead(game.Folder,Path.Combine(game.Folder,relative));
+                if(entry.Length is <1 or >16_000_000||
+                    !Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(entry)).Equals(value,StringComparison.OrdinalIgnoreCase))return false;
+            }
+            return true;
+        }catch(Exception e)when(e is IOException or UnauthorizedAccessException or InvalidDataException or System.Text.Json.JsonException or ArgumentException){return false;}
+    }
+
+    // This binds a selected, explicitly installed, exact runtime package to
+    // its game build. It is not proof that the game actually loaded or
+    // exported anything; unknown/partial feeds still cannot seize ownership.
+    public static RuntimeSourceIdentity? TryDeclaredUnity(Game game,AuthorizedGameDescriptor? descriptor)
+    {
+        if(descriptor is not {IntegrationKind:"ReusableRuntime",Adapter:EventAdapter.Generic,CompleteEffects:false,Effects.Length:0,
+            MiddlewareVersion:"Unity AudioSource",AdapterAssets:{}}||game.Folder==null)return null;
+        try{
+            var probe=RuntimeAdapterDiscovery.Inspect(game);
+            if(!probe.Dependencies.Any(d=>d.Middleware=="Unity")||probe.UnityLayout is not {Backend:"Mono",CandidateVersion:true,LoaderFilesPresent:true} layout||
+                descriptor.EngineVersion!="Unity Mono "+layout.Version)return null;
+            var packageReceipt=new FileInfo(Path.Combine(game.Folder,UnityObserverPackage.ReceiptName));
+            bool packaged=packageReceipt.Exists||packageReceipt.LinkTarget!=null;
+            if(packaged?!UnityObserverPackageCatalog.ApprovedInstalled(game):!LegacyReceiptMatches(game))return null;
+            string[] loader=probe.Architecture=="Windows x64"?["winhttp.dll","doorstop_config.ini"]:["libdoorstop.so","run_bepinex.sh"];
+            string[] required=["BepInEx/plugins/HapticBridge.Mono.dll","BepInEx/core/BepInEx.dll","BepInEx/core/0Harmony.dll",..loader];
+            if(!required.Order(StringComparer.Ordinal).SequenceEqual(descriptor.AdapterAssets.Order(StringComparer.Ordinal)))return null;
+            using var hash=System.Security.Cryptography.IncrementalHash.CreateHash(System.Security.Cryptography.HashAlgorithmName.SHA256);
+            string[] fingerprintAssets=packaged?[..required,"BepInEx/core/BepInEx.Preloader.dll"]:required;
+            foreach(string relative in fingerprintAssets.Order(StringComparer.Ordinal)){
+                using var stream=Files.OpenScopedRead(game.Folder,Path.Combine(game.Folder,relative));
+                if(stream.Length is <1 or >16_000_000)return null;
+                hash.AppendData(Encoding.UTF8.GetBytes(relative));
+                hash.AppendData(System.Security.Cryptography.SHA256.HashData(stream));
+            }
+            return new(EventAdapter.Generic,game.Build,"Unity AudioSource",probe.Architecture,Convert.ToHexString(hash.GetHashAndReset()),descriptor.EngineVersion);
+        }catch(Exception e) when(e is IOException or UnauthorizedAccessException or InvalidDataException or ArgumentException){return null;}
+    }
     // Current Linux qualification route only, not a Windows package installer.
     // The caller has actually launched the exact pinned runtime; fingerprint
     // the package under the registered game's private root to invalidate it

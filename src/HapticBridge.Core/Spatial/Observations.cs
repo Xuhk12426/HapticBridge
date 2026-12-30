@@ -123,9 +123,33 @@ public sealed class Observations : IAsyncDisposable
     private static bool ValidKey(string? key) => key != null && System.Text.RegularExpressions.Regex.IsMatch(key, @"\A[0-9A-F-]{1,48}\z");
     private static int LevelBucket(double level)=>level<.008?0:level<.03?1:level<.1?2:level<.3?3:4;
     private static int PanBin(double? pan)=>pan.HasValue?(int)((pan.Value+1)*4):9;
-    private static string Key(ReadOnlySpan<Feature> bands, Emitter? observed,bool legacy=false)
+    // Engine snapshots must describe only the measured isolated source.
+    // Use the production fine-to-coarse groups (Router.Offsets) and convert
+    // relative spectral power to an amplitude proxy at the observed level.
+    // There is no temporal or interchannel evidence in one event spectrum:
+    // flux/correlation remain neutral; absent spectrum leaves all features neutral.
+    private static Feature[] EngineBands(Emitter observed)
+    {
+        var features=new Feature[4];
+        Array.Fill(features,new Feature(0,0,0,0,0,Sound.Unknown));
+        if(observed.Spectrum is not { } spectrum||!EventSpectrum.Valid(spectrum))return features;
+        ReadOnlySpan<int> offsets=[0,3,6,9,14];
+        for(int band=0;band<features.Length;band++)
+        {
+            double power=0;
+            for(int k=offsets[band];k<offsets[band+1];k++)power+=spectrum[k];
+            if(power<=0)continue;
+            features[band]=new Feature(
+                Math.Clamp(observed.Level*Math.Sqrt(power),0,1),
+                observed.Pan??0,observed.Pan.HasValue?observed.Confidence:0,0,0,observed.Category);
+        }
+        return features;
+    }
+    private static string Key(ReadOnlySpan<Feature> bands, Emitter? observed,bool legacy=false,bool sourceEnergy=false)
     {
         int best = Signature.Strongest(bands);
+        if(sourceEnergy&&observed!=null)
+            for(int j=0;j<bands.Length;j++)if(bands[j].Energy>bands[best].Energy)best=j;
         var key = Signature.Code(best, bands[best]).ToString(System.Globalization.CultureInfo.InvariantCulture);
         if (observed is { } effect)
             key += "-" + (int)effect.Category + "-" + PanBin(effect.Pan) + "-" +
@@ -144,7 +168,11 @@ public sealed class Observations : IAsyncDisposable
             Level:>0 and <=1, Confidence:>=0 and <=1, Position:null,Listener:null,Units:null,
             ListenerYawRadians:null,ListenerPitchRadians:null } e && SupportedEvent(e) && (e.Discovery==null||e.Discovery.Check()) && (e.Pan is >=-1 and <=1||e.Pan==null&&e.Confidence<=.25)
             && (e.Spectrum==null || EventSpectrum.Valid(e.Spectrum)))) &&
-        (sample.Key == Key(sample.Bands, sample.Event)||sample.Key==Key(sample.Bands,sample.Event,legacy:true));
+        // Old retained engine snapshots used a mixed-input flux key. Accept
+        // their original on-disk identity for exact receipts/deletion; only
+        // the read projection below sanitizes the actual model evidence.
+        (sample.Key == Key(sample.Bands,sample.Event,sourceEnergy:true)||
+            sample.Key==Key(sample.Bands,sample.Event)||sample.Key==Key(sample.Bands,sample.Event,legacy:true));
 
     // One raw mixed snapshot per second at most. Separate bounded, derived
     // event evidence can retain distinct simultaneous cues or later spectra
@@ -192,7 +220,7 @@ public sealed class Observations : IAsyncDisposable
                     // No new raw PCM for these source-specific metadata records.
                     // The independent event renderer replays the actually measured
                     // level/direction/spectrum, not a mixed capture attributed to one cue.
-                    if(pending.Writer.TryWrite(new("",bands.ToArray(),EmptyEnginePcm,observed)))
+                    if(pending.Writer.TryWrite(new("",EngineBands(observed),EmptyEnginePcm,observed)))
                     {eventSeen[slot]=(e.Id,e.Provenance,band,panBin,levelBin,now);eventCount++;capturedEvent=true;}
                     else Interlocked.Increment(ref dropped);
                 }
@@ -457,7 +485,7 @@ public sealed class Observations : IAsyncDisposable
             {
                 // Deduplication keys use cryptographic identity hashing and
                 // random capture IDs. Keep both off the real-time callback.
-                var item=captured with {Key=Key(captured.Bands,captured.Event),CaptureId=Guid.NewGuid()};
+                var item=captured with {Key=Key(captured.Bands,captured.Event,sourceEnergy:true),CaptureId=Guid.NewGuid()};
                 string file = Path.Combine(root, prefix + item.Key + ".hbobs");
                 using (Enter(root))
                 {
@@ -519,7 +547,9 @@ public sealed class Observations : IAsyncDisposable
                     if(ReadSample(entry,out var bytes) is { } sample&&Path.GetFileName(file)==prefix+sample.Key+".hbobs")
                         if(route==ObservationRoute.All||route==ObservationRoute.Engine&&sample.Event!=null||
                             route==ObservationRoute.MixedStereo&&sample.Event==null)
-                            loaded.Add((file,sample,Convert.ToHexString(SHA256.HashData(bytes))));
+                            loaded.Add((file,sample.Event is { } measured
+                                ?sample with {Bands=EngineBands(measured),Pcm=new short[480]} : sample,
+                                Convert.ToHexString(SHA256.HashData(bytes))));
                 }
                 catch(Exception error)when(error is JsonException or IOException or UnauthorizedAccessException){}
             }

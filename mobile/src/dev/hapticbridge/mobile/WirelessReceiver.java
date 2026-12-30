@@ -33,8 +33,13 @@ public final class WirelessReceiver implements AutoCloseable {
         }
     }
     static final String PROFILING_WAIT = "Adaptive profiling is running on the PC. Please wait for it to finish.";
+    static final String ADAPTER_WAIT = "Game adapter maintenance is in progress on the PC. Please wait for it to finish.";
+    static boolean hostGameControlBusy(String status) { return PROFILING_WAIT.equals(status) || ADAPTER_WAIT.equals(status); }
     static final class ProfilingWaitException extends IOException {
         ProfilingWaitException() { super(PROFILING_WAIT); }
+    }
+    static final class MaintenanceWaitException extends IOException {
+        MaintenanceWaitException() { super(ADAPTER_WAIT); }
     }
     static final class PairingException extends IOException {
         PairingException(String message) { super(message); }
@@ -489,6 +494,7 @@ public final class WirelessReceiver implements AutoCloseable {
             input.readFully(text);
             String reason = new String(text, java.nio.charset.StandardCharsets.UTF_8);
             if (PROFILING_WAIT.equals(reason)) throw new ProfilingWaitException();
+            if (ADAPTER_WAIT.equals(reason)) throw new MaintenanceWaitException();
             throw new PairingException(reason);
         }
         if (version == 0x48423036 && (!controller || !diagnostics || !associationProtocol))

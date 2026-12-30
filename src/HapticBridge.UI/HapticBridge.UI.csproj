@@ -26,6 +26,9 @@
     <AvaloniaResource Include="Assets\RazerDualSenseInstaller.png" />
     <AvaloniaResource Include="Assets\DualSense.svg" />
     <EmbeddedResource Include="../../mobile/assets/ui-zh-Hans.json" LogicalName="HapticBridge.UI.zh-Hans.json" />
+    <!-- Private candidate packages may be staged by the unsigned local build,
+         but public source checkouts do not contain binaries or vendor SDKs. -->
+    <None Update="RuntimeAdapters\*.zip" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <None Update="Assets\DualSense-MIT.txt" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <None Update="Assets\PhysicalControllerArtwork-NOTICE.txt" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <PackageReference Include="Avalonia" Version="12.2.2" />

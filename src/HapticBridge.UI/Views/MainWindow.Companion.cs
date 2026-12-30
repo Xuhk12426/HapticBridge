@@ -35,15 +35,16 @@ public partial class MainWindow
         CompanionGameControl.IsEnabledForDevice = device => device != "legacy" && grants.Any(g => g.Device == device);
         CompanionGameControl.GetCatalogForDevice = device =>
         {
-            bool profiling = playGate.Profiling;
-            return grants.Where(g => g.Device == device).Select(g => profiling
-                ? g.Entry with { LaunchEnabled = false, Status = ProfilingInProgressException.WaitMessage }
+            string? wait=playGate.Profiling?ProfilingInProgressException.WaitMessage:
+                playGate.Maintenance?MaintenanceInProgressException.WaitMessage:null;
+            return grants.Where(g => g.Device == device).Select(g => wait!=null
+                ? g.Entry with { LaunchEnabled = false, Status = wait }
                 : g.Entry).ToArray();
         };
         CompanionGameControl.Apply = command =>
         {
             var grant = grants.FirstOrDefault(g => g.Device == command.DeviceId && g.Game.Id == command.GameId);
-            if (grant == null || playGate.Profiling || command.Launch && !grant.Entry.LaunchEnabled) return false;
+            if (grant == null || playGate.Profiling || playGate.Maintenance || command.Launch && !grant.Entry.LaunchEnabled) return false;
             Dispatcher.UIThread.Post(async () =>
             {
                 try
@@ -52,11 +53,11 @@ public partial class MainWindow
                     // a status refresh must not invalidate unrelated queued updates.
                     var current=grants.FirstOrDefault(g=>g.Device==command.DeviceId && g.Game.Id==command.GameId &&
                         g.Game.Build==grant.Game.Build && (!command.Launch || g.Entry.LaunchEnabled));
-                    if (current==null || playGate.Profiling || !library.Contains(current.Game) || gamesStop.IsCancellationRequested) return;
+                    if (current==null || playGate.Profiling || playGate.Maintenance || !library.Contains(current.Game) || gamesStop.IsCancellationRequested) return;
                     var game = current.Game;
                     if (command.Launch)
                     {
-                        if (playGate.Profiling || Environment.TickCount64 < nextLaunch) return;
+                        if (playGate.Profiling || playGate.Maintenance || Environment.TickCount64 < nextLaunch) return;
                         nextLaunch = Environment.TickCount64 + 30000;
                         await Launch(game);
                     }

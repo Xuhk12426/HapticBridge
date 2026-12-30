@@ -79,6 +79,7 @@ internal static class ProfilerTests
             await SimultaneousHistoryBurst(Path.Combine(root,"burst"));
             RouteProfileIsolation(Path.Combine(root,"routes"));
             await ObservationConsentIsolation(Path.Combine(root,"observation-consent"));
+            await EngineObservationIsolationTests.Run(Path.Combine(root,"observation-privacy"));
             QuietAuthorizedDefaults();
             NuisanceVoiceCapacity();
             GameProfileHoldout.ConcurrentReplayControl();
@@ -88,6 +89,7 @@ internal static class ProfilerTests
             PersistentSourceIdentity();
             await DiscoveredEventSafety(Path.Combine(root,"discovery"));
             await DiscoveryAbstentionContinues(Path.Combine(root,"continuation"));
+            await DiscoveryScheduling(Path.Combine(root,"priority"));
             await PriorBuildSourceHint(Path.Combine(root,"prior-build-hint"));
             await DiscoveryBatchContract(Path.Combine(root,"batch"));
             await DiscoveryNameConflict(Path.Combine(root,"name-conflict"));
@@ -123,6 +125,7 @@ internal static class ProfilerTests
             await SimultaneousHistoryBurst(Path.Combine(root,"history-burst"));
             RouteProfileIsolation(Path.Combine(root,"route-profiles"));
             await ObservationConsentIsolation(Path.Combine(root,"observation-consent"));
+            await EngineObservationIsolationTests.Run(Path.Combine(root,"observation-privacy"));
             QuietAuthorizedDefaults();
             NuisanceVoiceCapacity();
             GameProfileHoldout.ConcurrentReplayControl();
@@ -132,6 +135,7 @@ internal static class ProfilerTests
             PersistentSourceIdentity();
             await DiscoveredEventSafety(Path.Combine(root,"discoveries"));
             await DiscoveryAbstentionContinues(Path.Combine(root,"discovery-continue"));
+            await DiscoveryScheduling(Path.Combine(root,"discovery-priority"));
             await PriorBuildSourceHint(Path.Combine(root,"prior-build-hint"));
             await DiscoveryBatchContract(Path.Combine(root,"discovery-batch"));
             await DiscoveryNameConflict(Path.Combine(root,"discovery-name-conflict"));
@@ -229,6 +233,60 @@ internal static class ProfilerTests
         Console.WriteLine("PASS automatic discovery contract: unknown silent, validated exact mapping, metadata, nuisance and provider safety, universal fallback model-free");
     }
 
+    public static async Task RunDiscoveryScheduling()
+    {
+        string root=Directory.CreateTempSubdirectory("hb-discovery-scheduling-").FullName;
+        try{await DiscoveryScheduling(root);}finally{Directory.Delete(root,true);}
+    }
+    private static async Task DiscoveryScheduling(string root)
+    {
+        var game=MakeGame(Path.Combine(root,"game"));
+        var descriptor=new AuthorizedGameDescriptor(1,EventAdapter.OpenAL,false,[],"FixtureEngine 1.0","OpenAL 1.1");
+        Files.Save(Path.Combine(game.Folder!,AuthorizedGameDescriptor.FileName),descriptor);
+        game=Game.Manual(game.ExecutablePath!);
+        var capability=new Capabilities(true,false,"fixture",false,EventAdapter.OpenAL,descriptor);
+        var historyIds=Enumerable.Range(0,12).Select(i=>$"busy.{i:00}").ToArray();
+        var prior=historyIds.Select(id=>new EventClassification(id,"AuthorizedFeed.OpenAL",Sound.Unknown,false,new string('A',64),
+            "Previously reviewed but uncertain source.",id)).Append(new EventClassification("changed.context","AuthorizedFeed.OpenAL",Sound.Ui,true,
+            new string('B',64),"Prior certain source with context now changed.","old context")).ToArray();
+        var saved=SpatialProfile.Universal with {GameId=game.Id,Build=game.Build,Route=ProfileRoute.Engine,Classifications=prior};
+        var store=new ProfileStore(root);store.Save(game.Id,saved);
+        var power=new double[14];power[5]=1;
+        await using(var cache=new Observations(Path.Combine(root,"cache"),game))
+        {
+            long t=10;int instance=0;
+            void Capture(string id,string name)
+            {
+                var e=new Emitter(id,++instance,Phase.Start,t,Sound.Unknown,null,.25,.18,"AuthorizedFeed.OpenAL",Spectrum:power,
+                    Discovery:new(name,null,null,false,id));
+                cache.Offer(Bands(),Pcm(),t,[e],primaryOnly:true);
+                cache.Offer(Bands(),Pcm(),t+20,[e with {Phase=Phase.Update,Milliseconds=t+20}],primaryOnly:true);
+                cache.Offer(Bands(),Pcm(),t+50,[e with {Phase=Phase.Stop,Milliseconds=t+50,Level=0}],primaryOnly:true);
+                t+=100;
+            }
+            // The old scheduler orders by complete-history count, then
+            // identity. All 12 busy, newly captured abstentions outrank a
+            // single rarely observed source. No truth labels are supplied.
+            foreach(string id in historyIds){Capture(id,id);Capture(id,id);}
+            Capture("rare.new","rare source");Capture("changed.context","new context");
+        }
+        var worker=new FakeWorker(Plan());
+        try
+        {
+            await new Profiler(root,game,"",_=>{},()=>worker,capability,observationRoute:ObservationRoute.Engine).Run(default);
+            throw new Exception("Fixture worker should stop before any classification.");
+        }
+        catch(Exception e) when(e.Message=="Unexpected additional model turn"){}
+        Check(worker.Disposed&&worker.Schemas.Count==2&&worker.Evidence.Count==2,"bounded investigation reached actual production classification grammar");
+        var grammar=worker.Schemas.Last();
+        Check(grammar.Contains("new context [changed.context]")&&grammar.Contains("rare source [rare.new]"),
+            "new, rarely observed source and contrary certain-context review enter the first real classification window");
+        Check(grammar.IndexOf("new context [changed.context]",StringComparison.Ordinal)<grammar.IndexOf("rare source [rare.new]",StringComparison.Ordinal),
+            "urgent contrary evidence is considered without starving new measured source");
+        Check(store.Load(game.Id)?.Classifications?.Length==13&&ProfileStore.Fingerprint(store.Load(game.Id))==ProfileStore.Fingerprint(saved),
+            "interrupted classification fixture cannot activate an unvalidated profile");
+        Console.WriteLine("PASS production discovery grammar prioritizes rare new source and contrary context over recurrent abstentions");
+    }
     public static async Task RunAbstentionReview()
     {
         string root=Directory.CreateTempSubdirectory("hb-abstention-review-").FullName;
@@ -1441,6 +1499,7 @@ internal static class ProfilerTests
         Check(gate.Busy, "active game keeps profiling excluded");
         Console.WriteLine("PASS profiler lifecycle: cancellation and controlled launch barrier");
         await ExternalLaunchQuiescence();
+        await PlayGateMaintenanceTests.Run();
     }
 
     private sealed class BlockingWorker : IProfilerWorker

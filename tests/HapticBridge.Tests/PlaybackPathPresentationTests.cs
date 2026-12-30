@@ -39,6 +39,24 @@ public sealed class PlaybackPathPresentationTests
     }
 
     [TestMethod]
+    public void PartialRuntimeNeverAppearsAsCompleteAndNativeRemainsHighest()
+    {
+        var engine=SpatialPlaybackTelemetry.Path.Engine;
+        Assert.AreEqual("Partial game effects active · some effects may be missing",
+            PlaybackPathPresentation.Describe(true,false,false,engine,true,true,true,true,true,true));
+        Assert.AreEqual("Native haptics active",
+            PlaybackPathPresentation.Describe(true,true,false,engine,true,true,true,true,true,true));
+        Assert.AreEqual("Partial game effects connected · waiting for rendered output",
+            PlaybackPathPresentation.Describe(true,false,false,SpatialPlaybackTelemetry.Path.None,true,true,false,true,true,true));
+        Assert.AreEqual("Stereo V2 fallback active · waiting for game effects",
+            PlaybackPathPresentation.Describe(true,false,false,SpatialPlaybackTelemetry.Path.Stereo,true,false,true,true,true,true));
+        Assert.AreEqual("Stereo V2 active · engine feed observation-only",
+            PlaybackPathPresentation.Describe(true,false,false,SpatialPlaybackTelemetry.Path.Stereo,true,false,true,true,true,false,true));
+        Assert.AreEqual("Engine feed observation-only · waiting for stereo",
+            PlaybackPathPresentation.Describe(true,false,false,SpatialPlaybackTelemetry.Path.None,true,false,false,true,true,false,true));
+    }
+
+    [TestMethod]
     public void FallbackAndReadyStatesAreNotMisrepresented()
     {
         Assert.AreEqual("Stereo V2 fallback active · waiting for game effects",

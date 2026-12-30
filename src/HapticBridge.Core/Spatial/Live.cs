@@ -18,14 +18,18 @@ public abstract class LiveEventFeed : ILiveEventFeed
     private readonly Emitter[] batch = new Emitter[32];
     private int received, rejected, dropped, coalesced, reconnects;
     private int connected, generationReceived;
-    private long lastReceipt = long.MinValue, lastEffectsHeartbeat = long.MinValue;
+    private long lastReceipt = long.MinValue, lastEffectsHeartbeat = long.MinValue, feedGeneration;
+    internal long FeedGeneration=>Interlocked.Read(ref feedGeneration);
     public bool IsConnected => Volatile.Read(ref connected)!=0;
     public bool HasReceivedInGeneration => IsConnected && Volatile.Read(ref generationReceived)!=0;
     public long LastReceipt => Interlocked.Read(ref lastReceipt);
     public bool EffectsAlive(long now)
     {
+        if(!IsConnected)return false;
+        if(this is AuthorizedEventFeed {Policy:EngineFeedPolicy.PartialIsolated} partial)return partial.PartialAlive(now);
+        if(this is AuthorizedEventFeed {Policy:EngineFeedPolicy.ObserveOnly})return false;
         long stamp=Interlocked.Read(ref lastEffectsHeartbeat);
-        return IsConnected && stamp!=long.MinValue && stamp<=now && now-stamp<=750;
+        return stamp!=long.MinValue && stamp<=now && now-stamp<=750;
     }
     public int Reconnects => Volatile.Read(ref reconnects);
     private long audioDropped, audioDeferred, sequenceGaps, staleEvents;
@@ -72,7 +76,7 @@ public abstract class LiveEventFeed : ILiveEventFeed
         item.Category==Sound.Unknown&&item.Discovery!=null; // preserve measured unknown attacks until offline classification
     private static bool SameInstance(Emitter a, Emitter b) => a.Instance==b.Instance && a.Provenance==b.Provenance && a.Generation==b.Generation;
 
-    protected void Enqueue(Emitter item)
+    protected bool Enqueue(Emitter item)
     {
         lock(gate)
         {
@@ -92,21 +96,21 @@ public abstract class LiveEventFeed : ILiveEventFeed
                         Emitter evidence=IsTransient(item)&&item.Milliseconds-previous.Milliseconds<=100&&previous.Level>item.Level?previous:item;
                         queue[i]=evidence with {Phase=item.Phase==Phase.Start || previous.Phase==Phase.Start ? Phase.Start : Phase.Update};
                         Interlocked.Increment(ref coalesced);
-                        return;
+                        return true;
                     }
                     break;
                 }
             if(queue.Count==Capacity)
             {
-                if(item.Phase==Phase.Update){Interlocked.Increment(ref dropped);return;}
+                if(item.Phase==Phase.Update){Interlocked.Increment(ref dropped);return false;}
                 int index=queue.FindIndex(e=>e.Phase==Phase.Update&&e.Category is Sound.Unknown or Sound.Dialogue or Sound.Music or Sound.Ui);
                 if(index<0)index=queue.FindIndex(e=>e.Phase==Phase.Update);
                 if(index<0 && item.Phase==Phase.Stop)index=queue.FindIndex(e=>e.Phase==Phase.Start);
-                if(index<0){Interlocked.Increment(ref dropped);return;}
+                if(index<0){Interlocked.Increment(ref dropped);return false;}
                 queue.RemoveAt(index);
                 Interlocked.Increment(ref dropped);
             }
-            queue.Add(item);
+            queue.Add(item);return true;
         }
     }
 
@@ -184,7 +188,7 @@ public abstract class LiveEventFeed : ILiveEventFeed
         void Reset()
         {
             position=0;boundaryLength=0;ResetDecoder();DiscardPending();
-            generation++;Interlocked.Increment(ref reconnects);line.Clear();overflow=false;
+            generation++;Interlocked.Increment(ref feedGeneration);Interlocked.Increment(ref reconnects);line.Clear();overflow=false;
             Volatile.Write(ref generationReceived,0);Interlocked.Exchange(ref lastReceipt,long.MinValue);Interlocked.Exchange(ref lastEffectsHeartbeat,long.MinValue);
         }
         void SkipHistory(FileStream current)
@@ -236,7 +240,7 @@ public abstract class LiveEventFeed : ILiveEventFeed
                     }
                     finally{candidate?.Dispose();}
                 }
-                if(file==null){Volatile.Write(ref connected,0);await Task.Delay(50,stop).ConfigureAwait(false);continue;}
+                if(file==null){if(Interlocked.Exchange(ref connected,0)!=0)Reset();await Task.Delay(50,stop).ConfigureAwait(false);continue;}
                 if(epoch.HasValue||position<epochBytes.Length)
                 {
                     long? currentEpoch=ReadEpoch(file,epochBytes);
@@ -254,7 +258,7 @@ public abstract class LiveEventFeed : ILiveEventFeed
                     if(n!=boundaryLength||!probe.AsSpan(0,n).SequenceEqual(boundary.AsSpan(0,boundaryLength)))Reset();
                 }
                 if(file.Length-position>65536)
-                {DiscardPending();line.Clear();SkipHistory(file);}
+                {Reset();SkipHistory(file);}
                 file.Position=position;
                 int count=file.Read(bytes,0,bytes.Length);
                 // A producer can rotate after our first identity/header
@@ -290,10 +294,23 @@ public abstract class LiveEventFeed : ILiveEventFeed
                     string record=overflow?string.Empty:line.ToString().TrimEnd('\r');
                     line.Clear();overflow=false;
                     if(IsEpochRecord(record))continue;
-                    if(this is AuthorizedEventFeed && record=="{\"HapticBridgeEffectsAlive\":1}")
-                    {Interlocked.Exchange(ref lastEffectsHeartbeat,Environment.TickCount64);continue;}
-                    if(Decode(record,sequence+1,Environment.TickCount64,out var emitter))
-                    {sequence++;Interlocked.Increment(ref received);Volatile.Write(ref generationReceived,1);Interlocked.Exchange(ref lastReceipt,emitter.Milliseconds);Enqueue(emitter with {Generation=generation});}
+                    long receivedAt=Environment.TickCount64;
+                    if(this is AuthorizedEventFeed authorized)
+                    {
+                        if(record=="{\"HapticBridgeEffectsAlive\":1}")
+                        {
+                            if(authorized.Policy==EngineFeedPolicy.CompleteExporter)Interlocked.Exchange(ref lastEffectsHeartbeat,receivedAt);
+                            else Interlocked.Increment(ref rejected);
+                            continue;
+                        }
+                        if(authorized.TryRuntimeHealth(record,fresh,receivedAt,DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()))continue;
+                    }
+                    if(Decode(record,sequence+1,receivedAt,out var emitter))
+                    {
+                        sequence++;Interlocked.Increment(ref received);Volatile.Write(ref generationReceived,1);Interlocked.Exchange(ref lastReceipt,emitter.Milliseconds);
+                        if(Enqueue(emitter with {Generation=generation}))
+                            (this as AuthorizedEventFeed)?.NoteMeasurement(emitter,fresh);
+                    }
                     else Interlocked.Increment(ref rejected);
                 }
                 await Task.Delay(10,stop).ConfigureAwait(false);
@@ -348,7 +365,7 @@ public sealed class EventClock(ILiveEventFeed? feed, EventClock.OwnedBlock rende
     private readonly short[][] pending = Enumerable.Range(0, AudioCapacity).Select(_ => new short[480]).ToArray();
     private readonly long[] stamps = new long[AudioCapacity];
     private int writeIndex, readIndex;
-    private long lastRender = long.MinValue;
+    private long lastRender = long.MinValue, lastGeneration;
     public int DroppedAudioBlocks => Volatile.Read(ref droppedAudio);
     public int DeferredAudioBlocks => Volatile.Read(ref deferredAudio);
     public static int TailFor(SpatialProfile? profile) => Math.Clamp(
@@ -426,10 +443,22 @@ public sealed class EventClock(ILiveEventFeed? feed, EventClock.OwnedBlock rende
             if (e.Milliseconds < now - 100) (feed as LiveEventFeed)?.Stale();
             else if (e.Level > 0) tail = now + Math.Clamp(tailMilliseconds, 350, 3200);
         }
-        if (!synthetic || events.Length > 0 || now < tail)
+        bool effectsOnly=preferEffects && feed is AuthorizedEventFeed authorized && authorized.EffectsAlive(now);
+        long generation=(feed as LiveEventFeed)?.FeedGeneration??0;
+        // Drain can race a producer resetting the file generation. Never
+        // pass a retired generation's data into the reset renderer.
+        if(feed is LiveEventFeed)
+            foreach(var e in events)if(e.Generation!=generation){events=[];break;}
+        bool routeChanged=effectsOnly!=usingEffects || generation!=lastGeneration;
+        if(routeChanged)
         {
-            bool effectsOnly=preferEffects && feed is AuthorizedEventFeed authorized && authorized.EffectsAlive(now);
-            if(effectsOnly!=usingEffects){usingEffects=effectsOnly;reset?.Invoke();}
+            usingEffects=effectsOnly;lastGeneration=generation;reset?.Invoke();
+        }
+        // Even without stereo or recent event tails, ownership expiry or a
+        // generation replacement must explicitly clear stale output and
+        // reset the renderer. There is no inference/IO on this callback.
+        if (!synthetic || events.Length > 0 || now < tail || routeChanged)
+        {
             render(effectsOnly ? silence : input, events, now,effectsOnly);
             lastRender = now;
         }

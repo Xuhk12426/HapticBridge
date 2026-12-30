@@ -14,13 +14,13 @@ public static class EngineVersionEvidence
     private static string? Family(string file)
     {
         string name=Path.GetFileName(file).ToLowerInvariant();
-        if(name.StartsWith("fmodex")||name.StartsWith("fmodevent"))return "FMOD legacy";
+        if(name.StartsWith("fmodex")||name.StartsWith("fmodevent")||name.StartsWith("libfmodex")||name.StartsWith("libfmodevent"))return "FMOD legacy";
         if(name.StartsWith("fmodstudio")||name.StartsWith("libfmodstudio"))return "FMOD Studio";
         if(name.StartsWith("fmod")||name.StartsWith("libfmod"))return "FMOD Core";
-        if(name.StartsWith("aksoundengine")||name.StartsWith("libaksoundengine"))return "Wwise SoundEngine";
+        if(name.StartsWith("aksoundengine")||name.StartsWith("libaksoundengine")||name.StartsWith("akunitysoundengine")||name.StartsWith("libakunitysoundengine"))return "Wwise SoundEngine";
         if(name.StartsWith("wwise")||name.StartsWith("akwwise"))return "Wwise component";
         if(name.StartsWith("openal32")||name.StartsWith("libopenal")||name.StartsWith("soft_oal"))return "OpenAL library";
-        if(name is "unityplayer.dll" or "unityplayer.dylib" or "libunity.so")return "Unity player";
+        if(name is "unityplayer.dll" or "unityplayer.dylib" or "unityplayer.so" or "libunity.so")return "Unity player";
         if(name.StartsWith("ue4editor-core")||name.StartsWith("unrealeditor-core")||name is "ue4game.exe" or "unrealgame.exe")return "Unreal engine";
         if(Regex.IsMatch(name,@"\Axaudio2_[789]\.dll\z"))return "XAudio2";
         return null;
@@ -30,6 +30,7 @@ public static class EngineVersionEvidence
     {
         if(game.Folder is not { } root)return [];
         var result=new List<EngineVersionHint>(16);
+        if(RuntimeAdapterDiscovery.Inspect(game).UnityLayout is {} unity)result.Add(new("Unity "+unity.Backend,unity.Version,unity.Evidence));
         foreach(var path in discovered.Where(p=>Family(p)!=null).Take(32))
         {
             string family=Family(path)!;string name=Path.GetFileName(path);

@@ -170,7 +170,7 @@ final class ControllerReports {
                 String requested=new String(request,13,n,java.nio.charset.StandardCharsets.UTF_8);
                 boolean launch=request[13+n]==1;
                 for(GameEntry entry:next)
-                    if(entry.id.equals(requested)&&(!launch||entry.launchEnabled))return false;
+                    if(entry.id.equals(requested)&&!WirelessReceiver.hostGameControlBusy(entry.status)&&(!launch||entry.launchEnabled))return false;
                 return true;
             });
         } catch (java.nio.BufferUnderflowException error) { throw new IOException("Truncated Windows game catalog.", error); }
@@ -184,7 +184,7 @@ final class ControllerReports {
         if (!gameControlProtocolSupported || gameId == null ||
                 !gameId.matches("[a-zA-Z0-9_-]{1,80}") || strength < 0 || strength > 100 || gameControlRequests.size()>=8) return false;
         boolean allowed=false;
-        for(GameEntry entry:gameCatalog)if(entry.id.equals(gameId)&&(!launch||entry.launchEnabled)){allowed=true;break;}
+        for(GameEntry entry:gameCatalog)if(entry.id.equals(gameId)&&!WirelessReceiver.hostGameControlBusy(entry.status)&&(!launch||entry.launchEnabled)){allowed=true;break;}
         if(!allowed)return false;
         byte[] id = gameId.getBytes(java.nio.charset.StandardCharsets.UTF_8);
         java.nio.ByteBuffer frame = java.nio.ByteBuffer.allocate(23 + id.length).order(java.nio.ByteOrder.BIG_ENDIAN);

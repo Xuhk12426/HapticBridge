@@ -8,14 +8,16 @@ import java.util.concurrent.locks.LockSupport;
  * USB. Only the physical writer is replaced with a report decoder. */
 public final class SpatialLiveProbe {
     private final String route;
-    private final boolean priority, left, silent, spread, game;
+    private final boolean priority, left, silent, spread, game, partial;
     private int right, leftActive, nativeLeft, afterNative, firstRight, packets;
     private int peakRight, peakLeft;
     private long start,lastActive;
+    private int quietAfterActivity, liveQuietAfterActivity;
+    private long firstLiveQuiet;
     private final PcmPlayback.Stop stop = new PcmPlayback.Stop();
     public SpatialLiveProbe(String route,String side) {
         this.route=route; priority=route.equals("priority");
-        game=side.equals("game"); left=side.startsWith("left"); silent=side.equals("silent"); spread=side.equals("left-spread");
+        game=side.equals("game"); partial=side.equals("partial"); left=side.startsWith("left"); silent=side.equals("silent"); spread=side.equals("left-spread");
     }
     public void stop(){stop.request(System.nanoTime());}
     private static int bits(byte[] data,int offset,int width){
@@ -50,7 +52,7 @@ public final class SpatialLiveProbe {
         return max;
     }
     public void run(LivePcmBuffer live)throws Exception{
-        start=System.nanoTime();long until=start+(game?30_000_000_000L:3_600_000_000L);
+        start=System.nanoTime();long until=start+(game?30_000_000_000L:partial?4_200_000_000L:3_600_000_000L);
         PcmPlayback.Clock clock=new PcmPlayback.Clock(){
             public long now(){return System.nanoTime();}
             public void waitUntil(long deadline,PcmPlayback.Stop token){
@@ -70,7 +72,14 @@ public final class SpatialLiveProbe {
             if(!game&&!silent&&!priority&&!spread&&level[left?1:0]!=0)
                 throw new AssertionError("Unexpected opposite-side provider output "+route);
             if((left||game)&&level[0]>0)leftActive++;
-            if(level[0]>0||level[1]>0)lastActive=System.nanoTime();
+            if(level[0]>0||level[1]>0){
+                lastActive=System.nanoTime();quietAfterActivity=0;liveQuietAfterActivity=0;firstLiveQuiet=0;
+            } else if(lastActive!=0){
+                quietAfterActivity++;
+                if(stop.requestedAt()<0){
+                    if(liveQuietAfterActivity++==0)firstLiveQuiet=System.nanoTime();
+                }
+            }
             if(level[1]>0){right++;if(nativeLeft==0)firstRight++;else if(level[0]==0)afterNative++;}
             return data.length;
         };
@@ -88,6 +97,14 @@ public final class SpatialLiveProbe {
         if(result.error!=null)throw new AssertionError(route+": "+result.error);
         if(System.nanoTime()-start<3_400_000_000L)throw new AssertionError("Live session closed early");
         if(game&&(leftActive<3||right<3||System.nanoTime()-lastActive<750_000_000L))throw new AssertionError("Actual gameplay provider did not show both grips and final silence: "+leftActive+"/"+right);
+        // Profile E continues emitting PCM silence; Sensa F/G intentionally
+        // send a single explicit idle-clear report and suppress repeated idle
+        // USB traffic (SensaHdPlayback). Neither route may rely on teardown's
+        // own silence command: prove a live clear and no renewed output.
+        if(partial&&(liveQuietAfterActivity<(isPcm?8:1)||firstLiveQuiet==0||
+                System.nanoTime()-firstLiveQuiet<750_000_000L||
+                lastActive==0||System.nanoTime()-lastActive<1_000_000_000L))
+            throw new AssertionError("Partial runtime lease did not end in sustained provider silence: live="+liveQuietAfterActivity+" total="+quietAfterActivity);
         if(!silent&&(left?leftActive:right)<3)throw new AssertionError("No sustained live frequency evidence "+route+" packets="+packets+" right="+right+" peak="+peakRight+" dropped="+live.droppedPairs()+" underrun="+live.underrunPairs()+" recoveries="+live.timingRecoveries());
         // The direct DSP control measured 123/5600 peak in the default
         // 113 Hz left-panned profile, zero with width=1. A 5% peak bound
@@ -97,6 +114,6 @@ public final class SpatialLiveProbe {
             throw new AssertionError("Unexpected spread beyond authored profile: "+peakLeft+"/"+peakRight);
         if(priority&&(firstRight<3||nativeLeft<20||afterNative<3))
             throw new AssertionError("Native priority transition did not complete: "+firstRight+"/"+nativeLeft+"/"+afterNative);
-        System.out.println("SPATIAL_LIVE_OK "+route+" reports="+packets+" side="+(game?"game":silent?"silent":left?"left":"right")+" active="+(left?leftActive:right)+" leftPeak="+peakLeft+" rightPeak="+peakRight+" native="+nativeLeft+" resumed="+afterNative+" dropped="+live.droppedPairs()+" underrun="+live.underrunPairs()+" recoveries="+live.timingRecoveries());
+        System.out.println("SPATIAL_LIVE_OK "+route+" reports="+packets+" side="+(game?"game":partial?"partial":silent?"silent":left?"left":"right")+" active="+(left?leftActive:right)+" leftPeak="+peakLeft+" rightPeak="+peakRight+" trailingSilentReports="+quietAfterActivity+" liveSilentReports="+liveQuietAfterActivity+" liveSilenceMs="+(firstLiveQuiet==0?0:(System.nanoTime()-firstLiveQuiet)/1_000_000)+" native="+nativeLeft+" resumed="+afterNative+" dropped="+live.droppedPairs()+" underrun="+live.underrunPairs()+" recoveries="+live.timingRecoveries());
     }
 }

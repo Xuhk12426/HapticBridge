@@ -8,6 +8,10 @@ namespace HapticBridge.Core.Spatial;
 // Adapter labels identify an explicitly selected developer feed. They do not
 // attest the producer's identity or prove actual vendor SDK integration.
 public enum EventAdapter { Generic, FmodStudio, Wwise, OpenAL, FmodEx }
+// A reusable runtime with incomplete coverage cannot claim complete exporter
+// ownership. Partial playback is an explicit host-session choice, never a
+// property of an imported profile or game-supplied descriptor.
+public enum EngineFeedPolicy { ObserveOnly, CompleteExporter, PartialIsolated }
 public sealed record EventPacket(int Version, EventAdapter Adapter, long Sequence, string Id, long Instance,
     Phase Phase, Sound Category, double Level, double Confidence, double? Pan = null,
     float[]? Source = null, float[]? Listener = null, float[]? ListenerRight = null,
@@ -28,14 +32,71 @@ public sealed class AuthorizedEventFeed : LiveEventFeed
         return TryDecodePacket(sample,EventAdapter.Generic,0,out _,out _);
     });
     private long lastSequence;
+    private long healthSequence,lastHealthUtc=long.MinValue,lastHealth=long.MinValue,lastPositive=long.MinValue,qualifiedHealth=long.MinValue;
+    private readonly string? sessionNonce;
     public EventAdapter Adapter { get; }
-    public AuthorizedEventFeed(EventAdapter adapter)
+    public EngineFeedPolicy Policy { get; }
+    public AuthorizedEventFeed(EventAdapter adapter,EngineFeedPolicy policy=EngineFeedPolicy.CompleteExporter,string? sessionNonce=null)
     {
         if(!Enum.IsDefined(adapter))throw new ArgumentOutOfRangeException(nameof(adapter));
-        Adapter=adapter;
+        if(!Enum.IsDefined(policy))throw new ArgumentOutOfRangeException(nameof(policy));
+        if(policy==EngineFeedPolicy.PartialIsolated?
+            sessionNonce is not {Length:32}||sessionNonce.Any(c=>!(c is >= '0' and <= '9' or >= 'a' and <= 'f')):
+            sessionNonce!=null)throw new ArgumentException("Partial playback requires a fresh launch nonce.",nameof(sessionNonce));
+        this.sessionNonce=sessionNonce;Policy=policy;Adapter=adapter;
         if(!DecoderReady.Value)throw new InvalidOperationException("Authorized effect decoder could not initialize.");
     }
-    protected override void ResetDecoder() => lastSequence = 0;
+    protected override void ResetDecoder()
+    {
+        lastSequence=0;lastHealth=lastPositive=long.MinValue;
+        Interlocked.Exchange(ref qualifiedHealth,long.MinValue);
+        // Keep the launch's health sequence across log replacement/rotation.
+        // A replayed marker cannot renew ownership in the new generation.
+    }
+    private static bool Fresh(long stamp,long now)=>stamp!=long.MinValue&&stamp<=now&&now-stamp<=750;
+    internal bool PartialAlive(long now)=>Fresh(Interlocked.Read(ref qualifiedHealth),now);
+
+    private void Measured(Emitter emitter,bool freshLog)
+    {
+        if(!freshLog||Policy!=EngineFeedPolicy.PartialIsolated||emitter.Phase is not (Phase.Start or Phase.Update)||emitter.Level<=0||!EventSpectrum.Valid(emitter.Spectrum))return;
+        lastPositive=emitter.Milliseconds;
+        if(Fresh(lastHealth,lastPositive))Interlocked.Exchange(ref qualifiedHealth,lastHealth);
+    }
+    internal void NoteMeasurement(Emitter emitter,bool freshLog)=>Measured(emitter,freshLog);
+    internal bool TryRuntimeHealth(string text,bool freshLog,long now,long utcNow)
+    {
+        if(!freshLog||Policy!=EngineFeedPolicy.PartialIsolated||!text.StartsWith("{\"HapticBridgeRuntimeHealth\":",StringComparison.Ordinal))return false;
+        try
+        {
+            using var doc=JsonDocument.Parse(text);
+            var root=doc.RootElement;
+            if(root.ValueKind!=JsonValueKind.Object)return false;
+            int fields=0;long seq=0,utc=0;
+            foreach(var field in root.EnumerateObject())
+            {
+                int flag;
+                switch(field.Name)
+                {
+                    case "HapticBridgeRuntimeHealth": if(!field.Value.TryGetInt32(out int version)||version!=1)return false;flag=1;break;
+                    case "Nonce": if(field.Value.ValueKind!=JsonValueKind.String||!string.Equals(field.Value.GetString(),sessionNonce,StringComparison.Ordinal))return false;flag=2;break;
+                    case "Sequence": if(!field.Value.TryGetInt64(out seq)||seq<=healthSequence)return false;flag=4;break;
+                    case "UtcMilliseconds": if(!field.Value.TryGetInt64(out utc)||utc<utcNow-500||utc>utcNow+100||utc<lastHealthUtc)return false;flag=8;break;
+                    default:return false;
+                }
+                if((fields&flag)!=0)return false;fields|=flag;
+            }
+            if(fields!=15)return false;
+            // Account for queuing delay rather than renewing an old TTL at
+            // receipt. Future clock skew within 100 ms grants no extra lease.
+            long stamp=now-Math.Max(0,utcNow-utc);
+            bool alreadyQualified=Fresh(Interlocked.Read(ref qualifiedHealth),now);
+            lastHealth=stamp;healthSequence=seq;lastHealthUtc=utc;
+            if(alreadyQualified||Fresh(lastPositive,now))Interlocked.Exchange(ref qualifiedHealth,stamp);
+            else Interlocked.Exchange(ref qualifiedHealth,long.MinValue);
+            return true;
+        }
+        catch(Exception e) when(e is JsonException or InvalidOperationException or FormatException){return false;}
+    }
 
     public static string Provenance(EventAdapter adapter) => "AuthorizedFeed." + adapter;
     public static bool TryDecodePacket(string text, EventAdapter expected, long observedAt, out Emitter emitter, out long sequence)

@@ -369,7 +369,7 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
             capabilities?.EngineFeed is {} adapter&&h.Provenance==AuthorizedEventFeed.Provenance(adapter))
             .GroupBy(h=>(h.Id,h.Provenance))
             .Select(g=>g.OrderBy(h=>h.CaptureId).ToArray()).ToArray();
-        var boundedDiscoveries=allDiscoveries.OrderBy(g=>DiscoveryPending(g,candidate)?0:1)
+        var boundedDiscoveries=allDiscoveries.OrderBy(g=>DiscoveryPriority(g,candidate))
             // Re-investigate matching previously known sources early after a
             // version change; no stale classification is copied into active.
             .ThenByDescending(g=>PriorBuildSourceHint(g)!=null)
@@ -388,6 +388,24 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
         {
             var old=current.Classifications?.FirstOrDefault(c=>c.Id==g[0].Id&&c.Provenance==g[0].Provenance);
             return old==null||old.Evidence!=SourceEvidence(g)&&(!old.Certain||NewSourceContext(g,old));
+        }
+        // Prioritize actionable first-time identities instead of indefinite
+        // retries on a noisy uncertain source. Contradictory context for a
+        // currently certain route remains urgent. A partial observation is
+        // still retained and can be reviewed, but is ranked behind measured
+        // lifecycle evidence; classification/activation gates remain intact.
+        int DiscoveryPriority(EffectHistory[] group,SpatialProfile current)
+        {
+            if(!DiscoveryPending(group,current))return 4;
+            var old=current.Classifications?.FirstOrDefault(c=>c.Id==group[0].Id&&c.Provenance==group[0].Provenance);
+            if(old is {Certain:true})return 0;
+            if(!HasMeasuredLifecycle(group))return 3;
+            return old==null?1:2;
+        }
+        static bool HasMeasuredLifecycle(EffectHistory[] histories)
+        {
+            int complete=histories.Count(h=>h.Complete&&h.Points.Any(p=>p.Spectrum!=null));
+            return complete>=2||histories.Any(h=>h.Complete&&h.Points.Length>=2&&h.Points.Any(p=>p.Spectrum!=null));
         }
         string[] ContextEvidence(EffectHistory[] histories)
         {
@@ -647,7 +665,9 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
                 "spectrum" => Compact(samples.Values.Take(8).Select((s, index) => new
                 {
                     index,
-                    s.Key,
+                    // Legacy engine snapshot keys can encode mixed-band
+                    // signatures. Effect identity, not that storage key, is evidence.
+                    key=s.Event==null?s.Key:null,
                     effect = s.Event is { } e ? new { e.Id, e.Category, e.Provenance, e.Pan, e.Confidence, e.Level, e.Spectrum } : null,
                     bands = s.Bands.Select(f => new[]{
                     Math.Round(f.Energy,3),Math.Round(f.Pan,2),Math.Round(f.Direct,2),Math.Round(f.Flux,3)})
@@ -709,7 +729,13 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
                 throw new IOException("Active profile changed before finalization. Newer profile and observations retained.");
             progress($"Activated after {checkpoint.Revisions} validated proposal edits ({edits} in this run). Worker peak {worker.PeakBytes} bytes.");
             RemainingObservedSourceIdentities=allDiscoveries.Count(g=>DiscoveryPending(g,candidate));
-            if(RemainingObservedSourceIdentities>0)progress($"Profile saved; {RemainingObservedSourceIdentities} observed source identities still await review. Optimize again after collecting more evidence if needed.");
+            if(RemainingObservedSourceIdentities>0)
+            {
+                int measuredPending=allDiscoveries.Count(g=>DiscoveryPending(g,candidate)&&HasMeasuredLifecycle(g));
+                progress($"Profile saved; {RemainingObservedSourceIdentities} observed source identities still await review. "+
+                    $"{measuredPending} have measured lifecycle evidence available for another optimization; "+
+                    $"{RemainingObservedSourceIdentities-measuredPending} still need lifecycle evidence. Unknown effects stay silent.");
+            }
             return candidate;
         }
         bool ClassificationOnlyChange()=>Compact(candidate.Graph)==Compact(active.Graph)&&Compact(candidate.Voices)==Compact(active.Voices)&&
@@ -951,9 +977,12 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
                         if(h.Id.StartsWith("unity.session.",StringComparison.Ordinal))throw new InvalidDataException("Session-only source identity cannot authorize persistent certain routing.");
                         if(historiesForId.Any(x=>x.MetadataConflict)||SourceNames(historiesForId).Length>1||ContextEvidence(historiesForId).Length>6)
                             throw new InvalidDataException("Conflicting names were reported for one stable identity; retain the new evidence as uncertain until the adapter resolves the source.");
-                        bool measuredLifecycle=historiesForId.Any(x=>x.Complete&&x.Points.Any(p=>p.Spectrum!=null)&&
-                            (x.Points.Length>=2||historiesForId.Count(y=>y.Complete&&y.Points.Any(p=>p.Spectrum!=null))>=2));
-                        bool metadataContext=historiesForId.Any(x=>x.Discovery?.Name!=null||x.Discovery?.SourceHint!=null||x.Discovery?.Bus!=null);
+                        bool measuredLifecycle=HasMeasuredLifecycle(historiesForId);
+                        // Transport/provenance fingerprints alone do not identify
+                        // semantics. Actual matched asset references, authored
+                        // metadata, or meaningful source context can help.
+                        bool metadataContext=historiesForId.Any(x=>x.Discovery?.Name!=null||x.Discovery?.Bus!=null||RuntimeReference(x)!=null||
+                            x.Discovery?.SourceHint is {} hint&&hint is not ("OpenAL static buffer PCM fingerprint" or "OpenAL streaming PCM fingerprint unresolved"));
                         bool measuredPosition=historiesForId.Any(x=>x.Points.Any(p=>p.RelativePosition!=null));
                         bool semanticNuisance=category is Sound.Dialogue or Sound.Music or Sound.Ui;
                         if(!measuredLifecycle||(!metadataContext&&(!measuredPosition||semanticNuisance)))

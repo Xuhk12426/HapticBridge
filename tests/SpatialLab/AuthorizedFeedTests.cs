@@ -131,6 +131,7 @@ internal static class AuthorizedFeedTests
     public static async Task Run()
     {
         await FreshLaunch();
+        await PartialRuntimeOwnershipTests.Run();
         await PrimaryHeartbeat();
         var packet = new EventPacket(1, EventAdapter.FmodStudio, 1, "vehicle.engine", 7, Phase.Start,
             Sound.Engine, .4, 1, Source: [2,0,0], Listener: [0,0,0], ListenerRight: [1,0,0]);

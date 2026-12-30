@@ -58,7 +58,8 @@ namespace HapticBridge.AuthorizedUnity
                 monitor = new Harmony(Guid);
                 monitor.Patch(method, postfix: new HarmonyMethod(typeof(MonoObserver), "ObserveShot"));
                 // A measured subset does not establish complete isolated-source coverage.
-                feed = new LegacyEffectFeed(path, advertiseOwnership:false);
+                feed = new LegacyEffectFeed(path, advertiseOwnership:false,
+                    runtimeSession:Environment.GetEnvironmentVariable("HB_RUNTIME_FEED_SESSION"));
                 active = this;
                 Logger.LogInfo("Observing Unity Mono " + Application.unityVersion);
             }
@@ -135,6 +136,16 @@ namespace HapticBridge.AuthorizedUnity
             identities[instance]=result;return result;
         }
 
+        static string SourceContext(AudioSource source)
+        {
+            // Real runtime object metadata, not a category or an inferred
+            // authored event ID. Generic/unavailable names are not useful.
+            if(source==null||source.gameObject==null)return null;
+            string name=source.gameObject.name;
+            if(string.IsNullOrEmpty(name)||name=="GameObject"||name=="AudioSource")return null;
+            return "Unity audio object "+name;
+        }
+
         static AudioListener Listener()
         {
             AudioListener listener = null;
@@ -160,7 +171,7 @@ namespace HapticBridge.AuthorizedUnity
             bool spatial = source.spatialBlend >= .99f;
             var identity=Identity(clip);if(identity==null)return false;
             var shot = new UnityClipFeed.ClipVoice(source, clip, listener.transform, source.transform.position,
-                feed.CreateDiscoveredVoice(identity.Key, clip.name), spatial, spatial, gain);
+                feed.CreateDiscoveredVoice(identity.Key, clip.name, SourceContext(source)), spatial, spatial, gain);
             if (!shot.Tick()) { shot.Dispose(); return false; }
             slots.Add(new Slot { Source = source, Listener = listener, Clip = clip, Shot = shot });
             return true;
@@ -191,23 +202,32 @@ namespace HapticBridge.AuthorizedUnity
                     slot.Stop();
                     slots.RemoveAt(i);
                 }
-                if (listener == null || slots.Count == Limit) return;
+                // Missing listener or unusable audio settings are not a
+                // verified healthy scan (even if no sources are tracked).
+                if (listener == null || AudioSettings.outputSampleRate < 8000) return;
+                bool playing = slots.Count != 0;
                 foreach (var source in FindObjectsOfType<AudioSource>())
                 {
-                    if (!Eligible(source)) continue;
+                    // Scan every source even at capacity. Only a genuinely
+                    // idle runtime may keep health alive without measured
+                    // source updates; unsupported active sources are not idle.
+                    if (source != null && Playing(source)) playing = true;
+                    if (slots.Count == Limit || !Eligible(source)) continue;
                     bool exists = false;
                     foreach (var slot in slots) if (slot.Source == source) { exists = true; break; }
                     if (exists) continue;
                     var clip = source.clip;
                     var identity=Identity(clip);if(identity==null)continue;
                     var voice = new UnityEffectVoice(source, listener.transform,
-                        feed.CreateDiscoveredVoice(identity.Key, clip.name), clip.channels);
-                    if (!voice.Tick()) continue;
+                        feed.CreateDiscoveredVoice(identity.Key, clip.name, SourceContext(source)), clip.channels);
+                    if (!voice.Tick()) { voice.Dispose(); continue; }
                     slots.Add(new Slot { Source = source, Clip = clip, Listener = listener,
                         Voice = voice, Cursor = source.timeSamples });
-                    if (slots.Count == Limit) break;
                 }
-                // Partial adapter never advertises complete ownership.
+                // A fresh scan and recent accepted measurements, or a truly
+                // idle scan after a positive measurement, can renew the
+                // session-bound partial health record. Never claim full coverage.
+                feed.RuntimeHealth(verifiedHealthyIdle:!playing);
             }
             catch (Exception e) { Shutdown(e.GetType().Name); }
         }

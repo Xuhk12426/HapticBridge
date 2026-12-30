@@ -11,6 +11,22 @@ namespace HapticBridge.Tests;
 public sealed class WirelessInteropTests
 {
     [TestMethod]
+    public async Task ObservationOnlyFeedDoesNotAdvertiseAWorkingHapticSource()
+    {
+        var profile=HapticBridge.Core.Spatial.SpatialProfile.Universal.WithAuthorizedEventDefaults();
+        profile=profile with {Graph=profile.Graph! with {PreferAuthorizedEffects=true}};
+        var feed=new HapticBridge.Core.Spatial.AuthorizedEventFeed(HapticBridge.Core.Spatial.EventAdapter.Generic,
+            HapticBridge.Core.Spatial.EngineFeedPolicy.ObserveOnly);
+        await using var server=new WirelessHapticServer(IPAddress.Loopback,0,(_,stop)=>Task.Delay(Timeout.Infinite,stop))
+        {SpatialSettings=profile,Integrated=feed};
+        Assert.IsTrue(server.PrimaryEffectsConfigured,"Observation pathway remains configured.");
+        Assert.IsTrue(server.PrimaryEffectsObservationOnly);
+        Assert.IsFalse(server.PrimaryEffectsCanOwn);
+        Assert.IsFalse(server.PrimaryEffectsLive);
+        Assert.IsFalse(server.SpatialCaptureAvailable,"Without stereo, observation-only is not an output source.");
+    }
+
+    [TestMethod]
     [DataRow("E")]
     [DataRow("G-PRO")]
     public async Task PrimaryActualGameTraversesTlsProviderWithoutDualSense(string route)
