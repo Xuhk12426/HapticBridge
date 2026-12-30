@@ -239,7 +239,15 @@ internal sealed partial class Router
                     // Explicit ID configuration wins over a category fallback,
                     // even if the explicit route's confidence gate rejects it.
                     if (SuppressEvent(e) || route.EventId == null && HasSpecificEventRoute(e)) continue;
-                    if (Project(j, e.Level, e.Pan ?? 0, e.Confidence, out double l, out double r))
+                    // The authorized cue identity establishes the physical
+                    // event; confidence is positional. An isolated 2D/unknown
+                    // location must remain a centered tactile cue, not be
+                    // dropped by a directional threshold. Never invent pan.
+                    bool authorizedUnpositioned=(e.Pan==null||e.Confidence<route.Minimum)&&
+                        (e.Category is Sound.Impact or Sound.Engine or Sound.Bright or Sound.Dig)&&
+                        (e.Provenance is "AuthorizedFeed.Generic" or "AuthorizedFeed.FmodStudio" or "AuthorizedFeed.Wwise" or "AuthorizedFeed.OpenAL");
+                    double confidence=authorizedUnpositioned?Math.Max(route.Minimum,e.Confidence):e.Confidence;
+                    if (Project(j, e.Level, authorizedUnpositioned?0:e.Pan??0, confidence, out double l, out double r))
                     {
                         // Dig is a transient; other explicit categories are not guessed.
                         int category = (int)(e.Category == Sound.Dig ? Sound.Impact : e.Category);

@@ -84,8 +84,42 @@ internal static class AuthorizedFeedTests
         finally{stop.Cancel();try{await follow;}catch(OperationCanceledException){}await writer.DisposeAsync();Directory.Delete(folder,true);}
     }
 
+    private static async Task FreshLaunch()
+    {
+        var root=Directory.CreateTempSubdirectory("hb-fresh-launch-");
+        using var stop=new CancellationTokenSource();
+        var path=Path.Combine(root.FullName,"fresh.jsonl");
+        var first=new AuthorizedEventFeed(EventAdapter.Generic);
+        var follow=first.FollowNew(path,stop.Token);
+        try
+        {
+            // The publisher wins the scheduling race before the follower's
+            // first asynchronous open, exactly as a fast game can on launch.
+            string row=JsonSerializer.Serialize(new EventPacket(1,EventAdapter.Generic,1,"early.impact",1,Phase.Start,
+                Sound.Impact,.6,1,-1),SpatialProfile.Options);
+            File.WriteAllText(path,row+"\n");
+            for(int i=0;i<100&&first.Counts.Received==0;i++)await Task.Delay(10);
+            Require(first.Counts.Received==1&&first.Drain().ToArray() is [{Id:"early.impact"}],"new generated log retains first physical event");
+            var existing=new AuthorizedEventFeed(EventAdapter.Generic);
+            try{_ = existing.FollowNew(path,stop.Token);throw new Exception("fresh API accepted existing log");}catch(IOException){}
+            var old=existing.Follow(path,stop.Token);
+            try{
+                await Task.Delay(120);
+                Require(existing.Counts.Received==0,"ordinary attachment cannot replay old haptics");
+                string next=JsonSerializer.Serialize(new EventPacket(1,EventAdapter.Generic,2,"later.impact",2,Phase.Start,
+                    Sound.Impact,.5,1,1),SpatialProfile.Options);
+                File.AppendAllText(path,next+"\n");
+                for(int i=0;i<100&&existing.Counts.Received==0;i++)await Task.Delay(10);
+                Require(existing.Drain().ToArray() is [{Id:"later.impact"}],"ordinary attachment follows only new events");
+            }finally{stop.Cancel();try{await old;}catch(OperationCanceledException){}}
+        }
+        finally{stop.Cancel();try{await follow;}catch(OperationCanceledException){}root.Delete(true);}
+        Console.WriteLine("PASS fresh launch reader retains initial cue; old log attachment cannot replay historical audio");
+    }
+
     public static async Task Run()
     {
+        await FreshLaunch();
         await PrimaryHeartbeat();
         var packet = new EventPacket(1, EventAdapter.FmodStudio, 1, "vehicle.engine", 7, Phase.Start,
             Sound.Engine, .4, 1, Source: [2,0,0], Listener: [0,0,0], ListenerRight: [1,0,0]);
@@ -124,6 +158,20 @@ internal static class AuthorizedFeedTests
             }
             return(Math.Sqrt(power/(160*240)),Math.Sqrt(other/(160*240)),crossings);
         }
+        foreach(var category in new[]{Sound.Impact,Sound.Engine,Sound.Bright,Sound.Dig})
+        {
+            var unknown=Measure(lowEv with {Category=category,Pan=null,Confidence=.25},false);
+            var weakPosition=Measure(lowEv with {Category=category,Pan=1,Confidence=.1},false);
+            var knownCenter=Measure(lowEv with {Category=category,Pan=0,Confidence=1},false);
+            Require(unknown.rms>10&&unknown.rms==unknown.other&&unknown==knownCenter&&weakPosition==knownCenter,
+                "authorized physical event retains centered strength when position unavailable: "+category);
+        }
+        foreach(var category in new[]{Sound.Dialogue,Sound.Music,Sound.Ambient,Sound.Unknown})
+        {
+            var skipped=Measure(lowEv with {Category=category,Pan=null,Confidence=.25},false);
+            Require(skipped.rms==0&&skipped.other==0,"nuisance cannot become physical just because position is unknown: "+category);
+        }
+        Console.WriteLine("PASS exact authorized categories, unknown/low-confidence centered output, nuisance silence");
         var low=Measure(lowEv,false);var high=Measure(lowEv with {Spectrum=highPower},false);
         var primaryOffDetail=primary with {Graph=primary.Graph! with {HighDetail=false}};
         var enabledRenderer=new SpatialEngine(primary);var disabledRenderer=new SpatialEngine(primaryOffDetail);

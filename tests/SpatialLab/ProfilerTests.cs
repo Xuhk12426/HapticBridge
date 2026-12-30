@@ -420,7 +420,7 @@ internal static class ProfilerTests
         Files.Save(manifest,declared);var versioned=Game.Manual(game.ExecutablePath!);
         Check(game.Build!=versioned.Build&&AuthorizedGameDescriptor.Read(versioned)?.MiddlewareVersion=="FMOD 2.02.18","descriptor and exact version participate in game build identity");
         Check(Profiler.Inspect(versioned).DeclaredExporter?.Effects[0].Id=="fixture.motor","offline inventory recognizes declared effect but does not claim runtime");
-        var worker=new FakeWorker(Plan("providers","inventory","capabilities"),"{\"tool\":\"declared-event-route\",\"index\":7,\"effect\":0,\"voice\":1,\"minimum\":0.5,\"threshold\":0.008,\"attackMs\":1,\"releaseMs\":18}","{\"action\":\"activate\"}");
+        var worker=new FakeWorker(Plan("providers","inventory","capabilities"),"{\"tool\":\"declared-event-route\",\"index\":9,\"effect\":0,\"voice\":1,\"minimum\":0.5,\"threshold\":0.008,\"attackMs\":1,\"releaseMs\":18}","{\"action\":\"activate\"}");
         var p=await new Profiler(root,versioned,"",_=>{},()=>worker,new Capabilities(true,false,"fixture",false,EventAdapter.FmodStudio,declared)).Run(default);
         Check(worker.Disposed&&p.Graph!.Routes.Any(r=>r.EventId=="fixture.motor"&&r.EventProvenance=="AuthorizedFeed.FmodStudio"),"initial offline setup uses only declared approved ID and remains usable without model");
         await using(var cache=new Observations(Path.Combine(root,"cache"),versioned)){
@@ -455,7 +455,7 @@ internal static class ProfilerTests
         var worker = new FakeWorker(Plan(), "{\"tool\":\"inspect\",\"target\":\"compare\"}",
             "{\"tool\":\"reference\",\"topic\":\"integration\"}",
             "{\"tool\":\"inspect\",\"target\":\"assets\"}",
-            "{\"tool\":\"event-route\",\"index\":7,\"sample\":0,\"voice\":1,\"minimum\":0.5,\"threshold\":0.01,\"attackMs\":1,\"releaseMs\":18}",
+            "{\"tool\":\"event-route\",\"index\":9,\"sample\":0,\"voice\":1,\"minimum\":0.5,\"threshold\":0.01,\"attackMs\":1,\"releaseMs\":18}",
             "{\"action\":\"revise\"}",
             "{\"tool\":\"inspect\",\"target\":\"compare\"}",
             "{\"tool\":\"fine-steering\",\"enabled\":\"off\"}",

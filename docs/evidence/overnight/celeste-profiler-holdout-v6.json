@@ -1,0 +1,242 @@
+{
+  "Build": "639341999418773164-78352\u002BE6937739F6C5A48C57B4C65ECC45B53DD918FA63C34D1DDA02583FF9406E1757",
+  "TraceDigest": "2A0FFC2A08737BCEA246E1C54EC8DE1CFBAD1D19AA7B2EB0A88500A7A0648274",
+  "Instances": 12,
+  "Lost": 0,
+  "DirectionRegressions": 0,
+  "Measurements": [
+    {
+      "Before": {
+        "Id": "player.jump",
+        "Instance": 1,
+        "Blocks": 87,
+        "Peak": 4516,
+        "LeftRms": 563.2956463963149,
+        "RightRms": 563.2956463963149
+      },
+      "After": {
+        "Id": "player.jump",
+        "Instance": 1,
+        "Blocks": 87,
+        "Peak": 4516,
+        "LeftRms": 563.2956463963149,
+        "RightRms": 563.2956463963149
+      }
+    },
+    {
+      "Before": {
+        "Id": "player.dash",
+        "Instance": 2,
+        "Blocks": 184,
+        "Peak": 5600,
+        "LeftRms": 712.3850653865994,
+        "RightRms": 915.375503797703
+      },
+      "After": {
+        "Id": "player.dash",
+        "Instance": 2,
+        "Blocks": 184,
+        "Peak": 5600,
+        "LeftRms": 712.4177309960077,
+        "RightRms": 915.4777485343891
+      }
+    },
+    {
+      "Before": {
+        "Id": "player.land",
+        "Instance": 3,
+        "Blocks": 142,
+        "Peak": 4707,
+        "LeftRms": 662.3250242623213,
+        "RightRms": 668.4124821566522
+      },
+      "After": {
+        "Id": "player.land",
+        "Instance": 3,
+        "Blocks": 142,
+        "Peak": 4707,
+        "LeftRms": 662.3250242623213,
+        "RightRms": 668.4124821566522
+      }
+    },
+    {
+      "Before": {
+        "Id": "player.footstep",
+        "Instance": 4,
+        "Blocks": 101,
+        "Peak": 779,
+        "LeftRms": 64.6922914593186,
+        "RightRms": 61.66982308396807
+      },
+      "After": {
+        "Id": "player.footstep",
+        "Instance": 4,
+        "Blocks": 101,
+        "Peak": 779,
+        "LeftRms": 64.6922914593186,
+        "RightRms": 61.66982308396807
+      }
+    },
+    {
+      "Before": {
+        "Id": "player.jump",
+        "Instance": 5,
+        "Blocks": 102,
+        "Peak": 4023,
+        "LeftRms": 440.890101333936,
+        "RightRms": 440.890101333936
+      },
+      "After": {
+        "Id": "player.jump",
+        "Instance": 5,
+        "Blocks": 102,
+        "Peak": 4023,
+        "LeftRms": 440.890101333936,
+        "RightRms": 440.890101333936
+      }
+    },
+    {
+      "Before": {
+        "Id": "player.dash",
+        "Instance": 6,
+        "Blocks": 190,
+        "Peak": 5600,
+        "LeftRms": 796.5873062028473,
+        "RightRms": 686.4705694327823
+      },
+      "After": {
+        "Id": "player.dash",
+        "Instance": 6,
+        "Blocks": 190,
+        "Peak": 5600,
+        "LeftRms": 796.6573483360928,
+        "RightRms": 686.5036111442059
+      }
+    },
+    {
+      "Before": {
+        "Id": "player.jump",
+        "Instance": 7,
+        "Blocks": 105,
+        "Peak": 4023,
+        "LeftRms": 417.9018619606267,
+        "RightRms": 417.9018619606267
+      },
+      "After": {
+        "Id": "player.jump",
+        "Instance": 7,
+        "Blocks": 105,
+        "Peak": 4023,
+        "LeftRms": 417.9018619606267,
+        "RightRms": 417.9018619606267
+      }
+    },
+    {
+      "Before": {
+        "Id": "player.dash",
+        "Instance": 8,
+        "Blocks": 188,
+        "Peak": 3749,
+        "LeftRms": 724.8473707186679,
+        "RightRms": 724.3698868219172
+      },
+      "After": {
+        "Id": "player.dash",
+        "Instance": 8,
+        "Blocks": 188,
+        "Peak": 3749,
+        "LeftRms": 724.9409548284526,
+        "RightRms": 724.4542237868371
+      }
+    },
+    {
+      "Before": {
+        "Id": "player.land",
+        "Instance": 9,
+        "Blocks": 140,
+        "Peak": 4826,
+        "LeftRms": 618.7385256752337,
+        "RightRms": 701.3795270198718
+      },
+      "After": {
+        "Id": "player.land",
+        "Instance": 9,
+        "Blocks": 140,
+        "Peak": 4826,
+        "LeftRms": 618.7385256752337,
+        "RightRms": 701.3795270198718
+      }
+    },
+    {
+      "Before": {
+        "Id": "player.footstep",
+        "Instance": 10,
+        "Blocks": 100,
+        "Peak": 806,
+        "LeftRms": 49.96092765018147,
+        "RightRms": 56.24723919150758
+      },
+      "After": {
+        "Id": "player.footstep",
+        "Instance": 10,
+        "Blocks": 100,
+        "Peak": 806,
+        "LeftRms": 49.96092765018147,
+        "RightRms": 56.24723919150758
+      }
+    },
+    {
+      "Before": {
+        "Id": "player.jump",
+        "Instance": 11,
+        "Blocks": 101,
+        "Peak": 4023,
+        "LeftRms": 442.22766194772254,
+        "RightRms": 442.22766194772254
+      },
+      "After": {
+        "Id": "player.jump",
+        "Instance": 11,
+        "Blocks": 101,
+        "Peak": 4023,
+        "LeftRms": 442.22766194772254,
+        "RightRms": 442.22766194772254
+      }
+    },
+    {
+      "Before": {
+        "Id": "player.dash",
+        "Instance": 12,
+        "Blocks": 188,
+        "Peak": 5600,
+        "LeftRms": 886.3312111807418,
+        "RightRms": 581.2271020045521
+      },
+      "After": {
+        "Id": "player.dash",
+        "Instance": 12,
+        "Blocks": 188,
+        "Peak": 5600,
+        "LeftRms": 886.4593741691184,
+        "RightRms": 581.2616606967313
+      }
+    }
+  ],
+  "MixedBefore": {
+    "Id": "player.jump",
+    "Instance": 1,
+    "Blocks": 1695,
+    "Peak": 5600,
+    "LeftRms": 654.1772683675804,
+    "RightRms": 640.3149326249372
+  },
+  "MixedAfter": {
+    "Id": "player.jump",
+    "Instance": 1,
+    "Blocks": 1695,
+    "Peak": 5600,
+    "LeftRms": 672.054832633014,
+    "RightRms": 648.0065252165332
+  },
+  "Note": "Each source was replayed alone first to avoid mistaking overlap for retention; the same original concurrent trace is replayed separately. Digital comparison only, not physical qualification."
+}

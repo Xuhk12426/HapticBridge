@@ -28,6 +28,9 @@ public partial class MainWindow
     private int activeGameCount;
     private Game? detectedGame;
     private Task? localOutput, followLog;
+    private sealed record PreparedExporter(string GameId,string Build,string Path,EventAdapter Adapter,
+        AuthorizedEventFeed Feed,CancellationTokenSource Stop,Task Follow);
+    private PreparedExporter? preparedExporter;
     private string libraryStatus = "Library not scanned";
     private readonly HashSet<(string Id,string Build)> invalidatedBuilds = [];
     private long nextBuildCheck;
@@ -134,9 +137,13 @@ public partial class MainWindow
                 if (initialScan || last != running || detectedPid != watch.SelectedPid)
                 {
                     initialScan=false;
+                    bool pidChanged=detectedPid!=watch.SelectedPid;
                     detectedPid = watch.SelectedPid; detectedGame = last = running;
                     if (running != null && Pref(running).Enabled && !invalidatedBuilds.Contains((running.Id,running.Build)))
-                    { await Activate(running); nextBuildCheck=Environment.TickCount64+30000; }
+                    {
+                        if(activeId!=running.Id||pidChanged)await Activate(running);
+                        nextBuildCheck=Environment.TickCount64+30000;
+                    }
                     else if (activeId != "desktop" && (activeId != null || Pref(Game.Desktop).Enabled)) await Activate(Game.Desktop);
                 }
             }
@@ -163,13 +170,13 @@ public partial class MainWindow
         WirelessPanel.ObserveGame = null;
         activeId = null;
     }
-    private async Task Activate(Game g)
+    private async Task Activate(Game g,bool skipIfActive=false)
     {
         await switchLock.WaitAsync();
         bool resumeListener=false, changing=false;
         try
         {
-            if (gamesStop.IsCancellationRequested) return;
+            if (gamesStop.IsCancellationRequested||skipIfActive&&activeId==g.Id) return;
             var pref = Pref(g);
             if(invalidatedBuilds.Contains((g.Id,g.Build)))throw new InvalidDataException("Game build no longer compatible. Refresh the library.");
             // Never collect an idle desktop mix on behalf of a game that is not running.
@@ -183,7 +190,7 @@ public partial class MainWindow
             if (pref.Enabled)
             {
                 await Task.Run(g.RequireCurrentBuild);
-                if(gamesStop.IsCancellationRequested) return;
+                if(gamesStop.IsCancellationRequested||g!=Game.Desktop&&detectedGame!=g) return;
                 if (detectedGame == g && OperatingSystem.IsWindowsVersionAtLeast(10, 0, 20348))
                     WirelessPanel.GamePid = detectedPid;
                 var p = pref.LegacySpatial ? SpatialProfile.Default : Compatible(g);
@@ -194,12 +201,23 @@ public partial class MainWindow
                 }
                 p = p with { Strength = pref.Strength ?? Pref(Game.Desktop).Strength ?? p.Strength };
                 p.Validate();
-                spatialStop = CancellationTokenSource.CreateLinkedTokenSource(gamesStop.Token);
-                if (pref.Log != null)
+                if(preparedExporter is { } ready&&ready.GameId==g.Id&&ready.Build==g.Build&&
+                    ready.Path==pref.Log&&ready.Adapter==pref.Adapter)
                 {
-                    LiveEventFeed feed = pref.Adapter is { } adapter ? new AuthorizedEventFeed(adapter) : new LiveDig();
-                    WirelessPanel.DigFeed = feed;
-                    followLog = feed.Follow(pref.Log, spatialStop.Token);
+                    // Transfer the exact prearmed reader and its cancellation
+                    // owner; no second reader, history replay or orphan task.
+                    preparedExporter=null;
+                    spatialStop=ready.Stop;WirelessPanel.DigFeed=ready.Feed;followLog=ready.Follow;
+                }
+                else
+                {
+                    spatialStop = CancellationTokenSource.CreateLinkedTokenSource(gamesStop.Token);
+                    if (pref.Log != null)
+                    {
+                        LiveEventFeed feed = pref.Adapter is { } adapter ? new AuthorizedEventFeed(adapter) : new LiveDig();
+                        WirelessPanel.DigFeed = feed;
+                        followLog = feed.Follow(pref.Log, spatialStop.Token);
+                    }
                 }
                 if (pref.Collect && !pref.LegacySpatial)
                 {
@@ -247,8 +265,13 @@ public partial class MainWindow
         bool manual = game.Id.StartsWith("local-");
         await Task.Run(game.RequireCurrentBuild);
         var pref=Pref(game);
-        if (pref.Enabled && detectedGame == game) await Activate(game);
+        if(detectedGame==game)
+        {
+            if(pref.Enabled&&activeId!=game.Id)await Activate(game);
+            throw new InvalidOperationException("This game is already running. Close it before launching another instance.");
+        }
         var start=new ProcessStartInfo(game.Launch){UseShellExecute=!manual,WorkingDirectory=manual?game.Folder!:""};
+        PreparedExporter? prepared=null;
         if(manual && pref.Enabled && pref.AutoExporter && AuthorizedGameDescriptor.Read(game) is { } exporter && exporter.Adapter==pref.Adapter && exporter.LogEnvironment is { } variable)
         {
             // New exclusive writer path only in HapticBridge's own workspace.
@@ -258,7 +281,7 @@ public partial class MainWindow
             string log=Path.Combine(directory,Guid.NewGuid().ToString("N")+".jsonl");
             // Only remove previously selected generated logs for this exact
             // game, when the play gate has confirmed the previous game ended.
-            if(pref.Log is { } previous && Path.GetDirectoryName(previous)==directory &&
+            if(activeGameCount==0&&detectedGame==null&&pref.Log is { } previous && Path.GetDirectoryName(previous)==directory &&
                 Guid.TryParseExact(Path.GetFileNameWithoutExtension(previous),"N",out _) && Path.GetExtension(previous)==".jsonl")
             {
                 try {var f=new FileInfo(previous);if(f.Exists&&f.LinkTarget==null&&!f.Attributes.HasFlag(FileAttributes.ReparsePoint))File.Delete(previous);}
@@ -266,8 +289,42 @@ public partial class MainWindow
             }
             start.Environment[variable]=log;
             Files.Save(PrefPath(game),pref with {Log=log});
+            if(activeGameCount==0&&preparedExporter==null)
+            {
+                // This UUID path did not exist when prepared. Arm the reader
+                // before Process.Start so even very early physical effects are
+                // observed, unlike attaching after the 400ms process scan.
+                var lifetime=CancellationTokenSource.CreateLinkedTokenSource(gamesStop.Token);
+                try
+                {
+                    var feed=new AuthorizedEventFeed(exporter.Adapter);
+                    prepared=new(game.Id,game.Build,log,exporter.Adapter,feed,lifetime,feed.FollowNew(log,lifetime.Token));
+                    preparedExporter=prepared;
+                }
+                catch{lifetime.Dispose();throw;}
+            }
         }
-        using var process = Process.Start(start);
+        try
+        {
+            using var process=Process.Start(start);
+            if(prepared!=null&&process is {HasExited:false}&&activeGameCount==0)
+            {
+                // A manual non-shell launch gives the exact PID. The ordinary
+                // process watcher independently revalidates and corrects any
+                // subsequent child/launcher transition or ambiguous session.
+                detectedGame=game;detectedPid=process.Id;
+                await Activate(game,skipIfActive:true);
+            }
+        }
+        finally
+        {
+            if(prepared!=null&&ReferenceEquals(preparedExporter,prepared))
+            {
+                preparedExporter=null;prepared.Stop.Cancel();
+                try{await prepared.Follow;}catch(OperationCanceledException){}
+                finally{prepared.Stop.Dispose();}
+            }
+        }
     }
 
     private static Border Card(params Control[] items)

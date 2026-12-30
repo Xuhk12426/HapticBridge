@@ -1,0 +1,216 @@
+{
+  "Title": "Celeste64",
+  "Build": "639341999418773164-78352\u002BE6937739F6C5A48C57B4C65ECC45B53DD918FA63C34D1DDA02583FF9406E1757",
+  "Engine": "Foster 0.1.18",
+  "Middleware": "FMOD Studio 2.02.18",
+  "Model": "Qwen3.5-4B-Q4_K_M.gguf",
+  "ModelHash": "00FE7986FF5F6B463E62455821146049DB6F9313603938A70800D1FB69EF11A4",
+  "Runtime": "llama.cpp b13368 Linux CPU (pinned archive)",
+  "InitialObservations": 8,
+  "EventIds": [
+    "player.dash",
+    "player.jump",
+    "player.land"
+  ],
+  "Turns": 3,
+  "LoadMilliseconds": 15865,
+  "TurnMilliseconds": [
+    11144.1123,
+    86178.1605,
+    85854.7808
+  ],
+  "PeakBytes": 5064409088,
+  "Exited": true,
+  "persisted": true,
+  "ElapsedMilliseconds": 201993,
+  "Failure": null,
+  "PreviousPreserved": true,
+  "Before": {
+    "LeftRms": 1781.4478909080763,
+    "RightRms": 1676.152410780913,
+    "Peak": 3845,
+    "Limited": 0,
+    "MicrosecondsPerBlock": 109.85
+  },
+  "After": {
+    "LeftRms": 1781.982806863841,
+    "RightRms": 1676.2660245008346,
+    "Peak": 3845,
+    "Limited": 0,
+    "MicrosecondsPerBlock": 100.375
+  },
+  "Candidate": {
+    "Version": 2,
+    "Strength": 0.35,
+    "Voices": [
+      {
+        "Match": 1,
+        "Gain": 1,
+        "Width": 1,
+        "CarrierHz": 125
+      },
+      {
+        "Match": 2,
+        "Gain": 0.35,
+        "Width": 0.85,
+        "CarrierHz": 68
+      }
+    ],
+    "Graph": {
+      "Routes": [
+        {
+          "Source": 0,
+          "Match": 1,
+          "Voice": 0,
+          "Minimum": 0.3,
+          "AttackMs": 1,
+          "ReleaseMs": 16,
+          "EventId": null,
+          "Threshold": 0.008,
+          "SignatureCode": null,
+          "Suppress": false,
+          "EventProvenance": null
+        },
+        {
+          "Source": 0,
+          "Match": 2,
+          "Voice": 1,
+          "Minimum": 0.3,
+          "AttackMs": 1,
+          "ReleaseMs": 16,
+          "EventId": null,
+          "Threshold": 0.008,
+          "SignatureCode": null,
+          "Suppress": false,
+          "EventProvenance": null
+        },
+        {
+          "Source": 1,
+          "Match": 1,
+          "Voice": 0,
+          "Minimum": 0.45,
+          "AttackMs": 1,
+          "ReleaseMs": 9,
+          "EventId": null,
+          "Threshold": 0.008,
+          "SignatureCode": null,
+          "Suppress": false,
+          "EventProvenance": null
+        },
+        {
+          "Source": 4,
+          "Match": 5,
+          "Voice": 0,
+          "Minimum": 0.5,
+          "AttackMs": 1,
+          "ReleaseMs": 22,
+          "EventId": "dig",
+          "Threshold": 0.008,
+          "SignatureCode": null,
+          "Suppress": false,
+          "EventProvenance": null
+        },
+        {
+          "Source": 4,
+          "Match": 1,
+          "Voice": 0,
+          "Minimum": 0.5,
+          "AttackMs": 1,
+          "ReleaseMs": 22,
+          "EventId": "cue",
+          "Threshold": 0.008,
+          "SignatureCode": null,
+          "Suppress": false,
+          "EventProvenance": null
+        },
+        {
+          "Source": 4,
+          "Match": 1,
+          "Voice": 0,
+          "Minimum": 0.5,
+          "AttackMs": 1,
+          "ReleaseMs": 22,
+          "EventId": null,
+          "Threshold": 0.008,
+          "SignatureCode": null,
+          "Suppress": false,
+          "EventProvenance": null
+        },
+        {
+          "Source": 4,
+          "Match": 2,
+          "Voice": 1,
+          "Minimum": 0.5,
+          "AttackMs": 1,
+          "ReleaseMs": 22,
+          "EventId": null,
+          "Threshold": 0.008,
+          "SignatureCode": null,
+          "Suppress": false,
+          "EventProvenance": null
+        },
+        {
+          "Source": 4,
+          "Match": 4,
+          "Voice": 0,
+          "Minimum": 0.5,
+          "AttackMs": 1,
+          "ReleaseMs": 22,
+          "EventId": null,
+          "Threshold": 0.008,
+          "SignatureCode": null,
+          "Suppress": false,
+          "EventProvenance": null
+        },
+        {
+          "Source": 4,
+          "Match": 5,
+          "Voice": 0,
+          "Minimum": 0.5,
+          "AttackMs": 1,
+          "ReleaseMs": 22,
+          "EventId": null,
+          "Threshold": 0.008,
+          "SignatureCode": null,
+          "Suppress": false,
+          "EventProvenance": null
+        },
+        {
+          "Source": 4,
+          "Match": 1,
+          "Voice": 0,
+          "Minimum": 0.5,
+          "AttackMs": 1,
+          "ReleaseMs": 22,
+          "EventId": "player.dash",
+          "Threshold": 0.0038517041455214734,
+          "SignatureCode": null,
+          "Suppress": false,
+          "EventProvenance": "AuthorizedFeed.FmodStudio"
+        }
+      ],
+      "Device": 0,
+      "StereoFallback": true,
+      "SeparateAmbient": true,
+      "Timing": true,
+      "SuppressTonalMix": true,
+      "FineSteering": true,
+      "HighDetail": true,
+      "PreferAuthorizedEffects": false
+    },
+    "Build": "639341999418773164-78352\u002BE6937739F6C5A48C57B4C65ECC45B53DD918FA63C34D1DDA02583FF9406E1757",
+    "GameId": "local-618DF1D6C7A72B3D95E6AC4ACA3558138115D99BEE82B4BD163406C016B6E8A4"
+  },
+  "Progress": [
+    "Verifying shared model \u00B7 8 unresolved snapshots",
+    "Retrieved acoustics",
+    "Inspect spectrum",
+    "Inspect inventory",
+    "Inspect capabilities",
+    "Investigate / edit \u00B7 0/8 edits, 0/6 lookups",
+    "Replay {\u0022tool\u0022:\u0022measured-event-route\u0022,\u0022option\u0022:\u0022measured-0\u0022}",
+    "pass attack 3219 tail 1100 leakage 0.006, right 83Hz and bright veto; 32 held-out directional, overlap, moving, high-detail, quiet, ambiguous and clipped-input cases observation metrics {\u0022LeftRms\u0022:1781.4478909080763,\u0022RightRms\u0022:1676.152410780913,\u0022Peak\u0022:3845,\u0022Limited\u0022:0,\u0022MicrosecondsPerBlock\u0022:114.8625} -\u003E {\u0022LeftRms\u0022:1781.982806863841,\u0022RightRms\u0022:1676.2660245008346,\u0022Peak\u0022:3845,\u0022Limited\u0022:0,\u0022MicrosecondsPerBlock\u0022:329.2125}",
+    "Profile committed; finalizing knowledge and cache.",
+    "Activated after 1 edits. Worker peak 5064409088 bytes."
+  ]
+}

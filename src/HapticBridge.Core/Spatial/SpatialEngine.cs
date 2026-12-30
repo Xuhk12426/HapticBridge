@@ -20,7 +20,7 @@ public sealed record SpatialProfile(int Version, double Strength, Voice[] Voices
     {
         if (Version != 2 || Graph == null) return this;
         var routes = Graph.Routes.ToList();
-        foreach (var category in new[]{Sound.Impact, Sound.Engine})
+        foreach (var category in new[]{Sound.Impact, Sound.Engine, Sound.Bright, Sound.Dig})
             if (routes.Count < 16 && !routes.Any(r => r.Source == SourceBand.Event && r.EventId == null && r.Match == category))
                 routes.Add(new(SourceBand.Event, category, category == Sound.Engine && Voices.Length > 1 ? 1 : 0,
                     .5, 1, 22));

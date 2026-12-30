@@ -141,7 +141,20 @@ public abstract class LiveEventFeed : ILiveEventFeed
 
     // The server may create its log after the client starts. Tail only new lines,
     // bound both individual lines and unread file backlog, and tolerate rotation.
-    public async Task Follow(string path, CancellationToken stop)
+    public Task Follow(string path,CancellationToken stop)=>FollowCore(path,stop,false);
+
+    // Only for the app's exclusive freshly generated exporter log, prepared
+    // before starting the authorized executable. Do not replay a file that
+    // already existed when the caller asked to attach.
+    public Task FollowNew(string path,CancellationToken stop)
+    {
+        var file=new FileInfo(Path.GetFullPath(path));
+        Files.PlainDirectory(file.DirectoryName!);
+        if(file.Exists||Directory.Exists(file.FullName)||file.LinkTarget!=null)throw new IOException("A newly generated event log must not already exist.");
+        return FollowCore(file.FullName,stop,true);
+    }
+
+    private async Task FollowCore(string path, CancellationToken stop,bool fresh)
     {
         // Start on the background worker even when invoked from the UI.
         await Task.Delay(1,stop).ConfigureAwait(false);
@@ -202,7 +215,7 @@ public abstract class LiveEventFeed : ILiveEventFeed
                             file?.Dispose();file=candidate;candidate=null;
                             if(!initialized)
                             {
-                                if(!missing)SkipHistory(file);
+                                if(!missing&&!fresh)SkipHistory(file);
                                 initialized=true;
                             }
                             else if(missing || identity!=currentIdentity)Reset();

@@ -1,0 +1,62 @@
+{
+  "Title": "Celeste64",
+  "Build": "639341999418773164-78352\u002BE6937739F6C5A48C57B4C65ECC45B53DD918FA63C34D1DDA02583FF9406E1757",
+  "Engine": "Foster 0.1.18",
+  "Middleware": "FMOD Studio 2.02.18",
+  "Model": "Qwen3.5-4B-Q4_K_M.gguf",
+  "ModelHash": "00FE7986FF5F6B463E62455821146049DB6F9313603938A70800D1FB69EF11A4",
+  "Runtime": "llama.cpp b13368 Linux CPU (pinned archive)",
+  "InitialObservations": 8,
+  "EventIds": [
+    "player.dash",
+    "player.footstep",
+    "player.jump",
+    "player.land"
+  ],
+  "Turns": 7,
+  "LoadMilliseconds": 28024,
+  "TurnMilliseconds": [
+    120331.3774,
+    143556.4432,
+    150034.6251,
+    170686.5517,
+    237470.371,
+    140617.701,
+    120349.7342
+  ],
+  "PeakBytes": 4867391488,
+  "Exited": true,
+  "persisted": false,
+  "ElapsedMilliseconds": 1200281,
+  "Failure": "TaskCanceledException: The operation was canceled.",
+  "PreviousPreserved": true,
+  "Before": {
+    "LeftRms": 2065.8530543549073,
+    "RightRms": 2057.095586900578,
+    "Peak": 4114,
+    "Limited": 0,
+    "MicrosecondsPerBlock": 97.4625
+  },
+  "After": null,
+  "Candidate": null,
+  "Progress": [
+    "Verifying shared model \u00B7 8 unresolved snapshots",
+    "Retrieved acoustics",
+    "Inspect spectrum",
+    "Inspect inventory",
+    "Inspect capabilities",
+    "Investigate / edit \u00B7 0/8 edits, 0/6 lookups",
+    "Retrieved tools",
+    "Investigate / edit \u00B7 0/8 edits, 1/6 lookups",
+    "Retrieved acoustics",
+    "Investigate / edit \u00B7 0/8 edits, 2/6 lookups",
+    "Retrieved validation",
+    "Investigate / edit \u00B7 0/8 edits, 3/6 lookups",
+    "Retrieved integration",
+    "Investigate / edit \u00B7 0/8 edits, 4/6 lookups",
+    "Retrieved routing",
+    "Investigate / edit \u00B7 0/8 edits, 5/6 lookups",
+    "Retrieved workflow",
+    "Investigate / edit \u00B7 0/8 edits, 6/6 lookups"
+  ]
+}
