@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.IO;
 using System.Reflection;
 using System.Security.Cryptography;
@@ -25,6 +26,10 @@ namespace HapticBridge.AuthorizedUnity
         readonly int thread;
         volatile bool disposed;
         int diagnosticCount;
+        Module pinnedModule;
+        AuthoredCallsiteSampling callsites;
+        bool inCallsiteDiagnostic;
+        int reentrantCallsiteSkipped;
         readonly HashSet<int> playbackLogged=new HashSet<int>();
         const int MaxDiagnostics=8192;
         AuthoredClipObserver(Func<bool> authorized,ManualLogSource log,int thread)
@@ -133,6 +138,8 @@ namespace HapticBridge.AuthorizedUnity
                 int types=0,methods=0;
                 var a=PinnedAssembly(managed);
                 if(a==null)return null;
+                observer.pinnedModule=a.ManifestModule;
+                if(Environment.GetEnvironmentVariable("HB_UNITY_AUTHORED_CALLSITE")=="1")observer.callsites=new AuthoredCallsiteSampling();
                 {
                     foreach(var t in a.GetTypes())
                     {
@@ -156,11 +163,12 @@ namespace HapticBridge.AuthorizedUnity
                     var names=Names(relation.Value);if(names==null)continue;
                     observer.keys.Add(relation.Key,names);
                 }
-                if(observer.keys.Count==0)return null;
+                if(observer.keys.Count==0&&observer.callsites==null)return null;
                 current=observer;
                 foreach(var key in observer.keys.Keys)
                     observer.harmony.Patch(key,postfix:new HarmonyMethod(typeof(AuthoredClipObserver),"ReturnedClip"));
                 log.LogInfo("Research-only authored numeric argument diagnostics: "+observer.keys.Count+" exact loader relation(s); not semantic evidence");
+                if(observer.callsites!=null)log.LogInfo("Research-only managed callsite sampling enabled; no semantic evidence");
                 return observer;
             }
             catch(Exception e){observer.Dispose();log.LogWarning("Authored metadata unavailable: "+e.GetType().Name);return null;}
@@ -200,10 +208,36 @@ namespace HapticBridge.AuthorizedUnity
             }
             catch(Exception){}
         }
+        internal void ObserveCallsite(AudioSource source,AudioClip clip,string stableId,long queuedInstance)
+        {
+            try
+            {
+                if(callsites==null||!AuthoredClipRelation.CanObserve(disposed,thread,authorized)||source==null||clip==null)return;
+                if(inCallsiteDiagnostic){if(reentrantCallsiteSkipped<int.MaxValue)reentrantCallsiteSkipped++;return;}
+                inCallsiteDiagnostic=true;
+                CallsiteEvidence evidence;long samplingTicks;long begin=Stopwatch.GetTimestamp();
+                bool sampled=false;
+                try
+                {
+                    if(!callsites.TrySample(pinnedModule,out evidence,out samplingTicks))return;
+                    sampled=true;
+                    // This is a diagnostic observation of the actual current call,
+                    // not an authoritative source identity or semantic role. The
+                    // producer instance may still be dropped/coalesced on writer.
+                    log.LogInfo("AuthoredCallsite sourceInstance="+source.GetInstanceID()+" clipInstance="+clip.GetInstanceID()+
+                        " stableId="+stableId+" queuedInstance="+queuedInstance+" state="+evidence.State+
+                        (evidence.State==CallsiteState.ObservedPinnedFrame?" module="+pinnedModule.ModuleVersionId+" methodToken="+evidence.Token+" ilOffset="+evidence.IlOffset:"")+
+                        " sampleTicks="+samplingTicks);
+                }
+                finally{if(sampled)callsites.RecordDiagnosticTicks(Stopwatch.GetTimestamp()-begin);inCallsiteDiagnostic=false;}
+            }
+            catch(Exception){}
+        }
         public void Dispose()
         {
             if(disposed)return;disposed=true;if(current==this)current=null;
             try{harmony.UnpatchSelf();}catch(Exception e){log.LogWarning("Authored metadata unpatch: "+e.GetType().Name);}
+            if(callsites!=null)log.LogInfo("AuthoredCallsiteSummary "+callsites.Summary()+" reentrantSkipped="+reentrantCallsiteSkipped);
             clips.Clear();keys.Clear();playbackLogged.Clear();
         }
     }

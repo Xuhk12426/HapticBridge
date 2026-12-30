@@ -4,5 +4,6 @@
     <Reference Include="Mono.Cecil"><HintPath>$(CecilPath)</HintPath></Reference>
     <Compile Include="../../integrations/authorized-unity/runtime-mono/AuthoredClipRelation.cs" Link="AuthoredClipRelation.cs" />
   <Compile Include="../../integrations/authorized-unity/runtime-mono/AuthoredClipClaims.cs" Link="AuthoredClipClaims.cs" />
+  <Compile Include="../../integrations/authorized-unity/runtime-mono/AuthoredCallsiteSampling.cs" Link="AuthoredCallsiteSampling.cs" />
   </ItemGroup>
 </Project>

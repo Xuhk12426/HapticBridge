@@ -242,6 +242,10 @@ namespace HapticBridge.AuthorizedLegacy
             long instance,lastStart=-1000;bool started,measured;
             // Writer-only state, tied to this existing voice (no unbounded map).
             internal long WrittenInstance;
+#if HB_EXPERIMENTAL_AUTHORED_METADATA
+            // A successful enqueue is not a written/decoded lifecycle receipt.
+            internal long AuthoredDiagnosticQueuedInstance { get { return started?instance:0; } }
+#endif
             internal Voice(LegacyEffectFeed owner,string id,PhysicalEffect category,string sourceName,string sourceHint){this.owner=owner;this.id=id;this.category=category;this.sourceName=sourceName;this.sourceHint=sourceHint;}
             public bool Update(double level,double confidence,double? pan,double[] spectrum,bool verifiedSilence=false){return Publish(level,confidence,pan,spectrum,null,null,null,verifiedSilence);}
             public bool UpdatePositioned(double level,double confidence,double[] spectrum,double[] source,double[] listener,double[] right,bool verifiedSilence=false)

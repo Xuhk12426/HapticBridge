@@ -283,10 +283,18 @@ namespace HapticBridge.AuthorizedUnity
             if (listener == null) return false;
             bool spatial = source.spatialBlend >= .99f;
             var identity=Identity(clip);if(identity==null||!CaptureAuthorized())return false;
+#if HB_EXPERIMENTAL_AUTHORED_METADATA
+            var diagnosticVoice=feed.CreateDiscoveredVoice(identity.Key,clip.name,SourceContext(source,clip));
+            var shot = new UnityClipFeed.ClipVoice(source,clip,listener.transform,source.transform.position,diagnosticVoice,spatial,spatial,gain);
+#else
             var shot = new UnityClipFeed.ClipVoice(source, clip, listener.transform, source.transform.position,
                 feed.CreateDiscoveredVoice(identity.Key, clip.name, SourceContext(source,clip)), spatial, spatial, gain);
+#endif
             if (!CaptureAuthorized()||!shot.Tick()) { shot.Dispose(); return false; }
             slots.Add(new Slot { Source = source, Listener = listener, Clip = clip, Shot = shot });
+#if HB_EXPERIMENTAL_AUTHORED_METADATA
+            if(authoredMetadata!=null)authoredMetadata.ObserveCallsite(source,clip,identity.Key,diagnosticVoice.AuthoredDiagnosticQueuedInstance);
+#endif
             return true;
         }
 

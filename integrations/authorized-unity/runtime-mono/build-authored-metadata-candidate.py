@@ -21,6 +21,6 @@ subprocess.run([str(args.compiler.resolve(strict=True)),"-target:library","-nost
                 "-define:HB_EXPERIMENTAL_AUTHORED_METADATA","-out:"+str(plugin),
                 *("-r:"+str(r) for r in refs),
                 *map(str,[here/"MonoObserver.cs",here/"AuthoredClipObserver.cs",here/"AuthoredClipRelation.cs",
-                          here/"AuthoredClipClaims.cs",here/"SharedSourceTracker.cs",
+                          here/"AuthoredClipClaims.cs",here/"AuthoredCallsiteSampling.cs",here/"SharedSourceTracker.cs",
                           here.parent/"LegacyEffectFeed.cs",here.parent/"UnityAudioFeed.cs",here.parent/"UnityClipFeed.cs"])],check=True)
 print("Research compile only; no installation or package registration.")

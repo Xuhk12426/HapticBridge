@@ -42,6 +42,14 @@ object bankA=new(),bankB=new();
 var bankClaim=claims.Offer(1,replacement,loaderKey,9,"candidate",bankA);
 var bankConflict=claims.Offer(1,replacement,loaderKey,9,"candidate",bankB);
 Check(bankConflict.State==AuthoredSlotState.Conflict&&bankConflict.Revision>bankClaim.Revision,"Same object and argument through different loader receiver is ambiguous");
+int reads=0;
+var nearest=AuthoredCallsiteSampling.Nearest(20,i=>{reads++;return i==2?new CallsiteFrame(true,0x06000009,18):new CallsiteFrame(false,0,-1);});
+Check(nearest.State==CallsiteState.ObservedPinnedFrame&&nearest.Token==0x06000009&&nearest.IlOffset==18&&reads==3,"Nearest exact pinned frame only");
+reads=0;Check(AuthoredCallsiteSampling.Nearest(30,i=>{reads++;return i==17?new CallsiteFrame(true,0x06000009,18):new CallsiteFrame(false,0,-1);}).State==CallsiteState.Unknown&&reads==16,"Shallow inspected frame bound");
+Check(AuthoredCallsiteSampling.Nearest(2,i=>i==0?new CallsiteFrame(true,0x0a000001,2):new CallsiteFrame(true,0x06000002,4)).State==CallsiteState.Unknown,"Invalid nearest pinned frame never skipped to plausible farther frame");
+Check(AuthoredCallsiteSampling.Nearest(1,i=>new CallsiteFrame(true,0x06000005,-5)).IlOffset==-1,"Runtime IL offset unavailable stays unknown");
+var sampler=new AuthoredCallsiteSampling();for(int i=0;i<AuthoredCallsiteSampling.SampleLimit;i++){Check(sampler.TrySample(null,out var noPin,out _)&&noPin.State==CallsiteState.Unknown,"No pinned module means unknown diagnostic");sampler.RecordDiagnosticTicks(i+1);}
+Check(!sampler.TrySample(null,out _,out _)&&sampler.Samples==128&&sampler.Skipped==1&&sampler.Observed==0&&sampler.Summary().Contains("diagnosticRecorded=128")&&sampler.Summary().Contains("diagnosticMaxTicks=128"),"Global sample bound, skipped count and separate diagnostic timing");
 using var file=File.OpenRead(args[0]);using var pe=new PEReader(file);
 using var a=AssemblyDefinition.ReadAssembly(args[0]);
 var types=a.MainModule.GetTypes().ToDictionary(t=>t.FullName);
@@ -68,4 +76,4 @@ foreach(var m in t.Methods.Where(m=>m.IsPublic&&!m.IsStatic&&!m.IsAbstract&&!m.H
  }
  rejected.Add(new{Method=m.FullName,Token=m.MetadataToken.ToInt32(),Reason=why,IlHex=Convert.ToHexString(il)});
 }
-Console.WriteLine(JsonSerializer.Serialize(new{AssemblySha256=Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(args[0]))),ModuleVersionId=a.MainModule.Mvid,MetadataOnly=true,ParserControls=true,RuntimeClaimLogicControls=true,CallbackGuardControls=true,AcceptedCandidateRelations=candidates,AmbiguousLoaders=relations.Where(x=>x.Value.Count>1).Select(x=>x.Key),RejectedRelevantOverloads=rejected,Scope="Structural relation only; no runtime calls, authored classification or live acquisition claimed"},new JsonSerializerOptions{WriteIndented=true}));
+Console.WriteLine(JsonSerializer.Serialize(new{AssemblySha256=Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(args[0]))),ModuleVersionId=a.MainModule.Mvid,MetadataOnly=true,ParserControls=true,RuntimeClaimLogicControls=true,CallbackGuardControls=true,CallsiteSelectionControls=true,AcceptedCandidateRelations=candidates,AmbiguousLoaders=relations.Where(x=>x.Value.Count>1).Select(x=>x.Key),RejectedRelevantOverloads=rejected,Scope="Structural relation only; no runtime calls, authored classification or live acquisition claimed"},new JsonSerializerOptions{WriteIndented=true}));

@@ -1,0 +1,38 @@
+{
+  "AssemblySha256": "7C322122D03C149079EE0D4451C9805331AE92EC9566EF6D7953BF96464DAEE8",
+  "ModuleVersionId": "181896c6-8df9-4f4a-90be-afb342195557",
+  "MetadataOnly": true,
+  "ParserControls": true,
+  "RuntimeClaimLogicControls": true,
+  "CallbackGuardControls": true,
+  "CallsiteSelectionControls": true,
+  "AcceptedCandidateRelations": [
+    {
+      "Wrapper": "UnityEngine.AudioClip DaggerfallWorkshop.SoundReader::GetAudioClip(DaggerfallWorkshop.SoundClips)",
+      "WrapperToken": 100665773,
+      "Loader": "UnityEngine.AudioClip DaggerfallWorkshop.SoundReader::GetAudioClip(System.Int32)",
+      "LoaderToken": 100665771,
+      "GuardToken": 100665778,
+      "EnumDomain": "DaggerfallWorkshop.SoundClips",
+      "UniqueValues": 373,
+      "AliasedValues": 1,
+      "IlHex": "0228B20900062D02142A020328AB0900062A"
+    }
+  ],
+  "AmbiguousLoaders": [],
+  "RejectedRelevantOverloads": [
+    {
+      "Method": "UnityEngine.AudioClip DaggerfallWorkshop.SoundReader::GetAudioClip(System.UInt32)",
+      "Token": 100665772,
+      "Reason": "Unsigned bank ID is not a typed Int32 enum domain",
+      "IlHex": "0228B20900062D02142A02027B180B0004036F7904000628AB0900062A"
+    },
+    {
+      "Method": "UnityEngine.AudioClip DaggerfallWorkshop.Game.DaggerfallUI::GetAudioClip(DaggerfallWorkshop.SoundClips)",
+      "Token": 100668008,
+      "Reason": "Not unique direct same-receiver enum to Int32 delegation",
+      "IlHex": "027BC4100004036F520600062A"
+    }
+  ],
+  "Scope": "Structural relation only; no runtime calls, authored classification or live acquisition claimed"
+}
