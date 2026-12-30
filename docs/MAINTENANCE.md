@@ -1,23 +1,19 @@
 # Maintenance status
 
-**HapticBridge 2.6.3 is the current stable release. Active feature development is paused.**
+**HapticBridge 2.6.4 is the current published stable release. Active development has resumed on the separate 3.0.0 prototype branch.**
 
-After the full Windows and Android frontend rewrite and eight alpha iterations, I'm taking a break from active development and shifting to maintenance. The project remains available and issues are welcome; this is not a promise of a response time or release schedule.
-
-The 2.6.4 candidate is restricted to installation and dependency maintenance. Stable remains 2.6.3 until the [software checks](RELEASE_2.6.4.md) pass. No feature cycle is scheduled.
+The previous maintenance-only decision after 2.6.2 was historical. The stable line still prioritizes reproducible reliability/security fixes. The unpublished 2.6.5 Alpha 1 candidate is maintained independently and must not receive prototype changes. The unpublished 3.0.0 Alpha 1 development line is not production-qualified or a recommendation to replace stable.
 
 ## Scope
 
-Maintenance prioritizes reproducible functional regressions, security, installation and update reliability, and necessary compatibility fixes. 2.6.3 restored integrated PC Setup; further maintenance releases are not scheduled. Avoid speculative rewrites, new features and unnecessary releases during this period.
+Use [v2.6.4](https://github.com/Xuhk12426/HapticBridge/tree/v2.6.4) as the exact published baseline; preserve immutable signed assets and release tags. The two separate development lines require maintainer native/physical acceptance and local signing before release. Never overwrite signing identity or commit keys, credentials, model weights, proprietary SDKs or private diagnostic logs.
 
-Use [v2.6.3](https://github.com/Xuhk12426/HapticBridge/tree/v2.6.3) as the released baseline and preserve the immutable release tag and signed assets. The default branch contains older source and website history; use the immutable release tag as the exact published source baseline. Never overwrite the existing signing identity or commit keys, credentials or private diagnostic logs.
+## Active development
 
-## Future work (not scheduled)
-
-2.7.0 may revisit the Android Sensa HD provider gap, locally authored haptics and spatial haptic reconstruction/calibration. These are research directions rather than a commitment to a complete SDK or universal controller support. Physical validation on supported hardware is needed.
+See [3.0.0 architecture](3.0.0_ARCHITECTURE.md), [engine/version compatibility](2.7.0_ENGINE_COMPATIBILITY.md) and [native acceptance](3.0.0_LOCAL_QUALIFICATION.md). Authorized per-effect acquisition is primary, the optional offline LLM is engine-only, and the universal fallback is deterministic until a genuinely qualified lightweight audio separator is available. No active research model is shipped. These are scoped capabilities, not universal compatibility promises.
 
 ## Reporting issues
 
 Open a [GitHub issue](https://github.com/Xuhk12426/HapticBridge/issues) with Windows/Android and app versions, phone/controller model, play mode, network route, expected behavior, actual behavior and reproducible steps. Attach redacted logs if useful; exclude PINs, saved pairing tokens and personal information.
 
-[Latest release](https://github.com/Xuhk12426/HapticBridge/releases/tag/v2.6.3) · [Known limitations](RELEASE_2.6.3.md#known-limitations--read-before-installing)
+[Latest release](https://github.com/Xuhk12426/HapticBridge/releases/tag/v2.6.4) · [Known limitations](RELEASE_2.6.4.md)

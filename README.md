@@ -184,20 +184,20 @@ The live loopback is host evidence, not a physical actuator measurement. Owner a
 
 ## Development status and roadmap
 
-**I'm taking a break from active feature development after 2.6.2. HapticBridge is entering maintenance mode, not being abandoned.** The current release is intended to be a reliable stopping point after the frontend rewrite and stabilization cycle.
+**Active development has resumed on the isolated 3.0.0 prototype.** Stable 2.6.4 remains the recommended published release. The 2.6.5 Alpha 1 maintenance candidate is separate and unpublished; no experimental 3.0 changes are merged into it.
 
 - **2.6.2:** completed frontend rewrite and released.
 - **2.6.3:** released PC Setup maintenance update.
-- **2.6.4:** Installer and dependency management maintenance update.
-- **Maintenance:** focus on reproducible bugs, security, installation/update reliability and necessary compatibility fixes. No feature development or further releases are scheduled.
-- **2.7.0 (future, no ETA):** investigate the Android Sensa HD provider gap, locally authored effects and spatial haptic reconstruction/calibration. These remain research ideas, not promised features or current native support. Development-branch [engine/middleware version compatibility and actual-game evidence](docs/2.7.0_ENGINE_COMPATIBILITY.md) distinguish experimental integration from released stable support.
+- **2.6.4:** installer and dependency management maintenance update.
+- **2.6.5 Alpha 1 (unpublished):** separate maintenance candidate for controller signal fidelity and PC-hosted hotspot reliability; requires maintainer signing and physical acceptance.
+- **3.0.0 Alpha 1 (unpublished):** authorized game-engine per-effect acquisition, offline engine-only adaptive profiles, full-spectrum deterministic spatial rendering, controller-specific output, and a revised game-library/companion workflow. The [exact engine/version evidence](docs/2.7.0_ENGINE_COMPATIBILITY.md) distinguishes actual gameplay from SDK/source-only evidence. Native Windows/physical device, broad game/middleware compatibility, and qualified causal AI audio separation remain separate acceptance gates. No unqualified AI separator is activated.
 - Longer-term platform and controller expansion is exploratory.
 
-[Maintenance policy](docs/MAINTENANCE.md) · [Report an issue](https://github.com/Xuhk12426/HapticBridge/issues) — include versions, device models, reproduction steps and relevant redacted logs. Never include pairing secrets, signing keys or credentials.
+[Stable maintenance and development policy](docs/MAINTENANCE.md) · [Report an issue](https://github.com/Xuhk12426/HapticBridge/issues) — include versions, device models, reproduction steps and relevant redacted logs. Never include pairing secrets, signing keys or credentials.
 
 ## Build from source
 
-For the exact release, use [tag v2.6.4](https://github.com/Xuhk12426/HapticBridge/tree/v2.6.4), the [corresponding source archive](https://github.com/Xuhk12426/HapticBridge/releases/download/v2.6.4/HapticBridge-2.6.4-Corresponding-Source.zip) and [manifest](https://github.com/Xuhk12426/HapticBridge/releases/download/v2.6.4/manifest.json). The default branch may contain older website/source history; use the tagged source for current development.
+For the exact release, use [tag v2.6.4](https://github.com/Xuhk12426/HapticBridge/tree/v2.6.4), the [corresponding source archive](https://github.com/Xuhk12426/HapticBridge/releases/download/v2.6.4/HapticBridge-2.6.4-Corresponding-Source.zip) and [manifest](https://github.com/Xuhk12426/HapticBridge/releases/download/v2.6.4/manifest.json). The default branch may contain older website/source history; use the tagged source for the exact published baseline. For active unpublished work use the [isolated development branch](https://github.com/Xuhk12426/HapticBridge/tree/dev/2.7.0-prototype).
 
 See [frontend and build guide](docs/FRONTENDS.md) and [Android standalone QA build guide](https://github.com/Xuhk12426/HapticBridge/blob/v2.6.2/mobile/BUILD.md). Independent builds use their own signing identity and do not replace official signed packages.
 

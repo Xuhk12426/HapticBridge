@@ -1,6 +1,6 @@
 # HapticBridge contributor guide
 
-**Luna release entry point** — [Alpha 8 local release handoff](docs/LOCAL_RELEASE_HANDOFF.md)
+**Current development entry point** — [3.0.0 architecture](docs/3.0.0_ARCHITECTURE.md) and [native qualification](docs/3.0.0_LOCAL_QUALIFICATION.md). The [Alpha 8 local release handoff](docs/LOCAL_RELEASE_HANDOFF.md) is historical.
 
 * Check remote branches and tags before starting. The 2.6 development line includes Mobile. The website and download branch can omit it. Branch from the latest verified development commit and preserve historical tags and stable downloads.
 * Keep Windows .NET 10 Avalonia and Android Jetpack Compose Material 3 (minimum API 29, Java 8 bytecode, JDK 17); preserve native input, USB and controller drawing integration. No Electron or unrelated frontend rewrite. The integrated Artemis build consumes Mobile sources. Preserve package identity, signing continuity and stored settings. Keep SDKs, binaries, keys, pairing material and identifiable logs out of Git.

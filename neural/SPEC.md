@@ -1,3 +1,5 @@
+> **Preserved historical research specification — suspended.** The maintainer suspended custom direct neural-haptics research/training on Dec 29, 2026. Do not treat the original instructions below as authorization to train, deploy or activate those models. The current authoritative shipping architecture is [3.0.0 architecture](../docs/3.0.0_ARCHITECTURE.md): primary authorized game events, offline engine-only adaptive profiles, and an eventual qualified separation-only AI fallback feeding the shared deterministic renderer. Production resource and acceptance targets remain preserved as applicable. All original text below is retained unchanged for future authorized research continuation. No expensive training is authorized by this archive.
+
 HapticBridge — Production Neural Haptics Engineering and Training Preparation
 
 Treat this entire instruction as the authoritative project specification.
