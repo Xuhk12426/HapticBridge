@@ -32,6 +32,7 @@ internal sealed partial class Router
 
     internal void ResetEvidence()
     {
+        eventSpectrum.Reset();
         Array.Clear(Features); Array.Clear(FineFeatures); Timing = default;
         foreach (var b in bands) b.Reset();
         foreach (var b in fineBands) b.Reset();

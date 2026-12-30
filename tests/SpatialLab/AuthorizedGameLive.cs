@@ -6,7 +6,7 @@ using HapticBridge.Core.Spatial;
 // event-clock scheduler and production renderer; no vendor/game mock.
 internal static class AuthorizedGameLive
 {
-    public static async Task Run(string path, EventAdapter adapter, int seconds, string report)
+    public static async Task Run(string path, EventAdapter adapter, int seconds, string report, bool primary=false)
     {
         if (seconds is < 1 or > 120) throw new ArgumentOutOfRangeException(nameof(seconds));
         using var stop = new CancellationTokenSource(TimeSpan.FromSeconds(seconds));
@@ -18,11 +18,13 @@ internal static class AuthorizedGameLive
         var seen = new HashSet<long>();
         var records = new List<object>();
         int nonzero = 0, leftDominant = 0, rightDominant = 0, concurrent = 0, starts = 0, updates = 0, stops = 0;
-        int blocks = 0, finalPeak = 0;
+        int blocks = 0, finalPeak = 0, spectral=0, heartbeatBlocks=0;
         var clock = new EventClock(feed, (input, events, now) =>
         {
+            if(feed.EffectsAlive(now))heartbeatBlocks++;
             foreach (var e in events)
             {
+                if(e.Spectrum!=null)spectral++;
                 if(e.Phase == Phase.Start) { starts++; seen.Add(e.Instance); active[e.Instance]=e; }
                 else if(e.Phase == Phase.Update) { updates++; if(active.ContainsKey(e.Instance))active[e.Instance]=e; }
                 else { stops++; active.Remove(e.Instance); }
@@ -37,8 +39,8 @@ internal static class AuthorizedGameLive
             if(peaks.Right>peaks.Left)rightDominant++;
             blocks++;
             foreach (var e in events)
-                if(records.Count<20000)records.Add(new { e.Id,e.Instance,Phase=e.Phase.ToString(),e.Level,e.Pan,e.Confidence,LeftPeak=peaks.Left,RightPeak=peaks.Right,Live=active.Count,Receipt=e.Milliseconds,Render=now });
-        });
+                if(records.Count<20000)records.Add(new { e.Id,e.Instance,Phase=e.Phase.ToString(),e.Level,e.Pan,e.Confidence,e.Spectrum,LeftPeak=peaks.Left,RightPeak=peaks.Right,Live=active.Count,Receipt=e.Milliseconds,Render=now });
+        }, preferEffects: primary, reset: renderer.Discontinuity);
         Console.WriteLine("Authorized game follower ready");
         await clock.Run(stop.Token);
         try { await follow; } catch (OperationCanceledException) { }
@@ -47,11 +49,11 @@ internal static class AuthorizedGameLive
         for(int i=0;i<700;i++) renderer.Render(zero,output,[],Environment.TickCount64+i*5);
         bool finalSilence=output.All(x=>x==0);
         var result=new { Adapter=adapter.ToString(),DistinctInstances=seen.Count,Starts=starts,Updates=updates,Stops=stops,
-            Concurrent=concurrent,RenderedBlocks=blocks,NonzeroBlocks=nonzero,LeftDominant=leftDominant,RightDominant=rightDominant,
+            Concurrent=concurrent,Primary=primary,SpectralRecords=spectral,HeartbeatBlocks=heartbeatBlocks,RenderedBlocks=blocks,NonzeroBlocks=nonzero,LeftDominant=leftDominant,RightDominant=rightDominant,
             FinalSilence=finalSilence,LastLivePeak=finalPeak,feed.Counts.Received,feed.Counts.Rejected,feed.Counts.Dropped,feed.SequenceGaps,
             feed.StaleEvents,Records=records };
         File.WriteAllText(report,JsonSerializer.Serialize(result,new JsonSerializerOptions{WriteIndented=true}));
         Console.WriteLine($"{adapter} live: {seen.Count} instances, {nonzero} nonzero blocks, concurrency {concurrent}, final silence={finalSilence}");
-        if(seen.Count==0||nonzero==0||!finalSilence||feed.Counts.Rejected!=0)throw new InvalidDataException("Live gameplay acquisition/renderer acceptance failed");
+        if(seen.Count==0||nonzero==0||!finalSilence||feed.Counts.Rejected!=0 || primary&&(spectral==0||heartbeatBlocks==0))throw new InvalidDataException("Live gameplay acquisition/renderer acceptance failed");
     }
 }

@@ -57,7 +57,7 @@ public static partial class WasapiTestSignal
             engine.Render(input, samples, events, now);
             observations?.Offer(engine.Features, input, now, events, engine.FineFeatures);
             frames.TryWrite(samples);
-        }, EventClock.TailFor(profile));
+        }, EventClock.TailFor(profile), profile.Graph?.PreferAuthorizedEffects == true, engine.Discontinuity);
         HapticPcmHandler handler = (format, packet, bytes) =>
         {
             if (packet.Flags.HasFlag(WasapiCaptureFlags.Discontinuity)) { offset = 0; engine.Discontinuity(); }

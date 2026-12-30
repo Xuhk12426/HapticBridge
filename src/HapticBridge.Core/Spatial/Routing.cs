@@ -8,7 +8,7 @@ public sealed record Route(SourceBand Source, Sound Match, int Voice, double Min
     double AttackMs = 1, double ReleaseMs = 16, string? EventId = null, double Threshold = .008, int? SignatureCode = null, bool Suppress = false, string? EventProvenance = null);
 public sealed record ProgramGraph(Route[] Routes, Projection Device = Projection.Stereo,
     bool StereoFallback = true, bool SeparateAmbient = true, bool Timing = true, bool SuppressTonalMix = true, bool FineSteering = false,
-    bool HighDetail = false)
+    bool HighDetail = false, bool PreferAuthorizedEffects = false)
 {
     public static ProgramGraph Universal => new([
         new(SourceBand.Low,Sound.Impact,0), new(SourceBand.Low,Sound.Engine,1),
@@ -41,7 +41,7 @@ public sealed record ProgramGraph(Route[] Routes, Projection Device = Projection
 public readonly record struct Emitter(string Id, long Instance, Phase Phase, long Milliseconds,
     Sound Category, double? Pan, double Confidence, double Level, string Provenance,
     System.Numerics.Vector3? Position = null, System.Numerics.Vector3? Listener = null, string? Units = null, int Version = 1,
-    double? ListenerYawRadians = null, double? ListenerPitchRadians = null, long Generation = 0);
+    double? ListenerYawRadians = null, double? ListenerPitchRadians = null, long Generation = 0, double[]? Spectrum = null);
 
 public readonly record struct Feature(double Energy, double Pan, double Direct, double Correlation, double Flux, Sound Class);
 
@@ -148,6 +148,7 @@ internal sealed partial class Router
     private readonly SpatialProfile profile;
     private readonly ProgramGraph graph;
     private readonly double[] phase, left, right, targetL, targetR;
+    private readonly EventSpectrumRenderer eventSpectrum;
     private readonly double[] coverL = new double[Enum.GetValues<Sound>().Length], coverR = new double[Enum.GetValues<Sound>().Length];
     private readonly Route[] routes;
     private readonly SpectralDetail? detail;
@@ -164,6 +165,7 @@ internal sealed partial class Router
             detail = new SpectralDetail(profile);
         phase = new double[routes.Length]; left = new double[routes.Length]; right = new double[routes.Length];
         targetL = new double[routes.Length]; targetR = new double[routes.Length];
+        eventSpectrum = new(routes.Length);
     }
     private void Analyze(ReadOnlySpan<short> data)
     {
@@ -197,6 +199,7 @@ internal sealed partial class Router
             if (ev.Version != 1 || ev.Instance <= 0 || !Enum.IsDefined(ev.Phase) || !Enum.IsDefined(ev.Category) ||
                 ev.Confidence is not (>= 0 and <= 1) || ev.Level is not (>= 0 and <= 1) ||
                 (ev.Pan.HasValue && ev.Pan.Value is not (>= -1 and <= 1)) ||
+                (ev.Spectrum != null && !EventSpectrum.Valid(ev.Spectrum)) ||
                 ev.Milliseconds > now || ev.Milliseconds < now - 100 || !ProgramGraph.ValidId(ev.Id)) continue;
             int existing = -1, free = -1;
             for (int j = 0; j < active.Length; j++)
@@ -216,6 +219,7 @@ internal sealed partial class Router
             else if (ev.Phase == Phase.Start && free >= 0) active[free] = ev;
         }
         Array.Clear(targetL); Array.Clear(targetR);
+        eventSpectrum.Begin();
         for (int j = 0; j < routes.Length; j++)
         {
             var route = routes[j];
@@ -228,13 +232,14 @@ internal sealed partial class Router
                     // Explicit ID configuration wins over a category fallback,
                     // even if the explicit route's confidence gate rejects it.
                     if (SuppressEvent(e) || route.EventId == null && HasSpecificEventRoute(e)) continue;
-                    double l = targetL[j], r = targetR[j];
-                    if (Target(j, e.Level, e.Pan ?? 0, e.Confidence))
+                    if (Project(j, e.Level, e.Pan ?? 0, e.Confidence, out double l, out double r))
                     {
                         // Dig is a transient; other explicit categories are not guessed.
                         int category = (int)(e.Category == Sound.Dig ? Sound.Impact : e.Category);
-                        coverL[category] += targetL[j] - l;
-                        coverR[category] += targetR[j] - r;
+                        coverL[category] += l;
+                        coverR[category] += r;
+                        if (graph.HighDetail && e.Spectrum is { } spectrum) eventSpectrum.Add(j, l, r, spectrum);
+                        else { targetL[j] += l; targetR[j] += r; }
                     }
                 }
         }
@@ -317,6 +322,7 @@ internal sealed partial class Router
                 mixed[i + 1] += wave * right[j];
             }
         }
+        eventSpectrum.Mix(routes, profile, mixed);
         if(detail!=null)
         {
             // Fine filters overlap at the Presence/Air boundary. An active

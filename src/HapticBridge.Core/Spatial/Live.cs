@@ -18,10 +18,15 @@ public abstract class LiveEventFeed : ILiveEventFeed
     private readonly Emitter[] batch = new Emitter[32];
     private int received, rejected, dropped, coalesced, reconnects;
     private int connected, generationReceived;
-    private long lastReceipt = long.MinValue;
+    private long lastReceipt = long.MinValue, lastEffectsHeartbeat = long.MinValue;
     public bool IsConnected => Volatile.Read(ref connected)!=0;
     public bool HasReceivedInGeneration => IsConnected && Volatile.Read(ref generationReceived)!=0;
     public long LastReceipt => Interlocked.Read(ref lastReceipt);
+    public bool EffectsAlive(long now)
+    {
+        long stamp=Interlocked.Read(ref lastEffectsHeartbeat);
+        return IsConnected && stamp!=long.MinValue && stamp<=now && now-stamp<=750;
+    }
     public int Reconnects => Volatile.Read(ref reconnects);
     private long audioDropped, audioDeferred, sequenceGaps, staleEvents;
     public long AudioDropped => Interlocked.Read(ref audioDropped);
@@ -165,7 +170,7 @@ public abstract class LiveEventFeed : ILiveEventFeed
         {
             position=0;boundaryLength=0;ResetDecoder();DiscardPending();
             generation++;Interlocked.Increment(ref reconnects);line.Clear();overflow=false;
-            Volatile.Write(ref generationReceived,0);Interlocked.Exchange(ref lastReceipt,long.MinValue);
+            Volatile.Write(ref generationReceived,0);Interlocked.Exchange(ref lastReceipt,long.MinValue);Interlocked.Exchange(ref lastEffectsHeartbeat,long.MinValue);
         }
         void SkipHistory(FileStream current)
         {
@@ -270,6 +275,8 @@ public abstract class LiveEventFeed : ILiveEventFeed
                     string record=overflow?string.Empty:line.ToString().TrimEnd('\r');
                     line.Clear();overflow=false;
                     if(IsEpochRecord(record))continue;
+                    if(this is AuthorizedEventFeed && record=="{\"HapticBridgeEffectsAlive\":1}")
+                    {Interlocked.Exchange(ref lastEffectsHeartbeat,Environment.TickCount64);continue;}
                     if(Decode(record,sequence+1,Environment.TickCount64,out var emitter))
                     {sequence++;Interlocked.Increment(ref received);Volatile.Write(ref generationReceived,1);Interlocked.Exchange(ref lastReceipt,emitter.Milliseconds);Enqueue(emitter with {Generation=generation});}
                     else Interlocked.Increment(ref rejected);
@@ -308,11 +315,12 @@ public sealed class NativePriority
 
 // WASAPI may stop returning packets for a silent game. Keep an event and its release
 // audible to the haptic sink even then, without feeding silence to the listening stream.
-public sealed class EventClock(ILiveEventFeed? feed, EventClock.Block render, int tailMilliseconds = 350)
+public sealed class EventClock(ILiveEventFeed? feed, EventClock.Block render, int tailMilliseconds = 350, bool preferEffects = false, Action? reset = null)
 {
     public delegate void Block(ReadOnlySpan<short> input, ReadOnlySpan<Emitter> events, long now);
     private readonly short[] silence = new short[480];
     private long lastAudio = long.MinValue, tail;
+    private bool usingEffects;
     private int rendering, producer, droppedAudio, deferredAudio;
     // Single capture producer, serialized rendering consumer. The slots are
     // allocated once; the capture thread never waits for a synthetic tick.
@@ -400,7 +408,9 @@ public sealed class EventClock(ILiveEventFeed? feed, EventClock.Block render, in
         }
         if (!synthetic || events.Length > 0 || now < tail)
         {
-            render(input, events, now);
+            bool effectsOnly=preferEffects && feed is AuthorizedEventFeed authorized && authorized.EffectsAlive(now);
+            if(effectsOnly!=usingEffects){usingEffects=effectsOnly;reset?.Invoke();}
+            render(effectsOnly ? silence : input, events, now);
             lastRender = now;
         }
     }

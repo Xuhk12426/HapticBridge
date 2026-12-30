@@ -1,0 +1,70 @@
+namespace HapticBridge.Core.Spatial;
+
+// Relative spectral power of an isolated authorized physical effect, in the
+// same fourteen logarithmic analysis bands as V2. No raw game audio retained.
+public static class EventSpectrum
+{
+    public const int Count = 14;
+    public static bool Valid(double[]? spectrum)
+    {
+        if (spectrum is not {Length:Count}) return false;
+        double total=0;
+        foreach(var power in spectrum) { if(power is not (>=0 and <=1))return false; total+=power; }
+        return Math.Abs(total-1)<.001;
+    }
+    public static int Band(double hz)
+    {
+        var centers=SpatialEngine.FineFrequencies;
+        for(int k=0;k<Count-1;k++)if(hz<Math.Sqrt(centers[k]*centers[k+1]))return k;
+        return Count-1;
+    }
+}
+
+// Preserve the existing event projection/envelope and distribute its power
+// across tactile carriers instead of substituting one generic carrier. The
+// common stereo limiter still bounds every sample. No actuator curve assumed.
+internal sealed class EventSpectrumRenderer(int routeCount)
+{
+    private static readonly double[] Carriers=[35,45,55,68,82,98,115,130,145,160,175,190,205,220];
+    private readonly double[] targetL=new double[routeCount*EventSpectrum.Count],targetR=new double[routeCount*EventSpectrum.Count];
+    private readonly double[] left=new double[routeCount*EventSpectrum.Count],right=new double[routeCount*EventSpectrum.Count],phase=new double[routeCount*EventSpectrum.Count];
+    public void Begin(){Array.Clear(targetL);Array.Clear(targetR);}
+    public void Reset(){Begin();Array.Clear(left);Array.Clear(right);Array.Clear(phase);}
+    public void Add(int route,double l,double r,double[] spectrum)
+    {
+        for(int k=0;k<EventSpectrum.Count;k++)
+        {
+            double share=Math.Sqrt(spectrum[k]);int n=route*EventSpectrum.Count+k;
+            targetL[n]+=l*share;targetR[n]+=r*share;
+        }
+    }
+    public void Mix(Route[] routes,SpatialProfile profile,Span<double> mixed)
+    {
+        for(int j=0;j<routes.Length;j++)
+        {
+            if(routes[j].Source!=SourceBand.Event)continue;
+            var route=routes[j];
+            for(int k=0;k<EventSpectrum.Count;k++)
+            {
+                int n=j*EventSpectrum.Count+k; double a=targetL[n],b=targetR[n];
+                if(a==0&&b==0&&left[n]<1e-8&&right[n]<1e-8){left[n]=right[n]=0;continue;}
+                bool steer=a+b>0;
+                var voice=profile.Voices[route.Voice];
+                // A profiler-selected carrier moves the spectral emphasis but
+                // preserves the entire bounded monotonic 35..220 Hz range.
+                double anchor=voice.Match==Texture.Sustained?68:125;
+                double chosen=Math.Clamp(voice.CarrierHz,40,215),hz=Carriers[k];
+                hz=hz<=anchor?35+(hz-35)*(chosen-35)/(anchor-35):chosen+(hz-anchor)*(220-chosen)/(220-anchor);
+                double step=Math.Tau*hz/48000;
+                for(int i=0;i<mixed.Length;i+=2)
+                {
+                    left[n]+=(a-left[n])/(48*(steer||a>left[n]?route.AttackMs:route.ReleaseMs));
+                    right[n]+=(b-right[n])/(48*(steer||b>right[n]?route.AttackMs:route.ReleaseMs));
+                    double wave=Math.Sin(phase[n])*profile.Strength*16000;
+                    mixed[i]+=wave*left[n];mixed[i+1]+=wave*right[n];
+                    phase[n]+=step;if(phase[n]>=Math.Tau)phase[n]-=Math.Tau;
+                }
+            }
+        }
+    }
+}

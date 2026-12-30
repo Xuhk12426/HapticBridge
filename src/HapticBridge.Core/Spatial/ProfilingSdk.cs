@@ -160,8 +160,9 @@ public static class ProfilingSdk
             Enum.IsDefined(c.Band) && Enum.IsDefined(c.Category) &&
             c.Energy is >=0 and <=1 && c.Pan is >=-1 and <=1 && c.Confidence is >=0 and <=1 &&
             c.Peak is >=0 and <=16000 && c.LeftRms is >=0 and <=16000 && c.RightRms is >=0 and <=16000 &&
-            (c.EventId==null && c.Provenance==null && c.Level==null ||
+            (c.EventId==null && c.Provenance==null && c.Level==null && c.Spectrum==null ||
                 c.EventId!=null && ProgramGraph.ValidId(c.EventId) && c.Level is >0 and <=1 &&
+                (c.Spectrum==null || EventSpectrum.Valid(c.Spectrum)) &&
                 c.Provenance is "HB_DIG_V1" or "Minetest.devtest.cue-v2" or "AuthorizedFeed.Generic" or
                     "AuthorizedFeed.FmodStudio" or "AuthorizedFeed.Wwise" or "AuthorizedFeed.OpenAL"));
 
@@ -175,7 +176,7 @@ public static class ProfilingSdk
             fresh.Add(new(sample.Key,e!=null?SourceBand.Event:(SourceBand)band,e?.Category??f.Class,
                 Math.Round(f.Energy,4),Math.Round(e?.Pan??f.Pan,3),Math.Round(e?.Confidence??f.Direct,3),
                 metrics.Peak,Math.Round(metrics.LeftRms,2),Math.Round(metrics.RightRms,2),
-                e?.Id,e?.Provenance,e?.Level));
+                e?.Id,e?.Provenance,e?.Level,e?.Spectrum?.ToArray()));
         }
         return fresh.Concat(ValidKnowledge(previous)?previous??[]:[]).DistinctBy(x=>x.Key).Take(32).ToArray();
     }
@@ -189,7 +190,7 @@ public static class ProfilingSdk
         foreach(var cue in cues??[])
         {
             if(cue.EventId==null)continue;
-            var ev=new Emitter(cue.EventId,1,Phase.Start,0,cue.Category,cue.Pan,cue.Confidence,cue.Level!.Value,cue.Provenance!);
+            var ev=new Emitter(cue.EventId,1,Phase.Start,0,cue.Category,cue.Pan,cue.Confidence,cue.Level!.Value,cue.Provenance!,Spectrum:cue.Spectrum);
             ValidateObservedEvents(candidate,baseline,[new Sample(cue.Key,new Feature[4],new short[480],ev)]);
         }
     }

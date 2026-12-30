@@ -376,7 +376,8 @@ internal static class ProfilerTests
         File.WriteAllText(Path.Combine(root, game.Id + ".checkpoint"), "{bad");
         await using (var cache = new Observations(Path.Combine(root, "cache"), game))
         {
-            var e = new Emitter("engine.alpha", 12, Phase.Start, 1, Sound.Engine, 1, 1, .4, "AuthorizedFeed.FmodStudio");
+            var spectrum=new double[EventSpectrum.Count]; spectrum[7]=1;
+            var e = new Emitter("engine.alpha", 12, Phase.Start, 1, Sound.Engine, 1, 1, .4, "AuthorizedFeed.FmodStudio",Spectrum:spectrum);
             cache.Offer(Bands(), new short[480], 1, [e]);
         }
         var worker = new FakeWorker(Plan(), "{\"tool\":\"inspect\",\"target\":\"compare\"}",
@@ -396,7 +397,7 @@ internal static class ProfilerTests
         Check(p.Graph!.Routes.Any(r => r.EventId == "engine.alpha" && r.EventProvenance == "AuthorizedFeed.FmodStudio"),
             "observed event ID and declared provider scoped in actual candidate");
         var saved=Files.Load<Decision>(Path.Combine(root,game.Id+".knowledge"));
-        Check(saved?.Cues is [{EventId:"engine.alpha",Provenance:"AuthorizedFeed.FmodStudio"}] &&
+        Check(saved?.Cues is [{EventId:"engine.alpha",Provenance:"AuthorizedFeed.FmodStudio", Spectrum:{Length:14}}] && saved.Cues[0].Spectrum![7]==1 &&
             !Directory.EnumerateFiles(Path.Combine(root,"cache"),"*.hbobs").Any(),"derived evidence retained after exact PCM cleanup");
         // Remove output for every engine metadata mapping. The older authored
         // cue still must be protected even after its PCM observation is deleted.
@@ -404,7 +405,7 @@ internal static class ProfilerTests
             r with {Threshold=1}:r).ToArray()}};
         try {ProfilingSdk.ValidateLearnedEvents(degraded,p,saved!.Cues);throw new Exception("prior learned event lost");}
         catch(InvalidDataException){}
-        Check(p.Graph.FineSteering && p.Voices[1].Width == .9 && worker.Evidence.Any(x => x.Contains("tool:compare")) &&
+        Check(p.Graph.FineSteering && p.Voices[1].Width == .9 && worker.Evidence.Any(x => x.Contains("tool:compare")) && worker.Evidence.Any(x=>x.Contains("Spectrum")) &&
               messages.Any(x => x.Contains("Lost previously working effect: overlap")), "regressed steering edit rejected and alternative accepted");
         var engine = new SpatialEngine(p);
         var pcm = new short[480];

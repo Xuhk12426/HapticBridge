@@ -1,0 +1,135 @@
+[
+  {
+    "Adapter": "FmodStudio",
+    "DistinctInstances": 12,
+    "Starts": 38,
+    "Updates": 71,
+    "Stops": 12,
+    "Concurrent": 2,
+    "RenderedBlocks": 932,
+    "NonzeroBlocks": 586,
+    "LeftDominant": 282,
+    "RightDominant": 170,
+    "FinalSilence": true,
+    "LastLivePeak": 0,
+    "Received": 124,
+    "Rejected": 0,
+    "Dropped": 0,
+    "SequenceGaps": 0,
+    "StaleEvents": 0,
+    "DominantBandsByEffect": {
+      "player.dash": {
+        "8": 9,
+        "0": 28,
+        "3": 10,
+        "4": 8,
+        "5": 4,
+        "7": 3,
+        "9": 4
+      },
+      "player.footstep": {
+        "7": 3,
+        "9": 1
+      },
+      "player.jump": {
+        "0": 5,
+        "4": 2
+      },
+      "player.land": {
+        "0": 7,
+        "1": 3,
+        "4": 2,
+        "6": 1,
+        "2": 1,
+        "3": 1
+      }
+    },
+    "MeasuredSpectralRecords": 92,
+    "BandCoverage": [
+      92,
+      92,
+      92,
+      92,
+      92,
+      92,
+      92,
+      92,
+      92,
+      92,
+      92,
+      92,
+      88,
+      54
+    ],
+    "TraceSHA256": "f366722bc17400ad19d07415da444597d4d8a64c2d234f645fc6fc08be688ef7",
+    "LiveFileSHA256": "8575a82bdc1c931724f239801e5ae957197942725e6f98a598e03347d3fa1c10"
+  },
+  {
+    "Adapter": "FmodStudio",
+    "DistinctInstances": 12,
+    "Starts": 37,
+    "Updates": 72,
+    "Stops": 12,
+    "Concurrent": 2,
+    "Primary": true,
+    "SpectralRecords": 91,
+    "HeartbeatBlocks": 894,
+    "RenderedBlocks": 894,
+    "NonzeroBlocks": 564,
+    "LeftDominant": 264,
+    "RightDominant": 147,
+    "FinalSilence": true,
+    "LastLivePeak": 0,
+    "Received": 126,
+    "Rejected": 0,
+    "Dropped": 0,
+    "SequenceGaps": 0,
+    "StaleEvents": 1,
+    "DominantBandsByEffect": {
+      "player.dash": {
+        "3": 11,
+        "4": 10,
+        "0": 19,
+        "8": 8,
+        "9": 8,
+        "7": 1,
+        "5": 2
+      },
+      "player.footstep": {
+        "9": 2,
+        "7": 2
+      },
+      "player.jump": {
+        "4": 3,
+        "0": 5
+      },
+      "player.land": {
+        "0": 9,
+        "1": 3,
+        "2": 2,
+        "3": 2,
+        "6": 3,
+        "4": 1
+      }
+    },
+    "MeasuredSpectralRecords": 91,
+    "BandCoverage": [
+      91,
+      91,
+      91,
+      91,
+      91,
+      91,
+      91,
+      91,
+      91,
+      91,
+      91,
+      91,
+      83,
+      55
+    ],
+    "TraceSHA256": "fe117070b3a92a1051ca469111b565d61cbbae7b9b8c8a1db3daa26248289749",
+    "LiveFileSHA256": "54dbf1ddd8f4ff10a9aab1b0ca3d3737ae805a4479a558aaa36691c30373154a"
+  }
+]

@@ -34,7 +34,7 @@ public partial class MainWindow
     private bool libraryReady, libraryRefreshing;
     private Action? refreshGames;
     private Action<Game>? refreshGameCompatibility;
-    private sealed record Preference(bool Enabled, bool Local, bool Collect, string? Log, double? Strength, bool LegacySpatial = false, EventAdapter? Adapter = null);
+    private sealed record Preference(bool Enabled, bool Local, bool Collect, string? Log, double? Strength, bool LegacySpatial = false, EventAdapter? Adapter = null, bool PreferEffects = false);
     private static string PrefPath(Game g) => Path.Combine(SpatialRoot, g.Id + ".settings");
     private static Preference Pref(Game g) => Files.Load<Preference>(PrefPath(g)) ?? new(false, false, false, null, null);
     private SpatialProfile Compatible(Game g)
@@ -186,7 +186,11 @@ public partial class MainWindow
                 if (detectedGame == g && OperatingSystem.IsWindowsVersionAtLeast(10, 0, 20348))
                     WirelessPanel.GamePid = detectedPid;
                 var p = pref.LegacySpatial ? SpatialProfile.Default : Compatible(g);
-                if (pref.Adapter != null && pref.Log != null) p = p.WithAuthorizedEventDefaults();
+                if (pref.Adapter != null && pref.Log != null)
+                {
+                    p = p.WithAuthorizedEventDefaults();
+                    if(p.Graph is { } graph)p=p with {Graph=graph with {PreferAuthorizedEffects=pref.PreferEffects}};
+                }
                 p = p with { Strength = pref.Strength ?? Pref(Game.Desktop).Strength ?? p.Strength };
                 p.Validate();
                 spatialStop = CancellationTokenSource.CreateLinkedTokenSource(gamesStop.Token);
@@ -395,7 +399,7 @@ public partial class MainWindow
             if(game==null || compatibilityGameId!=game.Id)return;
             bool current=activeId==game.Id && detectedGame?.Id==game.Id;
             bool native=current && WirelessPanel.NativeHapticsObserved;
-            bool feed=current && WirelessPanel.DigFeed is LiveEventFeed live && live.HasReceivedInGeneration;
+            bool feed=current && WirelessPanel.DigFeed is LiveEventFeed live && (live.HasReceivedInGeneration || live.EffectsAlive(Environment.TickCount64));
             var input=new GameFeatureCompatibility.Inputs(game==Game.Desktop,game.Build!=""&&game.Folder!=null,
                 invalidatedBuilds.Contains((game.Id,game.Build)),native,OperatingSystem.IsWindowsVersionAtLeast(10,0,20348),
                 compatibilityPref?.Enabled==true,compatibilityPref?.Log!=null,feed,savedProfile,compatibleProfile,
@@ -447,6 +451,8 @@ public partial class MainWindow
             ItemsSource = new[] { "Luanti private development log", "Authorized JSONL · generic", "Authorized JSONL · FMOD Studio exporter", "Authorized JSONL · Wwise exporter", "Authorized JSONL · OpenAL exporter" },
             SelectedIndex = 0, HorizontalAlignment = HorizontalAlignment.Stretch
         };
+        var preferEffects = new CheckBox { Content = UiLocale.Text("Use game effects only while the authorized feed is active") };
+        ToolTip.SetTip(preferEffects,"Enable only for an exporter with confirmed effect coverage. Mixed audio resumes if its heartbeat disappears.");
         string? logPath = null;
         var main = new WrapPanel(); var advanced = new WrapPanel();
         var selectionActions = new List<Button>();
@@ -628,6 +634,7 @@ public partial class MainWindow
                 collect.IsChecked = pref.Collect;
                 logPath = pref.Log; log.Text = logPath ?? "No game event log attached";
                 logFormat.SelectedIndex = pref.Adapter is { } adapter ? (int)adapter + 1 : 0;
+                preferEffects.IsChecked=pref.PreferEffects;
                 var profile = pref.LegacySpatial ? SpatialProfile.Default : Compatible(game);
                 string build = game.Build.Split('+')[0];
                 string install = game == Game.Desktop ? "Default controller preferences" :
@@ -686,7 +693,8 @@ public partial class MainWindow
                 throw new InvalidDataException("Select an authorized JSONL developer feed.");
             Files.Save(PrefPath(g), new Preference(mode.SelectedIndex != 0, mode.SelectedIndex == 3, collect.IsChecked == true,
                 mode.SelectedIndex is 1 or 3 ? logPath : null, inherit.IsChecked == true ? null : strength.Value / 100, mode.SelectedIndex == 4,
-                logFormat.SelectedIndex > 0 && (mode.SelectedIndex is 1 or 3) && logPath != null ? (EventAdapter)(logFormat.SelectedIndex - 1) : null));
+                logFormat.SelectedIndex > 0 && (mode.SelectedIndex is 1 or 3) && logPath != null ? (EventAdapter)(logFormat.SelectedIndex - 1) : null,
+                preferEffects.IsChecked == true && logFormat.SelectedIndex > 0 && logPath != null && mode.SelectedIndex is 1 or 3));
             RefreshCompanionSettings(g,"Settings saved on PC");
         }
         ButtonFor(main, "Play", async g => { await Launch(g); status.Text = UiLocale.Text("Launch requested"); }).Classes.Add("primary");
@@ -905,6 +913,7 @@ public partial class MainWindow
             if (logFormat.SelectedIndex > 0 && !string.Equals(Path.GetExtension(file), ".jsonl", StringComparison.OrdinalIgnoreCase))
                 throw new InvalidDataException("Authorized event exporters must write a .jsonl file.");
             log.Text = logPath = file; mode.SelectedIndex = 1;
+            if(logFormat.SelectedIndex>0)preferEffects.IsChecked=true;
         });
         ButtonFor(feeds, "Detach log", _ => { logPath = null; log.Text = "No log attached"; return Task.CompletedTask; });
         ButtonFor(access, "Allow phone launch and control", g =>
@@ -997,7 +1006,7 @@ public partial class MainWindow
                 Heading(UiLocale.Text("Privacy and storage")), collect, privacy,
                 Heading(UiLocale.Text("Developer integration")), capabilityLabel,
                 Copy("Per-game audio capture is available on supported Windows builds; otherwise the desktop mix is used."),
-                Copy("Use only explicitly exported game events. File detection cannot confirm middleware support."), logFormat, log, feeds,
+                Copy("Use only explicitly exported game events. File detection cannot confirm middleware support."), logFormat, log, feeds, preferEffects,
                 Copy("Only modify compatible offline private worlds. Avoid protected competitive multiplayer. No anti-cheat or ban-risk guarantees."), advanced,
                 Heading(UiLocale.Text("AI profiling storage")), allowRemovePackage, removal, Heading(UiLocale.Text("Diagnostics")), runtime, Heading(UiLocale.Text("Manage game")), remove, management } } };
         detail.Children.Add(Card(title, profileInfo, main, Heading(UiLocale.Text("Feature compatibility")), featureSummary, neuralStatus));
@@ -1033,7 +1042,7 @@ public partial class MainWindow
         var layout = new StackPanel { Spacing = 10, Children = { controller, status, progress, jobs, workspace } };
         var timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(500) };
         string TransportStatus() => WirelessPanel.DigFeed is LiveEventFeed feed
-            ? $" · Feed: {(!feed.IsConnected ? "waiting for producer" : !feed.HasReceivedInGeneration ? "waiting for events" : feed.LastReceipt >= Environment.TickCount64-1000 ? "active" : "idle; V2 fallback available")} · {feed.Counts.Received} received, {feed.Counts.Rejected} rejected, {feed.Counts.Dropped} dropped, {feed.Coalesced} coalesced, {feed.SequenceGaps} sequence gaps, {feed.StaleEvents} stale, {feed.Reconnects} reconnects · Audio: {feed.AudioDeferred} deferred, {feed.AudioDropped} dropped"
+            ? $" · Feed: {(!feed.IsConnected ? "waiting for producer" : feed.EffectsAlive(Environment.TickCount64) ? "effects feed alive" : !feed.HasReceivedInGeneration ? "waiting for events" : feed.LastReceipt >= Environment.TickCount64-1000 ? "active" : "idle; V2 fallback available")} · {feed.Counts.Received} received, {feed.Counts.Rejected} rejected, {feed.Counts.Dropped} dropped, {feed.Coalesced} coalesced, {feed.SequenceGaps} sequence gaps, {feed.StaleEvents} stale, {feed.Reconnects} reconnects · Audio: {feed.AudioDeferred} deferred, {feed.AudioDropped} dropped"
             : "";
         void RefreshRuntime()
         {

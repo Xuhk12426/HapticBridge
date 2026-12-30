@@ -10,7 +10,9 @@ namespace HapticBridge.Core.Spatial;
 public enum EventAdapter { Generic, FmodStudio, Wwise, OpenAL }
 public sealed record EventPacket(int Version, EventAdapter Adapter, long Sequence, string Id, long Instance,
     Phase Phase, Sound Category, double Level, double Confidence, double? Pan = null,
-    float[]? Source = null, float[]? Listener = null, float[]? ListenerRight = null);
+    float[]? Source = null, float[]? Listener = null, float[]? ListenerRight = null,
+    [property: System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    double[]? Spectrum = null);
 
 public sealed class AuthorizedEventFeed(EventAdapter adapter) : LiveEventFeed
 {
@@ -26,9 +28,11 @@ public sealed class AuthorizedEventFeed(EventAdapter adapter) : LiveEventFeed
         try
         {
             var packet = JsonSerializer.Deserialize<EventPacket>(text, SpatialProfile.Options);
-            if (packet is not { Version: 1, Sequence: > 0, Instance: > 0, Level: >= 0 and <= 1, Confidence: >= 0 and <= 1 } ||
+            if (packet is not { Version: 1 or 2, Sequence: > 0, Instance: > 0, Level: >= 0 and <= 1, Confidence: >= 0 and <= 1 } ||
                 packet.Adapter != expected || !Enum.IsDefined(packet.Phase) || !Enum.IsDefined(packet.Category) ||
-                !ProgramGraph.ValidId(packet.Id)) return false;
+                !ProgramGraph.ValidId(packet.Id) ||
+                (packet.Version == 1 && packet.Spectrum != null) ||
+                (packet.Version == 2 && (packet.Phase == Phase.Stop || !EventSpectrum.Valid(packet.Spectrum)))) return false;
             if (packet.Pan is not null && packet.Pan.Value is not (>= -1 and <= 1)) return false;
             double? pan = packet.Pan;
             bool anyCoordinates = packet.Source != null || packet.Listener != null || packet.ListenerRight != null;
@@ -43,7 +47,7 @@ public sealed class AuthorizedEventFeed(EventAdapter adapter) : LiveEventFeed
             double confidence = pan == null ? Math.Min(packet.Confidence, .25) : packet.Confidence;
             sequence = packet.Sequence;
             emitter = new(packet.Id, packet.Instance, packet.Phase, observedAt, packet.Category,
-                pan, confidence, packet.Phase == Phase.Stop ? 0 : packet.Level, Provenance(expected));
+                pan, confidence, packet.Phase == Phase.Stop ? 0 : packet.Level, Provenance(expected), Spectrum: packet.Spectrum);
             return true;
         }
         catch (JsonException) { return false; }
@@ -84,7 +88,7 @@ public sealed class AuthorizedEventPublisher : IAsyncDisposable
     public int Rollovers => Volatile.Read(ref rollovers);
     public Task Completion => writer;
     private readonly record struct Observation(string Id, long Instance, Phase Phase, Sound Category,
-        double Level, double Confidence, double? Pan, Vector3? Source, Vector3? Listener, Vector3? Right);
+        double Level, double Confidence, double? Pan, Vector3? Source, Vector3? Listener, Vector3? Right, double[]? Spectrum, bool Heartbeat = false);
 
     public AuthorizedEventPublisher(string newLog, EventAdapter adapter, long maxBytes = 8_000_000, bool rolling = false)
     {
@@ -114,10 +118,10 @@ public sealed class AuthorizedEventPublisher : IAsyncDisposable
             await foreach (var item in queue.Reader.ReadAllAsync())
             {
                 static float[]? Components(Vector3? value) => value is { } v ? [v.X,v.Y,v.Z] : null;
-                string line = JsonSerializer.Serialize(new EventPacket(1, adapter, ++seq, item.Id, item.Instance,
+                string line = item.Heartbeat ? "{\"HapticBridgeEffectsAlive\":1}" : JsonSerializer.Serialize(new EventPacket(item.Spectrum == null ? 1 : 2, adapter, ++seq, item.Id, item.Instance,
                     item.Phase, item.Category, item.Level, item.Confidence, item.Pan, Components(item.Source),
-                    Components(item.Listener), Components(item.Right)), SpatialProfile.Options);
-                if (!AuthorizedEventFeed.TryDecodePacket(line, adapter, 0, out _, out _))
+                    Components(item.Listener), Components(item.Right), item.Spectrum), SpatialProfile.Options);
+                if (!item.Heartbeat && !AuthorizedEventFeed.TryDecodePacket(line, adapter, 0, out _, out _))
                 { Interlocked.Increment(ref dropped); continue; }
                 int bytes = Encoding.UTF8.GetByteCount(line) + Encoding.UTF8.GetByteCount(stream.NewLine);
                 if (full || written + bytes > maxBytes)
@@ -132,6 +136,12 @@ public sealed class AuthorizedEventPublisher : IAsyncDisposable
             }
         });
     }
+
+    // A game-owned caller confirms the explicit effects feed is still alive,
+    // even when the game is silent. Do not pulse from an independent timer
+    // that might survive a stalled or disabled game adapter.
+    public bool Pulse() => !full && !writer.IsCompleted && queue.Writer.TryWrite(
+        new("",0,Phase.Stop,Sound.Unknown,0,0,null,null,null,null,null,true));
 
     // A developer-owned playback instance. Use one per simultaneously
     // playing voice, call Update on the game's owning thread, and Stop on
@@ -151,12 +161,12 @@ public sealed class AuthorizedEventPublisher : IAsyncDisposable
         private bool started;
         internal Voice(AuthorizedEventPublisher publisher,string id,Sound category)
         { this.publisher=publisher;this.id=id;this.category=category; }
-        public bool Update(double level,double confidence,double? pan=null,Vector3? source=null,Vector3? listener=null,Vector3? listenerRight=null)
+        public bool Update(double level,double confidence,double? pan=null,Vector3? source=null,Vector3? listener=null,Vector3? listenerRight=null,double[]? spectrum=null)
         {
             if(instance==0)instance=Interlocked.Increment(ref publisher.nextInstance);
             long now=Environment.TickCount64;
             Phase phase=!started||now-lastStart>=80?Phase.Start:Phase.Update;
-            bool accepted=publisher.TryPublish(id,instance,phase,category,level,confidence,pan,source,listener,listenerRight);
+            bool accepted=publisher.TryPublish(id,instance,phase,category,level,confidence,pan,source,listener,listenerRight,spectrum);
             if(accepted){started=true;if(phase==Phase.Start)lastStart=now;}
             return accepted;
         }
@@ -171,7 +181,7 @@ public sealed class AuthorizedEventPublisher : IAsyncDisposable
     // Non-blocking bounded queue; no file I/O, SDK calls, serialized JSON, or
     // waits occur on the caller's callback thread.
     public bool TryPublish(string id, long instance, Phase phase, Sound category, double level,
-        double confidence, double? pan = null, Vector3? source = null, Vector3? listener = null, Vector3? listenerRight = null)
+        double confidence, double? pan = null, Vector3? source = null, Vector3? listener = null, Vector3? listenerRight = null, double[]? spectrum = null)
     {
         bool coordinates = source.HasValue || listener.HasValue || listenerRight.HasValue;
         static bool Valid(Vector3? value) => value is { } v && float.IsFinite(v.X) && float.IsFinite(v.Y) && float.IsFinite(v.Z) &&
@@ -181,7 +191,8 @@ public sealed class AuthorizedEventPublisher : IAsyncDisposable
             (pan is double p && p is not (>= -1 and <= 1)) ||
             (coordinates && (pan != null || !Valid(source) || !Valid(listener) || !Valid(listenerRight) ||
                 listenerRight!.Value.LengthSquared() is < .5f or > 1.5f)) ||
-            !queue.Writer.TryWrite(new(id, instance, phase, category, level, confidence, pan, source, listener, listenerRight)))
+            (spectrum != null && (phase == Phase.Stop || !EventSpectrum.Valid(spectrum))) ||
+            !queue.Writer.TryWrite(new(id, instance, phase, category, level, confidence, pan, source, listener, listenerRight, spectrum?.ToArray())))
         { Interlocked.Increment(ref dropped); return false; }
         return true;
     }

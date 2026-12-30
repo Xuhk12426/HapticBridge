@@ -818,7 +818,7 @@ public sealed class WirelessHapticServer : IAsyncDisposable
                         queue.Writer.TryWrite(frame);
                     }
                 }
-            }, EventClock.TailFor(SpatialSettings));
+            }, EventClock.TailFor(SpatialSettings), SpatialSettings?.Graph?.PreferAuthorizedEffects == true, () => renderer?.Discontinuity());
             using var ticks = CancellationTokenSource.CreateLinkedTokenSource(session.Token);
             var eventsTask = eventClock.Run(ticks.Token);
             _listeningError = null;

@@ -41,7 +41,7 @@ public static class Validation
 // Compact derived features and authored event identity only. No recorded
 // audio, timestamps, listener coordinates, game text or player identifiers.
 public sealed record KnowledgeCue(string Key,SourceBand Band,Sound Category,double Energy,double Pan,double Confidence,
-    int Peak,double LeftRms,double RightRms,string? EventId=null,string? Provenance=null,double? Level=null);
+    int Peak,double LeftRms,double RightRms,string? EventId=null,string? Provenance=null,double? Level=null,double[]? Spectrum=null);
 // Bounded structured failure history, not an inference transcript. Evidence
 // hashes bind a rejection to the exact observed data and renderer build.
 public sealed record RejectedAttempt(string Candidate,string Operation,string Evidence,string Description,string Reason);
@@ -385,7 +385,7 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
                 {
                     index,
                     s.Key,
-                    effect = s.Event is { } e ? new { e.Id, e.Category, e.Provenance, e.Pan, e.Confidence, e.Level } : null,
+                    effect = s.Event is { } e ? new { e.Id, e.Category, e.Provenance, e.Pan, e.Confidence, e.Level, e.Spectrum } : null,
                     bands = s.Bands.Select(f => new[]{
                     Math.Round(f.Energy,3),Math.Round(f.Pan,2),Math.Round(f.Direct,2),Math.Round(f.Flux,3)})
                 })),
@@ -459,7 +459,7 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
                         if(prior?.Cues is not { } cues || cueIndex<0 || cueIndex>=Math.Min(12,cues.Length) ||
                             cues[cueIndex] is not {EventId:not null,Provenance:not null,Level:not null} cue)
                             throw new InvalidDataException("Choose an actual previously validated authored cue index.");
-                        ev=new(cue.EventId,1,Phase.Start,0,cue.Category,cue.Pan,cue.Confidence,cue.Level.Value,cue.Provenance);
+                        ev=new(cue.EventId,1,Phase.Start,0,cue.Category,cue.Pan,cue.Confidence,cue.Level.Value,cue.Provenance,Spectrum:cue.Spectrum);
                     }
                     else
                     {

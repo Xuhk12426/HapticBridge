@@ -65,7 +65,7 @@ def prepare(game):
       ('system.update();','system.update();\n        try { hb?.Tick(system); } catch(Exception e) { HapticFailure(e); }'),
       ('private static void Shutdown()\n\t{','''private static void Shutdown()
     {
-        if(hb != null) { Console.WriteLine($"HB meter reads={hb.MeterReads} unavailable={hb.MeterUnavailable} unobserved={hb.UnobservedStarts} untracked={hb.UntrackedStarts} dropped={hb.Dropped}"); try { hb.Dispose(); } catch(Exception e) { Log.Warning("HapticBridge feed shutdown: " + e.Message); } hb=null; }''')])
+        if(hb != null) { Console.WriteLine($"HB meter reads={hb.MeterReads} unavailable={hb.MeterUnavailable} spectral={hb.SpectrumReads} spectralUnavailable={hb.SpectrumUnavailable} unobserved={hb.UnobservedStarts} untracked={hb.UntrackedStarts} dropped={hb.Dropped}"); try { hb.Dispose(); } catch(Exception e) { Log.Warning("HapticBridge feed shutdown: " + e.Message); } hb=null; }''')])
     edit('Source/Audio/AudioHandle.cs', [('Audio.Check(instance.start());','{ var result = instance.start(); Audio.Check(result); if(result == FMOD.RESULT.OK) Audio.HapticStart(instance); }')])
     edit('Source/Scenes/Startup.cs',[('//Assets.Levels[0].Enter(new AngledWipe());','if (Environment.GetEnvironmentVariable("HB_GAMEPLAY_TEST") == "1") { Assets.Levels[0].Enter(new AngledWipe()); return; }')])
     edit('Source/Game.cs',[('if (!pausing)\n\t\t\t\tscene.Update();','if (!pausing) { scene.Update(); if(scene is World world && Environment.GetEnvironmentVariable("HB_GAMEPLAY_TEST") == "1") HapticGameplayInput.Tick(world); }')])

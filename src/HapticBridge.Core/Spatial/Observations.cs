@@ -98,6 +98,8 @@ public sealed class Observations : IAsyncDisposable
         if (observed is { } effect)
             key += "-" + (int)effect.Category + "-" + (int)((effect.Pan!.Value + 1) * 4) + "-" +
                 Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(effect.Provenance + "|" + effect.Id)))[..16];
+        if (observed?.Spectrum is { } spectrum && EventSpectrum.Valid(spectrum))
+            key += "-" + Array.IndexOf(spectrum,spectrum.Max());
         return key;
     }
     private static bool ValidSample(Sample sample) => ValidKey(sample.Key) &&
@@ -107,7 +109,7 @@ public sealed class Observations : IAsyncDisposable
             Enum.IsDefined(f.Class)) &&
         (sample.Event == null || (sample.Event is { Version:1, Phase:Phase.Start, Instance:1, Milliseconds:0,
             Level:>0 and <=1, Confidence:>=0 and <=1, Pan:>=-1 and <=1, Position:null,Listener:null,Units:null,
-            ListenerYawRadians:null,ListenerPitchRadians:null } e && SupportedEvent(e))) &&
+            ListenerYawRadians:null,ListenerPitchRadians:null } e && SupportedEvent(e) && (e.Spectrum==null || EventSpectrum.Valid(e.Spectrum)))) &&
         sample.Key == Key(sample.Bands, sample.Event);
 
     // One short phase-preserving attack snapshot per second at most. Explicit consent required.
@@ -127,7 +129,7 @@ public sealed class Observations : IAsyncDisposable
                 e.Milliseconds > now || e.Milliseconds < now - 100) continue;
             if (SupportedEvent(e))
             {
-                observed = new Emitter(e.Id, 1, Phase.Start, 0, e.Category, e.Pan, e.Confidence, e.Level, e.Provenance);
+                observed = new Emitter(e.Id, 1, Phase.Start, 0, e.Category, e.Pan, e.Confidence, e.Level, e.Provenance, Spectrum: e.Spectrum?.ToArray());
                 break;
             }
         }

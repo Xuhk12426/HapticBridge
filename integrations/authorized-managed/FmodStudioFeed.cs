@@ -3,6 +3,7 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
+using System.Runtime.InteropServices;
 using FMOD.Studio;
 using HapticBridge.Core.Spatial;
 
@@ -19,10 +20,12 @@ public sealed class FmodStudioFeed : IDisposable
     private readonly int listener;
     private readonly bool meter;
     private Vector3? right;
-    private long lastTick = long.MinValue;
+    private long lastTick = long.MinValue, lastHeartbeat = long.MinValue;
     private bool disposed;
     public long UntrackedStarts { get; private set; }
     public long MeterReads { get; private set; }
+    public long SpectrumReads { get; private set; }
+    public long SpectrumUnavailable { get; private set; }
     public long UnobservedStarts { get; private set; }
     public long MeterUnavailable { get; private set; }
     public int Dropped => publisher.Dropped;
@@ -31,7 +34,11 @@ public sealed class FmodStudioFeed : IDisposable
         public readonly EventInstance Handle = handle;
         public readonly AuthorizedEventPublisher.Voice Voice = voice;
         public readonly bool Spatial = spatial;
-        public FMOD.DSP Meter;
+        public FMOD.DSP Meter, Fft;
+        public FMOD.ChannelGroup Group;
+        public bool HasFft;
+        public float[] FftBuffer = new float[2048];
+        public int SampleRate;
         public bool HasMeter, RestoreMeter, PriorInput, PriorOutput, SeenRunning, Published;
         public long Created = Environment.TickCount64;
     }
@@ -71,6 +78,8 @@ public sealed class FmodStudioFeed : IDisposable
         long now = Environment.TickCount64;
         if (lastTick != long.MinValue && now-lastTick < 20) return;
         lastTick = now;
+        if(lastHeartbeat==long.MinValue||now-lastHeartbeat>=200)
+        {if(publisher.Pulse())lastHeartbeat=now;}
         bool haveListener = studio.getListenerAttributes(listener, out var listenerAttr) == FMOD.RESULT.OK;
         remove.Clear();
         foreach (var entry in active)
@@ -105,11 +114,17 @@ public sealed class FmodStudioFeed : IDisposable
                 { t.Voice.Stop(); continue; }
                 level = Math.Clamp(gain, 0, 1); // authored volume only, not RMS
             }
+            double[]? spectrum = null;
+            if (meter && level > 0)
+            {
+                if (TrySpectrum(studio,t,out spectrum)) SpectrumReads++;
+                else SpectrumUnavailable++;
+            }
             if (t.Spatial && haveListener && right is { } r &&
                 h.get3DAttributes(out var source) == FMOD.RESULT.OK)
-                t.Published |= t.Voice.Update(level, 1, source: Vector(source.position), listener: Vector(listenerAttr.position), listenerRight: r);
+                t.Published |= t.Voice.Update(level, 1, source: Vector(source.position), listener: Vector(listenerAttr.position), listenerRight: r, spectrum: spectrum);
             else
-                t.Published |= t.Voice.Update(level, .25);
+                t.Published |= t.Voice.Update(level, .25, spectrum: spectrum);
         }
         foreach (var key in remove) { Finish(active[key]); active.Remove(key); }
     }
@@ -136,10 +151,56 @@ public sealed class FmodStudioFeed : IDisposable
         return true;
     }
 
+    // SDK's built-in FFT is an analysis/pass-through DSP attached only to
+    // developer-allowlisted effect instances, not the mixed master output.
+    // Read at the owning game update thread and release only our own DSP.
+    private static bool TrySpectrum(FMOD.Studio.System studio,Tracked t,out double[]? spectrum)
+    {
+        spectrum=null;
+        const int window=2048;
+        if(!t.HasFft)
+        {
+            if(t.Handle.getChannelGroup(out var group)!=FMOD.RESULT.OK ||
+                studio.getCoreSystem(out var core)!=FMOD.RESULT.OK ||
+                core.getSoftwareFormat(out int rate,out _,out _)!=FMOD.RESULT.OK || rate<40000 ||
+                core.createDSPByType(FMOD.DSP_TYPE.FFT,out var fft)!=FMOD.RESULT.OK)return false;
+            if(fft.setParameterInt((int)FMOD.DSP_FFT.WINDOWSIZE,window)!=FMOD.RESULT.OK ||
+                fft.setParameterInt((int)FMOD.DSP_FFT.WINDOWTYPE,(int)FMOD.DSP_FFT_WINDOW.HANNING)!=FMOD.RESULT.OK ||
+                group.addDSP((int)FMOD.CHANNELCONTROL_DSP_INDEX.TAIL,fft)!=FMOD.RESULT.OK)
+            {fft.release();return false;}
+            t.Fft=fft;t.Group=group;t.SampleRate=rate;t.HasFft=true;
+        }
+        if(t.Fft.getParameterData((int)FMOD.DSP_FFT.SPECTRUMDATA,out var ptr,out _)!=FMOD.RESULT.OK||ptr==IntPtr.Zero)return false;
+        var f=Marshal.PtrToStructure<FMOD.DSP_PARAMETER_FFT>(ptr);
+        if(f.length<window/2||f.numchannels is <1 or >32)return false;
+        var bands=new double[EventSpectrum.Count];double power=0;
+        for(int ch=0;ch<f.numchannels;ch++)
+        {
+            f.getSpectrum(ch,ref t.FftBuffer);
+            for(int i=1;i<window/2;i++)
+            {
+                double hz=(double)i*t.SampleRate/window;
+                if(hz>20000)break;
+                double x=t.FftBuffer[i];if(!double.IsFinite(x)||x<0)return false;
+                double p=x*x;bands[EventSpectrum.Band(hz)]+=p;power+=p;
+            }
+        }
+        if(power<=1e-14)return false;
+        // Round modestly to keep event packets bounded; renormalization error
+        // is tiny compared with spectral estimates and has no amplitude gain.
+        for(int i=0;i<bands.Length;i++)bands[i]=Math.Round(bands[i]/power,7);
+        if(!EventSpectrum.Valid(bands))return false;spectrum=bands;return true;
+    }
+
     private void Finish(Tracked t)
     {
         if(!t.Published) UnobservedStarts++;
         t.Voice.Dispose();
+        if(t.HasFft)
+        {
+            if(t.Group.hasHandle())t.Group.removeDSP(t.Fft);
+            t.Fft.release();
+        }
         if (t.RestoreMeter && t.Handle.isValid() && t.Meter.hasHandle())
             t.Meter.setMeteringEnabled(t.PriorInput, t.PriorOutput);
     }

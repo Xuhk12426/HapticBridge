@@ -62,8 +62,31 @@ internal static class AuthorizedFeedTests
         }
     }
 
+    private static async Task PrimaryHeartbeat()
+    {
+        string folder=Path.Combine(Path.GetTempPath(),"hb-effects-"+Guid.NewGuid().ToString("N"));Directory.CreateDirectory(folder);
+        string path=Path.Combine(folder,"effects.jsonl");using var stop=new CancellationTokenSource();
+        var feed=new AuthorizedEventFeed(EventAdapter.FmodStudio);var follow=feed.Follow(path,stop.Token);
+        var writer=new AuthorizedEventPublisher(path,EventAdapter.FmodStudio,rolling:true);
+        int supplied=-1,resets=0;short[] nuisance=Enumerable.Repeat((short)12000,480).ToArray();
+        var clock=new EventClock(feed,(pcm,_,_)=>supplied=pcm[0],preferEffects:true,reset:()=>resets++);
+        try
+        {
+            clock.Submit(nuisance,Environment.TickCount64);Require(supplied==12000,"unavailable primary uses stereo fallback");
+            Require(writer.Pulse(),"heartbeat queued");
+            for(int i=0;i<100&&!feed.EffectsAlive(Environment.TickCount64);i++)await Task.Delay(10);
+            Require(feed.EffectsAlive(Environment.TickCount64),"silent game signals primary availability");
+            clock.Submit(nuisance,Environment.TickCount64);Require(supplied==0&&resets==1,"healthy effects path rejects unrelated mixer PCM");
+            await writer.DisposeAsync();await Task.Delay(800);
+            clock.Submit(nuisance,Environment.TickCount64);Require(supplied==12000&&resets==2,"stalled exporter returns to fallback and clears old state");
+            Console.WriteLine("PASS explicit primary effects heartbeat: mixer rejected while silent/healthy, fallback on expiry");
+        }
+        finally{stop.Cancel();try{await follow;}catch(OperationCanceledException){}await writer.DisposeAsync();Directory.Delete(folder,true);}
+    }
+
     public static async Task Run()
     {
+        await PrimaryHeartbeat();
         var packet = new EventPacket(1, EventAdapter.FmodStudio, 1, "vehicle.engine", 7, Phase.Start,
             Sound.Engine, .4, 1, Source: [2,0,0], Listener: [0,0,0], ListenerRight: [1,0,0]);
         string Json(EventPacket p) => JsonSerializer.Serialize(p, SpatialProfile.Options);
@@ -77,6 +100,35 @@ internal static class AuthorizedFeedTests
         Require(!AuthorizedEventFeed.TryDecodePacket(Json(packet).Replace("\"Version\":1", "\"Version\":1,\"Version\":1"),
             EventAdapter.FmodStudio, 0, out _, out _), "duplicate member rejection");
         Require(!AuthorizedEventFeed.TryDecodePacket(new string('x', 2049), EventAdapter.FmodStudio, 0, out _, out _), "oversized record");
+
+        // V2 wire format carries the measured spectrum of the isolated effect,
+        // not a classification of the mixed game audio.
+        var lowPower = new double[EventSpectrum.Count]; lowPower[0]=1;
+        var highPower = new double[EventSpectrum.Count]; highPower[^1]=1;
+        var sp=packet with { Version=2, Category=Sound.Impact, Id="effect.test", Level=.04, Spectrum=lowPower };
+        Require(AuthorizedEventFeed.TryDecodePacket(Json(sp),EventAdapter.FmodStudio,0,out var lowEv,out _) && lowEv.Spectrum![0]==1,"spectral packet accepted");
+        foreach (var bad in new[]{sp with {Version=1},sp with {Spectrum=[1]},sp with {Spectrum=new double[14]},sp with {Phase=Phase.Stop}})
+            Require(!AuthorizedEventFeed.TryDecodePacket(Json(bad),EventAdapter.FmodStudio,0,out _,out _),"reject invalid spectral packet");
+        var baseProfile=SpatialProfile.Universal.WithAuthorizedEventDefaults();
+        var primary=baseProfile with {Graph=baseProfile.Graph! with {StereoFallback=false}};
+        (double rms,double other,int crossings) Measure(Emitter ev, bool nuisance)
+        {
+            var engine=new SpatialEngine(primary);short[] i=new short[480],o=new short[480];double power=0,other=0;int crossings=0;short previous=0;
+            for(int block=0;block<200;block++)
+            {
+                if(nuisance)for(int n=0;n<240;n++)i[2*n]=i[2*n+1]=(short)(18000*Math.Sin(Math.Tau*700*(block*240+n)/48000));
+                engine.Render(i,o,[ev with {Milliseconds=block*5,Phase=block==0?Phase.Start:Phase.Update}],block*5);
+                if(block<40)continue;
+                for(int n=0;n<240;n++) {short x=o[2*n+1];power+=(double)x*x;other+=(double)o[2*n]*o[2*n];if(previous<0&&x>=0)crossings++;previous=x;}
+            }
+            return(Math.Sqrt(power/(160*240)),Math.Sqrt(other/(160*240)),crossings);
+        }
+        var low=Measure(lowEv,false);var high=Measure(lowEv with {Spectrum=highPower},false);
+        var nuisance=Measure(lowEv with {Spectrum=highPower},true);
+        Require(low.rms>100&&Math.Abs(low.rms/high.rms-1)<.03&&high.other==0&&low.other==0,"equal isolated spectral power preserves intensity and side");
+        Require(low.crossings is >=27 and <=29 && high.crossings is >=175 and <=177,"measured spectral extremes map to distinct 35/220 Hz carriers");
+        Require(high==nuisance,"effects-only path ignores unrelated captured audio exactly");
+        Console.WriteLine($"PASS primary isolated spectral events: 35/220 Hz, RMS {low.rms:F2}/{high.rms:F2}, zero opposite grip, unrelated audio invariant");
 
         var profile = SpatialProfile.Universal.WithAuthorizedEventDefaults();
         // A burst of motion updates cannot crowd out the queued Start.
