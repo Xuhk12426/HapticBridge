@@ -1,0 +1,92 @@
+{
+  "Build": "639342202883927515-6872168+F614440FED4C5E5C1AF40DA1B2A30B35EA8A21A959A3D9C161C1A886275AA057",
+  "TraceDigest": "CD5FF7714A7E02228BC7D34C4D346C623F02DEE54280E21F5E46B4DD96353CCA",
+  "CandidateFingerprint": "59EDCD094021E3A773F1FDDE8254BBEAD1302265AA49EC5091D5E80812FED231",
+  "TotalRecords": 7114,
+  "LabelledRecords": 6031,
+  "UnscoredIds": [
+    "openal.sound.16",
+    "openal.sound.161",
+    "openal.sound.163",
+    "openal.sound.168",
+    "openal.sound.52",
+    "openal.sound.54",
+    "openal.sound.56",
+    "openal.sound.79"
+  ],
+  "Physical": 44,
+  "Retained": 25,
+  "Quiet": 0,
+  "QuietRetained": 0,
+  "ReferenceSilent": 0,
+  "Nuisance": 46,
+  "FalseOutput": 0,
+  "DirectionRegressions": 0,
+  "FullBefore": {
+    "Peak": 2576,
+    "LeftRms": 43.229421433062825,
+    "RightRms": 42.047625126303,
+    "Rms": 60.30576801765697
+  },
+  "FullAfter": {
+    "Peak": 5600,
+    "LeftRms": 350.8678613500524,
+    "RightRms": 274.37912303329034,
+    "Rms": 445.4123474768937
+  },
+  "FullReference": {
+    "Peak": 5600,
+    "LeftRms": 361.5976106900234,
+    "RightRms": 281.3482579994022,
+    "Rms": 458.1590055166786
+  },
+  "AboveReference": 4,
+  "OriginalPassed": false,
+  "Passed": false,
+  "Note": "Actual time-aligned concurrent event panel. Each ablation reruns the same shared production renderer from the fixed original start, keeping all other labelled/authored sources. Nonlinear difference is a digital causal contribution, not physical actuator fidelity; unlabelled unknown identities excluded and listed. Independent from isolated acceptance.",
+  "BySource": {
+    "openal.sound.91": {
+      "instances": 37,
+      "retained": 0,
+      "falseOutput": 0,
+      "aboveReference": 0
+    },
+    "openal.sound.122": {
+      "instances": 11,
+      "retained": 8,
+      "falseOutput": 0,
+      "aboveReference": 0
+    },
+    "openal.sound.121": {
+      "instances": 7,
+      "retained": 7,
+      "falseOutput": 0,
+      "aboveReference": 2
+    },
+    "openal.sound.164": {
+      "instances": 3,
+      "retained": 2,
+      "falseOutput": 0,
+      "aboveReference": 0
+    },
+    "openal.sound.55": {
+      "instances": 9,
+      "retained": 0,
+      "falseOutput": 0,
+      "aboveReference": 0
+    },
+    "openal.sound.57": {
+      "instances": 14,
+      "retained": 8,
+      "falseOutput": 0,
+      "aboveReference": 2
+    },
+    "openal.sound.162": {
+      "instances": 9,
+      "retained": 0,
+      "falseOutput": 0,
+      "aboveReference": 0
+    }
+  },
+  "Qualification": "Real saved initial Qwen profile, independent graphical gameplay; before actual incremental observation and optimization."
+}

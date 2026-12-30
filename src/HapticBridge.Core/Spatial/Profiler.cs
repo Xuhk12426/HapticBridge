@@ -39,9 +39,11 @@ public static class Validation
 }
 
 // Compact derived features and authored event identity only. No recorded
-// audio, timestamps, listener coordinates, game text or player identifiers.
+// audio, timestamps, listener coordinates, dialogue text or player identifiers.
+// Preserve only optional bounded SDK-authored source name for exact identity.
 public sealed record KnowledgeCue(string Key,SourceBand Band,Sound Category,double Energy,double Pan,double Confidence,
-    int Peak,double LeftRms,double RightRms,string? EventId=null,string? Provenance=null,double? Level=null,double[]? Spectrum=null,bool PanKnown=true);
+    int Peak,double LeftRms,double RightRms,string? EventId=null,string? Provenance=null,double? Level=null,double[]? Spectrum=null,bool PanKnown=true,
+    [property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] string? SourceName=null);
 // Bounded structured failure history, not an inference transcript. Evidence
 // hashes bind a rejection to the exact observed data and renderer build.
 public sealed record RejectedAttempt(string Candidate,string Operation,string Evidence,string Description,string Reason);

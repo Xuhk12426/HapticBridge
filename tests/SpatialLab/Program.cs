@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using HapticBridge.Core.Spatial;
 
+if(args is ["persistent-source-identity"]){ProfilerTests.PersistentSourceIdentity();return;}
 if(args is ["external-launch-quiescence"]){await ProfilerTests.ExternalLaunchQuiescence();return;}
 if(args is ["production-intensity-control"]){ProfilerTests.ProductionIntensityControl();return;}
 if(args is ["concurrent-identity-budget"]){ProfilerTests.ConcurrentIdentityBudget();return;}

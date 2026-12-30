@@ -85,6 +85,7 @@ internal static class ProfilerTests
             GameProfileHoldout.IndependentAmplitudeControl();
             ConcurrentIdentityBudget();
             ProductionIntensityControl();
+            PersistentSourceIdentity();
             await DiscoveredEventSafety(Path.Combine(root,"discovery"));
             await DiscoveryAbstentionContinues(Path.Combine(root,"continuation"));
             await DiscoveryBatchContract(Path.Combine(root,"batch"));
@@ -125,6 +126,7 @@ internal static class ProfilerTests
             GameProfileHoldout.IndependentAmplitudeControl();
             ConcurrentIdentityBudget();
             ProductionIntensityControl();
+            PersistentSourceIdentity();
             await DiscoveredEventSafety(Path.Combine(root,"discoveries"));
             await DiscoveryAbstentionContinues(Path.Combine(root,"discovery-continue"));
             await DiscoveryBatchContract(Path.Combine(root,"discovery-batch"));
@@ -643,6 +645,35 @@ internal static class ProfilerTests
             Check(reader.ReadHistories().Length==0,"history cleared by existing scoped deletion");
         }
         Console.WriteLine("PASS source lifecycle histories: spectrum, motion, quiet-to-strong, concurrent instances, timeout, quota and deletion");
+    }
+
+    internal static void PersistentSourceIdentity()
+    {
+        const string provider="AuthorizedFeed.OpenAL";
+        var spectrum=new double[14];spectrum[7]=1;
+        var basis=SpatialProfile.Universal.WithAuthorizedEventDefaults() with {GameId="test.game",Build="build",
+            Route=ProfileRoute.Engine,Classifications=[new("exact.source",provider,Sound.Impact,true,new string('A',64),
+                "Measured known source identity","known source")]};
+        Emitter E(string name)=>new("exact.source",1,Phase.Start,0,Sound.Unknown,.9,1,.2,provider,Spectrum:spectrum,
+            Discovery:new EventDiscoveryMetadata(name,null,null,true));
+        var foreign=ProfilingSdk.Knowledge(basis,[new Sample("AA",Bands(),new short[480],E("conflicting source"))],null);
+        var known=ProfilingSdk.Knowledge(basis,[new Sample("BB",Bands(),new short[480],E("known source"))],null);
+        Check(foreign.Single().Peak==0&&known.Single().Peak>100,"current exact source identity controls reference output");
+        Check(foreign.Single().SourceName=="conflicting source"&&known.Single().SourceName=="known source","bounded observed source name preserved");
+        var roundtrip=System.Text.Json.JsonSerializer.Deserialize<KnowledgeCue[]>(System.Text.Json.JsonSerializer.Serialize(foreign));
+        Check(roundtrip?.Single().SourceName=="conflicting source"&&ProfilingSdk.ValidKnowledge(roundtrip),"durable knowledge name round trip");
+        Check(!ProfilingSdk.ValidKnowledge([foreign.Single() with {SourceName="unsafe\nname"}]),"reject malformed persisted source name");
+        Check(ProfilingSdk.ValidKnowledge([known.Single() with {SourceName=null}]),"legacy optional source name remains compatible");
+        var suppressed=basis with {Graph=basis.Graph! with {Routes=[..basis.Graph.Routes,
+            new Route(SourceBand.Event,Sound.Impact,0,EventId:"exact.source",Suppress:true,EventProvenance:provider)]}};
+        // A conflicting observation wasn't an established physical cue.
+        // Persistent replay must not discard the observed name and invent
+        // a previously established output from the stable ID alone.
+        ProfilingSdk.ValidateLearnedEvents(suppressed,basis,foreign);
+        bool rejected=false;
+        try{ProfilingSdk.ValidateLearnedEvents(suppressed,basis,known);}catch(InvalidDataException){rejected=true;}
+        Check(rejected,"real known durable source still protected");
+        Console.WriteLine("PASS persistent observed source identity prevents conflicting replay from inventing a known physical reference");
     }
 
     internal static void ProductionIntensityControl()
