@@ -2,7 +2,7 @@
 // Compiles without HapticBridge.Core, vendor code or System.Text.Json. Call
 // from an authorized game update thread, never its audio mixer callback.
 using System;
-using System.Collections.Concurrent;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.Globalization;
 using System.IO;
@@ -15,12 +15,16 @@ namespace HapticBridge.AuthorizedLegacy
     public sealed class LegacyEffectFeed : IDisposable
     {
         const long FileLimit=8000000;
-        readonly BlockingCollection<Record> queue=new BlockingCollection<Record>(128);
+        // Some Unity 2018 players use the older .NET 3.5 scripting
+        // profile without BlockingCollection or Volatile. Keep the same
+        // strict bounded queue and avoid waiting on the game update thread.
+        readonly Queue<Record> queue=new Queue<Record>(128);
+        readonly object gate=new object();
         readonly Thread thread;readonly FileStream file;
         int closing,dropped,failed;long next,epoch,sequence,lastPulse=-1000;
         readonly Stopwatch clock=Stopwatch.StartNew();
-        public int Dropped { get { return Volatile.Read(ref dropped); } }
-        public bool Failed { get { return Volatile.Read(ref failed)!=0; } }
+        public int Dropped { get { return Interlocked.CompareExchange(ref dropped,0,0); } }
+        public bool Failed { get { return Interlocked.CompareExchange(ref failed,0,0)!=0; } }
         sealed class Record
         {
             public string Id;public long Instance,Stamp;public string Phase;public PhysicalEffect Category;
@@ -46,9 +50,23 @@ namespace HapticBridge.AuthorizedLegacy
         }
         bool Add(Record r)
         {
-            if(Volatile.Read(ref closing)!=0||Failed)return false;
-            try{if(queue.TryAdd(r))return true;}catch(InvalidOperationException){}
+            if(Interlocked.CompareExchange(ref closing,0,0)!=0||Failed)return false;
+            if(Monitor.TryEnter(gate))
+            {
+                try{
+                    if(Interlocked.CompareExchange(ref closing,0,0)!=0||Failed)return false;
+                    if(queue.Count<128){queue.Enqueue(r);Monitor.Pulse(gate);return true;}
+                }finally{Monitor.Exit(gate);}
+            }
             Interlocked.Increment(ref dropped);return false;
+        }
+        Record Take()
+        {
+            lock(gate)
+            {
+                while(queue.Count==0&&Interlocked.CompareExchange(ref closing,0,0)==0)Monitor.Wait(gate);
+                return queue.Count==0?null:queue.Dequeue();
+            }
         }
         // Caller advances only from the actual game update loop.
         public void Pulse()
@@ -92,7 +110,7 @@ namespace HapticBridge.AuthorizedLegacy
                 {
                     long written=0;Action begin=()=>{stream.Flush();file.SetLength(0);file.Position=0;
                         string header="{\"HapticBridgeEpoch\":"+Int(++epoch)+"}";stream.WriteLine(header);stream.Flush();written=Encoding.UTF8.GetByteCount(header+stream.NewLine);};
-                    begin();foreach(Record r in queue.GetConsumingEnumerable())
+                    begin();Record r;while((r=Take())!=null)
                     {
                         if(clock.ElapsedMilliseconds-r.Stamp>100&&r.Phase!="Stop"){Interlocked.Increment(ref dropped);continue;}
                         string line;
@@ -116,7 +134,10 @@ namespace HapticBridge.AuthorizedLegacy
         public void Dispose()
         {
             if(Interlocked.Exchange(ref closing,1)!=0)return;
-            queue.CompleteAdding();thread.Join();queue.Dispose();
+            lock(gate){Monitor.PulseAll(gate);}
+            // Do not freeze a game's shutdown if filesystem IO stalls. The
+            // background writer owns and closes its file in its own finally.
+            if(!thread.Join(1000))Interlocked.Exchange(ref failed,1);
         }
     }
 }
