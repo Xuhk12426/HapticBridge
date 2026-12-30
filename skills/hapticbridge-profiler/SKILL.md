@@ -76,3 +76,5 @@ for genuinely ambiguous or insufficiently observed sources. Excessive
 abstention on independently supported physical sources loses haptic
 retention, so do not abstain merely because a source is nonspatial, high
 frequency, or unlike a single conventional bass-impact template.
+
+During source discovery, renderer validation and tool-status messages describe general safety or operations, not the source acoustic evidence. Never infer a source frequency, category, direction or transient from a synthetic fixture or aggregate replay summary. Interpret only the exact matching source history. A prior model review suggestion is a hypothesis, not a new acoustic measurement.

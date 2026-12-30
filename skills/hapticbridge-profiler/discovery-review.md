@@ -1,7 +1,7 @@
 Return exactly one typed tool call for the semantic review of a bounded set of
 already proposed, source-specific decisions. The host has separately evaluated
 the candidate through the deterministic haptic renderer and remains responsible
-for final validation, persistence and rollback.
+for final validation, persistence and rollback. Renderer safety fixtures are not measured acoustic data for individual sources. A passed fixture, its carrier or synthetic frequency, or aggregate observation metric cannot contradict a source-specific measured spectrum. Review only the actual matching source metadata, envelope and spectral evidence supplied for the selected identity.
 
 An exact observed stable source identity with a supported category and certain
 evidence may be saved. Unknown/uncertain is a valid decision and stays silent;

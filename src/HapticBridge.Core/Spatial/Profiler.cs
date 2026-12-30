@@ -402,7 +402,9 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
             workflow = prior?.Build == game.Build ? "incremental" : "initial",
             game.Id,
             game.Build,
-            previous = prior?.Build == game.Build ? prior.Feedback[..Math.Min(prior.Feedback.Length, 1800)] : null,
+            previous = prior?.Build == game.Build ? discoveries.Length>0?
+                "Prior profile validated; use its exact source classifications and evidence, not aggregate renderer diagnostics."
+                :prior.Feedback[..Math.Min(prior.Feedback.Length, 1800)] : null,
             signatures = prior?.Build == game.Build ? prior.Signatures : null,
             priorEvidence = prior?.Cues?.Take(12),
             temporalSummaries = temporal.Length,
@@ -505,7 +507,11 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
             for (int retry = 0; retry < 3; retry++)
             {
                 if (++requests > RequestBudget) throw new InvalidDataException("Request budget exhausted. Resume the checkpoint.");
-                string state = reviewOnly?baseState:Context(instruction,discoveryFocus);
+                // A semantic review inspects only the changed sources' own
+                // evidence. General DSP fixture results and aggregate replay
+                // metrics are not acoustic observations of those events.
+                string state = reviewOnly?Compact(new {game.Id,game.Build,rendererSafetyChecksPassed=true})
+                    :Context(instruction,discoveryFocus);
                 string role=reviewOnly?Skill("discovery-review"):system;
                 if (role.Length + state.Length + instruction.Length > 30000)
                     throw new InvalidDataException("Context exhausted. Resume the checkpoint.");
@@ -645,8 +651,10 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
                         reason=new{type="string",minLength=12,maxLength=240}},"action","source","reason")};
                 var verdict=await Call("Review these source decisions only. The current candidate has passed the independent digital replay/safety checks. "+
                     "Prior mappings may change only on new SDK context, not new intensity alone. Verify any listed prior classification against the actual new context. Unclassified or uncertain sources stay silent. There is no required DSP change. "+
-                    "Approve the justified candidate, or identify a specific changed source and evidence defect. Candidate: "+Compact(evidence)+
-                    "\nIndependent feedback: "+BoundedText(feedback,1000),new{anyOf=alternatives},discoveryFocus:true,reviewOnly:true);
+                    "Approve the justified candidate, or identify a specific changed source and evidence defect. "+
+                    "The renderer safety result only means the candidate passed general checks; it does not identify an event, determine its spectrum or contradict its measured history. "+
+                    "Use only the matching source's scoped measured evidence below for category review. Candidate: "+Compact(evidence),
+                    new{anyOf=alternatives},discoveryFocus:true,reviewOnly:true);
                 string request=verdict.GetProperty("action").GetString()!;
                 if(request!="activate"){
                     var source=verdict.GetProperty("source").GetString();
@@ -1134,8 +1142,16 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
             else if(!discoveryPending&&discoveries.Length>0)focus+=" Preserve trustworthy classifications; revise only with new contrary evidence. Unknown sources remain silent.";
             string classified=Compact(candidate.Classifications?.Where(c=>discoveries.Any(g=>g[0].Id==c.Id&&g[0].Provenance==c.Provenance)).Take(12)
                 .Select(c=>new{source=DiscoveryKey(discoveries.First(g=>g[0].Id==c.Id&&g[0].Provenance==c.Provenance)),c.Category,c.Certain}));
+            // Keep detailed renderer feedback for actual DSP edits, but do
+            // not turn the success marker (e.g. an unrelated 83 Hz test)
+            // into supposed source acoustics on the next classifier call.
+            string discoveryFeedback=feedback.StartsWith("pass attack ",StringComparison.Ordinal)?
+                "Candidate passed general renderer safety checks. No source-specific acoustic conclusion follows from those tests.":
+                feedback.StartsWith("Semantic review ",StringComparison.Ordinal)?
+                    "Model review suggestion (not measured acoustic evidence): "+feedback:
+                    feedback.Length==0?"": "Prior tool status (not source measurements): "+feedback;
             string instruction=discoveryPending?
-                "Validated classifications by stable ID: "+classified+"\n"+feedback+
+                "Validated classifications by stable ID: "+classified+"\n"+discoveryFeedback+
                 "\nClassify the exact qualified source selectors currently available in the schema. The selector itself includes the actual source name when available and the stable SDK ID. Never choose a selector for a different named event. Every evidence reason must refer to the selected source's own measured history, never another source or a prior numeric index. Compare with the explicitly trusted observed source examples where available, without assuming all physical effects have identical signatures. Do not request another lookup unless a specific missing detail is necessary. Unknown/uncertain keeps the source silent."+focus:
                 "Current graph " + Compact(candidate.Graph) + " Voices " + Compact(candidate.Voices)+" Classifications "+classified + "\n" + feedback +
                 "\nPropose one meaningful edit if there is sufficient evidence, or an atomic batch of up to four coordinated edits. Only use an investigation/reference to obtain missing evidence. Batches consume one budget unit per edit. Use actual observed sample indices, previously validated authored cue indices, or explicitly enabled developer-declared effect indices. Declarations are not runtime evidence. Preserve known working effects, stereo fallback and exact units."+focus;

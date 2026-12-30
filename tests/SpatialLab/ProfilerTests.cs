@@ -413,7 +413,18 @@ internal static class ProfilerTests
         Check(saved.Classifications is {Length:13}&&reviews.Length==2&&
             Enumerable.Range(0,13).All(i=>reviews.Any(r=>r.Contains(Selector(i))))&&resumed.Disposed,
             "recovered classification outside the twelve-source investigation window receives explicit review before activation");
+        // Real FMOD Qwen review confused the unrelated held-out "right 83Hz
+        // and bright veto" success marker with evidence about a wall jump.
+        // Semantic decisions must never receive generic regression figures
+        // as if they were measured data for the selected source.
+        Check(reviews.All(r=>!r.Contains("right 83Hz")&&!r.Contains("observation metrics")&&!r.Contains("pass attack"))&&
+            reviews.All(r=>r.Contains("sourceMetadata")&&r.Contains("dominant")),
+            "semantic review sees measured source evidence, not unrelated synthetic replay diagnostics");
+        var classificationPrompts=resumed.Evidence.Where(e=>e.Contains("Classify the exact qualified source selectors")).ToArray();
+        Check(classificationPrompts.Length>=2&&classificationPrompts.All(r=>!r.Contains("right 83Hz")&&!r.Contains("pass attack")),
+            "subsequent classifications cannot misread generic replay success as source acoustics");
         Console.WriteLine("PASS complete semantic review across recovered checkpoint and current bounded investigation");
+        Console.WriteLine("PASS unrelated renderer regression details excluded from source classification and review");
         // Simulate interruption after a fully validated edit but before
         // semantic activation, then add another pending source. Recovery
         // must be able to finalize useful work without spending every new
