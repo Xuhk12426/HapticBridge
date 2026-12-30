@@ -127,7 +127,7 @@ namespace HapticBridge.AuthorizedUnity
             var observer=new AuthoredClipObserver(authorized,log,thread);
             try
             {
-                if(!authorized())return null;
+                if(!AuthoredClipRelation.CanObserve(false,thread,authorized))return null;
                 string managed=Path.GetFullPath(Path.Combine(Application.dataPath,"Managed"));
                 var relations=new Dictionary<MethodInfo,Type>();var rejected=new HashSet<MethodInfo>();
                 int types=0,methods=0;
@@ -178,7 +178,7 @@ namespace HapticBridge.AuthorizedUnity
             try
             {
                 var o=current;
-                if(o==null||o.disposed||System.Threading.Thread.CurrentThread.ManagedThreadId!=o.thread||!o.authorized()||__result==null)return;
+                if(o==null||!AuthoredClipRelation.CanObserve(o.disposed,o.thread,o.authorized)||__result==null)return;
                 Dictionary<int,string> domain;string label;
                 if(!o.keys.TryGetValue(__originalMethod,out domain))return;
                 domain.TryGetValue(__0,out label);
@@ -192,7 +192,7 @@ namespace HapticBridge.AuthorizedUnity
         {
             try
             {
-                if(disposed||System.Threading.Thread.CurrentThread.ManagedThreadId!=thread||!authorized()||clip==null)return;
+                if(!AuthoredClipRelation.CanObserve(disposed,thread,authorized)||clip==null)return;
                 int id=clip.GetInstanceID();
                 var claim=clips.Lookup(id,clip);
                 if(claim==null||playbackLogged.Count>=MaxClips||!playbackLogged.Add(id))return;

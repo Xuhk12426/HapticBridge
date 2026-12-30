@@ -22,6 +22,15 @@ namespace HapticBridge.AuthorizedUnity
             foreach(int value in aliases)names.Remove(value);
             return names.Count==0?null:names;
         }
+        // This exact callback gate is shared by loader and playback research
+        // diagnostics. Off-thread/closed/revoked calls reject before invoking
+        // authorization or touching Unity objects. Throwing authorization fails
+        // closed as diagnostics must never perturb the original audio API.
+        internal static bool CanObserve(bool closed,int authorizedThread,Func<bool> authorized)
+        {
+            if(closed||System.Threading.Thread.CurrentThread.ManagedThreadId!=authorizedThread||authorized==null)return false;
+            try{return authorized();}catch(Exception){return false;}
+        }
         static int Token(byte[] b,int i)
         {
             return b[i]|b[i+1]<<8|b[i+2]<<16|b[i+3]<<24;

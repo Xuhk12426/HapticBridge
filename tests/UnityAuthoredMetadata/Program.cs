@@ -13,6 +13,12 @@ Check(AuthoredClipRelation.TryRead(guarded,out d,out g)&&d==0x06000001&&g==0x060
 foreach(var altered in new[]{ (Index:7,Byte:(byte)3),(Index:11,Byte:(byte)4),(Index:12,Byte:(byte)0x6f),(Index:16,Byte:(byte)0x0a),(Index:9,Byte:(byte)0x00)}){
  byte[] copy=(byte[])guarded.Clone();copy[altered.Index]=altered.Byte;Check(!AuthoredClipRelation.TryRead(copy,out _,out _),"Reject alternate branch/arg/virtual/memberref/non-return");
 }
+int gameThread=Environment.CurrentManagedThreadId,authCalls=0;bool grant=true;Func<bool> auth=()=>{authCalls++;return grant;};
+Check(AuthoredClipRelation.CanObserve(false,gameThread,auth)&&authCalls==1,"Authorized main thread accepted");
+Check(!Task.Run(()=>AuthoredClipRelation.CanObserve(false,gameThread,auth)).GetAwaiter().GetResult()&&authCalls==1,"Off-thread rejected before authorization and object access");
+Check(!AuthoredClipRelation.CanObserve(true,gameThread,auth)&&authCalls==1,"Closed observer rejects before authorization");
+grant=false;Check(!AuthoredClipRelation.CanObserve(false,gameThread,auth)&&authCalls==2,"Revoked grant rejected");
+Check(!AuthoredClipRelation.CanObserve(false,gameThread,()=>throw new InvalidOperationException()),"Unexpected authorization exception fails closed");
 var slots=AuthoredClipRelation.UniqueSlots(new KeyValuePair<int,string>[] {new(1,"slot"),new(2,"alias A"),new(2,"alias B"),new(3,null),new(3,"after invalid alias")},5);
 Check(slots!=null&&slots.Count==1&&slots[1]=="slot","Aliased values withheld even when one name invalid");
 Check(AuthoredClipRelation.UniqueSlots(new KeyValuePair<int,string>[] {new(1,"slot"),new(2,"other")},1)==null,"Metadata constant bound");
@@ -62,4 +68,4 @@ foreach(var m in t.Methods.Where(m=>m.IsPublic&&!m.IsStatic&&!m.IsAbstract&&!m.H
  }
  rejected.Add(new{Method=m.FullName,Token=m.MetadataToken.ToInt32(),Reason=why,IlHex=Convert.ToHexString(il)});
 }
-Console.WriteLine(JsonSerializer.Serialize(new{AssemblySha256=Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(args[0]))),ModuleVersionId=a.MainModule.Mvid,MetadataOnly=true,ParserControls=true,RuntimeClaimLogicControls=true,AcceptedCandidateRelations=candidates,AmbiguousLoaders=relations.Where(x=>x.Value.Count>1).Select(x=>x.Key),RejectedRelevantOverloads=rejected,Scope="Structural relation only; no runtime calls, authored classification or live acquisition claimed"},new JsonSerializerOptions{WriteIndented=true}));
+Console.WriteLine(JsonSerializer.Serialize(new{AssemblySha256=Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(args[0]))),ModuleVersionId=a.MainModule.Mvid,MetadataOnly=true,ParserControls=true,RuntimeClaimLogicControls=true,CallbackGuardControls=true,AcceptedCandidateRelations=candidates,AmbiguousLoaders=relations.Where(x=>x.Value.Count>1).Select(x=>x.Key),RejectedRelevantOverloads=rejected,Scope="Structural relation only; no runtime calls, authored classification or live acquisition claimed"},new JsonSerializerOptions{WriteIndented=true}));
