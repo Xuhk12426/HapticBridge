@@ -50,6 +50,19 @@ internal static class NativeFeedInteropTests
         for(int i=0;i<700;i++)renderer.Render(zero,output,[],10+i*5);
         Require(output.All(x=>x==0),"legacy effect released");Console.WriteLine("PASS legacy managed spectral wire → production renderer, no Unity game SDK claim");
     }
+    public static void RunUnrealSpectrum(string directory)
+    {
+        var rows=File.ReadAllLines(Path.Combine(directory,"UnrealSource.jsonl"));
+        Require(rows.Length==2,"one source and exact Stop");
+        var p=SpatialProfile.Universal.WithAuthorizedEventDefaults();var renderer=new SpatialEngine(p with {Graph=p.Graph! with {StereoFallback=false}});
+        short[] input=new short[480],output=new short[480];
+        Require(AuthorizedEventFeed.TryDecodePacket(rows[0],EventAdapter.Generic,0,out var ev,out _)&&ev.Spectrum![11]>.9&&ev.Pan==1,"source-specific spectrum and spatial metadata");
+        renderer.Render(input,output,[ev],0);Require(DiagnosticLab.Peaks(output) is {Left:0,Right:>0},"actual production rendered source");
+        Require(AuthorizedEventFeed.TryDecodePacket(rows[1],EventAdapter.Generic,5,out var stop,out _),"source lifecycle stop");
+        renderer.Render(input,output,[stop],5);for(int i=0;i<700;i++)renderer.Render(input,output,[],10+i*5);
+        Require(output.All(x=>x==0),"source ends silent");
+        Console.WriteLine("PASS source tap fixture → actual production full-spectrum renderer, no Unreal runtime claim");
+    }
     public static void RunWwiseSpectrum(string directory)
     {
         var lines=File.ReadAllLines(Path.Combine(directory,"WwiseSpectrum.jsonl"));
@@ -61,6 +74,21 @@ internal static class NativeFeedInteropTests
         Require(AuthorizedEventFeed.TryDecodePacket(lines[1],EventAdapter.Wwise,5,out var stop,out _),"actual native Stop");
         renderer.Render(zero,output,[stop],5);for(int i=0;i<700;i++)renderer.Render(zero,output,[],10+i*5);
         Require(output.All(x=>x==0),"Wwise-labelled spectrum stops");
+        string registry=Path.Combine(directory,"WwiseRegistry.jsonl");
+        if(File.Exists(registry)){
+            var rows=File.ReadAllLines(registry);Require(rows.Length==4,"two voices same playing event, separate lifecycle");
+            var events=new Emitter[4];
+            for(int i=0;i<4;i++)Require(AuthorizedEventFeed.TryDecodePacket(rows[i],EventAdapter.Wwise,i<2?0:5,out events[i],out _),"per-instance Wwise wire");
+            Require(events[0].Instance!=events[1].Instance&&events[0].Pan==-1&&events[1].Pan==1&&
+                events[0].Spectrum![11]>.9&&events[1].Spectrum![3]>.8,"independent same-playing-ID source spectra/pans");
+            renderer=new SpatialEngine(p with {Graph=p.Graph! with {StereoFallback=false}});
+            renderer.Render(zero,output,events.AsSpan(0,2),0);
+            Require(DiagnosticLab.Peaks(output) is {Left:>0,Right:>0},"two actual SDK buffer sources rendered concurrently");
+            renderer.Render(zero,output,events.AsSpan(2,2),5);
+            for(int i=0;i<700;i++)renderer.Render(zero,output,[],10+i*5);
+            Require(output.All(x=>x==0),"multi-instance Wwise lifecycle ends silent");
+            Console.WriteLine("PASS actual SDK header per-instance registry → distinct concurrent production grips, final silence");
+        }
         Console.WriteLine("PASS SDK-neutral Wwise spectrum → actual production renderer; no Wwise SDK/game claim");
     }
     public static void RunOpenALSnapshot(string directory)

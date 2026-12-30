@@ -59,6 +59,15 @@ public:
         for(unsigned i=0;i<x.frames;i++)for(unsigned ch=0;ch<nChannels;ch++)x.pcm[i*nChannels+ch]=channels[ch][start+i];
         e.stamp=std::chrono::steady_clock::now();write_.store(w+1,std::memory_order_release);return true;
     }
+    bool offerInterleaved(const float* data,unsigned frames,unsigned nChannels,unsigned rate) noexcept {
+        if(!data||frames<16||frames>65536||nChannels<1||nChannels>2||rate<4000||rate>384000)return false;
+        unsigned w=write_.load(std::memory_order_relaxed);
+        if(w-read_.load(std::memory_order_acquire)>=4){++dropped_;return false;}
+        auto& e=data_[w%4];auto& x=e.window;x.rate=rate;x.channels=nChannels;x.frames=std::min(frames,EffectWindow::framesMax);
+        unsigned start=frames-x.frames;
+        std::memcpy(x.pcm.data(),data+std::size_t(start)*nChannels,std::size_t(x.frames)*nChannels*sizeof(float));
+        e.stamp=std::chrono::steady_clock::now();write_.store(w+1,std::memory_order_release);return true;
+    }
     bool take(EffectWindow& out, bool retainTransient=false) noexcept {
         unsigned r=read_.load(std::memory_order_relaxed),w=write_.load(std::memory_order_acquire);
         if(r==w)return false;

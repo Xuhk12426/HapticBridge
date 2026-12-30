@@ -539,6 +539,8 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
                         ev.Provenance == AuthorizedEventFeed.Provenance(adapter);
                     if (!authorized && !(capabilities?.DigLog == true && (ev.Provenance is "HB_DIG_V1" or "Minetest.devtest.cue-v2")))
                         throw new InvalidDataException("Observed event provider is not configured.");
+                    if(op=="event-suppress"&&ev.Category is Sound.Impact or Sound.Engine or Sound.Bright or Sound.Dig)
+                        throw new InvalidDataException("Cannot suppress a trusted observed physical effect; adjust its route instead.");
                     var route = op=="event-suppress"
                         ? new Route(SourceBand.Event,ev.Category,0,EventId:ev.Id,Suppress:true,EventProvenance:ev.Provenance)
                         : new Route(SourceBand.Event, ev.Category, Required("voice").GetInt32(), Read("minimum"),
@@ -648,7 +650,20 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
                     "tool","sample","voice","minimum","threshold","attackMs","releaseMs");
                 // Internal route slot no longer appears in the exact observed
                 // tool schema, including nested batches.
-                applicable=[observed,..editSchemas.Where(s=>!Compact(s).Contains("\"event-route\"",StringComparison.Ordinal))];
+                // These samples are expressly allowlisted physical game
+                // effects, not an acoustic nuisance corpus. Do not advertise
+                // unrelated acoustic classification/physical suppression or
+                // declarations in place of the observed source evidence.
+                var hasMixed=samples.Values.Any(s=>s.Event==null);
+                var hasNuisance=samples.Values.Any(s=>s.Event is {Category:Sound.Dialogue or Sound.Music or Sound.Ambient or Sound.Unknown});
+                applicable=[observed,..editSchemas.Where(s=>{
+                    string schema=Compact(s);
+                    return !schema.Contains("\"event-route\"",StringComparison.Ordinal)&&
+                        (hasNuisance||!schema.Contains("\"event-suppress\"",StringComparison.Ordinal))&&
+                        !schema.Contains("\"declared-event-route\"",StringComparison.Ordinal)&&
+                        (prior?.Cues?.Any(c=>c.EventId!=null)==true||!schema.Contains("\"prior-event-route\"",StringComparison.Ordinal))&&
+                        (hasMixed||!schema.Contains("\"learn\"",StringComparison.Ordinal)&&!schema.Contains("\"route\"",StringComparison.Ordinal));
+                })];
                 toolSchemas.Add(observed);
             }
             else if(capabilities?.DeveloperFeed!=null&&samples.Values.Any(s=>s.Event!=null))
@@ -662,7 +677,7 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
                 if(targets.Length>0)toolSchemas.Add(Schema(new{tool=Choice("inspect"),target=Choice(targets)},"tool","target"));
             }
             string focus=capabilities?.DeveloperFeed!=null&&samples.Values.Any(s=>s.Event!=null)?
-                " You already have real authorized effect evidence. Prefer the observed-route tool when offered: choose an actual sample and suitable existing voice/envelope; the tool resolves the exact route identity. Otherwise use event-route with a legal append or matching index. For Impact use the proven Impact voice, for Engine use the proven Sustained voice; do not change a route threshold above its observed quiet level. Measured event-route options are computed on actual samples and include before/after results; choose one when justified, or propose an independent edit. Do not keep asking for references already supplied.":"";
+                " You already have real authorized effect evidence. These allowlisted physical effects must not be suppressed; dialogue/music are excluded upstream. Prefer the observed-route tool when offered: choose an actual sample and suitable existing voice/envelope; the tool resolves the exact route identity. Otherwise use event-route with a legal append or matching index. For Impact use the proven Impact voice, for Engine use the proven Sustained voice; do not change a route threshold above its observed quiet level. Measured event-route options are computed on actual samples and include before/after results; choose one when justified, or propose an independent edit. Do not keep asking for references already supplied.":"";
             var call = await Call("Current graph " + Compact(candidate.Graph) + " Voices " + Compact(candidate.Voices) + "\n" + feedback +
                 "\nPropose one meaningful edit if there is sufficient evidence, or an atomic batch of up to four coordinated edits. Only use an investigation/reference to obtain missing evidence. Batches consume one budget unit per edit. Use actual observed sample indices, previously validated authored cue indices, or explicitly enabled developer-declared effect indices. Declarations are not runtime evidence. Preserve known working effects, stereo fallback and exact units."+focus,
                 new {anyOf=toolSchemas.ToArray()});

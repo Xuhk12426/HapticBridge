@@ -1,0 +1,59 @@
+{
+  "Title": "Celeste64",
+  "Build": "639341999418773164-78352\u002BE6937739F6C5A48C57B4C65ECC45B53DD918FA63C34D1DDA02583FF9406E1757",
+  "Engine": "Foster 0.1.18",
+  "Middleware": "FMOD Studio 2.02.18",
+  "Model": "Qwen3.5-4B-Q4_K_M.gguf",
+  "ModelHash": "00FE7986FF5F6B463E62455821146049DB6F9313603938A70800D1FB69EF11A4",
+  "Runtime": "llama.cpp b13368 Linux CPU (pinned archive)",
+  "InitialObservations": 8,
+  "EventIds": [
+    "player.dash",
+    "player.footstep",
+    "player.jump",
+    "player.land"
+  ],
+  "Turns": 6,
+  "LoadMilliseconds": 11391,
+  "TurnMilliseconds": [
+    10542.8307,
+    96405.0769,
+    122680.8297,
+    116417.1794,
+    112564.8438,
+    227262.1372
+  ],
+  "PeakBytes": 5579120640,
+  "Exited": true,
+  "persisted": false,
+  "ElapsedMilliseconds": 998060,
+  "Failure": "TaskCanceledException: The request was canceled due to the configured HttpClient.Timeout of 300 seconds elapsing.",
+  "PreviousPreserved": true,
+  "Before": {
+    "LeftRms": 2065.8530543549073,
+    "RightRms": 2057.095586900578,
+    "Peak": 4114,
+    "Limited": 0,
+    "MicrosecondsPerBlock": 348.6
+  },
+  "After": null,
+  "Candidate": null,
+  "Progress": [
+    "Verifying shared model \u00B7 8 unresolved snapshots",
+    "Retrieved acoustics",
+    "Inspect spectrum",
+    "Inspect inventory",
+    "Inspect capabilities",
+    "Investigate / edit \u00B7 0/8 edits, 0/6 lookups",
+    "Rejected {\u0022tool\u0022:\u0022event-suppress\u0022,\u0022index\u0022:5,\u0022sample\u0022:0} Append or replace the exact observed event route.",
+    "Investigate / edit \u00B7 1/8 edits, 0/6 lookups",
+    "Rejected {\u0022tool\u0022:\u0022event-suppress\u0022,\u0022index\u0022:5,\u0022sample\u0022:0} Repeated edit under unchanged evidence. Append or replace the exact observed event route.",
+    "Investigate / edit \u00B7 2/8 edits, 0/6 lookups",
+    "Rejected {\u0022tool\u0022:\u0022event-suppress\u0022,\u0022index\u0022:5,\u0022sample\u0022:0} Repeated edit under unchanged evidence. Append or replace the exact observed event route.",
+    "Investigate / edit \u00B7 3/8 edits, 0/6 lookups",
+    "Rejected {\u0022tool\u0022:\u0022event-suppress\u0022,\u0022index\u0022:5,\u0022sample\u0022:0} Repeated edit under unchanged evidence. Append or replace the exact observed event route.",
+    "Investigate / edit \u00B7 4/8 edits, 0/6 lookups",
+    "Rejected {\u0022tool\u0022:\u0022event-suppress\u0022,\u0022index\u0022:5,\u0022sample\u0022:0} Repeated edit under unchanged evidence. Append or replace the exact observed event route.",
+    "Investigate / edit \u00B7 5/8 edits, 0/6 lookups"
+  ]
+}
