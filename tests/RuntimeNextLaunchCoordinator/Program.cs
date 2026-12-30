@@ -31,10 +31,10 @@ try
     {await coordinator.ReconcileAsync(idle,intent);await Task.Delay(5);}
     Check(coordinator.Status==RuntimeNextLaunchStatus.AwaitingSelection,"grant remains hidden until independent watcher");
     Check(await coordinator.ReconcileAsync(selected,intent)==grant,"exact watcher binds grant");
-    Check(coordinator.MatchesBoundIntent(grant,intent),"exact renderer restart");
-    Check(!coordinator.MatchesBoundIntent(grant,intent with {Policy=EngineFeedPolicy.PartialIsolated}),"policy change disallowed");
+    Check(coordinator.MatchesBoundIntent(grant!,intent),"exact renderer restart");
+    Check(!coordinator.MatchesBoundIntent(grant!,intent with {Policy=EngineFeedPolicy.PartialIsolated}),"policy change disallowed");
     now+=30_001;runtime=null;
-    Check(await coordinator.ReconcileAsync(selected,intent)==null&&grant.Follow.IsCompleted,"runtime pin change revokes");
+    Check(await coordinator.ReconcileAsync(selected,intent)==null&&grant!.Follow.IsCompleted,"runtime pin change revokes");
     runtime=id;
     completion=new(TaskCreationOptions.RunContinuationsAsynchronously);
     await coordinator.ArmAsync(intent,idle);

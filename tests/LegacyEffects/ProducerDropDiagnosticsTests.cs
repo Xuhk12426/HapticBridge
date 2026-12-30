@@ -44,7 +44,28 @@ internal static class ProducerDropDiagnosticsTests
             Settled(feed);Check(feed.GetDropCount(ProducerDropReason.WriterAge,ProducerDropKind.Start)==1,"stale Start reason absent");
             Check(feed.GetDropCount(ProducerDropReason.WriterAge,ProducerDropKind.RuntimeHealth)==1,"stale health reason absent");
             var rows=File.ReadAllLines(Path.Combine(dir,"age.jsonl"));Check(!rows.Any(x=>x.Contains("HapticBridgeRuntimeHealth")),"stale health marker must not renew ownership");
-            Console.WriteLine("Age fixture emitted Stop without Start="+(rows.Any(x=>x.Contains("\"Phase\":\"Stop\""))&&!rows.Any(x=>x.Contains("\"Phase\":\"Start\""))));
+            Check(!rows.Any(x=>x.Contains("\"Phase\":\"Stop\"")||x.Contains("\"Phase\":\"Start\"")),"aged Start must not leave orphan terminal");
+            Check(feed.GetDropCount(ProducerDropReason.WriterOrphan,ProducerDropKind.Stop)==1,"orphan terminal counter missing");
+        }
+        using(var feed=new LegacyEffectFeed(Path.Combine(dir,"recover.jsonl"),false,"Generic",new string('b',32)))
+        {
+            var voice=feed.CreateDiscoveredVoice("recover","Recover");
+            // First Start accepted, then fresh Update accepted while still
+            // inside the producer's 80ms explicit-Start refresh interval.
+            // Make just the first record stale deterministically, without
+            // sleeping near scheduling cutoffs or changing live TTL policy.
+            lock(Gate(feed)){
+                Check(voice.Update(.2,1,0,Spectrum()),"queued Start missing");
+                Check(voice.Update(.3,1,0,Spectrum()),"queued Update missing");
+                var q=(System.Collections.IEnumerable)typeof(LegacyEffectFeed).GetField("queue",BindingFlags.Instance|BindingFlags.NonPublic).GetValue(feed);
+                var first=q.Cast<object>().First();var stamp=first.GetType().GetField("Stamp");stamp.SetValue(first,(long)-1000);
+                feed.RuntimeHealth(true);voice.Stop();
+            }
+            Settled(feed);var rows=File.ReadAllLines(Path.Combine(dir,"recover.jsonl"));
+            var data=rows.Where(x=>x.Contains("\"Phase\":" )).ToArray();
+            Check(data.Length==2&&data[0].Contains("\"Phase\":\"Start\"")&&data[0].Contains("\"Level\":0.3")&&data[1].Contains("\"Phase\":\"Stop\""),"fresh original Update not recovered as same-instance Start/Stop");
+            Check(feed.RecoveredStarts==1&&feed.GetDropCount(ProducerDropReason.WriterAge,ProducerDropKind.Start)==1,"recovery diagnostics wrong");
+            Check(rows.Any(x=>x.Contains("HapticBridgeRuntimeHealth")),"fresh positive measurement failed runtime health");
         }
         using(var feed=new LegacyEffectFeed(Path.Combine(dir,"terminal.jsonl"),false))
         {

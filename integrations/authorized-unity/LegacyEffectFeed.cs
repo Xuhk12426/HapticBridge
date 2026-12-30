@@ -12,7 +12,7 @@ using System.Threading;
 namespace HapticBridge.AuthorizedLegacy
 {
     public enum PhysicalEffect { Impact, Engine, Bright, Dig, Unknown, Ambient, Dialogue, Music, Ui }
-    public enum ProducerDropReason { GateUnavailable, QueueCapacity, TerminalMailboxCapacity, WriterAge, UnavailableRace }
+    public enum ProducerDropReason { GateUnavailable, QueueCapacity, TerminalMailboxCapacity, WriterAge, UnavailableRace, WriterOrphan }
     public enum ProducerDropKind { Start, Update, Stop, Pulse, RuntimeHealth }
     public sealed class LegacyEffectFeed : IDisposable
     {
@@ -36,14 +36,15 @@ namespace HapticBridge.AuthorizedLegacy
         public int Dropped { get { return Interlocked.CompareExchange(ref dropped,0,0); } }
         public bool Failed { get { return Interlocked.CompareExchange(ref failed,0,0)!=0; } }
         // Fixed-size diagnostics; no logging, allocation or extra locks in Add.
-        readonly int[] dropCounts=new int[25];
-        int queueHighWater,terminalMailboxHighWater,writerCompleted;
+        readonly int[] dropCounts=new int[30];
+        int queueHighWater,terminalMailboxHighWater,writerCompleted,recoveredStarts;
         public int QueueHighWater { get {return Interlocked.CompareExchange(ref queueHighWater,0,0);} }
         public int TerminalMailboxHighWater { get {return Interlocked.CompareExchange(ref terminalMailboxHighWater,0,0);} }
         public bool DropDiagnosticsFinal { get {return Interlocked.CompareExchange(ref writerCompleted,0,0)!=0;} }
+        public int RecoveredStarts { get {return Interlocked.CompareExchange(ref recoveredStarts,0,0);} }
         public int GetDropCount(ProducerDropReason reason,ProducerDropKind kind)
         {
-            if((int)reason<0||(int)reason>=5||(int)kind<0||(int)kind>=5)throw new ArgumentOutOfRangeException();
+            if((int)reason<0||(int)reason>=6||(int)kind<0||(int)kind>=5)throw new ArgumentOutOfRangeException();
             return Interlocked.CompareExchange(ref dropCounts[(int)reason*5+(int)kind],0,0);
         }
         static void HighWater(ref int target,int value)
@@ -61,8 +62,8 @@ namespace HapticBridge.AuthorizedLegacy
         public string DropDiagnostics()
         {
             var b=new StringBuilder(160);b.Append("settled=").Append(DropDiagnosticsFinal).Append(" failed=").Append(Failed)
-                .Append(" total=").Append(Dropped).Append(" queueHighWater=").Append(QueueHighWater).Append(" terminalHighWater=").Append(TerminalMailboxHighWater);
-            for(int i=0;i<5;i++)for(int j=0;j<5;j++){
+                .Append(" total=").Append(Dropped).Append(" queueHighWater=").Append(QueueHighWater).Append(" terminalHighWater=").Append(TerminalMailboxHighWater).Append(" recoveredStarts=").Append(RecoveredStarts);
+            for(int i=0;i<6;i++)for(int j=0;j<5;j++){
                 int count=GetDropCount((ProducerDropReason)i,(ProducerDropKind)j);
                 if(count!=0)b.Append(' ').Append((ProducerDropReason)i).Append('.').Append((ProducerDropKind)j).Append('=').Append(count);
             }
@@ -73,7 +74,7 @@ namespace HapticBridge.AuthorizedLegacy
         {
             public string Id;public long Instance,Stamp,Order;public string Phase;public PhysicalEffect Category;
             public double Level,Confidence;public double? Pan;public double[] Spectrum;public bool Pulse,PrecedeWithPulse;
-            public bool RuntimeHealth;public long UtcMilliseconds;public bool Discover;public string Name,Hint;public double[] Source,Listener,Right;public Record NextStop;
+            public bool RuntimeHealth;public long UtcMilliseconds;public bool Discover;public string Name,Hint;public double[] Source,Listener,Right;public Record NextStop;public Voice Origin;
         }
         public LegacyEffectFeed(string newPath,bool advertiseOwnership=true,string adapter="Generic",string runtimeSession=null,Func<FileStream,bool> verifyOpened=null)
         {
@@ -239,6 +240,8 @@ namespace HapticBridge.AuthorizedLegacy
         {
             readonly LegacyEffectFeed owner;readonly string id;readonly PhysicalEffect category;readonly string sourceName,sourceHint;
             long instance,lastStart=-1000;bool started,measured;
+            // Writer-only state, tied to this existing voice (no unbounded map).
+            internal long WrittenInstance;
             internal Voice(LegacyEffectFeed owner,string id,PhysicalEffect category,string sourceName,string sourceHint){this.owner=owner;this.id=id;this.category=category;this.sourceName=sourceName;this.sourceHint=sourceHint;}
             public bool Update(double level,double confidence,double? pan,double[] spectrum,bool verifiedSilence=false){return Publish(level,confidence,pan,spectrum,null,null,null,verifiedSilence);}
             public bool UpdatePositioned(double level,double confidence,double[] spectrum,double[] source,double[] listener,double[] right,bool verifiedSilence=false)
@@ -261,7 +264,7 @@ namespace HapticBridge.AuthorizedLegacy
                 // full mailbox or stale record must not grant ownership
                 // without its qualifying measurement.
                 bool pulse=owner.advertiseOwnership&&validSpectrum&&(!owner.measuredOwnership||now-owner.lastPulse>=200);
-                bool accepted=owner.Add(new Record{Id=id,Instance=instance,Stamp=now,Phase=start?"Start":"Update",Category=category,PrecedeWithPulse=pulse,
+                bool accepted=owner.Add(new Record{Origin=this,Id=id,Instance=instance,Stamp=now,Phase=start?"Start":"Update",Category=category,PrecedeWithPulse=pulse,
                     Level=level,Confidence=pan.HasValue||source!=null?confidence:Math.Min(.25,confidence),Pan=pan,Spectrum=spectrum==null?null:(double[])spectrum.Clone(),
                     Discover=category==PhysicalEffect.Unknown,Name=sourceName,Hint=sourceHint,Source=source,Listener=listener,Right=right});
                 if(accepted){
@@ -272,7 +275,7 @@ namespace HapticBridge.AuthorizedLegacy
             }
             public void Stop()
             {
-                if(started)owner.Add(new Record{Id=id,Instance=instance,Phase="Stop",Category=category,Stamp=owner.clock.ElapsedMilliseconds,Discover=category==PhysicalEffect.Unknown,Name=sourceName,Hint=sourceHint});
+                if(started)owner.Add(new Record{Origin=this,Id=id,Instance=instance,Phase="Stop",Category=category,Stamp=owner.clock.ElapsedMilliseconds,Discover=category==PhysicalEffect.Unknown,Name=sourceName,Hint=sourceHint});
                 started=false;measured=false;instance=0;
             }
             public void Dispose(){Stop();}
@@ -296,6 +299,18 @@ namespace HapticBridge.AuthorizedLegacy
                         {
                             Record r=batch[index];batch[index]=null;
                             if(clock.ElapsedMilliseconds-r.Stamp>100&&r.Phase!="Stop"){Drop(r,ProducerDropReason.WriterAge);continue;}
+                            // The producer accepts queue entries before their
+                            // asynchronous age check. The first Start may
+                            // subsequently age out. Never publish an orphan
+                            // Stop or metadata Update. A fresh positive measured
+                            // Update can instead explicitly establish its own
+                            // same-instance Start, with original timing/data.
+                            if(r.Origin!=null&&r.Origin.WrittenInstance!=r.Instance&&r.Phase!="Start")
+                            {
+                                if(r.Phase=="Update"&&r.Level>0&&r.Spectrum!=null)
+                                {r.Phase="Start";Interlocked.Increment(ref recoveredStarts);}
+                                else{Drop(r,ProducerDropReason.WriterOrphan);continue;}
+                            }
                             string line;
                             if(r.RuntimeHealth)
                             {
@@ -327,6 +342,7 @@ namespace HapticBridge.AuthorizedLegacy
                             if(r.PrecedeWithPulse)line="{\"HapticBridgeEffectsAlive\":1}"+stream.NewLine+line;
                             int bytes=Encoding.UTF8.GetByteCount(line+stream.NewLine);if(written+bytes>FileLimit)begin();
                             stream.WriteLine(line);written+=bytes;
+                            if(r.Origin!=null)r.Origin.WrittenInstance=r.Phase=="Stop"?0:r.Instance;
                             if(!r.RuntimeHealth&&!r.Pulse&&r.Spectrum!=null&&r.Level>0)runtimeMeasurementWritten=true;
                         }
                         // Only already-queued records are batched; no wait

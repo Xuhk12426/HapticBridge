@@ -1,0 +1,31 @@
+{
+  "Seconds": 10,
+  "Frames": 2000,
+  "Voices": 16,
+  "Started": 381,
+  "Stopped": 381,
+  "MedianUs": 13,
+  "P95Us": 197.1,
+  "P99Us": 1831.9,
+  "WorstUs": 65476.5,
+  "DeadlineP99Ms": 16.2512999999999,
+  "DeadlineMaxMs": 60.998400000000004,
+  "CpuSeconds": 7.029865,
+  "AverageCpuCores": 0.7029865,
+  "PeakWorkingSetBytes": 80048128,
+  "AllocatedBytesPerBlock": 20.564,
+  "GcCollections": [
+    26,
+    1,
+    0
+  ],
+  "Dropped": 0,
+  "IntentionallyPruned": 317,
+  "Stored": 64,
+  "Complete": 64,
+  "DistinctIdentities": 16,
+  "RareRetained": true,
+  "StoredRecords": 91,
+  "StorageBytes": 356727,
+  "Scope": "paced 5ms controlled isolated source churn; digital software logging, not Windows WASAPI or hardware latency"
+}

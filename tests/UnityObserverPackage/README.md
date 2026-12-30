@@ -80,3 +80,20 @@ fixed ZIP entry order/date/mode and compression level, and no vendor binaries.
 Hashes are specific to the actual compiler, inputs and emitted bytes; rebuilding
 with different assembly references/versions must use a new independently
 approved digest.
+
+### Recovered corrected 2019.4.40f1 Linux qualification candidate (Dec 30)
+
+The cloud reset lost the original private binaries. After re-acquiring the exact
+official stock game and BepInEx 5.4.23.6, compiled the current HapticBridge-owned
+direct observer source with .NET SDK 10.0.405 Roslyn C# 7.3, deterministic output,
+exact shipped Mono references, and no experimental next-launch flag. Two independent
+builds and ZIPs were byte-identical. Only manifest + HapticBridge.Mono.dll are present.
+Archive SHA256 `8C0679D293D0B36AF0F59D545FC37BD5B059FF1F3C28AA1C9219496FD54367F6`;
+plugin SHA256 `B37659A3E63FF033BED4D632A19C317329AAE870A0519B26D6AEDFBA15ED562B`.
+The independent exact-stock-fixture reversible installation and invalid archive,
+modified receipt/loader, wrong architecture, interruption and rollback controls
+passed; original game untouched. Pin updated **only** for Linux ELF x64 2019.4.40f1.
+The old Linux package is historical and cannot silently authorize the new build.
+The earlier Windows candidate pins and experimental next-launch pins are unchanged.
+This is package integrity and installation qualification, not gameplay, model
+classification, provider-output or physical hardware qualification; each is separate.
