@@ -920,7 +920,22 @@ public partial class MainWindow
                     hints+=". "+UiLocale.Text("Declared binary dependencies")+": "+runtime.Architecture+" · "+string.Join(", ",runtime.Dependencies.Select(d=>d.Middleware+" ("+d.Library+")").Take(4));
                 }
                 if(inventory.RuntimeDependencies?.UnityLayout is {} unity)
+                {
                     hints+=". "+UiLocale.Text("Unity runtime layout")+": "+unity.Version+" · "+unity.Backend+" · "+UiLocale.Text(unity.CandidateVersion?"Candidate version; activation unverified":"No qualified adapter for this version");
+                    if(unity is {CandidateVersion:true,LoaderFilesPresent:true})
+                    {
+                        // Config is mutable and not part of the inventory cache.
+                        var lifetime=await Task.Run(()=>BepInExManagerLifetime.Inspect(game),token);
+                        if(token.IsCancellationRequested||selectedGame?.Id!=game.Id||selectedGame.Build!=game.Build)return;
+                        hints+=". "+UiLocale.Text(lifetime switch
+                        {
+                            BepInExManagerLifetimeSetting.Enabled=>"BepInEx manager lifetime option enabled; activation still unverified",
+                            BepInExManagerLifetimeSetting.Disabled or BepInExManagerLifetimeSetting.DefaultDisabled=>
+                                "BepInEx manager lifetime option disabled. If the observer stops on startup, see BepInEx troubleshooting before changing global mod settings",
+                            _=>"BepInEx manager lifetime option unavailable for inspection"
+                        });
+                    }
+                }
                 var pref=Pref(game);
                 capabilityLabel.Text=hints+". "+UiLocale.Text("File hints do not establish runtime support.")+" "+
                     (inventory.DeclaredExporter is { } author ? $"{(author.IntegrationKind=="ReusableRuntime"?"Reusable runtime adapter declared (partial; activation unverified)":"Developer exporter declared")}: {author.EngineVersion} / {author.MiddlewareVersion}. {(author.CompleteEffects ? "Full coverage declared" : "Partial effect coverage declared")}; runtime unconfirmed." :

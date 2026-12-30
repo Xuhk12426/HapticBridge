@@ -56,39 +56,46 @@ public partial class MainWindow
         TextBlock Row()=>new(){TextWrapping=TextWrapping.Wrap,Classes={"copy"},IsVisible=false};
         TextBlock Label(string label)=>new(){Text=UiLocale.Text(label),TextWrapping=TextWrapping.Wrap,Classes={"copy"},FontSize=13};
         TextBlock Number(string id,int size)=>new(){Name=id,Text="—",FontSize=size,FontWeight=FontWeight.SemiBold,TextWrapping=TextWrapping.Wrap};
-        Border Card(params Control[] children)
-        {
-            var content=new StackPanel{Spacing=3};
-            foreach(var item in children)content.Children.Add(item);
-            return new Border{Classes={"gameCard"},Padding=new Thickness(12),Child=content};
-        }
-        Grid Pair(Control left,Control right)
-        {
-            var grid=new Grid{ColumnDefinitions=new ColumnDefinitions("*,*")};
-            left.Margin=new Thickness(0,0,5,0);right.Margin=new Thickness(5,0,0,0);
-            Grid.SetColumn(right,1);grid.Children.Add(left);grid.Children.Add(right);
-            return grid;
-        }
         var rate=Number("ProfilerRateValue",36);rate.Classes.Add("gameAccent");
         var rateCaption=Label("No completed model response yet");
-        var rateCard=Card(Label("Generation speed (tok/s)"),rate,rateCaption);
-        var elapsedCard=Card(Label("Elapsed"),elapsed);
-        var reviewed=Number("ProfilerReviewedValue",28);
-        var pending=Number("ProfilerPendingValue",28);
-        var reviewedCard=Card(Label("Reviewed this run"),reviewed);
-        var pendingCard=Card(Label("Still pending"),pending);
+        var rateStack=new StackPanel{Spacing=1,Children={Label("Generation speed (tok/s)"),rate,rateCaption}};
+        var timeStack=new StackPanel{Spacing=2,VerticalAlignment=VerticalAlignment.Center,
+            Children={Label("Elapsed"),elapsed}};
+        var heroContent=new Grid{ColumnDefinitions=new ColumnDefinitions("3*,2*")};
+        rateStack.Margin=new Thickness(0,0,8,0);
+        heroContent.Children.Add(rateStack);
+        if(showMetrics){Grid.SetColumn(timeStack,1);heroContent.Children.Add(timeStack);}
+        var rateCard=new Border{Classes={"gameCard"},Padding=new Thickness(10),Child=heroContent};
+        // The setup/removal dialog uses the clock only.
+        Control headline=showMetrics?rateCard:timeStack;
+
+        var reviewed=Number("ProfilerReviewedValue",24);
+        var pending=Number("ProfilerPendingValue",24);
+        Grid CountWithLabel(TextBlock number,string caption)
+        {
+            var row=new Grid{ColumnDefinitions=new ColumnDefinitions("Auto,*")};
+            number.VerticalAlignment=VerticalAlignment.Center;number.Margin=new Thickness(0,0,6,0);
+            var label=Label(caption);label.VerticalAlignment=VerticalAlignment.Center;label.LineHeight=16;
+            Grid.SetColumn(label,1);row.Children.Add(number);row.Children.Add(label);
+            return row;
+        }
+        var reviewedCell=CountWithLabel(reviewed,"Reviewed this run");
+        var pendingCell=CountWithLabel(pending,"Still pending");
+        var sourceRow=new Grid{ColumnDefinitions=new ColumnDefinitions("*,*")};
+        reviewedCell.Margin=new Thickness(0,0,6,0);pendingCell.Margin=new Thickness(6,0,0,0);
+        Grid.SetColumn(pendingCell,1);sourceRow.Children.Add(reviewedCell);sourceRow.Children.Add(pendingCell);
+        var sourceCards=new Border{Classes={"gameCard"},Padding=new Thickness(8,5),CornerRadius=new CornerRadius(9),Child=sourceRow,IsVisible=showMetrics};
         var scope=Row();var waiting=Row();var last=Row();var timing=Row();var totals=Row();var memory=Row();
         ToolTip.SetTip(scope,UiLocale.Text("Selected source identities are a bounded review window, not a qualification result."));
-        ToolTip.SetTip(reviewedCard,UiLocale.Text("Reviewed means a classification or an explicit abstention was validated and checkpointed, not independently proven semantically correct."));
+        ToolTip.SetTip(reviewedCell,UiLocale.Text("Reviewed means a classification or an explicit abstention was validated and checkpointed, not independently proven semantically correct."));
         ToolTip.SetTip(rateCard,UiLocale.Text("Generation speed is from the last completed model response, not an instantaneous rate."));
-        Control headline=showMetrics?Pair(rateCard,elapsedCard):elapsedCard;
-        var sourceCards=Pair(reviewedCard,pendingCard);sourceCards.IsVisible=showMetrics;
         var telemetry = new StackPanel { Spacing=4,IsVisible=showMetrics,Children={scope,last,timing,totals,memory} };
         var cancel = new Button { Content = UiLocale.Text("Cancel job"), HorizontalAlignment = HorizontalAlignment.Right };
         var progress = new ProgressBar { IsIndeterminate = true, Height = 5 };
         Avalonia.Automation.AutomationProperties.SetName(progress,UiLocale.Text("Profiling in progress; completion percentage is unknown"));
         stage.FontWeight=FontWeight.SemiBold;stage.FontSize=16;
-        var body=new StackPanel{Spacing=12,Children={Heading(UiLocale.Text(title)),headline,sourceCards,Label("Current stage"),stage,progress,waiting,telemetry}};
+        var stagePanel=new StackPanel{Spacing=3,Children={Label("Current stage"),stage,progress,waiting}};
+        var body=new StackPanel{Spacing=10,Children={Heading(UiLocale.Text(title)),headline,sourceCards,stagePanel,telemetry}};
         var scroll=new ScrollViewer{Content=body,HorizontalScrollBarVisibility=Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled,
             VerticalScrollBarVisibility=Avalonia.Controls.Primitives.ScrollBarVisibility.Auto,MaxHeight=580};
         var layout=new Grid{Margin=new Thickness(20),RowDefinitions=new RowDefinitions("*,Auto")};

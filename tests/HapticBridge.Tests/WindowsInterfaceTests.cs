@@ -627,12 +627,14 @@ public sealed class WindowsInterfaceTests
                 HapticBridge.Audio.Wasapi.CompanionGameControl.GetCatalogForDevice=oldCatalog;
                 HapticBridge.Audio.Wasapi.CompanionGameControl.IsEnabledForDevice=oldAllowed;
             }
+            Assert.IsTrue(progressWindow.Bounds.Height<520,"Normal-width measured modal should remain compact");
             Save(progressWindow, "Profiling-progress-modal");
             progressWindow.Width=320;Pump(600);
             Assert.IsTrue(Metric("ProfilerRateValue").IsEffectivelyVisible);
             Assert.IsTrue(Metric("ProfilerReviewedValue").IsEffectivelyVisible);
             Assert.AreEqual(Avalonia.Media.TextWrapping.NoWrap,Metric("ProfilerElapsedValue").TextWrapping);
             Assert.IsTrue(ModalText("Game launches paused"));
+            Assert.IsTrue(progressWindow.Bounds.Height<620,"Narrow measured modal remains compact");
             var modalCancel=progressWindow.GetVisualDescendants().OfType<Button>().Single(b=>Equals(b.Content,"Cancel job"));
             Assert.IsTrue(modalCancel.IsEffectivelyVisible&&modalCancel.IsEffectivelyEnabled);
             var modalScroll=progressWindow.GetVisualDescendants().OfType<ScrollViewer>().First();

@@ -96,7 +96,8 @@ public final class SpatialLiveProbe {
         }
         if(result.error!=null)throw new AssertionError(route+": "+result.error);
         if(System.nanoTime()-start<3_400_000_000L)throw new AssertionError("Live session closed early");
-        if(game&&(leftActive<3||right<3||System.nanoTime()-lastActive<750_000_000L))throw new AssertionError("Actual gameplay provider did not show both grips and final silence: "+leftActive+"/"+right);
+        if(game&&(leftActive<3||right<3||lastActive==0||System.nanoTime()-lastActive<1_000_000_000L||
+                liveQuietAfterActivity<(isPcm?8:1)||firstLiveQuiet==0||System.nanoTime()-firstLiveQuiet<750_000_000L))throw new AssertionError("Actual gameplay provider did not show both grips and final silence: "+leftActive+"/"+right);
         // Profile E continues emitting PCM silence; Sensa F/G intentionally
         // send a single explicit idle-clear report and suppress repeated idle
         // USB traffic (SensaHdPlayback). Neither route may rely on teardown's

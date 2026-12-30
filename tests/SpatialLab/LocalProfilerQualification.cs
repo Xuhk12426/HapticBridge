@@ -141,6 +141,7 @@ internal static class LocalProfilerQualification
 
     public static async Task Run(string root,string executable,string package,string archive,string report,RuntimeSourceIdentity? runtime=null)
     {
+        var startedAtUtc=DateTimeOffset.UtcNow;
         var game=Game.Manual(Path.GetFullPath(executable));game.RequireCurrentBuild();
         var inventory=Profiler.Inspect(game);var declaration=inventory.DeclaredExporter;
         declaration=ResolveDescriptor(game,declaration,runtime);
@@ -185,7 +186,7 @@ internal static class LocalProfilerQualification
             ResponsesWithCompletionTokens=worker.ResponseMetrics.Count(m=>m?.CompletionTokens!=null),
             ResponsesWithPromptProcessingTime=worker.ResponseMetrics.Count(m=>m?.PromptProcessingTime!=null),
             ResponsesWithGenerationTime=worker.ResponseMetrics.Count(m=>m?.GenerationTime!=null),WorkerProgress=workerProgress,
-            CandidateFingerprint=candidate==null?null:ProfileStore.Fingerprint(candidate),Failure=failure,PreviousPreserved=failure==null||ProfileStore.Fingerprint(previous)==ProfileStore.Fingerprint(active),Before=before,After=after,Candidate=candidate,Progress=progress},new JsonSerializerOptions{WriteIndented=true}));
+            StartedAtUtc=startedAtUtc,FinishedAtUtc=DateTimeOffset.UtcNow,CandidateFingerprint=candidate==null?null:ProfileStore.Fingerprint(candidate),Failure=failure,PreviousPreserved=failure==null||ProfileStore.Fingerprint(previous)==ProfileStore.Fingerprint(active),Before=before,After=after,Candidate=candidate,Progress=progress},new JsonSerializerOptions{WriteIndented=true}));
         if(failure!=null)throw new InvalidDataException("Actual model qualification failed; see report.");
     }
 }
