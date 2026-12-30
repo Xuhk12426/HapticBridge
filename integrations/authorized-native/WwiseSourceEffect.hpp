@@ -23,10 +23,11 @@ public:
     }
     AKRESULT Init(AK::IAkPluginMemAlloc*,AK::IAkEffectPluginContext* context,
         AK::IAkPluginParam* params,AkAudioFormat& format)override{
-        close();key_={};rate_=0;ended_=false;
+        close();key_={};rate_=0;channels_=0;ended_=false;
         // Failure in the private observer must not disrupt original playback.
         if(!context||(!authorize_&&!discover_)||context->IsSendModeEffect()||format.GetNumChannels()<1||
-            format.GetNumChannels()>2||format.uSampleRate<4000||format.uSampleRate>384000)return AK_Success;
+            format.GetNumChannels()>2||format.uSampleRate<4000||format.uSampleRate>384000||
+            format.GetBitsPerSample()!=32||format.GetTypeID()!=AK_FLOAT||format.GetInterleaveID()!=AK_NONINTERLEAVED)return AK_Success;
         auto* voice=context->GetVoiceInfo();
         if(!voice)return AK_Success;
         auto node=authorize_?authorize_(context,params):AK_INVALID_UNIQUE_ID;
@@ -40,7 +41,7 @@ public:
         if(node==AK_INVALID_UNIQUE_ID||voice->GetPlayingID()==AK_INVALID_PLAYING_ID||
             voice->GetGameObjectID()==AK_INVALID_GAME_OBJECT)return AK_Success;
         key_={voice->GetPlayingID(),voice->GetGameObjectID(),node,0};
-        rate_=format.uSampleRate;
+        rate_=format.uSampleRate;channels_=format.GetNumChannels();
         return AK_Success;
     }
     AKRESULT GetPluginInfo(AkPluginInfo& info)override{
@@ -52,14 +53,14 @@ public:
         // No mutation, gain adjustment, effect tail, allocation, SDK/IO calls
         // or lock. A fresh lease only on actual resumed audio.
         if(!buffer||!rate_||ended_)return;
-        if(buffer->HasData()&&buffer->uValidFrames>0){
+        if(buffer->HasData()&&buffer->uValidFrames>0&&buffer->NumChannels()==channels_){
             if(!lease_.serial)lease_=registry_.attachVoice(key_.playing,key_.object,key_.node,true);
             if(lease_.serial)registry_.offer(lease_,buffer,rate_);
         }
         if(buffer->eState==AK_NoMoreData){close();ended_=true;}
     }
     AKRESULT Reset()override{close();ended_=false;return AK_Success;}
-    AKRESULT TimeSkip(AkUInt32)override{close();return AK_DataReady;}
+    AKRESULT TimeSkip(AkUInt32)override{close();return ended_?AK_NoMoreData:AK_DataReady;}
     AKRESULT Term(AK::IAkPluginMemAlloc* allocator)override{
         close();if(!allocator)return AK_Fail;
         AK_PLUGIN_DELETE(allocator,this);return AK_Success;
@@ -70,7 +71,7 @@ private:
     bool discover_{};
     WwiseVoiceIdentity key_{};
     WwiseVoiceTapRegistry::Lease lease_{};
-    AkUInt32 rate_{};bool ended_{};
+    AkUInt32 rate_{},channels_{};bool ended_{};
     void close()noexcept{if(lease_.serial)registry_.end(lease_);lease_={};}
 };
 }

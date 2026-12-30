@@ -57,7 +57,8 @@ int main(){
     auto* effect=hb::WwiseSourceEffect::create(&alloc,registry,[](auto*,auto*)noexcept->AkUniqueID{return 51;});
     assert(effect&&alloc.allocated==1);
     AkPluginInfo info;assert(effect->GetPluginInfo(info)==AK_Success&&info.bIsInPlace&&info.uBuildVersion==AK_WWISESDK_VERSION_COMBINED);
-    AkAudioFormat format{};format.uSampleRate=48000;format.channelConfig.SetStandard(AK_SPEAKER_SETUP_STEREO);
+    AkAudioFormat format{};AkChannelConfig stereo;stereo.SetStandard(AK_SPEAKER_SETUP_STEREO);
+    format.SetAll(48000,stereo,32,8,AK_FLOAT,AK_NONINTERLEAVED);
     std::array<float,2048> pcm{};for(unsigned i=0;i<1024;i++)pcm[i]=pcm[i+1024]=.1f*std::sin(6.283185307179586*220*i/48000);
     auto unchanged=pcm;AkAudioBuffer audio;audio.AttachContiguousDeinterleavedData(pcm.data(),1024,1024,format.channelConfig);audio.eState=AK_DataReady;
     assert(effect->Init(&alloc,&context,nullptr,format)==AK_Success);
@@ -72,6 +73,14 @@ int main(){
     effect->Execute(&audio);poll();assert(count==2&&first!=last);
     audio.eState=AK_NoMoreData;effect->Execute(&audio);poll();assert(count==3&&stops==2&&audio.eState==AK_NoMoreData&&pcm==unchanged);
     audio.eState=AK_DataReady;effect->Execute(&audio);poll();assert(count==3); // stale callback cannot resurrect an ended voice
+    assert(effect->TimeSkip(960)==AK_NoMoreData);
+    // Unsupported negotiated interleaved/integer PCM is transparent and must
+    // never be read as a planar float buffer.
+    AkAudioFormat unsupported;unsupported.SetAll(48000,stereo,16,4,AK_INT,AK_INTERLEAVED);
+    std::array<short,32> small{};small[0]=1234;auto unchangedSmall=small;
+    AkAudioBuffer wrongFormat;wrongFormat.AttachInterleavedData(small.data(),16,16,stereo);wrongFormat.eState=AK_DataReady;
+    assert(effect->Init(&alloc,&context,nullptr,unsupported)==AK_Success);effect->Execute(&wrongFormat);poll();
+    assert(count==3&&small==unchangedSmall&&wrongFormat.uValidFrames==16);
     context.bus=true;assert(effect->Init(&alloc,&context,nullptr,format)==AK_Success);effect->Execute(&audio);poll();assert(count==3);
     context.bus=false;context.send=true;assert(effect->Init(&alloc,&context,nullptr,format)==AK_Success);effect->Execute(&audio);poll();assert(count==3);
 #if AK_WWISESDK_VERSION_MAJOR >= 2017

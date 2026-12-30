@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Binding compile and pure identity test, exact developer-authorized vendor C# headers supplied
+       externally. Does NOT load a native SDK, game or declare runtime support. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <DefineConstants Condition="'$(Fmod203Plus)' == 'true'">$(DefineConstants);HB_FMOD_203_PLUS</DefineConstants>
+    <DefineConstants Condition="'$(FmodSystemGuid)' == 'true'">$(DefineConstants);HB_FMOD_SYSTEM_GUID</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="Program.cs" />
+    <Compile Include="../../integrations/authorized-managed/FmodStudioFeed.cs" Link="FmodStudioFeed.cs" />
+    <Compile Include="$(FmodBindings)/fmod.cs" Link="fmod.cs" />
+    <Compile Include="$(FmodBindings)/fmod_dsp.cs" Link="fmod_dsp.cs" />
+    <Compile Include="$(FmodBindings)/fmod_studio.cs" Link="fmod_studio.cs" />
+    <ProjectReference Include="../../src/HapticBridge.Core/HapticBridge.Core.csproj" />
+  </ItemGroup>
+  <Target Name="RequireAuthorizedBinding" BeforeTargets="CoreCompile">
+    <Error Condition="'$(FmodBindings)' == ''" Text="Provide the matching authorized FMOD Studio C# binding directory. No vendor SDK is bundled." />
+  </Target>
+</Project>

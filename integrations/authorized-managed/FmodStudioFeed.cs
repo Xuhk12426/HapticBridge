@@ -81,7 +81,7 @@ public sealed class FmodStudioFeed : IDisposable
         // Unknown identities are based on the middleware GUID, not a guessed
         // event label. A recorded descriptive path is optional. No bus
         // assignment is fabricated when the Studio SDK does not expose one.
-        string? stableId=description.getID(out var guid)==FMOD.RESULT.OK?$"fmod.{guid.Data1:X8}{guid.Data2:X8}{guid.Data3:X8}{guid.Data4:X8}":null;
+        string? stableId=description.getID(out var guid)==FMOD.RESULT.OK?StableGuid(guid):null;
         EventDiscoveryMetadata metadata=new(path,null,null,spatial,stableId);
         if(!metadata.Check())metadata=new(null,null,null,spatial,stableId);
         (string Id,Sound Category) cue;
@@ -212,6 +212,21 @@ public sealed class FmodStudioFeed : IDisposable
         }
     }
 
+    // Older Studio 2.01 C# bindings expose System.Guid; 2.02/2.03
+    // use four sequential signed Int32 fields. Keep the exact previous
+    // four-word wire identity over the same native 16-byte layout, with
+    // neither reflection nor guessing a different SDK struct definition.
+    internal static string? StableGuid<T>(T value) where T:unmanaged
+    {
+        var bytes=MemoryMarshal.AsBytes(MemoryMarshal.CreateReadOnlySpan(ref value,1));
+        if(bytes.Length!=16)return null;
+        uint a=System.Buffers.Binary.BinaryPrimitives.ReadUInt32LittleEndian(bytes);
+        uint b=System.Buffers.Binary.BinaryPrimitives.ReadUInt32LittleEndian(bytes[4..]);
+        uint c=System.Buffers.Binary.BinaryPrimitives.ReadUInt32LittleEndian(bytes[8..]);
+        uint d=System.Buffers.Binary.BinaryPrimitives.ReadUInt32LittleEndian(bytes[12..]);
+        return $"fmod.{a:X8}{b:X8}{c:X8}{d:X8}";
+    }
+
     private static Vector3 Vector(FMOD.VECTOR v) => new(v.x, v.y, v.z);
     private static bool EnsureMeter(Tracked t)
     {
@@ -229,12 +244,22 @@ public sealed class FmodStudioFeed : IDisposable
     {
         level = 0;
         if (!EnsureMeter(t)) return false;
-        if (t.Meter.getMeteringInfo(IntPtr.Zero, out var output) != FMOD.RESULT.OK ||
-            output.numsamples <= 0 || output.numchannels is < 1 or > 32 || output.rmslevel == null ||
-            output.rmslevel.Length < output.numchannels) return false;
+        if (t.Meter.getMeteringInfo(IntPtr.Zero, out var output) != FMOD.RESULT.OK)return false;
+        return MeterLevel(output,out level);
+    }
+
+    internal static bool MeterLevel(FMOD.DSP_METERING_INFO output,out double level)
+    {
+        level=0;
+        if(output.numsamples<=0||output.numchannels is <1 or >32)return false;
+        // Older wrappers marshal a float array; newer ones expose an
+        // allocation-free fixed LEVEL_ARRAY. A property pattern validates
+        // either representation, including a null older array.
+        var levels=output.rmslevel;
+        if(levels is not {Length:>=1}||levels.Length<output.numchannels)return false;
         double power = 0;
         for (int i = 0; i < output.numchannels; i++)
-        { float v = output.rmslevel[i]; if (!float.IsFinite(v) || v < 0) return false; power += v*v; }
+        { float v = levels[i]; if (!float.IsFinite(v) || v < 0) return false; power += v*v; }
         level = Math.Clamp(Math.Sqrt(power), 0, 1); // energy across actual output channels
         return true;
     }
