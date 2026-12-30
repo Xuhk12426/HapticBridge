@@ -39,3 +39,14 @@ class CoherenceTest(unittest.TestCase):
         self.assertTrue(torch.isfinite(loss))
         for p in self.model.parameters():
             self.assertTrue(torch.isfinite(p.grad).all())
+
+    def test_local_targets_and_correction(self):
+        from teacher_coherence import feasible, intervention
+        x = torch.randn(2,HOP*40)*.02
+        z = self.model.analyse(x)
+        torch.testing.assert_close(feasible(self.model,z,z),torch.ones_like(self.model.pool(z)))
+        torch.testing.assert_close(feasible(self.model,z,z*0),torch.zeros_like(self.model.pool(z)))
+        loss = intervention(self.model,x,x[:1]-x[1:])
+        loss.backward()
+        self.assertTrue(torch.isfinite(loss))
+        self.assertTrue(all(torch.isfinite(p.grad).all() for p in self.model.parameters()))

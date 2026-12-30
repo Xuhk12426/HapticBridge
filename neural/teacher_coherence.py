@@ -125,7 +125,7 @@ class Separator(nn.Module):
         return torch.stack((log/5,log-log.mean(-1,keepdim=True),log-log.mean(1,keepdim=True),
                             coherence.real,coherence.imag,tonal,pos),1).contiguous(memory_format=torch.channels_last)
 
-    def forward(self,z):
+    def partition(self,z):
         def up(x,skip):
             return torch.cat([F.interpolate(x,size=skip.shape[2:]),skip],1)
         a = self.a(self.descriptors(z))
@@ -135,7 +135,10 @@ class Separator(nn.Module):
         v = self.v(up(u,b))
         mask = self.w(up(v,a)).permute(0,2,3,1).contiguous()
         disk = torch.view_as_complex(mask)/(1+mask.square().sum(-1)).sqrt()
-        return z*(.5+.5*disk.index_select(1,self.bands))
+        return .5+.5*disk
+
+    def forward(self,z):
+        return z*self.partition(z).index_select(1,self.bands)
 
     def wave(self,x):
         y = self(self.analyse(x))
@@ -196,7 +199,45 @@ def objective(net,x,effect):
             +.25*compressed(control/norm(speech)).abs().mean())
 
 
-def fit(work,steps=600,resume=None):
+def feasible(net,z,target):
+    energy = net.pool(z.abs().square())
+    ratio = net.pool(target*z.conj())/energy.clamp_min(1e-15)
+    offset = ratio-.5
+    return .5+.5*offset/offset.abs().clamp_min(.5)
+
+
+def intervention(net,x,effect):
+    """Directly supervise the attainable complex assignment per TF group.
+
+    Each source contributes one distribution of sampled cells per clip.
+    This prevents the majority of speech-only bins drowning the concurrent
+    effect. No query labels or independent source waveforms at inference.
+    """
+    z = net.analyse(x)
+    mix,control = z.chunk(2)
+    y = net.analyse(effect)
+    estimate,negative = net.partition(z).chunk(2)
+    truth = feasible(net,mix,y)
+    def expectation(err,source):
+        mass = net.pool(source.abs().square()).sqrt()
+        norm = mass.sum((1,2),keepdim=True).clamp_min(1e-8)
+        return (err*mass/norm).sum((1,2)).mean()
+    def deviation(pred,target):
+        # Cross-entropy on the projected in-phase share prevents vanishing
+        # gradients for a strongly misassigned component near zero.
+        real = F.binary_cross_entropy(pred.real.clamp(1e-6,1-1e-6),target.real,reduction='none')
+        return real+(pred.imag-target.imag).abs()
+    local = deviation(estimate,truth)
+    signed = paired_recovery_contrast(mix*estimate.index_select(1,net.bands),
+                                      control*negative.index_select(1,net.bands),'signed-v1')
+    delta = net.pool((signed-y).abs()).mean((1,2))
+    scale = net.pool(y.abs()+control.abs()).mean((1,2)).clamp_min(.01)
+    return (expectation(local,y)+expectation(local,control)
+            +expectation(deviation(negative,torch.zeros_like(negative)),control)
+            +(delta/scale).mean())
+
+
+def fit(work,steps=600,resume=None,correct=False):
     import time
     torch.manual_seed(SEED)
     net = Separator().to(memory_format=torch.channels_last)
@@ -211,18 +252,21 @@ def fit(work,steps=600,resume=None):
         opt.load_state_dict(state['opt'])
         torch.set_rng_state(state['rng'])
         start = state['step']
+    if correct and (not resume or start<100):
+        raise ValueError('correction requires a saved base checkpoint')
     t = time.monotonic()
     for step in range(start+1,steps+1):
         opt.zero_grad(set_to_none=True)
-        loss = objective(net,*batch(pool,3))
+        loss = (intervention if correct else objective)(net,*batch(pool,3))
         loss.backward()
         nn.utils.clip_grad_norm_(net.parameters(),5.,error_if_nonfinite=True)
         opt.step()
         if step%100==0 or step==steps or step==20:
-            filename = work/f'step-{step:04d}.pt'
+            prefix = 'assignment' if correct else 'step'
+            filename = work/f'{prefix}-{step:04d}.pt'
             tmp = filename.with_suffix('.tmp')
             torch.save(dict(net=net.state_dict(),opt=opt.state_dict(),rng=torch.get_rng_state(),
-                            step=step,source=digest(work/'train/cases.json')),tmp)
+                            step=step,correct=correct,source=digest(work/'train/cases.json')),tmp)
             tmp.replace(filename)
         if step in (1,5,20) or step%50==0:
             print(step,round(loss.item(),5),round(time.monotonic()-t,2),flush=True)
@@ -346,9 +390,7 @@ def availability(work):
         x = torch.from_numpy(np.fromfile(root/(key+'.pcm'),'<i2').reshape(-1,CLIP,2).astype('f')/32768)
         return net.analyse(x.transpose(1,2).reshape(-1,CLIP))
     x, target = spectra('mixed'), spectra('clean')
-    ratio = net.pool(target*x.conj())/net.pool(x.abs().square()).clamp_min(1e-15)
-    offset = ratio-.5
-    disk = .5 + .5*offset/offset.abs().clamp_min(.5)
+    disk = feasible(net,x,target)
     y = torch.istft(x*disk.index_select(1,net.bands),960,HOP,window=net.window,length=CLIP)
     summary = score_wave(root,out,'clean-informed',y.reshape(-1,2,CLIP).transpose(1,2).numpy())
     print('privileged feasibility only',summary,flush=True)
@@ -364,6 +406,7 @@ def main():
     t = cmd.add_parser('fit')
     t.add_argument('--steps',type=int,default=600)
     t.add_argument('--resume',type=Path)
+    t.add_argument('--correct',action='store_true')
     d = cmd.add_parser('diagnose')
     d.add_argument('panel',choices=('train','dev'))
     d.add_argument('file',type=Path)
@@ -376,7 +419,7 @@ def main():
     elif a.action=='availability':
         availability(w)
     elif a.action=='fit':
-        fit(w,a.steps,a.resume)
+        fit(w,a.steps,a.resume,a.correct)
     elif a.action=='diagnose':
         score(w,a.file,a.panel)
     elif a.action=='select':

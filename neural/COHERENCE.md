@@ -70,3 +70,34 @@ relaxed plus quiet relaxed, attenuation capped at 12 dB, then earlier step.
 If all candidates fail, selection is diagnostic only. Inspect development
 before freezing any motivated correction. No study of the separate reserve
 before checkpoint freeze.
+
+## Assignment correction
+
+At update 100, strict was 11/46 (quiet 3/14) in training and 1/10
+(quiet 0/4) in development. Only two of the eleven training passes
+involved dialogue. Training median paired waveform projection onto the
+true physical waveform was 0.922 isolated vs 0.138 normal under speech.
+Quiet mixed dev projection was 0.116. Relative error of the positive
+bounded field against its clean target was 2.88 for quiet dev despite
+15.33 dB overall nuisance suppression. Medians in these traces cover
+all planned waveforms, separate from the measurable strict denominator.
+
+The correction tests supervision of source assignment directly at the
+earliest failed stage. At each time/frequency group, project the clean
+complex least-squares solution onto the feasible disk. Train on the
+projected in-phase share and quadrature term, with one normalized cell
+distribution per source derived from its RMS spectrum. Train the control
+toward the empty physical partition. Keep signed complex intervention
+error. This changes the acoustic targets, without adding a second model,
+changing input features or consulting controls during inference.
+
+Branch from update 100 including optimizer and RNG, run the next 200
+updates with identical source draws. Include assignment-0200.pt and
+assignment-0300.pt in the single development selection command above.
+Use the matching baseline step-0200.pt for the same-budget comparison.
+
+```sh
+python neural/teacher_coherence.py WORK fit --resume WORK/step-0100.pt --steps 300 --correct
+python neural/teacher_coherence.py WORK diagnose dev WORK/assignment-0200.pt
+python neural/teacher_coherence.py WORK diagnose dev WORK/assignment-0300.pt
+```
