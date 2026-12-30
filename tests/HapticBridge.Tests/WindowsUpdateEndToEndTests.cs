@@ -57,6 +57,12 @@ public class WindowsUpdateEndToEndTests
 
     internal static (string root, string install, string updateRoot, string uiBin) Prepare()
     {
+        // These legacy release-fixture tests invoke the maintainer's trusted
+        // Authenticode certificate, even from other test classes. Merely
+        // building Release or running the ordinary test suite must not use it.
+        if (!OperatingSystem.IsWindows() ||
+            Environment.GetEnvironmentVariable("HB_ALLOW_TRUSTED_RELEASE_SIGNING_TEST") != "1")
+            Assert.Inconclusive("Trusted signing tests require native Windows and explicit maintainer opt-in; unsigned qualification must not sign.");
         string uiBin = FindUiBin();
         foreach (string name in RequiredBinaries)
             Assert.IsTrue(File.Exists(Path.Combine(uiBin, name)), name + " is missing from the UI build output");
