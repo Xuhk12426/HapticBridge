@@ -480,7 +480,7 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
                     routes.Add(measured);
                     return current with {Graph=graph with {Routes=routes.ToArray()},Build=game.Build,GameId=game.Id};
                 }
-                int index = op is "steering" or "fine-steering" or "tonal-gate" or "high-detail" or "voice-add" ? -1 : Required("index").GetInt32();
+                int index = op is "steering" or "fine-steering" or "tonal-gate" or "high-detail" or "voice-add" or "observed-route" ? -1 : Required("index").GetInt32();
                 if (op == "steering")
                 {
                     graph = graph with
@@ -505,7 +505,7 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
                     if (index < 0 || index >= voices.Length) throw new InvalidDataException("Invalid voice index");
                     voices[index] = voices[index] with { Gain = Read("gain") };
                 }
-                else if (op is "event-route" or "event-suppress" or "prior-event-route" or "declared-event-route")
+                else if (op is "event-route" or "observed-route" or "event-suppress" or "prior-event-route" or "declared-event-route")
                 {
                     Emitter ev;
                     if(op=="declared-event-route")
@@ -543,6 +543,15 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
                         ? new Route(SourceBand.Event,ev.Category,0,EventId:ev.Id,Suppress:true,EventProvenance:ev.Provenance)
                         : new Route(SourceBand.Event, ev.Category, Required("voice").GetInt32(), Read("minimum"),
                             Read("attackMs"), Read("releaseMs"), ev.Id, Read("threshold"), EventProvenance: ev.Provenance);
+                    if(op=="observed-route"){
+                        // Resolve the identity-to-index relationship here, rather
+                        // than requiring a small model to coordinate two input
+                        // fields. Only the observed, provider-bound identity is
+                        // affected; all actual parameters remain model-chosen.
+                        var matching=routes.Select((r,i)=>(r,i)).Where(x=>x.r.Source==SourceBand.Event&&x.r.EventId==ev.Id&&x.r.EventProvenance==ev.Provenance).ToArray();
+                        if(matching.Length>1)throw new InvalidDataException("Ambiguous observed event routes.");
+                        index=matching.Length==1?matching[0].i:routes.Count;
+                    }
                     if (index < 0 || index > routes.Count || (index < routes.Count &&
                         (routes[index].Source != SourceBand.Event || routes[index].EventId != ev.Id ||
                             (routes[index].EventProvenance != null && routes[index].EventProvenance != ev.Provenance))))
@@ -630,10 +639,22 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
                 toolSchemas.Add(Schema(new{tool=Choice("measured-event-route"),option=Choice(measuredOptions.Keys.ToArray())},"tool","option"));
             }
             else evidence.Remove("measured-options");
-            if(capabilities?.DeveloperFeed!=null&&samples.Values.Any(s=>s.Event!=null))
+            bool observedOnly=capabilities?.DeclaredExporter!=null&&capabilities.DeveloperFeed!=null&&samples.Values.Any(s=>s.Event!=null);
+            object[] applicable=editSchemas;
+            if(observedOnly)
+            {
+                var observed=Schema(new{tool=Choice("observed-route"),sample=new{type="integer"},
+                    voice=new{type="integer"},minimum=Number(),threshold=Number(),attackMs=Number(),releaseMs=Number()},
+                    "tool","sample","voice","minimum","threshold","attackMs","releaseMs");
+                // Internal route slot no longer appears in the exact observed
+                // tool schema, including nested batches.
+                applicable=[observed,..editSchemas.Where(s=>!Compact(s).Contains("\"event-route\"",StringComparison.Ordinal))];
+                toolSchemas.Add(observed);
+            }
+            else if(capabilities?.DeveloperFeed!=null&&samples.Values.Any(s=>s.Event!=null))
                 toolSchemas.AddRange(editSchemas.Where(s=>Compact(s).Contains("\"event-route\"",StringComparison.Ordinal)));
-            toolSchemas.AddRange(editSchemas.Where(s=>!toolSchemas.Contains(s)));
-            toolSchemas.Add(Schema(new{tool=Choice("batch"),edits=new{type="array",minItems=1,maxItems=4,items=new{anyOf=editSchemas}}},"tool","edits"));
+            toolSchemas.AddRange(applicable.Where(s=>!toolSchemas.Contains(s)));
+            toolSchemas.Add(Schema(new{tool=Choice("batch"),edits=new{type="array",minItems=1,maxItems=4,items=new{anyOf=applicable}}},"tool","edits"));
             if(lookups<InvestigationBudget){
                 var topics=referenceTopics.Where(k=>!investigations.Contains("skill:"+k)).ToArray();
                 var targets=inspectTargets.Where(k=>!investigations.Contains("tool:"+k+(k=="compare"?ProfileStore.Fingerprint(candidate):""))).ToArray();
@@ -641,7 +662,7 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
                 if(targets.Length>0)toolSchemas.Add(Schema(new{tool=Choice("inspect"),target=Choice(targets)},"tool","target"));
             }
             string focus=capabilities?.DeveloperFeed!=null&&samples.Values.Any(s=>s.Event!=null)?
-                " You already have real authorized effect evidence. Prefer one event-route with an actual sample index, a legal append or matching route index, and a suitable existing voice/envelope. For Impact use the proven Impact voice, for Engine use the proven Sustained voice; do not change a route threshold above its observed quiet level. Measured event-route options are computed on actual samples and include before/after results; choose one when justified, or propose an independent edit. Do not keep asking for references already supplied.":"";
+                " You already have real authorized effect evidence. Prefer the observed-route tool when offered: choose an actual sample and suitable existing voice/envelope; the tool resolves the exact route identity. Otherwise use event-route with a legal append or matching index. For Impact use the proven Impact voice, for Engine use the proven Sustained voice; do not change a route threshold above its observed quiet level. Measured event-route options are computed on actual samples and include before/after results; choose one when justified, or propose an independent edit. Do not keep asking for references already supplied.":"";
             var call = await Call("Current graph " + Compact(candidate.Graph) + " Voices " + Compact(candidate.Voices) + "\n" + feedback +
                 "\nPropose one meaningful edit if there is sufficient evidence, or an atomic batch of up to four coordinated edits. Only use an investigation/reference to obtain missing evidence. Batches consume one budget unit per edit. Use actual observed sample indices, previously validated authored cue indices, or explicitly enabled developer-declared effect indices. Declarations are not runtime evidence. Preserve known working effects, stereo fallback and exact units."+focus,
                 new {anyOf=toolSchemas.ToArray()});

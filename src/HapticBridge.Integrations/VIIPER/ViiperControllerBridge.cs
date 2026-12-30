@@ -19,6 +19,7 @@ public sealed class ViiperControllerBridge : IViiperControllerBridge
 {
     private readonly object _gate = new();
     private readonly ViiperControllerTest _controller;
+    private readonly bool _standard;
     private readonly Channel<Ds4ReportEx> _reports = Channel.CreateBounded<Ds4ReportEx>(16);
     private CancellationTokenSource? _stop;
     private Task? _session;
@@ -26,8 +27,9 @@ public sealed class ViiperControllerBridge : IViiperControllerBridge
     private volatile bool _ready;
     private volatile string _status = "Virtual DualSense stopped";
 
-    public ViiperControllerBridge() : this(new ViiperControllerTest()) { }
-    internal ViiperControllerBridge(ViiperControllerTest controller) => _controller = controller;
+    public ViiperControllerBridge() : this(new ViiperControllerTest(),false) { }
+    public ViiperControllerBridge(bool standardInput) : this(new ViiperControllerTest(),standardInput) { }
+    internal ViiperControllerBridge(ViiperControllerTest controller,bool standardInput=false){_controller=controller;_standard=standardInput;}
 
     public bool IsConnected => _ready;
     public string Status => _status;
@@ -44,20 +46,21 @@ public sealed class ViiperControllerBridge : IViiperControllerBridge
             var stop = _stop = new CancellationTokenSource();
             ClearReports();
             _last = Ds4ReportEx.CreateDefault();
-            _status = "Starting virtual DualSense";
+            _status = _standard?"Starting virtual XInput controller":"Starting virtual DualSense";
             return _session = Task.Run(async () =>
             {
                 try
                 {
-                    var result = await _controller.RunFromStatesAsync(ReadAsync, new ProgressSink(update =>
+                    var progress=new ProgressSink(update =>
                     {
                         lock (_gate)
                         {
                             if (stop.IsCancellationRequested) return;
                             _status = update.Detail;
-                            if (update.Detail.StartsWith("Virtual DualSense connected.", StringComparison.Ordinal)) _ready = true;
+                            if (update.Detail.StartsWith(_standard?"Virtual XInput controller connected.":"Virtual DualSense connected.", StringComparison.Ordinal)) _ready = true;
                         }
-                    }), stop.Token).ConfigureAwait(false);
+                    });
+                    var result=await (_standard?_controller.RunStandardFromStatesAsync(ReadAsync,progress,stop.Token):_controller.RunFromStatesAsync(ReadAsync,progress,stop.Token)).ConfigureAwait(false);
                     _status = result.Detail;
                 }
                 catch (OperationCanceledException) when (stop.IsCancellationRequested) { }

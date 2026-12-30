@@ -11,6 +11,61 @@ namespace HapticBridge.Tests;
 public sealed class WirelessInteropTests
 {
     [TestMethod]
+    [DataRow("E")]
+    [DataRow("G-PRO")]
+    public async Task PrimaryActualGameTraversesTlsProviderWithoutDualSense(string route)
+    {
+        var java=Environment.GetEnvironmentVariable("HB_INTEROP_JAVA");
+        var classes=Environment.GetEnvironmentVariable("HB_INTEROP_CLASSES");
+        var launch=Environment.GetEnvironmentVariable("HB_ACTUAL_GAME_SCRIPT");
+        if(java==null||classes==null||launch==null){Assert.Inconclusive("Requires independently authorized actual game runner and Java host.");return;}
+        var temp=Directory.CreateTempSubdirectory("hb-primary-game-");
+        var path=Path.Combine(temp.FullName,"events.jsonl");
+        using var deadline=new CancellationTokenSource(TimeSpan.FromSeconds(45));
+        var feed=new HapticBridge.Core.Spatial.AuthorizedEventFeed(HapticBridge.Core.Spatial.EventAdapter.OpenAL);
+        var follow=feed.Follow(path,deadline.Token);
+        var profile=HapticBridge.Core.Spatial.SpatialProfile.Universal.WithAuthorizedEventDefaults();
+        profile=profile with {Graph=profile.Graph! with {PreferAuthorizedEffects=true}};
+        int leases=0,releases=0,nativeCapture=0;
+        await using var server=new WirelessHapticServer(IPAddress.Loopback,0,(_,stop)=>{
+            Interlocked.Increment(ref nativeCapture);return Task.Delay(Timeout.Infinite,stop);})
+        {
+            SpatialSettings=profile,Integrated=feed,
+            AcquireControllerSession=_=>{Interlocked.Increment(ref leases);return Task.FromResult(new WirelessHapticServer.ControllerSession(()=>{
+                Interlocked.Increment(ref releases);return Task.CompletedTask;}));}
+        };
+        Assert.IsTrue(server.PrimaryEffectsConfigured);
+        Assert.IsTrue(server.SpatialCaptureAvailable);
+        Assert.IsFalse(server.StereoCaptureAvailable);
+        _=server.StartPrimaryAsync(_=>{},()=>true);
+        var start=new ProcessStartInfo(java){RedirectStandardOutput=true,RedirectStandardError=true,UseShellExecute=false};
+        foreach(string arg in new[]{"-cp",classes,"dev.hapticbridge.mobile.WirelessInterop","spatial-live",server.BoundPort.ToString(),server.Fingerprint,server.PairingToken,route,"game"})start.ArgumentList.Add(arg);
+        using var client=Process.Start(start)!;
+        Process? game=null;
+        try{
+            var stdout=client.StandardOutput.ReadToEndAsync(deadline.Token);var stderr=client.StandardError.ReadToEndAsync(deadline.Token);
+            while(!server.IsPaired)await Task.Delay(20,deadline.Token);
+            await Task.Delay(500,deadline.Token);
+            var gameStart=new ProcessStartInfo(launch){UseShellExecute=false,RedirectStandardError=true,RedirectStandardOutput=true};
+            gameStart.ArgumentList.Add(path);game=Process.Start(gameStart)!;
+            var gout=game.StandardOutput.ReadToEndAsync(deadline.Token);var gerr=game.StandardError.ReadToEndAsync(deadline.Token);
+            await game.WaitForExitAsync(deadline.Token);
+            Assert.AreEqual(0,game.ExitCode,await gout+await gerr);
+            await client.WaitForExitAsync(deadline.Token);
+            Assert.AreEqual(0,client.ExitCode,await stderr+" Server: "+server.Error);
+            var output=await stdout;StringAssert.Contains(output,"SPATIAL_LIVE_OK");Console.WriteLine(output);
+            Assert.AreEqual(0,nativeCapture,"Primary route called native DualSense capture.");
+            Assert.IsTrue(feed.Counts.Received>10,"No live game event feed.");
+            Assert.AreEqual(0L,feed.Counts.Rejected);Assert.AreEqual(0L,feed.Counts.Dropped);
+            Assert.AreEqual(1,leases);
+            Assert.IsTrue(SpinWait.SpinUntil(()=>Volatile.Read(ref releases)==1,TimeSpan.FromSeconds(5)));
+        }finally{
+            if(!client.HasExited)client.Kill();if(game!=null&&!game.HasExited)game.Kill(true);game?.Dispose();
+            deadline.Cancel();try{await follow;}catch(OperationCanceledException){};temp.Delete(true);
+        }
+    }
+
+    [TestMethod]
     public void CaptureRouteSelectionDoesNotRequirePhysicalEndpointForAnotherProcess()
     {
         int pid=Environment.ProcessId==4242?4243:4242;

@@ -107,7 +107,13 @@ public sealed class WirelessHapticServer : IAsyncDisposable
     public SpatialProfile? SpatialSettings { get; init; }
     public AudioEndpointModel? SpatialEndpoint { get; init; }
     // Process loopback selects a process tree, not a physical endpoint.
-    public bool SpatialCaptureAvailable => SpatialSettings is not null && (SpatialEndpoint is not null || GamePid is > 0);
+    public bool PrimaryEffectsConfigured => SpatialSettings?.Graph?.PreferAuthorizedEffects==true && Integrated is AuthorizedEventFeed;
+    public bool StereoCaptureAvailable => SpatialEndpoint is not null || GamePid is > 0 || TestListeningCapture is not null;
+    // The actual game-owned effect stream does not require a Windows audio
+    // endpoint. Stereo/process capture is optional fallback evidence only.
+    public bool SpatialCaptureAvailable => SpatialSettings is not null && (StereoCaptureAvailable || PrimaryEffectsConfigured);
+    public bool PrimaryEffectsLive => PrimaryEffectsConfigured && Integrated is AuthorizedEventFeed feed && feed.EffectsAlive(Environment.TickCount64);
+    private bool _primaryOwnedOutput;
     public AudioEndpointModel? ListeningEndpoint { get; init; }
     public WirelessHapticCueSource? DiagnosticCues { get; init; }
     public sealed record PhoneConnection(string Name, string Address);
@@ -226,6 +232,15 @@ public sealed class WirelessHapticServer : IAsyncDisposable
         => Start((submit, stop) => _testCapture is null
             ? CaptureWhenAvailableAsync(endpoint, submit, stop)
             : _testCapture(submit, stop), controller, companionReady);
+
+    public Task StartPrimaryAsync(Action<WirelessControllerState> controller,Func<bool> companionReady)
+    {
+        if(!PrimaryEffectsConfigured)throw new InvalidOperationException("Primary mode requires an explicitly configured authorized effect feed.");
+        _primaryOwnedOutput=true;
+        // No virtual DualSense/WASAPI haptic endpoint is needed. Native
+        // haptics remain on the distinct existing selected Native path.
+        return Start((_,stop)=>Task.Delay(Timeout.Infinite,stop),controller,companionReady);
+    }
 
     private bool _cueOnly;
     public Task StartCueTestAsync(WirelessHapticCueSource cues)
@@ -438,7 +453,7 @@ public sealed class WirelessHapticServer : IAsyncDisposable
                         }
                         if (AcquireControllerSession is { } acquire)
                         {
-                            stage = "Virtual DualSense acquisition";
+                            stage = _primaryOwnedOutput?"Primary controller/output acquisition":"Virtual DualSense acquisition";
                             try { controllerSession = await acquire(startup.Token).ConfigureAwait(false); }
                             catch (Exception error) when (controllerDiagnostics &&
                                 error is InvalidOperationException or UnauthorizedAccessException or System.Runtime.InteropServices.COMException)
@@ -451,7 +466,7 @@ public sealed class WirelessHapticServer : IAsyncDisposable
                                 // Classify this reported acquisition failure as a failed session even then.
                                 throw new IOException("Controller acquisition failed.", error);
                             }
-                            Record(attempt, "Virtual DualSense starting");
+                            Record(attempt, _primaryOwnedOutput?"Primary controller/output starting":"Virtual DualSense starting");
                         }
                         startup.Token.ThrowIfCancellationRequested();
                         stage = "Protocol acknowledgement";
@@ -828,14 +843,31 @@ public sealed class WirelessHapticServer : IAsyncDisposable
                     await synthetic(Copy, session.Token).ConfigureAwait(false);
                 else if(GamePid is int pid)
                     await ProcessLoopback.Run(pid,Copy,session.Token).ConfigureAwait(false);
-                else
-                    await audio.StartStereoAsync((ListeningEndpoint ?? SpatialEndpoint)!, Copy, session.Token).ConfigureAwait(false);
-                if(!session.IsCancellationRequested)_listeningError="Stereo capture ended before the wireless session stopped.";
+                else if((ListeningEndpoint ?? SpatialEndpoint) is { } endpoint)
+                    await audio.StartStereoAsync(endpoint, Copy, session.Token).ConfigureAwait(false);
+                else if(PrimaryEffectsConfigured)
+                {
+                    _listeningError="Stereo fallback unavailable; live authorized effects remain enabled.";
+                    await Task.Delay(Timeout.Infinite,session.Token).ConfigureAwait(false);
+                }
+                if(!session.IsCancellationRequested)
+                {
+                    _listeningError="Stereo capture ended before the wireless session stopped.";
+                    if(PrimaryEffectsConfigured)await Task.Delay(Timeout.Infinite,session.Token).ConfigureAwait(false);
+                }
             }
             catch (OperationCanceledException) when (session.IsCancellationRequested) { }
             catch (Exception error) when (error is IOException or NotSupportedException or ArgumentException or
                 InvalidOperationException or System.Runtime.InteropServices.COMException)
-            { _listeningError = error.Message; }
+            {
+                _listeningError = error.Message;
+                // A failed optional stereo capture must not terminate the
+                // independently healthy authorized source/event clock. If it
+                // goes stale too, the renderer naturally returns to silence.
+                if(PrimaryEffectsConfigured)
+                    try{await Task.Delay(Timeout.Infinite,session.Token).ConfigureAwait(false);}
+                    catch(OperationCanceledException)when(session.IsCancellationRequested){}
+            }
             finally { ticks.Cancel(); await eventsTask.ConfigureAwait(false); }
 
             void Copy(HapticPcmFormat format, HapticPcmPacket info, ReadOnlySpan<byte> stereo)

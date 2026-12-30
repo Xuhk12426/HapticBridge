@@ -14,9 +14,9 @@ namespace HapticBridge.UI.Views;
 internal enum WirelessMode { Standalone, HapticTesting }
 
 internal readonly record struct WirelessTestStatus(bool Running, bool Paired, bool Independent, bool VirtualReady,
-    bool Physical, bool Generating, int LeftPeak, int RightPeak, bool Listening, string? AudioError)
+    bool Physical, bool Generating, int LeftPeak, int RightPeak, bool Listening, string? AudioError, bool Primary=false, bool ExternalReady=false, bool ExternalInput=false)
 {
-    internal bool ControllerReady => Paired && VirtualReady && Physical;
+    internal bool ControllerReady => Paired && (VirtualReady || ExternalReady) && Physical;
     internal bool CanPlayWirelessTests => Paired && (!Independent || ControllerReady);
 }
 
@@ -40,6 +40,9 @@ public partial class DualSenseWirelessPanel : UserControl
     private string? _startupError;
     private volatile bool _mobileController;
     internal HapticBridge.Core.Spatial.SpatialProfile? NextSpatial { get; set; }
+    internal bool NextPcInput {get;set;}
+    private bool _primaryMode,_externalInput;
+    private volatile bool _externalReady;
     internal ILiveEventFeed? DigFeed { get; set; }
     internal Observations? Samples {get;set;}
     internal IReadOnlyList<(string Id,string Name)> Phones => _server?.PairedDevices??[];
@@ -291,6 +294,9 @@ public partial class DualSenseWirelessPanel : UserControl
             _listeningRequested = _mode == WirelessMode.Standalone && PhoneAudio.IsChecked == true;
             _startupError = null;
             var spatial = _mode == WirelessMode.Standalone ? NextSpatial : null;
+            _primaryMode=spatial?.Graph?.PreferAuthorizedEffects==true && DigFeed is AuthorizedEventFeed;
+            _externalInput=_primaryMode && NextPcInput;
+            _externalReady=false;
             var listening = _listeningRequested || spatial is not null ? new WindowsAudioEndpointService().GetDefaultPlaybackEndpoint() : null;
             if (listening is not { IsActive: true, EndpointType: AudioEndpointType.PhysicalPlayback }) listening = null;
             bool cuesOnly = _mode == WirelessMode.HapticTesting;
@@ -300,7 +306,7 @@ public partial class DualSenseWirelessPanel : UserControl
                 Samples = Samples, Integrated = DigFeed, GamePid=GamePid, BeforeStreaming=BeforeStreaming,
                 SpatialSettings = spatial, SpatialEndpoint = spatial is null ? null : listening,
                 DiagnosticCues = cuesOnly ? null : _cues,
-                AcquireControllerSession = _mode == WirelessMode.Standalone ? AcquireControllerAsync : null };
+                AcquireControllerSession = _mode == WirelessMode.Standalone ? stop=>AcquireControllerAsync(stop,_primaryMode,_externalInput) : null };
             var server = _server;
             server.DirectNetwork = DirectNetwork;
             server.AssociationProvider = (uuid, pin, stop) =>
@@ -324,6 +330,15 @@ public partial class DualSenseWirelessPanel : UserControl
             });
             if (cuesOnly)
                 _ = _server.StartCueTestAsync(_cues);
+            else if (_primaryMode)
+            {
+                _ = server.StartPrimaryAsync(state=>
+                {
+                    if(!_externalInput)_bridge?.ApplyWirelessState(state);
+                    _mobileController=state.PhysicalAttached;
+                    ControllerStateChanged?.Invoke(state);
+                },()=>_externalInput?_externalReady:_bridge?.IsConnected==true);
+            }
             else if (_mode == WirelessMode.Standalone)
             {
                 _ = server.StartAsync(() => _bridge?.IsConnected == true ? FindEndpoint() :
@@ -350,22 +365,29 @@ public partial class DualSenseWirelessPanel : UserControl
         Refresh();
     }
 
-    private async Task<WirelessHapticServer.ControllerSession> AcquireControllerAsync(CancellationToken stop)
+    private async Task<WirelessHapticServer.ControllerSession> AcquireControllerAsync(CancellationToken stop,bool primary,bool external)
     {
-        bool legacyInput = await Task.Run(ViiperControllerTest.HasLegacyGamepadCandidate, stop).ConfigureAwait(false);
+        bool legacyInput = !external && await Task.Run(()=>ViiperControllerTest.HasLegacyGamepadCandidate()||primary&&ViiperControllerTest.HasLegacyXbox360Gamepad(),stop).ConfigureAwait(false);
         return await Dispatcher.UIThread.InvokeAsync(() =>
         {
             stop.ThrowIfCancellationRequested();
-            if (legacyInput || HasActiveTest?.Invoke() == true || ActiveDualSenseEndpoints().Length != 0)
+            if (legacyInput || HasActiveTest?.Invoke() == true || !external&&ActiveDualSenseEndpoints().Length != 0)
             {
-                _startupError = "Another virtual controller or haptic test is active. End it before connecting Native DualSense.";
+                _startupError = "Another virtual controller or haptic test is active. End it before connecting.";
                 throw new InvalidOperationException(_startupError);
             }
-            var lease = Ownership?.TryAcquire(ControllerMode.NativeDualSense);
+            var lease = Ownership?.TryAcquire(primary?ControllerMode.PrimaryGameEffects:ControllerMode.NativeDualSense);
             if (Ownership is not null && lease is null)
                 throw new InvalidOperationException("Another session owns the controller.");
             _startupError = null;
-            var bridge = _bridge = new ViiperControllerBridge();
+            if(external)
+            {
+                _externalReady=true;ControllerOwnershipChanged?.Invoke(true);
+                return new WirelessHapticServer.ControllerSession(async ()=>{
+                    await Dispatcher.UIThread.InvokeAsync(()=>{lease?.Dispose();_externalReady=false;_mobileController=false;ControllerOwnershipChanged?.Invoke(false);ControllerStateChanged?.Invoke(WirelessControllerState.Unavailable);});
+                });
+            }
+            var bridge = _bridge = new ViiperControllerBridge(primary);
             try
             {
                 ControllerOwnershipChanged?.Invoke(true);
@@ -464,6 +486,7 @@ public partial class DualSenseWirelessPanel : UserControl
     {
         var server = _server;
         SpatialStatus.Text = server?.SpatialSettings is null ? "Universal Spatial off" :
+            server.PrimaryEffectsConfigured ? server.PrimaryEffectsLive ? "Game-derived haptics active" : server.StereoCaptureAvailable ? "Waiting for game effects · stereo fallback available" : "Waiting for game effects · stereo fallback unavailable" :
             !server.SpatialCaptureAvailable ? "Spatial unavailable · select a physical stereo output" :
             server.NativePriority ? "Native haptics active · spatial resumes after native activity" :
             server.ListeningError ?? "Universal Spatial armed · native haptics take priority";
@@ -474,7 +497,7 @@ public partial class DualSenseWirelessPanel : UserControl
             _controllerTask is { IsCompleted: true } && _bridge is { IsConnected: false } bridge)
             error = bridge.Status;
         RenderStatus(new(TestStatus(), _mode, phone?.Name, phone?.Address,
-            server?.HapticCaptureActive == true, _listeningRequested, error,
+            server?.HapticCaptureActive == true || server?.PrimaryEffectsLive==true, _listeningRequested, error,
             server?.ControllerMetadata, Ownership?.Mode ?? ControllerMode.Idle));
         bool busy = _spatialTransition || _stopping is { IsCompleted: false };
         SessionButton.IsEnabled = ApplyButton.IsEnabled = !busy && !_shuttingDown;
@@ -489,8 +512,8 @@ public partial class DualSenseWirelessPanel : UserControl
         bool native = view.Ownership == ControllerMode.NativeDualSense;
         bool integrated = native && controller?.Artemis is ArtemisSessionStage.Preparing or ArtemisSessionStage.Streaming;
         bool streaming = integrated && controller?.Artemis == ArtemisSessionStage.Streaming;
-        bool inputReady = session.Paired && (controller?.InputReady ?? session.Physical);
-        bool acquired = session.Paired && session.VirtualReady;
+        bool inputReady = session.Paired && (session.ExternalInput || (controller?.InputReady ?? session.Physical));
+        bool acquired = session.Paired && (session.VirtualReady || session.ExternalReady);
         bool feedback = session.Paired && controller is { Attached: true } &&
             (controller.SensaHdSupported ? controller.SensaHdInitialized : controller.HapticsInitialized);
         void Step(TextBlock label, Avalonia.Controls.Shapes.Path light,
@@ -510,10 +533,10 @@ public partial class DualSenseWirelessPanel : UserControl
         }
         string missing = !session.Paired ? (session.Running ? "Awaiting an authenticated phone" : "Wireless paused")
             : controller is { Attached: false } ? "Waiting for controller"
-            : controller is { Attached: true, InputReady: false } ? "Waiting for controller input or USB permission"
+            : !session.ExternalInput && controller is { Attached: true, InputReady: false } ? "Waiting for controller input or USB permission"
             : view.Error is not null ? "Controller acquisition needs attention"
-            : !acquired ? "Waiting for virtual DualSense"
-            : !view.Capturing ? "Waiting for capture endpoint"
+            : !acquired ? session.Primary ? "Waiting for game input" : "Waiting for virtual DualSense"
+            : !view.Capturing ? session.Primary ? "Waiting for game effect data" : "Waiting for capture endpoint"
             : controller != null && !feedback ? "Waiting for haptic initialization"
             : "Ready";
         ConnectionHeadline.Text = !session.Running && view.Error is not null ? "Wireless could not start"
@@ -535,10 +558,12 @@ public partial class DualSenseWirelessPanel : UserControl
         ConnectionError.Text = view.Error ?? "";
         ConnectionError.IsVisible = view.Error is not null;
         OperatingStatus.Text = view.Mode == WirelessMode.HapticTesting ? "Haptic testing only"
+            : session.Primary ? "Game-derived spatial haptics"
             : integrated ? "Native DualSense — Integrated Artemis"
             : native ? "Native DualSense — Standalone" : "Automatic";
         OperatingDetails.Text = integrated ? streaming ? "Artemis streaming · Apollo gamepads suppressed for this stream"
                 : "Artemis is establishing the stream"
+            : session.Primary ? (session.ExternalInput?"Existing PC controller · phone output only":"Standard XInput · ordinary rumble suppressed on owned device")+" · "+missing
             : native ? $"HapticBridge input · {missing}"
             : view.Mode == WirelessMode.HapticTesting ? "Controlled haptic playback from Controller tests"
             : missing;
@@ -558,11 +583,12 @@ public partial class DualSenseWirelessPanel : UserControl
             : view.Mode == WirelessMode.HapticTesting ? "Required for playback on phone"
             : inputReady ? "Input received"
             : session.Paired ? "Controller details unavailable" : "Waiting for phone";
-        VirtualStatus.Text = acquired ? "VIIPER DualSense · acquired"
+        VirtualTitle.Text = UiLocale.Text(session.Primary ? "Controller input" : "Virtual DualSense");
+        VirtualStatus.Text = acquired ? session.Primary ? session.ExternalInput ? "PC input · no virtual controller" : "VIIPER XInput · acquired" : "VIIPER DualSense · acquired"
             : view.Mode == WirelessMode.HapticTesting ? "Unused in this mode"
             : view.Error is not null ? "Acquisition unavailable · see session status"
-            : session.Paired ? "Waiting for virtual DualSense" : "Waiting for phone";
-        CaptureStatus.Text = view.Capturing ? "Windows capture active"
+            : session.Paired ? session.Primary ? "Waiting for input route" : "Waiting for virtual DualSense" : "Waiting for phone";
+        CaptureStatus.Text = view.Capturing ? session.Primary ? "Game effect feed active" : "Windows capture active"
             : session.Generating ? "Sending a test cue"
             : session.Paired ? "Waiting for capture endpoint" : "Waiting for phone";
         HapticStatus.Text = controller is { Attached: true }
@@ -576,6 +602,7 @@ public partial class DualSenseWirelessPanel : UserControl
             : session.Paired ? controller is null ? "Phone readiness unavailable" : "Waiting for a USB controller"
             : "Waiting for phone";
         CompanionStatus.Text = view.Mode != WirelessMode.Standalone ? "Unavailable in this mode"
+            : session.Primary ? "Touchpad and motion require Native DualSense mode"
             : integrated ? "Motion forwarded when gameplay has focus"
             : inputReady && acquired ? "Touchpad available · motion managed on phone"
             : "Waiting for controller readiness";
@@ -638,10 +665,11 @@ public partial class DualSenseWirelessPanel : UserControl
         if (_server?.Status == "Error") return _server.Error ?? "Open Wireless to check the connection.";
         if (!session.Running) return "Wireless paused · No game or profile required";
         if (!session.Paired) return "Waiting for phone · Open Play → Connect on phone";
-        if (session.AudioError != null) return session.AudioError;
+        if(session.Primary&&_server?.PrimaryEffectsLive==true && (session.ExternalReady||session.VirtualReady))return "Phone connected · Game-derived haptics active";
+        if (session.AudioError != null && !session.Primary) return session.AudioError;
         var controller = _server?.ControllerMetadata;
-        if (!(controller?.InputReady ?? session.Physical)) return "Phone connected · Check controller and USB permission";
-        if (!session.VirtualReady) return "Phone connected · Waiting for virtual controller";
+        if (!session.ExternalInput && !(controller?.InputReady ?? session.Physical)) return "Phone connected · Check controller and USB permission";
+        if (!session.VirtualReady && !session.ExternalReady) return "Phone connected · Waiting for input route";
         return _server?.NativePriority == true ? "Controller ready · Native haptics active" : "Phone connected · Controller ready";
     }
 
@@ -651,7 +679,7 @@ public partial class DualSenseWirelessPanel : UserControl
         var peaks = server?.HapticPeaks ?? default;
         return new(server is not null, server?.IsPaired == true, _mode == WirelessMode.Standalone && (server is not null || _bridge is not null), _bridge?.IsConnected == true,
             _mobileController, _endpointCue != null || _cues?.IsActive == true, peaks.Left, peaks.Right,
-            server?.ListeningEndpoint is not null && server.ListeningError is null, server?.ListeningError);
+            server?.ListeningEndpoint is not null && server.ListeningError is null, server?.ListeningError,_primaryMode,_externalReady,_externalInput);
     }
 
     private CancellationTokenSource? _endpointCue;
@@ -665,7 +693,7 @@ public partial class DualSenseWirelessPanel : UserControl
         var status = TestStatus();
         if (server is null || !status.CanPlayWirelessTests || status.Generating) return;
         TestMessage = null;
-        if (direct) { _cues?.Play(cue); return; }
+        if (direct || status.Primary) { _cues?.Play(cue); TestMessage=status.Primary?"Direct phone test cue (no virtual DualSense endpoint)":null; return; }
         // Invalidate a queued direct request even before its worker marks it active.
         _cues?.Stop();
         if (_cues?.IsActive == true) return;

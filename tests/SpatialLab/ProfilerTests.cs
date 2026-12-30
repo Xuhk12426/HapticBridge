@@ -401,6 +401,14 @@ internal static class ProfilerTests
         var worker=new FakeWorker(Plan("providers","inventory","capabilities"),"{\"tool\":\"declared-event-route\",\"index\":7,\"effect\":0,\"voice\":1,\"minimum\":0.5,\"threshold\":0.008,\"attackMs\":1,\"releaseMs\":18}","{\"action\":\"activate\"}");
         var p=await new Profiler(root,versioned,"",_=>{},()=>worker,new Capabilities(true,false,"fixture",false,EventAdapter.FmodStudio,declared)).Run(default);
         Check(worker.Disposed&&p.Graph!.Routes.Any(r=>r.EventId=="fixture.motor"&&r.EventProvenance=="AuthorizedFeed.FmodStudio"),"initial offline setup uses only declared approved ID and remains usable without model");
+        await using(var cache=new Observations(Path.Combine(root,"cache"),versioned)){
+            var spectrum=new double[EventSpectrum.Count];spectrum[2]=1;
+            cache.Offer(Bands(),new short[480],1001,[new Emitter("fixture.motor",13,Phase.Start,1001,Sound.Engine,.9,1,.18,"AuthorizedFeed.FmodStudio",Spectrum:spectrum)]);
+        }
+        var adaptive=new FakeWorker(Plan(),"{\"tool\":\"observed-route\",\"sample\":0,\"voice\":1,\"minimum\":0.5,\"threshold\":0.006,\"attackMs\":1,\"releaseMs\":18}","{\"action\":\"activate\"}");
+        var changed=await new Profiler(root,versioned,"",_=>{},()=>adaptive,new Capabilities(true,false,"fixture",false,EventAdapter.FmodStudio,declared)).Run(default);
+        Check(adaptive.Disposed&&changed.Graph!.Routes.Count(r=>r.EventId=="fixture.motor")==1&&
+            changed.Graph.Routes.Any(r=>r.EventId=="fixture.motor"&&r.Threshold==.006),"observed identity selects the existing exact route without model-supplied slot");
         Files.Save(manifest,declared with {MiddlewareVersion="FMOD 2.04.00"});
         try{versioned.RequireCurrentBuild();throw new Exception("old engine profile reused across version change");}catch(IOException){}
         Files.Save(manifest,declared with {Effects=[new("../bad",Sound.Engine)]});

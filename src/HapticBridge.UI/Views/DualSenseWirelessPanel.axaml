@@ -38,7 +38,7 @@
     </Border>
     <UniformGrid x:Name="ReadinessGrid" Columns="3" SizeChanged="ResizeReadiness">
       <StackPanel Spacing="3" Margin="0,0,12,18"><TextBlock Text="{DynamicResource UiText_e172acc04c1a5e4c}" FontWeight="SemiBold"/><TextBlock x:Name="PhysicalName" TextWrapping="Wrap"/><TextBlock x:Name="PhysicalStatus" Classes="copy"/></StackPanel>
-      <StackPanel Spacing="3" Margin="0,0,12,18"><TextBlock Text="{DynamicResource UiText_99851a1cf5b61ddd}" FontWeight="SemiBold"/><TextBlock x:Name="VirtualStatus" Classes="copy"/></StackPanel>
+      <StackPanel Spacing="3" Margin="0,0,12,18"><TextBlock x:Name="VirtualTitle" Text="{DynamicResource UiText_99851a1cf5b61ddd}" FontWeight="SemiBold"/><TextBlock x:Name="VirtualStatus" Classes="copy"/></StackPanel>
       <StackPanel Spacing="3" Margin="0,0,12,18"><TextBlock Text="{DynamicResource UiText_e86d352b500ed485}" FontWeight="SemiBold"/><TextBlock x:Name="CaptureStatus" Classes="copy"/></StackPanel>
       <StackPanel Spacing="3" Margin="0,0,12,18"><TextBlock Text="{DynamicResource UiText_153d8baf1c5f3908}" FontWeight="SemiBold"/><TextBlock x:Name="HapticStatus" Classes="copy"/></StackPanel>
       <StackPanel Spacing="3" Margin="0,0,12,18"><TextBlock Text="{DynamicResource UiText_e80d9a68fe727a36}" FontWeight="SemiBold"/><TextBlock x:Name="CompanionStatus" Classes="copy"/></StackPanel>

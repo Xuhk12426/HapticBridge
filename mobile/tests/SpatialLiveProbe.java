@@ -8,14 +8,14 @@ import java.util.concurrent.locks.LockSupport;
  * USB. Only the physical writer is replaced with a report decoder. */
 public final class SpatialLiveProbe {
     private final String route;
-    private final boolean priority, left, silent, spread;
+    private final boolean priority, left, silent, spread, game;
     private int right, leftActive, nativeLeft, afterNative, firstRight, packets;
     private int peakRight, peakLeft;
-    private long start;
+    private long start,lastActive;
     private final PcmPlayback.Stop stop = new PcmPlayback.Stop();
     public SpatialLiveProbe(String route,String side) {
         this.route=route; priority=route.equals("priority");
-        left=side.startsWith("left"); silent=side.equals("silent"); spread=side.equals("left-spread");
+        game=side.equals("game"); left=side.startsWith("left"); silent=side.equals("silent"); spread=side.equals("left-spread");
     }
     public void stop(){stop.request(System.nanoTime());}
     private static int bits(byte[] data,int offset,int width){
@@ -50,7 +50,7 @@ public final class SpatialLiveProbe {
         return max;
     }
     public void run(LivePcmBuffer live)throws Exception{
-        start=System.nanoTime();long until=start+3_600_000_000L;
+        start=System.nanoTime();long until=start+(game?30_000_000_000L:3_600_000_000L);
         PcmPlayback.Clock clock=new PcmPlayback.Clock(){
             public long now(){return System.nanoTime();}
             public void waitUntil(long deadline,PcmPlayback.Stop token){
@@ -67,9 +67,10 @@ public final class SpatialLiveProbe {
             peakLeft=Math.max(peakLeft,level[0]);peakRight=Math.max(peakRight,level[1]);
             if(silent&&(level[0]!=0||level[1]!=0))
                 throw new AssertionError("Silence produced provider output "+route);
-            if(!silent&&!priority&&!spread&&level[left?1:0]!=0)
+            if(!game&&!silent&&!priority&&!spread&&level[left?1:0]!=0)
                 throw new AssertionError("Unexpected opposite-side provider output "+route);
-            if(left&&level[0]>0)leftActive++;
+            if((left||game)&&level[0]>0)leftActive++;
+            if(level[0]>0||level[1]>0)lastActive=System.nanoTime();
             if(level[1]>0){right++;if(nativeLeft==0)firstRight++;else if(level[0]==0)afterNative++;}
             return data.length;
         };
@@ -86,6 +87,7 @@ public final class SpatialLiveProbe {
         }
         if(result.error!=null)throw new AssertionError(route+": "+result.error);
         if(System.nanoTime()-start<3_400_000_000L)throw new AssertionError("Live session closed early");
+        if(game&&(leftActive<3||right<3||System.nanoTime()-lastActive<750_000_000L))throw new AssertionError("Actual gameplay provider did not show both grips and final silence: "+leftActive+"/"+right);
         if(!silent&&(left?leftActive:right)<3)throw new AssertionError("No sustained live frequency evidence "+route+" packets="+packets+" right="+right+" peak="+peakRight+" dropped="+live.droppedPairs()+" underrun="+live.underrunPairs()+" recoveries="+live.timingRecoveries());
         // The direct DSP control measured 123/5600 peak in the default
         // 113 Hz left-panned profile, zero with width=1. A 5% peak bound
@@ -95,6 +97,6 @@ public final class SpatialLiveProbe {
             throw new AssertionError("Unexpected spread beyond authored profile: "+peakLeft+"/"+peakRight);
         if(priority&&(firstRight<3||nativeLeft<20||afterNative<3))
             throw new AssertionError("Native priority transition did not complete: "+firstRight+"/"+nativeLeft+"/"+afterNative);
-        System.out.println("SPATIAL_LIVE_OK "+route+" reports="+packets+" side="+(silent?"silent":left?"left":"right")+" active="+(left?leftActive:right)+" leftPeak="+peakLeft+" rightPeak="+peakRight+" native="+nativeLeft+" resumed="+afterNative+" dropped="+live.droppedPairs()+" underrun="+live.underrunPairs()+" recoveries="+live.timingRecoveries());
+        System.out.println("SPATIAL_LIVE_OK "+route+" reports="+packets+" side="+(game?"game":silent?"silent":left?"left":"right")+" active="+(left?leftActive:right)+" leftPeak="+peakLeft+" rightPeak="+peakRight+" native="+nativeLeft+" resumed="+afterNative+" dropped="+live.droppedPairs()+" underrun="+live.underrunPairs()+" recoveries="+live.timingRecoveries());
     }
 }

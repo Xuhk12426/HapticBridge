@@ -34,7 +34,7 @@ public partial class MainWindow
     private bool libraryReady, libraryRefreshing;
     private Action? refreshGames;
     private Action<Game>? refreshGameCompatibility;
-    private sealed record Preference(bool Enabled, bool Local, bool Collect, string? Log, double? Strength, bool LegacySpatial = false, EventAdapter? Adapter = null, bool PreferEffects = false, bool AutoExporter = false);
+    private sealed record Preference(bool Enabled, bool Local, bool Collect, string? Log, double? Strength, bool LegacySpatial = false, EventAdapter? Adapter = null, bool PreferEffects = false, bool AutoExporter = false, bool UsePcInput = false);
     private static string PrefPath(Game g) => Path.Combine(SpatialRoot, g.Id + ".settings");
     private static Preference Pref(Game g) => Files.Load<Preference>(PrefPath(g)) ?? new(false, false, false, null, null);
     private SpatialProfile Compatible(Game g)
@@ -159,6 +159,7 @@ public partial class MainWindow
         WirelessPanel.Samples = null;
         WirelessPanel.DigFeed = null;
         WirelessPanel.NextSpatial = null;
+        WirelessPanel.NextPcInput = false;
         WirelessPanel.ObserveGame = null;
         activeId = null;
     }
@@ -215,7 +216,7 @@ public partial class MainWindow
                     localOutput = WasapiTestSignal.LocalSpatialAsync(source, endpoint.Id, p, WirelessPanel.DigFeed, WirelessPanel.Samples, spatialStop.Token, WirelessPanel.GamePid);
                     if (localOutput.IsFaulted) await localOutput;
                 }
-                else WirelessPanel.NextSpatial = p;
+                else { WirelessPanel.NextSpatial = p; WirelessPanel.NextPcInput = pref.UsePcInput; }
                 activeId = g.Id;
             }
         }
@@ -468,6 +469,8 @@ public partial class MainWindow
             SelectedIndex = 0, HorizontalAlignment = HorizontalAlignment.Stretch
         };
         var preferEffects = new CheckBox { Content = UiLocale.Text("Use game effects only while the authorized feed is active") };
+        var pcInput = new CheckBox { Content = UiLocale.Text("Use PC-connected controller (phone plays haptics only)") };
+        ToolTip.SetTip(pcInput,UiLocale.Text("Leave unchecked to forward Android controls as standard XInput. Motion and touchpad require Native DualSense mode. PC controller rumble outside this app is not globally suppressed."));
         ToolTip.SetTip(preferEffects,UiLocale.Text("Enable only for an exporter with confirmed effect coverage. Mixed audio resumes if its heartbeat disappears."));
         string? logPath = null;
         bool autoExporter=false;
@@ -653,7 +656,7 @@ public partial class MainWindow
                 collect.IsChecked = pref.Collect;
                 logPath = pref.Log; log.Text = logPath ?? "No game event log attached";
                 logFormat.SelectedIndex = pref.Adapter is { } adapter ? (int)adapter + 1 : 0;
-                preferEffects.IsChecked=pref.PreferEffects;
+                preferEffects.IsChecked=pref.PreferEffects; pcInput.IsChecked=pref.UsePcInput; UpdateStrengthControls();
                 autoExporter=pref.AutoExporter;if(autoExporter)log.Text=UiLocale.Text("Authorized exporter · automatic log on launch");
                 var profile = pref.LegacySpatial ? SpatialProfile.Default : Compatible(game);
                 string build = game.Build.Split('+')[0];
@@ -672,9 +675,11 @@ public partial class MainWindow
         {
             inherit.IsEnabled = selectedGame != null && selectedGame != Game.Desktop && mode.SelectedIndex > 0;
             strength.IsEnabled = mode.SelectedIndex > 0 && inherit.IsChecked != true;
+            pcInput.IsEnabled = mode.SelectedIndex == 1 && preferEffects.IsChecked == true;
         }
         inherit.IsCheckedChanged += (_, _) => UpdateStrengthControls();
         mode.SelectionChanged += (_, _) => UpdateStrengthControls();
+        preferEffects.IsCheckedChanged += (_, _) => UpdateStrengthControls();
         Button ButtonFor(WrapPanel row, string label, Func<Game, Task> action, bool global = false)
         {
             var button = new Button { Content = UiLocale.Text(label), Tag = label, Margin = new Thickness(0, 0, 8, 6) };
@@ -717,7 +722,7 @@ public partial class MainWindow
             Files.Save(PrefPath(g), new Preference(mode.SelectedIndex != 0, mode.SelectedIndex == 3, collect.IsChecked == true,
                 mode.SelectedIndex is 1 or 3 ? logPath : null, inherit.IsChecked == true ? null : strength.Value / 100, mode.SelectedIndex == 4,
                 logFormat.SelectedIndex > 0 && (mode.SelectedIndex is 1 or 3) && (logPath != null || automatic) ? (EventAdapter)(logFormat.SelectedIndex - 1) : null,
-                preferEffects.IsChecked == true && logFormat.SelectedIndex > 0 && (logPath != null || automatic) && mode.SelectedIndex is 1 or 3,automatic));
+                preferEffects.IsChecked == true && logFormat.SelectedIndex > 0 && (logPath != null || automatic) && mode.SelectedIndex is 1 or 3,automatic,pcInput.IsChecked==true && mode.SelectedIndex==1 && preferEffects.IsChecked==true));
             RefreshCompanionSettings(g,"Settings saved on PC");
         }
         ButtonFor(main, "Play", async g => { await Launch(g); status.Text = UiLocale.Text("Launch requested"); }).Classes.Add("primary");
@@ -866,7 +871,7 @@ public partial class MainWindow
             var old=Pref(g);
             // Preserve user strength/preferences conservatively. No stale
             // profile, feed, collection or remote authorization is migrated.
-            if(!File.Exists(PrefPath(replacement)))Files.Save(PrefPath(replacement),old with {Enabled=false,Collect=false,Log=null,Adapter=null,AutoExporter=false,PreferEffects=false});
+            if(!File.Exists(PrefPath(replacement)))Files.Save(PrefPath(replacement),old with {Enabled=false,Collect=false,Log=null,Adapter=null,AutoExporter=false,PreferEffects=false,UsePcInput=false});
             catalog.Relocate(g,replacement);
             grants=[..grants.Where(x=>x.Game.Id!=g.Id)];
             library.Remove(g);library.RemoveAll(x=>x.Id==replacement.Id);library.Add(replacement);
@@ -946,8 +951,8 @@ public partial class MainWindow
             if(!g.Id.StartsWith("local-",StringComparison.Ordinal)||AuthorizedGameDescriptor.Read(g) is not { } author)
                 throw new InvalidOperationException("No authorized exporter descriptor for this directly launched game build.");
             autoExporter=true;logPath=null;logFormat.SelectedIndex=(int)author.Adapter+1;mode.SelectedIndex=1;
-            preferEffects.IsChecked=author.CompleteEffects;log.Text=$"{author.MiddlewareVersion} · automatic log on launch";
-            status.Text=UiLocale.Text(author.CompleteEffects?"Exporter declares full effect coverage; Apply to enable.":"Partial effect coverage declared. Choose effects-only if desired, then Apply.");
+            preferEffects.IsChecked=true;log.Text=$"{author.MiddlewareVersion} · automatic log on launch";
+            status.Text=UiLocale.Text(author.CompleteEffects?"Exporter declares full effect coverage; Apply to enable.":"Partial effect coverage declared. Effects-only prioritizes measured game effects; unexported effects may be absent. Apply to enable or deselect for hybrid.");
             return Task.CompletedTask;
         });
         ButtonFor(feeds, "Detach log", _ => { autoExporter=false;logPath = null; log.Text = "No log attached"; return Task.CompletedTask; });
@@ -1041,7 +1046,8 @@ public partial class MainWindow
                 Heading(UiLocale.Text("Privacy and storage")), collect, privacy,
                 Heading(UiLocale.Text("Developer integration")), capabilityLabel,
                 Copy("Per-game audio capture is available on supported Windows builds; otherwise the desktop mix is used."),
-                Copy("Use only explicitly exported game events. File detection cannot confirm middleware support."), logFormat, log, feeds, preferEffects,
+                Copy("Use only explicitly exported game events. File detection cannot confirm middleware support."), logFormat, log, feeds, preferEffects, pcInput,
+                Copy(UiLocale.Text("Game effects use standard XInput for phone input or your existing PC controller, not virtual DualSense haptics. Standard XInput rumble is discarded only on the controller owned by HapticBridge.")),
                 Copy("Only modify compatible offline private worlds. Avoid protected competitive multiplayer. No anti-cheat or ban-risk guarantees."), advanced,
                 Heading(UiLocale.Text("AI profiling storage")), allowRemovePackage, removal, Heading(UiLocale.Text("Diagnostics")), runtime, Heading(UiLocale.Text("Manage game")), remove, management } } };
         detail.Children.Add(Card(title, profileInfo, main, Heading(UiLocale.Text("Feature compatibility")), featureSummary, neuralStatus));
