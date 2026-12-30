@@ -1,10 +1,16 @@
 using System.Diagnostics;
 using HapticBridge.Core.Spatial;
 
+if(args is ["game-profile-holdout",var holdoutRoot,var holdoutExe,var holdoutTrace,var holdoutReport]) { GameProfileHoldout.Run(holdoutRoot,holdoutExe,holdoutTrace,holdoutReport);return; }
 if(args is ["hold-profile-job",var profileRoot,var executable]) { await ProfilerTests.HoldProfileJob(profileRoot,executable);return; }
 if(args is ["hold-observation-cache",var cacheRoot]) { ProfilerTests.HoldObservationCache(cacheRoot);return; }
 if(args is ["authorized-game-audio",var recordedWave,var audioReport]) { AuthorizedGameAudio.Run(recordedWave,audioReport);return; }
 if(args is ["primary-spectrum-benchmark",var primaryBenchmark]) { PrimarySpectrumBenchmark.Run(primaryBenchmark);return; }
+if(args is ["authorized-game-observe",var observationPath,var observationAdapter,var observationSeconds,var observationReport,var observationExe,var observationRoot]) {
+    var game=Game.Manual(Path.GetFullPath(observationExe));
+    await AuthorizedGameLive.Run(observationPath,Enum.Parse<EventAdapter>(observationAdapter),int.Parse(observationSeconds),observationReport,true,game,observationRoot);return; }
+if(args is ["qualify-local-profiler",var qualifierRoot,var qualifierGame,var qualifierPackage,var qualifierArchive,var qualifierReport]) {
+    await LocalProfilerQualification.Run(qualifierRoot,qualifierGame,qualifierPackage,qualifierArchive,qualifierReport);return; }
 if(args is ["authorized-game-primary",var primaryPath,var primaryAdapter,var primaryDuration,var primaryReport]) { await AuthorizedGameLive.Run(primaryPath,Enum.Parse<EventAdapter>(primaryAdapter),int.Parse(primaryDuration),primaryReport,true);return; }
 if(args is ["authorized-game-live",var eventPath,var adapterName,var duration,var resultPath]) { await AuthorizedGameLive.Run(eventPath,Enum.Parse<EventAdapter>(adapterName),int.Parse(duration),resultPath);return; }
 if(args is ["legacy-spectrum",var legacyPath]) { NativeFeedInteropTests.RunLegacySpectrum(legacyPath);return; }

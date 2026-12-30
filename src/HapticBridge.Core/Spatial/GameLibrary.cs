@@ -68,11 +68,22 @@ public sealed record Game(string Id, string Title, string? Launch, string Build)
     private static FileInfo ManualPath(string path)
     {
         var file=new FileInfo(path);
-        if(!Path.IsPathFullyQualified(path)||!file.Extension.Equals(".exe",StringComparison.OrdinalIgnoreCase)||new Uri(file.FullName).IsUnc)
+        if(!Path.IsPathFullyQualified(path)||new Uri(file.FullName).IsUnc)
             throw new InvalidDataException("Choose a local game executable.");
+        if(file.Extension.Equals(".exe",StringComparison.OrdinalIgnoreCase))return file;
+        // A native ELF game can be registered in the Linux qualification lab.
+        // The shipping Windows game picker still accepts only local .exe files.
+        if(!OperatingSystem.IsLinux()||!file.Exists||file.LinkTarget!=null||(file.Attributes&FileAttributes.ReparsePoint)!=0||
+           (File.GetUnixFileMode(file.FullName)&(UnixFileMode.UserExecute|UnixFileMode.GroupExecute|UnixFileMode.OtherExecute))==0)
+            throw new InvalidDataException("Choose a local game executable.");
+        using(var stream=Files.OpenScopedRead(file.DirectoryName!,file.FullName)){
+            Span<byte> header=stackalloc byte[4];
+            if(stream.ReadAtLeast(header,4,false)!=4||!header.SequenceEqual(new byte[]{0x7f,0x45,0x4c,0x46}))
+                throw new InvalidDataException("Choose a local ELF game executable.");
+        }
         return file;
     }
-    private static string ManualId(FileInfo file)=>"local-"+Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(file.FullName.ToUpperInvariant())));
+    private static string ManualId(FileInfo file)=>"local-"+Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(OperatingSystem.IsLinux()&&!file.Extension.Equals(".exe",StringComparison.OrdinalIgnoreCase)?file.FullName:file.FullName.ToUpperInvariant())));
     // Keep the original identity visible when its path becomes unavailable.
     // No profile can activate because the current build cannot be validated.
     internal static Game UnavailableManual(string path)

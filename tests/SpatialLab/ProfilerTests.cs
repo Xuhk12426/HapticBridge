@@ -79,6 +79,7 @@ internal static class ProfilerTests
             await BatchEditing(Path.Combine(root,"batch"));
             await CancellationAndGate(Path.Combine(root, "cancel"));
             await TemporalEvidence(Path.Combine(root,"temporal"));
+            await DiverseAuthorizedObservations(Path.Combine(root,"event-diversity"));
             ObservationQuotas(Path.Combine(root, "quota"));
             await ObservationConcurrency(Path.Combine(root,"cache-lock"));
             await ConcurrentProfileJob(Path.Combine(root,"profile-lock"));
@@ -88,6 +89,28 @@ internal static class ProfilerTests
             Console.WriteLine("PASS profiler tests: typed multi-turn initial and incremental workflows, replay feedback, checkpoint recovery, cancellation, cache quota and process exclusion");
         }
         finally { Directory.Delete(root, true); }
+    }
+
+    private static async Task DiverseAuthorizedObservations(string root)
+    {
+        Directory.CreateDirectory(root);var game=MakeGame(Path.Combine(root,"game"));var cacheRoot=Path.Combine(root,"cache");
+        double[] spectrum=new double[14];spectrum[7]=1;
+        await using(var cache=new Observations(cacheRoot,game)){
+            Emitter evt(string id,Sound category,Phase phase,long at,double[]? power=null)=>new(id,1,phase,at,category,.5,1,.4,"AuthorizedFeed.FmodStudio",Spectrum:power);
+            cache.Offer(Bands(),Pcm(),1,[evt("impact",Sound.Impact,Phase.Start,1),evt("engine",Sound.Engine,Phase.Start,1,spectrum),evt("bright",Sound.Bright,Phase.Start,1,spectrum)]);
+            cache.Offer(Bands(),Pcm(),2,[evt("impact",Sound.Impact,Phase.Update,2,spectrum),evt("music",Sound.Music,Phase.Start,2,spectrum)]);
+            // Only four metadata captures can enter the bounded writer per second.
+            cache.Offer(Bands(),Pcm(),3,[evt("dig",Sound.Dig,Phase.Start,3,spectrum)]);
+            cache.Offer(Bands(),Pcm(),1002,[evt("dig",Sound.Dig,Phase.Start,1002,spectrum)]);
+        }
+        await using(var reader=new Observations(cacheRoot,game)){
+            var samples=reader.Read();var metadata=samples.Values.Where(s=>s.Event!=null).ToArray();
+            Check(metadata.Select(s=>s.Event!.Value.Id).Distinct().Count()==4,"distinct simultaneously observed effect IDs remain available across throttle boundaries");
+            Check(metadata.All(s=>s.Pcm.All(x=>x==0)),"extra event observations store no mixed PCM");
+            Check(metadata.Any(s=>s.Event is {Id:"impact",Spectrum:{Length:14}}),"later measured spectrum retained even after scalar Start");
+            Check(!metadata.Any(s=>s.Event is {Id:"music"}),"nuisance event not captured as a physical effect");
+        }
+        Console.WriteLine("PASS actual source observation contract: concurrent distinct IDs, late spectrum, bounded metadata, no added raw PCM");
     }
 
     private static async Task InitialIncrementalAndRecovery(string root)

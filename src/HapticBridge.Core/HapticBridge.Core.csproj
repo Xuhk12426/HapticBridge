@@ -5,5 +5,5 @@
     <Nullable>enable</Nullable>
     <LangVersion>13.0</LangVersion>
   </PropertyGroup>
-  <ItemGroup><EmbeddedResource Include="../../skills/hapticbridge-profiler/*.md" Link="Skills/%(Filename)%(Extension)" /></ItemGroup>
+  <ItemGroup><InternalsVisibleTo Include="SpatialLab"/><EmbeddedResource Include="../../skills/hapticbridge-profiler/*.md" Link="Skills/%(Filename)%(Extension)" /></ItemGroup>
 </Project>

@@ -310,7 +310,7 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
             observations = samples.Count
         });
         var evidence = new Dictionary<string,string>(StringComparer.Ordinal);
-        var priority = new[] {"tool:inventory", "tool:spectrum", "tool:capabilities", "failed-approaches", "skill:routing", "baseline", "validation"};
+        var priority = new[] {"tool:inventory", "tool:spectrum", "tool:capabilities", "failed-approaches", "measured-options", "skill:routing", "skill:integration", "skill:tools", "baseline", "validation"};
         void Keep(string key, string value)
         {
             // Keep the newest result per tool/reference, not a growing transcript.
@@ -352,6 +352,8 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
                     if (text is not { Length: >0 and <=4096 }) throw new JsonException("Tool call exceeds limit");
                     var result = JsonSerializer.Deserialize<JsonElement>(text, SpatialProfile.Options);
                     if (ProfilingSdk.Accepts(definition, result)) return result;
+                    if(result.ValueKind==JsonValueKind.Object&&result.TryGetProperty("tool",out var attempted)&&attempted.ValueKind==JsonValueKind.String&&attempted.GetString() is "reference" or "inspect")
+                        progress("Repeated investigation or unavailable lookup rejected by the current bounded tool schema.");
                 }
                 catch (JsonException) { }
                 progress("Malformed tool request. Retrying within the call budget.");
@@ -407,11 +409,53 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
             Keep("tool:" + tool, InspectTool(tool));
         }
         Keep("skill:routing", Skill("routing"));
+        Keep("skill:tools", Skill("tools"));
+        if(capabilities?.DeveloperFeed!=null)Keep("skill:integration",Skill("integration"));
         Keep("baseline", Compact(ProfileLab.Replay(active)));
         string feedback = resume?.Build == game.Build ? resume.Feedback : "";
         var attempts = new HashSet<string>();
         var evaluated = new HashSet<string> { ProfileStore.Fingerprint(candidate) };
         var investigations = new HashSet<string>();
+        // Bounded, data-derived alternatives for recovery from a stuck model.
+        // These are not automatically activated; every choice still passes the
+        // independent regression corpus and the ordinary activation workflow.
+        var measuredOptions = new Dictionary<string,Route>(StringComparer.Ordinal);
+        void PrepareMeasuredOptions()
+        {
+            measuredOptions.Clear();
+            if (capabilities?.DeveloperFeed is not { } adapter || candidate.Graph == null) return;
+            var current = candidate;
+            var graph = current.Graph!;
+            if (graph.Routes.Length >= 16) return;
+            foreach (var group in samples.Values.Where(s=>s.Event is {Spectrum:not null}
+                && s.Event.Value.Provenance==AuthorizedEventFeed.Provenance(adapter))
+                .GroupBy(s=>s.Event!.Value.Id).Take(4))
+            {
+                var ev=group.First().Event!.Value;
+                if (graph.Routes.Any(r=>r.Source==SourceBand.Event&&r.EventId==ev.Id)) continue;
+                var generic=graph.Routes.FirstOrDefault(r=>r.Source==SourceBand.Event&&r.EventId==null&&r.Match==ev.Category&&!r.Suppress);
+                if(generic==null)continue;
+                // Keep the existing proven voice/carrier. Probe lower detection
+                // thresholds and modest changes to release only on this exact
+                // measured effect, without increasing the global gain.
+                foreach(var threshold in new[]{Math.Max(.001,Math.Min(generic.Threshold,group.Min(s=>s.Event!.Value.Level)*.75)),generic.Threshold}.Distinct())
+                foreach(var release in new[]{generic.ReleaseMs,Math.Max(1,generic.ReleaseMs*.8)}.Distinct())
+                {
+                    var route=generic with {EventId=ev.Id,EventProvenance=ev.Provenance,Threshold=threshold,ReleaseMs=release};
+                    if(threshold==generic.Threshold&&release==generic.ReleaseMs)continue;
+                    var probe=current with {Graph=graph with {Routes=[..graph.Routes,route]}};
+                    try{
+                        probe.Validate();
+                        ProfilingSdk.ValidateObservedEvents(probe,active,samples.Values);
+                        ProfilingSdk.ValidateDeclaredEffects(probe,active,capabilities.DeclaredExporter);
+                        ProfilingSdk.ValidateLearnedEvents(probe,active,prior?.Cues);
+                        var before=ProfilingSdk.Replay(current,group);var after=ProfilingSdk.Replay(probe,group);
+                        if(after.Limited>before.Limited||after.Peak<before.Peak*.95)continue;
+                        measuredOptions.Add("measured-"+measuredOptions.Count,route);
+                    }catch(InvalidDataException){}
+                }
+            }
+        }
         SpatialProfile ApplyEdit(SpatialProfile current,JsonElement operation)
         {
                 JsonElement Required(string key) => operation.TryGetProperty(key, out var value)
@@ -427,6 +471,15 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
                 var routes = graph.Routes.ToList();
                 var voices = current.Voices.ToArray();
                 var op = operation.TryGetProperty("tool",out var selectedOperation)?selectedOperation.GetString():"route";
+                if(op=="measured-event-route")
+                {
+                    string id=Required("option").GetString()??"";
+                    if(!measuredOptions.TryGetValue(id,out var measured)||routes.Count>=16||
+                        routes.Any(r=>r.Source==SourceBand.Event&&r.EventId==measured.EventId))
+                        throw new InvalidDataException("Measured option is no longer applicable.");
+                    routes.Add(measured);
+                    return current with {Graph=graph with {Routes=routes.ToArray()},Build=game.Build,GameId=game.Id};
+                }
                 int index = op is "steering" or "fine-steering" or "tonal-gate" or "high-detail" or "voice-add" ? -1 : Required("index").GetInt32();
                 if (op == "steering")
                 {
@@ -558,19 +611,40 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
                     minimum=Number(),threshold=Number(),attackMs=Number(),releaseMs=Number()},
                     "tool","index","cue","voice","minimum","threshold","attackMs","releaseMs")
         ];
-        object[] toolSchemas=[
-            Schema(new{tool=Choice("reference"),topic=Choice("workflow","troubleshooting","acoustics","validation","integration","tools","providers","routing")},"tool","topic"),
-            Schema(new{tool=Choice("inspect"),target=Choice("inventory","spectrum","capabilities","assets","timing","temporal","resources","compare")},"tool","target"),
-            .. editSchemas,
-            Schema(new{tool=Choice("batch"),edits=new{type="array",minItems=1,maxItems=4,items=new{anyOf=editSchemas}}},"tool","edits")
-        ];
+        var referenceTopics=new[]{"workflow","troubleshooting","acoustics","validation","integration","tools","providers","routing"};
+        var inspectTargets=new[]{"inventory","spectrum","capabilities","assets","timing","temporal","resources","compare"};
         for (int step = 0; step < StepBudget && edits < EditBudget; step++)
         {
             stop.ThrowIfCancellationRequested();
             progress($"Investigate / edit · {edits}/{EditBudget} edits, {lookups}/{InvestigationBudget} lookups");
+            // A lookup cannot consume the job simply by reappearing in the
+            // grammar. Compare becomes available again only after an edit.
+            var toolSchemas=new List<object>();
+            PrepareMeasuredOptions();
+            if(measuredOptions.Count>0)
+            {
+                Keep("measured-options",Compact(measuredOptions.Select(kv=>new{option=kv.Key,route=kv.Value,
+                    before=ProfilingSdk.Replay(candidate,samples.Values.Where(s=>s.Event?.Id==kv.Value.EventId)),
+                    after=ProfilingSdk.Replay(candidate with {Graph=candidate.Graph! with {Routes=[..candidate.Graph!.Routes,kv.Value]}},
+                        samples.Values.Where(s=>s.Event?.Id==kv.Value.EventId))})));
+                toolSchemas.Add(Schema(new{tool=Choice("measured-event-route"),option=Choice(measuredOptions.Keys.ToArray())},"tool","option"));
+            }
+            else evidence.Remove("measured-options");
+            if(capabilities?.DeveloperFeed!=null&&samples.Values.Any(s=>s.Event!=null))
+                toolSchemas.AddRange(editSchemas.Where(s=>Compact(s).Contains("\"event-route\"",StringComparison.Ordinal)));
+            toolSchemas.AddRange(editSchemas.Where(s=>!toolSchemas.Contains(s)));
+            toolSchemas.Add(Schema(new{tool=Choice("batch"),edits=new{type="array",minItems=1,maxItems=4,items=new{anyOf=editSchemas}}},"tool","edits"));
+            if(lookups<InvestigationBudget){
+                var topics=referenceTopics.Where(k=>!investigations.Contains("skill:"+k)).ToArray();
+                var targets=inspectTargets.Where(k=>!investigations.Contains("tool:"+k+(k=="compare"?ProfileStore.Fingerprint(candidate):""))).ToArray();
+                if(topics.Length>0)toolSchemas.Add(Schema(new{tool=Choice("reference"),topic=Choice(topics)},"tool","topic"));
+                if(targets.Length>0)toolSchemas.Add(Schema(new{tool=Choice("inspect"),target=Choice(targets)},"tool","target"));
+            }
+            string focus=capabilities?.DeveloperFeed!=null&&samples.Values.Any(s=>s.Event!=null)?
+                " You already have real authorized effect evidence. Prefer one event-route with an actual sample index, a legal append or matching route index, and a suitable existing voice/envelope. For Impact use the proven Impact voice, for Engine use the proven Sustained voice; do not change a route threshold above its observed quiet level. Measured event-route options are computed on actual samples and include before/after results; choose one when justified, or propose an independent edit. Do not keep asking for references already supplied.":"";
             var call = await Call("Current graph " + Compact(candidate.Graph) + " Voices " + Compact(candidate.Voices) + "\n" + feedback +
-                "\nChoose an investigation/reference, one meaningful edit, or an atomic batch of up to four coordinated edits. Batches consume one budget unit per edit. Use actual observed sample indices, previously validated authored cue indices, or explicitly enabled developer-declared effect indices. Declarations are not runtime evidence. Preserve known working effects, stereo fallback and exact units.",
-                new {anyOf=toolSchemas});
+                "\nPropose one meaningful edit if there is sufficient evidence, or an atomic batch of up to four coordinated edits. Only use an investigation/reference to obtain missing evidence. Batches consume one budget unit per edit. Use actual observed sample indices, previously validated authored cue indices, or explicitly enabled developer-declared effect indices. Declarations are not runtime evidence. Preserve known working effects, stereo fallback and exact units."+focus,
+                new {anyOf=toolSchemas.ToArray()});
             string? selectedTool = call.TryGetProperty("tool", out var selected) ? selected.GetString() : "route";
             if (selectedTool is "reference" or "inspect")
             {

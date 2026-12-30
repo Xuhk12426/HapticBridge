@@ -6,13 +6,14 @@ using HapticBridge.Core.Spatial;
 // event-clock scheduler and production renderer; no vendor/game mock.
 internal static class AuthorizedGameLive
 {
-    public static async Task Run(string path, EventAdapter adapter, int seconds, string report, bool primary=false)
+    public static async Task Run(string path, EventAdapter adapter, int seconds, string report, bool primary=false, Game? game=null, string? profileRoot=null, SpatialProfile? profile=null)
     {
         if (seconds is < 1 or > 120) throw new ArgumentOutOfRangeException(nameof(seconds));
         using var stop = new CancellationTokenSource(TimeSpan.FromSeconds(seconds));
         var feed = new AuthorizedEventFeed(adapter);
         var follow = feed.Follow(path, stop.Token);
-        var renderer = new SpatialEngine(SpatialProfile.Universal.WithAuthorizedEventDefaults());
+        var renderer = new SpatialEngine(profile??SpatialProfile.Universal.WithAuthorizedEventDefaults());
+        await using var observations = game!=null && profileRoot!=null ? new Observations(Path.Combine(profileRoot,"cache"),game) : null;
         short[] output = new short[480];
         var active = new Dictionary<long, Emitter>();
         var seen = new HashSet<long>();
@@ -32,6 +33,7 @@ internal static class AuthorizedGameLive
             foreach(var key in active.Where(v => now - v.Value.Milliseconds > 100).Select(v=>v.Key).ToArray())active.Remove(key);
             concurrent=Math.Max(concurrent, active.Count);
             renderer.Render(input, output, events, now);
+            observations?.Offer(renderer.Features,input,now,events,renderer.FineFeatures);
             var peaks=DiagnosticLab.Peaks(output);
             finalPeak=Math.Max(peaks.Left,peaks.Right);
             if(finalPeak>0) nonzero++;
@@ -39,7 +41,7 @@ internal static class AuthorizedGameLive
             if(peaks.Right>peaks.Left)rightDominant++;
             blocks++;
             foreach (var e in events)
-                if(records.Count<20000)records.Add(new { e.Id,e.Instance,Phase=e.Phase.ToString(),e.Level,e.Pan,e.Confidence,e.Spectrum,LeftPeak=peaks.Left,RightPeak=peaks.Right,Live=active.Count,Receipt=e.Milliseconds,Render=now });
+                if(records.Count<20000)records.Add(new { e.Id,e.Instance,Phase=e.Phase.ToString(),Category=e.Category.ToString(),e.Provenance,e.Level,e.Pan,e.Confidence,e.Spectrum,LeftPeak=peaks.Left,RightPeak=peaks.Right,Live=active.Count,Receipt=e.Milliseconds,Render=now });
         }, preferEffects: primary, reset: renderer.Discontinuity);
         Console.WriteLine("Authorized game follower ready");
         await clock.Run(stop.Token);

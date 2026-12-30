@@ -24,6 +24,9 @@ public sealed class Observations : IAsyncDisposable
     private readonly Task writer;
     private readonly Task temporalWriter;
     private long next;
+    private readonly (string? Id,string? Provenance,int Band,int Pan,long At)[] eventSeen=new (string?,string?,int,int,long)[64];
+    private long eventWindow=long.MinValue;
+    private int eventCount,eventBusy;
     private int dropped, disposed;
     private readonly double[,] energy = new double[50,4], flux = new double[50,4], pan = new double[50,4], direct = new double[50,4];
     private readonly double[,] peakEnergy = new double[50,4], peakFlux = new double[50,4];
@@ -88,7 +91,7 @@ public sealed class Observations : IAsyncDisposable
     private static bool SupportedEvent(Emitter e) =>
         e is { Id: "dig", Category: Sound.Dig, Provenance: "HB_DIG_V1" } ||
         e is { Id: "cue", Category: Sound.Impact, Provenance: "Minetest.devtest.cue-v2" } ||
-        (e.Category is Sound.Impact or Sound.Engine && ProgramGraph.ValidId(e.Id) &&
+        (e.Category is Sound.Impact or Sound.Engine or Sound.Bright or Sound.Dig && ProgramGraph.ValidId(e.Id) &&
             e.Provenance is "AuthorizedFeed.Generic" or "AuthorizedFeed.FmodStudio" or "AuthorizedFeed.Wwise" or "AuthorizedFeed.OpenAL");
     private static bool ValidKey(string? key) => key != null && System.Text.RegularExpressions.Regex.IsMatch(key, @"\A[0-9A-F-]{1,48}\z");
     private static string Key(ReadOnlySpan<Feature> bands, Emitter? observed)
@@ -112,31 +115,52 @@ public sealed class Observations : IAsyncDisposable
             ListenerYawRadians:null,ListenerPitchRadians:null } e && SupportedEvent(e) && (e.Spectrum==null || EventSpectrum.Valid(e.Spectrum)))) &&
         sample.Key == Key(sample.Bands, sample.Event);
 
-    // One short phase-preserving attack snapshot per second at most. Explicit consent required.
+    // One raw mixed snapshot per second at most. Separate bounded, derived
+    // event evidence can retain distinct simultaneous cues or later spectra
+    // without extending raw-audio retention. Explicit consent still required.
     public void Offer(ReadOnlySpan<Feature> bands, ReadOnlySpan<short> input, long now, ReadOnlySpan<Emitter> events = default, ReadOnlySpan<Feature> fine = default)
     {
         if(input.Length==480)OfferTemporal(bands, fine, now);
-        long available=Volatile.Read(ref next);
-        if (Volatile.Read(ref disposed)!=0 || now < available || bands.Length != 4 || input.Length != 480) return;
-        int best = Signature.Strongest(bands);
-        var f = bands[best];
-        // Retain explicitly supported meaningful event types only. Never persist listener poses or log text.
-        Emitter? observed = null;
-        foreach (var e in events[..Math.Min(32, events.Length)])
+        if (Volatile.Read(ref disposed)!=0 || bands.Length!=4 || input.Length!=480 || limit==0) return;
+        bool capturedEvent=false;
+        if(!events.IsEmpty && Interlocked.Exchange(ref eventBusy,1)==0)
         {
-            if (e is not { Phase: Phase.Start, Version: 1, Pan: >= -1 and <= 1,
-                    Confidence: >= 0 and <= 1, Level: > 0 and <= 1 } ||
-                e.Milliseconds > now || e.Milliseconds < now - 100) continue;
-            if (SupportedEvent(e))
+            try
             {
-                observed = new Emitter(e.Id, 1, Phase.Start, 0, e.Category, e.Pan, e.Confidence, e.Level, e.Provenance, Spectrum: e.Spectrum?.ToArray());
-                break;
+                if(eventWindow==long.MinValue||now<eventWindow||now-eventWindow>=1000){eventWindow=now;eventCount=0;}
+                foreach(var e in events[..Math.Min(32,events.Length)])
+                {
+                    if(eventCount>=4)break;
+                    if(e is not {Phase:Phase.Start or Phase.Update,Version:1,Pan:>=-1 and <=1,Confidence:>=0 and <=1,Level:>0 and <=1}||
+                        e.Milliseconds>now||e.Milliseconds<now-100||!SupportedEvent(e))continue;
+                    var spectrum=e.Spectrum;
+                    if(spectrum!=null&&!EventSpectrum.Valid(spectrum))continue;
+                    int band=-1;
+                    if(spectrum!=null){band=0;for(int k=1;k<spectrum.Length;k++)if(spectrum[k]>spectrum[band])band=k;}
+                    int panBin=(int)((e.Pan!.Value+1)*4),slot=-1,oldest=0;
+                    for(int i=0;i<eventSeen.Length;i++){
+                        var prior=eventSeen[i];
+                        if(prior.Id==e.Id&&prior.Provenance==e.Provenance&&prior.Band==band&&prior.Pan==panBin){slot=i;break;}
+                        if(prior.Id==null||eventSeen[oldest].Id!=null&&prior.At<eventSeen[oldest].At)oldest=i;
+                    }
+                    if(slot>=0&&now>=eventSeen[slot].At&&now-eventSeen[slot].At<1000)continue;
+                    if(slot<0)slot=oldest;
+                    var observed=new Emitter(e.Id,1,Phase.Start,0,e.Category,e.Pan,e.Confidence,e.Level,e.Provenance,Spectrum:spectrum?.ToArray());
+                    // No new raw PCM for these source-specific metadata records.
+                    // The independent event renderer replays the actually measured
+                    // level/direction/spectrum, not a mixed capture attributed to one cue.
+                    if(pending.Writer.TryWrite(new(Key(bands,observed),bands.ToArray(),new short[480],observed,Guid.NewGuid())))
+                    {eventSeen[slot]=(e.Id,e.Provenance,band,panBin,now);eventCount++;capturedEvent=true;}
+                    else Interlocked.Increment(ref dropped);
+                }
             }
+            finally{Volatile.Write(ref eventBusy,0);}
         }
-        if (observed == null && f.Flux < .012) return;
+        if(capturedEvent)return;
+        long available=Volatile.Read(ref next);
+        if(now<available || bands[Signature.Strongest(bands)].Flux<.012) return;
         if(Interlocked.CompareExchange(ref next,now+1000,available)!=available || Volatile.Read(ref disposed)!=0) return;
-        var key = Key(bands, observed);
-        if (!pending.Writer.TryWrite(new(key, bands.ToArray(), input.ToArray(), observed, Guid.NewGuid()))) Interlocked.Increment(ref dropped);
+        if(!pending.Writer.TryWrite(new(Key(bands,null),bands.ToArray(),input.ToArray(),null,Guid.NewGuid())))Interlocked.Increment(ref dropped);
     }
     // Called on the capture/render path. It performs bounded scalar updates;
     // serialization and disk work are handled by a separate worker.
@@ -336,24 +360,27 @@ public sealed class Observations : IAsyncDisposable
     {
         receipts = new(StringComparer.Ordinal);
         var result = new Dictionary<string, Sample>();
+        var loaded=new List<(string File,Sample Sample,string Receipt)>();
         using (Enter(root))
-            foreach (var entry in new DirectoryInfo(root).EnumerateFiles(prefix+"*.hbobs")
-                .Where(f=>SnapshotName.IsMatch(f.Name) && f.LinkTarget==null)
+            foreach(var entry in new DirectoryInfo(root).EnumerateFiles(prefix+"*.hbobs")
+                .Where(f=>SnapshotName.IsMatch(f.Name)&&f.LinkTarget==null)
                 .OrderByDescending(f=>f.LastWriteTimeUtc).ThenBy(f=>f.Name,StringComparer.Ordinal).Take(64))
             {
                 string file=entry.FullName;
-                try
-                {
-                    if (ReadSample(entry, out var bytes) is { } sample &&
-                        Path.GetFileName(file) == prefix + sample.Key + ".hbobs")
-                    {
-                        result[file] = sample;
-                        receipts[Path.GetFileName(file)] = Convert.ToHexString(SHA256.HashData(bytes));
-                        if (result.Count == 8) break;
-                    }
+                try{
+                    if(ReadSample(entry,out var bytes) is { } sample&&Path.GetFileName(file)==prefix+sample.Key+".hbobs")
+                        loaded.Add((file,sample,Convert.ToHexString(SHA256.HashData(bytes))));
                 }
-                catch (Exception error) when (error is JsonException or IOException or UnauthorizedAccessException) { }
+                catch(Exception error)when(error is JsonException or IOException or UnauthorizedAccessException){}
             }
+        // Prefer one representative measured spectrum per distinct game cue,
+        // then fill the remaining bounded slots by recency. Exact selected
+        // receipts still govern deletion. The index is the actual dictionary order.
+        var diverse=loaded.Where(x=>x.Sample.Event!=null)
+            .GroupBy(x=>(x.Sample.Event!.Value.Provenance,x.Sample.Event!.Value.Id))
+            .Select(group=>group.OrderByDescending(x=>x.Sample.Event!.Value.Spectrum!=null).ThenByDescending(x=>x.Sample.Event!.Value.Level).First());
+        foreach(var item in diverse.Concat(loaded).DistinctBy(x=>x.File).Take(8))
+        {result[item.File]=item.Sample;receipts[Path.GetFileName(item.File)]=item.Receipt;}
         return result;
     }
     // Only delete the exact observation read by the successful job. A newly

@@ -1,0 +1,61 @@
+{
+  "Title": "Celeste64",
+  "Build": "639341999418773164-78352+E6937739F6C5A48C57B4C65ECC45B53DD918FA63C34D1DDA02583FF9406E1757",
+  "Engine": "Foster 0.1.18",
+  "Middleware": "FMOD Studio 2.02.18",
+  "Model": "Qwen3.5-4B-Q4_K_M.gguf",
+  "ModelHash": "00FE7986FF5F6B463E62455821146049DB6F9313603938A70800D1FB69EF11A4",
+  "Runtime": "llama.cpp b13368 Linux CPU (pinned archive)",
+  "InitialObservations": 4,
+  "EventIds": [
+    "player.jump",
+    "player.land"
+  ],
+  "Turns": 8,
+  "LoadMilliseconds": 9810,
+  "TurnMilliseconds": [
+    11530.0158,
+    44809.9797,
+    75512.0036,
+    8732.2584,
+    10654.863,
+    2592.0166,
+    2176.1471,
+    1437.6366
+  ],
+  "PeakBytes": 5191086080,
+  "Exited": true,
+  "persisted": false,
+  "ElapsedMilliseconds": 167586,
+  "Failure": "InvalidDataException: Investigation lookup budget exhausted. Previous profile retained.",
+  "PreviousPreserved": true,
+  "Before": {
+    "LeftRms": 2662.565801416934,
+    "RightRms": 2681.0473748223226,
+    "Peak": 4114,
+    "Limited": 0,
+    "MicrosecondsPerBlock": 538.325
+  },
+  "After": null,
+  "Candidate": null,
+  "Progress": [
+    "Verifying shared model \u00b7 4 unresolved snapshots",
+    "Retrieved acoustics",
+    "Inspect spectrum",
+    "Inspect inventory",
+    "Inspect capabilities",
+    "Investigate / edit \u00b7 0/8 edits, 0/6 lookups",
+    "Retrieved tools",
+    "Investigate / edit \u00b7 0/8 edits, 1/6 lookups",
+    "Retrieved acoustics",
+    "Investigate / edit \u00b7 0/8 edits, 2/6 lookups",
+    "Repeated investigation acoustics; evidence is unchanged. Choose a different tool or meaningful edit.",
+    "Investigate / edit \u00b7 0/8 edits, 3/6 lookups",
+    "Repeated investigation acoustics; evidence is unchanged. Choose a different tool or meaningful edit.",
+    "Investigate / edit \u00b7 0/8 edits, 4/6 lookups",
+    "Repeated investigation acoustics; evidence is unchanged. Choose a different tool or meaningful edit.",
+    "Investigate / edit \u00b7 0/8 edits, 5/6 lookups",
+    "Repeated investigation acoustics; evidence is unchanged. Choose a different tool or meaningful edit.",
+    "Investigate / edit \u00b7 0/8 edits, 6/6 lookups"
+  ]
+}

@@ -144,7 +144,7 @@ public static class ProfilingSdk
             var a = Replay(candidate with { Strength = .35 }, [sample]);
             var b = Replay(baseline with { Strength = .35 }, [sample]);
             if (b.Peak > 100 && a.Peak < b.Peak * .45)
-                throw new InvalidDataException("Lost an established observed event: " + ev.Id);
+                throw new InvalidDataException($"Lost an established observed event: {ev.Id} (level {ev.Level:F5}; baseline peak {b.Peak}, candidate {a.Peak}; retain at least {Math.Ceiling(b.Peak*.45):F0}).");
             if (ev.Pan is > .7 && b.RightRms > 2 * b.LeftRms && b.Peak > 100 &&
                 a.LeftRms > .8 * a.RightRms)
                 throw new InvalidDataException("Lost rightward event direction: " + ev.Id);

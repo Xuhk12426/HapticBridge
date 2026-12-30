@@ -86,6 +86,13 @@ internal static class GameBuildStamp
         {
             Add("hb-explicit-executable-sample-v1");Sample(Path.GetFullPath(executable));
         }
+        // Linux apphosts can remain byte-identical across managed game updates.
+        // Include their actual main assembly when present, not a separate mock.
+        if(OperatingSystem.IsLinux()&&executable!=null&&!Path.GetExtension(executable).Equals(".exe",StringComparison.OrdinalIgnoreCase))
+        {
+            string managed=Path.Combine(Path.GetDirectoryName(executable)!,Path.GetFileNameWithoutExtension(executable)+".dll");
+            if(File.Exists(managed)&&!sampled.Contains(managed,StringComparer.Ordinal))Sample(managed);
+        }
         // Keep profile identity below its 128-character schema limit.
         return source[..Math.Min(source.Length, 48)] + "+" + Convert.ToHexString(hash.GetHashAndReset());
     }

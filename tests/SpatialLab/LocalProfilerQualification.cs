@@ -1,0 +1,92 @@
+using System.Diagnostics;
+using System.Formats.Tar;
+using System.IO.Compression;
+using System.Net;
+using System.Net.Sockets;
+using System.Security.Cryptography;
+using System.Text.Json;
+using HapticBridge.Core.Spatial;
+
+// Offline, test-only Linux worker for the exact same pinned Qwen GGUF and
+// llama.cpp release as production. No inference enters the renderer. The
+// shipping LocalWorker's Windows package pins and process job are unchanged.
+internal sealed class LinuxQualificationWorker(string archive) : IProfilerWorker
+{
+    private const string ArchiveDigest="20BC773E5520FD593DF1CD7F51D9845F4B7E565296FBDA940DB739727358BA83";
+    private readonly HttpClient client=new(new HttpClientHandler{UseProxy=false,AllowAutoRedirect=false})
+    {Timeout=TimeSpan.FromMinutes(5),MaxResponseContentBufferSize=65536};
+    private Process? process;
+    private string? staging;
+    public long PeakBytes {get;private set;}
+    public int Turns {get;private set;}
+    public long LoadMilliseconds {get;private set;}
+    public List<double> TurnMilliseconds {get;}=[];
+    public bool Exited {get;private set;}
+    private void Sample(){if(process is {HasExited:false} active){active.Refresh();PeakBytes=Math.Max(PeakBytes,active.PeakWorkingSet64);}}
+    private static async Task Verify(string file,string digest,CancellationToken token){
+        if(new FileInfo(file) is not {Exists:true,LinkTarget:null})throw new IOException("Pinned qualification asset unavailable.");
+        await using var input=File.OpenRead(file);if(Convert.ToHexString(await SHA256.HashDataAsync(input,token))!=digest)throw new InvalidDataException("Qualification asset hash mismatch.");
+    }
+    public async Task Start(string directory,CancellationToken stop)
+    {
+        if(!OperatingSystem.IsLinux()||!Environment.Is64BitProcess)throw new PlatformNotSupportedException("Linux qualification lab only.");
+        var watch=Stopwatch.StartNew();string model=Path.GetFullPath(Path.Combine(directory,LocalWorker.Model));
+        await Verify(model,LocalWorker.Digest,stop);await Verify(archive,ArchiveDigest,stop);
+        staging=Directory.CreateTempSubdirectory("hb-qualified-llama-").FullName;
+        using(var input=File.OpenRead(archive))using(var gz=new GZipStream(input,CompressionMode.Decompress))TarFile.ExtractToDirectory(gz,staging,overwriteFiles:false);
+        string exe=Path.Combine(staging,"llama-b13368","llama-server");
+        if(!File.Exists(exe))throw new IOException("Unexpected pinned archive layout.");
+        int port;using(var socket=new TcpListener(IPAddress.Loopback,0)){socket.Start();port=((IPEndPoint)socket.LocalEndpoint).Port;}
+        string key=Convert.ToHexString(RandomNumberGenerator.GetBytes(32));client.BaseAddress=new($"http://127.0.0.1:{port}/");client.DefaultRequestHeaders.Authorization=new("Bearer",key);
+        var launch=new ProcessStartInfo(exe){UseShellExecute=false,WorkingDirectory=Path.GetDirectoryName(exe)!,RedirectStandardError=true,RedirectStandardOutput=true};
+        foreach(var variable in launch.Environment.Keys.ToArray())if(variable.StartsWith("LLAMA_",StringComparison.OrdinalIgnoreCase)||variable.StartsWith("GGML_",StringComparison.OrdinalIgnoreCase)||variable=="LD_PRELOAD")launch.Environment.Remove(variable);
+        launch.Environment["LLAMA_API_KEY"]=key;launch.Environment["LD_LIBRARY_PATH"]=launch.WorkingDirectory;
+        foreach(var argument in new[]{"-m",model,"--host","127.0.0.1","--port",port.ToString(),"--log-disable","--no-webui","--no-warmup","--reasoning","off","-c","16384","-np","1","-t",Math.Clamp(Environment.ProcessorCount-1,2,8).ToString()})launch.ArgumentList.Add(argument);
+        process=Process.Start(launch)??throw new IOException("Cannot start pinned Linux llama-server.");process.BeginErrorReadLine();process.BeginOutputReadLine();
+        for(int i=0;i<600;i++){
+            stop.ThrowIfCancellationRequested();if(process.HasExited)throw new IOException($"Pinned Linux llama-server exited {process.ExitCode}.");Sample();
+            try{using var response=await client.GetAsync("health",stop);if(response.IsSuccessStatusCode){LoadMilliseconds=watch.ElapsedMilliseconds;return;}}catch(HttpRequestException){}
+            await Task.Delay(200,stop);
+        }
+        throw new TimeoutException("Linux model load timed out.");
+    }
+    public async Task<string> Ask(string system,string evidence,object schema,CancellationToken stop){
+        var timer=Stopwatch.StartNew();var answer=await LocalWorker.AskCompletion(client,system,evidence,schema,stop);Sample();Turns++;TurnMilliseconds.Add(timer.Elapsed.TotalMilliseconds);return answer;
+    }
+    public async ValueTask DisposeAsync(){
+        client.Dispose();var running=Interlocked.Exchange(ref process,null);
+        try{if(running!=null){if(!running.HasExited)running.Kill(true);await running.WaitForExitAsync().WaitAsync(TimeSpan.FromSeconds(10));Exited=running.HasExited;running.Dispose();}else Exited=true;}
+        finally{if(Exited&&staging!=null)Directory.Delete(staging,true);}
+    }
+}
+
+internal static class LocalProfilerQualification
+{
+    public static async Task Run(string root,string executable,string package,string archive,string report)
+    {
+        var game=Game.Manual(Path.GetFullPath(executable));game.RequireCurrentBuild();
+        var inventory=Profiler.Inspect(game);var declaration=inventory.DeclaredExporter??throw new InvalidDataException("No explicit exporter declaration in actual game install.");
+        var store=new ProfileStore(root);var previous=store.Load(game.Id);
+        var cacheRoot=Path.Combine(root,"cache");Dictionary<string,Sample> samples;
+        await using(var cache=new Observations(cacheRoot,game)){samples=cache.Read();}
+        if(samples.Count==0||!samples.Values.Any(s=>s.Event?.Spectrum!=null))throw new InvalidDataException("Real spectral observations missing; collect an actual game session first.");
+        Console.WriteLine($"Actual game {game.Title}; {declaration.EngineVersion}, {declaration.MiddlewareVersion}; {samples.Count} real observations.");
+        var worker=new LinuxQualificationWorker(Path.GetFullPath(archive));var timer=Stopwatch.StartNew();
+        var progress=new List<string>();string? failure=null;SpatialProfile? candidate=null;bool persisted=false;
+        try{
+            candidate=await new Profiler(root,game,package,message=>{Console.WriteLine(message);progress.Add(message);},()=>worker,
+                new Capabilities(true,false,"digital qualified renderer (no physical controller)",false,declaration.Adapter,declaration)).Run(default);
+            var reread=store.Load(game.Id);persisted=reread!=null&&ProfileStore.Fingerprint(candidate)==ProfileStore.Fingerprint(reread)&&reread.Build==game.Build;
+            if(!persisted||!worker.Exited)throw new InvalidDataException("Profile commit or worker termination not verified.");
+        }catch(Exception e){failure=e.GetType().Name+": "+e.Message;Console.Error.WriteLine(failure);}
+        // Preserve exact failure evidence, no fake fallback or hardcoded candidate.
+        var active=store.Load(game.Id);var prior=previous?.Version==2&&previous.Build==game.Build?previous:SpatialProfile.Universal.WithAuthorizedEventDefaults();
+        var before=ProfilingSdk.Replay(prior,samples.Values);
+        var after=candidate!=null?ProfilingSdk.Replay(candidate,samples.Values):null;
+        File.WriteAllText(report,JsonSerializer.Serialize(new{game.Title,game.Build,Engine=declaration.EngineVersion,Middleware=declaration.MiddlewareVersion,Model=LocalWorker.Model,
+            ModelHash=LocalWorker.Digest,Runtime="llama.cpp b13368 Linux CPU (pinned archive)",InitialObservations=samples.Count,EventIds=samples.Values.Where(s=>s.Event!=null).Select(s=>s.Event!.Value.Id).Distinct().Order().ToArray(),
+            worker.Turns,worker.LoadMilliseconds,worker.TurnMilliseconds,worker.PeakBytes,worker.Exited,persisted,ElapsedMilliseconds=timer.ElapsedMilliseconds,
+            Failure=failure,PreviousPreserved=failure==null||ProfileStore.Fingerprint(previous)==ProfileStore.Fingerprint(active),Before=before,After=after,Candidate=candidate,Progress=progress},new JsonSerializerOptions{WriteIndented=true}));
+        if(failure!=null)throw new InvalidDataException("Actual model qualification failed; see report.");
+    }
+}

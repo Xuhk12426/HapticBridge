@@ -157,6 +157,17 @@ public sealed class LocalWorker : IProfilerWorker
 
     public async Task<string> Ask(string system, string evidence, object schema, CancellationToken stop)
     {
+        string answer=await AskCompletion(client,system,evidence,schema,stop);
+        process!.Refresh();
+        PeakBytes = Math.Max(PeakBytes, process.PeakWorkingSet64);
+        return answer;
+    }
+    // The Linux qualification worker in SpatialLab uses the identical request
+    // schema and response parser; production process startup remains Windows-pinned.
+    internal static async Task<string> AskCompletion(HttpClient client,string system,string evidence,object schema,CancellationToken stop)
+    {
+        if(client.BaseAddress is not {Scheme:"http"} uri||!IPAddress.TryParse(uri.Host,out var address)||!IPAddress.IsLoopback(address))
+            throw new IOException("Profiler requires a local loopback worker.");
         var body = new
         {
             messages = new[] { new { role = "system", content = system }, new { role = "user", content = evidence } },
@@ -168,8 +179,6 @@ public sealed class LocalWorker : IProfilerWorker
         using var response = await client.PostAsJsonAsync("v1/chat/completions", body, stop);
         if (!response.IsSuccessStatusCode) throw new IOException($"Local completion returned {response.StatusCode}");
         using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync(stop));
-        process!.Refresh();
-        PeakBytes = Math.Max(PeakBytes, process.PeakWorkingSet64);
         return json.RootElement.GetProperty("choices")[0].GetProperty("message").GetProperty("content").GetString()!;
     }
 
