@@ -4,14 +4,14 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#10141d">
-  <title>HapticBridge | DualSense Wireless for PC gaming</title>
+  <title>HapticBridge | AI-assisted spatial haptics for PC gaming</title>
   <meta name="description" content="Use an Android phone and a compatible Razer Kishi controller as a wireless DualSense for PC gaming. Use Firmware Native haptics, experimental integrated game streaming, or the legacy 1.x Apollo and Artemis workflow.">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="HapticBridge">
   <meta property="og:title" content="HapticBridge | DualSense Wireless for PC gaming">
   <meta property="og:description" content="Standalone wireless controller input, native game haptics, touchpad, motion and optional phone audio. Download 2.6.4 stable with integrated PC Setup, or use the legacy 1.x release.">
-  <meta property="og:image" content="https://xuhk12426.github.io/HapticBridge/assets/site/testing.png">
-  <meta property="og:image:alt" content="HapticBridge Windows Testing tab showing simulated controller input">
+  <meta property="og:image" content="https://xuhk12426.github.io/HapticBridge/assets/site/screenshots/2.6.4/windows-wireless.png">
+  <meta property="og:image:alt" content="HapticBridge 2.6.4 Windows Wireless connection interface">
   <meta property="og:url" content="https://xuhk12426.github.io/HapticBridge/">
   <link rel="canonical" href="https://xuhk12426.github.io/HapticBridge/">
   <link rel="icon" type="image/png" href="assets/site/favicon.png">
@@ -33,9 +33,9 @@
   <main id="main-content">
     <section class="hero shell" aria-labelledby="hero-title">
       <div class="hero-copy">
-        <p class="tag stable">2.6.4 stable · Maintenance mode</p>
-        <h1 id="hero-title">Your phone.<br>Your controller.<br><span>Wireless DualSense.</span></h1>
-        <p class="intro">Use your Android phone and a compatible Razer Kishi controller as a wireless virtual DualSense on Windows. Play on your monitor with game-authored haptics, touchpad, motion controls, and optional phone audio.</p>
+        <p class="tag stable">2.6.4 stable · 3.0.0 in development</p>
+        <h1 id="hero-title">Haptic<span>Bridge</span></h1>
+        <p class="intro">An open-source, AI-assisted spatial haptics platform in development. Today, use your Android phone and compatible Razer Kishi controller as a wireless virtual DualSense on Windows with native game-authored haptics, touchpad, motion controls, and optional phone audio.</p>
         <p class="quiet">Standalone play requires no video streaming, Apollo, Artemis, or Razer Cortex.</p>
         <p class="quiet"><strong>Kishi V2 Pro native HyperSense is the established route. Sensa HD Profiles F/G and integrated Artemis streaming remain experimental.</strong></p>
         <div class="actions">
@@ -44,43 +44,34 @@
         </div>
       </div>
       <figure class="hero-image">
-        <a href="assets/site/screenshots/2.5.1/windows-standalone.png"><img src="assets/site/screenshots/2.5.1/windows-standalone.png" width="840" height="529" alt="Windows standalone readiness with controller artwork and six readiness cards"></a>
-        <figcaption><strong>DualSense Wireless</strong><span>Historical 2.5.1 screenshot · simulated hardware</span></figcaption>
+        <a href="assets/site/screenshots/2.6.4/windows-wireless.png"><img src="assets/site/screenshots/2.6.4/windows-wireless.png" width="1040" height="760" alt="HapticBridge 2.6.4 Windows Wireless page with connection readiness and session details"></a>
+        <figcaption><strong>Wireless connection</strong><span>2.6.4 · Windows UI capture, disconnected fixture</span></figcaption>
       </figure>
     </section>
 
     <section class="section release-section" id="downloads" aria-labelledby="downloads-title">
       <div class="shell">
-        <h2 id="downloads-title">Choose your release</h2>
-        <p class="section-intro">2.6.4 is the latest stable maintenance release, adding a Windows installer and correcting PC Setup for VIIPER and USB/IP on the rewritten Avalonia and Compose frontends. Active feature development is paused; maintenance continues. The established external Apollo and Artemis workflow remains available in 1.4.2.</p>
+        <h2 id="downloads-title">Downloads</h2>
+        <p class="section-intro">HapticBridge 2.6.4 includes both standalone game haptics and experimental game streaming in one release. The Windows installer also fixes in-app PC Setup. Active development has resumed. Version 2.6.5 Alpha 1 is unpublished: F/G meter-referenced strength correction and preferred PC hotspot with opt-out, pending physical qualification and official signing; the next major version, 3.0.0, is an AI-assisted spatial haptics prototype. <a href="https://github.com/Xuhk12426/HapticBridge#development-status-and-roadmap">Development roadmap</a>.</p>
         <!-- Update each release card's versions and verified asset URLs together. -->
         <div class="release-grid">
           <article class="release release-alpha" id="alpha">
-            <div class="release-header"><p class="channel">HapticBridge 2.x</p><p class="tag stable">Latest stable release</p></div>
-            <h3>Firmware-Native Haptics</h3>
-            <p class="version">Android 2.6.4 · Windows x64</p>
-            <p><strong>Portable ZIP only:</strong> Install the <a href="https://dotnet.microsoft.com/en-us/download/dotnet/10.0">Microsoft .NET 10 Desktop Runtime (Windows x64)</a>. Choose Desktop Runtime, not the base runtime or ASP.NET runtime. HapticBridge cannot open without it. The recommended installer obtains the missing runtime after approval.</p>
-            <p>Firmware Native — Kishi V2 Pro Tuned is selected automatically for local and standalone wireless playback, with 100% unity gain on fresh installs. Full-range stereo PCM16 preserves game-authored effects without the historical host amplitude conditioning. New Haptics controls include independent stereo signal meters and end-to-end Windows cues that exercise actual WASAPI capture.</p>
+            <div class="release-header"><p class="channel">Windows 11 x64 and Android 10+</p><p class="tag stable">Latest stable release</p></div>
+            <h3>HapticBridge 2.6.4</h3>
+            <p>The recommended Windows installer detects and offers missing .NET 10 Desktop Runtime, VIIPER and USB/IP dependencies. Both Windows distributions contain the corrected PC Setup. Install the matching Android APK on your phone.</p>
             <div class="actions">
-              <a class="button primary" href="https://github.com/Xuhk12426/HapticBridge/releases/download/v2.6.4/HapticBridge-2.6.4-Setup-x64.exe">Windows installer · 2.6.4</a>
-              <a class="button outline" href="https://github.com/Xuhk12426/HapticBridge/releases/download/v2.6.4/HapticBridge-2.6.4-Windows-x64.zip">Portable ZIP</a>
+              <a class="button primary" href="https://github.com/Xuhk12426/HapticBridge/releases/download/v2.6.4/HapticBridge-2.6.4-Setup-x64.exe">Windows installer (recommended)</a>
+              <a class="button outline" href="https://github.com/Xuhk12426/HapticBridge/releases/download/v2.6.4/HapticBridge-2.6.4-Windows-x64.zip">Portable Windows ZIP</a>
               <a class="button outline" href="https://github.com/Xuhk12426/HapticBridge/releases/download/v2.6.4/HapticBridge-Mobile-2.6.4-arm64-v8a.apk">Android ARM64 APK</a>
             </div>
-            <p class="quiet">Windows binaries use a self-signed Authenticode certificate not trusted by Windows by default. Verify the SHA-256 checksums.</p><div class="minor-links"><a href="https://github.com/Xuhk12426/HapticBridge/releases/tag/v2.6.4">All downloads / other Android ABIs</a><a href="https://github.com/Xuhk12426/HapticBridge/blob/main/docs/RELEASE_2.6.4.md">Release notes</a><a href="https://github.com/Xuhk12426/HapticBridge/releases/download/v2.6.4/SHA256SUMS.txt">SHA-256 checksums</a><a href="https://github.com/Xuhk12426/HapticBridge/releases/tag/v2.6.2">Previous release</a></div>
+            <p class="quiet"><strong>Portable ZIP only:</strong> install the <a href="https://dotnet.microsoft.com/en-us/download/dotnet/10.0">Microsoft .NET 10 Desktop Runtime (Windows x64)</a> before launching. The recommended installer handles this for you after your approval.</p>
+            <p class="quiet">Windows uses the project's self-signed certificate; publisher warnings may appear. Verify the SHA-256 checksums and keep security protections enabled.</p>
+            <div class="minor-links"><a href="https://github.com/Xuhk12426/HapticBridge/releases/tag/v2.6.4">All downloads / other Android ABIs</a><a href="https://github.com/Xuhk12426/HapticBridge/blob/main/docs/RELEASE_2.6.4.md">Release notes</a><a href="https://github.com/Xuhk12426/HapticBridge/releases/download/v2.6.4/SHA256SUMS.txt">SHA-256 checksums</a><a href="https://github.com/Xuhk12426/HapticBridge/releases/download/v2.6.4/HapticBridge-2.6.4-Corresponding-Source.zip">Corresponding source</a><a href="https://github.com/Xuhk12426/HapticBridge/releases/download/v2.6.4/THIRD-PARTY-NOTICES.md">Third-party notices</a><a href="https://github.com/Xuhk12426/HapticBridge/releases">Previous releases</a></div>
           </article>
-          <article class="release" id="experimental">
-            <div class="release-header"><p class="channel">HapticBridge 2.x</p><p class="tag alpha">Experimental feature</p></div>
-            <h3>Integrated Game Streaming</h3>
-            <p class="version">Included in 2.6.4 · Windows x64 and Android</p>
-            <p>Artemis provides video and game audio. HapticBridge provides VIIPER controller input, motion and Firmware Native stereo haptics. Integrated streaming is included in the 2.6.4 Android app. Owner feature acceptance passed on Alpha 8; streaming remains experimental and other configurations are not guaranteed.</p>
-            <div class="actions"><a class="button outline" href="https://github.com/Xuhk12426/HapticBridge/releases/tag/v2.6.4">2.6.4 downloads</a></div>
-            <div class="minor-links"><a href="https://github.com/Xuhk12426/HapticBridge/releases/download/v2.6.4/HapticBridge-2.6.4-Corresponding-Source.zip">Corresponding source archive</a><a href="https://github.com/Xuhk12426/HapticBridge/blob/main/docs/RELEASE_2.6.4.md#qualification-and-remaining-limitations">Compatibility and testing</a><a href="https://github.com/Xuhk12426/HapticBridge/releases/download/v2.6.4/SHA256SUMS.txt">SHA-256 checksums</a><a href="https://github.com/Xuhk12426/HapticBridge/releases/download/v2.6.4/THIRD-PARTY-NOTICES.md">Third-party notices</a><a href="https://github.com/Xuhk12426/HapticBridge#getting-started">Experimental setup</a></div>
-          </article>
-          <article class="release" id="stable">
+          <article class="release release-legacy" id="stable">
             <div class="release-header"><p class="channel">HapticBridge 1.x</p><p class="tag stable">Legacy release</p></div>
-            <h3>DualSense Haptics</h3>
-            <p class="version">Version 1.4.2 · Windows x64</p>
-            <p>Use this release for the established Apollo and Artemis workflow with Razer Cortex Audio to Haptics on Android.</p>
+            <h3>HapticBridge 1.4.2 (legacy)</h3>
+            <p>Only for the older external Apollo/Artemis workflow with Razer Cortex Audio to Haptics. For new installations, use 2.6.4 above.</p>
             <div class="actions">
               <a class="button outline" href="https://github.com/Xuhk12426/HapticBridge/releases/download/v1.4.2/HapticBridge-Setup-1.4.2.5-x64.exe">Windows installer</a>
             </div>
@@ -104,13 +95,14 @@
           </dl>
         </div>
         <figure class="feature-image">
-          <a href="assets/site/screenshots/2.5.1/windows-latency.png"><img src="assets/site/screenshots/2.5.1/windows-latency.png" width="840" height="415" loading="lazy" alt="Windows wireless latency panel with input and haptic timing results"></a>
-          <figcaption><strong>Wireless latency diagnostics</strong><span>Historical 2.5.1 screenshot · simulated timing samples</span></figcaption>
+          <a href="assets/site/screenshots/2.6.4/windows-pc-setup.png"><img src="assets/site/screenshots/2.6.4/windows-pc-setup.png" width="1040" height="760" loading="lazy" alt="HapticBridge 2.6.4 PC Setup page showing detected required dependencies and operational verification controls"></a>
+          <figcaption><strong>PC Setup</strong><span>2.6.4 · Windows UI capture, installed dependencies</span></figcaption>
         </figure>
       </div>
       <dl class="feature-list">
         <div><dt>Touchpad and controls</dt><dd>Use the Kishi’s buttons, sticks and triggers alongside virtual DualSense buttons, touchpad click and two simultaneous touchscreen contacts.</dd></div>
         <div><dt>Phone motion</dt><dd>Send gyroscope and accelerometer data as native DualSense motion reports. Game support for motion varies.</dd></div>
+        <div id="experimental"><dt>Integrated game streaming (experimental)</dt><dd>Included in the same 2.6.4 app. Artemis and Apollo provide streaming video and ordinary game audio; HapticBridge handles controller input and the dedicated haptic waveform. Earlier Alpha 8 feature acceptance passed on the owner’s setup; other configurations are unverified. <a href="https://github.com/Xuhk12426/HapticBridge#getting-started">Setup guide</a>.</dd></div>
         <div><dt>Optional phone audio</dt><dd>Listen to ordinary PC game audio through your phone with independent volume and separate haptic processing.</dd></div>
         <div><dt>Full frontend rewrite</dt><dd>Avalonia Fluent on Windows and Compose Material 3 on Android, for maintainable controls, responsive layouts and consistent themes while preserving the existing backend.</dd></div>
         <div><dt>End-to-end haptic testing</dt><dd>Test all five stereo cues through the real virtual DualSense audio endpoint and WASAPI capture without launching a game. Direct wireless testing remains available.</dd></div>
@@ -120,11 +112,11 @@
 
     <section class="section shell" id="screenshots" aria-labelledby="screenshots-title">
       <h2 id="screenshots-title">Android companion</h2>
-      <p class="section-intro">Historical captures from the revised 2.5.1 candidate. For the current rewritten interface, download the 2.6.2 screenshot archive above.</p>
+      <p class="section-intro">Screens captured from the signed 2.6.4 Android APK on an Android 10 emulator. No physical controller or connected gaming session is simulated in these captures.</p>
       <div class="screenshot-grid">
-        <figure class="feature-image"><a href="assets/site/screenshots/2.5.1/android-dashboard.png"><img src="assets/site/screenshots/2.5.1/android-dashboard.png" width="540" height="1200" loading="lazy" alt="Android dashboard"></a><figcaption><strong>Dashboard</strong><span>Emulator · disconnected</span></figcaption></figure>
-        <figure class="feature-image"><a href="assets/site/screenshots/2.5.1/android-diagnostics.png"><img src="assets/site/screenshots/2.5.1/android-diagnostics.png" width="540" height="1200" loading="lazy" alt="Android offline controller diagnostics"></a><figcaption><strong>Diagnostics</strong><span>Emulator · no USB controller</span></figcaption></figure>
-        <figure class="feature-image screenshot-wide"><a href="assets/site/screenshots/2.5.1/android-artemis-haptics.png"><img src="assets/site/screenshots/2.5.1/android-artemis-haptics.png" width="1200" height="540" loading="lazy" alt="Experimental Artemis in-game landscape haptic settings"></a><figcaption><strong>In-game haptic settings</strong><span>Experimental Artemis · emulator and simulated USB</span></figcaption></figure>
+        <figure class="feature-image"><a href="assets/site/screenshots/2.6.4/android-play.png"><img src="assets/site/screenshots/2.6.4/android-play.png" width="540" height="1200" loading="lazy" alt="PC connection, controller setup and play modes"></a><figcaption><strong>Play</strong><span>Android 10 emulator · disconnected</span></figcaption></figure>
+        <figure class="feature-image"><a href="assets/site/screenshots/2.6.4/android-haptics.png"><img src="assets/site/screenshots/2.6.4/android-haptics.png" width="540" height="1200" loading="lazy" alt="Controller artwork, stereo signal meters and rendering and strength controls"></a><figcaption><strong>Haptics</strong><span>Android 10 emulator · no USB controller</span></figcaption></figure>
+        <figure class="feature-image"><a href="assets/site/screenshots/2.6.4/android-settings.png"><img src="assets/site/screenshots/2.6.4/android-settings.png" width="540" height="1200" loading="lazy" alt="Appearance, motion, touchpad and version settings"></a><figcaption><strong>Settings</strong><span>Android 10 emulator · version 2.6.4</span></figcaption></figure>
       </div>
     </section>
 

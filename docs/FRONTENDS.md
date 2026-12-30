@@ -22,7 +22,7 @@ cd <output>
 gradlew.bat :app:assembleNonRoot_gameDebug :app:testNonRoot_gameDebugUnitTest --max-workers=3
 ```
 
-The integrated release uses versionCode 75 and versionName 2.6.2-alpha.2. Minimum API 29 and target API 34 are unchanged. Run tools/ArtemisLab/package_android_candidate.py using the existing native manifest, baseline, signer and build tools, substituting these version values. The additional AndroidX graphics-path 1.0.1 JNI files are pinned per ABI. The streaming libraries keep the prior native hashes. Use the official keystore only for authorized releases.
+The integrated release uses versionCode 85 and versionName 2.6.5-alpha.1 (unpublished candidate). Minimum API 29 and target API 34 are unchanged. Run tools/ArtemisLab/package_android_candidate.py using the existing native manifest, baseline, signer and build tools, substituting these version values. The additional AndroidX graphics-path 1.0.1 JNI files are pinned per ABI. The streaming libraries keep the prior native hashes. Use the official keystore only for authorized releases.
 
 Controls.kt contains the shared button, icon drawing, navigation and entry animation. CompanionScreen.kt uses HorizontalPager with separate scroll state per page and two additional page layouts staged on successive frame callbacks. Device polling pauses off the Devices page. The diagnostic content animation uses one child at a time so a native AndroidView cannot acquire two parents. See [Compose animation guidance](https://developer.android.com/develop/ui/compose/animation/quick-guide).
 
