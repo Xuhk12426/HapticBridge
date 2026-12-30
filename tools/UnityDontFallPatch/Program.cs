@@ -20,6 +20,10 @@ var temp=baseType.Fields.Single(f=>f.Name=="tempSoundObj");
 var hook=hooks.MainModule.Types.Single(t=>t.Name=="DontFallHooks");
 var started=g.ImportReference(hook.Methods.Single(m=>m.Name=="Started"));
 var played=g.ImportReference(hook.Methods.Single(m=>m.Name=="Played"));
+var axis=g.ImportReference(hook.Methods.Single(m=>m.Name=="TestAxis"));
+var input=g.Types.Single(t=>t.Name=="InputHandler").Methods.Single(m=>m.Name=="Update"&&m.Parameters.Count==0);
+var axisCalls=input.Body.Instructions.Where(i=>i.OpCode==OpCodes.Call&&i.Operand is MethodReference m&&m.Name=="GetAxis"&&m.DeclaringType.FullName=="UnityEngine.Input").ToArray();
+if(axisCalls.Length!=2)throw new InvalidDataException("Original input source shape differs.");
 var playCall=play.Body.Instructions.Single(i=>i.OpCode==OpCodes.Callvirt&&i.Operand is MethodReference m&&m.Name=="PlaySound"&&m.DeclaringType.Name=="SoundObject");
 if(start.Body.Instructions.Count(i=>i.OpCode==OpCodes.Ret)!=1||play.Body.ExceptionHandlers.Count!=0)
     throw new InvalidDataException("Original code structure mismatch.");
@@ -34,12 +38,16 @@ startIL.InsertBefore(ret,startIL.Create(OpCodes.Ldarg_0));startIL.InsertBefore(r
 var il=play.Body.GetILProcessor();var pos=playCall;
 foreach(var instruction in new[]{il.Create(OpCodes.Ldarg_0),il.Create(OpCodes.Ldfld,temp),il.Create(OpCodes.Ldarg_1),il.Create(OpCodes.Ldarg_2),il.Create(OpCodes.Call,played)})
 {il.InsertAfter(pos,instruction);pos=instruction;}
+foreach(var call in axisCalls)call.Operand=axis;
 game.Write(pending);
 using(var check=AssemblyDefinition.ReadAssembly(pending)){
     var type=check.MainModule.Types.Single(t=>t.Name=="BaseSoundController");
     foreach(var name in new[]{"Started","Played"})
         if(type.Methods.SelectMany(m=>m.HasBody?m.Body.Instructions:Enumerable.Empty<Instruction>()).Count(i=>i.Operand is MethodReference r&&r.DeclaringType.Name=="DontFallHooks"&&r.Name==name)!=1)
             throw new InvalidDataException("Patch verification failed.");
+    var patchedInput=check.MainModule.Types.Single(t=>t.Name=="InputHandler").Methods.Single(m=>m.Name=="Update");
+    if(patchedInput.Body.Instructions.Count(i=>i.Operand is MethodReference r&&r.DeclaringType.Name=="DontFallHooks"&&r.Name=="TestAxis")!=2)
+        throw new InvalidDataException("Input hook verification failed.");
 }
 File.Copy(original,backup,false);File.Move(pending,original,true);
 Console.WriteLine("Exact private developer DLL patched; reversible backup created.");

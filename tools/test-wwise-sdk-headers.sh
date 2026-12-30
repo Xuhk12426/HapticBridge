@@ -8,4 +8,6 @@ work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 "${CXX:-c++}" -std=c++17 -O2 -pthread -I"$include" tests/NativeEventFeed/wwise-sdk-buffer.cpp -o "$work/wwise-sdk-buffer"
 "$work/wwise-sdk-buffer" "$work"
+"${CXX:-c++}" -std=c++17 -O2 -pthread -I"$include" tests/NativeEventFeed/wwise-source-effect.cpp -o "$work/wwise-source-effect"
+"$work/wwise-source-effect"
 dotnet run --project tests/SpatialLab -c Release -- wwise-spectrum "$work"

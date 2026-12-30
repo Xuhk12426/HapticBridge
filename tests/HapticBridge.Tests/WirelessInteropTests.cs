@@ -66,6 +66,23 @@ public sealed class WirelessInteropTests
     }
 
     [TestMethod]
+    public async Task PrimaryLocalFallbackDoesNotTerminateAuthorizedClock()
+    {
+        using var stop=new CancellationTokenSource();
+        var unavailable=WasapiTestSignal.RunSpatialFallback(null,true,stop.Token);
+        var fault=WasapiTestSignal.RunSpatialFallback(_=>Task.FromException(new IOException("capture disconnected")),true,stop.Token);
+        var ended=WasapiTestSignal.RunSpatialFallback(_=>Task.CompletedTask,true,stop.Token);
+        await Task.Delay(25);
+        Assert.IsFalse(unavailable.IsCompleted);Assert.IsFalse(fault.IsCompleted);Assert.IsFalse(ended.IsCompleted);
+        await Assert.ThrowsExceptionAsync<InvalidOperationException>(()=>WasapiTestSignal.RunSpatialFallback(null,false,stop.Token));
+        await Assert.ThrowsExceptionAsync<IOException>(()=>WasapiTestSignal.RunSpatialFallback(_=>Task.FromException(new IOException()),false,stop.Token));
+        await WasapiTestSignal.RunSpatialFallback(_=>Task.CompletedTask,false,stop.Token);
+        stop.Cancel();
+        foreach(var task in new[]{unavailable,fault,ended})
+            try{await task;Assert.Fail("Capture wait ignored cancellation.");}catch(OperationCanceledException){}
+    }
+
+    [TestMethod]
     public void CaptureRouteSelectionDoesNotRequirePhysicalEndpointForAnotherProcess()
     {
         int pid=Environment.ProcessId==4242?4243:4242;

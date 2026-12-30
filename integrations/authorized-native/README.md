@@ -16,10 +16,14 @@ other processes nor imports vendor code. The game continues owning all audio.
   engine. A successful post is acceptance, not proof of an audible voice; the
   game must publish calibrated audible level and correct listener association.
 
-The SDK-specific headers have **not** been compiled or executed against an actual
-vendor SDK here. Build them in a licensed SDK sample with the correct SDK include
-paths and libraries, supplied locally by its owner. No vendor headers/binaries,
-models or banks are included. No generic retail-game compatibility is claimed.
+Version-specific qualification is tracked in the engine compatibility matrix.
+FMOD 2.02.18 managed integration runs in actual Celeste 64; OpenAL has actual
+Marathon 2 qualification. Wwise source interfaces compile against the exact
+2016.1/2017.1/2017.2 public SDK headers, but no Wwise vendor runtime or game
+has been qualified. Unreal/XAudio2 remain source-level boundaries with scoped
+fixture/header tests. Build with a separately licensed matching SDK supplied
+locally by its owner. No vendor binaries, models or banks are included. No
+generic retail-game compatibility is claimed.
 
 ## FMOD sample usage
 
@@ -92,3 +96,24 @@ Official API references: [FMOD Studio EventInstance](https://www.fmod.com/docs/2
 [Studio System](https://www.fmod.com/docs/2.04/api/studio-api-system.html),
 [Audiokinetic integration overview](https://www.audiokinetic.com/download/documents/TheWwiseApproach.pdf).
 See [the receiving protocol](../../docs/AUTHORIZED_EVENT_FEED.md).
+
+### Actual SDK header support (overnight corrective milestone)
+
+WwiseSourceEffect.hpp implements the actual in-place effect interface for the
+tested 2016.1.0.5775, 2017.1.0.6302 and 2017.2.0.6500 header versions. The
+game developer supplies a registry and an approved node resolver at its own
+plugin factory. Compile against the exact licensed SDK; use the owner's
+allocated plugin and registered company/plugin IDs, then author it on the
+isolated physical sound nodes, never a mixed bus. No registration ID is
+appropriated or guessed. The 2017+ implementation cross-checks the actual SDK
+node ID; older headers require the game-owned node declaration. TimeSkip,
+Reset, final buffer and Term preserve lifecycle without changing listening
+PCM. The game update thread drains the registry and publishes the authorized
+event identity, source/listener relationship and appropriate normalized gain.
+
+tools/test-wwise-sdk-headers.sh /path/to/matching/SDK/include compiles and
+exercises the real SDK data/interface types with fixture contexts, then runs
+the actual HapticBridge renderer. It does not execute the Wwise sound engine.
+The exact three tested versions pass; the developer-specific registered
+runtime, authoring plugin/banks, actual playable game and physical controller
+remain separate requirements. No proprietary SDK file is in HapticBridge.

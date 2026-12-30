@@ -176,7 +176,7 @@ public static class ProfilingSdk
             c.Energy is >=0 and <=1 && c.Pan is >=-1 and <=1 && c.Confidence is >=0 and <=1 &&
             c.Peak is >=0 and <=16000 && c.LeftRms is >=0 and <=16000 && c.RightRms is >=0 and <=16000 &&
             (c.EventId==null && c.Provenance==null && c.Level==null && c.Spectrum==null ||
-                c.EventId!=null && ProgramGraph.ValidId(c.EventId) && c.Level is >0 and <=1 &&
+                c.EventId!=null && ProgramGraph.ValidId(c.EventId) && c.Level is >0 and <=1 && (c.PanKnown||c.Confidence<=.25) &&
                 (c.Spectrum==null || EventSpectrum.Valid(c.Spectrum)) &&
                 c.Provenance is "HB_DIG_V1" or "Minetest.devtest.cue-v2" or "AuthorizedFeed.Generic" or
                     "AuthorizedFeed.FmodStudio" or "AuthorizedFeed.Wwise" or "AuthorizedFeed.OpenAL"));
@@ -189,9 +189,9 @@ public static class ProfilingSdk
             int band=Signature.Strongest(sample.Bands);var f=sample.Bands[band];
             var e=sample.Event;var metrics=Replay(profile with {Strength=.35},[sample]);
             fresh.Add(new(sample.Key,e!=null?SourceBand.Event:(SourceBand)band,e?.Category??f.Class,
-                Math.Round(f.Energy,4),Math.Round(e?.Pan??f.Pan,3),Math.Round(e?.Confidence??f.Direct,3),
+                Math.Round(f.Energy,4),Math.Round(e.HasValue?e.Value.Pan??0:f.Pan,3),Math.Round(e?.Confidence??f.Direct,3),
                 metrics.Peak,Math.Round(metrics.LeftRms,2),Math.Round(metrics.RightRms,2),
-                e?.Id,e?.Provenance,e?.Level,e?.Spectrum?.ToArray()));
+                e?.Id,e?.Provenance,e?.Level,e?.Spectrum?.ToArray(),!e.HasValue||e.Value.Pan.HasValue));
         }
         return fresh.Concat(ValidKnowledge(previous)?previous??[]:[]).DistinctBy(x=>x.Key).Take(32).ToArray();
     }
@@ -205,7 +205,7 @@ public static class ProfilingSdk
         foreach(var cue in cues??[])
         {
             if(cue.EventId==null)continue;
-            var ev=new Emitter(cue.EventId,1,Phase.Start,0,cue.Category,cue.Pan,cue.Confidence,cue.Level!.Value,cue.Provenance!,Spectrum:cue.Spectrum);
+            var ev=new Emitter(cue.EventId,1,Phase.Start,0,cue.Category,cue.PanKnown?cue.Pan:null,cue.Confidence,cue.Level!.Value,cue.Provenance!,Spectrum:cue.Spectrum);
             ValidateObservedEvents(candidate,baseline,[new Sample(cue.Key,new Feature[4],new short[480],ev)]);
         }
     }
@@ -216,7 +216,9 @@ public static class ProfilingSdk
         if (spec.TryGetProperty("anyOf", out var alternatives))
             return alternatives.EnumerateArray().Any(option => Accepts(option, value));
         if (spec.TryGetProperty("enum", out var choices))
-            return value.ValueKind == JsonValueKind.String && choices.EnumerateArray().Any(option => option.GetString() == value.GetString());
+            return choices.EnumerateArray().Any(option => value.ValueKind==option.ValueKind &&
+                (value.ValueKind==JsonValueKind.String ? option.GetString()==value.GetString() :
+                    value.ValueKind==JsonValueKind.Number&&value.TryGetInt32(out int v)&&option.TryGetInt32(out int allowed)&&v==allowed));
         return spec.GetProperty("type").GetString() switch
         {
             "object" => value.ValueKind == JsonValueKind.Object &&

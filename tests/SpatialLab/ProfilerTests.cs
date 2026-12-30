@@ -80,6 +80,7 @@ internal static class ProfilerTests
             await CancellationAndGate(Path.Combine(root, "cancel"));
             await TemporalEvidence(Path.Combine(root,"temporal"));
             await DiverseAuthorizedObservations(Path.Combine(root,"event-diversity"));
+            await QuietAndUnpositionedObservations(Path.Combine(root,"event-level"));
             ObservationQuotas(Path.Combine(root, "quota"));
             await ObservationConcurrency(Path.Combine(root,"cache-lock"));
             await ConcurrentProfileJob(Path.Combine(root,"profile-lock"));
@@ -111,6 +112,27 @@ internal static class ProfilerTests
             Check(!metadata.Any(s=>s.Event is {Id:"music"}),"nuisance event not captured as a physical effect");
         }
         Console.WriteLine("PASS actual source observation contract: concurrent distinct IDs, late spectrum, bounded metadata, no added raw PCM");
+    }
+
+    private static async Task QuietAndUnpositionedObservations(string root)
+    {
+        Directory.CreateDirectory(root);var game=MakeGame(Path.Combine(root,"game"));var cacheRoot=Path.Combine(root,"cache");
+        double[] spectrum=new double[14];spectrum[7]=1;
+        await using(var cache=new Observations(cacheRoot,game)){
+            Emitter e=new("known.impact",1,Phase.Start,1,Sound.Impact,.5,1,.4,"AuthorizedFeed.FmodStudio",Spectrum:spectrum);
+            cache.Offer(Bands(),Pcm(),1,[e,e with {Instance=2,Level=.012},
+                e with {Id="unknown.pan",Instance=3,Pan=null,Confidence=1,Level=.02}]);
+        }
+        await using(var reader=new Observations(cacheRoot,game)){
+            var samples=reader.Read().Values.ToArray();
+            Check(samples.Length==3&&samples.Any(s=>s.Event is {Id:"known.impact",Level:.012})&&
+                samples.Any(s=>s.Event is {Id:"known.impact",Level:.4}),"quiet and strong valid same-ID evidence retained in separate buckets");
+            Check(samples.Any(s=>s.Event is {Id:"unknown.pan",Pan:null,Confidence:.25}),"unknown position kept with bounded confidence, not replaced by stereo pan");
+            var knowledge=ProfilingSdk.Knowledge(SpatialProfile.Universal.WithAuthorizedEventDefaults(),samples,null);
+            Check(knowledge.Any(c=>c.EventId=="unknown.pan"&&!c.PanKnown&&c.Pan==0&&c.Confidence==.25),"unknown location remains explicit in persisted knowledge");
+            Check(ProfilingSdk.ValidKnowledge(knowledge),"new evidence validates");
+        }
+        Console.WriteLine("PASS real event evidence retains quiet/strong buckets and explicitly unknown positions");
     }
 
     private static async Task InitialIncrementalAndRecovery(string root)

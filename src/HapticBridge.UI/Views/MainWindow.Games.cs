@@ -212,7 +212,8 @@ public partial class MainWindow
                     var audio = new WindowsAudioEndpointService();
                     var endpoint = audio.GetAllRenderEndpoints().Single(x => x.IsActive && x.EndpointType == AudioEndpointType.VirtualDualSense);
                     var source = WirelessPanel.GamePid is int ? null : audio.GetDefaultPlaybackEndpoint();
-                    localOwner = WirelessPanel.Ownership?.TryAcquire(ControllerMode.NativeDualSense) ?? throw new InvalidOperationException("Controller busy");
+                    localOwner = WirelessPanel.Ownership?.TryAcquire(p.Graph?.PreferAuthorizedEffects==true&&WirelessPanel.DigFeed is AuthorizedEventFeed?
+                        ControllerMode.PrimaryGameEffects:ControllerMode.NativeDualSense) ?? throw new InvalidOperationException("Controller busy");
                     localOutput = WasapiTestSignal.LocalSpatialAsync(source, endpoint.Id, p, WirelessPanel.DigFeed, WirelessPanel.Samples, spatialStop.Token, WirelessPanel.GamePid);
                     if (localOutput.IsFaulted) await localOutput;
                 }

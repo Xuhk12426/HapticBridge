@@ -11,7 +11,7 @@ using HapticBridge.AuthorizedUnity;
 public static class DontFallHooks
 {
     static UnityClipFeed feed;
-    static bool scheduled;
+    static bool scheduled;static InputHandler input;static float gameStart;
     public static void Started(MonoBehaviour owner)
     {
         if(string.IsNullOrEmpty(Environment.GetEnvironmentVariable("HB_GENERIC_EVENT_FEED")))return;
@@ -32,11 +32,30 @@ public static class DontFallHooks
         yield return new WaitForSecondsRealtime(1);
         var menu=UnityEngine.Object.FindObjectOfType<MainMenu>();
         if(menu==null){Debug.LogError("HB actual game menu unavailable");yield break;}
-        Debug.Log("HB original game menu PlayGame");
-        menu.PlayGame();
+        int seed;if(int.TryParse(Environment.GetEnvironmentVariable("HB_UNITY_TEST_SEED"),out seed))UnityEngine.Random.InitState(seed);
+        Debug.Log("HB original game menu PlayGame seed="+seed);
+        gameStart=Time.realtimeSinceStartup;menu.PlayGame();
         yield return new WaitForSecondsRealtime(seconds);
         Debug.Log("HB original gameplay finished");
         UnityEngine.Application.Quit();
+    }
+    // Qualification input replaces only the game's original axis reads.
+    // In normal play always use Unity's real input without intervention.
+    public static float TestAxis(string axis)
+    {
+        if(!scheduled||Environment.GetEnvironmentVariable("HB_UNITY_TEST_INPUT")!="1")return UnityEngine.Input.GetAxis(axis);
+        if(input==null)input=UnityEngine.Object.FindObjectOfType<InputHandler>();
+        if(input==null||input.FocalPoint==null)return 0;
+        Vector3 position=input.transform.position;position.y=0;
+        if(input.transform.position.y<-1)return 0;
+        float elapsed=Time.realtimeSinceStartup-gameStart;
+        Vector3 target=new Vector3(3*Mathf.Sin(elapsed*.45f),0,3*Mathf.Cos(elapsed*.45f));
+        Vector3 desired=target-position,forward=input.FocalPoint.transform.forward;forward.y=0;
+        if(desired.sqrMagnitude<.1f)return 0;
+        float angle=Vector3.SignedAngle(forward,desired,Vector3.up);
+        if(axis=="Horizontal")return Mathf.Clamp(angle/45f,-1,1);
+        if(axis=="Vertical")return Mathf.Abs(angle)<45?Mathf.Min(.4f,desired.magnitude*.15f):0;
+        return UnityEngine.Input.GetAxis(axis);
     }
     public static void Played(SoundObject sound,int index,Vector3 position)
     {
@@ -47,7 +66,7 @@ public static class DontFallHooks
             case 3:id="ball.powered.contact";break;
             case 4:id="potion.collect";break;
             case 5:id="powerup.collect";break;
-            default:return;
+            default:if(scheduled)Debug.Log("HB excluded nonphysical gameplay/UI index "+index);return;
         }
         var listener=UnityEngine.Object.FindObjectOfType<AudioListener>();
         if(listener==null)return;

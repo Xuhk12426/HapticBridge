@@ -41,7 +41,7 @@ public static class Validation
 // Compact derived features and authored event identity only. No recorded
 // audio, timestamps, listener coordinates, game text or player identifiers.
 public sealed record KnowledgeCue(string Key,SourceBand Band,Sound Category,double Energy,double Pan,double Confidence,
-    int Peak,double LeftRms,double RightRms,string? EventId=null,string? Provenance=null,double? Level=null,double[]? Spectrum=null);
+    int Peak,double LeftRms,double RightRms,string? EventId=null,string? Provenance=null,double? Level=null,double[]? Spectrum=null,bool PanKnown=true);
 // Bounded structured failure history, not an inference transcript. Evidence
 // hashes bind a rejection to the exact observed data and renderer build.
 public sealed record RejectedAttempt(string Candidate,string Operation,string Evidence,string Description,string Reason);
@@ -100,6 +100,7 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
     private static object Choice(params string[] values) => new { type = "string", @enum = values };
     private static object Schema(object properties, params string[] required) => new { type = "object", properties, required, additionalProperties = false };
     private static object Number() => new { type = "number" };
+    private static object Indices(IEnumerable<int> values) => new { type = "integer", @enum = values.Distinct().ToArray() };
     private static string Compact(object? value) => JsonSerializer.Serialize(value, SpatialProfile.Options);
 
     // A whole JSON result, not a prefix of a 50K character document.
@@ -310,7 +311,7 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
             observations = samples.Count
         });
         var evidence = new Dictionary<string,string>(StringComparer.Ordinal);
-        var priority = new[] {"tool:inventory", "tool:spectrum", "tool:capabilities", "failed-approaches", "measured-options", "skill:routing", "skill:integration", "skill:tools", "baseline", "validation"};
+        var priority = new[] {"observed-summary", "measured-options", "tool:inventory", "tool:spectrum", "tool:capabilities", "failed-approaches", "skill:routing", "skill:integration", "skill:tools", "baseline", "validation"};
         void Keep(string key, string value)
         {
             // Keep the newest result per tool/reference, not a growing transcript.
@@ -416,6 +417,21 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
         var attempts = new HashSet<string>();
         var evaluated = new HashSet<string> { ProfileStore.Fingerprint(candidate) };
         var investigations = new HashSet<string>();
+        bool observedOnly=capabilities?.DeclaredExporter!=null&&capabilities.DeveloperFeed!=null&&samples.Values.Any(s=>s.Event!=null);
+        var observedIndices=samples.Values.Select((s,i)=>(sample:s,index:i)).Where(x=>x.sample.Event!=null).ToArray();
+        if(observedOnly)
+        {
+            // Actual source evidence already includes these mandatory
+            // inspections. Repeating a static skill is not investigation.
+            foreach(var key in evidence.Keys.Where(x=>x.StartsWith("skill:")||
+                x.StartsWith("tool:")&&x!="tool:compare"))investigations.Add(key);
+            Keep("observed-summary",Compact(observedIndices.Take(8).Select(x=>{
+                var e=x.sample.Event!.Value;
+                return new {sample=x.index,id=e.Id,category=e.Category.ToString(),level=Math.Round(e.Level,5),
+                    pan=e.Pan.HasValue?(double?)Math.Round(e.Pan.Value,3):null,confidence=Math.Round(e.Confidence,3),
+                    strongestBand=e.Spectrum==null?-1:Array.IndexOf(e.Spectrum,e.Spectrum.Max())};
+            })));
+        }
         // Bounded, data-derived alternatives for recovery from a stuck model.
         // These are not automatically activated; every choice still passes the
         // independent regression corpus and the ordinary activation workflow.
@@ -526,7 +542,7 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
                         if(prior?.Cues is not { } cues || cueIndex<0 || cueIndex>=Math.Min(12,cues.Length) ||
                             cues[cueIndex] is not {EventId:not null,Provenance:not null,Level:not null} cue)
                             throw new InvalidDataException("Choose an actual previously validated authored cue index.");
-                        ev=new(cue.EventId,1,Phase.Start,0,cue.Category,cue.Pan,cue.Confidence,cue.Level.Value,cue.Provenance,Spectrum:cue.Spectrum);
+                        ev=new(cue.EventId,1,Phase.Start,0,cue.Category,cue.PanKnown?cue.Pan:null,cue.Confidence,cue.Level.Value,cue.Provenance,Spectrum:cue.Spectrum);
                     }
                     else
                     {
@@ -634,19 +650,24 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
             PrepareMeasuredOptions();
             if(measuredOptions.Count>0)
             {
-                Keep("measured-options",Compact(measuredOptions.Select(kv=>new{option=kv.Key,route=kv.Value,
-                    before=ProfilingSdk.Replay(candidate,samples.Values.Where(s=>s.Event?.Id==kv.Value.EventId)),
-                    after=ProfilingSdk.Replay(candidate with {Graph=candidate.Graph! with {Routes=[..candidate.Graph!.Routes,kv.Value]}},
-                        samples.Values.Where(s=>s.Event?.Id==kv.Value.EventId))})));
+                Keep("measured-options",Compact(measuredOptions.Select(kv=>{
+                    var selected=samples.Values.Where(s=>s.Event?.Id==kv.Value.EventId);
+                    var before=ProfilingSdk.Replay(candidate,selected);
+                    var after=ProfilingSdk.Replay(candidate with {Graph=candidate.Graph! with {Routes=[..candidate.Graph!.Routes,kv.Value]}},selected);
+                    return new{option=kv.Key,id=kv.Value.EventId,voice=kv.Value.Voice,
+                        threshold=kv.Value.Threshold,releaseMs=kv.Value.ReleaseMs,
+                        rmsBefore=Math.Round(Math.Sqrt(before.LeftRms*before.LeftRms+before.RightRms*before.RightRms),1),
+                        rmsAfter=Math.Round(Math.Sqrt(after.LeftRms*after.LeftRms+after.RightRms*after.RightRms),1),
+                        peakBefore=before.Peak,peakAfter=after.Peak};
+                })));
                 toolSchemas.Add(Schema(new{tool=Choice("measured-event-route"),option=Choice(measuredOptions.Keys.ToArray())},"tool","option"));
             }
             else evidence.Remove("measured-options");
-            bool observedOnly=capabilities?.DeclaredExporter!=null&&capabilities.DeveloperFeed!=null&&samples.Values.Any(s=>s.Event!=null);
             object[] applicable=editSchemas;
             if(observedOnly)
             {
-                var observed=Schema(new{tool=Choice("observed-route"),sample=new{type="integer"},
-                    voice=new{type="integer"},minimum=Number(),threshold=Number(),attackMs=Number(),releaseMs=Number()},
+                var observed=Schema(new{tool=Choice("observed-route"),sample=Indices(observedIndices.Select(x=>x.index)),
+                    voice=Indices(Enumerable.Range(0,candidate.Voices.Length)),minimum=Number(),threshold=Number(),attackMs=Number(),releaseMs=Number()},
                     "tool","sample","voice","minimum","threshold","attackMs","releaseMs");
                 // Internal route slot no longer appears in the exact observed
                 // tool schema, including nested batches.
@@ -677,7 +698,7 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
                 if(targets.Length>0)toolSchemas.Add(Schema(new{tool=Choice("inspect"),target=Choice(targets)},"tool","target"));
             }
             string focus=capabilities?.DeveloperFeed!=null&&samples.Values.Any(s=>s.Event!=null)?
-                " You already have real authorized effect evidence. These allowlisted physical effects must not be suppressed; dialogue/music are excluded upstream. Prefer the observed-route tool when offered: choose an actual sample and suitable existing voice/envelope; the tool resolves the exact route identity. Otherwise use event-route with a legal append or matching index. For Impact use the proven Impact voice, for Engine use the proven Sustained voice; do not change a route threshold above its observed quiet level. Measured event-route options are computed on actual samples and include before/after results; choose one when justified, or propose an independent edit. Do not keep asking for references already supplied.":"";
+                " Real authorized effect evidence is already in observed-summary, with measured-options if available. Physical effects must not be suppressed. Choose measured-event-route by option ID if its measured result is justified, or observed-route by sample index and parameters. For Impact use an Impact voice; for Engine use a Sustained voice. Threshold must stay below the observed quiet level. Do not request references already supplied. Only use another tool for genuinely missing evidence.":"";
             var call = await Call("Current graph " + Compact(candidate.Graph) + " Voices " + Compact(candidate.Voices) + "\n" + feedback +
                 "\nPropose one meaningful edit if there is sufficient evidence, or an atomic batch of up to four coordinated edits. Only use an investigation/reference to obtain missing evidence. Batches consume one budget unit per edit. Use actual observed sample indices, previously validated authored cue indices, or explicitly enabled developer-declared effect indices. Declarations are not runtime evidence. Preserve known working effects, stereo fallback and exact units."+focus,
                 new {anyOf=toolSchemas.ToArray()});

@@ -24,7 +24,7 @@ public sealed class Observations : IAsyncDisposable
     private readonly Task writer;
     private readonly Task temporalWriter;
     private long next;
-    private readonly (string? Id,string? Provenance,int Band,int Pan,long At)[] eventSeen=new (string?,string?,int,int,long)[64];
+    private readonly (string? Id,string? Provenance,int Band,int Pan,int Level,long At)[] eventSeen=new (string?,string?,int,int,int,long)[64];
     private long eventWindow=long.MinValue;
     private int eventCount,eventBusy;
     private int dropped, disposed;
@@ -94,15 +94,18 @@ public sealed class Observations : IAsyncDisposable
         (e.Category is Sound.Impact or Sound.Engine or Sound.Bright or Sound.Dig && ProgramGraph.ValidId(e.Id) &&
             e.Provenance is "AuthorizedFeed.Generic" or "AuthorizedFeed.FmodStudio" or "AuthorizedFeed.Wwise" or "AuthorizedFeed.OpenAL");
     private static bool ValidKey(string? key) => key != null && System.Text.RegularExpressions.Regex.IsMatch(key, @"\A[0-9A-F-]{1,48}\z");
-    private static string Key(ReadOnlySpan<Feature> bands, Emitter? observed)
+    private static int LevelBucket(double level)=>level<.008?0:level<.03?1:level<.1?2:level<.3?3:4;
+    private static int PanBin(double? pan)=>pan.HasValue?(int)((pan.Value+1)*4):9;
+    private static string Key(ReadOnlySpan<Feature> bands, Emitter? observed,bool legacy=false)
     {
         int best = Signature.Strongest(bands);
         var key = Signature.Code(best, bands[best]).ToString(System.Globalization.CultureInfo.InvariantCulture);
         if (observed is { } effect)
-            key += "-" + (int)effect.Category + "-" + (int)((effect.Pan!.Value + 1) * 4) + "-" +
+            key += "-" + (int)effect.Category + "-" + PanBin(effect.Pan) + "-" +
                 Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(effect.Provenance + "|" + effect.Id)))[..16];
         if (observed?.Spectrum is { } spectrum && EventSpectrum.Valid(spectrum))
             key += "-" + Array.IndexOf(spectrum,spectrum.Max());
+        if(observed is { } e&&!legacy)key+="-"+LevelBucket(e.Level);
         return key;
     }
     private static bool ValidSample(Sample sample) => ValidKey(sample.Key) &&
@@ -111,9 +114,10 @@ public sealed class Observations : IAsyncDisposable
             f.Direct is >= 0 and <= 1 && f.Correlation is >= -1 and <= 1 && f.Flux is >= 0 and <= 1 &&
             Enum.IsDefined(f.Class)) &&
         (sample.Event == null || (sample.Event is { Version:1, Phase:Phase.Start, Instance:1, Milliseconds:0,
-            Level:>0 and <=1, Confidence:>=0 and <=1, Pan:>=-1 and <=1, Position:null,Listener:null,Units:null,
-            ListenerYawRadians:null,ListenerPitchRadians:null } e && SupportedEvent(e) && (e.Spectrum==null || EventSpectrum.Valid(e.Spectrum)))) &&
-        sample.Key == Key(sample.Bands, sample.Event);
+            Level:>0 and <=1, Confidence:>=0 and <=1, Position:null,Listener:null,Units:null,
+            ListenerYawRadians:null,ListenerPitchRadians:null } e && SupportedEvent(e) && (e.Pan is >=-1 and <=1||e.Pan==null&&e.Confidence<=.25)
+            && (e.Spectrum==null || EventSpectrum.Valid(e.Spectrum)))) &&
+        (sample.Key == Key(sample.Bands, sample.Event)||sample.Key==Key(sample.Bands,sample.Event,legacy:true));
 
     // One raw mixed snapshot per second at most. Separate bounded, derived
     // event evidence can retain distinct simultaneous cues or later spectra
@@ -131,26 +135,26 @@ public sealed class Observations : IAsyncDisposable
                 foreach(var e in events[..Math.Min(32,events.Length)])
                 {
                     if(eventCount>=4)break;
-                    if(e is not {Phase:Phase.Start or Phase.Update,Version:1,Pan:>=-1 and <=1,Confidence:>=0 and <=1,Level:>0 and <=1}||
-                        e.Milliseconds>now||e.Milliseconds<now-100||!SupportedEvent(e))continue;
+                    if(e is not {Phase:Phase.Start or Phase.Update,Version:1,Confidence:>=0 and <=1,Level:>0 and <=1}||
+                        (e.Pan!=null&&e.Pan is not (>=-1 and <=1))||e.Milliseconds>now||e.Milliseconds<now-100||!SupportedEvent(e))continue;
                     var spectrum=e.Spectrum;
                     if(spectrum!=null&&!EventSpectrum.Valid(spectrum))continue;
                     int band=-1;
                     if(spectrum!=null){band=0;for(int k=1;k<spectrum.Length;k++)if(spectrum[k]>spectrum[band])band=k;}
-                    int panBin=(int)((e.Pan!.Value+1)*4),slot=-1,oldest=0;
+                    int panBin=PanBin(e.Pan),levelBin=LevelBucket(e.Level),slot=-1,oldest=0;
                     for(int i=0;i<eventSeen.Length;i++){
                         var prior=eventSeen[i];
-                        if(prior.Id==e.Id&&prior.Provenance==e.Provenance&&prior.Band==band&&prior.Pan==panBin){slot=i;break;}
+                        if(prior.Id==e.Id&&prior.Provenance==e.Provenance&&prior.Band==band&&prior.Pan==panBin&&prior.Level==levelBin){slot=i;break;}
                         if(prior.Id==null||eventSeen[oldest].Id!=null&&prior.At<eventSeen[oldest].At)oldest=i;
                     }
                     if(slot>=0&&now>=eventSeen[slot].At&&now-eventSeen[slot].At<1000)continue;
                     if(slot<0)slot=oldest;
-                    var observed=new Emitter(e.Id,1,Phase.Start,0,e.Category,e.Pan,e.Confidence,e.Level,e.Provenance,Spectrum:spectrum?.ToArray());
+                    var observed=new Emitter(e.Id,1,Phase.Start,0,e.Category,e.Pan,e.Pan==null?Math.Min(.25,e.Confidence):e.Confidence,e.Level,e.Provenance,Spectrum:spectrum?.ToArray());
                     // No new raw PCM for these source-specific metadata records.
                     // The independent event renderer replays the actually measured
                     // level/direction/spectrum, not a mixed capture attributed to one cue.
                     if(pending.Writer.TryWrite(new(Key(bands,observed),bands.ToArray(),new short[480],observed,Guid.NewGuid())))
-                    {eventSeen[slot]=(e.Id,e.Provenance,band,panBin,now);eventCount++;capturedEvent=true;}
+                    {eventSeen[slot]=(e.Id,e.Provenance,band,panBin,levelBin,now);eventCount++;capturedEvent=true;}
                     else Interlocked.Increment(ref dropped);
                 }
             }
@@ -376,10 +380,16 @@ public sealed class Observations : IAsyncDisposable
         // Prefer one representative measured spectrum per distinct game cue,
         // then fill the remaining bounded slots by recency. Exact selected
         // receipts still govern deletion. The index is the actual dictionary order.
-        var diverse=loaded.Where(x=>x.Sample.Event!=null)
-            .GroupBy(x=>(x.Sample.Event!.Value.Provenance,x.Sample.Event!.Value.Id))
-            .Select(group=>group.OrderByDescending(x=>x.Sample.Event!.Value.Spectrum!=null).ThenByDescending(x=>x.Sample.Event!.Value.Level).First());
-        foreach(var item in diverse.Concat(loaded).DistinctBy(x=>x.File).Take(8))
+        var groups=loaded.Where(x=>x.Sample.Event!=null)
+            .GroupBy(x=>(x.Sample.Event!.Value.Provenance,x.Sample.Event!.Value.Id)).ToArray();
+        var diverse=groups.Select(group=>group.OrderByDescending(x=>x.Sample.Event!.Value.Spectrum!=null)
+            .ThenByDescending(x=>x.Sample.Event!.Value.Level).First());
+        var quiet=groups.Select(group=>group.OrderByDescending(x=>x.Sample.Event!.Value.Spectrum!=null)
+            .ThenBy(x=>x.Sample.Event!.Value.Level).First());
+        // Diverse identities first, then distinct lower-level evidence before
+        // redundant recent strong snapshots. Larger catalogs are processed by
+        // bounded incremental jobs; receipts remain exact.
+        foreach(var item in diverse.Concat(quiet).Concat(loaded).DistinctBy(x=>x.File).Take(8))
         {result[item.File]=item.Sample;receipts[Path.GetFileName(item.File)]=item.Receipt;}
         return result;
     }

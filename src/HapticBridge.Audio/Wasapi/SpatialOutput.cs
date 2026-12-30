@@ -40,10 +40,30 @@ public static partial class WasapiTestSignal
             throw new InvalidOperationException("Select separate physical listening and haptic endpoints.");
     }
 
+    // The primary event path is independent of a listening-capture endpoint.
+    // An absent/failed optional fallback must not stop verified game effects.
+    // Without an explicitly authorized primary feed, preserve fail-fast.
+    internal static async Task RunSpatialFallback(Func<CancellationToken,Task>? capture,bool primary,CancellationToken stop)
+    {
+        if(capture==null&&!primary)throw new InvalidOperationException("Stereo capture is required.");
+        try
+        {
+            if(capture!=null)await capture(stop).ConfigureAwait(false);
+            if(!primary||stop.IsCancellationRequested)return;
+        }
+        catch(Exception error) when(primary&&!stop.IsCancellationRequested&&
+            error is IOException or NotSupportedException or ArgumentException or InvalidOperationException or COMException)
+        { /* Independently paced authorized effects remain active. */ }
+        await Task.Delay(Timeout.Infinite,stop).ConfigureAwait(false);
+    }
+
     public static async Task LocalSpatialAsync(AudioEndpointModel? source, string destination, SpatialProfile profile,
         ILiveEventFeed? live, Observations? observations, CancellationToken token, int? gamePid = null)
     {
-        ValidateSpatialCaptureSource(source,destination,gamePid);
+        bool primary=profile.Graph?.PreferAuthorizedEffects==true&&live is AuthorizedEventFeed;
+        bool captureAvailable=true;
+        try{ValidateSpatialCaptureSource(source,destination,gamePid);}
+        catch(InvalidOperationException)when(primary){captureAvailable=false;}
         using var session = CancellationTokenSource.CreateLinkedTokenSource(token);
         using var frames = new PcmFrameQueue();
         short[]? current = null;
@@ -58,20 +78,25 @@ public static partial class WasapiTestSignal
             observations?.Offer(engine.Features, input, now, events, engine.FineFeatures);
             frames.TryWrite(samples);
         }, EventClock.TailFor(profile), profile.Graph?.PreferAuthorizedEffects == true, engine.Discontinuity);
+        var continuity=new WasapiPacketContinuity();
         HapticPcmHandler handler = (format, packet, bytes) =>
         {
-            if (packet.Flags.HasFlag(WasapiCaptureFlags.Discontinuity)) { offset = 0; engine.Discontinuity(); }
-            for (int i = 0; i < bytes.Length; i += format.BitsPerSample / 8)
+            var decision=continuity.Observe(packet);
+            if(decision.Reset){offset=0;engine.Discontinuity();}
+            int width=format.BitsPerSample/8;
+            for(int i=-decision.SilenceFrames*2*width+decision.SkipFrames*2*width;i<bytes.Length;i+=width)
             {
-                block[offset++] = format.Encoding == WasapiSampleEncoding.Float ?
+                block[offset++] = i<0?(short)0:format.Encoding == WasapiSampleEncoding.Float ?
                     WirelessHapticServer.QuantizeFloat(MemoryMarshal.Read<float>(bytes[i..])) : MemoryMarshal.Read<short>(bytes[i..]);
                 if (offset < 480) continue;
                 offset = 0;
                 clock.Submit(block, Environment.TickCount64);
             }
         };
-        var capture = gamePid is int pid ? ProcessLoopback.Run(pid, handler, session.Token) :
-            new WasapiHapticCapture().StartStereoAsync(source!, handler, session.Token);
+        Func<CancellationToken,Task>? captureRoute=captureAvailable?
+            stop=>gamePid is int pid?ProcessLoopback.Run(pid,handler,stop):
+                new WasapiHapticCapture().StartStereoAsync(source!,handler,stop):null;
+        var capture=RunSpatialFallback(captureRoute,primary,session.Token);
         var sessions = new NativeSessions();
         var monitor = Task.Run(() => sessions.Monitor(destination, session.Token), session.Token);
         var render = PlaySignalAsync(destination, format =>
@@ -96,7 +121,8 @@ public static partial class WasapiTestSignal
         var eventsTask = clock.Run(session.Token);
         try
         {
-            await Task.WhenAny(capture, render, monitor);
+            if(live!=null)await Task.WhenAny(capture,render,monitor,eventsTask);
+            else await Task.WhenAny(capture,render,monitor);
             session.Cancel();
             await Task.WhenAll(capture, render, monitor, eventsTask);
         }

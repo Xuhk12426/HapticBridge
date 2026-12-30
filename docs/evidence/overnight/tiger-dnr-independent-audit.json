@@ -1,0 +1,219 @@
+{
+  "manifest_sha256": "b8125b50e6f652b6fa774fefc83031ebb5eed169d474599e1fab98207c7ccc74",
+  "model_sha256": "dd1c696e72f6adea0085ef1af640882a8260519ad666422835e387a5b4abdd2a",
+  "method": "independent signed paired-envelope error, raw PCM, per-grip pan; no target threshold adjustment",
+  "cases": [
+    {
+      "case": "case00",
+      "quiet": true,
+      "clean_peak_digital": 254.60584734055107,
+      "measurements": {
+        "v2": {
+          "relative_signed_envelope_error": 0.8879676892754176,
+          "projection_on_clean": 0.11241348533454339,
+          "pan_error": 0.014534075289867499,
+          "outside_effect_rms": 0.6957334169350355,
+          "zero_nuisance_digital": false,
+          "sample_clips": 0,
+          "raw_pcm_sha256": "b654a3f601bfccd8ae5e97fade099a18c6dd534a3466ef7c040c6226729e1c1a"
+        },
+        "positive": {
+          "relative_signed_envelope_error": 0.9036711410572734,
+          "projection_on_clean": 0.09634069597678994,
+          "pan_error": 0.0325410037289553,
+          "outside_effect_rms": 0.8049082406773856,
+          "zero_nuisance_digital": true,
+          "sample_clips": 0,
+          "raw_pcm_sha256": "bdb7d91dc50e1d55fc314314d2240a18a7ca858a134e94c9e174f96ccc97e269"
+        },
+        "negative": {
+          "relative_signed_envelope_error": 0.9079338420799413,
+          "projection_on_clean": 0.09208153776251775,
+          "pan_error": 0.04057365965183102,
+          "outside_effect_rms": 0.8111346532914915,
+          "zero_nuisance_digital": true,
+          "sample_clips": 0,
+          "raw_pcm_sha256": "02826a17ae41a0f251e47a3d4ed60eb7bae65c190cf537feaa500ebe6cd225c8"
+        }
+      }
+    },
+    {
+      "case": "case01",
+      "quiet": false,
+      "clean_peak_digital": 632.5162876690739,
+      "measurements": {
+        "v2": {
+          "relative_signed_envelope_error": 1.0122514941256477,
+          "projection_on_clean": -0.012204401175811197,
+          "pan_error": 1.1772887643298429,
+          "outside_effect_rms": 25.078217945163463,
+          "zero_nuisance_digital": false,
+          "sample_clips": 0,
+          "raw_pcm_sha256": "df2530db05495f353df5dcfb177b87ea6cf89dced9f974649a59a47b8ae080d0"
+        },
+        "positive": {
+          "relative_signed_envelope_error": 1.0,
+          "projection_on_clean": 0.0,
+          "pan_error": 0.5581271859334033,
+          "outside_effect_rms": 0.0,
+          "zero_nuisance_digital": true,
+          "sample_clips": 0,
+          "raw_pcm_sha256": "91d2d62a5700cbf9404e3c575c3b6fc19e1e31c24c6fcfc0a2cf70d41314b447"
+        },
+        "negative": {
+          "relative_signed_envelope_error": 1.0,
+          "projection_on_clean": 0.0,
+          "pan_error": 0.5581271859334033,
+          "outside_effect_rms": 0.0,
+          "zero_nuisance_digital": true,
+          "sample_clips": 0,
+          "raw_pcm_sha256": "91d2d62a5700cbf9404e3c575c3b6fc19e1e31c24c6fcfc0a2cf70d41314b447"
+        }
+      }
+    },
+    {
+      "case": "case02",
+      "quiet": true,
+      "clean_peak_digital": 244.85900704963527,
+      "measurements": {
+        "v2": {
+          "relative_signed_envelope_error": 0.9938071406952558,
+          "projection_on_clean": 0.006197429755294596,
+          "pan_error": 0.0009010752405126388,
+          "outside_effect_rms": 3.9168058888668997,
+          "zero_nuisance_digital": false,
+          "sample_clips": 0,
+          "raw_pcm_sha256": "8ecde48fda451eda388f937eab75dddbf6c1fcbe178b92439dd9a83fde1e86d8"
+        },
+        "positive": {
+          "relative_signed_envelope_error": 0.9306807401342454,
+          "projection_on_clean": 0.06948288460715213,
+          "pan_error": 0.028765971950199587,
+          "outside_effect_rms": 1.4843503865949739,
+          "zero_nuisance_digital": false,
+          "sample_clips": 0,
+          "raw_pcm_sha256": "537f92f7e0103c43081720def6d2c7c8ffffb6c3e0aca9c806400d5e85769f46"
+        },
+        "negative": {
+          "relative_signed_envelope_error": 0.935290253814653,
+          "projection_on_clean": 0.06506693084893515,
+          "pan_error": 0.03154291338874471,
+          "outside_effect_rms": 1.4802467085179456,
+          "zero_nuisance_digital": false,
+          "sample_clips": 0,
+          "raw_pcm_sha256": "def80e364c7b17ce3ab17a74b8b2b040799ddf9fe021a05b4dc8ba05cd217ca3"
+        }
+      }
+    },
+    {
+      "case": "case03",
+      "quiet": true,
+      "clean_peak_digital": 217.33287640545015,
+      "measurements": {
+        "v2": {
+          "relative_signed_envelope_error": 1.0006878371360814,
+          "projection_on_clean": -0.0006841300952529697,
+          "pan_error": 0.9456832761201307,
+          "outside_effect_rms": 2.794095470073928,
+          "zero_nuisance_digital": false,
+          "sample_clips": 0,
+          "raw_pcm_sha256": "23bc97e5255a12311a753d843ba3cf1c864a3e748bfd948d0b4b1f5aa9ab1457"
+        },
+        "positive": {
+          "relative_signed_envelope_error": 0.8053796406038986,
+          "projection_on_clean": 0.24703788134011398,
+          "pan_error": 0.7914881035226146,
+          "outside_effect_rms": 0.9947214898315072,
+          "zero_nuisance_digital": true,
+          "sample_clips": 0,
+          "raw_pcm_sha256": "f1bc766c1f353237a826d0f0db5a46069d9e39c1b6beaf135f0d9ea57ee3d898"
+        },
+        "negative": {
+          "relative_signed_envelope_error": 0.8051157163834153,
+          "projection_on_clean": 0.2474374980057644,
+          "pan_error": 0.7913021609796556,
+          "outside_effect_rms": 0.9958630229841634,
+          "zero_nuisance_digital": true,
+          "sample_clips": 0,
+          "raw_pcm_sha256": "d437ba7f249d0bfa61b1f0d5db5c706507db2aa1058821983df1825e2b0b0429"
+        }
+      }
+    },
+    {
+      "case": "case04",
+      "quiet": false,
+      "clean_peak_digital": 3504.593322816976,
+      "measurements": {
+        "v2": {
+          "relative_signed_envelope_error": 0.023769614506820975,
+          "projection_on_clean": 0.9986049534374682,
+          "pan_error": 0.0005407122457082858,
+          "outside_effect_rms": 16.203719518313875,
+          "zero_nuisance_digital": false,
+          "sample_clips": 0,
+          "raw_pcm_sha256": "3e9150c3e400076398fe5521ed1845ad2a0e4e268d0e4e0a6fdef88dd7637d71"
+        },
+        "positive": {
+          "relative_signed_envelope_error": 0.014733784621824767,
+          "projection_on_clean": 1.0020096665102323,
+          "pan_error": 8.579945506026476e-05,
+          "outside_effect_rms": 16.508788361918683,
+          "zero_nuisance_digital": true,
+          "sample_clips": 0,
+          "raw_pcm_sha256": "b0e3b6f72f272ecbe73c6c28d7287b9424e07e9f59f9e3e6bdb6284822c259b9"
+        },
+        "negative": {
+          "relative_signed_envelope_error": 0.008807536673336194,
+          "projection_on_clean": 1.0042488222071524,
+          "pan_error": 1.1634940337956756e-05,
+          "outside_effect_rms": 16.890763460997217,
+          "zero_nuisance_digital": true,
+          "sample_clips": 0,
+          "raw_pcm_sha256": "9846d94080452c562f7d705fb56b369f90646922fbc830856f65127d1a7323df"
+        }
+      }
+    },
+    {
+      "case": "case05",
+      "quiet": true,
+      "clean_peak_digital": 2.448639077800837,
+      "measurements": {
+        "v2": {
+          "relative_signed_envelope_error": 0.8860187816331198,
+          "projection_on_clean": 0.1614718151473059,
+          "pan_error": 0.04112477094023892,
+          "outside_effect_rms": 13.553032183131638,
+          "zero_nuisance_digital": false,
+          "sample_clips": 0,
+          "raw_pcm_sha256": "f1ec6a4febf68774e64f830ef66ea071dbfa95d41a7603db93215a5f2fb3fb94"
+        },
+        "positive": {
+          "relative_signed_envelope_error": 0.4191854706959117,
+          "projection_on_clean": 0.8028417958503938,
+          "pan_error": 0.33113232884486565,
+          "outside_effect_rms": 0.42488706296782436,
+          "zero_nuisance_digital": true,
+          "sample_clips": 0,
+          "raw_pcm_sha256": "326f1f196553f1297caa99c7908d3e780829ed508126921f92adb9a01f2fc245"
+        },
+        "negative": {
+          "relative_signed_envelope_error": 0.28407077581416385,
+          "projection_on_clean": 0.8535108812430171,
+          "pan_error": 0.33113232884486565,
+          "outside_effect_rms": 0.4321128492745138,
+          "zero_nuisance_digital": true,
+          "sample_clips": 0,
+          "raw_pcm_sha256": "d87f17ed23aa04138185d85e76d89346e41e89aaf09effa751c84976ada39472"
+        }
+      }
+    },
+    {
+      "case": "silence",
+      "zero": {
+        "v2": true,
+        "positive": true,
+        "negative": true
+      }
+    }
+  ]
+}

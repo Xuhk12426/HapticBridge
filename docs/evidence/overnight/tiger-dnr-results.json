@@ -1,0 +1,415 @@
+{
+  "model_sha": "dd1c696e72f6adea0085ef1af640882a8260519ad666422835e387a5b4abdd2a",
+  "code_rev": "9f18d4a10a7137e1ce8052cfb62215179f1287b6",
+  "parameters": 4221846,
+  "threads": 2,
+  "model_rate": 44100,
+  "scene_seconds": 2.4,
+  "mode": "offline independent channel direct 2.4s, no future-context restriction",
+  "peak_rss_kib": 944496,
+  "results": [
+    {
+      "case": "case00",
+      "kind": "dialogue",
+      "quiet": true,
+      "scores": {
+        "v2": {
+          "eligible": true,
+          "amp": 0.11538452177918616,
+          "cosine": 0.9742509965909594,
+          "lag_ms": 0,
+          "direction": true,
+          "nuisance_energy": 40992568.84166667,
+          "strict": false,
+          "clean_peak": 254.60584734055107
+        },
+        "positive": {
+          "eligible": true,
+          "amp": 0.09645166215952163,
+          "cosine": 0.9988495150809513,
+          "lag_ms": null,
+          "direction": true,
+          "nuisance_energy": 0.0,
+          "strict": false,
+          "clean_peak": 254.60584734055107,
+          "nuisance_attenuation_db": null,
+          "clean_only_rms_ratio": 0.9265168447574571,
+          "nuisance_zero_digital": true,
+          "nuisance_attenuation_lower_bound_db": 76.12705134681562
+        },
+        "negative": {
+          "eligible": true,
+          "amp": 0.09223305871041944,
+          "cosine": 0.9983571948060679,
+          "lag_ms": null,
+          "direction": true,
+          "nuisance_energy": 0.0,
+          "strict": false,
+          "clean_peak": 254.60584734055107,
+          "nuisance_attenuation_db": null,
+          "clean_only_rms_ratio": 0.9993382738962129,
+          "nuisance_zero_digital": true,
+          "nuisance_attenuation_lower_bound_db": 76.12705134681562
+        }
+      },
+      "seconds": {
+        "mix": 57.26607645900003,
+        "bg": 65.11534527499953,
+        "clean": 64.96653485000024
+      },
+      "clip_samples": {
+        "mix": {
+          "positive": 0,
+          "negative": 0
+        },
+        "bg": {
+          "positive": 0,
+          "negative": 0
+        },
+        "clean": {
+          "positive": 0,
+          "negative": 0
+        }
+      }
+    },
+    {
+      "case": "case01",
+      "kind": "music",
+      "quiet": false,
+      "scores": {
+        "v2": {
+          "eligible": true,
+          "amp": 0.0,
+          "cosine": 0.0,
+          "lag_ms": null,
+          "direction": false,
+          "nuisance_energy": 2217821.8,
+          "strict": false,
+          "clean_peak": 632.5162876690739
+        },
+        "positive": {
+          "eligible": true,
+          "amp": 0.0,
+          "cosine": 0.0,
+          "lag_ms": null,
+          "direction": false,
+          "nuisance_energy": 0.0,
+          "strict": false,
+          "clean_peak": 632.5162876690739,
+          "nuisance_attenuation_db": null,
+          "clean_only_rms_ratio": 1.0016190819708901,
+          "nuisance_zero_digital": true,
+          "nuisance_attenuation_lower_bound_db": 63.45926648041386
+        },
+        "negative": {
+          "eligible": true,
+          "amp": 0.0,
+          "cosine": 0.0,
+          "lag_ms": null,
+          "direction": false,
+          "nuisance_energy": 0.0,
+          "strict": false,
+          "clean_peak": 632.5162876690739,
+          "nuisance_attenuation_db": null,
+          "clean_only_rms_ratio": 0.9993644451335388,
+          "nuisance_zero_digital": true,
+          "nuisance_attenuation_lower_bound_db": 63.45926648041386
+        }
+      },
+      "seconds": {
+        "mix": 60.17668828599926,
+        "bg": 64.00073226199947,
+        "clean": 43.85005652899963
+      },
+      "clip_samples": {
+        "mix": {
+          "positive": 0,
+          "negative": 0
+        },
+        "bg": {
+          "positive": 0,
+          "negative": 0
+        },
+        "clean": {
+          "positive": 0,
+          "negative": 0
+        }
+      }
+    },
+    {
+      "case": "case02",
+      "kind": "both",
+      "quiet": true,
+      "scores": {
+        "v2": {
+          "eligible": true,
+          "amp": 0.006891473533953109,
+          "cosine": 0.8992894951654277,
+          "lag_ms": 340,
+          "direction": true,
+          "nuisance_energy": 59381396.770833336,
+          "strict": false,
+          "clean_peak": 244.85900704963527
+        },
+        "positive": {
+          "eligible": true,
+          "amp": 0.07164083522078132,
+          "cosine": 0.9698782041418299,
+          "lag_ms": null,
+          "direction": true,
+          "nuisance_energy": 74.1,
+          "strict": false,
+          "clean_peak": 244.85900704963527,
+          "nuisance_attenuation_db": 59.03832200887485,
+          "clean_only_rms_ratio": 1.0009416351871665,
+          "nuisance_zero_digital": false,
+          "nuisance_attenuation_lower_bound_db": null
+        },
+        "negative": {
+          "eligible": true,
+          "amp": 0.07001228876810284,
+          "cosine": 0.9293644300710141,
+          "lag_ms": null,
+          "direction": true,
+          "nuisance_energy": 82.0875,
+          "strict": false,
+          "clean_peak": 244.85900704963527,
+          "nuisance_attenuation_db": 58.593733795711614,
+          "clean_only_rms_ratio": 0.9796399839568214,
+          "nuisance_zero_digital": false,
+          "nuisance_attenuation_lower_bound_db": null
+        }
+      },
+      "seconds": {
+        "mix": 144.6099797400002,
+        "bg": 69.35127011700024,
+        "clean": 46.00078812500033
+      },
+      "clip_samples": {
+        "mix": {
+          "positive": 0,
+          "negative": 0
+        },
+        "bg": {
+          "positive": 0,
+          "negative": 0
+        },
+        "clean": {
+          "positive": 0,
+          "negative": 0
+        }
+      }
+    },
+    {
+      "case": "case03",
+      "kind": "both",
+      "quiet": true,
+      "scores": {
+        "v2": {
+          "eligible": true,
+          "amp": 0.0008562696116889502,
+          "cosine": 0.040930890846843974,
+          "lag_ms": 100,
+          "direction": true,
+          "nuisance_energy": 101986998.96666665,
+          "strict": false,
+          "clean_peak": 217.33287640545015
+        },
+        "positive": {
+          "eligible": true,
+          "amp": 0.3777725879143335,
+          "cosine": 0.6539327871934799,
+          "lag_ms": 5,
+          "direction": true,
+          "nuisance_energy": 0.0,
+          "strict": false,
+          "clean_peak": 217.33287640545015,
+          "nuisance_attenuation_db": null,
+          "clean_only_rms_ratio": 0.9992845509550506,
+          "nuisance_zero_digital": true,
+          "nuisance_attenuation_lower_bound_db": 80.08544812576558
+        },
+        "negative": {
+          "eligible": true,
+          "amp": 0.3782675148345528,
+          "cosine": 0.6541336178814853,
+          "lag_ms": 5,
+          "direction": true,
+          "nuisance_energy": 0.0,
+          "strict": false,
+          "clean_peak": 217.33287640545015,
+          "nuisance_attenuation_db": null,
+          "clean_only_rms_ratio": 0.9993002983608136,
+          "nuisance_zero_digital": true,
+          "nuisance_attenuation_lower_bound_db": 80.08544812576558
+        }
+      },
+      "seconds": {
+        "mix": 69.01943534199927,
+        "bg": 59.448675065000316,
+        "clean": 73.99721893800051
+      },
+      "clip_samples": {
+        "mix": {
+          "positive": 0,
+          "negative": 0
+        },
+        "bg": {
+          "positive": 0,
+          "negative": 0
+        },
+        "clean": {
+          "positive": 0,
+          "negative": 0
+        }
+      }
+    },
+    {
+      "case": "case04",
+      "kind": "dialogue",
+      "quiet": false,
+      "scores": {
+        "v2": {
+          "eligible": true,
+          "amp": 0.9988868311519276,
+          "cosine": 0.9997178081583734,
+          "lag_ms": 0,
+          "direction": true,
+          "nuisance_energy": 59115797.26666667,
+          "strict": true,
+          "clean_peak": 3504.593322816976
+        },
+        "positive": {
+          "eligible": true,
+          "amp": 1.0021159700502467,
+          "cosine": 0.9998939209201416,
+          "lag_ms": 0,
+          "direction": true,
+          "nuisance_energy": 0.0,
+          "strict": true,
+          "clean_peak": 3504.593322816976,
+          "nuisance_attenuation_db": null,
+          "clean_only_rms_ratio": 1.0269406778355423,
+          "nuisance_zero_digital": true,
+          "nuisance_attenuation_lower_bound_db": 77.71703551084087
+        },
+        "negative": {
+          "eligible": true,
+          "amp": 1.004278455965554,
+          "cosine": 0.9999704924881885,
+          "lag_ms": 0,
+          "direction": true,
+          "nuisance_energy": 0.0,
+          "strict": true,
+          "clean_peak": 3504.593322816976,
+          "nuisance_attenuation_db": null,
+          "clean_only_rms_ratio": 0.9927667092731947,
+          "nuisance_zero_digital": true,
+          "nuisance_attenuation_lower_bound_db": 77.71703551084087
+        }
+      },
+      "seconds": {
+        "mix": 51.52743396000005,
+        "bg": 54.29206064999926,
+        "clean": 60.12963631300045
+      },
+      "clip_samples": {
+        "mix": {
+          "positive": 0,
+          "negative": 0
+        },
+        "bg": {
+          "positive": 0,
+          "negative": 0
+        },
+        "clean": {
+          "positive": 0,
+          "negative": 0
+        }
+      }
+    },
+    {
+      "case": "case05",
+      "kind": "music",
+      "quiet": true,
+      "scores": {
+        "v2": {
+          "eligible": true,
+          "amp": 0.32859231838442265,
+          "cosine": 0.49140471676638164,
+          "lag_ms": 415,
+          "direction": true,
+          "nuisance_energy": 39242418.91666667,
+          "strict": false,
+          "clean_peak": 2.448639077800837
+        },
+        "positive": {
+          "eligible": true,
+          "amp": 0.883968353813269,
+          "cosine": 0.9082245901531304,
+          "lag_ms": 0,
+          "direction": true,
+          "nuisance_energy": 0.0,
+          "strict": false,
+          "clean_peak": 2.448639077800837,
+          "nuisance_attenuation_db": null,
+          "clean_only_rms_ratio": 1.0103107461802185,
+          "nuisance_zero_digital": true,
+          "nuisance_attenuation_lower_bound_db": 75.93755769599414
+        },
+        "negative": {
+          "eligible": true,
+          "amp": 0.8875347701119631,
+          "cosine": 0.9616647256933338,
+          "lag_ms": 5,
+          "direction": true,
+          "nuisance_energy": 0.0,
+          "strict": false,
+          "clean_peak": 2.448639077800837,
+          "nuisance_attenuation_db": null,
+          "clean_only_rms_ratio": 1.0085559581554766,
+          "nuisance_zero_digital": true,
+          "nuisance_attenuation_lower_bound_db": 75.93755769599414
+        }
+      },
+      "seconds": {
+        "mix": 65.22943399900032,
+        "bg": 78.51821354799995,
+        "clean": 76.95559210099964
+      },
+      "clip_samples": {
+        "mix": {
+          "positive": 0,
+          "negative": 0
+        },
+        "bg": {
+          "positive": 0,
+          "negative": 0
+        },
+        "clean": {
+          "positive": 0,
+          "negative": 0
+        }
+      }
+    },
+    {
+      "case": "silence",
+      "kind": "silence",
+      "peaks": {
+        "v2": 0.0,
+        "positive": 0.0,
+        "negative": 0.0
+      },
+      "seconds": {
+        "mix": 42.22936070200012
+      },
+      "clip_samples": {
+        "mix": {
+          "positive": 0,
+          "negative": 0
+        }
+      }
+    }
+  ],
+  "zero_quantization_note": "Zero is measured digital PCM, not physical attenuation. Report one PCM-squared energy bound; no epsilon-based estimate."
+}

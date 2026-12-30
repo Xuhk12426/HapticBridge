@@ -1,0 +1,170 @@
+{
+  "seed": 90127,
+  "rate": 48000,
+  "seconds": 2.4,
+  "game_source": "Spydarlee/Plantasia CC0 SFX and TRG Banks CC0 music; https://github.com/Spydarlee/Plantasia#credits",
+  "speech_source": "LibriSpeech ASR clean/test, CC BY 4.0; separate speaker families",
+  "cases": [
+    {
+      "case": "case00",
+      "kind": "dialogue",
+      "quiet": true,
+      "side": -1,
+      "onset": 31200,
+      "physical": "Drop1.wav",
+      "physical_sha256": "324d9992e1f9045cfb39983dda7c9fbba47677af358331a606d211ce136dc326",
+      "sources": [
+        {
+          "role": "dialogue",
+          "name": "1320-122617-0022.flac",
+          "sha256": "9c4d285c536c8562a3b9add558d159b84c5b3d8c27922669906ae8da831fc25c"
+        }
+      ],
+      "gain": 1.0,
+      "files": {
+        "mix": "eb19650f43b4ca3f14b174418d187e37a2f96e25f3d44d5c469b065626d5b746",
+        "bg": "2c67a723a13de5b36f7ebcf937669ae738bc79cf72d724ab75f5e282f9292a8d",
+        "clean": "5b6f0708b624eb305d0ff9620c34be44c9802f032faddf7454d8ecebb421dffe",
+        "dialogue": "2c67a723a13de5b36f7ebcf937669ae738bc79cf72d724ab75f5e282f9292a8d",
+        "music": "91d2d62a5700cbf9404e3c575c3b6fc19e1e31c24c6fcfc0a2cf70d41314b447"
+      }
+    },
+    {
+      "case": "case01",
+      "kind": "music",
+      "quiet": false,
+      "side": 1,
+      "onset": 34080,
+      "physical": "CollectSeed.wav",
+      "physical_sha256": "d53aa984aad4d3fff94d45932b28c016de9bedf6acc9167d5b26acc7e573e234",
+      "sources": [
+        {
+          "role": "music_CC0",
+          "name": "TRG_Banks_-_03_-_St_Peters.mp3",
+          "sha256": "d0ba25866c812e32fae0452f836a2f63888a7453ebbfcb1878eaa3c0c90bb606"
+        }
+      ],
+      "gain": 1.0,
+      "files": {
+        "mix": "7cbc97f20e62e6ce26017955d260002b70df913a14e6b614896c1d99296e1e69",
+        "bg": "e495d16f9418410effebead9e5e725273551185bf67a46cf882ce28aefe19be0",
+        "clean": "f7d89903683d6496fd45c0bb34005577549e37450b0f2630ed31445b657aa3c3",
+        "dialogue": "91d2d62a5700cbf9404e3c575c3b6fc19e1e31c24c6fcfc0a2cf70d41314b447",
+        "music": "e495d16f9418410effebead9e5e725273551185bf67a46cf882ce28aefe19be0"
+      }
+    },
+    {
+      "case": "case02",
+      "kind": "both",
+      "quiet": true,
+      "side": -1,
+      "onset": 36960,
+      "physical": "Plop.wav",
+      "physical_sha256": "1da64fcea259df6ce37cc3dc9d89396f4a3cd04c495f7f9b9bd469ddcafd346c",
+      "sources": [
+        {
+          "role": "dialogue",
+          "name": "5142-33396-0002.flac",
+          "sha256": "3056f3669c45871eb8bb876d8166a102b47a473f45612ea029eb164d34507556"
+        },
+        {
+          "role": "music_CC0",
+          "name": "TRG_Banks_-_06_-_First_stop.mp3",
+          "sha256": "9fbc8d98378cbf39dbdea16a23ed42bb395c6a6736f145bedca125179c8dd163"
+        }
+      ],
+      "gain": 1.0,
+      "files": {
+        "mix": "9d16a9e48ab700382b66895059434913bb4c4e7a3fe93ff69b6d4bbddc557876",
+        "bg": "8cbc95e803eb097c9f36f920f91385d51118e38152acca32042de4108fd1b3ae",
+        "clean": "d6cb2ffb398ee78db964fab39b4284466c6ceeb88ce85ccf1f604e38e9c35c88",
+        "dialogue": "893534fd5897520ac151184860b95068025499625b3ff7383cf359a16201b8fa",
+        "music": "c1cad168a4f03e618992efa44132801bc2b3c4f1e92f27379b4c54eab0f00e22"
+      }
+    },
+    {
+      "case": "case03",
+      "kind": "both",
+      "quiet": true,
+      "side": 1,
+      "onset": 39840,
+      "physical": "SwordSwoosh.wav",
+      "physical_sha256": "9450d245df82d909c9a291f0ad0bf8c7d6f98e8e10bf17dadba414fa4d89ca41",
+      "sources": [
+        {
+          "role": "dialogue",
+          "name": "61-70968-0021.flac",
+          "sha256": "b3f397ef340a70245a7328ec5ccde7e5c4fbe84f05d37ef1c4ba5394f1610615"
+        },
+        {
+          "role": "music_CC0",
+          "name": "TRG_Banks_-_03_-_Above_the_Earth.mp3",
+          "sha256": "b161a9cc101e20dde66131e486232d98cb46318fca3847f11408cd75e940ff26"
+        }
+      ],
+      "gain": 1.0,
+      "files": {
+        "mix": "fe7e3f3e9ee2f62cc1acdae416b4b91bc5ed6e91d954da0f4ded306b591076c0",
+        "bg": "881b2d4863f09947a18fd7335b3f13a67ab4e63566f4bedc19345ecd09640dc4",
+        "clean": "74cc29e0cc33961db3e0944e2760861d89c1d5bdd9a04dc9df9922bd60d51e7a",
+        "dialogue": "ce7ba30bcc288d62c279c955d2a5ce6c204e43e7ffce61cca5022b61abc079c2",
+        "music": "ed26cf266e46ffd378596ac0d4b94f9fdab48c029a75b6c7c8e3344404174b36"
+      }
+    },
+    {
+      "case": "case04",
+      "kind": "dialogue",
+      "quiet": false,
+      "side": -1,
+      "onset": 42720,
+      "physical": "SoftPop.wav",
+      "physical_sha256": "ff402b3284a742db231630714fac3d47b60bdea1c127c9588deae48842e7e620",
+      "sources": [
+        {
+          "role": "dialogue",
+          "name": "672-122797-0071.flac",
+          "sha256": "40ebbc169b5ca7ec08388a6da104f97b04641eb3fe46b6389c4b9a9c22ba6071"
+        }
+      ],
+      "gain": 1.0,
+      "files": {
+        "mix": "2c807c1d40aacba53e86adab2ab01a938e4ad1fd641ad00592d8371cffa48b00",
+        "bg": "91010194282c102bdeb11c5be7de7e488bf8eac3741679b65ffc7fe791d780cc",
+        "clean": "16239d6719dc2bb32215ac9516ac305e45f9ad58db7251c35bd719da95ddeb11",
+        "dialogue": "91010194282c102bdeb11c5be7de7e488bf8eac3741679b65ffc7fe791d780cc",
+        "music": "91d2d62a5700cbf9404e3c575c3b6fc19e1e31c24c6fcfc0a2cf70d41314b447"
+      }
+    },
+    {
+      "case": "case05",
+      "kind": "music",
+      "quiet": true,
+      "side": 1,
+      "onset": 45600,
+      "physical": "PlantShrink.wav",
+      "physical_sha256": "628e3e578e74afdf6851c90855f61da61cf764bb000a49b5c6bcf5aeb4655275",
+      "sources": [
+        {
+          "role": "music_CC0",
+          "name": "TRG_Banks_-_06_-_First_stop.mp3",
+          "sha256": "9fbc8d98378cbf39dbdea16a23ed42bb395c6a6736f145bedca125179c8dd163"
+        }
+      ],
+      "gain": 1.0,
+      "files": {
+        "mix": "76105948db6d90254e156b781edddda92c38da4accabb768bd24e9d3c979df34",
+        "bg": "c8736d91ec7f9a88970268d751cf48d31abdb46486e0ce6ec5e2f4a8c84c7e00",
+        "clean": "2f7c00a370db542cd8bdd2bfd7fd7016f85a553e017540c410077ad3a7f8d8d0",
+        "dialogue": "91d2d62a5700cbf9404e3c575c3b6fc19e1e31c24c6fcfc0a2cf70d41314b447",
+        "music": "c8736d91ec7f9a88970268d751cf48d31abdb46486e0ce6ec5e2f4a8c84c7e00"
+      }
+    },
+    {
+      "case": "silence",
+      "kind": "silence",
+      "files": {
+        "mix": "91d2d62a5700cbf9404e3c575c3b6fc19e1e31c24c6fcfc0a2cf70d41314b447"
+      }
+    }
+  ]
+}
