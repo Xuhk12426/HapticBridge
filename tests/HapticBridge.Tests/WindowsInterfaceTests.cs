@@ -322,11 +322,11 @@ public sealed class WindowsInterfaceTests
                 button.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
                 Pump();
             }
-            void PointerClick(Control control, Window window)
+            void PointerClick(Control control, Window window, Point? relative=null)
             {
                 Pump();
                 Assert.IsTrue(control.IsEffectivelyVisible && control.IsEffectivelyEnabled, "Target available");
-                var point = control.TranslatePoint(new Point(control.Bounds.Width / 2, control.Bounds.Height / 2), window);
+                var point = control.TranslatePoint(relative??new Point(control.Bounds.Width / 2, control.Bounds.Height / 2), window);
                 Assert.IsNotNull(point, "Target has a rendered location");
                 Assert.IsTrue(new Rect(window.Bounds.Size).Contains(point.Value), "Target center is in the viewport");
                 window.MouseMove(point.Value, RawInputModifiers.None);
@@ -443,6 +443,16 @@ public sealed class WindowsInterfaceTests
             Assert.IsFalse(fullCompatibility.GetVisualDescendants().OfType<TextBlock>().Any(t=>t.Text=="Optional local AI"));
             Assert.IsTrue(page.GetVisualDescendants().OfType<TextBlock>().Any(t=>t.Text=="Native game haptics"));
             var scroll=host.FindControl<ScrollViewer>("DashboardScroll")!;
+            // Scroll is explicitly separate from navigation depth. A deeply
+            // nested element at the very bottom of a clipped viewport can
+            // have a translated point inside the window yet not be hit-testable.
+            void Reveal(Control control)
+            {
+                control.BringIntoView();Pump();
+                if(control.TranslatePoint(default,scroll) is { } location)
+                    scroll.Offset=new Avalonia.Vector(0,Math.Max(0,scroll.Offset.Y+location.Y-120));
+                Pump();
+            }
             fullCompatibility.BringIntoView(); Pump();
             var offset=fullCompatibility.TranslatePoint(default,scroll);
             if(offset is { } where) scroll.Offset=new Avalonia.Vector(0,Math.Max(0,scroll.Offset.Y+where.Y-12));
@@ -456,12 +466,22 @@ public sealed class WindowsInterfaceTests
             var profileSection=page.GetVisualDescendants().OfType<Expander>().Single(e=>Equals(e.Header,"Profiles and rollback"));
             Assert.IsFalse(profileSection.IsEffectivelyVisible,"Universal stereo has no game-specific AI profile workflow.");
             Assert.IsFalse(Find("Set up AI profiling").IsEffectivelyVisible);
+            var collectEngine=page.GetVisualDescendants().OfType<CheckBox>().Single(c=>Equals(c.Content,"Collect engine effects for adaptive profiling"));
+            Assert.IsFalse(collectEngine.IsEffectivelyVisible,"Universal stereo must not solicit engine-specific observations.");
             var configure=Find("Configure game effects");
             PointerClick(configure,host);
             Assert.IsFalse(profileSection.IsEffectivelyVisible,"Choosing the declared exporter is not implicit activation.");
             var apply=Find("Apply");apply.BringIntoView();Pump();PointerClick(apply,host);
             Assert.IsTrue(profileSection.IsEffectivelyVisible&&Find("Set up AI profiling").IsEffectivelyVisible,
                 "Explicitly applied authorized exporter exposes engine-only profile workflow.");
+            Assert.IsTrue(collectEngine.IsEffectivelyVisible);
+            Assert.IsFalse(collectEngine.IsChecked==true,"Observation consent is not silently enabled.");
+            collectEngine.BringIntoView();Pump();PointerClick(collectEngine,host);
+            Assert.IsTrue(collectEngine.IsChecked==true);
+            apply.BringIntoView();Pump();PointerClick(apply,host);
+            var persistedPref=Path.Combine((string)typeof(MainWindow).GetField("SpatialRoot",System.Reflection.BindingFlags.NonPublic|System.Reflection.BindingFlags.Static)!.GetValue(null)!,sample.Id+".settings");
+            using(var consentJson=System.Text.Json.JsonDocument.Parse(File.ReadAllText(persistedPref)))
+                Assert.IsTrue(consentJson.RootElement.GetProperty("Collect").GetBoolean(),"Explicit collection preference applied to disposable game.");
             Save(games,"Navigation-engine-setup");
             scroll.Offset=default;Pump();
             // Descriptive independent sections expose common rollback/access
@@ -469,8 +489,8 @@ public sealed class WindowsInterfaceTests
             // collection of developer options.
             foreach(var (header,captions) in new[]{
                 ("Profiles and rollback",new[]{"Restore default profile","Restore previous","Import profile","Export profile"}),
-                ("Paired phone access",new[]{"Allow phone launch and control","Revoke all phones"}),
-                ("Advanced settings",new[]{"Clear observations","Storage usage","Attach event log","Detach log","Remove AI profiling","Delete profile"})
+                ("Paired phone access",new[]{"Allow phone launch and control","Revoke this game's phone access","Revoke phone access for all games"}),
+                ("Advanced settings",new[]{"Clear current-build observations","Storage usage","Clear all observation records","Attach event log","Detach log","Remove AI profiling","Delete profile"})
             })
             {
                 var section=page.GetVisualDescendants().OfType<Expander>().Single(e=>Equals(e.Header,header));
@@ -481,6 +501,24 @@ public sealed class WindowsInterfaceTests
                 Assert.IsTrue(section.IsExpanded,header);
                 foreach(var caption in captions)
                     Assert.IsTrue(Find(caption).IsEffectivelyVisible,caption+" is reachable");
+                if(header=="Paired phone access")
+                {
+                    Assert.IsFalse(Find("Allow phone launch and control").IsEnabled,"No paired phone selected.");
+                    Assert.IsFalse(Find("Revoke this game's phone access").IsEnabled,"No approved grant to revoke.");
+                }
+                if(header=="Advanced settings")
+                {
+                    var globalClear=Find("Clear all observation records");
+                    Assert.IsFalse(globalClear.IsEnabled,"Global observation deletion requires explicit consent.");
+                    var confirm=page.GetVisualDescendants().OfType<CheckBox>().Single(c=>Equals(c.Content,"Allow clearing observations for all games"));
+                    Reveal(confirm);Save(games,"Global-clear-confirmation-before");
+                    PointerClick(confirm,host,new Point(12,confirm.Bounds.Height/2));
+                    Save(games,"Global-clear-confirmation-after");
+                    Assert.IsTrue(confirm.IsChecked==true,"Actual confirmation checkbox receives the pointer click.");
+                    Assert.IsTrue(globalClear.IsEnabled,$"Explicit all-game confirmation reveals actionable global deletion. Active={typeof(MainWindow).GetField("activeId",flags)!.GetValue(host)}; profiling={gate.Profiling}");
+                    Reveal(confirm);PointerClick(confirm,host,new Point(12,confirm.Bounds.Height/2));
+                    Assert.IsFalse(globalClear.IsEnabled);
+                }
                 if(header!="Advanced settings")
                 {
                     var action=Find(captions[0]);
@@ -559,6 +597,37 @@ public sealed class WindowsInterfaceTests
             Assert.IsFalse(progressWindow.IsVisible);
             Assert.IsFalse(Find("Cancel job").IsEnabled);
             Assert.IsTrue(Find("Play").IsEnabled);
+            // Selected-game revocation must not silently revoke an unrelated
+            // approved game's control; the explicitly labeled global action
+            // still revokes both. This fixture never uses a real phone grant.
+            try
+            {
+                var type=typeof(MainWindow).GetNestedType("Grant",System.Reflection.BindingFlags.NonPublic)!;
+                var other=entries.First(e=>e.Title.StartsWith("Neon Trail",StringComparison.Ordinal));
+                object MakeGrant(HapticBridge.Core.Spatial.Game g)=>Activator.CreateInstance(type,["fixture-phone",g,
+                    new HapticBridge.Audio.Wasapi.CompanionGameControl.Entry(g.Id,g.Title,"Ready",true)])!;
+                var approved=Array.CreateInstance(type,2);
+                approved.SetValue(MakeGrant(sample),0);approved.SetValue(MakeGrant(other),1);
+                grantField.SetValue(host,approved);
+                typeof(MainWindow).GetMethod("ConnectCatalog",flags)!.Invoke(host,null);
+                Assert.AreEqual(2,HapticBridge.Audio.Wasapi.CompanionGameControl.GetCatalogForDevice!("fixture-phone").Count);
+                Pump(650);
+                var accessSection=page.GetVisualDescendants().OfType<Expander>().Single(e=>Equals(e.Header,"Paired phone access"));
+                accessSection.BringIntoView();Pump();
+                var accessToggle=accessSection.GetVisualDescendants().OfType<Avalonia.Controls.Primitives.ToggleButton>().First();
+                if(!accessSection.IsExpanded)PointerClick(accessToggle,host);
+                var revoke=Find("Revoke this game's phone access");Reveal(revoke);PointerClick(revoke,host);
+                Assert.AreEqual(other.Id,HapticBridge.Audio.Wasapi.CompanionGameControl.GetCatalogForDevice!("fixture-phone").Single().Id);
+                var all=Find("Revoke phone access for all games");Reveal(all);PointerClick(all,host);
+                Assert.IsFalse(HapticBridge.Audio.Wasapi.CompanionGameControl.IsEnabledForDevice!("fixture-phone"));
+            }
+            finally
+            {
+                grantField.SetValue(host,previousGrants);
+                HapticBridge.Audio.Wasapi.CompanionGameControl.Apply=oldApply;
+                HapticBridge.Audio.Wasapi.CompanionGameControl.GetCatalogForDevice=oldCatalog;
+                HapticBridge.Audio.Wasapi.CompanionGameControl.IsEnabledForDevice=oldAllowed;
+            }
             if (!OperatingSystem.IsWindows())
             {
                 Click("Install / repair AI profiling");

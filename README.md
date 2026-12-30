@@ -199,7 +199,7 @@ The live loopback is host evidence, not a physical actuator measurement. Owner a
 
 For the exact release, use [tag v2.6.4](https://github.com/Xuhk12426/HapticBridge/tree/v2.6.4), the [corresponding source archive](https://github.com/Xuhk12426/HapticBridge/releases/download/v2.6.4/HapticBridge-2.6.4-Corresponding-Source.zip) and [manifest](https://github.com/Xuhk12426/HapticBridge/releases/download/v2.6.4/manifest.json). The default branch may contain older website/source history; use the tagged source for the exact published baseline. For active unpublished work use the [isolated development branch](https://github.com/Xuhk12426/HapticBridge/tree/dev/2.7.0-prototype).
 
-See [frontend and build guide](docs/FRONTENDS.md) and [Android standalone QA build guide](https://github.com/Xuhk12426/HapticBridge/blob/v2.6.2/mobile/BUILD.md). Independent builds use their own signing identity and do not replace official signed packages.
+See [frontend and build guide](docs/FRONTENDS.md) and [Android standalone QA build guide](mobile/BUILD.md). Independent builds use their own signing identity and do not replace official signed packages.
 
 Independently licensed first-party source retains its MIT license. The combined Artemis-enabled distribution includes GPLv3-covered code and third-party dependencies. See [third-party notices](https://github.com/Xuhk12426/HapticBridge/releases/download/v2.6.2/THIRD-PARTY-NOTICES.md).
 

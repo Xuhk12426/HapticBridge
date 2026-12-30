@@ -106,7 +106,7 @@ Following the visual review, the Simplified Chinese preview now covers 728 share
 
 ### Current 3.0.0 navigation and state rules (supersede historical test instructions)
 
-The final qualification must not use an Android emulator. Perform the available host/Robolectric tests and both APK builds, then manually verify Android on an approved physical device. The historical emulator smoke harness remains a developer tool, not part of this assignment.
+See the [3.0.0 final feature inventory and scoped qualification](3.0.0_FINAL_UI_UX_QUALIFICATION.md) for current route counts and evidence. The final qualification must not use an Android emulator. Perform the available host/Robolectric tests and both APK builds, then manually verify Android on an approved physical device. The historical emulator smoke harness remains a developer tool, not part of this assignment.
 
 The Windows homepage distinguishes selected preferences from recent actual output ownership. Engine-derived output, V2/V1 stereo, native and test output are separate states; detected DLLs or declarations are not actual live acquisition. Android shows saved PC preferences and does not infer the Windows active processing path from them. Adaptive LLM profiling is exclusive to authorized engine acquisition, and the stereo route is universal with no game-specific profile. Unqualified AI separation is not selectable. While PC profiling is active, the host and companion reject launch/settings mutation; cancellation and local phone settings remain available.
 

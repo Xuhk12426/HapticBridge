@@ -551,12 +551,16 @@ public partial class MainWindow
         var inherit = new CheckBox { Content = UiLocale.Text("Use default spatial strength") };
         var collect = new CheckBox { Content = UiLocale.Text("Collect engine effects for adaptive profiling") };
         ToolTip.SetTip(collect,UiLocale.Text("Only isolated engine event metadata, not mixed listening audio."));
+        var collectInfo=Copy(UiLocale.Text("Optional: collect a short gameplay session, close the game, then Optimize haptics. No mixed listening audio is recorded by engine collection."));
         var collectDiagnostics = new CheckBox { Content = UiLocale.Text("Collect stereo fallback diagnostics") };
         ToolTip.SetTip(collectDiagnostics,UiLocale.Text("Diagnostics may include brief mixed audio containing speech; never continuous recording. Not used for AI profiling."));
+        var allowClearAll=new CheckBox {Content=UiLocale.Text("Allow clearing observations for all games"),HorizontalAlignment=HorizontalAlignment.Left};
+        ToolTip.SetTip(allowClearAll,UiLocale.Text("Finish profiling and disable spatial output first."));
         var retention = new ComboBox{ItemsSource=new[]{16,32,64,128},SelectedIndex=2,MinWidth=100};
         ToolTip.SetTip(retention,UiLocale.Text("Maximum retained source effect histories for this game/build."));
         var phones = WirelessPanel.Phones.ToArray();
         var picker = new ComboBox { ItemsSource = phones.Select(p => p.Name).ToList(), PlaceholderText = UiLocale.Text("Paired phone") };
+        var pairHint=Copy(UiLocale.Text("Pair a phone in Wireless first, then select it here."));
         picker.DropDownOpened += (_, _) =>
         {
             var current = WirelessPanel.Phones.ToArray();
@@ -611,8 +615,10 @@ public partial class MainWindow
             detail.IsVisible = selectedGame is Game;
             bool engineSetupAvailable=selectedGame != null && selectedGame != Game.Desktop && UsesEngineRoute(compatibilityPref);
             setup.IsVisible = engineSetupAvailable;
+            collect.IsVisible=collectInfo.IsVisible=engineSetupAvailable;
             if(profilesSection!=null)profilesSection.IsVisible=engineSetupAvailable;
             if(phoneSection!=null)phoneSection.IsVisible=selectedGame!=null&&selectedGame!=Game.Desktop;
+            pairHint.IsVisible=phones.Length==0;
             if(configureExporter!=null)configureExporter.IsVisible=selectedGame!=null&&selectedExporter!=null&&!engineSetupAvailable;
             progress.IsVisible = progress.IsIndeterminate = playGate.Profiling;
             scan.Text = libraryRefreshing ? UiLocale.Text("Scanning Steam, Epic and local games…") :
@@ -634,10 +640,13 @@ public partial class MainWindow
                         "Set up AI profiling" => !playGate.Profiling && game != Game.Desktop && game.Build != "" && !invalidatedBuilds.Contains((game.Id,game.Build)),
                         "Optimize haptics" => game!=Game.Desktop && game.Build!="" && !invalidatedBuilds.Contains((game.Id,game.Build)) && libraryReady && !libraryRefreshing && !playGate.Busy && !playGate.Profiling && !WirelessPanel.RemoteActive,
                         "Play" => !playGate.Profiling && game!=Game.Desktop && game.Build!="" && !invalidatedBuilds.Contains((game.Id,game.Build)),
-                        "Allow phone launch and control" => game!=Game.Desktop && game.Build!="" && !invalidatedBuilds.Contains((game.Id,game.Build)),
+                        "Allow phone launch and control" => game!=Game.Desktop && game.Build!="" && !invalidatedBuilds.Contains((game.Id,game.Build))&&picker.SelectedIndex>=0&&picker.SelectedIndex<phones.Length,
+                        "Revoke this game's phone access" => grants.Any(x=>x.Game.Id==game.Id),
+                        "Revoke phone access for all games" => grants.Length>0,
                         "Relocate unavailable entry" => game.Id.StartsWith("local-",StringComparison.Ordinal)&&game.Build=="",
                         "Restore default profile" => game==Game.Desktop||game.Build!="",
                         "Forget manual entry" => game.Id.StartsWith("local-",StringComparison.Ordinal),
+                        "Clear all observation records" => allowClearAll.IsChecked==true&&!playGate.Profiling&&activeId==null,
                         _ => true
                     });
             }
@@ -712,6 +721,7 @@ public partial class MainWindow
         {
             StopDetailTransition();
             inspectSelection?.Cancel();
+            allowClearAll.IsChecked=false;
             selectedGame = null;
             if (!playGate.Profiling) status.Text = "";
             Refresh();
@@ -748,7 +758,7 @@ public partial class MainWindow
         }
         void Select(Game game)
         {
-            remove.IsChecked = false;
+            remove.IsChecked = false; allowClearAll.IsChecked=false;
             selectedGame = game;
             title.Text = game.Title;
             if (!playGate.Profiling) status.Text = "";
@@ -1036,7 +1046,7 @@ public partial class MainWindow
             SaveSelectedProfile(g,old); RefreshCompanionSettings(g,"Previous profile restored"); Select(g); Refresh(); if (activeId == g.Id) await Activate(g);
             status.Text = "Previous profile restored. Incompatible learned knowledge/checkpoints will not be reused.";
         });
-        ButtonFor(privacy, "Clear observations", async g =>
+        ButtonFor(privacy, "Clear current-build observations", async g =>
         {
             await switchLock.WaitAsync();
             try
@@ -1054,16 +1064,18 @@ public partial class MainWindow
         ButtonFor(privacy, "Storage usage", async _ =>
         {
             var usage = await Task.Run(() => Observations.Usage(Path.Combine(SpatialRoot, "cache")));
-            status.Text = $"{usage.Count} snapshots · {usage.Bytes:N0} / 250,000,000 bytes shared across all games.";
+            status.Text = UiLocale.Format("{0} observation records · {1:N0} / 250,000,000 bytes shared across all games.",usage.Count,usage.Bytes);
         });
-        ButtonFor(privacy, "Clear all snapshots", async _ =>
+        ButtonFor(privacy, "Clear all observation records", async _ =>
         {
+            if(allowClearAll.IsChecked!=true)throw new InvalidOperationException("Confirm deletion of observations for every game first.");
             await switchLock.WaitAsync();
             try
             {
                 if (playGate.Profiling || activeId != null) throw new InvalidOperationException("Finish profiling and disable spatial output first.");
                 var usage = await Task.Run(() => Observations.Usage(Path.Combine(SpatialRoot, "cache"), true));
-                status.Text = $"Deleted {usage.Count} snapshots. Profiles retained; future collection remains opt-in.";
+                allowClearAll.IsChecked=false;
+                status.Text = UiLocale.Format("Deleted {0} observation records. Profiles retained; future collection remains opt-in.",usage.Count);
             }
             finally { switchLock.Release(); }
         });
@@ -1095,7 +1107,19 @@ public partial class MainWindow
             status.Text = "Allowed until app exit. Reconnect the paired phone.";
             return Task.CompletedTask;
         });
-        ButtonFor(access, "Revoke all phones", _ => { grants = []; status.Text = "Access revoked."; return Task.CompletedTask; });
+        ButtonFor(access, "Revoke this game's phone access", g =>
+        {
+            grants=[..grants.Where(x=>x.Game.Id!=g.Id)];
+            status.Text=UiLocale.Text("Game access revoked. Other games unchanged.");
+            RefreshCompatibility();
+            return Task.CompletedTask;
+        });
+        ButtonFor(access, "Revoke phone access for all games", _ =>
+        {
+            grants=[];status.Text=UiLocale.Text("All game access revoked.");
+            RefreshCompatibility();
+            return Task.CompletedTask;
+        });
         foreach (string op in new[] { "install", "verify", "recover", "remove" })
             ButtonFor(advanced, op + " devtest mod", async _ =>
             {
@@ -1133,6 +1157,7 @@ public partial class MainWindow
         ButtonFor(main, "Spatial Lab", g => ShowLab(this, Compatible(g)));
         setup.Content = new StackPanel { Spacing = 8, Children = {
             Copy(UiLocale.Text("For supported engine integrations, AI adaptive profiling can classify and refine game-specific effects. Stereo fallback needs no profile or AI setup.")),
+            Copy(UiLocale.Text("For unknown effects, enable Collect engine effects in PC game haptics and Apply. Play, exit the game, then select Optimize haptics.")),
             packageStatus, Copy(UiLocale.Text("Download: about 2.7 GB · Free space: 10 GiB · GPU performance unverified.")),
             profilerVariant, packageActions } };
         var actions = new WrapPanel { Children = { toggle, wireless, desktop, desktopLab } };
@@ -1169,17 +1194,21 @@ public partial class MainWindow
         gallery.Children.Add(loading);
         gallery.Children.Add(tiles);
         gallery.Children.Add(new WrapPanel { Children = { previous, next } });
+        allowClearAll.IsCheckedChanged+=(_,_)=>SyncSelection();
+        picker.SelectionChanged+=(_,_)=>SyncSelection();
+        picker.DropDownOpened+=(_,_)=>SyncSelection();
         var advancedOptions = new Expander { Header = UiLocale.Text("Advanced settings"), HorizontalAlignment = HorizontalAlignment.Stretch,
             Content = new StackPanel { Spacing = 10, Children = {
-                Heading(UiLocale.Text("Privacy and storage")), collect, collectDiagnostics, Copy(UiLocale.Text("Diagnostics may include brief mixed audio containing speech; never continuous recording. Not used for AI profiling.")), Copy(UiLocale.Text("Retained engine effect histories")),retention,privacy,
+                Heading(UiLocale.Text("Privacy and storage")), collectDiagnostics, Copy(UiLocale.Text("Diagnostics may include brief mixed audio containing speech; never continuous recording. Not used for AI profiling.")), Copy(UiLocale.Text("Retained engine effect histories")),retention,allowClearAll,privacy,
                 Heading(UiLocale.Text("Developer integration")),
                 Copy("Per-game audio capture is available on supported Windows builds; otherwise the desktop mix is used."),
                 Copy("Use only explicitly exported game events. File detection cannot confirm middleware support."), logFormat, log, feeds, preferEffects, pcInput,
                 Copy(UiLocale.Text("Game effects use standard XInput for phone input or your existing PC controller, not virtual DualSense haptics. Standard XInput rumble is discarded only on the controller owned by HapticBridge.")),
                 Copy("Only modify compatible offline private worlds. Avoid protected competitive multiplayer. No anti-cheat or ban-risk guarantees."), advanced,
                 Heading(UiLocale.Text("AI profiling storage")), allowRemovePackage, removal, Heading(UiLocale.Text("Diagnostics")), runtime, Heading(UiLocale.Text("Manage game")), remove, management } } };
+        advancedOptions.Collapsed+=(_,_)=>allowClearAll.IsChecked=false;
         detail.Children.Add(Card(title, profileInfo, main, Heading(UiLocale.Text("Feature compatibility")), featureSummary, selectedOutput, neuralStatus));
-        detail.Children.Add(Card(Heading(UiLocale.Text("PC game haptics")), mode, level, strength, inherit,
+        detail.Children.Add(Card(Heading(UiLocale.Text("PC game haptics")), mode, level, strength, inherit,collect,collectInfo,
             Copy(UiLocale.Text("Spatial playback is experimental. Changing mode restarts wireless. Use local spatial only for games without native haptics.")), apply));
         detail.Children.Add(new Expander { Header = UiLocale.Text("Compatibility details"), HorizontalAlignment=HorizontalAlignment.Stretch,
             Content=Card(featureRows, capabilityLabel, Copy(UiLocale.Text("✓ Confirmed · ? Unverified · – Optional / off · ! Attention\nSpatial is experimental. Hover a row for details."))) });
@@ -1200,7 +1229,7 @@ public partial class MainWindow
             return section;
         }
         profilesSection=RoutineSection("Profiles and rollback", Card(backups));detail.Children.Add(profilesSection);
-        phoneSection=RoutineSection("Paired phone access", Card(picker, access));detail.Children.Add(phoneSection);
+        phoneSection=RoutineSection("Paired phone access", Card(pairHint,picker, access));detail.Children.Add(phoneSection);
         detail.Children.Add(advancedOptions);
         var jobLabel = Copy(UiLocale.Text("Background task running"));
         jobLabel.VerticalAlignment = VerticalAlignment.Center;

@@ -962,5 +962,18 @@
   "Engine and middleware versions unknown": "游戏引擎和音频中间件版本未知",
   "No recognized audio-file hints": "未识别到音频文件线索",
   "File hints do not establish runtime support.": "文件线索不能证明运行时支持。",
-  "Stereo fallback available when enabled.": "启用后可以使用立体声备用模式。"
+  "Stereo fallback available when enabled.": "启用后可以使用立体声备用模式。",
+  "Revoke this game's phone access": "撤销此游戏的手机权限",
+  "Revoke phone access for all games": "撤销所有游戏的手机权限",
+  "Game access revoked. Other games unchanged.": "已撤销此游戏的权限，其他游戏不受影响。",
+  "All game access revoked.": "已撤销所有游戏的权限。",
+  "Optional: collect a short gameplay session, close the game, then Optimize haptics. No mixed listening audio is recorded by engine collection.": "可选：记录一段游戏过程，退出游戏后选择优化触觉。引擎采集不会录制混合收听音频。",
+  "For unknown effects, enable Collect engine effects in PC game haptics and Apply. Play, exit the game, then select Optimize haptics.": "对于未知效果，在电脑游戏触觉中启用采集引擎效果并应用。游玩后退出游戏，再选择优化触觉。",
+  "Clear all observation records": "清除所有观察记录",
+  "Confirm deletion of observations for every game first.": "请先确认删除所有游戏的观察记录。",
+  "{0} observation records · {1:N0} / 250,000,000 bytes shared across all games.": "{0} 条观察记录 · 所有游戏共享 {1:N0} / 250,000,000 字节。",
+  "Deleted {0} observation records. Profiles retained; future collection remains opt-in.": "已删除 {0} 条观察记录。配置文件保留；未来采集仍需选择启用。",
+  "Clear current-build observations": "清除当前游戏版本的观察记录",
+  "Pair a phone in Wireless first, then select it here.": "请先在无线连接页面配对手机，再在此选择。",
+  "Allow clearing observations for all games": "允许清除所有游戏的观察记录"
 }
