@@ -16,11 +16,13 @@
 namespace hb {
 struct OpenALObservation {
     std::uint64_t instance{}; // assigned by the game, distinct per playback
-    const char* id{}; // static lifetime, explicit authored label
+    const char* id{}; // static lifetime, explicit authored label (optional)
     Category category{};
     double level{}, confidence{}, pan{};
     bool hasPan{};
     EffectWindow window{};
+    std::uint32_t stableId{}; bool hasStableId{};
+    Spatial coordinates{}; bool hasCoordinates{};
 };
 struct OpenALSnapshot {
     std::array<OpenALObservation,32> observations{};
@@ -43,7 +45,7 @@ class OpenALSnapshotPump {
     void run() noexcept {
         std::unordered_map<std::uint64_t,Active> active;
         auto last = std::chrono::steady_clock::now(), lastHeartbeat=last-std::chrono::seconds(1);
-        auto retire=[&](Active& a){ if(a.started)writer_.put({a.id,a.local,Phase::Stop,a.category,0,0,{}},true); ++retired_; };
+        auto retire=[&](Active& a){ if(a.started)writer_.put({a.id,a.local,Phase::Stop,a.category,0,0,{}, {},false,a.category==Category::Unknown?std::optional<Discovery>{Discovery{}}:std::nullopt},true); ++retired_; };
         try {
             while(!done_.load() || read_.load()!=write_.load()) {
                 unsigned r=read_.load(std::memory_order_relaxed);
@@ -67,15 +69,17 @@ class OpenALSnapshotPump {
                 }
                 for(unsigned k=0;k<snapshot.count;k++) {
                     const auto& o=snapshot.observations[k];
-                    if(!o.instance||!o.id||!validId(o.id)||!name(o.category))continue;
+                    if(!o.instance||(!o.id&&!o.hasStableId)||!name(o.category))continue;
+                    std::string id=o.id?o.id:"openal.sound."+std::to_string(o.stableId);
+                    if(!validId(id))continue;
                     auto found=active.find(o.instance);
-                    if(found==active.end())found=active.emplace(o.instance,Active{o.id,o.category,writer_.allocate()}).first;
+                    if(found==active.end())found=active.emplace(o.instance,Active{id,o.category,writer_.allocate()}).first;
                     auto& a=found->second;
-                    if(a.id!=o.id||a.category!=o.category) {retire(a); a=Active{o.id,o.category,writer_.allocate()};}
+                    if(a.id!=id||a.category!=o.category) {retire(a); a=Active{id,o.category,writer_.allocate()};}
                     Phase phase=!a.started||now-a.lastStart>=std::chrono::milliseconds(80)?Phase::Start:Phase::Update;
                     double level=o.level;std::optional<Spectrum> spectrum;
                     if(o.window.frames){double rms=0;spectrum=analyze(o.window,rms);level*=rms;}
-                    if(writer_.put({a.id,a.local,phase,a.category,level,o.hasPan?o.confidence:std::min(.25,o.confidence),o.hasPan?std::optional<double>{o.pan}:std::nullopt,spectrum},true)) {
+                    if(writer_.put({a.id,a.local,phase,a.category,level,o.hasPan?o.confidence:std::min(.25,o.confidence),o.hasPan&&!o.hasCoordinates?std::optional<double>{o.pan}:std::nullopt,spectrum,false,o.category==Category::Unknown?std::optional<Discovery>{Discovery{"","","",o.hasCoordinates}}:std::nullopt,o.hasCoordinates?std::optional<Spatial>{o.coordinates}:std::nullopt},true)) {
                         a.started=true;if(phase==Phase::Start)a.lastStart=now;++published_;
                     }
                 }
@@ -101,14 +105,14 @@ public:
         if(relative==AL_FALSE){alGetListenerfv(AL_POSITION,listener);alGetListenerfv(AL_ORIENTATION,orient);}
         if(alGetError()!=AL_NO_ERROR)return false;
         std::optional<double> pan;
-        if(relative==AL_TRUE)pan=project(Spatial{{x,y,z},{0,0,0},{1,0,0}});
+        if(relative==AL_TRUE){o.coordinates=Spatial{{x,y,z},{0,0,0},{1,0,0}};pan=project(o.coordinates);}
         else if(relative==AL_FALSE){
             auto right=cross({orient[0],orient[1],orient[2]},{orient[3],orient[4],orient[5]});auto n=std::sqrt(norm2(right));
-            if(std::isfinite(n)&&n>1e-6)pan=project(Spatial{{x,y,z},{listener[0],listener[1],listener[2]},{right.x/n,right.y/n,right.z/n}});
+            if(std::isfinite(n)&&n>1e-6){o.coordinates=Spatial{{x,y,z},{listener[0],listener[1],listener[2]},{right.x/n,right.y/n,right.z/n}};pan=project(o.coordinates);}
             // Optional engine-specific distance attenuation is intentionally
             // not inferred here (distance models and gain limits vary).
         }
-        if(pan){o.pan=*pan;o.hasPan=true;o.confidence=1;}
+        if(pan){o.pan=*pan;o.hasPan=true;o.hasCoordinates=true;o.confidence=1;}
         return true;
     }
     bool offer(const OpenALSnapshot& snapshot) noexcept {

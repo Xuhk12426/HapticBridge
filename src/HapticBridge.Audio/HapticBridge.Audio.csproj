@@ -12,6 +12,5 @@
     <InternalsVisibleTo Include="HapticPcmCheck" />
     <InternalsVisibleTo Include="PairingHost" />
     <ProjectReference Include="..\HapticBridge.Core\HapticBridge.Core.csproj" />
-    <ProjectReference Include="../HapticBridge.Neural/HapticBridge.Neural.csproj" />
   </ItemGroup>
 </Project>

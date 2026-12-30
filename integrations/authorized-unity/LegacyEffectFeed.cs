@@ -11,7 +11,7 @@ using System.Threading;
 
 namespace HapticBridge.AuthorizedLegacy
 {
-    public enum PhysicalEffect { Impact, Engine, Bright, Dig }
+    public enum PhysicalEffect { Impact, Engine, Bright, Dig, Unknown, Ambient, Dialogue, Music, Ui }
     public sealed class LegacyEffectFeed : IDisposable
     {
         const long FileLimit=8000000;
@@ -29,6 +29,7 @@ namespace HapticBridge.AuthorizedLegacy
         {
             public string Id;public long Instance,Stamp;public string Phase;public PhysicalEffect Category;
             public double Level,Confidence;public double? Pan;public double[] Spectrum;public bool Pulse;
+            public bool Discover;public string Name;public double[] Source,Listener,Right;
         }
         public LegacyEffectFeed(string newPath)
         {
@@ -77,31 +78,59 @@ namespace HapticBridge.AuthorizedLegacy
         public Voice CreateVoice(string id,PhysicalEffect category)
         {
             if(!ValidId(id)||!Enum.IsDefined(typeof(PhysicalEffect),category))throw new ArgumentException("Unknown physical effect");
-            return new Voice(this,id,category);
+            return new Voice(this,id,category,null);
+        }
+        public Voice CreateDiscoveredVoice(string stableId,string sourceName)
+        {
+            if(!ValidId(stableId))throw new ArgumentException("Invalid stable event identity");
+            if(!ValidMetadata(sourceName))sourceName=null;
+            return new Voice(this,stableId,PhysicalEffect.Unknown,sourceName);
+        }
+        static bool ValidMetadata(string s)
+        {
+            if(s==null)return true;if(s.Length==0||s.Length>128)return false;
+            foreach(char c in s)if(!(char.IsLetterOrDigit(c)||c==' '||c==':'||c=='/'||c=='.'||c=='-'||c=='_'||c=='{'||c=='}'))return false;
+            return true;
+        }
+        static bool ValidVector(double[] v)
+        {
+            if(v==null||v.Length!=3)return false;
+            foreach(double x in v)if(double.IsNaN(x)||double.IsInfinity(x)||Math.Abs(x)>1000000)return false;
+            return true;
         }
         public sealed class Voice : IDisposable
         {
-            readonly LegacyEffectFeed owner;readonly string id;readonly PhysicalEffect category;
+            readonly LegacyEffectFeed owner;readonly string id;readonly PhysicalEffect category;readonly string sourceName;
             long instance,lastStart=-1000;bool started;
-            internal Voice(LegacyEffectFeed owner,string id,PhysicalEffect category){this.owner=owner;this.id=id;this.category=category;}
-            public bool Update(double level,double confidence,double? pan,double[] spectrum)
+            internal Voice(LegacyEffectFeed owner,string id,PhysicalEffect category,string sourceName){this.owner=owner;this.id=id;this.category=category;this.sourceName=sourceName;}
+            public bool Update(double level,double confidence,double? pan,double[] spectrum){return Publish(level,confidence,pan,spectrum,null,null,null);}
+            public bool UpdatePositioned(double level,double confidence,double[] spectrum,double[] source,double[] listener,double[] right)
+            {
+                if(!ValidVector(source)||!ValidVector(listener)||!ValidVector(right))return false;
+                double norm=right[0]*right[0]+right[1]*right[1]+right[2]*right[2];if(norm<.5||norm>1.5)return false;
+                return Publish(level,confidence,null,spectrum,source,listener,right);
+            }
+            bool Publish(double level,double confidence,double? pan,double[] spectrum,double[] source,double[] listener,double[] right)
             {
                 if(!Unit(level)||!Unit(confidence)||(pan.HasValue&&!(pan.Value>=-1&&pan.Value<=1))||!ValidSpectrum(spectrum))return false;
                 if(instance==0)instance=Interlocked.Increment(ref owner.next);
                 long now=owner.clock.ElapsedMilliseconds;bool start=!started||now-lastStart>=80;
                 bool accepted=owner.Add(new Record{Id=id,Instance=instance,Stamp=now,Phase=start?"Start":"Update",Category=category,
-                    Level=level,Confidence=pan.HasValue?confidence:Math.Min(.25,confidence),Pan=pan,Spectrum=spectrum==null?null:(double[])spectrum.Clone()});
+                    Level=level,Confidence=pan.HasValue||source!=null?confidence:Math.Min(.25,confidence),Pan=pan,Spectrum=spectrum==null?null:(double[])spectrum.Clone(),
+                    Discover=category==PhysicalEffect.Unknown,Name=sourceName,Source=source,Listener=listener,Right=right});
                 if(accepted){started=true;if(start)lastStart=now;}return accepted;
             }
             public void Stop()
             {
-                if(started)owner.Add(new Record{Id=id,Instance=instance,Phase="Stop",Category=category,Stamp=owner.clock.ElapsedMilliseconds});
+                if(started)owner.Add(new Record{Id=id,Instance=instance,Phase="Stop",Category=category,Stamp=owner.clock.ElapsedMilliseconds,Discover=category==PhysicalEffect.Unknown,Name=sourceName});
                 started=false;instance=0;
             }
             public void Dispose(){Stop();}
         }
         static string Number(double n){return n.ToString("G9",CultureInfo.InvariantCulture);}
         static string Int(long n){return n.ToString(CultureInfo.InvariantCulture);}
+        static void AppendVector(StringBuilder b,string key,double[] v)
+        {b.Append(",\"").Append(key).Append("\":[").Append(Number(v[0])).Append(',').Append(Number(v[1])).Append(',').Append(Number(v[2])).Append(']');}
         void Write()
         {
             try
@@ -117,10 +146,20 @@ namespace HapticBridge.AuthorizedLegacy
                         if(r.Pulse)line="{\"HapticBridgeEffectsAlive\":1}";
                         else
                         {
-                            var b=new StringBuilder(512);b.Append("{\"Version\":").Append(r.Spectrum==null?1:2).Append(",\"Adapter\":\"Generic\",\"Sequence\":").Append(Int(++sequence))
+                            var b=new StringBuilder(512);b.Append("{\"Version\":").Append(r.Discover?3:r.Spectrum==null?1:2).Append(",\"Adapter\":\"Generic\",\"Sequence\":").Append(Int(++sequence))
                                 .Append(",\"Id\":\"").Append(r.Id).Append("\",\"Instance\":").Append(Int(r.Instance)).Append(",\"Phase\":\"").Append(r.Phase)
                                 .Append("\",\"Category\":\"").Append(r.Category).Append("\",\"Level\":").Append(Number(r.Level)).Append(",\"Confidence\":").Append(Number(r.Confidence));
                             if(r.Pan.HasValue)b.Append(",\"Pan\":").Append(Number(r.Pan.Value));
+                            if(r.Source!=null)
+                            {
+                                AppendVector(b,"Source",r.Source);AppendVector(b,"Listener",r.Listener);AppendVector(b,"ListenerRight",r.Right);
+                            }
+                            if(r.Discover)
+                            {
+                                b.Append(",\"Discovery\":{\"Name\":");
+                                if(r.Name==null)b.Append("null");else b.Append('\"').Append(r.Name).Append('\"');
+                                b.Append(",\"Bus\":null,\"SourceHint\":null,\"Spatial\":").Append(r.Source!=null?"true":"null").Append('}');
+                            }
                             if(r.Spectrum!=null){b.Append(",\"Spectrum\":[");for(int i=0;i<14;i++){if(i!=0)b.Append(',');b.Append(Number(r.Spectrum[i]));}b.Append(']');}
                             line=b.Append('}').ToString();
                         }

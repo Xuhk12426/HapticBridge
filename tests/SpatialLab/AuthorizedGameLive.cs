@@ -15,8 +15,8 @@ internal static class AuthorizedGameLive
         var renderer = new SpatialEngine(profile??SpatialProfile.Universal.WithAuthorizedEventDefaults());
         await using var observations = game!=null && profileRoot!=null ? new Observations(Path.Combine(profileRoot,"cache"),game) : null;
         short[] output = new short[480];
-        var active = new Dictionary<long, Emitter>();
-        var seen = new HashSet<long>();
+        var active = new Dictionary<(string Id,long Instance,long Generation,string Provenance), Emitter>();
+        var seen = new HashSet<(string Id,long Instance,long Generation,string Provenance)>();
         var records = new List<object>();
         int nonzero = 0, leftDominant = 0, rightDominant = 0, concurrent = 0, starts = 0, updates = 0, stops = 0;
         int blocks = 0, finalPeak = 0, spectral=0, heartbeatBlocks=0;
@@ -26,9 +26,10 @@ internal static class AuthorizedGameLive
             foreach (var e in events)
             {
                 if(e.Spectrum!=null)spectral++;
-                if(e.Phase == Phase.Start) { starts++; seen.Add(e.Instance); active[e.Instance]=e; }
-                else if(e.Phase == Phase.Update) { updates++; if(active.ContainsKey(e.Instance))active[e.Instance]=e; }
-                else { stops++; active.Remove(e.Instance); }
+                var key=(e.Id,e.Instance,e.Generation,e.Provenance);
+                if(e.Phase == Phase.Start) { starts++; seen.Add(key); active[key]=e; }
+                else if(e.Phase == Phase.Update) { updates++; if(active.ContainsKey(key))active[key]=e; }
+                else { stops++; active.Remove(key); }
             }
             foreach(var key in active.Where(v => now - v.Value.Milliseconds > 100).Select(v=>v.Key).ToArray())active.Remove(key);
             concurrent=Math.Max(concurrent, active.Count);
@@ -41,7 +42,11 @@ internal static class AuthorizedGameLive
             if(peaks.Right>peaks.Left)rightDominant++;
             blocks++;
             foreach (var e in events)
-                if(records.Count<20000)records.Add(new { e.Id,e.Instance,Phase=e.Phase.ToString(),Category=e.Category.ToString(),e.Provenance,e.Level,e.Pan,e.Confidence,e.Spectrum,LeftPeak=peaks.Left,RightPeak=peaks.Right,Live=active.Count,Receipt=e.Milliseconds,Render=now });
+                if(records.Count<20000){
+                    var delta=e.Position is {} p&&e.Listener is {} l?p-l:(System.Numerics.Vector3?)null;
+                    records.Add(new {e.Id,e.Instance,e.Generation,Phase=e.Phase.ToString(),Category=e.Category.ToString(),e.Provenance,e.Level,e.Pan,e.Confidence,e.Spectrum,e.Discovery,
+                        RelativePosition=delta is {} v?new[]{v.X,v.Y,v.Z}:null,Units=delta.HasValue?e.Units:null,LeftPeak=peaks.Left,RightPeak=peaks.Right,Live=active.Count,Receipt=e.Milliseconds,Render=now});
+                }
         }, preferEffects: primary, reset: renderer.Discontinuity);
         Console.WriteLine("Authorized game follower ready");
         await clock.Run(stop.Token);

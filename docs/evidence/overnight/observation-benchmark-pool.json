@@ -1,0 +1,17 @@
+{
+  "frames": 2000,
+  "voices": 16,
+  "Milliseconds": 10000,
+  "MedianUs": 8.3,
+  "P95Us": 204.2,
+  "P99Us": 4749.6,
+  "WorstUs": 53899.2,
+  "WorstFrame": 400,
+  "AllocatedBytesPerBlock": 47.584,
+  "Drops": 0,
+  "StoredRecords": 26,
+  "Histories": 16,
+  "CompleteHistories": 16,
+  "DownsampledHistories": 16,
+  "Scope": "paced software observation path; 16 synthetic source identities; no model, controller or native Windows execution"
+}

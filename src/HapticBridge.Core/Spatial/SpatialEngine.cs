@@ -10,9 +10,23 @@ public readonly record struct SpatialEvent(long Frame, Texture Kind, double Pan,
 public sealed record Voice(Texture Match, double Gain, double Width, double CarrierHz);
 public sealed record SpatialProfile(int Version, double Strength, Voice[] Voices)
 {
+    public const int MaxProfileBytes=65536;
+    public const int MaxClassifications=128;
     public ProgramGraph? Graph { get; init; }
     public string? Build {get;init;}
     public string? GameId {get;init;}
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
+    public ProfileRoute? Route {get;init;}
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
+    public EventClassification[]? Classifications {get;init;}
+    internal Emitter Classify(Emitter ev)
+    {
+        if(ev.Category!=Sound.Unknown||Classifications==null)return ev;
+        foreach(var c in Classifications)
+            if(c.Id==ev.Id&&c.Provenance==ev.Provenance&&c.Certain)
+                return ev with {Category=c.Category};
+        return ev;
+    }
     public static SpatialProfile Universal => Default with { Version=2, Graph=ProgramGraph.Universal };
     public static SpatialProfile Default => new(1, .35, [
         new(Texture.Impact, 1, 1, 125), new(Texture.Sustained, .35, .85, 68)]);
@@ -37,7 +51,7 @@ public sealed record SpatialProfile(int Version, double Strength, Voice[] Voices
 
     public static SpatialProfile Parse(string json)
     {
-        if (json.Length > 8192) throw new InvalidDataException("Oversized profile");
+        if (System.Text.Encoding.UTF8.GetByteCount(json) > MaxProfileBytes) throw new InvalidDataException("Oversized profile");
         var profile = JsonSerializer.Deserialize<SpatialProfile>(json, Options) ?? throw new InvalidDataException();
         profile.Validate();
         return profile;
@@ -50,8 +64,12 @@ public sealed record SpatialProfile(int Version, double Strength, Voice[] Voices
             Voices.Any(v => v is null || !Enum.IsDefined(v.Match) || v.Match == Texture.Silence ||
                 !Within(v.Gain, 1) || !Within(v.Width, 1) || !Within(v.CarrierHz, 220) || v.CarrierHz < 35))
             throw new InvalidDataException("Invalid spatial profile");
-        if (Build is {Length:>128} || GameId is {Length:>80})throw new InvalidDataException("Invalid identity");
+        if (Build is {Length:>128} || GameId is {Length:>80} || Route is {} route && !Enum.IsDefined(route))throw new InvalidDataException("Invalid identity");
         Graph?.Check(Voices.Length);
+        if(Classifications!=null&&(GameId==null||Build==null||Classifications.Length>MaxClassifications||
+           Classifications.Any(c=>c==null||!c.Valid())||
+           Classifications.Select(c=>(c.Provenance,c.Id)).Distinct().Count()!=Classifications.Length))
+            throw new InvalidDataException("Invalid bounded discovered-event classifications.");
     }
 }
 
@@ -93,6 +111,8 @@ public sealed class SpatialEngine
             frame+=240;
             return resultV2;
         }
+        if(Interlocked.Exchange(ref reset,0)!=0)
+        {lowL=lowR=dcL=dcR=history=0;Array.Clear(phase);Array.Clear(left);Array.Clear(right);}
         double l = 0, r = 0, cross = 0, total = 0;
         for (int i = 0; i < 480; i += 2)
         {

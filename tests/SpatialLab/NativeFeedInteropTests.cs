@@ -107,6 +107,21 @@ internal static class NativeFeedInteropTests
         for(int i=0;i<700;i++)engine.Render(zero,output,[],now+i*5);
         Require(spectra>=5&&output.All(v=>v==0),"native spectrum and teardown rendered");
         Console.WriteLine($"PASS native OpenAL snapshot v2 spectrum: {spectra} observations, final silence");
+        string discoveryPath=Path.Combine(directory,"OpenALDiscovery.jsonl");
+        if(File.Exists(discoveryPath))
+        {
+            var unknown=File.ReadLines(discoveryPath).Where(l=>l.Contains("\"Version\"")).Select(line=>{
+                Require(AuthorizedEventFeed.TryDecodePacket(line,EventAdapter.OpenAL,100,out var e,out _),"native opaque discovery protocol");
+                return e;
+            }).First(e=>e.Phase==Phase.Start);
+            Require(unknown.Id=="openal.sound.321"&&unknown.Category==Sound.Unknown&&unknown.Discovery!=null&&
+                unknown.Spectrum!=null&&unknown.Position.HasValue,"numeric game asset ID, spectrum and actual spatial data");
+            var baseProfile=p with {GameId="local-native",Build="native-fixture"};
+            var qualified=baseProfile with {Classifications=[new(unknown.Id,unknown.Provenance,Sound.Impact,true,new string('A',64),"Controlled actual isolated source fixture.")]};
+            new SpatialEngine(baseProfile).Render(zero,output,[unknown],100);Require(output.All(x=>x==0),"unclassified native source silent");
+            new SpatialEngine(qualified).Render(zero,output,[unknown],100);Require(output.Any(x=>x!=0),"validated native source mapped through shared renderer");
+            Console.WriteLine("PASS actual OpenAL opaque source discovery and deterministic profile routing (controlled SDK fixture)");
+        }
     }
     public static async Task RunRolling(string executable,string directory)
     {

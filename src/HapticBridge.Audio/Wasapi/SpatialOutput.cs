@@ -68,14 +68,14 @@ public static partial class WasapiTestSignal
         using var frames = new PcmFrameQueue();
         short[]? current = null;
         var samples = new short[480];
-        using var mask = Neural.ModelStore.Local.Open(profile);
-        var engine = new SpatialEngine(profile, mask);
+        var engine = new SpatialSessionRenderer(profile,profile.Graph?.PreferAuthorizedEffects==true?SpatialProfile.Universal with {Strength=profile.Strength}:null);
         short[] block = new short[480];
         int offset = 0;
         var clock = new EventClock(live, (input, events, now) =>
         {
-            engine.Render(input, samples, events, now);
-            observations?.Offer(engine.Features, input, now, events, engine.FineFeatures,primary&&live is AuthorizedEventFeed sourceFeed&&sourceFeed.EffectsAlive(now));
+            bool engineOwned=primary&&live is AuthorizedEventFeed sourceFeed&&sourceFeed.EffectsAlive(now);
+            engine.Render(input, samples, events, now,engineOwned);
+            observations?.Offer(engine.Features, input, now, events, engine.FineFeatures,engineOwned);
             frames.TryWrite(samples);
         }, EventClock.TailFor(profile), profile.Graph?.PreferAuthorizedEffects == true, engine.Discontinuity);
         var continuity=new WasapiPacketContinuity();

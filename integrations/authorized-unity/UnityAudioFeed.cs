@@ -30,10 +30,14 @@ namespace HapticBridge.AuthorizedUnity
         // or the AudioListener/master mix. The game owns authorization and
         // stable identity; source pooling must call End() before reuse.
         public UnityEffectVoice Begin(AudioSource source,Transform listener,string id,PhysicalEffect effect,int channels=1)
+        {return BeginCore(source,listener,id,effect,channels,null);}
+        public UnityEffectVoice BeginDiscovered(AudioSource source,Transform listener,string stableId,int channels=1)
+        {return BeginCore(source,listener,stableId,PhysicalEffect.Unknown,channels,source!=null&&source.clip!=null?source.clip.name:null);}
+        UnityEffectVoice BeginCore(AudioSource source,Transform listener,string id,PhysicalEffect effect,int channels,string name)
         {
             if(feed==null||source==null||listener==null||channels<1||channels>2)return null;
             if(voices.Count>=32){UntrackedStarts++;return null;}
-            try{var voice=new UnityEffectVoice(source,listener,feed.CreateVoice(id,effect),channels);voices.Add(voice);return voice;}
+            try{var voice=new UnityEffectVoice(source,listener,(effect==PhysicalEffect.Unknown?feed.CreateDiscoveredVoice(id,name):feed.CreateVoice(id,effect)),channels);voices.Add(voice);return voice;}
             catch(Exception e){Debug.LogWarning("HapticBridge effect unavailable: "+e.Message);return null;}
         }
     }
@@ -80,8 +84,10 @@ namespace HapticBridge.AuthorizedUnity
             Vector3 delta=source.transform.position-listener.position;
             double direction=delta.sqrMagnitude>1e-10?Vector3.Dot(delta.normalized,listener.right):0;
             double blend=Mathf.Clamp01(source.spatialBlend);double pan=Math.Max(-1,Math.Min(1,direction*blend+source.panStereo*(1-blend)));
-            voice.Update(level,.8,pan,spectrum);return true;
+            if(blend>=.99f)voice.UpdatePositioned(level,.8,spectrum,Vector(source.transform.position),Vector(listener.position),Vector(listener.right));
+            else voice.Update(level,.8,pan,spectrum);return true;
         }
+        static double[] Vector(Vector3 v){return new double[]{v.x,v.y,v.z};}
         public void Dispose(){if(ended)return;ended=true;voice.Dispose();}
     }
 }

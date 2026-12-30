@@ -17,15 +17,21 @@
             "exact_match": false,
             "si_sdr_db": -22.78211677442806,
             "relative_envelope_error": 12.873485612972988,
+            "onset_error_ms": -640,
+            "active_frame_iou": 0.020050125313283207,
             "active_effect_projection": 1.234544259632917,
             "stereo": {
               "ild_db": -10.910806832510776,
+              "estimated_itd_samples": 0,
+              "itd_peak_margin": 0.05077171763723842,
               "icc": 0.9999998454053962,
               "left_energy": 414064926516.0,
               "right_energy": 33572815344.0
             },
             "reference_stereo": {
               "ild_db": -10.910875655927326,
+              "estimated_itd_samples": 0,
+              "itd_peak_margin": 0.3761522421986392,
               "icc": 0.9999974266389774,
               "left_energy": 2470892443.0,
               "right_energy": 200339357.0
@@ -49,15 +55,21 @@
             "exact_match": false,
             "si_sdr_db": 55.638051491793014,
             "relative_envelope_error": 0.0005133615416657379,
+            "onset_error_ms": 0,
+            "active_frame_iou": 1.0,
             "active_effect_projection": 0.999994962405964,
             "stereo": {
               "ild_db": -10.910988065589716,
+              "estimated_itd_samples": 0,
+              "itd_peak_margin": 0.3761548523046885,
               "icc": 0.9999939631827017,
               "left_energy": 2470878276.0,
               "right_energy": 200333023.0
             },
             "reference_stereo": {
               "ild_db": -10.910875655927326,
+              "estimated_itd_samples": 0,
+              "itd_peak_margin": 0.3761522421986392,
               "icc": 0.9999974266389774,
               "left_energy": 2470892443.0,
               "right_energy": 200339357.0
@@ -81,15 +93,21 @@
             "exact_match": true,
             "si_sdr_db": null,
             "relative_envelope_error": 0.0,
+            "onset_error_ms": 0,
+            "active_frame_iou": 1.0,
             "active_effect_projection": 1.0,
             "stereo": {
               "ild_db": -10.910875655927326,
+              "estimated_itd_samples": 0,
+              "itd_peak_margin": 0.3761522421986392,
               "icc": 0.9999974266389774,
               "left_energy": 2470892443.0,
               "right_energy": 200339357.0
             },
             "reference_stereo": {
               "ild_db": -10.910875655927326,
+              "estimated_itd_samples": 0,
+              "itd_peak_margin": 0.3761522421986392,
               "icc": 0.9999974266389774,
               "left_energy": 2470892443.0,
               "right_energy": 200339357.0
@@ -119,15 +137,21 @@
             "exact_match": false,
             "si_sdr_db": 8.111488062104273,
             "relative_envelope_error": 0.2587858268114162,
+            "onset_error_ms": -5,
+            "active_frame_iou": 0.7,
             "active_effect_projection": 0.8600533560185484,
             "stereo": {
               "ild_db": -11.059818996473883,
+              "estimated_itd_samples": 0,
+              "itd_peak_margin": 0.44236450744686595,
               "icc": 0.9992328178081417,
               "left_energy": 1948110662.0,
               "right_energy": 152627125.0
             },
             "reference_stereo": {
               "ild_db": -10.910875655927326,
+              "estimated_itd_samples": 0,
+              "itd_peak_margin": 0.3761522421986392,
               "icc": 0.9999974266389774,
               "left_energy": 2470892443.0,
               "right_energy": 200339357.0
@@ -151,15 +175,21 @@
             "exact_match": false,
             "si_sdr_db": 8.111110542690101,
             "relative_envelope_error": 0.2587909448627233,
+            "onset_error_ms": -5,
+            "active_frame_iou": 0.7,
             "active_effect_projection": 0.8600469447531326,
             "stereo": {
               "ild_db": -11.059793245960332,
+              "estimated_itd_samples": 0,
+              "itd_peak_margin": 0.44236523066122957,
               "icc": 0.999236218370484,
               "left_energy": 1948084152.0,
               "right_energy": 152625953.0
             },
             "reference_stereo": {
               "ild_db": -10.910875655927326,
+              "estimated_itd_samples": 0,
+              "itd_peak_margin": 0.3761522421986392,
               "icc": 0.9999974266389774,
               "left_energy": 2470892443.0,
               "right_energy": 200339357.0
@@ -183,15 +213,21 @@
             "exact_match": false,
             "si_sdr_db": 37.32725146045451,
             "relative_envelope_error": 0.002477577836503917,
+            "onset_error_ms": 0,
+            "active_frame_iou": 1.0,
             "active_effect_projection": 1.0004768914280084,
             "stereo": {
               "ild_db": -10.910036134470943,
+              "estimated_itd_samples": 0,
+              "itd_peak_margin": 0.3755697014760525,
               "icc": 0.999996314136044,
               "left_energy": 2473065528.0,
               "right_energy": 200554315.0
             },
             "reference_stereo": {
               "ild_db": -10.910875655927326,
+              "estimated_itd_samples": 0,
+              "itd_peak_margin": 0.3761522421986392,
               "icc": 0.9999974266389774,
               "left_energy": 2470892443.0,
               "right_energy": 200339357.0
@@ -221,15 +257,21 @@
             "exact_match": false,
             "si_sdr_db": 7.968558184794199,
             "relative_envelope_error": 0.26366543176978036,
+            "onset_error_ms": -5,
+            "active_frame_iou": 0.7,
             "active_effect_projection": 0.851804539295781,
             "stereo": {
               "ild_db": -11.101677500312821,
+              "estimated_itd_samples": 0,
+              "itd_peak_margin": 0.44514263765360496,
               "icc": 0.9987683639149976,
               "left_energy": 1916153441.0,
               "right_energy": 148683417.0
             },
             "reference_stereo": {
               "ild_db": -10.910875655927326,
+              "estimated_itd_samples": 0,
+              "itd_peak_margin": 0.3761522421986392,
               "icc": 0.9999974266389774,
               "left_energy": 2470892443.0,
               "right_energy": 200339357.0
@@ -253,15 +295,21 @@
             "exact_match": false,
             "si_sdr_db": 7.954310794060135,
             "relative_envelope_error": 0.2639622217002183,
+            "onset_error_ms": -5,
+            "active_frame_iou": 0.7,
             "active_effect_projection": 0.8518016886039232,
             "stereo": {
               "ild_db": -11.102105429709933,
+              "estimated_itd_samples": 0,
+              "itd_peak_margin": 0.44514560379507284,
               "icc": 0.9987799676967672,
               "left_energy": 1916603525.0,
               "right_energy": 148703688.0
             },
             "reference_stereo": {
               "ild_db": -10.910875655927326,
+              "estimated_itd_samples": 0,
+              "itd_peak_margin": 0.3761522421986392,
               "icc": 0.9999974266389774,
               "left_energy": 2470892443.0,
               "right_energy": 200339357.0
@@ -285,15 +333,21 @@
             "exact_match": false,
             "si_sdr_db": 51.78448244162297,
             "relative_envelope_error": 0.0014915554136806328,
+            "onset_error_ms": 0,
+            "active_frame_iou": 1.0,
             "active_effect_projection": 0.9992042882721579,
             "stereo": {
               "ild_db": -10.909216773133307,
+              "estimated_itd_samples": 0,
+              "itd_peak_margin": 0.376481397634581,
               "icc": 0.9999963888518678,
               "left_energy": 2466940332.0,
               "right_energy": 200095337.0
             },
             "reference_stereo": {
               "ild_db": -10.910875655927326,
+              "estimated_itd_samples": 0,
+              "itd_peak_margin": 0.3761522421986392,
               "icc": 0.9999974266389774,
               "left_energy": 2470892443.0,
               "right_energy": 200339357.0
@@ -331,15 +385,21 @@
             "exact_match": false,
             "si_sdr_db": -3.0821607337271844,
             "relative_envelope_error": 1.1911936919811508,
+            "onset_error_ms": -720,
+            "active_frame_iou": 0.40208333333333335,
             "active_effect_projection": 1.3118337279188397,
             "stereo": {
               "ild_db": 10.910806840650519,
+              "estimated_itd_samples": 0,
+              "itd_peak_margin": 0.2549198288934472,
               "icc": 0.999999895700377,
               "left_energy": 49822227649.0,
               "right_energy": 614474444804.0
             },
             "reference_stereo": {
               "ild_db": 10.910777987981263,
+              "estimated_itd_samples": 0,
+              "itd_peak_margin": 0.2190415176405771,
               "icc": 0.9999998707160866,
               "left_energy": 16331715708.0,
               "right_energy": 201423255143.0
@@ -363,15 +423,21 @@
             "exact_match": false,
             "si_sdr_db": 69.67603230005524,
             "relative_envelope_error": 2.1387462927402416e-05,
+            "onset_error_ms": 0,
+            "active_frame_iou": 1.0,
             "active_effect_projection": 0.999999658835013,
             "stereo": {
               "ild_db": 10.910809602888143,
+              "estimated_itd_samples": 0,
+              "itd_peak_margin": 0.21904291587238223,
               "icc": 0.9999997400963667,
               "left_energy": 16331596183.0,
               "right_energy": 201423247286.0
             },
             "reference_stereo": {
               "ild_db": 10.910777987981263,
+              "estimated_itd_samples": 0,
+              "itd_peak_margin": 0.2190415176405771,
               "icc": 0.9999998707160866,
               "left_energy": 16331715708.0,
               "right_energy": 201423255143.0
@@ -395,15 +461,21 @@
             "exact_match": true,
             "si_sdr_db": null,
             "relative_envelope_error": 0.0,
+            "onset_error_ms": 0,
+            "active_frame_iou": 1.0,
             "active_effect_projection": 1.0,
             "stereo": {
               "ild_db": 10.910777987981263,
+              "estimated_itd_samples": 0,
+              "itd_peak_margin": 0.2190415176405771,
               "icc": 0.9999998707160866,
               "left_energy": 16331715708.0,
               "right_energy": 201423255143.0
             },
             "reference_stereo": {
               "ild_db": 10.910777987981263,
+              "estimated_itd_samples": 0,
+              "itd_peak_margin": 0.2190415176405771,
               "icc": 0.9999998707160866,
               "left_energy": 16331715708.0,
               "right_energy": 201423255143.0
@@ -433,15 +505,21 @@
             "exact_match": false,
             "si_sdr_db": -18.763185322643313,
             "relative_envelope_error": 0.9998894614861152,
+            "onset_error_ms": null,
+            "active_frame_iou": 0.0,
             "active_effect_projection": 0.00010991018739201011,
             "stereo": {
               "ild_db": 20.878405497426318,
+              "estimated_itd_samples": null,
+              "itd_peak_margin": 0.005648846096256904,
               "icc": 0.09038153754011029,
               "left_energy": 48.0,
               "right_energy": 5876.0
             },
             "reference_stereo": {
               "ild_db": 10.910777987981263,
+              "estimated_itd_samples": 0,
+              "itd_peak_margin": 0.2190415176405771,
               "icc": 0.9999998707160866,
               "left_energy": 16331715708.0,
               "right_energy": 201423255143.0
@@ -465,15 +543,21 @@
             "exact_match": false,
             "si_sdr_db": -18.507184983951845,
             "relative_envelope_error": 0.9998892868247086,
+            "onset_error_ms": null,
+            "active_frame_iou": 0.0,
             "active_effect_projection": 0.0001100844196930974,
             "stereo": {
               "ild_db": 14.81840589202655,
+              "estimated_itd_samples": null,
+              "itd_peak_margin": 0.0010100065881987821,
               "icc": -0.010088049400830787,
               "left_energy": 180.0,
               "right_energy": 5459.0
             },
             "reference_stereo": {
               "ild_db": 10.910777987981263,
+              "estimated_itd_samples": 0,
+              "itd_peak_margin": 0.2190415176405771,
               "icc": 0.9999998707160866,
               "left_energy": 16331715708.0,
               "right_energy": 201423255143.0
@@ -497,15 +581,21 @@
             "exact_match": false,
             "si_sdr_db": 26.590770019620553,
             "relative_envelope_error": 0.03328868212157571,
+            "onset_error_ms": 0,
+            "active_frame_iou": 1.0,
             "active_effect_projection": 0.9832016231414274,
             "stereo": {
               "ild_db": 11.457816529735588,
+              "estimated_itd_samples": 0,
+              "itd_peak_margin": 0.21344634628390657,
               "icc": 0.989997358951566,
               "left_energy": 14056208752.0,
               "right_energy": 196630032644.0
             },
             "reference_stereo": {
               "ild_db": 10.910777987981263,
+              "estimated_itd_samples": 0,
+              "itd_peak_margin": 0.2190415176405771,
               "icc": 0.9999998707160866,
               "left_energy": 16331715708.0,
               "right_energy": 201423255143.0
@@ -535,15 +625,21 @@
             "exact_match": false,
             "si_sdr_db": -4.959813354942974,
             "relative_envelope_error": 0.9980749290695405,
+            "onset_error_ms": null,
+            "active_frame_iou": 0.0,
             "active_effect_projection": 0.0019204217920292714,
             "stereo": {
               "ild_db": 10.53755808917137,
+              "estimated_itd_samples": 0,
+              "itd_peak_margin": 0.41248248368877505,
               "icc": 0.9489501579645855,
               "left_energy": 113730.0,
               "right_energy": 1287155.0
             },
             "reference_stereo": {
               "ild_db": 10.910777987981263,
+              "estimated_itd_samples": 0,
+              "itd_peak_margin": 0.2190415176405771,
               "icc": 0.9999998707160866,
               "left_energy": 16331715708.0,
               "right_energy": 201423255143.0
@@ -567,15 +663,21 @@
             "exact_match": false,
             "si_sdr_db": 2.8303239619373444,
             "relative_envelope_error": 0.9985530436408251,
+            "onset_error_ms": null,
+            "active_frame_iou": 0.0,
             "active_effect_projection": 0.0014457997900621266,
             "stereo": {
               "ild_db": 9.979834413677102,
+              "estimated_itd_samples": 0,
+              "itd_peak_margin": 0.3502650704129241,
               "icc": 0.8765962766803275,
               "left_energy": 47814.0,
               "right_energy": 475925.0
             },
             "reference_stereo": {
               "ild_db": 10.910777987981263,
+              "estimated_itd_samples": 0,
+              "itd_peak_margin": 0.2190415176405771,
               "icc": 0.9999998707160866,
               "left_energy": 16331715708.0,
               "right_energy": 201423255143.0
@@ -599,15 +701,21 @@
             "exact_match": false,
             "si_sdr_db": 22.6931552181239,
             "relative_envelope_error": 0.05134470698150101,
+            "onset_error_ms": 0,
+            "active_frame_iou": 1.0,
             "active_effect_projection": 0.9734533394140605,
             "stereo": {
               "ild_db": 11.874945516600537,
+              "estimated_itd_samples": 0,
+              "itd_peak_margin": 0.21002154152550667,
               "icc": 0.9748392047285775,
               "left_energy": 12609022943.0,
               "right_energy": 194167253081.0
             },
             "reference_stereo": {
               "ild_db": 10.910777987981263,
+              "estimated_itd_samples": 0,
+              "itd_peak_margin": 0.2190415176405771,
               "icc": 0.9999998707160866,
               "left_energy": 16331715708.0,
               "right_energy": 201423255143.0
@@ -645,15 +753,21 @@
             "exact_match": false,
             "si_sdr_db": -23.315287513176166,
             "relative_envelope_error": 15.618675480612108,
+            "onset_error_ms": -880,
+            "active_frame_iou": 0.03958333333333333,
             "active_effect_projection": 3.5254758647855855,
             "stereo": {
               "ild_db": -10.910827895462322,
+              "estimated_itd_samples": 0,
+              "itd_peak_margin": 0.17044743647933058,
               "icc": 0.9999999219425134,
               "left_energy": 818880213791.0,
               "right_energy": 66395338295.0
             },
             "reference_stereo": {
               "ild_db": -10.910838376184229,
+              "estimated_itd_samples": 0,
+              "itd_peak_margin": 0.5764928079076888,
               "icc": 0.9999968239632288,
               "left_energy": 3267918773.0,
               "right_energy": 264964332.0
@@ -677,15 +791,21 @@
             "exact_match": false,
             "si_sdr_db": 55.16397896467325,
             "relative_envelope_error": 0.0004807132831595777,
+            "onset_error_ms": 0,
+            "active_frame_iou": 1.0,
             "active_effect_projection": 1.0000004651003265,
             "stereo": {
               "ild_db": -10.910323020987567,
+              "estimated_itd_samples": 0,
+              "itd_peak_margin": 0.5765077188468628,
               "icc": 0.9999929580003899,
               "left_energy": 3267900869.0,
               "right_energy": 264994324.0
             },
             "reference_stereo": {
               "ild_db": -10.910838376184229,
+              "estimated_itd_samples": 0,
+              "itd_peak_margin": 0.5764928079076888,
               "icc": 0.9999968239632288,
               "left_energy": 3267918773.0,
               "right_energy": 264964332.0
@@ -709,15 +829,21 @@
             "exact_match": true,
             "si_sdr_db": null,
             "relative_envelope_error": 0.0,
+            "onset_error_ms": 0,
+            "active_frame_iou": 1.0,
             "active_effect_projection": 1.0,
             "stereo": {
               "ild_db": -10.910838376184229,
+              "estimated_itd_samples": 0,
+              "itd_peak_margin": 0.5764928079076888,
               "icc": 0.9999968239632288,
               "left_energy": 3267918773.0,
               "right_energy": 264964332.0
             },
             "reference_stereo": {
               "ild_db": -10.910838376184229,
+              "estimated_itd_samples": 0,
+              "itd_peak_margin": 0.5764928079076888,
               "icc": 0.9999968239632288,
               "left_energy": 3267918773.0,
               "right_energy": 264964332.0
@@ -747,15 +873,21 @@
             "exact_match": false,
             "si_sdr_db": 1.2139840903255252,
             "relative_envelope_error": 0.5105331918989863,
+            "onset_error_ms": 0,
+            "active_frame_iou": 0.5,
             "active_effect_projection": 0.6266932772957596,
             "stereo": {
               "ild_db": -10.54337132749808,
+              "estimated_itd_samples": 0,
+              "itd_peak_margin": 0.5120040181974038,
               "icc": 0.994302722702144,
               "left_energy": 1672117172.0,
               "right_energy": 147546725.0
             },
             "reference_stereo": {
               "ild_db": -10.910838376184229,
+              "estimated_itd_samples": 0,
+              "itd_peak_margin": 0.5764928079076888,
               "icc": 0.9999968239632288,
               "left_energy": 3267918773.0,
               "right_energy": 264964332.0
@@ -779,15 +911,21 @@
             "exact_match": false,
             "si_sdr_db": 2.2837189362176455,
             "relative_envelope_error": 0.46424985468586827,
+            "onset_error_ms": 0,
+            "active_frame_iou": 0.5789473684210527,
             "active_effect_projection": 0.6254106347151697,
             "stereo": {
               "ild_db": -10.511507514605391,
+              "estimated_itd_samples": 0,
+              "itd_peak_margin": 0.4650143852348565,
               "icc": 0.9937549483000431,
               "left_energy": 1511823780.0,
               "right_energy": 134384884.0
             },
             "reference_stereo": {
               "ild_db": -10.910838376184229,
+              "estimated_itd_samples": 0,
+              "itd_peak_margin": 0.5764928079076888,
               "icc": 0.9999968239632288,
               "left_energy": 3267918773.0,
               "right_energy": 264964332.0
@@ -811,15 +949,21 @@
             "exact_match": false,
             "si_sdr_db": 37.62503540382919,
             "relative_envelope_error": 0.0020424691264499992,
+            "onset_error_ms": 0,
+            "active_frame_iou": 1.0,
             "active_effect_projection": 0.9988323943295389,
             "stereo": {
               "ild_db": -10.911016947129202,
+              "estimated_itd_samples": 0,
+              "itd_peak_margin": 0.576597588108789,
               "icc": 0.9999959358722622,
               "left_energy": 3260386604.0,
               "right_energy": 264342751.0
             },
             "reference_stereo": {
               "ild_db": -10.910838376184229,
+              "estimated_itd_samples": 0,
+              "itd_peak_margin": 0.5764928079076888,
               "icc": 0.9999968239632288,
               "left_energy": 3267918773.0,
               "right_energy": 264964332.0
@@ -849,15 +993,21 @@
             "exact_match": false,
             "si_sdr_db": -0.06627663177568946,
             "relative_envelope_error": 0.5567987644887871,
+            "onset_error_ms": 0,
+            "active_frame_iou": 0.5,
             "active_effect_projection": 0.5684064003998037,
             "stereo": {
               "ild_db": -10.655964706251996,
+              "estimated_itd_samples": 0,
+              "itd_peak_margin": 0.5686657234508703,
               "icc": 0.9958476846488322,
               "left_energy": 1459768660.0,
               "right_energy": 125512669.0
             },
             "reference_stereo": {
               "ild_db": -10.910838376184229,
+              "estimated_itd_samples": 0,
+              "itd_peak_margin": 0.5764928079076888,
               "icc": 0.9999968239632288,
               "left_energy": 3267918773.0,
               "right_energy": 264964332.0
@@ -881,15 +1031,21 @@
             "exact_match": false,
             "si_sdr_db": 1.0033205632889102,
             "relative_envelope_error": 0.5137518024644602,
+            "onset_error_ms": 0,
+            "active_frame_iou": 0.5789473684210527,
             "active_effect_projection": 0.567178168538045,
             "stereo": {
               "ild_db": -10.62995748078964,
+              "estimated_itd_samples": 0,
+              "itd_peak_margin": 0.46980777054638556,
               "icc": 0.9953503729378117,
               "left_energy": 1297389763.0,
               "right_energy": 112221151.0
             },
             "reference_stereo": {
               "ild_db": -10.910838376184229,
+              "estimated_itd_samples": 0,
+              "itd_peak_margin": 0.5764928079076888,
               "icc": 0.9999968239632288,
               "left_energy": 3267918773.0,
               "right_energy": 264964332.0
@@ -913,15 +1069,21 @@
             "exact_match": false,
             "si_sdr_db": 52.74411761646082,
             "relative_envelope_error": 0.0024036281646744946,
+            "onset_error_ms": 0,
+            "active_frame_iou": 1.0,
             "active_effect_projection": 0.998098358618102,
             "stereo": {
               "ild_db": -10.910025800658083,
+              "estimated_itd_samples": 0,
+              "itd_peak_margin": 0.5769363791265936,
               "icc": 0.9999959324514001,
               "left_energy": 3255536032.0,
               "right_energy": 264009726.0
             },
             "reference_stereo": {
               "ild_db": -10.910838376184229,
+              "estimated_itd_samples": 0,
+              "itd_peak_margin": 0.5764928079076888,
               "icc": 0.9999968239632288,
               "left_energy": 3267918773.0,
               "right_energy": 264964332.0
@@ -959,15 +1121,21 @@
             "exact_match": false,
             "si_sdr_db": -24.497430845846164,
             "relative_envelope_error": 14.325043531160073,
+            "onset_error_ms": -890,
+            "active_frame_iou": 0.08333333333333333,
             "active_effect_projection": 2.6209288682691705,
             "stereo": {
               "ild_db": 10.779117505279558,
+              "estimated_itd_samples": 0,
+              "itd_peak_margin": 0.14513224215830867,
               "icc": 0.9899608918420508,
               "left_energy": 69217812021.0,
               "right_energy": 828189304584.0
             },
             "reference_stereo": {
               "ild_db": -1.245128494863315,
+              "estimated_itd_samples": null,
+              "itd_peak_margin": 0.01290391357287446,
               "icc": 0.9973371547704123,
               "left_energy": 2434283277.0,
               "right_energy": 1827503705.0
@@ -991,15 +1159,21 @@
             "exact_match": false,
             "si_sdr_db": 55.04147520239941,
             "relative_envelope_error": 0.0002345140489615895,
+            "onset_error_ms": 0,
+            "active_frame_iou": 1.0,
             "active_effect_projection": 1.0000039583599585,
             "stereo": {
               "ild_db": -1.2453462794969656,
+              "estimated_itd_samples": null,
+              "itd_peak_margin": 0.012906470034906414,
               "icc": 0.9973358238492556,
               "left_energy": 2434359690.0,
               "right_energy": 1827469427.0
             },
             "reference_stereo": {
               "ild_db": -1.245128494863315,
+              "estimated_itd_samples": null,
+              "itd_peak_margin": 0.01290391357287446,
               "icc": 0.9973371547704123,
               "left_energy": 2434283277.0,
               "right_energy": 1827503705.0
@@ -1023,15 +1197,21 @@
             "exact_match": true,
             "si_sdr_db": null,
             "relative_envelope_error": 0.0,
+            "onset_error_ms": 0,
+            "active_frame_iou": 1.0,
             "active_effect_projection": 1.0,
             "stereo": {
               "ild_db": -1.245128494863315,
+              "estimated_itd_samples": null,
+              "itd_peak_margin": 0.01290391357287446,
               "icc": 0.9973371547704123,
               "left_energy": 2434283277.0,
               "right_energy": 1827503705.0
             },
             "reference_stereo": {
               "ild_db": -1.245128494863315,
+              "estimated_itd_samples": null,
+              "itd_peak_margin": 0.01290391357287446,
               "icc": 0.9973371547704123,
               "left_energy": 2434283277.0,
               "right_energy": 1827503705.0
@@ -1061,15 +1241,21 @@
             "exact_match": false,
             "si_sdr_db": -7.43716054031407,
             "relative_envelope_error": 1.0212386302005727,
+            "onset_error_ms": -860,
+            "active_frame_iou": 0.1415929203539823,
             "active_effect_projection": 0.6640292069664611,
             "stereo": {
               "ild_db": 2.26066197434084,
+              "estimated_itd_samples": null,
+              "itd_peak_margin": 0.00018882462026098557,
               "icc": 0.38459675375974073,
               "left_energy": 2233941558.0,
               "right_energy": 3759568523.0
             },
             "reference_stereo": {
               "ild_db": -1.245128494863315,
+              "estimated_itd_samples": null,
+              "itd_peak_margin": 0.01290391357287446,
               "icc": 0.9973371547704123,
               "left_energy": 2434283277.0,
               "right_energy": 1827503705.0
@@ -1093,15 +1279,21 @@
             "exact_match": false,
             "si_sdr_db": -0.4373937718850715,
             "relative_envelope_error": 0.6612114623016185,
+            "onset_error_ms": 20,
+            "active_frame_iou": 0.675,
             "active_effect_projection": 0.5134306682600779,
             "stereo": {
               "ild_db": -19.46971499631895,
+              "estimated_itd_samples": null,
+              "itd_peak_margin": 0.0003792557316126821,
               "icc": 0.08337399224293664,
               "left_energy": 1912283879.0,
               "right_energy": 21606323.0
             },
             "reference_stereo": {
               "ild_db": -1.245128494863315,
+              "estimated_itd_samples": null,
+              "itd_peak_margin": 0.01290391357287446,
               "icc": 0.9973371547704123,
               "left_energy": 2434283277.0,
               "right_energy": 1827503705.0
@@ -1125,15 +1317,21 @@
             "exact_match": false,
             "si_sdr_db": 54.069077232643096,
             "relative_envelope_error": 0.0018533046523428116,
+            "onset_error_ms": 0,
+            "active_frame_iou": 1.0,
             "active_effect_projection": 0.9986994747892948,
             "stereo": {
               "ild_db": -1.2437232989195097,
+              "estimated_itd_samples": null,
+              "itd_peak_margin": 0.012935653181490592,
               "icc": 0.9973327198187119,
               "left_energy": 2427763779.0,
               "right_energy": 1823199100.0
             },
             "reference_stereo": {
               "ild_db": -1.245128494863315,
+              "estimated_itd_samples": null,
+              "itd_peak_margin": 0.01290391357287446,
               "icc": 0.9973371547704123,
               "left_energy": 2434283277.0,
               "right_energy": 1827503705.0
@@ -1163,15 +1361,21 @@
             "exact_match": false,
             "si_sdr_db": -7.422797903371969,
             "relative_envelope_error": 1.0260587873252807,
+            "onset_error_ms": -860,
+            "active_frame_iou": 0.1391304347826087,
             "active_effect_projection": 0.6674575501335791,
             "stereo": {
               "ild_db": 2.3076832672218925,
+              "estimated_itd_samples": null,
+              "itd_peak_margin": 0.00046699205419542533,
               "icc": 0.3934028326884698,
               "left_energy": 2246297780.0,
               "right_energy": 3821515757.0
             },
             "reference_stereo": {
               "ild_db": -1.245128494863315,
+              "estimated_itd_samples": null,
+              "itd_peak_margin": 0.01290391357287446,
               "icc": 0.9973371547704123,
               "left_energy": 2434283277.0,
               "right_energy": 1827503705.0
@@ -1195,15 +1399,21 @@
             "exact_match": false,
             "si_sdr_db": -0.33296917415480454,
             "relative_envelope_error": 0.6578316781372838,
+            "onset_error_ms": 20,
+            "active_frame_iou": 0.675,
             "active_effect_projection": 0.5160240811917683,
             "stereo": {
               "ild_db": -19.389960246843813,
+              "estimated_itd_samples": null,
+              "itd_peak_margin": 0.002169522022536563,
               "icc": 0.152339706863638,
               "left_energy": 1916144743.0,
               "right_energy": 22051203.0
             },
             "reference_stereo": {
               "ild_db": -1.245128494863315,
+              "estimated_itd_samples": null,
+              "itd_peak_margin": 0.01290391357287446,
               "icc": 0.9973371547704123,
               "left_energy": 2434283277.0,
               "right_energy": 1827503705.0
@@ -1227,15 +1437,21 @@
             "exact_match": false,
             "si_sdr_db": 54.28437573208996,
             "relative_envelope_error": 0.0019053924500713245,
+            "onset_error_ms": 0,
+            "active_frame_iou": 1.0,
             "active_effect_projection": 0.9986615634554172,
             "stereo": {
               "ild_db": -1.2435611378050002,
+              "estimated_itd_samples": null,
+              "itd_peak_margin": 0.012916597660138529,
               "icc": 0.9973339505163347,
               "left_energy": 2427562246.0,
               "right_energy": 1823115825.0
             },
             "reference_stereo": {
               "ild_db": -1.245128494863315,
+              "estimated_itd_samples": null,
+              "itd_peak_margin": 0.01290391357287446,
               "icc": 0.9973371547704123,
               "left_energy": 2434283277.0,
               "right_energy": 1827503705.0
@@ -1273,15 +1489,21 @@
             "exact_match": false,
             "si_sdr_db": -5.489291801777489,
             "relative_envelope_error": 1.8656667926148454,
+            "onset_error_ms": -465,
+            "active_frame_iou": 0.05319148936170213,
             "active_effect_projection": 1.003942367011605,
             "stereo": {
               "ild_db": -10.910815768079766,
+              "estimated_itd_samples": 0,
+              "itd_peak_margin": 0.24545920209439387,
               "icc": 0.9999998785283416,
               "left_energy": 528281921449.0,
               "right_energy": 42833560080.0
             },
             "reference_stereo": {
               "ild_db": -10.910801045242234,
+              "estimated_itd_samples": 0,
+              "itd_peak_margin": 0.1481308336613888,
               "icc": 0.9999998672270225,
               "left_energy": 116926253765.0,
               "right_energy": 9480515026.0
@@ -1305,15 +1527,21 @@
             "exact_match": false,
             "si_sdr_db": 69.63534709097013,
             "relative_envelope_error": 3.93540282771483e-05,
+            "onset_error_ms": 0,
+            "active_frame_iou": 1.0,
             "active_effect_projection": 1.0000009532447578,
             "stereo": {
               "ild_db": -10.910814979449972,
+              "estimated_itd_samples": 0,
+              "itd_peak_margin": 0.1481292067089207,
               "icc": 0.9999997434946427,
               "left_energy": 116926501763.0,
               "right_energy": 9480504716.0
             },
             "reference_stereo": {
               "ild_db": -10.910801045242234,
+              "estimated_itd_samples": 0,
+              "itd_peak_margin": 0.1481308336613888,
               "icc": 0.9999998672270225,
               "left_energy": 116926253765.0,
               "right_energy": 9480515026.0
@@ -1337,15 +1565,21 @@
             "exact_match": true,
             "si_sdr_db": null,
             "relative_envelope_error": 0.0,
+            "onset_error_ms": 0,
+            "active_frame_iou": 1.0,
             "active_effect_projection": 1.0,
             "stereo": {
               "ild_db": -10.910801045242234,
+              "estimated_itd_samples": 0,
+              "itd_peak_margin": 0.1481308336613888,
               "icc": 0.9999998672270225,
               "left_energy": 116926253765.0,
               "right_energy": 9480515026.0
             },
             "reference_stereo": {
               "ild_db": -10.910801045242234,
+              "estimated_itd_samples": 0,
+              "itd_peak_margin": 0.1481308336613888,
               "icc": 0.9999998672270225,
               "left_energy": 116926253765.0,
               "right_energy": 9480515026.0
@@ -1375,15 +1609,21 @@
             "exact_match": false,
             "si_sdr_db": 22.77319866247336,
             "relative_envelope_error": 0.034186410959982746,
+            "onset_error_ms": 0,
+            "active_frame_iou": 1.0,
             "active_effect_projection": 0.9954847235372688,
             "stereo": {
               "ild_db": -10.910270195299596,
+              "estimated_itd_samples": 0,
+              "itd_peak_margin": 0.1494015940155552,
               "icc": 0.9999995181457344,
               "left_energy": 115887657077.0,
               "right_energy": 9397453019.0
             },
             "reference_stereo": {
               "ild_db": -10.910801045242234,
+              "estimated_itd_samples": 0,
+              "itd_peak_margin": 0.1481308336613888,
               "icc": 0.9999998672270225,
               "left_energy": 116926253765.0,
               "right_energy": 9480515026.0
@@ -1407,15 +1647,21 @@
             "exact_match": false,
             "si_sdr_db": 22.847350109015263,
             "relative_envelope_error": 0.03287629786118643,
+            "onset_error_ms": 0,
+            "active_frame_iou": 1.0,
             "active_effect_projection": 0.9954848793938266,
             "stereo": {
               "ild_db": -10.909853692556112,
+              "estimated_itd_samples": 0,
+              "itd_peak_margin": 0.1494077895282373,
               "icc": 0.9999727693185806,
               "left_energy": 115876533305.0,
               "right_energy": 9397452184.0
             },
             "reference_stereo": {
               "ild_db": -10.910801045242234,
+              "estimated_itd_samples": 0,
+              "itd_peak_margin": 0.1481308336613888,
               "icc": 0.9999998672270225,
               "left_energy": 116926253765.0,
               "right_energy": 9480515026.0
@@ -1439,15 +1685,21 @@
             "exact_match": false,
             "si_sdr_db": 37.4520511868787,
             "relative_envelope_error": 0.0021454381979073493,
+            "onset_error_ms": 0,
+            "active_frame_iou": 1.0,
             "active_effect_projection": 0.9995156504114994,
             "stereo": {
               "ild_db": -10.910644970407803,
+              "estimated_itd_samples": 0,
+              "itd_peak_margin": 0.1474400883517657,
               "icc": 0.9999998097985316,
               "left_energy": 116769390860.0,
               "right_energy": 9468136657.0
             },
             "reference_stereo": {
               "ild_db": -10.910801045242234,
+              "estimated_itd_samples": 0,
+              "itd_peak_margin": 0.1481308336613888,
               "icc": 0.9999998672270225,
               "left_energy": 116926253765.0,
               "right_energy": 9480515026.0
@@ -1477,15 +1729,21 @@
             "exact_match": false,
             "si_sdr_db": 22.923584187160092,
             "relative_envelope_error": 0.03447236893640817,
+            "onset_error_ms": 0,
+            "active_frame_iou": 1.0,
             "active_effect_projection": 0.9949837327367453,
             "stereo": {
               "ild_db": -10.910208589827473,
+              "estimated_itd_samples": 0,
+              "itd_peak_margin": 0.15024576440679915,
               "icc": 0.9999993439431885,
               "left_energy": 115822591228.0,
               "right_energy": 9392309991.0
             },
             "reference_stereo": {
               "ild_db": -10.910801045242234,
+              "estimated_itd_samples": 0,
+              "itd_peak_margin": 0.1481308336613888,
               "icc": 0.9999998672270225,
               "left_energy": 116926253765.0,
               "right_energy": 9480515026.0
@@ -1509,15 +1767,21 @@
             "exact_match": false,
             "si_sdr_db": 22.99104537090979,
             "relative_envelope_error": 0.033233936296328814,
+            "onset_error_ms": 0,
+            "active_frame_iou": 1.0,
             "active_effect_projection": 0.9949851885671609,
             "stereo": {
               "ild_db": -10.909835802122775,
+              "estimated_itd_samples": 0,
+              "itd_peak_margin": 0.15025121720883627,
               "icc": 0.9999773403754191,
               "left_energy": 115812676202.0,
               "right_energy": 9392312138.0
             },
             "reference_stereo": {
               "ild_db": -10.910801045242234,
+              "estimated_itd_samples": 0,
+              "itd_peak_margin": 0.1481308336613888,
               "icc": 0.9999998672270225,
               "left_energy": 116926253765.0,
               "right_energy": 9480515026.0
@@ -1541,15 +1805,21 @@
             "exact_match": false,
             "si_sdr_db": 53.4502123322777,
             "relative_envelope_error": 0.0013153695690983176,
+            "onset_error_ms": 0,
+            "active_frame_iou": 1.0,
             "active_effect_projection": 0.9988911044910938,
             "stereo": {
               "ild_db": -10.910626283994576,
+              "estimated_itd_samples": 0,
+              "itd_peak_margin": 0.14830409806311484,
               "icc": 0.9999998325816649,
               "left_energy": 116676074469.0,
               "right_energy": 9460610891.0
             },
             "reference_stereo": {
               "ild_db": -10.910801045242234,
+              "estimated_itd_samples": 0,
+              "itd_peak_margin": 0.1481308336613888,
               "icc": 0.9999998672270225,
               "left_energy": 116926253765.0,
               "right_energy": 9480515026.0
@@ -1587,15 +1857,21 @@
             "exact_match": false,
             "si_sdr_db": -16.725177269309974,
             "relative_envelope_error": 7.3425613225980095,
+            "onset_error_ms": -995,
+            "active_frame_iou": 0.39791666666666664,
             "active_effect_projection": 4.157233682222577,
             "stereo": {
               "ild_db": 10.910804170211453,
+              "estimated_itd_samples": 0,
+              "itd_peak_margin": 0.019700491557565925,
               "icc": 0.9999998482561899,
               "left_energy": 34098083230.0,
               "right_energy": 420542975834.0
             },
             "reference_stereo": {
               "ild_db": 10.910929005180412,
+              "estimated_itd_samples": 0,
+              "itd_peak_margin": 0.09951510244334649,
               "icc": 0.9999961063002076,
               "left_energy": 556613896.0,
               "right_energy": 6865101220.0
@@ -1619,15 +1895,21 @@
             "exact_match": false,
             "si_sdr_db": 54.925170336979306,
             "relative_envelope_error": 0.00011979025523562626,
+            "onset_error_ms": 0,
+            "active_frame_iou": 1.0,
             "active_effect_projection": 1.000007981434904,
             "stereo": {
               "ild_db": 10.910676550310914,
+              "estimated_itd_samples": 0,
+              "itd_peak_margin": 0.09951060363251119,
               "icc": 0.9999922862055085,
               "left_energy": 556652575.0,
               "right_energy": 6865179191.0
             },
             "reference_stereo": {
               "ild_db": 10.910929005180412,
+              "estimated_itd_samples": 0,
+              "itd_peak_margin": 0.09951510244334649,
               "icc": 0.9999961063002076,
               "left_energy": 556613896.0,
               "right_energy": 6865101220.0
@@ -1651,15 +1933,21 @@
             "exact_match": true,
             "si_sdr_db": null,
             "relative_envelope_error": 0.0,
+            "onset_error_ms": 0,
+            "active_frame_iou": 1.0,
             "active_effect_projection": 1.0,
             "stereo": {
               "ild_db": 10.910929005180412,
+              "estimated_itd_samples": 0,
+              "itd_peak_margin": 0.09951510244334649,
               "icc": 0.9999961063002076,
               "left_energy": 556613896.0,
               "right_energy": 6865101220.0
             },
             "reference_stereo": {
               "ild_db": 10.910929005180412,
+              "estimated_itd_samples": 0,
+              "itd_peak_margin": 0.09951510244334649,
               "icc": 0.9999961063002076,
               "left_energy": 556613896.0,
               "right_energy": 6865101220.0
@@ -1689,15 +1977,21 @@
             "exact_match": false,
             "si_sdr_db": 5.6546970151476845,
             "relative_envelope_error": 0.41290386468664364,
+            "onset_error_ms": 15,
+            "active_frame_iou": 0.900523560209424,
             "active_effect_projection": 0.7065671708027814,
             "stereo": {
               "ild_db": 14.473639738743918,
+              "estimated_itd_samples": 0,
+              "itd_peak_margin": 0.04225018857715801,
               "icc": 0.6958615919632333,
               "left_energy": 149273072.0,
               "right_energy": 4181628475.0
             },
             "reference_stereo": {
               "ild_db": 10.910929005180412,
+              "estimated_itd_samples": 0,
+              "itd_peak_margin": 0.09951510244334649,
               "icc": 0.9999961063002076,
               "left_energy": 556613896.0,
               "right_energy": 6865101220.0
@@ -1721,15 +2015,21 @@
             "exact_match": false,
             "si_sdr_db": 5.805955627665909,
             "relative_envelope_error": 0.4173685127176028,
+            "onset_error_ms": 15,
+            "active_frame_iou": 0.900523560209424,
             "active_effect_projection": 0.7025960362979113,
             "stereo": {
               "ild_db": 15.507841544526674,
+              "estimated_itd_samples": 0,
+              "itd_peak_margin": 0.04763013158403695,
               "icc": 0.7823172990154833,
               "left_energy": 117631832.0,
               "right_energy": 4181277729.0
             },
             "reference_stereo": {
               "ild_db": 10.910929005180412,
+              "estimated_itd_samples": 0,
+              "itd_peak_margin": 0.09951510244334649,
               "icc": 0.9999961063002076,
               "left_energy": 556613896.0,
               "right_energy": 6865101220.0
@@ -1753,15 +2053,21 @@
             "exact_match": false,
             "si_sdr_db": 55.22817564951944,
             "relative_envelope_error": 0.001062480436717076,
+            "onset_error_ms": 0,
+            "active_frame_iou": 1.0,
             "active_effect_projection": 1.0001195085654189,
             "stereo": {
               "ild_db": 10.911926172566153,
+              "estimated_itd_samples": 0,
+              "itd_peak_margin": 0.0995922523621312,
               "icc": 0.9999948343516087,
               "left_energy": 556629395.0,
               "right_energy": 6866868875.0
             },
             "reference_stereo": {
               "ild_db": 10.910929005180412,
+              "estimated_itd_samples": 0,
+              "itd_peak_margin": 0.09951510244334649,
               "icc": 0.9999961063002076,
               "left_energy": 556613896.0,
               "right_energy": 6865101220.0
@@ -1791,15 +2097,21 @@
             "exact_match": false,
             "si_sdr_db": 5.726738079691431,
             "relative_envelope_error": 0.4079603921522499,
+            "onset_error_ms": 10,
+            "active_frame_iou": 0.9109947643979057,
             "active_effect_projection": 0.7119273019112146,
             "stereo": {
               "ild_db": 14.581120217081946,
+              "estimated_itd_samples": 0,
+              "itd_peak_margin": 0.04140257148116866,
               "icc": 0.686221965817737,
               "left_energy": 147407650.0,
               "right_energy": 4232841869.0
             },
             "reference_stereo": {
               "ild_db": 10.910929005180412,
+              "estimated_itd_samples": 0,
+              "itd_peak_margin": 0.09951510244334649,
               "icc": 0.9999961063002076,
               "left_energy": 556613896.0,
               "right_energy": 6865101220.0
@@ -1823,15 +2135,21 @@
             "exact_match": false,
             "si_sdr_db": 5.857076224660216,
             "relative_envelope_error": 0.4113811774984372,
+            "onset_error_ms": 15,
+            "active_frame_iou": 0.9057591623036649,
             "active_effect_projection": 0.7087453047268201,
             "stereo": {
               "ild_db": 15.491521409469609,
+              "estimated_itd_samples": 0,
+              "itd_peak_margin": 0.04597693097662059,
               "icc": 0.7611646411458634,
               "left_energy": 119557999.0,
               "right_energy": 4233804291.0
             },
             "reference_stereo": {
               "ild_db": 10.910929005180412,
+              "estimated_itd_samples": 0,
+              "itd_peak_margin": 0.09951510244334649,
               "icc": 0.9999961063002076,
               "left_energy": 556613896.0,
               "right_energy": 6865101220.0
@@ -1855,15 +2173,21 @@
             "exact_match": false,
             "si_sdr_db": 57.09810900871624,
             "relative_envelope_error": 0.0011645265623685661,
+            "onset_error_ms": 0,
+            "active_frame_iou": 1.0,
             "active_effect_projection": 0.999505868415284,
             "stereo": {
               "ild_db": 10.906549274372164,
+              "estimated_itd_samples": 0,
+              "itd_peak_margin": 0.09952269199121577,
               "icc": 0.9999950553208456,
               "left_energy": 556583720.0,
               "right_energy": 6857809653.0
             },
             "reference_stereo": {
               "ild_db": 10.910929005180412,
+              "estimated_itd_samples": 0,
+              "itd_peak_margin": 0.09951510244334649,
               "icc": 0.9999961063002076,
               "left_energy": 556613896.0,
               "right_energy": 6865101220.0

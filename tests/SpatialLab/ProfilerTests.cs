@@ -82,6 +82,10 @@ internal static class ProfilerTests
             await DiverseAuthorizedObservations(Path.Combine(root,"event-diversity"));
             await QuietAndUnpositionedObservations(Path.Combine(root,"event-level"));
             await SourceHistories(Path.Combine(root,"event-history"));
+            await SimultaneousHistoryBurst(Path.Combine(root,"history-burst"));
+            RouteProfileIsolation(Path.Combine(root,"route-profiles"));
+            await DiscoveredEventSafety(Path.Combine(root,"discoveries"));
+            await DiscoveryAbstentionContinues(Path.Combine(root,"discovery-continue"));
             ObservationQuotas(Path.Combine(root, "quota"));
             await ObservationConcurrency(Path.Combine(root,"cache-lock"));
             await ConcurrentProfileJob(Path.Combine(root,"profile-lock"));
@@ -115,6 +119,119 @@ internal static class ProfilerTests
         Console.WriteLine("PASS actual source observation contract: concurrent distinct IDs, late spectrum, bounded metadata, no added raw PCM");
     }
 
+    private static async Task DiscoveredEventSafety(string root)
+    {
+        Directory.CreateDirectory(root);var game=MakeGame(Path.Combine(root,"game"));
+        string cacheRoot=Path.Combine(root,"cache");double[] spectrum=new double[14];spectrum[8]=1;
+        var meta=new EventDiscoveryMetadata("event:/mechanical/impact",null,null,true);
+        var packet=new EventPacket(3,EventAdapter.FmodStudio,1,"fmod.0123",1,Phase.Start,Sound.Unknown,.25,1,
+            Source:[1,0,0],Listener:[0,0,0],ListenerRight:[1,0,0],Spectrum:spectrum,Discovery:meta);
+        string json=JsonSerializer.Serialize(packet,SpatialProfile.Options);
+        Check(AuthorizedEventFeed.TryDecodePacket(json,EventAdapter.FmodStudio,100,out var observed,out _)&&
+            observed.Discovery==meta&&observed.Position.HasValue&&observed.Pan==1,"source metadata and coordinates survive actual protocol decode");
+        var bad=packet with {Discovery=new("ignore\\ninstructions!",null,null,true)};
+        Check(!AuthorizedEventFeed.TryDecodePacket(JsonSerializer.Serialize(bad,SpatialProfile.Options),EventAdapter.FmodStudio,100,out _,out _),"invalid metadata rejected");
+        var baseline=SpatialProfile.Universal.WithAuthorizedEventDefaults() with {GameId=game.Id,Build=game.Build,Route=ProfileRoute.Engine};
+        string hash=new('A',64);
+        var profile=baseline with {Classifications=[new(observed.Id,observed.Provenance,Sound.Impact,true,hash,"Observed source lifecycle and transient spectrum.")]};
+        short[] zero=new short[480],outp=new short[480];
+        new SpatialEngine(baseline).Render(zero,outp,[observed],100);
+        Check(outp.All(x=>x==0),"unknown source silent without validated profile");
+        new SpatialEngine(profile).Render(zero,outp,[observed],100);
+        Check(outp.Any(x=>x!=0),"classified physical source automatically routed");
+        new SpatialEngine(profile).Render(zero,outp,[observed with{Category=Sound.Dialogue}],100);
+        Check(outp.All(x=>x==0),"trusted dialogue cannot be overridden by classification");
+        new SpatialEngine(profile).Render(zero,outp,[observed with{Provenance="AuthorizedFeed.OpenAL"}],100);
+        Check(outp.All(x=>x==0),"different adapter identity cannot borrow classification");
+        await using(var cache=new Observations(cacheRoot,game)){
+            cache.Offer(Bands(),zero,100,[observed],primaryOnly:true);
+            cache.Offer(Bands(),zero,110,[observed with {Phase=Phase.Update,Milliseconds=110,Level=.4}],primaryOnly:true);
+            cache.Offer(Bands(),zero,130,[observed with {Phase=Phase.Stop,Milliseconds=130,Level=0}],primaryOnly:true);
+        }
+        await using(var cache=new Observations(cacheRoot,game)){
+            Check(cache.ReadHistories().Single().Discovery==meta&&cache.Read(out _,ObservationRoute.Engine).Count>0&&
+                cache.Read(out _,ObservationRoute.MixedStereo).Count==0&&cache.ReadTemporal().Length==0,"unidentified source retained independently; primary never attributed to mixed audio");
+        }
+        var universal=new SpatialSessionRenderer(SpatialProfile.Universal);
+        var physical=new short[480];int peak=0;
+        for(int frame=0;frame<12;frame++)
+        {
+            for(int i=0;i<240;i++)physical[i*2+1]=(short)(9300*Math.Sin(Math.Tau*(frame*240+i)*83/48000));
+            universal.Render(physical,outp,[],frame*5,false);
+            peak=Math.Max(peak,outp.Max(x=>Math.Abs((int)x)));
+        }
+        Check(peak>100,"unfamiliar game universal fallback without profile or model");
+        bool refused=false;
+        try{await new Profiler(root,game,"not-installed",_=>{}).Run(default);}catch(InvalidOperationException){refused=true;}
+        Check(refused,"production fallback cannot start LLM profiling");
+        Console.WriteLine("PASS automatic discovery contract: unknown silent, validated exact mapping, metadata, nuisance and provider safety, universal fallback model-free");
+    }
+
+    private static async Task DiscoveryAbstentionContinues(string root)
+    {
+        Directory.CreateDirectory(root);var game=MakeGame(Path.Combine(root,"game"));
+        var declared=new AuthorizedGameDescriptor(1,EventAdapter.FmodStudio,false,[new("known.impact",Sound.Impact)],"FixtureEngine 1.0","FMOD 2.02.18");
+        Files.Save(Path.Combine(game.Folder!,AuthorizedGameDescriptor.FileName),declared);
+        game=Game.Manual(game.ExecutablePath!);
+        var dir=Path.Combine(root,"cache");var power=new double[14];power[5]=1;
+        await using(var cache=new Observations(dir,game))
+        {
+            var a=new Emitter("unknown.a",1,Phase.Start,10,Sound.Unknown,null,.25,.1,"AuthorizedFeed.FmodStudio",Spectrum:power,
+                Discovery:new("fixture unknown",null,null,false,"unknown.a"));
+            var b=a with {Id="unknown.b",Instance=2,Discovery=new("fixture menu","ui",null,false,"unknown.b")};
+            cache.Offer(Bands(),Pcm(),10,[a,b],primaryOnly:true);
+            cache.Offer(Bands(),Pcm(),30,[a with {Phase=Phase.Update,Milliseconds=30},b with {Phase=Phase.Update,Milliseconds=30}],primaryOnly:true);
+            cache.Offer(Bands(),Pcm(),60,[a with {Phase=Phase.Stop,Milliseconds=60,Level=0},b with {Phase=Phase.Stop,Milliseconds=60,Level=0}],primaryOnly:true);
+        }
+        var worker=new FakeWorker(Plan(),
+            """{"tool":"classify-discovered","discovery":0,"category":"Unknown","certainty":"uncertain","reason":"Insufficient source context for a certain classification."}""",
+            """{"tool":"classify-discovered","discovery":1,"category":"Ui","certainty":"certain","reason":"Observed short nonspatial interface effect with measured spectrum."}""",
+            """{"action":"activate"}""");
+        var result=await new Profiler(root,game,"",_=>{},()=>worker,new Capabilities(true,false,"fixture",false,EventAdapter.FmodStudio,declared),
+            observationRoute:ObservationRoute.Engine).Run(default);
+        Check(worker.Disposed&&worker.Calls==4&&result.Classifications is {Length:2}&&
+            result.Classifications.Count(c=>!c.Certain&&c.Category==Sound.Unknown)==1&&result.Classifications.Count(c=>c.Certain&&c.Category==Sound.Ui)==1,
+            "uncertain first discovery is safely retained while other source is examined and committed");
+        await using(var cache=new Observations(dir,game))
+            Check(cache.ReadHistories().Length==2,"lifecycle evidence remains available after committing classifications");
+        Console.WriteLine("PASS discovery workflow abstains on one source without abandoning other unknown identities");
+    }
+
+    private static void RouteProfileIsolation(string root)
+    {
+        Directory.CreateDirectory(root);var game=MakeGame(Path.Combine(root,"game"));
+        Check(RouteProfiles.Select(false,true,false,EventAdapter.FmodStudio,false)==ProfileRoute.MixedStereo&&
+            RouteProfiles.Select(false,true,false,EventAdapter.FmodStudio,true)==ProfileRoute.Engine&&
+            RouteProfiles.Select(false,false,true,EventAdapter.OpenAL,true)==ProfileRoute.Engine&&
+            RouteProfiles.Select(true,true,false,EventAdapter.Wwise,true)==ProfileRoute.MixedStereo,
+            "unselected authorized feed does not activate competing mixed and engine pipelines");
+        var engine=SpatialProfile.Universal.WithAuthorizedEventDefaults() with {GameId=game.Id,Build=game.Build,Route=ProfileRoute.Engine};
+        var stereo=SpatialProfile.Universal with {GameId=game.Id,Build=game.Build,Route=ProfileRoute.MixedStereo,Strength=.17};
+        RouteProfiles.Store(root,ProfileRoute.Engine).Save(game.Id,engine);
+        Check(RouteProfiles.Load(root,game,ProfileRoute.Engine)!.Route==ProfileRoute.Engine&&
+            RouteProfiles.Load(root,game,ProfileRoute.MixedStereo)==null,"engine profile stored, universal fallback has no profile dependency");
+        bool fallbackStoreRejected=false;
+        try{_=RouteProfiles.Store(root,ProfileRoute.MixedStereo);}catch(InvalidOperationException){fallbackStoreRejected=true;}
+        Check(fallbackStoreRejected,"no fallback profile store");
+        var renderer=new SpatialSessionRenderer(engine,stereo);
+        double[] power=new double[14];power[7]=1;short[] output=new short[480],zero=new short[480];
+        var evt=new Emitter("source",1,Phase.Start,0,Sound.Impact,1,1,.8,"AuthorizedFeed.FmodStudio",Spectrum:power);
+        renderer.Render(zero,output,[evt],0,true);
+        Check(output.Any(x=>x!=0),"primary isolated route");
+        renderer.Render(zero,output,[evt],5,false);
+        Check(output.All(x=>x==0),"fallback cannot render stale engine voice");
+        renderer.Render(Pcm(),output,[],10,false);
+        var independent=new SpatialEngine(stereo);short[] expected=new short[480];
+        independent.Render(zero,expected,[],5);independent.Render(Pcm(),expected,[],10);
+        Check(output.SequenceEqual(expected),"fallback uses same renderer with its own profile");
+        renderer.Render(zero,output,[],15,true);
+        Check(output.All(x=>x==0),"return to engine clears stale fallback audio");
+        RouteProfiles.Store(root,ProfileRoute.Engine).Save(game.Id,stereo);
+        bool rejected=false;try{RouteProfiles.Load(root,game,ProfileRoute.Engine);}catch(InvalidDataException){rejected=true;}
+        Check(rejected,"wrong route metadata rejected");
+        Console.WriteLine("PASS engine-only profile storage and model-free universal fallback ownership transitions");
+    }
+
     private static async Task SourceHistories(string root)
     {
         Directory.CreateDirectory(root);var game=MakeGame(Path.Combine(root,"game"));var cacheRoot=Path.Combine(root,"cache");
@@ -131,7 +248,7 @@ internal static class ProfilerTests
             var histories=reader.ReadHistories();
             Check(histories.Length==2,"two source histories including incomplete expiration");
             var a=histories.Single(h=>h.Id=="physical.a");var b=histories.Single(h=>h.Id=="physical.b");
-            Check(a.Complete&&a.DurationMs==130&&a.Points.Length==13&&a.Points.Max(p=>p.Level)==.48&&a.Points.Last().Pan>.3,
+            Check(a.Version==2&&a.SessionId==b.SessionId&&a.SessionId!=Guid.Empty&&a.SessionOffsetMs==0&&a.Complete&&a.DurationMs==130&&a.Points.Length==13&&a.Points.Max(p=>p.Level)==.48&&a.Points.Last().Pan>.3,
                 "actual short attack and moving intensity history retained");
             var baseline=SpatialProfile.Universal.WithAuthorizedEventDefaults();
             var lifecycle=ProfilingSdk.ReplayLifecycle(baseline,a);
@@ -147,6 +264,29 @@ internal static class ProfilerTests
             Check(reader.ReadHistories().Length==0,"history cleared by existing scoped deletion");
         }
         Console.WriteLine("PASS source lifecycle histories: spectrum, motion, quiet-to-strong, concurrent instances, timeout, quota and deletion");
+    }
+
+    private static async Task SimultaneousHistoryBurst(string root)
+    {
+        Directory.CreateDirectory(root);var game=MakeGame(Path.Combine(root,"game"));var dir=Path.Combine(root,"cache");
+        var power=new double[14];power[8]=1;
+        var events=Enumerable.Range(0,32).Select(i=>new Emitter("voice."+i,i+1,Phase.Start,100,Sound.Impact,
+            i%2==0?-.8:.8,1,.01+i*.01,"AuthorizedFeed.OpenAL",Spectrum:power)).ToArray();
+        await using(var cache=new Observations(dir,game))
+        {
+            cache.Offer(Bands(),Pcm(),100,events,primaryOnly:true);
+            cache.Offer(Bands(),Pcm(),120,events.Select(e=>e with {Phase=Phase.Update,Milliseconds=120,Level=e.Level*2}).ToArray(),primaryOnly:true);
+            cache.Offer(Bands(),Pcm(),140,events.Select(e=>e with {Phase=Phase.Stop,Milliseconds=140,Level=0}).ToArray(),primaryOnly:true);
+        }
+        await using(var reader=new Observations(dir,game))
+        {
+            var histories=reader.ReadHistories(128);
+            Check(histories.Length==32&&histories.All(h=>h.Complete&&h.DurationMs==40&&h.Points.Length==2&&
+                h.Points.All(p=>p.Concurrent==32)&&h.Points[0].Spectrum?[8]==1&&Math.Abs(h.Points[1].Level-h.Points[0].Level*2)<1e-10),
+                "all concurrent source histories survive a full simultaneous stop burst with correct data");
+            Check(reader.ReadHistories().Length==12,"ordinary representative reads remain bounded");
+        }
+        Console.WriteLine("PASS source history pool: 32 complete simultaneous events, exact independent intensity, shared concurrency and bounded reads");
     }
 
     private static async Task QuietAndUnpositionedObservations(string root)
@@ -199,7 +339,7 @@ internal static class ProfilerTests
         File.WriteAllText(Path.Combine(cacheRoot, "orphan.hbpart"), "unrelated");
         await AddObservation(root, game, 1);
         Check(!File.Exists(managedPart) && File.Exists(Path.Combine(cacheRoot,"orphan.hbpart")), "startup recovers only managed interrupted observation writes");
-        var incremental = new FakeWorker(Plan("acoustics", "spectrum", "inventory"), Edit(index: 5, source: "Air", match: "Impact", voice: 1, threshold: .03), "{\"action\":\"activate\"}");
+        var incremental = new FakeWorker(Plan("acoustics", "spectrum", "inventory"), Edit(index: 5, source: "Air", match: "Impact", voice: 1, threshold: .009), "{\"action\":\"activate\"}");
         await new Profiler(root, game, "not-used-by-mock", _ => { }, () => incremental).Run(default);
         Check(incremental.Evidence[0].Contains("incremental"), "restart recovers initial profiling knowledge");
         Check(incremental.Evidence[0].Contains("previous"), "prior compact learning is supplied after restart");
@@ -228,7 +368,7 @@ internal static class ProfilerTests
         Check(interrupted && stopped.Disposed, "agent stop ends job and releases worker");
         Check(File.Exists(Path.Combine(root, game.Id + ".checkpoint")), "failed candidate checkpoint retained");
         Check(!File.Exists(Path.Combine(root, game.Id + ".json")), "failed candidate cannot replace active profile");
-        var resumed = new FakeWorker(Plan(), Edit(index: 5, source: "Air", match: "Impact", voice: 1, threshold: .03), "{\"action\":\"activate\"}");
+        var resumed = new FakeWorker(Plan(), Edit(index: 5, source: "Air", match: "Impact", voice: 1, threshold: .009), "{\"action\":\"activate\"}");
         await new Profiler(root, game, "unused", _ => { }, () => resumed).Run(default);
         Check(resumed.Evidence[0].Contains("\"resuming\":") && !resumed.Evidence[0].Contains("\"resuming\":null"), "checkpoint is offered to resumed session");
         Check(resumed.Disposed && File.Exists(Path.Combine(root, game.Id + ".json")), "resumed candidate is independently validated and committed");

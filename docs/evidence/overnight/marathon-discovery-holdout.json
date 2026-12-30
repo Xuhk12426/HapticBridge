@@ -1,0 +1,2168 @@
+{
+  "Adapter": "OpenAL",
+  "DistinctInstances": 121,
+  "Starts": 981,
+  "Updates": 2741,
+  "Stops": 121,
+  "Concurrent": 9,
+  "Primary": true,
+  "SpectralRecords": 3712,
+  "HeartbeatBlocks": 4055,
+  "RenderedBlocks": 4055,
+  "NonzeroBlocks": 2157,
+  "LeftDominant": 168,
+  "RightDominant": 66,
+  "FinalSilence": true,
+  "LastLivePeak": 0,
+  "Received": 3880,
+  "Rejected": 0,
+  "Dropped": 0,
+  "SequenceGaps": 0,
+  "StaleEvents": 1,
+  "TraceSha256": "fe0312818d82a5fb879104efcce875857d17888bddf2c6d59931e54eb8d656d9",
+  "Instances": [
+    {
+      "Id": "openal.sound.91",
+      "Instance": 1,
+      "Category": "Unknown",
+      "Metadata": {
+        "Name": null,
+        "Bus": null,
+        "SourceHint": null,
+        "Spatial": true,
+        "StableIdentity": null
+      },
+      "Samples": 75,
+      "SpectralSamples": 74,
+      "Start": true,
+      "Stop": true,
+      "PeakLevel": 0.056752868,
+      "PanMin": 0,
+      "PanMax": 0
+    },
+    {
+      "Id": "openal.sound.52",
+      "Instance": 2,
+      "Category": "Unknown",
+      "Metadata": {
+        "Name": null,
+        "Bus": null,
+        "SourceHint": null,
+        "Spatial": true,
+        "StableIdentity": null
+      },
+      "Samples": 26,
+      "SpectralSamples": 25,
+      "Start": true,
+      "Stop": true,
+      "PeakLevel": 0.105792678,
+      "PanMin": 0.5466153025627136,
+      "PanMax": 0.7012308835983276
+    },
+    {
+      "Id": "openal.sound.52",
+      "Instance": 3,
+      "Category": "Unknown",
+      "Metadata": {
+        "Name": null,
+        "Bus": null,
+        "SourceHint": null,
+        "Spatial": true,
+        "StableIdentity": null
+      },
+      "Samples": 27,
+      "SpectralSamples": 26,
+      "Start": true,
+      "Stop": true,
+      "PeakLevel": 0.0629382131,
+      "PanMin": 0.4292425811290741,
+      "PanMax": 0.47233277559280396
+    },
+    {
+      "Id": "openal.sound.52",
+      "Instance": 4,
+      "Category": "Unknown",
+      "Metadata": {
+        "Name": null,
+        "Bus": null,
+        "SourceHint": null,
+        "Spatial": true,
+        "StableIdentity": null
+      },
+      "Samples": 24,
+      "SpectralSamples": 23,
+      "Start": true,
+      "Stop": true,
+      "PeakLevel": 0.0692926106,
+      "PanMin": 0.2966146469116211,
+      "PanMax": 0.3477659523487091
+    },
+    {
+      "Id": "openal.sound.55",
+      "Instance": 5,
+      "Category": "Unknown",
+      "Metadata": {
+        "Name": null,
+        "Bus": null,
+        "SourceHint": null,
+        "Spatial": true,
+        "StableIdentity": null
+      },
+      "Samples": 28,
+      "SpectralSamples": 27,
+      "Start": true,
+      "Stop": true,
+      "PeakLevel": 0.0501270847,
+      "PanMin": 0.30830857157707214,
+      "PanMax": 0.3477659523487091
+    },
+    {
+      "Id": "openal.sound.56",
+      "Instance": 6,
+      "Category": "Unknown",
+      "Metadata": {
+        "Name": null,
+        "Bus": null,
+        "SourceHint": null,
+        "Spatial": true,
+        "StableIdentity": null
+      },
+      "Samples": 11,
+      "SpectralSamples": 10,
+      "Start": true,
+      "Stop": true,
+      "PeakLevel": 0.0237319326,
+      "PanMin": 0.4693269729614258,
+      "PanMax": 0.4712221622467041
+    },
+    {
+      "Id": "openal.sound.56",
+      "Instance": 7,
+      "Category": "Unknown",
+      "Metadata": {
+        "Name": null,
+        "Bus": null,
+        "SourceHint": null,
+        "Spatial": true,
+        "StableIdentity": null
+      },
+      "Samples": 9,
+      "SpectralSamples": 8,
+      "Start": true,
+      "Stop": true,
+      "PeakLevel": 0.0325319394,
+      "PanMin": 0.33786699175834656,
+      "PanMax": 0.3477659523487091
+    },
+    {
+      "Id": "openal.sound.163",
+      "Instance": 8,
+      "Category": "Unknown",
+      "Metadata": {
+        "Name": null,
+        "Bus": null,
+        "SourceHint": null,
+        "Spatial": true,
+        "StableIdentity": null
+      },
+      "Samples": 28,
+      "SpectralSamples": 27,
+      "Start": true,
+      "Stop": true,
+      "PeakLevel": 0.0477027963,
+      "PanMin": 0.2971271872520447,
+      "PanMax": 0.33939889073371887
+    },
+    {
+      "Id": "openal.sound.57",
+      "Instance": 9,
+      "Category": "Unknown",
+      "Metadata": {
+        "Name": null,
+        "Bus": null,
+        "SourceHint": null,
+        "Spatial": true,
+        "StableIdentity": null
+      },
+      "Samples": 17,
+      "SpectralSamples": 15,
+      "Start": true,
+      "Stop": true,
+      "PeakLevel": 0.0343256665,
+      "PanMin": 0.36815980076789856,
+      "PanMax": 0.37192341685295105
+    },
+    {
+      "Id": "openal.sound.56",
+      "Instance": 10,
+      "Category": "Unknown",
+      "Metadata": {
+        "Name": null,
+        "Bus": null,
+        "SourceHint": null,
+        "Spatial": true,
+        "StableIdentity": null
+      },
+      "Samples": 12,
+      "SpectralSamples": 11,
+      "Start": true,
+      "Stop": true,
+      "PeakLevel": 0.0251377695,
+      "PanMin": 0.42525190114974976,
+      "PanMax": 0.4292425811290741
+    },
+    {
+      "Id": "openal.sound.56",
+      "Instance": 11,
+      "Category": "Unknown",
+      "Metadata": {
+        "Name": null,
+        "Bus": null,
+        "SourceHint": null,
+        "Spatial": true,
+        "StableIdentity": null
+      },
+      "Samples": 10,
+      "SpectralSamples": 9,
+      "Start": true,
+      "Stop": true,
+      "PeakLevel": 0.0332014679,
+      "PanMin": 0.33718663454055786,
+      "PanMax": 0.33987244963645935
+    },
+    {
+      "Id": "openal.sound.57",
+      "Instance": 12,
+      "Category": "Unknown",
+      "Metadata": {
+        "Name": null,
+        "Bus": null,
+        "SourceHint": null,
+        "Spatial": true,
+        "StableIdentity": null
+      },
+      "Samples": 17,
+      "SpectralSamples": 15,
+      "Start": true,
+      "Stop": true,
+      "PeakLevel": 0.0353920377,
+      "PanMin": 0.3168291449546814,
+      "PanMax": 0.33096733689308167
+    },
+    {
+      "Id": "openal.sound.57",
+      "Instance": 13,
+      "Category": "Unknown",
+      "Metadata": {
+        "Name": null,
+        "Bus": null,
+        "SourceHint": null,
+        "Spatial": true,
+        "StableIdentity": null
+      },
+      "Samples": 17,
+      "SpectralSamples": 15,
+      "Start": true,
+      "Stop": true,
+      "PeakLevel": 0.0345936613,
+      "PanMin": 0.027388662099838257,
+      "PanMax": 0.3070388436317444
+    },
+    {
+      "Id": "openal.sound.122",
+      "Instance": 14,
+      "Category": "Unknown",
+      "Metadata": {
+        "Name": null,
+        "Bus": null,
+        "SourceHint": null,
+        "Spatial": true,
+        "StableIdentity": null
+      },
+      "Samples": 48,
+      "SpectralSamples": 47,
+      "Start": true,
+      "Stop": true,
+      "PeakLevel": 0.176741899,
+      "PanMin": 0.4950433075428009,
+      "PanMax": 0.9599924683570862
+    },
+    {
+      "Id": "openal.sound.57",
+      "Instance": 15,
+      "Category": "Unknown",
+      "Metadata": {
+        "Name": null,
+        "Bus": null,
+        "SourceHint": null,
+        "Spatial": true,
+        "StableIdentity": null
+      },
+      "Samples": 17,
+      "SpectralSamples": 15,
+      "Start": true,
+      "Stop": true,
+      "PeakLevel": 0.0360684275,
+      "PanMin": -0.10746744275093079,
+      "PanMax": 0.0589728057384491
+    },
+    {
+      "Id": "openal.sound.91",
+      "Instance": 16,
+      "Category": "Unknown",
+      "Metadata": {
+        "Name": null,
+        "Bus": null,
+        "SourceHint": null,
+        "Spatial": true,
+        "StableIdentity": null
+      },
+      "Samples": 94,
+      "SpectralSamples": 93,
+      "Start": true,
+      "Stop": true,
+      "PeakLevel": 0.0432757696,
+      "PanMin": 0,
+      "PanMax": 0
+    },
+    {
+      "Id": "openal.sound.164",
+      "Instance": 17,
+      "Category": "Unknown",
+      "Metadata": {
+        "Name": null,
+        "Bus": null,
+        "SourceHint": null,
+        "Spatial": true,
+        "StableIdentity": null
+      },
+      "Samples": 19,
+      "SpectralSamples": 18,
+      "Start": true,
+      "Stop": true,
+      "PeakLevel": 0.049638136,
+      "PanMin": 0.9701094627380371,
+      "PanMax": 0.9907344579696655
+    },
+    {
+      "Id": "openal.sound.56",
+      "Instance": 18,
+      "Category": "Unknown",
+      "Metadata": {
+        "Name": null,
+        "Bus": null,
+        "SourceHint": null,
+        "Spatial": true,
+        "StableIdentity": null
+      },
+      "Samples": 10,
+      "SpectralSamples": 9,
+      "Start": true,
+      "Stop": true,
+      "PeakLevel": 0.0549438729,
+      "PanMin": 0.037772394716739655,
+      "PanMax": 0.1388244479894638
+    },
+    {
+      "Id": "openal.sound.163",
+      "Instance": 19,
+      "Category": "Unknown",
+      "Metadata": {
+        "Name": null,
+        "Bus": null,
+        "SourceHint": null,
+        "Spatial": true,
+        "StableIdentity": null
+      },
+      "Samples": 28,
+      "SpectralSamples": 27,
+      "Start": true,
+      "Stop": true,
+      "PeakLevel": 0.0852403071,
+      "PanMin": -0.25795918703079224,
+      "PanMax": -0.10955732315778732
+    },
+    {
+      "Id": "action.impulse",
+      "Instance": 20,
+      "Category": "Impact",
+      "Metadata": null,
+      "Samples": 40,
+      "SpectralSamples": 39,
+      "Start": true,
+      "Stop": true,
+      "PeakLevel": 0.238859203,
+      "PanMin": 0,
+      "PanMax": 0
+    },
+    {
+      "Id": "openal.sound.51",
+      "Instance": 21,
+      "Category": "Unknown",
+      "Metadata": {
+        "Name": null,
+        "Bus": null,
+        "SourceHint": null,
+        "Spatial": true,
+        "StableIdentity": null
+      },
+      "Samples": 8,
+      "SpectralSamples": 7,
+      "Start": true,
+      "Stop": true,
+      "PeakLevel": 0.052979426,
+      "PanMin": 0.07321267575025558,
+      "PanMax": 0.12731453776359558
+    },
+    {
+      "Id": "openal.sound.57",
+      "Instance": 22,
+      "Category": "Unknown",
+      "Metadata": {
+        "Name": null,
+        "Bus": null,
+        "SourceHint": null,
+        "Spatial": true,
+        "StableIdentity": null
+      },
+      "Samples": 17,
+      "SpectralSamples": 15,
+      "Start": true,
+      "Stop": true,
+      "PeakLevel": 0.0744297125,
+      "PanMin": 0.034874655306339264,
+      "PanMax": 0.23666813969612122
+    },
+    {
+      "Id": "openal.sound.122",
+      "Instance": 23,
+      "Category": "Unknown",
+      "Metadata": {
+        "Name": null,
+        "Bus": null,
+        "SourceHint": null,
+        "Spatial": true,
+        "StableIdentity": null
+      },
+      "Samples": 49,
+      "SpectralSamples": 48,
+      "Start": true,
+      "Stop": true,
+      "PeakLevel": 0.0947301279,
+      "PanMin": -0.06323826313018799,
+      "PanMax": 0.22260206937789917
+    },
+    {
+      "Id": "openal.sound.56",
+      "Instance": 24,
+      "Category": "Unknown",
+      "Metadata": {
+        "Name": null,
+        "Bus": null,
+        "SourceHint": null,
+        "Spatial": true,
+        "StableIdentity": null
+      },
+      "Samples": 10,
+      "SpectralSamples": 9,
+      "Start": true,
+      "Stop": true,
+      "PeakLevel": 0.0511973087,
+      "PanMin": 0.16831639409065247,
+      "PanMax": 0.27934926748275757
+    },
+    {
+      "Id": "openal.sound.121",
+      "Instance": 25,
+      "Category": "Unknown",
+      "Metadata": {
+        "Name": null,
+        "Bus": null,
+        "SourceHint": null,
+        "Spatial": true,
+        "StableIdentity": null
+      },
+      "Samples": 81,
+      "SpectralSamples": 80,
+      "Start": true,
+      "Stop": true,
+      "PeakLevel": 0.0770265963,
+      "PanMin": -0.08058041334152222,
+      "PanMax": 0.22650963068008423
+    },
+    {
+      "Id": "openal.sound.55",
+      "Instance": 26,
+      "Category": "Unknown",
+      "Metadata": {
+        "Name": null,
+        "Bus": null,
+        "SourceHint": null,
+        "Spatial": true,
+        "StableIdentity": null
+      },
+      "Samples": 37,
+      "SpectralSamples": 36,
+      "Start": true,
+      "Stop": true,
+      "PeakLevel": 0.0687738571,
+      "PanMin": 0.9384946823120117,
+      "PanMax": 0.987407386302948
+    },
+    {
+      "Id": "openal.sound.57",
+      "Instance": 27,
+      "Category": "Unknown",
+      "Metadata": {
+        "Name": null,
+        "Bus": null,
+        "SourceHint": null,
+        "Spatial": true,
+        "StableIdentity": null
+      },
+      "Samples": 17,
+      "SpectralSamples": 15,
+      "Start": true,
+      "Stop": true,
+      "PeakLevel": 0.0687464617,
+      "PanMin": -0.07775485515594482,
+      "PanMax": 0.1251029670238495
+    },
+    {
+      "Id": "openal.sound.163",
+      "Instance": 28,
+      "Category": "Unknown",
+      "Metadata": {
+        "Name": null,
+        "Bus": null,
+        "SourceHint": null,
+        "Spatial": true,
+        "StableIdentity": null
+      },
+      "Samples": 28,
+      "SpectralSamples": 27,
+      "Start": true,
+      "Stop": true,
+      "PeakLevel": 0.086971167,
+      "PanMin": -0.40173935890197754,
+      "PanMax": -0.3199467062950134
+    },
+    {
+      "Id": "action.impulse",
+      "Instance": 29,
+      "Category": "Impact",
+      "Metadata": null,
+      "Samples": 26,
+      "SpectralSamples": 25,
+      "Start": true,
+      "Stop": true,
+      "PeakLevel": 0.226500152,
+      "PanMin": 0,
+      "PanMax": 0
+    },
+    {
+      "Id": "openal.sound.164",
+      "Instance": 30,
+      "Category": "Unknown",
+      "Metadata": {
+        "Name": null,
+        "Bus": null,
+        "SourceHint": null,
+        "Spatial": true,
+        "StableIdentity": null
+      },
+      "Samples": 20,
+      "SpectralSamples": 19,
+      "Start": true,
+      "Stop": true,
+      "PeakLevel": 0.024662476,
+      "PanMin": 0.8325858116149902,
+      "PanMax": 0.9037533402442932
+    },
+    {
+      "Id": "openal.sound.91",
+      "Instance": 31,
+      "Category": "Unknown",
+      "Metadata": {
+        "Name": null,
+        "Bus": null,
+        "SourceHint": null,
+        "Spatial": true,
+        "StableIdentity": null
+      },
+      "Samples": 146,
+      "SpectralSamples": 145,
+      "Start": true,
+      "Stop": true,
+      "PeakLevel": 0.0731143698,
+      "PanMin": 0,
+      "PanMax": 0
+    },
+    {
+      "Id": "impact.contact",
+      "Instance": 32,
+      "Category": "Impact",
+      "Metadata": null,
+      "Samples": 16,
+      "SpectralSamples": 15,
+      "Start": true,
+      "Stop": true,
+      "PeakLevel": 0.0107249515,
+      "PanMin": -0.15530550479888916,
+      "PanMax": -0.05838119983673096
+    },
+    {
+      "Id": "openal.sound.56",
+      "Instance": 33,
+      "Category": "Unknown",
+      "Metadata": {
+        "Name": null,
+        "Bus": null,
+        "SourceHint": null,
+        "Spatial": true,
+        "StableIdentity": null
+      },
+      "Samples": 10,
+      "SpectralSamples": 9,
+      "Start": true,
+      "Stop": true,
+      "PeakLevel": 0.0414593864,
+      "PanMin": 0.07482227683067322,
+      "PanMax": 0.14615562558174133
+    },
+    {
+      "Id": "action.impulse",
+      "Instance": 34,
+      "Category": "Impact",
+      "Metadata": null,
+      "Samples": 26,
+      "SpectralSamples": 25,
+      "Start": true,
+      "Stop": true,
+      "PeakLevel": 0.226500152,
+      "PanMin": 0,
+      "PanMax": 0
+    },
+    {
+      "Id": "impact.contact",
+      "Instance": 35,
+      "Category": "Impact",
+      "Metadata": null,
+      "Samples": 19,
+      "SpectralSamples": 18,
+      "Start": true,
+      "Stop": true,
+      "PeakLevel": 0.00939147827,
+      "PanMin": 0.002145916223526001,
+      "PanMax": 0.15251338481903076
+    },
+    {
+      "Id": "openal.sound.56",
+      "Instance": 36,
+      "Category": "Unknown",
+      "Metadata": {
+        "Name": null,
+        "Bus": null,
+        "SourceHint": null,
+        "Spatial": true,
+        "StableIdentity": null
+      },
+      "Samples": 10,
+      "SpectralSamples": 9,
+      "Start": true,
+      "Stop": true,
+      "PeakLevel": 0.0419991426,
+      "PanMin": 0.08766081929206848,
+      "PanMax": 0.23746982216835022
+    },
+    {
+      "Id": "openal.sound.163",
+      "Instance": 37,
+      "Category": "Unknown",
+      "Metadata": {
+        "Name": null,
+        "Bus": null,
+        "SourceHint": null,
+        "Spatial": true,
+        "StableIdentity": null
+      },
+      "Samples": 28,
+      "SpectralSamples": 27,
+      "Start": true,
+      "Stop": true,
+      "PeakLevel": 0.0789680866,
+      "PanMin": -0.6068701148033142,
+      "PanMax": -0.39317306876182556
+    },
+    {
+      "Id": "openal.sound.57",
+      "Instance": 38,
+      "Category": "Unknown",
+      "Metadata": {
+        "Name": null,
+        "Bus": null,
+        "SourceHint": null,
+        "Spatial": true,
+        "StableIdentity": null
+      },
+      "Samples": 17,
+      "SpectralSamples": 15,
+      "Start": true,
+      "Stop": true,
+      "PeakLevel": 0.0675020505,
+      "PanMin": -0.19075673818588257,
+      "PanMax": -0.12445971369743347
+    },
+    {
+      "Id": "action.impulse",
+      "Instance": 39,
+      "Category": "Impact",
+      "Metadata": null,
+      "Samples": 33,
+      "SpectralSamples": 32,
+      "Start": true,
+      "Stop": true,
+      "PeakLevel": 0.238859203,
+      "PanMin": 0,
+      "PanMax": 0
+    },
+    {
+      "Id": "impact.contact",
+      "Instance": 40,
+      "Category": "Impact",
+      "Metadata": null,
+      "Samples": 16,
+      "SpectralSamples": 15,
+      "Start": true,
+      "Stop": true,
+      "PeakLevel": 0.0105876913,
+      "PanMin": 0.00222894549369812,
+      "PanMax": 0.004904985427856445
+    },
+    {
+      "Id": "openal.sound.164",
+      "Instance": 41,
+      "Category": "Unknown",
+      "Metadata": {
+        "Name": null,
+        "Bus": null,
+        "SourceHint": null,
+        "Spatial": true,
+        "StableIdentity": null
+      },
+      "Samples": 20,
+      "SpectralSamples": 19,
+      "Start": true,
+      "Stop": true,
+      "PeakLevel": 0.0663353645,
+      "PanMin": 0.1959892213344574,
+      "PanMax": 0.22107768058776855
+    },
+    {
+      "Id": "openal.sound.164",
+      "Instance": 42,
+      "Category": "Unknown",
+      "Metadata": {
+        "Name": null,
+        "Bus": null,
+        "SourceHint": null,
+        "Spatial": true,
+        "StableIdentity": null
+      },
+      "Samples": 20,
+      "SpectralSamples": 19,
+      "Start": true,
+      "Stop": true,
+      "PeakLevel": 0.0238245728,
+      "PanMin": 0.855538547039032,
+      "PanMax": 0.8854494690895081
+    },
+    {
+      "Id": "action.impulse",
+      "Instance": 43,
+      "Category": "Impact",
+      "Metadata": null,
+      "Samples": 26,
+      "SpectralSamples": 25,
+      "Start": true,
+      "Stop": true,
+      "PeakLevel": 0.238859203,
+      "PanMin": 0,
+      "PanMax": 0
+    },
+    {
+      "Id": "openal.sound.51",
+      "Instance": 44,
+      "Category": "Unknown",
+      "Metadata": {
+        "Name": null,
+        "Bus": null,
+        "SourceHint": null,
+        "Spatial": true,
+        "StableIdentity": null
+      },
+      "Samples": 9,
+      "SpectralSamples": 8,
+      "Start": true,
+      "Stop": true,
+      "PeakLevel": 0.0866143289,
+      "PanMin": -0.005447328090667725,
+      "PanMax": -0.0017406344413757324
+    },
+    {
+      "Id": "openal.sound.163",
+      "Instance": 45,
+      "Category": "Unknown",
+      "Metadata": {
+        "Name": null,
+        "Bus": null,
+        "SourceHint": null,
+        "Spatial": true,
+        "StableIdentity": null
+      },
+      "Samples": 28,
+      "SpectralSamples": 27,
+      "Start": true,
+      "Stop": true,
+      "PeakLevel": 0.0668370824,
+      "PanMin": -0.3010563850402832,
+      "PanMax": -0.20704147219657898
+    },
+    {
+      "Id": "openal.sound.57",
+      "Instance": 46,
+      "Category": "Unknown",
+      "Metadata": {
+        "Name": null,
+        "Bus": null,
+        "SourceHint": null,
+        "Spatial": true,
+        "StableIdentity": null
+      },
+      "Samples": 17,
+      "SpectralSamples": 15,
+      "Start": true,
+      "Stop": true,
+      "PeakLevel": 0.0402794663,
+      "PanMin": -0.6990842223167419,
+      "PanMax": -0.6142753958702087
+    },
+    {
+      "Id": "openal.sound.56",
+      "Instance": 47,
+      "Category": "Unknown",
+      "Metadata": {
+        "Name": null,
+        "Bus": null,
+        "SourceHint": null,
+        "Spatial": true,
+        "StableIdentity": null
+      },
+      "Samples": 10,
+      "SpectralSamples": 9,
+      "Start": true,
+      "Stop": true,
+      "PeakLevel": 0.0295887514,
+      "PanMin": -0.03759109973907471,
+      "PanMax": -0.024041324853897095
+    },
+    {
+      "Id": "action.impulse",
+      "Instance": 48,
+      "Category": "Impact",
+      "Metadata": null,
+      "Samples": 27,
+      "SpectralSamples": 26,
+      "Start": true,
+      "Stop": true,
+      "PeakLevel": 0.226500152,
+      "PanMin": 0,
+      "PanMax": 0
+    },
+    {
+      "Id": "openal.sound.122",
+      "Instance": 49,
+      "Category": "Unknown",
+      "Metadata": {
+        "Name": null,
+        "Bus": null,
+        "SourceHint": null,
+        "Spatial": true,
+        "StableIdentity": null
+      },
+      "Samples": 41,
+      "SpectralSamples": 40,
+      "Start": true,
+      "Stop": true,
+      "PeakLevel": 0.072643828,
+      "PanMin": -0.024392813444137573,
+      "PanMax": 0.08010685443878174
+    },
+    {
+      "Id": "openal.sound.51",
+      "Instance": 50,
+      "Category": "Unknown",
+      "Metadata": {
+        "Name": null,
+        "Bus": null,
+        "SourceHint": null,
+        "Spatial": true,
+        "StableIdentity": null
+      },
+      "Samples": 8,
+      "SpectralSamples": 7,
+      "Start": true,
+      "Stop": true,
+      "PeakLevel": 0.0452080188,
+      "PanMin": -0.010122418403625488,
+      "PanMax": -0.008056282997131348
+    },
+    {
+      "Id": "openal.sound.56",
+      "Instance": 51,
+      "Category": "Unknown",
+      "Metadata": {
+        "Name": null,
+        "Bus": null,
+        "SourceHint": null,
+        "Spatial": true,
+        "StableIdentity": null
+      },
+      "Samples": 10,
+      "SpectralSamples": 9,
+      "Start": true,
+      "Stop": true,
+      "PeakLevel": 0.0375641413,
+      "PanMin": -0.04882115125656128,
+      "PanMax": 0.05201137065887451
+    },
+    {
+      "Id": "openal.sound.121",
+      "Instance": 52,
+      "Category": "Unknown",
+      "Metadata": {
+        "Name": null,
+        "Bus": null,
+        "SourceHint": null,
+        "Spatial": true,
+        "StableIdentity": null
+      },
+      "Samples": 81,
+      "SpectralSamples": 80,
+      "Start": true,
+      "Stop": true,
+      "PeakLevel": 0.180558083,
+      "PanMin": -0.24187645316123962,
+      "PanMax": 0.060205280780792236
+    },
+    {
+      "Id": "action.impulse",
+      "Instance": 53,
+      "Category": "Impact",
+      "Metadata": null,
+      "Samples": 35,
+      "SpectralSamples": 34,
+      "Start": true,
+      "Stop": true,
+      "PeakLevel": 0.226500152,
+      "PanMin": 0,
+      "PanMax": 0
+    },
+    {
+      "Id": "openal.sound.54",
+      "Instance": 54,
+      "Category": "Unknown",
+      "Metadata": {
+        "Name": null,
+        "Bus": null,
+        "SourceHint": null,
+        "Spatial": true,
+        "StableIdentity": null
+      },
+      "Samples": 39,
+      "SpectralSamples": 38,
+      "Start": true,
+      "Stop": true,
+      "PeakLevel": 0.100517779,
+      "PanMin": -0.2051125466823578,
+      "PanMax": 0.005114257335662842
+    },
+    {
+      "Id": "openal.sound.51",
+      "Instance": 55,
+      "Category": "Unknown",
+      "Metadata": {
+        "Name": null,
+        "Bus": null,
+        "SourceHint": null,
+        "Spatial": true,
+        "StableIdentity": null
+      },
+      "Samples": 8,
+      "SpectralSamples": 7,
+      "Start": true,
+      "Stop": true,
+      "PeakLevel": 0.113981455,
+      "PanMin": -0.00043898820877075195,
+      "PanMax": 0.006889402866363525
+    },
+    {
+      "Id": "openal.sound.161",
+      "Instance": 56,
+      "Category": "Unknown",
+      "Metadata": {
+        "Name": null,
+        "Bus": null,
+        "SourceHint": null,
+        "Spatial": true,
+        "StableIdentity": null
+      },
+      "Samples": 43,
+      "SpectralSamples": 42,
+      "Start": true,
+      "Stop": true,
+      "PeakLevel": 0.0635282898,
+      "PanMin": -0.2640071213245392,
+      "PanMax": -0.05964541435241699
+    },
+    {
+      "Id": "openal.sound.56",
+      "Instance": 57,
+      "Category": "Unknown",
+      "Metadata": {
+        "Name": null,
+        "Bus": null,
+        "SourceHint": null,
+        "Spatial": true,
+        "StableIdentity": null
+      },
+      "Samples": 10,
+      "SpectralSamples": 9,
+      "Start": true,
+      "Stop": true,
+      "PeakLevel": 0.0328839686,
+      "PanMin": 0.005315721035003662,
+      "PanMax": 0.05338218808174133
+    },
+    {
+      "Id": "openal.sound.122",
+      "Instance": 58,
+      "Category": "Unknown",
+      "Metadata": {
+        "Name": null,
+        "Bus": null,
+        "SourceHint": null,
+        "Spatial": true,
+        "StableIdentity": null
+      },
+      "Samples": 24,
+      "SpectralSamples": 23,
+      "Start": true,
+      "Stop": true,
+      "PeakLevel": 0.131433955,
+      "PanMin": -0.20421308279037476,
+      "PanMax": -0.06460639834403992
+    },
+    {
+      "Id": "openal.sound.91",
+      "Instance": 59,
+      "Category": "Unknown",
+      "Metadata": {
+        "Name": null,
+        "Bus": null,
+        "SourceHint": null,
+        "Spatial": true,
+        "StableIdentity": null
+      },
+      "Samples": 106,
+      "SpectralSamples": 105,
+      "Start": true,
+      "Stop": true,
+      "PeakLevel": 0.0656103937,
+      "PanMin": 0,
+      "PanMax": 0
+    },
+    {
+      "Id": "openal.sound.162",
+      "Instance": 60,
+      "Category": "Unknown",
+      "Metadata": {
+        "Name": null,
+        "Bus": null,
+        "SourceHint": null,
+        "Spatial": true,
+        "StableIdentity": null
+      },
+      "Samples": 15,
+      "SpectralSamples": 14,
+      "Start": true,
+      "Stop": true,
+      "PeakLevel": 0.0272213887,
+      "PanMin": -0.17847374081611633,
+      "PanMax": -0.03469279408454895
+    },
+    {
+      "Id": "action.impulse",
+      "Instance": 61,
+      "Category": "Impact",
+      "Metadata": null,
+      "Samples": 40,
+      "SpectralSamples": 39,
+      "Start": true,
+      "Stop": true,
+      "PeakLevel": 0.238859203,
+      "PanMin": 0,
+      "PanMax": 0
+    },
+    {
+      "Id": "openal.sound.51",
+      "Instance": 62,
+      "Category": "Unknown",
+      "Metadata": {
+        "Name": null,
+        "Bus": null,
+        "SourceHint": null,
+        "Spatial": true,
+        "StableIdentity": null
+      },
+      "Samples": 8,
+      "SpectralSamples": 7,
+      "Start": true,
+      "Stop": true,
+      "PeakLevel": 0.107636524,
+      "PanMin": 8.940696716308594e-08,
+      "PanMax": 0.011163264513015747
+    },
+    {
+      "Id": "openal.sound.164",
+      "Instance": 63,
+      "Category": "Unknown",
+      "Metadata": {
+        "Name": null,
+        "Bus": null,
+        "SourceHint": null,
+        "Spatial": true,
+        "StableIdentity": null
+      },
+      "Samples": 20,
+      "SpectralSamples": 19,
+      "Start": true,
+      "Stop": true,
+      "PeakLevel": 0.0228447749,
+      "PanMin": 0.7011593580245972,
+      "PanMax": 0.7180433869361877
+    },
+    {
+      "Id": "openal.sound.122",
+      "Instance": 64,
+      "Category": "Unknown",
+      "Metadata": {
+        "Name": null,
+        "Bus": null,
+        "SourceHint": null,
+        "Spatial": true,
+        "StableIdentity": null
+      },
+      "Samples": 49,
+      "SpectralSamples": 48,
+      "Start": true,
+      "Stop": true,
+      "PeakLevel": 0.176955295,
+      "PanMin": 0.24951958656311035,
+      "PanMax": 0.7789870500564575
+    },
+    {
+      "Id": "openal.sound.58",
+      "Instance": 65,
+      "Category": "Unknown",
+      "Metadata": {
+        "Name": null,
+        "Bus": null,
+        "SourceHint": null,
+        "Spatial": true,
+        "StableIdentity": null
+      },
+      "Samples": 13,
+      "SpectralSamples": 12,
+      "Start": true,
+      "Stop": true,
+      "PeakLevel": 0.110196204,
+      "PanMin": 0.25420138239860535,
+      "PanMax": 0.871821939945221
+    },
+    {
+      "Id": "openal.sound.161",
+      "Instance": 66,
+      "Category": "Unknown",
+      "Metadata": {
+        "Name": null,
+        "Bus": null,
+        "SourceHint": null,
+        "Spatial": true,
+        "StableIdentity": null
+      },
+      "Samples": 28,
+      "SpectralSamples": 27,
+      "Start": true,
+      "Stop": true,
+      "PeakLevel": 0.0756404724,
+      "PanMin": -0.3073948323726654,
+      "PanMax": -0.17173132300376892
+    },
+    {
+      "Id": "impact.fall",
+      "Instance": 67,
+      "Category": "Impact",
+      "Metadata": null,
+      "Samples": 20,
+      "SpectralSamples": 19,
+      "Start": true,
+      "Stop": true,
+      "PeakLevel": 0.021132806,
+      "PanMin": -0.22034069895744324,
+      "PanMax": -0.10239726305007935
+    },
+    {
+      "Id": "openal.sound.56",
+      "Instance": 68,
+      "Category": "Unknown",
+      "Metadata": {
+        "Name": null,
+        "Bus": null,
+        "SourceHint": null,
+        "Spatial": true,
+        "StableIdentity": null
+      },
+      "Samples": 12,
+      "SpectralSamples": 11,
+      "Start": true,
+      "Stop": true,
+      "PeakLevel": 0.0781289104,
+      "PanMin": 0.41136008501052856,
+      "PanMax": 0.705432653427124
+    },
+    {
+      "Id": "openal.sound.162",
+      "Instance": 69,
+      "Category": "Unknown",
+      "Metadata": {
+        "Name": null,
+        "Bus": null,
+        "SourceHint": null,
+        "Spatial": true,
+        "StableIdentity": null
+      },
+      "Samples": 18,
+      "SpectralSamples": 17,
+      "Start": true,
+      "Stop": true,
+      "PeakLevel": 0.0427555486,
+      "PanMin": -0.2632431387901306,
+      "PanMax": -0.11923348903656006
+    },
+    {
+      "Id": "mechanical.click",
+      "Instance": 70,
+      "Category": "Impact",
+      "Metadata": null,
+      "Samples": 22,
+      "SpectralSamples": 21,
+      "Start": true,
+      "Stop": true,
+      "PeakLevel": 0.119163773,
+      "PanMin": 0,
+      "PanMax": 0
+    },
+    {
+      "Id": "openal.sound.57",
+      "Instance": 71,
+      "Category": "Unknown",
+      "Metadata": {
+        "Name": null,
+        "Bus": null,
+        "SourceHint": null,
+        "Spatial": true,
+        "StableIdentity": null
+      },
+      "Samples": 16,
+      "SpectralSamples": 15,
+      "Start": true,
+      "Stop": true,
+      "PeakLevel": 0.0754140466,
+      "PanMin": 0.7069581747055054,
+      "PanMax": 0.8129640221595764
+    },
+    {
+      "Id": "openal.sound.161",
+      "Instance": 72,
+      "Category": "Unknown",
+      "Metadata": {
+        "Name": null,
+        "Bus": null,
+        "SourceHint": null,
+        "Spatial": true,
+        "StableIdentity": null
+      },
+      "Samples": 28,
+      "SpectralSamples": 27,
+      "Start": true,
+      "Stop": true,
+      "PeakLevel": 0.0957165601,
+      "PanMin": -0.26017996668815613,
+      "PanMax": -0.06455615162849426
+    },
+    {
+      "Id": "openal.sound.162",
+      "Instance": 73,
+      "Category": "Unknown",
+      "Metadata": {
+        "Name": null,
+        "Bus": null,
+        "SourceHint": null,
+        "Spatial": true,
+        "StableIdentity": null
+      },
+      "Samples": 15,
+      "SpectralSamples": 14,
+      "Start": true,
+      "Stop": true,
+      "PeakLevel": 0.0357180375,
+      "PanMin": -0.22799929976463318,
+      "PanMax": -0.06300059705972672
+    },
+    {
+      "Id": "openal.sound.55",
+      "Instance": 74,
+      "Category": "Unknown",
+      "Metadata": {
+        "Name": null,
+        "Bus": null,
+        "SourceHint": null,
+        "Spatial": true,
+        "StableIdentity": null
+      },
+      "Samples": 33,
+      "SpectralSamples": 32,
+      "Start": true,
+      "Stop": true,
+      "PeakLevel": 0.117752621,
+      "PanMin": -0.1402609646320343,
+      "PanMax": 0.012992426753044128
+    },
+    {
+      "Id": "openal.sound.121",
+      "Instance": 75,
+      "Category": "Unknown",
+      "Metadata": {
+        "Name": null,
+        "Bus": null,
+        "SourceHint": null,
+        "Spatial": true,
+        "StableIdentity": null
+      },
+      "Samples": 81,
+      "SpectralSamples": 80,
+      "Start": true,
+      "Stop": true,
+      "PeakLevel": 0.181748177,
+      "PanMin": 0.22925901412963867,
+      "PanMax": 0.9704418182373047
+    },
+    {
+      "Id": "openal.sound.91",
+      "Instance": 76,
+      "Category": "Unknown",
+      "Metadata": {
+        "Name": null,
+        "Bus": null,
+        "SourceHint": null,
+        "Spatial": true,
+        "StableIdentity": null
+      },
+      "Samples": 94,
+      "SpectralSamples": 93,
+      "Start": true,
+      "Stop": true,
+      "PeakLevel": 0.044276683,
+      "PanMin": 0,
+      "PanMax": 0
+    },
+    {
+      "Id": "openal.sound.161",
+      "Instance": 77,
+      "Category": "Unknown",
+      "Metadata": {
+        "Name": null,
+        "Bus": null,
+        "SourceHint": null,
+        "Spatial": true,
+        "StableIdentity": null
+      },
+      "Samples": 43,
+      "SpectralSamples": 42,
+      "Start": true,
+      "Stop": true,
+      "PeakLevel": 0.145846752,
+      "PanMin": -0.3628716468811035,
+      "PanMax": -0.047232966870069504
+    },
+    {
+      "Id": "openal.sound.54",
+      "Instance": 78,
+      "Category": "Unknown",
+      "Metadata": {
+        "Name": null,
+        "Bus": null,
+        "SourceHint": null,
+        "Spatial": true,
+        "StableIdentity": null
+      },
+      "Samples": 34,
+      "SpectralSamples": 33,
+      "Start": true,
+      "Stop": true,
+      "PeakLevel": 0.121890844,
+      "PanMin": -0.13870972394943237,
+      "PanMax": 0.10017645359039307
+    },
+    {
+      "Id": "openal.sound.162",
+      "Instance": 79,
+      "Category": "Unknown",
+      "Metadata": {
+        "Name": null,
+        "Bus": null,
+        "SourceHint": null,
+        "Spatial": true,
+        "StableIdentity": null
+      },
+      "Samples": 18,
+      "SpectralSamples": 17,
+      "Start": true,
+      "Stop": true,
+      "PeakLevel": 0.0907363502,
+      "PanMin": -0.2676292359828949,
+      "PanMax": -0.10253095626831055
+    },
+    {
+      "Id": "openal.sound.161",
+      "Instance": 80,
+      "Category": "Unknown",
+      "Metadata": {
+        "Name": null,
+        "Bus": null,
+        "SourceHint": null,
+        "Spatial": true,
+        "StableIdentity": null
+      },
+      "Samples": 28,
+      "SpectralSamples": 27,
+      "Start": true,
+      "Stop": true,
+      "PeakLevel": 0.165225425,
+      "PanMin": -0.28299885988235474,
+      "PanMax": 0.13990271091461182
+    },
+    {
+      "Id": "impact.fall",
+      "Instance": 81,
+      "Category": "Impact",
+      "Metadata": null,
+      "Samples": 20,
+      "SpectralSamples": 19,
+      "Start": true,
+      "Stop": true,
+      "PeakLevel": 0.0373490561,
+      "PanMin": -0.7710003852844238,
+      "PanMax": -0.3522906005382538
+    },
+    {
+      "Id": "openal.sound.122",
+      "Instance": 82,
+      "Category": "Unknown",
+      "Metadata": {
+        "Name": null,
+        "Bus": null,
+        "SourceHint": null,
+        "Spatial": true,
+        "StableIdentity": null
+      },
+      "Samples": 49,
+      "SpectralSamples": 48,
+      "Start": true,
+      "Stop": true,
+      "PeakLevel": 0.135680774,
+      "PanMin": -0.32379063963890076,
+      "PanMax": -0.11825927346944809
+    },
+    {
+      "Id": "openal.sound.91",
+      "Instance": 83,
+      "Category": "Unknown",
+      "Metadata": {
+        "Name": null,
+        "Bus": null,
+        "SourceHint": null,
+        "Spatial": true,
+        "StableIdentity": null
+      },
+      "Samples": 147,
+      "SpectralSamples": 146,
+      "Start": true,
+      "Stop": true,
+      "PeakLevel": 0.0715345284,
+      "PanMin": 0,
+      "PanMax": 0
+    },
+    {
+      "Id": "action.impulse",
+      "Instance": 84,
+      "Category": "Impact",
+      "Metadata": null,
+      "Samples": 26,
+      "SpectralSamples": 25,
+      "Start": true,
+      "Stop": true,
+      "PeakLevel": 0.226500152,
+      "PanMin": 0,
+      "PanMax": 0
+    },
+    {
+      "Id": "openal.sound.163",
+      "Instance": 85,
+      "Category": "Unknown",
+      "Metadata": {
+        "Name": null,
+        "Bus": null,
+        "SourceHint": null,
+        "Spatial": true,
+        "StableIdentity": null
+      },
+      "Samples": 28,
+      "SpectralSamples": 27,
+      "Start": true,
+      "Stop": true,
+      "PeakLevel": 0.16444311,
+      "PanMin": -0.996436595916748,
+      "PanMax": -0.709617555141449
+    },
+    {
+      "Id": "openal.sound.51",
+      "Instance": 86,
+      "Category": "Unknown",
+      "Metadata": {
+        "Name": null,
+        "Bus": null,
+        "SourceHint": null,
+        "Spatial": true,
+        "StableIdentity": null
+      },
+      "Samples": 9,
+      "SpectralSamples": 8,
+      "Start": true,
+      "Stop": true,
+      "PeakLevel": 0.0755391066,
+      "PanMin": -0.18497268855571747,
+      "PanMax": -0.06801597774028778
+    },
+    {
+      "Id": "action.impulse",
+      "Instance": 87,
+      "Category": "Impact",
+      "Metadata": null,
+      "Samples": 40,
+      "SpectralSamples": 39,
+      "Start": true,
+      "Stop": true,
+      "PeakLevel": 0.238859203,
+      "PanMin": 0,
+      "PanMax": 0
+    },
+    {
+      "Id": "openal.sound.121",
+      "Instance": 88,
+      "Category": "Unknown",
+      "Metadata": {
+        "Name": null,
+        "Bus": null,
+        "SourceHint": null,
+        "Spatial": true,
+        "StableIdentity": null
+      },
+      "Samples": 81,
+      "SpectralSamples": 80,
+      "Start": true,
+      "Stop": true,
+      "PeakLevel": 0.181087056,
+      "PanMin": -0.9531170725822449,
+      "PanMax": -0.15469272434711456
+    },
+    {
+      "Id": "openal.sound.164",
+      "Instance": 89,
+      "Category": "Unknown",
+      "Metadata": {
+        "Name": null,
+        "Bus": null,
+        "SourceHint": null,
+        "Spatial": true,
+        "StableIdentity": null
+      },
+      "Samples": 20,
+      "SpectralSamples": 19,
+      "Start": true,
+      "Stop": true,
+      "PeakLevel": 0.0757190234,
+      "PanMin": -0.6971062421798706,
+      "PanMax": -0.6786736845970154
+    },
+    {
+      "Id": "impact.contact",
+      "Instance": 90,
+      "Category": "Impact",
+      "Metadata": null,
+      "Samples": 19,
+      "SpectralSamples": 18,
+      "Start": true,
+      "Stop": true,
+      "PeakLevel": 0.013163174,
+      "PanMin": -0.16528713703155518,
+      "PanMax": -0.07548239827156067
+    },
+    {
+      "Id": "openal.sound.161",
+      "Instance": 91,
+      "Category": "Unknown",
+      "Metadata": {
+        "Name": null,
+        "Bus": null,
+        "SourceHint": null,
+        "Spatial": true,
+        "StableIdentity": null
+      },
+      "Samples": 43,
+      "SpectralSamples": 42,
+      "Start": true,
+      "Stop": true,
+      "PeakLevel": 0.0578076438,
+      "PanMin": -0.9981339573860168,
+      "PanMax": -0.49466198682785034
+    },
+    {
+      "Id": "openal.sound.56",
+      "Instance": 92,
+      "Category": "Unknown",
+      "Metadata": {
+        "Name": null,
+        "Bus": null,
+        "SourceHint": null,
+        "Spatial": true,
+        "StableIdentity": null
+      },
+      "Samples": 12,
+      "SpectralSamples": 11,
+      "Start": true,
+      "Stop": true,
+      "PeakLevel": 0.0317359767,
+      "PanMin": -0.934543788433075,
+      "PanMax": -0.8877836465835571
+    },
+    {
+      "Id": "openal.sound.162",
+      "Instance": 93,
+      "Category": "Unknown",
+      "Metadata": {
+        "Name": null,
+        "Bus": null,
+        "SourceHint": null,
+        "Spatial": true,
+        "StableIdentity": null
+      },
+      "Samples": 18,
+      "SpectralSamples": 17,
+      "Start": true,
+      "Stop": true,
+      "PeakLevel": 0.0297883137,
+      "PanMin": -0.9995477199554443,
+      "PanMax": -0.9155241250991821
+    },
+    {
+      "Id": "openal.sound.56",
+      "Instance": 94,
+      "Category": "Unknown",
+      "Metadata": {
+        "Name": null,
+        "Bus": null,
+        "SourceHint": null,
+        "Spatial": true,
+        "StableIdentity": null
+      },
+      "Samples": 12,
+      "SpectralSamples": 11,
+      "Start": true,
+      "Stop": true,
+      "PeakLevel": 0.0221446833,
+      "PanMin": -0.9963592290878296,
+      "PanMax": -0.84894198179245
+    },
+    {
+      "Id": "openal.sound.57",
+      "Instance": 95,
+      "Category": "Unknown",
+      "Metadata": {
+        "Name": null,
+        "Bus": null,
+        "SourceHint": null,
+        "Spatial": true,
+        "StableIdentity": null
+      },
+      "Samples": 17,
+      "SpectralSamples": 15,
+      "Start": true,
+      "Stop": true,
+      "PeakLevel": 0.0341509863,
+      "PanMin": -0.4076262414455414,
+      "PanMax": -0.3976057469844818
+    },
+    {
+      "Id": "openal.sound.55",
+      "Instance": 96,
+      "Category": "Unknown",
+      "Metadata": {
+        "Name": null,
+        "Bus": null,
+        "SourceHint": null,
+        "Spatial": true,
+        "StableIdentity": null
+      },
+      "Samples": 37,
+      "SpectralSamples": 36,
+      "Start": true,
+      "Stop": true,
+      "PeakLevel": 0.0389314567,
+      "PanMin": -0.420385479927063,
+      "PanMax": -0.20082023739814758
+    },
+    {
+      "Id": "openal.sound.91",
+      "Instance": 97,
+      "Category": "Unknown",
+      "Metadata": {
+        "Name": null,
+        "Bus": null,
+        "SourceHint": null,
+        "Spatial": true,
+        "StableIdentity": null
+      },
+      "Samples": 89,
+      "SpectralSamples": 88,
+      "Start": true,
+      "Stop": true,
+      "PeakLevel": 0.0581446263,
+      "PanMin": 0,
+      "PanMax": 0
+    },
+    {
+      "Id": "openal.sound.122",
+      "Instance": 98,
+      "Category": "Unknown",
+      "Metadata": {
+        "Name": null,
+        "Bus": null,
+        "SourceHint": null,
+        "Spatial": true,
+        "StableIdentity": null
+      },
+      "Samples": 49,
+      "SpectralSamples": 48,
+      "Start": true,
+      "Stop": true,
+      "PeakLevel": 0.176626712,
+      "PanMin": -0.5475931167602539,
+      "PanMax": -0.3355015814304352
+    },
+    {
+      "Id": "openal.sound.56",
+      "Instance": 99,
+      "Category": "Unknown",
+      "Metadata": {
+        "Name": null,
+        "Bus": null,
+        "SourceHint": null,
+        "Spatial": true,
+        "StableIdentity": null
+      },
+      "Samples": 12,
+      "SpectralSamples": 11,
+      "Start": true,
+      "Stop": true,
+      "PeakLevel": 0.0244342246,
+      "PanMin": -0.4132944941520691,
+      "PanMax": -0.20082023739814758
+    },
+    {
+      "Id": "openal.sound.161",
+      "Instance": 100,
+      "Category": "Unknown",
+      "Metadata": {
+        "Name": null,
+        "Bus": null,
+        "SourceHint": null,
+        "Spatial": true,
+        "StableIdentity": null
+      },
+      "Samples": 43,
+      "SpectralSamples": 42,
+      "Start": true,
+      "Stop": true,
+      "PeakLevel": 0.0506267401,
+      "PanMin": -0.31413111090660095,
+      "PanMax": -0.02685842663049698
+    },
+    {
+      "Id": "openal.sound.168",
+      "Instance": 101,
+      "Category": "Unknown",
+      "Metadata": {
+        "Name": null,
+        "Bus": null,
+        "SourceHint": null,
+        "Spatial": true,
+        "StableIdentity": null
+      },
+      "Samples": 47,
+      "SpectralSamples": 46,
+      "Start": true,
+      "Stop": true,
+      "PeakLevel": 0.0763729656,
+      "PanMin": -0.13751955330371857,
+      "PanMax": 0.012283064424991608
+    },
+    {
+      "Id": "openal.sound.57",
+      "Instance": 102,
+      "Category": "Unknown",
+      "Metadata": {
+        "Name": null,
+        "Bus": null,
+        "SourceHint": null,
+        "Spatial": true,
+        "StableIdentity": null
+      },
+      "Samples": 17,
+      "SpectralSamples": 15,
+      "Start": true,
+      "Stop": true,
+      "PeakLevel": 0.0392019106,
+      "PanMin": -0.19983290135860443,
+      "PanMax": -0.17518377304077148
+    },
+    {
+      "Id": "action.impulse",
+      "Instance": 103,
+      "Category": "Impact",
+      "Metadata": null,
+      "Samples": 26,
+      "SpectralSamples": 25,
+      "Start": true,
+      "Stop": true,
+      "PeakLevel": 0.226500152,
+      "PanMin": 0,
+      "PanMax": 0
+    },
+    {
+      "Id": "impact.burst",
+      "Instance": 104,
+      "Category": "Impact",
+      "Metadata": null,
+      "Samples": 25,
+      "SpectralSamples": 24,
+      "Start": true,
+      "Stop": true,
+      "PeakLevel": 0.0103448043,
+      "PanMin": -0.08159329742193222,
+      "PanMax": 0.012529931962490082
+    },
+    {
+      "Id": "openal.sound.51",
+      "Instance": 105,
+      "Category": "Unknown",
+      "Metadata": {
+        "Name": null,
+        "Bus": null,
+        "SourceHint": null,
+        "Spatial": true,
+        "StableIdentity": null
+      },
+      "Samples": 8,
+      "SpectralSamples": 7,
+      "Start": true,
+      "Stop": true,
+      "PeakLevel": 0.0558964921,
+      "PanMin": -0.013291295617818832,
+      "PanMax": -0.013134755194187164
+    },
+    {
+      "Id": "openal.sound.91",
+      "Instance": 106,
+      "Category": "Unknown",
+      "Metadata": {
+        "Name": null,
+        "Bus": null,
+        "SourceHint": null,
+        "Spatial": true,
+        "StableIdentity": null
+      },
+      "Samples": 145,
+      "SpectralSamples": 144,
+      "Start": true,
+      "Stop": true,
+      "PeakLevel": 0.0715628045,
+      "PanMin": 0,
+      "PanMax": 0
+    },
+    {
+      "Id": "action.impulse",
+      "Instance": 107,
+      "Category": "Impact",
+      "Metadata": null,
+      "Samples": 39,
+      "SpectralSamples": 38,
+      "Start": true,
+      "Stop": true,
+      "PeakLevel": 0.238859203,
+      "PanMin": 0,
+      "PanMax": 0
+    },
+    {
+      "Id": "impact.contact",
+      "Instance": 108,
+      "Category": "Impact",
+      "Metadata": null,
+      "Samples": 18,
+      "SpectralSamples": 17,
+      "Start": true,
+      "Stop": true,
+      "PeakLevel": 0.0143410178,
+      "PanMin": -0.05808715522289276,
+      "PanMax": -0.012871280312538147
+    },
+    {
+      "Id": "openal.sound.55",
+      "Instance": 109,
+      "Category": "Unknown",
+      "Metadata": {
+        "Name": null,
+        "Bus": null,
+        "SourceHint": null,
+        "Spatial": true,
+        "StableIdentity": null
+      },
+      "Samples": 36,
+      "SpectralSamples": 35,
+      "Start": true,
+      "Stop": true,
+      "PeakLevel": 0.118119647,
+      "PanMin": -0.048396289348602295,
+      "PanMax": 0.10658389329910278
+    },
+    {
+      "Id": "action.impulse",
+      "Instance": 110,
+      "Category": "Impact",
+      "Metadata": null,
+      "Samples": 25,
+      "SpectralSamples": 24,
+      "Start": true,
+      "Stop": true,
+      "PeakLevel": 0.238859203,
+      "PanMin": 0,
+      "PanMax": 0
+    },
+    {
+      "Id": "openal.sound.56",
+      "Instance": 111,
+      "Category": "Unknown",
+      "Metadata": {
+        "Name": null,
+        "Bus": null,
+        "SourceHint": null,
+        "Spatial": true,
+        "StableIdentity": null
+      },
+      "Samples": 12,
+      "SpectralSamples": 11,
+      "Start": true,
+      "Stop": true,
+      "PeakLevel": 0.0781434185,
+      "PanMin": -0.0919458195567131,
+      "PanMax": -0.01853805035352707
+    },
+    {
+      "Id": "impact.contact",
+      "Instance": 112,
+      "Category": "Impact",
+      "Metadata": null,
+      "Samples": 16,
+      "SpectralSamples": 15,
+      "Start": true,
+      "Stop": true,
+      "PeakLevel": 0.0427621212,
+      "PanMin": -0.00029206275939941406,
+      "PanMax": 0.048734232783317566
+    },
+    {
+      "Id": "action.impulse",
+      "Instance": 113,
+      "Category": "Impact",
+      "Metadata": null,
+      "Samples": 41,
+      "SpectralSamples": 40,
+      "Start": true,
+      "Stop": true,
+      "PeakLevel": 0.226500152,
+      "PanMin": 0,
+      "PanMax": 0
+    },
+    {
+      "Id": "openal.sound.51",
+      "Instance": 114,
+      "Category": "Unknown",
+      "Metadata": {
+        "Name": null,
+        "Bus": null,
+        "SourceHint": null,
+        "Spatial": true,
+        "StableIdentity": null
+      },
+      "Samples": 9,
+      "SpectralSamples": 8,
+      "Start": true,
+      "Stop": true,
+      "PeakLevel": 0.158276103,
+      "PanMin": -0.0018622353672981262,
+      "PanMax": 0.15659524500370026
+    },
+    {
+      "Id": "openal.sound.56",
+      "Instance": 115,
+      "Category": "Unknown",
+      "Metadata": {
+        "Name": null,
+        "Bus": null,
+        "SourceHint": null,
+        "Spatial": true,
+        "StableIdentity": null
+      },
+      "Samples": 12,
+      "SpectralSamples": 11,
+      "Start": true,
+      "Stop": true,
+      "PeakLevel": 0.0781434185,
+      "PanMin": 0.135899156332016,
+      "PanMax": 0.2616243362426758
+    },
+    {
+      "Id": "openal.sound.121",
+      "Instance": 116,
+      "Category": "Unknown",
+      "Metadata": {
+        "Name": null,
+        "Bus": null,
+        "SourceHint": null,
+        "Spatial": true,
+        "StableIdentity": null
+      },
+      "Samples": 70,
+      "SpectralSamples": 69,
+      "Start": true,
+      "Stop": true,
+      "PeakLevel": 0.0581869075,
+      "PanMin": -0.004145629703998566,
+      "PanMax": 0.5164931416511536
+    },
+    {
+      "Id": "openal.sound.91",
+      "Instance": 117,
+      "Category": "Unknown",
+      "Metadata": {
+        "Name": null,
+        "Bus": null,
+        "SourceHint": null,
+        "Spatial": true,
+        "StableIdentity": null
+      },
+      "Samples": 57,
+      "SpectralSamples": 56,
+      "Start": true,
+      "Stop": true,
+      "PeakLevel": 0.0570830525,
+      "PanMin": 0,
+      "PanMax": 0
+    },
+    {
+      "Id": "action.impulse",
+      "Instance": 118,
+      "Category": "Impact",
+      "Metadata": null,
+      "Samples": 27,
+      "SpectralSamples": 26,
+      "Start": true,
+      "Stop": true,
+      "PeakLevel": 0.226500152,
+      "PanMin": 0,
+      "PanMax": 0
+    },
+    {
+      "Id": "openal.sound.54",
+      "Instance": 119,
+      "Category": "Unknown",
+      "Metadata": {
+        "Name": null,
+        "Bus": null,
+        "SourceHint": null,
+        "Spatial": true,
+        "StableIdentity": null
+      },
+      "Samples": 39,
+      "SpectralSamples": 38,
+      "Start": true,
+      "Stop": true,
+      "PeakLevel": 0.114781674,
+      "PanMin": -0.5273138880729675,
+      "PanMax": 0.002802729606628418
+    },
+    {
+      "Id": "openal.sound.51",
+      "Instance": 120,
+      "Category": "Unknown",
+      "Metadata": {
+        "Name": null,
+        "Bus": null,
+        "SourceHint": null,
+        "Spatial": true,
+        "StableIdentity": null
+      },
+      "Samples": 8,
+      "SpectralSamples": 7,
+      "Start": true,
+      "Stop": true,
+      "PeakLevel": 0.113981455,
+      "PanMin": -0.052972763776779175,
+      "PanMax": -0.010120153427124023
+    },
+    {
+      "Id": "action.impulse",
+      "Instance": 121,
+      "Category": "Impact",
+      "Metadata": null,
+      "Samples": 27,
+      "SpectralSamples": 26,
+      "Start": true,
+      "Stop": true,
+      "PeakLevel": 0.238859203,
+      "PanMin": 0,
+      "PanMax": 0
+    }
+  ]
+}

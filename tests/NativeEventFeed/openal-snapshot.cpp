@@ -20,6 +20,21 @@ int main(int argc,char**argv){
         OpenALSnapshot empty{};empty.stamp=std::chrono::steady_clock::now();assert(pump.offer(empty));std::this_thread::sleep_for(std::chrono::milliseconds(40));assert(pump.published()>=5);
         assert(pump.dropped()==0);
     }
+    {
+        // Actual second playback of a numeric asset ID previously unknown to
+        // the source adapter. The game/SDK owns this stable identity, not ALuint.
+        OpenALSnapshotPump discovery(std::filesystem::path(argv[1])/"OpenALDiscovery.jsonl");
+        alSourcePlay(sources[0]);
+        OpenALSnapshot snapshot{};snapshot.stamp=std::chrono::steady_clock::now();
+        OpenALObservation effect{7,nullptr,Category::Unknown};effect.stableId=321;effect.hasStableId=true;
+        assert(OpenALSnapshotPump::read(sources[0],true,false,effect)&&effect.hasCoordinates);
+        effect.window.frames=1024;effect.window.channels=1;effect.window.rate=48000;
+        for(unsigned i=0;i<effect.window.frames;i++)effect.window.pcm[i]=samples[i]/32768.f;
+        snapshot.observations[snapshot.count++]=effect;assert(discovery.offer(snapshot));
+        std::this_thread::sleep_for(std::chrono::milliseconds(40));
+        alSourceStop(sources[0]);OpenALSnapshot empty{};empty.stamp=std::chrono::steady_clock::now();assert(discovery.offer(empty));
+        std::this_thread::sleep_for(std::chrono::milliseconds(40));assert(discovery.published()>0);
+    }
     alDeleteSources(2,sources);alDeleteBuffers(1,&buffer);alcMakeContextCurrent(nullptr);alcDestroyContext(context);alcCloseDevice(dev);
     std::cout<<"PASS bounded audio-thread snapshot to worker publication\n";
 }

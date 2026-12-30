@@ -13,7 +13,7 @@ public class GameFeatureCompatibilityTests
         var status=rows.ToDictionary(x=>x.Feature);
         Assert.AreEqual("?",status["Native game haptics"].Symbol);
         Assert.AreEqual("Enabled",status["Spatial haptics"].Status);
-        StringAssert.Contains(status["Spatial haptics"].Detail,"Experimental");
+        StringAssert.Contains(status["Spatial haptics"].Detail,"Universal stereo fallback");
         Assert.AreEqual("?",status["Game event integration"].Symbol);
         StringAssert.Contains(status["Game haptic profile"].Detail,"physical fidelity unverified");
         Assert.AreEqual("?",status["AI adaptive profiling"].Symbol);
@@ -36,6 +36,15 @@ public class GameFeatureCompatibilityTests
         Assert.AreEqual("Unverified",status["Native game haptics"].Status);
         Assert.AreEqual("Unavailable",status["Phone game controls"].Status);
         Assert.AreEqual("Unavailable",status["AI adaptive profiling"].Status);
+    }
+
+    [TestMethod]
+    public void UnfamiliarGameDoesNotRequireLocalAiOrProfile()
+    {
+        var status=GameFeatureCompatibility.Describe(new(false,true,false,false,true,true,false,false,false,true,false,0,false)).ToDictionary(x=>x.Feature);
+        Assert.AreEqual("Enabled",status["Spatial haptics"].Status);
+        Assert.AreEqual("Not required",status["Game haptic profile"].Status);
+        Assert.AreEqual("Not applicable",status["AI adaptive profiling"].Status);
     }
 
     [TestMethod]

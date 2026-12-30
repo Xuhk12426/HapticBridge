@@ -37,12 +37,28 @@ public partial class MainWindow
     private bool libraryReady, libraryRefreshing;
     private Action? refreshGames;
     private Action<Game>? refreshGameCompatibility;
-    private sealed record Preference(bool Enabled, bool Local, bool Collect, string? Log, double? Strength, bool LegacySpatial = false, EventAdapter? Adapter = null, bool PreferEffects = false, bool AutoExporter = false, bool UsePcInput = false);
+    private sealed record Preference(bool Enabled, bool Local, bool Collect, string? Log, double? Strength, bool LegacySpatial = false, EventAdapter? Adapter = null, bool PreferEffects = false, bool AutoExporter = false, bool UsePcInput = false,int HistoryRetention=64);
     private static string PrefPath(Game g) => Path.Combine(SpatialRoot, g.Id + ".settings");
     private static Preference Pref(Game g) => Files.Load<Preference>(PrefPath(g)) ?? new(false, false, false, null, null);
-    private SpatialProfile Compatible(Game g)
+    // An unchecked authorized-feed preference chooses universal stereo,
+    // not a second concurrent engine+mixed-audio renderer. The historical
+    // DigLog route is retained as an explicit legacy integration.
+    private static bool UsesEngineRoute(Preference? p)=>p!=null&&RouteProfiles.Select(p.LegacySpatial,p.Log!=null,p.AutoExporter,p.Adapter,p.PreferEffects)==ProfileRoute.Engine;
+    private static ProfileRoute SelectedRoute(Game g)=>UsesEngineRoute(Pref(g))?ProfileRoute.Engine:ProfileRoute.MixedStereo;
+    private static ProfileStore SelectedStore(Game g)=>RouteProfiles.Store(SpatialRoot,SelectedRoute(g));
+    private static void SaveSelectedProfile(Game g,SpatialProfile p)
     {
-        var p = profiles.Load(g.Id);
+        ProfileRoute route=SelectedRoute(g);
+        if(route!=ProfileRoute.Engine)throw new InvalidOperationException("Stereo fallback is universal; no game-specific profile is required.");
+        if(p.Route is {} actual&&actual!=route)throw new InvalidDataException("Profile belongs to another acquisition route.");
+        SelectedStore(g).Save(g.Id,p with {Route=route});
+    }
+    private static SpatialProfile? SelectedProfile(Game g,bool previous=false)=>SelectedRoute(g)==ProfileRoute.Engine?RouteProfiles.Load(SpatialRoot,g,ProfileRoute.Engine,previous):null;
+    private SpatialProfile Compatible(Game g,ProfileRoute? route=null)
+    {
+        var selected=route??SelectedRoute(g);
+        if(selected==ProfileRoute.MixedStereo)return SpatialProfile.Universal;
+        var p = RouteProfiles.Load(SpatialRoot,g,selected);
         if (p == null) return SpatialProfile.Universal;
         if ((p.GameId != null && p.GameId != g.Id) || (p.Build != null && p.Build != g.Build))
             throw new InvalidDataException("Game build changed. Set up again or restore a compatible profile.");
@@ -64,7 +80,10 @@ public partial class MainWindow
             {
                 var warnings = new List<string>();
                 foreach (var game in games)
-                    try { await Profiler.RecoverPending(SpatialRoot, game); }
+                    try {
+                        await Profiler.RecoverPending(SpatialRoot, game);
+                        await Profiler.RecoverPending(RouteProfiles.Root(SpatialRoot,ProfileRoute.Engine),game,Path.Combine(SpatialRoot,"cache"));
+                    }
                     catch (Exception e) when (e is IOException or JsonException or InvalidDataException or UnauthorizedAccessException)
                     { warnings.Add(game.Title); }
                 return warnings.ToArray();
@@ -193,15 +212,16 @@ public partial class MainWindow
                 if(gamesStop.IsCancellationRequested||g!=Game.Desktop&&detectedGame!=g) return;
                 if (detectedGame == g && OperatingSystem.IsWindowsVersionAtLeast(10, 0, 20348))
                     WirelessPanel.GamePid = detectedPid;
-                var p = pref.LegacySpatial ? SpatialProfile.Default : Compatible(g);
-                if (pref.Adapter != null && pref.Log != null)
+                bool engineRoute=UsesEngineRoute(pref);
+                var p = pref.LegacySpatial ? SpatialProfile.Default : Compatible(g,engineRoute?ProfileRoute.Engine:ProfileRoute.MixedStereo);
+                if (engineRoute&&pref.Adapter != null && pref.Log != null)
                 {
                     p = p.WithAuthorizedEventDefaults();
-                    if(p.Graph is { } graph)p=p with {Graph=graph with {PreferAuthorizedEffects=pref.PreferEffects,StereoFallback=pref.PreferEffects||graph.StereoFallback}};
+                    if(p.Graph is { } graph)p=p with {Graph=graph with {PreferAuthorizedEffects=true,StereoFallback=true}};
                 }
                 p = p with { Strength = pref.Strength ?? Pref(Game.Desktop).Strength ?? p.Strength };
                 p.Validate();
-                if(preparedExporter is { } ready&&ready.GameId==g.Id&&ready.Build==g.Build&&
+                if(engineRoute&&preparedExporter is { } ready&&ready.GameId==g.Id&&ready.Build==g.Build&&
                     ready.Path==pref.Log&&ready.Adapter==pref.Adapter)
                 {
                     // Transfer the exact prearmed reader and its cancellation
@@ -212,7 +232,7 @@ public partial class MainWindow
                 else
                 {
                     spatialStop = CancellationTokenSource.CreateLinkedTokenSource(gamesStop.Token);
-                    if (pref.Log != null)
+                    if (engineRoute&&pref.Log != null)
                     {
                         LiveEventFeed feed = pref.Adapter is { } adapter ? new AuthorizedEventFeed(adapter) : new LiveDig();
                         WirelessPanel.DigFeed = feed;
@@ -221,7 +241,7 @@ public partial class MainWindow
                 }
                 if (pref.Collect && !pref.LegacySpatial)
                 {
-                    WirelessPanel.Samples = new Observations(Path.Combine(SpatialRoot, "cache"), g);
+                    WirelessPanel.Samples = new Observations(Path.Combine(SpatialRoot, "cache"), g,effectHistoryRetention:pref.HistoryRetention);
                     WirelessPanel.ObserveGame = g.Id;
                 }
                 if (pref.Local)
@@ -235,7 +255,7 @@ public partial class MainWindow
                     localOutput = WasapiTestSignal.LocalSpatialAsync(source, endpoint.Id, p, WirelessPanel.DigFeed, WirelessPanel.Samples, spatialStop.Token, WirelessPanel.GamePid);
                     if (localOutput.IsFaulted) await localOutput;
                 }
-                else { WirelessPanel.NextSpatial = p; WirelessPanel.NextPcInput = pref.UsePcInput; }
+                else { WirelessPanel.NextSpatial = p; WirelessPanel.NextPcInput = engineRoute&&pref.Adapter!=null&&pref.UsePcInput; }
                 activeId = g.Id;
             }
         }
@@ -272,7 +292,7 @@ public partial class MainWindow
         }
         var start=new ProcessStartInfo(game.Launch){UseShellExecute=!manual,WorkingDirectory=manual?game.Folder!:""};
         PreparedExporter? prepared=null;
-        if(manual && pref.Enabled && pref.AutoExporter && AuthorizedGameDescriptor.Read(game) is { } exporter && exporter.Adapter==pref.Adapter && exporter.LogEnvironment is { } variable)
+        if(manual && pref.Enabled && pref.AutoExporter && UsesEngineRoute(pref)&& AuthorizedGameDescriptor.Read(game) is { } exporter && exporter.Adapter==pref.Adapter && exporter.LogEnvironment is { } variable)
         {
             // New exclusive writer path only in HapticBridge's own workspace.
             // No DLL loading, injection, game patching or arbitrary environment
@@ -358,7 +378,7 @@ public partial class MainWindow
             VerticalAlignment = VerticalAlignment.Center });
         string availability = game.Build == "" ? "Unavailable" : "Installed";
         string profile;
-        try { profile = profiles.Load(game.Id) == null ? "Default" : UiLocale.Format("Profile v{0}",Compatible(game).Version); }
+        try { profile = SelectedProfile(game) == null ? "Default" : UiLocale.Format("Profile v{0}",Compatible(game).Version); }
         catch (Exception) { profile = "Check profile"; }
         var tile = new Button { Margin = new Thickness(0,0,12,14), Padding = new Thickness(0),
             CornerRadius = new CornerRadius(14), HorizontalContentAlignment = HorizontalAlignment.Stretch,
@@ -424,7 +444,7 @@ public partial class MainWindow
         var status = Label(); var runtime = Label(); var capabilityLabel=Label();
         var featureRows = new StackPanel { Spacing = 2 };
         var featureSummary = Copy("");
-        var neuralStatus = Copy(UiLocale.Text(Neural.ModelStore.Local.Status));
+        var neuralStatus = Copy(UiLocale.Text("AI audio separation · not yet qualified; standard V2 fallback"));
         var featureLabels = new List<(TextBlock Symbol, TextBlock Label, TextBlock Value, Grid Row)>();
         foreach (var row in GameFeatureCompatibility.Describe(new(false,false,false,false,false,false,false,false,
                      false,false,false,0,false)))
@@ -451,7 +471,7 @@ public partial class MainWindow
             catch(Exception error) when(error is IOException or InvalidDataException or UnauthorizedAccessException or JsonException) { }
             try
             {
-                savedProfile=profiles.Load(game.Id)!=null;
+                savedProfile=SelectedProfile(game)!=null;
                 _=Compatible(game);
                 compatibleProfile=true;
             }
@@ -477,12 +497,12 @@ public partial class MainWindow
             bool feed=current && WirelessPanel.DigFeed is LiveEventFeed live && (live.HasReceivedInGeneration || live.EffectsAlive(Environment.TickCount64));
             var input=new GameFeatureCompatibility.Inputs(game==Game.Desktop,game.Build!=""&&game.Folder!=null,
                 invalidatedBuilds.Contains((game.Id,game.Build)),native,OperatingSystem.IsWindowsVersionAtLeast(10,0,20348),
-                compatibilityPref?.Enabled==true,compatibilityPref?.Log!=null||compatibilityPref?.AutoExporter==true,feed,savedProfile,compatibleProfile,
+                compatibilityPref?.Enabled==true,UsesEngineRoute(compatibilityPref),feed,savedProfile,compatibleProfile,
                 profilerPresent,grants.Count(g=>g.Game==game),
                 (DataContext as ViewModels.DashboardViewModel)?.ApolloSettings?.ReadyHost!=null);
             var rows=GameFeatureCompatibility.Describe(input);
             var summary=UiLocale.Display(GameFeatureCompatibility.Summary(input));
-            neuralStatus.Text = UiLocale.Text(Neural.ModelStore.Local.Status);
+            neuralStatus.Text = UiLocale.Text("AI audio separation · not yet qualified; standard V2 fallback");
             if(featureSummary.Text!=summary)featureSummary.Text=summary;
             for(int i=0;i<featureLabels.Count;i++)
             {
@@ -509,7 +529,10 @@ public partial class MainWindow
         var strength = new Slider { Minimum = 0, Maximum = 100, Value = 35 };
         Avalonia.Automation.AutomationProperties.SetName(strength,"Haptic strength percentage");
         var inherit = new CheckBox { Content = UiLocale.Text("Use default spatial strength") };
-        var collect = new CheckBox { Content = UiLocale.Text("Keep short stereo attack samples locally (may include speech)") };
+        var collect = new CheckBox { Content = UiLocale.Text("Collect local observations") };
+        ToolTip.SetTip(collect,UiLocale.Text("Engine effects retain derived lifecycle metadata. Stereo diagnostics may include brief audio containing speech; never continuous recording."));
+        var retention = new ComboBox{ItemsSource=new[]{16,32,64,128},SelectedIndex=2,MinWidth=100};
+        ToolTip.SetTip(retention,UiLocale.Text("Maximum retained source effect histories for this game/build."));
         var phones = WirelessPanel.Phones.ToArray();
         var picker = new ComboBox { ItemsSource = phones.Select(p => p.Name).ToList(), PlaceholderText = UiLocale.Text("Paired phone") };
         picker.DropDownOpened += (_, _) =>
@@ -529,7 +552,7 @@ public partial class MainWindow
         var preferEffects = new CheckBox { Content = UiLocale.Text("Use game effects only while the authorized feed is active") };
         var pcInput = new CheckBox { Content = UiLocale.Text("Use PC-connected controller (phone plays haptics only)") };
         ToolTip.SetTip(pcInput,UiLocale.Text("Leave unchecked to forward Android controls as standard XInput. Motion and touchpad require Native DualSense mode. PC controller rumble outside this app is not globally suppressed."));
-        ToolTip.SetTip(preferEffects,UiLocale.Text("Enable only for an exporter with confirmed effect coverage. Mixed audio resumes if its heartbeat disappears."));
+        ToolTip.SetTip(preferEffects,UiLocale.Text("Enabled: use the isolated engine feed. Disabled: use universal stereo. If the feed stops, stereo resumes automatically."));
         string? logPath = null;
         bool autoExporter=false;
         var main = new WrapPanel(); var advanced = new WrapPanel();
@@ -564,7 +587,7 @@ public partial class MainWindow
                 Dispatcher.UIThread.Post(() => progress.BringIntoView(), DispatcherPriority.Loaded);
             if(cancelJob != null) cancelJob.IsVisible = playGate.Profiling;
             detail.IsVisible = selectedGame is Game;
-            setup.IsVisible = selectedGame != null && selectedGame != Game.Desktop;
+            setup.IsVisible = selectedGame != null && selectedGame != Game.Desktop && (UsesEngineRoute(compatibilityPref));
             progress.IsVisible = progress.IsIndeterminate = playGate.Profiling;
             scan.Text = libraryRefreshing ? UiLocale.Text("Scanning Steam, Epic and local games…") :
                 !libraryReady ? UiLocale.Display(libraryStatus + " · Refresh to retry.") :
@@ -574,8 +597,10 @@ public partial class MainWindow
             if(cancelJob!=null)cancelJob.IsEnabled=playGate.Profiling&&!executing.Contains(cancelJob);
             foreach (var button in selectionActions)
             {
-                if (button.Tag is "Play" or "Set up AI profiling" or "Optimize haptics")
-                    button.IsVisible = selectedGame != Game.Desktop;
+                if (button.Tag is "Play")button.IsVisible=selectedGame!=Game.Desktop;
+                if(button.Tag is "Set up AI profiling" or "Optimize haptics" or "Restore default profile" or "Restore previous" or "Import profile" or "Export profile")
+                    button.IsVisible=selectedGame is {} currentGame&&currentGame!=Game.Desktop&&
+                        (UsesEngineRoute(compatibilityPref));
                 button.IsEnabled=!executing.Contains(button) && selectedGame is Game game &&
                     ((button.Tag as string) switch
                     {
@@ -706,12 +731,13 @@ public partial class MainWindow
             try
             {
                 var pref = Pref(game);
-                mode.SelectedIndex = !pref.Enabled ? 0 : pref.LegacySpatial ? 4 : pref.Local ? 3 : pref.Log != null || pref.AutoExporter ? 1 : 2;
+                mode.SelectedIndex = !pref.Enabled ? 0 : pref.LegacySpatial ? 4 : pref.Local ? 3 : UsesEngineRoute(pref) ? 1 : 2;
                 inherit.IsEnabled = game != Game.Desktop;
                 inherit.IsChecked = game != Game.Desktop && pref.Strength == null;
                 strength.Value = 100 * (pref.Strength ?? Pref(Game.Desktop).Strength ?? .35);
                 UpdateStrengthControls();
                 collect.IsChecked = pref.Collect;
+                retention.SelectedItem=pref.HistoryRetention is 16 or 32 or 64 or 128?pref.HistoryRetention:64;
                 logPath = pref.Log; log.Text = logPath ?? "No game event log attached";
                 logFormat.SelectedIndex = pref.Adapter is { } adapter ? (int)adapter + 1 : 0;
                 preferEffects.IsChecked=pref.PreferEffects; pcInput.IsChecked=pref.UsePcInput; UpdateStrengthControls();
@@ -723,7 +749,7 @@ public partial class MainWindow
                     game.Id.StartsWith("local-",StringComparison.Ordinal) ? "Local installation" : UiLocale.Format("Build {0}",build);
                 ToolTip.SetTip(profileInfo,game==Game.Desktop||game.Build==""?null:$"Verified build identity: {build}");
                 profileInfo.Text = UiLocale.Display(install) + " · " +
-                    (pref.LegacySpatial ? UiLocale.Text("Original V1 renderer") : profiles.Load(game.Id) == null ? UiLocale.Text("Default settings") : UiLocale.Format("Saved v{0} profile",profile.Version));
+                    (pref.LegacySpatial ? UiLocale.Text("Original V1 renderer") : SelectedProfile(game) == null ? UiLocale.Text("Default settings") : UiLocale.Format("Saved v{0} profile",profile.Version));
             }
             catch (Exception e) { profileInfo.Text = e.Message; }
         }
@@ -780,7 +806,7 @@ public partial class MainWindow
             Files.Save(PrefPath(g), new Preference(mode.SelectedIndex != 0, mode.SelectedIndex == 3, collect.IsChecked == true,
                 mode.SelectedIndex is 1 or 3 ? logPath : null, inherit.IsChecked == true ? null : strength.Value / 100, mode.SelectedIndex == 4,
                 logFormat.SelectedIndex > 0 && (mode.SelectedIndex is 1 or 3) && (logPath != null || automatic) ? (EventAdapter)(logFormat.SelectedIndex - 1) : null,
-                preferEffects.IsChecked == true && logFormat.SelectedIndex > 0 && (logPath != null || automatic) && mode.SelectedIndex is 1 or 3,automatic,pcInput.IsChecked==true && mode.SelectedIndex==1 && preferEffects.IsChecked==true));
+                preferEffects.IsChecked == true && logFormat.SelectedIndex > 0 && (logPath != null || automatic) && mode.SelectedIndex is 1 or 3,automatic,pcInput.IsChecked==true && mode.SelectedIndex==1 && preferEffects.IsChecked==true,retention.SelectedItem is int retain?retain:64));
             RefreshCompanionSettings(g,"Settings saved on PC");
         }
         ButtonFor(main, "Play", async g => { await Launch(g); status.Text = UiLocale.Text("Launch requested"); }).Classes.Add("primary");
@@ -859,9 +885,10 @@ public partial class MainWindow
         var allowRemovePackage = new CheckBox {Content="Allow removing the AI runtime and model"};
         ButtonFor(removal,"Remove AI profiling",_=>allowRemovePackage.IsChecked==true?Package(true):
             throw new InvalidOperationException("Enable optional package removal first."),global:true);
-        ButtonFor(main, "Optimize haptics", async g =>
+        async Task OptimizeRoute(Game g)
         {
             if (g == Game.Desktop) throw new InvalidOperationException("Select a game first.");
+            if(SelectedRoute(g)!=ProfileRoute.Engine)throw new InvalidOperationException("AI adaptive profiling requires authorized engine integration. Stereo fallback works without setup.");
             if (!File.Exists(Path.Combine(SpatialRoot, "profiler", LocalWorker.Model)) ||
                 !File.Exists(Path.Combine(SpatialRoot, "profiler", "llama-server.exe")))
             {
@@ -888,13 +915,24 @@ public partial class MainWindow
             bool hasLog = pref.Log is string path && File.Exists(path);
             var declared=pref.AutoExporter?AuthorizedGameDescriptor.Read(g):null;
             if(declared?.Adapter!=pref.Adapter)declared=null;
+            var route=ProfileRoute.Engine;
+            bool engineRoute=SelectedRoute(g)==ProfileRoute.Engine;
             var capability = new Capabilities(OperatingSystem.IsWindowsVersionAtLeast(10, 0, 20348),
-                hasLog && pref.Adapter == null, pref.Local ? "Local rear lanes" : "Mobile PCM",
-                WirelessPanel.TestStatus().Physical, hasLog || declared!=null ? pref.Adapter : null,declared);
+                hasLog&&pref.Adapter==null, pref.Local ? "Local rear lanes" : "Mobile PCM",
+                WirelessPanel.TestStatus().Physical, engineRoute&&(hasLog||declared!=null)?pref.Adapter:null,engineRoute?declared:null);
+            if(capability.DeveloperFeed==null&&!capability.DigLog)
+                throw new InvalidOperationException("AI adaptive profiling requires authorized engine integration. Stereo fallback works without setup.");
+            // Explicit route-specific migration: copy a matching old profile
+            // only on the first authorized optimization, retain the original.
+            var routeRoot=RouteProfiles.Root(SpatialRoot,route);
+            var routeStore=new ProfileStore(routeRoot);
+            if(routeStore.Load(g.Id)==null&&RouteProfiles.Load(SpatialRoot,g,route) is { } old&&old.Build==g.Build)
+                routeStore.Save(g.Id,old with {Route=route});
             await ShowProfilingProgress("AI adaptive profiling", async (stop, report) =>
             {
-                var job = new Profiler(SpatialRoot, g, Path.Combine(SpatialRoot, "profiler"),
-                    text => { report(text); Dispatcher.UIThread.Post(() => status.Text = text); }, capabilities: capability);
+                var job = new Profiler(routeRoot, g, Path.Combine(SpatialRoot, "profiler"),
+                    text => { report(text); Dispatcher.UIThread.Post(() => status.Text = text); }, capabilities: capability,
+                    sharedObservationRoot:Path.Combine(SpatialRoot,"cache"),observationRoute:ObservationRoute.Engine);
                 await job.Run(stop);
             });
             if (!Pref(g).Enabled || Pref(g).LegacySpatial) Files.Save(PrefPath(g), Pref(g) with { Enabled = true, LegacySpatial = false });
@@ -902,7 +940,8 @@ public partial class MainWindow
             if (selectedGame == g) Select(g);
             Refresh();
             status.Text = $"{g.Title} · Validated and saved. Ready to play.";
-        });
+        }
+        ButtonFor(main,"Optimize haptics",OptimizeRoute);
         cancelJob = ButtonFor(jobs, "Cancel job", g => { playGate.Cancel(); return Task.CompletedTask; }, global: true);
         ButtonFor(tools, "Add EXE", async _ =>
         {
@@ -940,7 +979,7 @@ public partial class MainWindow
         {
             if(playGate.Profiling)throw new InvalidOperationException("Finish or cancel profiling first.");
             var factory=SpatialProfile.Universal with {GameId=g.Id,Build=g.Build};
-            profiles.Save(g.Id,factory);
+            SaveSelectedProfile(g,factory);
             RefreshCompanionSettings(g,"Default profile restored");
             Select(g); Refresh(); if(activeId==g.Id)await Activate(g);
             status.Text="Default profile restored. Previous profile available under Restore previous.";
@@ -952,9 +991,9 @@ public partial class MainWindow
         ButtonFor(backups, "Restore previous", async g =>
         {
             if (playGate.Profiling) throw new InvalidOperationException("Finish or cancel profiling first.");
-            var old = profiles.Load(g.Id, true) ?? throw new IOException("No backup");
+            var old = SelectedProfile(g,true) ?? throw new IOException("No backup");
             if (old.Build != null && old.Build != g.Build) throw new InvalidDataException("Backup is for another build");
-            profiles.Save(g.Id, old); RefreshCompanionSettings(g,"Previous profile restored"); Select(g); Refresh(); if (activeId == g.Id) await Activate(g);
+            SaveSelectedProfile(g,old); RefreshCompanionSettings(g,"Previous profile restored"); Select(g); Refresh(); if (activeId == g.Id) await Activate(g);
             status.Text = "Previous profile restored. Incompatible learned knowledge/checkpoints will not be reused.";
         });
         ButtonFor(privacy, "Clear observations", async g =>
@@ -992,7 +1031,7 @@ public partial class MainWindow
         {
             if (remove.IsChecked != true || playGate.Profiling || activeId == g.Id)
                 throw new InvalidOperationException("Stop this profile, finish profiling and enable profile deletion first.");
-            profiles.Forget(g.Id); grants=[..grants.Where(x=>x.Game.Id!=g.Id)]; remove.IsChecked = false; Select(g); Refresh();
+            profiles.Forget(g.Id); RouteProfiles.Store(SpatialRoot,ProfileRoute.Engine).Forget(g.Id); grants=[..grants.Where(x=>x.Game.Id!=g.Id)]; remove.IsChecked = false; Select(g); Refresh();
             return Task.CompletedTask;
         });
         ButtonFor(feeds, "Attach event log", async _ =>
@@ -1010,7 +1049,7 @@ public partial class MainWindow
                 throw new InvalidOperationException("No authorized exporter descriptor for this directly launched game build.");
             autoExporter=true;logPath=null;logFormat.SelectedIndex=(int)author.Adapter+1;mode.SelectedIndex=1;
             preferEffects.IsChecked=true;log.Text=$"{author.MiddlewareVersion} · automatic log on launch";
-            status.Text=UiLocale.Text(author.CompleteEffects?"Exporter declares full effect coverage; Apply to enable.":"Partial effect coverage declared. Effects-only prioritizes measured game effects; unexported effects may be absent. Apply to enable or deselect for hybrid.");
+            status.Text=UiLocale.Text(author.CompleteEffects?"Exporter declares full effect coverage; Apply to enable.":"Partial effect coverage declared. Unexported effects may be absent. Apply to enable or deselect for universal stereo.");
             return Task.CompletedTask;
         });
         ButtonFor(feeds, "Detach log", _ => { autoExporter=false;logPath = null; log.Text = "No log attached"; return Task.CompletedTask; });
@@ -1020,7 +1059,7 @@ public partial class MainWindow
             string device = phones[picker.SelectedIndex].Id;
             if (!WirelessPanel.Phones.Any(p => p.Id == device))
                 throw new InvalidOperationException("This phone is no longer paired. Choose a paired phone.");
-            var entry = new CompanionGameControl.Entry(g.Id, g.Title, profiles.Load(g.Id) == null ? "Default" : $"Saved profile v{Compatible(g).Version}", true);
+            var entry = new CompanionGameControl.Entry(g.Id, g.Title, SelectedProfile(g) == null ? "Default" : $"Saved profile v{Compatible(g).Version}", true);
             grants = [.. grants.Where(x => x.Device != device || x.Game.Id != g.Id), new Grant(device, g, WithSettings(entry,g))];
             status.Text = "Allowed until app exit. Reconnect the paired phone.";
             return Task.CompletedTask;
@@ -1038,11 +1077,11 @@ public partial class MainWindow
             if (playGate.Profiling) throw new InvalidOperationException("Finish or cancel profiling first.");
             if (await Pick("Import compatible JSON") is not string path) return;
             if (playGate.Profiling) throw new InvalidOperationException("Finish or cancel profiling first.");
-            var p = SpatialProfile.Parse(System.Text.Encoding.UTF8.GetString(await Task.Run(()=>Files.ReadBounded(path,8192))));
+            var p = SpatialProfile.Parse(System.Text.Encoding.UTF8.GetString(await Task.Run(()=>Files.ReadBounded(path,SpatialProfile.MaxProfileBytes))));
             if (p.GameId != g.Id || p.Build != g.Build) throw new InvalidDataException("Wrong game or build.");
             await Task.Run(g.RequireCurrentBuild);
             status.Text = Validation.Check(p, p.Version == 1 ? SpatialProfile.Default : SpatialProfile.Universal);
-            profiles.Save(g.Id, p);
+            SaveSelectedProfile(g,p);
             RefreshCompanionSettings(g,"Compatible profile imported");
             if (selectedGame == g) Select(g);
             Refresh();
@@ -1055,14 +1094,14 @@ public partial class MainWindow
             var file = await StorageProvider.SaveFilePickerAsync(new() { SuggestedFileName = g.Id + ".json" });
             if (file?.TryGetLocalPath() is string path)
             {
-                var saved=profiles.Load(g.Id);
-                var exported=saved!=null?saved with {GameId=g.Id,Build=saved.Build??g.Build}:SpatialProfile.Universal with {GameId=g.Id,Build=g.Build};
+                var saved=SelectedProfile(g);
+                var exported=saved!=null?saved with {GameId=g.Id,Build=saved.Build??g.Build,Route=SelectedRoute(g)}:SpatialProfile.Universal with {GameId=g.Id,Build=g.Build,Route=SelectedRoute(g)};
                 await File.WriteAllTextAsync(path,JsonSerializer.Serialize(exported,SpatialProfile.Options));
             }
         });
         ButtonFor(main, "Spatial Lab", g => ShowLab(this, Compatible(g)));
         setup.Content = new StackPanel { Spacing = 8, Children = {
-            Copy(UiLocale.Text("Create or refine a game-specific haptic profile. Install the optional AI once, close games and streams, then optimize.")),
+            Copy(UiLocale.Text("For supported engine integrations, AI adaptive profiling can classify and refine game-specific effects. Stereo fallback needs no profile or AI setup.")),
             packageStatus, Copy(UiLocale.Text("Download: about 2.7 GB · Free space: 10 GiB · GPU performance unverified.")),
             profilerVariant, packageActions } };
         var actions = new WrapPanel { Children = { toggle, wireless, desktop, desktopLab } };
@@ -1101,7 +1140,7 @@ public partial class MainWindow
         gallery.Children.Add(new WrapPanel { Children = { previous, next } });
         var advancedOptions = new Expander { Header = UiLocale.Text("Advanced settings"), HorizontalAlignment = HorizontalAlignment.Stretch,
             Content = new StackPanel { Spacing = 10, Children = {
-                Heading(UiLocale.Text("Privacy and storage")), collect, privacy,
+                Heading(UiLocale.Text("Privacy and storage")), collect, Copy(UiLocale.Text("Retained engine effect histories")),retention,privacy,
                 Heading(UiLocale.Text("Developer integration")), capabilityLabel,
                 Copy("Per-game audio capture is available on supported Windows builds; otherwise the desktop mix is used."),
                 Copy("Use only explicitly exported game events. File detection cannot confirm middleware support."), logFormat, log, feeds, preferEffects, pcInput,

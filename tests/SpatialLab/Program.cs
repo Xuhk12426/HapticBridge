@@ -1,6 +1,14 @@
 using System.Diagnostics;
 using HapticBridge.Core.Spatial;
 
+if(args is ["observation-benchmark",var observationBenchmark]){await ObservationBenchmark.Run(observationBenchmark);return;}
+if(args is ["discovery-profile-holdout",var discoveryRoot,var discoveryExe,var discoveryTrace,var discoveryTruth,var discoveryReport]){GameProfileHoldout.RunDiscovery(discoveryRoot,discoveryExe,discoveryTrace,discoveryTruth,discoveryReport);return;}
+if(args is ["authorized-game-profile",var profileFeed,var profileAdapter,var profileDuration,var profileReport,var profileExe,var actualProfileRoot]){
+    var g=Game.Manual(Path.GetFullPath(profileExe));g.RequireCurrentBuild();
+    var profile=new ProfileStore(actualProfileRoot).Load(g.Id)??throw new InvalidDataException("No saved profile");
+    if(profile.Build!=g.Build)throw new InvalidDataException("Profile build mismatch");
+    await AuthorizedGameLive.Run(profileFeed,Enum.Parse<EventAdapter>(profileAdapter),int.Parse(profileDuration),profileReport,true,profile:profile);return;
+}
 if(args is ["game-profile-holdout",var holdoutRoot,var holdoutExe,var holdoutTrace,var holdoutReport]) { GameProfileHoldout.Run(holdoutRoot,holdoutExe,holdoutTrace,holdoutReport);return; }
 if(args is ["hold-profile-job",var profileRoot,var executable]) { await ProfilerTests.HoldProfileJob(profileRoot,executable);return; }
 if(args is ["hold-observation-cache",var cacheRoot]) { ProfilerTests.HoldObservationCache(cacheRoot);return; }

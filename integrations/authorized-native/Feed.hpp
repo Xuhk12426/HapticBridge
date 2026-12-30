@@ -33,7 +33,7 @@
 
 namespace hb {
 enum class Adapter { Generic, FmodStudio, Wwise, OpenAL };
-enum class Category { Impact, Engine, Ambient, Bright, Dig, Dialogue, Music, Unknown, Any };
+enum class Category { Impact, Engine, Ambient, Bright, Dig, Dialogue, Music, Unknown, Any, Ui };
 enum class Phase { Start, Update, Stop };
 struct Vec3 { double x{}, y{}, z{}; };
 struct Spatial { Vec3 source, listener, right; };
@@ -60,7 +60,7 @@ inline const char* name(Adapter v) {
     return nullptr;
 }
 inline const char* name(Category v) {
-    switch(v){case Category::Impact:return "Impact";case Category::Engine:return "Engine";case Category::Ambient:return "Ambient";case Category::Bright:return "Bright";case Category::Dig:return "Dig";case Category::Dialogue:return "Dialogue";case Category::Music:return "Music";case Category::Unknown:return "Unknown";case Category::Any:return "Any";}
+    switch(v){case Category::Impact:return "Impact";case Category::Engine:return "Engine";case Category::Ambient:return "Ambient";case Category::Bright:return "Bright";case Category::Dig:return "Dig";case Category::Dialogue:return "Dialogue";case Category::Music:return "Music";case Category::Unknown:return "Unknown";case Category::Any:return "Any";case Category::Ui:return "Ui";}
     return nullptr;
 }
 inline const char* name(Phase v) {
@@ -69,7 +69,18 @@ inline const char* name(Phase v) {
 }
 using Spectrum=std::array<double,14>;
 inline bool validSpectrum(const Spectrum& spectrum){double total=0;for(double p:spectrum){if(!(p>=0&&p<=1))return false;total+=p;}return std::abs(total-1)<.001;}
-struct Packet { std::string id; std::int64_t instance; Phase phase; Category category; double level, confidence; std::optional<double> pan; std::optional<Spectrum> spectrum{}; bool heartbeat{}; };
+// All metadata strings are optional SDK-owned names/hints, not instructions.
+struct Discovery { std::string name,bus,sourceHint;std::optional<bool> spatial; };
+inline bool validDiscovery(const Discovery& d) {
+    auto field=[](const std::string& value) {
+        if(value.size()>128)return false;
+        for(unsigned char c:value)if(!((c>='a'&&c<='z')||(c>='A'&&c<='Z')||(c>='0'&&c<='9')||
+            c==' '||c==':'||c=='/'||c=='.'||c=='-'||c=='_'||c=='{'||c=='}'))return false;
+        return true;
+    };
+    return field(d.name)&&field(d.bus)&&field(d.sourceHint);
+}
+struct Packet { std::string id; std::int64_t instance; Phase phase; Category category; double level, confidence; std::optional<double> pan; std::optional<Spectrum> spectrum{}; bool heartbeat{}; std::optional<Discovery> discovery{}; std::optional<Spatial> spatial{}; };
 
 // Called on a game's update thread only. SDK callbacks use an atomic signal,
 // not this writer. Queue and file are bounded; no disk I/O on the update thread.
@@ -113,12 +124,20 @@ class Writer {
                 std::ostringstream json; json.imbue(std::locale::classic());
                 if(p.heartbeat)json<<"{\"HapticBridgeEffectsAlive\":1}\n";
                 else {
-                json<<std::setprecision(9)<<"{\"Version\":"<<(p.spectrum?2:1)<<",\"Adapter\":\""<<name(adapter_)
+                json<<std::setprecision(9)<<"{\"Version\":"<<(p.discovery?3:(p.spectrum?2:1))<<",\"Adapter\":\""<<name(adapter_)
                     <<"\",\"Sequence\":"<<++sequence<<",\"Id\":\""<<p.id
                     <<"\",\"Instance\":"<<p.instance<<",\"Phase\":\""<<name(p.phase)
                     <<"\",\"Category\":\""<<name(p.category)<<"\",\"Level\":"<<(p.phase==Phase::Stop?0:p.level)
                     <<",\"Confidence\":"<<p.confidence;
-                if(p.pan) json<<",\"Pan\":"<<*p.pan;
+                if(p.spatial) {
+                    auto vec=[&](const char* field,Vec3 v){json<<",\""<<field<<"\":["<<v.x<<','<<v.y<<','<<v.z<<']';};
+                    vec("Source",p.spatial->source);vec("Listener",p.spatial->listener);vec("ListenerRight",p.spatial->right);
+                } else if(p.pan) json<<",\"Pan\":"<<*p.pan;
+                if(p.discovery) {
+                    auto field=[&](const char* key,const std::string& value){json<<'\"'<<key<<"\":";if(value.empty())json<<"null";else json<<'\"'<<value<<'\"';};
+                    json<<",\"Discovery\":{";field("Name",p.discovery->name);json<<',';field("Bus",p.discovery->bus);json<<',';field("SourceHint",p.discovery->sourceHint);
+                    json<<",\"Spatial\":";if(p.discovery->spatial)json<<(*p.discovery->spatial?"true":"false");else json<<"null";json<<'}';
+                }
                 if(p.spectrum){json<<",\"Spectrum\":[";bool first=true;for(double x:*p.spectrum){if(!first)json<<',';first=false;json<<x;}json<<']';}
                 json<<"}\n";}
                 auto line=json.str();
@@ -175,7 +194,7 @@ public:
     bool put(Packet p,bool worker=false) {
         if(!p.heartbeat && (!validId(p.id)||p.instance<=0||!name(p.phase)||!name(p.category)||
             !(p.level>=0&&p.level<=1)||!(p.confidence>=0&&p.confidence<=1)||
-            (p.pan && !(*p.pan>=-1&&*p.pan<=1)) || (p.spectrum && (p.phase==Phase::Stop||!validSpectrum(*p.spectrum))))) {++dropped_;return false;}
+            (p.pan && !(*p.pan>=-1&&*p.pan<=1)) || (p.discovery&&!validDiscovery(*p.discovery)) || (p.spatial&&(p.pan||!project(*p.spatial))) || (p.spectrum && (p.phase==Phase::Stop||!validSpectrum(*p.spectrum))))) {++dropped_;return false;}
         // Callback callers drop on contention. A dedicated non-audio worker
         // may wait only for the short queue bookkeeping mutex; file I/O is
         // outside it. The receiver expires stale voices.
@@ -195,12 +214,13 @@ public:
 // Dispose/end before unloading its native event. Call update at 20–50 ms.
 class Voice {
     Writer& writer_;
-    std::string id_; Category cat_; std::int64_t instance_{};
+    std::string id_; Category cat_; std::int64_t instance_{}; std::optional<Discovery> discovery_;
     bool started_{};
     std::chrono::steady_clock::time_point lastStart_{};
 public:
-    Voice(Writer& writer,std::string id,Category category):writer_(writer),id_(std::move(id)),cat_(category){
-        if(!validId(id_)||!name(cat_))throw std::invalid_argument("invalid authored event");
+    Voice(Writer& writer,std::string id,Category category,std::optional<Discovery> discovery={}):writer_(writer),id_(std::move(id)),cat_(category),discovery_(std::move(discovery)){
+        if(cat_==Category::Unknown&&!discovery_)discovery_=Discovery{};
+        if(!validId(id_)||!name(cat_)||(discovery_&&!validDiscovery(*discovery_)))throw std::invalid_argument("invalid authored event");
     }
     Voice(const Voice&)=delete; Voice& operator=(const Voice&)=delete;
     ~Voice(){end();}
@@ -215,14 +235,14 @@ public:
         // without accepting unauthenticated/orphan Update records.
         const auto now=std::chrono::steady_clock::now();
         const auto phase=!started_ || now-lastStart_>=std::chrono::milliseconds(80)?Phase::Start:Phase::Update;
-        const bool accepted=writer_.put({id_,instance_,phase,cat_,level,confidence,pan,spectrum});
+        const bool accepted=writer_.put({id_,instance_,phase,cat_,level,confidence,spatial&&pan?std::nullopt:pan,spectrum,false,discovery_,spatial&&pan?spatial:std::nullopt});
         if(accepted){started_=true;if(phase==Phase::Start)lastStart_=now;}
         return accepted;
     }
-    bool isTransient() const noexcept { return cat_==Category::Impact || cat_==Category::Dig; }
+    bool isTransient() const noexcept { return cat_==Category::Impact || cat_==Category::Dig || cat_==Category::Unknown; }
     void end() noexcept {
         if(started_) {
-            try {writer_.put({id_,instance_,Phase::Stop,cat_,0,0,{}});} catch(...) {}
+            try {writer_.put({id_,instance_,Phase::Stop,cat_,0,0,{}, {},false,discovery_});} catch(...) {}
         }
         started_=false;instance_=0;
     }

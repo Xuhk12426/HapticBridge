@@ -14,23 +14,27 @@ public:
     // configured plugin parameters. Returning 0 disables observation.
     // On SDKs exposing GetNodeID(), the result must match the SDK identity.
     using AuthorizedNode=AkUniqueID(*)(AK::IAkEffectPluginContext*,AK::IAkPluginParam*) noexcept;
-    WwiseSourceEffect(WwiseVoiceTapRegistry& registry,AuthorizedNode authorize) noexcept
-        :registry_(registry),authorize_(authorize){}
+    WwiseSourceEffect(WwiseVoiceTapRegistry& registry,AuthorizedNode authorize,bool discoverUnclassified=false) noexcept
+        :registry_(registry),authorize_(authorize),discover_(discoverUnclassified){}
     ~WwiseSourceEffect() override{close();}
-    static WwiseSourceEffect* create(AK::IAkPluginMemAlloc* allocator,WwiseVoiceTapRegistry& registry,AuthorizedNode authorize) noexcept{
+    static WwiseSourceEffect* create(AK::IAkPluginMemAlloc* allocator,WwiseVoiceTapRegistry& registry,AuthorizedNode authorize,bool discoverUnclassified=false) noexcept{
         if(!allocator)return nullptr;
-        return AK_PLUGIN_NEW(allocator,WwiseSourceEffect(registry,authorize));
+        return AK_PLUGIN_NEW(allocator,WwiseSourceEffect(registry,authorize,discoverUnclassified));
     }
     AKRESULT Init(AK::IAkPluginMemAlloc*,AK::IAkEffectPluginContext* context,
         AK::IAkPluginParam* params,AkAudioFormat& format)override{
         close();key_={};rate_=0;ended_=false;
         // Failure in the private observer must not disrupt original playback.
-        if(!context||!authorize_||context->IsSendModeEffect()||format.GetNumChannels()<1||
+        if(!context||(!authorize_&&!discover_)||context->IsSendModeEffect()||format.GetNumChannels()<1||
             format.GetNumChannels()>2||format.uSampleRate<4000||format.uSampleRate>384000)return AK_Success;
         auto* voice=context->GetVoiceInfo();
         if(!voice)return AK_Success;
-        auto node=authorize_(context,params);
+        auto node=authorize_?authorize_(context,params):AK_INVALID_UNIQUE_ID;
 #if AK_WWISESDK_VERSION_MAJOR >= 2017
+        // Explicit developer opt-in permits opaque node discovery on SDKs
+        // exposing a real node identity. The plugin still only attaches to
+        // isolated game-owned voices, never a bus or foreign process.
+        if(node==AK_INVALID_UNIQUE_ID&&discover_)node=context->GetNodeID();
         if(node!=context->GetNodeID())return AK_Success;
 #endif
         if(node==AK_INVALID_UNIQUE_ID||voice->GetPlayingID()==AK_INVALID_PLAYING_ID||
@@ -63,6 +67,7 @@ public:
 private:
     WwiseVoiceTapRegistry& registry_;
     AuthorizedNode authorize_;
+    bool discover_{};
     WwiseVoiceIdentity key_{};
     WwiseVoiceTapRegistry::Lease lease_{};
     AkUInt32 rate_{};bool ended_{};

@@ -68,14 +68,14 @@ internal static class LocalProfilerQualification
         var inventory=Profiler.Inspect(game);var declaration=inventory.DeclaredExporter??throw new InvalidDataException("No explicit exporter declaration in actual game install.");
         var store=new ProfileStore(root);var previous=store.Load(game.Id);
         var cacheRoot=Path.Combine(root,"cache");Dictionary<string,Sample> samples;
-        await using(var cache=new Observations(cacheRoot,game)){samples=cache.Read();}
+        await using(var cache=new Observations(cacheRoot,game)){samples=cache.Read(out _,ObservationRoute.Engine);}
         if(samples.Count==0||!samples.Values.Any(s=>s.Event?.Spectrum!=null))throw new InvalidDataException("Real spectral observations missing; collect an actual game session first.");
         Console.WriteLine($"Actual game {game.Title}; {declaration.EngineVersion}, {declaration.MiddlewareVersion}; {samples.Count} real observations.");
         var worker=new LinuxQualificationWorker(Path.GetFullPath(archive));var timer=Stopwatch.StartNew();
         var progress=new List<string>();string? failure=null;SpatialProfile? candidate=null;bool persisted=false;
         try{
             candidate=await new Profiler(root,game,package,message=>{Console.WriteLine(message);progress.Add(message);},()=>worker,
-                new Capabilities(true,false,"digital qualified renderer (no physical controller)",false,declaration.Adapter,declaration)).Run(default);
+                new Capabilities(true,false,"digital qualified renderer (no physical controller)",false,declaration.Adapter,declaration),observationRoute:ObservationRoute.Engine).Run(default);
             var reread=store.Load(game.Id);persisted=reread!=null&&ProfileStore.Fingerprint(candidate)==ProfileStore.Fingerprint(reread)&&reread.Build==game.Build;
             if(!persisted||!worker.Exited)throw new InvalidDataException("Profile commit or worker termination not verified.");
         }catch(Exception e){failure=e.GetType().Name+": "+e.Message;Console.Error.WriteLine(failure);}

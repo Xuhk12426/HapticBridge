@@ -5,8 +5,8 @@ using HapticBridge.Core.Spatial;
 // profile and starting renderer. No model calls, no test labels sent to Qwen.
 internal static class GameProfileHoldout
 {
-    private sealed record Entry(string Id,long Instance,Phase Phase,Sound Category,string Provenance,double Level,double? Pan,double Confidence,double[]? Spectrum,long Receipt,long Render);
-    private sealed record Metric(string Id,long Instance,int Blocks,int Peak,double LeftRms,double RightRms);
+    private sealed record Entry(string Id,long Instance,Phase Phase,Sound Category,string Provenance,double Level,double? Pan,double Confidence,double[]? Spectrum,long Receipt,long Render,EventDiscoveryMetadata? Discovery=null,long Generation=0);
+    private sealed record Metric(string Id,long Instance,int Blocks,int Peak,double LeftRms,double RightRms,double EnvelopeError,int PeakDelayMs);
     private static Metric Render(Entry[] rows,SpatialProfile profile)
     {
         var engine=new SpatialEngine(profile);var output=new short[480];var zero=new short[480];
@@ -14,16 +14,75 @@ internal static class GameProfileHoldout
         if(end-origin>120000)throw new InvalidDataException("Unbounded trace.");
         var queue=rows.GroupBy(x=>(x.Render-origin)/5).ToDictionary(x=>x.Key,x=>x.ToArray());
         double l=0,r=0;int peak=0,blocks=0;
+        var targetEnvelope=new List<double>();var outputEnvelope=new List<double>();
+        var sourceLevels=new Dictionary<(string Id,long Instance,long Generation,string Provenance),(double Level,long At)>();
         for(long block=0;block<=(end-origin)/5+80;block++)
         {
             long now=block*5;
             Emitter[] events=queue.TryGetValue(block,out var entries)?entries.Select(e=>new Emitter(e.Id,e.Instance,e.Phase,
-                 Math.Clamp(e.Receipt-origin,0,now),e.Category,e.Pan,e.Confidence,e.Level,e.Provenance,Spectrum:e.Spectrum)).ToArray():[];
+                 Math.Clamp(e.Receipt-origin,0,now),e.Category,e.Pan,e.Confidence,e.Level,e.Provenance,Generation:e.Generation,Spectrum:e.Spectrum,Discovery:e.Discovery)).ToArray():[];
+            foreach(var e in events)
+            {
+                var key=(e.Id,e.Instance,e.Generation,e.Provenance);
+                if(e.Phase==Phase.Stop)sourceLevels.Remove(key);
+                else sourceLevels[key]=(e.Level,now);
+            }
+            foreach(var id in sourceLevels.Where(v=>now-v.Value.At>100).Select(v=>v.Key).ToArray())sourceLevels.Remove(id);
+            targetEnvelope.Add(Math.Sqrt(sourceLevels.Values.Sum(v=>v.Level*v.Level)));
             engine.Render(zero,output,events,now);
-            for(int i=0;i<480;i+=2){int a=output[i],b=output[i+1];l+=(double)a*a;r+=(double)b*b;peak=Math.Max(peak,Math.Max(Math.Abs(a),Math.Abs(b)));}
+            double framePower=0;
+            for(int i=0;i<480;i+=2){int a=output[i],b=output[i+1];l+=(double)a*a;r+=(double)b*b;framePower+=(double)a*a+(double)b*b;peak=Math.Max(peak,Math.Max(Math.Abs(a),Math.Abs(b)));}
+            outputEnvelope.Add(Math.Sqrt(framePower/240));
             blocks++;
         }
-        return new(rows[0].Id,rows[0].Instance,blocks,peak,Math.Sqrt(l/(blocks*240)),Math.Sqrt(r/(blocks*240)));
+        double targetPeak=targetEnvelope.Max(),outPeak=outputEnvelope.Max();
+        double error=Math.Sqrt(targetEnvelope.Zip(outputEnvelope,(a,b)=>Math.Pow((targetPeak>0?a/targetPeak:0)-(outPeak>0?b/outPeak:0),2)).Average());
+        return new(rows[0].Id,rows[0].Instance,blocks,peak,Math.Sqrt(l/(blocks*240)),Math.Sqrt(r/(blocks*240)),error,
+            (outputEnvelope.IndexOf(outPeak)-targetEnvelope.IndexOf(targetPeak))*5);
+    }
+    public static void RunDiscovery(string root,string executable,string trace,string truthPath,string report)
+    {
+        var game=Game.Manual(Path.GetFullPath(executable));game.RequireCurrentBuild();
+        var candidate=new ProfileStore(root).Load(game.Id)??throw new InvalidDataException("No saved discovery profile.");
+        if(candidate.Build!=game.Build)throw new InvalidDataException("Profile build mismatch.");
+        var truth=JsonSerializer.Deserialize<Dictionary<string,Sound>>(File.ReadAllBytes(truthPath),SpatialProfile.Options)
+            ??throw new InvalidDataException("Missing independently labeled source map.");
+        using var doc=JsonDocument.Parse(File.ReadAllBytes(trace));
+        var options=new JsonSerializerOptions{PropertyNameCaseInsensitive=true};
+        options.Converters.Add(new System.Text.Json.Serialization.JsonStringEnumConverter(allowIntegerValues:false));
+        var entries=doc.RootElement.GetProperty("Records").Deserialize<Entry[]>(options)??[];
+        if(entries.Length==0||entries.Length>20000||entries.Any(e=>e.Render<e.Receipt||!Enum.IsDefined(e.Phase)||!Enum.IsDefined(e.Category)))throw new InvalidDataException("Invalid discovery holdout records.");
+        var baseline=SpatialProfile.Universal.WithAuthorizedEventDefaults() with {Strength=candidate.Strength};
+        string? TruthKey(Entry e)=>truth.ContainsKey(e.Id)?e.Id:e.Discovery?.Name is {} name&&truth.ContainsKey(name)?name:null;
+        var cases=entries.Where(e=>e.Category==Sound.Unknown&&TruthKey(e)!=null)
+            .GroupBy(e=>(e.Id,e.Instance,e.Generation,e.Provenance)).Where(g=>g.Any(e=>e.Phase==Phase.Start)&&g.Any(e=>e.Spectrum!=null)).ToArray();
+        var measured=cases.Select(g=>{
+            var actual=g.ToArray();string label=TruthKey(actual[0])!;
+            var expected=truth[label];
+            var reference=Render(actual.Select(e=>e with {Category=expected}).ToArray(),baseline);
+            var before=Render(actual,baseline);var after=Render(actual,candidate);
+            var selected=candidate.Classifications?.FirstOrDefault(c=>c.Id==actual[0].Id&&c.Provenance==actual[0].Provenance&&c.Certain)?.Category??Sound.Unknown;
+            bool physical=expected is Sound.Impact or Sound.Engine or Sound.Bright or Sound.Dig;
+            return new{label,actual[0].Id,actual[0].Instance,expected,selected,physical,
+                retained=physical&&reference.Peak>100&&after.Peak>=reference.Peak*.9&&
+                    Math.Sqrt(after.LeftRms*after.LeftRms+after.RightRms*after.RightRms)>=.9*Math.Sqrt(reference.LeftRms*reference.LeftRms+reference.RightRms*reference.RightRms),
+                directionRegression=physical&&reference.Peak>100&&(reference.LeftRms>2*reference.RightRms&&after.RightRms>.8*after.LeftRms||reference.RightRms>2*reference.LeftRms&&after.LeftRms>.8*after.RightRms),
+                falseOutput=!physical&&after.Peak>0,reference,before,after};
+        }).ToArray();
+        var unique=measured.GroupBy(x=>x.Id).Select(g=>g.First()).ToArray();
+        int physicalCount=measured.Count(x=>x.physical),retained=measured.Count(x=>x.retained),nuisanceCount=measured.Count(x=>!x.physical),falseOutput=measured.Count(x=>x.falseOutput),directionRegressions=measured.Count(x=>x.directionRegression);
+        int semanticCorrect=unique.Count(x=>x.physical?x.selected is Sound.Impact or Sound.Engine or Sound.Bright or Sound.Dig:x.selected==x.expected);
+        bool accepted=physicalCount>0&&nuisanceCount>0&&retained>=.9*physicalCount&&semanticCorrect>=.9*unique.Length&&falseOutput==0&&directionRegressions==0;
+        var result=new{game.Build,TraceDigest=Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(File.ReadAllBytes(trace))),
+            TruthDigest=Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(File.ReadAllBytes(truthPath))),
+            UnseenSourceIds=unique.Length,Correct=unique.Count(x=>x.selected==x.expected),
+            SemanticCorrect=semanticCorrect,UnscoredSourceIds=entries.Where(e=>e.Category==Sound.Unknown&&TruthKey(e)==null).Select(e=>e.Id).Distinct().Order().ToArray(),
+            Abstained=unique.Count(x=>x.selected==Sound.Unknown),
+            PhysicalInstances=physicalCount,Retained=retained,NuisanceInstances=nuisanceCount,FalseOutput=falseOutput,DirectionRegressions=directionRegressions,Accepted=accepted,Measurements=measured,
+            Note="Separate actual gameplay, manually audited source semantics not supplied to the profiler. Reference uses true source category with identical measured spectrum and intensity; no physical controller claim."};
+        File.WriteAllText(report,JsonSerializer.Serialize(result,new JsonSerializerOptions{WriteIndented=true}));
+        Console.WriteLine($"Blind source evaluation: {result.Correct}/{result.UnseenSourceIds} labels, {result.Retained}/{result.PhysicalInstances} physical retained, {result.FalseOutput}/{result.NuisanceInstances} false output.");
+        if(!accepted)throw new InvalidDataException("Independent labeled source discovery did not pass. See recorded metrics.");
     }
     public static void Run(string root,string executable,string trace,string report)
     {
@@ -37,7 +96,7 @@ internal static class GameProfileHoldout
         if(entries.Length==0||entries.Length>20000||entries.Any(e=>e.Render<e.Receipt||!Enum.IsDefined(e.Phase)||!Enum.IsDefined(e.Category)))
             throw new InvalidDataException("Invalid independent game report.");
         var baseline=SpatialProfile.Universal.WithAuthorizedEventDefaults() with {Strength=candidate.Strength};
-        var cases=entries.GroupBy(e=>e.Instance).Where(g=>g.Any(e=>e.Phase==Phase.Start&&e.Spectrum!=null))
+        var cases=entries.GroupBy(e=>(e.Id,e.Instance,e.Generation,e.Provenance)).Where(g=>g.Any(e=>e.Phase==Phase.Start)&&g.Any(e=>e.Spectrum!=null))
             .Select(g=>g.ToArray()).ToArray();
         var measurements=cases.Select(c=>new{Before=Render(c,baseline),After=Render(c,candidate)}).ToArray();
         var lost=measurements.Where(x=>x.Before.Peak>100&&x.After.Peak<x.Before.Peak*.45).ToArray();
@@ -46,7 +105,7 @@ internal static class GameProfileHoldout
         var mixedBefore=Render(entries,baseline);var mixedAfter=Render(entries,candidate);
         File.WriteAllText(report,JsonSerializer.Serialize(new{game.Build,TraceDigest=Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(File.ReadAllBytes(trace))),
             Instances=cases.Length,Lost=lost.Length,DirectionRegressions=leakage.Length,Measurements=measurements,MixedBefore=mixedBefore,MixedAfter=mixedAfter,
-            Note="Each source was replayed alone first to avoid mistaking overlap for retention; the same original concurrent trace is replayed separately. Digital comparison only, not physical qualification."},
+            Note="Each source was replayed alone first to avoid mistaking overlap for retention; the same original concurrent trace is replayed separately. Envelope compares normalized sampled source intensity power and output envelope; not physical actuator fidelity. Digital comparison only, not physical qualification."},
             new JsonSerializerOptions{WriteIndented=true}));
         Console.WriteLine($"Actual independently recorded holdout: {cases.Length} instances, {lost.Length} lost, {leakage.Length} direction regressions.");
         if(cases.Length==0||lost.Length!=0||leakage.Length!=0)throw new InvalidDataException("Independent actual game holdout failed.");

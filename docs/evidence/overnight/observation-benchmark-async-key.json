@@ -1,0 +1,76 @@
+{
+  "frames": 2000,
+  "voices": 16,
+  "Milliseconds": 10000,
+  "MedianUs": 6.2,
+  "P95Us": 147.1,
+  "P99Us": 1441.6,
+  "WorstUs": 24308,
+  "WorstFrame": 1400,
+  "WorstFrames": [
+    {
+      "frame": 1400,
+      "us": 24308,
+      "LateMs": 24.841999999999643
+    },
+    {
+      "frame": 0,
+      "us": 15044.2,
+      "LateMs": 10.2062
+    },
+    {
+      "frame": 971,
+      "us": 7273.5,
+      "LateMs": 12.73490000000038
+    },
+    {
+      "frame": 107,
+      "us": 6118.5,
+      "LateMs": 6.165499999999952
+    },
+    {
+      "frame": 103,
+      "us": 5990.1,
+      "LateMs": 7.756399999999985
+    },
+    {
+      "frame": 951,
+      "us": 5324.3,
+      "LateMs": 9.255100000000311
+    },
+    {
+      "frame": 528,
+      "us": 4649.7,
+      "LateMs": 4.627800000000207
+    },
+    {
+      "frame": 967,
+      "us": 4074.6,
+      "LateMs": 6.538800000000265
+    },
+    {
+      "frame": 959,
+      "us": 3797.5,
+      "LateMs": 5.810699999999997
+    },
+    {
+      "frame": 1000,
+      "us": 3751.8,
+      "LateMs": 0
+    }
+  ],
+  "DeadlineP99Ms": 5.810699999999997,
+  "DeadlineMaxMs": 45.92950000000019,
+  "GcCollections": [
+    1,
+    0,
+    0
+  ],
+  "AllocatedBytesPerBlock": 19.516,
+  "Drops": 0,
+  "StoredRecords": 26,
+  "Histories": 16,
+  "CompleteHistories": 16,
+  "DownsampledHistories": 16,
+  "Scope": "dedicated paced software observation producer; 16 synthetic source identities; no model, controller or native Windows execution"
+}

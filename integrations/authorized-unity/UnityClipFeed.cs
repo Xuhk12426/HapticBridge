@@ -24,6 +24,10 @@ namespace HapticBridge.AuthorizedUnity
             if(!string.IsNullOrEmpty(path))try{feed=new LegacyEffectFeed(path);}catch(Exception e){Debug.LogWarning("HapticBridge effects exporter disabled: "+e.Message);}
         }
         public bool Begin(AudioSource source,AudioClip clip,Transform listener,Vector3 effectPosition,string id,PhysicalEffect effect)
+        {return BeginCore(source,clip,listener,effectPosition,id,effect,null);}
+        public bool BeginDiscovered(AudioSource source,AudioClip clip,Transform listener,Vector3 effectPosition,string stableId)
+        {return BeginCore(source,clip,listener,effectPosition,stableId,PhysicalEffect.Unknown,clip!=null?clip.name:null);}
+        bool BeginCore(AudioSource source,AudioClip clip,Transform listener,Vector3 effectPosition,string id,PhysicalEffect effect,string name)
         {
             if(feed==null||source==null||clip==null||listener==null)return false;
             if(voices.Count+mixer.Count>=32){CapacityDrops++;return false;}
@@ -34,13 +38,13 @@ namespace HapticBridge.AuthorizedUnity
             // actual source mixer data is a qualified alternative ONLY while
             // exactly one one-shot is active. Never read the master mix.
             if(clip.loadType!=AudioClipLoadType.DecompressOnLoad||clip.loadState!=AudioDataLoadState.Loaded)
-                return BeginMixer(source,clip,listener,effectPosition,id,effect);
+                return BeginMixer(source,clip,listener,effectPosition,id,effect,name);
             try{
-                var v=new ClipVoice(source,clip,listener,effectPosition,feed.CreateVoice(id,effect));
-                if(v.Tick()){voices.Add(v);return true;}v.Dispose();return BeginMixer(source,clip,listener,effectPosition,id,effect);
+                var v=new ClipVoice(source,clip,listener,effectPosition,(effect==PhysicalEffect.Unknown?feed.CreateDiscoveredVoice(id,name):feed.CreateVoice(id,effect)));
+                if(v.Tick()){voices.Add(v);return true;}v.Dispose();return BeginMixer(source,clip,listener,effectPosition,id,effect,name);
             }catch(Exception e){UnavailableClips++;Debug.LogWarning("HapticBridge isolated clip unavailable: "+e.Message);return false;}
         }
-        bool BeginMixer(AudioSource source,AudioClip clip,Transform listener,Vector3 position,string id,PhysicalEffect effect)
+        bool BeginMixer(AudioSource source,AudioClip clip,Transform listener,Vector3 position,string id,PhysicalEffect effect,string name)
         {
             if(ambiguous.Contains(source))return false;
             MixerVoice old;
@@ -49,7 +53,7 @@ namespace HapticBridge.AuthorizedUnity
                 Debug.LogWarning("HapticBridge dedicated source has overlapping one-shots; ambiguous mixer capture stopped.");
                 return false;
             }
-            mixer.Add(source,new MixerVoice(source,clip,listener,position,feed.CreateVoice(id,effect)));return true;
+            mixer.Add(source,new MixerVoice(source,clip,listener,position,(effect==PhysicalEffect.Unknown?feed.CreateDiscoveredVoice(id,name):feed.CreateVoice(id,effect))));return true;
         }
         void Update()
         {
@@ -66,6 +70,7 @@ namespace HapticBridge.AuthorizedUnity
             ended.Clear();foreach(var source in ambiguous)if(source==null||!source.isPlaying)ended.Add(source);
             foreach(var source in ended)ambiguous.Remove(source);
         }
+        static double[] Vector(Vector3 v){return new double[]{v.x,v.y,v.z};}
         void OnDestroy(){foreach(var v in voices)v.Dispose();voices.Clear();foreach(var v in mixer.Values)v.Dispose();mixer.Clear();ambiguous.Clear();if(feed!=null)feed.Dispose();feed=null;}
 
         sealed class MixerVoice:IDisposable
@@ -98,8 +103,7 @@ namespace HapticBridge.AuthorizedUnity
                 double level=Math.Min(1,Math.Sqrt(energy/(levelFrames*clip.channels)));
                 if(power<=1e-14||level<=0)return true;
                 for(int i=0;i<bands.Length;i++)bands[i]/=power;
-                Vector3 delta=position-listener.position;double pan=delta.sqrMagnitude>.0001?Vector3.Dot(listener.right,delta.normalized):0;
-                voice.Update(level,1,Math.Max(-1,Math.Min(1,pan)),bands);return true;
+                voice.UpdatePositioned(level,1,bands,Vector(position),Vector(listener.position),Vector(listener.right));return true;
             }
             public void Dispose(){voice.Dispose();}
         }
@@ -152,9 +156,7 @@ namespace HapticBridge.AuthorizedUnity
                 // spectral content; preserve timing for later active windows.
                 if(power<=1e-14||level<=0)return true;
                 for(int i=0;i<bands.Length;i++)bands[i]/=power;
-                Vector3 delta=position-listener.position;
-                double pan=delta.sqrMagnitude>.0001?Vector3.Dot(listener.right,delta.normalized):0;
-                started|=voice.Update(level,1,Math.Max(-1,Math.Min(1,pan)),bands);
+                started|=voice.UpdatePositioned(level,1,bands,Vector(position),Vector(listener.position),Vector(listener.right));
                 return true;
             }
             void Fft()

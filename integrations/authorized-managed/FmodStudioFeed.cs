@@ -18,11 +18,16 @@ public sealed class FmodStudioFeed : IDisposable
     private readonly Dictionary<IntPtr, Tracked> active = new();
     private readonly List<IntPtr> remove = new(32);
     private readonly int listener;
-    private readonly bool meter;
+    private readonly bool meter, discoverUnknown;
     private Vector3? right;
     private long lastTick = long.MinValue, lastHeartbeat = long.MinValue;
+    private long lastInventory=long.MinValue,lastDiscovery=long.MinValue;
+    private readonly List<EventDescription> available=new(128);
+    private int discoveryCursor;
     private bool disposed;
     public long UntrackedStarts { get; private set; }
+    public long EnumeratedDescriptions {get;private set;}
+    public long EnumeratedStarts {get;private set;}
     public long MeterReads { get; private set; }
     public long SpectrumReads { get; private set; }
     public long SpectrumUnavailable { get; private set; }
@@ -30,11 +35,12 @@ public sealed class FmodStudioFeed : IDisposable
     public long VoicesWithoutSpectrum { get; private set; }
     public long MeterUnavailable { get; private set; }
     public int Dropped => publisher.Dropped;
-    private sealed class Tracked(EventInstance handle, AuthorizedEventPublisher.Voice voice, bool spatial)
+    private sealed class Tracked(EventInstance handle, AuthorizedEventPublisher.Voice voice, bool spatial,bool discovered)
     {
         public readonly EventInstance Handle = handle;
         public readonly AuthorizedEventPublisher.Voice Voice = voice;
         public readonly bool Spatial = spatial;
+        public readonly bool Discovered=discovered;
         public FMOD.DSP Meter, Fft;
         public FMOD.ChannelGroup Group;
         public bool HasFft;
@@ -45,11 +51,11 @@ public sealed class FmodStudioFeed : IDisposable
     }
 
     public FmodStudioFeed(string newLog, Func<string, (string Id, Sound Category)?> classify,
-        int listener = 0, bool meter = true)
+        int listener = 0, bool meter = true,bool discoverUnknown=true)
     {
         if (listener is < 0 or > 31) throw new ArgumentOutOfRangeException(nameof(listener));
         this.listener = listener; this.classify = classify ?? throw new ArgumentNullException(nameof(classify));
-        this.meter = meter;
+        this.meter = meter; this.discoverUnknown=discoverUnknown;
         publisher = new(newLog, EventAdapter.FmodStudio, rolling: true);
     }
 
@@ -67,10 +73,28 @@ public sealed class FmodStudioFeed : IDisposable
         if (disposed || !instance.isValid()) return;
         if (active.Remove(instance.handle, out var old)) Finish(old);
         if (instance.getDescription(out var description) != FMOD.RESULT.OK ||
-            description.getPath(out var path) != FMOD.RESULT.OK ||
-            classify(path) is not { } cue || description.is3D(out var spatial) != FMOD.RESULT.OK) return;
+            description.is3D(out var spatial) != FMOD.RESULT.OK) return;
+        string? path=description.getPath(out var name)==FMOD.RESULT.OK?name:null;
+        var authored=path==null?null:classify(path);
+        bool discovered=authored==null;
+        if(discovered&&!discoverUnknown)return;
+        // Unknown identities are based on the middleware GUID, not a guessed
+        // event label. A recorded descriptive path is optional. No bus
+        // assignment is fabricated when the Studio SDK does not expose one.
+        string? stableId=description.getID(out var guid)==FMOD.RESULT.OK?$"fmod.{guid.Data1:X8}{guid.Data2:X8}{guid.Data3:X8}{guid.Data4:X8}":null;
+        EventDiscoveryMetadata metadata=new(path,null,null,spatial,stableId);
+        if(!metadata.Check())metadata=new(null,null,null,spatial,stableId);
+        (string Id,Sound Category) cue;
+        if(authored is {} trusted)cue=trusted;
+        else
+        {
+            if(stableId==null){UntrackedStarts++;return;}
+            cue=(stableId,Sound.Unknown);
+            int count=0;foreach(var item in active.Values)if(item.Discovered)count++;
+            if(count>=12){UntrackedStarts++;return;}
+        }
         if (active.Count >= 32) { UntrackedStarts++; return; }
-        var tracked = new Tracked(instance, publisher.CreateVoice(cue.Id, cue.Category), spatial);
+        var tracked = new Tracked(instance, publisher.CreateVoice(cue.Id, cue.Category,metadata), spatial,discovered);
         active.Add(instance.handle, tracked);
         // Try to arm the real analysis before the first mixer update, without
         // forcing Studio to flush its queued commands. Retry when available.
@@ -85,6 +109,7 @@ public sealed class FmodStudioFeed : IDisposable
         lastTick = now;
         if(lastHeartbeat==long.MinValue||now-lastHeartbeat>=200)
         {if(publisher.Pulse())lastHeartbeat=now;}
+        if(discoverUnknown)DiscoverPlaying(studio,now);
         bool haveListener = studio.getListenerAttributes(listener, out var listenerAttr) == FMOD.RESULT.OK;
         remove.Clear();
         foreach (var entry in active)
@@ -139,6 +164,46 @@ public sealed class FmodStudioFeed : IDisposable
         foreach (var key in remove) { Finish(active[key]); active.Remove(key); }
     }
 
+    // Runtime enumeration complements the start hook. This discovers
+    // long-lived playing instances that the game's normal wrapper did not
+    // report; short transient completeness still requires the exact start
+    // hook. Inventory presence alone is never published as a playing event.
+    private void DiscoverPlaying(FMOD.Studio.System studio,long now)
+    {
+        if(lastInventory==long.MinValue||now-lastInventory>=5000)
+        {
+            lastInventory=now;
+            available.Clear(); discoveryCursor=0;
+            if(studio.getBankCount(out int count)==FMOD.RESULT.OK&&count is >=0 and <=64&&
+                studio.getBankList(out var banks)==FMOD.RESULT.OK)
+                foreach(var bank in banks)
+                {
+                    if(available.Count>=256)break;
+                    if(bank.getEventCount(out int events)!=FMOD.RESULT.OK||events is <0 or >4096||
+                        bank.getEventList(out var descriptions)!=FMOD.RESULT.OK)continue;
+                    foreach(var description in descriptions)
+                    {if(available.Count>=256)break;available.Add(description);}
+                }
+            EnumeratedDescriptions+=available.Count;
+        }
+        if(available.Count==0||lastDiscovery!=long.MinValue&&now-lastDiscovery<100)return;
+        lastDiscovery=now;
+        // Bound each scan. Rotate through declared descriptions and never
+        // expand the tracker beyond its independently enforced capacity.
+        for(int i=0;i<Math.Min(8,available.Count)&&active.Count<32;i++)
+        {
+            var description=available[discoveryCursor++%available.Count];
+            if(!description.isValid()||description.getInstanceCount(out int count)!=FMOD.RESULT.OK||
+                count is <1 or >64||description.getInstanceList(out var playing)!=FMOD.RESULT.OK)continue;
+            foreach(var instance in playing)
+            {
+                if(active.ContainsKey(instance.handle)||!instance.isValid()||
+                    instance.getPlaybackState(out var state)!=FMOD.RESULT.OK||state==PLAYBACK_STATE.STOPPED)continue;
+                Started(instance,studio); if(active.ContainsKey(instance.handle))EnumeratedStarts++;
+            }
+        }
+    }
+
     private static Vector3 Vector(FMOD.VECTOR v) => new(v.x, v.y, v.z);
     private static bool EnsureMeter(Tracked t)
     {
@@ -167,7 +232,7 @@ public sealed class FmodStudioFeed : IDisposable
     }
 
     // SDK's built-in FFT is an analysis/pass-through DSP attached only to
-    // developer-allowlisted effect instances, not the mixed master output.
+    // individual event instances (trusted or discovered), not the mixed master output.
     // Read at the owning game update thread and release only our own DSP.
     private const int SpectrumWindow=2048;
     private static bool EnsureSpectrum(FMOD.Studio.System studio, Tracked t)

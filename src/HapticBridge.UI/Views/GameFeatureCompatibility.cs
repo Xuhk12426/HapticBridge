@@ -40,18 +40,20 @@ internal static class GameFeatureCompatibility
             !available ? new("Spatial haptics", "Unavailable", State.Attention, "Resolve the installation first.") :
                 new("Spatial haptics", x.SpatialConfigured ? "Enabled" : "Off",
                     x.SpatialConfigured ? State.Confirmed : State.Optional,
-                    "Experimental spatial audio fallback. " + (x.ProcessCaptureSupported && !x.Desktop ?
+                    "Universal stereo fallback needs no game profile or local LLM. " + (x.ProcessCaptureSupported && !x.Desktop ?
                     "Per-game audio capture is supported by this Windows version; runtime unverified." : "Uses desktop audio mix.")),
             !available ? new("Game event integration", "Unavailable", State.Attention, "Resolve the installation first.") :
                 x.ExplicitFeed && x.FeedReceived ? new("Game event integration", "Events received", State.Confirmed, "Authorized events received; complete game coverage is unverified.") :
                 x.ExplicitFeed ? new("Game event integration", "Unverified", State.Unknown, "Authorized event feed configured; runtime not confirmed.") :
                 new("Game event integration", "Not linked", State.Optional, "No authorized event feed. Middleware file detection does not establish runtime support."),
             !available ? new("Game haptic profile", "Unavailable", State.Attention, "A recognized game build is required.") :
+                !x.ExplicitFeed ? new("Game haptic profile","Not required",State.NotApplicable,"Universal stereo fallback needs no game-specific profile.") :
                 !x.SavedProfile ? new("Game haptic profile", "Default", State.Optional, "Uses built-in settings.") :
                 x.ProfileCompatible ? new("Game haptic profile", "Saved", State.Confirmed, "Saved profile passed compatibility checks; physical fidelity unverified.") :
                 new("Game haptic profile", "Needs setup", State.Attention, "Saved profile incompatible or unreadable."),
             x.Desktop ? new("AI adaptive profiling", "Not applicable", State.NotApplicable, "AI profiling is for individual games.") :
                 !available ? new("AI adaptive profiling", "Unavailable", State.Attention, "Resolve the installation first.") :
+                !x.ExplicitFeed ? new("AI adaptive profiling","Not applicable",State.NotApplicable,"Only supported engine integration uses adaptive profiling.") :
                 x.ProfilerFilesPresent ? new("AI adaptive profiling", "Files present", State.Unknown, "Integrity checked before use; model performance is unverified.") :
                 new("AI adaptive profiling", "Not installed", State.Optional, "Optional AI for game-specific profile creation, not required during gameplay."),
             x.Desktop ? new("Phone game controls", "Not applicable", State.NotApplicable, "Controller-only play does not need game approval.") :

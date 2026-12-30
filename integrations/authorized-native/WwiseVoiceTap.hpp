@@ -7,6 +7,7 @@
 #include <limits>
 
 namespace hb {
+inline std::string discoveredWwiseNode(AkUniqueID node){return "wwise.node."+std::to_string(node);}
 struct WwiseVoiceIdentity {
     AkPlayingID playing{AK_INVALID_PLAYING_ID};
     AkGameObjectID object{AK_INVALID_GAME_OBJECT};
@@ -82,7 +83,7 @@ public:
     // One game update consumer. Visitor maps playing/object/node/serial to
     // the actual authorized game event, publishes using Voice, then ends the
     // lifecycle when ending=true. The callback never receives mixed PCM.
-    // This helper does not select unknown voice categories or listeners.
+    // The authorized game worker may construct a Voice with discoveredWwiseNode(node), Category::Unknown and optional Discovery metadata. It does not invent a semantic category or select a listener.
     template<typename IsTransient,typename Visitor>
     void poll(IsTransient&& transient,Visitor&& visit){
         for(auto& s:slots_){

@@ -19,12 +19,13 @@ public sealed record TemporalSummary(Guid CaptureId,int DurationMs,TemporalBin[]
 public sealed class Observations : IAsyncDisposable
 {
     private readonly Channel<Sample> pending = Channel.CreateBounded<Sample>(8);
-    private readonly Channel<EffectHistory> historyPending=Channel.CreateBounded<EffectHistory>(8);
+    private static readonly short[] EmptyEnginePcm=new short[480];
+    private readonly Channel<EffectHistoryCollector.Slot> historyPending=Channel.CreateBounded<EffectHistoryCollector.Slot>(32);
     private readonly EffectHistoryCollector effectCollector=new();
     private readonly Game game;
     private readonly AuthorizedGameDescriptor? declaration;
     private readonly Task historyWriter;
-    private readonly Action<EffectHistory> enqueueHistory;
+    private readonly Func<EffectHistoryCollector.Slot,bool> enqueueHistory;
     private readonly int historyRetention;
     private int historyBusy;
     private readonly Channel<TemporalSummary> temporalPending = Channel.CreateBounded<TemporalSummary>(2);
@@ -66,7 +67,7 @@ public sealed class Observations : IAsyncDisposable
         }
         catch {mutex.Dispose();throw;}
     }
-    public int Dropped => Volatile.Read(ref dropped);
+    public int Dropped => Volatile.Read(ref dropped)+effectCollector.Dropped;
     public Observations(string directory, Game game, long bytes = 250_000_000,int effectHistoryRetention=64)
     {
         this.game=game; declaration=AuthorizedGameDescriptor.Read(game);
@@ -105,7 +106,7 @@ public sealed class Observations : IAsyncDisposable
     private static bool SupportedEvent(Emitter e) =>
         e is { Id: "dig", Category: Sound.Dig, Provenance: "HB_DIG_V1" } ||
         e is { Id: "cue", Category: Sound.Impact, Provenance: "Minetest.devtest.cue-v2" } ||
-        (e.Category is Sound.Impact or Sound.Engine or Sound.Bright or Sound.Dig && ProgramGraph.ValidId(e.Id) &&
+        ((Enum.IsDefined(e.Category)&&(e.Category is Sound.Impact or Sound.Engine or Sound.Bright or Sound.Dig || e.Discovery is { } metadata&&metadata.Check())) && ProgramGraph.ValidId(e.Id) &&
             e.Provenance is "AuthorizedFeed.Generic" or "AuthorizedFeed.FmodStudio" or "AuthorizedFeed.Wwise" or "AuthorizedFeed.OpenAL");
     private static bool ValidKey(string? key) => key != null && System.Text.RegularExpressions.Regex.IsMatch(key, @"\A[0-9A-F-]{1,48}\z");
     private static int LevelBucket(double level)=>level<.008?0:level<.03?1:level<.1?2:level<.3?3:4;
@@ -129,7 +130,7 @@ public sealed class Observations : IAsyncDisposable
             Enum.IsDefined(f.Class)) &&
         (sample.Event == null || (sample.Event is { Version:1, Phase:Phase.Start, Instance:1, Milliseconds:0,
             Level:>0 and <=1, Confidence:>=0 and <=1, Position:null,Listener:null,Units:null,
-            ListenerYawRadians:null,ListenerPitchRadians:null } e && SupportedEvent(e) && (e.Pan is >=-1 and <=1||e.Pan==null&&e.Confidence<=.25)
+            ListenerYawRadians:null,ListenerPitchRadians:null } e && SupportedEvent(e) && (e.Discovery==null||e.Discovery.Check()) && (e.Pan is >=-1 and <=1||e.Pan==null&&e.Confidence<=.25)
             && (e.Spectrum==null || EventSpectrum.Valid(e.Spectrum)))) &&
         (sample.Key == Key(sample.Bands, sample.Event)||sample.Key==Key(sample.Bands,sample.Event,legacy:true));
 
@@ -141,10 +142,14 @@ public sealed class Observations : IAsyncDisposable
         if(input.Length==480&&!primaryOnly)OfferTemporal(bands, fine, now);
         else if(primaryOnly&&temporalStart>=0&&Interlocked.Exchange(ref temporalBusy,1)==0)
         {try{ResetTemporal(-1);}finally{Volatile.Write(ref temporalBusy,0);}}
-        if(Volatile.Read(ref disposed)==0&&limit>0&&Interlocked.Exchange(ref historyBusy,1)==0)
+        if(Volatile.Read(ref disposed)==0&&limit>0)
         {
-            try{effectCollector.Offer(events,now,enqueueHistory,game,declaration);}
-            finally{Volatile.Write(ref historyBusy,0);}
+            if(Interlocked.Exchange(ref historyBusy,1)==0)
+            {
+                try{if(Volatile.Read(ref disposed)==0)effectCollector.Offer(events,now,enqueueHistory,game,declaration);}
+                finally{Volatile.Write(ref historyBusy,0);}
+            }
+            else if(!events.IsEmpty)Interlocked.Increment(ref dropped);
         }
         if (Volatile.Read(ref disposed)!=0 || bands.Length!=4 || input.Length!=480 || limit==0) return;
         bool capturedEvent=false;
@@ -170,11 +175,11 @@ public sealed class Observations : IAsyncDisposable
                     }
                     if(slot>=0&&now>=eventSeen[slot].At&&now-eventSeen[slot].At<1000)continue;
                     if(slot<0)slot=oldest;
-                    var observed=new Emitter(e.Id,1,Phase.Start,0,e.Category,e.Pan,e.Pan==null?Math.Min(.25,e.Confidence):e.Confidence,e.Level,e.Provenance,Spectrum:spectrum?.ToArray());
+                    var observed=new Emitter(e.Id,1,Phase.Start,0,e.Category,e.Pan,e.Pan==null?Math.Min(.25,e.Confidence):e.Confidence,e.Level,e.Provenance,Spectrum:spectrum?.ToArray(),Discovery:e.Discovery);
                     // No new raw PCM for these source-specific metadata records.
                     // The independent event renderer replays the actually measured
                     // level/direction/spectrum, not a mixed capture attributed to one cue.
-                    if(pending.Writer.TryWrite(new(Key(bands,observed),bands.ToArray(),new short[480],observed,Guid.NewGuid())))
+                    if(pending.Writer.TryWrite(new("",bands.ToArray(),EmptyEnginePcm,observed)))
                     {eventSeen[slot]=(e.Id,e.Provenance,band,panBin,levelBin,now);eventCount++;capturedEvent=true;}
                     else Interlocked.Increment(ref dropped);
                 }
@@ -185,7 +190,7 @@ public sealed class Observations : IAsyncDisposable
         long available=Volatile.Read(ref next);
         if(now<available || bands[Signature.Strongest(bands)].Flux<.012) return;
         if(Interlocked.CompareExchange(ref next,now+1000,available)!=available || Volatile.Read(ref disposed)!=0) return;
-        if(!pending.Writer.TryWrite(new(Key(bands,null),bands.ToArray(),input.ToArray(),null,Guid.NewGuid())))Interlocked.Increment(ref dropped);
+        if(!pending.Writer.TryWrite(new("",bands.ToArray(),input.ToArray())))Interlocked.Increment(ref dropped);
     }
     // Called on the capture/render path. It performs bounded scalar updates;
     // serialization and disk work are handled by a separate worker.
@@ -276,12 +281,12 @@ public sealed class Observations : IAsyncDisposable
     // same cross-process cache lease; unrelated files are never counted/pruned.
     private bool CanWrite(long data,long replaced=0)=>new DriveInfo(Path.GetPathRoot(root)!).AvailableFreeSpace>=64_000_000&&
         new DirectoryInfo(root).EnumerateFiles().Where(Managed).Sum(f=>f.Length)-replaced+data<=limit;
-    private void EnqueueHistory(EffectHistory history)
-    { if(!historyPending.Writer.TryWrite(history))Interlocked.Increment(ref dropped); }
-    private bool ValidHistory(EffectHistory? h)=>h is {Version:1,DurationMs:>=0 and <=30000,Points.Length:>=1 and <=128}&&
-        h.GameId==game.Id&&h.Build==game.Build&&h.CaptureId!=Guid.Empty&&ProgramGraph.ValidId(h.Id)&&
+    private bool EnqueueHistory(EffectHistoryCollector.Slot slot)
+    { if(historyPending.Writer.TryWrite(slot))return true;Interlocked.Increment(ref dropped);return false; }
+    private bool ValidHistory(EffectHistory? h)=>h is {Version:1 or 2,DurationMs:>=0 and <=30000,Points.Length:>=1 and <=128}&&
+        (h.Version==1||h.SessionId!=Guid.Empty&&h.SessionOffsetMs is >=0 and <=43200000)&&h.GameId==game.Id&&h.Build==game.Build&&h.CaptureId!=Guid.Empty&&ProgramGraph.ValidId(h.Id)&&
         h.EngineVersion==declaration?.EngineVersion&&h.MiddlewareVersion==declaration?.MiddlewareVersion&&
-        h.Category is Sound.Impact or Sound.Engine or Sound.Bright or Sound.Dig&&
+        Enum.IsDefined(h.Category)&&(h.Category is Sound.Impact or Sound.Engine or Sound.Bright or Sound.Dig||h.Discovery is {} metadata&&metadata.Check())&&
         h.Provenance is "AuthorizedFeed.Generic" or "AuthorizedFeed.FmodStudio" or "AuthorizedFeed.Wwise" or "AuthorizedFeed.OpenAL"&&
         h.Points.All(p=>p!=null&&p.OffsetMs>=0&&p.OffsetMs<=h.DurationMs&&p.Level is >=0 and <=1&&
            p.Pan is null or >=-1 and <=1&&p.Confidence is >=0 and <=1&&p.Concurrent is >=1 and <=32&&
@@ -290,9 +295,12 @@ public sealed class Observations : IAsyncDisposable
         h.Points.Select(p=>p.OffsetMs).SequenceEqual(h.Points.Select(p=>p.OffsetMs).Distinct().Order());
     private async Task WriteHistory()
     {
-        await foreach(var history in historyPending.Reader.ReadAllAsync())
+        await foreach(var pendingHistory in historyPending.Reader.ReadAllAsync())
             try
             {
+                // Produce capture identity and serialize on the writer, never
+                // use RNG or disk I/O in the real-time callback.
+                var history=pendingHistory.Materialize();
                 using(Enter(root))
                 {
                     if(!ValidHistory(history)){Interlocked.Increment(ref dropped);continue;}
@@ -308,13 +316,14 @@ public sealed class Observations : IAsyncDisposable
                 }
             }
             catch(Exception e)when(e is IOException or UnauthorizedAccessException){Interlocked.Increment(ref dropped);}
+            finally{pendingHistory.Release();}
     }
-    public EffectHistory[] ReadHistories()
+    public EffectHistory[] ReadHistories(int maximum=12)
     {
         var result=new List<EffectHistory>();
         using(Enter(root))
             foreach(var entry in new DirectoryInfo(root).EnumerateFiles(prefix+"*.hbeffect").Where(Managed)
-                .OrderByDescending(f=>f.LastWriteTimeUtc).ThenBy(f=>f.Name,StringComparer.Ordinal).Take(historyRetention))
+                .OrderByDescending(f=>f.LastWriteTimeUtc).ThenBy(f=>f.Name,StringComparer.Ordinal).Take(128))
                 try
                 {
                     if(entry.Length>131072)continue;
@@ -330,7 +339,7 @@ public sealed class Observations : IAsyncDisposable
         var groups=result.GroupBy(h=>(h.Provenance,h.Id)).ToArray();
         return groups.Select(g=>g.OrderByDescending(h=>h.Complete).ThenByDescending(h=>h.Points.Max(p=>p.Level)).First())
             .Concat(groups.Select(g=>g.OrderByDescending(h=>h.Complete).ThenBy(h=>h.Points.Max(p=>p.Level)).First()))
-            .Concat(result).DistinctBy(h=>h.CaptureId).Take(12).ToArray();
+            .Concat(result).DistinctBy(h=>h.CaptureId).Take(Math.Clamp(maximum,1,128)).ToArray();
     }
     private async Task WriteTemporal()
     {
@@ -389,9 +398,12 @@ public sealed class Observations : IAsyncDisposable
     }
     private async Task Write()
     {
-        await foreach (var item in pending.Reader.ReadAllAsync())
+        await foreach (var captured in pending.Reader.ReadAllAsync())
             try
             {
+                // Deduplication keys use cryptographic identity hashing and
+                // random capture IDs. Keep both off the real-time callback.
+                var item=captured with {Key=Key(captured.Bands,captured.Event),CaptureId=Guid.NewGuid()};
                 string file = Path.Combine(root, prefix + item.Key + ".hbobs");
                 using (Enter(root))
                 {
@@ -437,20 +449,23 @@ public sealed class Observations : IAsyncDisposable
         catch (Exception e) when (e is JsonException or IOException or UnauthorizedAccessException or OverflowException or InvalidDataException) { return null; }
     }
     public Dictionary<string, Sample> Read() => Read(out _);
-    public Dictionary<string, Sample> Read(out Dictionary<string, string> receipts)
+    public Dictionary<string, Sample> Read(out Dictionary<string, string> receipts,ObservationRoute route=ObservationRoute.All)
     {
         receipts = new(StringComparer.Ordinal);
         var result = new Dictionary<string, Sample>();
         var loaded=new List<(string File,Sample Sample,string Receipt)>();
         using (Enter(root))
             foreach(var entry in new DirectoryInfo(root).EnumerateFiles(prefix+"*.hbobs")
-                .Where(f=>SnapshotName.IsMatch(f.Name)&&f.LinkTarget==null)
-                .OrderByDescending(f=>f.LastWriteTimeUtc).ThenBy(f=>f.Name,StringComparer.Ordinal).Take(64))
+                .Where(f=>SnapshotName.IsMatch(f.Name)&&f.LinkTarget==null&&
+                    (route==ObservationRoute.All||(route==ObservationRoute.Engine)==Path.GetFileNameWithoutExtension(f.Name)[prefix.Length..].Contains('-')))
+                .OrderByDescending(f=>f.LastWriteTimeUtc).ThenBy(f=>f.Name,StringComparer.Ordinal).Take(256))
             {
                 string file=entry.FullName;
                 try{
                     if(ReadSample(entry,out var bytes) is { } sample&&Path.GetFileName(file)==prefix+sample.Key+".hbobs")
-                        loaded.Add((file,sample,Convert.ToHexString(SHA256.HashData(bytes))));
+                        if(route==ObservationRoute.All||route==ObservationRoute.Engine&&sample.Event!=null||
+                            route==ObservationRoute.MixedStereo&&sample.Event==null)
+                            loaded.Add((file,sample,Convert.ToHexString(SHA256.HashData(bytes))));
                 }
                 catch(Exception error)when(error is JsonException or IOException or UnauthorizedAccessException){}
             }

@@ -1,3 +1,5 @@
+using System.Numerics;
+
 namespace HapticBridge.Core.Spatial;
 
 // Versioned source-specific metadata. Relative times preserve timing without
@@ -6,31 +8,127 @@ public sealed record EffectPoint(int OffsetMs,double Level,double? Pan,double Co
     double[]? Spectrum,float[]? RelativePosition,string? Units,int Concurrent);
 public sealed record EffectHistory(int Version,Guid CaptureId,string GameId,string Build,
     string? EngineVersion,string? MiddlewareVersion,string Id,long Instance,long Generation,
-    Sound Category,string Provenance,int DurationMs,bool Complete,EffectPoint[] Points);
+    Sound Category,string Provenance,int DurationMs,bool Complete,EffectPoint[] Points,EventDiscoveryMetadata? Discovery=null,
+    bool Downsampled=false,Guid SessionId=default,long SessionOffsetMs=0);
 
 internal sealed class EffectHistoryCollector
 {
-    // Preallocate slots; no I/O or waiting on the renderer. Each entry retains
-    // up to 128 measurements. Long effects are explicitly bounded/truncated.
-    private sealed class Slot
+    // Fixed producer/pending pool, created before starting capture. The
+    // callback owns only active slots; completed slots are transferred to the
+    // asynchronous writer without copying, serialization or allocation.
+    private struct RawPoint
     {
-        public Emitter Identity;
-        public long Start,Last;
-        public int Count;
-        public bool Active,Truncated;
-        public readonly EffectPoint?[] Points=new EffectPoint?[128];
+        public int OffsetMs,Concurrent;
+        public double Level,Confidence;
+        public double? Pan;
+        public bool HasSpectrum;
+        public Vector3? Relative;
+        public string? Units;
+        public void Read(int offset,Emitter e,Vector3? relative,int concurrent,Span<double> spectrum)
+        {
+            OffsetMs=offset;Level=e.Level;Pan=e.Pan;Confidence=e.Confidence;
+            HasSpectrum=e.Spectrum!=null;
+            if(HasSpectrum)e.Spectrum!.AsSpan().CopyTo(spectrum);
+            Relative=relative;Units=relative.HasValue?e.Units:null;Concurrent=concurrent;
+        }
+        public EffectPoint Materialize(ReadOnlySpan<double> spectrum)=>new(OffsetMs,Level,Pan,Confidence,HasSpectrum?spectrum.ToArray():null,
+            Relative is {} v?[v.X,v.Y,v.Z]:null,Units,Concurrent);
     }
-    private readonly Slot[] slots=Enumerable.Range(0,32).Select(_=>new Slot()).ToArray();
-    public void Offer(ReadOnlySpan<Emitter> events,long now,Action<EffectHistory> finish,
-        Game game,AuthorizedGameDescriptor? declaration)
+    internal sealed class Slot
     {
-        foreach(var s in slots)
-            if(s.Active&&(now<s.Last||now-s.Last>350||now-s.Start>30000))
-                Flush(s,s.Last,false,finish,game,declaration);
+        // 0 free, 1 active (renderer), 2 pending (writer).
+        private int state;
+        public int State=>Volatile.Read(ref state);
+        public Emitter Identity;
+        public long Start,Last,SessionOffset;
+        public int Count,Interval,Duration;
+        public bool Truncated,Downsampled,Complete,AddedThisOffer;
+        public Guid Session;
+        private readonly RawPoint[] points=new RawPoint[128];
+        private readonly double[] spectra=new double[128*EventSpectrum.Count];
+        private Span<double> SpectrumAt(int i)=>spectra.AsSpan(i*EventSpectrum.Count,EventSpectrum.Count);
+        private Game? game;
+        private AuthorizedGameDescriptor? declaration;
+        public bool TryStart(Emitter identity)
+        {
+            if(Interlocked.CompareExchange(ref state,1,0)!=0)return false;
+            Identity=identity;Start=Last=identity.Milliseconds;Count=0;Interval=40;Truncated=Downsampled=AddedThisOffer=false;
+            return true;
+        }
+        public void Add(Emitter e,Vector3? relative,int concurrent)
+        {
+            int offset=(int)(e.Milliseconds-Start);Last=e.Milliseconds;
+            int interval=offset<240?10:Interval;
+            if(Count>0&&offset-points[Count-1].OffsetMs<interval)return;
+            if(Count>=points.Length)
+            {
+                int keep=0;while(keep<Count&&points[keep].OffsetMs<240)keep++;
+                if(keep>=96){Truncated=true;return;}
+                int write=keep;
+                for(int n=keep;n<Count;n+=2)
+                {
+                    int source=n+1<Count&&points[n+1].Level>points[n].Level?n+1:n;
+                    if(source!=write){points[write]=points[source];if(points[source].HasSpectrum)SpectrumAt(source).CopyTo(SpectrumAt(write));}
+                    write++;
+                }
+                Count=write;Interval=Math.Min(640,Interval*2);Downsampled=true;
+            }
+            points[Count].Read(offset,e,relative,concurrent,SpectrumAt(Count));Count++;AddedThisOffer=true;
+        }
+        public void SetBatchConcurrency(int count)
+        {if(AddedThisOffer&&Count>0)points[Count-1].Concurrent=Math.Clamp(count,1,32);AddedThisOffer=false;}
+        public void Transfer(long end,bool complete,Guid session,long origin,Game owner,AuthorizedGameDescriptor? declared)
+        {
+            Duration=(int)Math.Clamp(end-Start,0,30000);Complete=complete&&!Truncated;
+            Session=session;SessionOffset=Math.Clamp(Start-origin,0,43200000);
+            game=owner;declaration=declared;
+            Volatile.Write(ref state,2);
+        }
+        public EffectHistory Materialize()
+        {
+            var owner=game??throw new InvalidOperationException("History is not owned by writer.");
+            var output=new EffectPoint[Count];
+            for(int i=0;i<Count;i++)output[i]=points[i].Materialize(SpectrumAt(i));
+            return new(2,Guid.NewGuid(),owner.Id,owner.Build,declaration?.EngineVersion,declaration?.MiddlewareVersion,
+                Identity.Id,Identity.Instance,Identity.Generation,Identity.Category,Identity.Provenance,Duration,Complete,
+                output,Identity.Discovery,Downsampled,Session,SessionOffset);
+        }
+        public void Release()
+        {
+            Identity=default;game=null;declaration=null;Count=0;
+            Volatile.Write(ref state,0);
+        }
+    }
+    // Up to 32 live identities, plus room for an entire simultaneous stop
+    // burst while the disk writer owns the completed histories.
+    private readonly Slot[] slots=Enumerable.Range(0,64).Select(_=>new Slot()).ToArray();
+    private Guid sessionId=Guid.NewGuid();
+    private long sessionOrigin=-1;
+    public int Dropped {get;private set;}
+    public void Offer(ReadOnlySpan<Emitter> events,long now,Func<Slot,bool> finish,Game game,AuthorizedGameDescriptor? declaration)
+    {
+        if(sessionOrigin<0&&events.Length>0)
+        {
+            sessionOrigin=now;
+            foreach(var e in events)if(e.Milliseconds>=0&&e.Milliseconds>=now-100&&e.Milliseconds<sessionOrigin)sessionOrigin=e.Milliseconds;
+        }
+        if(sessionOrigin>=0&&(now<sessionOrigin||now-sessionOrigin>43200000))
+        {
+            Finish(finish,game,declaration);sessionOrigin=now;sessionId=Guid.NewGuid();
+        }
+        int activeCount=0;
+        foreach(var slot in slots)
+        {
+            if(slot.State!=1)continue;
+            slot.AddedThisOffer=false;
+            if(now<slot.Last||now-slot.Last>350||now-slot.Start>30000)Flush(slot,slot.Last,false,finish,game,declaration);
+            else activeCount++;
+        }
+        if(events.Length>64)Dropped+=events.Length-64;
         foreach(var e in events[..Math.Min(events.Length,64)])
         {
-            if(e.Version!=1||!ProgramGraph.ValidId(e.Id)||
-               e.Category is not (Sound.Impact or Sound.Engine or Sound.Bright or Sound.Dig)||
+            if(e.Version!=1||!Enum.IsDefined(e.Category)||!ProgramGraph.ValidId(e.Id)||
+               (e.Category is not (Sound.Impact or Sound.Engine or Sound.Bright or Sound.Dig)&&!(e.Discovery is {} meta&&meta.Check()))||
                e.Provenance is not ("AuthorizedFeed.Generic" or "AuthorizedFeed.FmodStudio" or "AuthorizedFeed.Wwise" or "AuthorizedFeed.OpenAL")||
                e.Milliseconds>now||e.Milliseconds<now-100||e.Level is not (>=0 and <=1)||
                e.Confidence is not (>=0 and <=1)||e.Pan is not (null or >=-1 and <=1)||
@@ -38,51 +136,40 @@ internal sealed class EffectHistoryCollector
             Slot? match=null,free=null;
             foreach(var slot in slots)
             {
-                if(!slot.Active){free??=slot;continue;}
+                int state=slot.State;
+                if(state==0){free??=slot;continue;}
+                if(state!=1)continue;
                 if(slot.Identity.Id==e.Id&&slot.Identity.Instance==e.Instance&&slot.Identity.Generation==e.Generation&&
                     slot.Identity.Provenance==e.Provenance){match=slot;break;}
             }
-            // A producer periodically reasserts Start for the same active
-            // identity; only an inactive instance or a new generation starts
-            // a new observed lifecycle.
+            // Repeated authoritative Start is a heartbeat, not a new voice.
             if(e.Phase==Phase.Start&&match==null)
             {
-                match=free;
-                if(match==null)continue;
-                match.Active=true;match.Truncated=false;match.Count=0;match.Identity=e;
-                match.Start=match.Last=e.Milliseconds;
+                if(activeCount>=32||free==null||!free.TryStart(e)){Dropped++;continue;}
+                match=free;activeCount++;
             }
             if(match==null||e.Milliseconds<match.Last)continue;
-            if(e.Phase==Phase.Stop){Flush(match,e.Milliseconds,true,finish,game,declaration);continue;}
+            if(e.Phase==Phase.Stop){Flush(match,e.Milliseconds,true,finish,game,declaration);activeCount--;continue;}
             if(e.Phase is not (Phase.Start or Phase.Update))continue;
-            // 10ms cadence for early transient capture; later 40ms sampling.
-            int offset=(int)(e.Milliseconds-match.Start);
-            match.Last=e.Milliseconds;
-            int interval=offset<240?10:40;
-            if(match.Count>0&&offset-match.Points[match.Count-1]!.OffsetMs<interval)continue;
-            if(match.Count>=match.Points.Length){match.Truncated=true;continue;}
-            float[]? relative=null;
+            Vector3? relative=null;
             if(e.Position is {} p&&e.Listener is {} l&&e.Units is {Length:>0 and <=20})
             {
                 var d=p-l;
                 if(float.IsFinite(d.X)&&float.IsFinite(d.Y)&&float.IsFinite(d.Z)&&
-                   Math.Abs(d.X)<=1e6&&Math.Abs(d.Y)<=1e6&&Math.Abs(d.Z)<=1e6)relative=[d.X,d.Y,d.Z];
+                   Math.Abs(d.X)<=1e6&&Math.Abs(d.Y)<=1e6&&Math.Abs(d.Z)<=1e6)relative=d;
             }
-            int concurrent=0;foreach(var active in slots)if(active.Active)concurrent++;
-            match.Points[match.Count++]=new(offset,e.Level,e.Pan,e.Confidence,e.Spectrum?.ToArray(),relative,relative==null?null:e.Units,concurrent);
+            match.Add(e,relative,activeCount);
         }
+        // An event array is consumed as one render batch. Live samples share
+        // its end-of-batch active count, not the arbitrary arrival order.
+        foreach(var slot in slots)if(slot.State==1)slot.SetBatchConcurrency(activeCount);
     }
-    public void Finish(Action<EffectHistory> finish,Game game,AuthorizedGameDescriptor? declaration)
-    {foreach(var slot in slots)if(slot.Active)Flush(slot,slot.Last,false,finish,game,declaration);}
-    private static void Flush(Slot s,long end,bool complete,Action<EffectHistory> finish,Game game,AuthorizedGameDescriptor? declaration)
+    public void Finish(Func<Slot,bool> finish,Game game,AuthorizedGameDescriptor? declaration)
+    {foreach(var slot in slots)if(slot.State==1)Flush(slot,slot.Last,false,finish,game,declaration);}
+    private void Flush(Slot slot,long end,bool complete,Func<Slot,bool> finish,Game game,AuthorizedGameDescriptor? declaration)
     {
-            // Partial or truncated histories retain honest coverage metadata,
-            // never imply that the original effect naturally stopped.
-            if(s.Count>0)
-                finish(new(1,Guid.NewGuid(),game.Id,game.Build,declaration?.EngineVersion,declaration?.MiddlewareVersion,
-                    s.Identity.Id,s.Identity.Instance,s.Identity.Generation,s.Identity.Category,s.Identity.Provenance,
-                    (int)Math.Clamp(end-s.Start,0,30000),complete&&!s.Truncated,
-                    s.Points.AsSpan(0,s.Count).ToArray().Select(p=>p!).ToArray()));
-            Array.Clear(s.Points,0,s.Count);s.Active=false;s.Count=0;
+        if(slot.Count==0){slot.Release();return;}
+        slot.Transfer(end,complete,sessionId,sessionOrigin,game,declaration);
+        if(!finish(slot))slot.Release();
     }
 }

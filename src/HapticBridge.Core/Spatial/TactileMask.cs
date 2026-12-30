@@ -24,9 +24,14 @@ internal sealed partial class Router
 
     public void ResetNeural()
     {
-        if (pipeline is not { } p) return;
-        p.Pending = false;
-        Array.Clear(p.History);
+        if(pipeline is { } p)
+        {
+            p.Pending=false;
+            Array.Clear(p.History);
+        }
+        // DSP evidence and active event envelopes exist even when the
+        // experimental neural path is disabled. Always reset on transport
+        // discontinuity or mutually exclusive route ownership transition.
         ResetEvidence();
     }
 

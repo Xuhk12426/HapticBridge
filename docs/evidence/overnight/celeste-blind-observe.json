@@ -1,0 +1,481 @@
+{
+  "Adapter": "FmodStudio",
+  "DistinctInstances": 24,
+  "Starts": 322,
+  "Updates": 1201,
+  "Stops": 24,
+  "Concurrent": 6,
+  "Primary": true,
+  "SpectralRecords": 1500,
+  "HeartbeatBlocks": 2023,
+  "RenderedBlocks": 2023,
+  "NonzeroBlocks": 78,
+  "LeftDominant": 0,
+  "RightDominant": 0,
+  "FinalSilence": true,
+  "LastLivePeak": 0,
+  "Received": 1556,
+  "Rejected": 0,
+  "Dropped": 0,
+  "SequenceGaps": 0,
+  "StaleEvents": 0,
+  "TraceSha256": "68592963fcc7880a75156d9cd9647173dd1a21317e464ddcb55aa392a7afc628",
+  "Instances": [
+    {
+      "Id": "fmod.DDAA39444027310C7357B68B5ECFCCF4",
+      "Instance": 1,
+      "Category": "Unknown",
+      "Metadata": {
+        "Name": "event:/sfx/general/spotlight_in",
+        "Bus": null,
+        "SourceHint": null,
+        "Spatial": false,
+        "StableIdentity": "fmod.DDAA39444027310C7357B68B5ECFCCF4"
+      },
+      "Samples": 2,
+      "SpectralSamples": 1,
+      "Start": true,
+      "Stop": true,
+      "PeakLevel": 0.12227250520098364,
+      "PanMin": null,
+      "PanMax": null
+    },
+    {
+      "Id": "fmod.99C5883A4C090787BD80C78A3E96F8D3",
+      "Instance": 2,
+      "Category": "Unknown",
+      "Metadata": {
+        "Name": "event:/sfx/ambience/mountain",
+        "Bus": null,
+        "SourceHint": null,
+        "Spatial": false,
+        "StableIdentity": "fmod.99C5883A4C090787BD80C78A3E96F8D3"
+      },
+      "Samples": 143,
+      "SpectralSamples": 142,
+      "Start": true,
+      "Stop": true,
+      "PeakLevel": 0.023569829188372398,
+      "PanMin": null,
+      "PanMax": null
+    },
+    {
+      "Id": "fmod.DDAA39444027310C7357B68B5ECFCCF4",
+      "Instance": 3,
+      "Category": "Unknown",
+      "Metadata": {
+        "Name": "event:/sfx/general/spotlight_in",
+        "Bus": null,
+        "SourceHint": null,
+        "Spatial": false,
+        "StableIdentity": "fmod.DDAA39444027310C7357B68B5ECFCCF4"
+      },
+      "Samples": 128,
+      "SpectralSamples": 125,
+      "Start": true,
+      "Stop": true,
+      "PeakLevel": 0.3213338849650261,
+      "PanMin": null,
+      "PanMax": null
+    },
+    {
+      "Id": "player.jump",
+      "Instance": 4,
+      "Category": "Impact",
+      "Metadata": {
+        "Name": "event:/sfx/madeline/jump",
+        "Bus": null,
+        "SourceHint": null,
+        "Spatial": true,
+        "StableIdentity": "fmod.C43FB467449080C9F782999449171326"
+      },
+      "Samples": 8,
+      "SpectralSamples": 6,
+      "Start": true,
+      "Stop": true,
+      "PeakLevel": 0.18690923168353354,
+      "PanMin": -5.125578894649152e-08,
+      "PanMax": 5.960464477539063e-08
+    },
+    {
+      "Id": "fmod.0A81FDC24C0D909A66989EA38086D095",
+      "Instance": 5,
+      "Category": "Unknown",
+      "Metadata": {
+        "Name": "event:/sfx/ui/pause",
+        "Bus": null,
+        "SourceHint": null,
+        "Spatial": false,
+        "StableIdentity": "fmod.0A81FDC24C0D909A66989EA38086D095"
+      },
+      "Samples": 94,
+      "SpectralSamples": 89,
+      "Start": true,
+      "Stop": true,
+      "PeakLevel": 0.03862396635800886,
+      "PanMin": null,
+      "PanMax": null
+    },
+    {
+      "Id": "fmod.7B1EEA09468C3C080A5FEF805CD7B0BD",
+      "Instance": 6,
+      "Category": "Unknown",
+      "Metadata": {
+        "Name": "event:/sfx/ui/unpause",
+        "Bus": null,
+        "SourceHint": null,
+        "Spatial": false,
+        "StableIdentity": "fmod.7B1EEA09468C3C080A5FEF805CD7B0BD"
+      },
+      "Samples": 67,
+      "SpectralSamples": 66,
+      "Start": true,
+      "Stop": true,
+      "PeakLevel": 0.022626760666262926,
+      "PanMin": null,
+      "PanMax": null
+    },
+    {
+      "Id": "fmod.F08E5B6649A9159C0A81858F18425970",
+      "Instance": 7,
+      "Category": "Unknown",
+      "Metadata": {
+        "Name": "event:/sfx/madeline/land",
+        "Bus": null,
+        "SourceHint": null,
+        "Spatial": true,
+        "StableIdentity": "fmod.F08E5B6649A9159C0A81858F18425970"
+      },
+      "Samples": 10,
+      "SpectralSamples": 9,
+      "Start": true,
+      "Stop": true,
+      "PeakLevel": 0.22069763919460403,
+      "PanMin": 0.01345182303339243,
+      "PanMax": 0.06879431009292603
+    },
+    {
+      "Id": "fmod.0A81FDC24C0D909A66989EA38086D095",
+      "Instance": 8,
+      "Category": "Unknown",
+      "Metadata": {
+        "Name": "event:/sfx/ui/pause",
+        "Bus": null,
+        "SourceHint": null,
+        "Spatial": false,
+        "StableIdentity": "fmod.0A81FDC24C0D909A66989EA38086D095"
+      },
+      "Samples": 93,
+      "SpectralSamples": 90,
+      "Start": true,
+      "Stop": true,
+      "PeakLevel": 0.03862396635800886,
+      "PanMin": null,
+      "PanMax": null
+    },
+    {
+      "Id": "fmod.F08E5B6649A9159C0A81858F18425970",
+      "Instance": 9,
+      "Category": "Unknown",
+      "Metadata": {
+        "Name": "event:/sfx/madeline/land",
+        "Bus": null,
+        "SourceHint": null,
+        "Spatial": true,
+        "StableIdentity": "fmod.F08E5B6649A9159C0A81858F18425970"
+      },
+      "Samples": 7,
+      "SpectralSamples": 6,
+      "Start": true,
+      "Stop": true,
+      "PeakLevel": 0.011435760008229014,
+      "PanMin": 0.08702140301465988,
+      "PanMax": 0.08898895233869553
+    },
+    {
+      "Id": "fmod.8C12B5B04F5610EFDFA711BA4459FF4F",
+      "Instance": 10,
+      "Category": "Unknown",
+      "Metadata": {
+        "Name": "event:/sfx/ui/select",
+        "Bus": null,
+        "SourceHint": null,
+        "Spatial": false,
+        "StableIdentity": "fmod.8C12B5B04F5610EFDFA711BA4459FF4F"
+      },
+      "Samples": 9,
+      "SpectralSamples": 6,
+      "Start": true,
+      "Stop": true,
+      "PeakLevel": 0.4129064363828386,
+      "PanMin": null,
+      "PanMax": null
+    },
+    {
+      "Id": "fmod.99C5883A4C090787BD80C78A3E96F8D3",
+      "Instance": 11,
+      "Category": "Unknown",
+      "Metadata": {
+        "Name": "event:/sfx/ambience/mountain",
+        "Bus": null,
+        "SourceHint": null,
+        "Spatial": false,
+        "StableIdentity": "fmod.99C5883A4C090787BD80C78A3E96F8D3"
+      },
+      "Samples": 232,
+      "SpectralSamples": 231,
+      "Start": true,
+      "Stop": true,
+      "PeakLevel": 0.025492607198111968,
+      "PanMin": null,
+      "PanMax": null
+    },
+    {
+      "Id": "fmod.44EB38D341724485CB0F6F9EFD91FDFD",
+      "Instance": 12,
+      "Category": "Unknown",
+      "Metadata": {
+        "Name": "event:/sfx/madeline/dash_red",
+        "Bus": null,
+        "SourceHint": null,
+        "Spatial": true,
+        "StableIdentity": "fmod.44EB38D341724485CB0F6F9EFD91FDFD"
+      },
+      "Samples": 34,
+      "SpectralSamples": 32,
+      "Start": true,
+      "Stop": true,
+      "PeakLevel": 0.4540377007976044,
+      "PanMin": 0.09172656387090683,
+      "PanMax": 0.4921795725822449
+    },
+    {
+      "Id": "fmod.5CB6D8F844405772F2B4F0B296D9C6DF",
+      "Instance": 13,
+      "Category": "Unknown",
+      "Metadata": {
+        "Name": "event:/sfx/madeline/death",
+        "Bus": null,
+        "SourceHint": null,
+        "Spatial": false,
+        "StableIdentity": "fmod.5CB6D8F844405772F2B4F0B296D9C6DF"
+      },
+      "Samples": 130,
+      "SpectralSamples": 128,
+      "Start": true,
+      "Stop": true,
+      "PeakLevel": 0.2754770271899073,
+      "PanMin": null,
+      "PanMax": null
+    },
+    {
+      "Id": "fmod.63E907FA4F36C18AECA87A8DC8B43723",
+      "Instance": 14,
+      "Category": "Unknown",
+      "Metadata": {
+        "Name": "event:/sfx/madeline/revive",
+        "Bus": null,
+        "SourceHint": null,
+        "Spatial": false,
+        "StableIdentity": "fmod.63E907FA4F36C18AECA87A8DC8B43723"
+      },
+      "Samples": 38,
+      "SpectralSamples": 36,
+      "Start": true,
+      "Stop": true,
+      "PeakLevel": 0.5212313005811899,
+      "PanMin": null,
+      "PanMax": null
+    },
+    {
+      "Id": "fmod.051E23DE4C99BA1442D9489FF43D1489",
+      "Instance": 15,
+      "Category": "Unknown",
+      "Metadata": {
+        "Name": "event:/sfx/madeline/footstep",
+        "Bus": null,
+        "SourceHint": null,
+        "Spatial": true,
+        "StableIdentity": "fmod.051E23DE4C99BA1442D9489FF43D1489"
+      },
+      "Samples": 7,
+      "SpectralSamples": 5,
+      "Start": true,
+      "Stop": true,
+      "PeakLevel": 0.022952404206957627,
+      "PanMin": 0.04304709658026695,
+      "PanMax": 0.08439718186855316
+    },
+    {
+      "Id": "player.jump",
+      "Instance": 16,
+      "Category": "Impact",
+      "Metadata": {
+        "Name": "event:/sfx/madeline/jump",
+        "Bus": null,
+        "SourceHint": null,
+        "Spatial": true,
+        "StableIdentity": "fmod.C43FB467449080C9F782999449171326"
+      },
+      "Samples": 6,
+      "SpectralSamples": 5,
+      "Start": true,
+      "Stop": true,
+      "PeakLevel": 0.2631682212742199,
+      "PanMin": -6.963583132346685e-08,
+      "PanMax": 5.6429769301757915e-08
+    },
+    {
+      "Id": "fmod.44EB38D341724485CB0F6F9EFD91FDFD",
+      "Instance": 17,
+      "Category": "Unknown",
+      "Metadata": {
+        "Name": "event:/sfx/madeline/dash_red",
+        "Bus": null,
+        "SourceHint": null,
+        "Spatial": true,
+        "StableIdentity": "fmod.44EB38D341724485CB0F6F9EFD91FDFD"
+      },
+      "Samples": 23,
+      "SpectralSamples": 22,
+      "Start": true,
+      "Stop": true,
+      "PeakLevel": 0.44642403395935387,
+      "PanMin": 0.034148234874010086,
+      "PanMax": 0.29037871956825256
+    },
+    {
+      "Id": "fmod.0A81FDC24C0D909A66989EA38086D095",
+      "Instance": 18,
+      "Category": "Unknown",
+      "Metadata": {
+        "Name": "event:/sfx/ui/pause",
+        "Bus": null,
+        "SourceHint": null,
+        "Spatial": false,
+        "StableIdentity": "fmod.0A81FDC24C0D909A66989EA38086D095"
+      },
+      "Samples": 104,
+      "SpectralSamples": 100,
+      "Start": true,
+      "Stop": true,
+      "PeakLevel": 0.03862396635800886,
+      "PanMin": null,
+      "PanMax": null
+    },
+    {
+      "Id": "fmod.7B1EEA09468C3C080A5FEF805CD7B0BD",
+      "Instance": 19,
+      "Category": "Unknown",
+      "Metadata": {
+        "Name": "event:/sfx/ui/unpause",
+        "Bus": null,
+        "SourceHint": null,
+        "Spatial": false,
+        "StableIdentity": "fmod.7B1EEA09468C3C080A5FEF805CD7B0BD"
+      },
+      "Samples": 70,
+      "SpectralSamples": 68,
+      "Start": true,
+      "Stop": true,
+      "PeakLevel": 0.022626760666262926,
+      "PanMin": null,
+      "PanMax": null
+    },
+    {
+      "Id": "fmod.99C5883A4C090787BD80C78A3E96F8D3",
+      "Instance": 20,
+      "Category": "Unknown",
+      "Metadata": {
+        "Name": "event:/sfx/ambience/mountain",
+        "Bus": null,
+        "SourceHint": null,
+        "Spatial": false,
+        "StableIdentity": "fmod.99C5883A4C090787BD80C78A3E96F8D3"
+      },
+      "Samples": 152,
+      "SpectralSamples": 151,
+      "Start": true,
+      "Stop": true,
+      "PeakLevel": 0.02686072103117625,
+      "PanMin": null,
+      "PanMax": null
+    },
+    {
+      "Id": "fmod.44EB38D341724485CB0F6F9EFD91FDFD",
+      "Instance": 21,
+      "Category": "Unknown",
+      "Metadata": {
+        "Name": "event:/sfx/madeline/dash_red",
+        "Bus": null,
+        "SourceHint": null,
+        "Spatial": true,
+        "StableIdentity": "fmod.44EB38D341724485CB0F6F9EFD91FDFD"
+      },
+      "Samples": 10,
+      "SpectralSamples": 7,
+      "Start": true,
+      "Stop": true,
+      "PeakLevel": 0.002684855575342858,
+      "PanMin": 0.3089835047721863,
+      "PanMax": 0.33866116404533386
+    },
+    {
+      "Id": "fmod.5CB6D8F844405772F2B4F0B296D9C6DF",
+      "Instance": 22,
+      "Category": "Unknown",
+      "Metadata": {
+        "Name": "event:/sfx/madeline/death",
+        "Bus": null,
+        "SourceHint": null,
+        "Spatial": false,
+        "StableIdentity": "fmod.5CB6D8F844405772F2B4F0B296D9C6DF"
+      },
+      "Samples": 111,
+      "SpectralSamples": 110,
+      "Start": true,
+      "Stop": true,
+      "PeakLevel": 0.2754770271899073,
+      "PanMin": null,
+      "PanMax": null
+    },
+    {
+      "Id": "fmod.63E907FA4F36C18AECA87A8DC8B43723",
+      "Instance": 23,
+      "Category": "Unknown",
+      "Metadata": {
+        "Name": "event:/sfx/madeline/revive",
+        "Bus": null,
+        "SourceHint": null,
+        "Spatial": false,
+        "StableIdentity": "fmod.63E907FA4F36C18AECA87A8DC8B43723"
+      },
+      "Samples": 39,
+      "SpectralSamples": 36,
+      "Start": true,
+      "Stop": true,
+      "PeakLevel": 0.5212313005811899,
+      "PanMin": null,
+      "PanMax": null
+    },
+    {
+      "Id": "fmod.44EB38D341724485CB0F6F9EFD91FDFD",
+      "Instance": 24,
+      "Category": "Unknown",
+      "Metadata": {
+        "Name": "event:/sfx/madeline/dash_red",
+        "Bus": null,
+        "SourceHint": null,
+        "Spatial": true,
+        "StableIdentity": "fmod.44EB38D341724485CB0F6F9EFD91FDFD"
+      },
+      "Samples": 30,
+      "SpectralSamples": 29,
+      "Start": true,
+      "Stop": true,
+      "PeakLevel": 0.4540377007976044,
+      "PanMin": -0.39346110820770264,
+      "PanMax": -0.022931773215532303
+    }
+  ]
+}

@@ -1,0 +1,234 @@
+{
+  "Title": "Celeste64",
+  "Build": "639341999418773164-78352\u002BE6937739F6C5A48C57B4C65ECC45B53DD918FA63C34D1DDA02583FF9406E1757",
+  "Engine": "Foster 0.1.18",
+  "Middleware": "FMOD Studio 2.02.18",
+  "Model": "Qwen3.5-4B-Q4_K_M.gguf",
+  "ModelHash": "00FE7986FF5F6B463E62455821146049DB6F9313603938A70800D1FB69EF11A4",
+  "Runtime": "llama.cpp b13368 Linux CPU (pinned archive)",
+  "InitialObservations": 8,
+  "EventIds": [
+    "player.dash",
+    "player.jump",
+    "player.land"
+  ],
+  "Turns": 5,
+  "LoadMilliseconds": 11678,
+  "TurnMilliseconds": [
+    11992.6571,
+    96061.7778,
+    95129.0366,
+    99126.8303,
+    93784.1965
+  ],
+  "PeakBytes": 5546553344,
+  "Exited": true,
+  "persisted": true,
+  "ElapsedMilliseconds": 411606,
+  "Failure": null,
+  "PreviousPreserved": true,
+  "Before": {
+    "LeftRms": 1976.104907571753,
+    "RightRms": 1932.911961803572,
+    "Peak": 4486,
+    "Limited": 0,
+    "MicrosecondsPerBlock": 97.2125
+  },
+  "After": {
+    "LeftRms": 1976.8202023704634,
+    "RightRms": 1933.6432346361535,
+    "Peak": 4486,
+    "Limited": 0,
+    "MicrosecondsPerBlock": 110.6
+  },
+  "Candidate": {
+    "Version": 2,
+    "Strength": 0.35,
+    "Voices": [
+      {
+        "Match": 1,
+        "Gain": 1,
+        "Width": 1,
+        "CarrierHz": 125
+      },
+      {
+        "Match": 2,
+        "Gain": 0.35,
+        "Width": 0.85,
+        "CarrierHz": 68
+      }
+    ],
+    "Graph": {
+      "Routes": [
+        {
+          "Source": 0,
+          "Match": 1,
+          "Voice": 0,
+          "Minimum": 0.3,
+          "AttackMs": 1,
+          "ReleaseMs": 16,
+          "EventId": null,
+          "Threshold": 0.008,
+          "SignatureCode": null,
+          "Suppress": false,
+          "EventProvenance": null
+        },
+        {
+          "Source": 0,
+          "Match": 2,
+          "Voice": 1,
+          "Minimum": 0.3,
+          "AttackMs": 1,
+          "ReleaseMs": 16,
+          "EventId": null,
+          "Threshold": 0.008,
+          "SignatureCode": null,
+          "Suppress": false,
+          "EventProvenance": null
+        },
+        {
+          "Source": 1,
+          "Match": 1,
+          "Voice": 0,
+          "Minimum": 0.45,
+          "AttackMs": 1,
+          "ReleaseMs": 9,
+          "EventId": null,
+          "Threshold": 0.008,
+          "SignatureCode": null,
+          "Suppress": false,
+          "EventProvenance": null
+        },
+        {
+          "Source": 4,
+          "Match": 5,
+          "Voice": 0,
+          "Minimum": 0.5,
+          "AttackMs": 1,
+          "ReleaseMs": 22,
+          "EventId": "dig",
+          "Threshold": 0.008,
+          "SignatureCode": null,
+          "Suppress": false,
+          "EventProvenance": null
+        },
+        {
+          "Source": 4,
+          "Match": 1,
+          "Voice": 0,
+          "Minimum": 0.5,
+          "AttackMs": 1,
+          "ReleaseMs": 22,
+          "EventId": "cue",
+          "Threshold": 0.008,
+          "SignatureCode": null,
+          "Suppress": false,
+          "EventProvenance": null
+        },
+        {
+          "Source": 4,
+          "Match": 1,
+          "Voice": 0,
+          "Minimum": 0.5,
+          "AttackMs": 1,
+          "ReleaseMs": 22,
+          "EventId": null,
+          "Threshold": 0.008,
+          "SignatureCode": null,
+          "Suppress": false,
+          "EventProvenance": null
+        },
+        {
+          "Source": 4,
+          "Match": 2,
+          "Voice": 1,
+          "Minimum": 0.5,
+          "AttackMs": 1,
+          "ReleaseMs": 22,
+          "EventId": null,
+          "Threshold": 0.008,
+          "SignatureCode": null,
+          "Suppress": false,
+          "EventProvenance": null
+        },
+        {
+          "Source": 4,
+          "Match": 4,
+          "Voice": 0,
+          "Minimum": 0.5,
+          "AttackMs": 1,
+          "ReleaseMs": 22,
+          "EventId": null,
+          "Threshold": 0.008,
+          "SignatureCode": null,
+          "Suppress": false,
+          "EventProvenance": null
+        },
+        {
+          "Source": 4,
+          "Match": 5,
+          "Voice": 0,
+          "Minimum": 0.5,
+          "AttackMs": 1,
+          "ReleaseMs": 22,
+          "EventId": null,
+          "Threshold": 0.008,
+          "SignatureCode": null,
+          "Suppress": false,
+          "EventProvenance": null
+        },
+        {
+          "Source": 4,
+          "Match": 1,
+          "Voice": 0,
+          "Minimum": 0.5,
+          "AttackMs": 1,
+          "ReleaseMs": 22,
+          "EventId": "player.jump",
+          "Threshold": 0.005613962226473791,
+          "SignatureCode": null,
+          "Suppress": false,
+          "EventProvenance": "AuthorizedFeed.FmodStudio"
+        },
+        {
+          "Source": 4,
+          "Match": 1,
+          "Voice": 0,
+          "Minimum": 0.5,
+          "AttackMs": 1,
+          "ReleaseMs": 17.6,
+          "EventId": "player.land",
+          "Threshold": 0.008,
+          "SignatureCode": null,
+          "Suppress": false,
+          "EventProvenance": "AuthorizedFeed.FmodStudio"
+        }
+      ],
+      "Device": 0,
+      "StereoFallback": true,
+      "SeparateAmbient": true,
+      "Timing": true,
+      "SuppressTonalMix": true,
+      "FineSteering": true,
+      "HighDetail": true,
+      "PreferAuthorizedEffects": false
+    },
+    "Build": "639341999418773164-78352\u002BE6937739F6C5A48C57B4C65ECC45B53DD918FA63C34D1DDA02583FF9406E1757",
+    "GameId": "local-618DF1D6C7A72B3D95E6AC4ACA3558138115D99BEE82B4BD163406C016B6E8A4"
+  },
+  "Progress": [
+    "Verifying shared model \u00B7 8 unresolved snapshots",
+    "Retrieved acoustics",
+    "Inspect spectrum",
+    "Inspect inventory",
+    "Inspect capabilities",
+    "Investigate / edit \u00B7 0/8 edits, 0/6 lookups",
+    "Replay {\u0022tool\u0022:\u0022measured-event-route\u0022,\u0022option\u0022:\u0022measured-0\u0022}",
+    "pass attack 3219 tail 1100 leakage 0.006, right 83Hz and bright veto; 32 held-out directional, overlap, moving, high-detail, quiet, ambiguous and clipped-input cases observation metrics {\u0022LeftRms\u0022:1976.104907571753,\u0022RightRms\u0022:1932.911961803572,\u0022Peak\u0022:4486,\u0022Limited\u0022:0,\u0022MicrosecondsPerBlock\u0022:365.5875} -\u003E {\u0022LeftRms\u0022:1976.8202023704634,\u0022RightRms\u0022:1933.6432346361535,\u0022Peak\u0022:4486,\u0022Limited\u0022:0,\u0022MicrosecondsPerBlock\u0022:107.95}",
+    "Investigate / edit \u00B7 1/8 edits, 0/6 lookups",
+    "Replay {\u0022tool\u0022:\u0022measured-event-route\u0022,\u0022option\u0022:\u0022measured-2\u0022}",
+    "pass attack 3219 tail 1100 leakage 0.006, right 83Hz and bright veto; 32 held-out directional, overlap, moving, high-detail, quiet, ambiguous and clipped-input cases observation metrics {\u0022LeftRms\u0022:1976.104907571753,\u0022RightRms\u0022:1932.911961803572,\u0022Peak\u0022:4486,\u0022Limited\u0022:0,\u0022MicrosecondsPerBlock\u0022:98.3625} -\u003E {\u0022LeftRms\u0022:1976.8202023704634,\u0022RightRms\u0022:1933.6432346361535,\u0022Peak\u0022:4486,\u0022Limited\u0022:0,\u0022MicrosecondsPerBlock\u0022:102.2625}",
+    "Profile committed; finalizing knowledge and cache.",
+    "Activated after 2 edits. Worker peak 5546553344 bytes."
+  ]
+}

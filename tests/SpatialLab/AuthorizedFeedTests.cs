@@ -125,8 +125,8 @@ internal static class AuthorizedFeedTests
             Sound.Engine, .4, 1, Source: [2,0,0], Listener: [0,0,0], ListenerRight: [1,0,0]);
         string Json(EventPacket p) => JsonSerializer.Serialize(p, SpatialProfile.Options);
         Require(AuthorizedEventFeed.TryDecodePacket(Json(packet), EventAdapter.FmodStudio, 10, out var e, out var seq) &&
-            e.Pan == 1 && e.Milliseconds == 10 && seq == 1 && e.Position == null && e.Provenance == "AuthorizedFeed.FmodStudio",
-            "normalize explicit positions; do not retain coordinates");
+            e.Pan == 1 && e.Milliseconds == 10 && seq == 1 && e.Position == new System.Numerics.Vector3(2,0,0) && e.Listener == System.Numerics.Vector3.Zero && e.Units=="engine-unit" && e.Provenance == "AuthorizedFeed.FmodStudio",
+            "normalize actual positions and retain bounded transient engine coordinates for opt-in relative history");
         foreach (var bad in new[] { packet with { Adapter = EventAdapter.Wwise }, packet with { Version = 2 },
             packet with { Instance = -1 }, packet with { Pan = .5 }, packet with { ListenerRight = [0,0,0] },
             packet with { Id = "../bad" }, packet with { Level = 2 }, packet with { Sequence = 0 } })

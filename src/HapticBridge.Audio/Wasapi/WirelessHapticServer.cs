@@ -670,9 +670,8 @@ public sealed class WirelessHapticServer : IAsyncDisposable
         };
         var hapticGate = new object();
         bool diagnosticsOwnOutput = false;
-        using var mask = SpatialCaptureAvailable ? Neural.ModelStore.Local.Open(SpatialSettings) : null;
         var renderer = SpatialCaptureAvailable
-            ? new SpatialEngine(SpatialSettings!, mask) : null;
+            ? new SpatialSessionRenderer(SpatialSettings!,SpatialSettings?.Graph?.PreferAuthorizedEffects==true?SpatialProfile.Universal with {Strength=SpatialSettings.Strength}:null) : null;
         var generated = new short[480];
         var priority = new NativePriority();
         _nativePriority = false;
@@ -819,8 +818,9 @@ public sealed class WirelessHapticServer : IAsyncDisposable
             var eventClock = new EventClock(renderer == null ? null : Integrated, (pcm, events, now) =>
             {
                 if (renderer == null) return;
-                var spatialEvent = renderer.Render(pcm,generated,events,now);
-                Samples?.Offer(renderer.Features,pcm,now,events,renderer.FineFeatures,PrimaryEffectsConfigured&&Integrated is AuthorizedEventFeed sourceFeed&&sourceFeed.EffectsAlive(now));
+                bool engineOwned=PrimaryEffectsConfigured&&Integrated is AuthorizedEventFeed sourceFeed&&sourceFeed.EffectsAlive(now);
+                var spatialEvent = renderer.Render(pcm,generated,events,now,engineOwned);
+                Samples?.Offer(renderer.Features,pcm,now,events,renderer.FineFeatures,engineOwned);
                 lock (hapticGate)
                 {
                     if (!(_nativePriority=priority.Active(Environment.TickCount64)) && !diagnosticsOwnOutput)

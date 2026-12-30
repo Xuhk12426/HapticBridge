@@ -217,7 +217,7 @@ public sealed class ProfileStore(string root)
     {
         var file = Location(id) + (previous ? ".bak" : "");
         if (!File.Exists(file)) return null;
-        var bytes=Files.ReadBounded(file,8192);
+        var bytes=Files.ReadBounded(file,SpatialProfile.MaxProfileBytes);
         var profile=SpatialProfile.Parse(Encoding.UTF8.GetString(bytes));
         if (profile.GameId != null && profile.GameId != id) throw new InvalidDataException("Profile belongs to another game.");
         return profile;
@@ -269,9 +269,9 @@ public sealed class ProfileStore(string root)
         if(Linked(path) || Linked(path+".bak"))
             throw new IOException("Linked profiles are not supported.");
         var data = JsonSerializer.SerializeToUtf8Bytes(profile, SpatialProfile.Options);
-        if(data.Length>8192)throw new InvalidDataException("Profile exceeds byte budget");
+        if(data.Length>SpatialProfile.MaxProfileBytes)throw new InvalidDataException("Profile exceeds byte budget");
         SpatialProfile.Parse(Encoding.UTF8.GetString(data));
-        if (File.Exists(path) && new FileInfo(path).Length == data.Length && Files.ReadBounded(path,8192).AsSpan().SequenceEqual(data)) return;
+        if (File.Exists(path) && new FileInfo(path).Length == data.Length && Files.ReadBounded(path,SpatialProfile.MaxProfileBytes).AsSpan().SequenceEqual(data)) return;
         Directory.CreateDirectory(root);
         var temp = path + "." + Guid.NewGuid().ToString("N");
         bool ownsTemp=false;

@@ -60,17 +60,18 @@ public static class DontFallHooks
     public static void Played(SoundObject sound,int index,Vector3 position)
     {
         if(feed==null||sound==null)return;
-        string id;
+        string id=null;
         switch(index){
             case 2:id="ball.contact";break;
             case 3:id="ball.powered.contact";break;
             case 4:id="potion.collect";break;
             case 5:id="powerup.collect";break;
-            default:if(scheduled)Debug.Log("HB excluded nonphysical gameplay/UI index "+index);return;
+            default:if(index<0)return;break;
         }
         var listener=UnityEngine.Object.FindObjectOfType<AudioListener>();
         if(listener==null)return;
-        bool accepted=feed.Begin(sound.source,sound.clip,listener.transform,position,id,PhysicalEffect.Impact);
-        Debug.Log("HB actual gameplay effect "+id+" "+position+" / clip="+sound.clip.name+" "+sound.clip.loadType+" "+sound.clip.loadState+"; source="+sound.source.isPlaying+"; DSP="+AudioSettings.dspTime+"; accepted="+accepted);
+        bool accepted=id==null?feed.BeginDiscovered(sound.source,sound.clip,listener.transform,position,"unity.clip."+index):
+            feed.Begin(sound.source,sound.clip,listener.transform,position,id,PhysicalEffect.Impact);
+        Debug.Log("HB actual gameplay effect "+(id??("unknown "+index))+" "+position+" / clip="+sound.clip.name+" "+sound.clip.loadType+" "+sound.clip.loadState+"; source="+sound.source.isPlaying+"; DSP="+AudioSettings.dspTime+"; accepted="+accepted);
     }
 }

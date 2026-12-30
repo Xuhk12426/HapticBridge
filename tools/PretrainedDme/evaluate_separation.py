@@ -31,7 +31,24 @@ def db_ratio(a,b):
 def stereo(x):
     l,r=x.T
     le,re=energy(l),energy(r)
+    # Bounded interchannel lag estimate only. No alignment of estimates to
+    # targets is performed. Near-ties are ambiguous, not a spatial claim.
+    lag=None; confidence=None
+    if le>0 and re>0 and len(x)>64:
+        candidates=[]
+        for shift in range(-48,49):
+            a,b=(l[-shift:],r[:shift]) if shift<0 else ((l[:-shift],r[shift:]) if shift>0 else (l,r))
+            denom=np.sqrt(energy(a)*energy(b))
+            score=float(np.dot(a,b)/denom) if denom else 0.
+            candidates.append((abs(score),shift,score))
+        candidates.sort(reverse=True)
+        top=candidates[0]
+        other=max((item[0] for item in candidates if abs(item[1]-top[1])>3),default=0.)
+        confidence=max(0.,top[0]-other)
+        if top[0]>.45 and confidence>.015:
+            lag=top[1]
     return {"ild_db":db_ratio(re,le),
+            "estimated_itd_samples":lag,"itd_peak_margin":confidence,
             "icc":float(np.dot(l,r)/np.sqrt(le*re)) if le and re else None,
             "left_energy":le,"right_energy":re}
 
@@ -55,7 +72,12 @@ def compare(y,x):
     n=(len(x)//HOP)*HOP
     target=np.sqrt(np.mean(x[:n].reshape(-1,HOP,2)**2,axis=1))
     observed=np.sqrt(np.mean(y[:n].reshape(-1,HOP,2)**2,axis=1))
-    active=target.max(axis=1)>=max(1.,target.max()*.12)
+    threshold=max(1.,target.max()*.12)
+    active=target.max(axis=1)>=threshold
+    observed_active=observed.max(axis=1)>=threshold
+    indices=np.flatnonzero(active); found=np.flatnonzero(observed_active)
+    onset_error_ms=(int(found[0])-int(indices[0]))*5 if len(found) and len(indices) else None
+    temporal_iou=float(np.count_nonzero(active&observed_active)/max(1,np.count_nonzero(active|observed_active)))
     envelope_error=float(np.linalg.norm(observed-target)/max(1e-12,np.linalg.norm(target)))
     rates={}
     estimated_bands=band_energies(y)
@@ -66,6 +88,7 @@ def compare(y,x):
             "exact_match":bool(np.array_equal(y,x)),
             "si_sdr_db":db_ratio(energy(projected),energy(y-projected)),
             "relative_envelope_error":envelope_error,
+            "onset_error_ms":onset_error_ms,"active_frame_iou":temporal_iou,
             "active_effect_projection":float(np.sum((observed*target)[active])/max(1e-12,np.sum((target*target)[active]))),
             "stereo":cov,"reference_stereo":ref,
             "band_energy_ratio_db":rates}
@@ -119,6 +142,11 @@ def self_test():
     assert compare(np.zeros_like(x),x)["signed_projection"]==0
     assert compare(-x,x)["signed_projection"]==-1
     assert compare(x[:,::-1],x)["stereo"]["ild_db"]>0
+    # Exact synthetic delayed, nonperiodic pulse test; no arbitrary stereo
+    # delay correction. Reject cyclic tone ambiguity rather than infer 3D.
+    rng=np.random.default_rng(7); left=rng.normal(size=4800)
+    right=np.r_[np.zeros(11),left[:-11]]
+    assert stereo(np.column_stack((left,right)))["estimated_itd_samples"]==11
     assert compare(np.roll(x,240,axis=0),x)["relative_envelope_error"]>=0
     assert compare(np.zeros_like(x),np.zeros_like(x))["exact_zero"]
 

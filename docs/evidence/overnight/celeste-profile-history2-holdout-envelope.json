@@ -1,0 +1,294 @@
+{
+  "Build": "639341999418773164-78352\u002BE6937739F6C5A48C57B4C65ECC45B53DD918FA63C34D1DDA02583FF9406E1757",
+  "TraceDigest": "FC0799FD416D39CD1611A79BFCE9CF1F7E4AB26B0A127A6026A3A058B9FBAB1B",
+  "Instances": 12,
+  "Lost": 0,
+  "DirectionRegressions": 0,
+  "Measurements": [
+    {
+      "Before": {
+        "Id": "player.jump",
+        "Instance": 1,
+        "Blocks": 88,
+        "Peak": 3845,
+        "LeftRms": 623.2453745315725,
+        "RightRms": 623.2454056416374,
+        "EnvelopeError": 0.13399625411051108,
+        "PeakDelayMs": 0
+      },
+      "After": {
+        "Id": "player.jump",
+        "Instance": 1,
+        "Blocks": 88,
+        "Peak": 3845,
+        "LeftRms": 623.2453745315725,
+        "RightRms": 623.2454056416374,
+        "EnvelopeError": 0.13399625411051108,
+        "PeakDelayMs": 0
+      }
+    },
+    {
+      "Before": {
+        "Id": "player.dash",
+        "Instance": 2,
+        "Blocks": 188,
+        "Peak": 3486,
+        "LeftRms": 594.4048397883632,
+        "RightRms": 774.1477992417998,
+        "EnvelopeError": 0.11994387102869757,
+        "PeakDelayMs": -115
+      },
+      "After": {
+        "Id": "player.dash",
+        "Instance": 2,
+        "Blocks": 188,
+        "Peak": 3487,
+        "LeftRms": 594.1794284896173,
+        "RightRms": 773.5494147306568,
+        "EnvelopeError": 0.1199703696440882,
+        "PeakDelayMs": -115
+      }
+    },
+    {
+      "Before": {
+        "Id": "player.land",
+        "Instance": 3,
+        "Blocks": 145,
+        "Peak": 5431,
+        "LeftRms": 676.8900178920052,
+        "RightRms": 681.6526062470884,
+        "EnvelopeError": 0.2168832464005737,
+        "PeakDelayMs": -40
+      },
+      "After": {
+        "Id": "player.land",
+        "Instance": 3,
+        "Blocks": 145,
+        "Peak": 5431,
+        "LeftRms": 676.7610653252963,
+        "RightRms": 681.5445704174579,
+        "EnvelopeError": 0.21687775396005196,
+        "PeakDelayMs": -40
+      }
+    },
+    {
+      "Before": {
+        "Id": "player.footstep",
+        "Instance": 4,
+        "Blocks": 93,
+        "Peak": 504,
+        "LeftRms": 34.247942276569134,
+        "RightRms": 32.5482231152023,
+        "EnvelopeError": 0.1567745458429267,
+        "PeakDelayMs": 0
+      },
+      "After": {
+        "Id": "player.footstep",
+        "Instance": 4,
+        "Blocks": 93,
+        "Peak": 504,
+        "LeftRms": 34.247942276569134,
+        "RightRms": 32.5482231152023,
+        "EnvelopeError": 0.1567745458429267,
+        "PeakDelayMs": 0
+      }
+    },
+    {
+      "Before": {
+        "Id": "player.jump",
+        "Instance": 5,
+        "Blocks": 101,
+        "Peak": 4023,
+        "LeftRms": 445.1636884671783,
+        "RightRms": 445.1636884671783,
+        "EnvelopeError": 0.09533899831006123,
+        "PeakDelayMs": -20
+      },
+      "After": {
+        "Id": "player.jump",
+        "Instance": 5,
+        "Blocks": 101,
+        "Peak": 4023,
+        "LeftRms": 445.1636884671783,
+        "RightRms": 445.1636884671783,
+        "EnvelopeError": 0.09533899831006123,
+        "PeakDelayMs": -20
+      }
+    },
+    {
+      "Before": {
+        "Id": "player.dash",
+        "Instance": 6,
+        "Blocks": 194,
+        "Peak": 5600,
+        "LeftRms": 802.7249135502102,
+        "RightRms": 670.0957953744542,
+        "EnvelopeError": 0.1652314898193029,
+        "PeakDelayMs": 155
+      },
+      "After": {
+        "Id": "player.dash",
+        "Instance": 6,
+        "Blocks": 194,
+        "Peak": 5600,
+        "LeftRms": 802.6009820338397,
+        "RightRms": 670.0227209629008,
+        "EnvelopeError": 0.16525391892402072,
+        "PeakDelayMs": 155
+      }
+    },
+    {
+      "Before": {
+        "Id": "player.jump",
+        "Instance": 7,
+        "Blocks": 103,
+        "Peak": 3852,
+        "LeftRms": 434.5383685823687,
+        "RightRms": 434.5383685823687,
+        "EnvelopeError": 0.19188105429571786,
+        "PeakDelayMs": -35
+      },
+      "After": {
+        "Id": "player.jump",
+        "Instance": 7,
+        "Blocks": 103,
+        "Peak": 3852,
+        "LeftRms": 393.087467466578,
+        "RightRms": 393.087467466578,
+        "EnvelopeError": 0.17942136724387692,
+        "PeakDelayMs": -35
+      }
+    },
+    {
+      "Before": {
+        "Id": "player.dash",
+        "Instance": 8,
+        "Blocks": 207,
+        "Peak": 5405,
+        "LeftRms": 845.7714644087087,
+        "RightRms": 843.8268495329795,
+        "EnvelopeError": 0.17545043156757728,
+        "PeakDelayMs": 190
+      },
+      "After": {
+        "Id": "player.dash",
+        "Instance": 8,
+        "Blocks": 207,
+        "Peak": 5405,
+        "LeftRms": 844.6933159956704,
+        "RightRms": 842.7856774816934,
+        "EnvelopeError": 0.17517138109864866,
+        "PeakDelayMs": 190
+      }
+    },
+    {
+      "Before": {
+        "Id": "player.land",
+        "Instance": 9,
+        "Blocks": 126,
+        "Peak": 2292,
+        "LeftRms": 334.2944816025149,
+        "RightRms": 398.08940200756507,
+        "EnvelopeError": 0.10559462210380774,
+        "PeakDelayMs": 5
+      },
+      "After": {
+        "Id": "player.land",
+        "Instance": 9,
+        "Blocks": 126,
+        "Peak": 2292,
+        "LeftRms": 334.27291669727236,
+        "RightRms": 398.0799322252708,
+        "EnvelopeError": 0.10556730075853571,
+        "PeakDelayMs": 5
+      }
+    },
+    {
+      "Before": {
+        "Id": "player.footstep",
+        "Instance": 10,
+        "Blocks": 105,
+        "Peak": 814,
+        "LeftRms": 58.19354134238828,
+        "RightRms": 67.77140146952,
+        "EnvelopeError": 0.23390350832034862,
+        "PeakDelayMs": 0
+      },
+      "After": {
+        "Id": "player.footstep",
+        "Instance": 10,
+        "Blocks": 105,
+        "Peak": 814,
+        "LeftRms": 58.19354134238828,
+        "RightRms": 67.77140146952,
+        "EnvelopeError": 0.23390350832034862,
+        "PeakDelayMs": 0
+      }
+    },
+    {
+      "Before": {
+        "Id": "player.jump",
+        "Instance": 11,
+        "Blocks": 102,
+        "Peak": 4023,
+        "LeftRms": 480.34425495468753,
+        "RightRms": 480.34425495468753,
+        "EnvelopeError": 0.1522750562682169,
+        "PeakDelayMs": -25
+      },
+      "After": {
+        "Id": "player.jump",
+        "Instance": 11,
+        "Blocks": 102,
+        "Peak": 4023,
+        "LeftRms": 479.7636700770672,
+        "RightRms": 479.7636700770672,
+        "EnvelopeError": 0.15218035597510232,
+        "PeakDelayMs": -25
+      }
+    },
+    {
+      "Before": {
+        "Id": "player.dash",
+        "Instance": 12,
+        "Blocks": 198,
+        "Peak": 5600,
+        "LeftRms": 977.4640226163106,
+        "RightRms": 703.3589740527033,
+        "EnvelopeError": 0.11736940157594226,
+        "PeakDelayMs": 45
+      },
+      "After": {
+        "Id": "player.dash",
+        "Instance": 12,
+        "Blocks": 198,
+        "Peak": 5600,
+        "LeftRms": 977.2419989844504,
+        "RightRms": 703.2923431913521,
+        "EnvelopeError": 0.11743914566352981,
+        "PeakDelayMs": 45
+      }
+    }
+  ],
+  "MixedBefore": {
+    "Id": "player.jump",
+    "Instance": 1,
+    "Blocks": 1724,
+    "Peak": 5177,
+    "LeftRms": 670.4453327990597,
+    "RightRms": 644.4334812403239,
+    "EnvelopeError": 0.1023967055788757,
+    "PeakDelayMs": 20
+  },
+  "MixedAfter": {
+    "Id": "player.jump",
+    "Instance": 1,
+    "Blocks": 1724,
+    "Peak": 5431,
+    "LeftRms": 651.1961910026303,
+    "RightRms": 620.2118069728335,
+    "EnvelopeError": 0.11341480870872199,
+    "PeakDelayMs": -1470
+  },
+  "Note": "Each source was replayed alone first to avoid mistaking overlap for retention; the same original concurrent trace is replayed separately. Envelope compares normalized sampled source intensity power and output envelope; not physical actuator fidelity. Digital comparison only, not physical qualification."
+}

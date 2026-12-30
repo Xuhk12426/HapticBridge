@@ -1,7 +1,7 @@
 namespace HapticBridge.Core.Spatial;
 
 public enum SourceBand { Low, Body, Presence, Air, Event }
-public enum Sound { Any, Impact, Engine, Ambient, Bright, Dig, Dialogue, Music, Unknown }
+public enum Sound { Any, Impact, Engine, Ambient, Bright, Dig, Dialogue, Music, Unknown, Ui }
 public enum Phase { Start, Update, Stop }
 public enum Projection { Stereo, Mono, Swap }
 public sealed record Route(SourceBand Source, Sound Match, int Voice, double Minimum = .3,
@@ -31,7 +31,7 @@ public sealed record ProgramGraph(Route[] Routes, Projection Device = Projection
                 (r.EventProvenance != null && (r.Source != SourceBand.Event ||
                     r.EventProvenance is not ("HB_DIG_V1" or "Minetest.devtest.cue-v2" or
                     "AuthorizedFeed.Generic" or "AuthorizedFeed.FmodStudio" or "AuthorizedFeed.Wwise" or "AuthorizedFeed.OpenAL"))) ||
-                (r.Source != SourceBand.Event && r.Match is Sound.Dig or Sound.Music or Sound.Dialogue or Sound.Unknown))
+                (r.Source != SourceBand.Event && r.Match is Sound.Dig or Sound.Music or Sound.Dialogue or Sound.Unknown or Sound.Ui))
                 throw new InvalidDataException("Invalid source, classification, voice index, threshold or envelope");
     }
     internal static bool ValidId(string id)
@@ -48,7 +48,7 @@ public sealed record ProgramGraph(Route[] Routes, Projection Device = Projection
 public readonly record struct Emitter(string Id, long Instance, Phase Phase, long Milliseconds,
     Sound Category, double? Pan, double Confidence, double Level, string Provenance,
     System.Numerics.Vector3? Position = null, System.Numerics.Vector3? Listener = null, string? Units = null, int Version = 1,
-    double? ListenerYawRadians = null, double? ListenerPitchRadians = null, long Generation = 0, double[]? Spectrum = null);
+    double? ListenerYawRadians = null, double? ListenerPitchRadians = null, long Generation = 0, double[]? Spectrum = null, EventDiscoveryMetadata? Discovery=null);
 
 public readonly record struct Feature(double Energy, double Pan, double Direct, double Correlation, double Flux, Sound Class);
 
@@ -153,6 +153,7 @@ internal sealed partial class Router
     private double limiterGain = 1;
     private readonly Emitter?[] active = new Emitter?[32];
     private readonly SpatialProfile profile;
+    private readonly Dictionary<(string Provenance,string Id),Sound> discoveredClasses;
     private readonly ProgramGraph graph;
     private readonly double[] phase, left, right, targetL, targetR;
     private readonly EventSpectrumRenderer eventSpectrum;
@@ -163,6 +164,7 @@ internal sealed partial class Router
     public Router(SpatialProfile settings, ITactileMask? mask)
     {
         profile = settings;
+        discoveredClasses=(settings.Classifications??[]).Where(c=>c.Certain).ToDictionary(c=>(c.Provenance,c.Id),c=>c.Category);
         if (mask != null && settings.Graph!.FineSteering && settings.Graph.StereoFallback) pipeline = new(mask);
         graph = settings.Graph!;
         routes = [.. graph.Routes];
@@ -208,11 +210,22 @@ internal sealed partial class Router
                 (ev.Pan.HasValue && ev.Pan.Value is not (>= -1 and <= 1)) ||
                 (ev.Spectrum != null && !EventSpectrum.Valid(ev.Spectrum)) ||
                 ev.Milliseconds > now || ev.Milliseconds < now - 100 || !ProgramGraph.ValidId(ev.Id)) continue;
+            // Only a validated, exact game/profile identity may promote a
+            // discovered unknown source. Authored categories are not overridden.
+            var resolved=ev.Category==Sound.Unknown&&discoveredClasses.TryGetValue((ev.Provenance,ev.Id),out var classification)?ev with {Category=classification}:ev;
+            if(resolved.Category is Sound.Unknown or Sound.Music or Sound.Dialogue or Sound.Ui)
+            {
+                // A nuisance update must also remove any stale active voice.
+                for(int i=0;i<active.Length;i++)
+                    if(active[i] is {} oldEvent&&oldEvent.Instance==ev.Instance&&oldEvent.Provenance==ev.Provenance&&oldEvent.Generation==ev.Generation)
+                        active[i]=null;
+                continue;
+            }
             int existing = -1, free = -1;
             for (int j = 0; j < active.Length; j++)
             {
                 if (active[j] is not { } item) { if (free < 0) free = j; continue; }
-                if (item.Provenance == ev.Provenance && item.Generation != ev.Generation)
+                if (item.Provenance == resolved.Provenance && item.Generation != resolved.Generation)
                 { active[j] = null; if (free < 0) free = j; continue; }
                 if (item.Instance == ev.Instance && item.Provenance == ev.Provenance)
                 { existing = j; break; }
@@ -221,9 +234,9 @@ internal sealed partial class Router
             {
                 var item = active[existing]!.Value;
                 if (item.Milliseconds > ev.Milliseconds || item.Id != ev.Id) continue;
-                active[existing] = ev.Phase == Phase.Stop ? null : ev;
+                active[existing] = resolved.Phase == Phase.Stop ? null : resolved;
             }
-            else if (ev.Phase == Phase.Start && free >= 0) active[free] = ev;
+            else if (resolved.Phase == Phase.Start && free >= 0) active[free] = resolved;
         }
         Array.Clear(targetL); Array.Clear(targetR);
         eventSpectrum.Begin();
@@ -367,7 +380,7 @@ internal sealed partial class Router
     }
     private static bool EventMatches(Route route, Sound category) =>
         route.Match == category || route.Match == Sound.Any &&
-        category is not (Sound.Dialogue or Sound.Music or Sound.Unknown or Sound.Ambient);
+        category is not (Sound.Dialogue or Sound.Music or Sound.Unknown or Sound.Ambient or Sound.Ui);
     private bool SuppressEvent(Emitter emitter)
     {
         foreach(var route in routes)

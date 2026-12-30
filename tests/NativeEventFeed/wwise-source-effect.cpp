@@ -78,5 +78,21 @@ int main(){
     context.send=false;context.node=52;assert(effect->Init(&alloc,&context,nullptr,format)==AK_Success);effect->Execute(&audio);poll();assert(count==3);
 #endif
     assert(effect->Term(&alloc)==AK_Success&&alloc.freed==1&&pcm==unchanged);
+    // Developer explicitly registered the source plugin, but did not supply
+    // a game-specific classification or preselected sound node.
+    context.bus=false;context.send=false;
+    auto* discovered=hb::WwiseSourceEffect::create(&alloc,registry,nullptr,true);
+    assert(discovered&&discovered->Init(&alloc,&context,nullptr,format)==AK_Success);
+    discovered->Execute(&audio);unsigned discoveredCount=0;
+    registry.poll([](auto){return true;},[&](auto key,const hb::EffectWindow* w,bool,unsigned){
+        if(w){++discoveredCount;assert(hb::discoveredWwiseNode(key.node)=="wwise.node.52");}
+    });
+#if AK_WWISESDK_VERSION_MAJOR >= 2017
+    assert(discoveredCount==1);
+#else
+    assert(discoveredCount==0); // exact node not exposed by this 2016 SDK
+#endif
+    assert(discovered->Term(&alloc)==AK_Success&&alloc.freed==2&&pcm==unchanged);
+
     std::cout<<"PASS actual Wwise SDK effect interface, virtual resume, end, bus/send rejection and transparent PCM\n";
 }

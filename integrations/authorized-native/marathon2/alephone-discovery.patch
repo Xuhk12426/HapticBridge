@@ -1,0 +1,37 @@
+--- a/Source_Files/Sound/OpenALManager.cpp
++++ b/Source_Files/Sound/OpenALManager.cpp
+@@ -123,7 +123,7 @@
+ 
+ bool OpenALManager::HbCapture(const AudioPlayer& audio) const {
+     auto* sound=dynamic_cast<const SoundPlayer*>(&audio);
+-    return hb_feed&&sound&&HbClassify(sound->GetIdentifier()).first;
++    return hb_feed&&sound&&sound->GetIdentifier()>=0;
+ }
+ 
+ void OpenALManager::HbSample() {
+@@ -133,12 +133,16 @@
+     hb_last=now;
+     auto& snapshot=hb_snapshot;snapshot.count=0;snapshot.stamp=now;
+     std::array<bool,32> seen{};
++    unsigned discoveries=0;
+     // Actual AL playback from existing owned game audio. Never create a sound.
+     for(const auto& audio:audio_players_queue) {
+         if(!audio->audio_source||snapshot.count>=snapshot.observations.size())continue;
+         auto* sound=dynamic_cast<SoundPlayer*>(audio.get());if(!sound)continue;
+         auto [label,category]=HbClassify(sound->GetIdentifier());
+-        if(!label)continue;
++        if(!label){
++            if(sound->GetIdentifier()<0||discoveries>=8)continue;
++            category=hb::Category::Unknown;++discoveries;
++        }
+         const auto source=audio->audio_source->source_id;
+         size_t slot=hb_slots.size();
+         for(size_t k=0;k<hb_slots.size();k++)if(hb_slots[k].owner==audio.get()&&hb_slots[k].tick==sound->start_tick&&hb_slots[k].source==source){slot=k;break;}
+@@ -149,6 +153,7 @@
+         seen[slot]=true;
+         const auto params=sound->GetParameters();
+         hb::OpenALObservation sample{hb_slots[slot].identity,label,category};
++        if(!label){sample.stableId=static_cast<std::uint32_t>(sound->GetIdentifier());sample.hasStableId=true;}
+         const bool stereo=std::get<bool>(sound->GetAudioFormat());
+         bool center=params.is_2d&&!params.stereo_parameters.is_panning;
+         if(hb::OpenALSnapshotPump::read(source,!stereo,center,sample)) {

@@ -68,7 +68,8 @@ public abstract class LiveEventFeed : ILiveEventFeed
         finally {Monitor.Exit(gate);}
     }
 
-    private static bool IsTransient(Emitter item) => item.Category is Sound.Impact or Sound.Dig;
+    private static bool IsTransient(Emitter item) => item.Category is Sound.Impact or Sound.Dig ||
+        item.Category==Sound.Unknown&&item.Discovery!=null; // preserve measured unknown attacks until offline classification
     private static bool SameInstance(Emitter a, Emitter b) => a.Instance==b.Instance && a.Provenance==b.Provenance && a.Generation==b.Generation;
 
     protected void Enqueue(Emitter item)
@@ -98,7 +99,8 @@ public abstract class LiveEventFeed : ILiveEventFeed
             if(queue.Count==Capacity)
             {
                 if(item.Phase==Phase.Update){Interlocked.Increment(ref dropped);return;}
-                int index=queue.FindIndex(e=>e.Phase==Phase.Update);
+                int index=queue.FindIndex(e=>e.Phase==Phase.Update&&e.Category is Sound.Unknown or Sound.Dialogue or Sound.Music or Sound.Ui);
+                if(index<0)index=queue.FindIndex(e=>e.Phase==Phase.Update);
                 if(index<0 && item.Phase==Phase.Stop)index=queue.FindIndex(e=>e.Phase==Phase.Start);
                 if(index<0){Interlocked.Increment(ref dropped);return;}
                 queue.RemoveAt(index);

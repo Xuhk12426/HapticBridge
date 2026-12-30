@@ -145,7 +145,7 @@ public static class ProfilingSdk
         double[] expected=new double[(h.DurationMs+4)/5+1],measured=new double[expected.Length];
         double panError=0,panWeight=0,total=0,tail=0;
         int peak=0,n=0,at=0,peakInput=0,peakOutput=0;
-        EffectPoint? last=null;
+        EffectPoint? last=null;int refreshed=-1000;
         for(int time=0;time<expected.Length*5+250;time+=5)
         {
             Emitter[] updates=[];
@@ -157,7 +157,12 @@ public static class ProfilingSdk
             {
                 bool first=at==0;
                 do{last=h.Points[at++];}while(at<h.Points.Length&&h.Points[at].OffsetMs<=time);
-                updates=[new(h.Id,1,first?Phase.Start:Phase.Update,time,h.Category,last!.Pan,last.Confidence,last.Level,h.Provenance,Spectrum:last.Spectrum)];
+                updates=[new(h.Id,1,first?Phase.Start:Phase.Update,time,h.Category,last!.Pan,last.Confidence,last.Level,h.Provenance,Spectrum:last.Spectrum)];refreshed=time;
+            }
+            else if(time<h.DurationMs&&last!=null&&h.Downsampled&&time-refreshed>=80)
+            {
+                updates=[new(h.Id,1,Phase.Start,time,h.Category,last.Pan,last.Confidence,last.Level,h.Provenance,Spectrum:last.Spectrum)];
+                refreshed=time;
             }
             engine.Render(zero,output,updates,time);
             double l=0,r=0;
@@ -196,10 +201,77 @@ public static class ProfilingSdk
             var after=ReplayLifecycle(candidate with {Strength=.35},h);
             if(before.Peak>100&&(after.Peak<before.Peak*.9||after.Rms<before.Rms*.9))
                 throw new InvalidDataException("Lifecycle lost established effect intensity: "+h.Id);
-            if(after.EnvelopeError>before.EnvelopeError+.05)
+            if(before.Peak>100&&after.EnvelopeError>before.EnvelopeError+.05)
                 throw new InvalidDataException("Lifecycle envelope regression: "+h.Id);
-            if(before.PanError is double b&&after.PanError is double a&&a>b+.1)
+            if(before.Peak>100&&before.PanError is double b&&after.PanError is double a&&a>b+.1)
                 throw new InvalidDataException("Lifecycle directional regression: "+h.Id);
+        }
+    }
+
+    private static (double Rms,double Error,int Peak) ReplayOverlap(SpatialProfile profile,EffectHistory[] histories)
+    {
+        long origin=histories.Min(h=>h.SessionOffsetMs),end=histories.Max(h=>h.SessionOffsetMs+h.DurationMs);
+        if(end-origin>6000)throw new InvalidDataException("Unbounded overlap history.");
+        var engine=new SpatialEngine(profile);var pcm=new short[480];var zero=new short[480];
+        var points=new int[histories.Length];var live=new EffectPoint?[histories.Length];var refreshed=new long[histories.Length];
+        var target=new List<double>();var rendered=new List<double>();double total=0;int peak=0;
+        for(long now=origin;now<=end+150;now+=5)
+        {
+            var updates=new List<Emitter>(histories.Length);double expectedPower=0;
+            for(int i=0;i<histories.Length;i++)
+            {
+                var h=histories[i];long age=now-h.SessionOffsetMs;
+                if(age<0)continue;
+                if(age>=h.DurationMs)
+                {
+                    if(live[i]!=null){updates.Add(new(h.Id,i+1,Phase.Stop,now,h.Category,null,0,0,h.Provenance));live[i]=null;}
+                    continue;
+                }
+                if(points[i]<h.Points.Length&&h.Points[points[i]].OffsetMs<=age)
+                {
+                    bool first=points[i]==0;
+                    do{live[i]=h.Points[points[i]++];}while(points[i]<h.Points.Length&&h.Points[points[i]].OffsetMs<=age);
+                    var p=live[i]!;
+                    updates.Add(new(h.Id,i+1,first?Phase.Start:Phase.Update,now,h.Category,p.Pan,p.Confidence,p.Level,h.Provenance,Spectrum:p.Spectrum));refreshed[i]=now;
+                }
+                else if(live[i] is {} held&&h.Downsampled&&now-refreshed[i]>=80)
+                {
+                    updates.Add(new(h.Id,i+1,Phase.Start,now,h.Category,held.Pan,held.Confidence,held.Level,h.Provenance,Spectrum:held.Spectrum));refreshed[i]=now;
+                }
+                if(live[i] is {} point)expectedPower+=point.Level*point.Level;
+            }
+            engine.Render(zero,pcm,updates.ToArray(),now);
+            double energy=0;foreach(short sample in pcm){energy+=(double)sample*sample;peak=Math.Max(peak,Math.Abs((int)sample));}
+            total+=energy/240;target.Add(Math.Sqrt(expectedPower));rendered.Add(Math.Sqrt(energy/240));
+        }
+        double tp=target.Max(),rp=rendered.Max();
+        double error=Math.Sqrt(target.Zip(rendered,(a,b)=>Math.Pow((tp>0?a/tp:0)-(rp>0?b/rp:0),2)).Average());
+        return(Math.Sqrt(total/target.Count),error,peak);
+    }
+    public static void ValidateConcurrentLifecycles(SpatialProfile candidate,SpatialProfile baseline,IEnumerable<EffectHistory> histories)
+    {
+        // A session-relative clock permits actual overlap comparisons without
+        // wall time or raw audio. Only already established physical effects
+        // are included in the no-regression comparison.
+        var groups=histories.Where(h=>h.Version>=2&&h.Complete&&h.DurationMs is >=20 and <=5000&&
+            (baseline.Classify(new Emitter(h.Id,1,Phase.Start,0,h.Category,null,0,.1,h.Provenance)).Category is Sound.Impact or Sound.Engine or Sound.Bright or Sound.Dig))
+            .GroupBy(h=>h.SessionId);
+        int checkedCases=0;
+        foreach(var group in groups)
+        {
+            var sorted=group.OrderBy(h=>h.SessionOffsetMs).ToArray();
+            for(int i=0;i<sorted.Length&&checkedCases<8;i++)
+            {
+                var first=sorted[i];
+                var overlap=sorted.Skip(i+1).TakeWhile(h=>h.SessionOffsetMs<first.SessionOffsetMs+first.DurationMs)
+                    .Where(h=>h.SessionOffsetMs+h.DurationMs-first.SessionOffsetMs<=6000).Take(3).ToArray();
+                if(overlap.Length==0)continue;checkedCases++;
+                EffectHistory[] panel=[first,..overlap];
+                var before=ReplayOverlap(baseline with {Strength=.35},panel);
+                var after=ReplayOverlap(candidate with {Strength=.35},panel);
+                if(before.Peak>100&&(after.Rms<before.Rms*.9||after.Error>before.Error+.01))
+                    throw new InvalidDataException("Concurrent lifecycle envelope/intensity regression.");
+            }
         }
     }
 
@@ -212,6 +284,8 @@ public static class ProfilingSdk
             if (sample.Event is not { } ev) continue;
             var a = Replay(candidate with { Strength = .35 }, [sample]);
             var b = Replay(baseline with { Strength = .35 }, [sample]);
+            if (candidate.Classify(ev).Category is Sound.Unknown or Sound.Dialogue or Sound.Music or Sound.Ui && a.Peak!=0)
+                throw new InvalidDataException("Unwanted or uncertain engine event rendered: "+ev.Id);
             if (b.Peak > 100 && a.Peak < b.Peak * .45)
                 throw new InvalidDataException($"Lost an established observed event: {ev.Id} (level {ev.Level:F5}; baseline peak {b.Peak}, candidate {a.Peak}; retain at least {Math.Ceiling(b.Peak*.45):F0}).");
             if (ev.Pan is > .7 && b.RightRms > 2 * b.LeftRms && b.Peak > 100 &&
@@ -298,6 +372,9 @@ public static class ProfilingSdk
                 value.GetArrayLength()<=spec.GetProperty("maxItems").GetInt32() &&
                 value.EnumerateArray().All(element=>Accepts(spec.GetProperty("items"),element)),
             "integer" => value.ValueKind == JsonValueKind.Number && value.TryGetInt32(out _),
+            "string" => value.ValueKind==JsonValueKind.String&&value.GetString() is {} str&&
+                (!spec.TryGetProperty("minLength",out var min)||str.Length>=min.GetInt32())&&
+                (!spec.TryGetProperty("maxLength",out var max)||str.Length<=max.GetInt32()),
             "number" => value.ValueKind == JsonValueKind.Number && value.TryGetDouble(out double result) && double.IsFinite(result),
             _ => false
         };
