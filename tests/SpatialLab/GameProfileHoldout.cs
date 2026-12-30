@@ -278,6 +278,33 @@ internal static class GameProfileHoldout
             throw new InvalidDataException("Concurrent ablation control failed.");
         Console.WriteLine("PASS concurrent replay control: isolated contributions measured during actual overlap, silent nuisance invariant, deterministic replay");
     }
+    // A prior, fully released source must not alter the oscillator phase of
+    // an unrelated later source. Otherwise counterfactual ablations mistake
+    // phase-state contamination for intensity or spatial contribution.
+    internal static void EventPhaseIsolationControl()
+    {
+        const string provenance="AuthorizedFeed.OpenAL";
+        double[] spectrum=new double[14];spectrum[8]=1;
+        Entry[] earlier=[
+            new("early",1,Phase.Start,Sound.Impact,provenance,.08,1,1,spectrum,100,100),
+            new("early",1,Phase.Stop,Sound.Impact,provenance,0,1,1,null,125,125)];
+        Entry[] later=[
+            new("later",2,Phase.Start,Sound.Impact,provenance,.055,-1,1,spectrum,1900,1900),
+            new("later",2,Phase.Update,Sound.Impact,provenance,.055,-1,1,spectrum,1930,1930),
+            new("later",2,Phase.Stop,Sound.Impact,provenance,0,-1,1,null,1950,1950)];
+        var profile=SpatialProfile.Universal.WithAuthorizedEventDefaults();
+        var withEarly=new ConcurrentTimeline(earlier.Concat(later).ToArray(),100,1950).Full(profile);
+        var withoutEarly=new ConcurrentTimeline(later,100,1950).Full(profile);
+        var offset=(1900-100)/5*480;
+        int maxError=0,nonzero=0;
+        for(int i=offset;i<withEarly.Length;i++){
+            maxError=Math.Max(maxError,Math.Abs((int)withEarly[i]-withoutEarly[i]));
+            if(withoutEarly[i]!=0)nonzero++;
+        }
+        if(nonzero==0||maxError>1)
+            throw new InvalidDataException($"Unrelated fully released earlier source changes later PCM: peak difference {maxError} (nonzero control {nonzero}).");
+        Console.WriteLine($"PASS isolated source carrier phase is timeline-stable after prior tails expire; max {maxError} PCM difference");
+    }
     public static void RunConcurrentDiscovery(string root,string executable,string trace,string truthPath,string report)
     {
         var game=Game.Manual(Path.GetFullPath(executable));game.RequireCurrentBuild();

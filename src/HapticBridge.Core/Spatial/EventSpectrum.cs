@@ -27,9 +27,10 @@ internal sealed class EventSpectrumRenderer(int routeCount)
 {
     private static readonly double[] Carriers=[35,45,55,68,82,98,115,130,145,160,175,190,205,220];
     private readonly double[] targetL=new double[routeCount*EventSpectrum.Count],targetR=new double[routeCount*EventSpectrum.Count];
-    private readonly double[] left=new double[routeCount*EventSpectrum.Count],right=new double[routeCount*EventSpectrum.Count],phase=new double[routeCount*EventSpectrum.Count];
+    private readonly double[] left=new double[routeCount*EventSpectrum.Count],right=new double[routeCount*EventSpectrum.Count];
+    private long elapsedSamples;
     public void Begin(){Array.Clear(targetL);Array.Clear(targetR);}
-    public void Reset(){Begin();Array.Clear(left);Array.Clear(right);Array.Clear(phase);}
+    public void Reset(){Begin();Array.Clear(left);Array.Clear(right);elapsedSamples=0;}
     public void Add(int route,double l,double r,double[] spectrum)
     {
         for(int k=0;k<EventSpectrum.Count;k++)
@@ -58,12 +59,14 @@ internal sealed class EventSpectrumRenderer(int routeCount)
                 double chosen=Math.Clamp(voice.CarrierHz,40,215),hz=Carriers[k];
                 hz=hz<=anchor?35+(hz-35)*(chosen-35)/(anchor-35):chosen+(hz-anchor)*(220-chosen)/(220-anchor);
                 double step=Math.Tau*hz/48000;
-                // One orthogonal phase rotation per sample instead of a
-                // transcendental call per sample per route/band. Reset from
-                // the bounded analytical phase each 5ms block so numerical
-                // error cannot grow over a long session.
+                // The carrier clock advances through silence regardless of
+                // which routes/voices are present. Pausing an inactive band's
+                // oscillator makes unrelated, fully expired sources alter
+                // later waveforms and contaminates concurrent ablations.
+                // Derive a bounded phase from the timeline only when active;
+                // idle bands still cost no per-sample oscillator work.
                 var (stepSin,stepCos)=Math.SinCos(step);
-                var (sin,cos)=Math.SinCos(phase[n]);
+                var (sin,cos)=Math.SinCos((elapsedSamples*hz%48000)*Math.Tau/48000);
                 double attack=1/(48*route.AttackMs),release=1/(48*route.ReleaseMs),strength=profile.Strength*16000;
                 for(int i=0;i<mixed.Length;i+=2)
                 {
@@ -73,8 +76,8 @@ internal sealed class EventSpectrumRenderer(int routeCount)
                     mixed[i]+=wave*left[n];mixed[i+1]+=wave*right[n];
                     double next=sin*stepCos+cos*stepSin;cos=cos*stepCos-sin*stepSin;sin=next;
                 }
-                phase[n]=(phase[n]+step*(mixed.Length/2))%Math.Tau;
             }
         }
+        elapsedSamples+=mixed.Length/2;
     }
 }
