@@ -43,9 +43,12 @@ internal static class GameFeatureCompatibility
                     "This is the selected preference, not current output. Universal stereo fallback needs no game profile or local LLM. " + (x.ProcessCaptureSupported && !x.Desktop ?
                     "Per-game audio capture is supported by this Windows version; runtime unverified." : "Uses desktop audio mix.")),
             !available ? new("Game event integration", "Unavailable", State.Attention, "Resolve the installation first.") :
-                x.ExplicitFeed && x.FeedReceived ? new("Game event integration", "Events received", State.Confirmed, "Authorized events received; complete game coverage is unverified.") :
-                x.ExplicitFeed ? new("Game event integration", "Unverified", State.Unknown, "Authorized event feed configured; runtime not confirmed.") :
-                new("Game event integration", "Not linked", State.Optional, "No authorized event feed. Middleware file detection does not establish runtime support."),
+                x.ExplicitFeed && x.FeedReceived ? new("Game event integration", "Events received", State.Confirmed, "Authorized exporter events received; complete game coverage and automatic existing-game support are unverified.") :
+                x.ExplicitFeed ? new("Game event integration", "Unverified", State.Unknown, "Developer/authorized exporter feed configured; runtime not confirmed.") :
+                new("Game event integration", "Not linked", State.Optional, "No developer/authorized event feed. Middleware file detection does not establish runtime support."),
+            x.Desktop ? new("Automatic integration", "Not applicable", State.NotApplicable, "Installed-game runtime adapters apply to selected games.") :
+                new("Automatic integration", !available?"Unavailable":"Not qualified", State.Unknown, "A detected engine or developer exporter is not automatic existing-game support. Native Windows runtime adapters must pass exact ABI and live independent-game qualification before activation."),
+            new("AI audio separation", "Deferred · unavailable", State.Optional, "Deferred for Alpha 1. Deterministic V2 remains usable without an LLM or a game profile."),
             !available ? new("Game haptic profile", "Unavailable", State.Attention, "A recognized game build is required.") :
                 !x.ExplicitFeed ? new("Game haptic profile","Not required",State.NotApplicable,"Universal stereo fallback needs no game-specific profile.") :
                 !x.SavedProfile ? new("Game haptic profile", "Default", State.Optional, "Uses built-in settings.") :

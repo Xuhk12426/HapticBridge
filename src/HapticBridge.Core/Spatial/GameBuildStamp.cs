@@ -140,7 +140,7 @@ internal static class GameBuildStamp
             name.Equals("Assembly-CSharp-firstpass.dll",StringComparison.OrdinalIgnoreCase)||
             name.Equals("globalgamemanagers",StringComparison.OrdinalIgnoreCase)||
             name.Equals("resources.assets",StringComparison.OrdinalIgnoreCase)||
-            ext is ".exe" or ".bank" or ".bnk" or ".wem" or ".wav" or ".ogg" ||
+            ext is ".exe" or ".bank" or ".bnk" or ".wem" or ".wav" or ".ogg" or ".wad" or ".pk3" ||
             ((ext is ".dll" or ".so" or ".dylib" || name.Contains(".so.",StringComparison.OrdinalIgnoreCase)) && new[]{"fmod", "wwise", "aksoundengine", "openal", "soft_oal", "steamaudio", "phonon", "xaudio", "unityplayer", "libunity", "ue4editor-core", "unrealeditor-core"}
                 .Any(prefix => name.Contains(prefix, StringComparison.OrdinalIgnoreCase)));
     }

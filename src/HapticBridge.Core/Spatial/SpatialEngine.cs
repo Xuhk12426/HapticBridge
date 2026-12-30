@@ -18,6 +18,8 @@ public sealed record SpatialProfile(int Version, double Strength, Voice[] Voices
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
     public ProfileRoute? Route {get;init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
+    public string? RuntimeAdapterFingerprint {get;init;}
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
     public EventClassification[]? Classifications {get;init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
     public int? EngineDefaultsRevision {get;init;}
@@ -77,6 +79,7 @@ public sealed record SpatialProfile(int Version, double Strength, Voice[] Voices
             Voices.Any(v => v is null || !Enum.IsDefined(v.Match) || v.Match == Texture.Silence ||
                 !Within(v.Gain, 1) || !Within(v.Width, 1) || !Within(v.CarrierHz, 220) || v.CarrierHz < 35))
             throw new InvalidDataException("Invalid spatial profile");
+        if(RuntimeAdapterFingerprint!=null&&(Route!=ProfileRoute.Engine||RuntimeAdapterFingerprint.Length!=64||!RuntimeAdapterFingerprint.All(char.IsAsciiHexDigitUpper)))throw new InvalidDataException("Invalid runtime adapter identity");
         if (Build is {Length:>128} || GameId is {Length:>80} || Route is {} route && !Enum.IsDefined(route))throw new InvalidDataException("Invalid identity");
         Graph?.Check(Voices.Length);
         if(Classifications!=null&&(GameId==null||Build==null||Route!=ProfileRoute.Engine||Classifications.Length>MaxClassifications||

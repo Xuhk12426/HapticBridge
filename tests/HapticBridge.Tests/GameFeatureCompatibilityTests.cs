@@ -15,6 +15,8 @@ public class GameFeatureCompatibilityTests
         Assert.AreEqual("Configured",status["Spatial haptics"].Status);
         StringAssert.Contains(status["Spatial haptics"].Detail,"Universal stereo fallback");
         Assert.AreEqual("?",status["Game event integration"].Symbol);
+        Assert.AreEqual("Not qualified",status["Automatic integration"].Status);
+        Assert.AreEqual("Deferred · unavailable",status["AI audio separation"].Status);
         StringAssert.Contains(status["Game haptic profile"].Detail,"physical fidelity unverified");
         Assert.AreEqual("?",status["AI adaptive profiling"].Symbol);
         Assert.AreEqual("Files present",status["AI adaptive profiling"].Status);

@@ -462,7 +462,7 @@ public partial class MainWindow
         var status = Label(); var runtime = Label(); var capabilityLabel=Label();
         var featureRows = new StackPanel { Spacing = 2 };
         var featureSummary = Copy("");
-        var neuralStatus = Copy(UiLocale.Text("AI audio separation · not yet qualified; standard V2 fallback"));
+        var neuralStatus = Copy(UiLocale.Text("AI audio separation · Deferred (unavailable); standard V2 fallback"));
         var featureLabels = new List<(TextBlock Symbol, TextBlock Label, TextBlock Value, Grid Row)>();
         foreach (var row in GameFeatureCompatibility.Describe(new(false,false,false,false,false,false,false,false,
                      false,false,false,0,false)))
@@ -522,7 +522,7 @@ public partial class MainWindow
                 (DataContext as ViewModels.DashboardViewModel)?.ApolloSettings?.ReadyHost!=null);
             var rows=GameFeatureCompatibility.Describe(input);
             var summary=UiLocale.Display(GameFeatureCompatibility.Summary(input));
-            neuralStatus.Text = UiLocale.Text("AI audio separation not qualified · V2 remains available");
+            neuralStatus.Text = UiLocale.Text("AI audio separation deferred (unavailable) · V2 remains available");
             if(featureSummary.Text!=summary)featureSummary.Text=summary;
             for(int i=0;i<featureLabels.Count;i++)
             {
@@ -748,9 +748,14 @@ public partial class MainWindow
                 string hints=inventory.assets.Count==0?UiLocale.Text("No recognized audio-file hints"):string.Join(", ",inventory.assets.Take(6).Select(x=>$"{x.Key} ({x.Value})"));
                 if(inventory.VersionHints is {Length:>0} versions) hints+=". "+UiLocale.Text("Version hints")+": "+string.Join(", ",versions.Take(5).Select(v=>$"{v.Component} {v.Version}"));
                 else if(inventory.DeclaredExporter==null) hints+=". "+UiLocale.Text("Engine and middleware versions unknown");
+                if(inventory.RuntimeDependencies is {Dependencies.Length:>0} runtime)
+                {
+                    hints+=". "+UiLocale.Text("Declared binary dependencies")+": "+runtime.Architecture+" · "+string.Join(", ",runtime.Dependencies.Select(d=>d.Middleware+" ("+d.Library+")").Take(4));
+                    hints+=". "+UiLocale.Text("Runtime / ABI / metadata / live sources / gameplay / automatic integration / physical output: unverified");
+                }
                 var pref=Pref(game);
                 capabilityLabel.Text=hints+". "+UiLocale.Text("File hints do not establish runtime support.")+" "+
-                    (inventory.DeclaredExporter is { } author ? $"Developer exporter declared: {author.EngineVersion} / {author.MiddlewareVersion}. {(author.CompleteEffects ? "Full coverage declared" : "Partial effect coverage declared")}; runtime unconfirmed." :
+                    (inventory.DeclaredExporter is { } author ? $"{(author.IntegrationKind=="ReusableRuntime"?"Reusable runtime adapter declared (partial; activation unverified)":"Developer exporter declared")}: {author.EngineVersion} / {author.MiddlewareVersion}. {(author.CompleteEffects ? "Full coverage declared" : "Partial effect coverage declared")}; runtime unconfirmed." :
                      pref.Log==null?UiLocale.Text("Stereo fallback available when enabled."):$"Explicit {(pref.Adapter?.ToString()??"Luanti")} feed configured; runtime not yet confirmed.");
             }
             catch(OperationCanceledException){}

@@ -6,7 +6,7 @@ using HapticBridge.Core.Spatial;
 // event-clock scheduler and production renderer; no vendor/game mock.
 internal static class AuthorizedGameLive
 {
-    public static async Task Run(string path, EventAdapter adapter, int seconds, string report, bool primary=false, Game? game=null, string? profileRoot=null, SpatialProfile? profile=null)
+    public static async Task Run(string path, EventAdapter adapter, int seconds, string report, bool primary=false, Game? game=null, string? profileRoot=null, SpatialProfile? profile=null,RuntimeSourceIdentity? runtime=null,bool discoveryOnly=false)
     {
         if (seconds is < 1 or > 120) throw new ArgumentOutOfRangeException(nameof(seconds));
         using var stop = new CancellationTokenSource(TimeSpan.FromSeconds(seconds));
@@ -15,7 +15,7 @@ internal static class AuthorizedGameLive
         var chosen=profile??SpatialProfile.Universal.WithAuthorizedEventDefaults();
         if(primary&&chosen.Graph is {} graph)chosen=chosen with {Graph=graph with {PreferAuthorizedEffects=true,StereoFallback=true}};
         var renderer = new SpatialSessionRenderer(chosen,primary?SpatialProfile.Universal with {Strength=chosen.Strength}:null);
-        await using var observations = game!=null && profileRoot!=null ? new Observations(Path.Combine(profileRoot,"cache"),game,captureRoute:ObservationRoute.Engine) : null;
+        await using var observations = game!=null && profileRoot!=null ? new Observations(Path.Combine(profileRoot,"cache"),game,captureRoute:ObservationRoute.Engine,runtime:runtime) : null;
         short[] output = new short[480];
         var active = new Dictionary<(string Id,long Instance,long Generation,string Provenance), Emitter>();
         var seen = new HashSet<(string Id,long Instance,long Generation,string Provenance)>();
@@ -58,12 +58,12 @@ internal static class AuthorizedGameLive
         for(int i=0;i<700;i++) renderer.Render(zero,output,[],Environment.TickCount64+i*5,primary);
         bool finalSilence=output.All(x=>x==0);
         var result=new { Adapter=adapter.ToString(),ProfileFingerprint=profile==null?null:ProfileStore.Fingerprint(profile),
-            CollectingEngineObservations=observations!=null,DistinctInstances=seen.Count,Starts=starts,Updates=updates,Stops=stops,
+            CollectingEngineObservations=observations!=null,RuntimeAdapter=runtime,DiscoveryOnly=discoveryOnly,DistinctInstances=seen.Count,Starts=starts,Updates=updates,Stops=stops,
             Concurrent=concurrent,Primary=primary,SpectralRecords=spectral,HeartbeatBlocks=heartbeatBlocks,EngineOwnedNonzeroBlocks=ownedNonzero,UnownedNonzeroBlocks=unownedNonzero,UnownedSourceRecords=unownedRecords,RenderedBlocks=blocks,NonzeroBlocks=nonzero,LeftDominant=leftDominant,RightDominant=rightDominant,
             FinalSilence=finalSilence,LastLivePeak=finalPeak,feed.Counts.Received,feed.Counts.Rejected,feed.Counts.Dropped,feed.SequenceGaps,
             feed.StaleEvents,Records=records };
         File.WriteAllText(report,JsonSerializer.Serialize(result,new JsonSerializerOptions{WriteIndented=true}));
         Console.WriteLine($"{adapter} live: {seen.Count} instances, {nonzero} nonzero blocks, concurrency {concurrent}, final silence={finalSilence}");
-        if(seen.Count==0||nonzero==0||!finalSilence||feed.Counts.Rejected!=0 || primary&&(spectral==0||heartbeatBlocks==0||ownedNonzero==0||unownedNonzero!=0))throw new InvalidDataException("Live gameplay acquisition/renderer acceptance failed");
+        if(seen.Count==0||(discoveryOnly?nonzero!=0||spectral==0:nonzero==0)||!finalSilence||feed.Counts.Rejected!=0 || primary&&(spectral==0||heartbeatBlocks==0||ownedNonzero==0||unownedNonzero!=0))throw new InvalidDataException("Live gameplay acquisition/renderer acceptance failed");
     }
 }

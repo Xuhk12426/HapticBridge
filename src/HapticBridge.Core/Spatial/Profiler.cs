@@ -71,7 +71,7 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
         return reader.ReadToEnd();
     }
 
-    public sealed record Inventory(string Id,string Build,Dictionary<string,int> assets,string access, AuthorizedGameDescriptor? DeclaredExporter=null, EngineVersionHint[]? VersionHints=null);
+    public sealed record Inventory(string Id,string Build,Dictionary<string,int> assets,string access, AuthorizedGameDescriptor? DeclaredExporter=null, EngineVersionHint[]? VersionHints=null, RuntimeDiscovery? RuntimeDependencies=null);
     public static Inventory Inspect(Game game,CancellationToken stop=default)
     {
         var assets = new Dictionary<string, int>();
@@ -106,7 +106,7 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
                 if (tag != null) assets[tag] = assets.GetValueOrDefault(tag) + 1;
             }
         }
-        return new(game.Id, game.Build, assets, "Inventory hints are not runtime capabilities. Stereo fallback, private Luanti V1/V2 log, or explicitly configured authorized Generic/FmodStudio/Wwise/OpenAL/FmodEx JSONL developer export. Library presence is not runtime acquisition; no proprietary bank decoding. A developer descriptor is a declaration, not verified runtime coverage.",AuthorizedGameDescriptor.Read(game),EngineVersionEvidence.Inspect(game,discovered));
+        return new(game.Id, game.Build, assets, "Inventory hints are not runtime capabilities. Stereo fallback, private Luanti V1/V2 log, or explicitly configured authorized Generic/FmodStudio/Wwise/OpenAL/FmodEx JSONL developer export. Library presence and declared binary dependencies are not runtime acquisition; no proprietary bank decoding. A developer descriptor is a declaration, not verified runtime coverage. Reusable runtime adapters require separate exact ABI, live isolated source and actual existing-game qualification.",AuthorizedGameDescriptor.Read(game),EngineVersionEvidence.Inspect(game,discovered),RuntimeAdapterDiscovery.Inspect(game));
     }
 
     private static object Choice(params string[] values) => new { type = "string", @enum = values };
@@ -254,7 +254,7 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
         return finalized;
     }
 
-    public static async Task RecoverPending(string root, Game game,string? sharedObservationRoot=null)
+    public static async Task RecoverPending(string root, Game game,string? sharedObservationRoot=null,RuntimeSourceIdentity? runtime=null)
     {
         if (!System.Text.RegularExpressions.Regex.IsMatch(game.Id, @"\A[a-z0-9A-F-]{1,80}\z"))
             throw new InvalidDataException("Invalid profile identity");
@@ -264,16 +264,18 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
         using var lease=store.AcquireJob(game.Id);
         if(!File.Exists(journal))return;
         game.RequireCurrentBuild();
-        await using var cache = new Observations(sharedObservationRoot??Path.Combine(root, "cache"), game);
+        await using var cache = new Observations(sharedObservationRoot??Path.Combine(root, "cache"), game,runtime:runtime);
         FinishPending(game, store, cache, journal,
             Path.Combine(root, game.Id + ".knowledge"), Path.Combine(root, game.Id + ".checkpoint"));
     }
 
     public async Task<SpatialProfile> Run(CancellationToken token)
     {
+        if(capabilities?.RuntimeAdapter is {} selectedRuntime&&(!selectedRuntime.Matches(game)||observationRoute!=ObservationRoute.Engine||capabilities.DeclaredExporter!=null))throw new InvalidDataException("Runtime adapter does not match the selected engine profiling route/build.");
+        string? runtimeFingerprint=capabilities?.RuntimeAdapter?.AdapterFingerprint;
         // Production LLM profiling is engine-only. Test workers preserve
         // historical deterministic compatibility checks without enabling it.
-        if(workerFactory==null&&capabilities?.DeveloperFeed==null&&capabilities?.DigLog!=true)
+        if(workerFactory==null&&capabilities?.EngineFeed==null&&capabilities?.DigLog!=true)
             throw new InvalidOperationException("Adaptive profiling requires authorized engine integration.");
         if(workerFactory==null&&observationRoute==ObservationRoute.MixedStereo)
             throw new InvalidOperationException("Stereo fallback requires no adaptive profiling.");
@@ -287,14 +289,14 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
         string file = Path.Combine(root, game.Id + ".checkpoint");
         string knowledge = Path.Combine(root, game.Id + ".knowledge");
         string journal = Path.Combine(root, game.Id + ".commit");
-        await using var cache = new Observations(sharedObservationRoot??Path.Combine(root, "cache"), game);
+        await using var cache = new Observations(sharedObservationRoot??Path.Combine(root, "cache"), game,runtime:capabilities?.RuntimeAdapter);
         try { FinishPending(game, store, cache, journal, knowledge, file); }
         catch (InvalidDataException error) when (!File.Exists(journal))
         { progress(error.Message); }
         var original = store.Load(game.Id);
         var startingProfile = ProfileStore.Fingerprint(original);
-        var active = original?.Version == 2 && original.Build == game.Build ? original : SpatialProfile.Universal with { Strength = original?.Strength ?? .35 };
-        if (capabilities?.DeveloperFeed != null) active = active.WithAuthorizedEventDefaults();
+        var active = original?.Version == 2 && original.Build == game.Build && original.RuntimeAdapterFingerprint==runtimeFingerprint ? original : SpatialProfile.Universal with { Strength = original?.Strength ?? .35 };
+        if (capabilities?.EngineFeed != null) active = active.WithAuthorizedEventDefaults();
         Decision? ReadOptional(string path)
         {
             try
@@ -305,7 +307,7 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
                     decision.Candidate.Validate();
                     if (!ProfilingSdk.ValidKnowledge(decision.Cues) || !ValidRejections(decision.Rejected) ||
                         !ValidVersionHints(decision.VersionHints,game.Id,game.Build) ||
-                        (decision.HoldoutPassed&&!decision.HoldoutSeed.HasValue) || decision.Feedback is not {Length:<=8192} || decision.Revisions is <0 or >MaxDecisionRevisions || decision.Candidate.GameId != game.Id || decision.Candidate.Build != game.Build ||
+                        (decision.HoldoutPassed&&!decision.HoldoutSeed.HasValue) || decision.Feedback is not {Length:<=8192} || decision.Revisions is <0 or >MaxDecisionRevisions || decision.Candidate.GameId != game.Id || decision.Candidate.Build != game.Build || decision.Candidate.RuntimeAdapterFingerprint!=runtimeFingerprint ||
                         (decision.Signatures is { } keys && (keys.Length > 64 ||
                             keys.Any(s => s == null || s.Length > 48 || !System.Text.RegularExpressions.Regex.IsMatch(s, @"\A[0-9A-F-]+\z"))))) return null;
                 }
@@ -328,7 +330,7 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
         VersionSourceHint[] FromStale(SpatialProfile? previous)
         {
             if(previous is not {Route:ProfileRoute.Engine,Version:2}||previous.GameId!=game.Id||
-                previous.Build is not {Length:>0}||previous.Build==game.Build)return [];
+                previous.Build is not {Length:>0}||previous.Build==game.Build||previous.RuntimeAdapterFingerprint!=runtimeFingerprint)return [];
             string oldBuild=previous.Build;
             var hints=(previous.Classifications??[]).Where(c=>c.Certain&&c.SourceName!=null&&c.ContextEvidence!=null)
                 .OrderBy(c=>c.Id,StringComparer.Ordinal).ThenBy(c=>c.Provenance,StringComparer.Ordinal).Take(128)
@@ -353,15 +355,18 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
                     { progress("Ignoring unreadable prior-build suggestion backup. Current profile retained."); }
             }
         }
-        var candidate = (resume?.Candidate ?? active) with { GameId = game.Id, Build = game.Build,Route=routeTag??active.Route };
-        if(capabilities?.DeveloperFeed!=null)candidate=candidate.WithAuthorizedEventDefaults();
+        var candidate = (resume?.Candidate ?? active) with { GameId = game.Id, Build = game.Build,Route=routeTag??active.Route,RuntimeAdapterFingerprint=runtimeFingerprint };
+        if(capabilities?.EngineFeed!=null)candidate=candidate.WithAuthorizedEventDefaults();
         candidate.Validate();
         var samples = cache.Read(out var receipts,observationRoute);
         var temporal = observationRoute==ObservationRoute.Engine?[]:cache.ReadTemporal();
         var allHistories=observationRoute==ObservationRoute.MixedStereo?[]:cache.ReadHistories(128);
+        var runtimeReferences=capabilities?.RuntimeAdapter?.Adapter==EventAdapter.OpenAL?
+            RuntimeAssetEvidence.FindOpenAlWavReferences(game,allHistories.Select(h=>h.Id),token):new Dictionary<string,string>();
+        string? RuntimeReference(EffectHistory h)=>runtimeReferences.TryGetValue(h.Id,out var asset)?asset:null;
         var histories=allHistories.Take(48).ToArray();
         var allDiscoveries=allHistories.Where(h=>h.Category==Sound.Unknown&&h.Discovery!=null&&
-            capabilities?.DeveloperFeed is {} adapter&&h.Provenance==AuthorizedEventFeed.Provenance(adapter))
+            capabilities?.EngineFeed is {} adapter&&h.Provenance==AuthorizedEventFeed.Provenance(adapter))
             .GroupBy(h=>(h.Id,h.Provenance))
             .Select(g=>g.OrderBy(h=>h.CaptureId).ToArray()).ToArray();
         var boundedDiscoveries=allDiscoveries.OrderBy(g=>DiscoveryPending(g,candidate)?0:1)
@@ -378,20 +383,21 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
             .Distinct().ToArray();
         // A prior abstention may be reconsidered only after meaningful new
         // captured evidence; the same uncertain source must not spin forever.
-        static string SourceEvidence(EffectHistory[] g)=>DigestText(Compact(g));
-        static bool DiscoveryPending(EffectHistory[] g,SpatialProfile current)
+        string SourceEvidence(EffectHistory[] g)=>DigestText(RuntimeReference(g[0]) is {} asset?Compact(new { histories=g,referenceAsset=asset }):Compact(g));
+        bool DiscoveryPending(EffectHistory[] g,SpatialProfile current)
         {
             var old=current.Classifications?.FirstOrDefault(c=>c.Id==g[0].Id&&c.Provenance==g[0].Provenance);
             return old==null||old.Evidence!=SourceEvidence(g)&&(!old.Certain||NewSourceContext(g,old));
         }
-        static string[] ContextEvidence(EffectHistory[] histories)
+        string[] ContextEvidence(EffectHistory[] histories)
         {
             // Compact identity context, not changes in observed signal level.
             // Later authored metadata can contradict an earlier inference.
             var fields=histories.SelectMany(h=>new[]{
                 h.Discovery?.Name is {} name?"name:"+name.ToUpperInvariant():null,
                 h.Discovery?.Bus is {} bus?"bus:"+bus.ToUpperInvariant():null,
-                h.Discovery?.SourceHint is {} hint?"hint:"+hint.ToUpperInvariant():null})
+                h.Discovery?.SourceHint is {} hint?"hint:"+hint.ToUpperInvariant():null,
+                RuntimeReference(h) is {} asset?"asset:"+asset.ToUpperInvariant():null})
                 .OfType<string>().Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).ToArray();
             return fields.Select(f=>DigestText(f)[..32]).Order(StringComparer.Ordinal).ToArray();
         }
@@ -412,7 +418,7 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
             if(context.Length is <1 or >6||!string.Equals(old.Context,string.Join(';',context),StringComparison.Ordinal))return null;
             return old.Category;
         }
-        static bool NewSourceContext(EffectHistory[] histories,EventClassification old)
+        bool NewSourceContext(EffectHistory[] histories,EventClassification old)
         {
             if(histories.Any(h=>h.MetadataConflict)||SourceNames(histories).Length>1)return old.Evidence!=SourceEvidence(histories);
             string[] context=ContextEvidence(histories);
@@ -534,7 +540,7 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
                 trustedObservedCategory=trustedExample?h.Category.ToString():null,
                 previousBuildCandidateHint=trustedExample?null:PriorBuildSourceHint(g)?.ToString(),
                 sourceHints=g.Select(x=>x.Discovery?.SourceHint).OfType<string>().Distinct().Take(4),sourceBuses=g.Select(x=>x.Discovery?.Bus).OfType<string>().Distinct().Take(4),
-                sourceName=h.Discovery?.Name,sourceNameTokens=h.Discovery?.Name?.Split(new[]{'/','_',':','.','-',' '},StringSplitOptions.RemoveEmptyEntries).Take(10),sourceBus=h.Discovery?.Bus,sourceHint=h.Discovery?.SourceHint,
+                referenceAsset=RuntimeReference(h),sourceName=h.Discovery?.Name,sourceNameTokens=h.Discovery?.Name?.Split(new[]{'/','_',':','.','-',' '},StringSplitOptions.RemoveEmptyEntries).Take(10),sourceBus=h.Discovery?.Bus,sourceHint=h.Discovery?.SourceHint,
                 nativeIs3D=h.Discovery?.Spatial,instances=g.Length,completeInstances=g.Count(x=>x.Complete),
                 measuredDurationMs=h.DurationMs,shortestDurationMs=g.Min(x=>x.DurationMs),longestDurationMs=g.Max(x=>x.DurationMs),
                 h.Complete,observedPoints=p.Length,lowestLevel=Math.Round(p.Min(x=>x.Level),4),peakLevel=Math.Round(peak,4),
@@ -545,7 +551,7 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
                 maxConcurrentSources=p.Max(x=>x.Concurrent),
                 dominantBands=dominant,
                 envelope=p.Where((x,k)=>k==0||k==p.Length-1||k%Math.Max(1,p.Length/5)==0).Take(7).Select(x=>new[]{x.OffsetMs,Math.Round(x.Level,3)}),
-                note="Source names/buses and previous-build category hints are clues, not authority. A version change invalidates the old profile; use the newly measured matching source and independently reassess any prior suggestion. No old route or category becomes active automatically. Band centers are approximate; full 14-band power sums to one, top four may sum less. Timing is sampled."};
+                note="Source names/buses, advisory bounded content-matched reference assets and previous-build category hints are clues, not authority. A version change invalidates the old profile; use the newly measured matching source and independently reassess any prior suggestion. No old route or category becomes active automatically. Band centers are approximate; full 14-band power sums to one, top four may sum less. Timing is sampled."};
           }
           discoverySummaries=discoveries.Select(g=>DescribeSource(g)).ToArray();
           for(int i=0;i<discoverySummaries.Length;i+=4)Keep("discovered-events-"+(i/4),Compact(discoverySummaries.Skip(i).Take(4)));
@@ -666,7 +672,7 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
         }
         Keep("skill:routing", Skill("routing"));
         Keep("skill:tools", Skill("tools"));
-        if(capabilities?.DeveloperFeed!=null)Keep("skill:integration",Skill("integration"));
+        if(capabilities?.EngineFeed!=null)Keep("skill:integration",Skill("integration"));
         Keep("baseline", Compact(ProfileLab.Replay(active)));
         string feedback = resume?.Build == game.Build ? discoveries.Length>0?"Resume: previous validated classifications retained. Match reasoning to the exact current stable source identity.":resume.Feedback : "";
         string? reviewCorrection=resume?.Feedback.StartsWith("Semantic review revise for ",StringComparison.Ordinal)==true?
@@ -753,7 +759,7 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
                     // original rationale in the persisted proposal/audit.
                     return new {source=DiscoveryKey(g),x.classification.Category,x.classification.Certain,
                         priorClassification=active.Classifications?.FirstOrDefault(c=>c.Id==h.Id&&c.Provenance==h.Provenance)?.Category,
-                        sourceMetadata=h.Discovery,observedHints=g.Select(y=>y.Discovery?.SourceHint).OfType<string>().Distinct().Take(4),
+                        sourceMetadata=h.Discovery,referenceAsset=RuntimeReference(h),observedHints=g.Select(y=>y.Discovery?.SourceHint).OfType<string>().Distinct().Take(4),
                         observedBuses=g.Select(y=>y.Discovery?.Bus).OfType<string>().Distinct().Take(4),metadataConflict=g.Any(y=>y.MetadataConflict)||SourceNames(g).Length>1,
                         instances=g.Length,complete=h.Complete,durationMs=h.DurationMs,peakLevel=peak.Level,peakAtMs=peak.OffsetMs,
                         dominant=peak.Spectrum?.Select((value,i)=>new{centerHz=SpatialEngine.FineFrequencies[i],powerFraction=value}).OrderByDescending(y=>y.powerFraction).Take(3)};
@@ -808,7 +814,7 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
         var attempts = new HashSet<string>();
         var evaluated = new HashSet<string> { ProfileStore.Fingerprint(candidate) };
         var investigations = new HashSet<string>();
-        bool observedOnly=capabilities?.DeclaredExporter!=null&&capabilities.DeveloperFeed!=null&&samples.Values.Any(s=>s.Event!=null);
+        bool observedOnly=(capabilities?.DeclaredExporter!=null||capabilities?.RuntimeAdapter!=null)&&capabilities!.EngineFeed!=null&&samples.Values.Any(s=>s.Event!=null);
         var observedIndices=samples.Values.Select((s,i)=>(sample:s,index:i)).Where(x=>x.sample.Event!=null).ToArray();
         if(observedOnly)
         {
@@ -840,7 +846,7 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
         void PrepareMeasuredOptions()
         {
             measuredOptions.Clear();
-            if (capabilities?.DeveloperFeed is not { } adapter || candidate.Graph == null) return;
+            if (capabilities?.EngineFeed is not { } adapter || candidate.Graph == null) return;
             var current=candidate;var graph=current.Graph!;
             var ranked=new List<(Route Route,double Merit)>();
             foreach(var group in samples.Values.Where(s=>s.Event is {Spectrum:not null} e&&
@@ -1030,7 +1036,7 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
                     ev=current.Classify(ev);
                     if(op!="event-suppress"&&ev.Category is Sound.Unknown or Sound.Dialogue or Sound.Music or Sound.Ui or Sound.Ambient)
                         throw new InvalidDataException("Uncertain or nuisance sources do not receive a physical route.");
-                    bool authorized = capabilities?.DeveloperFeed is { } adapter &&
+                    bool authorized = capabilities?.EngineFeed is { } adapter &&
                         ev.Provenance == AuthorizedEventFeed.Provenance(adapter);
                     if (!authorized && !(capabilities?.DigLog == true && (ev.Provenance is "HB_DIG_V1" or "Minetest.devtest.cue-v2")))
                         throw new InvalidDataException("Observed event provider is not configured.");
@@ -1220,7 +1226,7 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
                 })];
                 toolSchemas.Add(observed);
             }
-            else if(capabilities?.DeveloperFeed!=null&&samples.Values.Any(s=>s.Event!=null))
+            else if(capabilities?.EngineFeed!=null&&samples.Values.Any(s=>s.Event!=null))
                 toolSchemas.AddRange(editSchemas.Where(s=>Compact(s).Contains("\"event-route\"",StringComparison.Ordinal)));
             bool discoveryPending=false;
             if(classifySchema!=null)
@@ -1249,7 +1255,7 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
                 if(topics.Length>0)toolSchemas.Add(Schema(new{tool=Choice("reference"),topic=Choice(topics)},"tool","topic"));
                 if(!discoveryPending&&targets.Length>0)toolSchemas.Add(Schema(new{tool=Choice("inspect"),target=Choice(targets)},"tool","target"));
             }
-            string focus=capabilities?.DeveloperFeed!=null&&samples.Values.Any(s=>s.Event!=null)?
+            string focus=capabilities?.EngineFeed!=null&&samples.Values.Any(s=>s.Event!=null)?
                 " Real authorized effect evidence is already in observed-summary, with measured-options if available. Physical effects must not be suppressed. Choose measured-event-route by option ID if its measured result is justified, or observed-route by sample index and parameters. For Impact use an Impact voice; for Engine use a Sustained voice. Threshold must stay below the observed quiet level. Do not request references already supplied. Only use another tool for genuinely missing evidence.":"";
             if(discoveryPending)focus=" Classify multiple remaining previously unidentified sources in an atomic batch (prefer 3 or 4 distinct qualified source selectors when evidence is available), using classify-discovered and actual current-discovery-window summaries. Keep reasons concise, 1 sentence per source. An uncertain source is not a reason to stop investigating other sources. Use source metadata, measured lifecycle and spectral evidence together. For a descriptive source name consistent with independently measured lifecycle/texture, choose a meaningful category; do not require 3D position to recognize a physical effect. For genuinely ambiguous events choose uncertain; never classify solely from a name/ID or frequency. Unknown sources remain silent until an offline certain classification. No gain or routing edit is required for this classification step.";
             if(correctingReview)focus=" Revise exactly the source selected by semantic review using its actual observed evidence; no new unrelated classifications until the review correction is resolved.";

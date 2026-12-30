@@ -10,7 +10,8 @@ public sealed record EffectHistory(int Version,Guid CaptureId,string GameId,stri
     string? EngineVersion,string? MiddlewareVersion,string Id,long Instance,long Generation,
     Sound Category,string Provenance,int DurationMs,bool Complete,EffectPoint[] Points,EventDiscoveryMetadata? Discovery=null,
     bool Downsampled=false,Guid SessionId=default,long SessionOffsetMs=0,
-    [property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)] bool MetadataConflict=false);
+    [property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)] bool MetadataConflict=false,
+    [property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] string? RuntimeAdapterFingerprint=null);
 
 internal sealed class EffectHistoryCollector
 {
@@ -50,7 +51,7 @@ internal sealed class EffectHistoryCollector
         private readonly double[] spectra=new double[128*EventSpectrum.Count];
         private Span<double> SpectrumAt(int i)=>spectra.AsSpan(i*EventSpectrum.Count,EventSpectrum.Count);
         private Game? game;
-        private AuthorizedGameDescriptor? declaration;
+        private ObservationSourceVersions? declaration;
         public bool TryStart(Emitter identity)
         {
             if(Interlocked.CompareExchange(ref state,1,0)!=0)return false;
@@ -108,7 +109,7 @@ internal sealed class EffectHistoryCollector
         }
         public void SetBatchConcurrency(int count)
         {if(AddedThisOffer&&Count>0)points[Count-1].Concurrent=Math.Clamp(count,1,32);AddedThisOffer=false;}
-        public void Transfer(long end,bool complete,Guid session,long origin,Game owner,AuthorizedGameDescriptor? declared)
+        public void Transfer(long end,bool complete,Guid session,long origin,Game owner,ObservationSourceVersions? declared)
         {
             Duration=(int)Math.Clamp(end-Start,0,30000);Complete=complete&&!Truncated;
             Session=session;SessionOffset=Math.Clamp(Start-origin,0,43200000);
@@ -120,9 +121,9 @@ internal sealed class EffectHistoryCollector
             var owner=game??throw new InvalidOperationException("History is not owned by writer.");
             var output=new EffectPoint[Count];
             for(int i=0;i<Count;i++)output[i]=points[i].Materialize(SpectrumAt(i));
-            return new(3,Guid.NewGuid(),owner.Id,owner.Build,declaration?.EngineVersion,declaration?.MiddlewareVersion,
+            return new(declaration?.RuntimeAdapterFingerprint!=null?4:3,Guid.NewGuid(),owner.Id,owner.Build,declaration?.EngineVersion,declaration?.MiddlewareVersion,
                 Identity.Id,Identity.Instance,Identity.Generation,Identity.Category,Identity.Provenance,Duration,Complete,
-                output,Identity.Discovery,Downsampled,Session,SessionOffset,MetadataConflict);
+                output,Identity.Discovery,Downsampled,Session,SessionOffset,MetadataConflict,declaration?.RuntimeAdapterFingerprint);
         }
         public void Release()
         {
@@ -136,7 +137,7 @@ internal sealed class EffectHistoryCollector
     private Guid sessionId=Guid.NewGuid();
     private long sessionOrigin=-1;
     public int Dropped {get;private set;}
-    public void Offer(ReadOnlySpan<Emitter> events,long now,Func<Slot,bool> finish,Game game,AuthorizedGameDescriptor? declaration)
+    public void Offer(ReadOnlySpan<Emitter> events,long now,Func<Slot,bool> finish,Game game,ObservationSourceVersions? declaration)
     {
         if(sessionOrigin<0&&events.Length>0)
         {
@@ -195,9 +196,9 @@ internal sealed class EffectHistoryCollector
         // its end-of-batch active count, not the arbitrary arrival order.
         foreach(var slot in slots)if(slot.State==1)slot.SetBatchConcurrency(activeCount);
     }
-    public void Finish(Func<Slot,bool> finish,Game game,AuthorizedGameDescriptor? declaration)
+    public void Finish(Func<Slot,bool> finish,Game game,ObservationSourceVersions? declaration)
     {foreach(var slot in slots)if(slot.State==1)Flush(slot,slot.Last,false,finish,game,declaration);}
-    private void Flush(Slot slot,long end,bool complete,Func<Slot,bool> finish,Game game,AuthorizedGameDescriptor? declaration)
+    private void Flush(Slot slot,long end,bool complete,Func<Slot,bool> finish,Game game,ObservationSourceVersions? declaration)
     {
         if(slot.Count==0){slot.Release();return;}
         slot.Transfer(end,complete,sessionId,sessionOrigin,game,declaration);

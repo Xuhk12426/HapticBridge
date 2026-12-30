@@ -3,7 +3,10 @@ using System.Security.Cryptography;
 
 namespace HapticBridge.Core.Spatial;
 
-public sealed record Capabilities(bool GameLoopback, bool DigLog, string Output, bool HardwareConnected, EventAdapter? DeveloperFeed = null, AuthorizedGameDescriptor? DeclaredExporter = null);
+public sealed record Capabilities(bool GameLoopback, bool DigLog, string Output, bool HardwareConnected, EventAdapter? DeveloperFeed = null, AuthorizedGameDescriptor? DeclaredExporter = null,RuntimeSourceIdentity? RuntimeAdapter=null)
+{
+    public EventAdapter? EngineFeed=>RuntimeAdapter?.Adapter??DeveloperFeed;
+}
 public sealed record Asset(string Format, long Bytes, string PrefixHash, Feature[]? Spectrum,
     string? Codec=null,int? Channels=null,int? SampleRate=null);
 public readonly record struct AudioAssetHeader(string? Codec,int? Channels,int? SampleRate);

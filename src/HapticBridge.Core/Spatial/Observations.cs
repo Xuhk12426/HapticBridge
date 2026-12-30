@@ -23,7 +23,7 @@ public sealed class Observations : IAsyncDisposable
     private readonly Channel<EffectHistoryCollector.Slot> historyPending=Channel.CreateBounded<EffectHistoryCollector.Slot>(32);
     private readonly EffectHistoryCollector effectCollector=new();
     private readonly Game game;
-    private readonly AuthorizedGameDescriptor? declaration;
+    private readonly ObservationSourceVersions? declaration;
     private readonly Task historyWriter;
     private readonly Func<EffectHistoryCollector.Slot,bool> enqueueHistory;
     private readonly int historyRetention;
@@ -75,11 +75,14 @@ public sealed class Observations : IAsyncDisposable
     }
     public int Dropped => Volatile.Read(ref dropped)+effectCollector.Dropped;
     public int PrunedHistories=>Volatile.Read(ref prunedHistories);
-    public Observations(string directory, Game game, long bytes = 250_000_000,int effectHistoryRetention=64,ObservationRoute captureRoute=ObservationRoute.All)
+    public Observations(string directory, Game game, long bytes = 250_000_000,int effectHistoryRetention=64,ObservationRoute captureRoute=ObservationRoute.All,RuntimeSourceIdentity? runtime=null)
     {
         if(!Enum.IsDefined(captureRoute))throw new ArgumentOutOfRangeException(nameof(captureRoute));
         captureEngine=captureRoute!=ObservationRoute.MixedStereo;captureMixed=captureRoute!=ObservationRoute.Engine;
-        this.game=game; declaration=AuthorizedGameDescriptor.Read(game);
+        this.game=game;
+        if(runtime!=null&&!runtime.Matches(game))throw new InvalidDataException("Runtime observation identity does not match game build.");
+        var authored=runtime==null?AuthorizedGameDescriptor.Read(game):null;
+        declaration=runtime!=null?new(runtime.EngineVersion,runtime.RuntimeVersion,runtime.AdapterFingerprint):authored!=null?new(authored.EngineVersion,authored.MiddlewareVersion,null):null;
         enqueueHistory=EnqueueHistory; historyRetention=Math.Clamp(effectHistoryRetention,1,128);
         root = Path.GetFullPath(directory);
         limit = Math.Clamp(bytes, 0, 1_000_000_000);
@@ -293,9 +296,10 @@ public sealed class Observations : IAsyncDisposable
         new DirectoryInfo(root).EnumerateFiles().Where(Managed).Sum(f=>f.Length)-replaced+data<=limit;
     private bool EnqueueHistory(EffectHistoryCollector.Slot slot)
     { if(historyPending.Writer.TryWrite(slot))return true;Interlocked.Increment(ref dropped);return false; }
-    private bool ValidHistory(EffectHistory? h)=>h is {Version:1 or 2 or 3,DurationMs:>=0 and <=30000,Points.Length:>=1 and <=128}&&
+    private bool ValidHistory(EffectHistory? h)=>h is {Version:1 or 2 or 3 or 4,DurationMs:>=0 and <=30000,Points.Length:>=1 and <=128}&&
         (h.Version==1||h.SessionId!=Guid.Empty&&h.SessionOffsetMs is >=0 and <=43200000)&&h.GameId==game.Id&&h.Build==game.Build&&h.CaptureId!=Guid.Empty&&ProgramGraph.ValidId(h.Id)&&
-        h.EngineVersion==declaration?.EngineVersion&&h.MiddlewareVersion==declaration?.MiddlewareVersion&&
+        h.EngineVersion==declaration?.EngineVersion&&h.MiddlewareVersion==declaration?.MiddlewareVersion&&h.RuntimeAdapterFingerprint==declaration?.RuntimeAdapterFingerprint&&
+        (h.Version==4)==(h.RuntimeAdapterFingerprint!=null)&&
         Enum.IsDefined(h.Category)&&(h.Category is Sound.Impact or Sound.Engine or Sound.Bright or Sound.Dig||h.Discovery is {} metadata&&metadata.Check())&&
         h.Provenance is "AuthorizedFeed.Generic" or "AuthorizedFeed.FmodStudio" or "AuthorizedFeed.Wwise" or "AuthorizedFeed.OpenAL" or "AuthorizedFeed.FmodEx"&&
         h.Points.All(p=>p!=null&&p.OffsetMs>=0&&p.OffsetMs<=h.DurationMs&&p.Level is >=0 and <=1&&

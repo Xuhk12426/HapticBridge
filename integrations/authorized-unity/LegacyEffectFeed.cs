@@ -20,7 +20,7 @@ namespace HapticBridge.AuthorizedLegacy
         // strict bounded queue and avoid waiting on the game update thread.
         readonly Queue<Record> queue=new Queue<Record>(128);
         readonly object gate=new object();
-        readonly Thread thread;readonly FileStream file;
+        readonly Thread thread;readonly FileStream file;readonly bool advertiseOwnership;
         int closing,dropped,failed;long next,epoch,sequence,lastPulse=-1000,lastMeasured=-1000;
         bool measuredOwnership;
         readonly Stopwatch clock=Stopwatch.StartNew();
@@ -32,8 +32,9 @@ namespace HapticBridge.AuthorizedLegacy
             public double Level,Confidence;public double? Pan;public double[] Spectrum;public bool Pulse,PrecedeWithPulse;
             public bool Discover;public string Name;public double[] Source,Listener,Right;
         }
-        public LegacyEffectFeed(string newPath)
+        public LegacyEffectFeed(string newPath,bool advertiseOwnership=true)
         {
+            this.advertiseOwnership=advertiseOwnership;
             file=new FileStream(newPath,FileMode.CreateNew,FileAccess.Write,FileShare.Read,4096);
             thread=new Thread(Write){IsBackground=true,Name="HapticBridge effects writer"};
             try{thread.Start();}catch{file.Dispose();throw;}
@@ -82,7 +83,7 @@ namespace HapticBridge.AuthorizedLegacy
         // stops renewals and the shared decoder can recover stereo fallback.
         public void Pulse(bool verifiedHealthyIdle=false)
         {
-            if(!measuredOwnership)return;
+            if(!advertiseOwnership||!measuredOwnership)return;
             long now=clock.ElapsedMilliseconds;
             if(!verifiedHealthyIdle&&now-lastMeasured>=100){measuredOwnership=false;return;}
             TryHeartbeat(now);
@@ -135,7 +136,7 @@ namespace HapticBridge.AuthorizedLegacy
                 // Queue the ownership marker and source as one record: a
                 // full mailbox or stale record must not grant ownership
                 // without its qualifying measurement.
-                bool pulse=validSpectrum&&(!owner.measuredOwnership||now-owner.lastPulse>=200);
+                bool pulse=owner.advertiseOwnership&&validSpectrum&&(!owner.measuredOwnership||now-owner.lastPulse>=200);
                 bool accepted=owner.Add(new Record{Id=id,Instance=instance,Stamp=now,Phase=start?"Start":"Update",Category=category,PrecedeWithPulse=pulse,
                     Level=level,Confidence=pan.HasValue||source!=null?confidence:Math.Min(.25,confidence),Pan=pan,Spectrum=spectrum==null?null:(double[])spectrum.Clone(),
                     Discover=category==PhysicalEffect.Unknown,Name=sourceName,Source=source,Listener=listener,Right=right});

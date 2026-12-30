@@ -20,6 +20,8 @@ struct SourceObservation {
     bool hasPan{};
     EffectWindow window{};
     std::uint32_t stableId{}; bool hasStableId{};
+    // Optional bounded copied content identity for reusable runtime adapters.
+    std::array<char,65> stableKey{};
     Spatial coordinates{}; bool hasCoordinates{};
     std::array<char,129> sourceName{}; // bounded copied SDK metadata, optional
     std::array<char,129> sourceHint{}; // actual developer-owned context, never a category guess
@@ -37,6 +39,7 @@ static_assert(std::atomic<unsigned>::is_always_lock_free);
 class SourceSnapshotPump {
     Writer writer_;
     const std::string opaquePrefix_;
+    const bool advertiseOwnership_;
     std::array<SourceSnapshot,8> queue_{};
     std::atomic<unsigned> write_{0},read_{0};
     std::atomic<bool> done_{false};
@@ -76,10 +79,10 @@ class SourceSnapshotPump {
                         auto existing=active.find(o.instance);
                         if(existing!=active.end()){retire(existing->second);active.erase(existing);}
                     };
-                    if(!o.instance||(!o.id&&!o.hasStableId)||!name(o.category)||o.category==Category::Any||
+                    if(!o.instance||(!o.id&&!o.hasStableId&&!o.stableKey[0])||!name(o.category)||o.category==Category::Any||
                        !std::isfinite(o.level)||o.level<0||!(o.confidence>=0&&o.confidence<=1)||
                        (o.hasPan&&!(o.pan>=-1&&o.pan<=1))||(o.hasCoordinates&&!project(o.coordinates))){reject();continue;}
-                    std::string id=o.id?o.id:opaquePrefix_+std::to_string(o.stableId);
+                    std::string id=o.id?o.id:o.stableKey[0]?std::string(o.stableKey.begin(),std::find(o.stableKey.begin(),o.stableKey.end(),'\0')):opaquePrefix_+std::to_string(o.stableId);
                     if(!validId(id)){reject();continue;}
                     double rms=0;auto spectrum=analyze(o.window,rms);
                     const bool silent=!spectrum&&measuredSilence(o.window);
@@ -103,7 +106,7 @@ class SourceSnapshotPump {
                         if(!validDiscovery(Discovery{"","",md.sourceHint,{}}))md.sourceHint.clear();
                         discovery=std::move(md);
                     }
-                    if(writer_.put({a.id,a.local,phase,a.category,level,o.hasPan?o.confidence:std::min(.25,o.confidence),o.hasPan&&!o.hasCoordinates?std::optional<double>{o.pan}:std::nullopt,spectrum,false,discovery,o.hasCoordinates?std::optional<Spatial>{o.coordinates}:std::nullopt,marker,snapshot.stamp},true)) {
+                    if(writer_.put({a.id,a.local,phase,a.category,level,o.hasPan?o.confidence:std::min(.25,o.confidence),o.hasPan&&!o.hasCoordinates?std::optional<double>{o.pan}:std::nullopt,spectrum,false,discovery,o.hasCoordinates?std::optional<Spatial>{o.coordinates}:std::nullopt,marker&&advertiseOwnership_,snapshot.stamp},true)) {
                         a.started=true;if(phase==Phase::Start)a.lastStart=now;++published_;if(marker){observed=true;lastHeartbeat=now;}
                     }
                 }
@@ -112,15 +115,16 @@ class SourceSnapshotPump {
                 // snapshots revoke this evidence; silence does not fabricate
                 // liveness after a disconnected producer resumes.
                 if(snapshot.count&&!validWindow)observed=false;
-                if(observed&&now-lastHeartbeat>=std::chrono::milliseconds(200)&&writer_.pulse(true))lastHeartbeat=now;
+                if(advertiseOwnership_&&observed&&now-lastHeartbeat>=std::chrono::milliseconds(200)&&writer_.pulse(true))lastHeartbeat=now;
             }
             for(auto& e:active)retire(e.second);
         } catch(...) { ++dropped_; }
     }
 public:
-    explicit SourceSnapshotPump(const std::filesystem::path& log,Adapter adapter,std::string opaquePrefix):writer_(log,adapter,8000000,true),opaquePrefix_(std::move(opaquePrefix)),worker_([this]{run();}) {}
+    explicit SourceSnapshotPump(const std::filesystem::path& log,Adapter adapter,std::string opaquePrefix,bool advertiseOwnership=true):writer_(log,adapter,8000000,true),opaquePrefix_(std::move(opaquePrefix)),advertiseOwnership_(advertiseOwnership),worker_([this]{run();}) {}
     SourceSnapshotPump(const SourceSnapshotPump&)=delete;
-    ~SourceSnapshotPump(){done_.store(true);if(worker_.joinable())worker_.join();writer_.close();}
+    ~SourceSnapshotPump(){finish();}
+    void finish(){done_.store(true);if(worker_.joinable())worker_.join();writer_.close();}
     bool offer(const SourceSnapshot& snapshot) noexcept {
         if(snapshot.count>snapshot.observations.size()||done_.load(std::memory_order_relaxed))return false;
         unsigned w=write_.load(std::memory_order_relaxed);

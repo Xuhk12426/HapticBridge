@@ -10,6 +10,24 @@ if(args is ["event-phase-isolation"]){GameProfileHoldout.EventPhaseIsolationCont
 if(args is ["repeated-edit-recovery"]){await ProfilerTests.RunRepeatedEditRecovery();return;}
 if(args is ["classification-review-scope"]){await ProfilerTests.RunClassificationReviewScope();return;}
 if(args is ["abstention-review"]){await ProfilerTests.RunAbstentionReview();return;}
+if(args is ["runtime-game-observe",var feedPath,var exePath,var libraryPath,var rootPath,var secondsPath,var reportPath]) {
+    var game=Game.Manual(Path.GetFullPath(exePath));var runtime=RuntimeSourceIdentity.OpenALQualification(game,Path.GetFullPath(libraryPath));
+    await AuthorizedGameLive.Run(feedPath,EventAdapter.OpenAL,int.Parse(secondsPath),reportPath,false,game,rootPath,runtime:runtime,discoveryOnly:true);return; }
+if(args is ["runtime-game-profile",var activeFeed,var activeExe,var activeLib,var activeRoot,var activeSeconds,var activeReport]) {
+    var game=Game.Manual(Path.GetFullPath(activeExe));var runtime=RuntimeSourceIdentity.OpenALQualification(game,Path.GetFullPath(activeLib));
+    var profile=new ProfileStore(activeRoot).Load(game.Id)??throw new InvalidDataException("No saved runtime profile");
+    if(profile.Build!=game.Build||profile.RuntimeAdapterFingerprint!=runtime.AdapterFingerprint)throw new InvalidDataException("Incompatible runtime profile");
+    await AuthorizedGameLive.Run(activeFeed,EventAdapter.OpenAL,int.Parse(activeSeconds),activeReport,false,game,activeRoot,profile,runtime);return; }
+if(args is ["qualify-runtime-profiler",var runtimeRoot,var runtimeExe,var runtimeLibrary,var runtimePackage,var runtimeArchive,var runtimeReport]) {
+    var game=Game.Manual(Path.GetFullPath(runtimeExe));var runtime=RuntimeSourceIdentity.OpenALQualification(game,Path.GetFullPath(runtimeLibrary));
+    await LocalProfilerQualification.Run(runtimeRoot,runtimeExe,runtimePackage,runtimeArchive,runtimeReport,runtime);return; }
+if(args is ["runtime-evidence-tests"]){RuntimeEvidenceTests.Run();return;}
+if(args is ["runtime-asset-references",var referenceExe,var trace]) {
+    var game=Game.Manual(Path.GetFullPath(referenceExe));
+    var ids=File.ReadLines(trace).Where(line=>AuthorizedEventFeed.TryDecodePacket(line,EventAdapter.OpenAL,0,out _,out _))
+        .Select(line=>{AuthorizedEventFeed.TryDecodePacket(line,EventAdapter.OpenAL,0,out var item,out _);return item.Id;}).Distinct();
+    Console.WriteLine(System.Text.Json.JsonSerializer.Serialize(RuntimeAssetEvidence.FindOpenAlWavReferences(game,ids),SpatialProfile.Options));return; }
+if(args is ["runtime-dependencies",var exe]) { Console.WriteLine(System.Text.Json.JsonSerializer.Serialize(RuntimeAdapterDiscovery.Inspect(Game.Manual(Path.GetFullPath(exe))),SpatialProfile.Options));return; }
 if(args is ["prior-build-source-hint"]){await ProfilerTests.RunPriorBuildSourceHint();return;}
 if(args is ["nuisance-capacity"]){ProfilerTests.NuisanceVoiceCapacity();return;}
 if(args is ["discovery-contract"]){await ProfilerTests.RunDiscoveryContract();return;}

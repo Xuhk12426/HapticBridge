@@ -25,14 +25,14 @@ public static class RouteProfiles
     public static string Root(string root,ProfileRoute route)=>route==ProfileRoute.Engine?
         Path.Combine(root,"engine-profiles"):throw new InvalidOperationException("Universal stereo fallback has no profile store.");
     public static ProfileStore Store(string root,ProfileRoute route)=>new(Root(root,route));
-    public static SpatialProfile? Load(string root,Game game,ProfileRoute route,bool previous=false)
+    public static SpatialProfile? Load(string root,Game game,ProfileRoute route,bool previous=false,string? runtimeFingerprint=null)
     {
         if(route==ProfileRoute.MixedStereo)return null;
         var store=Store(root,route);var scoped=store.Load(game.Id,previous);
-        if(scoped!=null){if(scoped.Route is {} actual&&actual!=route)throw new InvalidDataException("Profile belongs to another acquisition route.");return scoped;}
+        if(scoped!=null){if(scoped.Route is {} actual&&actual!=route)throw new InvalidDataException("Profile belongs to another acquisition route.");return scoped.RuntimeAdapterFingerprint==runtimeFingerprint?scoped:null;}
         if(previous&&store.Load(game.Id)!=null)return null;
         var legacy=new ProfileStore(root).Load(game.Id,previous);
-        if(legacy==null)return null;
+        if(legacy==null||legacy.RuntimeAdapterFingerprint!=runtimeFingerprint)return null;
         if(legacy.Route is {} routeTag)return routeTag==route?legacy:null;
         // An old learned authorized event route is source-specific. Older
         // unscoped generic stereo profiles belong only to the stereo route.
