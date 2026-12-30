@@ -65,3 +65,30 @@ Estimated tactile PCM SHA-256
 `d90ad7278986a80792f27d1216060b5b8649cbc56fd0a66ba95148b89568eb39`.
 Recheck with `python -m unittest discover -s neural -p 'teacher_echo_test.py' -v`.
 Both tests passed, including a missing-line numerical control.
+
+## Bounded rate follow-up
+
+Predeclared 99%, 100%, 101% grid. Normalize each resampled reference,
+select the strongest absolute correlation across every line, lag and rate,
+then apply the unchanged direct/echo fit and rejection threshold.
+[Fresh inventory](evidence/echo/rate-manifest.jsonl.gz) additionally
+excludes every earlier echo uploader and record. Four new speech families
+remained. Each line appears once at −4 dB and once at −12 dB, using eight
+distinct effects, all with reflection and exactly 1% faster playback.
+Use the same environment and separate fresh paths.
+
+```sh
+python neural/teacher_echo.py --rate RATE_DATA
+python neural/teacher_echo.py --rate RATE_DATA RATE_PANEL
+python -m unittest discover -s neural -p 'teacher_echo_test.py' -v
+```
+
+[Measured NeuralLab evidence](evidence/echo/rate-report.json.gz). Search
+retained 8/8 strict and 4/4 quiet, matching the bounded clean counts,
+with 60.09 dB control suppression. V2 retained 2/8 and 0/4. Nominal-only
+retained 0/8 and 0/4 with 4.78 dB suppression. All 16 independent mixture
+and control inputs selected 101%. Removing the correct line (three wrong
+lines left) returned all 16 waveforms exactly unchanged, as did an empty
+bank. All three unit tests passed. The four families, exact excerpt bank
+and on-grid speed are strong limitations. No safety claim for other banks,
+off-grid rates, other processing or unknown dialogue. Offline only.

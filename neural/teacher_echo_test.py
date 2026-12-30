@@ -31,3 +31,14 @@ class ReferenceTest(unittest.TestCase):
         for name in ('fsd50k','fsd-speech'):
             with gzip.open(E/f'source-conditioned/{name}-acquisition.json.gz') as f:
                 self.assertTrue(groups.isdisjoint(r['group'] for r in json.load(f)['rows']))
+
+    def test_small_grid(self):
+        from teacher_echo import expand, search
+        refs = list(expand(np.random.default_rng(7).normal(size=(2,LENGTH))))
+        for _, rate, v in refs[:3]:
+            x = delayed(v,900)+.22*delayed(v,1430)
+            y, selected = search(x,refs)
+            self.assertEqual(selected,rate)
+            self.assertLess(np.linalg.norm(y),.01)
+            for bad in (refs[3:],[]):
+                np.testing.assert_array_equal(search(x,bad)[0],x)

@@ -15,7 +15,7 @@ from local_guard import atomic, digest, Guard, read
 E = Path(__file__).parent/'evidence'
 
 
-def acquire(root):
+def acquire(root, count=18, exclude=()):
     root.mkdir(exist_ok=True, parents=True)
     guard = Guard(root)
     prior = []
@@ -23,7 +23,7 @@ def acquire(root):
         with gzip.open(E/f'source-conditioned/{name}-acquisition.json.gz') as f:
             prior.extend(json.load(f)['rows'])
     for name in ('teacher/corpus','interference/unseen-manifest',
-                 'interference/unseen2-manifest','pan/manifest'):
+                 'interference/unseen2-manifest', 'pan/manifest', *exclude):
         with gzip.open(E/(name+'.jsonl.gz')) as f:
             prior.extend(map(json.loads,f))
     groups = {r['group'] for r in prior}
@@ -37,7 +37,7 @@ def acquire(root):
             groups.add(r['group'])
             plan.append(r)
             n += 1
-            if n == 18:
+            if n == count:
                 break
     guard.reserve(len(plan)*3_000_000)
     atomic(root/'plan.json',plan)
@@ -86,7 +86,26 @@ def cancel(x, bank):
     return x-basis@np.linalg.lstsq(basis,x,rcond=None)[0], 2
 
 
-def benchmark(data,root):
+RATES = (99,100,101)
+
+
+def expand(bank):
+    from scipy.signal import resample_poly
+    for i,line in enumerate(bank):
+        for rate in RATES:
+            v = resample_poly(line,100,rate)
+            yield i,rate,v/np.linalg.norm(v)
+
+
+def search(x, refs):
+    if not refs or not np.any(x):
+        return x.copy(), 0
+    _,rate,ref = max(refs,key=lambda r: abs(correlate(x,r[2],mode='valid',method='fft')).max())
+    y,taps = cancel(x,[ref])
+    return y,rate if taps else 0
+
+
+def benchmark(data,root,rate_test=False):
     from scipy.signal import resample_poly
     from semantic_train import corpus
     from semantic_render import PROFILE, run
@@ -96,17 +115,23 @@ def benchmark(data,root):
     from final_mixture_eval import assess
 
     records = corpus(data,required_splits=('validation',),required_roles=('physical','dialogue'))
-    with gzip.open(FROZEN) as f:
+    inventory = E/'echo/rate-manifest.jsonl.gz' if rate_test else FROZEN
+    with gzip.open(inventory) as f:
         frozen = [r for r in map(json.loads,f) if r['split']=='validation']
     if [{k:v for k,v in r.items() if k!='path'} for r in records] != frozen:
         raise ValueError('source manifest changed')
-    rng = np.random.default_rng(531098)
+    rng = np.random.default_rng(531098+int(rate_test))
     fx, voices = [[r for r in records if r['label']==role] for role in ('physical','dialogue')]
     dry = np.stack([crop48(r,LENGTH,rng) for r in voices]).astype(float)
-    bank = dry[rng.permutation(len(dry))]
+    order = rng.permutation(len(dry))
+    bank = dry[order]
+    if rate_test:
+        fx = fx[:2*len(voices)]
+        voices = [r for r in voices for _ in range(2)]
+        dry = np.repeat(dry,2,axis=0)
     bank /= np.linalg.norm(bank,axis=1,keepdims=True)
     cases, mixes, targets = [], [], []
-    modes = ('isolated','direct','echo','rate')
+    modes = ('rate',) if rate_test else ('isolated','direct','echo','rate')
     def norm(x,rms):
         return x*(rms/np.sqrt(np.mean(x*x)))
     for i,row in enumerate(fx):
@@ -125,7 +150,7 @@ def benchmark(data,root):
         effect = norm(delayed(crop48(row,14400,rng),start), .04*10**(db/20))
         speech[1:] = [norm(s,.04) for s in speech[1:]]
         scale = min(1.,.94/max(abs(x).max() for s in speech for x in (s,effect+s)))
-        for mode,s in zip(modes,speech):
+        for mode,s in zip(modes,speech[-len(modes):]):
             mixes.extend([effect+s,s])
             targets.extend([effect,np.zeros(N)])
             for collection in (mixes,targets):
@@ -139,10 +164,24 @@ def benchmark(data,root):
     for name,arr in [('mixed',mixes),('clean',targets)]:
         stereo(np.stack(arr)).tofile(root/(name+'.pcm'))
     np.save(root/'bank.npy',bank,allow_pickle=False)
-    meta = dict(manifest=digest(FROZEN),bank=digest(root/'bank.npy'),cases=cases,
+    meta = dict(manifest=digest(inventory),bank=digest(root/'bank.npy'),cases=cases,
                 mixed=digest(root/'mixed.pcm'),clean=digest(root/'clean.pcm'))
     atomic(root/'cases.json',meta)
     predictions, counts = zip(*(cancel(w.astype(float)/32768,bank) for w in mixes))
+    detail = {}
+    if rate_test:
+        refs = list(expand(bank))
+        estimates, chosen, wrong, absent = [], [], [], []
+        for j,w in enumerate(mixes):
+            x = w.astype(float)/32768
+            pred,rate = search(x,refs)
+            estimates.append(pred)
+            chosen.append(rate)
+            # Only the negative-control harness knows which line to omit.
+            other = [r for r in refs if order[r[0]] != j//4]
+            wrong.append(bool(np.array_equal(x,search(x,other)[0])))
+            absent.append(bool(np.array_equal(x,search(x,[])[0])))
+        detail = dict(grid=RATES, chosen=chosen, unchanged_wrong=wrong, unchanged_empty=absent)
     print('fixture',digest(root/'cases.json'),flush=True)
     for src,ref,ev in [('mixed','v2','observed'),('clean','clean-reference','clean')]:
         run('semantic-reference',root/(src+'.pcm'),root/(ref+'.raw'),PROFILE)
@@ -150,20 +189,28 @@ def benchmark(data,root):
     run('semantic-render',root/'clean.ev',root/'observed.ev',root/'oracle.raw',PROFILE)
     score_wave(root,root,'estimate',stereo(np.stack(predictions)))
     reports = {k:assess(root,root/(k+'.raw')) for k in ('v2','oracle','estimate')}
+    if rate_test:
+        score_wave(root,root,'search',stereo(np.stack(estimates)))
+        reports['search'] = read(root/'search.json')
     metrics = {}
     for mode in modes:
         group = {k:dict(r,rows=[v for v in r['rows'] if v['mode']==mode]) for k,r in reports.items()}
         stats = {k:summarize(r) for k,r in group.items()}
-        stats['gate'] = compare(group['v2'],group['estimate'])['credible_learnability']
+        stats['gate'] = compare(group['v2'],group['search' if rate_test else 'estimate'])['credible_learnability']
         metrics[mode] = stats
         print(mode,[(k,v['all']['n'],v['all']['strict'],v['quiet']['n'],v['quiet']['strict'],
                      round(v['all']['attenuation_db'],2)) for k,v in stats.items() if k!='gate'],flush=True)
     atomic(root/'report.json',dict(meta=meta,counts=counts,reports=reports,metrics=metrics,
-                                  privileged_bank=True,production_qualified=False))
+                                  **detail,privileged_bank=True,production_qualified=False))
 
 
 if __name__ == '__main__':
-    if len(sys.argv)==2:
-        acquire(Path(sys.argv[1]).resolve())
+    rate_test = '--rate' in sys.argv
+    args = [Path(x).resolve() for x in sys.argv[1:] if x != '--rate']
+    if len(args)==1:
+        if rate_test:
+            acquire(args[0],10,('echo/manifest',))
+        else:
+            acquire(args[0])
     else:
-        benchmark(Path(sys.argv[1]).resolve(),Path(sys.argv[2]).resolve())
+        benchmark(*args,rate_test=rate_test)
