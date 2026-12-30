@@ -291,13 +291,12 @@ internal static class ProfilerTests
         var c="""{"tool":"classify-discovered","source":"fixture source 2 [unknown.c]","category":"Ambient","certainty":"certain","reason":"Controlled metadata and measured lifecycle identify background context."}""";
         var mismatched=b.Replace("Controlled nonspatial interface source with measured lifecycle.","Source name 'fixture source 2' with measured lifecycle.");
         var worker=new FakeWorker(Plan(),a,"{\"tool\":\"batch\",\"edits\":["+a+","+a+"]}",
-            "{\"tool\":\"batch\",\"edits\":["+a+","+mismatched+"]}",
-            "{\"tool\":\"batch\",\"edits\":["+a+","+b+","+c+"]}","""{"action":"activate"}""");
+            mismatched,a,b,c,"""{"action":"activate"}""");
         var progress=new List<string>();
         var result=await new Profiler(root,game,"",progress.Add,()=>worker,new Capabilities(true,false,"fixture",false,EventAdapter.OpenAL,declared),
             observationRoute:ObservationRoute.Engine).Run(default);
-        Check(result.Classifications is {Length:3}&&worker.Disposed&&worker.Calls==6&&progress.Any(s=>s.Contains("Repeated source identity"))&&progress.Any(s=>s.Contains("Evidence reason describes another"))&&
-            progress.Any(s=>s.Contains("Malformed tool request")),"atomic source batch rejects duplicate and insufficient-size requests, then saves exact decisions");
+        Check(result.Classifications is {Length:3}&&worker.Disposed&&worker.Calls==8&&progress.Any(s=>s.Contains("Repeated source identity"))&&progress.Any(s=>s.Contains("Evidence reason describes another"))&&
+            progress.Any(s=>s.Contains("Malformed tool request")),"atomic source batch rejects duplicate and insufficient-size requests, recovers with singles, then saves exact decisions");
         Console.WriteLine("PASS bounded multi-source discovery batch, duplicate identities and exact grammar");
     }
 

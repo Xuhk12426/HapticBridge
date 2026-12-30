@@ -976,6 +976,7 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
         ];
         var referenceTopics=new[]{"workflow","troubleshooting","acoustics","validation","integration","tools","providers","routing"};
         var inspectTargets=availableTools;
+        bool singleDiscoveryRecovery=false;
         for (int step = 0; step < StepBudget && edits < EditBudget; step++)
         {
             stop.ThrowIfCancellationRequested();
@@ -1069,10 +1070,11 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
             // more remain, give the local model a small typed batch rather
             // than repeatedly processing the entire evidence context for
             // one source. It can still investigate missing evidence.
-            bool requireDiscoveryBatch=discoveryPending&&unresolvedIndices.Length>=3&&EditBudget-edits>=2;
+            bool requireDiscoveryBatch=discoveryPending&&!singleDiscoveryRecovery&&unresolvedIndices.Length>=3&&EditBudget-edits>=2;
             if(!requireDiscoveryBatch)toolSchemas.AddRange(applicable.Where(s=>!toolSchemas.Contains(s)));
             int batchMaximum=discoveryPending?windowIndices.Length:Math.Min(4,EditBudget-edits);
-            toolSchemas.Add(Schema(new{tool=Choice("batch"),edits=new{type="array",minItems=requireDiscoveryBatch?2:1,maxItems=batchMaximum,items=new{anyOf=applicable}}},"tool","edits"));
+            if(!discoveryPending||!singleDiscoveryRecovery)
+                toolSchemas.Add(Schema(new{tool=Choice("batch"),edits=new{type="array",minItems=requireDiscoveryBatch?2:1,maxItems=batchMaximum,items=new{anyOf=applicable}}},"tool","edits"));
             if(lookups<InvestigationBudget){
                 if(discoveryPending)
                 {
@@ -1087,7 +1089,8 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
             string focus=capabilities?.DeveloperFeed!=null&&samples.Values.Any(s=>s.Event!=null)?
                 " Real authorized effect evidence is already in observed-summary, with measured-options if available. Physical effects must not be suppressed. Choose measured-event-route by option ID if its measured result is justified, or observed-route by sample index and parameters. For Impact use an Impact voice; for Engine use a Sustained voice. Threshold must stay below the observed quiet level. Do not request references already supplied. Only use another tool for genuinely missing evidence.":"";
             if(discoveryPending)focus=" Classify multiple remaining previously unidentified sources in an atomic batch (prefer 3 or 4 distinct qualified source selectors when evidence is available), using classify-discovered and actual current-discovery-window summaries. Keep reasons concise, 1 sentence per source. An uncertain source is not a reason to stop investigating other sources. Use source metadata, measured lifecycle and spectral evidence together. For a descriptive source name consistent with independently measured lifecycle/texture, choose a meaningful category; do not require 3D position to recognize a physical effect. For genuinely ambiguous events choose uncertain; never classify solely from a name/ID or frequency. Unknown sources remain silent until an offline certain classification. No gain or routing edit is required for this classification step.";
-            else if(discoveries.Length>0)focus+=" Preserve trustworthy classifications; revise only with new contrary evidence. Unknown sources remain silent.";
+            if(discoveryPending&&singleDiscoveryRecovery)focus=" Classify exactly one source with classify-discovered; batches are disabled after repeated identity. Use its own observed lifecycle and source metadata, or mark uncertain.";
+            else if(!discoveryPending&&discoveries.Length>0)focus+=" Preserve trustworthy classifications; revise only with new contrary evidence. Unknown sources remain silent.";
             string classified=Compact(candidate.Classifications?.Where(c=>discoveries.Any(g=>g[0].Id==c.Id&&g[0].Provenance==c.Provenance)).Take(12)
                 .Select(c=>new{source=DiscoveryKey(discoveries.First(g=>g[0].Id==c.Id&&g[0].Provenance==c.Provenance)),c.Category,c.Certain}));
             string instruction=discoveryPending?
@@ -1143,7 +1146,8 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
                 .Select(op=>op.GetProperty("source").GetString()).ToArray();
             if(requestedSources.Distinct(StringComparer.Ordinal).Count()!=requestedSources.Length)
             {
-                feedback="Repeated source identity inside one batch. Classify each source once.";progress(feedback);continue;
+                singleDiscoveryRecovery=true;
+                feedback="Repeated source identity inside one batch. Batch rejected atomically; switch to exactly one source per request.";progress(feedback);continue;
             }
             edits+=operations.Length;
             string canonical=Canonical(call), candidateDigest=ProfileStore.Fingerprint(candidate), operationDigest=DigestText(canonical);
