@@ -55,7 +55,7 @@ def parse_media_roles(header,definitions,names):
     for values in arrays:
         for role,value in zip(roles,values):
             if value in names:result.setdefault(value,set()).add(role.replace("_"," "))
-    return {name:"original media roles "+", ".join(sorted(values)) for name,values in result.items()}
+    return {name:"original media roles "+" and ".join(sorted(values)) for name,values in result.items()}
 
 def main():
     parser=argparse.ArgumentParser()
@@ -100,6 +100,10 @@ def main():
         for name,role in parse_media_roles(header.decode("utf-8"),definitions.decode("utf-8"),names).items():
             former=hints.get(name,"")
             hints[name]=(role+(" - "+former if former else ""))[:128]
+    # Match the existing bounded native/managed metadata wire alphabet.
+    # A valid semantic note must not be silently dropped by the publisher.
+    if any(not re.fullmatch(r"[A-Za-z0-9 :/.\-_{}]{0,128}", hint) for hint in hints.values()):
+        raise ValueError("Generated hint is incompatible with discovery wire format")
     lines=["#pragma once","// Generated from the pinned game-owned asset enumeration; no semantic labels.","#include <array>","#include <string_view>","namespace hb {",f"inline constexpr std::array<std::string_view,{len(names)}> MarathonSourceNames{{{{"]
     lines += [f'    "{name}",' for name in names]
     lines += ["}};",f"inline constexpr std::array<std::string_view,{len(names)}> MarathonSourceHints{{{{"]

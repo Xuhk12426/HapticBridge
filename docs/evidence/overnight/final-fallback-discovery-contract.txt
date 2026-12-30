@@ -1,0 +1,16 @@
+PASS source lifecycle histories: spectrum, motion, quiet-to-strong, concurrent instances, timeout, quota and deletion
+PASS lifecycle transient peaks, late source metadata and conflicting SDK identity
+PASS bounded representative source retention preserves rare, quiet and strong effects
+PASS source history pool: 32 complete simultaneous events, exact independent intensity, shared concurrency and bounded reads
+PASS engine-only profile storage and model-free universal fallback ownership transitions
+PASS independent engine and stereo diagnostic consent; fallback never expands engine consent
+PASS quiet authorized event gate preserves measured effects without increasing existing PCM strength
+PASS unrouted ambient voice capacity, explicit ambient mapping, stale nuisance ordering
+PASS concurrent replay control: isolated contributions measured during actual overlap, silent nuisance invariant, deterministic replay
+PASS automatic discovery contract: unknown silent, validated exact mapping, metadata, nuisance and provider safety, universal fallback model-free
+PASS discovery abstention is reconsidered only with new source evidence and preserves prior certain mappings
+PASS bounded multi-source discovery batch, duplicate identities and exact grammar
+PASS inconsistent source metadata remains uncertain under stable identity
+PASS source-specific semantic review, safe stop checkpoint and revision without repeating prior investigation
+PASS actual context-bound correction of previously committed inferred category; authored physical output intact
+PASS authorized exporter declaration, version identity, offline adaptive setup, and invalid declaration rejection
