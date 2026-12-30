@@ -1,0 +1,289 @@
+{
+  "Title": "Celeste64",
+  "Build": "639342075860940269-78352+420332DFEA3F9052BA1E679FCD3BDAABFD91E11F955AEB4073F52E496457977F",
+  "Engine": "Foster 0.1.18",
+  "Middleware": "FMOD Studio 2.02.18",
+  "Model": "Qwen3.5-4B-Q4_K_M.gguf",
+  "ModelHash": "00FE7986FF5F6B463E62455821146049DB6F9313603938A70800D1FB69EF11A4",
+  "Runtime": "llama.cpp b13368 Linux CPU (pinned archive)",
+  "InitialObservations": 8,
+  "EventIds": [
+    "fmod.0A81FDC24C0D909A66989EA38086D095",
+    "fmod.5CB6D8F844405772F2B4F0B296D9C6DF",
+    "fmod.63E907FA4F36C18AECA87A8DC8B43723",
+    "fmod.7B1EEA09468C3C080A5FEF805CD7B0BD",
+    "fmod.8C12B5B04F5610EFDFA711BA4459FF4F",
+    "fmod.99C5883A4C090787BD80C78A3E96F8D3",
+    "fmod.DDAA39444027310C7357B68B5ECFCCF4",
+    "player.jump"
+  ],
+  "Turns": 8,
+  "LoadMilliseconds": 16865,
+  "TurnMilliseconds": [
+    126308.5449,
+    54394.4919,
+    62289.1676,
+    73852.5603,
+    64797.4398,
+    126769.5955,
+    90796.3943,
+    154502.2378
+  ],
+  "PeakBytes": 6039834624,
+  "Exited": true,
+  "persisted": true,
+  "ElapsedMilliseconds": 776561,
+  "Failure": null,
+  "PreviousPreserved": true,
+  "Before": {
+    "LeftRms": 0,
+    "RightRms": 0,
+    "Peak": 0,
+    "Limited": 0,
+    "MicrosecondsPerBlock": 101.075
+  },
+  "After": {
+    "LeftRms": 1303.4862620743904,
+    "RightRms": 1303.4862620743904,
+    "Peak": 5184,
+    "Limited": 0,
+    "MicrosecondsPerBlock": 93.325
+  },
+  "Candidate": {
+    "Version": 2,
+    "Strength": 0.35,
+    "Voices": [
+      {
+        "Match": 1,
+        "Gain": 1,
+        "Width": 1,
+        "CarrierHz": 125
+      },
+      {
+        "Match": 2,
+        "Gain": 0.35,
+        "Width": 0.85,
+        "CarrierHz": 68
+      }
+    ],
+    "Graph": {
+      "Routes": [
+        {
+          "Source": 0,
+          "Match": 1,
+          "Voice": 0,
+          "Minimum": 0.3,
+          "AttackMs": 1,
+          "ReleaseMs": 16,
+          "EventId": null,
+          "Threshold": 0.008,
+          "SignatureCode": null,
+          "Suppress": false,
+          "EventProvenance": null
+        },
+        {
+          "Source": 0,
+          "Match": 2,
+          "Voice": 1,
+          "Minimum": 0.3,
+          "AttackMs": 1,
+          "ReleaseMs": 16,
+          "EventId": null,
+          "Threshold": 0.008,
+          "SignatureCode": null,
+          "Suppress": false,
+          "EventProvenance": null
+        },
+        {
+          "Source": 1,
+          "Match": 1,
+          "Voice": 0,
+          "Minimum": 0.45,
+          "AttackMs": 1,
+          "ReleaseMs": 9,
+          "EventId": null,
+          "Threshold": 0.008,
+          "SignatureCode": null,
+          "Suppress": false,
+          "EventProvenance": null
+        },
+        {
+          "Source": 4,
+          "Match": 5,
+          "Voice": 0,
+          "Minimum": 0.5,
+          "AttackMs": 1,
+          "ReleaseMs": 22,
+          "EventId": "dig",
+          "Threshold": 0.008,
+          "SignatureCode": null,
+          "Suppress": false,
+          "EventProvenance": null
+        },
+        {
+          "Source": 4,
+          "Match": 1,
+          "Voice": 0,
+          "Minimum": 0.5,
+          "AttackMs": 1,
+          "ReleaseMs": 22,
+          "EventId": "cue",
+          "Threshold": 0.008,
+          "SignatureCode": null,
+          "Suppress": false,
+          "EventProvenance": null
+        },
+        {
+          "Source": 4,
+          "Match": 1,
+          "Voice": 0,
+          "Minimum": 0.5,
+          "AttackMs": 1,
+          "ReleaseMs": 22,
+          "EventId": null,
+          "Threshold": 0.008,
+          "SignatureCode": null,
+          "Suppress": false,
+          "EventProvenance": null
+        },
+        {
+          "Source": 4,
+          "Match": 2,
+          "Voice": 1,
+          "Minimum": 0.5,
+          "AttackMs": 1,
+          "ReleaseMs": 22,
+          "EventId": null,
+          "Threshold": 0.008,
+          "SignatureCode": null,
+          "Suppress": false,
+          "EventProvenance": null
+        },
+        {
+          "Source": 4,
+          "Match": 4,
+          "Voice": 0,
+          "Minimum": 0.5,
+          "AttackMs": 1,
+          "ReleaseMs": 22,
+          "EventId": null,
+          "Threshold": 0.008,
+          "SignatureCode": null,
+          "Suppress": false,
+          "EventProvenance": null
+        },
+        {
+          "Source": 4,
+          "Match": 5,
+          "Voice": 0,
+          "Minimum": 0.5,
+          "AttackMs": 1,
+          "ReleaseMs": 22,
+          "EventId": null,
+          "Threshold": 0.008,
+          "SignatureCode": null,
+          "Suppress": false,
+          "EventProvenance": null
+        }
+      ],
+      "Device": 0,
+      "StereoFallback": true,
+      "SeparateAmbient": true,
+      "Timing": true,
+      "SuppressTonalMix": true,
+      "FineSteering": true,
+      "HighDetail": true,
+      "PreferAuthorizedEffects": false
+    },
+    "Build": "639342075860940269-78352+420332DFEA3F9052BA1E679FCD3BDAABFD91E11F955AEB4073F52E496457977F",
+    "GameId": "local-DDAE9CEF01E32E9F0D65B3AC7209C63108F877B5C5E6457C90BF34FE1424F1CE",
+    "Route": 0,
+    "Classifications": [
+      {
+        "Id": "fmod.5CB6D8F844405772F2B4F0B296D9C6DF",
+        "Provenance": "AuthorizedFeed.FmodStudio",
+        "Category": 1,
+        "Certain": true,
+        "Evidence": "B632322DA2C074A4D72E818733AB490ACA9F0AF8B5BA69FD9768B2F213BCC23C",
+        "Reason": "Source name 'death' combined with a short, high-peak transient envelope and dominant low-frequency bands (70Hz, 145Hz) matches the physical impact signature of "
+      },
+      {
+        "Id": "fmod.44EB38D341724485CB0F6F9EFD91FDFD",
+        "Provenance": "AuthorizedFeed.FmodStudio",
+        "Category": 1,
+        "Certain": true,
+        "Evidence": "BD57EF0B4C4FE75E6BF28D915219D7DFA687168698B55746C261A8F488C6662E",
+        "Reason": "Source name 'dash' combined with a rapid, high-intensity transient envelope and dominant low-frequency content (32Hz) aligns with the physical impact signature."
+      },
+      {
+        "Id": "fmod.63E907FA4F36C18AECA87A8DC8B43723",
+        "Provenance": "AuthorizedFeed.FmodStudio",
+        "Category": 1,
+        "Certain": true,
+        "Evidence": "97CE094E237A8E8F295BBE8BEBB08A025A3D574569F7AA36DA15F0F4444D5D01",
+        "Reason": "Source name 'revive' combined with a distinct, short-duration envelope and multi-band spectral distribution consistent with a physical event."
+      },
+      {
+        "Id": "fmod.99C5883A4C090787BD80C78A3E96F8D3",
+        "Provenance": "AuthorizedFeed.FmodStudio",
+        "Category": 3,
+        "Certain": true,
+        "Evidence": "FDDE7F0045B2AEF0DE53E7A0CD97CF6D74DA5AD7E66455CF95F6D8E545B3E7BB",
+        "Reason": "Source name 'ambience' combined with a long-duration, low-level sustained envelope and mid-to-high frequency dominance matches the profile of background texture"
+      },
+      {
+        "Id": "fmod.0A81FDC24C0D909A66989EA38086D095",
+        "Provenance": "AuthorizedFeed.FmodStudio",
+        "Category": 9,
+        "Certain": true,
+        "Evidence": "744959A996560C513B7CF3AC2902838C60C20D57940A0AB593CDBF9466D1AD8A",
+        "Reason": "Source name explicitly identifies UI context and measured envelope shows a short, high-peak transient consistent with interface feedback."
+      },
+      {
+        "Id": "fmod.7B1EEA09468C3C080A5FEF805CD7B0BD",
+        "Provenance": "AuthorizedFeed.FmodStudio",
+        "Category": 9,
+        "Certain": true,
+        "Evidence": "9B20F69653DEB5DBA3B4745721B33C078A079636FDDFEF014FD2CF29586BA394",
+        "Reason": "Source name explicitly identifies UI context and measured envelope shows a short, high-peak transient consistent with interface feedback."
+      },
+      {
+        "Id": "fmod.8C12B5B04F5610EFDFA711BA4459FF4F",
+        "Provenance": "AuthorizedFeed.FmodStudio",
+        "Category": 9,
+        "Certain": true,
+        "Evidence": "29385AA305F7BD8C56242682A5F242B977D202E40B09234B7F7D065AC0EF4DAA",
+        "Reason": "Source name explicitly identifies UI context and measured envelope shows a sharp, high-amplitude transient consistent with selection feedback."
+      },
+      {
+        "Id": "fmod.051E23DE4C99BA1442D9489FF43D1489",
+        "Provenance": "AuthorizedFeed.FmodStudio",
+        "Category": 1,
+        "Certain": true,
+        "Evidence": "7F25CF22B850633CADC81836B57727AADB93B97F841540E5167723DE99E33DE2",
+        "Reason": "Source name explicitly identifies footstep context and measured spectral distribution (340Hz-5500Hz) and transient shape match trusted impact examples."
+      }
+    ]
+  },
+  "Progress": [
+    "Verifying shared model \u00b7 8 unresolved snapshots",
+    "Retrieved acoustics",
+    "Inspect effect-history",
+    "Inspect inventory",
+    "Inspect spectrum",
+    "Inspect capabilities",
+    "Investigate / edit \u00b7 0/8 edits, 0/6 lookups",
+    "Retrieved compare",
+    "Investigate / edit \u00b7 0/8 edits, 1/6 lookups",
+    "Malformed tool request. Retrying within the call budget.",
+    "Malformed tool request. Retrying within the call budget.",
+    "Replay {\n  \"tool\": \"batch\",\n  \"edits\": [\n    {\n      \"tool\": \"classify-discovered\",\n      \"source\": \"event:/sfx/madeline/death [fmod.5CB6D8F844405772F2B4F0B296D9C6DF]\",\n      \"category\": \"Impact\",\n      \"certainty\": \"certain\",\n      \"reason\": \"Source name 'death' combined with a short, high-peak transient envelope and dominant low-frequency bands (70Hz, 145Hz) matches the physical impact signature of \"\n    },\n    {\n      \"tool\": \"classify-discovered\",\n      \"source\": \"event:/sfx/madeline/dash_red [fmod.44EB38D341724485CB0F6F9EFD91FDFD]\",\n      \"category\": \"Impact\",\n      \"certainty\": \"certain\",\n      \"reason\": \"Source name 'dash' combined with a rapid, high-intensity transient envelope and dominant low-frequency content (32Hz) aligns with the physical impact signature.\"\n    },\n    {\n      \"tool\": \"classify-discovered\",\n      \"source\": \"event:/sfx/madeline/revive [fmod.63E907FA4F36C18AECA87A8DC8B43723]\",\n      \"category\": \"Impact\",\n      \"certainty\": \"certain\",\n      \"reason\": \"Source name 'revive' combined with a distinct, short-duration envelope and multi-band spectral distribution consistent with a physical event.\"\n    },\n    {\n      \"tool\": \"classify-discovered\",\n      \"source\": \"event:/sfx/ambience/mountain [fmod.99C5883A4C090787BD80C78A3E96F8D3]\",\n      \"category\": \"Ambient\",\n      \"certainty\": \"certain\",\n      \"reason\": \"Source name 'ambience' combined with a long-duration, low-level sustained envelope and mid-to-high frequency dominance matches the profile of background texture\"\n    }\n  ]\n}",
+    "pass attack 3219 tail 1100 leakage 0.006, right 83Hz and bright veto; 32 held-out directional, overlap, moving, high-detail, quiet, ambiguous and clipped-input cases observation metrics {\"LeftRms\":0,\"RightRms\":0,\"Peak\":0,\"Limited\":0,\"MicrosecondsPerBlock\":112.7125} -> {\"LeftRms\":1303.4862620743904,\"RightRms\":1303.4862620743904,\"Peak\":5184,\"Limited\":0,\"MicrosecondsPerBlock\":205.0125}",
+    "Investigate / edit \u00b7 4/8 edits, 1/6 lookups",
+    "Malformed tool request. Retrying within the call budget.",
+    "Replay {\n  \"tool\": \"batch\",\n  \"edits\": [\n    {\n      \"tool\": \"classify-discovered\",\n      \"source\": \"event:/sfx/ui/pause [fmod.0A81FDC24C0D909A66989EA38086D095]\",\n      \"category\": \"Ui\",\n      \"certainty\": \"certain\",\n      \"reason\": \"Source name explicitly identifies UI context and measured envelope shows a short, high-peak transient consistent with interface feedback.\"\n    },\n    {\n      \"tool\": \"classify-discovered\",\n      \"source\": \"event:/sfx/ui/unpause [fmod.7B1EEA09468C3C080A5FEF805CD7B0BD]\",\n      \"category\": \"Ui\",\n      \"certainty\": \"certain\",\n      \"reason\": \"Source name explicitly identifies UI context and measured envelope shows a short, high-peak transient consistent with interface feedback.\"\n    },\n    {\n      \"tool\": \"classify-discovered\",\n      \"source\": \"event:/sfx/ui/select [fmod.8C12B5B04F5610EFDFA711BA4459FF4F]\",\n      \"category\": \"Ui\",\n      \"certainty\": \"certain\",\n      \"reason\": \"Source name explicitly identifies UI context and measured envelope shows a sharp, high-amplitude transient consistent with selection feedback.\"\n    },\n    {\n      \"tool\": \"classify-discovered\",\n      \"source\": \"event:/sfx/madeline/footstep [fmod.051E23DE4C99BA1442D9489FF43D1489]\",\n      \"category\": \"Impact\",\n      \"certainty\": \"certain\",\n      \"reason\": \"Source name explicitly identifies footstep context and measured spectral distribution (340Hz-5500Hz) and transient shape match trusted impact examples.\"\n    }\n  ]\n}",
+    "pass attack 3219 tail 1100 leakage 0.006, right 83Hz and bright veto; 32 held-out directional, overlap, moving, high-detail, quiet, ambiguous and clipped-input cases observation metrics {\"LeftRms\":0,\"RightRms\":0,\"Peak\":0,\"Limited\":0,\"MicrosecondsPerBlock\":141.65} -> {\"LeftRms\":1303.4862620743904,\"RightRms\":1303.4862620743904,\"Peak\":5184,\"Limited\":0,\"MicrosecondsPerBlock\":141.3}",
+    "Profile committed; finalizing knowledge and cache.",
+    "Activated after 8 edits. Worker peak 6039834624 bytes."
+  ]
+}

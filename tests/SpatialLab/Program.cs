@@ -3,7 +3,7 @@ using HapticBridge.Core.Spatial;
 
 if(args is ["discovery-contract"]){await ProfilerTests.RunDiscoveryContract();return;}
 if(args is ["observation-benchmark",var observationBenchmark]){await ObservationBenchmark.Run(observationBenchmark);return;}
-if(args is ["discovery-profile-holdout",var discoveryRoot,var discoveryExe,var discoveryTrace,var discoveryTruth,var discoveryReport]){GameProfileHoldout.RunDiscovery(discoveryRoot,discoveryExe,discoveryTrace,discoveryTruth,discoveryReport);return;}
+if(args is ["discovery-profile-holdout",var discoveryRoot,var discoveryExe,var discoveryTrace,var discoveryTruth,var discoveryReport,..var observedTraces]){GameProfileHoldout.RunDiscovery(discoveryRoot,discoveryExe,discoveryTrace,discoveryTruth,discoveryReport,observedTraces);return;}
 if(args is ["authorized-game-profile",var profileFeed,var profileAdapter,var profileDuration,var profileReport,var profileExe,var actualProfileRoot]){
     var g=Game.Manual(Path.GetFullPath(profileExe));g.RequireCurrentBuild();
     var profile=new ProfileStore(actualProfileRoot).Load(g.Id)??throw new InvalidDataException("No saved profile");
@@ -24,6 +24,7 @@ if(args is ["authorized-game-primary",var primaryPath,var primaryAdapter,var pri
 if(args is ["authorized-game-live",var eventPath,var adapterName,var duration,var resultPath]) { await AuthorizedGameLive.Run(eventPath,Enum.Parse<EventAdapter>(adapterName),int.Parse(duration),resultPath);return; }
 if(args is ["legacy-spectrum",var legacyPath]) { NativeFeedInteropTests.RunLegacySpectrum(legacyPath);return; }
 if(args is ["unreal-spectrum",var unrealPath]) { NativeFeedInteropTests.RunUnrealSpectrum(unrealPath);return; }
+if(args is ["wwise-source-publisher",var wwisePublisherPath]) {NativeFeedInteropTests.RunWwisePublisher(wwisePublisherPath);return;}
 if(args is ["wwise-spectrum",var wwisePath]) { NativeFeedInteropTests.RunWwiseSpectrum(wwisePath);return; }
 if(args is ["fmodex-snapshot",var fmodexPath]){NativeFeedInteropTests.RunFmodExSnapshot(fmodexPath);return;}
 if(args is ["openal-snapshot",var snapshotPath]) { NativeFeedInteropTests.RunOpenALSnapshot(snapshotPath);return; }

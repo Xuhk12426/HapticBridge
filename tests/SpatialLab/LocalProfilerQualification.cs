@@ -67,10 +67,14 @@ internal static class LocalProfilerQualification
         var game=Game.Manual(Path.GetFullPath(executable));game.RequireCurrentBuild();
         var inventory=Profiler.Inspect(game);var declaration=inventory.DeclaredExporter??throw new InvalidDataException("No explicit exporter declaration in actual game install.");
         var store=new ProfileStore(root);var previous=store.Load(game.Id);
-        var cacheRoot=Path.Combine(root,"cache");Dictionary<string,Sample> samples;
-        await using(var cache=new Observations(cacheRoot,game)){samples=cache.Read(out _,ObservationRoute.Engine);}
-        if(samples.Count==0||!samples.Values.Any(s=>s.Event?.Spectrum!=null))throw new InvalidDataException("Real spectral observations missing; collect an actual game session first.");
-        Console.WriteLine($"Actual game {game.Title}; {declaration.EngineVersion}, {declaration.MiddlewareVersion}; {samples.Count} real observations.");
+        var cacheRoot=Path.Combine(root,"cache");Dictionary<string,Sample> samples;EffectHistory[] histories;
+        await using(var cache=new Observations(cacheRoot,game)){
+            samples=cache.Read(out _,ObservationRoute.Engine);
+            histories=cache.ReadHistories(128);
+        }
+        if(!samples.Values.Any(s=>s.Event?.Spectrum!=null)&&!histories.Any(h=>h.Complete&&h.Points.Any(p=>p.Spectrum!=null)))
+            throw new InvalidDataException("Real source spectral observations missing; collect an actual game session first.");
+        Console.WriteLine($"Actual game {game.Title}; {declaration.EngineVersion}, {declaration.MiddlewareVersion}; {samples.Count} real snapshots / {histories.Length} lifecycle histories.");
         var worker=new LinuxQualificationWorker(Path.GetFullPath(archive));var timer=Stopwatch.StartNew();
         var progress=new List<string>();string? failure=null;SpatialProfile? candidate=null;bool persisted=false;
         try{
@@ -84,7 +88,7 @@ internal static class LocalProfilerQualification
         var before=ProfilingSdk.Replay(prior,samples.Values);
         var after=candidate!=null?ProfilingSdk.Replay(candidate,samples.Values):null;
         File.WriteAllText(report,JsonSerializer.Serialize(new{game.Title,game.Build,Engine=declaration.EngineVersion,Middleware=declaration.MiddlewareVersion,Model=LocalWorker.Model,
-            ModelHash=LocalWorker.Digest,Runtime="llama.cpp b13368 Linux CPU (pinned archive)",InitialObservations=samples.Count,EventIds=samples.Values.Where(s=>s.Event!=null).Select(s=>s.Event!.Value.Id).Distinct().Order().ToArray(),
+            ModelHash=LocalWorker.Digest,Runtime="llama.cpp b13368 Linux CPU (pinned archive)",InitialObservations=samples.Count,InitialHistories=histories.Length,CompleteHistories=histories.Count(h=>h.Complete),EventIds=samples.Values.Where(s=>s.Event!=null).Select(s=>s.Event!.Value.Id).Concat(histories.Select(h=>h.Id)).Distinct().Order().ToArray(),PreviousProfileFingerprint=ProfileStore.Fingerprint(previous),
             worker.Turns,worker.LoadMilliseconds,worker.TurnMilliseconds,worker.PeakBytes,worker.Exited,persisted,ElapsedMilliseconds=timer.ElapsedMilliseconds,
             Failure=failure,PreviousPreserved=failure==null||ProfileStore.Fingerprint(previous)==ProfileStore.Fingerprint(active),Before=before,After=after,Candidate=candidate,Progress=progress},new JsonSerializerOptions{WriteIndented=true}));
         if(failure!=null)throw new InvalidDataException("Actual model qualification failed; see report.");

@@ -23,7 +23,7 @@ public sealed record SpatialProfile(int Version, double Strength, Voice[] Voices
     {
         if(ev.Category!=Sound.Unknown||Classifications==null)return ev;
         foreach(var c in Classifications)
-            if(c.Id==ev.Id&&c.Provenance==ev.Provenance&&c.Certain)
+            if(c.Matches(ev))
                 return ev with {Category=c.Category};
         return ev;
     }

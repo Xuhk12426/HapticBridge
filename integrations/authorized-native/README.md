@@ -121,3 +121,46 @@ remain separate requirements. No proprietary SDK file is in HapticBridge.
 ## FMOD Ex legacy version
 
 FmodExSnapshotPump.hpp is a separate read-only FMOD Ex C API acquisition boundary using actual isolated channel wave data, audibility and authored pan; the bounded spectrum/instance publisher is shared in SourceSnapshotPump.hpp with OpenAL. The developer-source Galaxy Forces V2 1.85 adapter has actual 4.44.27 native game qualification through the production renderer (two gameplay runs). See galaxy-fmodex/README.md for exact authorized source provenance, build flags and local verification. This is not FMOD Studio and is not an arbitrary retail injection mechanism. No proprietary SDK runtime is distributed by HapticBridge.
+
+### Wwise owner-side source publisher
+
+WwiseSourcePublisher.hpp connects the existing transparent WwiseSourceEffect /
+WwiseVoiceTapRegistry to the shared native JSONL writer and normal HapticBridge
+renderer. Register the source effect in the licensed exact SDK and author it
+on **individual game-owned source voices**, never an audio bus. In a single
+non-mixer owner worker, call publisher.poll(resolver) with a resolver for the
+exact SDK playing ID, game object ID, sound node ID and plugin-instance serial.
+It returns separately validated game-owned context: optional authored ID,
+category (Unknown by default), optional source metadata, measured effective
+linear gain or explicitly already-applied gain, and the actual selected
+listener/source transform if available. Missing gain or invalid spatial
+metadata is rejected, not guessed. Opaque SDK node IDs are preserved for
+offline discovery. Different voice instances under one playing ID remain
+separate. The observer never alters listening output. Unknown events remain
+silent until validated engine-path profiling. A healthy producer heartbeat
+starts only after a real nonzero measured source spectrum, never from file
+detection or an empty callback. Stop the SDK callbacks before closing its
+owner/publisher. The non-mixer worker's short queue mutex does not enclose disk
+I/O; no locks, allocation, I/O or inference are added to the audio callback.
+
+Important version detail: the shipped public 2016.1 header describes
+GetDownstreamGain for a voice as including effective dry-path gain/attenuation,
+while the checked 2017.1 and 2017.2 headers document returning unity for an
+actor-mixer voice because it can feed multiple mix chains. This is not a
+portable measured voice-gain API across versions. In those generations the
+developer must supply an applicable measured/authored effective gain, or
+explicitly establish that the observed buffer already includes it. Do not
+silently use a unity placeholder. If listener assignment is ambiguous, omit
+coordinates. The source owner is responsible for representing any separately
+authored sends or multiple listeners without duplicating source effects.
+
+Reproduce the source/interface qualification against each licensed SDK include
+root: compile tests/NativeEventFeed/wwise-source-publisher.cpp with C++17,
+pthread on Linux, and the exact headers; run it on a new JSONL filename; run
+SpatialLab's wwise-source-publisher command on that trace. Actual public
+vendor header generations 2016.1.0.5775, 2017.1.0.6302 and 2017.2.0.6500
+passed the two-concurrent-voice fixture, separate opaque/known identities,
+exact half amplitude when an effective gain halves, missing-gain rejection,
+silence, Stop, and production decoder/renderer. This verifies the code and
+wire against real SDK **headers** and controlled source buffers. It is not a
+linked AkSoundEngine runtime or actual playable-game qualification.

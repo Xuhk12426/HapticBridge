@@ -30,7 +30,8 @@ class WwiseVoiceTapRegistry {
 public:
     struct Lease {unsigned index{capacity};std::uint64_t serial{};};
     unsigned rejected()const noexcept{return rejected_.load(std::memory_order_relaxed);}
-    // Use exact developer-approved physical actor/voice plugin instances.
+    std::uint64_t droppedSnapshots()const noexcept{std::uint64_t total=0;for(const auto& s:slots_)total+=s.mailbox.dropped();return total;}
+    // Use exact developer-approved isolated actor/voice plugin instances.
     // 2016.1 does not expose GetNodeID; the registered plugin must pass its
     // explicitly authorized sound node from game-owned configuration.
     Lease attachVoice(AkPlayingID playing,AkGameObjectID object,AkUniqueID node,bool authorized)noexcept{

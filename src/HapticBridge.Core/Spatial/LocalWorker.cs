@@ -162,6 +162,27 @@ public sealed class LocalWorker : IProfilerWorker
         PeakBytes = Math.Max(PeakBytes, process.PeakWorkingSet64);
         return answer;
     }
+    // A typed multi-source batch can require more than the old 512-token
+    // completion cap even though the JSON is comfortably inside the
+    // externally validated 4096-character result bound. Single decisions
+    // retain the smaller budget; larger batches get a proportional bounded
+    // allowance. No extra free-form response channel is introduced.
+    internal static int CompletionTokenBudget(object schema)
+    {
+        int MaxBatch(JsonElement element)
+        {
+            if(element.ValueKind==JsonValueKind.Object)
+            {
+                int own=element.TryGetProperty("maxItems",out var count)&&count.TryGetInt32(out int n)?Math.Clamp(n,1,4):1;
+                foreach(var property in element.EnumerateObject())own=Math.Max(own,MaxBatch(property.Value));
+                return own;
+            }
+            if(element.ValueKind==JsonValueKind.Array)return element.EnumerateArray().Select(MaxBatch).DefaultIfEmpty(1).Max();
+            return 1;
+        }
+        return Math.Clamp(MaxBatch(JsonSerializer.SerializeToElement(schema))*256,512,1024);
+    }
+
     // The Linux qualification worker in SpatialLab uses the identical request
     // schema and response parser; production process startup remains Windows-pinned.
     internal static async Task<string> AskCompletion(HttpClient client,string system,string evidence,object schema,CancellationToken stop)
@@ -172,7 +193,7 @@ public sealed class LocalWorker : IProfilerWorker
         {
             messages = new[] { new { role = "system", content = system }, new { role = "user", content = evidence } },
             temperature = 0,
-            max_tokens = 512,
+            max_tokens = CompletionTokenBudget(schema),
             response_format = new { type = "json_object", schema },
             chat_template_kwargs = new { enable_thinking = false }
         };

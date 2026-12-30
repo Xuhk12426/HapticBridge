@@ -283,7 +283,7 @@ public sealed class Observations : IAsyncDisposable
         new DirectoryInfo(root).EnumerateFiles().Where(Managed).Sum(f=>f.Length)-replaced+data<=limit;
     private bool EnqueueHistory(EffectHistoryCollector.Slot slot)
     { if(historyPending.Writer.TryWrite(slot))return true;Interlocked.Increment(ref dropped);return false; }
-    private bool ValidHistory(EffectHistory? h)=>h is {Version:1 or 2,DurationMs:>=0 and <=30000,Points.Length:>=1 and <=128}&&
+    private bool ValidHistory(EffectHistory? h)=>h is {Version:1 or 2 or 3,DurationMs:>=0 and <=30000,Points.Length:>=1 and <=128}&&
         (h.Version==1||h.SessionId!=Guid.Empty&&h.SessionOffsetMs is >=0 and <=43200000)&&h.GameId==game.Id&&h.Build==game.Build&&h.CaptureId!=Guid.Empty&&ProgramGraph.ValidId(h.Id)&&
         h.EngineVersion==declaration?.EngineVersion&&h.MiddlewareVersion==declaration?.MiddlewareVersion&&
         Enum.IsDefined(h.Category)&&(h.Category is Sound.Impact or Sound.Engine or Sound.Bright or Sound.Dig||h.Discovery is {} metadata&&metadata.Check())&&

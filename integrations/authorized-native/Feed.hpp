@@ -215,10 +215,10 @@ public:
 class Voice {
     Writer& writer_;
     std::string id_; Category cat_; std::int64_t instance_{}; std::optional<Discovery> discovery_;
-    bool started_{};
+    bool started_{},worker_{};
     std::chrono::steady_clock::time_point lastStart_{};
 public:
-    Voice(Writer& writer,std::string id,Category category,std::optional<Discovery> discovery={}):writer_(writer),id_(std::move(id)),cat_(category),discovery_(std::move(discovery)){
+    Voice(Writer& writer,std::string id,Category category,std::optional<Discovery> discovery={},bool dedicatedWorker=false):writer_(writer),id_(std::move(id)),cat_(category),discovery_(std::move(discovery)),worker_(dedicatedWorker){
         if(cat_==Category::Unknown&&!discovery_)discovery_=Discovery{};
         if(!validId(id_)||!name(cat_)||(discovery_&&!validDiscovery(*discovery_)))throw std::invalid_argument("invalid authored event");
     }
@@ -235,14 +235,14 @@ public:
         // without accepting unauthenticated/orphan Update records.
         const auto now=std::chrono::steady_clock::now();
         const auto phase=!started_ || now-lastStart_>=std::chrono::milliseconds(80)?Phase::Start:Phase::Update;
-        const bool accepted=writer_.put({id_,instance_,phase,cat_,level,confidence,spatial&&pan?std::nullopt:pan,spectrum,false,discovery_,spatial&&pan?spatial:std::nullopt});
+        const bool accepted=writer_.put({id_,instance_,phase,cat_,level,confidence,spatial&&pan?std::nullopt:pan,spectrum,false,discovery_,spatial&&pan?spatial:std::nullopt},worker_);
         if(accepted){started_=true;if(phase==Phase::Start)lastStart_=now;}
         return accepted;
     }
     bool isTransient() const noexcept { return cat_==Category::Impact || cat_==Category::Dig || cat_==Category::Unknown; }
     void end() noexcept {
         if(started_) {
-            try {writer_.put({id_,instance_,Phase::Stop,cat_,0,0,{}, {},false,discovery_});} catch(...) {}
+            try {writer_.put({id_,instance_,Phase::Stop,cat_,0,0,{}, {},false,discovery_},worker_);} catch(...) {}
         }
         started_=false;instance_=0;
     }

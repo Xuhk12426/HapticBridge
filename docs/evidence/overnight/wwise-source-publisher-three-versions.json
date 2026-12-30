@@ -1,0 +1,677 @@
+{
+  "Scope": "Actual vendor headers and controlled buffers; no linked sound engine or actual Wwise gameplay claim",
+  "Versions": [
+    {
+      "SDKHeaderVersion": "2016.1.0.5775",
+      "TraceSha256": "6325EA27C1F47625CD3CFEAEAF0F97A2FAC579B70ACF575146AB61F5CF38894C",
+      "Records": [
+        {
+          "HapticBridgeEpoch": 1
+        },
+        {
+          "Version": 3,
+          "Adapter": "Wwise",
+          "Sequence": 1,
+          "Id": "wwise.node.51",
+          "Instance": 1,
+          "Phase": "Start",
+          "Category": "Impact",
+          "Level": 0.141421357,
+          "Confidence": 1,
+          "Source": [
+            -1,
+            0,
+            0
+          ],
+          "Listener": [
+            0,
+            0,
+            0
+          ],
+          "ListenerRight": [
+            1,
+            0,
+            0
+          ],
+          "Discovery": {
+            "Name": "known physical",
+            "Bus": "effects",
+            "SourceHint": null,
+            "Spatial": true
+          },
+          "Spectrum": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0
+          ]
+        },
+        {
+          "Version": 3,
+          "Adapter": "Wwise",
+          "Sequence": 2,
+          "Id": "wwise.node.52",
+          "Instance": 2,
+          "Phase": "Start",
+          "Category": "Unknown",
+          "Level": 0.0702874867,
+          "Confidence": 1,
+          "Source": [
+            1,
+            0,
+            0
+          ],
+          "Listener": [
+            0,
+            0,
+            0
+          ],
+          "ListenerRight": [
+            1,
+            0,
+            0
+          ],
+          "Discovery": {
+            "Name": "opaque source",
+            "Bus": "effects",
+            "SourceHint": null,
+            "Spatial": true
+          },
+          "Spectrum": [
+            2.7e-05,
+            0.0001709,
+            0.0046452,
+            0.9411112,
+            0.0540423,
+            3.3e-06,
+            1e-07,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "HapticBridgeEffectsAlive": 1
+        },
+        {
+          "Version": 3,
+          "Adapter": "Wwise",
+          "Sequence": 3,
+          "Id": "wwise.node.51",
+          "Instance": 1,
+          "Phase": "Update",
+          "Category": "Impact",
+          "Level": 0.0707106787,
+          "Confidence": 1,
+          "Source": [
+            -1,
+            0,
+            0
+          ],
+          "Listener": [
+            0,
+            0,
+            0
+          ],
+          "ListenerRight": [
+            1,
+            0,
+            0
+          ],
+          "Discovery": {
+            "Name": "known physical",
+            "Bus": "effects",
+            "SourceHint": null,
+            "Spatial": true
+          },
+          "Spectrum": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0
+          ]
+        },
+        {
+          "Version": 3,
+          "Adapter": "Wwise",
+          "Sequence": 4,
+          "Id": "wwise.node.51",
+          "Instance": 1,
+          "Phase": "Update",
+          "Category": "Impact",
+          "Level": 0,
+          "Confidence": 1,
+          "Source": [
+            -1,
+            0,
+            0
+          ],
+          "Listener": [
+            0,
+            0,
+            0
+          ],
+          "ListenerRight": [
+            1,
+            0,
+            0
+          ],
+          "Discovery": {
+            "Name": "known physical",
+            "Bus": "effects",
+            "SourceHint": null,
+            "Spatial": true
+          }
+        },
+        {
+          "Version": 3,
+          "Adapter": "Wwise",
+          "Sequence": 5,
+          "Id": "wwise.node.51",
+          "Instance": 1,
+          "Phase": "Stop",
+          "Category": "Impact",
+          "Level": 0,
+          "Confidence": 0,
+          "Discovery": {
+            "Name": "known physical",
+            "Bus": "effects",
+            "SourceHint": null,
+            "Spatial": true
+          }
+        },
+        {
+          "Version": 3,
+          "Adapter": "Wwise",
+          "Sequence": 6,
+          "Id": "wwise.node.52",
+          "Instance": 2,
+          "Phase": "Stop",
+          "Category": "Unknown",
+          "Level": 0,
+          "Confidence": 0,
+          "Discovery": {
+            "Name": "opaque source",
+            "Bus": "effects",
+            "SourceHint": null,
+            "Spatial": true
+          }
+        }
+      ],
+      "NativeFixtureExit": 0,
+      "ProductionDecoderRendererExit": 0
+    },
+    {
+      "SDKHeaderVersion": "2017.1.0.6302",
+      "TraceSha256": "6325EA27C1F47625CD3CFEAEAF0F97A2FAC579B70ACF575146AB61F5CF38894C",
+      "Records": [
+        {
+          "HapticBridgeEpoch": 1
+        },
+        {
+          "Version": 3,
+          "Adapter": "Wwise",
+          "Sequence": 1,
+          "Id": "wwise.node.51",
+          "Instance": 1,
+          "Phase": "Start",
+          "Category": "Impact",
+          "Level": 0.141421357,
+          "Confidence": 1,
+          "Source": [
+            -1,
+            0,
+            0
+          ],
+          "Listener": [
+            0,
+            0,
+            0
+          ],
+          "ListenerRight": [
+            1,
+            0,
+            0
+          ],
+          "Discovery": {
+            "Name": "known physical",
+            "Bus": "effects",
+            "SourceHint": null,
+            "Spatial": true
+          },
+          "Spectrum": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0
+          ]
+        },
+        {
+          "Version": 3,
+          "Adapter": "Wwise",
+          "Sequence": 2,
+          "Id": "wwise.node.52",
+          "Instance": 2,
+          "Phase": "Start",
+          "Category": "Unknown",
+          "Level": 0.0702874867,
+          "Confidence": 1,
+          "Source": [
+            1,
+            0,
+            0
+          ],
+          "Listener": [
+            0,
+            0,
+            0
+          ],
+          "ListenerRight": [
+            1,
+            0,
+            0
+          ],
+          "Discovery": {
+            "Name": "opaque source",
+            "Bus": "effects",
+            "SourceHint": null,
+            "Spatial": true
+          },
+          "Spectrum": [
+            2.7e-05,
+            0.0001709,
+            0.0046452,
+            0.9411112,
+            0.0540423,
+            3.3e-06,
+            1e-07,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "HapticBridgeEffectsAlive": 1
+        },
+        {
+          "Version": 3,
+          "Adapter": "Wwise",
+          "Sequence": 3,
+          "Id": "wwise.node.51",
+          "Instance": 1,
+          "Phase": "Update",
+          "Category": "Impact",
+          "Level": 0.0707106787,
+          "Confidence": 1,
+          "Source": [
+            -1,
+            0,
+            0
+          ],
+          "Listener": [
+            0,
+            0,
+            0
+          ],
+          "ListenerRight": [
+            1,
+            0,
+            0
+          ],
+          "Discovery": {
+            "Name": "known physical",
+            "Bus": "effects",
+            "SourceHint": null,
+            "Spatial": true
+          },
+          "Spectrum": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0
+          ]
+        },
+        {
+          "Version": 3,
+          "Adapter": "Wwise",
+          "Sequence": 4,
+          "Id": "wwise.node.51",
+          "Instance": 1,
+          "Phase": "Update",
+          "Category": "Impact",
+          "Level": 0,
+          "Confidence": 1,
+          "Source": [
+            -1,
+            0,
+            0
+          ],
+          "Listener": [
+            0,
+            0,
+            0
+          ],
+          "ListenerRight": [
+            1,
+            0,
+            0
+          ],
+          "Discovery": {
+            "Name": "known physical",
+            "Bus": "effects",
+            "SourceHint": null,
+            "Spatial": true
+          }
+        },
+        {
+          "Version": 3,
+          "Adapter": "Wwise",
+          "Sequence": 5,
+          "Id": "wwise.node.51",
+          "Instance": 1,
+          "Phase": "Stop",
+          "Category": "Impact",
+          "Level": 0,
+          "Confidence": 0,
+          "Discovery": {
+            "Name": "known physical",
+            "Bus": "effects",
+            "SourceHint": null,
+            "Spatial": true
+          }
+        },
+        {
+          "Version": 3,
+          "Adapter": "Wwise",
+          "Sequence": 6,
+          "Id": "wwise.node.52",
+          "Instance": 2,
+          "Phase": "Stop",
+          "Category": "Unknown",
+          "Level": 0,
+          "Confidence": 0,
+          "Discovery": {
+            "Name": "opaque source",
+            "Bus": "effects",
+            "SourceHint": null,
+            "Spatial": true
+          }
+        }
+      ],
+      "NativeFixtureExit": 0,
+      "ProductionDecoderRendererExit": 0
+    },
+    {
+      "SDKHeaderVersion": "2017.2.0.6500",
+      "TraceSha256": "6325EA27C1F47625CD3CFEAEAF0F97A2FAC579B70ACF575146AB61F5CF38894C",
+      "Records": [
+        {
+          "HapticBridgeEpoch": 1
+        },
+        {
+          "Version": 3,
+          "Adapter": "Wwise",
+          "Sequence": 1,
+          "Id": "wwise.node.51",
+          "Instance": 1,
+          "Phase": "Start",
+          "Category": "Impact",
+          "Level": 0.141421357,
+          "Confidence": 1,
+          "Source": [
+            -1,
+            0,
+            0
+          ],
+          "Listener": [
+            0,
+            0,
+            0
+          ],
+          "ListenerRight": [
+            1,
+            0,
+            0
+          ],
+          "Discovery": {
+            "Name": "known physical",
+            "Bus": "effects",
+            "SourceHint": null,
+            "Spatial": true
+          },
+          "Spectrum": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0
+          ]
+        },
+        {
+          "Version": 3,
+          "Adapter": "Wwise",
+          "Sequence": 2,
+          "Id": "wwise.node.52",
+          "Instance": 2,
+          "Phase": "Start",
+          "Category": "Unknown",
+          "Level": 0.0702874867,
+          "Confidence": 1,
+          "Source": [
+            1,
+            0,
+            0
+          ],
+          "Listener": [
+            0,
+            0,
+            0
+          ],
+          "ListenerRight": [
+            1,
+            0,
+            0
+          ],
+          "Discovery": {
+            "Name": "opaque source",
+            "Bus": "effects",
+            "SourceHint": null,
+            "Spatial": true
+          },
+          "Spectrum": [
+            2.7e-05,
+            0.0001709,
+            0.0046452,
+            0.9411112,
+            0.0540423,
+            3.3e-06,
+            1e-07,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "HapticBridgeEffectsAlive": 1
+        },
+        {
+          "Version": 3,
+          "Adapter": "Wwise",
+          "Sequence": 3,
+          "Id": "wwise.node.51",
+          "Instance": 1,
+          "Phase": "Update",
+          "Category": "Impact",
+          "Level": 0.0707106787,
+          "Confidence": 1,
+          "Source": [
+            -1,
+            0,
+            0
+          ],
+          "Listener": [
+            0,
+            0,
+            0
+          ],
+          "ListenerRight": [
+            1,
+            0,
+            0
+          ],
+          "Discovery": {
+            "Name": "known physical",
+            "Bus": "effects",
+            "SourceHint": null,
+            "Spatial": true
+          },
+          "Spectrum": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0
+          ]
+        },
+        {
+          "Version": 3,
+          "Adapter": "Wwise",
+          "Sequence": 4,
+          "Id": "wwise.node.51",
+          "Instance": 1,
+          "Phase": "Update",
+          "Category": "Impact",
+          "Level": 0,
+          "Confidence": 1,
+          "Source": [
+            -1,
+            0,
+            0
+          ],
+          "Listener": [
+            0,
+            0,
+            0
+          ],
+          "ListenerRight": [
+            1,
+            0,
+            0
+          ],
+          "Discovery": {
+            "Name": "known physical",
+            "Bus": "effects",
+            "SourceHint": null,
+            "Spatial": true
+          }
+        },
+        {
+          "Version": 3,
+          "Adapter": "Wwise",
+          "Sequence": 5,
+          "Id": "wwise.node.51",
+          "Instance": 1,
+          "Phase": "Stop",
+          "Category": "Impact",
+          "Level": 0,
+          "Confidence": 0,
+          "Discovery": {
+            "Name": "known physical",
+            "Bus": "effects",
+            "SourceHint": null,
+            "Spatial": true
+          }
+        },
+        {
+          "Version": 3,
+          "Adapter": "Wwise",
+          "Sequence": 6,
+          "Id": "wwise.node.52",
+          "Instance": 2,
+          "Phase": "Stop",
+          "Category": "Unknown",
+          "Level": 0,
+          "Confidence": 0,
+          "Discovery": {
+            "Name": "opaque source",
+            "Bus": "effects",
+            "SourceHint": null,
+            "Spatial": true
+          }
+        }
+      ],
+      "NativeFixtureExit": 0,
+      "ProductionDecoderRendererExit": 0
+    }
+  ]
+}

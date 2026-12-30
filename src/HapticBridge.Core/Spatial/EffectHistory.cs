@@ -9,7 +9,8 @@ public sealed record EffectPoint(int OffsetMs,double Level,double? Pan,double Co
 public sealed record EffectHistory(int Version,Guid CaptureId,string GameId,string Build,
     string? EngineVersion,string? MiddlewareVersion,string Id,long Instance,long Generation,
     Sound Category,string Provenance,int DurationMs,bool Complete,EffectPoint[] Points,EventDiscoveryMetadata? Discovery=null,
-    bool Downsampled=false,Guid SessionId=default,long SessionOffsetMs=0);
+    bool Downsampled=false,Guid SessionId=default,long SessionOffsetMs=0,
+    [property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)] bool MetadataConflict=false);
 
 internal sealed class EffectHistoryCollector
 {
@@ -42,7 +43,8 @@ internal sealed class EffectHistoryCollector
         public Emitter Identity;
         public long Start,Last,SessionOffset;
         public int Count,Interval,Duration;
-        public bool Truncated,Downsampled,Complete,AddedThisOffer;
+        private int bucketBegin;
+        public bool Truncated,Downsampled,Complete,AddedThisOffer,MetadataConflict;
         public Guid Session;
         private readonly RawPoint[] points=new RawPoint[128];
         private readonly double[] spectra=new double[128*EventSpectrum.Count];
@@ -52,14 +54,41 @@ internal sealed class EffectHistoryCollector
         public bool TryStart(Emitter identity)
         {
             if(Interlocked.CompareExchange(ref state,1,0)!=0)return false;
-            Identity=identity;Start=Last=identity.Milliseconds;Count=0;Interval=40;Truncated=Downsampled=AddedThisOffer=false;
+            Identity=identity;Start=Last=identity.Milliseconds;Count=0;Interval=40;bucketBegin=0;Truncated=Downsampled=AddedThisOffer=MetadataConflict=false;
             return true;
         }
         public void Add(Emitter e,Vector3? relative,int concurrent)
         {
             int offset=(int)(e.Milliseconds-Start);Last=e.Milliseconds;
-            int interval=offset<240?10:Interval;
-            if(Count>0&&offset-points[Count-1].OffsetMs<interval)return;
+            // The SDK can supply descriptive metadata later than its Start
+            // callback. Retain real enrichment, but don't silently replace
+            // an explicit contradictory source identity within one lifecycle.
+            if(e.Discovery is {} current)
+            {
+                if(Identity.Discovery is {} first)
+                {
+                    if(first.Name is {} oldName&&current.Name is {} newName&&
+                        !oldName.Equals(newName,StringComparison.OrdinalIgnoreCase))MetadataConflict=true;
+                    else if(first.Name==null&&current.Name!=null)
+                        Identity=Identity with {Discovery=current with {Bus=current.Bus??first.Bus,SourceHint=current.SourceHint??first.SourceHint,Spatial=current.Spatial??first.Spatial,StableIdentity=current.StableIdentity??first.StableIdentity}};
+                }
+                else Identity=Identity with {Discovery=current};
+            }
+            // Preserve every 5 ms attack observation, then compact longer
+            // histories. If a transient falls in a coarser interval, retain
+            // its actual time/level/spectrum rather than dropping it.
+            int interval=offset<240?5:Interval;
+            bool sameAttackRegion=(offset<240)==(bucketBegin<240);
+            if(Count>0&&sameAttackRegion&&offset-bucketBegin<interval)
+            {
+                int last=Count-1;
+                if(offset>=points[last].OffsetMs&&e.Level>points[last].Level)
+                {
+                    points[last].Read(offset,e,relative,concurrent,SpectrumAt(last));
+                    AddedThisOffer=true;Downsampled=true;
+                }
+                return;
+            }
             if(Count>=points.Length)
             {
                 int keep=0;while(keep<Count&&points[keep].OffsetMs<240)keep++;
@@ -73,7 +102,7 @@ internal sealed class EffectHistoryCollector
                 }
                 Count=write;Interval=Math.Min(640,Interval*2);Downsampled=true;
             }
-            points[Count].Read(offset,e,relative,concurrent,SpectrumAt(Count));Count++;AddedThisOffer=true;
+            bucketBegin=offset;points[Count].Read(offset,e,relative,concurrent,SpectrumAt(Count));Count++;AddedThisOffer=true;
         }
         public void SetBatchConcurrency(int count)
         {if(AddedThisOffer&&Count>0)points[Count-1].Concurrent=Math.Clamp(count,1,32);AddedThisOffer=false;}
@@ -89,9 +118,9 @@ internal sealed class EffectHistoryCollector
             var owner=game??throw new InvalidOperationException("History is not owned by writer.");
             var output=new EffectPoint[Count];
             for(int i=0;i<Count;i++)output[i]=points[i].Materialize(SpectrumAt(i));
-            return new(2,Guid.NewGuid(),owner.Id,owner.Build,declaration?.EngineVersion,declaration?.MiddlewareVersion,
+            return new(3,Guid.NewGuid(),owner.Id,owner.Build,declaration?.EngineVersion,declaration?.MiddlewareVersion,
                 Identity.Id,Identity.Instance,Identity.Generation,Identity.Category,Identity.Provenance,Duration,Complete,
-                output,Identity.Discovery,Downsampled,Session,SessionOffset);
+                output,Identity.Discovery,Downsampled,Session,SessionOffset,MetadataConflict);
         }
         public void Release()
         {

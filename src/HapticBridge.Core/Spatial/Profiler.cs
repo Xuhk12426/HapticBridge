@@ -51,6 +51,7 @@ public sealed record Decision(string Build, SpatialProfile Candidate, string Fee
 public sealed record PendingProfileCommit(string Build, string StartingProfile, Decision Decision, Dictionary<string, string> Receipts);
 public sealed class Profiler(string root, Game game, string package, Action<string> progress, Func<IProfilerWorker>? workerFactory = null, Capabilities? capabilities = null,string? sharedObservationRoot=null,ObservationRoute observationRoute=ObservationRoute.All)
 {
+    private const int MaxDecisionRevisions=16;
     private static string Skill(string name)
     {
         var asm = typeof(Profiler).Assembly;
@@ -180,7 +181,7 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
             static bool Digest(string? value) => value != null && System.Text.RegularExpressions.Regex.IsMatch(value, @"\A[0-9A-F]{64}\z");
             if (decision?.Candidate == null || pending.Build == null || decision.Build != pending.Build ||
                 decision.StartingProfile != pending.StartingProfile || !Digest(pending.StartingProfile) ||
-                decision.Feedback is not {Length:<=8192} || decision.Revisions is < 0 or > 8 ||
+                decision.Feedback is not {Length:<=8192} || decision.Revisions is < 0 or > MaxDecisionRevisions ||
                 pending.Receipts is null || pending.Receipts.Count > 8 ||
                 pending.Receipts.Any(r => r.Key.Length > 128 || !Digest(r.Value)) ||
                 (decision.Signatures is { } keys && (keys.Length > 64 || keys.Any(k => k == null || k.Length > 48))) ||
@@ -271,7 +272,7 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
                 {
                     decision.Candidate.Validate();
                     if (!ProfilingSdk.ValidKnowledge(decision.Cues) || !ValidRejections(decision.Rejected) ||
-                        (decision.HoldoutPassed&&!decision.HoldoutSeed.HasValue) || decision.Feedback is not {Length:<=8192} || decision.Revisions is <0 or >8 || decision.Candidate.GameId != game.Id || decision.Candidate.Build != game.Build ||
+                        (decision.HoldoutPassed&&!decision.HoldoutSeed.HasValue) || decision.Feedback is not {Length:<=8192} || decision.Revisions is <0 or >MaxDecisionRevisions || decision.Candidate.GameId != game.Id || decision.Candidate.Build != game.Build ||
                         (decision.Signatures is { } keys && (keys.Length > 64 ||
                             keys.Any(s => s == null || s.Length > 48 || !System.Text.RegularExpressions.Regex.IsMatch(s, @"\A[0-9A-F-]+\z"))))) return null;
                 }
@@ -299,13 +300,29 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
         var discoveries=allHistories.Where(h=>h.Category==Sound.Unknown&&h.Discovery!=null&&
             capabilities?.DeveloperFeed is {} adapter&&h.Provenance==AuthorizedEventFeed.Provenance(adapter))
             .GroupBy(h=>(h.Id,h.Provenance))
-            .OrderBy(g=>candidate.Classifications?.Any(c=>c.Id==g.Key.Id&&c.Provenance==g.Key.Provenance)==true?1:0)
-            .Take(12).Select(g=>g.OrderBy(h=>h.CaptureId).ToArray()).ToArray();
+            .Select(g=>g.OrderBy(h=>h.CaptureId).ToArray())
+            .OrderBy(g=>DiscoveryPending(g,candidate)?0:1)
+            .Take(12).ToArray();
+        // A prior abstention may be reconsidered only after meaningful new
+        // captured evidence; the same uncertain source must not spin forever.
+        static string SourceEvidence(EffectHistory[] g)=>DigestText(Compact(g));
+        static bool DiscoveryPending(EffectHistory[] g,SpatialProfile current)
+        {
+            var old=current.Classifications?.FirstOrDefault(c=>c.Id==g[0].Id&&c.Provenance==g[0].Provenance);
+            return old==null||old.Evidence!=SourceEvidence(g)&&(!old.Certain||
+                old.SourceName!=null&&g.Any(h=>h.MetadataConflict||h.Discovery?.Name is {} name&&!old.SourceName.Equals(name,StringComparison.OrdinalIgnoreCase)));
+        }
         // The wire/profile identity is always the stable SDK ID. Expose a
         // human-readable *qualified* selector in the tool grammar when the
         // middleware supplies a name; opaque GUIDs alone led the small model
         // to attach the right reasoning to the wrong event.
-        static string DiscoveryKey(EffectHistory h)=>h.Discovery?.Name is {Length:>0} name?$"{name} [{h.Id}]":h.Id;
+        static string[] SourceNames(EffectHistory[] g)=>g.Select(h=>h.Discovery?.Name)
+            .OfType<string>().Where(n=>n.Length>0).Distinct(StringComparer.OrdinalIgnoreCase).Order(StringComparer.OrdinalIgnoreCase).ToArray();
+        static string DiscoveryKey(EffectHistory[] g)
+        {
+            var names=SourceNames(g);
+            return names.Length==1?$"{names[0]} [{g[0].Id}]":g[0].Id;
+        }
         string evidenceDigest=DigestText(Compact(new {game.Build,
             rendererBuild=typeof(Profiler).Assembly.ManifestModule.ModuleVersionId,capabilities,priorEvidence=prior?.Cues,
             receipts=receipts.OrderBy(r=>r.Key,StringComparer.Ordinal).ToArray(),temporalEvidence=temporal,effectHistories=histories,discoveryEvidence=discoveries}));
@@ -317,7 +334,12 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
         await using var worker = workerFactory?.Invoke() ?? new LocalWorker();
         await worker.Start(package, stop);
         string system = Skill("SKILL");
-        const int EditBudget = 8, InvestigationBudget = 6, StepBudget = 16, RequestBudget = 48;
+        // Discovery is bounded by independent source count, not the eight
+        // renderer-edit allowance. Allow a small correction budget without
+        // silently leaving an entire group of newly observed sources unexamined.
+        int EditBudget=discoveries.Length==0?8:Math.Min(MaxDecisionRevisions,Math.Max(8,discoveries.Count(g=>DiscoveryPending(g,candidate))+4));
+        int StepBudget=discoveries.Length==0?16:24;
+        const int InvestigationBudget=6,RequestBudget=48;
         int requests = 0,edits=0,lookups=0;
         string baseState = Compact(new
         {
@@ -369,7 +391,8 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
                 if(a>=peak*.5&&b>=peak*.5)aboveHalfMs+=p[k+1].OffsetMs-p[k].OffsetMs;
             }
             var pan=p.Where(x=>x.Pan.HasValue).Select(x=>x.Pan!.Value).ToArray();
-            return new {source=DiscoveryKey(h),stableId=h.Id,h.Provenance,
+            return new {source=DiscoveryKey(g),stableId=h.Id,h.Provenance,
+                metadataConflict=g.Any(x=>x.MetadataConflict)||SourceNames(g).Length>1,reportedNames=SourceNames(g).Take(4),
                 trustedObservedCategory=trustedExample?h.Category.ToString():null,
                 sourceName=h.Discovery?.Name,sourceNameTokens=h.Discovery?.Name?.Split(new[]{'/','_',':','.','-',' '},StringSplitOptions.RemoveEmptyEntries).Take(10),sourceBus=h.Discovery?.Bus,sourceHint=h.Discovery?.SourceHint,
                 nativeIs3D=h.Discovery?.Spatial,instances=g.Length,completeInstances=g.Count(x=>x.Complete),
@@ -615,7 +638,7 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
                 if(op=="classify-discovered")
                 {
                     string source=Required("source").GetString()??"";
-                    var historiesForId=discoveries.FirstOrDefault(g=>DiscoveryKey(g[0])==source)
+                    var historiesForId=discoveries.FirstOrDefault(g=>DiscoveryKey(g)==source)
                         ??throw new InvalidDataException("Choose an actually observed stable discovery identity.");
                     var h=historiesForId[0];
                     var category=Enum.Parse<Sound>(Required("category").GetString()!);
@@ -638,6 +661,8 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
                     if(!certain)category=Sound.Unknown;
                     if(certain)
                     {
+                        if(historiesForId.Any(x=>x.MetadataConflict)||SourceNames(historiesForId).Length>1)
+                            throw new InvalidDataException("Conflicting names were reported for one stable identity; retain the new evidence as uncertain until the adapter resolves the source.");
                         bool measuredLifecycle=historiesForId.Any(x=>x.Complete&&x.Points.Any(p=>p.Spectrum!=null)&&
                             (x.Points.Length>=2||historiesForId.Count(y=>y.Complete&&y.Points.Any(p=>p.Spectrum!=null))>=2));
                         bool metadataContext=historiesForId.Any(x=>x.Discovery?.Name!=null||x.Discovery?.SourceHint!=null||x.Discovery?.Bus!=null);
@@ -648,11 +673,12 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
                     }
                     var classifications=(current.Classifications??[]).Where(c=>c.Id!=h.Id||c.Provenance!=h.Provenance).ToList();
                     if(classifications.Count>=SpatialProfile.MaxClassifications)throw new InvalidDataException("Discovered classification limit reached.");
-                    string evidenceHash=DigestText(Compact(historiesForId));
+                    string evidenceHash=SourceEvidence(historiesForId);
                     var existing=(current.Classifications??[]).FirstOrDefault(c=>c.Id==h.Id&&c.Provenance==h.Provenance);
                     if(existing is {Certain:true}&&existing.Category!=category&&existing.Evidence==evidenceHash)
                         throw new InvalidDataException("Preserve existing certain classifications until contrary new evidence is available.");
-                    var value=new EventClassification(h.Id,h.Provenance,category,certain,evidenceHash,reason);
+                    var namesForIdentity=SourceNames(historiesForId);
+                    var value=new EventClassification(h.Id,h.Provenance,category,certain,evidenceHash,reason,namesForIdentity.Length==1?namesForIdentity[0]:null);
                     if(!value.Valid())throw new InvalidDataException("Invalid discovery classification.");
                     classifications.Add(value);
                     return current with {Classifications=classifications.ToArray(),Build=game.Build,GameId=game.Id};
@@ -818,8 +844,7 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
             // A lookup cannot consume the job simply by reappearing in the
             // grammar. Compare becomes available again only after an edit.
             var toolSchemas=new List<object>();
-            var unresolvedIndices=Enumerable.Range(0,discoveries.Length).Where(i=>candidate.Classifications?.Any(
-                c=>c.Id==discoveries[i][0].Id&&c.Provenance==discoveries[i][0].Provenance)!=true).ToArray();
+            var unresolvedIndices=Enumerable.Range(0,discoveries.Length).Where(i=>DiscoveryPending(discoveries[i],candidate)).ToArray();
             // No renderer parameter search while the only legal edits are
             // source classification. All independent safety gates still run.
             if(unresolvedIndices.Length==0)PrepareMeasuredOptions();else measuredOptions.Clear();
@@ -846,7 +871,7 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
             else evidence.Remove("measured-options");
             object[] applicable=editSchemas;
             var windowIndices=(unresolvedIndices.Length>0?unresolvedIndices.Take(Math.Min(4,EditBudget-edits)):Enumerable.Range(0,discoveries.Length)).ToArray();
-            var allowedDiscovery=Choice(windowIndices.Select(i=>DiscoveryKey(discoveries[i][0])).ToArray());
+            var allowedDiscovery=Choice(windowIndices.Select(i=>DiscoveryKey(discoveries[i])).ToArray());
             for(int slot=0;slot<4;slot++)
             {
                 string key="current-discovery-window-"+slot;
@@ -907,20 +932,20 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
             if(lookups<InvestigationBudget){
                 if(discoveryPending)
                 {
-                    var more=windowIndices.Select(i=>DiscoveryKey(discoveries[i][0])).Where(key=>!investigations.Contains("tool:discovery:"+key)).ToArray();
+                    var more=windowIndices.Select(i=>DiscoveryKey(discoveries[i])).Where(key=>!investigations.Contains("tool:discovery:"+key)).ToArray();
                     if(more.Length>0)toolSchemas.Add(Schema(new{tool=Choice("inspect-discovery"),source=Choice(more)},"tool","source"));
                 }
                 var topics=referenceTopics.Where(k=>!investigations.Contains("skill:"+k)).ToArray();
                 var targets=inspectTargets.Where(k=>!investigations.Contains("tool:"+k+(k=="compare"?ProfileStore.Fingerprint(candidate):""))).ToArray();
                 if(topics.Length>0)toolSchemas.Add(Schema(new{tool=Choice("reference"),topic=Choice(topics)},"tool","topic"));
-                if(targets.Length>0)toolSchemas.Add(Schema(new{tool=Choice("inspect"),target=Choice(targets)},"tool","target"));
+                if(!discoveryPending&&targets.Length>0)toolSchemas.Add(Schema(new{tool=Choice("inspect"),target=Choice(targets)},"tool","target"));
             }
             string focus=capabilities?.DeveloperFeed!=null&&samples.Values.Any(s=>s.Event!=null)?
                 " Real authorized effect evidence is already in observed-summary, with measured-options if available. Physical effects must not be suppressed. Choose measured-event-route by option ID if its measured result is justified, or observed-route by sample index and parameters. For Impact use an Impact voice; for Engine use a Sustained voice. Threshold must stay below the observed quiet level. Do not request references already supplied. Only use another tool for genuinely missing evidence.":"";
             if(discoveryPending)focus=" Classify multiple remaining previously unidentified sources in an atomic batch (prefer 3 or 4 distinct qualified source selectors when evidence is available), using classify-discovered and actual current-discovery-window summaries. Keep reasons concise, 1 sentence per source. An uncertain source is not a reason to stop investigating other sources. Use source metadata, measured lifecycle and spectral evidence together. For a descriptive source name consistent with independently measured lifecycle/texture, choose a meaningful category; do not require 3D position to recognize a physical effect. For genuinely ambiguous events choose uncertain; never classify solely from a name/ID or frequency. Unknown sources remain silent until an offline certain classification. No gain or routing edit is required for this classification step.";
             else if(discoveries.Length>0)focus+=" Preserve trustworthy classifications; revise only with new contrary evidence. Unknown sources remain silent.";
             string classified=Compact(candidate.Classifications?.Where(c=>discoveries.Any(g=>g[0].Id==c.Id&&g[0].Provenance==c.Provenance)).Take(12)
-                .Select(c=>new{source=DiscoveryKey(discoveries.First(g=>g[0].Id==c.Id&&g[0].Provenance==c.Provenance)[0]),c.Category,c.Certain}));
+                .Select(c=>new{source=DiscoveryKey(discoveries.First(g=>g[0].Id==c.Id&&g[0].Provenance==c.Provenance)),c.Category,c.Certain}));
             string instruction=discoveryPending?
                 "Validated classifications by stable ID: "+classified+"\n"+feedback+
                 "\nClassify the exact qualified source selectors currently available in the schema. The selector itself includes the actual source name when available and the stable SDK ID. Never choose a selector for a different named event. Every evidence reason must refer to the selected source's own measured history, never another source or a prior numeric index. Compare with the explicitly trusted observed source examples where available, without assuming all physical effects have identical signatures. Do not request another lookup unless a specific missing detail is necessary. Unknown/uncertain keeps the source silent."+focus:
@@ -947,9 +972,9 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
                 {
                     if(selectedTool=="inspect-discovery")
                     {
-                        var group=discoveries.First(g=>DiscoveryKey(g[0])==target);
+                        var group=discoveries.First(g=>DiscoveryKey(g)==target);
                         Keep(key,Compact(group.OrderByDescending(h=>h.Complete).ThenByDescending(h=>h.Points.Length).Take(3).Select(h=>new{
-                            source=DiscoveryKey(h),h.DurationMs,h.Complete,h.Downsampled,
+                            source=DiscoveryKey(group),reportedSourceName=h.Discovery?.Name,h.DurationMs,h.Complete,h.Downsampled,h.MetadataConflict,
                             samples=h.Points.Where((p,k)=>k==0||k==h.Points.Length-1||k%Math.Max(1,h.Points.Length/8)==0).Take(10).Select(p=>new{
                                 p.OffsetMs,p.Level,p.Pan,p.Confidence,p.Concurrent,p.RelativePosition,p.Units,
                                 dominant=p.Spectrum?.Select((power,k)=>new{centerHz=SpatialEngine.FineFrequencies[k],fraction=Math.Round(power,3)}).OrderByDescending(b=>b.fraction).Take(3)
@@ -1017,7 +1042,7 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
                 // a request to abandon unrelated discoveries. Continue with
                 // the remaining bounded identities before asking to activate.
                 bool classificationOnly=operations.All(op=>op.TryGetProperty("tool",out var tool)&&tool.GetString()=="classify-discovered");
-                bool otherUnclassified=discoveries.Any(g=>candidate.Classifications?.Any(c=>c.Id==g[0].Id&&c.Provenance==g[0].Provenance)!=true);
+                bool otherUnclassified=discoveries.Any(g=>DiscoveryPending(g,candidate));
                 if(classificationOnly&&otherUnclassified&&edits<EditBudget&&step+1<StepBudget)
                 {
                     feedback+="; independently validated classifications checkpointed. Proceed with other unclassified sources; uncertainty remains silent.";

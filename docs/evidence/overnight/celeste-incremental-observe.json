@@ -1,0 +1,69 @@
+{
+  "Adapter": "FmodStudio",
+  "DistinctInstances": 24,
+  "Starts": 271,
+  "Updates": 813,
+  "Stops": 24,
+  "Concurrent": 5,
+  "Primary": true,
+  "SpectralRecords": 1071,
+  "HeartbeatBlocks": 1912,
+  "RenderedBlocks": 1912,
+  "NonzeroBlocks": 124,
+  "LeftDominant": 0,
+  "RightDominant": 0,
+  "FinalSilence": true,
+  "LastLivePeak": 0,
+  "Received": 1120,
+  "Rejected": 0,
+  "Dropped": 0,
+  "SequenceGaps": 0,
+  "StaleEvents": 0,
+  "TraceDigest": "0F1DB49B31EE8EF3D346A357AEA963F2657B6F2A038FC5D9279A4E4D78788E50",
+  "DiscoveredSources": [
+    [
+      "fmod.051E23DE4C99BA1442D9489FF43D1489",
+      "event:/sfx/madeline/footstep"
+    ],
+    [
+      "fmod.0A81FDC24C0D909A66989EA38086D095",
+      "event:/sfx/ui/pause"
+    ],
+    [
+      "fmod.44B5FE7A431951A32674F495FDB02C0E",
+      "event:/sfx/madeline/jump_wall"
+    ],
+    [
+      "fmod.44EB38D341724485CB0F6F9EFD91FDFD",
+      "event:/sfx/madeline/dash_red"
+    ],
+    [
+      "fmod.5CB6D8F844405772F2B4F0B296D9C6DF",
+      "event:/sfx/madeline/death"
+    ],
+    [
+      "fmod.63E907FA4F36C18AECA87A8DC8B43723",
+      "event:/sfx/madeline/revive"
+    ],
+    [
+      "fmod.7B1EEA09468C3C080A5FEF805CD7B0BD",
+      "event:/sfx/ui/unpause"
+    ],
+    [
+      "fmod.99C5883A4C090787BD80C78A3E96F8D3",
+      "event:/sfx/ambience/mountain"
+    ],
+    [
+      "fmod.DDAA39444027310C7357B68B5ECFCCF4",
+      "event:/sfx/general/spotlight_in"
+    ],
+    [
+      "fmod.F08E5B6649A9159C0A81858F18425970",
+      "event:/sfx/madeline/land"
+    ],
+    [
+      "player.jump",
+      "event:/sfx/madeline/jump"
+    ]
+  ]
+}

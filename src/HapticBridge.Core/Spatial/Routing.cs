@@ -153,7 +153,7 @@ internal sealed partial class Router
     private double limiterGain = 1;
     private readonly Emitter?[] active = new Emitter?[32];
     private readonly SpatialProfile profile;
-    private readonly Dictionary<(string Provenance,string Id),Sound> discoveredClasses;
+    private readonly Dictionary<(string Provenance,string Id),EventClassification> discoveredClasses;
     private readonly ProgramGraph graph;
     private readonly double[] phase, left, right, targetL, targetR;
     private readonly EventSpectrumRenderer eventSpectrum;
@@ -164,7 +164,7 @@ internal sealed partial class Router
     public Router(SpatialProfile settings, ITactileMask? mask)
     {
         profile = settings;
-        discoveredClasses=(settings.Classifications??[]).Where(c=>c.Certain).ToDictionary(c=>(c.Provenance,c.Id),c=>c.Category);
+        discoveredClasses=(settings.Classifications??[]).Where(c=>c.Certain).ToDictionary(c=>(c.Provenance,c.Id));
         if (mask != null && settings.Graph!.FineSteering && settings.Graph.StereoFallback) pipeline = new(mask);
         graph = settings.Graph!;
         routes = [.. graph.Routes];
@@ -212,7 +212,7 @@ internal sealed partial class Router
                 ev.Milliseconds > now || ev.Milliseconds < now - 100 || !ProgramGraph.ValidId(ev.Id)) continue;
             // Only a validated, exact game/profile identity may promote a
             // discovered unknown source. Authored categories are not overridden.
-            var resolved=ev.Category==Sound.Unknown&&discoveredClasses.TryGetValue((ev.Provenance,ev.Id),out var classification)?ev with {Category=classification}:ev;
+            var resolved=ev.Category==Sound.Unknown&&discoveredClasses.TryGetValue((ev.Provenance,ev.Id),out var classification)&&classification.Matches(ev)?ev with {Category=classification.Category}:ev;
             if(resolved.Category is Sound.Unknown or Sound.Music or Sound.Dialogue or Sound.Ui)
             {
                 // A nuisance update must also remove any stale active voice.

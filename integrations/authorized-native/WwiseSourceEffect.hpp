@@ -1,7 +1,7 @@
 #pragma once
 // Developer-registered, transparent Wwise in-place actor/voice effect.
-// The owner must register its own approved plugin ID and author it on physical
-// sound nodes only; no runtime patch, arbitrary process hook, vendor binaries,
+// The owner must register its own approved plugin ID and author it on isolated authorized
+// source voices only (explicit discovery may include unclassified sources); no runtime patch, arbitrary process hook, vendor binaries,
 // master/bus tap, or automatic compatibility claim.
 #include "WwiseVoiceTap.hpp"
 #include <AK/AkWwiseSDKVersion.h>

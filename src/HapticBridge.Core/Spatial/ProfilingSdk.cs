@@ -151,17 +151,17 @@ public static class ProfilingSdk
             Emitter[] updates=[];
             if(time>=h.DurationMs)
             {
-                if(time-5<h.DurationMs&&last!=null)updates=[new(h.Id,1,Phase.Stop,time,h.Category,last.Pan,last.Confidence,0,h.Provenance)];
+                if(time-5<h.DurationMs&&last!=null)updates=[new(h.Id,1,Phase.Stop,time,h.Category,last.Pan,last.Confidence,0,h.Provenance,Discovery:h.Discovery)];
             }
             else if(at<h.Points.Length&&h.Points[at].OffsetMs<=time)
             {
                 bool first=at==0;
                 do{last=h.Points[at++];}while(at<h.Points.Length&&h.Points[at].OffsetMs<=time);
-                updates=[new(h.Id,1,first?Phase.Start:Phase.Update,time,h.Category,last!.Pan,last.Confidence,last.Level,h.Provenance,Spectrum:last.Spectrum)];refreshed=time;
+                updates=[new(h.Id,1,first?Phase.Start:Phase.Update,time,h.Category,last!.Pan,last.Confidence,last.Level,h.Provenance,Spectrum:last.Spectrum,Discovery:h.Discovery)];refreshed=time;
             }
             else if(time<h.DurationMs&&last!=null&&h.Downsampled&&time-refreshed>=80)
             {
-                updates=[new(h.Id,1,Phase.Start,time,h.Category,last.Pan,last.Confidence,last.Level,h.Provenance,Spectrum:last.Spectrum)];
+                updates=[new(h.Id,1,Phase.Start,time,h.Category,last.Pan,last.Confidence,last.Level,h.Provenance,Spectrum:last.Spectrum,Discovery:h.Discovery)];
                 refreshed=time;
             }
             engine.Render(zero,output,updates,time);
@@ -232,11 +232,11 @@ public static class ProfilingSdk
                     bool first=points[i]==0;
                     do{live[i]=h.Points[points[i]++];}while(points[i]<h.Points.Length&&h.Points[points[i]].OffsetMs<=age);
                     var p=live[i]!;
-                    updates.Add(new(h.Id,i+1,first?Phase.Start:Phase.Update,now,h.Category,p.Pan,p.Confidence,p.Level,h.Provenance,Spectrum:p.Spectrum));refreshed[i]=now;
+                    updates.Add(new(h.Id,i+1,first?Phase.Start:Phase.Update,now,h.Category,p.Pan,p.Confidence,p.Level,h.Provenance,Spectrum:p.Spectrum,Discovery:h.Discovery));refreshed[i]=now;
                 }
                 else if(live[i] is {} held&&h.Downsampled&&now-refreshed[i]>=80)
                 {
-                    updates.Add(new(h.Id,i+1,Phase.Start,now,h.Category,held.Pan,held.Confidence,held.Level,h.Provenance,Spectrum:held.Spectrum));refreshed[i]=now;
+                    updates.Add(new(h.Id,i+1,Phase.Start,now,h.Category,held.Pan,held.Confidence,held.Level,h.Provenance,Spectrum:held.Spectrum,Discovery:h.Discovery));refreshed[i]=now;
                 }
                 if(live[i] is {} point)expectedPower+=point.Level*point.Level;
             }

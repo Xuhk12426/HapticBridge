@@ -1,6 +1,6 @@
 #pragma once
-// Bounded, game-owned source PCM observations; only allowlisted effect queues
-// should call this. No data taken from the master mix or persisted as audio.
+// Bounded, game-owned source PCM observations; only developer-authorized isolated source queues
+// should call this; discovery need not provide a prior semantic class. No data taken from the master mix or persisted as audio.
 #include "Feed.hpp"
 #include <complex>
 #include <cstring>

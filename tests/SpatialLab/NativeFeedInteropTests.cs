@@ -91,6 +91,35 @@ internal static class NativeFeedInteropTests
         }
         Console.WriteLine("PASS SDK-neutral Wwise spectrum → actual production renderer; no Wwise SDK/game claim");
     }
+    public static void RunWwisePublisher(string trace)
+    {
+        var lines=File.ReadAllLines(trace);
+        Require(lines.Any(l=>l=="{\"HapticBridgeEffectsAlive\":1}"),"measured Wwise source publisher heartbeat");
+        var rows=lines.Where(l=>l.Contains("\"Version\"")).ToArray();
+        Require(rows.Length==6,"actual two Wwise-header voice lifecycles, two level updates and no missing-gain output");
+        var events=new Emitter[rows.Length];
+        for(int i=0;i<rows.Length;i++)Require(AuthorizedEventFeed.TryDecodePacket(rows[i],EventAdapter.Wwise,i*5,out events[i],out _),"source publisher wire parse");
+        var physical=events.Where(e=>e.Id=="wwise.node.51").ToArray();
+        var unknown=events.Where(e=>e.Id=="wwise.node.52").ToArray();
+        Require(physical.Length==4&&unknown.Length==2&&physical[0].Instance!=unknown[0].Instance&&
+            physical[0].Category==Sound.Impact&&unknown[0].Category==Sound.Unknown&&unknown[0].Discovery?.Name=="opaque source"&&
+            physical[0].Pan==-1&&unknown[0].Pan==1&&physical[0].Spectrum![11]>.9&&unknown[0].Spectrum![3]>.8,
+            "separate exact voices, SDK node identity, source metadata, known spectrum and direction");
+        Require(Math.Abs(physical[1].Level/physical[0].Level-.5)<.001&&physical[2].Level==0&&physical[2].Spectrum==null&&
+            physical[^1].Phase==Phase.Stop&&unknown[^1].Phase==Phase.Stop,"known physical gain exactly once; valid silence and actual Stops");
+        var p=SpatialProfile.Universal.WithAuthorizedEventDefaults() with {GameId="fixture",Build="wwise-header-fixture",Route=ProfileRoute.Engine};
+        p=p with {Graph=p.Graph! with {StereoFallback=false}};
+        short[] zero=new short[480],outp=new short[480];var renderer=new SpatialEngine(p);
+        renderer.Render(zero,outp,[physical[0] with{Milliseconds=0},unknown[0] with{Milliseconds=0}],0);
+        Require(DiagnosticLab.Peaks(outp) is {Left:>0,Right:0},"unknown Wwise source remains silent beside known physical cue");
+        var prof=p with {Classifications=[new(unknown[0].Id,unknown[0].Provenance,Sound.Engine,true,new string('A',64),"Fixture measured source, independently authored test classification.",unknown[0].Discovery!.Name)]};
+        renderer=new SpatialEngine(prof);renderer.Render(zero,outp,[physical[0] with{Milliseconds=0},unknown[0] with{Milliseconds=0}],0);
+        Require(DiagnosticLab.Peaks(outp) is {Left:>0,Right:>0},"validated exact discovered Wwise source shares deterministic renderer");
+        renderer.Render(zero,outp,[physical[^1] with{Milliseconds=5},unknown[^1] with{Milliseconds=5}],5);
+        for(int i=0;i<700;i++)renderer.Render(zero,outp,[],10+i*5);
+        Require(outp.All(x=>x==0),"source publisher teardown reaches silence");
+        Console.WriteLine("PASS Wwise SDK-header publisher → production decode and renderer; actual SDK runtime/game still required");
+    }
     public static void RunFmodExSnapshot(string directory)
     {
         var lines=File.ReadAllLines(Path.Combine(directory,"FmodExSnapshot.jsonl"));

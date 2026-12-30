@@ -22,6 +22,7 @@ internal static class ProfilerTests
         public bool Started, Disposed;
         public Action<string>? BeforeAnswer;
         public List<string> Evidence { get; } = [];
+        public List<string> Schemas { get; } = [];
         public Task Start(string directory, CancellationToken stop)
         {
             stop.ThrowIfCancellationRequested(); Started = true; return Task.CompletedTask;
@@ -30,7 +31,7 @@ internal static class ProfilerTests
         {
             stop.ThrowIfCancellationRequested();
             Check(system.Contains("typed tool call", StringComparison.OrdinalIgnoreCase), "master skill is supplied to each call");
-            Evidence.Add(evidence);
+            Evidence.Add(evidence);Schemas.Add(JsonSerializer.Serialize(schema));
             if (next >= responses.Length) throw new Exception("Unexpected additional model turn");
             string answer=responses[next++];
             BeforeAnswer?.Invoke(answer);
@@ -69,12 +70,17 @@ internal static class ProfilerTests
         string root=Directory.CreateTempSubdirectory("hb-discovery-contract-").FullName;
         try
         {
+            Check(LocalWorker.CompletionTokenBudget(new {type="object"})==512&&
+                LocalWorker.CompletionTokenBudget(new {anyOf=new[]{new {maxItems=4}}})==1024&&
+                LocalWorker.CompletionTokenBudget(new {maxItems=999})==1024,"bounded completion budget fits legal multi-source JSON");
             await SourceHistories(Path.Combine(root,"histories"));
+            await LifecycleTransientAndMetadata(Path.Combine(root,"lifecycle-peaks"));
             await SimultaneousHistoryBurst(Path.Combine(root,"burst"));
             RouteProfileIsolation(Path.Combine(root,"routes"));
             await DiscoveredEventSafety(Path.Combine(root,"discovery"));
             await DiscoveryAbstentionContinues(Path.Combine(root,"continuation"));
             await DiscoveryBatchContract(Path.Combine(root,"batch"));
+            await DiscoveryNameConflict(Path.Combine(root,"name-conflict"));
             await DeclaredSetup(Path.Combine(root,"declared-assets"));
         }
         finally {Directory.Delete(root,true);}
@@ -98,11 +104,13 @@ internal static class ProfilerTests
             await DiverseAuthorizedObservations(Path.Combine(root,"event-diversity"));
             await QuietAndUnpositionedObservations(Path.Combine(root,"event-level"));
             await SourceHistories(Path.Combine(root,"event-history"));
+            await LifecycleTransientAndMetadata(Path.Combine(root,"event-history-peaks"));
             await SimultaneousHistoryBurst(Path.Combine(root,"history-burst"));
             RouteProfileIsolation(Path.Combine(root,"route-profiles"));
             await DiscoveredEventSafety(Path.Combine(root,"discoveries"));
             await DiscoveryAbstentionContinues(Path.Combine(root,"discovery-continue"));
             await DiscoveryBatchContract(Path.Combine(root,"discovery-batch"));
+            await DiscoveryNameConflict(Path.Combine(root,"discovery-name-conflict"));
             ObservationQuotas(Path.Combine(root, "quota"));
             await ObservationConcurrency(Path.Combine(root,"cache-lock"));
             await ConcurrentProfileJob(Path.Combine(root,"profile-lock"));
@@ -156,6 +164,16 @@ internal static class ProfilerTests
         Check(outp.All(x=>x==0),"unknown source silent without validated profile");
         new SpatialEngine(profile).Render(zero,outp,[observed],100);
         Check(outp.Any(x=>x!=0),"classified physical source automatically routed");
+        var bound=profile with {Classifications=[profile.Classifications![0] with {SourceName=meta.Name}]};
+        var mismatched=observed with {Discovery=new("event:/interface/select",null,null,false)};
+        new SpatialEngine(bound).Render(zero,outp,[mismatched],100);
+        Check(outp.All(x=>x==0),"explicitly changed source name cannot inherit a stable ID classification");
+        new SpatialEngine(bound).Render(zero,outp,[observed],100);
+        Check(outp.Any(x=>x!=0),"exact name and stable ID preserve classified physical event");
+        var badHistory=new EffectHistory(3,Guid.NewGuid(),game.Id,game.Build,null,null,observed.Id,1,0,Sound.Unknown,observed.Provenance,30,true,
+            [new(0,.2,.8,1,spectrum,null,null,1),new(10,.3,.8,1,spectrum,null,null,1)],mismatched.Discovery,SessionId:Guid.NewGuid());
+        Check(ProfilingSdk.ReplayLifecycle(bound,badHistory).Peak==0,"independent lifecycle replay honors exact named runtime identity");
+
         new SpatialEngine(profile).Render(zero,outp,[observed with{Category=Sound.Dialogue}],100);
         Check(outp.All(x=>x==0),"trusted dialogue cannot be overridden by classification");
         new SpatialEngine(profile).Render(zero,outp,[observed with{Provenance="AuthorizedFeed.OpenAL"}],100);
@@ -210,9 +228,26 @@ internal static class ProfilerTests
         Check(worker.Disposed&&worker.Calls==5&&result.Classifications is {Length:2}&&
             result.Classifications.Count(c=>!c.Certain&&c.Category==Sound.Unknown)==1&&result.Classifications.Count(c=>c.Certain&&c.Category==Sound.Ui)==1,
             "uncertain first discovery is safely retained while other source is examined and committed");
+        var oldUncertain=result.Classifications!.Single(c=>c.Id=="unknown.a");
+        var oldMenu=result.Classifications!.Single(c=>c.Id=="unknown.b");
         await using(var cache=new Observations(dir,game))
+        {
             Check(cache.ReadHistories().Length==2,"lifecycle evidence remains available after committing classifications");
-        Console.WriteLine("PASS discovery workflow abstains on one source without abandoning other unknown identities");
+            var newEffect=new Emitter("unknown.a",3,Phase.Start,100,Sound.Unknown,.6,1,.17,"AuthorizedFeed.FmodStudio",Spectrum:power,
+                Discovery:new("fixture unknown",null,"physical impact",true,"unknown.a"),Position:new System.Numerics.Vector3(.6f,0,-1),Listener:System.Numerics.Vector3.Zero,Units:"engine-unit");
+            cache.Offer(Bands(),Pcm(),100,[newEffect],primaryOnly:true);
+            cache.Offer(Bands(),Pcm(),120,[newEffect with {Phase=Phase.Update,Milliseconds=120,Level=.3}],primaryOnly:true);
+            cache.Offer(Bands(),Pcm(),150,[newEffect with {Phase=Phase.Stop,Milliseconds=150,Level=0}],primaryOnly:true);
+        }
+        var adaptive=new FakeWorker(Plan(),
+            """{"tool":"classify-discovered","source":"fixture unknown [unknown.a]","category":"Impact","certainty":"certain","reason":"New positioned source context and measured physical impact lifecycle."}""",
+            """{"action":"activate"}""");
+        var improved=await new Profiler(root,game,"",_=>{},()=>adaptive,new Capabilities(true,false,"fixture",false,EventAdapter.FmodStudio,declared),
+            observationRoute:ObservationRoute.Engine).Run(default);
+        Check(adaptive.Disposed&&adaptive.Calls==3&&improved.Classifications!.Single(c=>c.Id=="unknown.a") is {Certain:true,Category:Sound.Impact} promoted&&
+            promoted.Evidence!=oldUncertain.Evidence&&improved.Classifications!.Single(c=>c.Id=="unknown.b")==oldMenu,
+            "new evidence reopens prior abstention without changing trustworthy classification");
+        Console.WriteLine("PASS discovery abstention is reconsidered only with new source evidence and preserves prior certain mappings");
     }
 
     private static async Task DiscoveryBatchContract(string root)
@@ -242,6 +277,40 @@ internal static class ProfilerTests
         Check(result.Classifications is {Length:3}&&worker.Disposed&&worker.Calls==6&&progress.Any(s=>s.Contains("Repeated source identity"))&&progress.Any(s=>s.Contains("Evidence reason describes another"))&&
             progress.Any(s=>s.Contains("Malformed tool request")),"atomic source batch rejects duplicate and insufficient-size requests, then saves exact decisions");
         Console.WriteLine("PASS bounded multi-source discovery batch, duplicate identities and exact grammar");
+    }
+
+    private static async Task DiscoveryNameConflict(string root)
+    {
+        Directory.CreateDirectory(root);var game=MakeGame(Path.Combine(root,"game"));
+        var declared=new AuthorizedGameDescriptor(1,EventAdapter.OpenAL,false,[],"FixtureEngine 1.0","OpenAL 1.1");
+        Files.Save(Path.Combine(game.Folder!,AuthorizedGameDescriptor.FileName),declared);game=Game.Manual(game.ExecutablePath!);
+        var power=new double[14];power[5]=1;
+        await using(var cache=new Observations(Path.Combine(root,"cache"),game))
+        {
+            var a=new Emitter("unknown.conflict",1,Phase.Start,10,Sound.Unknown,.5,1,.2,"AuthorizedFeed.OpenAL",Spectrum:power,
+                Discovery:new("fixture impact",null,null,true,"unknown.conflict"));
+            var b=a with {Instance=2,Discovery=new("fixture music",null,null,true,"unknown.conflict")};
+            cache.Offer(Bands(),Pcm(),10,[a,b],primaryOnly:true);
+            cache.Offer(Bands(),Pcm(),30,[a with {Phase=Phase.Update,Milliseconds=30},b with {Phase=Phase.Update,Milliseconds=30}],primaryOnly:true);
+            cache.Offer(Bands(),Pcm(),60,[a with {Phase=Phase.Stop,Milliseconds=60,Level=0},b with {Phase=Phase.Stop,Milliseconds=60,Level=0}],primaryOnly:true);
+        }
+        await using(var cache=new Observations(Path.Combine(root,"cache"),game))
+        {
+            var histories=cache.ReadHistories();
+            Check(histories.Length==2&&histories.Select(h=>h.Discovery?.Name).Distinct().Count()==2,
+                "two conflicting SDK names retained as independent source histories");
+        }
+        var worker=new FakeWorker(Plan(),
+            """{"tool":"classify-discovered","source":"unknown.conflict","category":"Impact","certainty":"certain","reason":"One measured instance has physical impact context."}""",
+            """{"tool":"classify-discovered","source":"unknown.conflict","category":"Unknown","certainty":"uncertain","reason":"Conflicting reported source names refer to one stable identifier."}""",
+            """{"action":"activate"}""");
+        var progress=new List<string>();
+        SpatialProfile result;
+        try{result=await new Profiler(root,game,"",progress.Add,()=>worker,new Capabilities(true,false,"fixture",false,EventAdapter.OpenAL,declared),observationRoute:ObservationRoute.Engine).Run(default);}
+        catch {Console.WriteLine("Conflict fixture diagnostics: "+string.Join(" | ",progress)+"; schema="+worker.Schemas.LastOrDefault());throw;}
+        Check(result.Classifications is {Length:1}&&result.Classifications[0] is {Certain:false,Category:Sound.Unknown}&&
+            progress.Any(s=>s.Contains("Conflicting names were reported"))&&worker.Disposed,"conflicting real-source metadata cannot authorize confident output");
+        Console.WriteLine("PASS inconsistent source metadata remains uncertain under stable identity");
     }
 
     private static void RouteProfileIsolation(string root)
@@ -279,6 +348,35 @@ internal static class ProfilerTests
         Console.WriteLine("PASS engine-only profile storage and model-free universal fallback ownership transitions");
     }
 
+    private static async Task LifecycleTransientAndMetadata(string root)
+    {
+        Directory.CreateDirectory(root);var game=MakeGame(Path.Combine(root,"game"));var dir=Path.Combine(root,"cache");
+        var spectrum=new double[14];spectrum[8]=1;
+        var initial=new Emitter("effect.late",1,Phase.Start,0,Sound.Unknown,.4,1,.02,"AuthorizedFeed.OpenAL",Spectrum:spectrum,
+            Discovery:new(null,"effects",null,true,"effect.late"));
+        await using(var cache=new Observations(dir,game))
+        {
+            cache.Offer(Bands(),Pcm(),0,[initial],primaryOnly:true);
+            void Send(int time,double level,EventDiscoveryMetadata meta)=>cache.Offer(Bands(),Pcm(),time,
+                [initial with {Phase=Phase.Update,Milliseconds=time,Level=level,Discovery=meta}],primaryOnly:true);
+            var named=new EventDiscoveryMetadata("fixture impact",null,"physical source",true,"effect.late");
+            Send(5,.9,named);Send(10,.1,named);
+            Send(240,.1,named);Send(245,.8,named);
+            Send(250,.05,new("fixture music",null,null,true,"effect.late"));
+            Send(280,.1,named);
+            cache.Offer(Bands(),Pcm(),300,[initial with {Phase=Phase.Stop,Milliseconds=300,Level=0}],primaryOnly:true);
+        }
+        await using(var cache=new Observations(dir,game))
+        {
+            var h=cache.ReadHistories().Single();
+            Check(h.Version==3&&h.Complete&&h.DurationMs==300&&h.MetadataConflict&&h.Discovery is {Name:"fixture impact",Bus:"effects",SourceHint:"physical source"},
+                "late SDK metadata retained and contrary names explicitly tagged");
+            Check(h.Points.Any(p=>p.OffsetMs==5&&p.Level==.9)&&h.Points.Any(p=>p.OffsetMs==245&&p.Level==.8)&&h.Downsampled,
+                "5 ms attack and later between-sample transient retained at actual measured times");
+        }
+        Console.WriteLine("PASS lifecycle transient peaks, late source metadata and conflicting SDK identity");
+    }
+
     private static async Task SourceHistories(string root)
     {
         Directory.CreateDirectory(root);var game=MakeGame(Path.Combine(root,"game"));var cacheRoot=Path.Combine(root,"cache");
@@ -295,7 +393,7 @@ internal static class ProfilerTests
             var histories=reader.ReadHistories();
             Check(histories.Length==2,"two source histories including incomplete expiration");
             var a=histories.Single(h=>h.Id=="physical.a");var b=histories.Single(h=>h.Id=="physical.b");
-            Check(a.Version==2&&a.SessionId==b.SessionId&&a.SessionId!=Guid.Empty&&a.SessionOffsetMs==0&&a.Complete&&a.DurationMs==130&&a.Points.Length==13&&a.Points.Max(p=>p.Level)==.48&&a.Points.Last().Pan>.3,
+            Check(a.Version==3&&a.SessionId==b.SessionId&&a.SessionId!=Guid.Empty&&a.SessionOffsetMs==0&&a.Complete&&a.DurationMs==130&&a.Points.Length==13&&a.Points.Max(p=>p.Level)==.48&&a.Points.Last().Pan>.3,
                 "actual short attack and moving intensity history retained");
             var baseline=SpatialProfile.Universal.WithAuthorizedEventDefaults();
             var lifecycle=ProfilingSdk.ReplayLifecycle(baseline,a);
