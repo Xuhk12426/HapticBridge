@@ -29,7 +29,9 @@ public:
         EffectWindow window;bool published=false;
         if((!ended||voice.isTransient())&&gain>=0&&gain<=1&&mailbox_.take(window,voice.isTransient())){
             double rms=0;auto spectrum=analyze(window,rms);
-            if(spectrum&&rms>0)published=voice.tick(rms*gain,confidence,position,spectrum);
+            if(spectrum)published=voice.tick(rms*gain,confidence,position,spectrum);
+            else if(!ended&&measuredSilence(window))published=voice.tick(0,confidence,position);
+            else if(!measuredSilence(window))voice.end();
         }
         if(ended){closed_.store(true,std::memory_order_release);voice.end();}
         return published;

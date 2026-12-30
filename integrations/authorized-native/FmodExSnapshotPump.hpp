@@ -100,5 +100,6 @@ public:
     unsigned lostTracks()const noexcept{return lostTracks_;}
     std::uint64_t dropped()const noexcept{return pump_.dropped();}
     std::uint64_t published()const noexcept{return pump_.published();}
+    std::uint64_t unmeasured()const noexcept{return pump_.unmeasured();}
 };
 }

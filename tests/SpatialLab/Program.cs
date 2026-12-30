@@ -28,6 +28,7 @@ if(args is ["qualify-local-profiler",var qualifierRoot,var qualifierGame,var qua
     await LocalProfilerQualification.Run(qualifierRoot,qualifierGame,qualifierPackage,qualifierArchive,qualifierReport);return; }
 if(args is ["authorized-game-primary",var primaryPath,var primaryAdapter,var primaryDuration,var primaryReport]) { await AuthorizedGameLive.Run(primaryPath,Enum.Parse<EventAdapter>(primaryAdapter),int.Parse(primaryDuration),primaryReport,true);return; }
 if(args is ["authorized-game-live",var eventPath,var adapterName,var duration,var resultPath]) { await AuthorizedGameLive.Run(eventPath,Enum.Parse<EventAdapter>(adapterName),int.Parse(duration),resultPath);return; }
+if(args is ["source-snapshot-health",var sourceHealthDirectory]){NativeFeedInteropTests.RunSnapshotHealth(sourceHealthDirectory);return;}
 if(args is ["legacy-spectrum",var legacyPath]) { NativeFeedInteropTests.RunLegacySpectrum(legacyPath);return; }
 if(args is ["unreal-spectrum",var unrealPath]) { NativeFeedInteropTests.RunUnrealSpectrum(unrealPath);return; }
 if(args is ["wwise-source-publisher",var wwisePublisherPath]) {NativeFeedInteropTests.RunWwisePublisher(wwisePublisherPath);return;}

@@ -8,6 +8,31 @@ internal static class NativeFeedInteropTests
 {
     private static void Require(bool condition,string reason)
     { if(!condition) throw new InvalidDataException("Native exporter: "+reason); }
+    public static void RunSnapshotHealth(string directory)
+    {
+        string heartbeat="{\"HapticBridgeEffectsAlive\":1}";
+        var metadata=File.ReadAllLines(Path.Combine(directory,"metadata.jsonl"));
+        Require(!metadata.Contains(heartbeat)&&!metadata.Any(l=>l.Contains("\"Version\"")),
+            "unmeasured metadata never claims primary ownership");
+        var measured=File.ReadAllLines(Path.Combine(directory,"measured.jsonl"));
+        var records=measured.Where(l=>l.Contains("\"Version\"")).ToArray();
+        Require(records.Length==3&&measured.Count(l=>l==heartbeat)==1&&
+            Array.IndexOf(measured,heartbeat)<Array.IndexOf(measured,records[0]),"measured first heartbeat before actual Start; no invalid renewal");
+        var events=new Emitter[3];
+        for(int i=0;i<3;i++)Require(AuthorizedEventFeed.TryDecodePacket(records[i],EventAdapter.OpenAL,i*5,out events[i],out _),"native source health wire");
+        Require(events[0].Level>0&&events[0].Spectrum!=null&&events[0].Phase==Phase.Start&&
+            events[1].Level==0&&events[1].Spectrum==null&&events[2].Phase==Phase.Stop,
+            "measured silence update and invalid source retirement");
+        var renderer=new SpatialSessionRenderer(SpatialProfile.Universal.WithAuthorizedEventDefaults(),SpatialProfile.Universal);
+        short[] original=new short[480],output=new short[480];
+        renderer.Render(original,output,[events[0]],0,true);
+        Require(DiagnosticLab.Peaks(output) is {Left:0,Right:>0},"actual positive source renders right only");
+        renderer.Render(original,output,[events[1]],5,true);
+        renderer.Render(original,output,[events[2]],10,true);
+        for(int i=0;i<700;i++)renderer.Render(original,output,[],15+i*5,true);
+        Require(output.All(x=>x==0),"silent/invalid source leaves no vibration");
+        Console.WriteLine("PASS native snapshot health trace through production decoder, ownership and renderer");
+    }
     public static void RunOpenAL(string directory)
     {
         var lines=File.ReadAllLines(Path.Combine(directory,"OpenAL.jsonl"));

@@ -1,0 +1,7 @@
+mailbox_bytes=65712
+frames=256 median_us=0.07 p99_us=0.1 worst_us=0.211 checksum=65.1141
+frames=1024 median_us=0.15 p99_us=0.551 worst_us=19.249 checksum=11.4352
+frames=2048 median_us=5.698 p99_us=23.786 worst_us=274.852 checksum=3.76434
+frames=4096 median_us=13.22 p99_us=35.493 worst_us=2847.02 checksum=3.76434
+frames=8192 median_us=28.473 p99_us=82.023 worst_us=314.481 checksum=3.76434
+frames=65536 median_us=247.42 p99_us=547.4 worst_us=1445.48 checksum=-6.47283

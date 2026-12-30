@@ -67,7 +67,9 @@ inline bool pollWwiseSpectrum(Voice& voice,AkPlayingID playing,const WwiseEndSig
         // No level invented from a missing/expired window. An already-ended
         // short physical cue may still have a fresh, measured attack; forward
         // it before Stop so the receiver's transient-preserving queue can act.
-        if(!ended||rms>0)published=voice.tick(rms*normalizedGain,confidence,position,spectrum);
+        if(spectrum)published=voice.tick(rms*normalizedGain,confidence,position,spectrum);
+        else if(!ended&&measuredSilence(window))published=voice.tick(0,confidence,position);
+        else if(!measuredSilence(window))voice.end();
     }
     if(ended)voice.end();
     return published;

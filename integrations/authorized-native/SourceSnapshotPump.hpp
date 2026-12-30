@@ -40,12 +40,13 @@ class SourceSnapshotPump {
     std::array<SourceSnapshot,8> queue_{};
     std::atomic<unsigned> write_{0},read_{0};
     std::atomic<bool> done_{false};
-    std::atomic<std::uint64_t> dropped_{0},retired_{0},published_{0};
+    std::atomic<std::uint64_t> dropped_{0},retired_{0},published_{0},unmeasured_{0};
     std::thread worker_;
     struct Active {std::string id; Category category; std::int64_t local; bool started{}; std::chrono::steady_clock::time_point lastStart{};};
     void run() noexcept {
         std::unordered_map<std::uint64_t,Active> active;
         auto last = std::chrono::steady_clock::now(), lastHeartbeat=last-std::chrono::seconds(1);
+        bool observed=false;
         auto retire=[&](Active& a){ if(a.started)writer_.put({a.id,a.local,Phase::Stop,a.category,0,0,{}, {},false,a.category==Category::Unknown?std::optional<Discovery>{Discovery{}}:std::nullopt},true); ++retired_; };
         try {
             while(!done_.load() || read_.load()!=write_.load()) {
@@ -53,16 +54,16 @@ class SourceSnapshotPump {
                 if(r==write_.load(std::memory_order_acquire)) {
                     if(std::chrono::steady_clock::now()-last>=std::chrono::milliseconds(100)) {
                         for(auto& entry:active)retire(entry.second);
-                        active.clear();
+                        active.clear();observed=false;
                     }
                     std::this_thread::sleep_for(std::chrono::milliseconds(2));continue;
                 }
                 auto snapshot=queue_[r%queue_.size()];read_.store(r+1,std::memory_order_release);
                 auto now=std::chrono::steady_clock::now();
                 // Never turn a stale callback backlog into fresh vibrations.
-                if(now-snapshot.stamp>std::chrono::milliseconds(100)) {++dropped_;continue;}
+                if(snapshot.stamp>now||now-snapshot.stamp>std::chrono::milliseconds(100)) {++dropped_;continue;}
                 last=snapshot.stamp;
-                if(now-lastHeartbeat>=std::chrono::milliseconds(200)&&writer_.pulse(true))lastHeartbeat=now;
+                bool validWindow=false;
                 for(auto it=active.begin();it!=active.end();) {
                     bool present=false;
                     for(unsigned k=0;k<snapshot.count;k++)if(snapshot.observations[k].instance==it->first){present=true;break;}
@@ -70,16 +71,34 @@ class SourceSnapshotPump {
                 }
                 for(unsigned k=0;k<snapshot.count;k++) {
                     const auto& o=snapshot.observations[k];
-                    if(!o.instance||(!o.id&&!o.hasStableId)||!name(o.category))continue;
+                    auto reject=[&]{
+                        ++unmeasured_;
+                        auto existing=active.find(o.instance);
+                        if(existing!=active.end()){retire(existing->second);active.erase(existing);}
+                    };
+                    if(!o.instance||(!o.id&&!o.hasStableId)||!name(o.category)||o.category==Category::Any||
+                       !std::isfinite(o.level)||o.level<0||!(o.confidence>=0&&o.confidence<=1)||
+                       (o.hasPan&&!(o.pan>=-1&&o.pan<=1))||(o.hasCoordinates&&!project(o.coordinates))){reject();continue;}
                     std::string id=o.id?o.id:opaquePrefix_+std::to_string(o.stableId);
-                    if(!validId(id))continue;
+                    if(!validId(id)){reject();continue;}
+                    double rms=0;auto spectrum=analyze(o.window,rms);
+                    const bool silent=!spectrum&&measuredSilence(o.window);
+                    if(!spectrum&&!silent){reject();continue;}
+                    validWindow=true;
+                    // Only a measured isolated spectrum can establish new
+                    // ownership. Publish its heartbeat BEFORE the first
+                    // Start, not when a metadata-only source merely exists.
+                    if(spectrum&&!observed){
+                        if(!writer_.pulse(true)){reject();continue;}
+                        observed=true;lastHeartbeat=now;
+                    }
+                    if(!observed)continue;
                     auto found=active.find(o.instance);
                     if(found==active.end())found=active.emplace(o.instance,Active{id,o.category,writer_.allocate()}).first;
                     auto& a=found->second;
                     if(a.id!=id||a.category!=o.category) {retire(a); a=Active{id,o.category,writer_.allocate()};}
                     Phase phase=!a.started||now-a.lastStart>=std::chrono::milliseconds(80)?Phase::Start:Phase::Update;
                     // A gain value alone is not measured source intensity.
-                    double rms=0;auto spectrum=analyze(o.window,rms);
                     double level=spectrum?std::clamp(o.level*rms,0.0,1.0):0.0;
                     std::optional<Discovery> discovery;
                     if(o.category==Category::Unknown){
@@ -94,6 +113,12 @@ class SourceSnapshotPump {
                         a.started=true;if(phase==Phase::Start)a.lastStart=now;++published_;
                     }
                 }
+                // Once genuinely measured, an empty but healthy producer
+                // snapshot is a legitimate quiet game. All-invalid nonempty
+                // snapshots revoke this evidence; silence does not fabricate
+                // liveness after a disconnected producer resumes.
+                if(snapshot.count&&!validWindow)observed=false;
+                if(observed&&now-lastHeartbeat>=std::chrono::milliseconds(200)&&writer_.pulse(true))lastHeartbeat=now;
             }
             for(auto& e:active)retire(e.second);
         } catch(...) { ++dropped_; }
@@ -112,5 +137,6 @@ public:
     }
     std::uint64_t dropped()const{return dropped_.load()+writer_.dropped();}
     std::uint64_t published()const{return published_.load();}
+    std::uint64_t unmeasured()const{return unmeasured_.load();}
 };
 }

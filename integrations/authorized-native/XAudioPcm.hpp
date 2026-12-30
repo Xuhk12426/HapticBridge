@@ -11,8 +11,20 @@ struct XAudioPcmView {
     const unsigned char* data{};
     unsigned bytes{},width{},channels{},rate{};
     unsigned playBegin{},playLength{},loopBegin{},loopLength{},loopCount{};
+    // Existing 4-byte views remain float by default. Integer 32-bit and
+    // declared valid precision must be supplied explicitly, never guessed.
+    bool integer32{};
+    unsigned validBits{}; // 0 means the full sample container
+    bool formatValid()const noexcept{
+        if(width<1||width>4||(integer32&&width!=4))return false;
+        unsigned bits=validBits?validBits:width*8;
+        if(width==1||width==2)return bits==width*8;
+        if(width==3)return bits==20||bits==24;
+        if(!integer32)return bits==32;
+        return bits==20||bits==24||bits==32;
+    }
     bool valid()const noexcept{
-        if(!data||!bytes||bytes>0x80000000u||(width!=1&&width!=2&&width!=4)||
+        if(!data||!bytes||bytes>0x80000000u||!formatValid()||
            (channels!=1&&channels!=2)||rate<8000||rate>192000||bytes%(width*channels))return false;
         auto frames=bytes/(width*channels);
         if(!playLength&&playBegin)return false;
@@ -51,7 +63,17 @@ struct XAudioPcmView {
                 auto p=data+(std::size_t(frame)*channels+ch)*width;float v;
                 if(width==1)v=(int(*p)-128)/128.f;
                 else if(width==2){std::int16_t s;std::memcpy(&s,p,2);v=s/32768.f;}
-                else{std::memcpy(&v,p,4);if(!std::isfinite(v))return false;v=std::clamp(v,-1.f,1.f);}
+                else if(width==3||integer32){
+                    // XAudio PCM is little-endian. WAVEFORMATEXTENSIBLE
+                    // puts valid bits in the high portion of the container.
+                    std::uint32_t raw=std::uint32_t(p[0])|(std::uint32_t(p[1])<<8)|(std::uint32_t(p[2])<<16);
+                    if(width==4)raw|=std::uint32_t(p[3])<<24;
+                    unsigned padding=width*8-(validBits?validBits:width*8);
+                    if(padding&&(raw&((1u<<padding)-1)))return false;
+                    double scale=width==3?8388608.0:2147483648.0;
+                    double signedValue=raw>=scale?double(raw)-2*scale:double(raw);
+                    v=float(signedValue/scale);
+                }else{std::memcpy(&v,p,4);if(!std::isfinite(v))return false;v=std::clamp(v,-1.f,1.f);}
                 out.pcm[i*channels+ch]=v;
             }
             ++out.frames;

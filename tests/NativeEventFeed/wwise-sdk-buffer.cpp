@@ -26,6 +26,18 @@ int main(int argc,char** argv){
     // Invalid backing buffer or claimed valid size must not be dereferenced.
     audio.uValidFrames=1025; assert(!hb::captureWwiseEffectBuffer(mailbox,&audio,48000));
     audio.ClearData(); audio.uValidFrames=1024; assert(!hb::captureWwiseEffectBuffer(mailbox,&audio,48000));
+    // Exact SDK layout with a callback longer than the analysis window.
+    // The early impact must not be lost because the final 1024 frames are silent.
+    constexpr unsigned longFrames=3072;
+    std::array<float,longFrames*2> longPcm{};
+    for(unsigned i=384;i<1408;i++)longPcm[i]=longPcm[i+longFrames]=.2f*std::sin(6.283185307179586*9000*(i-384)/48000);
+    auto longOriginal=longPcm;AkAudioBuffer longAudio;hb::EffectMailbox longMailbox;
+    longAudio.AttachContiguousDeinterleavedData(longPcm.data(),longFrames,longFrames,config);
+    assert(hb::captureWwiseEffectBuffer(longMailbox,&longAudio,48000));
+    hb::EffectWindow longWindow;double longRms=0;
+    assert(longMailbox.take(longWindow,true));
+    auto longSpectrum=hb::analyze(longWindow,longRms);
+    assert(longSpectrum&&longRms>.13&&longRms<.15&&(*longSpectrum)[11]>.9&&longPcm==longOriginal);
     // One playing ID can instantiate several actor-mixer voices. Distinct
     // fixed mailboxes preserve those sources and lifecycle independently.
     hb::WwiseVoiceTapRegistry registry;

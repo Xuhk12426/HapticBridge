@@ -72,7 +72,7 @@ public:
                 } else {
                     double rms=0;auto spectrum=analyze(*window,rms);
                     auto id=context->authoredId.empty()?discoveredWwiseNode(key.node):context->authoredId;
-                    const bool silent=!spectrum&&rms==0&&std::all_of(window->pcm.begin(),window->pcm.begin()+window->frames*window->channels,[](float x){return x==0;});
+                    const bool silent=!spectrum&&measuredSilence(*window);
                     if((!spectrum&&!silent)||!validId(id)){++rejected_;retire(key.serial);}
                     else {
                         auto metadata=context->discovery;
