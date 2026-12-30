@@ -31,7 +31,7 @@ motion with no evidence of contact; Dig is terrain interaction. Ui is
 interface/menu/navigation, Dialogue is speech, Music is musical content,
 Ambient is unrelated background texture. A high-frequency impact is possible,
 and a low-frequency UI or speech cue is possible. No frequency or loudness
-threshold determines category. A certain Ambient, Dialogue, Music or Ui decision needs positive source-role evidence; a numeric record label, generic object owner, or absence of contact is not proof of unrelated background. If positiveRoleEvidence is false, use Unknown/uncertain when semantics remain unresolved. Do not deny an observed sampled peak merely because the source is quiet. A transient alone is not necessarily Impact.
+threshold determines category. A newly certain category requires corroborating attributable source-role context and complete measured lifecycle. Numeric record labels, generic owner, position, envelope or one descriptive string alone do not establish a role. The corroboratingContextAvailable flag and roleClues describe available evidence, not semantic truth: use Unknown/uncertain if the clues do not actually support the category. Optional sampleFact may cite one exact displayed sampleFacts historyIndex, fact and numeric value; do not infer an unsampled waveform. A transient alone is not necessarily Impact.
 Distinguish passing movement from contact and corroborate with measured shape,
 position, role and texture. Pickup acknowledgement is not automatically contact.
 A character activation/chatter/random slot is not necessarily a physical

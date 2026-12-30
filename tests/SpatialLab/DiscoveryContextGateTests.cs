@@ -1,4 +1,5 @@
 using HapticBridge.Core.Spatial;
+using System.Text.Json;
 
 internal static class DiscoveryContextGateTests
 {
@@ -7,61 +8,62 @@ internal static class DiscoveryContextGateTests
 
     public static void Run()
     {
-        // Synthetic source identities and measured-point fixtures only.
-        // No held-out game category, asset enum or game-specific rule used.
         double[] power=new double[14];power[8]=1;
         EffectPoint Point(int ms,double level)=>new(ms,level,.8,1,power,[1f,0f,-1f],"engine-unit",1);
         EffectHistory History(EventDiscoveryMetadata meta,EffectPoint[]? points=null,bool complete=true)
             =>new(3,Guid.NewGuid(),"fixture","build",null,null,"fixture.source",1,0,Sound.Unknown,
                 "AuthorizedFeed.Generic",1000,complete,points??[Point(0,.03),Point(30,.2),Point(70,.02),Point(120,.01)],meta,SessionId:Guid.NewGuid());
         string? NoAsset(EffectHistory _) => null;
+        JsonElement Claim(int history,string fact,double value)=>JsonSerializer.SerializeToElement(new{historyIndex=history,fact,value});
 
         var opaque=History(new("AudioClip Index 42 ID 7",null,"Unity audio object ActorRoot",true));
         Check(DiscoveryEvidenceGate.IdentityOnlyName(opaque.Discovery!.Name),"numeric record tokens treated as descriptive role");
         Check(DiscoveryEvidenceGate.OwnerOrTransportHint(opaque.Discovery.SourceHint),"generic owner presented as event-specific role");
-        Check(!DiscoveryEvidenceGate.HasPositiveRoleContext([opaque],NoAsset),"opaque name and shared owner count as positive role evidence");
-        Check(DiscoveryEvidenceGate.HasPronouncedSampledPeak([opaque]),"fixture measured interior peak not identified");
-        foreach(var category in new[]{Sound.Ambient,Sound.Dialogue,Sound.Music,Sound.Ui})
-            Check(DiscoveryEvidenceGate.Rejection(category,"A source-specific measured envelope was examined.",[opaque],NoAsset)!=null,
-                $"certain {category} allowed with only numeric name, owner, position and levels");
-        Check(DiscoveryEvidenceGate.Rejection(Sound.Unknown,"Source role is not resolved by measured evidence.",[opaque],NoAsset)==null,"uncertainty was blocked");
-        Check(DiscoveryEvidenceGate.Rejection(Sound.Impact,"Measured sample pattern and positional evidence examined.",[opaque],NoAsset)==null,
-            "this narrow nuisance certainty correction changed the existing physical category gate");
-
-        Check(!DiscoveryEvidenceGate.IdentityOnlyName("Footstep_01.wav"),"descriptive label lost due numeric suffix");
-        var authored=History(new("Footstep_01.wav",null,null,true),[Point(0,.001),Point(30,.007),Point(70,.001)]);
-        Check(DiscoveryEvidenceGate.HasPositiveRoleContext([authored],NoAsset)&&
-            DiscoveryEvidenceGate.Rejection(Sound.Impact,"Measured quiet contact cue with actual authored name.",[authored],NoAsset)==null,
-            "quiet descriptive source rejected by new metadata gate");
-        var ui=History(new("Menu navigation confirm",null,null,false));
-        Check(DiscoveryEvidenceGate.Rejection(Sound.Ui,"Measured signal and authored interface role.",[ui],NoAsset)==null,
-            "semantic UI classification refused despite positive role (does not imply tactile exclusion)");
-        var ambient=History(new("AssetClip Index 42 ID 7","bus:/master/environment room tone",null,false));
-        Check(DiscoveryEvidenceGate.Rejection(Sound.Ambient,"Measured signal and actual unrelated room-tone bus.",[ambient],NoAsset)==null,
-            "genuine authored bus evidence rejected");
+        Check(!DiscoveryEvidenceGate.HasCorroboratingContext([opaque],NoAsset),"opaque identity/owner/position/energy treated as corroborating context");
+        var alone=History(new("Footstep_01.wav",null,null,true));
+        Check(!DiscoveryEvidenceGate.IdentityOnlyName(alone.Discovery!.Name)&&!DiscoveryEvidenceGate.HasCorroboratingContext([alone],NoAsset),
+            "single descriptive name wrongly establishes context");
+        var duplicate=History(new("Footstep_01.wav","bus:/Footstep_01","Footstep_01",true));
+        Check(!DiscoveryEvidenceGate.HasCorroboratingContext([duplicate],NoAsset),"duplicate role labels counted as distinct corroboration");
+        var generic=History(new("runtime source","bus:/Effects","metadata fixture",true));
+        Check(!DiscoveryEvidenceGate.HasCorroboratingContext([generic],NoAsset),"two generic fields counted as role evidence");
+        var authored=History(new("Footstep_01.wav","Locomotion contact",null,true),[Point(0,.001),Point(30,.007),Point(70,.001)]);
+        Check(DiscoveryEvidenceGate.HasCorroboratingContext([authored],NoAsset),"quiet source with independent authored channels rejected");
+        var ui=History(new("Menu navigation confirm","Interface selection",null,false));
+        Check(DiscoveryEvidenceGate.HasCorroboratingContext([ui],NoAsset),"available UI role context confused with tactile relevance");
+        var ambient=History(new("room tone", "bus:/master/environment background",null,false));
+        Check(DiscoveryEvidenceGate.HasCorroboratingContext([ambient],NoAsset),"distinct authored role channels not available");
         foreach(string genericBus in new[]{"Master","bus:/","bus:/Master","SFX"})
-            Check(!DiscoveryEvidenceGate.HasPositiveRoleContext([opaque with {Discovery=opaque.Discovery! with {Bus=genericBus}}],NoAsset),
+            Check(!DiscoveryEvidenceGate.HasCorroboratingContext([opaque with {Discovery=opaque.Discovery! with {Bus=genericBus}}],NoAsset),
                 "generic master bus presented as positive event role");
-        Check(DiscoveryEvidenceGate.HasPositiveRoleContext([opaque],_=>"room tone ambience.wav"),"matched descriptive asset evidence rejected");
-        Check(!DiscoveryEvidenceGate.HasPositiveRoleContext([opaque],_=>"001.wav"),"numeric asset filename presented as positive role");
+        Check(!DiscoveryEvidenceGate.HasCorroboratingContext([opaque],_=>"room tone ambience.wav"),"single exact asset label treated as definitive semantic context");
+        Check(DiscoveryEvidenceGate.HasCorroboratingContext([opaque with {Discovery=opaque.Discovery! with{Bus="environment background"}}],_=>"room tone ambience.wav"),
+            "opaque ID with exact asset relation and actual different bus lost");
+        Check(!DiscoveryEvidenceGate.HasCorroboratingContext([opaque],_=>"001.wav"),"numeric asset filename presented as positive role");
 
-        // Detect only the explicit denial of a pronounced sampled point.
-        // No classification inferred from the peak, and incomplete/slowly
-        // sampled histories cannot establish this contradiction.
-        string denial="The sustained sound is lacking any sharp peaks and varies slowly.";
-        Check(DiscoveryEvidenceGate.Rejection(Sound.Ambient,denial,[ambient],NoAsset)!=null,
-            "certain estimate admitted with a direct contradiction to measured points");
-        var flat=History(ambient.Discovery!,[Point(0,.02),Point(30,.023),Point(70,.021)]);
-        Check(DiscoveryEvidenceGate.Rejection(Sound.Ambient,denial,[flat],NoAsset)==null,
-            "no observed contradiction but narrative was incorrectly vetoed");
-        Check(!DiscoveryEvidenceGate.HasPronouncedSampledPeak([opaque with {Complete=false}]),"partial history gave invented certainty");
-        var sparse=History(ambient.Discovery!,[Point(0,.03),Point(200,.2),Point(500,.02)]);
-        Check(!DiscoveryEvidenceGate.HasPronouncedSampledPeak([sparse]),"sparse sample gap overclaimed a measured sharp peak");
-        Check(DiscoveryEvidenceGate.Rejection(Sound.Impact,"Not enough audio samples to establish precise attack shape.",[opaque],NoAsset)==null,
-            "uncertain attack statement misread as a direct denial");
+        // Structured claims only: no subjective peak/shape conclusion, no
+        // prose parsing (including quoted or negated text), no absolute
+        // floor. Exact source-local facts can be cited without inventing
+        // what happened between samples.
+        Check(DiscoveryEvidenceGate.MatchesClaim([opaque],Claim(0,"peakOffsetMs",30)),"actual sampled peak offset rejected");
+        Check(!DiscoveryEvidenceGate.MatchesClaim([opaque],Claim(0,"peakOffsetMs",70)),"contradictory offset admitted");
+        Check(!DiscoveryEvidenceGate.MatchesClaim([opaque],Claim(0,"peakLevel",0)),"contradictory peak level admitted");
+        Check(DiscoveryEvidenceGate.MatchesClaim([opaque],Claim(0,"maxSampleGapMs",50)),"actual sample gap rejected");
+        Check(DiscoveryEvidenceGate.MatchesClaim([opaque],Claim(0,"firstToPeak",.15)),"displayed ratio rejected");
+        var smoothSparse=History(ambient.Discovery!,[Point(0,.03),Point(200,.2),Point(500,.02)]);
+        Check(DiscoveryEvidenceGate.MatchesClaim([smoothSparse],Claim(0,"peakOffsetMs",200))&&
+            DiscoveryEvidenceGate.MatchesClaim([smoothSparse],Claim(0,"maxSampleGapMs",300)),"sparse smooth hump facts lost");
+        Check(!DiscoveryEvidenceGate.MatchesClaim([smoothSparse],Claim(0,"maxSampleGapMs",20)),"unmeasured dense waveform invented");
+        var tiny=History(ambient.Discovery!,[Point(0,1e-12),Point(30,3e-12),Point(70,1e-12)]);
+        Check(DiscoveryEvidenceGate.MatchesClaim([tiny],Claim(0,"peakLevel",3e-12))&&
+            !DiscoveryEvidenceGate.MatchesClaim([tiny],Claim(0,"peakLevel",0)),"tiny measured positives were treated as zero");
+        var multiple=new[]{smoothSparse,opaque};
+        Check(DiscoveryEvidenceGate.MatchesClaim(multiple,Claim(0,"sampleCount",4))&&
+            DiscoveryEvidenceGate.MatchesClaim(multiple,Claim(1,"sampleCount",3))&&
+            !DiscoveryEvidenceGate.MatchesClaim(multiple,Claim(1,"peakOffsetMs",30)),"facts cross-attributed between histories");
+        Check(!DiscoveryEvidenceGate.MatchesClaim(multiple,Claim(4,"peakLevel",.2)),"unexposed history index admitted");
 
-        // Manual/authored categories go straight through the deterministic
-        // renderer: this gate is invoked only for new discovered decisions.
+        // Manual/authored categories still go straight through the renderer.
         var profile=SpatialProfile.Universal.WithAuthorizedEventDefaults();
         var renderer=new SpatialEngine(profile with {Graph=profile.Graph! with{StereoFallback=false}});
         var zero=new short[480];var output=new short[480];
@@ -75,6 +77,6 @@ internal static class DiscoveryContextGateTests
         renderer=new SpatialEngine(profile with {Graph=profile.Graph! with{StereoFallback=false}});
         renderer.Render(zero,output,[known with {Category=Sound.Ui}],100);
         Check(output.All(x=>x==0),"old sealed synthesized UI output policy changed unexpectedly");
-        Console.WriteLine("PASS opaque discovery role certainty, measured-peak contradiction and unchanged authored category routing");
+        Console.WriteLine("PASS corroborating discovery provenance, exact source-local sample facts and unchanged authored routing");
     }
 }
