@@ -56,7 +56,13 @@ activity; Bright covers higher-frequency physical texture; Dig covers
 terrain interaction. Ui is interface/menu/navigation audio, Dialogue is
 speech, Music is musical content, Ambient is unrelated background texture.
 A high-frequency footstep or low-frequency UI effect is entirely possible:
-frequency alone cannot determine semantic category. A broad environment or
+frequency alone cannot determine semantic category. Not every brief transient
+is an Impact: a passing/swishing/whistling physical source or high-frequency
+movement without evidence of contact may fit Bright rather than collision.
+Use corroborating source role and measured envelope/texture or movement,
+not a literal name alone. An item pickup may be a real contact or only an
+interface acknowledgment; if the distinction is unsupported, abstain.
+A broad environment or
 material group is not proof of an ambient source. A measured one-shot
 physical interaction, movement, entry/exit or transition role may have a
 long envelope or low-frequency power and still be a physical effect.

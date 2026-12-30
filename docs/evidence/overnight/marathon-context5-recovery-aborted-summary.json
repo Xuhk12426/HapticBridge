@@ -1,0 +1,23 @@
+{
+  "Title": "alephone",
+  "Build": "639342202883927515-6872168+F614440FED4C5E5C1AF40DA1B2A30B35EA8A21A959A3D9C161C1A886275AA057",
+  "Engine": "Aleph One 1.11.1",
+  "Middleware": "OpenAL 1.1 Soft 1.24.2",
+  "InitialObservations": 8,
+  "InitialHistories": 64,
+  "CompleteHistories": 64,
+  "PreviousProfileFingerprint": "59EDCD094021E3A773F1FDDE8254BBEAD1302265AA49EC5091D5E80812FED231",
+  "Turns": 14,
+  "LoadMilliseconds": 13630,
+  "PeakBytes": 5439881216,
+  "Exited": true,
+  "persisted": false,
+  "ElapsedMilliseconds": 1200201,
+  "Failure": "TaskCanceledException: The operation was canceled.",
+  "PreviousPreserved": true,
+  "duplicateBatchRejections": 1,
+  "singleSourceEditsValidated": 8,
+  "checkpointClassifications": 26,
+  "checkpointNotActivated": true,
+  "TraceDigest": "08d97adc1f439b86e758b9875bd2419abf3b9e199740b82fc1608c3332d2be3e"
+}

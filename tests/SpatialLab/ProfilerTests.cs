@@ -427,10 +427,13 @@ internal static class ProfilerTests
         var validated=Files.Load<Decision>(checkpointPath)!;
         Files.Save(checkpointPath,validated with {Feedback="Validated classification retained after interrupted job."});
         await Capture(14,14);
-        var completed=new FakeWorker(Plan(),"""{"action":"activate"}""");
+        var revise13=JsonSerializer.Serialize(new{action="revise",source=Selector(13),reason="The exact nonphysical source category remains uncertain from current evidence."});
+        var uncertain13=JsonSerializer.Serialize(new{tool="classify-discovered",source=Selector(13),category="Unknown",certainty="uncertain",reason="Observed evidence does not establish an exact nonphysical category."});
+        var completed=new FakeWorker(Plan(),revise13,uncertain13,"""{"action":"activate"}""");
         var remaining=new List<string>();
         var partial=await new Profiler(root,game,"",remaining.Add,()=>completed,capability,observationRoute:ObservationRoute.Engine).Run(default);
-        Check(partial.Classifications is {Length:14}&&completed.Calls==2&&completed.Disposed&&
+        Check(partial.Classifications is {Length:14}&&completed.Calls==4&&completed.Disposed&&
+            partial.Classifications.Single(c=>c.Id=="unknown.scope.13") is {Certain:false,Category:Sound.Unknown}&&
             partial.Classifications.All(c=>c.Id!="unknown.scope.14")&&remaining.Any(x=>x.Contains("still await review")),
             "resume explicitly activates useful validated partial checkpoint while newer unknown sources remain pending");
         Console.WriteLine("PASS interrupted validated classifications can be reviewed and committed before unrelated pending sources");

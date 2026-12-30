@@ -582,6 +582,8 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
         if(capabilities?.DeveloperFeed!=null)Keep("skill:integration",Skill("integration"));
         Keep("baseline", Compact(ProfileLab.Replay(active)));
         string feedback = resume?.Build == game.Build ? discoveries.Length>0?"Resume: previous validated classifications retained. Match reasoning to the exact current stable source identity.":resume.Feedback : "";
+        string? reviewCorrection=resume?.Feedback.StartsWith("Semantic review revise for ",StringComparison.Ordinal)==true?
+            discoveries.Select(DiscoveryKey).FirstOrDefault(k=>resume.Feedback.StartsWith("Semantic review revise for "+k+":",StringComparison.Ordinal)):null;
         SpatialProfile CommitValidated(Decision checkpoint,ref bool activationRejected)
         {
             stop.ThrowIfCancellationRequested();
@@ -647,7 +649,9 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
                     "\nIndependent feedback: "+BoundedText(feedback,1000),new{anyOf=alternatives},discoveryFocus:true,reviewOnly:true);
                 string request=verdict.GetProperty("action").GetString()!;
                 if(request!="activate"){
-                    feedback="Semantic review "+request+" for "+verdict.GetProperty("source").GetString()+": "+BoundedText(verdict.GetProperty("reason").GetString()??"",240);
+                    var source=verdict.GetProperty("source").GetString();
+                    if(request=="revise")reviewCorrection=source;
+                    feedback="Semantic review "+request+" for "+source+": "+BoundedText(verdict.GetProperty("reason").GetString()??"",240);
                     Files.Save(file,checkpoint with {Feedback=feedback});progress(feedback);
                     return request;
                 }
@@ -998,7 +1002,7 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
         for (int step = 0; step < StepBudget && edits < EditBudget; step++)
         {
             stop.ThrowIfCancellationRequested();
-            if(step>0&&jobClock.Elapsed>=TimeSpan.FromMinutes(16)&&ClassificationOnlyChange()&&ReadOptional(file) is {} reviewed&&
+            if(step>0&&reviewCorrection==null&&jobClock.Elapsed>=TimeSpan.FromMinutes(16)&&ClassificationOnlyChange()&&ReadOptional(file) is {} reviewed&&
                 ProfileStore.Fingerprint(reviewed.Candidate)==ProfileStore.Fingerprint(candidate))
             {
                 // Preserve enough of the hard 20-minute job budget for
@@ -1014,6 +1018,13 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
             // grammar. Compare becomes available again only after an edit.
             var toolSchemas=new List<object>();
             var unresolvedIndices=Enumerable.Range(0,discoveries.Length).Where(i=>DiscoveryPending(discoveries[i],candidate)).ToArray();
+            bool correctingReview=reviewCorrection!=null;
+            if(correctingReview)
+            {
+                int target=Array.FindIndex(discoveries,g=>DiscoveryKey(g)==reviewCorrection);
+                if(target<0)throw new InvalidDataException("Semantic review correction lacks current source evidence.");
+                unresolvedIndices=[target];
+            }
             // No renderer parameter search while the only legal edits are
             // source classification. All independent safety gates still run.
             if(unresolvedIndices.Length==0)PrepareMeasuredOptions();else measuredOptions.Clear();
@@ -1118,7 +1129,8 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
             string focus=capabilities?.DeveloperFeed!=null&&samples.Values.Any(s=>s.Event!=null)?
                 " Real authorized effect evidence is already in observed-summary, with measured-options if available. Physical effects must not be suppressed. Choose measured-event-route by option ID if its measured result is justified, or observed-route by sample index and parameters. For Impact use an Impact voice; for Engine use a Sustained voice. Threshold must stay below the observed quiet level. Do not request references already supplied. Only use another tool for genuinely missing evidence.":"";
             if(discoveryPending)focus=" Classify multiple remaining previously unidentified sources in an atomic batch (prefer 3 or 4 distinct qualified source selectors when evidence is available), using classify-discovered and actual current-discovery-window summaries. Keep reasons concise, 1 sentence per source. An uncertain source is not a reason to stop investigating other sources. Use source metadata, measured lifecycle and spectral evidence together. For a descriptive source name consistent with independently measured lifecycle/texture, choose a meaningful category; do not require 3D position to recognize a physical effect. For genuinely ambiguous events choose uncertain; never classify solely from a name/ID or frequency. Unknown sources remain silent until an offline certain classification. No gain or routing edit is required for this classification step.";
-            if(discoveryPending&&singleDiscoveryRecovery)focus=" Classify exactly one source with classify-discovered; batches are disabled after repeated identity. Use its own observed lifecycle and source metadata, or mark uncertain.";
+            if(correctingReview)focus=" Revise exactly the source selected by semantic review using its actual observed evidence; no new unrelated classifications until the review correction is resolved.";
+            else if(discoveryPending&&singleDiscoveryRecovery)focus=" Classify exactly one source with classify-discovered; batches are disabled after repeated identity. Use its own observed lifecycle and source metadata, or mark uncertain.";
             else if(!discoveryPending&&discoveries.Length>0)focus+=" Preserve trustworthy classifications; revise only with new contrary evidence. Unknown sources remain silent.";
             string classified=Compact(candidate.Classifications?.Where(c=>discoveries.Any(g=>g[0].Id==c.Id&&g[0].Provenance==c.Provenance)).Take(12)
                 .Select(c=>new{source=DiscoveryKey(discoveries.First(g=>g[0].Id==c.Id&&g[0].Provenance==c.Provenance)),c.Category,c.Certain}));
@@ -1220,7 +1232,8 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
                 // the remaining bounded identities before asking to activate.
                 bool classificationOnly=operations.All(op=>op.TryGetProperty("tool",out var tool)&&tool.GetString()=="classify-discovered");
                 bool otherUnclassified=discoveries.Any(g=>DiscoveryPending(g,candidate));
-                if(classificationOnly&&otherUnclassified&&edits<EditBudget&&step+1<StepBudget&&jobClock.Elapsed<TimeSpan.FromMinutes(16))
+                if(classificationOnly&&correctingReview)reviewCorrection=null;
+                if(classificationOnly&&!correctingReview&&otherUnclassified&&edits<EditBudget&&step+1<StepBudget&&jobClock.Elapsed<TimeSpan.FromMinutes(16))
                 {
                     feedback+="; independently validated classifications checkpointed. Proceed with other unclassified sources; uncertainty remains silent.";
                     continue;
