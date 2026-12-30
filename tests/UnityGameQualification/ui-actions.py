@@ -4,7 +4,7 @@ console commands, arbitrary shell, source changes, or network actions."""
 import json,pathlib,re,subprocess,sys,time,os
 run=pathlib.Path(sys.argv[1]);actions=json.loads((run/'ui-command.active').read_text())
 if not isinstance(actions,list) or not 1<=len(actions)<=20:raise ValueError('action count')
-keys={'Escape','Return','space','w','a','s','d','Left','Right','Up','Down','Shift_L','F9','F11','F6','F3','m','z','r','Home','Alt_L','F4','ctrl+a','BackSpace','e','y','n'}
+keys={'Escape','Return','space','w','a','s','d','Left','Right','Up','Down','Shift_L','F9','F11','F6','F3','m','z','r','Home','Alt_L','F4','ctrl+a','BackSpace','Insert','Delete','e','y','n'}
 def xd(*args):
  env=os.environ.copy();root=env.get('HB_X11_ROOT');exe='xdotool'
  if root:exe=str(pathlib.Path(root)/'usr/bin/xdotool');env['LD_LIBRARY_PATH']=str(pathlib.Path(root)/'usr/lib/x86_64-linux-gnu')

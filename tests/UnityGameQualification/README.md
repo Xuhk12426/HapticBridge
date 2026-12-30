@@ -18,3 +18,38 @@ Daggerfall Unity normal gameplay: original stock 1.1.1 x64 Mono 2019.4.40f1, act
 Use `baseline - --` arguments before a fresh loader install; baseline never arms a checker or exports a feed, and verifies normal game/player exit and original bytes. `HB_X11_ROOT` may point to the private Xvfb/xdotool extraction without changing game libraries. A new `HB_TEST_DISPLAY` and `HB_TEST_PULSEPORT` avoid stale display locks from an interrupted session. Dfu `Portable.txt` is a documented user configuration option; only if actual logs demonstrate ordinary scene manager destruction set the documented BepInEx manager lifetime option, after normal exit, preserving original config and exact package identity. See `docs/evidence/overnight/dfu-reset-retry-receipt.md`.
 
 At first genuine HUD: focus, perform normal F9 quicksave, verify visible completion and game-created SAVE folder. Immediately prepare a **private**, bounded recovery archive with `checkpoint_recovery.py PROFILE_ROOT RUNTIME_BINDING_JSON PACKAGE_RECEIPT_JSON REAL_SAVE_FOLDER NEW_ZIP --game-exe EXACT_GAME_EXECUTABLE`. Only committed isolated engine records with matching identity and zero raw PCM, plus stable game-created save state, are included; no game assets/binaries/listening capture. The archive is not a complete observation or evaluation receipt, and save screenshot omission means ordinary restoration must be checked. Do not feed the archive or save data to the model; restore only the separately trusted exact matching observation cache from finalized training receipts when available. Store archive digest and use private Library recovery before attempting longer actual sessions. The sealed panel must precede model timestamps and match normal game/checker exit/original hash receipts. `verify_score.py SEAL_DIR MODEL_REPORT SCORE_JSON` checks exact category accuracy, nonempty quiet physical panel and original renderer acceptance, separately from the provider/digital gate. Unscored IDs remain explicit. Concurrent scoring still needs a separately predeclared sealed ≤120 s full-lifecycle crop, not a post-result selection.
+
+## Private reset-resilient profile checkpoint (no new model required)
+
+After a normal observation segment has exited and its writer disposed, or after actual profiler telemetry reports **Candidate profile validated** (this occurs after atomic checkpoint save), use `checkpoint_profile.py`. During an active worker, pack only at a durable checkpoint boundary with no pending activation journal; the helper reads the exact eligible profile/cache state twice and refuses a concurrent modification. Repack at each validated checkpoint or quiescent phase, upload the private archive through the authorized Library, and retain its independently recorded outer SHA256. Do not distribute this as a game-ready profile or include listening audio, game or vendor assets, model weights, raw model logs, heldout labels, or signing material.
+
+Example (use actual absolute paths and verified hashes):
+```sh
+dotnet SpatialLab.dll qualify-unity-binding-test "$GAME" > binding.json
+python3 tests/UnityGameQualification/checkpoint_profile.py pack \
+  --binding binding.json --game-executable "$GAME" \
+  --model-sha "$MODEL_SHA" --worker-sha "$LLAMA_ARCHIVE_SHA" --source-commit "$COMMIT" \
+  --game-metadata-sha "$RECOVERY_METADATA_ARCHIVE_SHA" \
+  --boundary live --root "$ENGINE_PROFILE_ROOT" --output private-checkpoint.zip
+```
+Use `--boundary quiescent` after the writer/worker has actually exited, including the first observation-only archive. A quiescent interrupted activation journal may be preserved only with its matching durable candidate/active state; a live pack refuses it. The optional game metadata archive hash must be the externally retained hash of the separately prepared identity/save receipt, not a substitute for verifying the actual installation.
+
+On recovery, reinstall the identical authorized game/adapter at the **same absolute path**; the manual GameId hashes that path, and GameBuildStamp includes executable, relevant game/adapter asset sizes, timestamps and content. Restore original metadata only in the separately verified byte-identical private copy; do not force a changed game or package to resemble the previous build. Run fresh production binding validation before verifying or restoring:
+```sh
+dotnet SpatialLab.dll qualify-unity-binding-test "$GAME" > fresh-binding.json
+python3 tests/UnityGameQualification/checkpoint_profile.py restore \
+  --binding fresh-binding.json --game-executable "$GAME" \
+  --model-sha "$MODEL_SHA" --worker-sha "$LLAMA_ARCHIVE_SHA" --source-commit "$COMMIT" \
+  --game-metadata-sha "$RECOVERY_METADATA_ARCHIVE_SHA" \
+  --archive private-checkpoint.zip --sha256 "$EXTERNALLY_RECORDED_ARCHIVE_SHA" \
+  --target "$NEW_EMPTY_ENGINE_PROFILE_ROOT"
+```
+`verify` has the same arguments except target, and creates no output files. The helper trusts externally produced receipts and compares their identity/hashes; it cannot authenticate a forged text receipt or replace actual production runtime checking. It rejects links, unexpected/foreign observation files, listening PCM or mixed summaries, wrong build/adapter, internally changed payload, external SHA mismatch, candidate/active inconsistency and unsafe restore destination. It retains exact file timestamps and bytes. If verification or restore fails, do not use a partial directory. No code path promotes a saved candidate to an active profile.
+
+Start the **normal** `qualify-unity-runtime-profiler` command on the recovered root. The host validates the same-current-build/same-adapter checkpoint's StartingProfile identity, rechecks deterministic safety and all changed source semantics, and runs a fresh activation holdout/CAS before publication. A recovered non-classification checkpoint may still need a justified new edit; no guarantee of exact model internal state or remaining runtime. Do not copy a checkpoint candidate to the active profile manually, manufacture a journal, or relabel a foreign build.
+
+Deterministic archive mechanics test:
+```sh
+python3 tests/UnityGameQualification/test_checkpoint_profile.py
+```
+This deliberately uses synthetic metadata, not a real game/model or semantic acceptance test.
