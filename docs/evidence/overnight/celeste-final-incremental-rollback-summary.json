@@ -1,0 +1,10 @@
+{
+  "Build": "639342255850569839-78352+E86646F677FB89524AE50D948F91AFD2028E4CAA5E6BFAC78CE9056E0A7221D1",
+  "Current": "F4AB154EE30A97B736017049417D2D19AA85647EECFA23CE85B70FB6DB163D8F",
+  "Previous": "78B922C1026A13D76213BAB508F3AC98A293C145395CBE3E8109E9546A795A05",
+  "Rollback": true,
+  "OldKnowledgeIncompatible": true,
+  "Reapplied": true,
+  "ModelRequired": false,
+  "Note": "Actual saved game profiles in private copy, same atomic ProfileStore as Restore previous UI. No worker/model inference."
+}
