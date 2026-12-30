@@ -1,0 +1,11 @@
+{
+  "Runtime": "2.02.18",
+  "Test": "Actual SDK Core channel-group tail FFT/RMS on generated dual-tone signal, WAVWRITER_NRT",
+  "NonzeroFftHops": 120,
+  "CompleteWaveByteIdentical": true,
+  "WaveBytes": 249924,
+  "WaveSha256": "9d7e2254a63621963472f34ad6aab16c7afc90ef7e6560547cdf66f1b9e2cfbd",
+  "PcmSha256": "e3af77050094c85f72067d085e78a3a635f97b18cafa9cb58c4f7a4ca5f7ebbb",
+  "PcmBytes": 249856,
+  "PeakAbsolutePcm16": 7424
+}

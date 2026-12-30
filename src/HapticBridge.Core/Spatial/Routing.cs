@@ -34,7 +34,14 @@ public sealed record ProgramGraph(Route[] Routes, Projection Device = Projection
                 (r.Source != SourceBand.Event && r.Match is Sound.Dig or Sound.Music or Sound.Dialogue or Sound.Unknown))
                 throw new InvalidDataException("Invalid source, classification, voice index, threshold or envelope");
     }
-    internal static bool ValidId(string id) => id is { Length: > 0 and <= 64 } && id.All(c => char.IsAsciiLetterOrDigit(c) || c is '_' or '-' or '.');
+    internal static bool ValidId(string id)
+    {
+        if(id is not {Length:>0 and <=64})return false;
+        // Called in the event renderer. Avoid the LINQ/string enumerator's
+        // managed allocation on each live metadata update.
+        foreach(char c in id)if(!char.IsAsciiLetterOrDigit(c)&&c is not ('_' or '-' or '.'))return false;
+        return true;
+    }
 }
 
 // Optional coordinates share the adapter's declared units. Pan is listener-relative rightward projection.
@@ -238,7 +245,9 @@ internal sealed partial class Router
                         int category = (int)(e.Category == Sound.Dig ? Sound.Impact : e.Category);
                         coverL[category] += l;
                         coverR[category] += r;
-                        if (graph.HighDetail && e.Spectrum is { } spectrum) eventSpectrum.Add(j, l, r, spectrum);
+                        // Direct engine-provided spectrum is primary evidence. The
+                        // HighDetail switch controls only inferred stereo fallback detail.
+                        if (e.Spectrum is { } spectrum) eventSpectrum.Add(j, l, r, spectrum);
                         else { targetL[j] += l; targetR[j] += r; }
                     }
                 }

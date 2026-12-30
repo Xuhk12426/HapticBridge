@@ -51,7 +51,7 @@ class EffectMailbox {
     std::array<Entry,4> data_{};std::atomic<unsigned> read_{0},write_{0},dropped_{0};
 public:
     bool offerPlanar(const float* const* channels,unsigned frames,unsigned nChannels,unsigned rate) noexcept {
-        if(!channels||frames<16||nChannels<1||nChannels>2||rate<4000||rate>384000)return false;
+        if(!channels||frames<16||frames>65536||nChannels<1||nChannels>2||rate<4000||rate>384000)return false;
         for(unsigned ch=0;ch<nChannels;ch++)if(!channels[ch])return false;
         unsigned w=write_.load(std::memory_order_relaxed);if(w-read_.load(std::memory_order_acquire)>=4){++dropped_;return false;}
         auto& e=data_[w%4];auto& x=e.window;x.rate=rate;x.channels=nChannels;x.frames=std::min(frames,EffectWindow::framesMax);
@@ -83,7 +83,9 @@ inline std::optional<Spectrum> analyze(const EffectWindow& w,double& rms) noexce
         for(unsigned len=2;len<=n;len*=2){auto step=std::polar(1.0,-tau/len);for(unsigned i=0;i<n;i+=len){std::complex<double> ph=1;for(unsigned k=0;k<len/2;k++){auto u=a[i+k],v=a[i+k+len/2]*ph;a[i+k]=u+v;a[i+k+len/2]=u-v;ph*=step;}}}
         for(unsigned i=1;i<n/2;i++){double hz=double(i)*w.rate/n;if(hz>20000)break;unsigned k=0;while(k+1<centers.size()&&hz>=std::sqrt(centers[k]*centers[k+1]))k++;double p=std::norm(a[i]);bands[k]+=p;power+=p;}
     }
-    rms=std::min(1.0,std::sqrt(sum/w.frames));if(power<=1e-14)return {};
+    // This is pre-spatial source PCM: duplicating a mono signal into two
+    // channels must not artificially amplify the measured source level.
+    rms=std::min(1.0,std::sqrt(sum/(w.frames*w.channels)));if(power<=1e-14)return {};
     for(double& p:bands)p=std::round(p/power*1e7)/1e7;
     return validSpectrum(bands)?std::optional<Spectrum>{bands}:std::nullopt;
 }

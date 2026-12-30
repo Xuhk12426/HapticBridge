@@ -58,14 +58,22 @@ internal sealed class EventSpectrumRenderer(int routeCount)
                 double chosen=Math.Clamp(voice.CarrierHz,40,215),hz=Carriers[k];
                 hz=hz<=anchor?35+(hz-35)*(chosen-35)/(anchor-35):chosen+(hz-anchor)*(220-chosen)/(220-anchor);
                 double step=Math.Tau*hz/48000;
+                // One orthogonal phase rotation per sample instead of a
+                // transcendental call per sample per route/band. Reset from
+                // the bounded analytical phase each 5ms block so numerical
+                // error cannot grow over a long session.
+                var (stepSin,stepCos)=Math.SinCos(step);
+                var (sin,cos)=Math.SinCos(phase[n]);
+                double attack=1/(48*route.AttackMs),release=1/(48*route.ReleaseMs),strength=profile.Strength*16000;
                 for(int i=0;i<mixed.Length;i+=2)
                 {
-                    left[n]+=(a-left[n])/(48*(steer||a>left[n]?route.AttackMs:route.ReleaseMs));
-                    right[n]+=(b-right[n])/(48*(steer||b>right[n]?route.AttackMs:route.ReleaseMs));
-                    double wave=Math.Sin(phase[n])*profile.Strength*16000;
+                    left[n]+=(a-left[n])*(steer||a>left[n]?attack:release);
+                    right[n]+=(b-right[n])*(steer||b>right[n]?attack:release);
+                    double wave=sin*strength;
                     mixed[i]+=wave*left[n];mixed[i+1]+=wave*right[n];
-                    phase[n]+=step;if(phase[n]>=Math.Tau)phase[n]-=Math.Tau;
+                    double next=sin*stepCos+cos*stepSin;cos=cos*stepCos-sin*stepSin;sin=next;
                 }
+                phase[n]=(phase[n]+step*(mixed.Length/2))%Math.Tau;
             }
         }
     }

@@ -125,14 +125,41 @@ internal static class AuthorizedFeedTests
             return(Math.Sqrt(power/(160*240)),Math.Sqrt(other/(160*240)),crossings);
         }
         var low=Measure(lowEv,false);var high=Measure(lowEv with {Spectrum=highPower},false);
+        var primaryOffDetail=primary with {Graph=primary.Graph! with {HighDetail=false}};
+        var enabledRenderer=new SpatialEngine(primary);var disabledRenderer=new SpatialEngine(primaryOffDetail);
+        short[] primarySilence=new short[480],withDetail=new short[480],withoutDetail=new short[480];
+        for(int i=0;i<20;i++)
+        {
+            var sample=lowEv with {Spectrum=highPower,Milliseconds=i*5,Phase=i==0?Phase.Start:Phase.Update};
+            enabledRenderer.Render(primarySilence,withDetail,[sample],i*5);
+            disabledRenderer.Render(primarySilence,withoutDetail,[sample],i*5);
+            Require(withDetail.SequenceEqual(withoutDetail),"stereo detail preference cannot accidentally remove real engine spectrum");
+        }
         var nuisance=Measure(lowEv with {Spectrum=highPower},true);
         Require(low.rms>100&&Math.Abs(low.rms/high.rms-1)<.03&&high.other==0&&low.other==0,"equal isolated spectral power preserves intensity and side");
         Require(low.crossings is >=27 and <=29 && high.crossings is >=175 and <=177,"measured spectral extremes map to distinct 35/220 Hz carriers");
         Require(high==nuisance,"effects-only path ignores unrelated captured audio exactly");
+        var broad=Measure(lowEv with {Spectrum=Enumerable.Repeat(1d/EventSpectrum.Count,EventSpectrum.Count).ToArray()},false);
+        Require(Math.Abs(broad.rms/low.rms-1)<.03&&broad.other==0,"full-spectrum power does not amplify average level simply because more bands are active");
         var combinedSpectrum=Measure(lowEv,false,true);var opposing=Measure(lowEv,false,true,-1);
         Require(Math.Abs(combinedSpectrum.rms/low.rms-Math.Sqrt(2))<.03&&combinedSpectrum.other==0,"same-route independent emitters combine in power rather than coherent amplification");
         Require(Math.Abs(opposing.rms/low.rms-1)<.03&&Math.Abs(opposing.other/low.rms-1)<.03,"opposing simultaneous sources retain independent grips");
-        Console.WriteLine($"PASS primary isolated spectral events: 35/220 Hz, RMS {low.rms:F2}/{high.rms:F2}, zero opposite grip, unrelated audio invariant");
+        // The optimized phase recurrence must agree with the independent
+        // per-sample sine and exact default attack envelope, without changing
+        // waveform amplitude, frequency, phase or the controller side.
+        var exact=new SpatialEngine(primary);short[] exactOut=new short[480],zeroInput=new short[480];double amp=0,phase=0;
+        int maxError=0;
+        for(int block=0;block<200;block++)
+        {
+            exact.Render(zeroInput,exactOut,[lowEv with {Phase=block==0?Phase.Start:Phase.Update,Milliseconds=block*5}],block*5);
+            for(int n=0;n<240;n++)
+            {
+                amp+=(.2-amp)/48;short reference=(short)(Math.Sin(phase)*primary.Strength*16000*amp);
+                maxError=Math.Max(maxError,Math.Abs(reference-exactOut[2*n+1]));phase=(phase+Math.Tau*35/48000)%Math.Tau;
+            }
+        }
+        Require(maxError<=1,"optimized carrier equals independent per-sample sine within one PCM count");
+        Console.WriteLine($"PASS primary isolated spectral events: 35/220 Hz, RMS {low.rms:F2}/{high.rms:F2}, zero opposite grip, unrelated audio invariant; broadband RMS {broad.rms:F2}, direct sine max error {maxError} PCM");
 
         var profile = SpatialProfile.Universal.WithAuthorizedEventDefaults();
         // A burst of motion updates cannot crowd out the queued Start.

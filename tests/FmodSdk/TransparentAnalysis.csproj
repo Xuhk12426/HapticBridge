@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net10.0</TargetFramework><ImplicitUsings>enable</ImplicitUsings><Nullable>disable</Nullable><AllowUnsafeBlocks>true</AllowUnsafeBlocks></PropertyGroup>
+  <ItemGroup><Compile Include="$(FmodBindings)/fmod.cs" Link="fmod.cs"/><Compile Include="$(FmodBindings)/fmod_dsp.cs" Link="fmod_dsp.cs"/></ItemGroup>
+  <Target Name="RequireAuthorizedBinding" BeforeTargets="CoreCompile"><Error Condition="'$(FmodBindings)' == ''" Text="Provide the matching authorized FMOD 2.02 game SDK bindings path. No SDK is bundled." /></Target>
+</Project>

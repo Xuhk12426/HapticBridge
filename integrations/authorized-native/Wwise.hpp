@@ -4,6 +4,7 @@
 #include "EffectPcm.hpp"
 #include <AK/SoundEngine/Common/AkSoundEngine.h>
 #include <AK/SoundEngine/Common/AkCallback.h>
+#include <AK/SoundEngine/Common/IAkPlugin.h>
 
 namespace hb {
 // The developer owns this stable cookie until the SDK has delivered the end
@@ -42,6 +43,16 @@ inline bool pollWwise(Voice& voice,AkPlayingID playing,const WwiseEndSignal& sig
 // This only observes sample data; the plug-in must pass the audio unchanged.
 // Do NOT attach one mailbox to a mixed master bus or reuse one across IDs.
 // Version-specific plug-in registration/build still requires the licensed SDK.
+// Source-level SDK bridge for a developer-owned in-place Effect::Execute.
+// Buffer layout from Audiokinetic's official WoaGainFX sample. This function
+// reads the negotiated planar float frame only, never modifies it or its
+// state. Confirm signatures against the exact SDK before compiling/using.
+inline bool captureWwiseEffectBuffer(EffectMailbox& mailbox,AkAudioBuffer* buffer,AkUInt32 sourceRate) noexcept {
+    if(!buffer)return false;
+    AkUInt32 channels=buffer->NumChannels();if(channels<1||channels>2)return false;
+    const float* planar[2]{};for(AkUInt32 i=0;i<channels;i++)planar[i]=static_cast<const float*>(buffer->GetChannel(i));
+    return mailbox.offerPlanar(planar,buffer->uValidFrames,channels,sourceRate);
+}
 inline bool pollWwiseSpectrum(Voice& voice,AkPlayingID playing,const WwiseEndSignal& signal,
     EffectMailbox& mailbox,double normalizedGain,double confidence,std::optional<Spatial> position) {
     if(playing==AK_INVALID_PLAYING_ID||signal.ended.load(std::memory_order_acquire)){voice.end();return false;}
