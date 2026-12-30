@@ -1,0 +1,20 @@
+{
+  "Build": "639342202883927515-6872168+F614440FED4C5E5C1AF40DA1B2A30B35EA8A21A959A3D9C161C1A886275AA057",
+  "TraceDigest": "CD5FF7714A7E02228BC7D34C4D346C623F02DEE54280E21F5E46B4DD96353CCA",
+  "CandidateFingerprint": "702EA7DC0A507831E65716AD533F37A23A6B77A9684123EFB8A0E6C737792484",
+  "TotalRecords": 7114,
+  "LabelledRecords": 6031,
+  "Physical": 44,
+  "Retained": 44,
+  "Quiet": 0,
+  "QuietRetained": 0,
+  "ReferenceSilent": 0,
+  "Nuisance": 46,
+  "FalseOutput": 0,
+  "DirectionRegressions": 0,
+  "AboveReference": 0,
+  "OriginalPassed": true,
+  "Passed": true,
+  "Note": "Actual time-aligned concurrent event panel. Each ablation reruns the same shared production renderer from the fixed original start, keeping all other labelled/authored sources. Nonlinear difference is a digital causal contribution, not physical actuator fidelity; unlabelled unknown identities excluded and listed. Independent from isolated acceptance. No positive quiet references in this panel; final actual activation and fresh gameplay still pending. No truth supplied to model.",
+  "ActivationState": "private unactivated real model checkpoint, not active profile"
+}

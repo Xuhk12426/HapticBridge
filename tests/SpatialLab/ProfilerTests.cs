@@ -91,6 +91,7 @@ internal static class ProfilerTests
             await DiscoveryBatchContract(Path.Combine(root,"batch"));
             await DiscoveryNameConflict(Path.Combine(root,"name-conflict"));
             await ClassificationReviewResume(Path.Combine(root,"review-resume"));
+            await ClassificationReviewScope(Path.Combine(root,"review-scope"));
             await CommittedClassificationCorrection(Path.Combine(root,"committed-correction"));
             await DeclaredSetup(Path.Combine(root,"declared-assets"));
         }
@@ -132,6 +133,7 @@ internal static class ProfilerTests
             await DiscoveryBatchContract(Path.Combine(root,"discovery-batch"));
             await DiscoveryNameConflict(Path.Combine(root,"discovery-name-conflict"));
             await ClassificationReviewResume(Path.Combine(root,"discovery-review-resume"));
+            await ClassificationReviewScope(Path.Combine(root,"discovery-review-scope"));
             await CommittedClassificationCorrection(Path.Combine(root,"committed-correction"));
             ObservationQuotas(Path.Combine(root, "quota"));
             await ObservationConcurrency(Path.Combine(root,"cache-lock"));
@@ -371,6 +373,67 @@ internal static class ProfilerTests
             ProfileStore.Fingerprint(store.Load(game.Id))==ProfileStore.Fingerprint(result),
             "resumed semantic checkpoint is revalidated, corrected and saved after explicit model activation");
         Console.WriteLine("PASS source-specific semantic review, safe stop checkpoint and revision without repeating prior investigation");
+    }
+
+    private static async Task ClassificationReviewScope(string root)
+    {
+        Directory.CreateDirectory(root);var game=MakeGame(Path.Combine(root,"game"));
+        var declared=new AuthorizedGameDescriptor(1,EventAdapter.OpenAL,false,[],"FixtureEngine 1.0","OpenAL 1.1");
+        Files.Save(Path.Combine(game.Folder!,AuthorizedGameDescriptor.FileName),declared);game=Game.Manual(game.ExecutablePath!);
+        var capability=new Capabilities(true,false,"fixture",false,EventAdapter.OpenAL,declared);
+        static string Selector(int i)=>$"interface {i} [unknown.scope.{i}]";
+        static string Classify(int i)=>JsonSerializer.Serialize(new{tool="classify-discovered",source=Selector(i),category="Ui",certainty="certain",reason="Observed source metadata and measured lifecycle indicate interface feedback."});
+        async Task Capture(int from,int to)
+        {
+            var power=new double[14];power[5]=1;
+            await using var cache=new Observations(Path.Combine(root,"cache"),game);
+            for(int i=from;i<=to;i++){
+                long t=1000+i*100;
+                var e=new Emitter($"unknown.scope.{i}",i+1,Phase.Start,t,Sound.Unknown,null,.25,.18,
+                    "AuthorizedFeed.OpenAL",Spectrum:power,Discovery:new($"interface {i}",null,null,false,$"unknown.scope.{i}"));
+                cache.Offer(Bands(),Pcm(),t,[e],primaryOnly:true);
+                cache.Offer(Bands(),Pcm(),t+20,[e with {Phase=Phase.Update,Milliseconds=t+20}],primaryOnly:true);
+                cache.Offer(Bands(),Pcm(),t+50,[e with {Phase=Phase.Stop,Milliseconds=t+50,Level=0}],primaryOnly:true);
+            }
+        }
+        await Capture(0,0);
+        var stopped=JsonSerializer.Serialize(new{action="stop",source=Selector(0),reason="Keep this measured classification checkpoint without activating it."});
+        var first=new FakeWorker(Plan(),Classify(0),stopped);
+        try{await new Profiler(root,game,"",_=>{},()=>first,capability,observationRoute:ObservationRoute.Engine).Run(default);throw new Exception("Review stop must preserve checkpoint.");}
+        catch(OperationCanceledException){}
+        await Capture(1,12);
+        var calls=new List<string>{Plan()};
+        foreach(var group in Enumerable.Range(1,12).OrderBy(i=>$"unknown.scope.{i}",StringComparer.Ordinal).Chunk(3))calls.Add("{\"tool\":\"batch\",\"edits\":["+string.Join(",",group.Select(Classify))+"]}");
+        calls.Add("""{"action":"activate"}""");calls.Add("""{"action":"activate"}""");
+        var resumed=new FakeWorker(calls.ToArray());
+        var messages=new List<string>();SpatialProfile saved;
+        try{saved=await new Profiler(root,game,"",messages.Add,()=>resumed,capability,observationRoute:ObservationRoute.Engine).Run(default);}
+        catch{Console.WriteLine("Review scope fixture: "+string.Join(" | ",messages)+"; last schema: "+resumed.Schemas.LastOrDefault());throw;}
+        var reviews=resumed.Evidence.Where(e=>e.Contains("Review these source decisions only")).ToArray();
+        Check(saved.Classifications is {Length:13}&&reviews.Length==2&&
+            Enumerable.Range(0,13).All(i=>reviews.Any(r=>r.Contains(Selector(i))))&&resumed.Disposed,
+            "recovered classification outside the twelve-source investigation window receives explicit review before activation");
+        Console.WriteLine("PASS complete semantic review across recovered checkpoint and current bounded investigation");
+        // Simulate interruption after a fully validated edit but before
+        // semantic activation, then add another pending source. Recovery
+        // must be able to finalize useful work without spending every new
+        // identity's investigation budget first.
+        await Capture(13,13);
+        var stop13=JsonSerializer.Serialize(new{action="stop",source=Selector(13),reason="Fixture retains validated but unactivated proposal."});
+        var interrupted=new FakeWorker(Plan(),Classify(13),stop13);
+        try{await new Profiler(root,game,"",_=>{},()=>interrupted,capability,observationRoute:ObservationRoute.Engine).Run(default);throw new Exception("Checkpoint stop must not activate.");}
+        catch(OperationCanceledException){}
+        string checkpointPath=Path.Combine(root,game.Id+".checkpoint");
+        var validated=Files.Load<Decision>(checkpointPath)!;
+        Files.Save(checkpointPath,validated with {Feedback="Validated classification retained after interrupted job."});
+        await Capture(14,14);
+        var completed=new FakeWorker(Plan(),"""{"action":"activate"}""");
+        var remaining=new List<string>();
+        var partial=await new Profiler(root,game,"",remaining.Add,()=>completed,capability,observationRoute:ObservationRoute.Engine).Run(default);
+        Check(partial.Classifications is {Length:14}&&completed.Calls==2&&completed.Disposed&&
+            partial.Classifications.All(c=>c.Id!="unknown.scope.14")&&remaining.Any(x=>x.Contains("still await review")),
+            "resume explicitly activates useful validated partial checkpoint while newer unknown sources remain pending");
+        Console.WriteLine("PASS interrupted validated classifications can be reviewed and committed before unrelated pending sources");
     }
 
     private static async Task CommittedClassificationCorrection(string root)

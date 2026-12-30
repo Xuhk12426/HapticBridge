@@ -304,9 +304,15 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
             capabilities?.DeveloperFeed is {} adapter&&h.Provenance==AuthorizedEventFeed.Provenance(adapter))
             .GroupBy(h=>(h.Id,h.Provenance))
             .Select(g=>g.OrderBy(h=>h.CaptureId).ToArray()).ToArray();
-        var discoveries=allDiscoveries.OrderBy(g=>DiscoveryPending(g,candidate)?0:1)
+        var boundedDiscoveries=allDiscoveries.OrderBy(g=>DiscoveryPending(g,candidate)?0:1)
             .ThenByDescending(g=>g.Count(h=>h.Complete&&h.Points.Any(p=>p.Spectrum!=null)))
-            .ThenBy(g=>g[0].Id,StringComparer.Ordinal).Take(12).ToArray();
+            .ThenBy(g=>g[0].Id,StringComparer.Ordinal).Take(12);
+        // Recovered, uncommitted decisions must remain reviewable even
+        // after newer pending identities fill the bounded 12-source window.
+        // Only actual still-present source evidence can support activation.
+        var discoveries=boundedDiscoveries.Concat(allDiscoveries.Where(g=>
+            (candidate.Classifications??[]).Any(c=>c.Id==g[0].Id&&c.Provenance==g[0].Provenance&&!(active.Classifications??[]).Contains(c))))
+            .Distinct().ToArray();
         // A prior abstention may be reconsidered only after meaningful new
         // captured evidence; the same uncertain source must not spin forever.
         static string SourceEvidence(EffectHistory[] g)=>DigestText(Compact(g));
@@ -379,7 +385,8 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
             .GroupBy(r=>(r.Candidate,r.Operation,r.Evidence)).Select(g=>g.Last()).TakeLast(RejectionLimit).ToList();
         int pendingSources=allDiscoveries.Count(g=>DiscoveryPending(g,candidate));
         progress($"Verifying shared model · {samples.Count} unresolved snapshots · {pendingSources} source identities awaiting review");
-        if(pendingSources>discoveries.Length)progress($"This bounded job reviews {discoveries.Length} of {pendingSources} currently observed pending sources; remaining unknown effects stay silent.");
+        int pendingInWindow=discoveries.Count(g=>DiscoveryPending(g,candidate));
+        if(pendingSources>pendingInWindow)progress($"This bounded job investigates {pendingInWindow} of {pendingSources} currently observed pending sources; remaining unknown effects stay silent.");
         await using var worker = workerFactory?.Invoke() ?? new LocalWorker();
         await worker.Start(package, stop);
         string system = Skill("SKILL");
@@ -615,40 +622,51 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
         async Task<string> ReviewClassifications(Decision checkpoint)
         {
             var changed=(candidate.Classifications??[]).Where(c=>!(active.Classifications??[]).Contains(c))
-                .Select(c=>new{classification=c,group=discoveries.FirstOrDefault(g=>g[0].Id==c.Id&&g[0].Provenance==c.Provenance)})
-                .Where(x=>x.group!=null).ToArray();
-            if(changed.Length==0)throw new InvalidDataException("No current measured source supports the pending classification review.");
-            var evidence=changed.Select(x=>{
-                var g=x.group!;var h=g.OrderByDescending(y=>y.Complete).ThenByDescending(y=>y.Points.Length).First();
-                var peak=h.Points.OrderByDescending(y=>y.Level).First();
-                return new {source=DiscoveryKey(g),x.classification.Category,x.classification.Certain,x.classification.Reason,
-                    priorClassification=active.Classifications?.FirstOrDefault(c=>c.Id==h.Id&&c.Provenance==h.Provenance)?.Category,
-                    sourceMetadata=h.Discovery,observedHints=g.Select(y=>y.Discovery?.SourceHint).OfType<string>().Distinct().Take(4),
-                    observedBuses=g.Select(y=>y.Discovery?.Bus).OfType<string>().Distinct().Take(4),metadataConflict=g.Any(y=>y.MetadataConflict)||SourceNames(g).Length>1,
-                    instances=g.Length,complete=h.Complete,durationMs=h.DurationMs,peakLevel=peak.Level,peakAtMs=peak.OffsetMs,
-                    dominant=peak.Spectrum?.Select((value,i)=>new{centerHz=SpatialEngine.FineFrequencies[i],powerFraction=value}).OrderByDescending(y=>y.powerFraction).Take(3)};
-            });
-            var alternatives=new[]{Schema(new{action=Choice("activate")},"action"),
-                Schema(new{action=Choice("revise","stop"),source=Choice(changed.Select(x=>DiscoveryKey(x.group!)).ToArray()),
-                    reason=new{type="string",minLength=12,maxLength=240}},"action","source","reason")};
-            var verdict=await Call("Review these source decisions only. The current candidate has passed the independent digital replay/safety checks. "+
-                "Prior mappings may change only on new SDK context, not new intensity alone. Verify any listed prior classification against the actual new context. Unclassified or uncertain sources stay silent. There is no required DSP change. "+
-                "Approve the justified candidate, or identify a specific changed source and evidence defect. Candidate: "+Compact(evidence)+
-                "\nIndependent feedback: "+BoundedText(feedback,1000),new{anyOf=alternatives},discoveryFocus:true,reviewOnly:true);
-            string request=verdict.GetProperty("action").GetString()!;
-            if(request!="activate"){
-                feedback="Semantic review "+request+" for "+verdict.GetProperty("source").GetString()+": "+BoundedText(verdict.GetProperty("reason").GetString()??"",240);
-                Files.Save(file,checkpoint with {Feedback=feedback});progress(feedback);
+                .Select(c=>new{classification=c,group=allDiscoveries.FirstOrDefault(g=>g[0].Id==c.Id&&g[0].Provenance==c.Provenance)}).ToArray();
+            if(changed.Length==0||changed.Any(x=>x.group==null))throw new InvalidDataException("A pending classification lacks current measured source evidence. Retain checkpoint and observe that source again.");
+            // Chunk the complete changed set instead of silently omitting
+            // checkpointed decisions outside the current investigation window.
+            foreach(var reviewGroup in changed.Chunk(8))
+            {
+                var evidence=reviewGroup.Select(x=>{
+                    var g=x.group!;var h=g.OrderByDescending(y=>y.Complete).ThenByDescending(y=>y.Points.Length).First();
+                    var peak=h.Points.OrderByDescending(y=>y.Level).First();
+                    return new {source=DiscoveryKey(g),x.classification.Category,x.classification.Certain,x.classification.Reason,
+                        priorClassification=active.Classifications?.FirstOrDefault(c=>c.Id==h.Id&&c.Provenance==h.Provenance)?.Category,
+                        sourceMetadata=h.Discovery,observedHints=g.Select(y=>y.Discovery?.SourceHint).OfType<string>().Distinct().Take(4),
+                        observedBuses=g.Select(y=>y.Discovery?.Bus).OfType<string>().Distinct().Take(4),metadataConflict=g.Any(y=>y.MetadataConflict)||SourceNames(g).Length>1,
+                        instances=g.Length,complete=h.Complete,durationMs=h.DurationMs,peakLevel=peak.Level,peakAtMs=peak.OffsetMs,
+                        dominant=peak.Spectrum?.Select((value,i)=>new{centerHz=SpatialEngine.FineFrequencies[i],powerFraction=value}).OrderByDescending(y=>y.powerFraction).Take(3)};
+                });
+                var alternatives=new[]{Schema(new{action=Choice("activate")},"action"),
+                    Schema(new{action=Choice("revise","stop"),source=Choice(reviewGroup.Select(x=>DiscoveryKey(x.group!)).ToArray()),
+                        reason=new{type="string",minLength=12,maxLength=240}},"action","source","reason")};
+                var verdict=await Call("Review these source decisions only. The current candidate has passed the independent digital replay/safety checks. "+
+                    "Prior mappings may change only on new SDK context, not new intensity alone. Verify any listed prior classification against the actual new context. Unclassified or uncertain sources stay silent. There is no required DSP change. "+
+                    "Approve the justified candidate, or identify a specific changed source and evidence defect. Candidate: "+Compact(evidence)+
+                    "\nIndependent feedback: "+BoundedText(feedback,1000),new{anyOf=alternatives},discoveryFocus:true,reviewOnly:true);
+                string request=verdict.GetProperty("action").GetString()!;
+                if(request!="activate"){
+                    feedback="Semantic review "+request+" for "+verdict.GetProperty("source").GetString()+": "+BoundedText(verdict.GetProperty("reason").GetString()??"",240);
+                    Files.Save(file,checkpoint with {Feedback=feedback});progress(feedback);
+                    return request;
+                }
             }
-            return request;
+            return "activate";
         }
         // A fully proposed classification checkpoint may exist when a
         // previous worker was cancelled or declined its final review. Re-use
         // those exact proposals, independently revalidate against current
         // evidence and ask the model for a focused verdict rather than
         // forcing an unrelated new DSP edit.
-        if(resume!=null&&discoveries.Length>0&&ClassificationOnlyChange()&&!discoveries.Any(g=>DiscoveryPending(g,candidate)))
+        if(resume!=null&&discoveries.Length>0&&ClassificationOnlyChange()&&
+            (!discoveries.Any(g=>DiscoveryPending(g,candidate))||!resume.Feedback.StartsWith("Semantic review",StringComparison.Ordinal)))
         {
+            // A timed-out job may already contain useful, independently
+            // checked decisions. Finish their explicit review/transaction
+            // first instead of making another 12 identities prerequisites.
+            // A model-requested semantic stop is different: investigate
+            // new evidence first if there are pending sources.
             stop.ThrowIfCancellationRequested();
             feedback=Validation.Check(candidate,active);
             ProfilingSdk.ValidateObservedEvents(candidate,RegressionBaseline(candidate),samples.Values);
@@ -980,6 +998,17 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
         for (int step = 0; step < StepBudget && edits < EditBudget; step++)
         {
             stop.ThrowIfCancellationRequested();
+            if(step>0&&jobClock.Elapsed>=TimeSpan.FromMinutes(16)&&ClassificationOnlyChange()&&ReadOptional(file) is {} reviewed&&
+                ProfileStore.Fingerprint(reviewed.Candidate)==ProfileStore.Fingerprint(candidate))
+            {
+                // Preserve enough of the hard 20-minute job budget for
+                // independent semantic review and the transactional save.
+                // Unknown sources remain pending; no acceptance is waived.
+                feedback+="; bounded review before job deadline; unclassified sources remain silent.";
+                string verdict=await ReviewClassifications(reviewed);
+                if(verdict=="activate"){bool rejected=false;return CommitValidated(reviewed,ref rejected);}
+                throw new OperationCanceledException("Model requested a further semantic correction. Validated checkpoint retained. "+feedback);
+            }
             progress($"Investigate / edit · {edits}/{EditBudget} edits, {lookups}/{InvestigationBudget} lookups");
             // A lookup cannot consume the job simply by reappearing in the
             // grammar. Compare becomes available again only after an edit.
@@ -1191,7 +1220,7 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
                 // the remaining bounded identities before asking to activate.
                 bool classificationOnly=operations.All(op=>op.TryGetProperty("tool",out var tool)&&tool.GetString()=="classify-discovered");
                 bool otherUnclassified=discoveries.Any(g=>DiscoveryPending(g,candidate));
-                if(classificationOnly&&otherUnclassified&&edits<EditBudget&&step+1<StepBudget)
+                if(classificationOnly&&otherUnclassified&&edits<EditBudget&&step+1<StepBudget&&jobClock.Elapsed<TimeSpan.FromMinutes(16))
                 {
                     feedback+="; independently validated classifications checkpointed. Proceed with other unclassified sources; uncertainty remains silent.";
                     continue;
