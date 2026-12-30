@@ -1,0 +1,27 @@
+{
+  "scope": "actual corrected reusable Unity Linux installation; no gameplay/model/provider acceptance yet",
+  "stockBaseline": {
+    "exitCode": 0,
+    "BepInEx": "5.4.23.6",
+    "loaderPluginCount": 0,
+    "normalGameMenu": true,
+    "originalPlayerSha256": "19d9b4735933c6ff013a05831a69acd3a10269b2934b38e51ff641b0202e01b1",
+    "originalAssemblySha256": "7c322122d03c149079ee0d4451c9805331ae92ec9566ef6d7953bf96464daee8"
+  },
+  "installer": {
+    "EngineVersion": "Unity Mono 2019.4.40f1",
+    "Architecture": "ELF x64",
+    "ArchiveSha256": "8C0679D293D0B36AF0F59D545FC37BD5B059FF1F3C28AA1C9219496FD54367F6",
+    "PluginSha256": "B37659A3E63FF033BED4D632A19C317329AAE870A0519B26D6AEDFBA15ED562B",
+    "State": 1
+  },
+  "runtimeBinding": {
+    "Adapter": "Generic",
+    "GameBuild": "638512387560000000-6272+ACAFAD5299D911C0EA0C7245874215FC7CF5ABED821638010E5A951695CD5769",
+    "RuntimeVersion": "Unity AudioSource",
+    "Architecture": "ELF x64",
+    "AdapterFingerprint": "6A11B683C8855B0576EE4F18F09EB8A84BCE54AB51711E6AAD9412C72B16C570",
+    "EngineVersion": "Unity Mono 2019.4.40f1"
+  },
+  "normalInstallationPrecondition": "First attempt refused missing authorized BepInEx/plugins directory; stock ordinary startup created it, normal exit and original hashes checked. Second actual installer and exact runtime binding exited 0."
+}
