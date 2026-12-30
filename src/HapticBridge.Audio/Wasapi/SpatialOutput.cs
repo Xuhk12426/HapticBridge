@@ -75,7 +75,7 @@ public static partial class WasapiTestSignal
         var clock = new EventClock(live, (input, events, now) =>
         {
             engine.Render(input, samples, events, now);
-            observations?.Offer(engine.Features, input, now, events, engine.FineFeatures);
+            observations?.Offer(engine.Features, input, now, events, engine.FineFeatures,primary&&live is AuthorizedEventFeed sourceFeed&&sourceFeed.EffectsAlive(now));
             frames.TryWrite(samples);
         }, EventClock.TailFor(profile), profile.Graph?.PreferAuthorizedEffects == true, engine.Discontinuity);
         var continuity=new WasapiPacketContinuity();

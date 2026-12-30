@@ -11,13 +11,22 @@ public sealed record Sample(string Key, Feature[] Bands, short[] Pcm, Emitter? E
 // Fixed-size derived evidence. Each bucket summarizes 100 ms of four-band
 // features; this record contains no PCM, timestamps, process text or pose data.
 public sealed record TemporalBand(int Band, double EnergyMean, double EnergyPeak, double FluxMean, double FluxPeak,
-    double PanMean, double DirectMean);
+    double PanMean, double DirectMean,double CorrelationMean=0);
 public sealed record TemporalBin(int OffsetMs, TemporalBand[] Bands);
 public sealed record FineTemporalBand(int Band,double EnergyMean,double EnergyPeak,double FluxMean,double FluxPeak);
-public sealed record TemporalSummary(Guid CaptureId, int DurationMs, TemporalBin[] Bins, FineTemporalBand[]? Fine = null);
+public sealed record TemporalSummary(Guid CaptureId,int DurationMs,TemporalBin[] Bins,FineTemporalBand[]? Fine=null,
+    int Version=1,string Route="mixed-stereo",string SeparationStatus="not-active");
 public sealed class Observations : IAsyncDisposable
 {
     private readonly Channel<Sample> pending = Channel.CreateBounded<Sample>(8);
+    private readonly Channel<EffectHistory> historyPending=Channel.CreateBounded<EffectHistory>(8);
+    private readonly EffectHistoryCollector effectCollector=new();
+    private readonly Game game;
+    private readonly AuthorizedGameDescriptor? declaration;
+    private readonly Task historyWriter;
+    private readonly Action<EffectHistory> enqueueHistory;
+    private readonly int historyRetention;
+    private int historyBusy;
     private readonly Channel<TemporalSummary> temporalPending = Channel.CreateBounded<TemporalSummary>(2);
     private readonly string root, prefix;
     private readonly long limit;
@@ -29,6 +38,7 @@ public sealed class Observations : IAsyncDisposable
     private int eventCount,eventBusy;
     private int dropped, disposed;
     private readonly double[,] energy = new double[50,4], flux = new double[50,4], pan = new double[50,4], direct = new double[50,4];
+    private readonly double[,] correlation=new double[50,4];
     private readonly double[,] peakEnergy = new double[50,4], peakFlux = new double[50,4];
     private readonly int[,] counts = new int[50,4];
     private long temporalStart = -1;
@@ -57,8 +67,10 @@ public sealed class Observations : IAsyncDisposable
         catch {mutex.Dispose();throw;}
     }
     public int Dropped => Volatile.Read(ref dropped);
-    public Observations(string directory, Game game, long bytes = 250_000_000)
+    public Observations(string directory, Game game, long bytes = 250_000_000,int effectHistoryRetention=64)
     {
+        this.game=game; declaration=AuthorizedGameDescriptor.Read(game);
+        enqueueHistory=EnqueueHistory; historyRetention=Math.Clamp(effectHistoryRetention,1,128);
         root = Path.GetFullPath(directory);
         limit = Math.Clamp(bytes, 0, 1_000_000_000);
         prefix = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(game.Id + "|" + game.Build))) + "-";
@@ -67,12 +79,14 @@ public sealed class Observations : IAsyncDisposable
             CleanupInterrupted(root,prefix);
         writer = Task.Run(Write);
         temporalWriter = Task.Run(WriteTemporal);
+        historyWriter=Task.Run(WriteHistory);
     }
     // Only touch managed names for this game/build during ordinary startup;
     // explicit global clearing may remove stale parts from other games.
     private static readonly Regex SnapshotName = new(@"\A[A-F0-9]{64}-[0-9A-F-]{1,48}\.hbobs\z",RegexOptions.CultureInvariant);
     private static readonly Regex TemporalName = new(@"\A[A-F0-9]{64}-[a-f0-9]{32}\.hbtem\z",RegexOptions.CultureInvariant);
-    private static readonly Regex PartName = new(@"\A[A-F0-9]{64}-[0-9A-Fa-f-]{1,48}\.(?:hbobs|hbtem)(?:\.[a-f0-9]{32})?\.hbpart\z",RegexOptions.CultureInvariant);
+    private static readonly Regex HistoryName = new(@"\A[A-F0-9]{64}-[a-f0-9]{32}\.hbeffect\z",RegexOptions.CultureInvariant);
+    private static readonly Regex PartName = new(@"\A[A-F0-9]{64}-[0-9A-Fa-f-]{1,48}\.(?:hbobs|hbtem|hbeffect)(?:\.[a-f0-9]{32})?\.hbpart\z",RegexOptions.CultureInvariant);
     private static void CleanupInterrupted(string directory,string? scope)
     {
         // Grace period preserves a recent partial managed write from an
@@ -122,9 +136,16 @@ public sealed class Observations : IAsyncDisposable
     // One raw mixed snapshot per second at most. Separate bounded, derived
     // event evidence can retain distinct simultaneous cues or later spectra
     // without extending raw-audio retention. Explicit consent still required.
-    public void Offer(ReadOnlySpan<Feature> bands, ReadOnlySpan<short> input, long now, ReadOnlySpan<Emitter> events = default, ReadOnlySpan<Feature> fine = default)
+    public void Offer(ReadOnlySpan<Feature> bands, ReadOnlySpan<short> input, long now, ReadOnlySpan<Emitter> events = default, ReadOnlySpan<Feature> fine = default,bool primaryOnly=false)
     {
-        if(input.Length==480)OfferTemporal(bands, fine, now);
+        if(input.Length==480&&!primaryOnly)OfferTemporal(bands, fine, now);
+        else if(primaryOnly&&temporalStart>=0&&Interlocked.Exchange(ref temporalBusy,1)==0)
+        {try{ResetTemporal(-1);}finally{Volatile.Write(ref temporalBusy,0);}}
+        if(Volatile.Read(ref disposed)==0&&limit>0&&Interlocked.Exchange(ref historyBusy,1)==0)
+        {
+            try{effectCollector.Offer(events,now,enqueueHistory,game,declaration);}
+            finally{Volatile.Write(ref historyBusy,0);}
+        }
         if (Volatile.Read(ref disposed)!=0 || bands.Length!=4 || input.Length!=480 || limit==0) return;
         bool capturedEvent=false;
         if(!events.IsEmpty && Interlocked.Exchange(ref eventBusy,1)==0)
@@ -160,7 +181,7 @@ public sealed class Observations : IAsyncDisposable
             }
             finally{Volatile.Write(ref eventBusy,0);}
         }
-        if(capturedEvent)return;
+        if(capturedEvent||primaryOnly)return;
         long available=Volatile.Read(ref next);
         if(now<available || bands[Signature.Strongest(bands)].Flux<.012) return;
         if(Interlocked.CompareExchange(ref next,now+1000,available)!=available || Volatile.Read(ref disposed)!=0) return;
@@ -193,11 +214,11 @@ public sealed class Observations : IAsyncDisposable
             for(int band=0;band<4;band++)
             {
                 var f=bands[band];
-                if(!double.IsFinite(f.Energy)||!double.IsFinite(f.Flux)||!double.IsFinite(f.Pan)||!double.IsFinite(f.Direct)||counts[bucket,band]>=100)continue;
+                if(!double.IsFinite(f.Energy)||!double.IsFinite(f.Flux)||!double.IsFinite(f.Pan)||!double.IsFinite(f.Direct)||!double.IsFinite(f.Correlation)||counts[bucket,band]>=100)continue;
                 var e=Math.Clamp(f.Energy,0,1);var rise=Math.Clamp(f.Flux,0,1);
                 meaningful|=e>.001||rise>.001;
                 energy[bucket,band]+=e; flux[bucket,band]+=rise;
-                pan[bucket,band]+=Math.Clamp(f.Pan,-1,1); direct[bucket,band]+=Math.Clamp(f.Direct,0,1);
+                pan[bucket,band]+=Math.Clamp(f.Pan,-1,1); direct[bucket,band]+=Math.Clamp(f.Direct,0,1); correlation[bucket,band]+=Math.Clamp(f.Correlation,-1,1);
                 peakEnergy[bucket,band]=Math.Max(peakEnergy[bucket,band],e);
                 peakFlux[bucket,band]=Math.Max(peakFlux[bucket,band],rise);
                 counts[bucket,band]++;
@@ -224,7 +245,7 @@ public sealed class Observations : IAsyncDisposable
     {
         temporalStart=now;meaningful=false;fineCount=0;
         Array.Clear(energy);Array.Clear(flux);Array.Clear(pan);Array.Clear(direct);
-        Array.Clear(peakEnergy);Array.Clear(peakFlux);Array.Clear(counts);
+        Array.Clear(peakEnergy);Array.Clear(peakFlux);Array.Clear(counts);Array.Clear(correlation);
         Array.Clear(fineEnergy);Array.Clear(finePeak);Array.Clear(fineFlux);Array.Clear(fineFluxPeak);
     }
     private static double Round(double x)=>Math.Round(x,4);
@@ -239,22 +260,78 @@ public sealed class Observations : IAsyncDisposable
                 int n=counts[bucket,band];any|=n>0;
                 bands[band]=new(band,n==0?0:Round(energy[bucket,band]/n),Round(peakEnergy[bucket,band]),
                     n==0?0:Round(flux[bucket,band]/n),Round(peakFlux[bucket,band]),n==0?0:Round(pan[bucket,band]/n),
-                    n==0?0:Round(direct[bucket,band]/n));
+                    n==0?0:Round(direct[bucket,band]/n),n==0?0:Round(correlation[bucket,band]/n));
             }
             if(any)bins.Add(new(bucket*100,bands));
         }
         FineTemporalBand[]? fine=fineCount==0?null:Enumerable.Range(0,14).Select(k=>new FineTemporalBand(k,
             Round(fineEnergy[k]/fineCount),Round(finePeak[k]),Round(fineFlux[k]/fineCount),Round(fineFluxPeak[k]))).ToArray();
-        return new(Guid.NewGuid(),5000,[..bins],fine);
+        return new(Guid.NewGuid(),5000,[..bins],fine,2,"mixed-stereo","not-active");
     }
     private static bool Managed(FileInfo file) => file.LinkTarget==null &&
         !file.Attributes.HasFlag(FileAttributes.ReparsePoint) &&
-        (SnapshotName.IsMatch(file.Name)||TemporalName.IsMatch(file.Name));
+        (SnapshotName.IsMatch(file.Name)||TemporalName.IsMatch(file.Name)||HistoryName.IsMatch(file.Name));
     private static bool ManagedTemporal(FileInfo file)=>Managed(file)&&TemporalName.IsMatch(file.Name);
     // Both writers share the same byte quota and free-space gate under the
     // same cross-process cache lease; unrelated files are never counted/pruned.
     private bool CanWrite(long data,long replaced=0)=>new DriveInfo(Path.GetPathRoot(root)!).AvailableFreeSpace>=64_000_000&&
         new DirectoryInfo(root).EnumerateFiles().Where(Managed).Sum(f=>f.Length)-replaced+data<=limit;
+    private void EnqueueHistory(EffectHistory history)
+    { if(!historyPending.Writer.TryWrite(history))Interlocked.Increment(ref dropped); }
+    private bool ValidHistory(EffectHistory? h)=>h is {Version:1,DurationMs:>=0 and <=30000,Points.Length:>=1 and <=128}&&
+        h.GameId==game.Id&&h.Build==game.Build&&h.CaptureId!=Guid.Empty&&ProgramGraph.ValidId(h.Id)&&
+        h.EngineVersion==declaration?.EngineVersion&&h.MiddlewareVersion==declaration?.MiddlewareVersion&&
+        h.Category is Sound.Impact or Sound.Engine or Sound.Bright or Sound.Dig&&
+        h.Provenance is "AuthorizedFeed.Generic" or "AuthorizedFeed.FmodStudio" or "AuthorizedFeed.Wwise" or "AuthorizedFeed.OpenAL"&&
+        h.Points.All(p=>p!=null&&p.OffsetMs>=0&&p.OffsetMs<=h.DurationMs&&p.Level is >=0 and <=1&&
+           p.Pan is null or >=-1 and <=1&&p.Confidence is >=0 and <=1&&p.Concurrent is >=1 and <=32&&
+           (p.Spectrum==null||EventSpectrum.Valid(p.Spectrum))&&
+           (p.RelativePosition==null&&p.Units==null||p.RelativePosition is {Length:3}&&p.Units is {Length:>0 and <=20}&&p.Units.All(c=>char.IsAsciiLetterOrDigit(c)||c is '-' or '_')&&p.RelativePosition.All(x=>float.IsFinite(x)&&Math.Abs(x)<=1e6)))&&
+        h.Points.Select(p=>p.OffsetMs).SequenceEqual(h.Points.Select(p=>p.OffsetMs).Distinct().Order());
+    private async Task WriteHistory()
+    {
+        await foreach(var history in historyPending.Reader.ReadAllAsync())
+            try
+            {
+                using(Enter(root))
+                {
+                    if(!ValidHistory(history)){Interlocked.Increment(ref dropped);continue;}
+                    byte[] data=JsonSerializer.SerializeToUtf8Bytes(history);
+                    if(data.Length>131072||!CanWrite(data.Length)){Interlocked.Increment(ref dropped);continue;}
+                    string file=Path.Combine(root,prefix+history.CaptureId.ToString("N")+".hbeffect"),part=file+"."+Guid.NewGuid().ToString("N")+".hbpart";
+                    bool own=false;
+                    try{using(var stream=new FileStream(part,FileMode.CreateNew,FileAccess.Write,FileShare.None)){own=true;stream.Write(data);stream.Flush(true);}
+                        File.Move(part,file,false);}
+                    finally{if(own&&File.Exists(part))File.Delete(part);}
+                    foreach(var entry in new DirectoryInfo(root).EnumerateFiles(prefix+"*.hbeffect").Where(Managed)
+                        .OrderByDescending(f=>f.LastWriteTimeUtc).ThenBy(f=>f.Name,StringComparer.Ordinal).Skip(historyRetention))entry.Delete();
+                }
+            }
+            catch(Exception e)when(e is IOException or UnauthorizedAccessException){Interlocked.Increment(ref dropped);}
+    }
+    public EffectHistory[] ReadHistories()
+    {
+        var result=new List<EffectHistory>();
+        using(Enter(root))
+            foreach(var entry in new DirectoryInfo(root).EnumerateFiles(prefix+"*.hbeffect").Where(Managed)
+                .OrderByDescending(f=>f.LastWriteTimeUtc).ThenBy(f=>f.Name,StringComparer.Ordinal).Take(historyRetention))
+                try
+                {
+                    if(entry.Length>131072)continue;
+                    using var stream=Files.OpenScopedRead(root,entry.FullName);
+                    if(stream.Length>131072)continue;
+                    byte[] bytes=new byte[(int)stream.Length];stream.ReadExactly(bytes);
+                    if(stream.ReadByte()!=-1)continue;
+                    var h=JsonSerializer.Deserialize<EffectHistory>(bytes,SnapshotOptions);
+                    if(ValidHistory(h)&&entry.Name==prefix+h!.CaptureId.ToString("N")+".hbeffect")result.Add(h);
+                }
+                catch(Exception e)when(e is JsonException or IOException or UnauthorizedAccessException or InvalidDataException){}
+        // Diverse event IDs first, then representative quiet instances.
+        var groups=result.GroupBy(h=>(h.Provenance,h.Id)).ToArray();
+        return groups.Select(g=>g.OrderByDescending(h=>h.Complete).ThenByDescending(h=>h.Points.Max(p=>p.Level)).First())
+            .Concat(groups.Select(g=>g.OrderByDescending(h=>h.Complete).ThenBy(h=>h.Points.Max(p=>p.Level)).First()))
+            .Concat(result).DistinctBy(h=>h.CaptureId).Take(12).ToArray();
+    }
     private async Task WriteTemporal()
     {
         await foreach(var summary in temporalPending.Reader.ReadAllAsync())
@@ -284,9 +361,9 @@ public sealed class Observations : IAsyncDisposable
             catch(Exception e) when(e is IOException or UnauthorizedAccessException){Interlocked.Increment(ref dropped);}
     }
     private static bool ValidTemporal(TemporalSummary? summary)=>summary is {DurationMs:5000,Bins.Length:>=40 and <=50} &&
-        summary.CaptureId!=Guid.Empty&&summary.Bins.All(b=>b!=null&&b.OffsetMs is >=0 and <5000&&b.OffsetMs%100==0&&
+        summary.Version is 1 or 2&&summary.Route=="mixed-stereo"&&summary.SeparationStatus=="not-active"&&summary.CaptureId!=Guid.Empty&&summary.Bins.All(b=>b!=null&&b.OffsetMs is >=0 and <5000&&b.OffsetMs%100==0&&
             b.Bands is {Length:4}&&b.Bands.All(f=>f!=null&&f.EnergyMean is >=0 and <=1&&f.EnergyPeak>=f.EnergyMean&&f.EnergyPeak<=1&&
-                f.FluxMean is >=0 and <=1&&f.FluxPeak>=f.FluxMean&&f.FluxPeak<=1&&f.PanMean is >=-1 and <=1&&f.DirectMean is >=0 and <=1)&&
+                f.FluxMean is >=0 and <=1&&f.FluxPeak>=f.FluxMean&&f.FluxPeak<=1&&f.PanMean is >=-1 and <=1&&f.DirectMean is >=0 and <=1&&f.CorrelationMean is >=-1 and <=1)&&
             b.Bands.Select(f=>f.Band).SequenceEqual([0,1,2,3]))&&
         summary.Bins.Select(b=>b.OffsetMs).SequenceEqual(summary.Bins.Select(b=>b.OffsetMs).Distinct().Order())&&
         (summary.Fine==null||summary.Fine is {Length:14}&&summary.Fine.All(f=>f!=null&&f.EnergyMean is >=0 and <=1&&f.EnergyPeak>=f.EnergyMean&&f.EnergyPeak<=1&&
@@ -418,7 +495,7 @@ public sealed class Observations : IAsyncDisposable
         int count = 0; long bytes = 0;
         using (Enter(directory))
         {
-            foreach (var file in new DirectoryInfo(directory).EnumerateFiles("*.hbobs").Concat(new DirectoryInfo(directory).EnumerateFiles("*.hbtem")))
+            foreach (var file in new DirectoryInfo(directory).EnumerateFiles("*.hbobs").Concat(new DirectoryInfo(directory).EnumerateFiles("*.hbtem")).Concat(new DirectoryInfo(directory).EnumerateFiles("*.hbeffect")))
             {
                 if (!Managed(file)) continue;
                 count++; bytes += file.Length;
@@ -439,7 +516,12 @@ public sealed class Observations : IAsyncDisposable
         if(Interlocked.Exchange(ref disposed,1)==0)
         {
             pending.Writer.TryComplete();temporalPending.Writer.TryComplete();
+            // The renderer never waits. After disposal prevents new offers,
+            // wait asynchronously for any currently bounded callback to exit.
+            while(Interlocked.Exchange(ref historyBusy,1)!=0)await Task.Delay(1).ConfigureAwait(false);
+            try{effectCollector.Finish(enqueueHistory,game,declaration);}
+            finally{Volatile.Write(ref historyBusy,0);historyPending.Writer.TryComplete();}
         }
-        await Task.WhenAll(writer,temporalWriter);
+        await Task.WhenAll(writer,temporalWriter,historyWriter);
     }
 }

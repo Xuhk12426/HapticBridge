@@ -115,11 +115,11 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
             return Enumerable.Range(0,4).Select(k=>new[]{
                 R(frames.Average(b=>b.Bands[k].EnergyMean)),R(frames.Max(b=>b.Bands[k].EnergyPeak)),
                 R(frames.Max(b=>b.Bands[k].FluxPeak)),R(frames.Average(b=>b.Bands[k].PanMean)),
-                R(frames.Average(b=>b.Bands[k].DirectMean))}).ToArray();
+                R(frames.Average(b=>b.Bands[k].DirectMean)),R(frames.Average(b=>b.Bands[k].CorrelationMean))}).ToArray();
         }
         var latest=summaries.FirstOrDefault();
-        return Compact(new {capture="opt-in derived five-second windows, 100ms buckets; latest grouped into 500ms; no speech/music labels",
-            columns=new[]{"energyMean","energyPeak","fluxPeak","panMean","directMean"},
+        return Compact(new {capture="opt-in derived five-second windows, 100ms buckets; latest grouped into 500ms; mixed-stereo inferred features; no speech/music labels; separation not active",
+            columns=new[]{"energyMean","energyPeak","fluxPeak","panMean","directMean","correlationMean"},
             bands=new[]{"Low","Body","Presence","Air"},
             windows=summaries.Select(x=>Bands(x.Bins)),
             latest=latest?.Bins.GroupBy(b=>b.OffsetMs/500).Select(g=>new{offsetMs=g.Key*500,bands=Bands(g)}),
@@ -285,9 +285,10 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
         candidate.Validate();
         var samples = cache.Read(out var receipts);
         var temporal = cache.ReadTemporal();
+        var histories=cache.ReadHistories();
         string evidenceDigest=DigestText(Compact(new {game.Build,
             rendererBuild=typeof(Profiler).Assembly.ManifestModule.ModuleVersionId,capabilities,priorEvidence=prior?.Cues,
-            receipts=receipts.OrderBy(r=>r.Key,StringComparer.Ordinal).ToArray(),temporalEvidence=temporal}));
+            receipts=receipts.OrderBy(r=>r.Key,StringComparer.Ordinal).ToArray(),temporalEvidence=temporal,effectHistories=histories}));
         int holdoutSeed=System.Buffers.Binary.BinaryPrimitives.ReadInt32LittleEndian(
             SHA256.HashData(Encoding.UTF8.GetBytes("HapticBridge-activation-holdout-v1|"+evidenceDigest)));
         var failures=(prior?.Rejected??[]).Concat(resume?.Rejected??[])
@@ -307,11 +308,12 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
             signatures = prior?.Build == game.Build ? prior.Signatures : null,
             priorEvidence = prior?.Cues?.Take(12),
             temporalSummaries = temporal.Length,
+            engineHistories=histories.Length,
             resuming = resume?.Build == game.Build ? resume.Feedback[..Math.Min(resume.Feedback.Length, 1800)] : null,
             observations = samples.Count
         });
         var evidence = new Dictionary<string,string>(StringComparer.Ordinal);
-        var priority = new[] {"observed-summary", "measured-options", "tool:inventory", "tool:spectrum", "tool:capabilities", "failed-approaches", "skill:routing", "skill:integration", "skill:tools", "baseline", "validation"};
+        var priority = new[] {"effect-histories", "observed-summary", "measured-options", "tool:inventory", "tool:spectrum", "tool:capabilities", "failed-approaches", "skill:routing", "skill:integration", "skill:tools", "baseline", "validation"};
         void Keep(string key, string value)
         {
             // Keep the newest result per tool/reference, not a growing transcript.
@@ -324,6 +326,17 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
                 .TakeLast(4).Select(r=>new{r.Description,r.Reason})));
         }
         KeepFailures();
+        if(histories.Length>0)Keep("effect-histories",Compact(histories.GroupBy(h=>(h.Id,h.Provenance)).Take(6).Select(g=>
+        {
+            var picked=g.OrderByDescending(h=>h.Complete).ThenByDescending(h=>h.Points.Length).First();
+            var p=picked.Points; double peak=p.Max(x=>x.Level);
+            return new{id=g.Key.Id,provenance=g.Key.Provenance,instances=g.Count(),complete=picked.Complete,
+                durationMs=picked.DurationMs,peak=Math.Round(peak,4),lowestPeak=Math.Round(g.Min(h=>h.Points.Max(x=>x.Level)),4),
+                peakAtMs=p.First(x=>x.Level==peak).OffsetMs,panMin=p.Where(x=>x.Pan.HasValue).Select(x=>x.Pan).DefaultIfEmpty().Min(),
+                panMax=p.Where(x=>x.Pan.HasValue).Select(x=>x.Pan).DefaultIfEmpty().Max(),concurrency=p.Max(x=>x.Concurrent),
+                envelope=p.Where((x,i)=>i==0||i==p.Length-1||i%Math.Max(1,p.Length/7)==0).Take(10).Select(x=>new[]{x.OffsetMs,Math.Round(x.Level,4)}),
+                spectrum=p.FirstOrDefault(x=>x.Level==peak&&x.Spectrum!=null)?.Spectrum?.Select(x=>Math.Round(x,3))};
+        })));
         string Context(string instruction)
         {
             var parts = new List<string> { baseState };
@@ -374,6 +387,9 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
                 })),
                 "timing" => Compact(samples.Values.Take(12).Select(s => new { s.Key, delay = Interchannel.Estimate(s.Pcm) })),
                 "temporal" => TemporalEvidence(temporal),
+                "effect-history" => Compact(histories.Take(3).Select(h=>new {h.Id,h.Category,h.Provenance,h.EngineVersion,h.MiddlewareVersion,h.DurationMs,h.Complete,
+                    points=h.Points.Where((p,i)=>i==0||i==h.Points.Length-1||i%Math.Max(1,h.Points.Length/7)==0).Take(10)
+                    .Select(p=>new{p.OffsetMs,p.Level,p.Pan,p.Confidence,p.Concurrent,p.RelativePosition,p.Units})})),
                 "resources" => Compact(new
                 {
                     memoryBudget = GC.GetGCMemoryInfo().TotalAvailableMemoryBytes,
@@ -463,6 +479,7 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
                     try{
                         probe.Validate();
                         ProfilingSdk.ValidateObservedEvents(probe,active,samples.Values);
+                        ProfilingSdk.ValidateLifecycles(probe,active,histories);
                         ProfilingSdk.ValidateDeclaredEffects(probe,active,capabilities.DeclaredExporter);
                         ProfilingSdk.ValidateLearnedEvents(probe,active,prior?.Cues);
                         var before=ProfilingSdk.Replay(current,group);var after=ProfilingSdk.Replay(probe,group);
@@ -639,7 +656,7 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
                     "tool","index","cue","voice","minimum","threshold","attackMs","releaseMs")
         ];
         var referenceTopics=new[]{"workflow","troubleshooting","acoustics","validation","integration","tools","providers","routing"};
-        var inspectTargets=new[]{"inventory","spectrum","capabilities","assets","timing","temporal","resources","compare"};
+        var inspectTargets=new[]{"inventory","spectrum","capabilities","assets","timing","temporal","effect-history","resources","compare"};
         for (int step = 0; step < StepBudget && edits < EditBudget; step++)
         {
             stop.ThrowIfCancellationRequested();
@@ -658,7 +675,13 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
                         threshold=kv.Value.Threshold,releaseMs=kv.Value.ReleaseMs,
                         rmsBefore=Math.Round(Math.Sqrt(before.LeftRms*before.LeftRms+before.RightRms*before.RightRms),1),
                         rmsAfter=Math.Round(Math.Sqrt(after.LeftRms*after.LeftRms+after.RightRms*after.RightRms),1),
-                        peakBefore=before.Peak,peakAfter=after.Peak};
+                        peakBefore=before.Peak,peakAfter=after.Peak,
+                        lifecycle=histories.Where(h=>h.Id==kv.Value.EventId&&h.Complete&&h.DurationMs>=20).Take(2).Select(h=>{
+                            var a=ProfilingSdk.ReplayLifecycle(candidate,h);
+                            var b=ProfilingSdk.ReplayLifecycle(candidate with {Graph=candidate.Graph! with {Routes=[..candidate.Graph!.Routes,kv.Value]}},h);
+                            return new {durationMs=h.DurationMs,beforeError=Math.Round(a.EnvelopeError,3),afterError=Math.Round(b.EnvelopeError,3),
+                                beforeRms=Math.Round(a.Rms,1),afterRms=Math.Round(b.Rms,1),beforePeakDelay=a.PeakDelayMs,afterPeakDelay=b.PeakDelayMs};
+                        })};
                 })));
                 toolSchemas.Add(Schema(new{tool=Choice("measured-event-route"),option=Choice(measuredOptions.Keys.ToArray())},"tool","option"));
             }
@@ -755,6 +778,7 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
                 var after = ProfilingSdk.Replay(edited, samples.Values);
                 if (after.Limited > before.Limited + 4) throw new InvalidDataException("Increased clipping on observations.");
                 ProfilingSdk.ValidateObservedEvents(edited, active, samples.Values);
+                ProfilingSdk.ValidateLifecycles(edited,active,histories);
                 ProfilingSdk.ValidateDeclaredEffects(edited,active,capabilities?.DeclaredExporter);
                 ProfilingSdk.ValidateLearnedEvents(edited,active,prior?.Cues);
                 feedback += " observation metrics " + Compact(before) + " -> " + Compact(after);
@@ -776,6 +800,7 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
                 stop.ThrowIfCancellationRequested();
                 Validation.Check(candidate, active);
                 ProfilingSdk.ValidateObservedEvents(candidate, active, samples.Values);
+                ProfilingSdk.ValidateLifecycles(candidate,active,histories);
                 ProfilingSdk.ValidateDeclaredEffects(candidate,active,capabilities?.DeclaredExporter);
                 ProfilingSdk.ValidateLearnedEvents(candidate,active,prior?.Cues);
                 if (Compact(candidate.Graph) == Compact(active.Graph) && Compact(candidate.Voices) == Compact(active.Voices))

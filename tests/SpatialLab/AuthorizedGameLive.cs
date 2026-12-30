@@ -11,7 +11,7 @@ internal static class AuthorizedGameLive
         if (seconds is < 1 or > 120) throw new ArgumentOutOfRangeException(nameof(seconds));
         using var stop = new CancellationTokenSource(TimeSpan.FromSeconds(seconds));
         var feed = new AuthorizedEventFeed(adapter);
-        var follow = feed.Follow(path, stop.Token);
+        var follow = File.Exists(path) ? feed.Follow(path, stop.Token) : feed.FollowNew(path, stop.Token);
         var renderer = new SpatialEngine(profile??SpatialProfile.Universal.WithAuthorizedEventDefaults());
         await using var observations = game!=null && profileRoot!=null ? new Observations(Path.Combine(profileRoot,"cache"),game) : null;
         short[] output = new short[480];
@@ -33,7 +33,7 @@ internal static class AuthorizedGameLive
             foreach(var key in active.Where(v => now - v.Value.Milliseconds > 100).Select(v=>v.Key).ToArray())active.Remove(key);
             concurrent=Math.Max(concurrent, active.Count);
             renderer.Render(input, output, events, now);
-            observations?.Offer(renderer.Features,input,now,events,renderer.FineFeatures);
+            observations?.Offer(renderer.Features,input,now,events,renderer.FineFeatures,primary&&feed.EffectsAlive(now));
             var peaks=DiagnosticLab.Peaks(output);
             finalPeak=Math.Max(peaks.Left,peaks.Right);
             if(finalPeak>0) nonzero++;

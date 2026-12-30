@@ -134,6 +134,75 @@ public static class ProfilingSdk
         return new(Math.Sqrt(l / count), Math.Sqrt(r / count), peak, limited, watch.Elapsed.TotalMicroseconds / Math.Max(1, blocks));
     }
 
+    public sealed record LifecycleMetric(string Id,int Blocks,int Peak,double Rms,double EnvelopeError,
+        double? PanError,int PeakDelayMs,double ReleaseRms);
+    // Replay isolated real source histories at their measured relative times.
+    // Piecewise hold follows the actual sampled data; no invented samples or
+    // exact between-measurement transient claims. Complete histories only.
+    public static LifecycleMetric ReplayLifecycle(SpatialProfile profile,EffectHistory h)
+    {
+        var engine=new SpatialEngine(profile);var output=new short[480];var zero=new short[480];
+        double[] expected=new double[(h.DurationMs+4)/5+1],measured=new double[expected.Length];
+        double panError=0,panWeight=0,total=0,tail=0;
+        int peak=0,n=0,at=0,peakInput=0,peakOutput=0;
+        EffectPoint? last=null;
+        for(int time=0;time<expected.Length*5+250;time+=5)
+        {
+            Emitter[] updates=[];
+            if(time>=h.DurationMs)
+            {
+                if(time-5<h.DurationMs&&last!=null)updates=[new(h.Id,1,Phase.Stop,time,h.Category,last.Pan,last.Confidence,0,h.Provenance)];
+            }
+            else if(at<h.Points.Length&&h.Points[at].OffsetMs<=time)
+            {
+                bool first=at==0;
+                do{last=h.Points[at++];}while(at<h.Points.Length&&h.Points[at].OffsetMs<=time);
+                updates=[new(h.Id,1,first?Phase.Start:Phase.Update,time,h.Category,last!.Pan,last.Confidence,last.Level,h.Provenance,Spectrum:last.Spectrum)];
+            }
+            engine.Render(zero,output,updates,time);
+            double l=0,r=0;
+            for(int i=0;i<480;i+=2){int a=output[i],b=output[i+1];l+=(double)a*a;r+=(double)b*b;peak=Math.Max(peak,Math.Max(Math.Abs(a),Math.Abs(b)));}
+            double power=(l+r)/240;
+            if(time<h.DurationMs&&last!=null)
+            {
+                int i=time/5;expected[i]=last.Level;measured[i]=Math.Sqrt(power);
+                if(expected[i]>expected[peakInput])peakInput=i;
+                if(measured[i]>measured[peakOutput])peakOutput=i;
+                total+=power;n++;
+                if(last.Pan is double direction&&last.Confidence>=.5&&l+r>0)
+                {
+                    double actual=(r-l)/(r+l);
+                    panError+=Math.Abs(actual-direction)*last.Level;panWeight+=last.Level;
+                }
+            }
+            else tail+=power;
+        }
+        double amax=expected.Max(),bmax=measured.Max();
+        double err=0;
+        for(int i=0;i<expected.Length;i++)
+        {
+            double a=amax>0?expected[i]/amax:0,b=bmax>0?measured[i]/bmax:0;
+            err+=(a-b)*(a-b);
+        }
+        return new(h.Id,n,peak,Math.Sqrt(total/Math.Max(1,n)),Math.Sqrt(err/expected.Length),
+            panWeight>0?panError/panWeight:null,(peakOutput-peakInput)*5,Math.Sqrt(tail/50));
+    }
+
+    public static void ValidateLifecycles(SpatialProfile candidate,SpatialProfile baseline,IEnumerable<EffectHistory> histories)
+    {
+        foreach(var h in histories.Where(h=>h.Complete&&h.DurationMs>=20&&h.Points.Length>=2).Take(12))
+        {
+            var before=ReplayLifecycle(baseline with {Strength=.35},h);
+            var after=ReplayLifecycle(candidate with {Strength=.35},h);
+            if(before.Peak>100&&(after.Peak<before.Peak*.9||after.Rms<before.Rms*.9))
+                throw new InvalidDataException("Lifecycle lost established effect intensity: "+h.Id);
+            if(after.EnvelopeError>before.EnvelopeError+.05)
+                throw new InvalidDataException("Lifecycle envelope regression: "+h.Id);
+            if(before.PanError is double b&&after.PanError is double a&&a>b+.1)
+                throw new InvalidDataException("Lifecycle directional regression: "+h.Id);
+        }
+    }
+
     // Explicit event labels/pans carry author-declared evidence. They are not a
     // held-out acoustic recognition corpus; do not force output for unknown audio.
     public static void ValidateObservedEvents(SpatialProfile candidate, SpatialProfile baseline, IEnumerable<Sample> samples)

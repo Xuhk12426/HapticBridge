@@ -81,6 +81,7 @@ internal static class ProfilerTests
             await TemporalEvidence(Path.Combine(root,"temporal"));
             await DiverseAuthorizedObservations(Path.Combine(root,"event-diversity"));
             await QuietAndUnpositionedObservations(Path.Combine(root,"event-level"));
+            await SourceHistories(Path.Combine(root,"event-history"));
             ObservationQuotas(Path.Combine(root, "quota"));
             await ObservationConcurrency(Path.Combine(root,"cache-lock"));
             await ConcurrentProfileJob(Path.Combine(root,"profile-lock"));
@@ -112,6 +113,40 @@ internal static class ProfilerTests
             Check(!metadata.Any(s=>s.Event is {Id:"music"}),"nuisance event not captured as a physical effect");
         }
         Console.WriteLine("PASS actual source observation contract: concurrent distinct IDs, late spectrum, bounded metadata, no added raw PCM");
+    }
+
+    private static async Task SourceHistories(string root)
+    {
+        Directory.CreateDirectory(root);var game=MakeGame(Path.Combine(root,"game"));var cacheRoot=Path.Combine(root,"cache");
+        double[] spectrum=new double[14];spectrum[10]=1;
+        await using(var cache=new Observations(cacheRoot,game)){
+            Emitter a=new("physical.a",1,Phase.Start,100,Sound.Impact,-.8,1,.01,"AuthorizedFeed.FmodStudio",Spectrum:spectrum);
+            Emitter b=a with {Id="physical.b",Instance=2,Pan=.6,Level=.2};
+            cache.Offer(Bands(),Pcm(),100,[a,b]);
+            for(int i=1;i<=12;i++)cache.Offer(Bands(),Pcm(),100+i*10,[a with {Phase=i%4==0?Phase.Start:Phase.Update,Milliseconds=100+i*10,Level=i*.04,Pan=-.8+i*.1}]);
+            cache.Offer(Bands(),Pcm(),230,[a with {Phase=Phase.Stop,Milliseconds=230,Level=0}]);
+            cache.Offer(Bands(),Pcm(),600,[]);
+        }
+        await using(var reader=new Observations(cacheRoot,game)){
+            var histories=reader.ReadHistories();
+            Check(histories.Length==2,"two source histories including incomplete expiration");
+            var a=histories.Single(h=>h.Id=="physical.a");var b=histories.Single(h=>h.Id=="physical.b");
+            Check(a.Complete&&a.DurationMs==130&&a.Points.Length==13&&a.Points.Max(p=>p.Level)==.48&&a.Points.Last().Pan>.3,
+                "actual short attack and moving intensity history retained");
+            var baseline=SpatialProfile.Universal.WithAuthorizedEventDefaults();
+            var lifecycle=ProfilingSdk.ReplayLifecycle(baseline,a);
+            Check(lifecycle.Peak>100&&lifecycle.Blocks==26&&double.IsFinite(lifecycle.EnvelopeError),"lifecycle replays in shared renderer");
+            var suppressed=baseline with {Graph=baseline.Graph! with {Routes=[..baseline.Graph.Routes,new Route(SourceBand.Event,Sound.Impact,0,EventId:a.Id,Suppress:true,EventProvenance:a.Provenance)]}};
+            bool rejected=false;
+            try{ProfilingSdk.ValidateLifecycles(suppressed,baseline,[a]);}catch(InvalidDataException){rejected=true;}
+            Check(rejected,"lifecycle regression rejects loss of a physical event");
+            Check(a.Points.Any(p=>p.Concurrent==2)&&a.Points.All(p=>p.Spectrum?[10]==1),"concurrency and full spectrum retained");
+            Check(!b.Complete&&b.DurationMs==0,"lost terminal event marked incomplete");
+            Check(Observations.Usage(cacheRoot).Count>=2,"lifecycle history participates in shared storage");
+            reader.Clear();
+            Check(reader.ReadHistories().Length==0,"history cleared by existing scoped deletion");
+        }
+        Console.WriteLine("PASS source lifecycle histories: spectrum, motion, quiet-to-strong, concurrent instances, timeout, quota and deletion");
     }
 
     private static async Task QuietAndUnpositionedObservations(string root)
