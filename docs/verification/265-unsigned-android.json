@@ -1,0 +1,90 @@
+[
+  {
+    "file": "HapticBridge-Mobile-2.6.5-alpha.1-arm64-v8a-unsigned.apk",
+    "sha256": "905ec2e6df44061712e3ba4117cda26096279f22b305f2e896ddc198d029ce77",
+    "bytes": 52179659,
+    "abi": "arm64-v8a",
+    "package": "dev.hapticbridge.artemislab.noirdebug",
+    "minSdk": 29,
+    "targetSdk": 34,
+    "unsigned": true,
+    "replacedNative": [
+      "lib/arm64-v8a/libtensorflowlite_gpu_jni.so",
+      "lib/arm64-v8a/libtensorflowlite_jni.so"
+    ],
+    "native": {
+      "lib/arm64-v8a/libc++_shared.so": "4397241b4bd20a8e579bfb41d21107857e12985f6a01ca0c2a5f83380d1270b4",
+      "lib/arm64-v8a/libmoonlight-core.so": "a2edbe2a6f7027c3a997502c810183bced9767661bddf7082472075888c966be",
+      "lib/arm64-v8a/libopencv_java4.so": "144bbc9ad0b0bac4ba58f7d53198aead64379e5314f68200968c703d2c1c14ab",
+      "lib/arm64-v8a/libtensorflowlite_gpu_jni.so": "b4f04c3bea1eef65e4e5173dc5d9b1f37d872abcb81e1773283560ab55951eef",
+      "lib/arm64-v8a/libtensorflowlite_jni.so": "246a3e0f91308ff27dfd74eea8fe03622303c6bd1d54b5d722f0abe099d2bd57",
+      "lib/arm64-v8a/libandroidx.graphics.path.so": "41e9a793c43a0f4fddb19e33f346bace464f30f888ba7b9eaf96294ea115bfb6"
+    }
+  },
+  {
+    "file": "HapticBridge-Mobile-2.6.5-alpha.1-armeabi-v7a-unsigned.apk",
+    "sha256": "f37193d1ba342cfc600471ede7c19482301dbdc45572c02f401a661587b348e2",
+    "bytes": 41076551,
+    "abi": "armeabi-v7a",
+    "package": "dev.hapticbridge.artemislab.noirdebug",
+    "minSdk": 29,
+    "targetSdk": 34,
+    "unsigned": true,
+    "replacedNative": [
+      "lib/armeabi-v7a/libtensorflowlite_gpu_jni.so",
+      "lib/armeabi-v7a/libtensorflowlite_jni.so"
+    ],
+    "native": {
+      "lib/armeabi-v7a/libc++_shared.so": "91b49f121b3120538faff020fcf535ade1d945e65ccd793fc0b815b5799bbdf0",
+      "lib/armeabi-v7a/libmoonlight-core.so": "00b49f77562069b6810f6896804f9d4bc97f526f6a5d1f1245b9a66ed9b84b5f",
+      "lib/armeabi-v7a/libopencv_java4.so": "933fe7879c07fe603ce5e0f6a04298fa4b07e553c6dc83744a2779161d47e773",
+      "lib/armeabi-v7a/libtensorflowlite_gpu_jni.so": "8cce8f81a7d14c41a1ead2f7bbee2d865ad78e0414e48503c61c2098a158df67",
+      "lib/armeabi-v7a/libtensorflowlite_jni.so": "98ea6e63c135baac1e6c42be1e14d4190499f75bb0e3b1d607d88f635fae8ac5",
+      "lib/armeabi-v7a/libandroidx.graphics.path.so": "41399eba6fc2a60f6f14642375c1824f3cf25eb8fec7397d753730a3ceda3e2b"
+    }
+  },
+  {
+    "file": "HapticBridge-Mobile-2.6.5-alpha.1-x86-unsigned.apk",
+    "sha256": "0a0e0c78c20f8cff31900906a9818520e7dbcbb348edfd1258f3ac5125de44b5",
+    "bytes": 73155503,
+    "abi": "x86",
+    "package": "dev.hapticbridge.artemislab.noirdebug",
+    "minSdk": 29,
+    "targetSdk": 34,
+    "unsigned": true,
+    "replacedNative": [
+      "lib/x86/libtensorflowlite_gpu_jni.so",
+      "lib/x86/libtensorflowlite_jni.so"
+    ],
+    "native": {
+      "lib/x86/libc++_shared.so": "318e833e6f7ec76cc73303da68004ebd63a1bbedd754e30440c78a90d80504d3",
+      "lib/x86/libmoonlight-core.so": "fe1ec359c4985bff493b47489bfe1c05eef554e1b0311ebbc51f387c0f8565e6",
+      "lib/x86/libopencv_java4.so": "d906a2c418230a79689922000e962a6c1cea95925f430183abf331ab3669bfcc",
+      "lib/x86/libtensorflowlite_gpu_jni.so": "2704eab1938db9c2e6242036b600cc8cd957f1abe6ee5793e92086a3e357b615",
+      "lib/x86/libtensorflowlite_jni.so": "3128076b75aed66f1caa87ea5d9ac9d05a81aaed39df5965353a564526559d25",
+      "lib/x86/libandroidx.graphics.path.so": "eb0570b41fd3bff25d8204a967c03bd7550719e768b791f680cc40cbe35f29af"
+    }
+  },
+  {
+    "file": "HapticBridge-Mobile-2.6.5-alpha.1-x86_64-unsigned.apk",
+    "sha256": "c5448c9b30d6f762bcd2978d841debe1f4dcb16b239c2b5a3d6565dd218e5c12",
+    "bytes": 86746225,
+    "abi": "x86_64",
+    "package": "dev.hapticbridge.artemislab.noirdebug",
+    "minSdk": 29,
+    "targetSdk": 34,
+    "unsigned": true,
+    "replacedNative": [
+      "lib/x86_64/libtensorflowlite_gpu_jni.so",
+      "lib/x86_64/libtensorflowlite_jni.so"
+    ],
+    "native": {
+      "lib/x86_64/libc++_shared.so": "db9609240e60ca18b816a5e95a6bbc784e799261efbd5b30c8e2e03b540b3fa8",
+      "lib/x86_64/libmoonlight-core.so": "7e5a36096aa35c826782f8e2ab4e941a9a1b0217fc6b2c3261fbe91f401d2770",
+      "lib/x86_64/libopencv_java4.so": "373e5a25a92bf6a683fecf4d9c73adaf478c04efad10171d865dcf78b242709a",
+      "lib/x86_64/libtensorflowlite_gpu_jni.so": "ab309e257d722811364e1eb3f4adfb578110930465e9b4c575b4c61f28210e9d",
+      "lib/x86_64/libtensorflowlite_jni.so": "4d201057ca55005c7288436d21d521c915716c76d7d397e5c71afcba6edec5e7",
+      "lib/x86_64/libandroidx.graphics.path.so": "4e56c996f13670e70082658de7880c4020eabf4f25e43387f88ed78a713fc9f0"
+    }
+  }
+]
