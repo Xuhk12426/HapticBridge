@@ -1,0 +1,40 @@
+{
+  "Adapter": "OpenAL",
+  "ProfileFingerprint": null,
+  "CollectingEngineObservations": true,
+  "DistinctInstances": 89,
+  "Starts": 2714,
+  "Updates": 7956,
+  "Stops": 89,
+  "Concurrent": 3,
+  "Primary": true,
+  "SpectralRecords": 10670,
+  "HeartbeatBlocks": 18889,
+  "EngineOwnedNonzeroBlocks": 0,
+  "UnownedNonzeroBlocks": 0,
+  "UnownedSourceRecords": 0,
+  "RenderedBlocks": 18889,
+  "NonzeroBlocks": 0,
+  "LeftDominant": 0,
+  "RightDominant": 0,
+  "FinalSilence": true,
+  "LastLivePeak": 0,
+  "Received": 10783,
+  "Rejected": 0,
+  "Dropped": 0,
+  "SequenceGaps": 0,
+  "StaleEvents": 0,
+  "TraceDigest": "33e2181d162cba4b286c657db85dd8a9f22fd12b4e56485b4f39f6d7c5fd0b6c",
+  "DistinctInstancesByID": {
+    "openal.sound.91": 39,
+    "openal.sound.95": 33,
+    "openal.sound.16": 2,
+    "openal.sound.175": 15
+  },
+  "ActualSource175Hints": [
+    "None",
+    "original environment random table"
+  ],
+  "ReceiverExit": 134,
+  "Scope": "Actual real GUI observation for incremental/new exact-build profile. Positive-only follower failed; no physical source assumed for unclassified environmental cue."
+}

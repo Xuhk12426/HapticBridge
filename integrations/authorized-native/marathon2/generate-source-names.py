@@ -32,6 +32,26 @@ def parse_context(table,names):
             hints[entry.group(1)]=" - ".join(context)[:128]
     return hints
 
+def parse_environment_roles(definitions,names,expected_counts=(28,5)):
+    """Read exact original looping and random environment slot tables.
+
+    Membership is only authored context. A randomly scheduled explosion
+    can still be meaningful; no tactile category is emitted.
+    """
+    result={}
+    for kind,role,expected in zip(("ambient","random"),
+        ("original environment loop table","original environment random table"),expected_counts):
+        declaration=fr"static struct {kind}_sound_definition {kind}_sound_definitions[NUMBER_OF_{kind.upper()}_SOUND_DEFINITIONS]"
+        table=definitions.split(declaration,1)[1].split("};",1)[0]
+        table=re.sub(r"//[^\n]*","",table)
+        rows=re.findall(r"\{\s*(_snd_[A-Za-z0-9_]+)\s*\}",table)
+        if len(rows)!=expected or len(set(rows))!=expected:
+            raise ValueError("Unexpected authored environment sound table")
+        for name in rows:
+            if name in names:result.setdefault(name,[]).append(role)
+    return {name:" and ".join(roles) for name,roles in result.items()}
+
+
 def parse_media_roles(header,definitions,names):
     """Bind actual author-defined media sound slots to existing opaque IDs.
 
@@ -137,6 +157,9 @@ def main():
             raise SystemExit("Unreviewed original game sound-definition version")
         table=definitions.decode("utf-8").split("static struct sound_definition sound_definitions",1)[1].split("};",1)[0]
         hints=parse_context(table,names)
+        for name,role in parse_environment_roles(definitions.decode("utf-8"),names).items():
+            former=hints.get(name,"")
+            hints[name]=(role+(" - "+former if former else ""))[:128]
     if args.media_header:
         header=args.media_header.read_bytes()
         definitions=args.media_definitions.read_bytes()

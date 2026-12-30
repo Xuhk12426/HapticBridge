@@ -55,3 +55,23 @@ proj=module.parse_projectile_roles("_snd_pass, _snd_bounce, /* flyby sound, rebo
 assert proj=={"_snd_pass":"original projectile sound roles flyby","_snd_bounce":"original projectile sound roles rebound"}
 assert all(re.fullmatch(r"[A-Za-z0-9 :/.\-_{}]{0,128}",hint) for hint in [*a.values(),*proj.values()])
 print("PASS exact bounded actor and projectile source roles, no haptic category or audio guess")
+
+environment="""static struct ambient_sound_definition ambient_sound_definitions[NUMBER_OF_AMBIENT_SOUND_DEFINITIONS] =
+{
+    {_snd_loop},
+    // original table comment
+    {_snd_both}
+};
+static struct random_sound_definition random_sound_definitions[NUMBER_OF_RANDOM_SOUND_DEFINITIONS] =
+{
+    {_snd_random},
+    {_snd_both}
+};"""
+env=module.parse_environment_roles(environment,["_snd_loop","_snd_random","_snd_both","_snd_other"],(2,2))
+assert env=={"_snd_loop":"original environment loop table","_snd_random":"original environment random table","_snd_both":"original environment loop table and original environment random table"}
+try:
+    module.parse_environment_roles(environment.replace("{_snd_random}","{_snd_both}"),["_snd_both"],(2,2))
+    raise AssertionError("duplicate original role table accepted")
+except ValueError:pass
+assert all(re.fullmatch(r"[A-Za-z0-9 :/.\-_{}]{0,128}",hint) for hint in env.values())
+print("PASS exact loop/random environmental authored slot context without semantic classification")
