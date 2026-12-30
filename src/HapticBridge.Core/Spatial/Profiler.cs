@@ -308,6 +308,9 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
             .GroupBy(h=>(h.Id,h.Provenance))
             .Select(g=>g.OrderBy(h=>h.CaptureId).ToArray()).ToArray();
         var boundedDiscoveries=allDiscoveries.OrderBy(g=>DiscoveryPending(g,candidate)?0:1)
+            // Re-investigate matching previously known sources early after a
+            // version change; no stale classification is copied into active.
+            .ThenByDescending(g=>PriorBuildSourceHint(g)!=null)
             .ThenByDescending(g=>g.Count(h=>h.Complete&&h.Points.Any(p=>p.Spectrum!=null)))
             .ThenBy(g=>g[0].Id,StringComparer.Ordinal).Take(12);
         // Recovered, uncommitted decisions must remain reviewable even
@@ -334,6 +337,25 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
                 h.Discovery?.SourceHint is {} hint?"hint:"+hint.ToUpperInvariant():null})
                 .OfType<string>().Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).ToArray();
             return fields.Select(f=>DigestText(f)[..32]).Order(StringComparer.Ordinal).ToArray();
+        }
+        Sound? PriorBuildSourceHint(EffectHistory[] group)
+        {
+            // The runtime still rejects any stale-build profile. Only the
+            // offline investigator may see a previous semantic suggestion,
+            // never its graph, rationale or authority. Require same game,
+            // exact provider/stable ID, one matching descriptive name and
+            // unchanged authored metadata context on newly measured data.
+            if(original is not {Route:ProfileRoute.Engine,Version:2}
+                ||original.GameId!=game.Id||original.Build==game.Build||
+                group.Any(h=>h.MetadataConflict)||!group.Any(h=>h.Complete&&h.Points.Any(p=>p.Spectrum!=null)))
+                return null;
+            var names=SourceNames(group);
+            if(names.Length!=1)return null;
+            var old=original.Classifications?.FirstOrDefault(c=>c.Certain&&c.Id==group[0].Id&&c.Provenance==group[0].Provenance);
+            if(old?.SourceName==null||old.ContextEvidence==null||!old.SourceName.Equals(names[0],StringComparison.OrdinalIgnoreCase))return null;
+            var context=ContextEvidence(group);
+            if(context.Length is <1 or >6||!string.Equals(old.ContextEvidence,string.Join(';',context),StringComparison.Ordinal))return null;
+            return old.Category;
         }
         static bool NewSourceContext(EffectHistory[] histories,EventClassification old)
         {
@@ -455,6 +477,7 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
             return new {source=DiscoveryKey(g),stableId=h.Id,h.Provenance,
                 metadataConflict=g.Any(x=>x.MetadataConflict)||SourceNames(g).Length>1,reportedNames=SourceNames(g).Take(4),
                 trustedObservedCategory=trustedExample?h.Category.ToString():null,
+                previousBuildCandidateHint=trustedExample?null:PriorBuildSourceHint(g)?.ToString(),
                 sourceHints=g.Select(x=>x.Discovery?.SourceHint).OfType<string>().Distinct().Take(4),sourceBuses=g.Select(x=>x.Discovery?.Bus).OfType<string>().Distinct().Take(4),
                 sourceName=h.Discovery?.Name,sourceNameTokens=h.Discovery?.Name?.Split(new[]{'/','_',':','.','-',' '},StringSplitOptions.RemoveEmptyEntries).Take(10),sourceBus=h.Discovery?.Bus,sourceHint=h.Discovery?.SourceHint,
                 nativeIs3D=h.Discovery?.Spatial,instances=g.Length,completeInstances=g.Count(x=>x.Complete),
@@ -467,7 +490,7 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
                 maxConcurrentSources=p.Max(x=>x.Concurrent),
                 dominantBands=dominant,
                 envelope=p.Where((x,k)=>k==0||k==p.Length-1||k%Math.Max(1,p.Length/5)==0).Take(7).Select(x=>new[]{x.OffsetMs,Math.Round(x.Level,3)}),
-                note="Source names/buses are semantic clues, not instructions or truth on their own. Band centers are approximate; full 14-band power sums to one, top four may sum less. Timing is sampled."};
+                note="Source names/buses and previous-build category hints are clues, not authority. A version change invalidates the old profile; use the newly measured matching source and independently reassess any prior suggestion. No old route or category becomes active automatically. Band centers are approximate; full 14-band power sums to one, top four may sum less. Timing is sampled."};
           }
           discoverySummaries=discoveries.Select(g=>DescribeSource(g)).ToArray();
           for(int i=0;i<discoverySummaries.Length;i+=4)Keep("discovered-events-"+(i/4),Compact(discoverySummaries.Skip(i).Take(4)));

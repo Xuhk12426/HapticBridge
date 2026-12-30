@@ -88,6 +88,7 @@ internal static class ProfilerTests
             PersistentSourceIdentity();
             await DiscoveredEventSafety(Path.Combine(root,"discovery"));
             await DiscoveryAbstentionContinues(Path.Combine(root,"continuation"));
+            await PriorBuildSourceHint(Path.Combine(root,"prior-build-hint"));
             await DiscoveryBatchContract(Path.Combine(root,"batch"));
             await DiscoveryNameConflict(Path.Combine(root,"name-conflict"));
             await ClassificationReviewResume(Path.Combine(root,"review-resume"));
@@ -131,6 +132,7 @@ internal static class ProfilerTests
             PersistentSourceIdentity();
             await DiscoveredEventSafety(Path.Combine(root,"discoveries"));
             await DiscoveryAbstentionContinues(Path.Combine(root,"discovery-continue"));
+            await PriorBuildSourceHint(Path.Combine(root,"prior-build-hint"));
             await DiscoveryBatchContract(Path.Combine(root,"discovery-batch"));
             await DiscoveryNameConflict(Path.Combine(root,"discovery-name-conflict"));
             await ClassificationReviewResume(Path.Combine(root,"discovery-review-resume"));
@@ -293,6 +295,49 @@ internal static class ProfilerTests
             promoted.Evidence!=oldUncertain.Evidence&&improved.Classifications!.Single(c=>c.Id=="unknown.b")==oldMenu,
             "new evidence reopens prior abstention without changing trustworthy classification");
         Console.WriteLine("PASS discovery abstention is reconsidered only with new source evidence and preserves prior certain mappings");
+    }
+
+    public static async Task RunPriorBuildSourceHint()
+    {
+        string root=Directory.CreateTempSubdirectory("hb-prior-build-hint-").FullName;
+        try{await PriorBuildSourceHint(root);}finally{Directory.Delete(root,true);}
+    }
+    private static async Task PriorBuildSourceHint(string root)
+    {
+        Directory.CreateDirectory(root);var game=MakeGame(Path.Combine(root,"game"));
+        var descriptor=new AuthorizedGameDescriptor(1,EventAdapter.OpenAL,false,[],"FixtureEngine 1.0","OpenAL 1.1");
+        Files.Save(Path.Combine(game.Folder!,AuthorizedGameDescriptor.FileName),descriptor);
+        game=Game.Manual(game.ExecutablePath!);
+        var capability=new Capabilities(true,false,"fixture",false,EventAdapter.OpenAL,descriptor);
+        double[] power=new double[14];power[3]=1;
+        async Task Capture(Game g,bool revised)
+        {
+            await using var cache=new Observations(Path.Combine(root,"cache"),g);
+            var contact=new Emitter("hint.a",1,Phase.Start,10,Sound.Unknown,.4,1,.1,"AuthorizedFeed.OpenAL",Spectrum:power,
+                Discovery:new("fixture contact","effects","original contact role",true,"hint.a"));
+            var other=contact with {Id="hint.b",Instance=2,Discovery=new("fixture other","effects",revised?"changed source role":"original interface role",false,"hint.b")};
+            cache.Offer(Bands(),Pcm(),10,[contact,other],primaryOnly:true);
+            cache.Offer(Bands(),Pcm(),30,[contact with {Phase=Phase.Update,Milliseconds=30},other with {Phase=Phase.Update,Milliseconds=30}],primaryOnly:true);
+            cache.Offer(Bands(),Pcm(),60,[contact with {Phase=Phase.Stop,Milliseconds=60,Level=0},other with {Phase=Phase.Stop,Milliseconds=60,Level=0}],primaryOnly:true);
+        }
+        static string Decision(string source,string c,string certainty)=>JsonSerializer.Serialize(new{tool="classify-discovered",source,category=c,certainty,reason="Measured lifecycle and current source context independently examined."});
+        await Capture(game,false);
+        var first=new FakeWorker(Plan(),Decision("fixture contact [hint.a]","Impact","certain"),Decision("fixture other [hint.b]","Ui","certain"),"{\"action\":\"activate\"}");
+        var old=await new Profiler(root,game,"",_=>{},()=>first,capability,observationRoute:ObservationRoute.Engine).Run(default);
+        File.AppendAllText(game.ExecutablePath!,"post-adapter build update");
+        var current=Game.Manual(game.ExecutablePath!);
+        Check(current.Id==game.Id&&current.Build!=game.Build,"actual build fingerprint changed on same game path");
+        await Capture(current,true);
+        var second=new FakeWorker(Plan(),Decision("fixture contact [hint.a]","Unknown","uncertain"),Decision("fixture other [hint.b]","Unknown","uncertain"),"{\"action\":\"activate\"}");
+        var result=await new Profiler(root,current,"",_=>{},()=>second,capability,observationRoute:ObservationRoute.Engine).Run(default);
+        var prompts=second.Evidence.Where(x=>x.Contains("Classify the exact qualified source selectors")).ToArray();
+        Check(prompts.Any(x=>System.Text.RegularExpressions.Regex.IsMatch(x,"fixture contact \\[hint\\.a\\][^}]*previousBuildCandidateHint\":\"Impact"))&&
+            !prompts.Any(x=>System.Text.RegularExpressions.Regex.IsMatch(x,"fixture other \\[hint\\.b\\][^}]*previousBuildCandidateHint\":\"Ui")),
+            "only exact matching previous-build source context becomes an explicitly untrusted suggestion");
+        Check(result.Build==current.Build&&result.Classifications is {Length:2}&&result.Classifications.All(c=>!c.Certain&&c.Category==Sound.Unknown)&&
+            new ProfileStore(root).Load(current.Id,true)?.Build==old.Build,
+            "old categories never auto-activate, current build independently abstains and prior build remains available");
+        Console.WriteLine("PASS same-game changed-build hints are context-bound suggestions, not migrated active mappings");
     }
 
     private static async Task DiscoveryBatchContract(string root)

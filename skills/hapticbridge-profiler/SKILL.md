@@ -85,3 +85,5 @@ retention, so do not abstain merely because a source is nonspatial, high
 frequency, or unlike a single conventional bass-impact template.
 
 During source discovery, renderer validation and tool-status messages describe general safety or operations, not the source acoustic evidence. Never infer a source frequency, category, direction or transient from a synthetic fixture or aggregate replay summary. Interpret only the exact matching source history. A prior model review suggestion is a hypothesis, not a new acoustic measurement.
+
+A previous-build category hint is only a candidate from an older saved profile with matching source identity and authored context. The old profile cannot activate on the new build. Verify the new observation, adapt or abstain if context differs; never treat the hint as authoritative or copy a prior route automatically.
