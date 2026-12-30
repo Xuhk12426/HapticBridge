@@ -83,7 +83,7 @@ internal static class Checks
         var root = Directory.CreateTempSubdirectory("NeuralLab-");
         try
         {
-            var store = new ModelStore(root.FullName);
+            var store = new ModelStore(root.FullName, allowResearchRuntime: true);
             var path = Path.Combine(root.FullName,"fixture.onnx");
             File.WriteAllBytes(path,bytes);
             var sha256 = Convert.ToHexStringLower(SHA256.HashData(bytes));
@@ -94,6 +94,8 @@ internal static class Checks
             Require(rejected,"accepted unqualified model");
             Manifest(true);
             store.Install(path,sha256);
+            var suspended = new ModelStore(root.FullName);
+            Require(suspended.Open(SpatialProfile.Universal)==null && suspended.Status.Contains("paused"), "production research suspension failed");
             Require(store.Open(SpatialProfile.Default) == null,"legacy changed");
             using (var live = store.Open(SpatialProfile.Universal))
             {

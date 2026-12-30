@@ -17,6 +17,11 @@ public abstract class LiveEventFeed : ILiveEventFeed
     private readonly List<Emitter> queue = new(Capacity);
     private readonly Emitter[] batch = new Emitter[32];
     private int received, rejected, dropped, coalesced, reconnects;
+    private int connected, generationReceived;
+    private long lastReceipt = long.MinValue;
+    public bool IsConnected => Volatile.Read(ref connected)!=0;
+    public bool HasReceivedInGeneration => IsConnected && Volatile.Read(ref generationReceived)!=0;
+    public long LastReceipt => Interlocked.Read(ref lastReceipt);
     public int Reconnects => Volatile.Read(ref reconnects);
     private long audioDropped, audioDeferred, sequenceGaps, staleEvents;
     public long AudioDropped => Interlocked.Read(ref audioDropped);
@@ -38,13 +43,28 @@ public abstract class LiveEventFeed : ILiveEventFeed
         if(!Monitor.TryEnter(gate))return [];
         try
         {
-            int count=Math.Min(batch.Length,queue.Count);
-            queue.CopyTo(0,batch,0,count);
-            queue.RemoveRange(0,count);
+            int count=0;
+            for (int index=0;index<queue.Count && count<batch.Length;)
+            {
+                Emitter current=queue[index];
+                // A short, measured impact may start and stop inside a file
+                // polling interval. Give its queued evidence one 5 ms render
+                // block before applying the corresponding Stop. Never replay
+                // more than one transient record per instance per drain.
+                bool deferred=false;
+                if(IsTransient(current))
+                    for(int b=0;b<count;b++)
+                        if(SameInstance(batch[b],current)){deferred=true;break;}
+                if(deferred){index++;continue;}
+                batch[count++]=current;queue.RemoveAt(index);
+            }
             return batch.AsSpan(0,count);
         }
         finally {Monitor.Exit(gate);}
     }
+
+    private static bool IsTransient(Emitter item) => item.Category is Sound.Impact or Sound.Dig;
+    private static bool SameInstance(Emitter a, Emitter b) => a.Instance==b.Instance && a.Provenance==b.Provenance && a.Generation==b.Generation;
 
     protected void Enqueue(Emitter item)
     {
@@ -60,7 +80,11 @@ public abstract class LiveEventFeed : ILiveEventFeed
                     if(previous.Id==item.Id && previous.Phase is Phase.Start or Phase.Update &&
                         previous.Milliseconds<=item.Milliseconds)
                     {
-                        queue[i]=item with {Phase=item.Phase==Phase.Start || previous.Phase==Phase.Start ? Phase.Start : Phase.Update};
+                        // Keep the physically measured peak of a pending
+                        // short impact, not the final near-zero release. Do
+                        // not renew its receipt time or invent a new level.
+                        Emitter evidence=IsTransient(item)&&item.Milliseconds-previous.Milliseconds<=100&&previous.Level>item.Level?previous:item;
+                        queue[i]=evidence with {Phase=item.Phase==Phase.Start || previous.Phase==Phase.Start ? Phase.Start : Phase.Update};
                         Interlocked.Increment(ref coalesced);
                         return;
                     }
@@ -141,6 +165,7 @@ public abstract class LiveEventFeed : ILiveEventFeed
         {
             position=0;boundaryLength=0;ResetDecoder();DiscardPending();
             generation++;Interlocked.Increment(ref reconnects);line.Clear();overflow=false;
+            Volatile.Write(ref generationReceived,0);Interlocked.Exchange(ref lastReceipt,long.MinValue);
         }
         void SkipHistory(FileStream current)
         {
@@ -179,7 +204,7 @@ public abstract class LiveEventFeed : ILiveEventFeed
                             identity=currentIdentity;
                             epoch=ReadEpoch(file,epochBytes);
                         }
-                        missing=false;
+                        missing=false;Volatile.Write(ref connected,1);
                     }
                     catch(FileNotFoundException){file?.Dispose();file=null;missing=true;}
                     catch(DirectoryNotFoundException){file?.Dispose();file=null;missing=true;}
@@ -191,7 +216,7 @@ public abstract class LiveEventFeed : ILiveEventFeed
                     }
                     finally{candidate?.Dispose();}
                 }
-                if(file==null){await Task.Delay(50,stop).ConfigureAwait(false);continue;}
+                if(file==null){Volatile.Write(ref connected,0);await Task.Delay(50,stop).ConfigureAwait(false);continue;}
                 if(epoch.HasValue||position<epochBytes.Length)
                 {
                     long? currentEpoch=ReadEpoch(file,epochBytes);
@@ -246,13 +271,13 @@ public abstract class LiveEventFeed : ILiveEventFeed
                     line.Clear();overflow=false;
                     if(IsEpochRecord(record))continue;
                     if(Decode(record,sequence+1,Environment.TickCount64,out var emitter))
-                    {sequence++;Interlocked.Increment(ref received);Enqueue(emitter with {Generation=generation});}
+                    {sequence++;Interlocked.Increment(ref received);Volatile.Write(ref generationReceived,1);Interlocked.Exchange(ref lastReceipt,emitter.Milliseconds);Enqueue(emitter with {Generation=generation});}
                     else Interlocked.Increment(ref rejected);
                 }
                 await Task.Delay(10,stop).ConfigureAwait(false);
             }
         }
-        finally{file?.Dispose();}
+        finally{Volatile.Write(ref connected,0);file?.Dispose();}
 
     }
 }

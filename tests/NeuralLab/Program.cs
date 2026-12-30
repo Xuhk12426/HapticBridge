@@ -4,7 +4,21 @@ using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Text.Json;
 
-if (args is ["install", var path, var digest]) ModelStore.Local.Install(path, digest);
+if (args is ["suspension-check"])
+{
+    var directory=Directory.CreateTempSubdirectory("NeuralSuspended-");
+    try
+    {
+        var path=Path.Combine(directory.FullName,"active.hbn");
+        var sentinel=new byte[]{1,2,3,4};File.WriteAllBytes(path,sentinel);
+        var store=new ModelStore(directory.FullName);
+        if(store.Open(SpatialProfile.Universal)!=null||!store.Status.Contains("paused")||!File.ReadAllBytes(path).SequenceEqual(sentinel))
+            throw new InvalidDataException("Neural suspension must leave installed checkpoints untouched and create no inference session.");
+        Console.WriteLine("PASS live neural inference suspended; checkpoint untouched");
+    }
+    finally {directory.Delete(true);}
+}
+else if (args is ["install", var path, var digest]) ModelStore.Local.Install(path, digest);
 else if (args is ["remove"]) ModelStore.Local.Remove();
 else if (args is ["rollback"]) ModelStore.Local.Rollback();
 else if (args is ["check", var model]) Checks.Run(ModelStore.Verify(model));

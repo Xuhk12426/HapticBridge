@@ -104,22 +104,23 @@ internal static class CorrectiveTests
             for(int n=0;n<100 && new FileInfo(path).Length==0;n++)await Task.Delay(10);
             using var stop=new CancellationTokenSource();
             var feed=new AuthorizedEventFeed(EventAdapter.Generic);
+            Require(!feed.IsConnected && !feed.HasReceivedInGeneration,"waiting before attach");
             Task follow=feed.Follow(path,stop.Token);
             try
             {
                 await Task.Delay(120);
-                Require(feed.Drain().Length==0,"no historical Start replay");
+                Require(feed.Drain().Length==0 && feed.IsConnected && !feed.HasReceivedInGeneration,"no historical Start replay or false runtime confirmation");
                 Require(voice.Update(.4,1,pan:1),"authoritative repeat");
                 Emitter[] batch=[];
                 for(int i=0;i<100&&batch.Length==0;i++){await Task.Delay(10);batch=feed.Drain().ToArray();}
-                Require(batch is [{Phase:Phase.Start,Id:"ongoing",Pan:1}],"late consumer receives live Start heartbeat");
+                Require(batch is [{Phase:Phase.Start,Id:"ongoing",Pan:1}] && feed.HasReceivedInGeneration && feed.LastReceipt>0,"late consumer receives and confirms live Start heartbeat");
                 voice.Stop();
                 batch=[];
                 for(int i=0;i<100&&batch.Length==0;i++){await Task.Delay(10);batch=feed.Drain().ToArray();}
                 Require(batch is [{Phase:Phase.Stop}],"stop after heartbeat");
                 Console.WriteLine("PASS late consumer attaches without replay and recovers via authoritative Start heartbeat");
             }
-            finally {stop.Cancel();try{await follow;}catch(OperationCanceledException){}}
+            finally {stop.Cancel();try{await follow;}catch(OperationCanceledException){} Require(!feed.IsConnected && !feed.HasReceivedInGeneration,"teardown clears live status");}
         }
         finally {root.Delete(true);}
     }

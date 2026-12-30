@@ -1,0 +1,57 @@
+using System.Diagnostics;
+using System.Text.Json;
+using HapticBridge.Core.Spatial;
+
+// Attach before an explicitly authorized producer starts. Actual file follower,
+// event-clock scheduler and production renderer; no vendor/game mock.
+internal static class AuthorizedGameLive
+{
+    public static async Task Run(string path, EventAdapter adapter, int seconds, string report)
+    {
+        if (seconds is < 1 or > 120) throw new ArgumentOutOfRangeException(nameof(seconds));
+        using var stop = new CancellationTokenSource(TimeSpan.FromSeconds(seconds));
+        var feed = new AuthorizedEventFeed(adapter);
+        var follow = feed.Follow(path, stop.Token);
+        var renderer = new SpatialEngine(SpatialProfile.Universal.WithAuthorizedEventDefaults());
+        short[] output = new short[480];
+        var active = new Dictionary<long, Emitter>();
+        var seen = new HashSet<long>();
+        var records = new List<object>();
+        int nonzero = 0, leftDominant = 0, rightDominant = 0, concurrent = 0, starts = 0, updates = 0, stops = 0;
+        int blocks = 0, finalPeak = 0;
+        var clock = new EventClock(feed, (input, events, now) =>
+        {
+            foreach (var e in events)
+            {
+                if(e.Phase == Phase.Start) { starts++; seen.Add(e.Instance); active[e.Instance]=e; }
+                else if(e.Phase == Phase.Update) { updates++; if(active.ContainsKey(e.Instance))active[e.Instance]=e; }
+                else { stops++; active.Remove(e.Instance); }
+            }
+            foreach(var key in active.Where(v => now - v.Value.Milliseconds > 100).Select(v=>v.Key).ToArray())active.Remove(key);
+            concurrent=Math.Max(concurrent, active.Count);
+            renderer.Render(input, output, events, now);
+            var peaks=DiagnosticLab.Peaks(output);
+            finalPeak=Math.Max(peaks.Left,peaks.Right);
+            if(finalPeak>0) nonzero++;
+            if(peaks.Left>peaks.Right)leftDominant++;
+            if(peaks.Right>peaks.Left)rightDominant++;
+            blocks++;
+            foreach (var e in events)
+                if(records.Count<20000)records.Add(new { e.Id,e.Instance,Phase=e.Phase.ToString(),e.Level,e.Pan,e.Confidence,LeftPeak=peaks.Left,RightPeak=peaks.Right,Live=active.Count,Receipt=e.Milliseconds,Render=now });
+        });
+        Console.WriteLine("Authorized game follower ready");
+        await clock.Run(stop.Token);
+        try { await follow; } catch (OperationCanceledException) { }
+        // Verify that the last game event cannot hold an actuator indefinitely.
+        var zero=new short[480];
+        for(int i=0;i<700;i++) renderer.Render(zero,output,[],Environment.TickCount64+i*5);
+        bool finalSilence=output.All(x=>x==0);
+        var result=new { Adapter=adapter.ToString(),DistinctInstances=seen.Count,Starts=starts,Updates=updates,Stops=stops,
+            Concurrent=concurrent,RenderedBlocks=blocks,NonzeroBlocks=nonzero,LeftDominant=leftDominant,RightDominant=rightDominant,
+            FinalSilence=finalSilence,LastLivePeak=finalPeak,feed.Counts.Received,feed.Counts.Rejected,feed.Counts.Dropped,feed.SequenceGaps,
+            feed.StaleEvents,Records=records };
+        File.WriteAllText(report,JsonSerializer.Serialize(result,new JsonSerializerOptions{WriteIndented=true}));
+        Console.WriteLine($"{adapter} live: {seen.Count} instances, {nonzero} nonzero blocks, concurrency {concurrent}, final silence={finalSilence}");
+        if(seen.Count==0||nonzero==0||!finalSilence||feed.Counts.Rejected!=0)throw new InvalidDataException("Live gameplay acquisition/renderer acceptance failed");
+    }
+}

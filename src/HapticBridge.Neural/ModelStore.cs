@@ -5,7 +5,7 @@ using System.Text.Json;
 namespace HapticBridge.Neural;
 
 /// <summary>Trusted local install only. A checksum detects damage, not publisher identity.</summary>
-public sealed class ModelStore(string directory)
+public sealed class ModelStore(string directory, bool allowResearchRuntime = false)
 {
     private const int Limit = 16 * 1024 * 1024;
     public static ModelStore Local { get; } = new(Path.Combine(
@@ -19,6 +19,7 @@ public sealed class ModelStore(string directory)
     {
         get
         {
+            if (!allowResearchRuntime) return "Real-time neural haptics paused · using standard V2";
             if (invalid) return "Real-time neural haptics unavailable · using standard V2";
             if (current?.TryGetTarget(out var m) == true && !m.Closed)
             {
@@ -63,7 +64,10 @@ public sealed class ModelStore(string directory)
 
     public OnnxMask? Open(SpatialProfile? profile)
     {
-        if (profile?.Graph is not { FineSteering:true, StereoFallback:true } || !File.Exists(Active)) return null;
+        // The production singleton cannot activate research checkpoints, even
+        // if a locally installed package exists. Research tests may explicitly
+        // construct an isolated store; no shipping user setting enables it.
+        if (!allowResearchRuntime || profile?.Graph is not { FineSteering:true, StereoFallback:true } || !File.Exists(Active)) return null;
         try
         {
             var mask = new OnnxMask(Unpack(Read(Active, Limit+36)), live:true);

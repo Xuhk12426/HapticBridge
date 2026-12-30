@@ -91,6 +91,27 @@ internal static class AuthorizedFeedTests
         short[] silent=new short[480], burstOut=new short[480];
         burstEngine.Render(silent,burstOut,batch,211);
         Require(DiagnosticLab.Peaks(burstOut) is {Left:>0,Right:>0},"two coalesced voices render independently");
+        // Real Celeste FMOD trace: a positive jump Start, tiny tail and Stop
+        // were read together. Old coalescing replaced the peak with zero,
+        // and the renderer applied Stop before emitting a single sample.
+        var transient = new PressureFeed();
+        var jump = e with {Id="player.jump",Instance=17,Category=Sound.Impact,Pan=-1,Level=.2175,Milliseconds=100};
+        transient.Push(jump);
+        transient.Push(jump with {Phase=Phase.Update,Level=.0075,Milliseconds=102});
+        transient.Push(jump with {Phase=Phase.Update,Level=0,Milliseconds=104});
+        transient.Push(jump with {Phase=Phase.Stop,Level=0,Milliseconds=104});
+        transient.Push(jump with {Instance=18,Pan=1,Milliseconds=104});
+        var shortEngine=new SpatialEngine(profile);
+        var firstBlock=transient.Drain().ToArray();
+        Require(firstBlock is [{Instance:17,Phase:Phase.Start,Level:.2175,Milliseconds:100},{Instance:18,Phase:Phase.Start}],"preserve measured transient peak and independent voice");
+        shortEngine.Render(silent,burstOut,firstBlock,104);
+        Require(DiagnosticLab.Peaks(burstOut) is {Left:>0,Right:>0},"short coalesced game impact reaches both channels");
+        var secondBlock=transient.Drain().ToArray();
+        Require(secondBlock is [{Instance:17,Phase:Phase.Stop}],"defer matching transient Stop for one block only");
+        shortEngine.Render(silent,burstOut,secondBlock,109);
+        for(int i=0;i<700;i++)shortEngine.Render(silent,burstOut,[],114+i*5);
+        Require(burstOut.All(x=>x==0),"queued transient still obeys stop/expiry");
+        Console.WriteLine("PASS coalesced real-game transient preserves measured peak, immediate next-block Stop and concurrent cue");
         // Pressure preserves the Stop of an already rendered event. Unrelated
         // orphan updates may be discarded but must never start new effects.
         for(int i=10;i<74;i++)pressure.Push(e with {Instance=i,Phase=Phase.Update});

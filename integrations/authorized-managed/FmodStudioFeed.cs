@@ -1,0 +1,156 @@
+// Compile into the developer's authorized .NET game alongside its own licensed
+// FMOD Studio C# bindings. No vendor binaries or code are included here.
+using System;
+using System.Collections.Generic;
+using System.Numerics;
+using FMOD.Studio;
+using HapticBridge.Core.Spatial;
+
+namespace HapticBridge.Integrations;
+
+/// <summary>One bounded tracker per explicitly selected Studio system and listener.
+/// Call only on the game's owning update thread, never the mixer thread.</summary>
+public sealed class FmodStudioFeed : IDisposable
+{
+    private readonly AuthorizedEventPublisher publisher;
+    private readonly Func<string, (string Id, Sound Category)?> classify;
+    private readonly Dictionary<IntPtr, Tracked> active = new();
+    private readonly List<IntPtr> remove = new(32);
+    private readonly int listener;
+    private readonly bool meter;
+    private Vector3? right;
+    private long lastTick = long.MinValue;
+    private bool disposed;
+    public long UntrackedStarts { get; private set; }
+    public long MeterReads { get; private set; }
+    public long UnobservedStarts { get; private set; }
+    public long MeterUnavailable { get; private set; }
+    public int Dropped => publisher.Dropped;
+    private sealed class Tracked(EventInstance handle, AuthorizedEventPublisher.Voice voice, bool spatial)
+    {
+        public readonly EventInstance Handle = handle;
+        public readonly AuthorizedEventPublisher.Voice Voice = voice;
+        public readonly bool Spatial = spatial;
+        public FMOD.DSP Meter;
+        public bool HasMeter, RestoreMeter, PriorInput, PriorOutput, SeenRunning, Published;
+        public long Created = Environment.TickCount64;
+    }
+
+    public FmodStudioFeed(string newLog, Func<string, (string Id, Sound Category)?> classify,
+        int listener = 0, bool meter = true)
+    {
+        if (listener is < 0 or > 31) throw new ArgumentOutOfRangeException(nameof(listener));
+        this.listener = listener; this.classify = classify ?? throw new ArgumentNullException(nameof(classify));
+        this.meter = meter;
+        publisher = new(newLog, EventAdapter.FmodStudio, rolling: true);
+    }
+
+    // The game supplies the actual right vector in exactly the same basis
+    // as the listener position passed to FMOD, not an assumed handedness.
+    public void SetListenerRight(Vector3 value)
+        => right = float.IsFinite(value.LengthSquared()) && value.LengthSquared() is > .5f and < 1.5f
+            ? Vector3.Normalize(value) : null;
+
+    // Call only after the game's own instance.start() returned OK. Track the
+    // handle even if the game immediately releases the one-shot; FMOD owns it
+    // until playback ends. A reused native pointer gets a new local identity.
+    public void Started(EventInstance instance)
+    {
+        if (disposed || !instance.isValid()) return;
+        if (active.Remove(instance.handle, out var old)) Finish(old);
+        if (instance.getDescription(out var description) != FMOD.RESULT.OK ||
+            description.getPath(out var path) != FMOD.RESULT.OK ||
+            classify(path) is not { } cue || description.is3D(out var spatial) != FMOD.RESULT.OK) return;
+        if (active.Count >= 32) { UntrackedStarts++; return; }
+        active.Add(instance.handle, new(instance, publisher.CreateVoice(cue.Id, cue.Category), spatial));
+    }
+
+    public void Tick(FMOD.Studio.System studio)
+    {
+        if (disposed) return;
+        long now = Environment.TickCount64;
+        if (lastTick != long.MinValue && now-lastTick < 20) return;
+        lastTick = now;
+        bool haveListener = studio.getListenerAttributes(listener, out var listenerAttr) == FMOD.RESULT.OK;
+        remove.Clear();
+        foreach (var entry in active)
+        {
+            var t = entry.Value; var h = t.Handle;
+            if (!h.isValid() || h.getPlaybackState(out var state) != FMOD.RESULT.OK)
+            { remove.Add(entry.Key); continue; }
+            if (state == PLAYBACK_STATE.STOPPED)
+            {
+                // A start request can remain queued until Studio updates.
+                if (!t.SeenRunning && now-t.Created < 100) continue;
+                remove.Add(entry.Key); continue;
+            }
+            if (h.getPaused(out var paused) != FMOD.RESULT.OK || paused ||
+                h.isVirtual(out var virtualized) != FMOD.RESULT.OK || virtualized)
+            { t.Voice.Stop(); continue; }
+            if (state == PLAYBACK_STATE.STARTING) continue;
+            t.SeenRunning = true;
+            if (h.getListenerMask(out uint mask) != FMOD.RESULT.OK || (mask & (1u << listener)) == 0)
+            { t.Voice.Stop(); continue; }
+            // Metering the existing channel group's tail DSP is optional;
+            // it adds no DSP or waveform changes. No claim of calibrated SPL.
+            double level;
+            if (meter)
+            {
+                if (!TryRms(t, out level)) { MeterUnavailable++; t.Voice.Stop(); continue; }
+                MeterReads++;
+            }
+            else
+            {
+                if (h.getVolume(out _, out float gain) != FMOD.RESULT.OK || !float.IsFinite(gain))
+                { t.Voice.Stop(); continue; }
+                level = Math.Clamp(gain, 0, 1); // authored volume only, not RMS
+            }
+            if (t.Spatial && haveListener && right is { } r &&
+                h.get3DAttributes(out var source) == FMOD.RESULT.OK)
+                t.Published |= t.Voice.Update(level, 1, source: Vector(source.position), listener: Vector(listenerAttr.position), listenerRight: r);
+            else
+                t.Published |= t.Voice.Update(level, .25);
+        }
+        foreach (var key in remove) { Finish(active[key]); active.Remove(key); }
+    }
+
+    private static Vector3 Vector(FMOD.VECTOR v) => new(v.x, v.y, v.z);
+    private static bool TryRms(Tracked t, out double level)
+    {
+        level = 0;
+        if (!t.HasMeter)
+        {
+            if (t.Handle.getChannelGroup(out var group) != FMOD.RESULT.OK ||
+                group.getDSP(FMOD.CHANNELCONTROL_DSP_INDEX.TAIL, out var dsp) != FMOD.RESULT.OK ||
+                dsp.getMeteringEnabled(out t.PriorInput, out t.PriorOutput) != FMOD.RESULT.OK) return false;
+            if (!t.PriorOutput && dsp.setMeteringEnabled(t.PriorInput, true) != FMOD.RESULT.OK) return false;
+            t.Meter = dsp; t.HasMeter = true; t.RestoreMeter = !t.PriorOutput;
+        }
+        if (t.Meter.getMeteringInfo(IntPtr.Zero, out var output) != FMOD.RESULT.OK ||
+            output.numsamples <= 0 || output.numchannels is < 1 or > 32 || output.rmslevel == null ||
+            output.rmslevel.Length < output.numchannels) return false;
+        double power = 0;
+        for (int i = 0; i < output.numchannels; i++)
+        { float v = output.rmslevel[i]; if (!float.IsFinite(v) || v < 0) return false; power += v*v; }
+        level = Math.Clamp(Math.Sqrt(power), 0, 1); // energy across actual output channels
+        return true;
+    }
+
+    private void Finish(Tracked t)
+    {
+        if(!t.Published) UnobservedStarts++;
+        t.Voice.Dispose();
+        if (t.RestoreMeter && t.Handle.isValid() && t.Meter.hasHandle())
+            t.Meter.setMeteringEnabled(t.PriorInput, t.PriorOutput);
+    }
+
+    public void Dispose()
+    {
+        if (disposed) return;
+        disposed = true;
+        foreach (var t in active.Values) Finish(t);
+        active.Clear();
+        // Call on shutdown, never mixer callback. Capture stays unaffected.
+        publisher.DisposeAsync().AsTask().GetAwaiter().GetResult();
+    }
+}

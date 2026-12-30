@@ -1,0 +1,106 @@
+[
+  {
+    "run": 1,
+    "Adapter": "FmodStudio",
+    "DistinctInstances": 13,
+    "Starts": 46,
+    "Updates": 74,
+    "Stops": 13,
+    "Concurrent": 1,
+    "RenderedBlocks": 1289,
+    "NonzeroBlocks": 813,
+    "LeftDominant": 533,
+    "RightDominant": 70,
+    "FinalSilence": true,
+    "LastLivePeak": 0,
+    "Received": 135,
+    "Rejected": 0,
+    "Dropped": 0,
+    "SequenceGaps": 0,
+    "StaleEvents": 0,
+    "RawEventLogSha256": "33e2930f8a27ca14aae13b3ea8a079876fdffcc5cbdfd65f91445af6cbe6bccb",
+    "Kinds": {
+      "player.jump": 23,
+      "player.dash": 85,
+      "player.land": 27
+    },
+    "PanRange": [
+      -0.495671808719635,
+      0.03478972241282463
+    ],
+    "LevelMax": 0.4540377007976044,
+    "NonzeroMeasuredEventReports": 119,
+    "IsolatedResolvableRecords": 23,
+    "IsolatedDominantDirectionCorrect": 23
+  },
+  {
+    "run": 2,
+    "Adapter": "FmodStudio",
+    "DistinctInstances": 12,
+    "Starts": 34,
+    "Updates": 57,
+    "Stops": 12,
+    "Concurrent": 2,
+    "RenderedBlocks": 912,
+    "NonzeroBlocks": 596,
+    "LeftDominant": 304,
+    "RightDominant": 175,
+    "FinalSilence": true,
+    "LastLivePeak": 0,
+    "Received": 104,
+    "Rejected": 0,
+    "Dropped": 0,
+    "SequenceGaps": 0,
+    "StaleEvents": 1,
+    "RawEventLogSha256": "befaf72d9119aec611b1876f1b334c348fa59b9dc2e8e05e5be56d1cb426000f",
+    "Kinds": {
+      "player.jump": 13,
+      "player.dash": 66,
+      "player.land": 19,
+      "player.footstep": 6
+    },
+    "PanRange": [
+      -0.4452650547027588,
+      0.3689693510532379
+    ],
+    "LevelMax": 0.4540377007976044,
+    "NonzeroMeasuredEventReports": 88,
+    "IsolatedResolvableRecords": 22,
+    "IsolatedDominantDirectionCorrect": 22
+  },
+  {
+    "run": 3,
+    "Adapter": "FmodStudio",
+    "DistinctInstances": 12,
+    "Starts": 38,
+    "Updates": 68,
+    "Stops": 12,
+    "Concurrent": 2,
+    "RenderedBlocks": 949,
+    "NonzeroBlocks": 631,
+    "LeftDominant": 276,
+    "RightDominant": 218,
+    "FinalSilence": true,
+    "LastLivePeak": 0,
+    "Received": 120,
+    "Rejected": 0,
+    "Dropped": 0,
+    "SequenceGaps": 0,
+    "StaleEvents": 0,
+    "RawEventLogSha256": "5451cc66e1471376269750d85476391a28a3169c7c89b3e6d7ef49202234f9af",
+    "Kinds": {
+      "player.jump": 18,
+      "player.dash": 72,
+      "player.land": 22,
+      "player.footstep": 8
+    },
+    "PanRange": [
+      -0.43295133113861084,
+      0.3924216032028198
+    ],
+    "LevelMax": 0.4540377007976044,
+    "NonzeroMeasuredEventReports": 105,
+    "IsolatedResolvableRecords": 30,
+    "IsolatedDominantDirectionCorrect": 30
+  }
+]

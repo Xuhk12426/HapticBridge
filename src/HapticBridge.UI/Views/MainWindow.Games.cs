@@ -395,7 +395,7 @@ public partial class MainWindow
             if(game==null || compatibilityGameId!=game.Id)return;
             bool current=activeId==game.Id && detectedGame?.Id==game.Id;
             bool native=current && WirelessPanel.NativeHapticsObserved;
-            bool feed=current && WirelessPanel.DigFeed is LiveEventFeed live && live.Counts.Received>live.Counts.Rejected;
+            bool feed=current && WirelessPanel.DigFeed is LiveEventFeed live && live.HasReceivedInGeneration;
             var input=new GameFeatureCompatibility.Inputs(game==Game.Desktop,game.Build!=""&&game.Folder!=null,
                 invalidatedBuilds.Contains((game.Id,game.Build)),native,OperatingSystem.IsWindowsVersionAtLeast(10,0,20348),
                 compatibilityPref?.Enabled==true,compatibilityPref?.Log!=null,feed,savedProfile,compatibleProfile,
@@ -1033,7 +1033,7 @@ public partial class MainWindow
         var layout = new StackPanel { Spacing = 10, Children = { controller, status, progress, jobs, workspace } };
         var timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(500) };
         string TransportStatus() => WirelessPanel.DigFeed is LiveEventFeed feed
-            ? $" · Feed: {feed.Counts.Received} received, {feed.Counts.Rejected} rejected, {feed.Counts.Dropped} dropped, {feed.Coalesced} coalesced, {feed.SequenceGaps} sequence gaps, {feed.StaleEvents} stale, {feed.Reconnects} reconnects · Audio: {feed.AudioDeferred} deferred, {feed.AudioDropped} dropped"
+            ? $" · Feed: {(!feed.IsConnected ? "waiting for producer" : !feed.HasReceivedInGeneration ? "waiting for events" : feed.LastReceipt >= Environment.TickCount64-1000 ? "active" : "idle; V2 fallback available")} · {feed.Counts.Received} received, {feed.Counts.Rejected} rejected, {feed.Counts.Dropped} dropped, {feed.Coalesced} coalesced, {feed.SequenceGaps} sequence gaps, {feed.StaleEvents} stale, {feed.Reconnects} reconnects · Audio: {feed.AudioDeferred} deferred, {feed.AudioDropped} dropped"
             : "";
         void RefreshRuntime()
         {
