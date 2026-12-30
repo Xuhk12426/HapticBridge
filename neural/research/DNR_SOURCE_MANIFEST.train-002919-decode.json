@@ -1,0 +1,128 @@
+{
+  "scope": "one official train scene, metadata-supported CC0 source record; numeric integrity only; no broader representative/heldout/training qualification",
+  "revision": "24b089134ed926a364e4d165c47938cc76afbbd1",
+  "scene": "train/002919",
+  "music_source_track_id": 115127,
+  "music_source_event_start_sample": 16117,
+  "music_source_event_length_samples": 511474,
+  "music_stem_first_nonzero_sample": 16089,
+  "music_stem_last_nonzero_sample": 527618,
+  "outside_planned_music_event_nonzero_samples": 50,
+  "files": {
+    "mixture.flac": {
+      "bytes": 5349628,
+      "sha256": "bf2f3796838c30677b73ffd8bec3c37a1b2ea6f1d02ee0392c968dbdd2dd9296",
+      "decoded_s24le_sha256": "1aaf04889b591bc8c282f2e5181d43a8e88302e74550d4fd3b2d4749afb33df3",
+      "frames": 2880000,
+      "repeat_identical": true,
+      "source": "https://huggingface.co/datasets/kwatcharasupat/dnr-v3-multilingual/resolve/24b089134ed926a364e4d165c47938cc76afbbd1/flac/train/002919/mixture.flac",
+      "format": {
+        "codec_name": "flac",
+        "sample_rate": "48000",
+        "channels": 1,
+        "duration": "60.000000",
+        "bits_per_raw_sample": "24"
+      }
+    },
+    "music.flac": {
+      "bytes": 867333,
+      "sha256": "b057a03fb63dac9afdb6f9e63d994d490f12ca16cbbe7e6ceffeefe29c209ee7",
+      "decoded_s24le_sha256": "0614c96817adb30c3500b908413a4f782956bccc9f0f76369029cc6efd018ac1",
+      "frames": 2880000,
+      "repeat_identical": true,
+      "source": "https://huggingface.co/datasets/kwatcharasupat/dnr-v3-multilingual/resolve/24b089134ed926a364e4d165c47938cc76afbbd1/flac/train/002919/music.flac",
+      "format": {
+        "codec_name": "flac",
+        "sample_rate": "48000",
+        "channels": 1,
+        "duration": "60.000000",
+        "bits_per_raw_sample": "24"
+      }
+    },
+    "sfx.flac": {
+      "bytes": 5008758,
+      "sha256": "94b18e1138cc3bbe59a4e5baaf8bdd05baa120d810fbac9000e219c38a62140d",
+      "decoded_s24le_sha256": "c8cc555713d6175ccef8c3145990cbd00d56f2ec9670797ba058207fa4f68cb2",
+      "frames": 2880000,
+      "repeat_identical": true,
+      "source": "https://huggingface.co/datasets/kwatcharasupat/dnr-v3-multilingual/resolve/24b089134ed926a364e4d165c47938cc76afbbd1/flac/train/002919/sfx.flac",
+      "format": {
+        "codec_name": "flac",
+        "sample_rate": "48000",
+        "channels": 1,
+        "duration": "60.000000",
+        "bits_per_raw_sample": "24"
+      }
+    },
+    "sfx_bg.flac": {
+      "bytes": 3923939,
+      "sha256": "bd39522076b157f143cc05053219646ecfeb38f9fe859db1ae683a6b35379255",
+      "decoded_s24le_sha256": "07f554b2f53375308a16427bfad926177f6b04dadf8b3bed7cefaa6265bd2e4a",
+      "frames": 2880000,
+      "repeat_identical": true,
+      "source": "https://huggingface.co/datasets/kwatcharasupat/dnr-v3-multilingual/resolve/24b089134ed926a364e4d165c47938cc76afbbd1/flac/train/002919/sfx_bg.flac",
+      "format": {
+        "codec_name": "flac",
+        "sample_rate": "48000",
+        "channels": 1,
+        "duration": "60.000000",
+        "bits_per_raw_sample": "24"
+      }
+    },
+    "sfx_fg.flac": {
+      "bytes": 4298740,
+      "sha256": "08a93a0fda974e394daf5d201c9dcac12139bdb849a0befb08e2923ddf1092d6",
+      "decoded_s24le_sha256": "48d6c82f9e45292826056c2f62dfefc0289be133460b07566493c4e221e89bd3",
+      "frames": 2880000,
+      "repeat_identical": true,
+      "source": "https://huggingface.co/datasets/kwatcharasupat/dnr-v3-multilingual/resolve/24b089134ed926a364e4d165c47938cc76afbbd1/flac/train/002919/sfx_fg.flac",
+      "format": {
+        "codec_name": "flac",
+        "sample_rate": "48000",
+        "channels": 1,
+        "duration": "60.000000",
+        "bits_per_raw_sample": "24"
+      }
+    },
+    "speech.flac": {
+      "bytes": 3700709,
+      "sha256": "353b8e9ff59262eab9347167b167cad3156f1b912e53d3f9cb1c4499a4b96325",
+      "decoded_s24le_sha256": "c4e4a336a8d4af043d1ce3cc8bcb48defb8ef013e6f72750dae5185513b4764d",
+      "frames": 2880000,
+      "repeat_identical": true,
+      "source": "https://huggingface.co/datasets/kwatcharasupat/dnr-v3-multilingual/resolve/24b089134ed926a364e4d165c47938cc76afbbd1/flac/train/002919/speech.flac",
+      "format": {
+        "codec_name": "flac",
+        "sample_rate": "48000",
+        "channels": 1,
+        "duration": "60.000000",
+        "bits_per_raw_sample": "24"
+      }
+    }
+  },
+  "MIX_minus_DX_MX_FX": {
+    "max_abs_error_pcm24_lsb": 2,
+    "rms_error_pcm24_lsb": 0.7190944826655257,
+    "exact_fraction": 0.557778125,
+    "within_1_fraction": 0.9750416666666667,
+    "within_2_fraction": 1.0
+  },
+  "MIX_minus_DX_MX_FG_BG": {
+    "max_abs_error_pcm24_lsb": 3,
+    "rms_error_pcm24_lsb": 1.0698662948653392,
+    "exact_fraction": 0.30250486111111113,
+    "within_1_fraction": 0.8588197916666667,
+    "within_2_fraction": 0.995284375
+  },
+  "FX_minus_FG_BG": {
+    "max_abs_error_pcm24_lsb": 1,
+    "rms_error_pcm24_lsb": 0.6133653184594715,
+    "exact_fraction": 0.6237829861111112,
+    "within_1_fraction": 1.0,
+    "within_2_fraction": 1.0
+  },
+  "outside_peak_pcm24_lsb": 3685,
+  "outside_nonzero_above_1_lsb": 42,
+  "first_sample_above_1_lsb": 16097,
+  "last_sample_above_1_lsb": 527612
+}

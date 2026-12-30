@@ -8,26 +8,99 @@
     "status": "existing license unchanged; no model or audio bundled"
   },
   "training_infrastructure": [
-    {"artifact": "independent HapticBridge metadata guard and research code", "license": "MIT for HapticBridge original contributions", "source": "neural/research/dnr_license_guard/", "status": "metadata only"},
-    {"artifact": "DnR v3 upstream generator and exact local adaptation", "license": "Apache-2.0 for upstream and derivative patch notices", "source": "https://github.com/kwatcharasupat/divide-and-remaster-v3/tree/548ed67df39cac7fcd221e97233d1ee3ee7c1887", "upstream_license_file": "neural/research/dnr_license_guard/UPSTREAM-LICENSE", "status": "pinned source-text metadata correction, generation disabled"}
+    {
+      "artifact": "independent HapticBridge metadata guard and research code",
+      "license": "MIT for HapticBridge original contributions",
+      "source": "neural/research/dnr_license_guard/",
+      "status": "metadata only"
+    },
+    {
+      "artifact": "DnR v3 upstream generator and exact local adaptation",
+      "license": "Apache-2.0 for upstream and derivative patch notices",
+      "source": "https://github.com/kwatcharasupat/divide-and-remaster-v3/tree/548ed67df39cac7fcd221e97233d1ee3ee7c1887",
+      "upstream_license_file": "neural/research/dnr_license_guard/UPSTREAM-LICENSE",
+      "status": "pinned source-text metadata correction, generation disabled"
+    }
   ],
   "datasets": [
-    {"artifact": "official DnR v3 collection", "license": "CC BY-SA 4.0", "source": "https://github.com/kwatcharasupat/divide-and-remaster-v3/wiki/Licenses", "original_sources": "DNR_SOURCE_MANIFEST.sources.csv, DNR_SOURCE_MANIFEST.tracks.csv.gz, DNR_SOURCE_MANIFEST.scenes.csv.gz, DNR_SOURCE_MANIFEST.fsd-summary.json", "scope": "metadata declarations and 12 decoded nonmusic items; no representative complete mixture cleared"},
-    {"artifact": "individual recording, composition/text, performer/privacy rights", "license": "per source, version, jurisdiction, not overridden by dataset-level license", "manifest": "DNR_SOURCE_MANIFEST.summary.json", "status": "partially verified metadata; no full representative source clearance; preserve exact title/artist/license URI/modifications/source ID and original license"},
-    {"artifact": "Sound2Hap human-rated source data", "license": "CC BY-NC 4.0", "source": "https://huggingface.co/datasets/yinanli1215/Sound2Hap", "status": "excluded from intended commercial training absent verified additional permission; no files acquired"},
-    {"artifact": "WYVRN/Interhaptics/Composer/DevKit haptic assets and outputs", "license": "proprietary/restricted or unestablished exact ML permission", "source": "https://doc.wyvrn.com/docs/interhaptics-sdk/", "status": "excluded from joint training absent verified separate rights; no assets acquired"}
+    {
+      "artifact": "official DnR v3 collection",
+      "license": "CC BY-SA 4.0",
+      "source": "https://github.com/kwatcharasupat/divide-and-remaster-v3/wiki/Licenses",
+      "original_sources": "DNR_SOURCE_MANIFEST.sources.csv, DNR_SOURCE_MANIFEST.tracks.csv.gz, DNR_SOURCE_MANIFEST.scenes.csv.gz, DNR_SOURCE_MANIFEST.fsd-summary.json",
+      "scope": "metadata declarations, 12 decoded nonmusic stems, one complete CC0-derived train002919 scene and numerical local transform; no representative complete heldout corpus cleared"
+    },
+    {
+      "artifact": "individual recording, composition/text, performer/privacy rights",
+      "license": "per source, version, jurisdiction, not overridden by dataset-level license",
+      "manifest": "DNR_SOURCE_MANIFEST.summary.json",
+      "status": "partially verified metadata; no full representative source clearance; preserve exact title/artist/license URI/modifications/source ID and original license"
+    },
+    {
+      "artifact": "Sound2Hap human-rated source data",
+      "license": "CC BY-NC 4.0",
+      "source": "https://huggingface.co/datasets/yinanli1215/Sound2Hap",
+      "status": "excluded from intended commercial training absent verified additional permission; no files acquired"
+    },
+    {
+      "artifact": "WYVRN/Interhaptics/Composer/DevKit haptic assets and outputs",
+      "license": "proprietary/restricted or unestablished exact ML permission",
+      "source": "https://doc.wyvrn.com/docs/interhaptics-sdk/",
+      "status": "excluded from joint training absent verified separate rights; no assets acquired"
+    }
   ],
   "pretrained_weights": [
-    {"artifact": "LiteCASS", "code_license": "unverified", "weight_license": "unverified", "source": "https://arxiv.org/abs/2609.23453", "status": "published research hypothesis only; no verified release or weight acquired"},
-    {"artifact": "TIGER-DnR", "code_license": "MIT reported", "weight_license": "Apache-2.0 model metadata", "source": "https://huggingface.co/JusperLee/TIGER-DnR", "status": "metadata only; exact weight rights/training provenance and runtime not verified"},
-    {"artifact": "DBS-TIGER-DnR", "code_license": "Apache-2.0 source metadata", "weight_license": "Apache-2.0 model metadata", "source": "https://huggingface.co/JusperLee/DBS-TIGER-DnR", "status": "metadata only; actual weights/inference not acquired"},
-    {"artifact": "BandIt v1", "code_license": "Apache-2.0", "weight_license": "CC BY-NC 4.0", "source": "https://github.com/kwatcharasupat/bandit", "status": "excluded commercial-intended weight/distillation; no weight fetched"},
-    {"artifact": "BandIt v2 DnR v3", "code_license": "Apache-2.0", "weight_license": "CC BY-SA 4.0", "source": "https://zenodo.org/records/12701995", "status": "candidate offline benchmark only; no weights acquired"}
+    {
+      "artifact": "LiteCASS",
+      "code_license": "unverified",
+      "weight_license": "unverified",
+      "source": "https://arxiv.org/abs/2609.23453",
+      "status": "published research hypothesis only; no verified release or weight acquired"
+    },
+    {
+      "artifact": "TIGER-DnR",
+      "code_license": "MIT reported",
+      "weight_license": "Apache-2.0 model metadata",
+      "source": "https://huggingface.co/JusperLee/TIGER-DnR",
+      "status": "metadata only; exact weight rights/training provenance and runtime not verified"
+    },
+    {
+      "artifact": "DBS-TIGER-DnR",
+      "code_license": "Apache-2.0 source metadata",
+      "weight_license": "Apache-2.0 model metadata",
+      "source": "https://huggingface.co/JusperLee/DBS-TIGER-DnR",
+      "status": "metadata only; actual weights/inference not acquired"
+    },
+    {
+      "artifact": "BandIt v1",
+      "code_license": "Apache-2.0",
+      "weight_license": "CC BY-NC 4.0",
+      "source": "https://github.com/kwatcharasupat/bandit",
+      "status": "excluded commercial-intended weight/distillation; no weight fetched"
+    },
+    {
+      "artifact": "BandIt v2 DnR v3",
+      "code_license": "Apache-2.0",
+      "weight_license": "CC BY-SA 4.0",
+      "source": "https://zenodo.org/records/12701995",
+      "status": "candidate offline benchmark only; no weights acquired"
+    }
   ],
   "resulting_model_weights": [],
   "checkpoint_policy": {
     "release": "none authorized; no new trained weights",
-    "required_fields": ["checkpoint_sha256", "parent_checkpoint_sha256s", "architecture_and_training_code_revision", "actual_source_rights_manifest_sha256", "dataset_release_and_split", "pretrained_weight_hash_and_license", "supervision_provenance", "license_decision_and_attribution", "validation_evidence", "distribution_review"],
+    "required_fields": [
+      "checkpoint_sha256",
+      "parent_checkpoint_sha256s",
+      "architecture_and_training_code_revision",
+      "actual_source_rights_manifest_sha256",
+      "dataset_release_and_split",
+      "pretrained_weight_hash_and_license",
+      "supervision_provenance",
+      "license_decision_and_attribution",
+      "validation_evidence",
+      "distribution_review"
+    ],
     "conservative_working_strategy": "DnR-derived weights considered separately under CC BY-SA 4.0 with source attribution, without automatic app relicensing. Whether particular weights are legally adaptations is fact-specific. No joint fine-tuning with incompatible or unclear supervision. No runtime activation or production work without independent accepted POC and explicit later authorization."
   }
 }
