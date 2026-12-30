@@ -33,5 +33,14 @@
     }
   ],
   "EngineVersion": "Foster 0.1.18",
-  "MiddlewareVersion": "FMOD Studio 2.02.18"
+  "MiddlewareVersion": "FMOD Studio 2.02.18",
+  "AdapterAssets": [
+    "Celeste64.dll",
+    "HapticBridge.Core.dll"
+  ],
+  "AudioAssets": [
+    "Content/Audio/sfx.bank",
+    "Content/Audio/Master.bank",
+    "Content/Audio/Master.strings.bank"
+  ]
 }

@@ -32,12 +32,41 @@ def parse_context(table,names):
             hints[entry.group(1)]=" - ".join(context)[:128]
     return hints
 
+def parse_media_roles(header,definitions,names):
+    """Bind actual author-defined media sound slots to existing opaque IDs.
+
+    Roles such as head leaving/platform leaving or ambient over are original
+    engine information, not HapticBridge semantic categories. No event is
+    classified and no missing role is invented.
+    """
+    enum=header.split("enum /* media sounds */",1)[1].split("};",1)[0]
+    roles=re.findall(r"\b_media_snd_([a-z_]+)\s*,",enum)
+    if len(roles)!=9 or len(set(roles))!=9:
+        raise ValueError("Unexpected authored media slot enumeration")
+    table=definitions.split("static struct media_definition media_definitions",1)[1].split("};",1)[0]
+    arrays=[]
+    for body in re.findall(r"\{([^{}]+)\}",table):
+        values=[v.strip() for v in body.split(",")]
+        if len(values)==len(roles) and all(re.fullmatch(r"NONE|_(?:ambient_)?snd_[a-zA-Z0-9_]+",v) for v in values):
+            arrays.append(values)
+    if len(arrays)!=5:
+        raise ValueError("Unexpected number of authored media sound arrays")
+    result={}
+    for values in arrays:
+        for role,value in zip(roles,values):
+            if value in names:result.setdefault(value,set()).add(role.replace("_"," "))
+    return {name:"original media roles "+", ".join(sorted(values)) for name,values in result.items()}
+
 def main():
     parser=argparse.ArgumentParser()
     parser.add_argument("header",type=Path)
     parser.add_argument("output",type=Path)
     parser.add_argument("--definitions",type=Path,help="Optional exact original sound-definition notes, not labels")
+    parser.add_argument("--media-header",type=Path,help="Exact authoring enum, optional together with --media-definitions")
+    parser.add_argument("--media-definitions",type=Path,help="Exact authoring sound-role table, never labels")
     args=parser.parse_args()
+    if bool(args.media_header)!=bool(args.media_definitions):
+        parser.error("Supply both media role inputs or neither")
     raw=args.header.read_bytes()
     if hashlib.sha256(raw).hexdigest()!="b00b7da72af92cb24be60cc9e2be9e31d573082b42357cda3a9ade59665cf5e5":
         raise SystemExit("Unreviewed game asset enumeration version; inspect the source before adapting.")
@@ -63,6 +92,14 @@ def main():
             raise SystemExit("Unreviewed original game sound-definition version")
         table=definitions.decode("utf-8").split("static struct sound_definition sound_definitions",1)[1].split("};",1)[0]
         hints=parse_context(table,names)
+    if args.media_header:
+        header=args.media_header.read_bytes()
+        definitions=args.media_definitions.read_bytes()
+        if hashlib.sha256(header).hexdigest()!="7d6b15e19ac4065a474a922d1baad3fb5f22381d4cb2f1f831eb07e20033b237" or hashlib.sha256(definitions).hexdigest()!="971c7a79a96adefb1a8e801a6e9fdb5e3b76b6d7eb6e1775bfafcf2bf6b2d52a":
+            raise SystemExit("Unreviewed original media role version")
+        for name,role in parse_media_roles(header.decode("utf-8"),definitions.decode("utf-8"),names).items():
+            former=hints.get(name,"")
+            hints[name]=(role+(" - "+former if former else ""))[:128]
     lines=["#pragma once","// Generated from the pinned game-owned asset enumeration; no semantic labels.","#include <array>","#include <string_view>","namespace hb {",f"inline constexpr std::array<std::string_view,{len(names)}> MarathonSourceNames{{{{"]
     lines += [f'    "{name}",' for name in names]
     lines += ["}};",f"inline constexpr std::array<std::string_view,{len(names)}> MarathonSourceHints{{{{"]

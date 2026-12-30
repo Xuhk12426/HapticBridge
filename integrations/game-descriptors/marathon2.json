@@ -53,5 +53,8 @@
     }
   ],
   "EngineVersion": "Aleph One 1.11.1",
-  "MiddlewareVersion": "OpenAL 1.1 Soft 1.24.2"
+  "MiddlewareVersion": "OpenAL 1.1 Soft 1.24.2",
+  "AudioAssets": [
+    "Sounds.sndA"
+  ]
 }

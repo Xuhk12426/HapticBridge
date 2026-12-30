@@ -25,3 +25,16 @@ assert result["_snd_chatter"]=="original table group 21300 fighter"
 assert result["_snd_clear"]=="original table group civil NPC - original asset comment quotes spoken words"
 assert "example spoken line" not in repr(result)
 print("PASS exact named original source notes, numbered sections and no group carryover or copied dialogue")
+
+headers="""enum /* media sounds */ { _media_snd_feet_entering, _media_snd_feet_leaving, _media_snd_head_entering, _media_snd_head_leaving, _media_snd_splashing, _media_snd_ambient_over, _media_snd_ambient_under, _media_snd_platform_entering, _media_snd_platform_leaving, NUMBER_OF_MEDIA_SOUNDS };"""
+row="{NONE, NONE, _snd_enter, _snd_leave, _snd_splash, _ambient_snd_liquid, NONE, _snd_enter, _snd_leave}"
+definitions="static struct media_definition media_definitions[] = {"+",".join(row for _ in range(5))+"};"
+roles=module.parse_media_roles(headers,definitions,["_snd_enter","_snd_leave","_snd_splash","_snd_unknown"])
+assert roles["_snd_leave"]=="original media roles head leaving, platform leaving"
+assert roles["_snd_enter"]=="original media roles head entering, platform entering"
+assert roles["_snd_splash"]=="original media roles splashing" and "_snd_unknown" not in roles
+try:
+    module.parse_media_roles(headers,definitions.replace(row,"{NONE}",1),["_snd_leave"])
+    raise AssertionError("malformed original source arrays accepted")
+except ValueError:pass
+print("PASS exact original media role binding, invalid array rejection, no invented semantic labels")
