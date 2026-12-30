@@ -1,0 +1,23 @@
+{
+  "Title": "alephone",
+  "Build": "639342202883927515-6872168+F614440FED4C5E5C1AF40DA1B2A30B35EA8A21A959A3D9C161C1A886275AA057",
+  "Engine": "Aleph One 1.11.1",
+  "Middleware": "OpenAL 1.1 Soft 1.24.2",
+  "InitialObservations": 8,
+  "InitialHistories": 64,
+  "CompleteHistories": 64,
+  "PreviousProfileFingerprint": "59EDCD094021E3A773F1FDDE8254BBEAD1302265AA49EC5091D5E80812FED231",
+  "Turns": 3,
+  "LoadMilliseconds": 14163,
+  "PeakBytes": 5446201344,
+  "Exited": true,
+  "persisted": true,
+  "ElapsedMilliseconds": 314036,
+  "Failure": null,
+  "PreviousPreserved": true,
+  "Classifications": 26,
+  "RemainingObservedIdentities": 10,
+  "TraceDigest": "1df993fdc76ce7d7ac034b9fb1231b09ebb74e7339fe9934123374249e8f405a",
+  "ReviewOnly": true,
+  "ActivatedProfileFingerprint": "1ED33E1FF09BBA267255713B925E3EBB1C09864618364FFAEFF2514F14B7F04F"
+}
