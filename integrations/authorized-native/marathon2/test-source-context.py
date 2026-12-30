@@ -43,3 +43,15 @@ print("PASS exact original media role binding, invalid array rejection, no inven
 # Do not weaken that boundary to accommodate generated punctuation.
 import re
 assert all(re.fullmatch(r"[A-Za-z0-9 :/.\-_{}]{0,128}", hint) for hint in roles.values()), "generated metadata is discarded by native wire validator"
+
+actor="""_snd_actor_alert, NONE, NONE, NONE, NONE, NONE, /* sounds: activation, friendly activation, clear, kill, apology, friendly-fire */
+_snd_actor_wail, /* dying flaming */
+_snd_actor_chat, 15, /* random sound, random sound mask */"""
+a=module.parse_actor_roles(actor,["_snd_actor_alert","_snd_actor_wail","_snd_actor_chat"],(1,1,1))
+assert a["_snd_actor_chat"]=="original actor sound roles random sound while moving and locked"
+assert a["_snd_actor_alert"]=="original actor sound roles activation"
+assert a["_snd_actor_wail"]=="original actor sound roles dying in flames"
+proj=module.parse_projectile_roles("_snd_pass, _snd_bounce, /* flyby sound, rebound sound */",["_snd_pass","_snd_bounce"],1)
+assert proj=={"_snd_pass":"original projectile sound roles flyby","_snd_bounce":"original projectile sound roles rebound"}
+assert all(re.fullmatch(r"[A-Za-z0-9 :/.\-_{}]{0,128}",hint) for hint in [*a.values(),*proj.values()])
+print("PASS exact bounded actor and projectile source roles, no haptic category or audio guess")

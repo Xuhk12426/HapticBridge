@@ -57,6 +57,49 @@ def parse_media_roles(header,definitions,names):
             if value in names:result.setdefault(value,set()).add(role.replace("_"," "))
     return {name:"original media roles "+" and ".join(sorted(values)) for name,values in result.items()}
 
+
+def parse_actor_roles(table,names,expected_counts=(47,20,47)):
+    """Read original actor sound slots, not inferred audio classifications."""
+    fields=[
+        ("sounds: activation, friendly activation, clear, kill, apology, friendly-fire",
+         ("activation","friendly activation","clear","kill","apology","friendly fire")),
+        ("dying flaming",("dying in flames",)),
+        ("random sound, random sound mask",("random sound while moving and locked",))]
+    result={}
+    for (comment,roles),expected in zip(fields,expected_counts):
+        count=0
+        for line in table.splitlines():
+            match=re.fullmatch(r"\s*([^/]+?)\s*/\* "+re.escape(comment)+r" \*/\s*",line)
+            if not match:continue
+            values=[v.strip() for v in match.group(1).strip().rstrip(",").split(",")]
+            if len(values)!=len(roles)+(comment.startswith("random sound")):
+                raise ValueError("Unexpected authored actor sound fields")
+            if comment.startswith("random sound") and not re.fullmatch(r"0[xX][0-9A-Fa-f]+|[0-9]+",values[-1]):
+                raise ValueError("Unexpected original random sound mask")
+            for role,value in zip(roles,values):
+                if value!="NONE" and not re.fullmatch(r"_snd_[A-Za-z0-9_]+",value):
+                    raise ValueError("Unexpected original actor sound identifier")
+                if value in names:result.setdefault(value,set()).add(role)
+            count+=1
+        if count!=expected:raise ValueError("Unexpected authored actor sound table row count")
+    return {name:"original actor sound roles "+" and ".join(sorted(roles)) for name,roles in result.items()}
+
+def parse_projectile_roles(table,names,expected_count=37):
+    """Read authored flyby/rebound slots; no game category is assigned."""
+    result={};count=0
+    for line in table.splitlines():
+        match=re.fullmatch(r"\s*([^/]+?)\s*/\* flyby sound, rebound sound \*/\s*",line)
+        if not match:continue
+        values=[v.strip() for v in match.group(1).strip().rstrip(",").split(",")]
+        if len(values)!=2 or any(v!="NONE" and not re.fullmatch(r"_snd_[A-Za-z0-9_]+",v) for v in values):
+            raise ValueError("Unexpected projectile sound fields")
+        for role,value in zip(("flyby","rebound"),values):
+            if value in names:result.setdefault(value,set()).add(role)
+        count+=1
+    if count!=expected_count:raise ValueError("Unexpected authored projectile sound table row count")
+    return {name:"original projectile sound roles "+" and ".join(sorted(roles)) for name,roles in result.items()}
+
+
 def main():
     parser=argparse.ArgumentParser()
     parser.add_argument("header",type=Path)
@@ -64,6 +107,8 @@ def main():
     parser.add_argument("--definitions",type=Path,help="Optional exact original sound-definition notes, not labels")
     parser.add_argument("--media-header",type=Path,help="Exact authoring enum, optional together with --media-definitions")
     parser.add_argument("--media-definitions",type=Path,help="Exact authoring sound-role table, never labels")
+    parser.add_argument("--actor-definitions",type=Path,help="Exact author-owned actor sound slots")
+    parser.add_argument("--projectile-definitions",type=Path,help="Exact authored projectile sound slots")
     args=parser.parse_args()
     if bool(args.media_header)!=bool(args.media_definitions):
         parser.error("Supply both media role inputs or neither")
@@ -98,6 +143,15 @@ def main():
         if hashlib.sha256(header).hexdigest()!="7d6b15e19ac4065a474a922d1baad3fb5f22381d4cb2f1f831eb07e20033b237" or hashlib.sha256(definitions).hexdigest()!="971c7a79a96adefb1a8e801a6e9fdb5e3b76b6d7eb6e1775bfafcf2bf6b2d52a":
             raise SystemExit("Unreviewed original media role version")
         for name,role in parse_media_roles(header.decode("utf-8"),definitions.decode("utf-8"),names).items():
+            former=hints.get(name,"")
+            hints[name]=(role+(" - "+former if former else ""))[:128]
+    for file,expected,parse in [
+        (args.actor_definitions,"3a18a088ae627c1cd7640a4de950a0aa3d74a2c1c03d18ce68ca50e04598234e",parse_actor_roles),
+        (args.projectile_definitions,"c1de6be14b1674fda2563867dc73992f2c925cf526025415d4f862af1850d7d8",parse_projectile_roles)]:
+        if not file:continue
+        raw=file.read_bytes()
+        if hashlib.sha256(raw).hexdigest()!=expected:raise SystemExit("Unreviewed authored sound-role table")
+        for name,role in parse(raw.decode("utf-8"),names).items():
             former=hints.get(name,"")
             hints[name]=(role+(" - "+former if former else ""))[:128]
     # Match the existing bounded native/managed metadata wire alphabet.

@@ -38,6 +38,14 @@ missing 3D metadata means a source is dialogue or music. A descriptive
 interface/menu or voice path with an independently measured compatible
 lifecycle can support nuisance classification. Opaque IDs or conflicting
 evidence require abstention unless actual measured context is sufficient.
+A character or actor activation/chatter/random-sound slot is not a motor
+activation or physical collision merely because its envelope or spectrum
+looks similar. Distinguish actor vocal behavior, item/interface sounds and
+actual contact, movement and machine source roles. A voiced/communication
+cue and corroborating actor role may support dialogue; a scream or grunt
+without clear physical-event evidence may remain uncertain. Preserve
+confirmed physical contact and impact effects even when associated with an
+actor, but do not infer an impact solely from speech-like transients.
 The source summaries report approximate frequency-band centers in Hz and
 normalized power fractions, not exact source frequencies or gain. Cite
 observed facts; never invent a category, spatial vector, frequency or timing.

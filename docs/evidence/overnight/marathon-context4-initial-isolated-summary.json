@@ -1,0 +1,119 @@
+{
+  "Build": "639342193325931808-6872168+11EE6EF8060314DE10F2498A06D7D1417448ADBBF468DE3F52DB07280E737F42",
+  "ActivationState": "saved profile",
+  "TraceDigest": "0992ABC0C4755759C92D37FC06B5DCB61D7EDB2B15EB619DE9388C956D6F1021",
+  "TruthDigest": "C29D9696B0BFA9328AE83B20CDB64492194CE96BCD5F02085756E0B7D8CF3613",
+  "UnseenSourceIds": 8,
+  "HeldoutSourceIds": 8,
+  "Correct": 5,
+  "ObservationDigests": [
+    "BD440A482011E6FD537B034B1D716C82B3AFA3D13413127A29FA92D63CFAC0D0",
+    "4E745F394EF9C5C2F44E73FC87D1507EFBB271C1BC021E4520A927253AB94BB4",
+    "90C1A7AFA2A9DE024548DBEC366A32BBA900099528A8B03BBBFD5915E5DA1DC7"
+  ],
+  "PreviouslyObservedIds": 8,
+  "PreviouslyObservedCorrect": 5,
+  "NeverObservedIds": [],
+  "NeverObservedAbstentions": 0,
+  "CandidateStoredFingerprint": "A9729BC3A53BD385920D2B331639568C10F1955481B999E576A35880CA2FF5D1",
+  "CandidateEffectiveFingerprint": "A9729BC3A53BD385920D2B331639568C10F1955481B999E576A35880CA2FF5D1",
+  "PreviousProfileFingerprint": null,
+  "PreviousEffectiveFingerprint": null,
+  "PreviousCorrect": null,
+  "PreviousRetained": null,
+  "PreviousFalseOutput": null,
+  "SemanticCorrect": 5,
+  "UnscoredSourceIds": [
+    "openal.sound.16",
+    "openal.sound.161",
+    "openal.sound.163",
+    "openal.sound.168",
+    "openal.sound.52",
+    "openal.sound.56",
+    "openal.sound.79"
+  ],
+  "Abstained": 2,
+  "PhysicalInstances": 55,
+  "ReferenceSilentPhysical": 0,
+  "ReferenceQuietPhysical": 0,
+  "QuietRetained": 0,
+  "AboveReference": 0,
+  "OriginalAcceptance": false,
+  "Retained": 53,
+  "NuisanceInstances": 46,
+  "FalseOutput": 9,
+  "DirectionRegressions": 0,
+  "Accepted": false,
+  "Note": "Separate actual gameplay, manually audited source semantics not supplied to the profiler. HeldoutSourceIds includes independent recordings of previously discovered identities; NeverObservedIds are distinct. Original full-panel lower-bound retention, semantic and zero-false gates unchanged; separate quiet recall and unexplained digital amplification guards added. Positive quiet digital reference outputs are measurable; reference-silent physical instances are not counted retained. Production default compatibility applied symmetrically. No physical controller claim.",
+  "BySource": {
+    "openal.sound.55": {
+      "instances": 9,
+      "retained": 0,
+      "falseOutput": 9,
+      "expected": 6,
+      "selected": 1
+    },
+    "openal.sound.91": {
+      "instances": 37,
+      "retained": 0,
+      "falseOutput": 0,
+      "expected": 3,
+      "selected": 8
+    },
+    "openal.sound.122": {
+      "instances": 21,
+      "retained": 21,
+      "falseOutput": 0,
+      "expected": 1,
+      "selected": 1
+    },
+    "openal.sound.121": {
+      "instances": 15,
+      "retained": 15,
+      "falseOutput": 0,
+      "expected": 1,
+      "selected": 1
+    },
+    "openal.sound.57": {
+      "instances": 14,
+      "retained": 14,
+      "falseOutput": 0,
+      "expected": 1,
+      "selected": 1
+    },
+    "openal.sound.164": {
+      "instances": 1,
+      "retained": 1,
+      "falseOutput": 0,
+      "expected": 1,
+      "selected": 1
+    },
+    "openal.sound.162": {
+      "instances": 2,
+      "retained": 2,
+      "falseOutput": 0,
+      "expected": 1,
+      "selected": 1
+    },
+    "openal.sound.58": {
+      "instances": 2,
+      "retained": 0,
+      "falseOutput": 0,
+      "expected": 4,
+      "selected": 8
+    }
+  },
+  "ActualModel": {
+    "InitialObservations": 8,
+    "InitialHistories": 64,
+    "CompleteHistories": 64,
+    "Turns": 11,
+    "PeakBytes": 6318014464,
+    "Exited": true,
+    "persisted": true,
+    "ElapsedMilliseconds": 616796,
+    "Failure": null,
+    "Classifications": 12
+  },
+  "Note2": "Fresh actual graphical gameplay, no truth given to the model, not a heldout reuse. Isolated same-renderer replay; concurrent result separately recorded. No model running during playback; no physical measurement."
+}
