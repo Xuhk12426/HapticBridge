@@ -142,63 +142,24 @@ final class SensaSpectralRenderer {
                 // window. Keep the current-slot estimate while its pitch moves.
                 boolean moving = lastSinglePitch[side] != 0 && change > 2 && change < 15;
                 lastSinglePitch[side] = pitch;
-                if (moving) continue;
-                if (!hasResolvedClosePair(grip, limit)) {
-                    if (pairs != 3 * SLOT_PAIRS || change >= .1 || !stationary(pitch)) continue;
-                    refinePairs = false;
-                    fit(limit);
-                    refinePairs = true;
-                }
+                // The full history must contradict a genuine stationary
+                // sinusoid before we replace its meter-matched carrier with
+                // multiple grid-aligned fits. Otherwise an off-grid tone can
+                // be split across nearly identical carriers and lose strength.
+                if (moving || stationary(pitch)) continue;
+                if (!hasResolvedClosePair(grip, limit)) continue;
                 grip.bandCount = grip.transientCount = 0;
                 writeAmplitudes(grip, pairs, null, side);
                 continue;
             }
             lastSinglePitch[side] = 0;
             fit(limit);
-            boolean broadband = grip != null && isBroadband(stereo, side, pairs, limit);
             int count = allowEvents ? findAttacks(history, analysis != null) : 0;
             if (count > 0) fit(limit);
             writeTransients(grip, count, analysis, side);
             writeAmplitudes(grip, pairs, analysis, side);
-            if (broadband && count == 0) {
-                // Recover a bounded portion of the residual energy on noise.
-                for (int b=0; b<grip.bandCount; b++) for (int p=0; p<4; p++)
-                    grip.bands[b].amplitudes[p] = Math.min(63, (int)Math.round(grip.bands[b].amplitudes[p]*1.12));
-            }
             if (!allowEvents) model.sparse(stereo, side, grip);
         }
-    }
-
-    // Noise does not have stable sinusoidal phase. Use the measured power in
-    // frequency ranges when no small set of carriers explains the waveform.
-    private boolean isBroadband(short[] stereo, int side, int pairs, int limit) {
-        double total = 0, error = 0, peak = 0;
-        int start = WINDOW - pairs;
-        for (int i = 0; i < WINDOW; i++) {
-            double v = signal[i] - mean;
-            total += WEIGHT[i] * v * v;
-            error += WEIGHT[i] * residual[i] * residual[i];
-            if (i >= start) peak = Math.max(peak, Math.abs(signal[i]));
-        }
-        if (total < .01 || error < .70 * total || peak * peak > .06 * total
-                || model.hasTonalSegment(stereo, side)) return false;
-        double sum = 0, largest = 0;
-        double[] powers = new double[3];
-        for (int code = 0; code < FREQUENCIES; code++) {
-            double x = 0, y = 0;
-            for (int i = 0; i < WINDOW; i++) {
-                double value = WEIGHT[i] * (signal[i] - mean);
-                x += value * EVEN[code][i];
-                y += value * ODD[code][i];
-            }
-            double power = Math.max(0, (x*x*NORM_ODD[code] + y*y*NORM_EVEN[code]
-                - 2*x*y*CROSS[code]) * INVERSE_DET[code]);
-            powers[Math.min(limit - 1, code * limit / FREQUENCIES)] += power;
-            sum += power; largest = Math.max(largest, power);
-        }
-        if (sum <= 0 || largest > .09 * sum) return false;
-        for (int band = 0; band < limit; band++) if (powers[band] < .15 * sum) return false;
-        return true;
     }
 
     // Verify the slot frequency against the entire history before fitting
@@ -521,6 +482,6 @@ final class SensaSpectralRenderer {
     }
 
     private static int level(double value) {
-        return (int)Math.max(0, Math.min(AMPLITUDE_MAX, Math.round(AMPLITUDE_MAX * value)));
+        return PcmStrength.codeForNormalized(value, AMPLITUDE_MAX);
     }
 }

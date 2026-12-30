@@ -13,7 +13,7 @@ javac --release 8 -encoding UTF-8 -cp "$work/classes" -d "$work/tests" \
 classpath="$work/classes:$work/tests"
 javac --release 8 -cp "$work/classes" -d "$work/tests" mobile/universal-lab/{UniversalEffects,GamePcm,UniversalEffectsTests}.java
 java -cp "$classpath" dev.kishilab.diagnostics.UniversalEffectsTests
-for suite in ProtocolTests LivePcmTests SensaHdTests SensaReconstructionTests SensaPcmPreviewTests; do
+for suite in ProtocolTests LivePcmTests SensaHdTests SensaReconstructionTests SensaPcmPreviewTests SensaMeterReferenceTests; do
   java -cp "$classpath" "dev.kishilab.diagnostics.$suite"
 done
 for suite in SessionTests SessionRecoveryTests WirelessFrameTests ControllerReportTests AssociationTransferTests \

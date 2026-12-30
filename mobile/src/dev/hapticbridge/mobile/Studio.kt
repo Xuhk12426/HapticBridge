@@ -233,7 +233,7 @@ import kotlinx.coroutines.delay
     @Composable fun Bar(left: Boolean, modifier: Modifier) {
         Canvas(modifier) {
             val value = signal.longValue
-            val level = (if (left) (value ushr 32).toInt() else value.toInt()) / 32768f
+            val level = (if (left) (value ushr 32).toInt() else value.toInt()) / dev.kishilab.diagnostics.PcmStrength.FULL_SCALE.toFloat()
             drawRect(track)
             if (vertical) drawRect(accent, androidx.compose.ui.geometry.Offset(0f,size.height * (1f-level)),
                 size.copy(height = size.height * level))
