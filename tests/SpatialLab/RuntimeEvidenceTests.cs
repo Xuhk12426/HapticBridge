@@ -36,6 +36,10 @@ internal static class RuntimeEvidenceTests
             var probe=RuntimeAdapterDiscovery.InspectBinary(stream);
             if(probe.Dependencies.Length!=0||probe.RuntimeDetected||probe.ApiAbiVerified||probe.AutomaticExistingGameVerified)throw new Exception("Malformed ELF granted runtime support");
         }finally{Directory.Delete(folder,true);}
+        var sessionOnly=new EventClassification("unity.session.0123456789abcdef0123456789abcdef.00000001",
+            "AuthorizedFeed.Generic",Sound.Impact,true,new string('A',64),"Measured physical source");
+        if(sessionOnly.Valid()||!(sessionOnly with {Certain=false,Category=Sound.Unknown}).Valid())
+            throw new Exception("Session-only source has persistent authority or cannot be retained uncertain");
         Console.WriteLine("PASS runtime asset evidence: fixed independent fingerprint, malformed input, ambiguity, no false import qualification");
     }
 }

@@ -28,7 +28,7 @@ public sealed record EventClassification(string Id,string Provenance,Sound Categ
     public bool Valid()=>ProgramGraph.ValidId(Id)&&new EventDiscoveryMetadata(SourceName,null,null,null).Check()&&
         Provenance is "AuthorizedFeed.Generic" or "AuthorizedFeed.FmodStudio" or "AuthorizedFeed.Wwise" or "AuthorizedFeed.OpenAL" or "AuthorizedFeed.FmodEx"&&
         Category is Sound.Impact or Sound.Engine or Sound.Bright or Sound.Dig or Sound.Ambient or Sound.Dialogue or Sound.Music or Sound.Ui or Sound.Unknown&&
-        (!Certain?Category==Sound.Unknown:Category!=Sound.Unknown)&&
+        (!Certain?Category==Sound.Unknown:Category!=Sound.Unknown&&!Id.StartsWith("unity.session.",StringComparison.Ordinal))&&
         Evidence is {Length:64}&&Evidence.All(c=>char.IsAsciiHexDigitUpper(c))&&
         ValidContext(ContextEvidence)&&Reason is {Length:>=12 and <=240}&&!Reason.Any(char.IsControl);
 }

@@ -59,3 +59,20 @@ fb41271756db2c9dea2ce0a4d9096fd9effbedfd5111a80a1e18cd1df4ef157b
 Separate setup checks rejected an IL2CPP marker, Unity 2022.3.6f1 and duplicate installation. No bit-exact listening comparison, physical controller, Windows, IL2CPP or other player/version qualification.
 
 Parent review correction: The earlier Astra run used positive-measurement ownership markers on a partial-coverage adapter. That behavior is superseded, so original reported heartbeat tests are historical and must be rerun with partial semantics. The setup tool now marks the runtime descriptor separately. Native Windows package/activation, stable clip collision protection and full actual profile workflow remain incomplete.
+
+Parent follow-up: bounded decoded PCM windows now supplement clip-name/format
+fingerprints so common same-name assets cannot automatically share a mapping.
+Unreadable or too-short clip content uses a session-only identity, retained
+for discovery but rejected for persistent certain routing. This is still a
+bounded fingerprint, not a collision-free authored ID. The weak cache does
+not pin clip assets and is capped at 4096 entries. Exact 2019.4.40f1 and
+2022.3.5f1 stock managed references both compiled the amended plugin using
+the locally available Roslyn compiler; actual independent gameplay recheck
+remains required.
+
+The installer now writes an exclusive checksum receipt for the adapter DLL
+and its descriptor, validates scoped paths against symlinks/reparse points,
+and supports `--remove-authorized-offline`. With the game closed it removes
+only receipt-matching owned files, refuses altered targets, and can finish
+an interrupted removal without deleting unrelated plugins. A missing/corrupt
+receipt or interrupted first install fails closed and requires inspection.

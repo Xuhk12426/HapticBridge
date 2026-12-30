@@ -14,8 +14,15 @@ namespace HapticBridge.AuthorizedUnity
         const string Guid = "org.hapticbridge.mono.observer";
         const int Limit = 32;
         static readonly HashSet<int> shared = new HashSet<int>();
+        readonly string sessionKey=System.Guid.NewGuid().ToString("N");
         static volatile bool unsafeCoverage;
         readonly List<Slot> slots = new List<Slot>(Limit);
+        // Bounded, session-local cache. Content observations distinguish clips
+        // with identical names/formats; no PCM leaves this process.
+        readonly Dictionary<int, ClipIdentity> identities = new Dictionary<int,ClipIdentity>();
+        readonly float[] fingerprintBuffer = new float[128];
+        sealed class ClipIdentity { public WeakReference Clip; public string Key; }
+
         LegacyEffectFeed feed;
         Harmony monitor;
         static MonoObserver active;
@@ -83,13 +90,49 @@ namespace HapticBridge.AuthorizedUnity
                 source.clip.channels >= 1 && source.clip.channels <= 2;
         }
 
-        static string Identity(AudioClip clip)
+        ClipIdentity Identity(AudioClip clip)
         {
-            // A discovery key only. Different assets can share metadata.
-            ulong hash = 14695981039346656037UL;
-            foreach (char c in clip.name) hash = unchecked((hash ^ c) * 1099511628211UL);
-            return string.Format(CultureInfo.InvariantCulture, "unity.{0:x16}.{1}.{2}.{3}",
-                hash, clip.samples, clip.frequency, clip.channels);
+            int instance=clip.GetInstanceID();
+            ClipIdentity existing;
+            if(identities.TryGetValue(instance,out existing)&&(existing.Clip.Target as AudioClip)==clip)return existing;
+            if(identities.Count>=4096)
+            {
+                var expired=new List<int>();
+                foreach(var pair in identities)if((pair.Value.Clip.Target as AudioClip)==null)expired.Add(pair.Key);
+                foreach(int id in expired)identities.Remove(id);
+            }
+            if(identities.Count>=4096)return null; // fail closed, never grow unbounded
+            ulong hash=14695981039346656037UL;
+            foreach(char c in clip.name)hash=unchecked((hash^c)*1099511628211UL);
+            bool measured=false;
+            // GetData is legitimately supported only on decoded loaded clips.
+            // Sample <= 512 frames in distinct windows; bounded evidence,
+            // never pretend it is a collision-free complete asset identity.
+            if(clip.loadType==AudioClipLoadType.DecompressOnLoad&&clip.loadState==AudioDataLoadState.Loaded&&clip.samples>=fingerprintBuffer.Length/clip.channels)
+            {
+                float[] buffer=fingerprintBuffer;
+                measured=true;
+                for(int n=0;n<4;n++)
+                {
+                    int cursor=(int)((long)Math.Max(0,clip.samples-buffer.Length/clip.channels)*n/3);
+                    if(!clip.GetData(buffer,cursor)){measured=false;break;}
+                    for(int i=0;i<buffer.Length;i++)
+                    {
+                        float sample=buffer[i];
+                        if(float.IsNaN(sample)||float.IsInfinity(sample)){measured=false;break;}
+                        int quantized=(int)Math.Round(Math.Max(-1f,Math.Min(1f,sample))*32767f);
+                        hash=unchecked((hash^(uint)quantized)*1099511628211UL);
+                    }
+                    if(!measured)break;
+                }
+            }
+            // Unreadable/short clip data retains session-only observations,
+            // never a stable cross-session semantic classification. The
+            // receiver rejects certain mappings of this reserved prefix.
+            var result=new ClipIdentity{Clip=new WeakReference(clip),Key=measured?
+                string.Format(CultureInfo.InvariantCulture,"unity.{0:x16}.{1}.{2}.{3}",hash,clip.samples,clip.frequency,clip.channels):
+                string.Format(CultureInfo.InvariantCulture,"unity.session.{0}.{1:x8}",sessionKey,instance)};
+            identities[instance]=result;return result;
         }
 
         static AudioListener Listener()
@@ -115,8 +158,9 @@ namespace HapticBridge.AuthorizedUnity
             var listener = Listener();
             if (listener == null) return false;
             bool spatial = source.spatialBlend >= .99f;
+            var identity=Identity(clip);if(identity==null)return false;
             var shot = new UnityClipFeed.ClipVoice(source, clip, listener.transform, source.transform.position,
-                feed.CreateDiscoveredVoice(Identity(clip), clip.name), spatial, spatial, gain);
+                feed.CreateDiscoveredVoice(identity.Key, clip.name), spatial, spatial, gain);
             if (!shot.Tick()) { shot.Dispose(); return false; }
             slots.Add(new Slot { Source = source, Listener = listener, Clip = clip, Shot = shot });
             return true;
@@ -155,8 +199,9 @@ namespace HapticBridge.AuthorizedUnity
                     foreach (var slot in slots) if (slot.Source == source) { exists = true; break; }
                     if (exists) continue;
                     var clip = source.clip;
+                    var identity=Identity(clip);if(identity==null)continue;
                     var voice = new UnityEffectVoice(source, listener.transform,
-                        feed.CreateDiscoveredVoice(Identity(clip), clip.name), clip.channels);
+                        feed.CreateDiscoveredVoice(identity.Key, clip.name), clip.channels);
                     if (!voice.Tick()) continue;
                     slots.Add(new Slot { Source = source, Clip = clip, Listener = listener,
                         Voice = voice, Cursor = source.timeSamples });
@@ -172,7 +217,7 @@ namespace HapticBridge.AuthorizedUnity
         {
             active = null;
             foreach (var slot in slots) slot.Stop();
-            slots.Clear();
+            slots.Clear();identities.Clear();
             if (feed != null)
             {
                 feed.Dispose();

@@ -51,8 +51,8 @@ class FmodExSnapshotPump {
         return true;
     }
 public:
-    FmodExSnapshotPump(FMOD_SYSTEM* system,const std::filesystem::path& path)
-        :system_(system),pump_(path,Adapter::FmodEx,"fmodex.sound."){
+    FmodExSnapshotPump(FMOD_SYSTEM* system,const std::filesystem::path& path,bool advertiseOwnership=true)
+        :system_(system),pump_(path,Adapter::FmodEx,"fmodex.sound.",advertiseOwnership){
         int rate=0;
         if(!system_||FMOD_System_GetSoftwareFormat(system_,&rate,nullptr,nullptr,nullptr,nullptr,nullptr)!=FMOD_OK||rate<4000||rate>384000)
             throw std::invalid_argument("FMOD Ex mixer format unavailable");

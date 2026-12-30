@@ -541,7 +541,7 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
                 previousBuildCandidateHint=trustedExample?null:PriorBuildSourceHint(g)?.ToString(),
                 sourceHints=g.Select(x=>x.Discovery?.SourceHint).OfType<string>().Distinct().Take(4),sourceBuses=g.Select(x=>x.Discovery?.Bus).OfType<string>().Distinct().Take(4),
                 referenceAsset=RuntimeReference(h),sourceName=h.Discovery?.Name,sourceNameTokens=h.Discovery?.Name?.Split(new[]{'/','_',':','.','-',' '},StringSplitOptions.RemoveEmptyEntries).Take(10),sourceBus=h.Discovery?.Bus,sourceHint=h.Discovery?.SourceHint,
-                nativeIs3D=h.Discovery?.Spatial,instances=g.Length,completeInstances=g.Count(x=>x.Complete),
+                sessionOnlyIdentity=h.Id.StartsWith("unity.session.",StringComparison.Ordinal),nativeIs3D=h.Discovery?.Spatial,instances=g.Length,completeInstances=g.Count(x=>x.Complete),
                 measuredDurationMs=h.DurationMs,shortestDurationMs=g.Min(x=>x.DurationMs),longestDurationMs=g.Max(x=>x.DurationMs),
                 h.Complete,observedPoints=p.Length,lowestLevel=Math.Round(p.Min(x=>x.Level),4),peakLevel=Math.Round(peak,4),
                 observedPeakAtMs=peakAt,observedSustainedFraction=Math.Round(h.DurationMs>0?aboveHalfMs/h.DurationMs:0,2),
@@ -948,6 +948,7 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
                     if(!certain)category=Sound.Unknown;
                     if(certain)
                     {
+                        if(h.Id.StartsWith("unity.session.",StringComparison.Ordinal))throw new InvalidDataException("Session-only source identity cannot authorize persistent certain routing.");
                         if(historiesForId.Any(x=>x.MetadataConflict)||SourceNames(historiesForId).Length>1||ContextEvidence(historiesForId).Length>6)
                             throw new InvalidDataException("Conflicting names were reported for one stable identity; retain the new evidence as uncertain until the adapter resolves the source.");
                         bool measuredLifecycle=historiesForId.Any(x=>x.Complete&&x.Points.Any(p=>p.Spectrum!=null)&&

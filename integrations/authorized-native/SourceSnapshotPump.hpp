@@ -50,6 +50,7 @@ class SourceSnapshotPump {
         std::unordered_map<std::uint64_t,Active> active;
         auto last = std::chrono::steady_clock::now(), lastHeartbeat=last-std::chrono::seconds(1);
         bool observed=false;
+        SourceSnapshot snapshot{}; // reusable worker scratch; copy active slots only
         auto retire=[&](Active& a){ if(a.started)writer_.put({a.id,a.local,Phase::Stop,a.category,0,0,{}, {},false,a.category==Category::Unknown?std::optional<Discovery>{Discovery{}}:std::nullopt},true); ++retired_; };
         try {
             while(!done_.load() || read_.load()!=write_.load()) {
@@ -61,7 +62,10 @@ class SourceSnapshotPump {
                     }
                     std::this_thread::sleep_for(std::chrono::milliseconds(2));continue;
                 }
-                auto snapshot=queue_[r%queue_.size()];read_.store(r+1,std::memory_order_release);
+                const auto& slot=queue_[r%queue_.size()];
+                snapshot.count=slot.count;snapshot.stamp=slot.stamp;
+                std::copy_n(slot.observations.begin(),snapshot.count,snapshot.observations.begin());
+                read_.store(r+1,std::memory_order_release);
                 auto now=std::chrono::steady_clock::now();
                 // Never turn a stale callback backlog into fresh vibrations.
                 if(snapshot.stamp>now||now-snapshot.stamp>std::chrono::milliseconds(100)) {++dropped_;continue;}

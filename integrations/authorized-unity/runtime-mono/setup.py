@@ -1,6 +1,8 @@
 """Check a private player copy, or build and add the opt-in Mono observer."""
 import argparse
+import hashlib
 import json
+import stat
 from pathlib import Path
 import shutil
 import subprocess
@@ -8,16 +10,66 @@ import tempfile
 
 HERE = Path(__file__).resolve().parent
 PLUGIN = "BepInEx/plugins/HapticBridge.Mono.dll"
+MANIFEST = "hapticbridge.effects.json"
+RECEIPT = "hapticbridge.runtime-mono.install.json"
+
+
+def plain(root, path, missing=False):
+    """Reject symlinks and Windows reparse points in the installation scope."""
+    path.relative_to(root)
+    for item in [root, *reversed(path.parents[:len(path.relative_to(root).parts)-1]), path]:
+        try:
+            entry = item.lstat()
+        except FileNotFoundError:
+            if missing:
+                continue
+            raise
+        if item.is_symlink() or getattr(entry, "st_file_attributes", 0) & getattr(stat, "FILE_ATTRIBUTE_REPARSE_POINT", 1024):
+            raise ValueError("Linked/reparse path is not an approved installation target")
+    if not path.resolve().is_relative_to(root.resolve()):
+        raise ValueError("Path escapes game directory")
+
+
+def digest(path):
+    if path.stat().st_size > 16 * 1024 * 1024:
+        raise ValueError("Owned file exceeds bounded receipt size")
+    with path.open("rb") as stream:
+        return hashlib.file_digest(stream, "sha256").hexdigest()
+
+
+def remove(root):
+    receipt=root / RECEIPT
+    plain(root, receipt)
+    if receipt.stat().st_size > 4096:
+        raise ValueError("Invalid installation receipt")
+    saved=json.loads(receipt.read_text(encoding="utf-8"))
+    if not isinstance(saved,dict) or set(saved)!={PLUGIN,MANIFEST}:
+        raise ValueError("Invalid installation receipt")
+    existing=[]
+    for name in (PLUGIN, MANIFEST):
+        path=root / name
+        plain(root,path,missing=True)
+        if not path.exists():
+            continue # interrupted earlier uninstall, safe to finish
+        if not path.is_file() or digest(path)!=saved[name]:
+            raise ValueError("Owned file changed; refusing to remove it")
+        existing.append(path)
+    for path in reversed(existing):
+        path.unlink()
+    receipt.unlink()
+
 
 
 def inspect(player):
     root = player.parent
+    plain(root,player)
     data = root / (player.stem + "_Data")
     if not player.is_file() or player.suffix.lower() not in (".exe", ".x86_64"):
         raise ValueError("Select the Unity executable")
     if any(p.exists() for p in (root / "GameAssembly.dll", root / "GameAssembly.so",
                                 data / "il2cpp_data", data / "Native/GameAssembly.so")):
         raise ValueError("IL2CPP or mixed layout unsupported")
+    plain(root,data / "globalgamemanagers")
     with (data / "globalgamemanagers").open("rb") as stream:
         header = stream.read(80)
     offset = {21: 20, 22: 48}.get(int.from_bytes(header[8:12], "big"))
@@ -34,6 +86,7 @@ def inspect(player):
              "UnityEngine.AudioModule", "UnityEngine.CoreModule")]
     refs.extend(root / "BepInEx/core" / name for name in ("BepInEx.dll", "0Harmony.dll"))
     for path in [data / "MonoBleedingEdge/x86_64" / runtime, *refs]:
+        plain(root,path)
         if not path.is_file():
             raise ValueError(f"Required Mono/BepInEx file missing: {path.name}")
     return version, refs
@@ -41,8 +94,11 @@ def inspect(player):
 
 def install(root, version, refs, compiler):
     plugin = root / PLUGIN
-    manifest = root / "hapticbridge.effects.json"
-    if plugin.exists() or manifest.exists() or not plugin.resolve().is_relative_to(root):
+    manifest = root / MANIFEST
+    receipt = root / RECEIPT
+    for target in (plugin,manifest,receipt):
+        plain(root,target,missing=True)
+    if plugin.exists() or manifest.exists() or receipt.exists():
         raise ValueError("Expected unused local plugin and descriptor paths")
     descriptor = dict(Version=1, Adapter="Generic", IntegrationKind="ReusableRuntime", CompleteEffects=False, Effects=[],
                       EngineVersion="Unity Mono " + version, MiddlewareVersion="Unity AudioSource",
@@ -63,6 +119,9 @@ def install(root, version, refs, compiler):
             with manifest.open("x", encoding="utf8") as dest:
                 created.append(manifest)
                 json.dump(descriptor, dest, indent=2)
+            with receipt.open("x",encoding="utf8") as dest:
+                created.append(receipt)
+                json.dump({PLUGIN:digest(plugin),MANIFEST:digest(manifest)},dest,indent=2)
         except BaseException:
             for path in created:
                 path.unlink()
@@ -72,11 +131,17 @@ def install(root, version, refs, compiler):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("player", type=Path)
-    parser.add_argument("--install-authorized-offline", action="store_true")
+    actions=parser.add_mutually_exclusive_group()
+    actions.add_argument("--install-authorized-offline", action="store_true")
+    actions.add_argument("--remove-authorized-offline", action="store_true")
     parser.add_argument("--compiler", default="mcs")
     args = parser.parse_args()
-    exe = args.player.resolve()
+    exe = args.player.absolute()
     try:
+        if args.remove_authorized_offline:
+            remove(exe.parent)
+            print("Removed only receipt-verified adapter files.")
+            raise SystemExit(0)
         version, refs = inspect(exe)
         print("Unity Mono", version, "candidate layout only. Gameplay unverified.")
         if args.install_authorized_offline:
