@@ -28,6 +28,15 @@ public partial class MainWindow
     private int activeGameCount;
     private Game? detectedGame;
     private Task? localOutput, followLog;
+    private readonly SpatialPlaybackTelemetry localTelemetry=new();
+    private string CurrentProcessingStatus()
+    {
+        if(localOutput is not {IsCompleted:false})return WirelessPanel.CurrentProcessingStatus();
+        long now=Environment.TickCount64;
+        var feed=WirelessPanel.DigFeed as AuthorizedEventFeed;
+        return PlaybackPathPresentation.Describe(true,localTelemetry.NativeOwned,false,localTelemetry.RecentPath(now),
+            feed!=null,feed?.EffectsAlive(now)==true,localTelemetry.StereoRecent(now),true,false);
+    }
     private sealed record PreparedExporter(string GameId,string Build,string Path,EventAdapter Adapter,
         AuthorizedEventFeed Feed,CancellationTokenSource Stop,Task Follow);
     private PreparedExporter? preparedExporter;
@@ -182,6 +191,7 @@ public partial class MainWindow
             try { await task; } catch (OperationCanceledException) { } catch (Exception e) { libraryStatus = e.Message; }
         }
         localOutput = followLog = null;
+        localTelemetry.Reset();
         localOwner?.Dispose(); localOwner = null; WirelessPanel.GamePid = null;
         spatialStop?.Dispose(); spatialStop = null;
         if (WirelessPanel.Samples != null) await WirelessPanel.Samples.DisposeAsync();
@@ -255,7 +265,7 @@ public partial class MainWindow
                     var source = WirelessPanel.GamePid is int ? null : audio.GetDefaultPlaybackEndpoint();
                     localOwner = WirelessPanel.Ownership?.TryAcquire(p.Graph?.PreferAuthorizedEffects==true&&WirelessPanel.DigFeed is AuthorizedEventFeed?
                         ControllerMode.PrimaryGameEffects:ControllerMode.NativeDualSense) ?? throw new InvalidOperationException("Controller busy");
-                    localOutput = WasapiTestSignal.LocalSpatialAsync(source, endpoint.Id, p, WirelessPanel.DigFeed, WirelessPanel.Samples, spatialStop.Token, WirelessPanel.GamePid);
+                    localOutput = WasapiTestSignal.LocalSpatialAsync(source, endpoint.Id, p, WirelessPanel.DigFeed, WirelessPanel.Samples, spatialStop.Token, WirelessPanel.GamePid,localTelemetry);
                     if (localOutput.IsFaulted) await localOutput;
                 }
                 else { WirelessPanel.NextSpatial = p; WirelessPanel.NextPcInput = engineRoute&&pref.Adapter!=null&&pref.UsePcInput; }
@@ -420,6 +430,8 @@ public partial class MainWindow
         var wireless = new Button { Content = UiLocale.Text("Pair & manage") };
         var toggle = new Button { Classes = { "primary" } };
         var readiness = Copy("");
+        var runtimeSummary=Copy("");
+        var selectedOutput=Copy("");
         wireless.Click += (_, _) => ((ViewModels.DashboardViewModel)DataContext!).ShowWirelessCommand.Execute(null);
         int page = 0;
         Vector galleryOffset = default;
@@ -443,6 +455,9 @@ public partial class MainWindow
         var scan = Copy("");
         var loading = new ProgressBar { Height = 4, IsVisible = false };
         var setup = new Expander { Header = UiLocale.Text("AI adaptive profiling"), HorizontalAlignment = HorizontalAlignment.Stretch };
+        Expander? profilesSection=null,phoneSection=null;
+        Button? configureExporter=null;
+        AuthorizedGameDescriptor? selectedExporter=null;
         var searchStatus = Label();
         var status = Label(); var runtime = Label(); var capabilityLabel=Label();
         var featureRows = new StackPanel { Spacing = 2 };
@@ -469,6 +484,7 @@ public partial class MainWindow
         void UpdateCompatibilitySnapshot(Game game)
         {
             compatibilityGameId=game.Id;
+            selectedExporter=game!=Game.Desktop&&game.Id.StartsWith("local-",StringComparison.Ordinal)?AuthorizedGameDescriptor.Read(game):null;
             compatibleProfile=false; savedProfile=false; compatibilityPref=null;
             try { compatibilityPref=Pref(game); }
             catch(Exception error) when(error is IOException or InvalidDataException or UnauthorizedAccessException or JsonException) { }
@@ -495,9 +511,10 @@ public partial class MainWindow
         {
             var game=selectedGame;
             if(game==null || compatibilityGameId!=game.Id)return;
-            bool current=activeId==game.Id && detectedGame?.Id==game.Id;
-            bool native=current && WirelessPanel.NativeHapticsObserved;
-            bool feed=current && WirelessPanel.DigFeed is LiveEventFeed live && (live.HasReceivedInGeneration || live.EffectsAlive(Environment.TickCount64));
+            bool current=game==Game.Desktop?detectedGame==null:detectedGame?.Id==game.Id;
+            bool native=current && (WirelessPanel.NativeHapticsObserved||localTelemetry.NativeOwned);
+            bool feed=current && activeId==game.Id && WirelessPanel.DigFeed is LiveEventFeed live && live.HasReceivedInGeneration;
+            selectedOutput.Text=UiLocale.Format("Current output: {0}",UiLocale.Text(current?CurrentProcessingStatus():"Not running"));
             var input=new GameFeatureCompatibility.Inputs(game==Game.Desktop,game.Build!=""&&game.Folder!=null,
                 invalidatedBuilds.Contains((game.Id,game.Build)),native,OperatingSystem.IsWindowsVersionAtLeast(10,0,20348),
                 compatibilityPref?.Enabled==true,UsesEngineRoute(compatibilityPref),feed,savedProfile,compatibleProfile,
@@ -505,7 +522,7 @@ public partial class MainWindow
                 (DataContext as ViewModels.DashboardViewModel)?.ApolloSettings?.ReadyHost!=null);
             var rows=GameFeatureCompatibility.Describe(input);
             var summary=UiLocale.Display(GameFeatureCompatibility.Summary(input));
-            neuralStatus.Text = UiLocale.Text("AI audio separation · not yet qualified; standard V2 fallback");
+            neuralStatus.Text = UiLocale.Text("AI audio separation not qualified · V2 remains available");
             if(featureSummary.Text!=summary)featureSummary.Text=summary;
             for(int i=0;i<featureLabels.Count;i++)
             {
@@ -592,7 +609,11 @@ public partial class MainWindow
                 Dispatcher.UIThread.Post(() => progress.BringIntoView(), DispatcherPriority.Loaded);
             if(cancelJob != null) cancelJob.IsVisible = playGate.Profiling;
             detail.IsVisible = selectedGame is Game;
-            setup.IsVisible = selectedGame != null && selectedGame != Game.Desktop && (UsesEngineRoute(compatibilityPref));
+            bool engineSetupAvailable=selectedGame != null && selectedGame != Game.Desktop && UsesEngineRoute(compatibilityPref);
+            setup.IsVisible = engineSetupAvailable;
+            if(profilesSection!=null)profilesSection.IsVisible=engineSetupAvailable;
+            if(phoneSection!=null)phoneSection.IsVisible=selectedGame!=null&&selectedGame!=Game.Desktop;
+            if(configureExporter!=null)configureExporter.IsVisible=selectedGame!=null&&selectedExporter!=null&&!engineSetupAvailable;
             progress.IsVisible = progress.IsIndeterminate = playGate.Profiling;
             scan.Text = libraryRefreshing ? UiLocale.Text("Scanning Steam, Epic and local games…") :
                 !libraryReady ? UiLocale.Display(libraryStatus + " · Refresh to retry.") :
@@ -609,6 +630,7 @@ public partial class MainWindow
                 button.IsEnabled=!executing.Contains(button) && selectedGame is Game game &&
                     ((button.Tag as string) switch
                     {
+                        "Configure game effects" => selectedExporter!=null&&!playGate.Profiling&&game.Build!=""&&!invalidatedBuilds.Contains((game.Id,game.Build)),
                         "Set up AI profiling" => !playGate.Profiling && game != Game.Desktop && game.Build != "" && !invalidatedBuilds.Contains((game.Id,game.Build)),
                         "Optimize haptics" => game!=Game.Desktop && game.Build!="" && !invalidatedBuilds.Contains((game.Id,game.Build)) && libraryReady && !libraryRefreshing && !playGate.Busy && !playGate.Profiling && !WirelessPanel.RemoteActive,
                         "Play" => !playGate.Profiling && game!=Game.Desktop && game.Build!="" && !invalidatedBuilds.Contains((game.Id,game.Build)),
@@ -713,12 +735,13 @@ public partial class MainWindow
                     inventoryCache[key]=inventory;
                 }
                 if(token.IsCancellationRequested||selectedGame?.Id!=game.Id||selectedGame.Build!=game.Build)return;
-                string hints=inventory.assets.Count==0?"No recognized audio-file hints":string.Join(", ",inventory.assets.Take(6).Select(x=>$"{x.Key} ({x.Value})"));
-                if(inventory.VersionHints is {Length:>0} versions)hints+=". "+UiLocale.Text("Version hints")+": "+string.Join(", ",versions.Take(5).Select(v=>$"{v.Component} {v.Version}"));
+                string hints=inventory.assets.Count==0?UiLocale.Text("No recognized audio-file hints"):string.Join(", ",inventory.assets.Take(6).Select(x=>$"{x.Key} ({x.Value})"));
+                if(inventory.VersionHints is {Length:>0} versions) hints+=". "+UiLocale.Text("Version hints")+": "+string.Join(", ",versions.Take(5).Select(v=>$"{v.Component} {v.Version}"));
+                else if(inventory.DeclaredExporter==null) hints+=". "+UiLocale.Text("Engine and middleware versions unknown");
                 var pref=Pref(game);
-                capabilityLabel.Text=hints+". File hints do not establish runtime support. "+
+                capabilityLabel.Text=hints+". "+UiLocale.Text("File hints do not establish runtime support.")+" "+
                     (inventory.DeclaredExporter is { } author ? $"Developer exporter declared: {author.EngineVersion} / {author.MiddlewareVersion}. {(author.CompleteEffects ? "Full coverage declared" : "Partial effect coverage declared")}; runtime unconfirmed." :
-                     pref.Log==null?"Stereo fallback available when enabled.":$"Explicit {(pref.Adapter?.ToString()??"Luanti")} feed configured; runtime not yet confirmed.");
+                     pref.Log==null?UiLocale.Text("Stereo fallback available when enabled."):$"Explicit {(pref.Adapter?.ToString()??"Luanti")} feed configured; runtime not yet confirmed.");
             }
             catch(OperationCanceledException){}
             catch(Exception error){if(!token.IsCancellationRequested)capabilityLabel.Text="Audio information unavailable: "+error.Message;}
@@ -804,6 +827,8 @@ public partial class MainWindow
         void SavePrefs(Game g)
         {
             bool automatic=autoExporter && mode.SelectedIndex is 1 or 3;
+            if(mode.SelectedIndex==1&&logPath==null&&!automatic)
+                throw new InvalidDataException(UiLocale.Text("Link an authorized game effect feed or choose stereo fallback."));
             if(automatic && (!g.Id.StartsWith("local-",StringComparison.Ordinal)||AuthorizedGameDescriptor.Read(g) is not { } declared||logFormat.SelectedIndex!=(int)declared.Adapter+1))
                 throw new InvalidDataException("The selected authorized exporter is unavailable for this game build.");
             if (logFormat.SelectedIndex > 0 && (mode.SelectedIndex is 1 or 3) && logPath != null &&
@@ -816,6 +841,15 @@ public partial class MainWindow
             RefreshCompanionSettings(g,"Settings saved on PC");
         }
         ButtonFor(main, "Play", async g => { await Launch(g); status.Text = UiLocale.Text("Launch requested"); }).Classes.Add("primary");
+        configureExporter=ButtonFor(main,"Configure game effects",g=>
+        {
+            if(!g.Id.StartsWith("local-",StringComparison.Ordinal)||AuthorizedGameDescriptor.Read(g) is not { } author)
+                throw new InvalidOperationException("No authorized exporter descriptor for this directly launched game build.");
+            autoExporter=true;logPath=null;logFormat.SelectedIndex=(int)author.Adapter+1;mode.SelectedIndex=1;
+            preferEffects.IsChecked=true;log.Text=$"{author.MiddlewareVersion} · automatic log on launch";
+            status.Text=UiLocale.Text(author.CompleteEffects?"Exporter declares full effect coverage; Apply to enable.":"Partial effect coverage declared. Unexported effects may be absent. Apply to enable or deselect for universal stereo.");
+            return Task.CompletedTask;
+        });
         ButtonFor(main, "Set up AI profiling", _ =>
         {
             status.Text = "";
@@ -1049,15 +1083,6 @@ public partial class MainWindow
             autoExporter=false;
             if(logFormat.SelectedIndex>0)preferEffects.IsChecked=true;
         });
-        ButtonFor(feeds,"Use detected game exporter",g=>
-        {
-            if(!g.Id.StartsWith("local-",StringComparison.Ordinal)||AuthorizedGameDescriptor.Read(g) is not { } author)
-                throw new InvalidOperationException("No authorized exporter descriptor for this directly launched game build.");
-            autoExporter=true;logPath=null;logFormat.SelectedIndex=(int)author.Adapter+1;mode.SelectedIndex=1;
-            preferEffects.IsChecked=true;log.Text=$"{author.MiddlewareVersion} · automatic log on launch";
-            status.Text=UiLocale.Text(author.CompleteEffects?"Exporter declares full effect coverage; Apply to enable.":"Partial effect coverage declared. Unexported effects may be absent. Apply to enable or deselect for universal stereo.");
-            return Task.CompletedTask;
-        });
         ButtonFor(feeds, "Detach log", _ => { autoExporter=false;logPath = null; log.Text = "No log attached"; return Task.CompletedTask; });
         ButtonFor(access, "Allow phone launch and control", g =>
         {
@@ -1112,7 +1137,7 @@ public partial class MainWindow
             profilerVariant, packageActions } };
         var actions = new WrapPanel { Children = { toggle, wireless, desktop, desktopLab } };
         var connection = new Grid { RowDefinitions = new RowDefinitions("Auto,Auto") };
-        var summaryText = new StackPanel { Children = { Heading(UiLocale.Text("Controller-only play")), readiness } };
+        var summaryText = new StackPanel { Children = { Heading(UiLocale.Text("Controller-only play")), readiness,runtimeSummary } };
         connection.Children.Add(summaryText);
         connection.Children.Add(actions);
         Grid.SetRow(actions, 1);
@@ -1147,17 +1172,17 @@ public partial class MainWindow
         var advancedOptions = new Expander { Header = UiLocale.Text("Advanced settings"), HorizontalAlignment = HorizontalAlignment.Stretch,
             Content = new StackPanel { Spacing = 10, Children = {
                 Heading(UiLocale.Text("Privacy and storage")), collect, collectDiagnostics, Copy(UiLocale.Text("Diagnostics may include brief mixed audio containing speech; never continuous recording. Not used for AI profiling.")), Copy(UiLocale.Text("Retained engine effect histories")),retention,privacy,
-                Heading(UiLocale.Text("Developer integration")), capabilityLabel,
+                Heading(UiLocale.Text("Developer integration")),
                 Copy("Per-game audio capture is available on supported Windows builds; otherwise the desktop mix is used."),
                 Copy("Use only explicitly exported game events. File detection cannot confirm middleware support."), logFormat, log, feeds, preferEffects, pcInput,
                 Copy(UiLocale.Text("Game effects use standard XInput for phone input or your existing PC controller, not virtual DualSense haptics. Standard XInput rumble is discarded only on the controller owned by HapticBridge.")),
                 Copy("Only modify compatible offline private worlds. Avoid protected competitive multiplayer. No anti-cheat or ban-risk guarantees."), advanced,
                 Heading(UiLocale.Text("AI profiling storage")), allowRemovePackage, removal, Heading(UiLocale.Text("Diagnostics")), runtime, Heading(UiLocale.Text("Manage game")), remove, management } } };
-        detail.Children.Add(Card(title, profileInfo, main, Heading(UiLocale.Text("Feature compatibility")), featureSummary, neuralStatus));
+        detail.Children.Add(Card(title, profileInfo, main, Heading(UiLocale.Text("Feature compatibility")), featureSummary, selectedOutput, neuralStatus));
         detail.Children.Add(Card(Heading(UiLocale.Text("PC game haptics")), mode, level, strength, inherit,
             Copy(UiLocale.Text("Spatial playback is experimental. Changing mode restarts wireless. Use local spatial only for games without native haptics.")), apply));
         detail.Children.Add(new Expander { Header = UiLocale.Text("Compatibility details"), HorizontalAlignment=HorizontalAlignment.Stretch,
-            Content=Card(featureRows, Copy(UiLocale.Text("✓ Confirmed · ? Unverified · – Optional / off · ! Attention\nSpatial is experimental. Hover a row for details."))) });
+            Content=Card(featureRows, capabilityLabel, Copy(UiLocale.Text("✓ Confirmed · ? Unverified · – Optional / off · ! Attention\nSpatial is experimental. Hover a row for details."))) });
         detail.Children.Add(setup);
         // These routine tasks have descriptive sections rather than being
         // concealed among developer and package maintenance settings.
@@ -1174,8 +1199,8 @@ public partial class MainWindow
             }, DispatcherPriority.Loaded);
             return section;
         }
-        detail.Children.Add(RoutineSection("Profiles and rollback", Card(backups)));
-        detail.Children.Add(RoutineSection("Paired phone access", Card(picker, access)));
+        profilesSection=RoutineSection("Profiles and rollback", Card(backups));detail.Children.Add(profilesSection);
+        phoneSection=RoutineSection("Paired phone access", Card(picker, access));detail.Children.Add(phoneSection);
         detail.Children.Add(advancedOptions);
         var jobLabel = Copy(UiLocale.Text("Background task running"));
         jobLabel.VerticalAlignment = VerticalAlignment.Center;
@@ -1195,9 +1220,11 @@ public partial class MainWindow
             toggle.IsEnabled = WirelessPanel.CanToggleWireless;
             toggle.Content = UiLocale.Text(session.Running ? "Pause wireless" : "Resume wireless");
             readiness.Text = UiLocale.Display(WirelessPanel.HomeStatus(session));
+            runtimeSummary.Text=UiLocale.Format("Active game: {0}",detectedGame?.Title??UiLocale.Text("None"))+" · "+
+                UiLocale.Text(CurrentProcessingStatus());
             RefreshCompatibility();
             runtime.Text = localOutput?.Exception?.GetBaseException().Message ?? followLog?.Exception?.GetBaseException().Message ??
-            $"{libraryStatus} · {(playGate.Profiling ? "Profiling in progress" : playGate.Busy ? "Profiling unavailable while playing" : "AI profiling available")} · {WirelessPanel.Samples?.Dropped ?? 0} observations dropped" + TransportStatus();
+            $"{libraryStatus} · {(playGate.Profiling ? "Profiling in progress" : playGate.Busy ? "Profiling unavailable while playing" : UsesEngineRoute(compatibilityPref)?"Engine profiling ready":"Engine profiling not configured")} · {WirelessPanel.Samples?.Dropped ?? 0} observations dropped" + TransportStatus();
         }
         toggle.Click += async (_, _) => { toggle.IsEnabled = false; await WirelessPanel.ToggleWirelessAsync(); RefreshRuntime(); };
         timer.Tick += (_, _) => { if (LibraryPage.IsVisible) RefreshRuntime(); };

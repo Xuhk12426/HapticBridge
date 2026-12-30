@@ -8,6 +8,28 @@ namespace HapticBridge.Tests;
 public sealed class ApolloSettingsTests
 {
     [TestMethod]
+    public async Task SetupRecoveryOnlyForConfirmedMissingHost()
+    {
+        var host = new ApolloHostStatus(new Uri("https://localhost:47990/"), ApolloAudioMode.Unreachable, false);
+        bool fail = false;
+        var model = new ApolloSettingsViewModel(() => fail
+            ? Task.FromException<ApolloHostStatus>(new IOException("unavailable"))
+            : Task.FromResult(host), _ => {});
+        Assert.IsFalse(model.NeedsHostInstall, "Unknown is not missing");
+        await model.RefreshAsync();
+        Assert.IsTrue(model.NeedsHostInstall);
+        host = host with { IsInstalled=true, CanStart=false };
+        await model.RefreshAsync();
+        Assert.IsFalse(model.NeedsHostInstall, "A present but inaccessible host is not a missing installation");
+        host = host with { CanStart=true };
+        await model.RefreshAsync();
+        Assert.IsFalse(model.NeedsHostInstall);
+        fail = true;
+        await model.RefreshAsync();
+        Assert.IsFalse(model.NeedsHostInstall);
+    }
+
+    [TestMethod]
     public async Task HotspotPreferenceStartsEarlyPersistsOptOutAndRetriesAfterRestart()
     {
         var root = Path.Combine(Path.GetTempPath(), "hb-network-" + Guid.NewGuid().ToString("N"));

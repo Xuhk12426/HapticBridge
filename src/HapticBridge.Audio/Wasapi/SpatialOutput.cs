@@ -58,8 +58,9 @@ public static partial class WasapiTestSignal
     }
 
     public static async Task LocalSpatialAsync(AudioEndpointModel? source, string destination, SpatialProfile profile,
-        ILiveEventFeed? live, Observations? observations, CancellationToken token, int? gamePid = null)
+        ILiveEventFeed? live, Observations? observations, CancellationToken token, int? gamePid = null, SpatialPlaybackTelemetry? telemetry=null)
     {
+        telemetry?.Reset();
         bool primary=profile.Graph?.PreferAuthorizedEffects==true&&live is AuthorizedEventFeed;
         bool captureAvailable=true;
         try{ValidateSpatialCaptureSource(source,destination,gamePid);}
@@ -75,6 +76,7 @@ public static partial class WasapiTestSignal
         {
             engine.Render(input, samples, events, now,engineOwned);
             observations?.Offer(engine.Features, input, now, events, engine.FineFeatures,engineOwned);
+            telemetry?.ObserveOutput(engineOwned,profile.Version==1,now);
             frames.TryWrite(samples);
         }, EventClock.TailFor(profile), profile.Graph?.PreferAuthorizedEffects == true, engine.Discontinuity);
         var continuity=new WasapiPacketContinuity();
@@ -89,7 +91,9 @@ public static partial class WasapiTestSignal
                     WirelessHapticServer.QuantizeFloat(MemoryMarshal.Read<float>(bytes[i..])) : MemoryMarshal.Read<short>(bytes[i..]);
                 if (offset < 480) continue;
                 offset = 0;
-                clock.Submit(block, Environment.TickCount64);
+                long now=Environment.TickCount64;
+                telemetry?.ObserveStereo(now);
+                clock.Submit(block,now);
             }
         };
         Func<CancellationToken,Task>? captureRoute=captureAvailable?
@@ -105,12 +109,15 @@ public static partial class WasapiTestSignal
             return data =>
             {
                 data.Clear();
+                telemetry?.ObserveNativeOwnership(sessions.Occupied);
                 int length = data.Length / format.BlockAlign;
                 for (int i = 0; i < length;)
                 {
                     if (current == null && !frames.TryRead(out current)) break;
                     int count = Math.Min(length - i, (480 - read) / 2);
-                    if (!sessions.Occupied) WriteRear(current.AsSpan(read, count * 2), data.Slice(i * format.BlockAlign, count * format.BlockAlign), format);
+                    bool occupied=sessions.Occupied;
+                    telemetry?.ObserveNativeOwnership(occupied);
+                    if (!occupied) WriteRear(current.AsSpan(read, count * 2), data.Slice(i * format.BlockAlign, count * format.BlockAlign), format);
                     read += count * 2; i += count;
                     if (read == 480) { PcmFrameQueue.Release(current!); read = 0; current = null; }
                 }
@@ -128,6 +135,7 @@ public static partial class WasapiTestSignal
         finally
         {
             session.Cancel();
+            telemetry?.Reset();
             if (current != null) PcmFrameQueue.Release(current);
         }
     }

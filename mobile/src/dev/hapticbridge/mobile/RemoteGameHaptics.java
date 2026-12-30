@@ -57,7 +57,7 @@ public final class RemoteGameHaptics {
                 .edit().putBoolean("remoteGameHapticsOptIn", enabled).apply();
     }
     public static boolean apply(String gameId, int strength, boolean universalSpatial) {
-        return ready() && StreamingService.controllerReports.requestGameControl(gameId, strength, universalSpatial);
+        return !profiling() && ready() && StreamingService.controllerReports.requestGameControl(gameId, strength, universalSpatial);
     }
     public static boolean launch(String gameId) {
         return mayLaunch(gameId) && StreamingService.controllerReports.requestGameControl(gameId, 0, false, true);

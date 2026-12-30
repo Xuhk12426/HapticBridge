@@ -107,6 +107,7 @@ public sealed class WirelessHapticServer : IAsyncDisposable
     public SpatialProfile? SpatialSettings { get; init; }
     public AudioEndpointModel? SpatialEndpoint { get; init; }
     // Process loopback selects a process tree, not a physical endpoint.
+    public SpatialPlaybackTelemetry PlaybackTelemetry { get; }=new();
     public bool PrimaryEffectsConfigured => SpatialSettings?.Graph?.PreferAuthorizedEffects==true && Integrated is AuthorizedEventFeed;
     public bool StereoCaptureAvailable => SpatialEndpoint is not null || GamePid is > 0 || TestListeningCapture is not null;
     // The actual game-owned effect stream does not require a Windows audio
@@ -675,6 +676,7 @@ public sealed class WirelessHapticServer : IAsyncDisposable
         var generated = new short[480];
         var priority = new NativePriority();
         _nativePriority = false;
+        PlaybackTelemetry.Reset();
         Task capture = DiagnosticCues is null && renderer is null ? captureSource(onPacket, session.Token) :
             captureSource((format, packet, bytes) =>
             {
@@ -825,6 +827,7 @@ public sealed class WirelessHapticServer : IAsyncDisposable
                     if (!(_nativePriority=priority.Active(Environment.TickCount64)) && !diagnosticsOwnOutput)
                     {
                         Observations?.Observe(spatialEvent);
+                        PlaybackTelemetry.ObserveOutput(engineOwned,SpatialSettings?.Version==1,now);
                         var frame = new byte[timed ? 977 : 976];
                         BinaryPrimitives.WriteInt64BigEndian(frame, sequence++);
                         BinaryPrimitives.WriteInt64BigEndian(frame.AsSpan(8), clock.ElapsedMilliseconds);
@@ -886,7 +889,9 @@ public sealed class WirelessHapticServer : IAsyncDisposable
                     BinaryPrimitives.WriteInt64BigEndian(packet.AsSpan(8), clock.ElapsedMilliseconds);
                     if (renderer is not null)
                     {
-                        eventClock.Submit(MemoryMarshal.Cast<byte, short>(packet.AsSpan(16)), Environment.TickCount64);
+                        long now=Environment.TickCount64;
+                        PlaybackTelemetry.ObserveStereo(now);
+                        eventClock.Submit(MemoryMarshal.Cast<byte, short>(packet.AsSpan(16)), now);
                     }
                     if (ListeningEndpoint is not null || (TestListeningCapture is not null && !SpatialCaptureAvailable))
                         audioFrames.Writer.TryWrite(packet);

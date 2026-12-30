@@ -284,9 +284,10 @@
                             <TextBlock Text="{DynamicResource UiText_62c95d153855642c}" Classes="section" Margin="0" />
                             <TextBlock Text="{Binding ApolloSettings.DisplayStatus, Converter={StaticResource UiDisplayText}}" Classes="copy" Margin="0,0,0,9" />
                             <WrapPanel>
-                                <Button Content="{Binding ApolloSettings.IntegratedLabel, Converter={StaticResource UiDisplayText}}" Command="{Binding ApolloSettings.StartIntegratedHostCommand}" Classes="primary" Margin="0,0,8,6" />
+                                <Button Content="{DynamicResource UiText_f049e985f16701f1}" Command="{Binding ShowPcSetupCommand}" IsVisible="{Binding ApolloSettings.NeedsHostInstall}" Classes="primary" Margin="0,0,8,6" />
+                                <Button Content="{Binding ApolloSettings.IntegratedLabel, Converter={StaticResource UiDisplayText}}" Command="{Binding ApolloSettings.StartIntegratedHostCommand}" IsVisible="{Binding !ApolloSettings.NeedsHostInstall}" Classes="primary" Margin="0,0,8,6" />
                                 <ProgressBar IsVisible="{Binding ApolloSettings.Pending}" IsIndeterminate="True" Width="60" Height="4" Margin="0,0,8,6"/>
-                                <Button Content="{DynamicResource UiText_f0f3a55f4513413a}" Command="{Binding ApolloSettings.StopHostCommand}" Margin="0,0,8,6" />
+                                <Button Content="{DynamicResource UiText_f0f3a55f4513413a}" Command="{Binding ApolloSettings.StopHostCommand}" IsVisible="{Binding !ApolloSettings.NeedsHostInstall}" Margin="0,0,8,6" />
                             </WrapPanel>
                               </StackPanel>
                             </Border>
@@ -299,7 +300,7 @@
                                 <ComboBoxItem Content="{DynamicResource UiText_6b6c3b63712d27e3}" Tag="{x:Static vm:ApolloConnectionMode.LocalNetwork}" />
                                 <ComboBoxItem Content="{DynamicResource UiText_0286249762f7c943}" Tag="{x:Static vm:ApolloConnectionMode.Auto}" />
                             </ComboBox>
-                            <TextBlock Text="{Binding ApolloSettings.ConnectionInstructions, Converter={StaticResource UiDisplayText}}" Classes="copy" FontWeight="SemiBold" Margin="0,8,0,3" />
+                            <TextBlock Text="{Binding ApolloSettings.ConnectionInstructions, Converter={StaticResource UiDisplayText}}" Classes="copy" Margin="0,8,0,3" />
                             <StackPanel IsVisible="{Binding ApolloSettings.UsesHotspot}">
                                 <TextBlock Text="{DynamicResource UiText_40f762ffa2d79f0b}" Classes="copy" Margin="0,7,0,5" />
                                 <WrapPanel>

@@ -22,7 +22,7 @@ internal static class GameFeatureCompatibility
         if (!x.Desktop && (!x.Installed || x.Invalidated))
             return x.Invalidated ? "Game updated · Refresh required" : "Installation unavailable";
         return (x.NativeObserved ? "Native signal observed" : "Native unverified") + "  ·  " +
-            (x.SpatialConfigured ? "Spatial on" : "Spatial off");
+            (x.SpatialConfigured ? "Spatial configured" : "Spatial off");
     }
 
     internal static IReadOnlyList<Row> Describe(Inputs x)
@@ -38,9 +38,9 @@ internal static class GameFeatureCompatibility
                 new("Native game haptics", "Signal observed", State.Confirmed, "Native haptic signal received in this wireless session; physical output is unverified.") :
                 new("Native game haptics", "Unverified", State.Unknown, "Native output takes priority if received. This game's native haptics have not been confirmed."),
             !available ? new("Spatial haptics", "Unavailable", State.Attention, "Resolve the installation first.") :
-                new("Spatial haptics", x.SpatialConfigured ? "Enabled" : "Off",
+                new("Spatial haptics", x.SpatialConfigured ? "Configured" : "Off",
                     x.SpatialConfigured ? State.Confirmed : State.Optional,
-                    "Universal stereo fallback needs no game profile or local LLM. " + (x.ProcessCaptureSupported && !x.Desktop ?
+                    "This is the selected preference, not current output. Universal stereo fallback needs no game profile or local LLM. " + (x.ProcessCaptureSupported && !x.Desktop ?
                     "Per-game audio capture is supported by this Windows version; runtime unverified." : "Uses desktop audio mix.")),
             !available ? new("Game event integration", "Unavailable", State.Attention, "Resolve the installation first.") :
                 x.ExplicitFeed && x.FeedReceived ? new("Game event integration", "Events received", State.Confirmed, "Authorized events received; complete game coverage is unverified.") :

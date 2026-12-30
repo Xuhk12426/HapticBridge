@@ -4,8 +4,7 @@
   <StackPanel Spacing="12">
     <Border Classes="section">
       <StackPanel Spacing="8">
-        <TextBlock Text="{DynamicResource UiText_6e4391ddb81406ab}" FontSize="22" FontWeight="SemiBold"/>
-        <TextBlock Text="{DynamicResource UiText_99574d7ea450de23}"
+        <TextBlock Text="{DynamicResource UiText_02f8a7f6a5e37153}"
                    Classes="copy" TextWrapping="Wrap"/>
         <Button Content="{DynamicResource UiText_1bcdbdad14a2f14d}" Click="OpenRuntime" HorizontalAlignment="Left"/>
         <WrapPanel>

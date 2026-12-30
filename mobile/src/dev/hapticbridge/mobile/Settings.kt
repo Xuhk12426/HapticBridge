@@ -13,6 +13,7 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import dev.kishilab.diagnostics.LiveLatency
@@ -82,7 +83,8 @@ internal fun CompanionScreen.showArtemisMixer() {
                 }
             } else {
                 Text(L(title), Modifier.weight(1f))
-                Text(L(values[index.coerceIn(values.indices)]) + "  ▾", color = MaterialTheme.colorScheme.primary)
+                Text(L(values[index.coerceIn(values.indices)]) + "  ▾", Modifier.weight(1f),
+                    textAlign = TextAlign.End,color = MaterialTheme.colorScheme.primary)
             }
         }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {

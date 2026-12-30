@@ -304,11 +304,14 @@ public sealed class ApolloSettingsViewModel : ViewModelBase
         OnPropertyChanged(nameof(Pending));
         OnPropertyChanged(nameof(DisplayStatus));
         OnPropertyChanged(nameof(IntegratedLabel));
+        OnPropertyChanged(nameof(NeedsHostInstall));
         RefreshCommands();
     }
 
     public string DisplayStatus => Pending ? "Starting Apollo…" : HostStatus;
     public bool Pending => _starting;
+    public bool NeedsHostInstall=>!_checking&&_host is {IsInstalled:false,CanStart:false,IsRunning:false,AudioMode:ApolloAudioMode.Unreachable};
+
     public string IntegratedLabel => Pending ? "Starting Apollo…" : HostReady ? "Apollo ready" :
         _host?.IsRunning == true ? "Awaiting Apollo response" : "Start Apollo";
 

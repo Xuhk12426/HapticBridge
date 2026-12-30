@@ -37,8 +37,9 @@ public sealed class WindowsInterfaceTests
             builder.SetupWithoutStarting();
             using var audio = new WasapiStereoPlayback();
             var dashboard = new DashboardViewModel(new MockAudioEndpointService(), new EmptyControllers(), audio,
-                apolloSettings: new ApolloSettingsViewModel(new HapticBridge.Integrations.Apollo.ApolloHostClient(
-                    new HapticBridge.Integrations.Apollo.ApolloIntegration())),
+                apolloSettings: new ApolloSettingsViewModel(() => Task.FromResult(
+                    new HapticBridge.Integrations.Apollo.ApolloHostStatus(new Uri("https://localhost:47990/"),
+                        HapticBridge.Integrations.Apollo.ApolloAudioMode.Unreachable, false)), _ => {}),
                 pcSetup: OperatingSystem.IsWindows() ? null : new PcSetupViewModel(new HeadlessSetupFixture()));
             var window = new MainWindow(dashboard);
             window.Show();
@@ -138,6 +139,12 @@ public sealed class WindowsInterfaceTests
             Assert.IsTrue(dashboard.IsApollo);
             using (var image = window.CaptureRenderedFrame() ?? throw new AssertFailedException("Remote play did not render."))
                 image.Save(Path.Combine(directory, "Windows-Remote.png"));
+            Assert.IsTrue(dashboard.ApolloSettings!.NeedsHostInstall, "Explicit unavailable-host fixture");
+            var recovery=window.GetVisualDescendants().OfType<Button>().Single(b=>Equals(b.Content,"Set up Apollo"));
+            Assert.IsTrue(recovery.IsEffectivelyVisible&&recovery.IsEffectivelyEnabled);
+            recovery.BringIntoView();Dispatcher.UIThread.RunJobs();ClickAt(recovery);
+            Assert.IsTrue(dashboard.IsPcSetup,"Missing host has a direct actionable recovery route");
+            Rail("Remote play");
             // Exercise both layouts without signing into or changing a real Apollo account.
             if (window.FindControl<ContentControl>("InlineAccount")?.Content is StackPanel account &&
                 window.FindControl<ContentControl>("InlinePairing")?.Content is ApolloManagementWindow management)
@@ -350,8 +357,15 @@ public sealed class WindowsInterfaceTests
             // Non-executable fixtures go through the actual home gallery. Never launch or persist them.
             var fixtureFolder=Path.Combine(Path.GetTempPath(),"hb-ui-fixture-"+Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(fixtureFolder);
-            var fixtureExe=Path.Combine(fixtureFolder,"Example adventure (fixture).exe");
+            var sampleFolder=Path.Combine(fixtureFolder,"sample");Directory.CreateDirectory(sampleFolder);
+            var fixtureExe=Path.Combine(sampleFolder,"Example adventure (fixture).exe");
             File.WriteAllText(fixtureExe,"Not an executable; for screenshot only.");
+            // Developer declaration fixture is deliberately not a real
+            // working exporter. Its actual UI path must stage and explicitly
+            // apply settings, but must not claim runtime compatibility.
+            HapticBridge.Core.Spatial.Files.Save(Path.Combine(sampleFolder,HapticBridge.Core.Spatial.AuthorizedGameDescriptor.FileName),
+                new HapticBridge.Core.Spatial.AuthorizedGameDescriptor(1,HapticBridge.Core.Spatial.EventAdapter.FmodStudio,false,[],
+                    "FixtureEngine 1.0","FMOD Studio 2.02.18"));
             var sample=HapticBridge.Core.Spatial.Game.Manual(fixtureExe);
             var entries=(List<HapticBridge.Core.Spatial.Game>)typeof(MainWindow)
                 .GetField("library",System.Reflection.BindingFlags.NonPublic|System.Reflection.BindingFlags.Instance)!.GetValue(host)!;
@@ -419,7 +433,10 @@ public sealed class WindowsInterfaceTests
             Assert.IsTrue(page.GetVisualDescendants().OfType<TextBlock>().Any(t=>t.Text?.Contains("Native unverified")==true));
             Save(games, "Feature-compatibility");
             var fullCompatibility=page.GetVisualDescendants().OfType<Expander>().Single(e=>Equals(e.Header,"Compatibility details"));
-            fullCompatibility.IsExpanded=true; Pump();
+            fullCompatibility.IsExpanded=true; Pump(650);
+            Assert.IsTrue(fullCompatibility.GetVisualDescendants().OfType<TextBlock>().Any(t =>
+                t.Text?.Contains("FixtureEngine 1.0 / FMOD Studio 2.02.18")==true && t.Text.Contains("runtime unconfirmed")),
+                "Exact declared versions and unverified runtime status are accessible in compatibility details.");
             Assert.IsTrue(fullCompatibility.GetVisualDescendants().OfType<TextBlock>().Any(t=>t.Text=="AI adaptive profiling"));
             Assert.IsTrue(fullCompatibility.GetVisualDescendants().OfType<TextBlock>().Any(t=>t.Text=="?"));
             Assert.IsTrue(fullCompatibility.GetVisualDescendants().OfType<TextBlock>().Any(t=>t.Text=="✓"));
@@ -436,6 +453,17 @@ public sealed class WindowsInterfaceTests
             Save(games,"Navigation-return-to-gallery");
             Choose(sample.Title);
             fullCompatibility.IsExpanded=false; scroll.Offset=default; Pump();
+            var profileSection=page.GetVisualDescendants().OfType<Expander>().Single(e=>Equals(e.Header,"Profiles and rollback"));
+            Assert.IsFalse(profileSection.IsEffectivelyVisible,"Universal stereo has no game-specific AI profile workflow.");
+            Assert.IsFalse(Find("Set up AI profiling").IsEffectivelyVisible);
+            var configure=Find("Configure game effects");
+            PointerClick(configure,host);
+            Assert.IsFalse(profileSection.IsEffectivelyVisible,"Choosing the declared exporter is not implicit activation.");
+            var apply=Find("Apply");apply.BringIntoView();Pump();PointerClick(apply,host);
+            Assert.IsTrue(profileSection.IsEffectivelyVisible&&Find("Set up AI profiling").IsEffectivelyVisible,
+                "Explicitly applied authorized exporter exposes engine-only profile workflow.");
+            Save(games,"Navigation-engine-setup");
+            scroll.Offset=default;Pump();
             // Descriptive independent sections expose common rollback/access
             // actions in two navigation clicks (tile, section), not a hidden
             // collection of developer options.
@@ -491,6 +519,35 @@ public sealed class WindowsInterfaceTests
             Assert.IsTrue(progressWindow.GetVisualDescendants().OfType<TextBlock>()
                 .Any(t => t.Text == "Inspecting game installation…"));
             Assert.IsFalse(Find("Play").IsEffectivelyEnabled);
+            // Exercise the production authenticated-command handler with a
+            // deliberately synthetic, in-memory approved grant. No real
+            // pairing data or external device is used.
+            var oldApply=HapticBridge.Audio.Wasapi.CompanionGameControl.Apply;
+            var oldCatalog=HapticBridge.Audio.Wasapi.CompanionGameControl.GetCatalogForDevice;
+            var oldAllowed=HapticBridge.Audio.Wasapi.CompanionGameControl.IsEnabledForDevice;
+            var grantField=typeof(MainWindow).GetField("grants",flags)!;
+            var previousGrants=grantField.GetValue(host);
+            try
+            {
+                var type=typeof(MainWindow).GetNestedType("Grant",System.Reflection.BindingFlags.NonPublic)!;
+                var grant=Activator.CreateInstance(type,["fixture-phone",sample,
+                    new HapticBridge.Audio.Wasapi.CompanionGameControl.Entry(sample.Id,sample.Title,"Ready",true)])!;
+                var approved=Array.CreateInstance(type,1);approved.SetValue(grant,0);
+                grantField.SetValue(host,approved);
+                typeof(MainWindow).GetMethod("ConnectCatalog",flags)!.Invoke(host,null);
+                var command=new HapticBridge.Audio.Wasapi.CompanionGameControl.Update("fixture-phone",sample.Id,.55,true,1);
+                Assert.IsTrue(HapticBridge.Audio.Wasapi.CompanionGameControl.IsEnabledForDevice!("fixture-phone"));
+                Assert.IsFalse(HapticBridge.Audio.Wasapi.CompanionGameControl.GetCatalogForDevice!("fixture-phone").Single().LaunchEnabled);
+                Assert.IsFalse(HapticBridge.Audio.Wasapi.CompanionGameControl.Apply!(command),"No settings mutation during profiling");
+                Assert.IsFalse(HapticBridge.Audio.Wasapi.CompanionGameControl.Apply!(command with {Launch=true}),"No launch during profiling");
+            }
+            finally
+            {
+                grantField.SetValue(host,previousGrants);
+                HapticBridge.Audio.Wasapi.CompanionGameControl.Apply=oldApply;
+                HapticBridge.Audio.Wasapi.CompanionGameControl.GetCatalogForDevice=oldCatalog;
+                HapticBridge.Audio.Wasapi.CompanionGameControl.IsEnabledForDevice=oldAllowed;
+            }
             Save(progressWindow, "Profiling-progress-modal");
             PointerClick(progressWindow.GetVisualDescendants().OfType<Button>().Single(b => Equals(b.Content, "Cancel job")), progressWindow);
             Assert.IsFalse(wait.IsCompleted, "Cancel must wait for cleanup");
@@ -523,6 +580,8 @@ public sealed class WindowsInterfaceTests
             Assert.IsTrue(dashboard.IsGames);
             Assert.IsFalse(Find("Play").IsEnabled, "Unavailable game retained across navigation");
             entries.Remove(sample);
+            var fixtureSettings=Path.Combine((string)typeof(MainWindow).GetField("SpatialRoot",System.Reflection.BindingFlags.NonPublic|System.Reflection.BindingFlags.Static)!.GetValue(null)!, sample.Id+".settings");
+            if(File.Exists(fixtureSettings))File.Delete(fixtureSettings);
             Directory.Delete(fixtureFolder,true);
             var lab=host.CreateSpatialLab(HapticBridge.Core.Spatial.SpatialProfile.Universal);
             lab.Height=880;

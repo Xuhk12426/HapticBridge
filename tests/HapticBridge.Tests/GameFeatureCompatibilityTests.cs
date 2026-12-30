@@ -12,7 +12,7 @@ public class GameFeatureCompatibilityTests
         var rows=GameFeatureCompatibility.Describe(new(false,true,false,false,true,true,true,false,true,true,true,1,true));
         var status=rows.ToDictionary(x=>x.Feature);
         Assert.AreEqual("?",status["Native game haptics"].Symbol);
-        Assert.AreEqual("Enabled",status["Spatial haptics"].Status);
+        Assert.AreEqual("Configured",status["Spatial haptics"].Status);
         StringAssert.Contains(status["Spatial haptics"].Detail,"Universal stereo fallback");
         Assert.AreEqual("?",status["Game event integration"].Symbol);
         StringAssert.Contains(status["Game haptic profile"].Detail,"physical fidelity unverified");
@@ -42,7 +42,7 @@ public class GameFeatureCompatibilityTests
     public void UnfamiliarGameDoesNotRequireLocalAiOrProfile()
     {
         var status=GameFeatureCompatibility.Describe(new(false,true,false,false,true,true,false,false,false,true,false,0,false)).ToDictionary(x=>x.Feature);
-        Assert.AreEqual("Enabled",status["Spatial haptics"].Status);
+        Assert.AreEqual("Configured",status["Spatial haptics"].Status);
         Assert.AreEqual("Not required",status["Game haptic profile"].Status);
         Assert.AreEqual("Not applicable",status["AI adaptive profiling"].Status);
     }

@@ -12,6 +12,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import dev.kishilab.diagnostics.PerceptualCalibration.Grip
@@ -47,9 +48,10 @@ import dev.kishilab.diagnostics.PerceptualCalibration.Confidence
                     val exact=s.calibrationTotal.checked
                     Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){
                         Text("$done / $total "+L(if(exact)"trials" else "maximum trials"),
-                            style=MaterialTheme.typography.labelMedium)
+                            Modifier.weight(1f),style=MaterialTheme.typography.labelMedium)
                         Text(if(exact&&left==1)L("Final trial") else
                             (if(exact)"" else L("Up to")+" ")+"$left "+L("left"),
+                            modifier=Modifier.weight(1f),textAlign=TextAlign.End,
                             color=MaterialTheme.colorScheme.primary,style=MaterialTheme.typography.labelMedium)
                     }
                     LinearProgressIndicator(progress={done.toFloat()/total.coerceAtLeast(1)},

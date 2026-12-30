@@ -485,11 +485,7 @@ public partial class DualSenseWirelessPanel : UserControl
     private void Refresh()
     {
         var server = _server;
-        SpatialStatus.Text = server?.SpatialSettings is null ? "Universal Spatial off" :
-            server.PrimaryEffectsConfigured ? server.PrimaryEffectsLive ? "Game-derived haptics active" : server.StereoCaptureAvailable ? "Waiting for game effects · stereo fallback available" : "Waiting for game effects · stereo fallback unavailable" :
-            !server.SpatialCaptureAvailable ? "Spatial unavailable · select a physical stereo output" :
-            server.NativePriority ? "Native haptics active · spatial resumes after native activity" :
-            server.ListeningError ?? "Universal Spatial armed · native haptics take priority";
+        SpatialStatus.Text = UiLocale.Display(CurrentProcessingStatus());
         var phone = server?.ConnectedPhone;
         string? error = _startupError;
         if (error is null && server?.Status == "Error") error = server.Error;
@@ -659,18 +655,28 @@ public partial class DualSenseWirelessPanel : UserControl
 
     internal bool NativeHapticsObserved => _server?.NativePriority == true;
 
+    internal string CurrentProcessingStatus()
+    {
+        var server=_server;
+        if(server==null)return "No active haptic session";
+        long now=Environment.TickCount64;
+        return PlaybackPathPresentation.Describe(server.IsPaired,server.NativePriority,server.DiagnosticCues?.IsActive==true,
+            server.PlaybackTelemetry.RecentPath(now),server.PrimaryEffectsConfigured,server.PrimaryEffectsLive,
+            server.PlaybackTelemetry.StereoRecent(now),server.SpatialSettings!=null,server.HapticCaptureActive);
+    }
+
+
     internal string HomeStatus(WirelessTestStatus session)
     {
         if (_startupError is not null) return _startupError;
         if (_server?.Status == "Error") return _server.Error ?? "Open Wireless to check the connection.";
         if (!session.Running) return "Wireless paused · No game or profile required";
         if (!session.Paired) return "Waiting for phone · Open Play → Connect on phone";
-        if(session.Primary&&_server?.PrimaryEffectsLive==true && (session.ExternalReady||session.VirtualReady))return "Phone connected · Game-derived haptics active";
         if (session.AudioError != null && !session.Primary) return session.AudioError;
         var controller = _server?.ControllerMetadata;
         if (!session.ExternalInput && !(controller?.InputReady ?? session.Physical)) return "Phone connected · Check controller and USB permission";
         if (!session.VirtualReady && !session.ExternalReady) return "Phone connected · Waiting for input route";
-        return _server?.NativePriority == true ? "Controller ready · Native haptics active" : "Phone connected · Controller ready";
+        return "Phone connected · Controller ready";
     }
 
     internal WirelessTestStatus TestStatus()

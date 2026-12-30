@@ -43,7 +43,7 @@ public partial class MainWindow
         CompanionGameControl.Apply = command =>
         {
             var grant = grants.FirstOrDefault(g => g.Device == command.DeviceId && g.Game.Id == command.GameId);
-            if (grant == null || command.Launch && (!grant.Entry.LaunchEnabled || playGate.Profiling)) return false;
+            if (grant == null || playGate.Profiling || command.Launch && !grant.Entry.LaunchEnabled) return false;
             Dispatcher.UIThread.Post(async () =>
             {
                 try
@@ -52,7 +52,7 @@ public partial class MainWindow
                     // a status refresh must not invalidate unrelated queued updates.
                     var current=grants.FirstOrDefault(g=>g.Device==command.DeviceId && g.Game.Id==command.GameId &&
                         g.Game.Build==grant.Game.Build && (!command.Launch || g.Entry.LaunchEnabled));
-                    if (current==null || !library.Contains(current.Game) || gamesStop.IsCancellationRequested) return;
+                    if (current==null || playGate.Profiling || !library.Contains(current.Game) || gamesStop.IsCancellationRequested) return;
                     var game = current.Game;
                     if (command.Launch)
                     {

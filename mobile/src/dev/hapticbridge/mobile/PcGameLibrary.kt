@@ -24,6 +24,7 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 import kotlin.math.roundToInt
@@ -178,7 +179,8 @@ internal fun PcGameLibraryContent(
                 HorizontalDivider()
                 Heading("PC game haptics")
                 Hint("Windows audio processing, not phone controller output.")
-                FeatureStatus("Current PC mode",hostMode?.let(::pcModeName) ?: "Unknown",hostMode!=null)
+                FeatureStatus("Saved PC mode",hostMode?.let(::pcModeName) ?: "Unknown",hostMode!=null)
+                Hint("The Windows host reports saved settings here, not the active processing path.")
                 if(hostStrength!=null) FeatureStatus("Saved spatial strength","${hostStrength}%",true)
                 else Hint("PC has not reported strength.")
                 if(hostMode==2||hostMode==3) Hint("Applying here switches the PC to wireless spatial or turns spatial off.")
@@ -204,7 +206,7 @@ internal fun PcGameLibraryContent(
                     result=if(RemoteGameHaptics.apply(game.id,(level*100).roundToInt(),spatial))
                         "Settings requested. Check PC-reported values." else "Could not queue this update."
                 }) {Text(L("Apply on PC"))}
-                Hint("AI adaptive profiling and profile management are on Windows.")
+                Hint("Game-engine adaptive profiling and profile management are on Windows. Stereo fallback needs no game profile.")
                 if(result.isNotEmpty()) Text(L(result),Modifier.semantics{liveRegion=LiveRegionMode.Polite},color=MaterialTheme.colorScheme.primary)
             }
         }
@@ -279,8 +281,8 @@ internal fun FeatureStatus(feature: String, status: String, confirmed: Boolean) 
         Text(if(confirmed) "✓" else "–",style=MaterialTheme.typography.titleMedium,
             modifier=Modifier.clearAndSetSemantics{})
         Text(L(feature),Modifier.weight(1f),style=MaterialTheme.typography.bodyMedium)
-        Text(L(status),style=MaterialTheme.typography.labelMedium,
-            color=MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(L(status),Modifier.weight(1f),style=MaterialTheme.typography.labelMedium,
+            textAlign=TextAlign.End,color=MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 
