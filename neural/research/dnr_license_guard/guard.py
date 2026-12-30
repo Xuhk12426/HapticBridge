@@ -1,5 +1,5 @@
 """Offline metadata-only DnR prerequisite guard; never accesses audio or network."""
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from enum import Enum
 import re
 import operator
@@ -10,6 +10,7 @@ PINNED_SHA256 = "132d4563d92241a4513cf4eba52d4f937198eef0afbe9fb3fa3aaeefd23af98
 CODE_LICENSE_URL = ("https://github.com/kwatcharasupat/divide-and-remaster-v3/blob/"
                     + PINNED_COMMIT + "/dnr-v3/LICENSE")
 STEMS = frozenset(("music", "speech", "sfx_fg", "sfx_bg"))
+EFFECT_ROLES = frozenset(("sfx_fg", "sfx_bg"))
 
 
 class Policy(Enum):
@@ -32,12 +33,20 @@ class License:
 class Source:
     source_id: str
     recording_family: str
-    role: str
+    roles: frozenset[str]
     recording: License
     content: License  # composition for music; speech/text/effect underlying content otherwise
     review_ref: str  # recording/performer/privacy and ML eligibility review
     ml_review_complete: bool
     aliases: tuple[str, ...] = ()
+
+    def __post_init__(self):
+        # Foreground/background are uses of a recording, not distinct rights.
+        # Speech and music remain separate source categories.
+        if (not isinstance(self.roles, frozenset) or not self.roles
+                or not (self.roles <= EFFECT_ROLES or self.roles in (
+                    frozenset({"music"}), frozenset({"speech"})))):
+            raise ValueError("invalid or mutable source roles")
 
 
 @dataclass(frozen=True)
@@ -70,14 +79,22 @@ def _nonblank(value):
 
 
 def _url_path(value):
-    if not _nonblank(value):
+    if (not _nonblank(value) or any(c.isspace() or ord(c) < 32 or ord(c) == 127 for c in value)
+            or "\\" in value):
         return None
     try:
         p = urlsplit(value)
-        if (p.scheme not in ("http", "https") or p.username or p.password
-                or p.port is not None or p.query or p.fragment):
+        host = p.hostname
+        if (p.scheme not in ("http", "https") or not host or p.username or p.password
+                or p.port is not None or p.query or p.fragment
+                or p.netloc.lower() != host or len(host) > 253 or "." not in host
+                or re.fullmatch(r"[0-9.]+", host)
+                or not all(re.fullmatch(r"[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?", part)
+                           for part in host.split("."))
+                or not p.path.startswith("/") or any(part in {".", ".."} for part in p.path.split("/"))
+                or "//" in p.path or re.search(r"%(?:2f|5c|2e|25|0[0-9a-f]|1[0-9a-f]|7f)|%(?![0-9a-f]{2})", p.path, re.I)):
             return None
-        return (p.hostname, p.path.rstrip("/"))
+        return (host, p.path.rstrip("/"))
     except ValueError:
         return None
 
@@ -189,7 +206,7 @@ def _license_errors(lic, policy):
 
 def _source_errors(source, policy):
     errors = []
-    if (source.role not in STEMS or not _nonblank(source.source_id)
+    if (not source.roles <= STEMS or not _nonblank(source.source_id)
             or not _nonblank(source.recording_family)):
         errors.append("missing source identity/role")
     for layer in ("recording", "content"):
@@ -200,16 +217,36 @@ def _source_errors(source, policy):
 
 
 def build_registry(records):
-    """No silent overwrite or family-level license laundering; aliases are explicit."""
-    registry = {}
+    """Deduplicate exact identity; merge FG/BG *uses*, never rights or families.
+
+    The same canonical recording may appear in both FSD effect pools. Separate
+    metadata rows are merged only if every non-role and non-alias field is
+    identical. Alias ownership is checked globally even before merging.
+    """
+    sources = {}
+    owners = {}
     for source in records:
+        if not isinstance(source, Source):
+            raise ValueError("invalid source record")
         for key in (source.source_id, *source.aliases):
             if not _nonblank(key):
                 raise ValueError("blank source alias")
-            if key in registry and registry[key] != source:
+            if key in owners and owners[key] != source.source_id:
                 raise ValueError(f"conflicting source/alias: {key}")
-            registry[key] = source
-    return registry
+            owners[key] = source.source_id
+        previous = sources.get(source.source_id)
+        if previous is None:
+            sources[source.source_id] = source
+            continue
+        if replace(previous, roles=source.roles, aliases=source.aliases) != source:
+            raise ValueError(f"conflicting source rights/family: {source.source_id}")
+        # Source validates that only FG/BG can be combined. Distinct speech/
+        # music identities cannot be laundered through an effects alias.
+        sources[source.source_id] = replace(
+            previous, roles=previous.roles | source.roles,
+            aliases=tuple(dict.fromkeys((*previous.aliases, *source.aliases))),
+        )
+    return {key: sources[owner] for key, owner in owners.items()}
 
 
 def _provenance_errors(prov, policy):
@@ -240,7 +277,7 @@ def filter_pool(ids, registry, policy, *, role):
     """Ordered stable filter; does not change original RNG or eligible duplicates."""
     if not isinstance(policy, Policy) or role not in STEMS:
         raise ValueError("unsupported policy or stem")
-    return [key for key in ids if key in registry and registry[key].role == role
+    return [key for key in ids if key in registry and role in registry[key].roles
             and not _source_errors(registry[key], policy)]
 
 
@@ -259,7 +296,7 @@ def preflight(events, registry, provenance, policy):
         if source is None:
             errors.append(f"{event.stem}/{event.source_id}: missing source rights")
             continue
-        if source.role != event.stem:
+        if event.stem not in source.roles:
             errors.append(f"{event.stem}/{event.source_id}: source role mismatch")
         errors.extend(f"{event.stem}/{event.source_id}: {e}" for e in _source_errors(source, policy))
     if seen != STEMS:
@@ -290,7 +327,7 @@ def filter_fma_metadata(rows, registry, policy, *, upstream_license_filter):
             continue
         source = registry.get(row["source_id"])
         if (row["license_usage"] not in upstream_license_filter
-                or source is None or source.role != "music" or _source_errors(source, policy)):
+                or source is None or "music" not in source.roles or _source_errors(source, policy)):
             continue
         verified = source.recording
         # Do not allow supplied metadata to override verified rights.

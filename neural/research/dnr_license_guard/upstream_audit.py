@@ -139,7 +139,8 @@ def audit_manifest_nonempty(path):
     import tarfile
     import csv
     import io
-    from collections import Counter
+    from collections import Counter, defaultdict
+    from guard import License, Source, build_registry, filter_pool, Policy
     expected = "777202b3c9d12e610c6f0c6567dbf1a0af5e81c7f02f7ccb4d6f8d390cd4fe05"
     with Path(path).open("rb") as handle:
         if hashlib.file_digest(handle, "sha256").hexdigest() != expected:
@@ -148,6 +149,7 @@ def audit_manifest_nonempty(path):
     splits = {"train":6000, "val":600, "test":1200}
     seen, empty = set(), []
     counts = Counter()
+    effect_roles = defaultdict(set)
     with tarfile.open(path, "r:gz") as archive:
         for m in archive:
             parts = m.name.split("/")
@@ -162,10 +164,34 @@ def audit_manifest_nonempty(path):
             seen.add(key)
             counts[split, stem] += 1
             with io.TextIOWrapper(archive.extractfile(m), encoding="utf8") as f:
-                if next(csv.DictReader(f), None) is None:
+                rows = csv.DictReader(f)
+                first = next(rows, None)
+                if first is None:
                     empty.append(key)
+                elif stem in ("sfx_fg.csv", "sfx_bg.csv"):
+                    import itertools
+                    for row in itertools.chain((first,), rows):
+                        effect_path = row["file"]
+                        if "/effects-fsd50k/" in effect_path:
+                            effect_roles[effect_path].add(stem.removesuffix(".csv"))
     assert counts == {(split, stem):n for split,n in splits.items() for stem in stems}
-    return {"manifest_count": len(seen), "empty_manifests": empty}
+    # Do NOT fabricate rights from official manifests. Use these actual path
+    # identities solely to prove that role merging works on real metadata.
+    unknown = License("unknown", "unknown", "", "", "", "", False)
+    occurrences = [Source(path, path, frozenset({role}), unknown, unknown, "", False)
+                   for path, roles in effect_roles.items() for role in sorted(roles)]
+    registry = build_registry(occurrences)
+    overlap = sum(len(roles) == 2 for roles in effect_roles.values())
+    assert overlap == 15716
+    assert len(registry) == len(effect_roles)
+    assert all(registry[path].roles == frozenset(roles) for path, roles in effect_roles.items())
+    candidates = sum(len(filter_pool([path for path, roles in effect_roles.items() if role in roles],
+                                     registry, Policy.MIXTURE_BY_SA_4, role=role))
+                     for role in ("sfx_fg", "sfx_bg"))
+    assert candidates == 0, "Unreviewed real paths must never become candidates"
+    return {"manifest_count": len(seen), "empty_manifests": empty,
+            "fsd_unique_effect_paths": len(effect_roles), "fsd_shared_fg_bg_paths": overlap,
+            "unreviewed_actual_effect_candidates": candidates}
 
 if __name__ == "__main__":
     import argparse
