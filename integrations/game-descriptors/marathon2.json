@@ -1,0 +1,57 @@
+{
+  "Version": 1,
+  "Adapter": "OpenAL",
+  "CompleteEffects": false,
+  "Effects": [
+    {
+      "Id": "switch",
+      "Category": "Impact"
+    },
+    {
+      "Id": "door",
+      "Category": "Impact"
+    },
+    {
+      "Id": "platform.startstop",
+      "Category": "Impact"
+    },
+    {
+      "Id": "platform.motion",
+      "Category": "Engine"
+    },
+    {
+      "Id": "impact.fall",
+      "Category": "Impact"
+    },
+    {
+      "Id": "water.contact",
+      "Category": "Impact"
+    },
+    {
+      "Id": "impact.contact",
+      "Category": "Impact"
+    },
+    {
+      "Id": "mechanical.movement",
+      "Category": "Impact"
+    },
+    {
+      "Id": "impact.burst",
+      "Category": "Impact"
+    },
+    {
+      "Id": "action.impulse",
+      "Category": "Impact"
+    },
+    {
+      "Id": "mechanical.click",
+      "Category": "Impact"
+    },
+    {
+      "Id": "mechanical.continuous",
+      "Category": "Engine"
+    }
+  ],
+  "EngineVersion": "Aleph One 1.11.1",
+  "MiddlewareVersion": "OpenAL 1.1 Soft 1.24.2"
+}

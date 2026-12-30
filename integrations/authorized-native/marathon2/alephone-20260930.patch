@@ -1,0 +1,198 @@
+--- a/Source_Files/Sound/OpenALManager.h
++++ b/Source_Files/Sound/OpenALManager.h
+@@ -22,6 +22,7 @@
+ #include "MusicPlayer.h"
+ #include "SoundPlayer.h"
+ #include "StreamPlayer.h"
++#include "OpenALSnapshotPump.hpp"
+ #include <queue>
+ 
+ #if defined (_MSC_VER) && !defined (M_PI)
+@@ -88,8 +89,17 @@
+ 	ALCint GetRenderingFormat() const { return openal_rendering_format; }
+ 	ALuint GetLowPassFilter(float highFrequencyGain) const;
+ 	bool IsExtensionSupported(OptionalExtension extension) const { return extension_support.at(extension); }
++    bool HbCapture(const AudioPlayer& audio) const;
+ private:
+ 	static OpenALManager* instance;
++    std::unique_ptr<hb::OpenALSnapshotPump> hb_feed;
++    struct HbSlot { const AudioPlayer* owner{}; std::uint64_t tick{}, identity{}; ALuint source{}; };
++    std::array<HbSlot,32> hb_slots{};
++    hb::OpenALSnapshot hb_snapshot{};
++    std::uint64_t hb_windows{},hb_windowMisses{};
++    std::uint64_t hb_next{};
++    std::chrono::steady_clock::time_point hb_last{};
++    void HbSample();
+ 	ALCdevice* p_ALCDevice = nullptr;
+ 	ALCcontext* p_ALCContext = nullptr;
+ 	OpenALManager(const AudioParameters& parameters);
+--- a/Source_Files/Sound/OpenALManager.cpp
++++ b/Source_Files/Sound/OpenALManager.cpp
+@@ -18,6 +18,10 @@
+ 
+ #include "OpenALManager.h"
+ #include "Logging.h"
++#include "SoundManagerEnums.h"
++#include <cstdlib>
++#include <cstdio>
++#include <cstring>
+ 
+ LPALCLOOPBACKOPENDEVICESOFT OpenALManager::alcLoopbackOpenDeviceSOFT;
+ LPALCISRENDERFORMATSUPPORTEDSOFT OpenALManager::alcIsRenderFormatSupportedSOFT;
+@@ -94,6 +98,73 @@
+ 
+ 		audio_players_queue.push_back(audio); //We have just processed a part of the data for you, now wait your next turn
+ 	}
++    HbSample();
++}
++
++static std::pair<const char*,hb::Category> HbClassify(short identifier) {
++        const char* label=nullptr;auto category=hb::Category::Impact;
++        switch(identifier) {
++           case _snd_switch_on:case _snd_switch_off: label="switch";break;
++           case _snd_spht_door_opening:case _snd_spht_door_closing:case _snd_spht_door_obstructed:case _snd_pfhor_door_opening:case _snd_pfhor_door_closing: label="door";break;
++           case _snd_spht_platform_starting:case _snd_spht_platform_stopping:case _snd_pfhor_platform_starting:case _snd_pfhor_platform_stopping:label="platform.startstop";break;
++           case _snd_spht_platform:case _snd_heavy_spht_platform:category=hb::Category::Engine;label="platform.motion";break;
++           case _snd_body_falling:label="impact.fall";break;
++           case _snd_walking_in_water:case _snd_exit_water:case _snd_enter_water:case _snd_small_water_splash:case _snd_medium_water_splash:case _snd_large_water_splash:label="water.contact";break;
++           case _snd_fist_hitting:case _snd_metallic_ricochet:case _snd_bullet_ricochet:label="impact.contact";break;
++           case _snd_creak:case _snd_heavy_spht_platform_starting:case _snd_heavy_spht_platform_stopping:label="mechanical.movement";break;
++           case _snd_destroy_control_panel:case _snd_body_exploding:case _snd_grenade_exploding:case _snd_rocket_exploding:case _snd_fusion_exploding:label="impact.burst";break;
++           case _snd_smg_firing:case _snd_magnum_firing:case _snd_assault_rifle_firing:case _snd_grenade_launcher_firing:case _snd_fusion_firing:case _snd_rocket_firing:label="action.impulse";break;
++           case _snd_smg_reloading:case _snd_magnum_reloading:label="mechanical.click";break;
++           case _snd_cyborg_moving:case _snd_flamethrower:category=hb::Category::Engine;label="mechanical.continuous";break;
++           default:break;
++        }
++    return {label,category};
++}
++
++bool OpenALManager::HbCapture(const AudioPlayer& audio) const {
++    auto* sound=dynamic_cast<const SoundPlayer*>(&audio);
++    return hb_feed&&sound&&HbClassify(sound->GetIdentifier()).first;
++}
++
++void OpenALManager::HbSample() {
++    if(!hb_feed)return;
++    auto now=std::chrono::steady_clock::now();
++    if(now-hb_last<std::chrono::milliseconds(20))return;
++    hb_last=now;
++    auto& snapshot=hb_snapshot;snapshot.count=0;snapshot.stamp=now;
++    std::array<bool,32> seen{};
++    // Actual AL playback from existing owned game audio. Never create a sound.
++    for(const auto& audio:audio_players_queue) {
++        if(!audio->audio_source||snapshot.count>=snapshot.observations.size())continue;
++        auto* sound=dynamic_cast<SoundPlayer*>(audio.get());if(!sound)continue;
++        auto [label,category]=HbClassify(sound->GetIdentifier());
++        if(!label)continue;
++        const auto source=audio->audio_source->source_id;
++        size_t slot=hb_slots.size();
++        for(size_t k=0;k<hb_slots.size();k++)if(hb_slots[k].owner==audio.get()&&hb_slots[k].tick==sound->start_tick&&hb_slots[k].source==source){slot=k;break;}
++        if(slot==hb_slots.size())for(size_t k=0;k<hb_slots.size();k++)if(!hb_slots[k].owner){
++            slot=k;hb_slots[k]={audio.get(),sound->start_tick,++hb_next,source};break;
++        }
++        if(slot==hb_slots.size())continue;
++        seen[slot]=true;
++        const auto params=sound->GetParameters();
++        hb::OpenALObservation sample{hb_slots[slot].identity,label,category};
++        const bool stereo=std::get<bool>(sound->GetAudioFormat());
++        bool center=params.is_2d&&!params.stereo_parameters.is_panning;
++        if(hb::OpenALSnapshotPump::read(source,!stereo,center,sample)) {
++            // Game-owned approximate distance gain (not measured RMS). For
++            // 2D sources AL_GAIN already includes the authored stereo gain.
++            if(!params.is_2d)sample.level*=std::clamp<double>(SoundPlayer::Simulate(params),0,1);
++            ALint cursor=0;ALfloat pitch=1;
++            alGetSourcei(source,AL_SAMPLE_OFFSET,&cursor);alGetSourcef(source,AL_PITCH,&pitch);
++            if(alGetError()!=AL_NO_ERROR||cursor<0||!std::isfinite(pitch)||pitch<=0||
++                !audio->audio_source->hb_effect.read(static_cast<unsigned>(cursor),sample.window)) {++hb_windowMisses;continue;}
++            sample.window.rate=static_cast<unsigned>(sample.window.rate*pitch);
++            ++hb_windows;snapshot.observations[snapshot.count++]=sample;
++        }
++    }
++    for(size_t k=0;k<hb_slots.size();k++)if(!seen[k])hb_slots[k]={};
++    hb_feed->offer(snapshot);
+ }
+ 
+ //we update our listener's position for 3D sounds
+@@ -384,6 +455,7 @@
+ }
+ 
+ OpenALManager::OpenALManager(const AudioParameters& parameters) {
++    if(const char* path=std::getenv("HB_OPENAL_EVENT_FEED")) {try{hb_feed=std::make_unique<hb::OpenALSnapshotPump>(path);}catch(const std::exception& e){std::fprintf(stderr,"HB OpenAL export disabled: %s\n",e.what());}}
+ 	UpdateParameters(parameters);
+ 	alListener3i(AL_POSITION, 0, 0, 0);
+ 
+@@ -475,6 +547,7 @@
+ }
+ 
+ OpenALManager::~OpenALManager() {
+-	CleanEverything();
+-	SDL_CloseAudio();
++    CleanEverything();
++    SDL_CloseAudio();
++    if(hb_feed){std::fprintf(stderr,"HB OpenAL published=%llu drops=%llu windows=%llu misses=%llu\n",(unsigned long long)hb_feed->published(),(unsigned long long)hb_feed->dropped(),(unsigned long long)hb_windows,(unsigned long long)hb_windowMisses);hb_feed.reset();}
+ }
+--- a/Source_Files/Sound/AudioPlayer.h
++++ b/Source_Files/Sound/AudioPlayer.h
+@@ -19,6 +19,7 @@
+ #ifndef __AUDIO_PLAYER_H
+ #define __AUDIO_PLAYER_H
+ 
++#include "EffectPcm.hpp"
+ #include <AL/al.h>
+ #include <AL/alext.h>
+ 
+@@ -79,6 +80,7 @@
+     struct AudioSource {
+         ALuint source_id = 0; //Source used by this player
+         AudioPlayerBuffers buffers;
++        hb::EffectPcmQueue hb_effect;
+     };
+ 
+     bool Play();
+--- a/Source_Files/Sound/AudioPlayer.cpp
++++ b/Source_Files/Sound/AudioPlayer.cpp
+@@ -43,6 +43,7 @@
+ 
+ 	//let's be sure all of our buffers are detached from the source
+ 	alSourcei(audio_source->source_id, AL_BUFFER, 0);
++    audio_source->hb_effect.clear();
+ 
+ 	for (auto& buffer : audio_source->buffers) {
+ 		buffer.second = false;
+@@ -63,6 +64,7 @@
+ 		ALuint bufferId;
+ 		alSourceUnqueueBuffers(audio_source->source_id, 1, &bufferId);
+ 		audio_source->buffers[bufferId] = false;
++        audio_source->hb_effect.pop(bufferId);
+ 	}
+ }
+ 
+@@ -98,6 +100,10 @@
+ 		if (!bufferOffset) return;
+ 		alBufferData(buffer.first, mapping_audio_format_openal.at({ queued_format, queued_stereo }), data.data(), bufferOffset, queued_rate);
+ 		alSourceQueueBuffers(audio_source->source_id, 1, &buffer.first);
++        if(OpenALManager::Get()->HbCapture(*this)) {
++            unsigned width=queued_format==AudioFormat::_8_bit?1:queued_format==AudioFormat::_16_bit?2:4;
++            audio_source->hb_effect.push(buffer.first,data.data(),bufferOffset,width,queued_stereo?2:1,queued_rate);
++        }
+ 		buffer.second = true;
+ 	}
+ }
+--- a/Source_Files/shell.cpp
++++ b/Source_Files/shell.cpp
+@@ -713,9 +713,14 @@
+ {
+ 	uint32 last_event_poll = 0;
+ 	short game_state;
+-
++    uint64_t hb_start=machine_tick_count();
++    const char* hb_duration=std::getenv("HB_GAMEPLAY_SECONDS");
++    const int hb_seconds=hb_duration?std::atoi(hb_duration):0;
++    bool hb_seen_game=false;
+ 	while ((game_state = get_game_state()) != _quit_game) {
+ 		uint64_t cur_time = machine_tick_count();
++        if(hb_seconds>0 && game_state==_game_in_progress && !hb_seen_game){hb_seen_game=true;std::fprintf(stderr,"HB original gameplay simulation entered\n");}
++        if(hb_seconds>0 && cur_time-hb_start>=static_cast<uint64_t>(hb_seconds)*1000){std::fprintf(stderr,"HB bounded gameplay complete, entered=%d\n",hb_seen_game);set_game_state(_quit_game);break;}
+ 		bool yield_time = false;
+ 		bool poll_event = false;
+ 

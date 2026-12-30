@@ -74,6 +74,7 @@ internal static class ProfilerTests
             await PersistentRejectedApproaches(Path.Combine(root,"failures"));
             await InterruptedCommitAndRollback(Path.Combine(root, "commit"));
             await AdaptiveInvestigation(Path.Combine(root, "adaptive"));
+            await DeclaredSetup(Path.Combine(root,"declared"));
             await CorruptRecoveryAndLoop(Path.Combine(root, "corrective"));
             await BatchEditing(Path.Combine(root,"batch"));
             await CancellationAndGate(Path.Combine(root, "cancel"));
@@ -364,6 +365,24 @@ internal static class ProfilerTests
         var after=Game.Manual(game.ExecutablePath!);
         Check(before.Build!=after.Build,"midpoint bank edit invalidates build");
         Console.WriteLine("PASS corrupt transaction/snapshot recovery, signature identity, canonical loop recovery, profile identity and midpoint build fingerprint");
+    }
+
+    private static async Task DeclaredSetup(string root)
+    {
+        Directory.CreateDirectory(root);var game=MakeGame(Path.Combine(root,"game"));
+        var declared=new AuthorizedGameDescriptor(1,EventAdapter.FmodStudio,false,[new("fixture.motor",Sound.Engine)],"FixtureEngine 1.0","FMOD 2.02.18");
+        string manifest=Path.Combine(game.Folder!,AuthorizedGameDescriptor.FileName);
+        Files.Save(manifest,declared);var versioned=Game.Manual(game.ExecutablePath!);
+        Check(game.Build!=versioned.Build&&AuthorizedGameDescriptor.Read(versioned)?.MiddlewareVersion=="FMOD 2.02.18","descriptor and exact version participate in game build identity");
+        Check(Profiler.Inspect(versioned).DeclaredExporter?.Effects[0].Id=="fixture.motor","offline inventory recognizes declared effect but does not claim runtime");
+        var worker=new FakeWorker(Plan("providers","inventory","capabilities"),"{\"tool\":\"declared-event-route\",\"index\":7,\"effect\":0,\"voice\":1,\"minimum\":0.5,\"threshold\":0.008,\"attackMs\":1,\"releaseMs\":18}","{\"action\":\"activate\"}");
+        var p=await new Profiler(root,versioned,"",_=>{},()=>worker,new Capabilities(true,false,"fixture",false,EventAdapter.FmodStudio,declared)).Run(default);
+        Check(worker.Disposed&&p.Graph!.Routes.Any(r=>r.EventId=="fixture.motor"&&r.EventProvenance=="AuthorizedFeed.FmodStudio"),"initial offline setup uses only declared approved ID and remains usable without model");
+        Files.Save(manifest,declared with {MiddlewareVersion="FMOD 2.04.00"});
+        try{versioned.RequireCurrentBuild();throw new Exception("old engine profile reused across version change");}catch(IOException){}
+        Files.Save(manifest,declared with {Effects=[new("../bad",Sound.Engine)]});
+        Check(AuthorizedGameDescriptor.Read(versioned)==null,"reject untrusted malformed descriptor");
+        Console.WriteLine("PASS authorized exporter declaration, version identity, offline adaptive setup, and invalid declaration rejection");
     }
 
     private static async Task AdaptiveInvestigation(string root)

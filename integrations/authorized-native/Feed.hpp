@@ -1,6 +1,7 @@
 #pragma once
 // Optional source-only developer integration. No injected code or vendor binaries.
 #include <algorithm>
+#include <array>
 #include <atomic>
 #include <cmath>
 #include <chrono>
@@ -66,7 +67,9 @@ inline const char* name(Phase v) {
     switch(v){case Phase::Start:return "Start";case Phase::Update:return "Update";case Phase::Stop:return "Stop";}
     return nullptr;
 }
-struct Packet { std::string id; std::int64_t instance; Phase phase; Category category; double level, confidence; std::optional<double> pan; };
+using Spectrum=std::array<double,14>;
+inline bool validSpectrum(const Spectrum& spectrum){double total=0;for(double p:spectrum){if(!(p>=0&&p<=1))return false;total+=p;}return std::abs(total-1)<.001;}
+struct Packet { std::string id; std::int64_t instance; Phase phase; Category category; double level, confidence; std::optional<double> pan; std::optional<Spectrum> spectrum{}; bool heartbeat{}; };
 
 // Called on a game's update thread only. SDK callbacks use an atomic signal,
 // not this writer. Queue and file are bounded; no disk I/O on the update thread.
@@ -108,13 +111,16 @@ class Writer {
                     p=std::move(queue_.front()); queue_.pop_front();
                 }
                 std::ostringstream json; json.imbue(std::locale::classic());
-                json<<std::setprecision(9)<<"{\"Version\":1,\"Adapter\":\""<<name(adapter_)
+                if(p.heartbeat)json<<"{\"HapticBridgeEffectsAlive\":1}\n";
+                else {
+                json<<std::setprecision(9)<<"{\"Version\":"<<(p.spectrum?2:1)<<",\"Adapter\":\""<<name(adapter_)
                     <<"\",\"Sequence\":"<<++sequence<<",\"Id\":\""<<p.id
                     <<"\",\"Instance\":"<<p.instance<<",\"Phase\":\""<<name(p.phase)
                     <<"\",\"Category\":\""<<name(p.category)<<"\",\"Level\":"<<(p.phase==Phase::Stop?0:p.level)
                     <<",\"Confidence\":"<<p.confidence;
                 if(p.pan) json<<",\"Pan\":"<<*p.pan;
-                json<<"}\n";
+                if(p.spectrum){json<<",\"Spectrum\":[";bool first=true;for(double x:*p.spectrum){if(!first)json<<',';first=false;json<<x;}json<<']';}
+                json<<"}\n";}
                 auto line=json.str();
                 if(full_ || written+line.size()>cap_) {
                     if(!rolling_){full_=true; ++dropped_;continue;}
@@ -165,12 +171,16 @@ public:
     std::uint64_t rollovers() const {return rollovers_;}
     // Allocate monotonically unique IDs for every actual playback, not every event name.
     std::int64_t allocate() {std::lock_guard<std::mutex> lock(mutex_);return next_==INT64_MAX?0:++next_;}
-    bool put(Packet p) {
-        if(!validId(p.id)||p.instance<=0||!name(p.phase)||!name(p.category)||
+    bool pulse(bool worker=false){return put({"",0,Phase::Stop,Category::Unknown,0,0,{}, {},true},worker);}
+    bool put(Packet p,bool worker=false) {
+        if(!p.heartbeat && (!validId(p.id)||p.instance<=0||!name(p.phase)||!name(p.category)||
             !(p.level>=0&&p.level<=1)||!(p.confidence>=0&&p.confidence<=1)||
-            (p.pan && !(*p.pan>=-1&&*p.pan<=1))) {++dropped_;return false;}
-        // Contended enqueue drops instead of waiting. The receiver expires stale voices.
-        std::unique_lock<std::mutex> lock(mutex_,std::try_to_lock);
+            (p.pan && !(*p.pan>=-1&&*p.pan<=1)) || (p.spectrum && (p.phase==Phase::Stop||!validSpectrum(*p.spectrum))))) {++dropped_;return false;}
+        // Callback callers drop on contention. A dedicated non-audio worker
+        // may wait only for the short queue bookkeeping mutex; file I/O is
+        // outside it. The receiver expires stale voices.
+        std::unique_lock<std::mutex> lock(mutex_,std::defer_lock);
+        if(worker)lock.lock();else (void)lock.try_lock();
         if(!lock || closing_ || full_ || failed_) {++dropped_;return false;}
         if(queue_.size()>=128){
             auto update=std::find_if(queue_.begin(),queue_.end(),[](const Packet& item){return item.phase==Phase::Update;});
@@ -194,7 +204,7 @@ public:
     }
     Voice(const Voice&)=delete; Voice& operator=(const Voice&)=delete;
     ~Voice(){end();}
-    bool tick(double level,double confidence,std::optional<Spatial> spatial={}) {
+    bool tick(double level,double confidence,std::optional<Spatial> spatial={},std::optional<Spectrum> spectrum={}) {
         std::optional<double> pan;
         if(spatial) {pan=project(*spatial);if(!pan)confidence=std::min(confidence,.25);}
         else confidence=std::min(confidence,.25);
@@ -205,7 +215,7 @@ public:
         // without accepting unauthenticated/orphan Update records.
         const auto now=std::chrono::steady_clock::now();
         const auto phase=!started_ || now-lastStart_>=std::chrono::milliseconds(80)?Phase::Start:Phase::Update;
-        const bool accepted=writer_.put({id_,instance_,phase,cat_,level,confidence,pan});
+        const bool accepted=writer_.put({id_,instance_,phase,cat_,level,confidence,pan,spectrum});
         if(accepted){started_=true;if(phase==Phase::Start)lastStart_=now;}
         return accepted;
     }

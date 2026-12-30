@@ -13,3 +13,9 @@ fi
 "${CXX:-c++}" -std=c++17 -O2 -pthread -Wall -Wextra -Werror tests/NativeEventFeed/openal.cpp "${flags[@]}" -o "$work/openal-feed"
 ALSOFT_DRIVERS=null "$work/openal-feed" "$work"
 dotnet run --project tests/SpatialLab -c Release -- openal-feed "$work"
+
+"${CXX:-c++}" -std=c++17 -O2 -pthread -Wall -Wextra -Werror tests/NativeEventFeed/openal-snapshot.cpp "${flags[@]}" -o "$work/openal-snapshot"
+ALSOFT_DRIVERS=null "$work/openal-snapshot" "$work"
+dotnet run --project tests/SpatialLab -c Release -- openal-snapshot "$work"
+"${CXX:-c++}" -std=c++17 -O2 -pthread -Wall -Wextra -Werror tests/NativeEventFeed/effect-pcm.cpp "${flags[@]}" -o "$work/effect-pcm"
+ALSOFT_DRIVERS=null "$work/effect-pcm"

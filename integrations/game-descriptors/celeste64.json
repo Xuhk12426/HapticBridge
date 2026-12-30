@@ -1,0 +1,37 @@
+{
+  "Version": 1,
+  "Adapter": "FmodStudio",
+  "CompleteEffects": false,
+  "Effects": [
+    {
+      "Id": "player.footstep",
+      "Category": "Impact"
+    },
+    {
+      "Id": "player.jump",
+      "Category": "Impact"
+    },
+    {
+      "Id": "player.land",
+      "Category": "Impact"
+    },
+    {
+      "Id": "player.dash",
+      "Category": "Impact"
+    },
+    {
+      "Id": "spring",
+      "Category": "Impact"
+    },
+    {
+      "Id": "fallingblock.land",
+      "Category": "Impact"
+    },
+    {
+      "Id": "zipmover",
+      "Category": "Engine"
+    }
+  ],
+  "EngineVersion": "Foster 0.1.18",
+  "MiddlewareVersion": "FMOD Studio 2.02.18"
+}

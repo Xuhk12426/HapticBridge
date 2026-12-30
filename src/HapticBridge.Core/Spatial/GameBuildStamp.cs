@@ -47,6 +47,14 @@ internal static class GameBuildStamp
                 throw new IOException("Game files changed during compatibility inspection. Refresh the library.");
         }
         var sampled=relevant.Take(512).ToArray();
+        // Full bounded descriptor hash must accompany the executable stamp.
+        string descriptor=Path.Combine(folder,AuthorizedGameDescriptor.FileName);
+        if(File.Exists(descriptor)){
+            Add("hb-effects-descriptor-v1");
+            try{using var file=Files.OpenScopedRead(folder,descriptor);
+                if(file.Length>32768)Add("oversized-disabled");else {byte[] bytes=new byte[(int)file.Length];file.ReadExactly(bytes);if(file.Length!=bytes.Length)throw new IOException("Descriptor changed");hash.AppendData(SHA256.HashData(bytes));}}
+            catch(Exception e)when(e is IOException or InvalidDataException or UnauthorizedAccessException){Add("unreadable-disabled");}
+        }
         foreach(string path in sampled)Sample(path);
         // Preserve the previous stamp for small libraries. In larger games
         // hash inexpensive metadata for every remaining bounded relevant file

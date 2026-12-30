@@ -1,6 +1,7 @@
 #pragma once
 // Source-level adapter for a licensed Wwise C++ SDK and authorized game source.
 #include "Feed.hpp"
+#include "EffectPcm.hpp"
 #include <AK/SoundEngine/Common/AkSoundEngine.h>
 #include <AK/SoundEngine/Common/AkCallback.h>
 
@@ -29,10 +30,26 @@ inline AkPlayingID postWwise(AkUniqueID eventId,AkGameObjectID object,WwiseEndSi
 // listener the game actually submits to SetPosition/SetListeners. Never infer
 // playing voice coordinates from an event name or SoundBank.
 inline bool pollWwise(Voice& voice,AkPlayingID playing,const WwiseEndSignal& signal,
-    double authoredLevel,double confidence,std::optional<Spatial> position) {
+    double authoredLevel,double confidence,std::optional<Spatial> position,std::optional<Spectrum> spectrum={}) {
     if(playing==AK_INVALID_PLAYING_ID || signal.ended.load(std::memory_order_acquire)) {
         voice.end();return false;
     }
-    return voice.tick(authoredLevel,confidence,position);
+    return voice.tick(authoredLevel,confidence,position,spectrum);
+}
+// A dedicated in-place Wwise source/effect plug-in supplies its own stable
+// mailbox to the corresponding playing ID, and calls offerPlanar from Execute
+// with GetChannel pointers, uValidFrames and the negotiated sample rate.
+// This only observes sample data; the plug-in must pass the audio unchanged.
+// Do NOT attach one mailbox to a mixed master bus or reuse one across IDs.
+// Version-specific plug-in registration/build still requires the licensed SDK.
+inline bool pollWwiseSpectrum(Voice& voice,AkPlayingID playing,const WwiseEndSignal& signal,
+    EffectMailbox& mailbox,double normalizedGain,double confidence,std::optional<Spatial> position) {
+    if(playing==AK_INVALID_PLAYING_ID||signal.ended.load(std::memory_order_acquire)){voice.end();return false;}
+    if(!(normalizedGain>=0&&normalizedGain<=1))return false;
+    EffectWindow window;if(!mailbox.take(window))return false;
+    double rms=0;auto spectrum=analyze(window,rms);
+    // No level invented from a missing/expired window. Render actual zero
+    // RMS or use measured spectrum; receiver age/lifecycle still applies.
+    return voice.tick(rms*normalizedGain,confidence,position,spectrum);
 }
 }

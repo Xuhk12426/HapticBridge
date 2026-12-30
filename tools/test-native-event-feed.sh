@@ -8,3 +8,7 @@ trap 'rm -rf "$work"' EXIT
 "$work/native-feed" "$work"
 dotnet run --project tests/SpatialLab -c Release -- native-feed "$work"
 dotnet run --project tests/SpatialLab -c Release -- rolling-native "$work/native-feed" "$work"
+
+"${CXX:-c++}" -std=c++17 -O2 -pthread -Wall -Wextra -Werror tests/NativeEventFeed/wwise-effect-mailbox.cpp -o "$work/wwise-mailbox"
+"$work/wwise-mailbox" "$work"
+dotnet run --project tests/SpatialLab -c Release -- wwise-spectrum "$work"

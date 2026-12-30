@@ -59,7 +59,7 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
         return reader.ReadToEnd();
     }
 
-    public sealed record Inventory(string Id,string Build,Dictionary<string,int> assets,string access);
+    public sealed record Inventory(string Id,string Build,Dictionary<string,int> assets,string access, AuthorizedGameDescriptor? DeclaredExporter=null);
     public static Inventory Inspect(Game game,CancellationToken stop=default)
     {
         var assets = new Dictionary<string, int>();
@@ -92,7 +92,7 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
                 if (tag != null) assets[tag] = assets.GetValueOrDefault(tag) + 1;
             }
         }
-        return new(game.Id, game.Build, assets, "Inventory hints are not runtime capabilities. Stereo fallback, private Luanti V1/V2 log, or explicitly configured authorized Generic/FmodStudio/Wwise/OpenAL JSONL developer export. Library presence is not runtime acquisition; no proprietary bank decoding.");
+        return new(game.Id, game.Build, assets, "Inventory hints are not runtime capabilities. Stereo fallback, private Luanti V1/V2 log, or explicitly configured authorized Generic/FmodStudio/Wwise/OpenAL JSONL developer export. Library presence is not runtime acquisition; no proprietary bank decoding. A developer descriptor is a declaration, not verified runtime coverage.",AuthorizedGameDescriptor.Read(game));
     }
 
     private static object Choice(params string[] values) => new { type = "string", @enum = values };
@@ -450,10 +450,22 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
                     if (index < 0 || index >= voices.Length) throw new InvalidDataException("Invalid voice index");
                     voices[index] = voices[index] with { Gain = Read("gain") };
                 }
-                else if (op is "event-route" or "event-suppress" or "prior-event-route")
+                else if (op is "event-route" or "event-suppress" or "prior-event-route" or "declared-event-route")
                 {
                     Emitter ev;
-                    if(op=="prior-event-route")
+                    if(op=="declared-event-route")
+                    {
+                        int declared=Required("effect").GetInt32();
+                        // Re-read on the already validated game build. The
+                        // model cannot invent a provider, ID or descriptor.
+                        var manifest=AuthorizedGameDescriptor.Read(game);
+                        if(capabilities?.DeclaredExporter is not { } expected || manifest==null ||
+                            Compact(expected)!=Compact(manifest)||capabilities.DeveloperFeed!=manifest.Adapter || declared<0||declared>=manifest.Effects.Length)
+                            throw new InvalidDataException("Choose a declared effect from the explicitly enabled exporter for this game build.");
+                        var effect=manifest.Effects[declared];
+                        ev=new(effect.Id,1,Phase.Start,0,effect.Category,0,1,.1,AuthorizedEventFeed.Provenance(manifest.Adapter));
+                    }
+                    else if(op=="prior-event-route")
                     {
                         int cueIndex=Required("cue").GetInt32();
                         if(prior?.Cues is not { } cues || cueIndex<0 || cueIndex>=Math.Min(12,cues.Length) ||
@@ -526,6 +538,8 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
                 Schema(new{tool=Choice("tonal-gate"),enabled=Choice("on","off")},"tool","enabled"),
                 Schema(new{tool=Choice("high-detail"),enabled=Choice("on","off")},"tool","enabled"),
                 Schema(new{tool=Choice("voice-gain"),index=new{type="integer"},gain=Number()},"tool","index","gain"),
+                Schema(new{tool=Choice("declared-event-route"),index=new{type="integer"},effect=new{type="integer"},voice=new{type="integer"},
+                    minimum=Number(),threshold=Number(),attackMs=Number(),releaseMs=Number()},"tool","index","effect","voice","minimum","threshold","attackMs","releaseMs"),
                 Schema(new{tool=Choice("event-route"),index=new{type="integer"},sample=new{type="integer"},voice=new{type="integer"},
                     minimum=Number(),threshold=Number(),attackMs=Number(),releaseMs=Number()},"tool","index","sample","voice","minimum","threshold","attackMs","releaseMs"),
                 Schema(new{tool=Choice("steering"),timing=Choice("on","off"),ambient=Choice("separate","retain")},"tool","timing","ambient"),
@@ -553,7 +567,7 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
             stop.ThrowIfCancellationRequested();
             progress($"Investigate / edit · {edits}/{EditBudget} edits, {lookups}/{InvestigationBudget} lookups");
             var call = await Call("Current graph " + Compact(candidate.Graph) + " Voices " + Compact(candidate.Voices) + "\n" + feedback +
-                "\nChoose an investigation/reference, one meaningful edit, or an atomic batch of up to four coordinated edits. Batches consume one budget unit per edit. Use actual observed sample indices or previously validated authored cue indices. Preserve known working effects, stereo fallback and exact units.",
+                "\nChoose an investigation/reference, one meaningful edit, or an atomic batch of up to four coordinated edits. Batches consume one budget unit per edit. Use actual observed sample indices, previously validated authored cue indices, or explicitly enabled developer-declared effect indices. Declarations are not runtime evidence. Preserve known working effects, stereo fallback and exact units.",
                 new {anyOf=toolSchemas});
             string? selectedTool = call.TryGetProperty("tool", out var selected) ? selected.GetString() : "route";
             if (selectedTool is "reference" or "inspect")
@@ -608,6 +622,7 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
                 var after = ProfilingSdk.Replay(edited, samples.Values);
                 if (after.Limited > before.Limited + 4) throw new InvalidDataException("Increased clipping on observations.");
                 ProfilingSdk.ValidateObservedEvents(edited, active, samples.Values);
+                ProfilingSdk.ValidateDeclaredEffects(edited,active,capabilities?.DeclaredExporter);
                 ProfilingSdk.ValidateLearnedEvents(edited,active,prior?.Cues);
                 feedback += " observation metrics " + Compact(before) + " -> " + Compact(after);
                 Keep("validation", feedback);
@@ -628,6 +643,7 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
                 stop.ThrowIfCancellationRequested();
                 Validation.Check(candidate, active);
                 ProfilingSdk.ValidateObservedEvents(candidate, active, samples.Values);
+                ProfilingSdk.ValidateDeclaredEffects(candidate,active,capabilities?.DeclaredExporter);
                 ProfilingSdk.ValidateLearnedEvents(candidate,active,prior?.Cues);
                 if (Compact(candidate.Graph) == Compact(active.Graph) && Compact(candidate.Voices) == Compact(active.Voices))
                     throw new InvalidDataException("No meaningful change remains relative to the starting profile.");

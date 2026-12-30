@@ -180,7 +180,7 @@ The live loopback is host evidence, not a physical actuator measurement. Owner a
 - **2.6.3:** released PC Setup maintenance update.
 - **2.6.4:** Installer and dependency management maintenance update.
 - **Maintenance:** focus on reproducible bugs, security, installation/update reliability and necessary compatibility fixes. No feature development or further releases are scheduled.
-- **2.7.0 (future, no ETA):** investigate the Android Sensa HD provider gap, locally authored effects and spatial haptic reconstruction/calibration. These remain research ideas, not promised features or current native support.
+- **2.7.0 (future, no ETA):** investigate the Android Sensa HD provider gap, locally authored effects and spatial haptic reconstruction/calibration. These remain research ideas, not promised features or current native support. Development-branch [engine/middleware version compatibility and actual-game evidence](docs/2.7.0_ENGINE_COMPATIBILITY.md) distinguish experimental integration from released stable support.
 - Longer-term platform and controller expansion is exploratory.
 
 [Maintenance policy](docs/MAINTENANCE.md) · [Report an issue](https://github.com/Xuhk12426/HapticBridge/issues) — include versions, device models, reproduction steps and relevant redacted logs. Never include pairing secrets, signing keys or credentials.

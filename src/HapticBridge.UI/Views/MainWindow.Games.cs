@@ -34,7 +34,7 @@ public partial class MainWindow
     private bool libraryReady, libraryRefreshing;
     private Action? refreshGames;
     private Action<Game>? refreshGameCompatibility;
-    private sealed record Preference(bool Enabled, bool Local, bool Collect, string? Log, double? Strength, bool LegacySpatial = false, EventAdapter? Adapter = null, bool PreferEffects = false);
+    private sealed record Preference(bool Enabled, bool Local, bool Collect, string? Log, double? Strength, bool LegacySpatial = false, EventAdapter? Adapter = null, bool PreferEffects = false, bool AutoExporter = false);
     private static string PrefPath(Game g) => Path.Combine(SpatialRoot, g.Id + ".settings");
     private static Preference Pref(Game g) => Files.Load<Preference>(PrefPath(g)) ?? new(false, false, false, null, null);
     private SpatialProfile Compatible(Game g)
@@ -189,7 +189,7 @@ public partial class MainWindow
                 if (pref.Adapter != null && pref.Log != null)
                 {
                     p = p.WithAuthorizedEventDefaults();
-                    if(p.Graph is { } graph)p=p with {Graph=graph with {PreferAuthorizedEffects=pref.PreferEffects}};
+                    if(p.Graph is { } graph)p=p with {Graph=graph with {PreferAuthorizedEffects=pref.PreferEffects,StereoFallback=pref.PreferEffects||graph.StereoFallback}};
                 }
                 p = p with { Strength = pref.Strength ?? Pref(Game.Desktop).Strength ?? p.Strength };
                 p.Validate();
@@ -244,12 +244,28 @@ public partial class MainWindow
         await playGate.RequireLaunchReady();
         bool manual = game.Id.StartsWith("local-");
         await Task.Run(game.RequireCurrentBuild);
-        if (Pref(game).Enabled && detectedGame == game) await Activate(game);
-        using var process = Process.Start(new ProcessStartInfo(game.Launch)
+        var pref=Pref(game);
+        if (pref.Enabled && detectedGame == game) await Activate(game);
+        var start=new ProcessStartInfo(game.Launch){UseShellExecute=!manual,WorkingDirectory=manual?game.Folder!:""};
+        if(manual && pref.Enabled && pref.AutoExporter && AuthorizedGameDescriptor.Read(game) is { } exporter && exporter.Adapter==pref.Adapter && exporter.LogEnvironment is { } variable)
         {
-            UseShellExecute = !manual,
-            WorkingDirectory = manual ? game.Folder! : ""
-        });
+            // New exclusive writer path only in HapticBridge's own workspace.
+            // No DLL loading, injection, game patching or arbitrary environment
+            // strings from the developer manifest. User enables this exporter.
+            string directory=Files.EnsureDirectory(Path.Combine(SpatialRoot,"live-feeds",game.Id));
+            string log=Path.Combine(directory,Guid.NewGuid().ToString("N")+".jsonl");
+            // Only remove previously selected generated logs for this exact
+            // game, when the play gate has confirmed the previous game ended.
+            if(pref.Log is { } previous && Path.GetDirectoryName(previous)==directory &&
+                Guid.TryParseExact(Path.GetFileNameWithoutExtension(previous),"N",out _) && Path.GetExtension(previous)==".jsonl")
+            {
+                try {var f=new FileInfo(previous);if(f.Exists&&f.LinkTarget==null&&!f.Attributes.HasFlag(FileAttributes.ReparsePoint))File.Delete(previous);}
+                catch(IOException){}catch(UnauthorizedAccessException){}
+            }
+            start.Environment[variable]=log;
+            Files.Save(PrefPath(game),pref with {Log=log});
+        }
+        using var process = Process.Start(start);
     }
 
     private static Border Card(params Control[] items)
@@ -402,7 +418,7 @@ public partial class MainWindow
             bool feed=current && WirelessPanel.DigFeed is LiveEventFeed live && (live.HasReceivedInGeneration || live.EffectsAlive(Environment.TickCount64));
             var input=new GameFeatureCompatibility.Inputs(game==Game.Desktop,game.Build!=""&&game.Folder!=null,
                 invalidatedBuilds.Contains((game.Id,game.Build)),native,OperatingSystem.IsWindowsVersionAtLeast(10,0,20348),
-                compatibilityPref?.Enabled==true,compatibilityPref?.Log!=null,feed,savedProfile,compatibleProfile,
+                compatibilityPref?.Enabled==true,compatibilityPref?.Log!=null||compatibilityPref?.AutoExporter==true,feed,savedProfile,compatibleProfile,
                 profilerPresent,grants.Count(g=>g.Game==game),
                 (DataContext as ViewModels.DashboardViewModel)?.ApolloSettings?.ReadyHost!=null);
             var rows=GameFeatureCompatibility.Describe(input);
@@ -454,6 +470,7 @@ public partial class MainWindow
         var preferEffects = new CheckBox { Content = UiLocale.Text("Use game effects only while the authorized feed is active") };
         ToolTip.SetTip(preferEffects,"Enable only for an exporter with confirmed effect coverage. Mixed audio resumes if its heartbeat disappears.");
         string? logPath = null;
+        bool autoExporter=false;
         var main = new WrapPanel(); var advanced = new WrapPanel();
         var selectionActions = new List<Button>();
         Button? cancelJob = null;
@@ -608,7 +625,8 @@ public partial class MainWindow
                 string hints=inventory.assets.Count==0?"No recognized audio-file hints":string.Join(", ",inventory.assets.Take(6).Select(x=>$"{x.Key} ({x.Value})"));
                 var pref=Pref(game);
                 capabilityLabel.Text=hints+". File hints do not establish runtime support. "+
-                    (pref.Log==null?"Stereo fallback available when enabled.":$"Explicit {(pref.Adapter?.ToString()??"Luanti")} feed configured; runtime not yet confirmed.");
+                    (inventory.DeclaredExporter is { } author ? $"Developer exporter declared: {author.EngineVersion} / {author.MiddlewareVersion}. {(author.CompleteEffects ? "Full coverage declared" : "Partial effect coverage declared")}; runtime unconfirmed." :
+                     pref.Log==null?"Stereo fallback available when enabled.":$"Explicit {(pref.Adapter?.ToString()??"Luanti")} feed configured; runtime not yet confirmed.");
             }
             catch(OperationCanceledException){}
             catch(Exception error){if(!token.IsCancellationRequested)capabilityLabel.Text="Audio information unavailable: "+error.Message;}
@@ -626,7 +644,7 @@ public partial class MainWindow
             try
             {
                 var pref = Pref(game);
-                mode.SelectedIndex = !pref.Enabled ? 0 : pref.LegacySpatial ? 4 : pref.Local ? 3 : pref.Log != null ? 1 : 2;
+                mode.SelectedIndex = !pref.Enabled ? 0 : pref.LegacySpatial ? 4 : pref.Local ? 3 : pref.Log != null || pref.AutoExporter ? 1 : 2;
                 inherit.IsEnabled = game != Game.Desktop;
                 inherit.IsChecked = game != Game.Desktop && pref.Strength == null;
                 strength.Value = 100 * (pref.Strength ?? Pref(Game.Desktop).Strength ?? .35);
@@ -635,6 +653,7 @@ public partial class MainWindow
                 logPath = pref.Log; log.Text = logPath ?? "No game event log attached";
                 logFormat.SelectedIndex = pref.Adapter is { } adapter ? (int)adapter + 1 : 0;
                 preferEffects.IsChecked=pref.PreferEffects;
+                autoExporter=pref.AutoExporter;if(autoExporter)log.Text="Authorized exporter · automatic log on launch";
                 var profile = pref.LegacySpatial ? SpatialProfile.Default : Compatible(game);
                 string build = game.Build.Split('+')[0];
                 string install = game == Game.Desktop ? "Default controller preferences" :
@@ -688,13 +707,16 @@ public partial class MainWindow
         async Task<string?> Pick(string prompt) => (await StorageProvider.OpenFilePickerAsync(new() { Title = prompt })).FirstOrDefault()?.TryGetLocalPath();
         void SavePrefs(Game g)
         {
+            bool automatic=autoExporter && mode.SelectedIndex is 1 or 3;
+            if(automatic && (!g.Id.StartsWith("local-",StringComparison.Ordinal)||AuthorizedGameDescriptor.Read(g) is not { } declared||logFormat.SelectedIndex!=(int)declared.Adapter+1))
+                throw new InvalidDataException("The selected authorized exporter is unavailable for this game build.");
             if (logFormat.SelectedIndex > 0 && (mode.SelectedIndex is 1 or 3) && logPath != null &&
                 !string.Equals(Path.GetExtension(logPath), ".jsonl", StringComparison.OrdinalIgnoreCase))
                 throw new InvalidDataException("Select an authorized JSONL developer feed.");
             Files.Save(PrefPath(g), new Preference(mode.SelectedIndex != 0, mode.SelectedIndex == 3, collect.IsChecked == true,
                 mode.SelectedIndex is 1 or 3 ? logPath : null, inherit.IsChecked == true ? null : strength.Value / 100, mode.SelectedIndex == 4,
-                logFormat.SelectedIndex > 0 && (mode.SelectedIndex is 1 or 3) && logPath != null ? (EventAdapter)(logFormat.SelectedIndex - 1) : null,
-                preferEffects.IsChecked == true && logFormat.SelectedIndex > 0 && logPath != null && mode.SelectedIndex is 1 or 3));
+                logFormat.SelectedIndex > 0 && (mode.SelectedIndex is 1 or 3) && (logPath != null || automatic) ? (EventAdapter)(logFormat.SelectedIndex - 1) : null,
+                preferEffects.IsChecked == true && logFormat.SelectedIndex > 0 && (logPath != null || automatic) && mode.SelectedIndex is 1 or 3,automatic));
             RefreshCompanionSettings(g,"Settings saved on PC");
         }
         ButtonFor(main, "Play", async g => { await Launch(g); status.Text = UiLocale.Text("Launch requested"); }).Classes.Add("primary");
@@ -800,9 +822,11 @@ public partial class MainWindow
             finally { switchLock.Release(); }
             var pref = Pref(g);
             bool hasLog = pref.Log is string path && File.Exists(path);
+            var declared=pref.AutoExporter?AuthorizedGameDescriptor.Read(g):null;
+            if(declared?.Adapter!=pref.Adapter)declared=null;
             var capability = new Capabilities(OperatingSystem.IsWindowsVersionAtLeast(10, 0, 20348),
                 hasLog && pref.Adapter == null, pref.Local ? "Local rear lanes" : "Mobile PCM",
-                WirelessPanel.TestStatus().Physical, hasLog ? pref.Adapter : null);
+                WirelessPanel.TestStatus().Physical, hasLog || declared!=null ? pref.Adapter : null,declared);
             await ShowProfilingProgress("AI adaptive profiling", async (stop, report) =>
             {
                 var job = new Profiler(SpatialRoot, g, Path.Combine(SpatialRoot, "profiler"),
@@ -841,7 +865,7 @@ public partial class MainWindow
             var old=Pref(g);
             // Preserve user strength/preferences conservatively. No stale
             // profile, feed, collection or remote authorization is migrated.
-            if(!File.Exists(PrefPath(replacement)))Files.Save(PrefPath(replacement),old with {Enabled=false,Collect=false,Log=null,Adapter=null});
+            if(!File.Exists(PrefPath(replacement)))Files.Save(PrefPath(replacement),old with {Enabled=false,Collect=false,Log=null,Adapter=null,AutoExporter=false,PreferEffects=false});
             catalog.Relocate(g,replacement);
             grants=[..grants.Where(x=>x.Game.Id!=g.Id)];
             library.Remove(g);library.RemoveAll(x=>x.Id==replacement.Id);library.Add(replacement);
@@ -913,9 +937,19 @@ public partial class MainWindow
             if (logFormat.SelectedIndex > 0 && !string.Equals(Path.GetExtension(file), ".jsonl", StringComparison.OrdinalIgnoreCase))
                 throw new InvalidDataException("Authorized event exporters must write a .jsonl file.");
             log.Text = logPath = file; mode.SelectedIndex = 1;
+            autoExporter=false;
             if(logFormat.SelectedIndex>0)preferEffects.IsChecked=true;
         });
-        ButtonFor(feeds, "Detach log", _ => { logPath = null; log.Text = "No log attached"; return Task.CompletedTask; });
+        ButtonFor(feeds,"Use detected game exporter",g=>
+        {
+            if(!g.Id.StartsWith("local-",StringComparison.Ordinal)||AuthorizedGameDescriptor.Read(g) is not { } author)
+                throw new InvalidOperationException("No authorized exporter descriptor for this directly launched game build.");
+            autoExporter=true;logPath=null;logFormat.SelectedIndex=(int)author.Adapter+1;mode.SelectedIndex=1;
+            preferEffects.IsChecked=author.CompleteEffects;log.Text=$"{author.MiddlewareVersion} · automatic log on launch";
+            status.Text=author.CompleteEffects?"Exporter declares full effect coverage; Apply to enable.":"Partial effect coverage declared. Choose effects-only if desired, then Apply.";
+            return Task.CompletedTask;
+        });
+        ButtonFor(feeds, "Detach log", _ => { autoExporter=false;logPath = null; log.Text = "No log attached"; return Task.CompletedTask; });
         ButtonFor(access, "Allow phone launch and control", g =>
         {
             if (picker.SelectedIndex < 0 || g == Game.Desktop) throw new InvalidOperationException("Select a paired phone and game.");

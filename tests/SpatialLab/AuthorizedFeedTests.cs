@@ -111,13 +111,14 @@ internal static class AuthorizedFeedTests
             Require(!AuthorizedEventFeed.TryDecodePacket(Json(bad),EventAdapter.FmodStudio,0,out _,out _),"reject invalid spectral packet");
         var baseProfile=SpatialProfile.Universal.WithAuthorizedEventDefaults();
         var primary=baseProfile with {Graph=baseProfile.Graph! with {StereoFallback=false}};
-        (double rms,double other,int crossings) Measure(Emitter ev, bool nuisance)
+        (double rms,double other,int crossings) Measure(Emitter ev, bool nuisance, bool simultaneous=false, int secondSide=1)
         {
             var engine=new SpatialEngine(primary);short[] i=new short[480],o=new short[480];double power=0,other=0;int crossings=0;short previous=0;
             for(int block=0;block<200;block++)
             {
                 if(nuisance)for(int n=0;n<240;n++)i[2*n]=i[2*n+1]=(short)(18000*Math.Sin(Math.Tau*700*(block*240+n)/48000));
-                engine.Render(i,o,[ev with {Milliseconds=block*5,Phase=block==0?Phase.Start:Phase.Update}],block*5);
+                var e=ev with {Milliseconds=block*5,Phase=block==0?Phase.Start:Phase.Update};
+                engine.Render(i,o,simultaneous?[e,e with {Instance=e.Instance+1,Pan=secondSide}]:[e],block*5);
                 if(block<40)continue;
                 for(int n=0;n<240;n++) {short x=o[2*n+1];power+=(double)x*x;other+=(double)o[2*n]*o[2*n];if(previous<0&&x>=0)crossings++;previous=x;}
             }
@@ -128,6 +129,9 @@ internal static class AuthorizedFeedTests
         Require(low.rms>100&&Math.Abs(low.rms/high.rms-1)<.03&&high.other==0&&low.other==0,"equal isolated spectral power preserves intensity and side");
         Require(low.crossings is >=27 and <=29 && high.crossings is >=175 and <=177,"measured spectral extremes map to distinct 35/220 Hz carriers");
         Require(high==nuisance,"effects-only path ignores unrelated captured audio exactly");
+        var combinedSpectrum=Measure(lowEv,false,true);var opposing=Measure(lowEv,false,true,-1);
+        Require(Math.Abs(combinedSpectrum.rms/low.rms-Math.Sqrt(2))<.03&&combinedSpectrum.other==0,"same-route independent emitters combine in power rather than coherent amplification");
+        Require(Math.Abs(opposing.rms/low.rms-1)<.03&&Math.Abs(opposing.other/low.rms-1)<.03,"opposing simultaneous sources retain independent grips");
         Console.WriteLine($"PASS primary isolated spectral events: 35/220 Hz, RMS {low.rms:F2}/{high.rms:F2}, zero opposite grip, unrelated audio invariant");
 
         var profile = SpatialProfile.Universal.WithAuthorizedEventDefaults();

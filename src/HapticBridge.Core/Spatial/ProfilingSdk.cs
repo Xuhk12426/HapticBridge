@@ -3,7 +3,7 @@ using System.Security.Cryptography;
 
 namespace HapticBridge.Core.Spatial;
 
-public sealed record Capabilities(bool GameLoopback, bool DigLog, string Output, bool HardwareConnected, EventAdapter? DeveloperFeed = null);
+public sealed record Capabilities(bool GameLoopback, bool DigLog, string Output, bool HardwareConnected, EventAdapter? DeveloperFeed = null, AuthorizedGameDescriptor? DeclaredExporter = null);
 public sealed record Asset(string Format, long Bytes, string PrefixHash, Feature[]? Spectrum,
     string? Codec=null,int? Channels=null,int? SampleRate=null);
 public readonly record struct AudioAssetHeader(string? Codec,int? Channels,int? SampleRate);
@@ -152,6 +152,21 @@ public static class ProfilingSdk
                 a.RightRms > .8 * a.LeftRms)
                 throw new InvalidDataException("Lost leftward event direction: " + ev.Id);
         }
+    }
+
+    // Developer-declared effect identities are valid setup evidence, not
+    // measured audio. Exercise their route, level and direction conservatively
+    // against the baseline without claiming actual game qualification.
+    public static void ValidateDeclaredEffects(SpatialProfile candidate,SpatialProfile baseline,AuthorizedGameDescriptor? declared)
+    {
+        if(declared==null)return;
+        foreach(var effect in declared.Effects)
+            foreach(double pan in new[]{-.85,.85})
+            {
+                double[] spectrum=new double[EventSpectrum.Count];spectrum[effect.Category==Sound.Engine?2:8]=1;
+                var ev=new Emitter(effect.Id,1,Phase.Start,0,effect.Category,pan,1,.1,AuthorizedEventFeed.Provenance(declared.Adapter),Spectrum:spectrum);
+                ValidateObservedEvents(candidate,baseline,[new Sample("0",new Feature[4],new short[480],ev)]);
+            }
     }
 
     public static bool ValidKnowledge(KnowledgeCue[]? cues) => cues==null ||

@@ -34,8 +34,10 @@ internal sealed class EventSpectrumRenderer(int routeCount)
     {
         for(int k=0;k<EventSpectrum.Count;k++)
         {
-            double share=Math.Sqrt(spectrum[k]);int n=route*EventSpectrum.Count+k;
-            targetL[n]+=l*share;targetR[n]+=r*share;
+            int n=route*EventSpectrum.Count+k;
+            // Independent emitters have no shared phase evidence. Combine
+            // measured powers instead of coherently multiplying vibration.
+            targetL[n]+=l*l*spectrum[k];targetR[n]+=r*r*spectrum[k];
         }
     }
     public void Mix(Route[] routes,SpatialProfile profile,Span<double> mixed)
@@ -46,7 +48,7 @@ internal sealed class EventSpectrumRenderer(int routeCount)
             var route=routes[j];
             for(int k=0;k<EventSpectrum.Count;k++)
             {
-                int n=j*EventSpectrum.Count+k; double a=targetL[n],b=targetR[n];
+                int n=j*EventSpectrum.Count+k; double a=Math.Sqrt(targetL[n]),b=Math.Sqrt(targetR[n]);
                 if(a==0&&b==0&&left[n]<1e-8&&right[n]<1e-8){left[n]=right[n]=0;continue;}
                 bool steer=a+b>0;
                 var voice=profile.Voices[route.Voice];

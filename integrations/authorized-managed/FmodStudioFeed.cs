@@ -164,8 +164,18 @@ public sealed class FmodStudioFeed : IDisposable
                 studio.getCoreSystem(out var core)!=FMOD.RESULT.OK ||
                 core.getSoftwareFormat(out int rate,out _,out _)!=FMOD.RESULT.OK || rate<40000 ||
                 core.createDSPByType(FMOD.DSP_TYPE.FFT,out var fft)!=FMOD.RESULT.OK)return false;
+            // FMOD 2.03 changed both FFT enum names and numeric parameter
+            // indices. Compile with matching vendor bindings; never guess
+            // numeric offsets or load a different SDK version into a game.
+#if HB_FMOD_203_PLUS
+            const int windowParameter=(int)FMOD.DSP_FFT.WINDOW;
+            const int hann=(int)FMOD.DSP_FFT_WINDOW_TYPE.HANNING;
+#else
+            const int windowParameter=(int)FMOD.DSP_FFT.WINDOWTYPE;
+            const int hann=(int)FMOD.DSP_FFT_WINDOW.HANNING;
+#endif
             if(fft.setParameterInt((int)FMOD.DSP_FFT.WINDOWSIZE,window)!=FMOD.RESULT.OK ||
-                fft.setParameterInt((int)FMOD.DSP_FFT.WINDOWTYPE,(int)FMOD.DSP_FFT_WINDOW.HANNING)!=FMOD.RESULT.OK ||
+                fft.setParameterInt(windowParameter,hann)!=FMOD.RESULT.OK ||
                 group.addDSP((int)FMOD.CHANNELCONTROL_DSP_INDEX.TAIL,fft)!=FMOD.RESULT.OK)
             {fft.release();return false;}
             t.Fft=fft;t.Group=group;t.SampleRate=rate;t.HasFft=true;

@@ -70,9 +70,9 @@ def prepare(game):
     edit('Source/Scenes/Startup.cs',[('//Assets.Levels[0].Enter(new AngledWipe());','if (Environment.GetEnvironmentVariable("HB_GAMEPLAY_TEST") == "1") { Assets.Levels[0].Enter(new AngledWipe()); return; }')])
     edit('Source/Game.cs',[('if (!pausing)\n\t\t\t\tscene.Update();','if (!pausing) { scene.Update(); if(scene is World world && Environment.GetEnvironmentVariable("HB_GAMEPLAY_TEST") == "1") HapticGameplayInput.Tick(world); }')])
     project=xml.escape(str(REPO/'src/HapticBridge.Core/HapticBridge.Core.csproj'),{'"':'&quot;'})
-    edit('Celeste64.csproj',[('<TargetFramework>net8.0</TargetFramework>','<TargetFramework>net10.0</TargetFramework>'),('</Project>',f'  <ItemGroup><ProjectReference Include="{project}" /></ItemGroup>\n</Project>')])
+    edit('Celeste64.csproj',[('<TargetFramework>net8.0</TargetFramework>','<TargetFramework>net10.0</TargetFramework>'),('</Project>',f'  <ItemGroup><ProjectReference Include="{project}" /><None Update="hapticbridge.effects.json" CopyToOutputDirectory="PreserveNewest" /></ItemGroup>\n</Project>')])
     sources=REPO/'integrations/authorized-managed'
-    copies=[(sources/'FmodStudioFeed.cs',game/'Source/Audio/FmodStudioFeed.cs'),(sources/'Celeste64GameplayInput.cs',game/'Source/HapticGameplayInput.cs')]
+    copies=[(REPO/'integrations/game-descriptors/celeste64.json',game/'hapticbridge.effects.json'),(sources/'FmodStudioFeed.cs',game/'Source/Audio/FmodStudioFeed.cs'),(sources/'Celeste64GameplayInput.cs',game/'Source/HapticGameplayInput.cs')]
     if any(dest.exists() for _,dest in copies):raise ValueError('existing adapter/test files; use a fresh source checkout')
     for file,content in planned.items():file.write_text(content,encoding='utf-8')
     for src,dst in copies:shutil.copyfile(src,dst)

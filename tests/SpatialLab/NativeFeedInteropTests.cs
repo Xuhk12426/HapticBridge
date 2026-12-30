@@ -38,6 +38,36 @@ internal static class NativeFeedInteropTests
         Require(output.All(x=>x==0),"actual stop leaves no persistent haptic");
         Console.WriteLine("PASS OpenAL SDK-generated events through production decoder and renderer; controlled null driver only");
     }
+    public static void RunWwiseSpectrum(string directory)
+    {
+        var lines=File.ReadAllLines(Path.Combine(directory,"WwiseSpectrum.jsonl"));
+        Require(lines.Length==2,"SDK-neutral Wwise spectral trace");
+        var p=SpatialProfile.Universal.WithAuthorizedEventDefaults();var renderer=new SpatialEngine(p with {Graph=p.Graph! with {StereoFallback=false}});
+        short[] zero=new short[480],output=new short[480];
+        Require(AuthorizedEventFeed.TryDecodePacket(lines[0],EventAdapter.Wwise,0,out var e,out _)&&e.Spectrum![11]>.9&&e.Pan==1,"Wwise label wire and actual analyzed effect spectrum");
+        renderer.Render(zero,output,[e],0);var peak=DiagnosticLab.Peaks(output);Require(peak.Left==0&&peak.Right>0,"isolated effect spectrum reaches production renderer");
+        Require(AuthorizedEventFeed.TryDecodePacket(lines[1],EventAdapter.Wwise,5,out var stop,out _),"actual native Stop");
+        renderer.Render(zero,output,[stop],5);for(int i=0;i<700;i++)renderer.Render(zero,output,[],10+i*5);
+        Require(output.All(x=>x==0),"Wwise-labelled spectrum stops");
+        Console.WriteLine("PASS SDK-neutral Wwise spectrum → actual production renderer; no Wwise SDK/game claim");
+    }
+    public static void RunOpenALSnapshot(string directory)
+    {
+        var lines=File.ReadAllLines(Path.Combine(directory,"OpenALSnapshot.jsonl"));
+        Require(lines.Contains("{\"HapticBridgeEffectsAlive\":1}"),"native heartbeat marker");
+        var p=SpatialProfile.Universal.WithAuthorizedEventDefaults();
+        var engine=new SpatialEngine(p with {Graph=p.Graph! with {StereoFallback=false}});
+        short[] zero=new short[480],output=new short[480];int records=0,spectra=0;long now=0;
+        foreach(var line in lines.Where(l=>l.Contains("\"Version\"")))
+        {
+            Require(AuthorizedEventFeed.TryDecodePacket(line,EventAdapter.OpenAL,now,out var e,out long seq)&&seq==++records,"native spectral packet");
+            if(e.Phase!=Phase.Stop){Require(e.Spectrum!=null,"actual window spectral evidence");spectra++;}
+            engine.Render(zero,output,[e],now);now+=5;
+        }
+        for(int i=0;i<700;i++)engine.Render(zero,output,[],now+i*5);
+        Require(spectra>=5&&output.All(v=>v==0),"native spectrum and teardown rendered");
+        Console.WriteLine($"PASS native OpenAL snapshot v2 spectrum: {spectra} observations, final silence");
+    }
     public static async Task RunRolling(string executable,string directory)
     {
         string path=Path.Combine(directory,"rolling-native.jsonl");

@@ -6,6 +6,8 @@ if(args is ["hold-observation-cache",var cacheRoot]) { ProfilerTests.HoldObserva
 if(args is ["authorized-game-audio",var recordedWave,var audioReport]) { AuthorizedGameAudio.Run(recordedWave,audioReport);return; }
 if(args is ["authorized-game-primary",var primaryPath,var primaryAdapter,var primaryDuration,var primaryReport]) { await AuthorizedGameLive.Run(primaryPath,Enum.Parse<EventAdapter>(primaryAdapter),int.Parse(primaryDuration),primaryReport,true);return; }
 if(args is ["authorized-game-live",var eventPath,var adapterName,var duration,var resultPath]) { await AuthorizedGameLive.Run(eventPath,Enum.Parse<EventAdapter>(adapterName),int.Parse(duration),resultPath);return; }
+if(args is ["wwise-spectrum",var wwisePath]) { NativeFeedInteropTests.RunWwiseSpectrum(wwisePath);return; }
+if(args is ["openal-snapshot",var snapshotPath]) { NativeFeedInteropTests.RunOpenALSnapshot(snapshotPath);return; }
 if(args is ["openal-feed",var openAlPath]) { NativeFeedInteropTests.RunOpenAL(openAlPath);return; }
 if(args is ["rolling-native",var rollingExecutable,var rollingDirectory]) { await NativeFeedInteropTests.RunRolling(rollingExecutable,rollingDirectory);return; }
 if(args is ["native-feed",var nativePath]) { NativeFeedInteropTests.Run(nativePath);return; }
