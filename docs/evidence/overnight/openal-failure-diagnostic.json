@@ -1,0 +1,422 @@
+{
+  "paired": {
+    "rawReceiptSha256": "f240276a0a6e8281f7ade197391101503b77560d981c4aa8fa10c433efcb51a5",
+    "gameSha256": "c2b232e65544ac257927e240602956a357f57f393361b91d2eab8045f221dcd0",
+    "v3Sha256": "04c7460325ccf7860dd443a4345d7f4908541d4fbbc2f154051d5c9a6f09daec",
+    "upstreamSha256": "0cd34b8fcf56d7bdccdf03e346f5ab4e14cffec78b0541b41179b4c3823d59a5",
+    "diagnosticSha256": null,
+    "driver": "null",
+    "gameplay": false,
+    "results": [
+      {
+        "trial": 1,
+        "arm": "enabled",
+        "exit": -6,
+        "seconds": 3.001,
+        "missingSurfaces": true,
+        "missingBell": false,
+        "heapAbort": true,
+        "actualLibSeen": true,
+        "runtimeDiagnostics": [],
+        "feedBytes": 24
+      },
+      {
+        "trial": 1,
+        "arm": "disabled",
+        "exit": 1,
+        "seconds": 3.002,
+        "missingSurfaces": true,
+        "missingBell": true,
+        "heapAbort": false,
+        "actualLibSeen": true,
+        "runtimeDiagnostics": [],
+        "feedBytes": null
+      },
+      {
+        "trial": 1,
+        "arm": "upstream",
+        "exit": 1,
+        "seconds": 3.246,
+        "missingSurfaces": true,
+        "missingBell": true,
+        "heapAbort": false,
+        "actualLibSeen": true,
+        "runtimeDiagnostics": [],
+        "feedBytes": null
+      },
+      {
+        "trial": 2,
+        "arm": "upstream",
+        "exit": 1,
+        "seconds": 3.319,
+        "missingSurfaces": true,
+        "missingBell": false,
+        "heapAbort": false,
+        "actualLibSeen": true,
+        "runtimeDiagnostics": [],
+        "feedBytes": null
+      },
+      {
+        "trial": 2,
+        "arm": "enabled",
+        "exit": 1,
+        "seconds": 2.389,
+        "missingSurfaces": true,
+        "missingBell": true,
+        "heapAbort": false,
+        "actualLibSeen": true,
+        "runtimeDiagnostics": [
+          "HapticBridge OpenAL runtime: blocks=0 published=0 dropped=0 unsupported=0 overflow=0 contention=0 partial-coverage-only"
+        ],
+        "feedBytes": 24
+      },
+      {
+        "trial": 2,
+        "arm": "disabled",
+        "exit": 1,
+        "seconds": 1.397,
+        "missingSurfaces": true,
+        "missingBell": false,
+        "heapAbort": false,
+        "actualLibSeen": true,
+        "runtimeDiagnostics": [],
+        "feedBytes": null
+      },
+      {
+        "trial": 3,
+        "arm": "disabled",
+        "exit": 1,
+        "seconds": 1.671,
+        "missingSurfaces": true,
+        "missingBell": false,
+        "heapAbort": false,
+        "actualLibSeen": true,
+        "runtimeDiagnostics": [],
+        "feedBytes": null
+      },
+      {
+        "trial": 3,
+        "arm": "upstream",
+        "exit": -6,
+        "seconds": 2.035,
+        "missingSurfaces": true,
+        "missingBell": false,
+        "heapAbort": true,
+        "actualLibSeen": true,
+        "runtimeDiagnostics": [],
+        "feedBytes": null
+      },
+      {
+        "trial": 3,
+        "arm": "enabled",
+        "exit": 1,
+        "seconds": 1.89,
+        "missingSurfaces": true,
+        "missingBell": false,
+        "heapAbort": false,
+        "actualLibSeen": true,
+        "runtimeDiagnostics": [],
+        "feedBytes": null
+      },
+      {
+        "trial": 4,
+        "arm": "upstream",
+        "exit": 1,
+        "seconds": 2.315,
+        "missingSurfaces": true,
+        "missingBell": true,
+        "heapAbort": false,
+        "actualLibSeen": true,
+        "runtimeDiagnostics": [],
+        "feedBytes": null
+      },
+      {
+        "trial": 4,
+        "arm": "disabled",
+        "exit": 1,
+        "seconds": 2.209,
+        "missingSurfaces": true,
+        "missingBell": true,
+        "heapAbort": false,
+        "actualLibSeen": true,
+        "runtimeDiagnostics": [],
+        "feedBytes": null
+      },
+      {
+        "trial": 4,
+        "arm": "enabled",
+        "exit": -6,
+        "seconds": 3.808,
+        "missingSurfaces": true,
+        "missingBell": false,
+        "heapAbort": true,
+        "actualLibSeen": true,
+        "runtimeDiagnostics": [],
+        "feedBytes": 24
+      },
+      {
+        "trial": 5,
+        "arm": "enabled",
+        "exit": -6,
+        "seconds": 2.066,
+        "missingSurfaces": true,
+        "missingBell": false,
+        "heapAbort": true,
+        "actualLibSeen": true,
+        "runtimeDiagnostics": [
+          "HapticBridge OpenAL runtime: blocks=5 published=0 dropped=0 unsupported=0 overflow=0 contention=0 partial-coverage-only"
+        ],
+        "feedBytes": 24
+      },
+      {
+        "trial": 5,
+        "arm": "upstream",
+        "exit": -6,
+        "seconds": 1.339,
+        "missingSurfaces": true,
+        "missingBell": false,
+        "heapAbort": true,
+        "actualLibSeen": true,
+        "runtimeDiagnostics": [],
+        "feedBytes": null
+      },
+      {
+        "trial": 5,
+        "arm": "disabled",
+        "exit": 1,
+        "seconds": 1.485,
+        "missingSurfaces": true,
+        "missingBell": true,
+        "heapAbort": false,
+        "actualLibSeen": true,
+        "runtimeDiagnostics": [],
+        "feedBytes": null
+      },
+      {
+        "trial": 6,
+        "arm": "disabled",
+        "exit": 1,
+        "seconds": 1.28,
+        "missingSurfaces": true,
+        "missingBell": false,
+        "heapAbort": false,
+        "actualLibSeen": true,
+        "runtimeDiagnostics": [],
+        "feedBytes": null
+      },
+      {
+        "trial": 6,
+        "arm": "enabled",
+        "exit": 1,
+        "seconds": 0.935,
+        "missingSurfaces": true,
+        "missingBell": true,
+        "heapAbort": false,
+        "actualLibSeen": true,
+        "runtimeDiagnostics": [
+          "HapticBridge OpenAL runtime: blocks=0 published=0 dropped=0 unsupported=0 overflow=0 contention=0 partial-coverage-only"
+        ],
+        "feedBytes": 24
+      },
+      {
+        "trial": 6,
+        "arm": "upstream",
+        "exit": 1,
+        "seconds": 1.016,
+        "missingSurfaces": true,
+        "missingBell": true,
+        "heapAbort": false,
+        "actualLibSeen": true,
+        "runtimeDiagnostics": [],
+        "feedBytes": null
+      }
+    ]
+  },
+  "privateDiagnostic": {
+    "rawReceiptSha256": "148d62724ed32b57ea65dacd3af2c780ab1b5435984fdd59da8eb632bdac41ec",
+    "gameSha256": "c2b232e65544ac257927e240602956a357f57f393361b91d2eab8045f221dcd0",
+    "v3Sha256": "04c7460325ccf7860dd443a4345d7f4908541d4fbbc2f154051d5c9a6f09daec",
+    "upstreamSha256": "0cd34b8fcf56d7bdccdf03e346f5ab4e14cffec78b0541b41179b4c3823d59a5",
+    "diagnosticSha256": "b2d5c350bddeef0cefbc1f00638b494a84c1a5c5d84628d541ccba91866058da",
+    "driver": "null",
+    "gameplay": false,
+    "results": [
+      {
+        "trial": 1,
+        "arm": "no-capture",
+        "exit": 1,
+        "seconds": 1.228,
+        "missingSurfaces": true,
+        "missingBell": true,
+        "heapAbort": false,
+        "actualLibSeen": true,
+        "runtimeDiagnostics": [
+          "HB private diagnostic: no capture initialized"
+        ],
+        "feedBytes": null
+      },
+      {
+        "trial": 1,
+        "arm": "capture-no-mixer",
+        "exit": -6,
+        "seconds": 1.956,
+        "missingSurfaces": true,
+        "missingBell": false,
+        "heapAbort": true,
+        "actualLibSeen": true,
+        "runtimeDiagnostics": [
+          "HB private diagnostic: capture constructed, mixer disabled",
+          "HapticBridge OpenAL runtime: blocks=0 published=0 dropped=0 unsupported=0 overflow=0 contention=0 partial-coverage-only"
+        ],
+        "feedBytes": 24
+      },
+      {
+        "trial": 1,
+        "arm": "normal",
+        "exit": 1,
+        "seconds": 1.752,
+        "missingSurfaces": true,
+        "missingBell": false,
+        "heapAbort": false,
+        "actualLibSeen": true,
+        "runtimeDiagnostics": [
+          "HB private diagnostic: normal v3 initialization",
+          "HapticBridge OpenAL runtime: blocks=0 published=0 dropped=0 unsupported=0 overflow=0 contention=0 partial-coverage-only"
+        ],
+        "feedBytes": 24
+      },
+      {
+        "trial": 2,
+        "arm": "normal",
+        "exit": 1,
+        "seconds": 2.077,
+        "missingSurfaces": true,
+        "missingBell": false,
+        "heapAbort": false,
+        "actualLibSeen": true,
+        "runtimeDiagnostics": [
+          "HB private diagnostic: normal v3 initialization",
+          "HapticBridge OpenAL runtime: blocks=0 published=0 dropped=0 unsupported=0 overflow=0 contention=0 partial-coverage-only"
+        ],
+        "feedBytes": 24
+      },
+      {
+        "trial": 2,
+        "arm": "no-capture",
+        "exit": 1,
+        "seconds": 1.078,
+        "missingSurfaces": true,
+        "missingBell": true,
+        "heapAbort": false,
+        "actualLibSeen": true,
+        "runtimeDiagnostics": [
+          "HB private diagnostic: no capture initialized"
+        ],
+        "feedBytes": null
+      },
+      {
+        "trial": 2,
+        "arm": "capture-no-mixer",
+        "exit": 1,
+        "seconds": 1.665,
+        "missingSurfaces": true,
+        "missingBell": true,
+        "heapAbort": false,
+        "actualLibSeen": true,
+        "runtimeDiagnostics": [
+          "HB private diagnostic: capture constructed, mixer disabled",
+          "HapticBridge OpenAL runtime: blocks=0 published=0 dropped=0 unsupported=0 overflow=0 contention=0 partial-coverage-only"
+        ],
+        "feedBytes": 24
+      },
+      {
+        "trial": 3,
+        "arm": "capture-no-mixer",
+        "exit": 1,
+        "seconds": 1.148,
+        "missingSurfaces": true,
+        "missingBell": false,
+        "heapAbort": false,
+        "actualLibSeen": true,
+        "runtimeDiagnostics": [
+          "HB private diagnostic: capture constructed, mixer disabled",
+          "HapticBridge OpenAL runtime: blocks=0 published=0 dropped=0 unsupported=0 overflow=0 contention=0 partial-coverage-only"
+        ],
+        "feedBytes": 24
+      },
+      {
+        "trial": 3,
+        "arm": "normal",
+        "exit": 1,
+        "seconds": 1.859,
+        "missingSurfaces": true,
+        "missingBell": true,
+        "heapAbort": false,
+        "actualLibSeen": true,
+        "runtimeDiagnostics": [
+          "HB private diagnostic: normal v3 initialization",
+          "HapticBridge OpenAL runtime: blocks=0 published=0 dropped=0 unsupported=0 overflow=0 contention=0 partial-coverage-only"
+        ],
+        "feedBytes": 24
+      },
+      {
+        "trial": 3,
+        "arm": "no-capture",
+        "exit": 1,
+        "seconds": 1.895,
+        "missingSurfaces": true,
+        "missingBell": true,
+        "heapAbort": false,
+        "actualLibSeen": true,
+        "runtimeDiagnostics": [
+          "HB private diagnostic: no capture initialized"
+        ],
+        "feedBytes": null
+      },
+      {
+        "trial": 4,
+        "arm": "normal",
+        "exit": 1,
+        "seconds": 1.302,
+        "missingSurfaces": true,
+        "missingBell": true,
+        "heapAbort": false,
+        "actualLibSeen": true,
+        "runtimeDiagnostics": [
+          "HB private diagnostic: normal v3 initialization",
+          "HapticBridge OpenAL runtime: blocks=0 published=0 dropped=0 unsupported=0 overflow=0 contention=0 partial-coverage-only"
+        ],
+        "feedBytes": 24
+      },
+      {
+        "trial": 4,
+        "arm": "capture-no-mixer",
+        "exit": 1,
+        "seconds": 1.817,
+        "missingSurfaces": true,
+        "missingBell": true,
+        "heapAbort": false,
+        "actualLibSeen": true,
+        "runtimeDiagnostics": [
+          "HB private diagnostic: capture constructed, mixer disabled",
+          "HapticBridge OpenAL runtime: blocks=0 published=0 dropped=0 unsupported=0 overflow=0 contention=0 partial-coverage-only"
+        ],
+        "feedBytes": 24
+      },
+      {
+        "trial": 4,
+        "arm": "no-capture",
+        "exit": 1,
+        "seconds": 1.769,
+        "missingSurfaces": true,
+        "missingBell": true,
+        "heapAbort": false,
+        "actualLibSeen": true,
+        "runtimeDiagnostics": [
+          "HB private diagnostic: no capture initialized"
+        ],
+        "feedBytes": null
+      }
+    ]
+  }
+}

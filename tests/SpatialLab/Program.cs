@@ -40,6 +40,7 @@ if(args is ["runtime-unity-binding",var unityExe]) {
     if(identity==null||!identity.Matches(game))throw new InvalidDataException("No exact compatible installed runtime package");
     Console.WriteLine(System.Text.Json.JsonSerializer.Serialize(identity,SpatialProfile.Options));return; }
 if(args is ["runtime-evidence-tests"]){RuntimeEvidenceTests.Run();return;}
+if(args is ["runtime-next-launch"]){await RuntimeNextLaunchTests.Run();return;}
 if(args is ["runtime-asset-references",var referenceExe,var trace]) {
     var game=Game.Manual(Path.GetFullPath(referenceExe));
     var ids=File.ReadLines(trace).Where(line=>AuthorizedEventFeed.TryDecodePacket(line,EventAdapter.OpenAL,0,out _,out _))
