@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net10.0</TargetFramework><Nullable>disable</Nullable><AllowUnsafeBlocks>true</AllowUnsafeBlocks></PropertyGroup>
+  <ItemGroup>
+    <Compile Include="$(FmodBindings)/fmod.cs;$(FmodBindings)/fmod_dsp.cs;$(FmodBindings)/fmod_studio.cs" />
+    <Compile Include="../../integrations/runtime-fmodstudio/RuntimeObserver.cs"/>
+    <Compile Include="../../integrations/authorized-unity/LegacyEffectFeed.cs"/>
+  </ItemGroup>
+  <Target Name="RequireAuthorizedBinding" BeforeTargets="CoreCompile"><Error Condition="'$(FmodBindings)' == ''" Text="Provide matching authorized game managed bindings. No SDK bundled."/></Target>
+</Project>
