@@ -18,6 +18,7 @@ static class BoundaryTests
 
     public static async Task Run()
     {
+        await LocalWorkerStartupTests.Run();
         var temp = Directory.CreateTempSubdirectory();
         try
         {

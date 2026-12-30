@@ -8,6 +8,12 @@ public interface ILiveEventFeed
     ReadOnlySpan<Emitter> Drain();
 }
 
+// Wire-level observations received and decoded in the current connected
+// file generation. These counters are not adapter/runtime attestation,
+// gameplay qualification, renderer output or physical actuator evidence.
+public readonly record struct FeedGenerationEvidence(long Generation,bool Connected,long MetadataRecords,
+    long PositiveSpectrumRecords,long LastMetadataReceipt,long LastSpectrumReceipt);
+
 public abstract class LiveEventFeed : ILiveEventFeed
 {
     // Keep lifecycle messages under ordinary update pressure. The tailer
@@ -20,6 +26,44 @@ public abstract class LiveEventFeed : ILiveEventFeed
     private int connected, generationReceived;
     private long lastReceipt = long.MinValue, lastEffectsHeartbeat = long.MinValue, feedGeneration;
     internal long FeedGeneration=>Interlocked.Read(ref feedGeneration);
+    private readonly object evidenceGate=new();
+    private FeedGenerationEvidence generationEvidence=new(0,false,0,0,long.MinValue,long.MinValue);
+    private void ResetEvidence()
+    {
+        lock(evidenceGate)generationEvidence=new(FeedGeneration,false,0,0,long.MinValue,long.MinValue);
+    }
+    private void RecordEvidence(Emitter emitter)
+    {
+        // A valid authorized lifecycle Start/Update provides source identity
+        // metadata even when opaque, but a terminal or legacy cue does not
+        // establish middleware activity. Positive valid spectral power is a
+        // distinct observed field, not a guarantee of isolated origin.
+        if(this is not AuthorizedEventFeed||emitter.Phase is not (Phase.Start or Phase.Update))return;
+        lock(evidenceGate)
+        {
+            bool spectral=emitter.Level>0&&EventSpectrum.Valid(emitter.Spectrum);
+            generationEvidence=generationEvidence with {
+                MetadataRecords=generationEvidence.MetadataRecords+1,
+                LastMetadataReceipt=emitter.Milliseconds,
+                PositiveSpectrumRecords=generationEvidence.PositiveSpectrumRecords+(spectral?1:0),
+                LastSpectrumReceipt=spectral?emitter.Milliseconds:generationEvidence.LastSpectrumReceipt
+            };
+        }
+    }
+    // Only the background tailer and UI snapshot use this small dedicated
+    // lock. The renderer's Drain and real-time ownership check never use it.
+    public FeedGenerationEvidence Evidence
+    {
+        get
+        {
+            lock(evidenceGate)
+            {
+                long generation=FeedGeneration;bool connected=IsConnected;
+                return connected&&generationEvidence.Generation==generation?generationEvidence with {Connected=true}:
+                    new(generation,connected,0,0,long.MinValue,long.MinValue);
+            }
+        }
+    }
     public bool IsConnected => Volatile.Read(ref connected)!=0;
     public bool HasReceivedInGeneration => IsConnected && Volatile.Read(ref generationReceived)!=0;
     public long LastReceipt => Interlocked.Read(ref lastReceipt);
@@ -164,6 +208,7 @@ public abstract class LiveEventFeed : ILiveEventFeed
     {
         // Start on the background worker even when invoked from the UI.
         await Task.Delay(1,stop).ConfigureAwait(false);
+        ResetEvidence();
         string fullPath = Path.GetFullPath(path);
         string directory = Path.GetDirectoryName(fullPath)!;
         Files.PlainDirectory(directory);
@@ -188,7 +233,7 @@ public abstract class LiveEventFeed : ILiveEventFeed
         void Reset()
         {
             position=0;boundaryLength=0;ResetDecoder();DiscardPending();
-            generation++;Interlocked.Increment(ref feedGeneration);Interlocked.Increment(ref reconnects);line.Clear();overflow=false;
+            generation++;Interlocked.Increment(ref feedGeneration);ResetEvidence();Interlocked.Increment(ref reconnects);line.Clear();overflow=false;
             Volatile.Write(ref generationReceived,0);Interlocked.Exchange(ref lastReceipt,long.MinValue);Interlocked.Exchange(ref lastEffectsHeartbeat,long.MinValue);
         }
         void SkipHistory(FileStream current)
@@ -308,6 +353,7 @@ public abstract class LiveEventFeed : ILiveEventFeed
                     if(Decode(record,sequence+1,receivedAt,out var emitter))
                     {
                         sequence++;Interlocked.Increment(ref received);Volatile.Write(ref generationReceived,1);Interlocked.Exchange(ref lastReceipt,emitter.Milliseconds);
+                        RecordEvidence(emitter);
                         if(Enqueue(emitter with {Generation=generation}))
                             (this as AuthorizedEventFeed)?.NoteMeasurement(emitter,fresh);
                     }

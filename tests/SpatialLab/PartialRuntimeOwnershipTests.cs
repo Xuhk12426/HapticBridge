@@ -152,8 +152,13 @@ internal static class PartialRuntimeOwnershipTests
                 // treating any old queued health as freshly arriving.
                 Append(livePath,"{\"HapticBridgeEpoch\":3}",Packet(1),Marker(8));
                 await Until(()=>live.EffectsAlive(Now),"fresh reconnect with fresh evidence");
-                File.AppendAllText(livePath,new string('x',70000)+"\n");
-                await Until(()=>!live.EffectsAlive(Now),"oversized backlog revokes proof");
+                long backlogGeneration=live.Evidence.Generation;
+                // A near-threshold append may be drained in chunks before
+                // it becomes an unread backlog. Wait for the actual file
+                // generation reset, not merely independent lease expiry.
+                using(var burst=new FileStream(livePath,FileMode.Append,FileAccess.Write,FileShare.ReadWrite))
+                {burst.Write(System.Text.Encoding.UTF8.GetBytes(new string('x',1_048_576)+"\n"));burst.Flush();}
+                await Until(()=>live.Evidence.Generation>backlogGeneration&&!live.EffectsAlive(Now),"oversized backlog revokes proof");
                 Append(livePath,Marker(9));
                 await Task.Delay(40);
                 Require(!live.EffectsAlive(Now),"post-backlog marker alone cannot qualify");

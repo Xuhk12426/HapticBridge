@@ -50,12 +50,15 @@ public sealed class LocalWorker : IProfilerWorker
     public static Task VerifyEngine(string directory,CancellationToken stop)=>VerifyEngineAgainst(directory,EnginePins,stop);
     // The deterministic fixture uses its own pinned inert manifest, while the
     // actual Start path always calls VerifyEngine with official pins.
-    public static async Task VerifyEngineAgainst(string directory,IReadOnlyCollection<string> expectedDigests,CancellationToken stop)
+    public static Task VerifyEngineAgainst(string directory,IReadOnlyCollection<string> expectedDigests,CancellationToken stop)
+        =>VerifyEngineDigestAgainst(directory,expectedDigests,stop);
+    private static async Task<string> VerifyEngineDigestAgainst(string directory,IReadOnlyCollection<string> expectedDigests,CancellationToken stop)
     {
         var root = Files.PlainDirectory(directory);
         var hashes = Files.Load<Dictionary<string, string>>(Path.Combine(root, "engine.json"))
             ?? throw new IOException("Missing engine manifest");
-        if(!expectedDigests.Contains(CanonicalEngineDigest(hashes),StringComparer.Ordinal))
+        string manifestDigest=CanonicalEngineDigest(hashes);
+        if(!expectedDigests.Contains(manifestDigest,StringComparer.Ordinal))
             throw new IOException("Engine manifest differs from the pinned runtime. Reinstall.");
         foreach (var file in Directory.EnumerateFiles(root))
         {
@@ -70,6 +73,7 @@ public sealed class LocalWorker : IProfilerWorker
                 throw new IOException("Engine integrity check failed. Reinstall.");
         }
         if (hashes.Count != 0) throw new IOException("Missing engine file. Reinstall.");
+        return manifestDigest;
     }
 
     // Shared with the installer. Keep the lease outside the replaceable
@@ -99,6 +103,47 @@ public sealed class LocalWorker : IProfilerWorker
         return (status.TotalPhysical, status.AvailablePhysical);
     }
 
+    // A CPU runtime is explicitly CPU-only even when llama.cpp's pinned
+    // release defaults to auto-detecting devices. Optional Vulkan uses the
+    // runtime's own memory-fit policy; this is a request, not a GPU guarantee.
+    internal static string[] StartupArguments(string modelPath,int port,int processors,bool vulkan)
+    {
+        int threads=Math.Clamp(processors-1,1,8);
+        List<string> args=["-m",modelPath,"--host","127.0.0.1","--port",port.ToString(System.Globalization.CultureInfo.InvariantCulture),"--log-disable",
+            "--no-webui","--no-warmup","--reasoning","off","-c","16384","-np","1","-t",threads.ToString(System.Globalization.CultureInfo.InvariantCulture)];
+        if(vulkan)args.AddRange(["--gpu-layers","auto","--fit","on"]);
+        else args.AddRange(["--device","none","--gpu-layers","0"]);
+        return [..args];
+    }
+
+    internal static readonly TimeSpan StartupTimeout=TimeSpan.FromMinutes(2);
+    // A hung health request must not use the five-minute completion timeout
+    // or outlive the startup deadline. No disposal/termination happens in
+    // this probe; the caller retains the package lease through verified exit.
+    internal static async Task WaitUntilHealthy(HttpClient client,Func<int?> exitCode,TimeSpan timeout,CancellationToken stop)
+    {
+        using var startup=CancellationTokenSource.CreateLinkedTokenSource(stop);
+        startup.CancelAfter(timeout);
+        try
+        {
+            while(true)
+            {
+                startup.Token.ThrowIfCancellationRequested();
+                if(exitCode() is int code)throw new IOException($"llama-server exited {code}. Check runtime and available memory.");
+                try
+                {
+                    using var response=await client.GetAsync("health",startup.Token);
+                    startup.Token.ThrowIfCancellationRequested();
+                    if(response.IsSuccessStatusCode)return;
+                }
+                catch(HttpRequestException){}
+                await Task.Delay(200,startup.Token);
+            }
+        }
+        catch(OperationCanceledException) when(!stop.IsCancellationRequested)
+        {throw new TimeoutException("Model load timed out");}
+    }
+
     public async Task Start(string directory, CancellationToken stop)
     {
         if (!OperatingSystem.IsWindows() || !Environment.Is64BitProcess)
@@ -116,43 +161,49 @@ public sealed class LocalWorker : IProfilerWorker
         if (memory.Total < 8_000_000_000 ||
            memory.Available < 5_000_000_000 ||
            new DriveInfo(Path.GetPathRoot(root)!).AvailableFreeSpace < 128_000_000)
-            throw new IOException("Insufficient memory or storage for profiling.");
+            throw new IOException($"Current profiling preflight requires 8 GB physical memory, 5 GB available and 128 MB free storage (provisional, not a qualified minimum). Available memory: {memory.Available/1_000_000_000.0:F1} GB. Close other applications or free storage, then retry.");
         await using (var input = Files.OpenScopedRead(root,path))
             if (Convert.ToHexString(await SHA256.HashDataAsync(input, stop)) != Digest) throw new InvalidDataException("Model hash mismatch");
-        await VerifyEngine(root, stop);
+        string verifiedEngine=await VerifyEngineDigestAgainst(root,EnginePins,stop);
+        bool vulkan=verifiedEngine==EnginePins[1];
         int port;
         using (var listener = new TcpListener(IPAddress.Loopback, 0)) { listener.Start(); port = ((IPEndPoint)listener.LocalEndpoint).Port; }
         string key = Convert.ToHexString(RandomNumberGenerator.GetBytes(32));
         client.BaseAddress = new Uri($"http://127.0.0.1:{port}/");
         client.DefaultRequestHeaders.Authorization = new("Bearer", key);
-        var start = new ProcessStartInfo(exe)
+        async Task Launch(bool accelerate)
         {
-            WorkingDirectory = root,
-            UseShellExecute = false,
-            CreateNoWindow = true,
-            RedirectStandardError = true,
-            RedirectStandardOutput = true
-        };
-        foreach (var variable in start.Environment.Keys.ToArray())
-            if (variable.StartsWith("LLAMA_", StringComparison.OrdinalIgnoreCase) || variable.StartsWith("GGML_", StringComparison.OrdinalIgnoreCase))
-                start.Environment.Remove(variable);
-        start.Environment["LLAMA_API_KEY"] = key;
-        foreach (var a in new[]{"-m",path,"--host","127.0.0.1","--port",port.ToString(),"--log-disable",
-            "--no-webui","--no-warmup","--reasoning","off","-c","16384","-np","1","-t",Math.Clamp(Environment.ProcessorCount-1,2,8).ToString()})
-            start.ArgumentList.Add(a);
-        stop.ThrowIfCancellationRequested();
-        process = Process.Start(start) ?? throw new IOException("Cannot start local worker");
-        Interlocked.Increment(ref workers);
-        job = WorkerLifetime.Attach(process);
-        process.BeginErrorReadLine(); process.BeginOutputReadLine();
-        for (int n = 0; n < 600; n++)
-        {
-            if (process.HasExited) throw new IOException($"llama-server exited {process.ExitCode}. Check runtime and available memory.");
-            try { using var response = await client.GetAsync("health", stop); if (response.IsSuccessStatusCode) return; }
-            catch (HttpRequestException) { }
-            await Task.Delay(200, stop);
+            var start = new ProcessStartInfo(exe)
+            {
+                WorkingDirectory = root,
+                UseShellExecute = false,
+                CreateNoWindow = true,
+                RedirectStandardError = true,
+                RedirectStandardOutput = true
+            };
+            foreach (var variable in start.Environment.Keys.ToArray())
+                if (variable.StartsWith("LLAMA_", StringComparison.OrdinalIgnoreCase) || variable.StartsWith("GGML_", StringComparison.OrdinalIgnoreCase))
+                    start.Environment.Remove(variable);
+            start.Environment["LLAMA_API_KEY"] = key;
+            foreach(var a in StartupArguments(path,port,Environment.ProcessorCount,accelerate))start.ArgumentList.Add(a);
+            stop.ThrowIfCancellationRequested();
+            process = Process.Start(start) ?? throw new IOException("Cannot start local worker");
+            Interlocked.Increment(ref workers);
+            job = WorkerLifetime.Attach(process);
+            process.BeginErrorReadLine(); process.BeginOutputReadLine();
+            await WaitUntilHealthy(client,()=>process.HasExited?process.ExitCode:null,StartupTimeout,stop);
         }
-        throw new TimeoutException("Model load timed out");
+        try { await Launch(vulkan); }
+        catch(Exception error) when(vulkan&&!stop.IsCancellationRequested&&
+            (error is IOException or TimeoutException or System.ComponentModel.Win32Exception))
+        {
+            // Optional Vulkan may fail before the CPU backend is even
+            // available (e.g. loader/driver mismatch). Do not assert that
+            // changing flags in that package is a qualified fallback or
+            // start a second worker while termination remains unverified.
+            // The usual await-using disposal retains the lease until exit.
+            throw new IOException("Optional Vulkan runtime could not start. Install the CPU runtime; verified model weights are reused. Check available memory and runtime requirements.",error);
+        }
     }
 
     public async Task<string> Ask(string system, string evidence, object schema, CancellationToken stop)

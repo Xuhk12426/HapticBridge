@@ -39,7 +39,7 @@ namespace HapticBridge.AuthorizedLegacy
             public double Level,Confidence;public double? Pan;public double[] Spectrum;public bool Pulse,PrecedeWithPulse;
             public bool RuntimeHealth;public long UtcMilliseconds;public bool Discover;public string Name,Hint;public double[] Source,Listener,Right;public Record NextStop;
         }
-        public LegacyEffectFeed(string newPath,bool advertiseOwnership=true,string adapter="Generic",string runtimeSession=null)
+        public LegacyEffectFeed(string newPath,bool advertiseOwnership=true,string adapter="Generic",string runtimeSession=null,Func<FileStream,bool> verifyOpened=null)
         {
             if(adapter!="Generic"&&adapter!="FmodStudio")throw new ArgumentException("Unsupported legacy source adapter");
             if(runtimeSession!=null)
@@ -52,8 +52,15 @@ namespace HapticBridge.AuthorizedLegacy
             this.adapter=adapter;
             this.advertiseOwnership=advertiseOwnership;
             file=new FileStream(newPath,FileMode.CreateNew,FileAccess.Write,FileShare.Read,4096);
-            thread=new Thread(Write){IsBackground=true,Name="HapticBridge effects writer"};
-            try{thread.Start();}catch{file.Dispose();throw;}
+            try
+            {
+                // Optional handoff client ensures a fresh granted path and
+                // verifies the actual opened file handle before any writer
+                // starts. Legacy explicitly configured routes are unchanged.
+                if(verifyOpened!=null&&!verifyOpened(file))throw new UnauthorizedAccessException("Runtime feed path or authorization changed.");
+                thread=new Thread(Write){IsBackground=true,Name="HapticBridge effects writer"};
+                thread.Start();
+            }catch{file.Dispose();throw;}
         }
         static bool ValidId(string id)
         {

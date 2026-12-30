@@ -7,7 +7,10 @@ using System.Text.RegularExpressions;
 
 namespace HapticBridge.Core.Spatial;
 
-public sealed record Sample(string Key, Feature[] Bands, short[] Pcm, Emitter? Event = null, Guid CaptureId = default);
+// An identified runtime source is distinct even on the same game build.
+// Legacy developer-exporter and mixed-stereo records intentionally remain unbound.
+public sealed record Sample(string Key, Feature[] Bands, short[] Pcm, Emitter? Event = null, Guid CaptureId = default,
+    string? RuntimeAdapterFingerprint=null);
 // Fixed-size derived evidence. Each bucket summarizes 100 ms of four-band
 // features; this record contains no PCM, timestamps, process text or pose data.
 public sealed record TemporalBand(int Band, double EnergyMean, double EnergyPeak, double FluxMean, double FluxPeak,
@@ -145,7 +148,26 @@ public sealed class Observations : IAsyncDisposable
         }
         return features;
     }
-    private static string Key(ReadOnlySpan<Feature> bands, Emitter? observed,bool legacy=false,bool sourceEnergy=false)
+    // The suffix makes bounded filename enumeration adapter-specific; the full
+    // fingerprint in the record remains the authority. A short-prefix hash
+    // collision must never overwrite or expose another valid runtime record.
+    private static bool ValidFingerprint(string? hash)=>hash is {Length:64}&&hash.All(char.IsAsciiHexDigitUpper);
+    private static string RuntimeKeySuffix(string hash)=>"-F"+hash[..16];
+    private static bool ScopedKey(string key)
+    {
+        int separator=key.LastIndexOf('-');
+        return separator>=0&&key.Length-separator==18&&key[separator+1]=='F';
+    }
+    private bool SnapshotScope(Sample sample)=>sample.Event==null
+        ?sample.RuntimeAdapterFingerprint==null:sample.RuntimeAdapterFingerprint==declaration?.RuntimeAdapterFingerprint;
+    private bool SnapshotKeyScope(string key)
+    {
+        if(!key.Contains('-'))return true; // mixed-stereo is always universal
+        return declaration?.RuntimeAdapterFingerprint is {} hash
+            ?key.EndsWith(RuntimeKeySuffix(hash),StringComparison.Ordinal)
+            :!ScopedKey(key);
+    }
+    private static string Key(ReadOnlySpan<Feature> bands, Emitter? observed,bool legacy=false,bool sourceEnergy=false,string? runtimeFingerprint=null)
     {
         int best = Signature.Strongest(bands);
         if(sourceEnergy&&observed!=null)
@@ -157,9 +179,11 @@ public sealed class Observations : IAsyncDisposable
         if (observed?.Spectrum is { } spectrum && EventSpectrum.Valid(spectrum))
             key += "-" + Array.IndexOf(spectrum,spectrum.Max());
         if(observed is { } e&&!legacy)key+="-"+LevelBucket(e.Level);
+        if(runtimeFingerprint!=null)key+=RuntimeKeySuffix(runtimeFingerprint);
         return key;
     }
     private static bool ValidSample(Sample sample) => ValidKey(sample.Key) &&
+        (sample.RuntimeAdapterFingerprint==null||sample.Event!=null&&ValidFingerprint(sample.RuntimeAdapterFingerprint)) &&
         sample.Pcm is { Length:480 } && sample.Bands is { Length:4 } &&
         sample.Bands.All(f => f.Energy is >= 0 and <= 1 && f.Pan is >= -1 and <= 1 &&
             f.Direct is >= 0 and <= 1 && f.Correlation is >= -1 and <= 1 && f.Flux is >= 0 and <= 1 &&
@@ -171,8 +195,8 @@ public sealed class Observations : IAsyncDisposable
         // Old retained engine snapshots used a mixed-input flux key. Accept
         // their original on-disk identity for exact receipts/deletion; only
         // the read projection below sanitizes the actual model evidence.
-        (sample.Key == Key(sample.Bands,sample.Event,sourceEnergy:true)||
-            sample.Key==Key(sample.Bands,sample.Event)||sample.Key==Key(sample.Bands,sample.Event,legacy:true));
+        (sample.Key == Key(sample.Bands,sample.Event,sourceEnergy:true,runtimeFingerprint:sample.RuntimeAdapterFingerprint)||
+            sample.RuntimeAdapterFingerprint==null&&(sample.Key==Key(sample.Bands,sample.Event)||sample.Key==Key(sample.Bands,sample.Event,legacy:true)));
 
     // One raw mixed snapshot per second at most. Separate bounded, derived
     // event evidence can retain distinct simultaneous cues or later spectra
@@ -220,7 +244,7 @@ public sealed class Observations : IAsyncDisposable
                     // No new raw PCM for these source-specific metadata records.
                     // The independent event renderer replays the actually measured
                     // level/direction/spectrum, not a mixed capture attributed to one cue.
-                    if(pending.Writer.TryWrite(new("",EngineBands(observed),EmptyEnginePcm,observed)))
+                    if(pending.Writer.TryWrite(new("",EngineBands(observed),EmptyEnginePcm,observed,RuntimeAdapterFingerprint:declaration?.RuntimeAdapterFingerprint)))
                     {eventSeen[slot]=(e.Id,e.Provenance,band,panBin,levelBin,now);eventCount++;capturedEvent=true;}
                     else Interlocked.Increment(ref dropped);
                 }
@@ -485,7 +509,7 @@ public sealed class Observations : IAsyncDisposable
             {
                 // Deduplication keys use cryptographic identity hashing and
                 // random capture IDs. Keep both off the real-time callback.
-                var item=captured with {Key=Key(captured.Bands,captured.Event,sourceEnergy:true),CaptureId=Guid.NewGuid()};
+                var item=captured with {Key=Key(captured.Bands,captured.Event,sourceEnergy:true,runtimeFingerprint:captured.RuntimeAdapterFingerprint),CaptureId=Guid.NewGuid()};
                 string file = Path.Combine(root, prefix + item.Key + ".hbobs");
                 using (Enter(root))
                 {
@@ -495,7 +519,13 @@ public sealed class Observations : IAsyncDisposable
                     if (existing.LinkTarget != null || (existing.Exists && (existing.Attributes & FileAttributes.ReparsePoint) != 0))
                     { Interlocked.Increment(ref dropped); continue; }
                     long priorBytes = existing.Exists ? existing.Length : 0;
-                    if (existing.Exists && ReadSample(existing, out _) is { } valid && valid.Key == item.Key) continue;
+                    if (existing.Exists && ReadSample(existing, out _) is { } valid && valid.Key == item.Key)
+                    {
+                        if(valid.RuntimeAdapterFingerprint!=item.RuntimeAdapterFingerprint)Interlocked.Increment(ref dropped);
+                        // Preserve any valid competing runtime capture, including
+                        // the theoretical short-suffix collision.
+                        continue;
+                    }
                     byte[] data = JsonSerializer.SerializeToUtf8Bytes(item);
                     if (!CanWrite(data.Length,priorBytes))
                     { Interlocked.Increment(ref dropped); continue; }
@@ -539,12 +569,13 @@ public sealed class Observations : IAsyncDisposable
         using (Enter(root))
             foreach(var entry in new DirectoryInfo(root).EnumerateFiles(prefix+"*.hbobs")
                 .Where(f=>SnapshotName.IsMatch(f.Name)&&f.LinkTarget==null&&
+                    SnapshotKeyScope(Path.GetFileNameWithoutExtension(f.Name)[prefix.Length..])&&
                     (route==ObservationRoute.All||(route==ObservationRoute.Engine)==Path.GetFileNameWithoutExtension(f.Name)[prefix.Length..].Contains('-')))
                 .OrderByDescending(f=>f.LastWriteTimeUtc).ThenBy(f=>f.Name,StringComparer.Ordinal).Take(256))
             {
                 string file=entry.FullName;
                 try{
-                    if(ReadSample(entry,out var bytes) is { } sample&&Path.GetFileName(file)==prefix+sample.Key+".hbobs")
+                    if(ReadSample(entry,out var bytes) is { } sample&&SnapshotScope(sample)&&Path.GetFileName(file)==prefix+sample.Key+".hbobs")
                         if(route==ObservationRoute.All||route==ObservationRoute.Engine&&sample.Event!=null||
                             route==ObservationRoute.MixedStereo&&sample.Event==null)
                             loaded.Add((file,sample.Event is { } measured
@@ -581,7 +612,7 @@ public sealed class Observations : IAsyncDisposable
                     !SnapshotName.IsMatch(name)) continue;
                 var file = Path.Combine(root, name);
                 var entry = new FileInfo(file);
-                if (!entry.Exists || ReadSample(entry,out var bytes) is not { } sample ||
+                if (!entry.Exists || ReadSample(entry,out var bytes) is not { } sample || !SnapshotScope(sample) ||
                     name != prefix + sample.Key + ".hbobs") continue;
                 if (Convert.ToHexString(SHA256.HashData(bytes)) == digest) File.Delete(file);
             }

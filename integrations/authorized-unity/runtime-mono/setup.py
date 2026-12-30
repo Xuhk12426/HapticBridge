@@ -108,7 +108,7 @@ def install(root, version, refs, compiler, loader_files):
         dll = Path(tmp) / plugin.name
         subprocess.run([compiler, "-target:library", "-nostdlib", "-out:" + str(dll),
                         *("-r:" + str(ref) for ref in refs),
-                        HERE / "MonoObserver.cs", HERE.parent / "LegacyEffectFeed.cs",
+                        HERE / "MonoObserver.cs", HERE / "SharedSourceTracker.cs", HERE / "RuntimeNextLaunchClient.cs", HERE.parent / "LegacyEffectFeed.cs",
                         HERE.parent / "UnityAudioFeed.cs", HERE.parent / "UnityClipFeed.cs"], check=True)
         plugin.parent.mkdir(exist_ok=True)
         created = []

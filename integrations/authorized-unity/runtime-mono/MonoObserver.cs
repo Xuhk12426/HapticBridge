@@ -13,9 +13,12 @@ namespace HapticBridge.AuthorizedUnity
     {
         const string Guid = "org.hapticbridge.mono.observer";
         const int Limit = 32;
-        static readonly HashSet<int> shared = new HashSet<int>();
+        readonly SharedSourceTracker<AudioSource> shared=
+            new SharedSourceTracker<AudioSource>(4096,source=>source!=null,(a,b)=>a==b);
         readonly string sessionKey=System.Guid.NewGuid().ToString("N");
-        static volatile bool unsafeCoverage;
+        volatile bool unsafeCoverage;
+        int gameThread;
+        float nextSharedPrune;
         readonly List<Slot> slots = new List<Slot>(Limit);
         // Bounded, session-local cache. Content observations distinguish clips
         // with identical names/formats; no PCM leaves this process.
@@ -28,36 +31,60 @@ namespace HapticBridge.AuthorizedUnity
         static MonoObserver active;
         int skipped;
         float nextScan;
+#if HB_EXPERIMENTAL_NEXT_LAUNCH
+        RuntimeNextLaunchClient nextLaunch;
+        LegacyEffectFeed pendingFeed;
+        bool factoryStarted,experimental;
+        volatile bool factoryFailed;
+#endif
+        bool CaptureAuthorized()
+        {
+#if HB_EXPERIMENTAL_NEXT_LAUNCH
+            if(experimental)return nextLaunch!=null&&nextLaunch.IsAlive;
+#endif
+            return true;
+        }
 
         // Observe the managed overload both public calls route through. Never
         // suppress the call, replace arguments or infer when one-shots finish.
         static void ObserveShot(AudioSource __instance, AudioClip __0, float __1)
         {
+            var observer=active;
+            if(observer==null||!observer.CaptureAuthorized())return;
             try
             {
-                if (unsafeCoverage || shared.Count >= 4096) unsafeCoverage = true;
-                else
-                {
-                    shared.Add(__instance.GetInstanceID());
-                    if (active != null && !active.BeginShot(__instance, __0, __1)) active.skipped++;
-                }
+                // Unity object APIs are game-thread-only; don't lock or
+                // inspect native sources if an unexpected caller invokes
+                // the managed overload from a different thread.
+                if(System.Threading.Thread.CurrentThread.ManagedThreadId!=observer.gameThread)
+                {observer.unsafeCoverage=true;return;}
+                if(observer.unsafeCoverage||__instance==null||!observer.shared.TryMark(__instance.GetInstanceID(),__instance))
+                    observer.unsafeCoverage=true;
+                else if(!observer.BeginShot(__instance,__0,__1))observer.skipped++;
             }
-            catch { unsafeCoverage = true; }
+            catch { observer.unsafeCoverage=true; }
         }
 
         void Awake()
         {
             string path = Environment.GetEnvironmentVariable("HB_GENERIC_EVENT_FEED");
-            if (string.IsNullOrEmpty(path) || Type.GetType("Mono.Runtime") == null ||
+            if (Type.GetType("Mono.Runtime") == null ||
                 (Application.unityVersion != "2019.4.40f1" && Application.unityVersion != "2022.3.5f1")) return;
+            gameThread=System.Threading.Thread.CurrentThread.ManagedThreadId;
+            if(string.IsNullOrEmpty(path))
+            {
+#if HB_EXPERIMENTAL_NEXT_LAUNCH
+                // No environment feed means dormant unless this separately
+                // built Windows candidate receives a fresh explicit grant.
+                if(Environment.OSVersion.Platform==PlatformID.Win32NT&&Environment.Is64BitProcess)
+                {experimental=true;nextLaunch=RuntimeNextLaunchClient.Start();}
+#endif
+                return;
+            }
             try
             {
-                var method = AccessTools.Method(typeof(AudioSource), "PlayOneShot",
-                    new Type[] { typeof(AudioClip), typeof(float) });
-                if (method == null || method.GetMethodBody() == null) return;
-                monitor = new Harmony(Guid);
-                monitor.Patch(method, postfix: new HarmonyMethod(typeof(MonoObserver), "ObserveShot"));
-                // A measured subset does not establish complete isolated-source coverage.
+                if(!PatchMonitor())return;
+                // Direct explicit environment route remains unchanged.
                 feed = new LegacyEffectFeed(path, advertiseOwnership:false,
                     runtimeSession:Environment.GetEnvironmentVariable("HB_RUNTIME_FEED_SESSION"));
                 active = this;
@@ -65,6 +92,75 @@ namespace HapticBridge.AuthorizedUnity
             }
             catch (Exception e) { Shutdown(e.GetType().Name); }
         }
+
+        bool PatchMonitor()
+        {
+            var method = AccessTools.Method(typeof(AudioSource), "PlayOneShot",
+                new Type[] { typeof(AudioClip), typeof(float) });
+            if(method==null||method.GetMethodBody()==null)return false;
+            monitor=new Harmony(Guid);
+            monitor.Patch(method,postfix:new HarmonyMethod(typeof(MonoObserver),"ObserveShot"));
+            return true;
+        }
+
+#if HB_EXPERIMENTAL_NEXT_LAUNCH
+        static void CloseBackground(LegacyEffectFeed writer)
+        {
+            if(writer==null)return;
+            System.Threading.ThreadStart close=()=>{try{writer.Dispose();}catch(Exception){}};
+            try{if(System.Threading.ThreadPool.QueueUserWorkItem(_=>close()))return;}catch(Exception){}
+            try{new System.Threading.Thread(close){IsBackground=true}.Start();}catch(Exception){}
+        }
+        // Disk creation and writer startup only after validated authorization,
+        // off the game thread. Do not patch or invoke Unity until LateUpdate
+        // sees a completed writer and the control connection is still live.
+        void PrepareGrantedFeed(RuntimeNextLaunchClient control,RuntimeNextLaunchGrant grant)
+        {
+            LegacyEffectFeed writer=null;
+            try
+            {
+                if(!control.CanCreateFeed(grant)){factoryFailed=true;return;}
+                writer=new LegacyEffectFeed(grant.FeedPath,advertiseOwnership:false,
+                    runtimeSession:grant.SessionNonce,verifyOpened:file=>control.VerifyOpenedFeed(grant,file));
+                if(!control.IsAlive){factoryFailed=true;return;}
+                System.Threading.Interlocked.Exchange(ref pendingFeed,writer);writer=null;
+                // Shutdown may race with background publication. The worker
+                // also retires any pending writer if authorization disappeared.
+                if(!control.IsAlive)
+                {
+                    var expired=System.Threading.Interlocked.Exchange(ref pendingFeed,null);
+                    if(expired!=null)expired.Dispose();
+                }
+            }catch(Exception){factoryFailed=true;}
+            finally{if(writer!=null)try{writer.Dispose();}catch(Exception){}}
+        }
+        bool AdvanceDormantClient()
+        {
+            if(!experimental)return feed!=null;
+            var control=nextLaunch;
+            if(control==null)return false;
+            if(factoryFailed||!control.Pending&&!control.IsAlive){Shutdown("runtime handoff revoked");return false;}
+            if(feed!=null)return control.IsAlive;
+            if(!factoryStarted&&control.TryGetGrant(out var grant))
+            {
+                factoryStarted=true;
+                try{
+                    if(!System.Threading.ThreadPool.QueueUserWorkItem(_=>PrepareGrantedFeed(control,grant)))factoryFailed=true;
+                }catch(Exception){factoryFailed=true;}
+            }
+            var writer=System.Threading.Interlocked.Exchange(ref pendingFeed,null);
+            if(writer==null)return false;
+            if(!control.IsAlive){CloseBackground(writer);Shutdown("runtime handoff revoked");return false;}
+            try
+            {
+                if(!PatchMonitor()||!control.IsAlive){CloseBackground(writer);Shutdown("runtime handoff unavailable");return false;}
+                feed=writer;active=this;
+                Logger.LogInfo("Observing Unity Mono "+Application.unityVersion+" (experimental explicit handoff)");
+                return true;
+            }
+            catch(Exception e){CloseBackground(writer);Shutdown(e.GetType().Name);return false;}
+        }
+#endif
 
         sealed class Slot
         {
@@ -84,10 +180,10 @@ namespace HapticBridge.AuthorizedUnity
                 (!AudioListener.pause || source.ignoreListenerPause);
         }
 
-        static bool Eligible(AudioSource source)
+        bool Eligible(AudioSource source)
         {
             return Playing(source) &&
-                !shared.Contains(source.GetInstanceID()) && source.clip != null &&
+                !shared.Contains(source.GetInstanceID(),source) && source.clip != null &&
                 source.clip.channels >= 1 && source.clip.channels <= 2;
         }
 
@@ -162,42 +258,48 @@ namespace HapticBridge.AuthorizedUnity
         // same component. Never fall back to that component's mixed output.
         bool BeginShot(AudioSource source, AudioClip clip, float gain)
         {
-            if (slots.Count == Limit || !Playing(source) || clip == null ||
+            if (!CaptureAuthorized() || feed==null || slots.Count == Limit || !Playing(source) || clip == null ||
                 !(gain > 0 && gain <= float.MaxValue) || clip.samples < 1 || clip.channels < 1 || clip.channels > 2 ||
                 clip.loadType != AudioClipLoadType.DecompressOnLoad ||
                 clip.loadState != AudioDataLoadState.Loaded) return false;
             var listener = Listener();
             if (listener == null) return false;
             bool spatial = source.spatialBlend >= .99f;
-            var identity=Identity(clip);if(identity==null)return false;
+            var identity=Identity(clip);if(identity==null||!CaptureAuthorized())return false;
             var shot = new UnityClipFeed.ClipVoice(source, clip, listener.transform, source.transform.position,
                 feed.CreateDiscoveredVoice(identity.Key, clip.name, SourceContext(source)), spatial, spatial, gain);
-            if (!shot.Tick()) { shot.Dispose(); return false; }
+            if (!CaptureAuthorized()||!shot.Tick()) { shot.Dispose(); return false; }
             slots.Add(new Slot { Source = source, Listener = listener, Clip = clip, Shot = shot });
             return true;
         }
 
         void LateUpdate()
         {
+#if HB_EXPERIMENTAL_NEXT_LAUNCH
+            if(experimental&&!AdvanceDormantClient())return;
+#endif
             if (feed == null) return;
+            if(!CaptureAuthorized()){Shutdown("runtime handoff revoked");return;}
             try
             {
                 if (unsafeCoverage || feed.Failed) { Shutdown("coverage or writer unavailable"); return; }
                 float now = Time.realtimeSinceStartup;
                 if (now < nextScan) return;
                 nextScan = now + .02f;
+                if(now>=nextSharedPrune){shared.PruneDestroyed();nextSharedPrune=now+1f;}
                 var listener = Listener();
                 for (int i = slots.Count - 1; i >= 0; --i)
                 {
+                    if(!CaptureAuthorized()){Shutdown("runtime handoff revoked");return;}
                     var slot = slots[i];
                     var source = slot.Source;
                     if (listener != null && listener == slot.Listener && slot.Shot != null &&
-                        slot.Clip != null && Playing(source) && slot.Shot.Tick()) continue;
+                        slot.Clip != null && Playing(source) && CaptureAuthorized() && slot.Shot.Tick()) continue;
                     if (slot.Shot == null && listener != null && listener == slot.Listener && Eligible(source) &&
                         source.clip == slot.Clip && (source.loop || source.timeSamples >= slot.Cursor))
                     {
                         slot.Cursor = source.timeSamples;
-                        if (slot.Voice.Tick()) continue;
+                        if (CaptureAuthorized()&&slot.Voice.Tick()) continue;
                     }
                     slot.Stop();
                     slots.RemoveAt(i);
@@ -208,6 +310,7 @@ namespace HapticBridge.AuthorizedUnity
                 bool playing = slots.Count != 0;
                 foreach (var source in FindObjectsOfType<AudioSource>())
                 {
+                    if(!CaptureAuthorized()){Shutdown("runtime handoff revoked");return;}
                     // Scan every source even at capacity. Only a genuinely
                     // idle runtime may keep health alive without measured
                     // source updates; unsupported active sources are not idle.
@@ -217,16 +320,17 @@ namespace HapticBridge.AuthorizedUnity
                     foreach (var slot in slots) if (slot.Source == source) { exists = true; break; }
                     if (exists) continue;
                     var clip = source.clip;
-                    var identity=Identity(clip);if(identity==null)continue;
+                    var identity=Identity(clip);if(identity==null||!CaptureAuthorized())continue;
                     var voice = new UnityEffectVoice(source, listener.transform,
                         feed.CreateDiscoveredVoice(identity.Key, clip.name, SourceContext(source)), clip.channels);
-                    if (!voice.Tick()) { voice.Dispose(); continue; }
+                    if (!CaptureAuthorized()||!voice.Tick()) { voice.Dispose(); continue; }
                     slots.Add(new Slot { Source = source, Clip = clip, Listener = listener,
                         Voice = voice, Cursor = source.timeSamples });
                 }
                 // A fresh scan and recent accepted measurements, or a truly
                 // idle scan after a positive measurement, can renew the
                 // session-bound partial health record. Never claim full coverage.
+                if(!CaptureAuthorized()){Shutdown("runtime handoff revoked");return;}
                 feed.RuntimeHealth(verifiedHealthyIdle:!playing);
             }
             catch (Exception e) { Shutdown(e.GetType().Name); }
@@ -236,14 +340,28 @@ namespace HapticBridge.AuthorizedUnity
         void Shutdown(string reason)
         {
             active = null;
+#if HB_EXPERIMENTAL_NEXT_LAUNCH
+            if(experimental)
+            {
+                var control=nextLaunch;nextLaunch=null;
+                if(control!=null)control.Dispose();
+                CloseBackground(System.Threading.Interlocked.Exchange(ref pendingFeed,null));
+            }
+#endif
             foreach (var slot in slots) slot.Stop();
             slots.Clear();identities.Clear();
             if (feed != null)
             {
-                feed.Dispose();
-                Logger.LogInfo("Stopped " + reason + " shared=" + shared.Count + " skipped=" + skipped + " drops=" + feed.Dropped);
-                feed = null;
+                var old=feed;feed=null;
+#if HB_EXPERIMENTAL_NEXT_LAUNCH
+                if(experimental)CloseBackground(old);
+                else old.Dispose();
+#else
+                old.Dispose();
+#endif
+                Logger.LogInfo("Stopped " + reason + " shared=" + shared.Count + " skipped=" + skipped + " drops=" + old.Dropped);
             }
+            shared.Clear();
             if (monitor != null)
             {
                 try { monitor.UnpatchSelf(); }
