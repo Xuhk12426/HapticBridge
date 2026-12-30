@@ -27,6 +27,7 @@ public sealed class FmodStudioFeed : IDisposable
     public long SpectrumReads { get; private set; }
     public long SpectrumUnavailable { get; private set; }
     public long UnobservedStarts { get; private set; }
+    public long VoicesWithoutSpectrum { get; private set; }
     public long MeterUnavailable { get; private set; }
     public int Dropped => publisher.Dropped;
     private sealed class Tracked(EventInstance handle, AuthorizedEventPublisher.Voice voice, bool spatial)
@@ -39,7 +40,7 @@ public sealed class FmodStudioFeed : IDisposable
         public bool HasFft;
         public float[] FftBuffer = new float[2048];
         public int SampleRate;
-        public bool HasMeter, RestoreMeter, PriorInput, PriorOutput, SeenRunning, Published;
+        public bool HasMeter, RestoreMeter, PriorInput, PriorOutput, SeenRunning, Published, PublishedSpectrum;
         public long Created = Environment.TickCount64;
     }
 
@@ -61,7 +62,7 @@ public sealed class FmodStudioFeed : IDisposable
     // Call only after the game's own instance.start() returned OK. Track the
     // handle even if the game immediately releases the one-shot; FMOD owns it
     // until playback ends. A reused native pointer gets a new local identity.
-    public void Started(EventInstance instance)
+    public void Started(EventInstance instance, FMOD.Studio.System? studio = null)
     {
         if (disposed || !instance.isValid()) return;
         if (active.Remove(instance.handle, out var old)) Finish(old);
@@ -69,14 +70,18 @@ public sealed class FmodStudioFeed : IDisposable
             description.getPath(out var path) != FMOD.RESULT.OK ||
             classify(path) is not { } cue || description.is3D(out var spatial) != FMOD.RESULT.OK) return;
         if (active.Count >= 32) { UntrackedStarts++; return; }
-        active.Add(instance.handle, new(instance, publisher.CreateVoice(cue.Id, cue.Category), spatial));
+        var tracked = new Tracked(instance, publisher.CreateVoice(cue.Id, cue.Category), spatial);
+        active.Add(instance.handle, tracked);
+        // Try to arm the real analysis before the first mixer update, without
+        // forcing Studio to flush its queued commands. Retry when available.
+        if (meter && studio is { } system) { EnsureMeter(tracked); EnsureSpectrum(system, tracked); }
     }
 
     public void Tick(FMOD.Studio.System studio)
     {
         if (disposed) return;
         long now = Environment.TickCount64;
-        if (lastTick != long.MinValue && now-lastTick < 20) return;
+        if (lastTick != long.MinValue && now-lastTick < 10) return;
         lastTick = now;
         if(lastHeartbeat==long.MinValue||now-lastHeartbeat>=200)
         {if(publisher.Pulse())lastHeartbeat=now;}
@@ -96,6 +101,9 @@ public sealed class FmodStudioFeed : IDisposable
             if (h.getPaused(out var paused) != FMOD.RESULT.OK || paused ||
                 h.isVirtual(out var virtualized) != FMOD.RESULT.OK || virtualized)
             { t.Voice.Stop(); continue; }
+            // A spectrum node can be ready before the first nonzero RMS.
+            // Attaching only once an RMS reading is positive misses short cues.
+            if (meter) { EnsureMeter(t); EnsureSpectrum(studio,t); }
             if (state == PLAYBACK_STATE.STARTING) continue;
             t.SeenRunning = true;
             if (h.getListenerMask(out uint mask) != FMOD.RESULT.OK || (mask & (1u << listener)) == 0)
@@ -120,19 +128,20 @@ public sealed class FmodStudioFeed : IDisposable
                 if (TrySpectrum(studio,t,out spectrum)) SpectrumReads++;
                 else SpectrumUnavailable++;
             }
+            bool published;
             if (t.Spatial && haveListener && right is { } r &&
                 h.get3DAttributes(out var source) == FMOD.RESULT.OK)
-                t.Published |= t.Voice.Update(level, 1, source: Vector(source.position), listener: Vector(listenerAttr.position), listenerRight: r, spectrum: spectrum);
+                published = t.Voice.Update(level, 1, source: Vector(source.position), listener: Vector(listenerAttr.position), listenerRight: r, spectrum: spectrum);
             else
-                t.Published |= t.Voice.Update(level, .25, spectrum: spectrum);
+                published = t.Voice.Update(level, .25, spectrum: spectrum);
+            t.Published |= published; t.PublishedSpectrum |= published && spectrum is not null;
         }
         foreach (var key in remove) { Finish(active[key]); active.Remove(key); }
     }
 
     private static Vector3 Vector(FMOD.VECTOR v) => new(v.x, v.y, v.z);
-    private static bool TryRms(Tracked t, out double level)
+    private static bool EnsureMeter(Tracked t)
     {
-        level = 0;
         if (!t.HasMeter)
         {
             if (t.Handle.getChannelGroup(out var group) != FMOD.RESULT.OK ||
@@ -141,6 +150,12 @@ public sealed class FmodStudioFeed : IDisposable
             if (!t.PriorOutput && dsp.setMeteringEnabled(t.PriorInput, true) != FMOD.RESULT.OK) return false;
             t.Meter = dsp; t.HasMeter = true; t.RestoreMeter = !t.PriorOutput;
         }
+        return true;
+    }
+    private static bool TryRms(Tracked t, out double level)
+    {
+        level = 0;
+        if (!EnsureMeter(t)) return false;
         if (t.Meter.getMeteringInfo(IntPtr.Zero, out var output) != FMOD.RESULT.OK ||
             output.numsamples <= 0 || output.numchannels is < 1 or > 32 || output.rmslevel == null ||
             output.rmslevel.Length < output.numchannels) return false;
@@ -154,10 +169,10 @@ public sealed class FmodStudioFeed : IDisposable
     // SDK's built-in FFT is an analysis/pass-through DSP attached only to
     // developer-allowlisted effect instances, not the mixed master output.
     // Read at the owning game update thread and release only our own DSP.
-    private static bool TrySpectrum(FMOD.Studio.System studio,Tracked t,out double[]? spectrum)
+    private const int SpectrumWindow=2048;
+    private static bool EnsureSpectrum(FMOD.Studio.System studio, Tracked t)
     {
-        spectrum=null;
-        const int window=2048;
+        const int window=SpectrumWindow;
         if(!t.HasFft)
         {
             if(t.Handle.getChannelGroup(out var group)!=FMOD.RESULT.OK ||
@@ -180,6 +195,13 @@ public sealed class FmodStudioFeed : IDisposable
             {fft.release();return false;}
             t.Fft=fft;t.Group=group;t.SampleRate=rate;t.HasFft=true;
         }
+        return true;
+    }
+    private static bool TrySpectrum(FMOD.Studio.System studio,Tracked t,out double[]? spectrum)
+    {
+        spectrum=null;
+        const int window=SpectrumWindow;
+        if (!EnsureSpectrum(studio,t)) return false;
         if(t.Fft.getParameterData((int)FMOD.DSP_FFT.SPECTRUMDATA,out var ptr,out _)!=FMOD.RESULT.OK||ptr==IntPtr.Zero)return false;
         var f=Marshal.PtrToStructure<FMOD.DSP_PARAMETER_FFT>(ptr);
         if(f.length<window/2||f.numchannels is <1 or >32)return false;
@@ -205,6 +227,7 @@ public sealed class FmodStudioFeed : IDisposable
     private void Finish(Tracked t)
     {
         if(!t.Published) UnobservedStarts++;
+        if(meter && !t.PublishedSpectrum) VoicesWithoutSpectrum++;
         t.Voice.Dispose();
         if(t.HasFft)
         {

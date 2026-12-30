@@ -219,6 +219,7 @@ public:
         if(accepted){started_=true;if(phase==Phase::Start)lastStart_=now;}
         return accepted;
     }
+    bool isTransient() const noexcept { return cat_==Category::Impact || cat_==Category::Dig; }
     void end() noexcept {
         if(started_) {
             try {writer_.put({id_,instance_,Phase::Stop,cat_,0,0,{}});} catch(...) {}

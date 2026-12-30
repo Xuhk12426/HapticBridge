@@ -12,6 +12,7 @@ namespace hb {
 // Do not destroy, move, or reuse it while a callback could still refer to it.
 struct WwiseEndSignal {
     std::atomic<bool> ended{false};
+    mutable std::atomic<bool> finalDrained{false};
     WwiseEndSignal()=default;
     WwiseEndSignal(const WwiseEndSignal&)=delete;
     WwiseEndSignal& operator=(const WwiseEndSignal&)=delete;
@@ -48,19 +49,27 @@ inline bool pollWwise(Voice& voice,AkPlayingID playing,const WwiseEndSignal& sig
 // reads the negotiated planar float frame only, never modifies it or its
 // state. Confirm signatures against the exact SDK before compiling/using.
 inline bool captureWwiseEffectBuffer(EffectMailbox& mailbox,AkAudioBuffer* buffer,AkUInt32 sourceRate) noexcept {
-    if(!buffer)return false;
+    if(!buffer||!buffer->HasData()||buffer->uValidFrames<16||buffer->uValidFrames>buffer->MaxFrames())return false;
     AkUInt32 channels=buffer->NumChannels();if(channels<1||channels>2)return false;
     const float* planar[2]{};for(AkUInt32 i=0;i<channels;i++)planar[i]=static_cast<const float*>(buffer->GetChannel(i));
     return mailbox.offerPlanar(planar,buffer->uValidFrames,channels,sourceRate);
 }
 inline bool pollWwiseSpectrum(Voice& voice,AkPlayingID playing,const WwiseEndSignal& signal,
     EffectMailbox& mailbox,double normalizedGain,double confidence,std::optional<Spatial> position) {
-    if(playing==AK_INVALID_PLAYING_ID||signal.ended.load(std::memory_order_acquire)){voice.end();return false;}
-    if(!(normalizedGain>=0&&normalizedGain<=1))return false;
-    EffectWindow window;if(!mailbox.take(window))return false;
-    double rms=0;auto spectrum=analyze(window,rms);
-    // No level invented from a missing/expired window. Render actual zero
-    // RMS or use measured spectrum; receiver age/lifecycle still applies.
-    return voice.tick(rms*normalizedGain,confidence,position,spectrum);
+    if(playing==AK_INVALID_PLAYING_ID){voice.end();return false;}
+    bool ended=signal.ended.load(std::memory_order_acquire);
+    if(ended&&(signal.finalDrained.exchange(true,std::memory_order_acq_rel)||!voice.isTransient())){voice.end();return false;}
+    if(!(normalizedGain>=0&&normalizedGain<=1)){if(ended)voice.end();return false;}
+    EffectWindow window;
+    bool published=false;
+    if(mailbox.take(window,voice.isTransient())){
+        double rms=0;auto spectrum=analyze(window,rms);
+        // No level invented from a missing/expired window. An already-ended
+        // short physical cue may still have a fresh, measured attack; forward
+        // it before Stop so the receiver's transient-preserving queue can act.
+        if(!ended||rms>0)published=voice.tick(rms*normalizedGain,confidence,position,spectrum);
+    }
+    if(ended)voice.end();
+    return published;
 }
 }

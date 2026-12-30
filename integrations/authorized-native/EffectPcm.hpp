@@ -59,11 +59,26 @@ public:
         for(unsigned i=0;i<x.frames;i++)for(unsigned ch=0;ch<nChannels;ch++)x.pcm[i*nChannels+ch]=channels[ch][start+i];
         e.stamp=std::chrono::steady_clock::now();write_.store(w+1,std::memory_order_release);return true;
     }
-    bool take(EffectWindow& out) noexcept {
+    bool take(EffectWindow& out, bool retainTransient=false) noexcept {
         unsigned r=read_.load(std::memory_order_relaxed),w=write_.load(std::memory_order_acquire);
         if(r==w)return false;
-        const auto& e=data_[(w-1)%4];out=e.window;auto stamp=e.stamp;read_.store(w,std::memory_order_release);
-        return std::chrono::steady_clock::now()-stamp<=std::chrono::milliseconds(100);
+        // Continuous effects consume the newest snapshot. A physical impact
+        // may finish before the next owner-thread poll; preserve the strongest
+        // still-fresh measured window, not a made-up level from its event name.
+        auto now=std::chrono::steady_clock::now();
+        const Entry* chosen=nullptr;double strongest=-1;
+        if(retainTransient){
+            for(unsigned i=r;i!=w;i++){
+                const auto& e=data_[i%4];if(now-e.stamp>std::chrono::milliseconds(100))continue;
+                double power=0;bool valid=true;unsigned n=e.window.frames*e.window.channels;
+                for(unsigned j=0;j<n;j++){double x=e.window.pcm[j];if(!std::isfinite(x)){valid=false;break;}power+=x*x;}
+                if(valid&&n&&power/n>=strongest){strongest=power/n;chosen=&e;}
+            }
+        }else{
+            const auto& e=data_[(w-1)%4];if(now-e.stamp<=std::chrono::milliseconds(100))chosen=&e;
+        }
+        if(chosen)out=chosen->window;
+        read_.store(w,std::memory_order_release);return chosen!=nullptr;
     }
     unsigned dropped()const noexcept{return dropped_.load();}
 };

@@ -1,0 +1,227 @@
+[
+  {
+    "Adapter": "FmodStudio",
+    "DistinctInstances": 12,
+    "Starts": 39,
+    "Updates": 74,
+    "Stops": 12,
+    "Concurrent": 2,
+    "Primary": true,
+    "SpectralRecords": 93,
+    "HeartbeatBlocks": 937,
+    "RenderedBlocks": 937,
+    "NonzeroBlocks": 616,
+    "LeftDominant": 285,
+    "RightDominant": 210,
+    "FinalSilence": true,
+    "LastLivePeak": 0,
+    "Received": 128,
+    "Rejected": 0,
+    "Dropped": 0,
+    "SequenceGaps": 0,
+    "StaleEvents": 0,
+    "run": "baseline",
+    "voicesWithSpectrum": 9,
+    "voices": {
+      "player.jump:1": {
+        "observations": 1,
+        "spectra": 0
+      },
+      "player.dash:2": {
+        "observations": 18,
+        "spectra": 18
+      },
+      "player.land:3": {
+        "observations": 12,
+        "spectra": 10
+      },
+      "player.footstep:4": {
+        "observations": 4,
+        "spectra": 1
+      },
+      "player.jump:5": {
+        "observations": 3,
+        "spectra": 0
+      },
+      "player.dash:6": {
+        "observations": 22,
+        "spectra": 20
+      },
+      "player.jump:7": {
+        "observations": 2,
+        "spectra": 1
+      },
+      "player.dash:8": {
+        "observations": 18,
+        "spectra": 17
+      },
+      "player.land:9": {
+        "observations": 10,
+        "spectra": 8
+      },
+      "player.footstep:10": {
+        "observations": 2,
+        "spectra": 1
+      },
+      "player.jump:11": {
+        "observations": 3,
+        "spectra": 0
+      },
+      "player.dash:12": {
+        "observations": 18,
+        "spectra": 17
+      }
+    },
+    "privateReportSHA256": "fd571633b9d2d526ca7084437d45b502787510ff589f1fb95ce1543627416f2e"
+  },
+  {
+    "Adapter": "FmodStudio",
+    "DistinctInstances": 12,
+    "Starts": 42,
+    "Updates": 119,
+    "Stops": 12,
+    "Concurrent": 2,
+    "Primary": true,
+    "SpectralRecords": 152,
+    "HeartbeatBlocks": 931,
+    "RenderedBlocks": 931,
+    "NonzeroBlocks": 605,
+    "LeftDominant": 271,
+    "RightDominant": 182,
+    "FinalSilence": true,
+    "LastLivePeak": 0,
+    "Received": 178,
+    "Rejected": 0,
+    "Dropped": 0,
+    "SequenceGaps": 0,
+    "StaleEvents": 0,
+    "run": "early-a",
+    "voicesWithSpectrum": 12,
+    "voices": {
+      "player.jump:1": {
+        "observations": 2,
+        "spectra": 2
+      },
+      "player.dash:2": {
+        "observations": 13,
+        "spectra": 13
+      },
+      "player.land:3": {
+        "observations": 9,
+        "spectra": 8
+      },
+      "player.footstep:4": {
+        "observations": 4,
+        "spectra": 4
+      },
+      "player.jump:5": {
+        "observations": 5,
+        "spectra": 5
+      },
+      "player.dash:6": {
+        "observations": 31,
+        "spectra": 29
+      },
+      "player.jump:7": {
+        "observations": 7,
+        "spectra": 5
+      },
+      "player.dash:8": {
+        "observations": 32,
+        "spectra": 32
+      },
+      "player.land:9": {
+        "observations": 18,
+        "spectra": 17
+      },
+      "player.footstep:10": {
+        "observations": 6,
+        "spectra": 5
+      },
+      "player.jump:11": {
+        "observations": 6,
+        "spectra": 5
+      },
+      "player.dash:12": {
+        "observations": 28,
+        "spectra": 27
+      }
+    },
+    "privateReportSHA256": "e41d1823eb26bb557fc965a00242a464f9e21c67a4a1e5672151978127a0dbf7"
+  },
+  {
+    "Adapter": "FmodStudio",
+    "DistinctInstances": 12,
+    "Starts": 39,
+    "Updates": 89,
+    "Stops": 12,
+    "Concurrent": 2,
+    "Primary": true,
+    "SpectralRecords": 123,
+    "HeartbeatBlocks": 927,
+    "RenderedBlocks": 927,
+    "NonzeroBlocks": 608,
+    "LeftDominant": 275,
+    "RightDominant": 184,
+    "FinalSilence": true,
+    "LastLivePeak": 0,
+    "Received": 143,
+    "Rejected": 0,
+    "Dropped": 0,
+    "SequenceGaps": 0,
+    "StaleEvents": 1,
+    "run": "early-b",
+    "voicesWithSpectrum": 12,
+    "voices": {
+      "player.jump:1": {
+        "observations": 2,
+        "spectra": 2
+      },
+      "player.dash:2": {
+        "observations": 10,
+        "spectra": 10
+      },
+      "player.land:3": {
+        "observations": 7,
+        "spectra": 7
+      },
+      "player.footstep:4": {
+        "observations": 2,
+        "spectra": 2
+      },
+      "player.jump:5": {
+        "observations": 4,
+        "spectra": 4
+      },
+      "player.dash:6": {
+        "observations": 22,
+        "spectra": 21
+      },
+      "player.jump:7": {
+        "observations": 7,
+        "spectra": 4
+      },
+      "player.dash:8": {
+        "observations": 24,
+        "spectra": 24
+      },
+      "player.land:9": {
+        "observations": 15,
+        "spectra": 15
+      },
+      "player.footstep:10": {
+        "observations": 6,
+        "spectra": 6
+      },
+      "player.jump:11": {
+        "observations": 4,
+        "spectra": 4
+      },
+      "player.dash:12": {
+        "observations": 25,
+        "spectra": 24
+      }
+    },
+    "privateReportSHA256": "4ebb569cd634ed4af0a1e8ce8e5c923f8b661da3ec337e17a16f0c493e30491e"
+  }
+]
