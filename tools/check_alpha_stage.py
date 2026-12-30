@@ -57,7 +57,7 @@ def verify_pe_version(path: Path, version: str, require_product: bool) -> None:
     metadata=json.loads(subprocess.check_output(["powershell.exe","-NoProfile","-NonInteractive",
                     "-Command",script], env=env, text=True))
     expected=version.split("-",1)[0]+".0"
-    if metadata["file"]!=expected or (require_product and metadata["product"]!=version):
+    if (metadata["file"] or "").strip()!=expected or (require_product and (metadata["product"] or "").strip()!=version):
         raise ValueError("PE version metadata mismatch: "+path.name)
 
 def verify(args: argparse.Namespace) -> None:
