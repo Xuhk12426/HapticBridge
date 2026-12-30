@@ -134,7 +134,7 @@ namespace HapticBridge.AuthorizedUnity
 
         // Per playing instance, not per AudioSource; overlapping PlayOneShot on
         // the same engine source cannot contaminate this isolated analysis.
-        sealed class ClipVoice : IDisposable
+        internal sealed class ClipVoice : IDisposable
         {
             const int N=1024;
             static readonly double[] Centers={32,70,145,220,340,540,820,1300,2100,3400,5500,9000,14500,19000};
@@ -145,7 +145,7 @@ namespace HapticBridge.AuthorizedUnity
             public ClipVoice(AudioSource source,AudioClip clip,Transform listener,Vector3 position,LegacyEffectFeed.Voice voice,bool positioned,bool followSource,float volumeScale)
             {
                 this.volumeScale=volumeScale;this.source=source;this.clip=clip;this.listener=listener;this.position=position;this.voice=voice;this.positioned=positioned;this.followSource=followSource;
-                input=new float[N*clip.channels];begun=last=AudioSettings.dspTime;next=begun;
+                input=new float[Math.Min(N,clip.samples)*clip.channels];begun=last=AudioSettings.dspTime;next=begun;
                 for(int i=0;i<N;i++)window[i]=.5-.5*Math.Cos(2*Math.PI*i/(N-1));
             }
             public bool Tick()
