@@ -1,0 +1,741 @@
+{
+  "input_sha256": {
+    "Netflix_DnR_metadata": "777202b3c9d12e610c6f0c6567dbf1a0af5e81c7f02f7ccb4d6f8d390cd4fe05",
+    "FMA_tracks_metadata": "f73260fd112b8cd42bcd4f7c8918fc66b19d9d4c7b97f4faedce524b59e95d6b",
+    "FMA_raw_tracks_metadata": "b025dc407ed663c10a0e3fd03b7b98154674bab043dff3ed8883f255010f7147"
+  },
+  "scope": "music declared source metadata only; no legal clearance, no claim of family independence; this parser fetches no audio",
+  "scenes": {
+    "train": 6000,
+    "val": 600,
+    "test": 1200
+  },
+  "stem_event_counts": {
+    "test/music": 4366,
+    "test/sfx_bg": 16144,
+    "test/sfx_fg": 11249,
+    "test/speech": 11693,
+    "train/music": 21949,
+    "train/sfx_bg": 75228,
+    "train/sfx_fg": 53078,
+    "train/speech": 52869,
+    "val/music": 2213,
+    "val/sfx_bg": 8356,
+    "val/sfx_fg": 5730,
+    "val/speech": 5732
+  },
+  "music_event_unique_track_ids": {
+    "train": 6622,
+    "val": 876,
+    "test": 961
+  },
+  "matched_tracks": 8459,
+  "unique_tracks": 8459,
+  "unique_track_license_families": {
+    "BY-SA": 2173,
+    "BY": 5456,
+    "CC0": 539,
+    "PDM": 167,
+    "PD": 104,
+    "other-permissive": 20
+  },
+  "unique_track_license_labels": {
+    "Attribution": 4045,
+    "Public Domain": 104,
+    "Creative Commons Attribution": 705,
+    "Attribution-Share Alike 3.0 United States": 134,
+    "Attribution 3.0 United States": 355,
+    "Attribution-Share Alike 2.0 UK: England ": 15,
+    "Attribution 2.5 Canada": 1,
+    "Attribution 3.0 International": 203,
+    "Attribution 2.0 UK: England ": 6,
+    "Attribution-ShareAlike 3.0 International": 774,
+    "Electronic Frontier Foundation Open Audio License": 5,
+    "Attribution 1.0 Finland": 81,
+    "Attribution 2.0 France": 23,
+    "CC0 1.0 Universal": 539,
+    "Attribution-ShareAlike": 1205,
+    "Attribution-Share Alike 3.0 Netherlands": 6,
+    "Public Domain Mark 1.0": 167,
+    "Attribution-Share Alike 2.0 France": 20,
+    "Attribution 3.0 Netherlands": 26,
+    "Attribution-ShareAlike 3.0 Romania": 11,
+    "Attribution-ShareAlike 2.5 Portugal": 6,
+    "Art Libre": 15,
+    "Attribution 2.5 Italy": 1,
+    "Attribution-ShareAlike 2.5 Canada": 1,
+    "Attribution 3.0 France": 10,
+    "Attribution-Share Alike 3.0 Germany": 1
+  },
+  "exact_license_url_counts": {
+    "http://creativecommons.org/licenses/by/4.0/": 4045,
+    "http://creativecommons.org/licenses/publicdomain/": 104,
+    "http://creativecommons.org/licenses/by/3.0/": 908,
+    "http://creativecommons.org/licenses/by-sa/3.0/us/": 134,
+    "http://creativecommons.org/licenses/by/3.0/us/": 355,
+    "http://creativecommons.org/licenses/by-sa/2.0/uk/": 15,
+    "http://creativecommons.org/licenses/by/2.5/ca/": 1,
+    "http://creativecommons.org/licenses/by/2.0/uk/": 6,
+    "http://creativecommons.org/licenses/by-sa/3.0/": 774,
+    "http://pan.zipcon.net/EFF/oal.html": 5,
+    "http://creativecommons.org/licenses/by/1.0/fi/": 81,
+    "http://creativecommons.org/licenses/by/2.0/fr/": 23,
+    "http://creativecommons.org/publicdomain/zero/1.0/": 539,
+    "http://creativecommons.org/licenses/by-sa/4.0/": 1205,
+    "http://creativecommons.org/licenses/by-sa/3.0/nl/": 6,
+    "http://creativecommons.org/publicdomain/mark/1.0/": 167,
+    "http://creativecommons.org/licenses/by-sa/2.0/fr/": 20,
+    "http://creativecommons.org/licenses/by/3.0/nl/": 26,
+    "http://creativecommons.org/licenses/by-sa/3.0/ro/": 11,
+    "http://creativecommons.org/licenses/by-sa/2.5/pt/": 6,
+    "http://artlibre.org/licence/lal/en": 15,
+    "http://creativecommons.org/licenses/by/2.5/it/": 1,
+    "http://creativecommons.org/licenses/by-sa/2.5/ca/": 1,
+    "http://creativecommons.org/licenses/by/3.0/fr/": 10,
+    "http://creativecommons.org/licenses/by-sa/3.0/de/": 1
+  },
+  "other_permissive_scene_counts": {
+    "train": {
+      "FAL-scenes": 88,
+      "OAL-scenes": 24,
+      "both-scenes": 0
+    },
+    "val": {
+      "FAL-scenes": 0,
+      "OAL-scenes": 0,
+      "both-scenes": 0
+    },
+    "test": {
+      "FAL-scenes": 0,
+      "OAL-scenes": 0,
+      "both-scenes": 0
+    }
+  },
+  "mutually_exclusive_scene_class_counts": {
+    "train": {
+      "PD-labelled-only": 4,
+      "BY-without-SA-or-other": 2019,
+      "SA-without-other": 3865,
+      "other-permissive-present": 112,
+      "restricted-present": 0,
+      "unresolved": 0
+    },
+    "val": {
+      "PD-labelled-only": 6,
+      "BY-without-SA-or-other": 292,
+      "SA-without-other": 302,
+      "other-permissive-present": 0,
+      "restricted-present": 0,
+      "unresolved": 0
+    },
+    "test": {
+      "PD-labelled-only": 1,
+      "BY-without-SA-or-other": 418,
+      "SA-without-other": 781,
+      "other-permissive-present": 0,
+      "restricted-present": 0,
+      "unresolved": 0
+    }
+  },
+  "nested_scene_class_counts": {
+    "test": {
+      "PD+BY+SA": 1200,
+      "all-declared-permissive": 1200,
+      "PD+BY": 419,
+      "CC0-only": 1,
+      "PD+CC0+PDM": 1
+    },
+    "train": {
+      "PD+BY": 2023,
+      "PD+BY+SA": 5888,
+      "all-declared-permissive": 6000,
+      "PD+CC0+PDM": 4,
+      "CC0-only": 1
+    },
+    "val": {
+      "PD+BY": 298,
+      "PD+BY+SA": 600,
+      "all-declared-permissive": 600,
+      "CC0-only": 6,
+      "PD+CC0+PDM": 6
+    }
+  },
+  "families_per_scene_combinations": {
+    "test": {
+      "BY,BY-SA": 585,
+      "BY": 293,
+      "BY-SA,CC0,PDM": 4,
+      "BY-SA,CC0": 11,
+      "BY,CC0": 45,
+      "BY,BY-SA,CC0": 69,
+      "BY,BY-SA,PDM": 78,
+      "BY,PDM": 59,
+      "BY,CC0,PDM": 9,
+      "BY-SA": 6,
+      "BY,PD": 11,
+      "BY,BY-SA,PD": 13,
+      "BY-SA,PDM": 9,
+      "CC0": 1,
+      "BY-SA,CC0,PD": 1,
+      "BY-SA,PD,PDM": 1,
+      "BY,BY-SA,PD,PDM": 1,
+      "BY-SA,PD": 1,
+      "BY,CC0,PD": 1,
+      "BY,BY-SA,CC0,PDM": 2
+    },
+    "train": {
+      "BY": 1387,
+      "BY,BY-SA": 2907,
+      "BY,PDM": 203,
+      "BY,BY-SA,CC0": 374,
+      "BY,BY-SA,PDM": 253,
+      "BY,CC0": 258,
+      "BY,PDM,other-permissive": 7,
+      "BY-SA,PD": 16,
+      "BY,BY-SA,PD": 128,
+      "BY-SA": 101,
+      "BY-SA,CC0,PD": 4,
+      "BY,PD": 115,
+      "BY,CC0,PDM": 27,
+      "BY-SA,CC0": 25,
+      "BY-SA,PDM": 16,
+      "BY,BY-SA,other-permissive": 46,
+      "BY,BY-SA,CC0,other-permissive": 8,
+      "BY,other-permissive": 31,
+      "BY,PD,PDM": 9,
+      "BY-SA,CC0,PDM": 12,
+      "BY,CC0,PD": 19,
+      "BY,CC0,PDM,other-permissive": 1,
+      "BY,CC0,PD,PDM": 1,
+      "PDM": 1,
+      "BY,BY-SA,PDM,other-permissive": 3,
+      "BY,BY-SA,CC0,PD": 9,
+      "BY,BY-SA,CC0,PDM": 14,
+      "BY,BY-SA,PD,PDM": 5,
+      "BY,CC0,other-permissive": 6,
+      "BY-SA,CC0,PD,PDM": 1,
+      "BY,BY-SA,PD,other-permissive": 2,
+      "BY-SA,other-permissive": 6,
+      "CC0": 1,
+      "BY-SA,PDM,other-permissive": 1,
+      "BY,PD,other-permissive": 1,
+      "CC0,PDM": 1,
+      "PD,PDM": 1
+    },
+    "val": {
+      "BY,CC0": 195,
+      "BY,BY-SA,CC0": 142,
+      "BY": 95,
+      "BY,BY-SA": 135,
+      "BY-SA,CC0,PD": 1,
+      "BY-SA,CC0": 19,
+      "CC0": 6,
+      "BY,BY-SA,PD": 1,
+      "BY,CC0,PD": 1,
+      "BY,BY-SA,PDM": 2,
+      "BY-SA": 2,
+      "BY,CC0,PDM": 1
+    }
+  },
+  "exact_identity_overlaps": {
+    "music": {
+      "train-val": 0,
+      "train-test": 0,
+      "val-test": 0
+    },
+    "effects": {
+      "train-val": 0,
+      "train-test": 0,
+      "val-test": 0
+    },
+    "speech": {
+      "train-val": 0,
+      "train-test": 0,
+      "val-test": 0
+    },
+    "artist_id": {
+      "train-val": 0,
+      "train-test": 0,
+      "val-test": 0
+    },
+    "album_id": {
+      "train-val": 21,
+      "train-test": 21,
+      "val-test": 12
+    }
+  },
+  "speech_groups_event_counts": {
+    "speech-kazakh-slr140": {
+      "test": 280,
+      "train": 1130,
+      "val": 127
+    },
+    "speech-yoruba-slr86-google": {
+      "test": 88,
+      "train": 362,
+      "val": 40
+    },
+    "speech-indic-slr-google": {
+      "test": 2817,
+      "train": 11300,
+      "val": 1399
+    },
+    "speech-english-slr12-librispeech-hq": {
+      "test": 929,
+      "train": 5948,
+      "val": 756
+    },
+    "speech-chinese-slr93-aishell3": {
+      "test": 2799,
+      "train": 11045,
+      "val": 1300
+    },
+    "speech-english-slr83-google-british-isles": {
+      "test": 1423,
+      "train": 2995,
+      "val": 385
+    },
+    "speech-french-slr139-aucite": {
+      "test": 513,
+      "train": 2019,
+      "val": 305
+    },
+    "speech-spanish-slr-google": {
+      "test": 1003,
+      "train": 3948,
+      "val": 475
+    },
+    "speech-italian-lamit": {
+      "test": 120,
+      "train": 487
+    },
+    "speech-sundanese-slr44-google": {
+      "test": 115,
+      "train": 347,
+      "val": 34
+    },
+    "speech-za-slr32-google": {
+      "test": 443,
+      "train": 1694,
+      "val": 226
+    },
+    "speech-faroese-slr125-blark": {
+      "test": 74,
+      "train": 293,
+      "val": 39
+    },
+    "speech-german-hui": {
+      "test": 239,
+      "train": 827,
+      "val": 111
+    },
+    "speech-english-slr70-google-nigerian": {
+      "test": 227,
+      "train": 492,
+      "val": 225
+    },
+    "speech-ukrainian-smoliakov": {
+      "test": 230,
+      "train": 1053
+    },
+    "speech-javanese-slr41-google": {
+      "test": 121,
+      "train": 493,
+      "val": 62
+    },
+    "speech-khmer-slr42-google": {
+      "test": 176,
+      "train": 767,
+      "val": 97
+    },
+    "speech-burmese-slr80-google": {
+      "test": 66,
+      "train": 270,
+      "val": 32
+    },
+    "speech-catalan-slr69-google": {
+      "test": 13,
+      "train": 55,
+      "val": 9
+    },
+    "speech-galician-slr77-google": {
+      "test": 6,
+      "train": 22,
+      "val": 4
+    },
+    "speech-japanese-jvnv-pjs": {
+      "test": 8,
+      "train": 53,
+      "val": 105
+    },
+    "speech-basque-slr76-google": {
+      "test": 3,
+      "train": 7,
+      "val": 1
+    },
+    "speech-portuguese-edresson": {
+      "train": 1924
+    },
+    "speech-arabic-asc": {
+      "train": 2828
+    },
+    "speech-malay-malaya-speech": {
+      "train": 2510
+    }
+  },
+  "pd_label_candidates_not_cleared": {
+    "test/000311": {
+      "events": 3,
+      "music_duration_seconds": 54.953854166666666,
+      "tracks": [
+        {
+          "id": 153142,
+          "license": "CC0 1.0 Universal",
+          "license_url": "http://creativecommons.org/publicdomain/zero/1.0/",
+          "original_track_url": "http://freemusicarchive.org/music/Komiku/Its_time_for_adventure__vol_3/Komiku_-_Its_time_for_adventure_vol_3_-_05_How_to_evade_a_place_with_no_wall",
+          "artist": "Komiku",
+          "artist_id": "22473",
+          "album": "It's time for adventure ! vol 3",
+          "album_id": "22688",
+          "title": "How to evade a place with no wall"
+        },
+        {
+          "id": 154818,
+          "license": "CC0 1.0 Universal",
+          "license_url": "http://creativecommons.org/publicdomain/zero/1.0/",
+          "original_track_url": "http://freemusicarchive.org/music/Komiku/A_Monplaisir_Best-Of__Lets_hear_that_crap/Komiku_-_A_Monplaisir_Best-of__Lets_here_that_crap_-_16_Decisive_battle_with_the_childhood_friend",
+          "artist": "Komiku",
+          "artist_id": "22473",
+          "album": "A Monplaisir Best-Of ! Let's hear that crap.",
+          "album_id": "22852",
+          "title": "Decisive battle with the childhood friend"
+        },
+        {
+          "id": 155167,
+          "license": "CC0 1.0 Universal",
+          "license_url": "http://creativecommons.org/publicdomain/zero/1.0/",
+          "original_track_url": "http://freemusicarchive.org/music/Komiku/Its_time_for_adventure__vol_4/Komiku_-_Its_time_for_adventure_vol_4_-_06_Someday_Ill_like_you_but_before_let_me_rest_in_my_solitude_Lonely_characters_theme",
+          "artist": "Komiku",
+          "artist_id": "22473",
+          "album": "It's time for adventure ! vol 4",
+          "album_id": "22910",
+          "title": "Someday I'll like you but before let me rest in my solitude (Lonely character's theme)"
+        }
+      ]
+    },
+    "train/000853": {
+      "events": 3,
+      "music_duration_seconds": 45.83495833333333,
+      "tracks": [
+        {
+          "id": 113021,
+          "license": "Public Domain Mark 1.0",
+          "license_url": "http://creativecommons.org/publicdomain/mark/1.0/",
+          "original_track_url": "http://freemusicarchive.org/music/Malaventura/malaventura04/06-El_Burrito",
+          "artist": "Malaventura",
+          "artist_id": "5673",
+          "album": "#malaventura04",
+          "album_id": "17420",
+          "title": "El Burrito"
+        },
+        {
+          "id": 141526,
+          "license": "Public Domain Mark 1.0",
+          "license_url": "http://creativecommons.org/publicdomain/mark/1.0/",
+          "original_track_url": "http://freemusicarchive.org/music/Audiobooks/Wuthering_Heights/Wuthering_Heights_part_3",
+          "artist": "Audiobooks",
+          "artist_id": "22566",
+          "album": "Wuthering Heights",
+          "album_id": "21271",
+          "title": "Wuthering Heights by Emily Bronte - part 3"
+        }
+      ]
+    },
+    "train/002919": {
+      "events": 1,
+      "music_duration_seconds": 10.655708333333331,
+      "tracks": [
+        {
+          "id": 115127,
+          "license": "CC0 1.0 Universal",
+          "license_url": "http://creativecommons.org/publicdomain/zero/1.0/",
+          "original_track_url": "http://freemusicarchive.org/music/AK_Perkins/2015021275957958/Clatterwall",
+          "artist": "A.K Perkins",
+          "artist_id": "19578",
+          "album": "microSong Entries",
+          "album_id": "17509",
+          "title": "Clatterwall"
+        }
+      ]
+    },
+    "train/003755": {
+      "events": 2,
+      "music_duration_seconds": 57.49347916666666,
+      "tracks": [
+        {
+          "id": 127959,
+          "license": "CC0 1.0 Universal",
+          "license_url": "http://creativecommons.org/publicdomain/zero/1.0/",
+          "original_track_url": "http://freemusicarchive.org/music/Alpha_Hydrae/Peace_Love_Respect_Overdrive/Alpha_Hydrae_-_Alpha_Hydrae_-_Peace_Love_Respect_Overdrive_-_11_tre__ct_de_ses_pompes",
+          "artist": "Alpha Hydrae",
+          "artist_id": "19816",
+          "album": "Peace Love Respect Overdrive",
+          "album_id": "19331",
+          "title": "Être à côté de ses pompes"
+        },
+        {
+          "id": 141530,
+          "license": "Public Domain Mark 1.0",
+          "license_url": "http://creativecommons.org/publicdomain/mark/1.0/",
+          "original_track_url": "http://freemusicarchive.org/music/Audiobooks/Wuthering_Heights/Wuthering_Heights_part_7",
+          "artist": "Audiobooks",
+          "artist_id": "22566",
+          "album": "Wuthering Heights",
+          "album_id": "21271",
+          "title": "Wuthering Heights by Emily Bronte - part 7"
+        }
+      ]
+    },
+    "train/004453": {
+      "events": 2,
+      "music_duration_seconds": 53.07552083333333,
+      "tracks": [
+        {
+          "id": 41399,
+          "license": "Public Domain Mark 1.0",
+          "license_url": "http://creativecommons.org/publicdomain/mark/1.0/",
+          "original_track_url": "http://freemusicarchive.org/music/Victor_Herbert_Orchestra/Edison_Cylinders/victor_herbert_orchestra_-_edison_cylinders_-_1909_-_spring_song",
+          "artist": "Victor Herbert Orchestra",
+          "artist_id": "9756",
+          "album": "Edison Cylinders",
+          "album_id": "8177",
+          "title": "1909 - Spring Song"
+        },
+        {
+          "id": 141898,
+          "license": "Public Domain",
+          "license_url": "http://creativecommons.org/licenses/publicdomain/",
+          "original_track_url": "",
+          "artist": "Marsel Minga",
+          "artist_id": "22504",
+          "album": "",
+          "album_id": "-1",
+          "title": "Street Mame"
+        }
+      ]
+    },
+    "val/000025": {
+      "events": 3,
+      "music_duration_seconds": 52.749875,
+      "tracks": [
+        {
+          "id": 140805,
+          "license": "CC0 1.0 Universal",
+          "license_url": "http://creativecommons.org/publicdomain/zero/1.0/",
+          "original_track_url": "http://freemusicarchive.org/music/Monplaisir/Surtout_ne_pas_se_perdre_2011-2016/Monplaisir_-_Surtout_ne_pas_se_perdre_2011-2016_-_02_alandmine",
+          "artist": "Monplaisir",
+          "artist_id": "22472",
+          "album": "Surtout ne pas se perdre (2011-2016)",
+          "album_id": "21180",
+          "title": "a=landmine"
+        },
+        {
+          "id": 140815,
+          "license": "CC0 1.0 Universal",
+          "license_url": "http://creativecommons.org/publicdomain/zero/1.0/",
+          "original_track_url": "http://freemusicarchive.org/music/Monplaisir/Surtout_ne_pas_se_perdre_2011-2016/Monplaisir_-_Surtout_ne_pas_se_perdre_2011-2016_-_12_Lumire_jaune",
+          "artist": "Monplaisir",
+          "artist_id": "22472",
+          "album": "Surtout ne pas se perdre (2011-2016)",
+          "album_id": "21180",
+          "title": "Lumière jaune"
+        }
+      ]
+    },
+    "val/000059": {
+      "events": 3,
+      "music_duration_seconds": 50.6479375,
+      "tracks": [
+        {
+          "id": 140416,
+          "license": "CC0 1.0 Universal",
+          "license_url": "http://creativecommons.org/publicdomain/zero/1.0/",
+          "original_track_url": "http://freemusicarchive.org/music/Monplaisir/Heat_of_the_Summer/Monplaisir_-_Monplaisir_-_Heat_of_the_Summer_-_13_10_bucks_guitar_and_dental_floss_strings_3",
+          "artist": "Monplaisir",
+          "artist_id": "22472",
+          "album": "Heat of the Summer",
+          "album_id": "21124",
+          "title": "10 bucks guitar and dental floss strings #3"
+        },
+        {
+          "id": 140815,
+          "license": "CC0 1.0 Universal",
+          "license_url": "http://creativecommons.org/publicdomain/zero/1.0/",
+          "original_track_url": "http://freemusicarchive.org/music/Monplaisir/Surtout_ne_pas_se_perdre_2011-2016/Monplaisir_-_Surtout_ne_pas_se_perdre_2011-2016_-_12_Lumire_jaune",
+          "artist": "Monplaisir",
+          "artist_id": "22472",
+          "album": "Surtout ne pas se perdre (2011-2016)",
+          "album_id": "21180",
+          "title": "Lumière jaune"
+        },
+        {
+          "id": 151855,
+          "license": "CC0 1.0 Universal",
+          "license_url": "http://creativecommons.org/publicdomain/zero/1.0/",
+          "original_track_url": "http://freemusicarchive.org/music/Monplaisir/Le_chant_des_Stompbox/Monplaisir_-_Le_chant_des_Stompbox_-_04_Ceci_nest_pas_un_exercice",
+          "artist": "Monplaisir",
+          "artist_id": "22472",
+          "album": "Le chant des Stompbox",
+          "album_id": "22599",
+          "title": "Ceci n'est pas un exercice"
+        }
+      ]
+    },
+    "val/000067": {
+      "events": 2,
+      "music_duration_seconds": 28.98675,
+      "tracks": [
+        {
+          "id": 152302,
+          "license": "CC0 1.0 Universal",
+          "license_url": "http://creativecommons.org/publicdomain/zero/1.0/",
+          "original_track_url": "http://freemusicarchive.org/music/Monplaisir/Relaxing_Ukulele/Monplaisir_-_Relaxing_Ukulele_-_08_Hop",
+          "artist": "Monplaisir",
+          "artist_id": "22472",
+          "album": "Relaxing Ukulele",
+          "album_id": "22623",
+          "title": "Hop"
+        },
+        {
+          "id": 154827,
+          "license": "CC0 1.0 Universal",
+          "license_url": "http://creativecommons.org/publicdomain/zero/1.0/",
+          "original_track_url": "http://freemusicarchive.org/music/Monplaisir/A_Monplaisir_Best-Of__Lets_hear_that_crap/Monplaisir_-_A_Monplaisir_Best-of__Lets_here_that_crap_-_20_Effraie_moi",
+          "artist": "Monplaisir",
+          "artist_id": "22472",
+          "album": "A Monplaisir Best-Of ! Let's hear that crap.",
+          "album_id": "22852",
+          "title": "Effraie moi"
+        }
+      ]
+    },
+    "val/000117": {
+      "events": 2,
+      "music_duration_seconds": 28.26260416666667,
+      "tracks": [
+        {
+          "id": 144454,
+          "license": "CC0 1.0 Universal",
+          "license_url": "http://creativecommons.org/publicdomain/zero/1.0/",
+          "original_track_url": "http://freemusicarchive.org/music/TRG_Banks/Dreamland/Father_Green",
+          "artist": "TRG Banks",
+          "artist_id": "21803",
+          "album": "Dreamland",
+          "album_id": "21337",
+          "title": "Father Green"
+        },
+        {
+          "id": 149063,
+          "license": "CC0 1.0 Universal",
+          "license_url": "http://creativecommons.org/publicdomain/zero/1.0/",
+          "original_track_url": "http://freemusicarchive.org/music/Monplaisir/Lack_of_Feedback/Monplaisir_-_Lack_of_Feedback_-_09_Un_message_pour_toi",
+          "artist": "Monplaisir",
+          "artist_id": "22472",
+          "album": "Lack of Feedback",
+          "album_id": "22210",
+          "title": "Un message pour toi"
+        }
+      ]
+    },
+    "val/000233": {
+      "events": 3,
+      "music_duration_seconds": 57.368541666666665,
+      "tracks": [
+        {
+          "id": 140811,
+          "license": "CC0 1.0 Universal",
+          "license_url": "http://creativecommons.org/publicdomain/zero/1.0/",
+          "original_track_url": "http://freemusicarchive.org/music/Monplaisir/Surtout_ne_pas_se_perdre_2011-2016/Monplaisir_-_Surtout_ne_pas_se_perdre_2011-2016_-_08_Catapulte",
+          "artist": "Monplaisir",
+          "artist_id": "22472",
+          "album": "Surtout ne pas se perdre (2011-2016)",
+          "album_id": "21180",
+          "title": "Catapulte"
+        },
+        {
+          "id": 140826,
+          "license": "CC0 1.0 Universal",
+          "license_url": "http://creativecommons.org/publicdomain/zero/1.0/",
+          "original_track_url": "http://freemusicarchive.org/music/Monplaisir/Surtout_ne_pas_se_perdre_2011-2016/Monplaisir_-_Surtout_ne_pas_se_perdre_2011-2016_-_23_A_vault",
+          "artist": "Monplaisir",
+          "artist_id": "22472",
+          "album": "Surtout ne pas se perdre (2011-2016)",
+          "album_id": "21180",
+          "title": "A vault"
+        },
+        {
+          "id": 141436,
+          "license": "CC0 1.0 Universal",
+          "license_url": "http://creativecommons.org/publicdomain/zero/1.0/",
+          "original_track_url": "http://freemusicarchive.org/music/Monplaisir/Bonjour_from_Paris_Nantes_and_Montreal/Monplaisir_-_Bonjour_from_Paris_Nantes_and_Montreal_-_02_88_degrs_et_des_poussires",
+          "artist": "Monplaisir",
+          "artist_id": "22472",
+          "album": "Bonjour from Paris, Nantes and Montreal",
+          "album_id": "21266",
+          "title": "88 degrés et des poussières"
+        }
+      ]
+    },
+    "val/000542": {
+      "events": 3,
+      "music_duration_seconds": 58.38308333333333,
+      "tracks": [
+        {
+          "id": 134369,
+          "license": "CC0 1.0 Universal",
+          "license_url": "http://creativecommons.org/publicdomain/zero/1.0/",
+          "original_track_url": "http://freemusicarchive.org/music/TRG_Banks/Inversions/Inversions_-_Part_2",
+          "artist": "TRG Banks",
+          "artist_id": "21803",
+          "album": "Inversions",
+          "album_id": "20180",
+          "title": "Inversions - Part 2"
+        },
+        {
+          "id": 143173,
+          "license": "CC0 1.0 Universal",
+          "license_url": "http://creativecommons.org/publicdomain/zero/1.0/",
+          "original_track_url": "http://freemusicarchive.org/music/TRG_Banks/Dreamland/The_silver_bus",
+          "artist": "TRG Banks",
+          "artist_id": "21803",
+          "album": "Dreamland",
+          "album_id": "21337",
+          "title": "The silver bus"
+        },
+        {
+          "id": 152620,
+          "license": "CC0 1.0 Universal",
+          "license_url": "http://creativecommons.org/publicdomain/zero/1.0/",
+          "original_track_url": "http://freemusicarchive.org/music/Monplaisir/Free_To_Use/Monplaisir_-_Free_To_Use_-_11_Free_To_Use_11",
+          "artist": "Monplaisir",
+          "artist_id": "22472",
+          "album": "Free To Use",
+          "album_id": "22652",
+          "title": "Free To Use 11"
+        }
+      ]
+    }
+  },
+  "generated_manifest_hashes": {
+    "DNR_SOURCE_MANIFEST.scenes.csv.gz": {
+      "sha256": "7e2bc0671d0d96f1c520b2a2c79f4bc27891125dc7cf35b4818d91cded8342c2",
+      "decoded_csv_sha256": "0b7e1b96a63cc77c68edac2efaad9c17563302693bcc920fd5586e5ce18bf854",
+      "decoded_bytes": 1798442
+    },
+    "DNR_SOURCE_MANIFEST.tracks.csv.gz": {
+      "sha256": "b9eeeb411135a4c92e5e4072b4aa6ea6ca6f80566e9270d29030b6bee66c01df",
+      "decoded_csv_sha256": "d4a1e13065a7f4d0d6dd28747897dbf306d3979773b66aef575e1e83f6eaa7bc",
+      "decoded_bytes": 824361
+    }
+  }
+}

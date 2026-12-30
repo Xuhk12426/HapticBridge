@@ -1,0 +1,38 @@
+{
+  "input_metadata_hash": {
+    "fsd-dev.json": "b31a2eb130aea6d545d4b48511b24dfd0120420567a8d1066c52d54968bb3735",
+    "fsd-eval.json": "ced921d00c4f7ace86b92c259689a1a40a8452808e93235021165ad2d8b77e6c"
+  },
+  "unique_ids": {
+    "test": 4499,
+    "train": 9991,
+    "val": 1830
+  },
+  "event_license_counts": {
+    "test": {
+      "http://creativecommons.org/licenses/by/3.0/": 10471,
+      "http://creativecommons.org/publicdomain/zero/1.0/": 16922
+    },
+    "train": {
+      "http://creativecommons.org/licenses/by/3.0/": 67212,
+      "http://creativecommons.org/publicdomain/zero/1.0/": 61094
+    },
+    "val": {
+      "http://creativecommons.org/publicdomain/zero/1.0/": 9223,
+      "http://creativecommons.org/licenses/by/3.0/": 4863
+    }
+  },
+  "missing": {},
+  "not_CC0_or_BY3": {},
+  "unresolved_scenes": {},
+  "uploader_overlap": {
+    "train-val": 439,
+    "train-test": 0,
+    "val-test": 0
+  },
+  "id_overlap": {
+    "train-val": 0,
+    "train-test": 0,
+    "val-test": 0
+  }
+}
