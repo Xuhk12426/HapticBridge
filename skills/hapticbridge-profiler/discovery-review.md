@@ -16,7 +16,12 @@ changed source and a concrete reason, then revise or stop. Check the intended
 physical texture as well as physical versus nuisance: an observed projectile
 passing or another brief high-frequency movement is not necessarily a
 collision/Impact. Bright may be justified when the actual source role and
-measured texture support it. Pickup acknowledgement is not automatically
+measured texture support it. Check the actual first-to-peak/mean-to-peak
+ratios and sampled half-peak time fraction, not just the largest value.
+Compare ordered pan and compatible listener-relative position endpoints
+without inventing source motion when the listener could have moved.
+Levels are normalized source measurements, not rendered PCM. Missing
+attack/tail samples cannot be inferred. Pickup acknowledgement is not automatically
 physical contact. Neither a low level nor a particular spectral band is
 by itself a reason to reject corroborated physical contact, locomotion
 or mechanical movement. Use the observed envelope and source context,

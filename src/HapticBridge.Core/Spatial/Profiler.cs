@@ -113,6 +113,57 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
     private static object Schema(object properties, params string[] required) => new { type = "object", properties, required, additionalProperties = false };
     private static object Number() => new { type = "number" };
     private static object Indices(IEnumerable<int> values) => new { type = "integer", @enum = values.Distinct().ToArray() };
+    // One source's sampled lifecycle, shared by proposal and independent
+    // semantic review. No category inference, waveform reconstruction,
+    // cross-source comparisons, or invented samples beyond the observed span.
+    private static object DescribeLifecycle(EffectHistory h)
+    {
+        var p=h.Points;
+        var peak=p.OrderByDescending(x=>x.Level).First();
+        int span=p[^1].OffsetMs-p[0].OffsetMs;
+        double half=peak.Level*.5,aboveHalf=0,integral=0;
+        for(int i=1;i<p.Length;i++)
+        {
+            double a=p[i-1].Level,b=p[i].Level,dt=p[i].OffsetMs-p[i-1].OffsetMs;
+            integral+=(a+b)*dt*.5;
+            if(peak.Level<=0)continue;
+            // Interpolate only between measured samples. Do not claim a
+            // missing initial attack or the unmeasured tail after the last
+            // point; threshold crossings between samples are approximate.
+            if(a>=half&&b>=half)aboveHalf+=dt;
+            else if(a>=half)aboveHalf+=dt*(a-half)/(a-b);
+            else if(b>=half)aboveHalf+=dt*(b-half)/(b-a);
+        }
+        const int samples=7;
+        var indices=Enumerable.Range(0,Math.Min(samples,p.Length))
+            .Select(i=>p.Length<=samples?i:i*(p.Length-1)/(samples-1)).ToArray();
+        var pan=p.Where(x=>x.Pan.HasValue).ToArray();
+        var positions=p.Where(x=>x.RelativePosition!=null).ToArray();
+        bool comparablePositions=positions.Length>=2&&positions.Select(x=>x.Units).Distinct(StringComparer.Ordinal).Count()==1;
+        static double Distance(float[] a,float[] b)=>Math.Sqrt(Math.Pow((double)a[0]-b[0],2)+Math.Pow((double)a[1]-b[1],2)+Math.Pow((double)a[2]-b[2],2));
+        double? displacement=comparablePositions?Distance(positions[0].RelativePosition!,positions[^1].RelativePosition!):null;
+        return new
+        {
+            levelUnits="normalized source level 0..1, not haptic PCM",
+            observedSpanMs=span,firstSampleMs=p[0].OffsetMs,lastSampleMs=p[^1].OffsetMs,h.Downsampled,
+            firstLevel=Math.Round(p[0].Level,5),lastLevel=Math.Round(p[^1].Level,5),
+            peakLevel=Math.Round(peak.Level,5),peakAtMs=peak.OffsetMs,
+            firstToPeak=peak.Level>0?Math.Round(p[0].Level/peak.Level,3):(double?)null,
+            meanToPeak=span>0&&peak.Level>0?Math.Round(integral/span/peak.Level,3):(double?)null,
+            observedHalfPeakTimeFraction=span>0&&peak.Level>0?Math.Round(aboveHalf/span,3):(double?)null,
+            // Offset & level pairs always include the last measured sample.
+            // A playback stop timestamp is not itself an acoustic level.
+            envelope=indices.Select(i=>new[]{(double)p[i].OffsetMs,Math.Round(p[i].Level,5)}),
+            panStart=pan.Length>0?Math.Round(pan[0].Pan!.Value,3):(double?)null,
+            panEnd=pan.Length>0?Math.Round(pan[^1].Pan!.Value,3):(double?)null,
+            panRange=pan.Length>0?new[]{Math.Round(pan.Min(x=>x.Pan!.Value),3),Math.Round(pan.Max(x=>x.Pan!.Value),3)}:null,
+            relativePositionSamples=positions.Length,
+            relativePositionUnits=comparablePositions?positions[0].Units:null,
+            relativeNetDisplacement=displacement.HasValue?Math.Round(displacement.Value,5):(double?)null,
+            relativePositionStart=comparablePositions?positions[0].RelativePosition!.Select(v=>Math.Round(v,4)).ToArray():null,
+            relativePositionEnd=comparablePositions?positions[^1].RelativePosition!.Select(v=>Math.Round(v,4)).ToArray():null
+        };
+    }
     private static string Compact(object? value) => JsonSerializer.Serialize(value, SpatialProfile.Options);
 
     // A whole JSON result, not a prefix of a 50K character document.
@@ -537,8 +588,6 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
           {
             var h=g.OrderByDescending(x=>x.Complete).ThenByDescending(x=>x.Points.Length).First();
             var p=h.Points;
-            double peak=p.Max(x=>x.Level);
-            int peakAt=p.OrderByDescending(x=>x.Level).First().OffsetMs;
             double[]? spectrum=p.Where(x=>x.Spectrum!=null).OrderByDescending(x=>x.Level).FirstOrDefault()?.Spectrum;
             var centers=SpatialEngine.FineFrequencies.ToArray();
             // Present measured power fractions with actual frequency units,
@@ -546,13 +595,6 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
             // coarse band center is not an exact measured sound frequency.
             var dominant=spectrum==null?null:spectrum.Select((power,k)=>new{centerHz=centers[k],powerFraction=Math.Round(power,3)})
                 .OrderByDescending(x=>x.powerFraction).Take(4).ToArray();
-            double aboveHalfMs=0;
-            if(peak>0)for(int k=0;k<p.Length-1;k++)
-            {
-                double a=p[k].Level,b=p[k+1].Level;
-                if(a>=peak*.5&&b>=peak*.5)aboveHalfMs+=p[k+1].OffsetMs-p[k].OffsetMs;
-            }
-            var pan=p.Where(x=>x.Pan.HasValue).Select(x=>x.Pan!.Value).ToArray();
             return new {source=DiscoveryKey(g),stableId=h.Id,h.Provenance,
                 metadataConflict=g.Any(x=>x.MetadataConflict)||SourceNames(g).Length>1,reportedNames=SourceNames(g).Take(4),
                 trustedObservedCategory=trustedExample?h.Category.ToString():null,
@@ -561,14 +603,11 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
                 referenceAsset=RuntimeReference(h),sourceName=h.Discovery?.Name,sourceNameTokens=h.Discovery?.Name?.Split(new[]{'/','_',':','.','-',' '},StringSplitOptions.RemoveEmptyEntries).Take(10),sourceBus=h.Discovery?.Bus,sourceHint=h.Discovery?.SourceHint,
                 sessionOnlyIdentity=h.Id.StartsWith("unity.session.",StringComparison.Ordinal),nativeIs3D=h.Discovery?.Spatial,instances=g.Length,completeInstances=g.Count(x=>x.Complete),
                 measuredDurationMs=h.DurationMs,shortestDurationMs=g.Min(x=>x.DurationMs),longestDurationMs=g.Max(x=>x.DurationMs),
-                h.Complete,observedPoints=p.Length,lowestLevel=Math.Round(p.Min(x=>x.Level),4),peakLevel=Math.Round(peak,4),
-                observedPeakAtMs=peakAt,observedSustainedFraction=Math.Round(h.DurationMs>0?aboveHalfMs/h.DurationMs:0,2),
+                h.Complete,observedPoints=p.Length,
+                lifecycle=DescribeLifecycle(h),
                 peakLevelRange=new[]{Math.Round(g.Min(x=>x.Points.Max(y=>y.Level)),4),Math.Round(g.Max(x=>x.Points.Max(y=>y.Level)),4)},
-                measuredPanRange=pan.Length>0?new[]{Math.Round(pan.Min(),2),Math.Round(pan.Max(),2)}:null,
-                measuredRelativePosition=p.Any(x=>x.RelativePosition!=null),
                 maxConcurrentSources=p.Max(x=>x.Concurrent),
                 dominantBands=dominant,
-                envelope=p.Where((x,k)=>k==0||k==p.Length-1||k%Math.Max(1,p.Length/5)==0).Take(7).Select(x=>new[]{x.OffsetMs,Math.Round(x.Level,3)}),
                 note="Source names/buses, advisory bounded content-matched reference assets and previous-build category hints are clues, not authority. A version change invalidates the old profile; use the newly measured matching source and independently reassess any prior suggestion. No old route or category becomes active automatically. Band centers are approximate; full 14-band power sums to one, top four may sum less. Timing is sampled."};
           }
           discoverySummaries=discoveries.Select(g=>DescribeSource(g)).ToArray();
@@ -776,7 +815,6 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
             {
                 var evidence=reviewGroup.Select(x=>{
                     var g=x.group!;var h=g.OrderByDescending(y=>y.Complete).ThenByDescending(y=>y.Points.Length).First();
-                    var peak=h.Points.OrderByDescending(y=>y.Level).First();
                     // A resumed actual Qwen review echoed a false
                     // prior-model justification even after removing the DSP
                     // fixture feedback. Independently assess the proposed
@@ -787,8 +825,9 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
                         priorClassification=active.Classifications?.FirstOrDefault(c=>c.Id==h.Id&&c.Provenance==h.Provenance)?.Category,
                         sourceMetadata=h.Discovery,referenceAsset=RuntimeReference(h),observedHints=g.Select(y=>y.Discovery?.SourceHint).OfType<string>().Distinct().Take(4),
                         observedBuses=g.Select(y=>y.Discovery?.Bus).OfType<string>().Distinct().Take(4),metadataConflict=g.Any(y=>y.MetadataConflict)||SourceNames(g).Length>1,
-                        instances=g.Length,complete=h.Complete,durationMs=h.DurationMs,peakLevel=peak.Level,peakAtMs=peak.OffsetMs,
-                        dominant=peak.Spectrum?.Select((value,i)=>new{centerHz=SpatialEngine.FineFrequencies[i],powerFraction=value}).OrderByDescending(y=>y.powerFraction).Take(3)};
+                        instances=g.Length,complete=h.Complete,durationMs=h.DurationMs,
+                        lifecycle=DescribeLifecycle(h),
+                        dominant=h.Points.Where(y=>y.Spectrum!=null).OrderByDescending(y=>y.Level).FirstOrDefault()?.Spectrum?.Select((value,i)=>new{centerHz=SpatialEngine.FineFrequencies[i],powerFraction=Math.Round(value,3)}).OrderByDescending(y=>y.powerFraction).Take(4)};
                 });
                 var alternatives=new[]{Schema(new{action=Choice("activate")},"action"),
                     Schema(new{action=Choice("revise","stop"),source=Choice(reviewGroup.Select(x=>DiscoveryKey(x.group!)).ToArray()),

@@ -1,0 +1,95 @@
+{
+  "scope": "Actual next bounded Qwen job on independently retained 64 real lifecycle histories. No qualification labels or heldout traces provided to profiler. Re-scored both prior reserved native GUI/film traces after model termination; neither is a new independent capture. No physical hardware claim. Original exact-classification gate remains unmet.",
+  "model": {
+    "Model": "Qwen3.5-4B-Q4_K_M.gguf",
+    "ModelHash": "00FE7986FF5F6B463E62455821146049DB6F9313603938A70800D1FB69EF11A4",
+    "Runtime": "llama.cpp b13368 Linux CPU (pinned archive)",
+    "InitialObservations": 8,
+    "InitialHistories": 64,
+    "CompleteHistories": 64,
+    "Turns": 7,
+    "ElapsedMilliseconds": 1061857,
+    "PeakBytes": 5100392448,
+    "Exited": true,
+    "persisted": true,
+    "Failure": null,
+    "PreviousPreserved": true
+  },
+  "classificationsBefore": 18,
+  "classificationsAfter": 21,
+  "pendingMeasuredIdentities": 14,
+  "pendingWithoutMeasuredLifecycle": 0,
+  "panels": {
+    "identical-GUI": {
+      "Build": "639342262858007392-6872168+C5859B943D65E727793C3781B3DD695571747C6E0E63F6C9CEA4F1F38072D229",
+      "ActivationState": "saved profile",
+      "TraceDigest": "18A1F88D8450F49F717DD12DA6C901785CA9E13B973F6336289315D85EAF5501",
+      "TruthDigest": "2F1111641467856D9B5AA177923585949B598E558723873533D1A59AB6245A04",
+      "PreviouslyObservedIds": 8,
+      "NeverObservedIds": [
+        "openal.sound.16"
+      ],
+      "Correct": 6,
+      "PreviousCorrect": 6,
+      "SemanticCorrect": 7,
+      "Abstained": 2,
+      "PreviousRetained": 72,
+      "Retained": 73,
+      "PhysicalInstances": 73,
+      "ReferenceQuietPhysical": 0,
+      "QuietRetained": 0,
+      "NuisanceInstances": 48,
+      "FalseOutput": 0,
+      "AboveReference": 0,
+      "DirectionRegressions": 0,
+      "OriginalAcceptance": false,
+      "Accepted": false
+    },
+    "independent-film": {
+      "Build": "639342262858007392-6872168+C5859B943D65E727793C3781B3DD695571747C6E0E63F6C9CEA4F1F38072D229",
+      "ActivationState": "saved profile",
+      "TraceDigest": "C9A7854E54548A50D66674B1428A37FDFF821C6831B8789E6260472E0C2DFE14",
+      "TruthDigest": "2F1111641467856D9B5AA177923585949B598E558723873533D1A59AB6245A04",
+      "PreviouslyObservedIds": 9,
+      "NeverObservedIds": [],
+      "Correct": 7,
+      "PreviousCorrect": 7,
+      "SemanticCorrect": 8,
+      "Abstained": 1,
+      "PreviousRetained": 53,
+      "Retained": 54,
+      "PhysicalInstances": 54,
+      "ReferenceQuietPhysical": 0,
+      "QuietRetained": 0,
+      "NuisanceInstances": 24,
+      "FalseOutput": 0,
+      "AboveReference": 0,
+      "DirectionRegressions": 0,
+      "OriginalAcceptance": false,
+      "Accepted": false
+    }
+  },
+  "exitCodes": {
+    "actual_model": 0,
+    "identical-GUI": 134,
+    "independent-film": 134
+  },
+  "exitCodeExplanation": "Both holdouts write the report then intentionally throw on unchanged semantic acceptance failure.",
+  "regression": "SpatialLab discovery-scheduling PASS; production bounded grammar prioritizes rare first-time identity and changed certain context over 12 repeated abstentions.",
+  "recovery": "restored exact original 134032c747a431f4937781e96ab10467e798ece948fbbdcdf7b95e1ed5ece39b",
+  "limitations": [
+    "Two semantic identities still not correctly classified in both replay panels; one physical effect now retained under incorrect exact category.",
+    "Additional exact semantic identity never acquired in reserved GUI.",
+    "No reference-quiet physical instances in these panels; quiet retention not qualified.",
+    "Repeated same-identity batch rejected atomically; single-source recovery is effective but slow.",
+    "Model rationale includes unsupported signal claims; actual semantic review did not correct the wrong exact physical category. No accepted profile distributed."
+  ],
+  "privateEvidenceDigests": {
+    "actual-model.json": "7967717cf2fc78b3e0cafff71e072ba6de80998f61f00f4694b1e5215011291b",
+    "actual-model.log": "f2f317f8578fec11f25d1b08187775103d722d040fa9168cf0d34c44be7b1434",
+    "identical-GUI.json": "45d8d73c9c53ad7a068cbb00dedf2a973e347dfa04e4a0497e672510c6b3deee",
+    "independent-film.json": "3454c8e376609c7d9d5596a55f7ec6eef91934e2f8bc9270bca68c0a91bba0ef",
+    "exit-codes.txt": "70887a60b76f84f0c03c91c4566a4b452cfac19dc5d450370cca93f56dd881bb",
+    "restore.txt": "1f133fa779bd54e34df59b45c6f138b1529020ea40ccb851be42f86179960fd9"
+  }
+}

@@ -1,0 +1,120 @@
+{
+  "scope": "Authorized stock Daggerfall Unity 1.1.1 x64 Linux existing-game candidate, pinned prebuilt reusable Mono observer. New character creation and initial dungeon; no complete coverage, semantic classifier, known physical-effect recovery, Windows or physical-hardware claims.",
+  "installation": {
+    "EngineVersion": "Unity Mono 2019.4.40f1",
+    "Architecture": "ELF x64",
+    "ArchiveSha256": "28E9341B38527AF5582977C590A0DA3E3718E006424104E95BF3709FB4D4BFFC",
+    "PluginSha256": "B7A79722B1F826D47F89AB71F431DB28DD6A4AB7B9C45FA5A602A0CC47F4B59B",
+    "State": 1
+  },
+  "runtime_binding": {
+    "Adapter": "Generic",
+    "GameBuild": "638512387560000000-6272+D14C6A5734261D84C61ACAB0DAB84944E0399CACD6D69504BAB645BF561457D0",
+    "RuntimeVersion": "Unity AudioSource",
+    "Architecture": "ELF x64",
+    "AdapterFingerprint": "AFB63FB4C8CD11094AC75CB4D062611585D466323542A7000FFD5DCE3E2DF0D0",
+    "EngineVersion": "Unity Mono 2019.4.40f1"
+  },
+  "original_game_executable_sha256": "19d9b4735933c6ff013a05831a69acd3a10269b2934b38e51ff641b0202e01b1",
+  "original_game_assembly_sha256": "7c322122d03c149079ee0d4451c9805331ae92ec9566ef6d7953bf96464daee8",
+  "original_executable_and_assembly_unchanged": true,
+  "raw_feed_summary": {
+    "records": 872,
+    "measured": 756,
+    "positioned": 538,
+    "phase_counts": {
+      "Start": 555,
+      "Stop": 115,
+      "Update": 202
+    },
+    "unique_measured_ids": 112,
+    "names_recovered": 7,
+    "source_context_recovered": 112,
+    "started_instances": 115,
+    "closed_instances": 115,
+    "unclosed_instances": [],
+    "orphan_updates_or_stops": [],
+    "health_markers": 704,
+    "health_nonce_verified": true,
+    "ownership_markers": 0,
+    "game_exit": "124"
+  },
+  "actual_source_context_counts": {
+    "Unity audio object VIDAudioPlayer": 105,
+    "Unity audio object DaggerfallUI": 4,
+    "Unity audio object DaggerfallBillboard TEXTURE.210 Index 1": 1,
+    "Unity audio object AmbientEffects": 2
+  },
+  "actual_named_source_examples": [
+    {
+      "Id": "unity.c3c965da5706fde5.41428.11025.1",
+      "Name": "DaggerfallClip Index 366 ID 209",
+      "SourceHint": "Unity audio object DaggerfallUI"
+    },
+    {
+      "Id": "unity.a2b2908ae5767c89.1433.11025.1",
+      "Name": "DaggerfallClip Index 360 ID 203",
+      "SourceHint": "Unity audio object DaggerfallUI"
+    },
+    {
+      "Id": "unity.2e93d0e220bb72dd.20561.11025.1",
+      "Name": "DaggerfallClip Index 374 ID 217",
+      "SourceHint": "Unity audio object DaggerfallUI"
+    },
+    {
+      "Id": "unity.13c2515dad5bf887.11646.11025.1",
+      "Name": "DaggerfallClip Index 300 ID 220",
+      "SourceHint": "Unity audio object DaggerfallUI"
+    },
+    {
+      "Id": "unity.bf70e619bde62807.27476.11025.1",
+      "Name": "DaggerfallClip Index 420 ID 242",
+      "SourceHint": "Unity audio object DaggerfallBillboard TEXTURE.210 Index 1"
+    },
+    {
+      "Id": "unity.965b8c7b26b1bfaf.9201.11025.1",
+      "Name": "DaggerfallClip Index 63 ID 331",
+      "SourceHint": "Unity audio object AmbientEffects"
+    },
+    {
+      "Id": "unity.1c422e403c235d5f.21664.11025.1",
+      "Name": "DaggerfallClip Index 65 ID 333",
+      "SourceHint": "Unity audio object AmbientEffects"
+    }
+  ],
+  "production_partial_decoder": {
+    "drained": 871,
+    "positive": 755,
+    "positioned": 537,
+    "healthQualifiedPolls": 9119,
+    "started": 115,
+    "closed": 115,
+    "names": 7,
+    "hints": 4,
+    "Received": 872,
+    "Rejected": 0,
+    "Dropped": 0,
+    "Coalesced": 1,
+    "SequenceGaps": 0,
+    "StaleEvents": 0
+  },
+  "producer_dropped": 32,
+  "game_exit_note": "Timeout wrapper exit 124 after 260 seconds, SIGTERM caused Unity OnDestroy; all 115 published instances closed. Not a successful ordinary menu quit.",
+  "first_attempt_note": "First separate X-session launch reached init only; tool call had separate namespace, no UI access. Interrupted before gameplay, rerun used fresh feed+nonce and same-session input queue.",
+  "limitations": [
+    "105/112 measured IDs are VIDAudioPlayer cinematic objects; 7 named sources remain opaque authored identifiers. No labels or clean reference truth.",
+    "2 AmbientEffects and 1 Billboard context plus 4 UI context are not proof of physical-event qualification.",
+    "Build CPU contention and bounded poll/transport drops prevent latency/coverage claims.",
+    "Intermediate screenshots show original private UI only; no gameplay audio stored in evidence."
+  ],
+  "screen_evidence": {
+    "s04.png": "855e577fb8895b18b596a0c44fe9e82caa4a63528a22a73ec46bbe8c73a31089",
+    "s24.png": "9f2f1dd3883b901d720dd5c77e54f6b183020c51ed8fdd1182db03a722dbfbc0",
+    "s28.png": "f4d2dcb90e8da789cb5581117fc16bcc18d1f2e69d875a9f0944f6fd9054329b",
+    "dungeon-start.png": "17367eb6da9693ed170738a6b0e0ee6d924bf60b3210e8c916babf0b66a586ea",
+    "dungeon-forward.png": "9b8a69ab25c6e366950ce4ec205c350bb5b406f03a05a7f66ce37240c7cf80aa",
+    "dungeon-turn.png": "c5a5b7d209f372e87c3024d8513c11343e4b22092b5e280e9ae40cbad97b66ba",
+    "dungeon-step2.png": "dcc55a0fd4b55891386f52279fbde75051789963b15a0e7a1a69622912999f23"
+  },
+  "raw_trace_sha256": "fd7208f53402dc358584a3adcad9ef0e9b317646515302c3ce30f126e7234c87"
+}

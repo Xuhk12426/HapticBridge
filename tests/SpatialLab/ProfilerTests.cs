@@ -90,6 +90,7 @@ internal static class ProfilerTests
             await DiscoveredEventSafety(Path.Combine(root,"discovery"));
             await DiscoveryAbstentionContinues(Path.Combine(root,"continuation"));
             await DiscoveryScheduling(Path.Combine(root,"priority"));
+            await DiscoveryLifecycleEvidence(Path.Combine(root,"semantic-shape"));
             await PriorBuildSourceHint(Path.Combine(root,"prior-build-hint"));
             await DiscoveryBatchContract(Path.Combine(root,"batch"));
             await DiscoveryNameConflict(Path.Combine(root,"name-conflict"));
@@ -136,6 +137,7 @@ internal static class ProfilerTests
             await DiscoveredEventSafety(Path.Combine(root,"discoveries"));
             await DiscoveryAbstentionContinues(Path.Combine(root,"discovery-continue"));
             await DiscoveryScheduling(Path.Combine(root,"discovery-priority"));
+            await DiscoveryLifecycleEvidence(Path.Combine(root,"semantic-shape"));
             await PriorBuildSourceHint(Path.Combine(root,"prior-build-hint"));
             await DiscoveryBatchContract(Path.Combine(root,"discovery-batch"));
             await DiscoveryNameConflict(Path.Combine(root,"discovery-name-conflict"));
@@ -231,6 +233,72 @@ internal static class ProfilerTests
         try{await new Profiler(root,game,"not-installed",_=>{}).Run(default);}catch(InvalidOperationException){refused=true;}
         Check(refused,"production fallback cannot start LLM profiling");
         Console.WriteLine("PASS automatic discovery contract: unknown silent, validated exact mapping, metadata, nuisance and provider safety, universal fallback model-free");
+    }
+
+    public static async Task RunDiscoveryLifecycleEvidence()
+    {
+        string root=Directory.CreateTempSubdirectory("hb-discovery-lifecycle-").FullName;
+        try{await DiscoveryLifecycleEvidence(root);}finally{Directory.Delete(root,true);}
+    }
+    private static async Task DiscoveryLifecycleEvidence(string root)
+    {
+        var game=MakeGame(Path.Combine(root,"game"));
+        var descriptor=new AuthorizedGameDescriptor(1,EventAdapter.OpenAL,false,[],"FixtureEngine 1.0","OpenAL 1.1");
+        Files.Save(Path.Combine(game.Folder!,AuthorizedGameDescriptor.FileName),descriptor);
+        game=Game.Manual(game.ExecutablePath!);
+        var capability=new Capabilities(true,false,"fixture",false,EventAdapter.OpenAL,descriptor);
+        var power=new double[14];power[8]=1;
+        await using(var cache=new Observations(Path.Combine(root,"cache"),game))
+        {
+            // Both sources share the same frequency distribution and peak;
+            // lifecycle and ordered movement are the distinguishing facts.
+            var moving=new Emitter("shape.a",1,Phase.Start,10,Sound.Unknown,-.6,1,.09,"AuthorizedFeed.OpenAL",
+                Position:new System.Numerics.Vector3(-1,0,1),Listener:System.Numerics.Vector3.Zero,Units:"engine-unit",Spectrum:power,
+                Discovery:new("fixture moving wheel",null,"moving mechanical role",true,"shape.a"));
+            var impact=moving with {Id="shape.b",Instance=2,Pan=.2,Level=.005,Position=new System.Numerics.Vector3(.3f,0,1),
+                Discovery=new("fixture door latch",null,"stationary contact role",true,"shape.b")};
+            cache.Offer(Bands(),Pcm(),10,[moving,impact],primaryOnly:true);
+            for(int i=1;i<14;i++)
+            {
+                long t=10+i*10;
+                double movingLevel=i==3?.1:i<12?.09:.02;
+                double impactLevel=i==3?.1:i==4?.035:.005;
+                cache.Offer(Bands(),Pcm(),t,[
+                    moving with {Phase=Phase.Update,Milliseconds=t,Level=movingLevel,Pan=-.6+i*1.2/13,Position=new System.Numerics.Vector3(-1+2*i/13f,0,1)},
+                    impact with {Phase=Phase.Update,Milliseconds=t,Level=impactLevel}],primaryOnly:true);
+            }
+            cache.Offer(Bands(),Pcm(),150,[moving with {Phase=Phase.Stop,Milliseconds=150,Level=0},
+                impact with {Phase=Phase.Stop,Milliseconds=150,Level=0}],primaryOnly:true);
+        }
+        var worker=new FakeWorker(Plan(),
+            """{"tool":"classify-discovered","source":"fixture moving wheel [shape.a]","category":"Bright","certainty":"certain","reason":"The observed moving mechanical role has a sustained measured envelope."}""",
+            """{"tool":"classify-discovered","source":"fixture door latch [shape.b]","category":"Impact","certainty":"certain","reason":"The observed stationary contact role has a narrow measured intensity peak."}""",
+            """{"action":"activate"}""");
+        var result=await new Profiler(root,game,"",_=>{},()=>worker,capability,observationRoute:ObservationRoute.Engine).Run(default);
+        Check(worker.Disposed&&result.Classifications?.Length==2,"scripted evidence fixture completes validated semantic review");
+        var review=worker.Evidence.Single(e=>e.Contains("Review these source decisions only"));
+        using var reviewDocument=JsonDocument.Parse(review[(review.LastIndexOf("Candidate: ",StringComparison.Ordinal)+11)..]);
+        // Validate independent reviewer actually receives the same measured
+        // lifecycle discriminators, not a peak-only surrogate.
+        var records=reviewDocument.RootElement.EnumerateArray().ToArray();
+        var a=records.Single(e=>e.GetProperty("source").GetString()!.Contains("shape.a")).GetProperty("lifecycle");
+        var b=records.Single(e=>e.GetProperty("source").GetString()!.Contains("shape.b")).GetProperty("lifecycle");
+        Check(a.GetProperty("firstToPeak").GetDouble()>.8&&a.GetProperty("observedHalfPeakTimeFraction").GetDouble()>.65&&
+            b.GetProperty("firstToPeak").GetDouble()<.1&&b.GetProperty("observedHalfPeakTimeFraction").GetDouble()<.2,
+            "review sees sustained normalized level versus short contact peak despite identical peak spectrum");
+        Check(a.GetProperty("relativePositionUnits").GetString()=="engine-unit"&&a.GetProperty("relativeNetDisplacement").GetDouble()>1.5&&
+            b.GetProperty("relativeNetDisplacement").GetDouble()<.01&&a.GetProperty("panStart").GetDouble()<a.GetProperty("panEnd").GetDouble(),
+            "review gets ordered measured position/pan in actual units rather than a boolean");
+        foreach(var r in new[]{a,b})
+        {
+            var envelope=r.GetProperty("envelope").EnumerateArray().ToArray();
+            Check(envelope.Length<=7&&envelope[^1][0].GetDouble()==r.GetProperty("lastSampleMs").GetDouble()&&
+                envelope[0][0].GetDouble()==r.GetProperty("firstSampleMs").GetDouble(),"bounded envelope preserves observed endpoints");
+        }
+        var proposal=worker.Evidence.First(e=>e.Contains("Classify the exact qualified source selectors"));
+        Check(proposal.Contains("observedHalfPeakTimeFraction")&&proposal.Contains("relativeNetDisplacement")&&proposal.Contains("normalized source level 0..1"),
+            "initial classifier and reviewer share normalized lifecycle measurements");
+        Console.WriteLine("PASS semantic proposal and review distinguish ordered motion and sampled sustained envelope from narrow stationary peak");
     }
 
     public static async Task RunDiscoveryScheduling()

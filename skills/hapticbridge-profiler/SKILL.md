@@ -54,7 +54,14 @@ information together; a useful short physical cue need not be a large
 collision. When evidence remains genuinely ambiguous, retain uncertainty
 without suppressing other justified effects.
 The source summaries report approximate frequency-band centers in Hz and
-normalized power fractions, not exact source frequencies or gain. Cite
+normalized power fractions, not exact source frequencies or gain. The lifecycle
+summary provides observed-span relative level and a sampled half-peak time
+fraction; this is not proof of the original attack or full natural decay. A
+source beginning at nearly its sampled peak and remaining high across most
+of its sampled lifetime is not by itself a sharp collision transient. Use
+ordered listener-relative movement and source role as independent clues;
+position units are shown only when consistent, and motion may include listener
+movement. Cite
 observed facts; never invent a category, spatial vector, frequency or timing.
 
 Category guidance: Impact covers contact, collision, landing, footsteps and
