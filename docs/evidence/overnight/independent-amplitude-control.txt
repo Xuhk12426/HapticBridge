@@ -1,0 +1,1 @@
+PASS independent amplitude control: old retention accepted 815/407 peak, separate fidelity guard rejects; quiet gate rejects missing quiet instance.

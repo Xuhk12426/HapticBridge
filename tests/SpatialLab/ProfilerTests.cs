@@ -82,6 +82,9 @@ internal static class ProfilerTests
             QuietAuthorizedDefaults();
             NuisanceVoiceCapacity();
             GameProfileHoldout.ConcurrentReplayControl();
+            GameProfileHoldout.IndependentAmplitudeControl();
+            ConcurrentIdentityBudget();
+            ProductionIntensityControl();
             await DiscoveredEventSafety(Path.Combine(root,"discovery"));
             await DiscoveryAbstentionContinues(Path.Combine(root,"continuation"));
             await DiscoveryBatchContract(Path.Combine(root,"batch"));
@@ -119,6 +122,9 @@ internal static class ProfilerTests
             QuietAuthorizedDefaults();
             NuisanceVoiceCapacity();
             GameProfileHoldout.ConcurrentReplayControl();
+            GameProfileHoldout.IndependentAmplitudeControl();
+            ConcurrentIdentityBudget();
+            ProductionIntensityControl();
             await DiscoveredEventSafety(Path.Combine(root,"discoveries"));
             await DiscoveryAbstentionContinues(Path.Combine(root,"discovery-continue"));
             await DiscoveryBatchContract(Path.Combine(root,"discovery-batch"));
@@ -637,6 +643,65 @@ internal static class ProfilerTests
             Check(reader.ReadHistories().Length==0,"history cleared by existing scoped deletion");
         }
         Console.WriteLine("PASS source lifecycle histories: spectrum, motion, quiet-to-strong, concurrent instances, timeout, quota and deletion");
+    }
+
+    internal static void ProductionIntensityControl()
+    {
+        const string provider="AuthorizedFeed.OpenAL";
+        var session=Guid.NewGuid();var power=new double[14];power[4]=1;
+        var basis=SpatialProfile.Universal.WithAuthorizedEventDefaults();
+        EffectHistory History(string id,Sound category,double level,int offset=0)=>new(3,Guid.NewGuid(),
+            "test.game","build",null,null,id,offset+1,0,category,provider,65,true,
+            [new(0,level,.8,1,power,null,null,2),new(40,level,.8,1,power,null,null,2)],SessionId:session,SessionOffsetMs:offset);
+        var engine=History("engine",Sound.Engine,.045);var quiet=History("quiet",Sound.Impact,.0021,5);
+        var boosted=basis with {Voices=basis.Voices.Select(v=>v.Match==Texture.Sustained?v with {Gain=.7}:v).ToArray()};
+        var suppressed=basis with {Graph=basis.Graph! with {Routes=[..basis.Graph.Routes,
+            new Route(SourceBand.Event,Sound.Impact,0,EventId:"quiet",Suppress:true,EventProvenance:provider)]}};
+        var reference=ProfilingSdk.ReplayLifecycle(basis,quiet);
+        Check(reference.Peak is >0 and <=100,"quiet lifecycle audit uses a real positive low digital reference");
+        bool gainRejected=false,quietRejected=false;
+        try{ProfilingSdk.ValidateLifecycles(boosted,basis,[engine]);}catch(InvalidDataException){gainRejected=true;}
+        try{ProfilingSdk.ValidateLifecycles(suppressed,basis,[quiet]);}catch(InvalidDataException){quietRejected=true;}
+        Check(gainRejected&&quietRejected,"activation cannot double established source intensity or erase measured quiet lifecycle");
+        ProfilingSdk.ValidateLifecycles(basis,basis,[engine,quiet]);
+        var unrelated=Enumerable.Range(0,12).Select(i=>History("unknown."+i,Sound.Unknown,.1,i*100)).Concat([quiet]).ToArray();
+        bool budgetRejected=false;
+        try{ProfilingSdk.ValidateLifecycles(suppressed,basis,unrelated);}catch(InvalidDataException){budgetRejected=true;}
+        Check(budgetRejected,"unclassified silent identities must not exhaust established lifecycle validation budget");
+        Console.WriteLine("PASS production lifecycle activation rejects unexplained amplification and preserves measurable quiet effects");
+    }
+
+    internal static void ConcurrentIdentityBudget()
+    {
+        const string provider="AuthorizedFeed.OpenAL";
+        var session=Guid.NewGuid();var spectrum=new double[14];spectrum[6]=1;
+        var digest=new string('A',64);
+        var profile=SpatialProfile.Universal.WithAuthorizedEventDefaults() with {
+            GameId="test.game",Build="build",Route=ProfileRoute.Engine,Classifications=[
+                new("first",provider,Sound.Impact,true,digest,"measured physical first","first expected"),
+                new("second",provider,Sound.Impact,true,digest,"measured physical second","second expected")]};
+        EffectHistory H(string id,int at,bool matches) => new(3,Guid.NewGuid(),"test.game","build",null,null,id,at+1,0,Sound.Unknown,provider,65,true,
+            [new(0,.2,id=="first"?-.9:.9,1,spectrum,null,null,2),new(40,.25,id=="first"?-.9:.9,1,spectrum,null,null,2)],
+            new EventDiscoveryMetadata(matches?id+" expected":"different name",null,null,true),SessionId:session,SessionOffsetMs:at);
+        // Eight earlier pairs with explicitly conflicting current names can
+        // never contribute; they must not exhaust the overlap review budget.
+        var histories=Enumerable.Range(0,9).SelectMany(i=>new[]{H("first",i*100,false),H("second",i*100+5,false)})
+            .Concat([H("first",1000,true),H("second",1005,true)]).ToArray();
+        var suppressed=profile with {Graph=profile.Graph! with {Routes=[..profile.Graph.Routes,
+            new Route(SourceBand.Event,Sound.Impact,0,EventId:"first",Suppress:true,EventProvenance:provider),
+            new Route(SourceBand.Event,Sound.Impact,0,EventId:"second",Suppress:true,EventProvenance:provider)]}};
+        bool rejected=false;
+        try{ProfilingSdk.ValidateConcurrentLifecycles(suppressed,profile,histories);}catch(InvalidDataException){rejected=true;}
+        Check(rejected,"explicit source identity mismatches cannot exhaust actual concurrent lifecycle validation");
+        ProfilingSdk.ValidateConcurrentLifecycles(profile,profile,histories);
+        var silent=Enumerable.Range(0,9).SelectMany(i=>new[]{H("first",i*100,true),H("second",i*100+5,true)})
+            .Select(h=>h with {Points=h.Points.Select(p=>p with {Level=.00001}).ToArray()})
+            .Concat([H("first",1000,true),H("second",1005,true)]).ToArray();
+        Check(ProfilingSdk.ReplayLifecycle(profile,silent[0]).Peak==0,"silent overlap budget control has no measurable reference output");
+        rejected=false;
+        try{ProfilingSdk.ValidateConcurrentLifecycles(suppressed,profile,silent);}catch(InvalidDataException){rejected=true;}
+        Check(rejected,"reference-silent overlap panels must not exhaust actual measurable overlap validation");
+        Console.WriteLine("PASS concurrent lifecycle review excludes mismatched identity and reference-silent panels before its bounded case budget");
     }
 
     private static async Task SimultaneousHistoryBurst(string root)

@@ -1,6 +1,9 @@
 using System.Diagnostics;
 using HapticBridge.Core.Spatial;
 
+if(args is ["production-intensity-control"]){ProfilerTests.ProductionIntensityControl();return;}
+if(args is ["concurrent-identity-budget"]){ProfilerTests.ConcurrentIdentityBudget();return;}
+if(args is ["independent-amplitude-control"]){GameProfileHoldout.IndependentAmplitudeControl();return;}
 if(args is ["nuisance-capacity"]){ProfilerTests.NuisanceVoiceCapacity();return;}
 if(args is ["discovery-contract"]){await ProfilerTests.RunDiscoveryContract();return;}
 if(args is ["authorized-quiet-threshold",var quietTrace,var quietReport]){GameProfileHoldout.RunQuietThresholdComparison(quietTrace,quietReport);return;}

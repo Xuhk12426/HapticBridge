@@ -193,14 +193,38 @@ public static class ProfilingSdk
             panWeight>0?panError/panWeight:null,(peakOutput-peakInput)*5,Math.Sqrt(tail/50));
     }
 
+    // Conservative digital regression on an already established measured
+    // effect at identical strength. Symmetric counterpart to 90% retention;
+    // one PCM count protects quantization at the noise floor. A new physical
+    // classification has no prior nonzero reference and is assessed by
+    // semantic/independent activation gates, not artificially suppressed.
+    private static bool UnjustifiedGain(int beforePeak,double beforeRms,int afterPeak,double afterRms)
+        => beforePeak>0&&(afterPeak>beforePeak/.9+1||afterRms>beforeRms/.9+1);
+
     public static void ValidateLifecycles(SpatialProfile candidate,SpatialProfile baseline,IEnumerable<EffectHistory> histories)
     {
-        foreach(var h in histories.Where(h=>h.Complete&&h.DurationMs>=20&&h.Points.Length>=2).Take(12))
+        // Protect established measured sources, not the first twelve
+        // inventory entries (which may all be unresolved silent IDs). Keep
+        // separate weak/strong representatives for a bounded offline review.
+        var eligible=histories.Where(h=>h.Complete&&h.DurationMs is >=20 and <=30000&&h.Points.Length>=2&&
+            !(h.Category==Sound.Unknown&&h.MetadataConflict)&&
+            baseline.Classify(new Emitter(h.Id,1,Phase.Start,0,h.Category,null,0,.1,h.Provenance,Discovery:h.Discovery)).Category
+                is not (Sound.Unknown or Sound.Music or Sound.Dialogue or Sound.Ui)).Take(48).ToArray();
+        var groups=eligible.GroupBy(h=>(h.Id,h.Provenance)).ToArray();
+        static double Level(EffectHistory h)=>h.Points.Max(p=>p.Level);
+        var selected=groups.Select(g=>g.MinBy(Level)!).OrderBy(Level).Take(6)
+            .Concat(groups.Select(g=>g.MaxBy(Level)!)).Concat(eligible).DistinctBy(h=>h.CaptureId);
+        int measured=0;
+        foreach(var h in selected)
         {
             var before=ReplayLifecycle(baseline with {Strength=.35},h);
+            if(before.Peak==0)continue;
+            if(++measured>12)break;
             var after=ReplayLifecycle(candidate with {Strength=.35},h);
-            if(before.Peak>100&&(after.Peak<before.Peak*.9||after.Rms<before.Rms*.9))
+            if(before.Peak>0&&(after.Peak<before.Peak*.9||after.Rms<before.Rms*.9))
                 throw new InvalidDataException("Lifecycle lost established effect intensity: "+h.Id);
+            if(UnjustifiedGain(before.Peak,before.Rms,after.Peak,after.Rms))
+                throw new InvalidDataException("Lifecycle unjustified intensity increase: "+h.Id);
             if(before.Peak>100&&after.EnvelopeError>before.EnvelopeError+.05)
                 throw new InvalidDataException("Lifecycle envelope regression: "+h.Id);
             if(before.Peak>100&&before.PanError is double b&&after.PanError is double a&&a>b+.1)
@@ -254,8 +278,11 @@ public static class ProfilingSdk
         // wall time or raw audio. Only already established physical effects
         // are included in the no-regression comparison.
         var groups=histories.Where(h=>h.Version>=2&&h.Complete&&h.DurationMs is >=20 and <=5000&&
-            (baseline.Classify(new Emitter(h.Id,1,Phase.Start,0,h.Category,null,0,.1,h.Provenance)).Category is Sound.Impact or Sound.Engine or Sound.Bright or Sound.Dig))
-            .GroupBy(h=>h.SessionId);
+            // Match the actual source identity used during replay before
+            // spending any of the eight bounded overlap review slots.
+            !(h.Category==Sound.Unknown&&h.MetadataConflict)&&
+            (baseline.Classify(new Emitter(h.Id,1,Phase.Start,0,h.Category,null,0,.1,h.Provenance,Discovery:h.Discovery)).Category is Sound.Impact or Sound.Engine or Sound.Bright or Sound.Dig))
+            .Take(48).GroupBy(h=>h.SessionId);
         int checkedCases=0;
         foreach(var group in groups)
         {
@@ -265,11 +292,17 @@ public static class ProfilingSdk
                 var first=sorted[i];
                 var overlap=sorted.Skip(i+1).TakeWhile(h=>h.SessionOffsetMs<first.SessionOffsetMs+first.DurationMs)
                     .Where(h=>h.SessionOffsetMs+h.DurationMs-first.SessionOffsetMs<=6000).Take(3).ToArray();
-                if(overlap.Length==0)continue;checkedCases++;
+                if(overlap.Length==0)continue;
                 EffectHistory[] panel=[first,..overlap];
                 var before=ReplayOverlap(baseline with {Strength=.35},panel);
+                // A reference-silent panel cannot demonstrate retained
+                // physical intensity; do not spend a measurable case on it.
+                if(before.Peak==0)continue;
+                checkedCases++;
                 var after=ReplayOverlap(candidate with {Strength=.35},panel);
-                if(before.Peak>100&&(after.Rms<before.Rms*.9||after.Error>before.Error+.01))
+                if(before.Peak>0&&(after.Rms<before.Rms*.9||after.Peak<before.Peak*.9)||
+                    before.Peak>100&&after.Error>before.Error+.01||
+                    UnjustifiedGain(before.Peak,before.Rms,after.Peak,after.Rms))
                     throw new InvalidDataException("Concurrent lifecycle envelope/intensity regression.");
             }
         }
@@ -286,6 +319,8 @@ public static class ProfilingSdk
             var b = Replay(baseline with { Strength = .35 }, [sample]);
             if (candidate.Classify(ev).Category is Sound.Unknown or Sound.Dialogue or Sound.Music or Sound.Ui && a.Peak!=0)
                 throw new InvalidDataException("Unwanted or uncertain engine event rendered: "+ev.Id);
+            if(UnjustifiedGain(b.Peak,Math.Sqrt(b.LeftRms*b.LeftRms+b.RightRms*b.RightRms),a.Peak,Math.Sqrt(a.LeftRms*a.LeftRms+a.RightRms*a.RightRms)))
+                throw new InvalidDataException("Unjustified established observed event intensity increase: "+ev.Id);
             if (b.Peak > 100 && a.Peak < b.Peak * .45)
                 throw new InvalidDataException($"Lost an established observed event: {ev.Id} (level {ev.Level:F5}; baseline peak {b.Peak}, candidate {a.Peak}; retain at least {Math.Ceiling(b.Peak*.45):F0}).");
             if (ev.Pan is > .7 && b.RightRms > 2 * b.LeftRms && b.Peak > 100 &&

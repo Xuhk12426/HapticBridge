@@ -1,0 +1,5 @@
+Unhandled exception. System.Exception: Profiler test: activation cannot double established source intensity or erase measured quiet lifecycle
+   at ProfilerTests.Check(Boolean condition, String message) in /workspace/scratch/c90996a483cf/hb-overnight/tests/SpatialLab/ProfilerTests.cs:line 11
+   at ProfilerTests.ProductionIntensityControl() in /workspace/scratch/c90996a483cf/hb-overnight/tests/SpatialLab/ProfilerTests.cs:line 665
+   at Program.<Main>$(String[] args) in /workspace/scratch/c90996a483cf/hb-overnight/tests/SpatialLab/Program.cs:line 4
+   at Program.<Main>(String[] args)

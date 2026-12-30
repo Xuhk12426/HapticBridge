@@ -7,6 +7,31 @@ internal static class GameProfileHoldout
 {
     private sealed record Entry(string Id,long Instance,Phase Phase,Sound Category,string Provenance,double Level,double? Pan,double Confidence,double[]? Spectrum,long Receipt,long Render,EventDiscoveryMetadata? Discovery=null,long Generation=0);
     private sealed record Metric(string Id,long Instance,int Blocks,int Peak,double LeftRms,double RightRms,double EnvelopeError,int PeakDelayMs);
+    // Existing recall gate measures preservation, not fidelity. Keep it
+    // unchanged and separately flag unexplained amplification relative to
+    // the same-strength, appropriately classified digital reference.
+    private static bool AboveReference(int peak,double rms,int referencePeak,double referenceRms)
+        => peak>referencePeak/.9+1 || rms>referenceRms/.9+1;
+    private static bool QuietRecall(int quiet,int retained)=>quiet==0||retained>=.9*quiet;
+    internal static void IndependentAmplitudeControl()
+    {
+        const string provenance="AuthorizedFeed.OpenAL";
+        var spectrum=new double[14];spectrum[4]=1;
+        Entry[] rows=[
+            new("engine",1,Phase.Start,Sound.Engine,provenance,.045,1,1,spectrum,100,100),
+            new("engine",1,Phase.Update,Sound.Engine,provenance,.045,1,1,spectrum,125,125),
+            new("engine",1,Phase.Stop,Sound.Engine,provenance,0,1,1,null,150,150)];
+        var basis=SpatialProfile.Universal.WithAuthorizedEventDefaults();
+        var boosted=basis with {Voices=basis.Voices.Select(v=>v.Match==Texture.Sustained?v with {Gain=.7}:v).ToArray()};
+        var reference=Render(rows,basis);var after=Render(rows,boosted);
+        static double Rms(Metric m)=>Math.Sqrt(m.LeftRms*m.LeftRms+m.RightRms*m.RightRms);
+        bool oldRetention=reference.Peak>0&&after.Peak>=reference.Peak*.9&&Rms(after)>=.9*Rms(reference);
+        if(!oldRetention||!AboveReference(after.Peak,Rms(after),reference.Peak,Rms(reference))||
+           AboveReference(reference.Peak,Rms(reference),reference.Peak,Rms(reference))||
+           !QuietRecall(2,2)||QuietRecall(2,1)||!QuietRecall(0,0))
+            throw new InvalidDataException("Independent amplitude or quiet recall control failed.");
+        Console.WriteLine($"PASS independent amplitude control: old retention accepted {after.Peak}/{reference.Peak} peak, separate fidelity guard rejects; quiet gate rejects missing quiet instance.");
+    }
     private static Metric Render(Entry[] rows,SpatialProfile profile)
     {
         var engine=new SpatialEngine(profile);var output=new short[480];var zero=new short[480];
@@ -108,7 +133,8 @@ internal static class GameProfileHoldout
             double afterRms=Math.Sqrt(after.LeftRms*after.LeftRms+after.RightRms*after.RightRms);
             return new{label,actual[0].Id,actual[0].Instance,actual[0].Provenance,expected,selected,previousSelected,physical,
                 previouslyObserved=observedDigests.Count>0?(bool?)observedIds.Contains((actual[0].Id,actual[0].Provenance)):null,
-                rmsRatio=referenceRms>0?(double?)afterRms/referenceRms:null,envelopeDelta=after.EnvelopeError-reference.EnvelopeError,peakDelayDeltaMs=after.PeakDelayMs-reference.PeakDelayMs,
+                rmsRatio=referenceRms>0?(double?)afterRms/referenceRms:null,peakRatio=reference.Peak>0?(double?)after.Peak/reference.Peak:null,
+                aboveReference=physical&&AboveReference(after.Peak,afterRms,reference.Peak,referenceRms),envelopeDelta=after.EnvelopeError-reference.EnvelopeError,peakDelayDeltaMs=after.PeakDelayMs-reference.PeakDelayMs,
                 previousRetained=previousMetric!=null&&physical&&reference.Peak>0&&previousMetric.Peak>=reference.Peak*.9&&Math.Sqrt(previousMetric.LeftRms*previousMetric.LeftRms+previousMetric.RightRms*previousMetric.RightRms)>=.9*referenceRms,
                 previousFalseOutput=previousMetric!=null&&!physical&&previousMetric.Peak>0,
                 retained=physical&&reference.Peak>0&&after.Peak>=reference.Peak*.9&&
@@ -119,7 +145,11 @@ internal static class GameProfileHoldout
         var unique=measured.GroupBy(x=>(x.Id,x.Provenance)).Select(g=>g.First()).ToArray();
         int physicalCount=measured.Count(x=>x.physical),retained=measured.Count(x=>x.retained),nuisanceCount=measured.Count(x=>!x.physical),falseOutput=measured.Count(x=>x.falseOutput),directionRegressions=measured.Count(x=>x.directionRegression);
         int semanticCorrect=unique.Count(x=>x.physical?x.selected is Sound.Impact or Sound.Engine or Sound.Bright or Sound.Dig:x.selected==x.expected);
-        bool accepted=physicalCount>0&&nuisanceCount>0&&retained>=.9*physicalCount&&semanticCorrect>=.9*unique.Length&&falseOutput==0&&directionRegressions==0;
+        int quiet=measured.Count(x=>x.physical&&x.reference.Peak is >0 and <=100);
+        int quietRetained=measured.Count(x=>x.physical&&x.reference.Peak is >0 and <=100&&x.retained);
+        int amplified=measured.Count(x=>x.aboveReference);
+        bool oldAcceptance=physicalCount>0&&nuisanceCount>0&&retained>=.9*physicalCount&&semanticCorrect>=.9*unique.Length&&falseOutput==0&&directionRegressions==0;
+        bool accepted=oldAcceptance&&QuietRecall(quiet,quietRetained)&&amplified==0;
         var result=new{game.Build,ActivationState=checkpointOnly?"pending checkpoint, not activated":"saved profile",TraceDigest=Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(File.ReadAllBytes(trace))),
             TruthDigest=Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(File.ReadAllBytes(truthPath))),
             UnseenSourceIds=unique.Length,HeldoutSourceIds=unique.Length,Correct=unique.Count(x=>x.selected==x.expected),
@@ -134,8 +164,8 @@ internal static class GameProfileHoldout
             PreviousFalseOutput=previous!=null?(int?)measured.Count(x=>x.previousFalseOutput):null,
             SemanticCorrect=semanticCorrect,UnscoredSourceIds=entries.Where(e=>e.Category==Sound.Unknown&&TruthKey(e)==null).Select(e=>e.Id).Distinct().Order().ToArray(),
             Abstained=unique.Count(x=>x.selected==Sound.Unknown),
-            PhysicalInstances=physicalCount,ReferenceSilentPhysical=measured.Count(x=>x.physical&&x.reference.Peak==0),ReferenceQuietPhysical=measured.Count(x=>x.physical&&x.reference.Peak is >0 and <=100),Retained=retained,NuisanceInstances=nuisanceCount,FalseOutput=falseOutput,DirectionRegressions=directionRegressions,Accepted=accepted,Measurements=measured,
-            Note="Separate actual gameplay, manually audited source semantics not supplied to the profiler. HeldoutSourceIds includes independent recordings of previously discovered identities; NeverObservedIds are distinct. Original full-panel 90% amplitude/retention and zero-false gates unchanged. Positive quiet digital reference outputs are measurable; reference-silent physical instances are not counted retained. Production default compatibility applied symmetrically. No physical controller claim."};
+            PhysicalInstances=physicalCount,ReferenceSilentPhysical=measured.Count(x=>x.physical&&x.reference.Peak==0),ReferenceQuietPhysical=quiet,QuietRetained=quietRetained,AboveReference=amplified,OriginalAcceptance=oldAcceptance,Retained=retained,NuisanceInstances=nuisanceCount,FalseOutput=falseOutput,DirectionRegressions=directionRegressions,Accepted=accepted,Measurements=measured,
+            Note="Separate actual gameplay, manually audited source semantics not supplied to the profiler. HeldoutSourceIds includes independent recordings of previously discovered identities; NeverObservedIds are distinct. Original full-panel lower-bound retention, semantic and zero-false gates unchanged; separate quiet recall and unexplained digital amplification guards added. Positive quiet digital reference outputs are measurable; reference-silent physical instances are not counted retained. Production default compatibility applied symmetrically. No physical controller claim."};
         File.WriteAllText(report,JsonSerializer.Serialize(result,new JsonSerializerOptions{WriteIndented=true}));
         Console.WriteLine($"{result.ActivationState}: blind source evaluation: {result.Correct}/{result.UnseenSourceIds} labels, {result.Retained}/{result.PhysicalInstances} physical retained, {result.FalseOutput}/{result.NuisanceInstances} false output.");
         if(!accepted)throw new InvalidDataException("Independent labeled source discovery did not pass. See recorded metrics.");
@@ -286,13 +316,14 @@ internal static class GameProfileHoldout
             bool retained=physical&&expected.Peak>0&&after.Peak>=.9*expected.Peak&&ratio>=.9;
             bool leakage=physical&&expected.Peak>0&&(expected.LeftRms>2*expected.RightRms&&after.RightRms>.8*after.LeftRms||
                 expected.RightRms>2*expected.LeftRms&&after.LeftRms>.8*after.RightRms);
-            return new{g.Key,label,physical,from,to,expected,before,after,ratio,retained,leakage,falseOutput=!physical&&after.Peak>0,
+            return new{g.Key,label,physical,from,to,expected,before,after,ratio,retained,leakage,aboveReference=physical&&AboveReference(after.Peak,after.Rms,expected.Peak,expected.Rms),falseOutput=!physical&&after.Peak>0,
                 referenceSilent=physical&&expected.Peak==0,referenceQuiet=physical&&expected.Peak is >0 and <=100};
         }).ToArray();
         int physicalCount=measurements.Count(x=>x.physical),nuisanceCount=measurements.Count(x=>!x.physical);
         int quietCount=measurements.Count(x=>x.referenceQuiet),quietRetained=measurements.Count(x=>x.referenceQuiet&&x.retained);
-        bool passed=physicalCount>0&&nuisanceCount>0&&measurements.Count(x=>x.retained)>=.9*physicalCount&&
-            (quietCount==0||quietRetained>=.9*quietCount)&&!measurements.Any(x=>x.falseOutput||x.leakage);
+        bool originalPassed=physicalCount>0&&nuisanceCount>0&&measurements.Count(x=>x.retained)>=.9*physicalCount&&
+            QuietRecall(quietCount,quietRetained)&&!measurements.Any(x=>x.falseOutput||x.leakage);
+        bool passed=originalPassed&&!measurements.Any(x=>x.aboveReference);
         var result=new{game.Build,TraceDigest=Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(traceBytes)),
             CandidateFingerprint=ProfileStore.Fingerprint(saved),TotalRecords=rows.Length,LabelledRecords=panel.Length,
             UnscoredIds=rows.Where(e=>Label(e)==null).Select(e=>e.Id).Distinct().Order().ToArray(),
@@ -300,7 +331,7 @@ internal static class GameProfileHoldout
             Quiet=measurements.Count(x=>x.referenceQuiet),QuietRetained=measurements.Count(x=>x.referenceQuiet&&x.retained),
             ReferenceSilent=measurements.Count(x=>x.referenceSilent),Nuisance=measurements.Count(x=>!x.physical),
             FalseOutput=measurements.Count(x=>x.falseOutput),DirectionRegressions=measurements.Count(x=>x.leakage),
-            FullBefore=Energy(fullBefore),FullAfter=Energy(fullAfter),FullReference=Energy(fullReference),Passed=passed,Measurements=measurements,
+            FullBefore=Energy(fullBefore),FullAfter=Energy(fullAfter),FullReference=Energy(fullReference),AboveReference=measurements.Count(x=>x.aboveReference),OriginalPassed=originalPassed,Passed=passed,Measurements=measurements,
             Note="Actual time-aligned concurrent event panel. Each ablation reruns the same shared production renderer from the fixed original start, keeping all other labelled/authored sources. Nonlinear difference is a digital causal contribution, not physical actuator fidelity; unlabelled unknown identities excluded and listed. Independent from isolated acceptance."};
         File.WriteAllText(report,JsonSerializer.Serialize(result,new JsonSerializerOptions{WriteIndented=true}));
         Console.WriteLine($"Concurrent discovery: {result.Retained}/{result.Physical} physical, {result.QuietRetained}/{result.Quiet} quiet, {result.FalseOutput}/{result.Nuisance} nuisance contributions, {result.DirectionRegressions} direction regressions.");

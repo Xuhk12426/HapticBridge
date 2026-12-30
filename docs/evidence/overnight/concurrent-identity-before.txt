@@ -1,0 +1,5 @@
+Unhandled exception. System.Exception: Profiler test: explicit source identity mismatches cannot exhaust actual concurrent lifecycle validation
+   at ProfilerTests.Check(Boolean condition, String message) in /workspace/scratch/c90996a483cf/hb-overnight/tests/SpatialLab/ProfilerTests.cs:line 11
+   at ProfilerTests.ConcurrentIdentityBudget() in /workspace/scratch/c90996a483cf/hb-overnight/tests/SpatialLab/ProfilerTests.cs:line 667
+   at Program.<Main>$(String[] args) in /workspace/scratch/c90996a483cf/hb-overnight/tests/SpatialLab/Program.cs:line 4
+   at Program.<Main>(String[] args)
