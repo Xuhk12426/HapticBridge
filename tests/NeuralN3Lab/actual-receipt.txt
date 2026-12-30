@@ -1,0 +1,16 @@
+manual observed baseline: left_energy=59562712800; right_energy=4180900089; digital_power_pan=-0.8688213642273332
+manual old opposite pan: left_energy=3524003670; right_energy=67062366516; digital_power_pan=0.9001505910924729
+manual guarded: left_energy=59562712800; right_energy=4180900089; digital_power_pan=-0.8688213642273332
+asymmetric conservative attenuation: left_energy=535048493; right_energy=79773797; digital_power_pan=-0.7404980323663932
+asymmetric requested L/R=.03/.02 accepted=0.03/0.006
+cross-band observed baseline: left_energy=179381577501; right_energy=84632861234; digital_power_pan=-0.35887702476038597
+cross-band guarded selective attenuation: left_energy=3297892645; right_energy=51523446368; digital_power_pan=0.8796858046747834
+KNOWN LIMITATION: aggregate direction may change with selective band attenuation despite preserved per-band direction
+PASS silence/quiet/ambiguity/cancellation/unilateral/timing/transient/alias/invalid range and nonfinite bounds
+actual observed PCM baseline: left_energy=71894571134; right_energy=3163676580; digital_power_pan=-0.9157007610394852
+actual observed PCM old inverted: left_energy=3163676125; right_energy=71894594661; digital_power_pan=0.9157007990759602
+actual observed PCM guarded: left_energy=71894571134; right_energy=3163676580; digital_power_pan=-0.9157007610394852
+actual observer active_hops=72; exact evidence identity hops=106
+moving early: left_energy=30227157873; right_energy=1581113887; digital_power_pan=-0.9005847347551711
+moving late: left_energy=949756388; right_energy=8080500236; digital_power_pan=0.7896501887940145
+PASS actual renderer direction/repeatability/movement/reset; digital only, no ML or physical claims
