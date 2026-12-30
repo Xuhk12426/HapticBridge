@@ -16,10 +16,25 @@ public sealed record EventPacket(int Version, EventAdapter Adapter, long Sequenc
     [property: System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     EventDiscoveryMetadata? Discovery=null);
 
-public sealed class AuthorizedEventFeed(EventAdapter adapter) : LiveEventFeed
+public sealed class AuthorizedEventFeed : LiveEventFeed
 {
+    // Reflection-based JSON metadata and first-use validation can take over
+    // the entire 100 ms event freshness window on a cold process. Prepare the
+    // exact decoder before arming the reader / launching a game, never
+    // manufacture a live event or change its receipt time.
+    private static readonly Lazy<bool> DecoderReady=new(()=>
+    {
+        const string sample="""{"Version":3,"Adapter":"Generic","Sequence":1,"Id":"decoder.warm","Instance":1,"Phase":"Start","Category":"Unknown","Level":0.1,"Confidence":1,"Source":[1,0,0],"Listener":[0,0,0],"ListenerRight":[1,0,0],"Spectrum":[0,0,0,1,0,0,0,0,0,0,0,0,0,0],"Discovery":{"Name":"decoder warm","Bus":null,"SourceHint":null,"Spatial":true}}""";
+        return TryDecodePacket(sample,EventAdapter.Generic,0,out _,out _);
+    });
     private long lastSequence;
-    public EventAdapter Adapter { get; } = adapter;
+    public EventAdapter Adapter { get; }
+    public AuthorizedEventFeed(EventAdapter adapter)
+    {
+        if(!Enum.IsDefined(adapter))throw new ArgumentOutOfRangeException(nameof(adapter));
+        Adapter=adapter;
+        if(!DecoderReady.Value)throw new InvalidOperationException("Authorized effect decoder could not initialize.");
+    }
     protected override void ResetDecoder() => lastSequence = 0;
 
     public static string Provenance(EventAdapter adapter) => "AuthorizedFeed." + adapter;
@@ -94,7 +109,7 @@ public sealed class AuthorizedEventPublisher : IAsyncDisposable
     public int Rollovers => Volatile.Read(ref rollovers);
     public Task Completion => writer;
     private readonly record struct Observation(string Id, long Instance, Phase Phase, Sound Category,
-        double Level, double Confidence, double? Pan, Vector3? Source, Vector3? Listener, Vector3? Right, double[]? Spectrum, bool Heartbeat = false,EventDiscoveryMetadata? Discovery=null);
+        double Level, double Confidence, double? Pan, Vector3? Source, Vector3? Listener, Vector3? Right, double[]? Spectrum, bool Heartbeat = false,EventDiscoveryMetadata? Discovery=null,bool PrecedeWithHeartbeat=false,long CapturedAt=0);
 
     public AuthorizedEventPublisher(string newLog, EventAdapter adapter, long maxBytes = 8_000_000, bool rolling = false)
     {
@@ -123,12 +138,16 @@ public sealed class AuthorizedEventPublisher : IAsyncDisposable
             if(rolling)await BeginEpoch();
             await foreach (var item in queue.Reader.ReadAllAsync())
             {
+                long now=Environment.TickCount64;
+                if((item.Heartbeat||item.Phase!=Phase.Stop)&&(item.CapturedAt>now||now-item.CapturedAt>100))
+                {Interlocked.Increment(ref dropped);continue;}
                 static float[]? Components(Vector3? value) => value is { } v ? [v.X,v.Y,v.Z] : null;
                 string line = item.Heartbeat ? "{\"HapticBridgeEffectsAlive\":1}" : JsonSerializer.Serialize(new EventPacket(item.Discovery!=null?3:item.Spectrum == null ? 1 : 2, adapter, ++seq, item.Id, item.Instance,
                     item.Phase, item.Category, item.Level, item.Confidence, item.Pan, Components(item.Source),
                     Components(item.Listener), Components(item.Right), item.Spectrum,item.Discovery), SpatialProfile.Options);
                 if (!item.Heartbeat && !AuthorizedEventFeed.TryDecodePacket(line, adapter, 0, out _, out _))
                 { Interlocked.Increment(ref dropped); continue; }
+                if(item.PrecedeWithHeartbeat)line="{\"HapticBridgeEffectsAlive\":1}"+stream.NewLine+line;
                 int bytes = Encoding.UTF8.GetByteCount(line) + Encoding.UTF8.GetByteCount(stream.NewLine);
                 if (full || written + bytes > maxBytes)
                 {
@@ -147,7 +166,7 @@ public sealed class AuthorizedEventPublisher : IAsyncDisposable
     // even when the game is silent. Do not pulse from an independent timer
     // that might survive a stalled or disabled game adapter.
     public bool Pulse() => !full && !writer.IsCompleted && queue.Writer.TryWrite(
-        new("",0,Phase.Stop,Sound.Unknown,0,0,null,null,null,null,null,true));
+        new("",0,Phase.Stop,Sound.Unknown,0,0,null,null,null,null,null,true,CapturedAt:Environment.TickCount64));
 
     // A developer-owned playback instance. Use one per simultaneously
     // playing voice, call Update on the game's owning thread, and Stop on
@@ -165,22 +184,23 @@ public sealed class AuthorizedEventPublisher : IAsyncDisposable
         private readonly Sound category;
         private readonly EventDiscoveryMetadata? discovery;
         private long instance,lastStart;
-        private bool started;
+        private bool started,measured;
         internal Voice(AuthorizedEventPublisher publisher,string id,Sound category,EventDiscoveryMetadata? discovery)
         { this.publisher=publisher;this.id=id;this.category=category;this.discovery=discovery; }
-        public bool Update(double level,double confidence,double? pan=null,Vector3? source=null,Vector3? listener=null,Vector3? listenerRight=null,double[]? spectrum=null)
+        public bool Update(double level,double confidence,double? pan=null,Vector3? source=null,Vector3? listener=null,Vector3? listenerRight=null,double[]? spectrum=null,bool ownershipMarker=false)
         {
             if(instance==0)instance=Interlocked.Increment(ref publisher.nextInstance);
             long now=Environment.TickCount64;
-            Phase phase=!started||now-lastStart>=80?Phase.Start:Phase.Update;
-            bool accepted=publisher.TryPublish(id,instance,phase,category,level,confidence,pan,source,listener,listenerRight,spectrum,discovery);
-            if(accepted){started=true;if(phase==Phase.Start)lastStart=now;}
+            bool actualSpectrum=level>0&&spectrum!=null;
+            Phase phase=!started||now-lastStart>=80||ownershipMarker||actualSpectrum&&!measured?Phase.Start:Phase.Update;
+            bool accepted=publisher.TryPublish(id,instance,phase,category,level,confidence,pan,source,listener,listenerRight,spectrum,discovery,ownershipMarker);
+            if(accepted){started=true;measured|=actualSpectrum;if(phase==Phase.Start)lastStart=now;}
             return accepted;
         }
         public void Stop()
         {
             if(started)publisher.TryPublish(id,instance,Phase.Stop,category,0,0,discovery:discovery);
-            started=false;instance=0;
+            started=false;measured=false;instance=0;
         }
         public void Dispose()=>Stop();
     }
@@ -188,8 +208,9 @@ public sealed class AuthorizedEventPublisher : IAsyncDisposable
     // Non-blocking bounded queue; no file I/O, SDK calls, serialized JSON, or
     // waits occur on the caller's callback thread.
     public bool TryPublish(string id, long instance, Phase phase, Sound category, double level,
-        double confidence, double? pan = null, Vector3? source = null, Vector3? listener = null, Vector3? listenerRight = null, double[]? spectrum = null,EventDiscoveryMetadata? discovery=null)
+        double confidence, double? pan = null, Vector3? source = null, Vector3? listener = null, Vector3? listenerRight = null, double[]? spectrum = null,EventDiscoveryMetadata? discovery=null,bool ownershipMarker=false,long? capturedAt=null)
     {
+        long now=Environment.TickCount64,stamp=capturedAt??now;
         bool coordinates = source.HasValue || listener.HasValue || listenerRight.HasValue;
         static bool Valid(Vector3? value) => value is { } v && float.IsFinite(v.X) && float.IsFinite(v.Y) && float.IsFinite(v.Z) &&
             Math.Abs(v.X) <= 1_000_000 && Math.Abs(v.Y) <= 1_000_000 && Math.Abs(v.Z) <= 1_000_000;
@@ -199,7 +220,9 @@ public sealed class AuthorizedEventPublisher : IAsyncDisposable
             (coordinates && (pan != null || !Valid(source) || !Valid(listener) || !Valid(listenerRight) ||
                 listenerRight!.Value.LengthSquared() is < .5f or > 1.5f)) ||
             (spectrum != null && (phase == Phase.Stop || !EventSpectrum.Valid(spectrum))) || discovery!=null&&!discovery.Check() ||
-            !queue.Writer.TryWrite(new(id, instance, phase, category, level, confidence, pan, source, listener, listenerRight, spectrum?.ToArray(),Discovery:discovery)))
+            ownershipMarker&&(phase!=Phase.Start||spectrum==null||level<=0) ||
+            phase!=Phase.Stop&&(stamp>now||stamp<now-100) ||
+            !queue.Writer.TryWrite(new(id, instance, phase, category, level, confidence, pan, source, listener, listenerRight, spectrum?.ToArray(),Discovery:discovery,PrecedeWithHeartbeat:ownershipMarker,CapturedAt:stamp)))
         { Interlocked.Increment(ref dropped); return false; }
         return true;
     }

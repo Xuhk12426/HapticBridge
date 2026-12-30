@@ -85,21 +85,15 @@ class SourceSnapshotPump {
                     const bool silent=!spectrum&&measuredSilence(o.window);
                     if(!spectrum&&!silent){reject();continue;}
                     validWindow=true;
-                    // Only a measured isolated spectrum can establish new
-                    // ownership. Publish its heartbeat BEFORE the first
-                    // Start, not when a metadata-only source merely exists.
-                    if(spectrum&&!observed){
-                        if(!writer_.pulse(true)){reject();continue;}
-                        observed=true;lastHeartbeat=now;
-                    }
-                    if(!observed)continue;
+                    // A gain value alone is not measured source intensity.
+                    double level=spectrum?std::clamp(o.level*rms,0.0,1.0):0.0;
+                    bool marker=spectrum&&level>0&&!observed;
+                    if(!observed&&!marker)continue;
                     auto found=active.find(o.instance);
                     if(found==active.end())found=active.emplace(o.instance,Active{id,o.category,writer_.allocate()}).first;
                     auto& a=found->second;
                     if(a.id!=id||a.category!=o.category) {retire(a); a=Active{id,o.category,writer_.allocate()};}
-                    Phase phase=!a.started||now-a.lastStart>=std::chrono::milliseconds(80)?Phase::Start:Phase::Update;
-                    // A gain value alone is not measured source intensity.
-                    double level=spectrum?std::clamp(o.level*rms,0.0,1.0):0.0;
+                    Phase phase=!a.started||marker||now-a.lastStart>=std::chrono::milliseconds(80)?Phase::Start:Phase::Update;
                     std::optional<Discovery> discovery;
                     if(o.category==Category::Unknown){
                         auto end=std::find(o.sourceName.begin(),o.sourceName.end(),'\0');
@@ -109,8 +103,8 @@ class SourceSnapshotPump {
                         if(!validDiscovery(Discovery{"","",md.sourceHint,{}}))md.sourceHint.clear();
                         discovery=std::move(md);
                     }
-                    if(writer_.put({a.id,a.local,phase,a.category,level,o.hasPan?o.confidence:std::min(.25,o.confidence),o.hasPan&&!o.hasCoordinates?std::optional<double>{o.pan}:std::nullopt,spectrum,false,discovery,o.hasCoordinates?std::optional<Spatial>{o.coordinates}:std::nullopt},true)) {
-                        a.started=true;if(phase==Phase::Start)a.lastStart=now;++published_;
+                    if(writer_.put({a.id,a.local,phase,a.category,level,o.hasPan?o.confidence:std::min(.25,o.confidence),o.hasPan&&!o.hasCoordinates?std::optional<double>{o.pan}:std::nullopt,spectrum,false,discovery,o.hasCoordinates?std::optional<Spatial>{o.coordinates}:std::nullopt,marker,snapshot.stamp},true)) {
+                        a.started=true;if(phase==Phase::Start)a.lastStart=now;++published_;if(marker){observed=true;lastHeartbeat=now;}
                     }
                 }
                 // Once genuinely measured, an empty but healthy producer

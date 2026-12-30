@@ -9,6 +9,7 @@ struct EffectWindow {
     static constexpr unsigned framesMax=1024;
     std::array<float,framesMax*2> pcm{};
     unsigned frames{},channels{},rate{};
+    std::chrono::steady_clock::time_point captureStamp{};
 };
 // Mirror the exact buffer order of a developer-owned streaming OpenAL source.
 // Cursor is AL_SAMPLE_OFFSET in the current queue in sample frames. The game
@@ -122,22 +123,22 @@ public:
         // still-fresh measured window, including earlier frames of a long
         // callback. Never invent a level or a physical event.
         auto now=std::chrono::steady_clock::now();
-        const EffectWindow* chosen=nullptr;double strongest=-1;
+        const EffectWindow* chosen=nullptr;std::chrono::steady_clock::time_point selectedStamp{};double strongest=-1;
         if(retainTransient){
-            auto consider=[&](const EffectWindow& window){
+            auto consider=[&](const EffectWindow& window,std::chrono::steady_clock::time_point stamp){
                 double power=0;bool valid=true;unsigned n=window.frames*window.channels;
                 for(unsigned j=0;j<n;j++){double x=window.pcm[j];if(!std::isfinite(x)){valid=false;break;}power+=x*x;}
-                if(valid&&n&&power/n>=strongest){strongest=power/n;chosen=&window;}
+                if(valid&&n&&power/n>=strongest){strongest=power/n;chosen=&window;selectedStamp=stamp;}
             };
             for(unsigned i=r;i!=w;i++){
                 const auto& e=data_[i%4];if(now-e.stamp>std::chrono::milliseconds(100))continue;
-                if(e.hasPeak)consider(e.peak);
-                consider(e.window);
+                if(e.hasPeak)consider(e.peak,e.stamp);
+                consider(e.window,e.stamp);
             }
         }else{
-            const auto& e=data_[(w-1)%4];if(now-e.stamp<=std::chrono::milliseconds(100))chosen=&e.window;
+            const auto& e=data_[(w-1)%4];if(now-e.stamp<=std::chrono::milliseconds(100)){chosen=&e.window;selectedStamp=e.stamp;}
         }
-        if(chosen)out=*chosen;
+        if(chosen){out=*chosen;out.captureStamp=selectedStamp;}
         read_.store(w,std::memory_order_release);return chosen!=nullptr;
     }
     unsigned dropped()const noexcept{return dropped_.load();}

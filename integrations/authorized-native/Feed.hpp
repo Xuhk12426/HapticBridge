@@ -80,7 +80,7 @@ inline bool validDiscovery(const Discovery& d) {
     };
     return field(d.name)&&field(d.bus)&&field(d.sourceHint);
 }
-struct Packet { std::string id; std::int64_t instance; Phase phase; Category category; double level, confidence; std::optional<double> pan; std::optional<Spectrum> spectrum{}; bool heartbeat{}; std::optional<Discovery> discovery{}; std::optional<Spatial> spatial{}; };
+struct Packet { std::string id; std::int64_t instance; Phase phase; Category category; double level, confidence; std::optional<double> pan; std::optional<Spectrum> spectrum{}; bool heartbeat{}; std::optional<Discovery> discovery{}; std::optional<Spatial> spatial{}; bool precedeHeartbeat{}; std::chrono::steady_clock::time_point capturedAt{}; };
 
 // Called on a game's update thread only. SDK callbacks use an atomic signal,
 // not this writer. Queue and file are bounded; no disk I/O on the update thread.
@@ -121,7 +121,12 @@ class Writer {
                     if(queue_.empty()) break;
                     p=std::move(queue_.front()); queue_.pop_front();
                 }
+                const auto now=std::chrono::steady_clock::now();
+                // A stalled file writer cannot turn old queued evidence or
+                // health into a fresh receiver timestamp. Stops remain safe.
+                if((p.heartbeat||p.phase!=Phase::Stop)&&(p.capturedAt>now||now-p.capturedAt>std::chrono::milliseconds(100))){++dropped_;continue;}
                 std::ostringstream json; json.imbue(std::locale::classic());
+                if(p.precedeHeartbeat)json<<"{\"HapticBridgeEffectsAlive\":1}\n";
                 if(p.heartbeat)json<<"{\"HapticBridgeEffectsAlive\":1}\n";
                 else {
                 json<<std::setprecision(9)<<"{\"Version\":"<<(p.discovery?3:(p.spectrum?2:1))<<",\"Adapter\":\""<<name(adapter_)
@@ -192,6 +197,10 @@ public:
     std::int64_t allocate() {std::lock_guard<std::mutex> lock(mutex_);return next_==INT64_MAX?0:++next_;}
     bool pulse(bool worker=false){return put({"",0,Phase::Stop,Category::Unknown,0,0,{}, {},true},worker);}
     bool put(Packet p,bool worker=false) {
+        const auto now=std::chrono::steady_clock::now();
+        if(p.capturedAt==std::chrono::steady_clock::time_point{})p.capturedAt=now;
+        if((p.heartbeat||p.phase!=Phase::Stop)&&(p.capturedAt>now||now-p.capturedAt>std::chrono::milliseconds(100))){++dropped_;return false;}
+        if(p.precedeHeartbeat&&(p.heartbeat||p.phase!=Phase::Start||!p.spectrum||p.level<=0)){++dropped_;return false;}
         if(!p.heartbeat && (!validId(p.id)||p.instance<=0||!name(p.phase)||!name(p.category)||
             !(p.level>=0&&p.level<=1)||!(p.confidence>=0&&p.confidence<=1)||
             (p.pan && !(*p.pan>=-1&&*p.pan<=1)) || (p.discovery&&!validDiscovery(*p.discovery)) || (p.spatial&&(p.pan||!project(*p.spatial))) || (p.spectrum && (p.phase==Phase::Stop||!validSpectrum(*p.spectrum))))) {++dropped_;return false;}
@@ -224,7 +233,7 @@ public:
     }
     Voice(const Voice&)=delete; Voice& operator=(const Voice&)=delete;
     ~Voice(){end();}
-    bool tick(double level,double confidence,std::optional<Spatial> spatial={},std::optional<Spectrum> spectrum={}) {
+    bool tick(double level,double confidence,std::optional<Spatial> spatial={},std::optional<Spectrum> spectrum={},bool ownershipMarker=false,std::chrono::steady_clock::time_point capturedAt={}) {
         std::optional<double> pan;
         if(spatial) {pan=project(*spatial);if(!pan)confidence=std::min(confidence,.25);}
         else confidence=std::min(confidence,.25);
@@ -234,8 +243,8 @@ public:
         // identity. A late consumer or a dropped initial Start can recover
         // without accepting unauthenticated/orphan Update records.
         const auto now=std::chrono::steady_clock::now();
-        const auto phase=!started_ || now-lastStart_>=std::chrono::milliseconds(80)?Phase::Start:Phase::Update;
-        const bool accepted=writer_.put({id_,instance_,phase,cat_,level,confidence,spatial&&pan?std::nullopt:pan,spectrum,false,discovery_,spatial&&pan?spatial:std::nullopt},worker_);
+        const auto phase=!started_ || ownershipMarker || now-lastStart_>=std::chrono::milliseconds(80)?Phase::Start:Phase::Update;
+        const bool accepted=writer_.put({id_,instance_,phase,cat_,level,confidence,spatial&&pan?std::nullopt:pan,spectrum,false,discovery_,spatial&&pan?spatial:std::nullopt,ownershipMarker,capturedAt},worker_);
         if(accepted){started_=true;if(phase==Phase::Start)lastStart_=now;}
         return accepted;
     }

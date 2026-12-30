@@ -135,8 +135,9 @@ internal static class NativeFeedInteropTests
         // rather than replaying the finished file as one impossible instant.
         var renderer=new SpatialSessionRenderer(SpatialProfile.Universal.WithAuthorizedEventDefaults(),SpatialProfile.Universal);
         short[] mixed=Enumerable.Repeat((short)12000,480).ToArray(),outp=new short[480];
-        bool owned=false;int supplied=-1;
+        bool owned=false;int supplied=-1;long maxReceiptAge=0;
         var clock=new EventClock(feed,(pcm,events,now,primary)=>{
+            foreach(var e in events)maxReceiptAge=Math.Max(maxReceiptAge,now-e.Milliseconds);
             owned=primary;supplied=pcm[0];renderer.Render(pcm,outp,events,now,primary);
         },preferEffects:true);
         // Pre-arm production renderer/clock before a producer exists.
@@ -150,6 +151,7 @@ internal static class NativeFeedInteropTests
             File.WriteAllLines(path,nativeLines[..3]);
             for(int i=0;i<100&&(!feed.EffectsAlive(Environment.TickCount64)||feed.Counts.Received<1);i++)await Task.Delay(5);
             Require(feed.Counts.Received==1&&feed.Counts.Rejected==0,"actual Wwise-header Start transport");
+            long receivedAge=Environment.TickCount64-feed.LastReceipt;
             bool measured=false;
             for(int i=0;i<12&&!measured;i++){
                 clock.Submit(mixed,Environment.TickCount64);
@@ -157,7 +159,7 @@ internal static class NativeFeedInteropTests
                 measured=outp.Any(x=>x!=0);
                 if(!measured)await Task.Delay(5);
             }
-            Require(measured,$"first measured native source renders without mixed PCM (stale {feed.StaleEvents})");
+            Require(measured,$"first measured native source renders without mixed PCM (stale {feed.StaleEvents}, decoder-ready age {receivedAge}ms, dispatch age {maxReceiptAge}ms)");
             await Task.Delay(230);
             File.AppendAllText(path,nativeLines[3]+"\n");
             for(int i=0;i<100&&feed.Counts.Received<2;i++)await Task.Delay(5);
@@ -166,7 +168,7 @@ internal static class NativeFeedInteropTests
             await Task.Delay(810);
             clock.Submit(mixed,Environment.TickCount64);
             Require(!owned&&supplied==12000,"stalled Wwise source expiry recovers deterministic fallback");
-            Console.WriteLine("PASS Wwise SDK-header stalled source through actual feed, owner clock and shared renderer");
+            Console.WriteLine($"PASS Wwise SDK-header stalled source through actual feed, owner clock and shared renderer; decoder-ready age {receivedAge}ms, dispatch age {maxReceiptAge}ms");
         }
         finally{stop.Cancel();try{await follow;}catch(OperationCanceledException){}temporary.Delete(true);}
     }

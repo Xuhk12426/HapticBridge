@@ -26,6 +26,19 @@ int main(int argc,char** argv){
     }
     assert(contents(metadata).find("HapticBridgeEffectsAlive")==std::string::npos);
     {
+        auto muted=dir/"muted.jsonl";SourceSnapshotPump p(muted,Adapter::OpenAL,"openal.sound.");
+        auto s=snapshot(true);s.observations[0].level=0;assert(p.offer(s));std::this_thread::sleep_for(std::chrono::milliseconds(30));
+        assert(p.published()==0);assert(contents(muted).find("HapticBridgeEffectsAlive")==std::string::npos);
+    }
+    {
+        auto paired=dir/"paired.jsonl";Writer writer(paired,Adapter::OpenAL,8000000,true);
+        Spectrum spectrum{};spectrum[5]=1;
+        Packet packet{"paired",1,Phase::Start,Category::Impact,.2,1,1,spectrum,false,{}, {},true,std::chrono::steady_clock::now()-std::chrono::milliseconds(101)};
+        assert(!writer.put(packet,true));packet.capturedAt=std::chrono::steady_clock::now();
+        assert(writer.put(packet,true));writer.close();auto wire=contents(paired);
+        auto marker=wire.find("HapticBridgeEffectsAlive");assert(marker<wire.find("\"Version\"")&&wire.find("HapticBridgeEffectsAlive",marker+1)==std::string::npos);
+    }
+    {
         SourceSnapshotPump p(measured,Adapter::OpenAL,"openal.sound.");
         assert(p.offer(snapshot(true)));std::this_thread::sleep_for(std::chrono::milliseconds(30));
         assert(p.offer(snapshot(true,true)));std::this_thread::sleep_for(std::chrono::milliseconds(30));

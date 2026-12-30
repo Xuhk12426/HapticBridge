@@ -73,13 +73,24 @@ internal static class AuthorizedFeedTests
         try
         {
             clock.Submit(nuisance,Environment.TickCount64);Require(supplied==12000&&!owned,"unavailable primary uses stereo fallback");
-            Require(writer.Pulse(),"heartbeat queued");
+            using var voice=writer.CreateVoice("measured",Sound.Impact);
+            Require(voice.Update(.2,1,0),"metadata observation queued");
+            Require(!voice.Update(.2,1,0,ownershipMarker:true),"metadata cannot qualify measured ownership");
+            await Task.Delay(100);
+            Require(!feed.EffectsAlive(Environment.TickCount64),"metadata-only observation cannot grant lease");
+            var spectrum=new double[14];spectrum[5]=1;
+            Require(!writer.TryPublish("stale",99,Phase.Start,Sound.Impact,.2,1,0,spectrum:spectrum,ownershipMarker:true,capturedAt:Environment.TickCount64-101),
+                "stale measurement cannot renew ownership");
+            Require(voice.Update(.2,1,0,spectrum:spectrum,ownershipMarker:true),"atomic measured ownership and spectrum queued");
             for(int i=0;i<100&&!feed.EffectsAlive(Environment.TickCount64);i++)await Task.Delay(10);
-            Require(feed.EffectsAlive(Environment.TickCount64),"silent game signals primary availability");
+            Require(feed.EffectsAlive(Environment.TickCount64),"actual measured stream signals primary availability");
+            var rows=File.ReadAllLines(path);
+            var h=Array.FindIndex(rows,l=>l.Contains("HapticBridgeEffectsAlive"));
+            Require(h>=0&&h+1<rows.Length&&rows[h+1].Contains("\"Spectrum\"")&&rows[h+1].Contains("\"Phase\":\"Start\""),"measured marker and authoritative Start serialized together");
             clock.Submit(nuisance,Environment.TickCount64);Require(supplied==0&&owned&&resets==1,"healthy effects path rejects unrelated mixer PCM");
             await writer.DisposeAsync();await Task.Delay(800);
             clock.Submit(nuisance,Environment.TickCount64);Require(supplied==12000&&!owned&&resets==2,"stalled exporter returns to fallback and clears old state");
-            Console.WriteLine("PASS explicit primary effects heartbeat: mixer rejected while silent/healthy, fallback on expiry");
+            Console.WriteLine("PASS measured primary effects heartbeat: metadata rejected, spectral Start paired, mixer rejected while healthy, fallback on expiry");
         }
         finally{stop.Cancel();try{await follow;}catch(OperationCanceledException){}await writer.DisposeAsync();Directory.Delete(folder,true);}
     }

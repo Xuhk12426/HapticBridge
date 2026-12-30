@@ -81,7 +81,12 @@ public:
                     const bool silent=!spectrum&&measuredSilence(*window);
                     if((!spectrum&&!silent)||!validId(id)){++rejected_;retire(key.serial);}
                     else {
-                        if(!spectrum&&!observed_)return; // zero alone never establishes ownership
+                        if((!spectrum||rms*(*context->effectiveGain)<=0)&&!observed_){
+                            // Silence alone cannot establish ownership, but
+                            // an ending callback still retires its old identity.
+                            if(ending)retire(key.serial);
+                            return;
+                        }
                         auto metadata=context->discovery;
                         if(context->category==Category::Unknown&&!metadata)metadata=Discovery{};
                         if(metadata&&!metadata->spatial.has_value())metadata->spatial=context->spatial.has_value();
@@ -93,16 +98,12 @@ public:
                             a=active_.emplace(key.serial,Active{id,context->category,metadata,std::make_unique<Voice>(writer_,id,context->category,metadata,true),now}).first;
                         }
                         double level=rms*(*context->effectiveGain);if(level>1)++clipped_;
-                        // The first verified measured source grants ownership
-                        // before its Start is enqueued. Queueing the heartbeat
-                        // afterwards could lose the first physical cue on an
-                        // already-running exclusive consumer.
-                        if(spectrum&&!observed_) {
-                            if(!writer_.pulse(true)){++rejected_;retire(key.serial);return;}
-                            observed_=true;lastHeartbeat_=std::chrono::steady_clock::now();
-                        }
-                        if(a->second.voice->tick(std::min(1.,level),context->confidence,context->spatial,spectrum)){
-                            ++published_;validWindow=true;a->second.lastWindow=now;lastMeasured_=now;if(spectrum)observed_=true;
+                        // Pair the first measured Start and owner marker in
+                        // one queue slot, with the original PCM capture time.
+                        bool marker=spectrum&&level>0&&!observed_;
+                        if(a->second.voice->tick(std::min(1.,level),context->confidence,context->spatial,spectrum,marker,window->captureStamp)){
+                            ++published_;validWindow=true;a->second.lastWindow=now;lastMeasured_=now;
+                            if(marker){observed_=true;lastHeartbeat_=now;}
                         }
                     }
                 }

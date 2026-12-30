@@ -1,0 +1,22 @@
+{
+  "Title": "alephone",
+  "Build": "639342202883927515-6872168+F614440FED4C5E5C1AF40DA1B2A30B35EA8A21A959A3D9C161C1A886275AA057",
+  "Engine": "Aleph One 1.11.1",
+  "Middleware": "OpenAL 1.1 Soft 1.24.2",
+  "InitialObservations": 8,
+  "InitialHistories": 64,
+  "CompleteHistories": 64,
+  "PreviousProfileFingerprint": "59EDCD094021E3A773F1FDDE8254BBEAD1302265AA49EC5091D5E80812FED231",
+  "Turns": 25,
+  "LoadMilliseconds": 16386,
+  "PeakBytes": 5534093312,
+  "Exited": true,
+  "persisted": false,
+  "ElapsedMilliseconds": 1163240,
+  "Failure": "InvalidDataException: Edit budget exhausted. Previous profile retained.",
+  "PreviousPreserved": true,
+  "duplicateBatchRejections": 16,
+  "validatedCheckpointClassifications": 18,
+  "checkpointNotActivated": true,
+  "TraceDigest": "2870f814007c710733cdb81a90db77612be75bb945d5916fda1841b6f5021dbe"
+}

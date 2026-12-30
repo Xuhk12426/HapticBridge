@@ -20,11 +20,11 @@ public sealed class FmodStudioFeed : IDisposable
     private readonly int listener;
     private readonly bool meter, discoverUnknown;
     private Vector3? right;
-    private long lastTick = long.MinValue, lastHeartbeat = long.MinValue;
+    private long lastTick = long.MinValue, lastHeartbeat = long.MinValue,lastMeasured=long.MinValue;
     private long lastInventory=long.MinValue,lastDiscovery=long.MinValue;
     private readonly List<EventDescription> available=new(128);
     private int discoveryCursor;
-    private bool disposed,previousCaptureHealthy=true;
+    private bool disposed,measuredOwnership;
     public long UntrackedStarts { get; private set; }
     public long EnumeratedDescriptions {get;private set;}
     public long EnumeratedStarts {get;private set;}
@@ -107,11 +107,9 @@ public sealed class FmodStudioFeed : IDisposable
         long now = Environment.TickCount64;
         if (lastTick != long.MinValue && now-lastTick < 10) return;
         lastTick = now;
-        // Authored volume alone is diagnostic metadata, not a qualified
-        // isolated waveform path. A sustained all-voice measurement failure
-        // must let the receiver's existing heartbeat expiry restore V2.
-        if(meter&&studio.isValid()&&previousCaptureHealthy&&(lastHeartbeat==long.MinValue||now-lastHeartbeat>=200))
-        {if(publisher.Pulse())lastHeartbeat=now;}
+        // No lease until a qualifying spectrum has actually been queued.
+        // During measured playback lease renewals accompany spectral Starts;
+        // verified silent measurements may also sustain an existing lease.
         int requiredMeasurements=0,validMeasurements=0;
         if(discoverUnknown)DiscoverPlaying(studio,now);
         bool haveListener = studio.getListenerAttributes(listener, out var listenerAttr) == FMOD.RESULT.OK;
@@ -156,20 +154,32 @@ public sealed class FmodStudioFeed : IDisposable
             double[]? spectrum = null;
             if (meter && level > 0)
             {
-                if (TrySpectrum(studio,t,out spectrum)) {SpectrumReads++;validMeasurements++;}
-                else SpectrumUnavailable++;
+                if (TrySpectrum(studio,t,out spectrum)) SpectrumReads++;
+                else {SpectrumUnavailable++;t.Voice.Stop();continue;}
             }
-            else if(meter)validMeasurements++; // valid measured zero (not missing data)
+            else if(meter&&!t.PublishedSpectrum)continue; // first empty meter is not measured ownership
+            bool marker=meter&&spectrum!=null&&(!measuredOwnership||lastHeartbeat==long.MinValue||now-lastHeartbeat>=200);
             bool published;
             if (t.Spatial && haveListener && right is { } r &&
                 h.get3DAttributes(out var source) == FMOD.RESULT.OK)
-                published = t.Voice.Update(level, 1, source: Vector(source.position), listener: Vector(listenerAttr.position), listenerRight: r, spectrum: spectrum);
+                published = t.Voice.Update(level, 1, source: Vector(source.position), listener: Vector(listenerAttr.position), listenerRight: r, spectrum: spectrum,ownershipMarker:marker);
             else
-                published = t.Voice.Update(level, .25, spectrum: spectrum);
+                published = t.Voice.Update(level, .25, spectrum: spectrum,ownershipMarker:marker);
             t.Published |= published; t.PublishedSpectrum |= published && spectrum is not null;
+            if(meter&&published&&(spectrum!=null||level==0&&t.PublishedSpectrum))
+            {
+                validMeasurements++;lastMeasured=now;
+                if(spectrum!=null)measuredOwnership=true;
+                if(marker)lastHeartbeat=now;
+            }
         }
         foreach (var key in remove) { Finish(active[key]); active.Remove(key); }
-        previousCaptureHealthy=requiredMeasurements==0||validMeasurements>0;
+        // Empty tracked registry is healthy idle only after measured audio.
+        // A previously lost source is not proof of complete idle.
+        bool verifiedIdle=requiredMeasurements==0&&active.Count==0&&UntrackedStarts==0&&studio.isValid();
+        if(measuredOwnership&&validMeasurements==0&&!verifiedIdle&&now-lastMeasured>=100)measuredOwnership=false;
+        if(measuredOwnership&&(verifiedIdle||validMeasurements>0)&&now-lastHeartbeat>=200)
+            if(publisher.Pulse())lastHeartbeat=now;
     }
 
     // Runtime enumeration complements the start hook. This discovers
