@@ -61,7 +61,6 @@ python neural/teacher_coherence.py WORK availability
 python neural/teacher_coherence.py WORK fit --steps 600
 # If interrupted, append --resume WORK/step-0100.pt or the latest saved step.
 python neural/teacher_coherence.py WORK diagnose train WORK/step-0100.pt
-python neural/teacher_coherence.py WORK select WORK/step-0100.pt WORK/step-0200.pt WORK/step-0400.pt WORK/step-0600.pt
 python -m unittest discover -s neural -p 'teacher_coherence_test.py' -v
 ```
 
@@ -92,12 +91,99 @@ error. This changes the acoustic targets, without adding a second model,
 changing input features or consulting controls during inference.
 
 Branch from update 100 including optimizer and RNG, run the next 200
-updates with identical source draws. Include assignment-0200.pt and
-assignment-0300.pt in the single development selection command above.
+updates with identical source draws. Include both correction checkpoints in the single development selection below.
 Use the matching baseline step-0200.pt for the same-budget comparison.
 
 ```sh
 python neural/teacher_coherence.py WORK fit --resume WORK/step-0100.pt --steps 300 --correct
 python neural/teacher_coherence.py WORK diagnose dev WORK/assignment-0200.pt
 python neural/teacher_coherence.py WORK diagnose dev WORK/assignment-0300.pt
+python neural/teacher_coherence.py WORK diagnose train WORK/assignment-0300.pt
+python neural/teacher_coherence.py WORK select WORK/step-0100.pt WORK/step-0200.pt WORK/step-0400.pt WORK/step-0600.pt WORK/assignment-0200.pt WORK/assignment-0300.pt
 ```
+
+## Measured outcome
+
+**Reject this teacher.** The [frozen selection](evidence/coherence/selection.json.gz)
+was pushed at 5d634ae before accessing the private reserve. Every development
+checkpoint failed. Step 400 was the highest ranked failed candidate, evaluated
+once on the reserve for diagnosis. No further selection on these families.
+
+| Development | Strict /10 | Quiet /4 | Relaxed /10 | Suppression dB |
+|---|---:|---:|---:|---:|
+| V2 | 2 | 0 | 4 | 0 |
+| Clean bounded | 9 | 4 | 10 | silent controls |
+| Base 100 | 1 | 0 | 2 | 15.33 |
+| Base 200 | 0 | 0 | 3 | 54.38 |
+| Base 400 | 1 | 1 | 2 | 45.89 |
+| Base 600 | 1 | 1 | 2 | 20.13 |
+| Assignment 200 | 0 | 0 | 0 | 21.12 |
+| Assignment 300 | 0 | 0 | 2 | 18.11 |
+
+The correction increased median paired quiet waveform projection at the
+matched update 200 from 0.106 to 0.357, but relative whole-field error
+rose from 0.999 to 3.545. It still suppressed both sources. At update 300,
+45/46 measurable training events failed low amplitude and none passed
+strict. A [per-clip scalar fit](evidence/coherence/constant-fit.json.gz)
+explains this apparent discrepancy. For each nonzero output, regress the
+estimated PCM on the original PCM with one coefficient. Development median
+gain was 0.325 on mixtures and 0.320 on speech controls. Median residual
+norm divided by estimated waveform norm was just 0.084 and 0.055. This is
+near-uniform attenuation, even with direct local assignment targets.
+The failure was present during fitting, before unfamiliar source evaluation.
+
+| Panel and method | Planned | Ordinary strict | Quiet strict | All strict | Relaxed | Suppression dB |
+|---|---:|---:|---:|---:|---:|---:|
+| Train V2 | 58 | 20/32 | 6/14 | 26/46 | 33 | 0 |
+| Train bounded clean | 58 | 32/32 | 14/14 | 46/46 | 46 | silent controls |
+| Train selected | 58 | 4/32 | 1/14 | 5/46 | 11 | 16.93 |
+| Reserve V2 | 12 | 1/6 | 0/6 | 1/12 | 3 | 0 |
+| Reserve bounded clean | 12 | 6/6 | 6/6 | 12/12 | 12 | silent controls |
+| Reserve selected | 12 | 0/6 | 2/6 | 2/12 | 3 | 9.70 |
+
+Of the planned quiet cases, 12/26 training and 2/6 development were
+unmeasurable under the unchanged clean-reference rule. No reserve exclusion.
+All 24 reserve uploaders and recording hashes were separate from the
+training bank and their eligibility records checked. The project reserve
+uses FSD50K dev/train speech and eval effects, not native game dialogue.
+
+The [independent report](evidence/coherence/step-0400-reserved.json.gz)
+shows two gains and one loss. All ten failures missed amplitude, seven low
+and three high. Nine failed shape, nine missed onset or timing, three
+exceeded off-event leakage. Observable directional accuracy fell from
+0.665 to 0.367. No candidate PCM clipping. Paired median effect projection
+was 0.120 ordinary and 0.306 quiet. Median rise cosine against the bounded
+target fell from 0.870 to 0.466 ordinary and 0.838 to 0.642 quiet. These
+measurements locate damage at the source estimate, before strict rendering.
+Even a real suppression benefit cannot offset lost events. This does not
+prove that acoustic inference is impossible. The modest bank and hard-pan
+conditions cannot resolve general scene ambiguity. No music, production
+training, student, device or Windows qualification.
+
+## Checkpoint replay
+
+Private HapticBridge-coherence-research.zip contains model, optimizer,
+RNG and logs, without source recordings. Archive SHA-256
+`949d3a6e1fa67aff2a73cedae9a5b0b232019479b575bc340ed97227be0b0a59`.
+Selected step-0400.pt SHA-256
+`08cb78c558917f61cfc99d38e8324094cfe1cda8dba72efe082597022dab97b6`.
+HapticBridge_sixth_pass_unseen_dialogue_reserve.zip SHA-256
+`17786ca494cf6addf25fb2b7de08fc87a84283e93353ad9e21c42e242ec085e8`.
+For independent verification, extract training archive and run prepare
+in a fresh WORK. Extract the checkpoint archive into WORK instead of
+running fit and select. Only after checking selection.json, extract the
+hb-sixth-untouched-panel directory into WORK. For either path run:
+
+```sh
+python neural/teacher_coherence.py WORK reserved WORK/hb-sixth-untouched-panel
+python neural/teacher_coherence_report.py WORK REPORTS
+```
+
+Expected reserved candidate tactile PCM SHA-256
+`0fccf26efe18598c912b65c140082bab330bcdbd016d51948d958cfa563d2939`.
+The report command collects scores already run. To reproduce other
+checkpoint rows without training, use diagnose with the respective panel
+and checkpoint. All four focused tests passed. Rebuilds can have different
+DLL hashes. This run matched every original observer and renderer slice
+byte-for-byte before scoring. Keep all exposed families out of future
+untouched evaluations.
