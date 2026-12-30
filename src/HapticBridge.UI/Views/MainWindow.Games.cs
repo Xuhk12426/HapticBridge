@@ -464,7 +464,10 @@ public partial class MainWindow
                     var policy=RequestedFeedPolicy(game,pref,runtime);
                     string? sessionNonce=policy==EngineFeedPolicy.PartialIsolated?Guid.NewGuid().ToString("N"):null;
                     if(sessionNonce!=null)start.Environment["HB_RUNTIME_FEED_SESSION"]=sessionNonce;
-                    var feed=new AuthorizedEventFeed(exporter.Adapter,policy,sessionNonce);
+                    var feed=runtime.Identity is {} identity?
+                        AuthorizedEventFeed.ForRuntime(game,identity,Guid.ParseExact(Path.GetFileNameWithoutExtension(log),"N"),policy,sessionNonce,
+                            policy==EngineFeedPolicy.PartialIsolated?SelectedProfile(game):null):
+                        new AuthorizedEventFeed(exporter.Adapter,policy,sessionNonce);
                     prepared=new(new(game.Id,game.Build,log,exporter.Adapter,runtime.Identity?.AdapterFingerprint,null,policy),
                         feed,lifetime,feed.FollowNew(log,lifetime.Token));
                     preparedExporter=prepared;

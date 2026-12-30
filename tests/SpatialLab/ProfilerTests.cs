@@ -4,7 +4,7 @@ using System.Text;
 using System.Security.Cryptography;
 using HapticBridge.Core.Spatial;
 
-internal static class ProfilerTests
+internal static partial class ProfilerTests
 {
     private static void Check(bool condition, string message)
     {
@@ -90,6 +90,7 @@ internal static class ProfilerTests
             PersistentSourceIdentity();
             await DiscoveredEventSafety(Path.Combine(root,"discovery"));
             await DiscoveryAbstentionContinues(Path.Combine(root,"continuation"));
+            await TypedContext(Path.Combine(root,"typed"));
             await DiscoveryOpaqueContext(Path.Combine(root,"opaque-context"));
             await DiscoveryScheduling(Path.Combine(root,"priority"));
             await DiscoveryLifecycleEvidence(Path.Combine(root,"semantic-shape"));
@@ -140,6 +141,7 @@ internal static class ProfilerTests
             PersistentSourceIdentity();
             await DiscoveredEventSafety(Path.Combine(root,"discoveries"));
             await DiscoveryAbstentionContinues(Path.Combine(root,"discovery-continue"));
+            await TypedContext(Path.Combine(root,"typed"));
             await DiscoveryOpaqueContext(Path.Combine(root,"discovery-opaque-context"));
             await DiscoveryScheduling(Path.Combine(root,"discovery-priority"));
             await DiscoveryLifecycleEvidence(Path.Combine(root,"semantic-shape"));
@@ -247,7 +249,7 @@ internal static class ProfilerTests
         try{await DiscoveryPromptBudget(root);}finally{Directory.Delete(root,true);}
     }
 
-    private sealed class DiscoveryBudgetWorker : IProfilerWorker
+    private sealed class DiscoveryBudgetWorker(int count=12) : IProfilerWorker
     {
         public long PeakBytes=>0;
         public bool Disposed,ReachedSingle;
@@ -263,7 +265,7 @@ internal static class ProfilerTests
                 using var planState=JsonDocument.Parse(evidence.Split('\n')[0]);
                 var planFacts=planState.RootElement;
                 Check(system.Length+evidence.Length<4000&&planFacts.GetProperty("Build").GetString() is {Length:>0}&&
-                    planFacts.GetProperty("discoverySources").GetInt32()==12&&planFacts.GetProperty("engineHistories").GetInt32()==12&&
+                    planFacts.GetProperty("discoverySources").GetInt32()==count&&planFacts.GetProperty("engineHistories").GetInt32()==count&&
                     planFacts.GetProperty("capabilities").GetProperty("engineFeed").GetString()=="OpenAL"&&
                     !evidence.Contains("discovered-events-",StringComparison.Ordinal),
                     "initial typed plan uses concise build, capabilities and measured counts without truncated source panels");
@@ -306,7 +308,7 @@ internal static class ProfilerTests
             Check(selectors.Count>0&&selectors.SetEquals(supplied),"every typed classification selector has exactly one whole matching source summary");
             Check(batchMax==0||batchMax<=selectors.Count,"batch max does not exceed schema's admitted identities");
             ReachedSingle|=selectors.Count==1;ClassificationCalls++;
-            var operations=selectors.Take(Math.Max(1,batchMin)).Select(source=>{
+            var operations=selectors.Take(Math.Max(1,count==12?batchMin:batchMax)).Select(source=>{
                 Check(Completed.Add(source),"new classification makes forward progress instead of repeating earlier identity");
                 return new{tool="classify-discovered",source,category="Unknown",certainty="uncertain",reason="Fixture only tests evidence admission; no ground truth supplied."};
             }).ToArray();

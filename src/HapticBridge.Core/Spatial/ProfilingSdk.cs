@@ -145,6 +145,7 @@ public static class ProfilingSdk
     public static LifecycleMetric ReplayLifecycle(SpatialProfile profile,EffectHistory h)
     {
         var engine=new SpatialEngine(profile);var output=new short[480];var zero=new short[480];
+        var attribution=ContextReceipt.Replay(h);
         double[] expected=new double[(h.DurationMs+4)/5+1],measured=new double[expected.Length];
         double panError=0,panWeight=0,total=0,tail=0;
         int peak=0,n=0,at=0,peakInput=0,peakOutput=0;
@@ -154,17 +155,17 @@ public static class ProfilingSdk
             Emitter[] updates=[];
             if(time>=h.DurationMs)
             {
-                if(time-5<h.DurationMs&&last!=null)updates=[new(h.Id,1,Phase.Stop,time,h.Category,last.Pan,last.Confidence,0,h.Provenance,Discovery:h.Discovery)];
+                if(time-5<h.DurationMs&&last!=null)updates=[new(h.Id,h.Instance,Phase.Stop,time,h.Category,last.Pan,last.Confidence,0,h.Provenance,Discovery:h.Discovery){Attribution=attribution}];
             }
             else if(at<h.Points.Length&&h.Points[at].OffsetMs<=time)
             {
                 bool first=at==0;
                 do{last=h.Points[at++];}while(at<h.Points.Length&&h.Points[at].OffsetMs<=time);
-                updates=[new(h.Id,1,first?Phase.Start:Phase.Update,time,h.Category,last!.Pan,last.Confidence,last.Level,h.Provenance,Spectrum:last.Spectrum,Discovery:h.Discovery)];refreshed=time;
+                updates=[new(h.Id,h.Instance,first?Phase.Start:Phase.Update,time,h.Category,last!.Pan,last.Confidence,last.Level,h.Provenance,Spectrum:last.Spectrum,Discovery:h.Discovery){Attribution=attribution}];refreshed=time;
             }
             else if(time<h.DurationMs&&last!=null&&h.Downsampled&&time-refreshed>=80)
             {
-                updates=[new(h.Id,1,Phase.Start,time,h.Category,last.Pan,last.Confidence,last.Level,h.Provenance,Spectrum:last.Spectrum,Discovery:h.Discovery)];
+                updates=[new(h.Id,h.Instance,Phase.Start,time,h.Category,last.Pan,last.Confidence,last.Level,h.Provenance,Spectrum:last.Spectrum,Discovery:h.Discovery){Attribution=attribution}];
                 refreshed=time;
             }
             engine.Render(zero,output,updates,time);
@@ -211,7 +212,7 @@ public static class ProfilingSdk
         // separate weak/strong representatives for a bounded offline review.
         var eligible=histories.Where(h=>h.Complete&&h.DurationMs is >=20 and <=30000&&h.Points.Length>=2&&
             !(h.Category==Sound.Unknown&&h.MetadataConflict)&&
-            baseline.Classify(new Emitter(h.Id,1,Phase.Start,0,h.Category,null,0,.1,h.Provenance,Discovery:h.Discovery)).Category
+            baseline.Classify(new Emitter(h.Id,h.Instance,Phase.Start,0,h.Category,null,0,.1,h.Provenance,Discovery:h.Discovery){Attribution=ContextReceipt.Replay(h)}).Category
                 is not (Sound.Unknown or Sound.Music or Sound.Dialogue or Sound.Ui)).Take(48).ToArray();
         var groups=eligible.GroupBy(h=>(h.Id,h.Provenance)).ToArray();
         static double Level(EffectHistory h)=>h.Points.Max(p=>p.Level);
@@ -240,6 +241,7 @@ public static class ProfilingSdk
         long origin=histories.Min(h=>h.SessionOffsetMs),end=histories.Max(h=>h.SessionOffsetMs+h.DurationMs);
         if(end-origin>6000)throw new InvalidDataException("Unbounded overlap history.");
         var engine=new SpatialEngine(profile);var pcm=new short[480];var zero=new short[480];
+        var receipts=histories.Select(ContextReceipt.Replay).ToArray();
         var points=new int[histories.Length];var live=new EffectPoint?[histories.Length];var refreshed=new long[histories.Length];
         var target=new List<double>();var rendered=new List<double>();double total=0;int peak=0;
         for(long now=origin;now<=end+150;now+=5)
@@ -251,7 +253,7 @@ public static class ProfilingSdk
                 if(age<0)continue;
                 if(age>=h.DurationMs)
                 {
-                    if(live[i]!=null){updates.Add(new(h.Id,i+1,Phase.Stop,now,h.Category,null,0,0,h.Provenance));live[i]=null;}
+                    if(live[i]!=null){updates.Add(new(h.Id,receipts[i]==null?i+1:h.Instance,Phase.Stop,now,h.Category,null,0,0,h.Provenance));live[i]=null;}
                     continue;
                 }
                 if(points[i]<h.Points.Length&&h.Points[points[i]].OffsetMs<=age)
@@ -259,11 +261,11 @@ public static class ProfilingSdk
                     bool first=points[i]==0;
                     do{live[i]=h.Points[points[i]++];}while(points[i]<h.Points.Length&&h.Points[points[i]].OffsetMs<=age);
                     var p=live[i]!;
-                    updates.Add(new(h.Id,i+1,first?Phase.Start:Phase.Update,now,h.Category,p.Pan,p.Confidence,p.Level,h.Provenance,Spectrum:p.Spectrum,Discovery:h.Discovery));refreshed[i]=now;
+                    updates.Add(new(h.Id,receipts[i]==null?i+1:h.Instance,first?Phase.Start:Phase.Update,now,h.Category,p.Pan,p.Confidence,p.Level,h.Provenance,Spectrum:p.Spectrum,Discovery:h.Discovery){Attribution=receipts[i]});refreshed[i]=now;
                 }
                 else if(live[i] is {} held&&h.Downsampled&&now-refreshed[i]>=80)
                 {
-                    updates.Add(new(h.Id,i+1,Phase.Start,now,h.Category,held.Pan,held.Confidence,held.Level,h.Provenance,Spectrum:held.Spectrum,Discovery:h.Discovery));refreshed[i]=now;
+                    updates.Add(new(h.Id,receipts[i]==null?i+1:h.Instance,Phase.Start,now,h.Category,held.Pan,held.Confidence,held.Level,h.Provenance,Spectrum:held.Spectrum,Discovery:h.Discovery){Attribution=receipts[i]});refreshed[i]=now;
                 }
                 if(live[i] is {} point)expectedPower+=point.Level*point.Level;
             }
@@ -284,7 +286,7 @@ public static class ProfilingSdk
             // Match the actual source identity used during replay before
             // spending any of the eight bounded overlap review slots.
             !(h.Category==Sound.Unknown&&h.MetadataConflict)&&
-            (baseline.Classify(new Emitter(h.Id,1,Phase.Start,0,h.Category,null,0,.1,h.Provenance,Discovery:h.Discovery)).Category is Sound.Impact or Sound.Engine or Sound.Bright or Sound.Dig))
+            (baseline.Classify(new Emitter(h.Id,h.Instance,Phase.Start,0,h.Category,null,0,.1,h.Provenance,Discovery:h.Discovery){Attribution=ContextReceipt.Replay(h)}).Category is Sound.Impact or Sound.Engine or Sound.Bright or Sound.Dig))
             .Take(48).GroupBy(h=>h.SessionId);
         int checkedCases=0;
         foreach(var group in groups)

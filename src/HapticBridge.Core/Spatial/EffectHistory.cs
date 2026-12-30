@@ -11,7 +11,8 @@ public sealed record EffectHistory(int Version,Guid CaptureId,string GameId,stri
     Sound Category,string Provenance,int DurationMs,bool Complete,EffectPoint[] Points,EventDiscoveryMetadata? Discovery=null,
     bool Downsampled=false,Guid SessionId=default,long SessionOffsetMs=0,
     [property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)] bool MetadataConflict=false,
-    [property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] string? RuntimeAdapterFingerprint=null);
+    [property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] string? RuntimeAdapterFingerprint=null,
+    [property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] RuntimeContext? Context=null);
 
 internal sealed class EffectHistoryCollector
 {
@@ -47,6 +48,7 @@ internal sealed class EffectHistoryCollector
         private int bucketBegin;
         public bool Truncated,Downsampled,Complete,AddedThisOffer,MetadataConflict;
         public Guid Session;
+        private long revision;
         private readonly RawPoint[] points=new RawPoint[128];
         private readonly double[] spectra=new double[128*EventSpectrum.Count];
         private Span<double> SpectrumAt(int i)=>spectra.AsSpan(i*EventSpectrum.Count,EventSpectrum.Count);
@@ -55,7 +57,7 @@ internal sealed class EffectHistoryCollector
         public bool TryStart(Emitter identity)
         {
             if(Interlocked.CompareExchange(ref state,1,0)!=0)return false;
-            Identity=identity;Start=Last=identity.Milliseconds;Count=0;Interval=40;bucketBegin=0;Truncated=Downsampled=AddedThisOffer=MetadataConflict=false;
+            Identity=identity;revision=0;Start=Last=identity.Milliseconds;Count=0;Interval=40;bucketBegin=0;Truncated=Downsampled=AddedThisOffer=MetadataConflict=false;
             return true;
         }
         public void Add(Emitter e,Vector3? relative,int concurrent)
@@ -94,6 +96,15 @@ internal sealed class EffectHistoryCollector
         }
         public void ObserveMetadata(Emitter e)
         {
+            Downsampled|=e.Coalesced;
+            if(e.Attribution is {} receipt)
+            {
+                if(!receipt.Available||Identity.Attribution?.Binding!=receipt.Binding||receipt.Context.Revision<=revision||
+                    Identity.Attribution.Context.Scope!=receipt.Context.Scope)MetadataConflict=true;
+                revision=receipt.Context.Revision;
+                Identity=Identity with {Attribution=receipt};
+            }
+            else if(Identity.Attribution!=null)MetadataConflict=true;
             // The SDK can supply descriptive metadata later than its Start
             // callback. Retain real enrichment, but don't silently replace
             // an explicit contradictory source identity within one lifecycle.
@@ -101,9 +112,10 @@ internal sealed class EffectHistoryCollector
             {
                 if(Identity.Discovery is {} first)
                 {
-                    if(Contrary(first.Name,current.Name)||Contrary(first.Bus,current.Bus)||Contrary(first.SourceHint,current.SourceHint))MetadataConflict=true;
+                    if(Contrary(first.Name,current.Name)||Contrary(first.Bus,current.Bus)||Contrary(first.SourceHint,current.SourceHint)||
+                        first.StableIdentity!=null&&current.StableIdentity!=null&&first.StableIdentity!=current.StableIdentity)MetadataConflict=true;
                     if(first.Name==null&&current.Name!=null||first.Bus==null&&current.Bus!=null||
-                        first.SourceHint==null&&current.SourceHint!=null||first.Spatial==null&&current.Spatial!=null)
+                        first.SourceHint==null&&current.SourceHint!=null||first.Spatial==null&&current.Spatial!=null||first.StableIdentity==null&&current.StableIdentity!=null)
                         Identity=Identity with {Discovery=first with {Name=first.Name??current.Name,Bus=first.Bus??current.Bus,
                             SourceHint=first.SourceHint??current.SourceHint,Spatial=first.Spatial??current.Spatial,StableIdentity=first.StableIdentity??current.StableIdentity}};
                 }
@@ -116,6 +128,10 @@ internal sealed class EffectHistoryCollector
         {if(AddedThisOffer&&Count>0)points[Count-1].Concurrent=Math.Clamp(count,1,32);AddedThisOffer=false;}
         public void Transfer(long end,bool complete,Guid session,long origin,Game owner,ObservationSourceVersions? declared)
         {
+            // Freeze the decision at the end of the observed lifecycle.
+            // A later normal shutdown may revoke queued playback authority
+            // before the background writer serializes a completed voice.
+            MetadataConflict|=Identity.Attribution is {Available:false};
             Duration=(int)Math.Clamp(end-Start,0,30000);Complete=complete&&!Truncated;
             Session=session;SessionOffset=Math.Clamp(Start-origin,0,43200000);
             game=owner;declaration=declared;
@@ -126,9 +142,11 @@ internal sealed class EffectHistoryCollector
             var owner=game??throw new InvalidOperationException("History is not owned by writer.");
             var output=new EffectPoint[Count];
             for(int i=0;i<Count;i++)output[i]=points[i].Materialize(SpectrumAt(i));
-            return new(declaration?.RuntimeAdapterFingerprint!=null?4:3,Guid.NewGuid(),owner.Id,owner.Build,declaration?.EngineVersion,declaration?.MiddlewareVersion,
+            var receipt=Identity.Attribution;
+            return new(receipt!=null?5:declaration?.RuntimeAdapterFingerprint!=null?4:3,Guid.NewGuid(),owner.Id,owner.Build,declaration?.EngineVersion,declaration?.MiddlewareVersion,
                 Identity.Id,Identity.Instance,Identity.Generation,Identity.Category,Identity.Provenance,Duration,Complete,
-                output,Identity.Discovery,Downsampled,Session,SessionOffset,MetadataConflict,declaration?.RuntimeAdapterFingerprint);
+                output,Identity.Discovery,Downsampled,receipt?.Context.Scope.Session??Session,SessionOffset,
+                MetadataConflict,declaration?.RuntimeAdapterFingerprint,receipt?.Context);
         }
         public void Release()
         {

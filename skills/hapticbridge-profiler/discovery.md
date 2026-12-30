@@ -56,3 +56,12 @@ or a model review suggestion. Treat historical or source-context conflicts as
 contrary evidence; abstain if genuine uncertainty remains. Explicit approval,
 deterministic independent comparison, preservation/rollback, bounded context,
 worker shutdown and saved-profile validation are host responsibilities.
+
+directRelations describe an adapter-reported playback edge. Descriptor type
+and member identify the argument, mixer bus the observed destination. Caller
+and owner are diagnostics. Never infer role from a token, ordinal, category
+word, generic method or object. For typed certainty cite an exact numeric
+sampleFact from this selector. maxRise and maxFall are largest adjacent
+sampled level changes, not waveform slopes. peakBandHz and peakBandPower
+describe the band at the sampled level peak when available. distinctInstances
+counts retained session-bound instances, not a loop or a repetition rate.

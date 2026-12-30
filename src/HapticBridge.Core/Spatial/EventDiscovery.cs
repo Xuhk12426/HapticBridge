@@ -10,9 +10,14 @@ public sealed record EventDiscoveryMetadata(string? Name,string? Bus,string? Sou
 }
 public sealed record EventClassification(string Id,string Provenance,Sound Category,bool Certain,string Evidence,string Reason="",
     [property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] string? SourceName=null,
-    [property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] string? ContextEvidence=null)
+    [property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] string? ContextEvidence=null,
+    [property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] string? RuntimeBinding=null)
 {
-    internal bool Matches(Emitter e)=>Certain&&e.Id==Id&&e.Provenance==Provenance&&
+    internal bool Matches(Emitter e,SpatialProfile? profile=null)=>Certain&&e.Id==Id&&e.Provenance==Provenance&&
+        (RuntimeBinding==null?e.Attribution==null:
+            e.Attribution is {Available:true} a&&RuntimeBinding==a.Binding&&a.Context.StableId==Id&&a.Context.Instance==e.Instance&&
+            a.Context.Scope.GameId==profile?.GameId&&a.Context.Scope.Build==profile?.Build&&
+            a.Context.Scope.Fingerprint==profile?.RuntimeAdapterFingerprint)&&
         // SDKs can omit a name on later lifecycle packets. A name that is
         // explicitly different, however, is contrary evidence and cannot
         // silently inherit the old effect classification.
@@ -30,5 +35,6 @@ public sealed record EventClassification(string Id,string Provenance,Sound Categ
         Category is Sound.Impact or Sound.Engine or Sound.Bright or Sound.Dig or Sound.Ambient or Sound.Dialogue or Sound.Music or Sound.Ui or Sound.Unknown&&
         (!Certain?Category==Sound.Unknown:Category!=Sound.Unknown&&!Id.StartsWith("unity.session.",StringComparison.Ordinal))&&
         Evidence is {Length:64}&&Evidence.All(c=>char.IsAsciiHexDigitUpper(c))&&
+        (RuntimeBinding==null||Certain&&RuntimeBinding is {Length:64}&&RuntimeBinding.All(char.IsAsciiHexDigitUpper)&&ContextEvidence!=null)&&
         ValidContext(ContextEvidence)&&Reason is {Length:>=12 and <=240}&&!Reason.Any(char.IsControl);
 }

@@ -131,14 +131,15 @@ public abstract class LiveEventFeed : ILiveEventFeed
                 {
                     var previous=queue[i];
                     if(previous.Instance!=item.Instance || previous.Provenance!=item.Provenance || previous.Generation!=item.Generation)continue;
-                    if(previous.Id==item.Id && previous.Phase is Phase.Start or Phase.Update &&
+                    if(previous.Id==item.Id && previous.Category==item.Category&&previous.Discovery==item.Discovery&&
+                        (previous.Attribution==null)==(item.Attribution==null)&&previous.Phase is Phase.Start or Phase.Update &&
                         previous.Milliseconds<=item.Milliseconds)
                     {
                         // Keep the physically measured peak of a pending
                         // short impact, not the final near-zero release. Do
                         // not renew its receipt time or invent a new level.
                         Emitter evidence=IsTransient(item)&&item.Milliseconds-previous.Milliseconds<=100&&previous.Level>item.Level?previous:item;
-                        queue[i]=evidence with {Phase=item.Phase==Phase.Start || previous.Phase==Phase.Start ? Phase.Start : Phase.Update};
+                        queue[i]=evidence with {Attribution=item.Attribution,Coalesced=true,Phase=item.Phase==Phase.Start || previous.Phase==Phase.Start ? Phase.Start : Phase.Update};
                         Interlocked.Increment(ref coalesced);
                         return true;
                     }
@@ -146,11 +147,12 @@ public abstract class LiveEventFeed : ILiveEventFeed
                 }
             if(queue.Count==Capacity)
             {
-                if(item.Phase==Phase.Update){Interlocked.Increment(ref dropped);return false;}
+                if(item.Phase==Phase.Update){item.Attribution?.Lease.Revoke();Interlocked.Increment(ref dropped);return false;}
                 int index=queue.FindIndex(e=>e.Phase==Phase.Update&&e.Category is Sound.Unknown or Sound.Dialogue or Sound.Music or Sound.Ui);
                 if(index<0)index=queue.FindIndex(e=>e.Phase==Phase.Update);
                 if(index<0 && item.Phase==Phase.Stop)index=queue.FindIndex(e=>e.Phase==Phase.Start);
-                if(index<0){Interlocked.Increment(ref dropped);return false;}
+                if(index<0){item.Attribution?.Lease.Revoke();Interlocked.Increment(ref dropped);return false;}
+                queue[index].Attribution?.Lease.Revoke();
                 queue.RemoveAt(index);
                 Interlocked.Increment(ref dropped);
             }
