@@ -1031,6 +1031,12 @@
       "sha256": "36a8c73b0bbe823cca99d15f8cb6d5f4d8ee03a99d59d4d85850d6b07e29f628"
     },
     {
+      "path": "src/HapticBridge.Core/Spatial/TactileMask.cs",
+      "bytes": 4220,
+      "gitBlob": "b1b40e11c64173579e60a6de2fd13e79276ee5b0",
+      "sha256": "1fcb6ad25e0878666702afde9c3002eb9875ec29f4f129168995bd6c6c7fb25e"
+    },
+    {
       "path": "src/HapticBridge.Neural/HapticBridge.Neural.csproj",
       "bytes": 392,
       "gitBlob": "9f420cc47d8e79c8514fec7b50dc66e9469c1991",
@@ -1063,22 +1069,16 @@
   ],
   "modifiedOriginals": [
     {
-      "path": "tests/NeuralLab/Program.cs",
-      "bytes": 14944,
-      "gitBlob": "8f06cb460a721c48cb94410ec94b0c150510de84",
-      "sha256": "2a5bfb31252017b619dc2cce507f708c3d6a5d5ebe3c28bd872d93943c57f270"
+      "path": "docs/2.7.0_GAME_INTEGRATION_CELESTE64.md",
+      "bytes": 20738,
+      "gitBlob": "8d36d696771a6caccf12d8f1a47c8156a5be6aed",
+      "sha256": "2ef3235dbfe2e1b52636bc504684d58129e8db51fc48ff5273a068cf284540df"
     },
     {
-      "path": "tests/NeuralLab/Checks.cs",
-      "bytes": 6013,
-      "gitBlob": "9076b21292ecd047dee44aa3a6eedf0f62d98198",
-      "sha256": "1bd9ddb08d8bb8caf5d3ec42abfb18c427a00c2a1e7bd2779c23e9a76821c1e4"
-    },
-    {
-      "path": "tests/NeuralLab/NeuralLab.csproj",
-      "bytes": 359,
-      "gitBlob": "2d90f19bcefe1ec7d52701adfc3776bd396ab352",
-      "sha256": "ffd9d60487d1d03a130683e57cf3ecae1cc3d079c7d102dabfec71d40b59b8ac"
+      "path": "docs/2.7.0_NEURAL_FILTER_DATA_PILOT.md",
+      "bytes": 6272,
+      "gitBlob": "d70216acb714c93e9f5961b4e73efdddc78c51e8",
+      "sha256": "d9eb13d42a48829a9dae85859aa25eba8d83421514f7840e677bc1074a596382"
     },
     {
       "path": "docs/3.0.0_ARCHITECTURE.md",
@@ -1093,10 +1093,40 @@
       "sha256": "b23495be4a42907011d879b28573bac0fe14dad1147b70418236ee679a807b73"
     },
     {
-      "path": "docs/2.7.0_NEURAL_FILTER_DATA_PILOT.md",
-      "bytes": 6272,
-      "gitBlob": "d70216acb714c93e9f5961b4e73efdddc78c51e8",
-      "sha256": "d9eb13d42a48829a9dae85859aa25eba8d83421514f7840e677bc1074a596382"
+      "path": "src/HapticBridge.Core/Spatial/Routing.cs",
+      "bytes": 28231,
+      "gitBlob": "1631b37b09c0000c753b6ac2838b8d65112e54c6",
+      "sha256": "f2612ad4dfb864c3ac1eed3fb52db1b73d34c41b4878a14e928d8f2d443be9dc"
+    },
+    {
+      "path": "src/HapticBridge.Core/Spatial/SpatialEngine.cs",
+      "bytes": 10380,
+      "gitBlob": "36ac1df572d2031f818606bbf92eaa3c710d4924",
+      "sha256": "7aec46f6656b30aa0beb041fcd050ecbab759f98d1a058015558f1a81dbe5925"
+    },
+    {
+      "path": "src/HapticBridge.Core/Spatial/TactileEvidence.cs",
+      "bytes": 8493,
+      "gitBlob": "7af28623bd0cd978b22e0f0e0e17ec180bcf4628",
+      "sha256": "49e0a908113b5ef91cb1fd4b064393f9c16cd3b5f490c461cfa7a27926a21dd3"
+    },
+    {
+      "path": "tests/NeuralLab/Checks.cs",
+      "bytes": 6013,
+      "gitBlob": "9076b21292ecd047dee44aa3a6eedf0f62d98198",
+      "sha256": "1bd9ddb08d8bb8caf5d3ec42abfb18c427a00c2a1e7bd2779c23e9a76821c1e4"
+    },
+    {
+      "path": "tests/NeuralLab/NeuralLab.csproj",
+      "bytes": 359,
+      "gitBlob": "2d90f19bcefe1ec7d52701adfc3776bd396ab352",
+      "sha256": "ffd9d60487d1d03a130683e57cf3ecae1cc3d079c7d102dabfec71d40b59b8ac"
+    },
+    {
+      "path": "tests/NeuralLab/Program.cs",
+      "bytes": 14944,
+      "gitBlob": "8f06cb460a721c48cb94410ec94b0c150510de84",
+      "sha256": "2a5bfb31252017b619dc2cce507f708c3d6a5d5ebe3c28bd872d93943c57f270"
     }
   ],
   "retainedNeuralDataAndEvidence": [
@@ -3920,5 +3950,6 @@
       "gitBlob": "87b9c2eaf96a6f05d3f4c71d0b05e06eeb4adda4",
       "sha256": "197e2d8f7f8ec7d2eb7d0f2adf6326a6900f0fb8c4a222716892d7a280f1e5ea"
     }
-  ]
+  ],
+  "postReviewDetachedMask": "Review checkpoint 4922dfa preserved old fake test; modified originals recover original pre-cleanup paths; no active mask replacement."
 }

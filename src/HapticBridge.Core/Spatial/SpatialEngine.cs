@@ -105,13 +105,11 @@ public sealed class SpatialEngine
     private int reset;
     public void Discontinuity() => Interlocked.Exchange(ref reset, 1);
 
-    public SpatialEngine(SpatialProfile settings) : this(settings, null) { }
-
-    public SpatialEngine(SpatialProfile settings, ITactileMask? mask)
+    public SpatialEngine(SpatialProfile settings)
     {
         settings.Validate();
         profile = settings with { Voices = [.. settings.Voices] };
-        if(profile.Graph!=null)router=new(profile, mask);
+        if(profile.Graph!=null)router=new(profile);
         phase = new double[profile.Voices.Length];
         left = new double[phase.Length];
         right = new double[phase.Length];
@@ -122,7 +120,7 @@ public sealed class SpatialEngine
         if (input.Length != 480 || output.Length != 480) throw new ArgumentException("Expected 240 frames");
         if(router!=null)
         {
-            if (Interlocked.Exchange(ref reset, 0) != 0) router.ResetNeural();
+            if (Interlocked.Exchange(ref reset, 0) != 0) router.ResetEvidence();
             var resultV2=router.Run(frame,input,output,events,milliseconds??frame/48);
             frame+=240;
             return resultV2;

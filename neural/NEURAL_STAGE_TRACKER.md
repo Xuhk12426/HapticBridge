@@ -4,7 +4,7 @@ Authoritative full assignment [original](NEURAL_MASTER_PROMPT.md), [explicit cor
 
 | Ordered stage | Pass 1 / implementation | Pass 2 / independent challenge | Pass 3 / correction & repeat | Gate |
 |---|---|---|---|---|
-| 0 clean legacy | Exact inventory/archive recovery check, retired code/dependency removal, Core replay bridge; static checks, runtime regression pending | Initial independent assumption review done; specific cleanup diff review pending | Pending after independent review and resource-safe regression | **OPEN** |
+| 0 clean legacy | Exact inventory/archive recovery check, retired code/dependency removal, Core replay bridge; removed dormant mask interfaces after independent review; runtime baseline/candidate parity and regression pending | Initial independent static review passed inventory/prompt and found stale Celeste doc + dormant mask pipeline, corrected; second correction diff review pending | Static correction checks passed; actual resource-safe parity/regression pending | **OPEN** |
 | 1 investigate prerequisites | Pending; actual eligible official DnR v3 training + held-out acquisition/decoding and license/provenance is hard gate, compare foundation/evidence/rights/architecture, source manifest and predeclared metrics | Pending | Pending | **NOT STARTED** |
 | 2 representative POC | No training until Stage 1 GO. Progressive separation, enhancement supervision and integrated held-out actual renderer comparisons, causal feasibility and independent GO/NO-GO | Pending | Pending | **BLOCKED by prior stages** |
 | 3 local workflow | Only after Stage 2 independent GO; resource, acquisition, resume, export, dry-run acceptance | Pending | Pending | **NOT AUTHORIZED YET** |

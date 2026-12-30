@@ -78,27 +78,10 @@ internal sealed class Band(double hz, double q = 1)
         b = -alpha * x - (1 - alpha) * y;
         return y;
     }
-    public double InstantCorrelation { get; private set; }
     internal void Reset()
     {
-        Left = Right = LeftFlux = RightFlux = InstantCorrelation = 0;
+        Left = Right = LeftFlux = RightFlux = 0;
         l1 = l2 = r1 = r2 = ll = rr = lr = mean = leftMean = rightMean = 0;
-    }
-
-    internal Feature Attenuate(Feature f, double l, double r)
-    {
-        // An unresolved field, coherent single source or opposite phase
-        // cannot justify independent steering based on a model prediction.
-        if (Math.Abs(f.Correlation) > .9 || f.Direct < .32)
-            l = r = Math.Max(l, r);
-        if (l == 1 && r == 1) return f;
-        Left *= l; Right *= r;
-        LeftFlux *= l; RightFlux *= r;
-        double e = Math.Sqrt(Left*Left + Right*Right);
-        double a = (1-f.Pan)*l*l, b = (1+f.Pan)*r*r;
-        double pan = a+b > 0 ? (b-a)/(a+b) : 0;
-        double direct = Math.Sqrt(pan*pan + (1-pan*pan)*Math.Pow(Math.Max(0, f.Correlation), 2));
-        return f with { Energy=e, Flux=f.Energy > 0 ? f.Flux*e/f.Energy : 0, Pan=pan, Direct=direct };
     }
 
     internal Feature ImportEvidence(ReadOnlySpan<double> v, bool high)
@@ -118,7 +101,6 @@ internal sealed class Band(double hz, double q = 1)
             double x = Step(data[i] / 32768d, ref l1, ref l2), y = Step(data[i + 1] / 32768d, ref r1, ref r2);
             l += x * x; r += y * y; c += x * y;
         }
-        InstantCorrelation = Math.Clamp(c / Math.Sqrt(l*r + 1e-18), -1, 1);
         Left = Math.Sqrt(l / 480);
         Right = Math.Sqrt(r / 480);
         LeftFlux = Flux(Left, ref leftMean);
@@ -161,11 +143,10 @@ internal sealed partial class Router
     private readonly Route[] routes;
     private readonly SpectralDetail? detail;
 
-    public Router(SpatialProfile settings, ITactileMask? mask)
+    public Router(SpatialProfile settings)
     {
         profile = settings;
         discoveredClasses=(settings.Classifications??[]).Where(c=>c.Certain).ToDictionary(c=>(c.Provenance,c.Id));
-        if (mask != null && settings.Graph!.FineSteering && settings.Graph.StereoFallback) pipeline = new(mask);
         graph = settings.Graph!;
         routes = [.. graph.Routes];
         fineBands = graph.FineSteering ? Centers.Select(hz => new Band(hz, 2.4)).ToArray() : [];
@@ -176,6 +157,26 @@ internal sealed partial class Router
         targetL = new double[routes.Length]; targetR = new double[routes.Length];
         eventSpectrum = new(routes.Length);
     }
+    internal void ResetEvidence()
+    {
+        eventSpectrum.Reset();
+        Array.Clear(Features); Array.Clear(FineFeatures); Timing = default;
+        foreach (var b in bands) b.Reset();
+        foreach (var b in fineBands) b.Reset();
+        Array.Clear(active);
+        Array.Clear(left); Array.Clear(right); Array.Clear(phase);
+        detail?.Reset();
+        tonalBlocks = leftTonal = rightTonal = 0;
+        limiterGain = 1;
+    }
+
+    public SpatialEvent Run(long frame, ReadOnlySpan<short> data, Span<short> output,
+        ReadOnlySpan<Emitter> events, long now)
+    {
+        Analyze(data);
+        return Synthesize(frame, output, events, now);
+    }
+
     private void Analyze(ReadOnlySpan<short> data)
     {
         for (int i = 0; i < 4; i++) Features[i] = bands[i].Analyze(data, i >= 2);

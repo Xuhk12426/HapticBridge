@@ -151,8 +151,8 @@ internal sealed partial class Router
     }
     private void RequireEvidenceGraph()
     {
-        if(pipeline!=null || fineBands.Length!=14 || !graph.StereoFallback)
-            throw new InvalidOperationException("Evidence requires opt-in fine V2 without mask");
+        if(fineBands.Length!=14 || !graph.StereoFallback)
+            throw new InvalidOperationException("Evidence requires fine V2 with stereo fallback");
     }
     internal SpatialEvent RunTactile(long frame, ReadOnlySpan<double> evidence, Span<short> output,
         ReadOnlySpan<Emitter> events, long now)
