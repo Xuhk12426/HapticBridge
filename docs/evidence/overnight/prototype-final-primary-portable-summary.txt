@@ -1,0 +1,16 @@
+Windows-targeted build: exact 3.0 development source through c9e37a3 (SDK Linux cross-build).
+Command: tools/test-portable-dotnet.sh with Android interoperability JDK, pinned official VIIPER Linux runtime and actual original Marathon context5 authorized game runner.
+Native game: exact OpenAL 1.24.2 original Marathon 2, fresh authorized L01 original replay, no connected physical device.
+No concurrent local inference or other benchmark.
+22 Warning(s)
+0 Error(s)
+skipped InPlaceInstallReplacesFilesAndCommits (40ms)
+Assert.Inconclusive failed. UI release binaries are not built; run dotnet build first.
+skipped FailedStartupRollsBackToPreviousVersion (1ms)
+Assert.Inconclusive failed. UI release binaries are not built; run dotnet build first.
+total: 107
+failed: 0
+succeeded: 105
+skipped: 2
+duration: 3m 18s 889ms
+Two skips require the UI Release Authenticode package and private trusted Windows certificate; not attempted. Locked-file native installer separately excluded.

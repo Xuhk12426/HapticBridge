@@ -13,11 +13,14 @@ if(args is ["observation-benchmark",var observationBenchmark]){await Observation
 if(args is ["discovery-checkpoint-holdout",var pendingRoot,var pendingExe,var pendingTrace,var pendingTruth,var pendingReport,..var pendingObserved]){GameProfileHoldout.RunDiscovery(pendingRoot,pendingExe,pendingTrace,pendingTruth,pendingReport,pendingObserved,checkpointOnly:true);return;}
 if(args is ["discovery-concurrent-holdout",var concurrentRoot,var concurrentExe,var concurrentTrace,var concurrentTruth,var concurrentReport]){GameProfileHoldout.RunConcurrentDiscovery(concurrentRoot,concurrentExe,concurrentTrace,concurrentTruth,concurrentReport);return;}
 if(args is ["discovery-profile-holdout",var discoveryRoot,var discoveryExe,var discoveryTrace,var discoveryTruth,var discoveryReport,..var observedTraces]){GameProfileHoldout.RunDiscovery(discoveryRoot,discoveryExe,discoveryTrace,discoveryTruth,discoveryReport,observedTraces);return;}
-if(args is ["authorized-game-profile",var profileFeed,var profileAdapter,var profileDuration,var profileReport,var profileExe,var actualProfileRoot]){
+if(args is [var profileAction,var profileFeed,var profileAdapter,var profileDuration,var profileReport,var profileExe,var actualProfileRoot]&&
+    profileAction is "authorized-game-profile" or "authorized-game-profile-observe"){
     var g=Game.Manual(Path.GetFullPath(profileExe));g.RequireCurrentBuild();
     var profile=new ProfileStore(actualProfileRoot).Load(g.Id)??throw new InvalidDataException("No saved profile");
     if(profile.Build!=g.Build)throw new InvalidDataException("Profile build mismatch");
-    await AuthorizedGameLive.Run(profileFeed,Enum.Parse<EventAdapter>(profileAdapter),int.Parse(profileDuration),profileReport,true,profile:profile.WithAuthorizedEventDefaults());return;
+    bool collect=profileAction=="authorized-game-profile-observe";
+    await AuthorizedGameLive.Run(profileFeed,Enum.Parse<EventAdapter>(profileAdapter),int.Parse(profileDuration),profileReport,true,
+        collect?g:null,collect?actualProfileRoot:null,profile.WithAuthorizedEventDefaults());return;
 }
 if(args is ["game-profile-holdout",var holdoutRoot,var holdoutExe,var holdoutTrace,var holdoutReport]) { GameProfileHoldout.Run(holdoutRoot,holdoutExe,holdoutTrace,holdoutReport);return; }
 if(args is ["hold-profile-job",var profileRoot,var executable]) { await ProfilerTests.HoldProfileJob(profileRoot,executable);return; }

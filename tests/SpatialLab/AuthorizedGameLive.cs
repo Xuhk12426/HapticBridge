@@ -57,7 +57,8 @@ internal static class AuthorizedGameLive
         var zero=new short[480];
         for(int i=0;i<700;i++) renderer.Render(zero,output,[],Environment.TickCount64+i*5,primary);
         bool finalSilence=output.All(x=>x==0);
-        var result=new { Adapter=adapter.ToString(),DistinctInstances=seen.Count,Starts=starts,Updates=updates,Stops=stops,
+        var result=new { Adapter=adapter.ToString(),ProfileFingerprint=profile==null?null:ProfileStore.Fingerprint(profile),
+            CollectingEngineObservations=observations!=null,DistinctInstances=seen.Count,Starts=starts,Updates=updates,Stops=stops,
             Concurrent=concurrent,Primary=primary,SpectralRecords=spectral,HeartbeatBlocks=heartbeatBlocks,EngineOwnedNonzeroBlocks=ownedNonzero,UnownedNonzeroBlocks=unownedNonzero,UnownedSourceRecords=unownedRecords,RenderedBlocks=blocks,NonzeroBlocks=nonzero,LeftDominant=leftDominant,RightDominant=rightDominant,
             FinalSilence=finalSilence,LastLivePeak=finalPeak,feed.Counts.Received,feed.Counts.Rejected,feed.Counts.Dropped,feed.SequenceGaps,
             feed.StaleEvents,Records=records };

@@ -1,0 +1,75 @@
+Exact clean Release SpatialLab build, 0 warnings/0 errors, exit 0. No competing AI inference.
+PASS assertions: silence, bass localization, treble classification, output bounds
+Benchmark 10,000 blocks: 373.52 ms, 37.35 us/block, 40 allocated bytes
+Equivalent realtime budget: 5,000 us/block; utilization 0.747%
+PASS bounded version-resource evidence: Unity PE, OpenAL suffix, Unreal build declaration, XAudio2 generation, malformed Wwise rejected
+PASS library tests: Steam discovery, explicit manual relocation, profile save/load/backup, invalid ids, bounded-tail and mandatory executable evidence (15 ms for 521-file fixture)
+Pan MAE 0.0000, simultaneous v1 -0.445 v2 -0.861/0.856
+PASS held-out corpus rejects noisy overbroad high-frequency candidate
+v1 19.52 us/block 0 allocated bytes over 5000 blocks, diffuse direct 0.049
+v2 75.55 us/block 0 allocated bytes over 5000 blocks, diffuse direct 0.049
+v2 113.44 us/block 0 allocated bytes over 5000 blocks, diffuse direct 0.049
+PASS full-spectrum: high pulses, mirror, intensity ordering, antiphase, centered, legacy JSON, explicit routes
+PASS calibration PCM: bounded duration, tail silence, grip isolation, intensity ratios, carrier frequency, invalid strengths and production spatial render
+Moving-source pan MAE: 0.0000
+Additional benchmark v1: 27.3 us/block, 40 allocated bytes/2500 blocks
+Additional benchmark v2: 100.9 us/block, 40 allocated bytes/2500 blocks
+PASS independent DSP and SDK tests: delay/matrix limits, moving/mixed fixtures, event updates/stops, strict schema, dedup and rollback
+PASS profiler workflow: initial, incremental restart, durable commit, observation cleanup and build invalidation
+PASS profiler recovery: failed candidate retained and resumed safely
+PASS persistent rejection memory, canonical reordered operation, changed-evidence reconsideration and independent activation holdout
+PASS interrupted profile commit, same-key observation preservation and knowledge rollback
+PASS adaptive typed investigations, event-specific configuration, provider binding, revalidation and corrupt-state recovery
+PASS authorized exporter declaration, version identity, offline adaptive setup, and invalid declaration rejection
+PASS corrupt transaction/snapshot recovery, signature identity, canonical loop recovery, profile identity and midpoint build fingerprint
+PASS typed atomic edit batch, rejected partial change, new independent voice and operation budget
+PASS profiler lifecycle: cancellation and controlled launch barrier
+PASS external-game detection awaits cancelled profiling worker teardown before activation
+PASS opt-in temporal summary: bounded 100 ms derived buckets, no raw PCM, profiler inspection and cancellation lifecycle
+PASS actual source observation contract: concurrent distinct IDs, late spectrum, bounded metadata, no added raw PCM
+PASS real event evidence retains quiet/strong buckets and explicitly unknown positions
+PASS source lifecycle histories: spectrum, motion, quiet-to-strong, concurrent instances, timeout, quota and deletion
+PASS lifecycle transient peaks, late source metadata and conflicting SDK identity
+PASS bounded representative source retention preserves rare, quiet and strong effects
+PASS source history pool: 32 complete simultaneous events, exact independent intensity, shared concurrency and bounded reads
+PASS engine-only profile storage and model-free universal fallback ownership transitions
+PASS independent engine and stereo diagnostic consent; fallback never expands engine consent
+PASS quiet authorized event gate preserves measured effects without increasing existing PCM strength
+PASS unrouted ambient voice capacity, explicit ambient mapping, stale nuisance ordering
+PASS concurrent replay control: isolated contributions measured during actual overlap, silent nuisance invariant, deterministic replay
+PASS independent amplitude control: old retention accepted 815/407 peak, separate fidelity guard rejects; quiet gate rejects missing quiet instance.
+PASS concurrent lifecycle review excludes mismatched identity and reference-silent panels before its bounded case budget
+PASS production lifecycle activation rejects unexplained amplification and preserves measurable quiet effects
+PASS automatic discovery contract: unknown silent, validated exact mapping, metadata, nuisance and provider safety, universal fallback model-free
+PASS discovery abstention is reconsidered only with new source evidence and preserves prior certain mappings
+PASS bounded multi-source discovery batch, duplicate identities and exact grammar
+PASS inconsistent source metadata remains uncertain under stable identity
+PASS source-specific semantic review, safe stop checkpoint and revision without repeating prior investigation
+PASS actual context-bound correction of previously committed inferred category; authored physical output intact
+PASS profiler observations: crash cleanup, quota, scoped deletion and build isolation
+PASS actual cross-process observation cache contention and crashed-lock recovery
+PASS actual cross-process profiling lease excludes duplicate job, deletion and recovery; crash releases lease
+PASS concurrent explicit profile save invalidates candidate and retains observations
+PASS post-commit manual save invalidates finalization and success claim
+PASS profiler process fixture: external launch detection 20 ms, ambiguous multi-game and same-game roots, explicit resolution and child ancestry
+PASS profiler tests: typed multi-turn initial and incremental workflows, replay feedback, checkpoint recovery, cancellation, cache quota and process exclusion
+PASS malformed tools, scoped assets, voice and signature edits, reference lookup, retries and limits, manual catalog, failed job barrier, broadband delay, and per-game signature suppression
+PASS live adapter V2 protocol, log tail, V1 migration, recovery and removal
+PASS fresh launch reader retains initial cue; old log attachment cannot replay historical audio
+PASS explicit primary effects heartbeat: mixer rejected while silent/healthy, fallback on expiry
+PASS exact authorized categories, unknown/low-confidence centered output, nuisance silence
+PASS primary isolated spectral events: 35/220 Hz, RMS 791.50/791.50, zero opposite grip, unrelated audio invariant; broadband RMS 791.25, direct sine max error 1 PCM
+PASS coalesced real-game transient preserves measured peak, immediate next-block Stop and concurrent cue
+PASS rolling C# publisher: 13 rotations, 13 reconnects, 55 events, 0 rejected
+PASS authorized JSONL publisher/consumer, coordinates, lifecycle, bounds, privacy and production rendering (SDK fixture only)
+PASS hybrid partial metadata: stereo (2627, 0), event (0, 5599), hybrid (2627, 5599), duplicate (0, 5599)
+PASS common limiter preserves channel ratio at saturation: (2800, 5600)
+PASS explicit event suppression overrides generic category and preserves unrelated source
+PASS bounded WAV imports 44.1k mono PCM24, 96k stereo float, resampling, invalid samples
+PASS bounded public audio header evidence, no Ogg audio decoder claim
+PASS concurrent clock: 8 retained, 1 explicit bounded overflow, zero silent contention loss
+PASS late consumer attaches without replay and recovers via authoritative Start heartbeat
+PASS pathname replacement, sequence reset, stale generation, partial line and truncate/write; reconnects 3
+Competing treble: broadband balance sign 1, bass pan -0.960
+Replay attack 2880.3 -> 2880.3, tail 1005.5 -> 424.6
+PASS devtest install, conflict, restoration and right impact
