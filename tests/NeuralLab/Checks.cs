@@ -1,7 +1,4 @@
 using HapticBridge.Core.Spatial;
-using HapticBridge.Neural;
-using System.Security.Cryptography;
-using System.Text.Json;
 
 internal static class Checks
 {
@@ -28,7 +25,7 @@ internal static class Checks
         }
     }
 
-    public static void Run(byte[] bytes)
+    public static void Run()
     {
         var input = new short[480];
         for (int i = 0; i < 240; i++)
@@ -80,49 +77,6 @@ internal static class Checks
         Require(fake.EmptyHistory && output.All(v=>v==0), "stale gap leaked");
         Require(copy.SequenceEqual(input), "listening input modified");
 
-        var root = Directory.CreateTempSubdirectory("NeuralLab-");
-        try
-        {
-            var store = new ModelStore(root.FullName, allowResearchRuntime: true);
-            var path = Path.Combine(root.FullName,"fixture.onnx");
-            File.WriteAllBytes(path,bytes);
-            var sha256 = Convert.ToHexStringLower(SHA256.HashData(bytes));
-            void Manifest(bool qualified) => File.WriteAllText(path+".json",JsonSerializer.Serialize(new {abi=1,sha256,qualified}));
-            Manifest(false);
-            bool rejected = false;
-            try { store.Install(path, sha256); } catch (InvalidDataException) { rejected = true; }
-            Require(rejected,"accepted unqualified model");
-            Manifest(true);
-            store.Install(path,sha256);
-            var suspended = new ModelStore(root.FullName);
-            Require(suspended.Open(SpatialProfile.Universal)==null && suspended.Status.Contains("paused"), "production research suspension failed");
-            Require(store.Open(SpatialProfile.Default) == null,"legacy changed");
-            using (var live = store.Open(SpatialProfile.Universal))
-            {
-                Require(live!=null,"valid model failed");
-                var engine = Engine(live);
-                for (int i=0; i<100; i++)
-                {
-                    engine.Render(input,output);
-                    Thread.Sleep(5);
-                }
-                Require(live!.Hits > 0 && !live.Failed,"no real-time completions");
-                Console.WriteLine($"Worker hits {live.Hits}, fallbacks {live.Misses}");
-            }
-            store.Remove();
-            Require(store.Open(SpatialProfile.Universal)==null,"remove failed");
-            store.Rollback();
-            store.Install(path,sha256);
-            var active = Path.Combine(root.FullName,"active.hbn");
-            var package = File.ReadAllBytes(active);
-            package[^1]^=1;
-            File.WriteAllBytes(active,package);
-            Require(store.Open(SpatialProfile.Universal)==null,"accepted corruption");
-            store.Rollback();
-            using var restored = store.Open(SpatialProfile.Universal);
-            Require(restored != null,"rollback failed");
-        }
-        finally { root.Delete(true); }
-        Console.WriteLine("PASS mask, arbitration isolation, delay, discontinuity, integrity, CPU execution and rollback");
+        Console.WriteLine("PASS deterministic mask boundary, authored arbitration, delay and discontinuity; no model inference");
     }
 }

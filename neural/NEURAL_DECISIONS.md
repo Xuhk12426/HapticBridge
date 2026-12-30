@@ -1,0 +1,19 @@
+# Neural research major decisions
+
+This log applies to branch dev/3.0.0-neural-research independently of ongoing Alpha 1 stock-game work. Append dated decisions and evidence; never amend earlier experimental verdict silently.
+
+## N-000 — 2026-12-30: preserve and retire obsolete active implementation
+- Issue: historical direct tactile/mask learners, teacher experiments, local launcher and ONNX runtime are unqualified and obsolete.
+- Alternatives: leave active old scripts; destructive deletion; exact immutable source recovery plus active-tree retirement. Chose the last.
+- Evidence: [legacy findings](NEURAL_LEGACY_FINDINGS.md), [path-level hashes](NEURAL_LEGACY_INVENTORY.json), historical local checkpoint de5f505 and parent-verified remote equivalent 87e253f. Build/product source grep found no production project reference to retired HapticBridge.Neural; its only consumer was NeuralLab. Exact raw/reference bridge and Fake mask regression preserve independent validation and shared code remains untouched.
+- Assumptions/uncertainties: external prior cloud checkpoints may be unavailable after resets; no claim of retention beyond verified tracked evidence and untouched existing files. Actual changed replay build/parity pending parent resource window.
+- Tradeoff/impact: remove unsupported active training and model installation entry points, preserve deterministic behavior by leaving Core and providers intact; old results remain reproducible from archive if authorized original data available. Retain legacy evidence and raw audit utilities even though they are not proof of efficacy.
+- Tests/rollback: inventory before removal, blob + SHA verification, static dependency checks; actual Core-only replay and deterministic product regressions before Stage 0 gate; revert isolated changes or restore only inventoried archive source. Independent review required. **Status: partial — cleanup prepared, not qualified.**
+
+## N-001 — 2026-12-30: ordered new research scope and hard data gate
+- Issue: original prompt requires DnR v3 with a three-network preferred hypothesis; official DnR is mono and not inherently per-scene music-rights-cleared; network 3 reference supervision may be NC/proprietary; old latency/storage constraints and shipping route differ from research.
+- Alternatives: silently substitute previous homemade corpus or DnR variant, assume label/license is sufficient, adopt architecture as predetermined, or research exact eligibility and compare hypotheses in strict order. Chose strict original gate and explicit correction.
+- Evidence: original user attachment [NEURAL_MASTER_PROMPT.md](NEURAL_MASTER_PROMPT.md), independent root-led review [corrections](NEURAL_MASTER_PROMPT_CORRECTIONS.md). Original source references: https://github.com/kwatcharasupat/divide-and-remaster-v3 and https://arxiv.org/abs/2407.07275 ; https://huggingface.co/datasets/yinanli1215/Sound2Hap ; https://doc.wyvrn.com/docs/interhaptics-sdk/ . These are reference links, not verified acquisition or training rights.
+- Uncertainty: actual eligible official dataset bytes, split/family manifest, legal per-source eligibility, exact source/weights, viable Network 3 independent supervision, stereo/causal feasibility are all unresolved.
+- Expected tradeoff: may trigger hard NO-GO before POC; avoids tainted data, hidden assumptions or unsupported architecture. No costly training, product activation, model acquisitions or changes to acceptance.
+- Tests/rollback: Stage 1 full research with independent audit, explicit music-source legality/eligibility before any scene bytes, actual authorized aligned train+heldout decoding, independent stereo/quality comparison, >=90/90/15 dB historical targets, 175 GB and 25 GB free bounds. STOP if DnR gate fails. **Status: scope verified by independent review; data/technical feasibility unverified.**

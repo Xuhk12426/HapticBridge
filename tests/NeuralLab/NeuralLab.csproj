@@ -6,6 +6,6 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
   <ItemGroup>
-    <ProjectReference Include="../../src/HapticBridge.Neural/HapticBridge.Neural.csproj" />
+    <ProjectReference Include="../../src/HapticBridge.Core/HapticBridge.Core.csproj" />
   </ItemGroup>
 </Project>

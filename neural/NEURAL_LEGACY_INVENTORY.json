@@ -1,0 +1,3924 @@
+{
+  "localArchiveCommit": "de5f50512b61897d531998b47c3ef883aa5be8ff",
+  "localArchiveTree": "b04036529e89ad6cdf386e5a9dfe6844b6e670aa",
+  "parentVerifiedRemoteEquivalent": "87e253f62a9cd417a76197b23ebdaca61ba3669f",
+  "remoteNote": "Parent independently verified remote mapping; remote commit not present as an object in this isolated checkout. Keep remote checkpoint addressable; do not rewrite history. Local per-file content hashes checked before removal.",
+  "deleted": [
+    {
+      "path": "neural/ASTRA_ACOUSTIC_ESCALATION.md",
+      "bytes": 3948,
+      "gitBlob": "4f18881be1d99c503ca25f72aaade364ad658fed",
+      "sha256": "9528293a8b7617f5f3c35651128ee4d7e1288801bae225b96559e80858456e54"
+    },
+    {
+      "path": "neural/ATTAINABLE.md",
+      "bytes": 8900,
+      "gitBlob": "0726b7d3d3243b9aa7f9a3b56e148cdb89d7e82b",
+      "sha256": "61ebec62a276cf2f588b672ab7397cf6ad5433218e9beecf40025021b44e94f9"
+    },
+    {
+      "path": "neural/AUDIOSEP.md",
+      "bytes": 2311,
+      "gitBlob": "6c2ceee2ac6275e245d5cd1ae3b4d4a80d139780",
+      "sha256": "dc7779ca012c7273c3cb5d2ff08602ca691c65fba5eab2b0e720820aeca42c02"
+    },
+    {
+      "path": "neural/BASIC_LEARNABILITY.md",
+      "bytes": 19812,
+      "gitBlob": "b9a9d0bd4f968a276c33b095fb2d5ced86379435",
+      "sha256": "681c1cdc477d85692bae54fec070699c1ac596f3aea264248201324c20de365b"
+    },
+    {
+      "path": "neural/COHERENCE.md",
+      "bytes": 10615,
+      "gitBlob": "fa7633ff1b4726932c39c35207d3e454743967eb",
+      "sha256": "0fabd4bd37776ae6c3e8876943bccb31ae217089d662eda896a85b4f82a43843"
+    },
+    {
+      "path": "neural/COHERENCE_INDEPENDENT_REVIEW.md",
+      "bytes": 4810,
+      "gitBlob": "75aab5777f47363bacd96f11e8cb76bbb389f19c",
+      "sha256": "2fe79aedc9a873e82b0476d3ef1272322a3fe4a17002e19405fe8823b1160255"
+    },
+    {
+      "path": "neural/CURRICULUM.md",
+      "bytes": 17014,
+      "gitBlob": "d8a08a2360bb523140598fef54bca1b3065dcfff",
+      "sha256": "846a81b0167639696c12c1a174ec39f692735836f8f1b52be3ebcd864317d693"
+    },
+    {
+      "path": "neural/DATA.md",
+      "bytes": 12568,
+      "gitBlob": "edeb2731206e957ff15454ec9844b0f4da146687",
+      "sha256": "a09fc6ec323ccfb7f849d6b1f22616a7fdfb29a02d9100eb1ed8ab1637fa65ce"
+    },
+    {
+      "path": "neural/DOT.md",
+      "bytes": 13484,
+      "gitBlob": "114aff874ab8564e2ca66f44d81702ac41b6ad17",
+      "sha256": "8423c33e45c341a2e99813039437663ed012521cc853d223dfda3995b394f7ae"
+    },
+    {
+      "path": "neural/DOT_INDEPENDENT_REVIEW.md",
+      "bytes": 6048,
+      "gitBlob": "3e6ffe45a3e7c269ebcb51651cf2be134c6fe27e",
+      "sha256": "95cab4ce6959ac355ed0f0c80a0ade49bdf4b28b361a05baeb548b768e39a1c4"
+    },
+    {
+      "path": "neural/ECHO_DIALOGUE.md",
+      "bytes": 5070,
+      "gitBlob": "6d89ea8377541194fe2d62609575d4d8b78c5d38",
+      "sha256": "bf82e569897027b04b209fea39ca265644180e0495f4e7e8aa91ce15d1e72a51"
+    },
+    {
+      "path": "neural/FIFTH_PASS_AUDIT.md",
+      "bytes": 23134,
+      "gitBlob": "a0d6f711ad99b1cef44dea5484c0de613f71f04a",
+      "sha256": "201da9d52a56d262232e146867411f33212b07e901d7282a0186805082fd7c14"
+    },
+    {
+      "path": "neural/FINAL_PROTOTYPE.md",
+      "bytes": 15083,
+      "gitBlob": "d213c876e6fcd7ee0fb0a52b9f0a72a8785189a5",
+      "sha256": "cb8446416fbf859b4bd051e917b1f057034fef4a774edf2e9269011ae39879b9"
+    },
+    {
+      "path": "neural/FINAL_PROTOTYPE_REQUEST.md",
+      "bytes": 2326,
+      "gitBlob": "2358145275cbff2dd24937be8ce52c13db68dc43",
+      "sha256": "61cb80033e6081b26a9676d5f31e17823b270dae750fc6de5a833cde145e0bf6"
+    },
+    {
+      "path": "neural/FOUNDATION.md",
+      "bytes": 10078,
+      "gitBlob": "977fb4e39fb05954ac5c108c28ec2dd565631406",
+      "sha256": "7aa7413724ac47b0a5e9450fcbdad4edfb66134bcfc30c89aa4484c638ced9b5"
+    },
+    {
+      "path": "neural/FOUNDATION_REQUEST.md",
+      "bytes": 3710,
+      "gitBlob": "656cc9c9af032f24f4b33351d59df98a632a1306",
+      "sha256": "a1b7b980d61c3c9450bac101d7e835da2bd6a44198185979c19b6edf06aaac58"
+    },
+    {
+      "path": "neural/FOURTH_PASS_AUDIT.md",
+      "bytes": 9273,
+      "gitBlob": "2cc4244f8037a68eb957571643ec1d713d52bcb4",
+      "sha256": "1bea3c8be3f810ec5c6df164174f51d5c8d4ef64e582e4ecb649d763aa6a9f30"
+    },
+    {
+      "path": "neural/GRIP.md",
+      "bytes": 10762,
+      "gitBlob": "18b21f3a83fa0d8a8fac87aea2a0d7683e70aafb",
+      "sha256": "c9fc4622ecb947a3a9700d10a5e7b1333a4cc1351929e430604d08774d14d3c7"
+    },
+    {
+      "path": "neural/INTERFERENCE_DIAGNOSIS.md",
+      "bytes": 13808,
+      "gitBlob": "654bdd377e7ee0b824f5e7e79580e2336f464b23",
+      "sha256": "4fb3ecbe03762880d97f90ea9294de5766d6ee6b053c5047ff4beb6ca313f72c"
+    },
+    {
+      "path": "neural/LOCAL.md",
+      "bytes": 13216,
+      "gitBlob": "c109ef9e7786c4f3fd41458fb09c1d7e087139ce",
+      "sha256": "3a33e96812d250a1219c39480935ebd07a6ca4f3b38f97f7f2dfb70de6270e5e"
+    },
+    {
+      "path": "neural/MEASUREMENT.md",
+      "bytes": 12309,
+      "gitBlob": "fe42902a6819b7a8a6c26be2d53dd9af2ce74236",
+      "sha256": "85605947a7289a5f9cfefeb145ea28d37467dc52050e28fda4f2a1564a8d654d"
+    },
+    {
+      "path": "neural/MIXED_DIAGNOSTIC.md",
+      "bytes": 8464,
+      "gitBlob": "e662ec05831bc65074f4bf34ea844c11c0ada93c",
+      "sha256": "ee413d70a6d996c26f3119fcc29f0700026e39149e2cd1250cfebcb1fea28a80"
+    },
+    {
+      "path": "neural/REVIEW.md",
+      "bytes": 6805,
+      "gitBlob": "3264ca5fb1d2ecf8eb48d48a139fad90ebf586b6",
+      "sha256": "b596c4fc67562cae815761d2364b297cdf38ac2df35f42c8d08272e950b65930"
+    },
+    {
+      "path": "neural/ROOT_CAUSE_AUDIT.md",
+      "bytes": 13386,
+      "gitBlob": "77b3fc31b8ae037b354fa21736dadd9d7d0afcff",
+      "sha256": "6c0a655e16fcc59c3a5a2614ad29e48b1798771a08bf2b015e49ef27ca0583a2"
+    },
+    {
+      "path": "neural/RUNTIME.md",
+      "bytes": 9748,
+      "gitBlob": "c50d05f38511ce376b92450f98d21ba9bc946d9f",
+      "sha256": "a50234c506984631067cb4c729c4fb4cd58dc3d24d1d69eae8e5ebc936cad058"
+    },
+    {
+      "path": "neural/SECOND_PASS_AUDIT.md",
+      "bytes": 17725,
+      "gitBlob": "df0876dc9b8221ed0d8344c9a6b5fd9dfdaa932d",
+      "sha256": "da88d7a15ab196a1c0594ea0580c4125991ba45d60fd107803e9bd93fef55c72"
+    },
+    {
+      "path": "neural/SEMANTIC.md",
+      "bytes": 23507,
+      "gitBlob": "562f2d192d8a219c60cf75471e4c358af689554d",
+      "sha256": "bd308dc3868b93e00aafd57112d752ee5884f5d468db6bc8285296c369729cab"
+    },
+    {
+      "path": "neural/SEMANTIC_REQUEST.md",
+      "bytes": 2466,
+      "gitBlob": "ce3dcaebb91560931b4cfa632e50cfa6074abdef",
+      "sha256": "4f251c55e1842d90f2ba547b9f67f1146483bd0b7d99284a414908b0319e84eb"
+    },
+    {
+      "path": "neural/SOURCE_CONDITIONED.md",
+      "bytes": 23678,
+      "gitBlob": "d03cb5e1f172fb28de2fc4c8c6c6e1a23159583a",
+      "sha256": "d425011ca08646199c0abe3626df65a5132600eb4a76b7cbd52b3fc3c992bd69"
+    },
+    {
+      "path": "neural/SPATIAL_DIALOGUE.md",
+      "bytes": 5236,
+      "gitBlob": "4dba69ee96873f384fef949adc58386a4391ba52",
+      "sha256": "f38186db57ca7ea06dc75c10c4ea044ddb94edb305f494add1e057ef45472a6f"
+    },
+    {
+      "path": "neural/TEACHER.md",
+      "bytes": 11996,
+      "gitBlob": "bd27fdf34fefe5a39c36c9681c1f75547fa8f2d5",
+      "sha256": "923cdaa37fb291906d55f7053742de1254b927cfa756f3c6f5e5269fe5ea6e53"
+    },
+    {
+      "path": "neural/TEACHER_FIT_ASTRA.md",
+      "bytes": 8124,
+      "gitBlob": "29e5c1af8fc79646dc7512147a9c285d6b20acb4",
+      "sha256": "9e5383f762e8071829e464022ac136bdabcfaf611a81ba6fecf75e5e9b7ce0a2"
+    },
+    {
+      "path": "neural/THIRD_PASS_AUDIT.md",
+      "bytes": 15094,
+      "gitBlob": "35a12a71c3d4b3ea47cd522f94b1a498bc14478f",
+      "sha256": "8f6b37f333d878662b6e2e7e3125e508583bc4c94bd2608119d70cc688cc0d31"
+    },
+    {
+      "path": "neural/TRACKER.md",
+      "bytes": 18377,
+      "gitBlob": "6e60c63356b2326ff4cb7306e997eff449a1986c",
+      "sha256": "e3a54c5cea5874c40e6a66bf7935b405ab6c6f9bf7a17c28e6e0efb189e18312"
+    },
+    {
+      "path": "neural/attainable.py",
+      "bytes": 9446,
+      "gitBlob": "23116110ef982a5c4d04ebae4feac044bca1d7d8",
+      "sha256": "433b563ad85a82fd1a8e575bc0f51bb233daa8dc07833d58465416f83f512257"
+    },
+    {
+      "path": "neural/attainable_data.py",
+      "bytes": 7716,
+      "gitBlob": "f5b85674be7cc6a1144ec0c61d0f8640174f0852",
+      "sha256": "535a991fbf6081c6e156d803e8080fb75d3df85c3b362ac744b1825c808eee37"
+    },
+    {
+      "path": "neural/attainable_test.py",
+      "bytes": 3207,
+      "gitBlob": "0868ec8a71ecb53cd289636eacfb77e76eea87d0",
+      "sha256": "7a665fa1778a9fb5f9b33faf73fc1d9f279fe6bb7bd5a35d4bbabc9023a2c498"
+    },
+    {
+      "path": "neural/check_attainable.py",
+      "bytes": 3581,
+      "gitBlob": "0451e4a8d950f35279db7c612a9c73e0b83f43f0",
+      "sha256": "3c257c4c7b1e99e43c1954579f1b5573cdf6e3e55a937801f53c21a5b62228a6"
+    },
+    {
+      "path": "neural/check_grip.py",
+      "bytes": 3837,
+      "gitBlob": "cb7920a6011461b30fd48455b236cbd2c8c55aa5",
+      "sha256": "689c8fbc4e0dfb24907072ffb3bf224c6b2c8c44e1a41fffef33912fb5b63251"
+    },
+    {
+      "path": "neural/check_replay.py",
+      "bytes": 1765,
+      "gitBlob": "a4c2727840e7511e1b7ddf9a9fba6c492ff26d44",
+      "sha256": "da9ae93f6a7a76b6457f7166918d72b30e90bc6d4a6db225901a7411ea218af4"
+    },
+    {
+      "path": "neural/coherence_limit_audit.py",
+      "bytes": 2618,
+      "gitBlob": "f901a95f3c4b7d0542b54c5c3b87a017375d7a68",
+      "sha256": "c425965d0f3d058ff89e485a6e340688fb3fb94f839933ca857fcf70e2336b20"
+    },
+    {
+      "path": "neural/coherence_limit_audit_test.py",
+      "bytes": 1204,
+      "gitBlob": "3c9737cab6c597ca07df4b901075fa901a0fdb54",
+      "sha256": "73adc6a4fd3ebcde03815aba5f7703cbcbb302f95b787ef46d30d83d48f67d70"
+    },
+    {
+      "path": "neural/confounds.py",
+      "bytes": 1393,
+      "gitBlob": "5ef7f13b59df8e9f87db578385a862d377e342ec",
+      "sha256": "a30a48d6ad3392a25ab0d08ada276701409fc46977f135cc00cc2dfbfaec1ed9"
+    },
+    {
+      "path": "neural/data.py",
+      "bytes": 18541,
+      "gitBlob": "916b441634d4da83e2d1f3bb953e2659bd3a4a2e",
+      "sha256": "fe05b4640e5082f455ef3e91b0f099a035eb4dd1957762d6b88223e35bcc3534"
+    },
+    {
+      "path": "neural/data_crosscheck.py",
+      "bytes": 1852,
+      "gitBlob": "5a0a2e243ee9e3e8bfaa8bca6586e3ff9f761e16",
+      "sha256": "f58010a3747d754c466a96e4b1348baebf26e18d8af7f447dadeac3f29bc7941"
+    },
+    {
+      "path": "neural/data_report.py",
+      "bytes": 2258,
+      "gitBlob": "4faf5c582a8dc3c42815861a07e7d96d0c7ad414",
+      "sha256": "21facea9610ad9b7b322c475770c138319e811f989f1e24b141036f791f6832f"
+    },
+    {
+      "path": "neural/data_steam.py",
+      "bytes": 11633,
+      "gitBlob": "13f5f3c3a13039818e27aac782d2369ccf475feb",
+      "sha256": "cdfe6745df58524e59a689cc48eeb6183a698b53cf665d4ac07800612b72cd67"
+    },
+    {
+      "path": "neural/data_test.py",
+      "bytes": 8672,
+      "gitBlob": "c73868f0ce985ee9a252091aeac41ec8ecb54e47",
+      "sha256": "8a9c2e69aeb9db373138c39ab08e532992b7a9d51c0f5711665fd538f733969f"
+    },
+    {
+      "path": "neural/established_acquire.py",
+      "bytes": 17558,
+      "gitBlob": "91679d1bdc3c93b3704e8c24803b80fc28a5ea57",
+      "sha256": "ad0938eef62c1c5efefa9d38098660ec9d0955b55098b0bf21ef5ade0c7cd196"
+    },
+    {
+      "path": "neural/evaluate.py",
+      "bytes": 20184,
+      "gitBlob": "714f315b3f867391bc3c070bcf9230f8881241aa",
+      "sha256": "a6e94959789edea36ee55f2be83ba540ece807adde82b5f63fae1acdd016133f"
+    },
+    {
+      "path": "neural/fifth_pass_test.py",
+      "bytes": 10364,
+      "gitBlob": "64619d82163b5c2bd92c13aa9a02cfeb1a2542df",
+      "sha256": "4c08263d661a85d559aa4ab5d516af9de137e53a8103cb03a6c85ca5e9f2e225"
+    },
+    {
+      "path": "neural/final_acquire.py",
+      "bytes": 2664,
+      "gitBlob": "4581ad806c91685b0c0d9a79d62b69c746422d36",
+      "sha256": "8d420e7adb88853c625fc2b2ee2bdf8a7506562c972af66d17e68efa92e4810e"
+    },
+    {
+      "path": "neural/final_compare.py",
+      "bytes": 2287,
+      "gitBlob": "683a26a7511cc2df385fa16a758f4d428553337b",
+      "sha256": "3f678c8531f4d2bab93f1e9986b882a9de8870c5af476226cacdf481795fd24b"
+    },
+    {
+      "path": "neural/final_mixture_eval.py",
+      "bytes": 12949,
+      "gitBlob": "90a03a41e79ff91daee193301814ba8b37a78e4e",
+      "sha256": "ce87d6ff5e3f47a4585a9fe0e7e428b10cefb5bcd0db5b01aa6557c1c8afc169"
+    },
+    {
+      "path": "neural/final_prototype_test.py",
+      "bytes": 3012,
+      "gitBlob": "0ce9e79f644f2a691652efd895f7d1d9b0a152b5",
+      "sha256": "c50c121bc19f2ce42fba87ac5880d09d32cc144012569aab5987ca1719808018"
+    },
+    {
+      "path": "neural/final_threshold_probe.py",
+      "bytes": 2402,
+      "gitBlob": "ab13d28fb534f3f577cfdea93b44d6c689573da4",
+      "sha256": "6cfa1674c9beb04857a5b67a15e72add795ee3145cad51f49336dbb61f982917"
+    },
+    {
+      "path": "neural/final_training_gate.py",
+      "bytes": 3078,
+      "gitBlob": "91eb1f3557e44911f50107c8b7aed495afb9e599",
+      "sha256": "85032619a1eb35e85ed06ae7e0488f5b7f32910deac5454367559e2caf019af2"
+    },
+    {
+      "path": "neural/fine_mixed.py",
+      "bytes": 6976,
+      "gitBlob": "dece549356a2b12cc6a89082a6a25e0bb09067d8",
+      "sha256": "0620e83e5fc58367a5130b36afbd7c21b1b308c1ffe424f69e46b754067e78fd"
+    },
+    {
+      "path": "neural/fixture_integrity.py",
+      "bytes": 4995,
+      "gitBlob": "6f1e144eee6fd4f6a03c3aab813704fe285a8e39",
+      "sha256": "e679fc14e022771fc7858428f0d929674e44188a6b88a3d18fe1f809117918dd"
+    },
+    {
+      "path": "neural/fma_cc0_acquire.py",
+      "bytes": 7820,
+      "gitBlob": "4cf255ac40841e72d34d45eccbc29047b8b94e81",
+      "sha256": "ed9f863b709ca5ec532ec3d97c053aa5b7322f930ef26924531a2d4883afa6bb"
+    },
+    {
+      "path": "neural/foundation.py",
+      "bytes": 19496,
+      "gitBlob": "2091df53651abc8793a0086e20242114ce1ac9f4",
+      "sha256": "52fabc11125e8ceb73631d92cb5dc9d02d27a649bc92271c36e710ac0fa8af86"
+    },
+    {
+      "path": "neural/foundation_acquire.py",
+      "bytes": 4386,
+      "gitBlob": "de9dc6afa47326ee5faeeb277f00c1d779b78464",
+      "sha256": "f89d9dae4ad17909e41d61e09d3bb684cf1eaca4a05a30e44c06354a34471ddd"
+    },
+    {
+      "path": "neural/foundation_test.py",
+      "bytes": 3283,
+      "gitBlob": "23fc6bd3662cfaae6577d0d3b2895e47e59e001f",
+      "sha256": "8e208750c41e9cba81ce913c475a29345af487e8c783afbe310be0b42f526bce"
+    },
+    {
+      "path": "neural/fusion_probe_test.py",
+      "bytes": 2463,
+      "gitBlob": "4b33f28561dd8ba1faeaf689dc96adaedb916e21",
+      "sha256": "7fa2b35f365cf90f1e302a319b488705b5a7382c4ecc517b40e3442ecefc0416"
+    },
+    {
+      "path": "neural/gain_mixed.py",
+      "bytes": 6335,
+      "gitBlob": "913bbe147461e9d5a760e147e9a7370be23a7341",
+      "sha256": "86983a00a0b9e77ef9d4923ba1614c31f4562c3010be554e0249d7a2497d7cec"
+    },
+    {
+      "path": "neural/gameplay_capture.py",
+      "bytes": 27034,
+      "gitBlob": "fe58e94dbc2534ee86e7f56fa5e7c5e20649afca",
+      "sha256": "7936a3c4bd289e161e6822b9de8c87477520064e6788632caf5ae86e8f485151"
+    },
+    {
+      "path": "neural/gameplay_integrity_test.py",
+      "bytes": 2835,
+      "gitBlob": "2e8e6b8aa8967058abdcc55f39b67ed768301b0e",
+      "sha256": "d1e1104ab9f5ebb6b94e3d1a32e0085c90e1c8bba799e4c8e048fb8871edfe4a"
+    },
+    {
+      "path": "neural/grip.py",
+      "bytes": 4544,
+      "gitBlob": "0dc807279a1a1d2ad3387f7388cdd6be9f36785f",
+      "sha256": "78f446398a9c3cfba5b4a6ce567847abc87ff07768009e44788d6c0df826b1d2"
+    },
+    {
+      "path": "neural/grip_control.py",
+      "bytes": 4484,
+      "gitBlob": "2a799324f5bf2415e37d3b40a3a87cee4e43bffb",
+      "sha256": "7d1d52b7f77de092da72dc8aa86be419d3d0dd92e72ee9cf602645c33578e4d9"
+    },
+    {
+      "path": "neural/grip_fit.py",
+      "bytes": 7862,
+      "gitBlob": "bd95db69d9878e0967134d8e8b6a18de7003a907",
+      "sha256": "f27ccc1302e0f71fbf5588046f4a50d878d9a56e08001d731badac9e74dfbdb5"
+    },
+    {
+      "path": "neural/grip_providers.py",
+      "bytes": 3870,
+      "gitBlob": "1d38c7b75ea9e19149a14c69f899751896a6e9f2",
+      "sha256": "1ba62ca94184c561bd5e14473b734d0f8b947848c6b0f309334888226a1a1d94"
+    },
+    {
+      "path": "neural/grip_reset.py",
+      "bytes": 4122,
+      "gitBlob": "b52dad93e85b817cf68298c3d185948805633b36",
+      "sha256": "177cd710661763eddceaa522809658918e4c8dfe847f853983a7997bc0674d1c"
+    },
+    {
+      "path": "neural/grip_test.py",
+      "bytes": 3549,
+      "gitBlob": "37c7d1f7fc61e1f9f4c8a54c169de6a301269e7e",
+      "sha256": "220a32455de62cabb90d4fb6af68fb1f7d84dfc907d6950b7435d1f8dd104325"
+    },
+    {
+      "path": "neural/guard_audit.py",
+      "bytes": 12573,
+      "gitBlob": "392bbe1d43b0aef03023eb582ea35e035b9034e7",
+      "sha256": "78187d3b8b933ff3d09212a84b9bbb8b4c0176bf3193fd2633cacf2e2bd61856"
+    },
+    {
+      "path": "neural/identity_control.py",
+      "bytes": 1461,
+      "gitBlob": "4b951d03550560972de4480d6c0d3ebf84a1bd54",
+      "sha256": "9f5939a41fc5af20503de98667f09ed827fbc598ae8af495b09caf147840efb7"
+    },
+    {
+      "path": "neural/latent_alignment_audit.py",
+      "bytes": 7832,
+      "gitBlob": "29c5f49a98d5769bc36ae2c0342dd413fd81aee0",
+      "sha256": "85b16cf3931bad0f8ad29fef10b0675d45f72387a52a1cd55d62e0a417349693"
+    },
+    {
+      "path": "neural/latent_cache_io.py",
+      "bytes": 5747,
+      "gitBlob": "c280da53ec97bd5cc014f0e859a755a8d8d37f0d",
+      "sha256": "92cc58ddb8248de38b5fff5d10e1e6368eb4e38bd1e0cd0552f26ce1bf082efa"
+    },
+    {
+      "path": "neural/latent_geometry.py",
+      "bytes": 5825,
+      "gitBlob": "20577d9fa319374e29106e73b40429b576f3c088",
+      "sha256": "fc4534eeaebe8375ccf283969261522cdddbb9fb5d9a2442070957b198e0d06c"
+    },
+    {
+      "path": "neural/latent_probe_run.py",
+      "bytes": 5063,
+      "gitBlob": "f4cb01ac63c2bf23a42d8bfaecc09d1789359cd6",
+      "sha256": "da3437931a0a9ea8d2ee0c5618afe524d9748ab211e23767c8937777fffbdc30"
+    },
+    {
+      "path": "neural/latent_probe_split.py",
+      "bytes": 2178,
+      "gitBlob": "80e25dcb0a9020fef8c52bdc996b3651ecb013c7",
+      "sha256": "32da9ad3a7a6112afedfe847778a79356ca6096984836cb55dcf318c4f33f1fb"
+    },
+    {
+      "path": "neural/local-probe.json",
+      "bytes": 739,
+      "gitBlob": "2bbe1740130ff1f78ef6c87cf71b2be5802a0986",
+      "sha256": "a95212f5a9a17359b2acd255063d3782b8065245d04430836a03858b1edd92c9"
+    },
+    {
+      "path": "neural/local-requirements.txt",
+      "bytes": 270,
+      "gitBlob": "123c246a2b10ae7ae0bd67e9efdf48cca6c5908d",
+      "sha256": "4133447fcbdbe4b6c19c78ae7d38df0c99ce60db35bf9962ab6353b0bb7c0fe1"
+    },
+    {
+      "path": "neural/local.ps1",
+      "bytes": 8856,
+      "gitBlob": "f0fc31d8223ddf1e082e8540317e13e45e0882d4",
+      "sha256": "cc7d01787ef23cacf858ada8ea5f96066ad4938496cd61353d04f438f7820921"
+    },
+    {
+      "path": "neural/local.py",
+      "bytes": 16953,
+      "gitBlob": "5b18a7f3681c827764db1975429b4653ba1aa08c",
+      "sha256": "fa62879a347dec95a6c23e54fadac8d0ec4753b5d40a56547f1290f54ead3691"
+    },
+    {
+      "path": "neural/local_guard.py",
+      "bytes": 5331,
+      "gitBlob": "f0795db48a1a3f71d6abd0349277aad9ef2c7aec",
+      "sha256": "b67a8c1a67d691f1174358797afaf447ed5069aae298854fe583fdfbc22c7dde"
+    },
+    {
+      "path": "neural/local_preflight.py",
+      "bytes": 9375,
+      "gitBlob": "0c4e4aeda143107c6ec1f06df23c2404f4148c0f",
+      "sha256": "2c523c26545b17e7df9c8d2d3a1e2c4ef8579842e2d6e465ef19f57fd207b979"
+    },
+    {
+      "path": "neural/local_test.py",
+      "bytes": 8770,
+      "gitBlob": "d57e0bf2154c54cafc548738dbb5c9b7ad59616f",
+      "sha256": "816e4d212d5b52081eddf589d03d13e60128a1be66ec28618b22e9843b1b8631"
+    },
+    {
+      "path": "neural/mix.py",
+      "bytes": 8330,
+      "gitBlob": "7193c381c0bec3c5243d9b4220c707670eecf3f8",
+      "sha256": "a94db860f117de872caa3e35a15b84552e2fe85df7251d9ad24e1105a010eaa9"
+    },
+    {
+      "path": "neural/mixed.py",
+      "bytes": 27644,
+      "gitBlob": "d858be75dc6edc60eb98c0a444acc83c77b0060c",
+      "sha256": "9689a4d408beef41fef34f4bcadcd7c2091f4ce8821ea038a474d86a68312be5"
+    },
+    {
+      "path": "neural/mixed_continue.py",
+      "bytes": 5628,
+      "gitBlob": "81c0b293ad546a1caaab502dc88aa030b062abb2",
+      "sha256": "a582ac49e6fdd7e51ed5d2c5b4ca70b8dec18d50dc17af790413d646ffdc5f47"
+    },
+    {
+      "path": "neural/mixed_infer.py",
+      "bytes": 2410,
+      "gitBlob": "306a1e74553a168c14d78a6873ee5cfa248c4069",
+      "sha256": "1771b8b68ee12a52537f0aa7c6188a33e4d52e359320b4d8a0117bc3098769a0"
+    },
+    {
+      "path": "neural/mixed_replay.py",
+      "bytes": 5455,
+      "gitBlob": "50544e0c4400922de564f5c63a933f0f0a070a67",
+      "sha256": "45ddb90eb81bdbceba1fa1d9410625bbce72d32b4db0d4678cdd5dfa7e4f06c2"
+    },
+    {
+      "path": "neural/models.py",
+      "bytes": 5053,
+      "gitBlob": "6009e91fa592cc72e2d10026a2230c4f1f255255",
+      "sha256": "ed0a8e140c8e7cde7f21fcbcc86d1a61b4b4abed054fbe71287dc129000a5c1b"
+    },
+    {
+      "path": "neural/oracle.py",
+      "bytes": 3087,
+      "gitBlob": "806311651989b5786a122b2e4e5a9fdc5b2dd4d6",
+      "sha256": "556bb38f57e7c55cba2bd213c265e05604cc8b505b5aedd14864c416122ecc8c"
+    },
+    {
+      "path": "neural/paired_response_audit.py",
+      "bytes": 4978,
+      "gitBlob": "6df6e6eb23b14ed949273f403ac84595cf4cbe8a",
+      "sha256": "4dfb244908a08ae377e3893acf9bd9cc5fd514d79d264ab2e822496ae758986d"
+    },
+    {
+      "path": "neural/production_readiness.py",
+      "bytes": 533,
+      "gitBlob": "9242e189adc3ee89d5d543b5050e90ab76c51fc4",
+      "sha256": "a57771bf0508f2db67df28b7094d8219d95bc2e92698b49cbc8bf419ea9c6075"
+    },
+    {
+      "path": "neural/replay_masks.py",
+      "bytes": 2895,
+      "gitBlob": "091bca23793b316b20865bc1c78e808f8ae95029",
+      "sha256": "a15d3444f16a55e16108a8e8412730ac998616f452f08724fcae84cdc5807697"
+    },
+    {
+      "path": "neural/replay_report.py",
+      "bytes": 2378,
+      "gitBlob": "c49e29a3216de92e1d563f5230a8b4674288dbe9",
+      "sha256": "637db9596471ca03a1d809cf78cc841077536fefd56d62fee0eb8a6b06b600bb"
+    },
+    {
+      "path": "neural/root_cause_audit.py",
+      "bytes": 10836,
+      "gitBlob": "60bc8bcd2566ee2b2989ab1c04e95748671bd1e8",
+      "sha256": "7a3e07baf0dd89d6acb77e62f4af09e5b1dbbeca98f21e0ba01e2397a3e28820"
+    },
+    {
+      "path": "neural/root_cause_audit_test.py",
+      "bytes": 4548,
+      "gitBlob": "d5f0945608b4a9cf31ea13b98ab751387c9987e6",
+      "sha256": "cb0e006ce9c7ce22e9c24cf7a8ed3b74a246c92eb02de605f3351a88dc48835e"
+    },
+    {
+      "path": "neural/root_cause_bandwidth.py",
+      "bytes": 2985,
+      "gitBlob": "71cd7af8a9f0fcd63038b6ca2c9ab171c1dae107",
+      "sha256": "1647d5983336b7874473fd14afddcbe86cf1fc61eb283888b1a2cd8682acd91e"
+    },
+    {
+      "path": "neural/root_cause_resample.py",
+      "bytes": 2588,
+      "gitBlob": "c6fe45b9bfce42e57769a326e498a86d65a26a58",
+      "sha256": "8917b4cd40ab496a5dc6537409a8a6f02f7058452a479050d23a368c131664fe"
+    },
+    {
+      "path": "neural/second_pass_test.py",
+      "bytes": 5372,
+      "gitBlob": "a1207aff728ca0128feac9c66b73a5af26e6f5ae",
+      "sha256": "c8d200136f31031f9f68372b7f622ecebe00170f4037e118cec8788dbf84c1f0"
+    },
+    {
+      "path": "neural/semantic_acquire.py",
+      "bytes": 7932,
+      "gitBlob": "59b227ee7cfdc876b69217749483fa719d23cb56",
+      "sha256": "e435afe10b0866ca300b7a350d365b1e30416684518267fb1e984035c59bb821"
+    },
+    {
+      "path": "neural/semantic_alternative.py",
+      "bytes": 10586,
+      "gitBlob": "107eb7824d4b59f12574bd45968cb6a0952fda0b",
+      "sha256": "89d0f98d4b1787791b514b49cb421427fe3f15ccbe0dba807fabe4eb0ed6cb71"
+    },
+    {
+      "path": "neural/semantic_gate.py",
+      "bytes": 2507,
+      "gitBlob": "e3393a5f04f95fd2258c5e9072c9f15d1d55f244",
+      "sha256": "89169d945033d3fe00fcb8a59252aeae27381f9e6afda8b79086aa2aab5e0d98"
+    },
+    {
+      "path": "neural/semantic_render.py",
+      "bytes": 5660,
+      "gitBlob": "54a0535e738af3a178c5f0b84223bbce3066d236",
+      "sha256": "71d937bf04d263cbe2a87c75043db2800ed3b284f2477bdcb5d3a095a51851bc"
+    },
+    {
+      "path": "neural/semantic_test.py",
+      "bytes": 5044,
+      "gitBlob": "e0e7f463f7aa2d4e884fd61dc9dc2624a486c55c",
+      "sha256": "e8e74dc59f78094e1086b7fad8dd7c594b5124fb179bd97943f8f13588b7651f"
+    },
+    {
+      "path": "neural/semantic_train.py",
+      "bytes": 24121,
+      "gitBlob": "e76377f8b1bde38d5b5efbcc60faf106296320b8",
+      "sha256": "0c1567c3a1892e05b3b3d84e31f2cedeafc727082841936e704ef493dc885c7d"
+    },
+    {
+      "path": "neural/speech_diversity_acquire.py",
+      "bytes": 12187,
+      "gitBlob": "2af7e8a8892577345c7b099e5f9e2b967a29ec9a",
+      "sha256": "15df55782f847ea47eecf8e99d6eb6777a4bbdd55206b479358473d7c700d708"
+    },
+    {
+      "path": "neural/teacher_acquire.py",
+      "bytes": 1558,
+      "gitBlob": "d7b68348d5a8b55da57ec26d1d9d502dd4bc6368",
+      "sha256": "3552ad1f43b83dc88ce236bd01fa2d8cd60da9da3ed5fe9d3ec3ae54f4c5d59a"
+    },
+    {
+      "path": "neural/teacher_astra_transfer_eval.py",
+      "bytes": 4370,
+      "gitBlob": "e8cf98a4a400053ed937383598b96d7cb7e51dcf",
+      "sha256": "0cd4c2d01c638f8bd61ddd89388e86cc225aa03af7edad248be6a371da7e5efe"
+    },
+    {
+      "path": "neural/teacher_audiosep.py",
+      "bytes": 9959,
+      "gitBlob": "2f54d6f9940b880ed9095343b3b0d64314770f98",
+      "sha256": "7d2ccc43d26718fdeadf9878e399ad746332d32b7de462a08bf6d9e4ca87b0e5"
+    },
+    {
+      "path": "neural/teacher_bandit_reference.py",
+      "bytes": 6449,
+      "gitBlob": "736266875656987e3e2c4dd706ae36c634262d28",
+      "sha256": "56c6f2461fd2a70237a9b6efb7f800673a0c4d4a0b2d01812747b475cd8b4fff"
+    },
+    {
+      "path": "neural/teacher_bandit_score.py",
+      "bytes": 3900,
+      "gitBlob": "a3ac6fbe359f132d61a513d5f3ffc2c8bd2a1f3d",
+      "sha256": "d36f81c56b4ffbd5d21fc83a65b1058da6bd8d9cf2c126c5253b66933182266f"
+    },
+    {
+      "path": "neural/teacher_basic_fit.py",
+      "bytes": 13562,
+      "gitBlob": "9cd196a383ea82467e4b2698be824dd1f27abb33",
+      "sha256": "0289cca7c96137759856ec12f5a2df75474bd51c9e0b598cd3f4e36d742b20f8"
+    },
+    {
+      "path": "neural/teacher_basic_fit_test.py",
+      "bytes": 2655,
+      "gitBlob": "ae02150082c882462856171e5b8cb730753b8b03",
+      "sha256": "a71ae19248c4cd08e5e365882b8cd220e0f98996ddd16112f258862c00675de4"
+    },
+    {
+      "path": "neural/teacher_blind_labels.py",
+      "bytes": 3276,
+      "gitBlob": "8f4034e72357c25e3b6094a5e7fb90f528a8b7c8",
+      "sha256": "8aa1665d6da160c9c6f82c9cfda0a2ad76043139fdc0f68a658e876c12926bbb"
+    },
+    {
+      "path": "neural/teacher_blind_source_bound.py",
+      "bytes": 5877,
+      "gitBlob": "0cee22542661ac44d5e8fbe845597702317b9243",
+      "sha256": "9f57490b80263baf737b5b6e9f90ba9dce4f88e93f32be4b8bc0041c4a3fafd1"
+    },
+    {
+      "path": "neural/teacher_channel_audit.py",
+      "bytes": 2730,
+      "gitBlob": "c9a6711238f25c6c3f03a54da31439d2453fb5c5",
+      "sha256": "6b54beccd23c99929462217b04d2133efa3ae1a193dafb6a25a4fb8d1799f54c"
+    },
+    {
+      "path": "neural/teacher_coherence.py",
+      "bytes": 18836,
+      "gitBlob": "3004b378b6ebcc9e14839d7d001b2ff7570ab7e9",
+      "sha256": "11ce54d161523a96241faac92ec7ae1cb593fdc8cf02daf2647b1850b8049b39"
+    },
+    {
+      "path": "neural/teacher_coherence_report.py",
+      "bytes": 3688,
+      "gitBlob": "2c1ea1134ddf64901a62e5c943288239a074b84a",
+      "sha256": "90d8bd913a089663e09d3bea3c9081935dc5354132779cf6b0ad23917cfae12b"
+    },
+    {
+      "path": "neural/teacher_coherence_test.py",
+      "bytes": 2146,
+      "gitBlob": "63e73ecd410d86ef387c15265757caf1c1cef93a",
+      "sha256": "d9716c94151fbca51b70ec1894aca403b50842adc1922d027f1f4a1d85a3e710"
+    },
+    {
+      "path": "neural/teacher_confidence_fallback.py",
+      "bytes": 4209,
+      "gitBlob": "bdb50411310dedd33acfd9a078f35e1bcf60d0c6",
+      "sha256": "762d8b9108aafc57489574c46eeb4e99d259265f80c91c2a84b9154155174c2b"
+    },
+    {
+      "path": "neural/teacher_context.py",
+      "bytes": 5914,
+      "gitBlob": "3ff2dd67ef303153c6edcc3398ca82aad7185907",
+      "sha256": "4938d66937c59d8b380a088709aece553672d50bb8c90107506416e5eca1244a"
+    },
+    {
+      "path": "neural/teacher_context_continue.py",
+      "bytes": 9457,
+      "gitBlob": "27c3a7d431715ac0edc931306bc5d467849bf98d",
+      "sha256": "aaeffd0403b75e905cf977c2a7e6766bffb212618cc780903b88be071740e03d"
+    },
+    {
+      "path": "neural/teacher_curriculum.py",
+      "bytes": 25380,
+      "gitBlob": "5952db2fe30df1c46c7889fdd71bc98c96f742c9",
+      "sha256": "066fe04126a7d556337b138cf7f1330fff7fb1b205df8d980fe3e87f56a0c181"
+    },
+    {
+      "path": "neural/teacher_curriculum_plot.py",
+      "bytes": 3075,
+      "gitBlob": "a0490d50495ec55bbc2e37d39a3600b4fe70b229",
+      "sha256": "f4dff9884030d5e7635a11b444920cb783480afee8dd232098d782b424dcda57"
+    },
+    {
+      "path": "neural/teacher_curriculum_select.py",
+      "bytes": 2006,
+      "gitBlob": "edc46cfa6045c77779208aaff3a44c3e4b30c68e",
+      "sha256": "cec3c86aa7cdae80aa058bc7df79d7f1d13ecfd8726fb99028f82f67a43aa07c"
+    },
+    {
+      "path": "neural/teacher_curriculum_test.py",
+      "bytes": 2225,
+      "gitBlob": "c27e50c8914cf31c945831c85285e23477fa2d52",
+      "sha256": "39c1179e340337fa5de14429a7e5fcaa8ef88e4203ee76b918dfc90c8201f3b4"
+    },
+    {
+      "path": "neural/teacher_df_stage_audit.py",
+      "bytes": 3940,
+      "gitBlob": "04ac6c93979f76104fe54a8228e9a9a10b4a8c07",
+      "sha256": "28750f8539c7fa0f5853e262175124488fbdcfcab504c40215255ceeeb669c17"
+    },
+    {
+      "path": "neural/teacher_dictionary.py",
+      "bytes": 8802,
+      "gitBlob": "c3741f6559662fa2478ed59e67ea742f73303127",
+      "sha256": "dd26de9a586cc0ff72abbe446d3b70dd09d3804ba20d3d8dc1638bebf2f63953"
+    },
+    {
+      "path": "neural/teacher_direct_residual.py",
+      "bytes": 8033,
+      "gitBlob": "3b7e9416d78fda3c83755c5f5061d99a37348ea6",
+      "sha256": "6c0be7088f9409bfc7c65dc5e055d654e07c761200dbc37d386c56401ae8a3da"
+    },
+    {
+      "path": "neural/teacher_echo.py",
+      "bytes": 9244,
+      "gitBlob": "368388c78d9ee75b08482c21a61660f2bf299ea6",
+      "sha256": "3e84c8877ab062520b9082c1f5439a154c0c158019653bf79ccdc8171ffcadef"
+    },
+    {
+      "path": "neural/teacher_echo_test.py",
+      "bytes": 1917,
+      "gitBlob": "a1a5441ce9633db7cc90c541f9bacdae80abea31",
+      "sha256": "16ff3f10a00b55d40a236a6e8fb4a22a94a54e79fd83ba3979b9ba601e60a4ab"
+    },
+    {
+      "path": "neural/teacher_fit_astra.py",
+      "bytes": 19149,
+      "gitBlob": "7ef3e0ea5b447c109abaa8a3a191639d0173ca95",
+      "sha256": "84770ed797ea40733323e6fc313f19fd5b03f4b45b1ff8c219284db35e787c0c"
+    },
+    {
+      "path": "neural/teacher_fit_astra_test.py",
+      "bytes": 4708,
+      "gitBlob": "397b1b515d3294aeab62159fed505ea6911e63a0",
+      "sha256": "04b423ad532683508a958ff25a2dd7646b9a3efb0e329214975460add506a730"
+    },
+    {
+      "path": "neural/teacher_fit_audit.py",
+      "bytes": 11082,
+      "gitBlob": "f0d6228b23dadf2833fa5cd054c85bce9e90f2ac",
+      "sha256": "cb5217648d9e349b52ff8afd669d41491042298c67a5ed45f4654f04f9de964a"
+    },
+    {
+      "path": "neural/teacher_fusion_probe.py",
+      "bytes": 14875,
+      "gitBlob": "1cea002678da6edf35b04108c4b8a1ca8679a68e",
+      "sha256": "4d596bf67b2733964e3c5b7592d99995252255883bc4a3675d59727646d95ccd"
+    },
+    {
+      "path": "neural/teacher_game_long_context.py",
+      "bytes": 3715,
+      "gitBlob": "cf97ab79adc13b1dbf63b63785e6447df4d0a77c",
+      "sha256": "f84d11ad33e03c528e2001cfefd97a1b29a556143c32f8976b7a56a259b3dd30"
+    },
+    {
+      "path": "neural/teacher_interference_diagnosis.py",
+      "bytes": 17748,
+      "gitBlob": "c99d8001175e7a8ee0c6f5404ed7e25846df838e",
+      "sha256": "453040d70f7bc709c4ef23a7375d70c3cb611e69c17fb7a1f1d30169aa6c13e0"
+    },
+    {
+      "path": "neural/teacher_learning_gate.py",
+      "bytes": 8056,
+      "gitBlob": "1557d72d1af60b8ef313fb9033393c039eafa893",
+      "sha256": "aaf99559b94b332e6120b7844dfd400a4b2b4a3b837299f45a1d5973e4caffb1"
+    },
+    {
+      "path": "neural/teacher_multitask.py",
+      "bytes": 11264,
+      "gitBlob": "98fa67c18d3ad421b6d787e0b06244f55a6885de",
+      "sha256": "b0189e46dba2a590e7feaab4bd247f91364b3952028b0afa27fd20882e4799d0"
+    },
+    {
+      "path": "neural/teacher_multitask_test.py",
+      "bytes": 1130,
+      "gitBlob": "e8186aaa24b9ed50459cd5049a8cd29ead69f34e",
+      "sha256": "6e88be201e2f1c12698c5ef7ddee30fc4c54026689ad7b726c00a993d04c1794"
+    },
+    {
+      "path": "neural/teacher_mvsep_latent.py",
+      "bytes": 20155,
+      "gitBlob": "1dad09fe012a2f5a45e2dad7cbbf1379f9f0b687",
+      "sha256": "44778b150e599e9d83dad4ef400fec53ea64336f815f22f7dcbd07bae66fd2e6"
+    },
+    {
+      "path": "neural/teacher_mvsep_tune.py",
+      "bytes": 10035,
+      "gitBlob": "4c09e5585b81a7634cb142dc9a95b7a59e67fc0b",
+      "sha256": "7f2591e5c75f6df28d7b7e7f785ce642f9ef39281821ba80e6f7d035db997e7d"
+    },
+    {
+      "path": "neural/teacher_native_replay_audit.py",
+      "bytes": 2416,
+      "gitBlob": "cb3294b3eb11b2678a5e10da384fd2f7abfbb75f",
+      "sha256": "cbe29f94aa8758f757f18575f24d03c0fb4d4369490175c4aea798dab3b36528"
+    },
+    {
+      "path": "neural/teacher_overfit.py",
+      "bytes": 3274,
+      "gitBlob": "19a055c694cd8827b5715811082e038dd2058370",
+      "sha256": "2a0e96601b7eb40d7bcdb986341c584191a95db5a8064a30b367ae3f45115e93"
+    },
+    {
+      "path": "neural/teacher_pan.py",
+      "bytes": 11079,
+      "gitBlob": "75f2117df7279766115621e26525a0a41516e368",
+      "sha256": "04eeeef885a5623cbdd15c9665aab27e6eeff46e1370a724c12f5528a7ccd5e4"
+    },
+    {
+      "path": "neural/teacher_pan_sources.py",
+      "bytes": 2933,
+      "gitBlob": "9dc676b4b07f8946d28aaadde2146cf3add30659",
+      "sha256": "8eb9c01eb38e641e6c4f2f20546a561b4bbf2b165cc8d401ec9204cea8e00bf2"
+    },
+    {
+      "path": "neural/teacher_pan_test.py",
+      "bytes": 1780,
+      "gitBlob": "7814fa8520f104f84139b093f4ede0eee9c999fe",
+      "sha256": "e187d47365cdfe15a7fb3cf36f8758dd28041f891bb19579eed37169076caae7"
+    },
+    {
+      "path": "neural/teacher_panns_semantic.py",
+      "bytes": 3524,
+      "gitBlob": "aa4c9bd2c983e742d2d68d4840b37893569f7588",
+      "sha256": "997dab0aacd8b169f8a96d225c0010c83235b1b36c3b78dc78394de85a3b5b4d"
+    },
+    {
+      "path": "neural/teacher_phase_source.py",
+      "bytes": 11876,
+      "gitBlob": "bb03a4bc0ca98c7a798ccd2af560b8925a68e138",
+      "sha256": "e64763acfb17377220b6bce441eaea4e44ac80da771923baa0d24c1630d12735"
+    },
+    {
+      "path": "neural/teacher_probe.py",
+      "bytes": 5965,
+      "gitBlob": "bdf8878941ae0e96a083992c6cf6e7ea0dfbbbbf",
+      "sha256": "d72333444c3a5a1203b1385c7f6a7f720ac17a3e283669c28cffbcc1ecfcc2b4"
+    },
+    {
+      "path": "neural/teacher_random_readout.py",
+      "bytes": 6153,
+      "gitBlob": "7efdf9ebf429e00cf784cc0cb9f0b8d60ca45e8b",
+      "sha256": "3c346b56871e7f1a615fa6b25a4eb0b88e86c288866a8cd7636f07c4c6213c20"
+    },
+    {
+      "path": "neural/teacher_readout_test.py",
+      "bytes": 1157,
+      "gitBlob": "df8cc0021c1ab87c3161dcbe19a0de0d94c9a6fb",
+      "sha256": "c38f8e6f03eb41199e2e23bb91e315609a5329bfc6f44aabd7bbd4984e0d452d"
+    },
+    {
+      "path": "neural/teacher_renderer_fit.py",
+      "bytes": 2896,
+      "gitBlob": "75993e1f48312ad74f3e4de22ec364c103c59453",
+      "sha256": "1c366d740fd698b0c18f07cfbb2ddb7209e26e8ab33b1b5f48d96084d261976a"
+    },
+    {
+      "path": "neural/teacher_restore_corpus.py",
+      "bytes": 4188,
+      "gitBlob": "f016892ce5f6ea76f72e45293137edf7184038d6",
+      "sha256": "eb20621b234b930cd681dbdc1822a96c1270f8a74a3e97e64800b8ea9b4149c9"
+    },
+    {
+      "path": "neural/teacher_setup.py",
+      "bytes": 1772,
+      "gitBlob": "ae93ec78717674838fd4d1a70019ad97c1c14ad8",
+      "sha256": "b20263a22b4c2927d7c99c810f1a69bb1f6570bd4006806337fd6c6368d29221"
+    },
+    {
+      "path": "neural/teacher_source_adapter.py",
+      "bytes": 19264,
+      "gitBlob": "967f592ddab361fcd234e24d081fbc7dae151e9b",
+      "sha256": "ff02395fad551aae82460e8dffeaf08865bd99edbe107663ee0fa4778822d7a5"
+    },
+    {
+      "path": "neural/teacher_source_conditioned.py",
+      "bytes": 26501,
+      "gitBlob": "db6546e31ecb851c9a3b7b2aa25f8f70936889b3",
+      "sha256": "0420001e28601771024326df31f6b653135436652be41f7698ead29873100958"
+    },
+    {
+      "path": "neural/teacher_source_test.py",
+      "bytes": 5415,
+      "gitBlob": "95c780b34769eca7841ad9b7acb95dc62a3d7e54",
+      "sha256": "80848c3281f33f4371329241684fecf1c3652afbbdaec9659fa265cc23182b94"
+    },
+    {
+      "path": "neural/teacher_statistics.py",
+      "bytes": 9586,
+      "gitBlob": "0f88124be321642e957becefcef3ee5b4371b5dd",
+      "sha256": "3cc7e79b0e54579e2de0559bb33a273470944e0f86d65d6d6051b1b2f3705a9d"
+    },
+    {
+      "path": "neural/teacher_tactile.py",
+      "bytes": 13250,
+      "gitBlob": "0c08fa13daedcd80e7c0a0ae7a23d5e7aad68f92",
+      "sha256": "31c86d98d4b72cae9121591446a39ae397690c551e31d4fe5f49b171a4b902b0"
+    },
+    {
+      "path": "neural/teacher_test.py",
+      "bytes": 1806,
+      "gitBlob": "846a237b562925b01f06a53ebb73f7bea5390c35",
+      "sha256": "fea18906ffe309013d797c36a6424424a4bb75acf61ca4c4be26cc2bf6c263bc"
+    },
+    {
+      "path": "neural/teacher_train_probe.py",
+      "bytes": 4082,
+      "gitBlob": "8d324409d5bc3927174eac04d35c28932aac9e4d",
+      "sha256": "8d928694e416283772f680b536cd47907ade7f6d726400f0772f74ce5460f8f3"
+    },
+    {
+      "path": "neural/teacher_transfer.py",
+      "bytes": 12502,
+      "gitBlob": "eca6cdd7f125e138a74ee8fa5dd62bbc579df04d",
+      "sha256": "14fd9ccdbcd66824d20b079f43e40bc6d10f7d77ef9b1bd496229d6f26120b81"
+    },
+    {
+      "path": "neural/temporal_probe.py",
+      "bytes": 3102,
+      "gitBlob": "e6add74f9f7b3c83667353b5c9c2a4a9d7bdd817",
+      "sha256": "624f0c7c929bced8ac17b0cd4ab438babbbe2e12efe26a528b43564986c53e06"
+    },
+    {
+      "path": "neural/test_pipeline.py",
+      "bytes": 9481,
+      "gitBlob": "2e414d6c44deb2d102b8c4a251d05805180f30a2",
+      "sha256": "eb896906464cbea4769ccc926c3bde1b181812eb470fa58a6c137db1fc212d61"
+    },
+    {
+      "path": "neural/third_pass_test.py",
+      "bytes": 11819,
+      "gitBlob": "4ed3e5eaf78ed076553cc405ff2b818bc3895baa",
+      "sha256": "3f1c469b6713911577822078fd0d5368afb9068d71387bcd00edc798c1c63d74"
+    },
+    {
+      "path": "neural/train.py",
+      "bytes": 12624,
+      "gitBlob": "e6eb07e3236230a73449b8be412508f1a1580fdd",
+      "sha256": "36a8c73b0bbe823cca99d15f8cb6d5f4d8ee03a99d59d4d85850d6b07e29f628"
+    },
+    {
+      "path": "src/HapticBridge.Neural/HapticBridge.Neural.csproj",
+      "bytes": 392,
+      "gitBlob": "9f420cc47d8e79c8514fec7b50dc66e9469c1991",
+      "sha256": "446d753b2b15d7bdff703af1cf44d09fdc618419908c1d9a7a7da562c2a3121b"
+    },
+    {
+      "path": "src/HapticBridge.Neural/ModelStore.cs",
+      "bytes": 4797,
+      "gitBlob": "2f88a0b96e42c6e94880eecc8451f20c283d0207",
+      "sha256": "20da74130091136bd08fc40f9ce79d4481a3e253214c5f4496b336a66a7f9305"
+    },
+    {
+      "path": "src/HapticBridge.Neural/OnnxMask.cs",
+      "bytes": 4834,
+      "gitBlob": "8f8cdf9ab9005b69ace44c42be073776bbb3c4c3",
+      "sha256": "bcb4980e410b32671484afc64591781e4de1ac1c05a4288f7e3fea387c1937f4"
+    },
+    {
+      "path": "tests/NeuralLab/verify_features.py",
+      "bytes": 1138,
+      "gitBlob": "b87f2c509c5bea3b62c2002efa26b4cfd04c3ef5",
+      "sha256": "706d456c87b056cba4961bf5b6503042da48195f0f51ed4e5da3db6412d6eb87"
+    },
+    {
+      "path": "tools/generate-neural-filter-fixtures.py",
+      "bytes": 7988,
+      "gitBlob": "b5543ec6a2487b42beadfd0386a0993ff4c1958d",
+      "sha256": "8c2abcf90c6df7435e6bca428f75e8e49212f267134908755286782926ae1fa6"
+    }
+  ],
+  "modifiedOriginals": [
+    {
+      "path": "tests/NeuralLab/Program.cs",
+      "bytes": 14944,
+      "gitBlob": "8f06cb460a721c48cb94410ec94b0c150510de84",
+      "sha256": "2a5bfb31252017b619dc2cce507f708c3d6a5d5ebe3c28bd872d93943c57f270"
+    },
+    {
+      "path": "tests/NeuralLab/Checks.cs",
+      "bytes": 6013,
+      "gitBlob": "9076b21292ecd047dee44aa3a6eedf0f62d98198",
+      "sha256": "1bd9ddb08d8bb8caf5d3ec42abfb18c427a00c2a1e7bd2779c23e9a76821c1e4"
+    },
+    {
+      "path": "tests/NeuralLab/NeuralLab.csproj",
+      "bytes": 359,
+      "gitBlob": "2d90f19bcefe1ec7d52701adfc3776bd396ab352",
+      "sha256": "ffd9d60487d1d03a130683e57cf3ecae1cc3d079c7d102dabfec71d40b59b8ac"
+    },
+    {
+      "path": "docs/3.0.0_ARCHITECTURE.md",
+      "bytes": 24171,
+      "gitBlob": "99384af1f58a18d75ec7bb2cad536254dde369a8",
+      "sha256": "6c81c52fe366d45b4d8f0aa96e35429eaa217d0220a1c539ff81fed81f53f54c"
+    },
+    {
+      "path": "docs/3.0.0_PRETRAINED_DME_CHECKPOINT.md",
+      "bytes": 10835,
+      "gitBlob": "4ce88a5deaabd6ff16cd03e17b5cf80cd0779d95",
+      "sha256": "b23495be4a42907011d879b28573bac0fe14dad1147b70418236ee679a807b73"
+    },
+    {
+      "path": "docs/2.7.0_NEURAL_FILTER_DATA_PILOT.md",
+      "bytes": 6272,
+      "gitBlob": "d70216acb714c93e9f5961b4e73efdddc78c51e8",
+      "sha256": "d9eb13d42a48829a9dae85859aa25eba8d83421514f7840e677bc1074a596382"
+    }
+  ],
+  "retainedNeuralDataAndEvidence": [
+    {
+      "path": "neural/.gitignore",
+      "bytes": 13,
+      "gitBlob": "c18dd8d83ceed1806b50b0aaa46beb7e335fff13",
+      "sha256": "32dae3052f331ee34d628ef535709b301259a45df7c7522c4d35dcf49873f00b"
+    },
+    {
+      "path": "neural/SPEC.md",
+      "bytes": 48603,
+      "gitBlob": "ccce4f2ff9aa7bacd7efbc5162886b61c67d9aeb",
+      "sha256": "21085869f755156e3fb97f514d4452fbd3388ba1bc89eff756610e9cbe9730fd"
+    },
+    {
+      "path": "neural/data_crosscheck.json",
+      "bytes": 2615,
+      "gitBlob": "c00240a56432b75b4909f8386d632ea42da78d4e",
+      "sha256": "d911a555f225f7377f224a6098a9f132addf1aa4f066a5d82319a183bdd2b66f"
+    },
+    {
+      "path": "neural/data_meta.sha256",
+      "bytes": 28052,
+      "gitBlob": "dd41ddd694155f10d12c3d29142dc548c9d73531",
+      "sha256": "26d4a51dea23e230fa7c801e05fb6006341632f0514b9ff4cc66bec9c5f2e851"
+    },
+    {
+      "path": "neural/data_pilot.json",
+      "bytes": 3330,
+      "gitBlob": "25a185bde8e024fa353a6772c8493a4bf6e5336f",
+      "sha256": "57c49ff9399c2f2685fcda3aa5d786621fc66a273b0fbe54a5d36ad9039a4f26"
+    },
+    {
+      "path": "neural/data_survey.json",
+      "bytes": 5753,
+      "gitBlob": "f562f61f2c09b1a7adbb8120c7b22f43562bdada",
+      "sha256": "2be708cafed74d3701aae2bd24fe4ae009a927fdddcfbe389fe60691f9bb269d"
+    },
+    {
+      "path": "neural/evidence/attainable/clusters.json",
+      "bytes": 15652,
+      "gitBlob": "5323524173afa4118f32a1df9423687db75c669d",
+      "sha256": "fbb10d2b598a3efe8aa89a0e8379351aa769c609089c304b5c4951f74112da9a"
+    },
+    {
+      "path": "neural/evidence/attainable/fixture.json",
+      "bytes": 40105,
+      "gitBlob": "168bbf7973b8d425c006378bb20844d0b11eaf2e",
+      "sha256": "22dd45454438ebcb16ce62391b83b0438e504f19ebaf763808a9e29dbcc7fc04"
+    },
+    {
+      "path": "neural/evidence/attainable/kenney.json",
+      "bytes": 1150,
+      "gitBlob": "a0602c12ec116e1dc868dda90154b9fef3dd9449",
+      "sha256": "cdb3e06eb53ff4a711c1c6e1777294c86560820c1f36931465127d92791903e2"
+    },
+    {
+      "path": "neural/evidence/attainable/render.json",
+      "bytes": 3594,
+      "gitBlob": "d4e566d8264cfeee8f0362d1d5798ea631770d12",
+      "sha256": "86fb52140dd0c3662b272c21469e46248f0ab22c15efa55e6b1c39a1fbf3e5d4"
+    },
+    {
+      "path": "neural/evidence/attainable/rows.json",
+      "bytes": 796926,
+      "gitBlob": "d785a571ed19f616851016c0fd35a94f506f50b2",
+      "sha256": "59ee93ef4f7bfd4e6b55141b2c9928f8e0b1416e128d60151b5d36eda0d17774"
+    },
+    {
+      "path": "neural/evidence/attainable/sources.json",
+      "bytes": 12693,
+      "gitBlob": "8b3f4670305bc597eb29eadb6d7747d31f148268",
+      "sha256": "0175a3c32531814887f74349ccfa6ce937ff612da7a74f199b7dc32af4cfe1be"
+    },
+    {
+      "path": "neural/evidence/attainable/summary.json",
+      "bytes": 161762,
+      "gitBlob": "f7c4852f4c5058685915c0acebfa05b6ce6a6242",
+      "sha256": "812ad1d362e1da2c5dd8398af15bd381241fbcfcda312083018dc974d681dbfb"
+    },
+    {
+      "path": "neural/evidence/audiosep-baselines.json.gz",
+      "bytes": 7658,
+      "gitBlob": "3b7cc9b119594342f6e14e07f7b2b667265c5f3c",
+      "sha256": "a8b2b014d62cca9fcb0d2fc587dea55f06dbd0e568641db492d3ce64c1354f66"
+    },
+    {
+      "path": "neural/evidence/balanced-gru.json",
+      "bytes": 1254,
+      "gitBlob": "918fefe27073cacb3a5d5a7ddb679b4a60f21a5f",
+      "sha256": "d78f8cdddabf61fd25f6542ad8b3764a25aa52eaabca866404fc427691d6f9e3"
+    },
+    {
+      "path": "neural/evidence/basic-fit/hb-astra-ablations.json.gz",
+      "bytes": 5922,
+      "gitBlob": "6a76e6f30edcc7b0d29968a3487aa42da909c609",
+      "sha256": "adb7b79e5142fe226deb2210a8265777f105d51228098fd3aafca9543594f801"
+    },
+    {
+      "path": "neural/evidence/basic-fit/hb-astra-independent-panel2.json.gz",
+      "bytes": 7301,
+      "gitBlob": "748e612f3f1599405bba8ea8afe478bde429340d",
+      "sha256": "dcaaabb6f94cff8aef9f7d5c558986f35d5f08b15c347585d7d273df1cdbadeb"
+    },
+    {
+      "path": "neural/evidence/basic-fit/hb-astra-independent2.json.gz",
+      "bytes": 10391,
+      "gitBlob": "af998b9d0a469f79e77d6535f7e0f1ebead51f31",
+      "sha256": "f313c49ef8370261c68a8201823be992267ea63fe8c464741ed384f0ce5eec92"
+    },
+    {
+      "path": "neural/evidence/basic-fit/hb-astra-panel.json.gz",
+      "bytes": 3167,
+      "gitBlob": "8477c31cdf98791e4a9571525530e1b35fecc0c9",
+      "sha256": "11e102076f987ed75df7304e95639495873bd003ce9ba6ad1534b4bc411eb141"
+    },
+    {
+      "path": "neural/evidence/basic-fit/hb-astra-recheck.json.gz",
+      "bytes": 4281,
+      "gitBlob": "112fea28b47caab2cdce01914698552e7c55995c",
+      "sha256": "cf7ad014f680e438a3f520895c4474f738d661520fa140c7af7eff5857cf1d1d"
+    },
+    {
+      "path": "neural/evidence/basic-fit/hb-broad192.json.gz",
+      "bytes": 178855,
+      "gitBlob": "dd1473fbfea6726b73fe41748c13da148c1be02a",
+      "sha256": "f3c035ae706fb50c023b2400c4b29f869c97051cd48b86257c3ee5feee2bc85a"
+    },
+    {
+      "path": "neural/evidence/basic-fit/hb-broad64.json.gz",
+      "bytes": 17722,
+      "gitBlob": "a7e1299655290238dbb319768fa9195f5767bef7",
+      "sha256": "3f77b5b9e0ef73c3ad42d0f4daa67a77dac20f3141afb7d6f61f3e6682f9fb6f"
+    },
+    {
+      "path": "neural/evidence/basic-fit/hb-fit-dev1.json.gz",
+      "bytes": 6421,
+      "gitBlob": "5dc4e2d50f0dcff964eee84890d6eae59e8daf1d",
+      "sha256": "de14095a9a5b5009a0b63f26b03bb7342e2634e79df4cc826e09363f8b03f86a"
+    },
+    {
+      "path": "neural/evidence/basic-fit/hb-fit-dev2.json.gz",
+      "bytes": 16283,
+      "gitBlob": "decd43b6484c92fa3162ca547906eac566c6215c",
+      "sha256": "65fcd207cea0668edb4100ea6bb624f2e14b71ae08a3b6936c4d3dfe651f969c"
+    },
+    {
+      "path": "neural/evidence/basic-fit/hb-fit-model0.json.gz",
+      "bytes": 340,
+      "gitBlob": "ccc5f959e40575909d105addf409f9fdb0e974cc",
+      "sha256": "228d972034ef6e6aa1402681910544e165ec9b8fb8b830ce3dc8853952f4a289"
+    },
+    {
+      "path": "neural/evidence/basic-fit/hb-fit-model1.json.gz",
+      "bytes": 392,
+      "gitBlob": "ff8b9e2e4dbc8bf1eb285e683cc70999cf317e32",
+      "sha256": "021e9167f5487095cf411134283df255c9214039454b63b1cd58a69857ba41da"
+    },
+    {
+      "path": "neural/evidence/basic-fit/hb-fit-model2.json.gz",
+      "bytes": 942,
+      "gitBlob": "2e8694f2ceebce5d41e121c50f73cfea5ef3ad7a",
+      "sha256": "da7335ff2b873c3d841441426de7ae7882d88fc47d873a4e8dd1e47bd7ad5d3d"
+    },
+    {
+      "path": "neural/evidence/basic-fit/hb-fit-stage0.json.gz",
+      "bytes": 2235,
+      "gitBlob": "1ea4c02cc6bf295c5982a24f95bf0b717e91ed66",
+      "sha256": "0d3d1c487f263806c20f3313cac4969383916a2e510224ec9d47932169b827dd"
+    },
+    {
+      "path": "neural/evidence/basic-fit/hb-fit-stage1.json.gz",
+      "bytes": 34799,
+      "gitBlob": "f3e41f6de517cd7dbc5e1993c2c992fc27a8589e",
+      "sha256": "c32530e59498a19f35e297d282fd6082aedd2e7b5bdd45279936a2d6e04aaf59"
+    },
+    {
+      "path": "neural/evidence/basic-fit/hb-fit-stage2.json.gz",
+      "bytes": 89604,
+      "gitBlob": "13eadbd27689ded30eda667dbcf22e60c6a114b5",
+      "sha256": "634457c36f08a5c52a6bf3245167fe92199ecb1107a1f5f44e818d8cb4b5c60d"
+    },
+    {
+      "path": "neural/evidence/basic-fit/hb-panns-broad192.json",
+      "bytes": 308,
+      "gitBlob": "26dba31f6ceb7819289da83c7f566384e966e7c6",
+      "sha256": "5cb41d57a69e3ab29a589ce2380e1c41798ed37e664f3fd0b7d7264b916d1e8a"
+    },
+    {
+      "path": "neural/evidence/basic-fit/hb-panns-dev.json",
+      "bytes": 307,
+      "gitBlob": "420d82edc27cfdb1280f567c304a8753913af5e3",
+      "sha256": "02252aaa31fb03b72f30a3ea0af8ba9565b3e516e27d9cbc2695423b6d4656af"
+    },
+    {
+      "path": "neural/evidence/basic-fit/hb-panns-polarity.json",
+      "bytes": 147,
+      "gitBlob": "8dc72654c022e2a436c17fdf1d2470e2c09011a1",
+      "sha256": "69efe45056adaed455b84ddbc7df90f936aab58944ff19c5940c5bec81cbc18b"
+    },
+    {
+      "path": "neural/evidence/basic-fit/hb-phase0.json.gz",
+      "bytes": 434,
+      "gitBlob": "480ff36aa15c82d11c843b158fe0dbf58717188a",
+      "sha256": "6c48041f65dbeff354e36f481601cd37850cd5e1158f66eee2a5f3f59dbfe0e2"
+    },
+    {
+      "path": "neural/evidence/basic-fit/hb-phase1-corrected.json.gz",
+      "bytes": 1164,
+      "gitBlob": "be5131be343189ddc41f11ffd02d61c485057b1f",
+      "sha256": "cca8748b43f75769e30abec7c174bf6209ad061d946c9c1ff7eceff7abd76100"
+    },
+    {
+      "path": "neural/evidence/basic-fit/hb-phase1-paired.json.gz",
+      "bytes": 1507,
+      "gitBlob": "312fb4013270e624764af7d52bbbe692bf473638",
+      "sha256": "611b5fe5b6516a7a9b27a721414f4983e89a0ca584238bb8697152e94486953c"
+    },
+    {
+      "path": "neural/evidence/basic-fit/hb-phase1.json.gz",
+      "bytes": 1560,
+      "gitBlob": "441505e8f0220e950278fa818ac7a96c157746b7",
+      "sha256": "b9cf9450f3522e03be443170c3a74d2715d52d9d286b6fb162a2773544fdd5b9"
+    },
+    {
+      "path": "neural/evidence/basic-fit/hb-phase2.json.gz",
+      "bytes": 3117,
+      "gitBlob": "aad33509c2926d2dd365dceab0191a01bd86f846",
+      "sha256": "a8ae9621601f07c164de94455304df33a53c210bba6e9e2cee34eb4457947e3a"
+    },
+    {
+      "path": "neural/evidence/basic-fit/hb-readout-active192.json.gz",
+      "bytes": 554,
+      "gitBlob": "251e738273516a614083e29ec73002eb8170e96d",
+      "sha256": "092651466ff2b7de54d40df18c97984299bc271e18fc4b10bf82e17d56628fd1"
+    },
+    {
+      "path": "neural/evidence/basic-fit/hb-readout-active64.json.gz",
+      "bytes": 550,
+      "gitBlob": "8cf167ecbec5f94bffcb298da84289b40b3c43d4",
+      "sha256": "c841fec82e03205c6f02e111ba23b775c7714a63a26fe87bcfd7095488c142a4"
+    },
+    {
+      "path": "neural/evidence/basic-fit/hb-readout-broad192.json.gz",
+      "bytes": 515,
+      "gitBlob": "846dfa3d2dd6644483240eef219bca7ce5aba247",
+      "sha256": "a88044bc8f67df6a5de4ada1b031ec260e6184a97ffb9d271f4ff961d464f000"
+    },
+    {
+      "path": "neural/evidence/basic-fit/hb-readout-panns192.json.gz",
+      "bytes": 614,
+      "gitBlob": "7f2a6f92185ffcae5b0aa5091ace8a16facbbadb",
+      "sha256": "f8247abb4f1d7d257e2dfd15a42c86db0345021eceb17c812455bf2a86a2953c"
+    },
+    {
+      "path": "neural/evidence/basic-fit/hb-readout2-paired.json.gz",
+      "bytes": 430,
+      "gitBlob": "e4b60fa8a52cd1670ab43ed95dd58f46150b13d2",
+      "sha256": "4fb52f0935bdae9d41cf326905db677af2f68641990950faf0b0c6c8bc0652b1"
+    },
+    {
+      "path": "neural/evidence/basic-fit/hb-readout2-positive.json.gz",
+      "bytes": 524,
+      "gitBlob": "e2dd8c5cb817ba7d7673089f1362bf4912f577d5",
+      "sha256": "67f51b85f4b2861570e3783f8457b312e525678eb76a9f39256bf07fc18a1e84"
+    },
+    {
+      "path": "neural/evidence/basic-fit/hb-residual2-linear.json.gz",
+      "bytes": 2280,
+      "gitBlob": "c0ab4d2ba0de30a60f808f8e31e50624fc54754d",
+      "sha256": "fb9333759c42ce939a45d1f0558ce94961ea0f41989126178288f3b935762d1d"
+    },
+    {
+      "path": "neural/evidence/basic-fit/hb-residual2.json.gz",
+      "bytes": 2393,
+      "gitBlob": "d2378a47c82a92a69b6e862377fe49fffa40af45",
+      "sha256": "2d56efe81bc5f3fed9f91f5579f8872aa9f34f1e4523e57c326297afdb9b40d4"
+    },
+    {
+      "path": "neural/evidence/benchmark.json",
+      "bytes": 1790,
+      "gitBlob": "537dc89dddf263f4205636459c4e643c05f75cce",
+      "sha256": "46f27573e5d2f0ae11717325eb71324151d32aad0b3e715f0456464a5f10ec7d"
+    },
+    {
+      "path": "neural/evidence/coherence-review/dev-disk.json",
+      "bytes": 2400,
+      "gitBlob": "d93e53f1177b257755fbcc47b414ce818ce460c1",
+      "sha256": "933a52619344bbbd055e1d2b723a3f9a41d1ce132a13ad549cea0248067860b8"
+    },
+    {
+      "path": "neural/evidence/coherence-review/replay.json",
+      "bytes": 6646,
+      "gitBlob": "4b8dec6d3cfbd2411111892a378eb5133510226d",
+      "sha256": "a4953c7978d9336995ab353d4559494b65a2b7abb4409e6b51039ed3048feb23"
+    },
+    {
+      "path": "neural/evidence/coherence-review/train-disk.json",
+      "bytes": 4468,
+      "gitBlob": "32eea720ea8396266e630d22882120b150bf832c",
+      "sha256": "a97adf8669e6cda9e701fcbb9a49e9da691af5637796a40d6a97fa8be0c2362c"
+    },
+    {
+      "path": "neural/evidence/coherence/assignment-0200-dev.json.gz",
+      "bytes": 5164,
+      "gitBlob": "f1e96b9bc2ef315cf527d97cbaeb68f3755511db",
+      "sha256": "8bcc10e3e4afe9a3d4c3da6e39f310d7f75c9f4fb56cdf85c9ae50764f0a5fc4"
+    },
+    {
+      "path": "neural/evidence/coherence/assignment-0300-dev.json.gz",
+      "bytes": 5173,
+      "gitBlob": "f31d410312e746f89c5cd3d5779de497f9a86e7b",
+      "sha256": "28e7917de1303e2285f3d07187795d19f351935862000b4ba150a48085dc3bba"
+    },
+    {
+      "path": "neural/evidence/coherence/assignment-0300-train.json.gz",
+      "bytes": 16262,
+      "gitBlob": "4bad61d4ebe27a545c43f8a8927473f476ca0db8",
+      "sha256": "485ad97b39b64ae8e2f08eb49cb40defe4fd86bfb3415edb82192a766d06084f"
+    },
+    {
+      "path": "neural/evidence/coherence/clean-informed.json.gz",
+      "bytes": 3275,
+      "gitBlob": "5151a1a2b5106bded44c4dcd94b2f54a70c428ba",
+      "sha256": "a63dccff24a91b35280cb0961e7dcbd853b82d911c5ccaf07f3ea9f67c86ef07"
+    },
+    {
+      "path": "neural/evidence/coherence/constant-fit.json.gz",
+      "bytes": 10008,
+      "gitBlob": "e6016fff4c8f2b6333d93a9e171accce34bbfbf7",
+      "sha256": "f0dc273a400fbb1070b2b296265af366ab2253856509cec53e4bb286d11e5552"
+    },
+    {
+      "path": "neural/evidence/coherence/dev-cases.json.gz",
+      "bytes": 2505,
+      "gitBlob": "83d713122f973cd787d1e923423ca338587d66ae",
+      "sha256": "42800a1a4f11a54adb98a17d1cb1d53a6b5b0315b4f4970fb213c4cc46082177"
+    },
+    {
+      "path": "neural/evidence/coherence/dev-oracle.json.gz",
+      "bytes": 3099,
+      "gitBlob": "89639d8bf6ff31f5fab2d05435b5974ef550e524",
+      "sha256": "5dc0ae469df782596b57c73ac43784575dffef8ff8a83dd762ac4527ba45bbe1"
+    },
+    {
+      "path": "neural/evidence/coherence/dev-render-identity.json.gz",
+      "bytes": 421,
+      "gitBlob": "805a2d37c1a4cec100fe78af0da754bcdf2dadf9",
+      "sha256": "07a3ad242ca145a26b39250217f30a3f6f969b059c974655c35038e35bc31cb0"
+    },
+    {
+      "path": "neural/evidence/coherence/dev-v2.json.gz",
+      "bytes": 3295,
+      "gitBlob": "d4d4f7b07b172b83303204567ac4fc158a6f25fc",
+      "sha256": "f55e773522f26e6a8c7c2ba007c021a44b8edc3e9b5a624787a4c7de206b3bf3"
+    },
+    {
+      "path": "neural/evidence/coherence/reserved-cases.json.gz",
+      "bytes": 2744,
+      "gitBlob": "d50c14205b6a10105a38ec94e6f9b15f09a73db6",
+      "sha256": "417b0cce3c87ff5d98b1d71030d0cfd1e8057a4813af2fd30ad4af37a8603ddd"
+    },
+    {
+      "path": "neural/evidence/coherence/reserved-oracle.json.gz",
+      "bytes": 3653,
+      "gitBlob": "f28f0daa0c55c801a72baf2b0b6d9124b41322e9",
+      "sha256": "dea4faaf35de7f7c0abb273a0b2b889152926dbcaf407b52b707057568018661"
+    },
+    {
+      "path": "neural/evidence/coherence/reserved-render-identity.json.gz",
+      "bytes": 420,
+      "gitBlob": "b44066a627e4f07bb1dd276282c707bcb7fbec08",
+      "sha256": "16516814336b12b0447516993bb23ae4bda574f24f39df4f587e6f3849584ecc"
+    },
+    {
+      "path": "neural/evidence/coherence/reserved-v2.json.gz",
+      "bytes": 4083,
+      "gitBlob": "f8302593b669cb21d925c35396c4ba95422800d0",
+      "sha256": "16ff6821c1b7327d8d15252cb8451bfe9b28cc52b5ef9566097099916ce41ace"
+    },
+    {
+      "path": "neural/evidence/coherence/selection.json.gz",
+      "bytes": 4110,
+      "gitBlob": "8c8f61ab9f188bd3b1be6eaced1dae559a103275",
+      "sha256": "6bee18fd9535f2b6bb3a4462f07656f0091f9f043833dbf5dddb7f8e90ee0a12"
+    },
+    {
+      "path": "neural/evidence/coherence/step-0100-dev.json.gz",
+      "bytes": 5253,
+      "gitBlob": "81f05fa7dea306c0175dbf7e681fb2e38987346b",
+      "sha256": "43feb9cf18f9c1e211f595f8cd89d0f7189e6c2c61a7245afe6a9d38a8aade1c"
+    },
+    {
+      "path": "neural/evidence/coherence/step-0100-train.json.gz",
+      "bytes": 16315,
+      "gitBlob": "5e73618446b840843bf63c230e320f67edd102b0",
+      "sha256": "8ff5aaf2cda73a9859bf6fa3825ffd38414ef5c1c35b6a4aa73107bc5acaa313"
+    },
+    {
+      "path": "neural/evidence/coherence/step-0200-dev.json.gz",
+      "bytes": 5158,
+      "gitBlob": "5e7ddce50bfe13ac093afc316a941643165a373c",
+      "sha256": "8cab30a28fd94e6b0a6eac8793e3c6d2f608cc5c7ca2f22b5aa1f90b0e1725af"
+    },
+    {
+      "path": "neural/evidence/coherence/step-0400-dev.json.gz",
+      "bytes": 5209,
+      "gitBlob": "b7988af0af770bbe6eb007daf9a546b30e259fca",
+      "sha256": "7cf6978051ce82cf87e187e3fb85a1df61199eae12376c5ca462c83a6abf5f15"
+    },
+    {
+      "path": "neural/evidence/coherence/step-0400-reserved.json.gz",
+      "bytes": 5974,
+      "gitBlob": "164118500b607a742af8f7f880d47324ecbb252c",
+      "sha256": "ae21e0ea982abd8e7c5fd9066a56159ced8ceeaf23da502f67ce0a2df04dd55b"
+    },
+    {
+      "path": "neural/evidence/coherence/step-0400-train.json.gz",
+      "bytes": 16338,
+      "gitBlob": "f0e337b9156528efa72fb0519250201ba67ed4cb",
+      "sha256": "a8304d49b78b2ba7eebe597ad21773b70054a606bb881cc0d946c8c53d49de98"
+    },
+    {
+      "path": "neural/evidence/coherence/step-0600-dev.json.gz",
+      "bytes": 5173,
+      "gitBlob": "768b952d9c5813bd5f25df33fedaa09079954b18",
+      "sha256": "88e12ad4dee8d3cea28a9e326cb1e9b10e0f5248e271f006af9a213775c4259d"
+    },
+    {
+      "path": "neural/evidence/coherence/summary.json.gz",
+      "bytes": 3872,
+      "gitBlob": "6ae0eb7d2205daa735026f9525d8331ad7a16de4",
+      "sha256": "672549cfbccdd425dfbf7f464e0bbe4af17d73bf4fe3e8db89e345d1dd097dfd"
+    },
+    {
+      "path": "neural/evidence/coherence/train-cases.json.gz",
+      "bytes": 8079,
+      "gitBlob": "765e13c46cc13b7b60a1c92db500bfb8c5123695",
+      "sha256": "a093e7bc654d4114d2caa944783c6316479eb9ba8ce5fb2b52a6803ef2ba3c4b"
+    },
+    {
+      "path": "neural/evidence/coherence/train-oracle.json.gz",
+      "bytes": 9309,
+      "gitBlob": "f8d043d3be23d8f9046a0203a29a7714d892d31a",
+      "sha256": "f2cd544b329acdde5e7aa5243d0cf60d5727de7424ab5967b81917707199984f"
+    },
+    {
+      "path": "neural/evidence/coherence/train-render-identity.json.gz",
+      "bytes": 420,
+      "gitBlob": "da457937eb275cb67aad92efb2d5996b95b660cd",
+      "sha256": "b6d4c69ec910d13e4418a2355f8e2526e1e06704101eafe78750946491b81003"
+    },
+    {
+      "path": "neural/evidence/coherence/train-v2.json.gz",
+      "bytes": 9927,
+      "gitBlob": "68e10a3d8010d8b273059bf1f3751aa62544ba16",
+      "sha256": "e5f800d064725ce62d3459fff90e88ff403345009acb23c7a544e86ea2d537c4"
+    },
+    {
+      "path": "neural/evidence/curriculum/absolute-overfit.json.gz",
+      "bytes": 1081,
+      "gitBlob": "48525f376dd7b9bb9f21e75aa83e1da3813af6e8",
+      "sha256": "30e03446648c63162b5bbe982dbd4833d9d5fd833941d750a906c69d56decca8"
+    },
+    {
+      "path": "neural/evidence/curriculum/balanced-train.json.gz",
+      "bytes": 740,
+      "gitBlob": "662472c8f77bc92b83d946cf8f2f406bd46b5a29",
+      "sha256": "7284a4879c78b573c813b37ec554ad46f55063b053734f3c8e23581a2e1b5817"
+    },
+    {
+      "path": "neural/evidence/curriculum/dev-cases.json.gz",
+      "bytes": 3825,
+      "gitBlob": "295bbcea39c070dc6deb3bfe3a6f16089739d553",
+      "sha256": "bb6f4726ec4663c7aaa3525fdfc23524a7df67e99ad888e85b215d1e34cdeb3f"
+    },
+    {
+      "path": "neural/evidence/curriculum/dev-curriculum-1000.json.gz",
+      "bytes": 8462,
+      "gitBlob": "e4a83d0b3c8b3d7a680cc5c9a072e22cf89221be",
+      "sha256": "b2ee2ddd2598665c96c3b28eaaa6321da34dd756e73647c766d2d371da3b3d73"
+    },
+    {
+      "path": "neural/evidence/curriculum/dev-curriculum-1200.json.gz",
+      "bytes": 8188,
+      "gitBlob": "89b4aea77e3b6e669c46aa55db095f822031377e",
+      "sha256": "2e46a902faadb3b8b57bd6fc6c7f9c6fe0b871a78f895316f87a962f988e79b1"
+    },
+    {
+      "path": "neural/evidence/curriculum/dev-curriculum-1400.json.gz",
+      "bytes": 8208,
+      "gitBlob": "cfa456af40eb64a9d80a9e012acfa19b9062a9c0",
+      "sha256": "c110a4d4f9dc7310b90b1b45108fe8acedd48282c2a1b41d705e27bbe2f06d87"
+    },
+    {
+      "path": "neural/evidence/curriculum/dev-curriculum-1600.json.gz",
+      "bytes": 8168,
+      "gitBlob": "fec849a3667a33102ae3a87cbde4299a16c66ce7",
+      "sha256": "f190a5ad896bcb0e1bae842ac5d4d8d5d045e03760cf40d3ac5a834553dc8b22"
+    },
+    {
+      "path": "neural/evidence/curriculum/dev-curriculum-1800.json.gz",
+      "bytes": 8237,
+      "gitBlob": "69be532c11320b19884cfffc12f3fd19597e0b66",
+      "sha256": "bb174c66fb10a2eee6db86eebd8a383289651c30a7c715a2c7d46a65bfe3adcd"
+    },
+    {
+      "path": "neural/evidence/curriculum/dev-curriculum-2000.json.gz",
+      "bytes": 8093,
+      "gitBlob": "4d2715cdfe3157f7c8cfe9a7cee10d31e063a0b7",
+      "sha256": "1bac61fa73cb93013e6c43973980224a966e2a0bf199249e878ef6625e974535"
+    },
+    {
+      "path": "neural/evidence/curriculum/dev-curriculum-2200.json.gz",
+      "bytes": 7943,
+      "gitBlob": "fee949e38b1d1bb3edd2d48456dc4bdd736adb84",
+      "sha256": "72e7dd579eac161f83f240c1053fece0d02e04ce2de72a24317c1d3984394464"
+    },
+    {
+      "path": "neural/evidence/curriculum/dev-curriculum-600.json.gz",
+      "bytes": 8742,
+      "gitBlob": "a42abb1f8dad0043e2c3c238b8163f17a01906d2",
+      "sha256": "6a1ea4586fb7825c169573ac4c602d561ce5751f18b435529d6f42fb10c3aa89"
+    },
+    {
+      "path": "neural/evidence/curriculum/dev-curriculum-800.json.gz",
+      "bytes": 8478,
+      "gitBlob": "704ed2316ece16ca5284911987047487a3a45717",
+      "sha256": "7bc90f4735089bb449c86aa174cff25372e482cbe5fb91f75cbdbdaaf8bf25af"
+    },
+    {
+      "path": "neural/evidence/curriculum/dev-feature-contrast-audit.json.gz",
+      "bytes": 219,
+      "gitBlob": "d239f7ef1147562ac07d138790fd98025b1bf5b8",
+      "sha256": "ce4dea2943fc3e86dd9c0916935108575411ca1fe5f124d14330de47057170f4"
+    },
+    {
+      "path": "neural/evidence/curriculum/dev-oracle.json.gz",
+      "bytes": 6610,
+      "gitBlob": "f3010773180419907e8fe15192afefd22330932d",
+      "sha256": "cedda6f10df9c6c668d3f86f95bbd446dd57cf5f69f3d83b0d09c8c85736c72c"
+    },
+    {
+      "path": "neural/evidence/curriculum/dev-v2.json.gz",
+      "bytes": 8346,
+      "gitBlob": "3bc47aefeab0f75e1805d51da8f385351a11aba5",
+      "sha256": "e81ea7ec36afb4b9e357f4f63481e1e35c25714c79b8bc1cb30dd0480083a1c2"
+    },
+    {
+      "path": "neural/evidence/curriculum/fallback-fallback-selection.json.gz",
+      "bytes": 821,
+      "gitBlob": "f20fe2a0edc9384c24a53d119abba60e6df52c49",
+      "sha256": "9a0f7282fed88947877fab6e7bdc89a778abe1495a95fd4f597652fbd6d17c09"
+    },
+    {
+      "path": "neural/evidence/curriculum/final-locked-cases.json.gz",
+      "bytes": 2360,
+      "gitBlob": "32ef1f80880f0e18ea2f6e605485bdf9f834cdfd",
+      "sha256": "579d731222f758e54cf92168ed7eb6fd222ba505ebda151b13dc57c1b17ee14a"
+    },
+    {
+      "path": "neural/evidence/curriculum/final-locked-oracle.json.gz",
+      "bytes": 4365,
+      "gitBlob": "86bf7aaf68bc76b24d0385041c005ff58642e0d9",
+      "sha256": "4174840a94915d183321bb1c8d069c09d047a93fb76c65acd14b525536720efd"
+    },
+    {
+      "path": "neural/evidence/curriculum/final-locked-v2.json.gz",
+      "bytes": 5392,
+      "gitBlob": "73885e4a6d3c8bcd34032ad1ab87a45389574af3",
+      "sha256": "6ac6c05d60ee56eb314e4ddc80bc36076ef952f2e432912633a96bb1b8716e36"
+    },
+    {
+      "path": "neural/evidence/curriculum/final-selected-gate.json.gz",
+      "bytes": 316,
+      "gitBlob": "2911ef2e057fb435ce5b037c259a736362ef0672",
+      "sha256": "557f2dbbf4f6bbb54c09442bbf1dc9587d4d04ebfb2bb2dcbdcad814a3201a41"
+    },
+    {
+      "path": "neural/evidence/curriculum/final-selected-teacher.json.gz",
+      "bytes": 5338,
+      "gitBlob": "73ea1e8599ffde599c49b3a6e7d19061cc62cfce",
+      "sha256": "7d27dfe5aa85244edca10debe91047d28244fd9fce412361fc2a5b20e914d32f"
+    },
+    {
+      "path": "neural/evidence/curriculum/fit12-adapted-input-check.json.gz",
+      "bytes": 105,
+      "gitBlob": "fa7df48c0f705db5f7c27d420f18b5839cd208dd",
+      "sha256": "1d0bdf1f73bace1ee6cc7026ed7bfede02a9e7cb27fb5df56aa01c448ebdee89"
+    },
+    {
+      "path": "neural/evidence/curriculum/fit12-cases.json.gz",
+      "bytes": 1452,
+      "gitBlob": "c606e3e828d27aa8e59bc9d814521a6beed1fc4c",
+      "sha256": "049f9d08377f5f3e3425deafe468cb3e524149d059d6a6dc80c97a57f113faca"
+    },
+    {
+      "path": "neural/evidence/curriculum/fit12-direct-spectrum-fit.json.gz",
+      "bytes": 629,
+      "gitBlob": "65413430100a40b29700807b2e067b063d47f977",
+      "sha256": "ddaa7668a76234e4a7aae6d41f6f56254b7804decfd7fd2af1e7360997d10be8"
+    },
+    {
+      "path": "neural/evidence/curriculum/fit12-exact-encoder-parity.json.gz",
+      "bytes": 133,
+      "gitBlob": "7777af0709632c754e54f85244b0dc664b1d6a33",
+      "sha256": "509fd13a6b8e30ebfa535215ff4e3b85d41265d34278b677f76de684673b2a44"
+    },
+    {
+      "path": "neural/evidence/curriculum/fit12-exact-target-head.json.gz",
+      "bytes": 2143,
+      "gitBlob": "1fcb14c120b653f3bbbaeb4d7dc29c1b1ee6deb6",
+      "sha256": "0b55096747bc7b730ac70a3e34aaad8e17c73ca6c484ef5dc2b3346b0e0e5a83"
+    },
+    {
+      "path": "neural/evidence/curriculum/fit12-frozen-corrected-fit.json.gz",
+      "bytes": 641,
+      "gitBlob": "a10ce7c23a4d77a5de47bbc037ff5aa896b8b17f",
+      "sha256": "f58de5bdde0f4c4fe1df41c37329506faf9da0e5d6f16bc9121d4bd0971f7ecb"
+    },
+    {
+      "path": "neural/evidence/curriculum/fit12-oracle.json.gz",
+      "bytes": 2141,
+      "gitBlob": "109614e52777380d99975f4fe017b49e3c18ab99",
+      "sha256": "df061862964352f740a30557c5f743f6fc4990cccbc9e27528e99f2d7f3726e7"
+    },
+    {
+      "path": "neural/evidence/curriculum/fit12-paired-failure-audit.json.gz",
+      "bytes": 519,
+      "gitBlob": "f9fbafacf5e35dac5eeb44145735fe3539b51e4d",
+      "sha256": "7b6c88a7fdfe54646cb900247fd5cbd0002481281f58f35f112e032b8f0818a2"
+    },
+    {
+      "path": "neural/evidence/curriculum/fit12-partial-encoder-exact-fit.json.gz",
+      "bytes": 647,
+      "gitBlob": "431d06bb72979742bd9ef388af7ca4ca4df7aba0",
+      "sha256": "285bc15e93e176393175e9d8998b6de6f4d718222414937c895a21296a95b789"
+    },
+    {
+      "path": "neural/evidence/curriculum/fit12-partial-encoder-fit.json.gz",
+      "bytes": 653,
+      "gitBlob": "4af84f51433e4c64e8486915a1daad0d21854bc0",
+      "sha256": "555bf55dbd60e461f9d51e09a0fb1725e67363cfe0ddd889ab9d845cf2c19ad2"
+    },
+    {
+      "path": "neural/evidence/curriculum/fit12-positive-only-diagnostic.json.gz",
+      "bytes": 2278,
+      "gitBlob": "efca2a74e4d92aff5ae7a562608371c650716d1b",
+      "sha256": "6a97ab1b66856264aff65bcad277e1e5d2d206e84330c6a5d63624f38fca2169"
+    },
+    {
+      "path": "neural/evidence/curriculum/fit12-v2.json.gz",
+      "bytes": 2282,
+      "gitBlob": "2876f3e79c0482409eb7c7af70cb99ef2ce0e39e",
+      "sha256": "d432e27f981e9d0e2f6d9c1e80ab80cb6834df967d4aadac6fb4e67e8d45aed8"
+    },
+    {
+      "path": "neural/evidence/curriculum/learning-curves.svg",
+      "bytes": 7993,
+      "gitBlob": "070eec400f516759e2ecfcb6f7bcbba06beddba6",
+      "sha256": "2e7efd002a8f5e416d547b54ace3e387dce1f27768f62ec16a83caa594321194"
+    },
+    {
+      "path": "neural/evidence/curriculum/logit-overfit.json.gz",
+      "bytes": 839,
+      "gitBlob": "8a4a41be5ab4faf117188d470ef1274f09d55726",
+      "sha256": "9a83ef9b48f489f9b0cf2669afaad1286a79023ff97d40aa5c63f0a2b0bfe6ba"
+    },
+    {
+      "path": "neural/evidence/curriculum/mixture-cache.json.gz",
+      "bytes": 179875,
+      "gitBlob": "769a27f06b908dddb604b54d26733ba7c554ea19",
+      "sha256": "b359aaa2d5f2909c14a1c4db25dbb36e646b7d478f6f1daa6a00f7f5ecad4487"
+    },
+    {
+      "path": "neural/evidence/curriculum/paired-overfit.json.gz",
+      "bytes": 806,
+      "gitBlob": "3cab64be57d7ee2fc919983f24e980837ca1730a",
+      "sha256": "a3534765e1214a65183881372eb598b84b0c3257f73e0a6ca61903e08c9eea29"
+    },
+    {
+      "path": "neural/evidence/curriculum/paired-train.json.gz",
+      "bytes": 1183,
+      "gitBlob": "c9d71cd119c64b285f133d29e6dbdf559161ffb4",
+      "sha256": "fd3ca8e194fc908698dca565cbdeed5f77031e89b1ddeefa1e954cd739731660"
+    },
+    {
+      "path": "neural/evidence/curriculum/prior-train-cases.json.gz",
+      "bytes": 4164,
+      "gitBlob": "e76adbd2e4899e38a1606d726749863f310601dc",
+      "sha256": "06787b4ab03142b055570f6db5a3a29c818ab872c0730466262b0d479039f5a0"
+    },
+    {
+      "path": "neural/evidence/curriculum/prior-train-constraint-audit.json.gz",
+      "bytes": 286,
+      "gitBlob": "45ab740f5a44d65d012f2f9ee33147d4d6773360",
+      "sha256": "b61425be83f24504bae65be052cfca500c84c249f3c9b620ff5bf343622784ce"
+    },
+    {
+      "path": "neural/evidence/curriculum/prior-train-old-trained.json.gz",
+      "bytes": 6684,
+      "gitBlob": "0fbd24b7331266322fee31f2718f2019f2c1369e",
+      "sha256": "fd0e3f4ee99e9c55f3c7d52feaad3fb05fc20978993241c832202ff93065f431"
+    },
+    {
+      "path": "neural/evidence/curriculum/prior-train-oracle.json.gz",
+      "bytes": 6247,
+      "gitBlob": "a94c54765495d7e959059994a4fe93606afff573",
+      "sha256": "66890792ce17d4367a0365fb64e9bf4ea869ae1103d63a1c89adc5b5fdc9deb6"
+    },
+    {
+      "path": "neural/evidence/curriculum/prior-train-v2.json.gz",
+      "bytes": 6862,
+      "gitBlob": "96a960969fee173e0b46e614f1da4a6097ffb76a",
+      "sha256": "0e3a19d6b7e0ae03a962cea554e73ea121b52c663b178adf959cf9c0bc1b2023"
+    },
+    {
+      "path": "neural/evidence/curriculum/rich-cache-identity.json.gz",
+      "bytes": 1694,
+      "gitBlob": "b5753ec6aed487d2ce7f2ab8fa444fd1ec287c8d",
+      "sha256": "9aede3731f8e9c36347cf43ad4e6b0efe56afc86583bfc0656401f6dce28f324"
+    },
+    {
+      "path": "neural/evidence/curriculum/rich-final-prior-selected.json.gz",
+      "bytes": 5696,
+      "gitBlob": "e1921c8c2549b92de386fcb493c01c6eed89496d",
+      "sha256": "d38fa5ff8565b1a476dbef9bb1c852e060b65c32f91630dc2513af0c326953c8"
+    },
+    {
+      "path": "neural/evidence/curriculum/rich-final-rich-gate.json.gz",
+      "bytes": 330,
+      "gitBlob": "19778ed240cce911f3633b2e760bd3cb283421ba",
+      "sha256": "1d390847db50edefdfe045c44e08d5fdbcd620a0b256f23d87cdd11f759cf4e0"
+    },
+    {
+      "path": "neural/evidence/curriculum/rich-final-rich-selected.json.gz",
+      "bytes": 6008,
+      "gitBlob": "0a0b107b07f6801e95750e55b777f8472ca897fc",
+      "sha256": "65ec899c4b53c73cfd6ce0f9d3f56db308ceb57f388ca048db50f36489f19274"
+    },
+    {
+      "path": "neural/evidence/curriculum/rich-locked-cases.json.gz",
+      "bytes": 2452,
+      "gitBlob": "d56e3ad75dbdad59c977ba049412f5f46cc2b67c",
+      "sha256": "a657f7cda7ef118e1965af38786adbe98e82d66626e3b586cf0f1ea4c4f94d38"
+    },
+    {
+      "path": "neural/evidence/curriculum/rich-locked-oracle.json.gz",
+      "bytes": 4564,
+      "gitBlob": "6ebdebfaa2de6ffc7e9ec7316fb5002493e74947",
+      "sha256": "39c4ecf23740baa98961839864fcb20c773fa9aea5f9811d4666404745c5ad89"
+    },
+    {
+      "path": "neural/evidence/curriculum/rich-locked-v2.json.gz",
+      "bytes": 5707,
+      "gitBlob": "5b18de91111bad019c6a9397bedcc8459e6a4392",
+      "sha256": "6db8b65b8b47f895addc3bd119f7778a20c51e0c7d00c6749e6509d7d72a96bc"
+    },
+    {
+      "path": "neural/evidence/curriculum/rich-selected-select.json.gz",
+      "bytes": 1268,
+      "gitBlob": "f859e1e39ba6b7e0e38c6f9225386636ee649692",
+      "sha256": "151a11b9cc9172dc4a6a933efc3b55188279d53d24d8e9d1bc06eb50dfc3ea8c"
+    },
+    {
+      "path": "neural/evidence/curriculum/rich-source-audit.json.gz",
+      "bytes": 833,
+      "gitBlob": "303811ee9647bb1820d2fdc3a2ce4a089cb0b89d",
+      "sha256": "2f4b477e23d35160138f3328ea4548e295b65c04b1350448dec8225622812d38"
+    },
+    {
+      "path": "neural/evidence/curriculum/rich-train.json.gz",
+      "bytes": 1059,
+      "gitBlob": "74d91effa2e75293db80742dc0defa15fb188893",
+      "sha256": "c40e00e37612e14d943197fe4aa9bb23cadd9fc2710de2fe7edfea59dc663677"
+    },
+    {
+      "path": "neural/evidence/curriculum/selected-select.json.gz",
+      "bytes": 1707,
+      "gitBlob": "538c5e42a350bec46d26ec06332de9f2012fa8c2",
+      "sha256": "7c63d703fa3a36a72f8166597589c44786c0c7a95462f2924278198b97940a87"
+    },
+    {
+      "path": "neural/evidence/curriculum/stage0-train.json.gz",
+      "bytes": 813,
+      "gitBlob": "ecd92dedcfa4679b9059709a7a964a6398c6017d",
+      "sha256": "0b4c662df2cd925490d5b3555c59ff4548c04ca87eb9954aa5bde3b897f50ed1"
+    },
+    {
+      "path": "neural/evidence/curriculum/train-probe-cases.json.gz",
+      "bytes": 2528,
+      "gitBlob": "1f21380c1ea26164dc49b86bdfa3a088994b7dba",
+      "sha256": "4b8d3ac718af82dd72e6ef089100ce13d79249a362ae142871f5ba7cdb425b26"
+    },
+    {
+      "path": "neural/evidence/curriculum/train-probe-oracle.json.gz",
+      "bytes": 2951,
+      "gitBlob": "3eb62ae152b64a0197bd8212b12d5dd9d94364b6",
+      "sha256": "c534d50249204d3d34f9cd6409123ace68dca26ecbce3d5ef3d72661bc406ab5"
+    },
+    {
+      "path": "neural/evidence/curriculum/train-probe-stage1-start.json.gz",
+      "bytes": 3221,
+      "gitBlob": "b2b830f11899f3801ed2f40ded7bf67a44b49a31",
+      "sha256": "744e3aa1020b27f9f0f37d5f1ead0d69beb8c621caa64f0f79068c4c474a0ad2"
+    },
+    {
+      "path": "neural/evidence/curriculum/train-probe-stage2-start.json.gz",
+      "bytes": 3142,
+      "gitBlob": "f3a28ac60d9f1ee940d490c813e3915e06aae10d",
+      "sha256": "ac6c1a5370e64adf9c157faf176c4b6337cedb0edf1b103f636e0ad7b5ce664a"
+    },
+    {
+      "path": "neural/evidence/curriculum/train-probe-v2.json.gz",
+      "bytes": 3122,
+      "gitBlob": "1cb3d775358012d2890422da4fc91e4d7a26314d",
+      "sha256": "9f216e3e54e25782dac16e247042a6984ed4fc83fec4192697ab90def88a93a9"
+    },
+    {
+      "path": "neural/evidence/echo/manifest.jsonl.gz",
+      "bytes": 6900,
+      "gitBlob": "c18d14a8fcd01a9ca21540741efe2ca23750d7fb",
+      "sha256": "c7a63ffa1d723bec6c7ddc646942184514a209ce643cec85876509d63e7ed5c3"
+    },
+    {
+      "path": "neural/evidence/echo/rate-manifest.jsonl.gz",
+      "bytes": 3073,
+      "gitBlob": "93691d36fe08a6dec7bd81437ae25b6252eb166c",
+      "sha256": "12ca5b4af6ae17ad4648f2f6ef16def8a327e1444a62494451cd044c1c06506f"
+    },
+    {
+      "path": "neural/evidence/echo/rate-report.json.gz",
+      "bytes": 3648,
+      "gitBlob": "f327099fee7d3b21c1b6327103df73ca06cd0591",
+      "sha256": "da62fe4ba325c7cd1b570008cc4ed3a68c86fb3e6e820b799ab015b5f1d78d55"
+    },
+    {
+      "path": "neural/evidence/echo/report.json.gz",
+      "bytes": 11021,
+      "gitBlob": "87af93d4db756f90462ace4fe163138a610cec00",
+      "sha256": "7b45e6b4452fa73da1e9398c6a15be7b6d95777df846c2535f9b9ff58ab90ae5"
+    },
+    {
+      "path": "neural/evidence/failures.json",
+      "bytes": 644,
+      "gitBlob": "a9643c3727cf7717ce98070047a1bf4f9fd26ea0",
+      "sha256": "e3da7bf75764400e1bed2d13c53055a09ff3395bc64b62fb6cebb8ba252d84e6"
+    },
+    {
+      "path": "neural/evidence/fifth-pass/aligned-paired-statistics.json.gz",
+      "bytes": 986,
+      "gitBlob": "2c3054bb19df928378a0fa5aef59d30d653a2db4",
+      "sha256": "4579a54f2f9a93a853e8096472bb13352f003e8435d1d5cf105ba213943e4607"
+    },
+    {
+      "path": "neural/evidence/fifth-pass/bandwidth-audit.json.gz",
+      "bytes": 466,
+      "gitBlob": "9027dfa3c34bfb96a49a698acead3bb6a50e6c65",
+      "sha256": "49411d4e39924a830868e141abf51a76c84b3696e9eea46a6404a576d71d6184"
+    },
+    {
+      "path": "neural/evidence/fifth-pass/contrast-gradient-and-failure-reasons.json.gz",
+      "bytes": 1452,
+      "gitBlob": "2c7db9ced6be457345dad2457f635185c1bd1c5c",
+      "sha256": "3c8fd59033c455be674a7d82ff5a0b7e55e3207d60309877245252784c950ec5"
+    },
+    {
+      "path": "neural/evidence/fifth-pass/corrected-training-panel.json.gz",
+      "bytes": 13916,
+      "gitBlob": "fb19188135ff7bb24ab0ba528d1cb167b9fbbe27",
+      "sha256": "aa53e874b4e56d8b055f8d979b1cf763dd6777500daa06a7de25f7e33991db84"
+    },
+    {
+      "path": "neural/evidence/fifth-pass/duration-fixture.json.gz",
+      "bytes": 4527,
+      "gitBlob": "9479c078a1d230432f254ddb3d51ad8ccbc98985",
+      "sha256": "28b8512939003610e1b572b9df7a1c7334cf41aa1baa160d87a6bd5a07321d49"
+    },
+    {
+      "path": "neural/evidence/fifth-pass/field-stage-and-aggregate-replay.json.gz",
+      "bytes": 23201,
+      "gitBlob": "8f0773916d8a0ee9fded5d1f842e3a547029db9c",
+      "sha256": "503220f4681b7623be5106ef080b3a65bd2c75a41c2fc3fa4fae5f6ee9de2e76"
+    },
+    {
+      "path": "neural/evidence/fifth-pass/fusion-results.json.gz",
+      "bytes": 9700,
+      "gitBlob": "fcc3deae100f36603487e68f73d4b561b5905f99",
+      "sha256": "92a423c12925f6c95efd91216ab4d7ae46c7909515f1f0a2206425a7a22c3a97"
+    },
+    {
+      "path": "neural/evidence/fifth-pass/guard-panels.json.gz",
+      "bytes": 10825,
+      "gitBlob": "517680faae4fbcd3f1e4bb6d7c42f42f29a7bb92",
+      "sha256": "979cf8d4eb4d7873b5c9bf3a3f0c931d8462124381ae5d8329a3de20c9ed11b1"
+    },
+    {
+      "path": "neural/evidence/fifth-pass/rise-ceiling.json.gz",
+      "bytes": 1608,
+      "gitBlob": "ece186f79cfba68f70084907657ad466ee410a3b",
+      "sha256": "c6a8dcc330cbedadaaf185bec699640b8fa86f27c6cd59d04114e98df045d0f7"
+    },
+    {
+      "path": "neural/evidence/fifth-pass/rise-development.json.gz",
+      "bytes": 50170,
+      "gitBlob": "89b12a7bfe3c09dab6289d36d0aa49bc40470406",
+      "sha256": "a205bf487d2b34b2b8b0aa8a7cdc0a2bd17a863000a7cbd92c1a6ec254aa44ac"
+    },
+    {
+      "path": "neural/evidence/fifth-pass/sixth-reserve-acquisition.json.gz",
+      "bytes": 251,
+      "gitBlob": "1eb4699aa1b786000b32e5c0cfbba0e4a7161135",
+      "sha256": "e846fb297282222a9323496401badf12951d6cb51f9b46bc0c0a96e7374cdc2d"
+    },
+    {
+      "path": "neural/evidence/fifth-pass/sixth-reserve-cases.json.gz",
+      "bytes": 2918,
+      "gitBlob": "d5ec4f2283439aa51e912e7954a91395edf18a65",
+      "sha256": "964fba52b41bd62dfce6075b0be083835b6783bcd73f58bbcd409eb33c3bd004"
+    },
+    {
+      "path": "neural/evidence/fifth-pass/sixth-reserve-manifest.jsonl.gz",
+      "bytes": 11420,
+      "gitBlob": "4a675f6a44d8b1007a87b76ced1bf203f53f51ae",
+      "sha256": "ea83b09ff8da4719594bb4b23b6658cc8f6e37d8b35943039832727d8a68aaff"
+    },
+    {
+      "path": "neural/evidence/fifth-pass/splice-audit.json.gz",
+      "bytes": 9414,
+      "gitBlob": "1ef95a8e5acf172aab1f18acf3b1e2affbed38de",
+      "sha256": "9f981173341007e9f7830295355fbd10d64cd46033c4671d02ccaccdc7f06212"
+    },
+    {
+      "path": "neural/evidence/fifth-pass/stereo-aggregate.json.gz",
+      "bytes": 287,
+      "gitBlob": "301016f4f4bf327b1250e0b9ed3bc2a64d0404aa",
+      "sha256": "2b3765ab5b3b2cb999df7b36e3e3ce244cf222c583261b0ad8416e76dc497e5a"
+    },
+    {
+      "path": "neural/evidence/fixture.json",
+      "bytes": 1229,
+      "gitBlob": "a8f7f152b2cf26309a56867a30d97397282464b2",
+      "sha256": "1b25d945fe8eb8505c734eff49ce1d35152a3ec78d557e2db5aae0a65d97ffd8"
+    },
+    {
+      "path": "neural/evidence/foundation/activity.patch",
+      "bytes": 7119,
+      "gitBlob": "740993c56ec49c28e620ac7f6d9d1761327d0ff3",
+      "sha256": "13d3924b983e11d06d143932fcf092770433316181a40f26f57933df614c8285"
+    },
+    {
+      "path": "neural/evidence/foundation/corpus.json",
+      "bytes": 114794,
+      "gitBlob": "ebe9a143433b5fe2b7a534f8e9587443bd18499c",
+      "sha256": "43a9f6237070c179c3a36cb749070b5d81137603694055e1209d222121e4bf4a"
+    },
+    {
+      "path": "neural/evidence/foundation/residual.patch",
+      "bytes": 4297,
+      "gitBlob": "339ade7e4604f0fd920f46950e8de4ff001d51d0",
+      "sha256": "a7d577cd4b59d648c56b918fc7307706f566d2ab856660207f2387ad02ab59db"
+    },
+    {
+      "path": "neural/evidence/foundation/results.json",
+      "bytes": 59449,
+      "gitBlob": "da099030f7cf83b10f3cdc99afea2f9295d6ec6e",
+      "sha256": "ab4f285daafa90aeea12811b6a7fc1cf805e7cf5b623f7bf3bee3152af9ba395"
+    },
+    {
+      "path": "neural/evidence/fourth-pass/aligned-probe-results.json.gz",
+      "bytes": 8642,
+      "gitBlob": "30b28cedb5c5065d851420308b91617bb9f410c8",
+      "sha256": "cf85525cd748d92f8ef03e66c26cb889fd401f527803680d3749b51eb7ea6c69"
+    },
+    {
+      "path": "neural/evidence/fourth-pass/fusion-cases.json.gz",
+      "bytes": 7736,
+      "gitBlob": "5a87de8f145c140a002f2559fb46ff73b60dcca1",
+      "sha256": "e109f0183c866efb589731628e7cddf10de47bc37b106656fe3571bd342a7f1f"
+    },
+    {
+      "path": "neural/evidence/fourth-pass/fusion-plan.json",
+      "bytes": 758,
+      "gitBlob": "46e42fd3e67364179618b6c003eacd2a30472b7c",
+      "sha256": "66337127938ac3f2fa4020309dfc4534429724901df791cb30c1c7766300f710"
+    },
+    {
+      "path": "neural/evidence/fourth-pass/paired-response-cases.json.gz",
+      "bytes": 926,
+      "gitBlob": "6687e161c86ada141c41f155489e562742ee137b",
+      "sha256": "8304dba9eb82cbc3db5e282ce880d2603e72fbe55db4881e706eef576850d66f"
+    },
+    {
+      "path": "neural/evidence/fourth-pass/paired-response.json.gz",
+      "bytes": 1775,
+      "gitBlob": "0e7703142ab71ce334dcab30b73468935bb76449",
+      "sha256": "a2369dd98894193216034597445f88b55d0708f4ae861a2ee8cabee57ad88ef3"
+    },
+    {
+      "path": "neural/evidence/fourth-pass/reserved-second-acquisition.json.gz",
+      "bytes": 7644,
+      "gitBlob": "3f73f4a7f3364b028a16c105e5fa082b57c44f99",
+      "sha256": "f85b30b254a2de5073cadbe08061f9c15f0f76fcf185cf909e2094990054f49a"
+    },
+    {
+      "path": "neural/evidence/fourth-pass/reserved-second-manifest.jsonl.gz",
+      "bytes": 31025,
+      "gitBlob": "323c6fcaf42677946607b03c015eea9a4e6f0b2c",
+      "sha256": "d2222d0e3782cf335881d3ae27f5874ed4719317f0004ee0343589c853f9f53a"
+    },
+    {
+      "path": "neural/evidence/grip/experiment.json",
+      "bytes": 480,
+      "gitBlob": "fe0e5bdce0af7efbc98061095a23a9fd3ce74ed3",
+      "sha256": "cc13a00bf848f86dd141ed9cac5a8c0a7ca2b5aa5eac974e76afaefaf6d9493f"
+    },
+    {
+      "path": "neural/evidence/grip/matched/controls.json",
+      "bytes": 17703,
+      "gitBlob": "3d7a7e69c810c11f4fdf284bdcca3100a557c4a8",
+      "sha256": "3edf176749c0ca6c2797566e5c634da6f3606e275371080c48471776276ddcb5"
+    },
+    {
+      "path": "neural/evidence/grip/matched/fixture.json",
+      "bytes": 8689,
+      "gitBlob": "b83667514e2bdae734108025adbcf0f4864d75cc",
+      "sha256": "1e69fd80c8a2d2a0be7fab658e467245407a78165d9514e7f2b1da85c5f081b5"
+    },
+    {
+      "path": "neural/evidence/grip/matched/learned-cluster.json",
+      "bytes": 280,
+      "gitBlob": "48f9e729efc7c6eeb42534ced5c7cbf5124f0fcd",
+      "sha256": "8bd7492ca5e18774ab21a8b9f54c5543eeb00310a8e78421d43a9122bf4580a9"
+    },
+    {
+      "path": "neural/evidence/grip/matched/learned-result.json",
+      "bytes": 2128,
+      "gitBlob": "7d83eff5328382ba34af461ea1bf7f5959808dde",
+      "sha256": "38d981e665df39ef0726e9cf289d50932260877d98b7264094bf3df2b41af8fd"
+    },
+    {
+      "path": "neural/evidence/grip/matched/learned-rows.json",
+      "bytes": 28607,
+      "gitBlob": "6b85dd7022ccd7f499b93a43bcc543985cb599d2",
+      "sha256": "66362ab589d31d38b3c829b93aa50054316cb2efb76af6619f5ca44f78dd74fc"
+    },
+    {
+      "path": "neural/evidence/grip/matched/learned-summary.json",
+      "bytes": 10219,
+      "gitBlob": "5d02cc8e2142565cb1453001c570aab4eaf90bf4",
+      "sha256": "cfc3c3082690ecf7181f9b88bf7a058b29d7017de4cd8f0686b6afe77d318472"
+    },
+    {
+      "path": "neural/evidence/grip/matched/oracle-cluster.json",
+      "bytes": 262,
+      "gitBlob": "177ddd3cee796f3c2d85da73bfff711c99e85ab8",
+      "sha256": "cf6e818f624a7cec7e551c1cb71fb42f1e5d4caa179f1f6eb052763ed3c20987"
+    },
+    {
+      "path": "neural/evidence/grip/matched/oracle-result.json",
+      "bytes": 1852,
+      "gitBlob": "07a737db1605839277f6b4d9d0bf8142380c651a",
+      "sha256": "cbd265b4b1a8cf606bdf54e4738619fe222828b216a885d49ef424ec25a161c3"
+    },
+    {
+      "path": "neural/evidence/grip/matched/oracle-rows.json",
+      "bytes": 27042,
+      "gitBlob": "4290d27248acb66888827c0b21f2509537929a9a",
+      "sha256": "9c4d908d573d8c5d519b9e734bc1482071d7caf741e8ef04b9f2f6b342529ab7"
+    },
+    {
+      "path": "neural/evidence/grip/matched/oracle-summary.json",
+      "bytes": 9873,
+      "gitBlob": "9349fcf5a7d9cd0147c016b4bea9f5194c6a6eb9",
+      "sha256": "a70f2f36a77cc60c21edd08c83c4dba09f45f4a9db80212a974fb4f33041b1c9"
+    },
+    {
+      "path": "neural/evidence/grip/matched/reset.json",
+      "bytes": 116459,
+      "gitBlob": "671baa6b45680b3385660000540d734ed22b6057",
+      "sha256": "feaa14a2ef99eb14f53778f6c7c05098a8f77270d3d9a3dec0ff699d1874a29c"
+    },
+    {
+      "path": "neural/evidence/grip/matched/timing.json",
+      "bytes": 79,
+      "gitBlob": "2112a62c9b28223e9ec4c35d619be26029c14051",
+      "sha256": "d26c9ecfe5ae6f4b6934bf16d2bc14cee4e881b735ef63f22103250ca5176cb9"
+    },
+    {
+      "path": "neural/evidence/grip/original/learned-cluster.json",
+      "bytes": 265,
+      "gitBlob": "c7b39e4e7752323496ae6df84e68479d95ffe682",
+      "sha256": "2a7156014f84d141f7e0c089e5d336c0076ed6cc05009a34cd3fceed4cdd932d"
+    },
+    {
+      "path": "neural/evidence/grip/original/learned-result.json",
+      "bytes": 1153,
+      "gitBlob": "ec8ea51ea7abd79e0982fc2f8745979617e66cd9",
+      "sha256": "fe32208875f4a5ebb35b143901a4be0063be7f682a555ef6f9c10abf9ccaf3d6"
+    },
+    {
+      "path": "neural/evidence/grip/original/learned-rows.json",
+      "bytes": 49921,
+      "gitBlob": "6848584e6bd95d4c29f73fbcb08f08dcd2457dea",
+      "sha256": "a03ee85574af9a152d468300fe1b88c73d7fb288b2fec66e95f25313047e96e0"
+    },
+    {
+      "path": "neural/evidence/grip/original/learned-summary.json",
+      "bytes": 28449,
+      "gitBlob": "47a10cf21ba53ac870de2acf7df74c4d2f9cd8ef",
+      "sha256": "59391570b365db9d88577dc06b91c3944658fa6704fd04c07ae1755fcab46a33"
+    },
+    {
+      "path": "neural/evidence/grip/original/oracle-cluster.json",
+      "bytes": 263,
+      "gitBlob": "ba3d464211a3ee57a527b29b91a1c3841c69a075",
+      "sha256": "8de255d9144bad1482c54a0dcc246b799b0a96106909c88d63c3dc9594deb4b3"
+    },
+    {
+      "path": "neural/evidence/grip/original/oracle-result.json",
+      "bytes": 653,
+      "gitBlob": "6f62eb0600e03184dc66701c94f397c0bf287339",
+      "sha256": "ce560ca1aa3d20e72fa2715e433b8b45d176487dd57f2d195046411b0f53a765"
+    },
+    {
+      "path": "neural/evidence/grip/original/oracle-rows.json",
+      "bytes": 48618,
+      "gitBlob": "e2ae81e94eca12a3e8fa001a325f10aa0c81a327",
+      "sha256": "e7393cad84b99e90dce336672bdb925fb2e8ecbae7e2c72b2043a4166d8304cf"
+    },
+    {
+      "path": "neural/evidence/grip/original/oracle-summary.json",
+      "bytes": 27159,
+      "gitBlob": "c62a5f5be380f5923b13835c1f0359c214e2e684",
+      "sha256": "86878db5042ef97860e3a934b14f3b2750cda4fffc921da585206633d63d3840"
+    },
+    {
+      "path": "neural/evidence/grip/original/reset.json",
+      "bytes": 163788,
+      "gitBlob": "cd8612a7e31d0502e2508886532af79526956071",
+      "sha256": "d2b54c5181b2be1055c5b6d8f97689f70ab8843dc31c0d0d6b34244f16ba79d6"
+    },
+    {
+      "path": "neural/evidence/grip/original/timing.json",
+      "bytes": 82,
+      "gitBlob": "1dbdfe3e9b957623aa1778612be7fa44fbbb3eb5",
+      "sha256": "9e798a5316b07a0e38d96216a90cfa7b245f5f1c6eeee2f9f148765d0b13bfc7"
+    },
+    {
+      "path": "neural/evidence/grip/pins.json",
+      "bytes": 334,
+      "gitBlob": "c50fa3458a7c4fc16b4c2c1b1c777e929e1914b4",
+      "sha256": "818f2e8a08d3bccc4b532f997ed544f2effbe33db6214159b9fb8bb9fef70e89"
+    },
+    {
+      "path": "neural/evidence/grip/providers.csv",
+      "bytes": 348584,
+      "gitBlob": "4c04d9adf764aac99982801db5b8f2d22d83704c",
+      "sha256": "d698c31913c0f045484f7823c52158be3b683d7b5d539c377e5b1b06d09ccfdb"
+    },
+    {
+      "path": "neural/evidence/grip/providers.json",
+      "bytes": 11912,
+      "gitBlob": "267a0a494c38a06be6cb8163cc82f9c7a8fc056e",
+      "sha256": "16d89dea7175f88e8cf829d5a00558f9007d73933057d17b78f612bfbbb1bce7"
+    },
+    {
+      "path": "neural/evidence/grip/same/controls.json",
+      "bytes": 17706,
+      "gitBlob": "9acf77bfd363bd04f6e0118f29b279b72cc1de0d",
+      "sha256": "0167c48828547dac7d65184307db81c9e781c6ac97621e0995b2d9b4b50b4c5e"
+    },
+    {
+      "path": "neural/evidence/grip/same/fixture.json",
+      "bytes": 8686,
+      "gitBlob": "01796730ad15c1b619895c836d0c00fe76df2a7b",
+      "sha256": "fee282b9d4ab59805a04f3decf3b60db7b96088e84286434052530c78655590c"
+    },
+    {
+      "path": "neural/evidence/grip/same/learned-cluster.json",
+      "bytes": 265,
+      "gitBlob": "76dedfd407e141db5b6cbf64e6132803efe0ebd5",
+      "sha256": "ee63e7096ce3a5a0e4e427cce3ab1d0ed8f2ede2e397fa452656908613ea394c"
+    },
+    {
+      "path": "neural/evidence/grip/same/learned-result.json",
+      "bytes": 2129,
+      "gitBlob": "ce784511d806a2b0b4c3464fb6de261cdf821be5",
+      "sha256": "a7f83b07c1e2ceacacacdfe3c615be05ab878e0eb055c22d6b273f0987b12ab9"
+    },
+    {
+      "path": "neural/evidence/grip/same/learned-rows.json",
+      "bytes": 28744,
+      "gitBlob": "77138db71ec3800523722121d2d33c031b3b763f",
+      "sha256": "606cb3907b3451d94858354ad6095bcd3096b0b09b4e1b28555bcf4a37b0dbea"
+    },
+    {
+      "path": "neural/evidence/grip/same/learned-summary.json",
+      "bytes": 10328,
+      "gitBlob": "f0c40fcdb13101738bf722d1278e2c2d434c35cb",
+      "sha256": "5a6e16834479bfc64774d53b40ced3fca98fd2a739c53a61237aea490ba4ee3e"
+    },
+    {
+      "path": "neural/evidence/grip/same/oracle-cluster.json",
+      "bytes": 279,
+      "gitBlob": "fbb3b323d2ff139376e358ef523ce98df8677dc3",
+      "sha256": "df17c8999a98276aecbd8232e427e95bf31ed4196e5704cfdbb25dbbe30c908c"
+    },
+    {
+      "path": "neural/evidence/grip/same/oracle-result.json",
+      "bytes": 1968,
+      "gitBlob": "25b5c0989ac1cabfe2c1fca97db798d42026bf24",
+      "sha256": "fb107772dd40e5dee587bcdc4949a49de48982f3e7bd144748b8b934aeb10552"
+    },
+    {
+      "path": "neural/evidence/grip/same/oracle-rows.json",
+      "bytes": 27276,
+      "gitBlob": "394054939c301811a9138b77150334d3819c7cb6",
+      "sha256": "8f5492863c253f4cd7d0d87edae1ccd885357aeec48f1e899c8f9424ece12bac"
+    },
+    {
+      "path": "neural/evidence/grip/same/oracle-summary.json",
+      "bytes": 10079,
+      "gitBlob": "eb223b64911488e8078bd7711e2b009277b69763",
+      "sha256": "2b2f01d5dde05d74b26c651de0cc21acd7dd49a4017db808d15bc324f8921dde"
+    },
+    {
+      "path": "neural/evidence/grip/same/reset.json",
+      "bytes": 118295,
+      "gitBlob": "eb88a7e6f5bd1c35a605979374c2ee706aeb9cc7",
+      "sha256": "8c05ad16773188f5bd21f9a0a758f7094f8627fc5f15c4a198f59cccb2992f91"
+    },
+    {
+      "path": "neural/evidence/grip/same/timing.json",
+      "bytes": 79,
+      "gitBlob": "4383d431614670468150481436795b8f755ebcd9",
+      "sha256": "fcbd72f2ac0da25e341951547662bcf0beaf17836fde507f2d062f9e64218cfd"
+    },
+    {
+      "path": "neural/evidence/gru.json",
+      "bytes": 1266,
+      "gitBlob": "8ddffcbeee19b1441b84cea84e759fc27ba22cb6",
+      "sha256": "4cacf846f70154b5f2229e632e130f8f5d1531ac5c5c0a8123c995439afe58b3"
+    },
+    {
+      "path": "neural/evidence/hybrid.json",
+      "bytes": 1266,
+      "gitBlob": "22b7bf3ca2c7b1f16c3c6a364d51dc8311daaeba",
+      "sha256": "03f343193262eae10a2faf4ff8856637eced62dd40043635c4d7e3d4c79f5ecd"
+    },
+    {
+      "path": "neural/evidence/interference/blind-availability.json.gz",
+      "bytes": 3398,
+      "gitBlob": "adc6a0632c78ec69f2fabefceedcd6df6a537e5d",
+      "sha256": "6bdebe844f85db9c1231d0aedd109c9f788f38080d7d15c0e6cdfe4ed348d4c8"
+    },
+    {
+      "path": "neural/evidence/interference/bounded-reference.json.gz",
+      "bytes": 1812,
+      "gitBlob": "c29bd59a53be4a9add0ba7ffb3d1d4aca0842e81",
+      "sha256": "9e1e21efb12e83a3de08b3caab5a4e631e20ec85ba49530ad800c79eaded6a4d"
+    },
+    {
+      "path": "neural/evidence/interference/cases.json.gz",
+      "bytes": 682,
+      "gitBlob": "0585c48fe6058dc066ae3b3a434ee843a9b3ed09",
+      "sha256": "4cd980c60efd2ccd72112b44f901345e4e22699280a659186dc61c9994017405"
+    },
+    {
+      "path": "neural/evidence/interference/dialogue-only-gate.json.gz",
+      "bytes": 321,
+      "gitBlob": "efecac5c5e3c4bab3487f7b825817b6fc52ffcc8",
+      "sha256": "91c2db192d7d2575b157dbbc02fcfd1b0299b589c20954abeccddb4baf01688c"
+    },
+    {
+      "path": "neural/evidence/interference/dialogue-only-train-final.json.gz",
+      "bytes": 19937,
+      "gitBlob": "01c491c69ab758867637ac50e7689676ca2ae82e",
+      "sha256": "57b2432b5bb68dd74aab0f53eb31ab3a9de660fe9f78021b218d7135af48955d"
+    },
+    {
+      "path": "neural/evidence/interference/dialogue-only-training.json.gz",
+      "bytes": 1523,
+      "gitBlob": "45eafbde8664ff78c1400777cbf041f1e548590c",
+      "sha256": "d3212637da3aec61daf385ec7004d1fd2b1f4a2b4a1346ae1664594391df98eb"
+    },
+    {
+      "path": "neural/evidence/interference/dialogue-only-unseen.json.gz",
+      "bytes": 3813,
+      "gitBlob": "d6495034303231564f483c27ddabe735b570b0d5",
+      "sha256": "dbe0d0504628096c47d4098fbf3c8248c7c4f21e30bfcd650a10ba53f5833cbe"
+    },
+    {
+      "path": "neural/evidence/interference/dialogue-prior-fresh-gate.json.gz",
+      "bytes": 340,
+      "gitBlob": "fc0e036b942630d42623148e2a0046bb591c9da7",
+      "sha256": "76115d3c12304dc1b645b716421d1bc1c63b3a5ed52cf990939e866ca4fa9b4f"
+    },
+    {
+      "path": "neural/evidence/interference/dialogue-prior-fresh.json.gz",
+      "bytes": 3623,
+      "gitBlob": "167e334804ec6f6692e3f07abcee5eea21f1e66e",
+      "sha256": "ca76f0ac8ba45a9752009ae2a4adba740fdab8aa15ae3595b053da05aed402bd"
+    },
+    {
+      "path": "neural/evidence/interference/dialogue-remix-cases.json.gz",
+      "bytes": 8166,
+      "gitBlob": "5eeec20f3901cb8ac9bd580cae11aec063cc2b37",
+      "sha256": "d32b908361bf897d758abeaf5147b888aec3208eb2e144e4bce3e6b67cf9b9d4"
+    },
+    {
+      "path": "neural/evidence/interference/dialogue-remix-dev-final.json.gz",
+      "bytes": 3794,
+      "gitBlob": "a1cd54c75c17b3a27626ba5cb54b8d508b8ffcdd",
+      "sha256": "5b26fcb739d7bfe54e0ca51c8da9b9f5f1319db17b5c1d55c6be7b2aedc12942"
+    },
+    {
+      "path": "neural/evidence/interference/dialogue-remix-fresh-gate.json.gz",
+      "bytes": 347,
+      "gitBlob": "e324af806af11a075a1bf10175b20ef523444ea4",
+      "sha256": "a2ecad5d346f419c3d24604f1f1fb50e300a502dc436c0178b7e746128a99238"
+    },
+    {
+      "path": "neural/evidence/interference/dialogue-remix-fresh.json.gz",
+      "bytes": 3608,
+      "gitBlob": "70fdc723eeb68bdefb9f9f6abca81be167df1176",
+      "sha256": "6ece53a2419b4eff942d7413f88666604a5fc7ca918cce4d4899010b674b08d4"
+    },
+    {
+      "path": "neural/evidence/interference/dialogue-remix-oracle.json.gz",
+      "bytes": 10626,
+      "gitBlob": "5e3ebad53e768fd37db18ef8de1b21e04c336af0",
+      "sha256": "52bce5ebfc65a8b0365c1e9949ade256313180861bdd3b05392103eb4468ba98"
+    },
+    {
+      "path": "neural/evidence/interference/dialogue-remix-progressive-gate.json.gz",
+      "bytes": 357,
+      "gitBlob": "ecbf2a4de4c9c126d0c77a97199df24c759d9ed1",
+      "sha256": "35e94948fc0c78457d8efd4c2483be8a94021093d065eda84fedd718a7febad1"
+    },
+    {
+      "path": "neural/evidence/interference/dialogue-remix-progressive.json.gz",
+      "bytes": 2260,
+      "gitBlob": "428eef3d5ab4065d0edeacea99c47c5c8c69111c",
+      "sha256": "7a8c27ce368ae4226367666819e368eb8ddf5343d62564c5e9c19d4ec56e7e0e"
+    },
+    {
+      "path": "neural/evidence/interference/dialogue-remix-train-final.json.gz",
+      "bytes": 12479,
+      "gitBlob": "49415adc1e33b68ffc37da979740ef75bd30c16e",
+      "sha256": "7c229950f9a93f02b2030116779c71692b44f68f877c23710fab1aa9c3aa71e7"
+    },
+    {
+      "path": "neural/evidence/interference/dialogue-remix-training.json.gz",
+      "bytes": 1453,
+      "gitBlob": "acd3345158451586d0bc7234f706c37dce60c2be",
+      "sha256": "f24650ea6c249f0af59f96c92d667e6fbbf5cf20225bd8f6fd554cfdf839f485"
+    },
+    {
+      "path": "neural/evidence/interference/dialogue-remix-v2.json.gz",
+      "bytes": 11782,
+      "gitBlob": "31119d3a58276b8a6efa563f60068d854deed33f",
+      "sha256": "71a2435a2ac74816550134d3eafe1fa7fda1db396a0e8d19abc96d4fc2ed8399"
+    },
+    {
+      "path": "neural/evidence/interference/latent-dev-final.json.gz",
+      "bytes": 3805,
+      "gitBlob": "166c8749cd5cfdf141aa47eaaf4cee2af8354ad9",
+      "sha256": "23a1b84a44ccb714aeb2e7f44c870cc267b8409f3f628b2c6c0923ed85bfa8db"
+    },
+    {
+      "path": "neural/evidence/interference/latent-progressive-gate.json.gz",
+      "bytes": 356,
+      "gitBlob": "3ef1d904a18c8b61ca32e767c61183332c892031",
+      "sha256": "1481587605332698b5747de0f8539f05e6972805f4baf98bfc73017f7fd70d3b"
+    },
+    {
+      "path": "neural/evidence/interference/latent-progressive.json.gz",
+      "bytes": 2284,
+      "gitBlob": "7489cad0849128b4e74d371ef0f12e754fb2c14f",
+      "sha256": "5224fb44df877fc7c1e0876c55ac208c4dffd98cd6ea0676b369e040e3671f70"
+    },
+    {
+      "path": "neural/evidence/interference/latent-train-final.json.gz",
+      "bytes": 20229,
+      "gitBlob": "f6ec177183055e34d5d5246cce5cc795d420a1ff",
+      "sha256": "6fc8162667162a4eb5268453328dc8cff48e39c31a36d6c7de79e86874c58c8b"
+    },
+    {
+      "path": "neural/evidence/interference/latent-training.json.gz",
+      "bytes": 1530,
+      "gitBlob": "edc053d7b079701563c83d5d00365a50a8938e5a",
+      "sha256": "f68b058e59770506dc12169d1b563516fadadd76652cf8301537256284b457b9"
+    },
+    {
+      "path": "neural/evidence/interference/latent-unseen-dialogue.json.gz",
+      "bytes": 3828,
+      "gitBlob": "7ed98dafd9041a69f7ceb8a37580e9eb754f43c7",
+      "sha256": "5f0703e747915ae32341463ab9133a1882f83822b531609285ee95c84fa5c1f8"
+    },
+    {
+      "path": "neural/evidence/interference/latent-unseen-gate.json.gz",
+      "bytes": 316,
+      "gitBlob": "b0532df5f92bdf100ea02373243d405c6d05edf1",
+      "sha256": "7ea807657165ecd55d6d04d8ae482c0e34100ccb45346eeb942d197c3304ba1d"
+    },
+    {
+      "path": "neural/evidence/interference/mvsep-comparison.json.gz",
+      "bytes": 6849,
+      "gitBlob": "0235b5d7d4afd1e31ef65e430cc067196b1a0bd8",
+      "sha256": "bfaade642a934151d4ed7849a43b41653647b178342c82b70c712772d24de3af"
+    },
+    {
+      "path": "neural/evidence/interference/repetition-control.json.gz",
+      "bytes": 1120,
+      "gitBlob": "5fb8ab5cf810d1a4e88b7138a92494514bdb1288",
+      "sha256": "26d28485cb6f0f623b8fddffb4d4de1540c540426109963665add41957dd82e6"
+    },
+    {
+      "path": "neural/evidence/interference/speech-residual.json.gz",
+      "bytes": 3228,
+      "gitBlob": "85e63a1fa6c7a9038c653a362487bc931278fb0d",
+      "sha256": "f0f42661369523fd24553e22fe823420ea158efd5d6ebb3670b520cc80d38696"
+    },
+    {
+      "path": "neural/evidence/interference/unseen-acquisition.json.gz",
+      "bytes": 200,
+      "gitBlob": "00d552562d7d2d38ecdcd4fbd543783f788ef366",
+      "sha256": "e723fc863dbeb650e49ccb79f86e64b9672fca6682bf85d53cac92ad6db108c4"
+    },
+    {
+      "path": "neural/evidence/interference/unseen-cases.json.gz",
+      "bytes": 2460,
+      "gitBlob": "61d02e6c38fba50fe0d8e6f764e3ea2c6dd576cc",
+      "sha256": "2bb2f44d6ffe9f1e83d1473ca7579d4a7edafc7adf9e4caf1b9c36d9f7e006fb"
+    },
+    {
+      "path": "neural/evidence/interference/unseen-manifest.jsonl.gz",
+      "bytes": 11520,
+      "gitBlob": "cb8553e21267378542de094eb74a91c587ce04a7",
+      "sha256": "606a38ac81c82227903eb04897dee09953148825517775d9366d248786a4cc9b"
+    },
+    {
+      "path": "neural/evidence/interference/unseen-oracle.json.gz",
+      "bytes": 3278,
+      "gitBlob": "4891e299bb3005b348fe27ca593b3e0b96d2e70d",
+      "sha256": "9cc23549e15b8dee7a80f8a385cda5c1c17bbbcbf8e3ca74a0da4fc86c0a3da5"
+    },
+    {
+      "path": "neural/evidence/interference/unseen-speech-mono.json.gz",
+      "bytes": 5010,
+      "gitBlob": "9afccaa0a07d4132ab645075f173c0ff0119e61a",
+      "sha256": "50396c559c0a6674d340696f80fba090b3ce59b91d6d0c95099c02aca1f4c65c"
+    },
+    {
+      "path": "neural/evidence/interference/unseen-speech-stereo.json.gz",
+      "bytes": 5006,
+      "gitBlob": "38dccf14aa2a52a0352f05515c81edf1c27035a6",
+      "sha256": "babff05c5e5c0ae9b184eee3a6ed92e4466bfcbc69bcdf82418f4a519198eb6a"
+    },
+    {
+      "path": "neural/evidence/interference/unseen-v2.json.gz",
+      "bytes": 3676,
+      "gitBlob": "f60114256ee36e277d6dcb3ee19f3dbbba8e7579",
+      "sha256": "a0af452818640ee658a4dc60c679d51289c3169190cb983752fd254961d24d7e"
+    },
+    {
+      "path": "neural/evidence/interference/unseen2-acquisition.json.gz",
+      "bytes": 202,
+      "gitBlob": "6687a6c7973aecf27c4620d3d5f63e3c4a1a9f19",
+      "sha256": "83a9c4dc296e0e5b82b684291756132d476b65f821bfee476016e76be96a876f"
+    },
+    {
+      "path": "neural/evidence/interference/unseen2-cases.json.gz",
+      "bytes": 2872,
+      "gitBlob": "400fbb946df8ce040339913f866d733425f7564c",
+      "sha256": "e17f13a2ad7945e7fb53376d085395777620f921de5c2d0836b0a579cd895341"
+    },
+    {
+      "path": "neural/evidence/interference/unseen2-manifest.jsonl.gz",
+      "bytes": 11707,
+      "gitBlob": "ffae996ee1c8c8dd40ac82384d103ed039d14b95",
+      "sha256": "b3bcc0aea2c6e21f1fc52e5ea3ed07b8eb5fe481b9675b0c731e70de166237c8"
+    },
+    {
+      "path": "neural/evidence/interference/unseen2-oracle.json.gz",
+      "bytes": 3257,
+      "gitBlob": "0335f01717f1a7f5c5b14358f621a691befc40f2",
+      "sha256": "fd814e7d18fbf75b98b0cd73ddf74dafdd30c204d05ad0fbe6c1f40906229cc5"
+    },
+    {
+      "path": "neural/evidence/interference/unseen2-v2.json.gz",
+      "bytes": 3473,
+      "gitBlob": "4019151a6d618630ec12e05711d4ce0ef037c2bb",
+      "sha256": "2d47c3e247f230d925b174f2e4b310641916c4bde9beadfb47723d750cf731b2"
+    },
+    {
+      "path": "neural/evidence/interference/v2.json.gz",
+      "bytes": 2067,
+      "gitBlob": "4188b5f5a74a923abd864d3420efb3bc403ed2ab",
+      "sha256": "ff092c58b9bb2fd5827d3359551ba96e8428c897417a1bd590c6b5f9d72c01ae"
+    },
+    {
+      "path": "neural/evidence/learning.txt",
+      "bytes": 2236,
+      "gitBlob": "e21dbc2727868c3e2d4f481fcb2af95b66565f69",
+      "sha256": "41212bd581edb824a4ae51c273ab386d90d6d6edeb52710d4ea4949d80d0be63"
+    },
+    {
+      "path": "neural/evidence/oracle.json",
+      "bytes": 3048,
+      "gitBlob": "b0780f4d5cdd6e713e0fd1504f4c030e578681c0",
+      "sha256": "7d9501d829ea456dba6a2b6ae2f8f796e2267ca11e7bc4011e518a70da393c85"
+    },
+    {
+      "path": "neural/evidence/pan/diagnosis.json.gz",
+      "bytes": 26371,
+      "gitBlob": "0708423c3072315525f16be5eb64267f1bf5b3b5",
+      "sha256": "0e949ec77df003f31506490846b04ca9c8b0942a0c78d3d1199b586ee9aaddaf"
+    },
+    {
+      "path": "neural/evidence/pan/manifest.jsonl.gz",
+      "bytes": 42508,
+      "gitBlob": "b9b116a64ef66c4464c69cc568b8d69a5e65b05e",
+      "sha256": "d2269cc543ae9f0c70b389fad6921b069458f8509f3cf31e03c12d4d422595d2"
+    },
+    {
+      "path": "neural/evidence/probes.txt",
+      "bytes": 548,
+      "gitBlob": "97f1a1a880ff0638720772f48a085b602ef61943",
+      "sha256": "d55bf76595b888955de4e9e20a4ffce019cb1b2454e7a779bba9bfff903eec56"
+    },
+    {
+      "path": "neural/evidence/replay/benchmark.json",
+      "bytes": 2150,
+      "gitBlob": "bed38c59fee18f2a7cd31a55735988b8b7e2b754",
+      "sha256": "6d7d99a70b1a24e954c2b4201a491fa58f1a28aafe8a8848c0a63a7a8f301987"
+    },
+    {
+      "path": "neural/evidence/replay/cluster.json",
+      "bytes": 6257,
+      "gitBlob": "40e68050295e0fcc195feb32265dbf63dd4e47a8",
+      "sha256": "aac96a269974fbbb96b8d68fbabe1ad01a9fe26105a465c080637c1cd2a224c3"
+    },
+    {
+      "path": "neural/evidence/replay/confounds.json",
+      "bytes": 690,
+      "gitBlob": "ccc26ddf5083c37f71f5262bd624a0c92932da0d",
+      "sha256": "f52f596198adc56216f37620b8f27d249f60fabaf186290ceaae212799281279"
+    },
+    {
+      "path": "neural/evidence/replay/failures.json",
+      "bytes": 2848,
+      "gitBlob": "f961736bf397f9b4eee37dabaecea7472ccb9eb6",
+      "sha256": "da76f0fd28337b532bf75d92a07d2a73854dc98092ac8575280a9be2d8c4ba26"
+    },
+    {
+      "path": "neural/evidence/replay/fixture-validation-8-pilot.json",
+      "bytes": 18640,
+      "gitBlob": "4a56ce1f358ba452e5573d738472c04d0d71ba51",
+      "sha256": "2a4ecc8dfbe1df159e5886e6c416bd11394ebf10899639fc30c9185e7f7dc636"
+    },
+    {
+      "path": "neural/evidence/replay/identity.json",
+      "bytes": 303,
+      "gitBlob": "378cae6709facc6294c1caab5cd9ea369413931c",
+      "sha256": "5d10b0b65ee7bf56ea41b168da6d568988b4dd8264ad484526cd809d0ec28619"
+    },
+    {
+      "path": "neural/evidence/replay/matched.json",
+      "bytes": 40406,
+      "gitBlob": "45a905b10364e9ea8c9a8cf13019c093c92bd374",
+      "sha256": "d983c627a4e97b0caa9564371687a4d3f49f2a1d563fbbe2f51a4d89eff8b1af"
+    },
+    {
+      "path": "neural/evidence/replay/probes/estimated-identity.json",
+      "bytes": 235,
+      "gitBlob": "1c133ba8a8542e35dfe68d991886fac90c021e81",
+      "sha256": "8596301c1d0581f4333d30fac72dafec1ba22fbad46bdeebea59ec1df9a9b953"
+    },
+    {
+      "path": "neural/evidence/replay/probes/estimated-rows.json",
+      "bytes": 51507,
+      "gitBlob": "d9b4e3c5c5f98122d59e730b9d727b5c768fb218",
+      "sha256": "10e5b968dbca1ae9df0e060e2b19397be76aa69cf375cb3286692d7d5513a19c"
+    },
+    {
+      "path": "neural/evidence/replay/probes/estimated-summary.json",
+      "bytes": 28646,
+      "gitBlob": "2de09ee83f2da3bdce26038d29365009500a7abb",
+      "sha256": "fc4e774ef22eb547115375c927e8685719493df6c0df81a29ee0c79adb4adf6c"
+    },
+    {
+      "path": "neural/evidence/replay/probes/hop-rows.json",
+      "bytes": 48128,
+      "gitBlob": "45ea8c4d3dae5df95fc55b4b1803fbf37a5ba6ce",
+      "sha256": "e5cd3b6d6ce4f2439217a4a87f252e9fd042b3d00d1d821186ebd1dd776c324f"
+    },
+    {
+      "path": "neural/evidence/replay/probes/hop-summary.json",
+      "bytes": 26751,
+      "gitBlob": "f7c6b7a0e47c3d7d18f52812d4377a2729031251",
+      "sha256": "fcbc90501790705394c7f6865041d0dd178982df9d8abc04c03271daa9444258"
+    },
+    {
+      "path": "neural/evidence/replay/probes/rows.json",
+      "bytes": 97416,
+      "gitBlob": "aea101c1465ad226242c0bad2ca9b491840ca561",
+      "sha256": "88e956690c3663e9ebfd16c41731bf5a108ff19c866bb9a6fb3031bcfb8fd611"
+    },
+    {
+      "path": "neural/evidence/replay/probes/summary.json",
+      "bytes": 54189,
+      "gitBlob": "f3119858c1103d3b99310df4135f55c24953b063",
+      "sha256": "c7400d7fc28e8772669906dfca1a4e4f2641f72fabe100d36c4ebb3c16ca5d57"
+    },
+    {
+      "path": "neural/evidence/replay/providers.csv",
+      "bytes": 61216,
+      "gitBlob": "da18a765ede0679e54b19ada4e8cf628876484cc",
+      "sha256": "68b25f3d2d8e95b6b39f6e5e3a3f12be738854c51d4355a251c9e118bc62a286"
+    },
+    {
+      "path": "neural/evidence/replay/reexport.json",
+      "bytes": 1264,
+      "gitBlob": "f55afb0ba70f5c762e0d3f88d73d561cf01145e9",
+      "sha256": "8260c9fde77beb4cb74e77a4d9efcd7786379f0898b5fe90af4e58dd79569659"
+    },
+    {
+      "path": "neural/evidence/replay/reproduction.json",
+      "bytes": 1274,
+      "gitBlob": "de6cc781c1e8028673b914e8163d812241d8ceef",
+      "sha256": "8b82489a73cdf83bc998c6e9a6ed148564f9a516787214604c59a1fb135a3422"
+    },
+    {
+      "path": "neural/evidence/replay/rows.json",
+      "bytes": 349400,
+      "gitBlob": "3101c09ef2c578b3440ec1f9afb4e48b667158fd",
+      "sha256": "178f48061057a6a6c2b4515fa8b2d4b3644c0ce2bd7ad86038e53334f7b8510f"
+    },
+    {
+      "path": "neural/evidence/replay/summary.json",
+      "bytes": 189610,
+      "gitBlob": "cdd4cdda33f36128a679cd929f72b35db868f525",
+      "sha256": "97efa36aa58246c963fdde0be9a8b6b575432dd3d4a2029bb1b25210c315d371"
+    },
+    {
+      "path": "neural/evidence/root-cause/progressive-audit.json.gz",
+      "bytes": 9619,
+      "gitBlob": "88d70e120ee984ffa6bc8132709fa3b7a8bee7b4",
+      "sha256": "99921b036b251847cfe927c281c864297dc1a68d2f4f986661dabda5055c4511"
+    },
+    {
+      "path": "neural/evidence/root-cause/progressive-bandwidth.json.gz",
+      "bytes": 1939,
+      "gitBlob": "9efe2126218625d4a3e3b25bcb08b3723ffe2e50",
+      "sha256": "366f06ec02082400c82702e008db179407e8188f405abfd157a06e0ead198bfd"
+    },
+    {
+      "path": "neural/evidence/root-cause/progressive-resample.json.gz",
+      "bytes": 4927,
+      "gitBlob": "2338179b33ec75ff76d8545f5778205b8baa1b14",
+      "sha256": "5c7d8873e602be69804606fd71c3e3e628ace822765c0a6b740816a2a6c0fbc5"
+    },
+    {
+      "path": "neural/evidence/root-cause/unseen-audit.json.gz",
+      "bytes": 17371,
+      "gitBlob": "26a916c1361dede693360d37aae3c9fc9908d614",
+      "sha256": "71ea6e2920e204eb06d6abb28511b5ae77c9ecc72d66597e0f9ece6f8124a66d"
+    },
+    {
+      "path": "neural/evidence/root-cause/unseen-bandwidth.json.gz",
+      "bytes": 3389,
+      "gitBlob": "f1efca400d4e924986c200bcdd5625f5c2c260ac",
+      "sha256": "a9b5abc236a987b9eca68ccb793a61ca75853d857293ceb9992a9cb42ec38de3"
+    },
+    {
+      "path": "neural/evidence/root-cause/unseen-resample.json.gz",
+      "bytes": 21185,
+      "gitBlob": "8b0c2e96d56366e85021dbef634551207e93bce7",
+      "sha256": "6db4402f945231cc9ab6ea0782b00627929286d124eee3ea0fdbdbb7a4d79cc1"
+    },
+    {
+      "path": "neural/evidence/rows.json",
+      "bytes": 83684,
+      "gitBlob": "394b3ecc7fd674d54797410234bd0312a1b3ce4c",
+      "sha256": "68f464986f5a56e8e58286c13fd6ed294f9ffcb9c4ec3aab55d4ce3d1845851f"
+    },
+    {
+      "path": "neural/evidence/second-pass/data-review.json",
+      "bytes": 1507,
+      "gitBlob": "2f1faeb43176f87c6ced89efc251a6fa06aea6ec",
+      "sha256": "0c215ffc9997c7302fdf364351fb7faa7df6ca024b4c92d44a58478a6ef14c2e"
+    },
+    {
+      "path": "neural/evidence/second-pass/df-threshold.json.gz",
+      "bytes": 8949,
+      "gitBlob": "bb84b2e2c705f5973527fca940c2441d3ebae775",
+      "sha256": "0f72e2a58c624391b100e8c895ee2a23815d58c75733a9b2437f038e82e91c62"
+    },
+    {
+      "path": "neural/evidence/second-pass/fresh-dialogue.json.gz",
+      "bytes": 4409,
+      "gitBlob": "03e06bd190347627b8b61f29a6c45b61be1cf96b",
+      "sha256": "f2b41216c0801e95f0a70ee267e8742aea8b8ac379387ee81bd47e238741e764"
+    },
+    {
+      "path": "neural/evidence/second-pass/fresh-manifest.jsonl.gz",
+      "bytes": 10228,
+      "gitBlob": "17acedf03e8305d171f45095b16d96faf56ecb1e",
+      "sha256": "002ea66f5eeadd55d29e0049f8a29e32bf49b78f2ffe4d9e3dcda872d20e9425"
+    },
+    {
+      "path": "neural/evidence/second-pass/reproduced.json",
+      "bytes": 1774,
+      "gitBlob": "0bed985c16afe4d25d46df093d5d72d785df0cf8",
+      "sha256": "eeaa3e57719d97217652e09ba46004730ddb986f882636e5a9757b522b2591e3"
+    },
+    {
+      "path": "neural/evidence/second-pass/spec-coverage.json.gz",
+      "bytes": 25779,
+      "gitBlob": "615f94b21e095e207e1fd431ab26465d28d82c9a",
+      "sha256": "d929ebe27569f17abe8408b047e734e96538510b456a6a48b28b6c50d246b8ca"
+    },
+    {
+      "path": "neural/evidence/semantic/alternative-comparison.json",
+      "bytes": 65777,
+      "gitBlob": "75817f780421cc2188d34dec786e866ef48b2831",
+      "sha256": "941fd451d74867cfee9b342e4cd58d9c354ecfc788cc526f3957114e69737b82"
+    },
+    {
+      "path": "neural/evidence/semantic/alternative-frame-assessment.json",
+      "bytes": 4431,
+      "gitBlob": "51d5f3718a880a554423838e02d38010d606aca7",
+      "sha256": "f1989b05575a0081ac8e2074fcc2498ab8dbc982e73b755449161e13f7483f6c"
+    },
+    {
+      "path": "neural/evidence/semantic/alternative-gate.json",
+      "bytes": 1320,
+      "gitBlob": "fa2c7bf8cb4b0c52b7dbb7c5ce1d94c49aaa0592",
+      "sha256": "d875ff16083dfc88ad75870c790122d7db0f70a2d52fab2134f82c792c258e86"
+    },
+    {
+      "path": "neural/evidence/semantic/alternative-render-quiet.json",
+      "bytes": 25046,
+      "gitBlob": "5ce7cae00eb888e042320cc524d54b5a3d52c593",
+      "sha256": "ee8d9bf2c3a73ab20be069c3ddf963df30e11ac84f5a83b4f2e7f1bc0e6cc253"
+    },
+    {
+      "path": "neural/evidence/semantic/alternative-render.json",
+      "bytes": 39920,
+      "gitBlob": "778a48e1bc76dc0492ab53508fea525651d0f08a",
+      "sha256": "cf3e80592a26ab3a2eb8bb0bed3f1f5e0c5fa3375283221a404a36ae2e75223c"
+    },
+    {
+      "path": "neural/evidence/semantic/balanced-frame-assessment.json",
+      "bytes": 4826,
+      "gitBlob": "78cf1fe1f8d9490fb65feceda22708d961415467",
+      "sha256": "ef7d02c09667d6ca883c699b8c3bc6f52d7bc29dfd4926483d3c1ae38c6baa51"
+    },
+    {
+      "path": "neural/evidence/semantic/balanced-gate.json",
+      "bytes": 1322,
+      "gitBlob": "d32d632a14b0fa21ba898bcf1ddf123df6e4f843",
+      "sha256": "1c67108837b8a1996b30056c8aa7e37461b417d6a36879ef654bc5552aac4d64"
+    },
+    {
+      "path": "neural/evidence/semantic/balanced-isolated.json",
+      "bytes": 82784,
+      "gitBlob": "3be29765ba1e99074659451b3da116acbc3f36a8",
+      "sha256": "26bf675f3d0838a7e7d5e6132c7de7ae3dc4b11f06ac2f28f792a3e4261b878f"
+    },
+    {
+      "path": "neural/evidence/semantic/balanced-render-quiet.json",
+      "bytes": 26887,
+      "gitBlob": "e67e221cc4678a6c5f8361838247b6c6d31d3d54",
+      "sha256": "8702ca08635a86733a16cb8c645c0e53bb663392817dd81aa7cb2f5f8a852e8c"
+    },
+    {
+      "path": "neural/evidence/semantic/balanced-render.json",
+      "bytes": 46437,
+      "gitBlob": "17ad7e0b6cdea5572127dd2fd4cb5770258f00cc",
+      "sha256": "d7f17187ab024e991a542788552ad814c5de308dd52dfadcc9de7938dce83f29"
+    },
+    {
+      "path": "neural/evidence/semantic/combined-frame-assessment.json",
+      "bytes": 7153,
+      "gitBlob": "88b3b7858d02143d167e7b09307752d14ec7eb34",
+      "sha256": "78c0b655c0487f1a1c27547f0005c56dd0f1ffc1d8bc0117eae98151a3e3b3b3"
+    },
+    {
+      "path": "neural/evidence/semantic/combined-gate.json",
+      "bytes": 1323,
+      "gitBlob": "f5bfcfeebc6ed217f9a303516fee5fef65cdf47f",
+      "sha256": "99915d144c96651fcb306e65d8697e116d00d5aa5e5542355ff5869d68cd6b53"
+    },
+    {
+      "path": "neural/evidence/semantic/combined-isolated.json",
+      "bytes": 101082,
+      "gitBlob": "dbcf045f3174fb8c91bd31ddb7c38857b5286cb2",
+      "sha256": "d75155f860df83ad0d2e37cef28cc898f77de188212712651c0a8182085dff3b"
+    },
+    {
+      "path": "neural/evidence/semantic/combined-render-quiet.json",
+      "bytes": 27076,
+      "gitBlob": "d9941c74b6ca47533afd8c547873d34fbcee4c24",
+      "sha256": "a1c43b7cd2c8d6daaf1b4483f0df0891d410c8fd486a0969a5ca310af7fafd67"
+    },
+    {
+      "path": "neural/evidence/semantic/combined-render.json",
+      "bytes": 46365,
+      "gitBlob": "61046532fdc7749b3033dd3304b1b9182b46ad7c",
+      "sha256": "c2369d299194757f0276e7de999cd81d981fb5f05cab4bd31c1bdcbcdd8de784"
+    },
+    {
+      "path": "neural/evidence/semantic/expanded-corpus.jsonl.gz",
+      "bytes": 84098,
+      "gitBlob": "5e00bdaba7e86702aee67794f39c6f3148437df7",
+      "sha256": "103328bbc2c7c92104acc24823130344d9568e81e5e79d400414799617f1aee4"
+    },
+    {
+      "path": "neural/evidence/semantic/expanded-frame-assessment.json",
+      "bytes": 4852,
+      "gitBlob": "e49fa103d83c04561d1c827d47b01109befac88a",
+      "sha256": "ec507ac88746fe6d79e2f18a8c229deebcff85535f2d63b80db3b0f71cfcdae0"
+    },
+    {
+      "path": "neural/evidence/semantic/expanded-gate.json",
+      "bytes": 1306,
+      "gitBlob": "8ff5a3c13a700499cfb78bd0cedecfed85ba571e",
+      "sha256": "28ef44bd5dbcfc5d1900cda5f7768e269f344442407c69f5859f0de1bd75d2f8"
+    },
+    {
+      "path": "neural/evidence/semantic/expanded-hard-negative-isolated.json",
+      "bytes": 114463,
+      "gitBlob": "b907ce38f0bb82ded38497cce06dbe968bda5050",
+      "sha256": "40ab8d926effa25bcf0a9c84d12afe2982dac62b7207478fa715389768be5a3c"
+    },
+    {
+      "path": "neural/evidence/semantic/expanded-hard-negative-paired-isolated.json",
+      "bytes": 1915,
+      "gitBlob": "85f1e20461ba66a0656faabcc5264306c4928de5",
+      "sha256": "ca371a0340dbcd87d352f32a50a3f5d2f68d1ea8ce8bcd028a2c8e85f1615ee0"
+    },
+    {
+      "path": "neural/evidence/semantic/expanded-hard-negative-render-quiet.json",
+      "bytes": 29400,
+      "gitBlob": "9e1916d16470b189a4a36d3c812b9cb9e6ad6461",
+      "sha256": "eb839f55315df305c2bbcdff060076155a81957f437e7f04016535be775e1ff4"
+    },
+    {
+      "path": "neural/evidence/semantic/expanded-hard-negative-render.json",
+      "bytes": 50431,
+      "gitBlob": "cc0c0bb45333f039072cf8956d343397ab2c24a7",
+      "sha256": "521e4caa79f7790079c813217c26de7f0053162973a0c90fa18bcf991f8fda18"
+    },
+    {
+      "path": "neural/evidence/semantic/expanded-isolated.json",
+      "bytes": 82194,
+      "gitBlob": "3e579f4adc4acf7d6c4ced16276a6c5847790556",
+      "sha256": "10631da7641552bcd2ff457934e5c4b3a9d0642f6292c810bb29541c1e8a41c6"
+    },
+    {
+      "path": "neural/evidence/semantic/expanded-render-quiet.json",
+      "bytes": 27176,
+      "gitBlob": "c0b18caed0c8cf940ad899a5a5a07f9cdfe18897",
+      "sha256": "078bb59b1e93402ad3128fad6090ad835d374d087ec86eb65ff43ff0422f6e8e"
+    },
+    {
+      "path": "neural/evidence/semantic/expanded-render.json",
+      "bytes": 46547,
+      "gitBlob": "57a9b61bd89700f1c1b8e3bb3b1eb059cef9b435",
+      "sha256": "272e9f19a99f9f5ad25a3b4c478a5f9125360f4061770abab2444ffc45ccf363"
+    },
+    {
+      "path": "neural/evidence/semantic/expanded-sources.json",
+      "bytes": 11519,
+      "gitBlob": "f8a66ff1526bc0e68a374cdf75bfcb3549e5e51b",
+      "sha256": "8ff20233d49e24a62b841d1c008ec4cbbac6213c0be1b5775c45d6b9e810700e"
+    },
+    {
+      "path": "neural/evidence/semantic/final-acquisition.json",
+      "bytes": 51,
+      "gitBlob": "c639b329a3cd2dd16aed9b8cd0dd052b9f6b5a75",
+      "sha256": "10a3f7d68f3fdd7d2fd61ec653836f9300dea2baf6c846756683ef339abe29ac"
+    },
+    {
+      "path": "neural/evidence/semantic/final-corpus.jsonl.gz",
+      "bytes": 168133,
+      "gitBlob": "64f1836e53982769df5a1e542bbaef9aab791d9f",
+      "sha256": "03958a152ed9ac57ab815af65ac01d634c0d1836faef0c0ab5e4aab9c6b499a3"
+    },
+    {
+      "path": "neural/evidence/semantic/final-sources.json",
+      "bytes": 339488,
+      "gitBlob": "fe7f1d1e076fed3b1020d8e0d3c9750cb85017dd",
+      "sha256": "aa7c71744c4021954587fbb36e49e641a128ed347611ec7cd1894bdd6988ac28"
+    },
+    {
+      "path": "neural/evidence/semantic/first-corpus.jsonl.gz",
+      "bytes": 80094,
+      "gitBlob": "090438b54d319943dba6c1c86abec2a9b4a7c3be",
+      "sha256": "724eee300309694e5a726d590a11e27afe4bc3210140f31e109a97c47c6810c8"
+    },
+    {
+      "path": "neural/evidence/semantic/first-frame-assessment.json",
+      "bytes": 4580,
+      "gitBlob": "5335c714bf470eb065fb5dd62e67c333e198e33a",
+      "sha256": "9cf950a9fb2956f82c6b81eb5e2d19ac58b5f90d4b110b19ce96db2d7530d024"
+    },
+    {
+      "path": "neural/evidence/semantic/first-gate.json",
+      "bytes": 1308,
+      "gitBlob": "8a592c3f6911fbd60027d94ef23c7d352f46cd4f",
+      "sha256": "9530dc362261d4d2ecd6ccb05904ad397e59367394dfb4ab9888694ec87febc1"
+    },
+    {
+      "path": "neural/evidence/semantic/first-isolated.json",
+      "bytes": 73891,
+      "gitBlob": "87896a6d0018fd9e0864c8deb849eb50011db217",
+      "sha256": "48cfc0fbb552245968b82e425ee2ec7139cf9fb414587d4edb28019bd4fb803d"
+    },
+    {
+      "path": "neural/evidence/semantic/first-render-quiet.json",
+      "bytes": 24739,
+      "gitBlob": "734dd91204a3d2bfd3ca1104d56e044f04634749",
+      "sha256": "834171025de2fa8f3bb3bd9ed2bd4ff9833cf8dd51c2f3e9b5b487697b356721"
+    },
+    {
+      "path": "neural/evidence/semantic/first-render.json",
+      "bytes": 40109,
+      "gitBlob": "52c24a04e00378c709dbdf2242d58c876f9a3a3f",
+      "sha256": "4aafdedbe60d0eb10edc3fce97c78adfed9ff297efbe8da4a59058f06d6bf61f"
+    },
+    {
+      "path": "neural/evidence/semantic/hard-negative-isolated.json",
+      "bytes": 109765,
+      "gitBlob": "b13c9ebd75df7eeb59a269c1825d624640e9982d",
+      "sha256": "6b33b05b07ee81af49bba9876c58ce3e743bcaaf699a6c17f2d478f7cf70bf07"
+    },
+    {
+      "path": "neural/evidence/semantic/hard-negative-paired-isolated.json",
+      "bytes": 1914,
+      "gitBlob": "ea26f93463819929a645d497c96bc024b3d6693a",
+      "sha256": "12c275216b8ff19d8007bfca7fd3786589961e9281f6ff1fe1002db427a3e936"
+    },
+    {
+      "path": "neural/evidence/semantic/hard-negative-render-quiet.json",
+      "bytes": 29045,
+      "gitBlob": "6ded59f475975da3b1fb121b8bb4cc7f72becce0",
+      "sha256": "ca336f63841e5a12eee1102cc149ec87f7b6c418c24ce4ed50b465d87187f49f"
+    },
+    {
+      "path": "neural/evidence/semantic/hard-negative-render.json",
+      "bytes": 50350,
+      "gitBlob": "21c5281558386373cae434a48b8555f300090ad5",
+      "sha256": "6dffd7222616fe9c0b9762376a327887d6c5e806428ff3aab93a5d220a0e3320"
+    },
+    {
+      "path": "neural/evidence/semantic/hard-negative-threshold-probe.json",
+      "bytes": 3787,
+      "gitBlob": "ede839f996f5529d54f1840171b2633d27869e45",
+      "sha256": "8e5dd272a42b8fad4f578a0e98d07117e04c3301256db870767d16eacbdf08ad"
+    },
+    {
+      "path": "neural/evidence/semantic/mixed/fine-gate.json",
+      "bytes": 707,
+      "gitBlob": "d861fad24ab5f14820f51bdd81db058c3b708806",
+      "sha256": "949effbdc04c3a2319357b6f69b94fd1d03c373935291cc3581c1091631b0cae"
+    },
+    {
+      "path": "neural/evidence/semantic/mixed/fine-isolated.json.gz",
+      "bytes": 33513,
+      "gitBlob": "c7920cfb15a646a4717637b32301ddab2f3bfc42",
+      "sha256": "440d214c9a25b2902a89f8d236df67f50030387fd6421edc5c211b1090cfa49d"
+    },
+    {
+      "path": "neural/evidence/semantic/mixed/fine-train.json",
+      "bytes": 1017,
+      "gitBlob": "577dcca51b9ea4baab5e2e2b3d3403e280b68436",
+      "sha256": "1796186f026d590d07184569aa9a66e3f9a9a0efd7a5a295916bfe6460e72ed1"
+    },
+    {
+      "path": "neural/evidence/semantic/mixed/gain-gate.json",
+      "bytes": 706,
+      "gitBlob": "a5f07ebebcb7c43df638f5344013bbf7e0a59898",
+      "sha256": "2bd25d2840c8fd3723c1e437d3597603708766af4e3a3f645faef8c88f4c7880"
+    },
+    {
+      "path": "neural/evidence/semantic/mixed/gain-isolated.json.gz",
+      "bytes": 34231,
+      "gitBlob": "259d805cc51d1d3eb31caf9e0cfbf0ed92dc2a3b",
+      "sha256": "872ef03da0d7f1002d0855a61242af4ec61e3f174245d96deb93057590a3ed25"
+    },
+    {
+      "path": "neural/evidence/semantic/mixed/gain-train.json",
+      "bytes": 1204,
+      "gitBlob": "ba4c84f9072d83bcb9fe2bcff3601d70097cf7a5",
+      "sha256": "1ee1b102d0cbaf63575dc74298d117e3b402eadbe5ec4176a3ce1355a7a09c9f"
+    },
+    {
+      "path": "neural/evidence/semantic/mixed/independent-cases.json.gz",
+      "bytes": 4688,
+      "gitBlob": "67c5342ae46cb5665810230cf18eff97a41880dc",
+      "sha256": "4134033dc34b0baa21161fa4aae6be39d0969c842998bc5f30a17eda33836849"
+    },
+    {
+      "path": "neural/evidence/semantic/mixed/independent-expanded-hard-negative.json.gz",
+      "bytes": 9912,
+      "gitBlob": "67d674d95038b48588cb49c7d742bfa714362e4c",
+      "sha256": "b9d5a08570f74061d26625e25c8665cd2eea6289b35c68f378b84d81b4ec4afe"
+    },
+    {
+      "path": "neural/evidence/semantic/mixed/independent-fine-direct.json.gz",
+      "bytes": 12832,
+      "gitBlob": "ede0079cfe13ce376ec55949935365553c5e3c51",
+      "sha256": "0de20f35ac7a2a76c760b36f50f57d3bbebbfb61bb2ffc24371c69ebf3ab17a2"
+    },
+    {
+      "path": "neural/evidence/semantic/mixed/independent-gain-direct.json.gz",
+      "bytes": 13050,
+      "gitBlob": "76f9dda987cd7bc579e9fab46d57506322d594e3",
+      "sha256": "fb3a652e296fab10973056edd75e6dd9c4980d376dcb3856b91b385aba35d2de"
+    },
+    {
+      "path": "neural/evidence/semantic/mixed/independent-oracle.json.gz",
+      "bytes": 10775,
+      "gitBlob": "e959779c2d5d1dac6618efd5c6d60af24d9212a2",
+      "sha256": "71ba84443ab66d6249549300814d83468e264a6ee6dbfd4032b0a06811c1ea39"
+    },
+    {
+      "path": "neural/evidence/semantic/mixed/independent-paired-direct.json.gz",
+      "bytes": 13057,
+      "gitBlob": "da632ffa272c4f99d768068fc6de784a3625d057",
+      "sha256": "e13622149c0071120f4a94f8bc668db30c57b7c195a567cf8bd71f7b0f7bd305"
+    },
+    {
+      "path": "neural/evidence/semantic/mixed/independent-paired-hard.json.gz",
+      "bytes": 14196,
+      "gitBlob": "18c42a823f9768b10dab9bb5511f7387cf785479",
+      "sha256": "7d22f46fe3b74b03ad3c64cbcb92a3460075bb127e3fd1c7b060fc1686861f38"
+    },
+    {
+      "path": "neural/evidence/semantic/mixed/independent-prior-semantic.json.gz",
+      "bytes": 12477,
+      "gitBlob": "8f879806ae2ef789471096ac5a7fba1580d9593a",
+      "sha256": "8c7c88210ec4c5c80575aa7ba76e62fa4428ace352fa52a8088f0928eef82b5b"
+    },
+    {
+      "path": "neural/evidence/semantic/mixed/independent-prototype-direct.json.gz",
+      "bytes": 13199,
+      "gitBlob": "4b2a2969091c9350554526c91640dd5c70a5d5b8",
+      "sha256": "e5a905921502e62333873627773bb392043e108f49a3d20ebd0b6f992ca9e634"
+    },
+    {
+      "path": "neural/evidence/semantic/mixed/independent-prototype-hard.json.gz",
+      "bytes": 14722,
+      "gitBlob": "907715aaa7a649324116315b8b78629669199cb7",
+      "sha256": "b5fe68cf989eea2a329acf5e0099cf81c732beec0676dfdd669d522150d195a5"
+    },
+    {
+      "path": "neural/evidence/semantic/mixed/independent-v2.json.gz",
+      "bytes": 13850,
+      "gitBlob": "4b68e4ce22fbe4a8ffe5b98e9046cd434cac2fb5",
+      "sha256": "81331562351abce2e35fa47d60330b5de9cc02d5908ee767a5674bdb083dd14f"
+    },
+    {
+      "path": "neural/evidence/semantic/mixed/paired-replay.json.gz",
+      "bytes": 118293,
+      "gitBlob": "4d03b57694c1039a71bcde51cda6297f592ad05a",
+      "sha256": "48f5cf65af5e4af131d1e53cf5003363d838a7dbed3bbae7892db58922ea65cf"
+    },
+    {
+      "path": "neural/evidence/semantic/mixed/paired-train.json",
+      "bytes": 1198,
+      "gitBlob": "049b45f0d81666ba37195e7171a0985764735338",
+      "sha256": "191896642f4a1f08a99070a7eaf296adbc67dd3621526528855ddda8c423f3d7"
+    },
+    {
+      "path": "neural/evidence/semantic/mixed/prototype-historical.json.gz",
+      "bytes": 24732,
+      "gitBlob": "66b23a95668447a340b992573b70ea0e95675701",
+      "sha256": "f2054a99d5531173ac5e9d50a58693941ca0bc79418d3e3114909f4af4977553"
+    },
+    {
+      "path": "neural/evidence/semantic/mixed/prototype-metrics.json.gz",
+      "bytes": 97522,
+      "gitBlob": "e161e265367b752d17f372614efd57f8db96b707",
+      "sha256": "1ed33aee71b6b6fbade16a229352748b05a2bac7ef333959021c0e893a79ad31"
+    },
+    {
+      "path": "neural/evidence/semantic/mixed/prototype-train.json",
+      "bytes": 910,
+      "gitBlob": "176d0adc72354f268dadc8ef4868adf17d6bc670",
+      "sha256": "615d5f149df448ad400f6ad44f43e6538002ccf8bbe8003a4003123d190c3596"
+    },
+    {
+      "path": "neural/evidence/semantic/sources.json",
+      "bytes": 79460,
+      "gitBlob": "e3e9420e02076d0472470ee8a95ed7c00d642686",
+      "sha256": "b3177591cfff6e684e25328357d5e36454bc1dd69920fe16fc5770fa8b9974ba"
+    },
+    {
+      "path": "neural/evidence/semantic/teacher-sources.json",
+      "bytes": 206517,
+      "gitBlob": "8e199537ec2d1ed78bd7683bf3bcad7ba04ef1a6",
+      "sha256": "7c010a99019963185e77e350626b926c961b2b6b4423a4770473bafcc1769b59"
+    },
+    {
+      "path": "neural/evidence/semantic/unavailable-loc.json",
+      "bytes": 18250,
+      "gitBlob": "2db4f6a028db7ea661ea073966fcc9356356fb0b",
+      "sha256": "03a91708fd9e8bb3239d547dac94f8c636da04d6d792ba76f02b924c6586b51e"
+    },
+    {
+      "path": "neural/evidence/semantic/unavailable-wikimedia.json",
+      "bytes": 3677,
+      "gitBlob": "aaede69c007cbc4a7f7096d04e38d1e66e9054f8",
+      "sha256": "dcdff0ce4e4c68b3f50f4bd7a2adbbc1a2ff80316b5ad5386d05c4081565dfd6"
+    },
+    {
+      "path": "neural/evidence/source-conditioned/adapter-curve.json.gz",
+      "bytes": 80652,
+      "gitBlob": "b2e983994b2161147e1c523c35f2f745bdabcf84",
+      "sha256": "4119b52677bb9fd3aee66abf95251de7d83960ab3236d6bd480d931485cfe750"
+    },
+    {
+      "path": "neural/evidence/source-conditioned/adapter-unseen.json.gz",
+      "bytes": 5046,
+      "gitBlob": "caaaca66f698d17928a009b1fcd82c3cdfe69149",
+      "sha256": "8e8b7ccb3f5419b4c016b6f6a7fcfc21358a5902419c901d245e4329519045ff"
+    },
+    {
+      "path": "neural/evidence/source-conditioned/audiosep.json.gz",
+      "bytes": 9173,
+      "gitBlob": "bf96e289597345c6940263a71a5f790fcea688e9",
+      "sha256": "f8735e7805eb557417802af9f48890262887064469f15d9e27d42cc2025fbbb3"
+    },
+    {
+      "path": "neural/evidence/source-conditioned/balanced-adapter-curve.json.gz",
+      "bytes": 139745,
+      "gitBlob": "bbe91e57ba48e3b6a268d1e20ebd414e4aa6f477",
+      "sha256": "fc53a750e70de2997c5164a6fa9ec7043de3295a0b3330af0f912d998dcab145"
+    },
+    {
+      "path": "neural/evidence/source-conditioned/corpus-summary.json.gz",
+      "bytes": 325,
+      "gitBlob": "3d0700c1f250d2010833546351f413c08abf1a6c",
+      "sha256": "fe3df209245f0ad18744b0dcbe09d5e30146bb02a1c22830836054af7ed7b761"
+    },
+    {
+      "path": "neural/evidence/source-conditioned/dbs.json.gz",
+      "bytes": 7229,
+      "gitBlob": "a57f7c8a99a20bd76085dca4e60dec5d7b9e316d",
+      "sha256": "34f421df13f9e2339d3c61b1a748a01b2aa0868ad88d050a17d229442fc09b56"
+    },
+    {
+      "path": "neural/evidence/source-conditioned/development-panel.json.gz",
+      "bytes": 5355,
+      "gitBlob": "be8ce6a99952db50600fc91e0c29e266605696f2",
+      "sha256": "456cd36958c40fe0a1f25d43ef66948edbee62108cf02396d634ae0e8e6e47d7"
+    },
+    {
+      "path": "neural/evidence/source-conditioned/dictionary-dev-corrected.json.gz",
+      "bytes": 64137,
+      "gitBlob": "7502bdb5204954066d3dd130396b9615075977cd",
+      "sha256": "4f9809b08f21debfa2e944a393e9840323d4123b2fa238a9de2da27a8ca1a25a"
+    },
+    {
+      "path": "neural/evidence/source-conditioned/dictionary-dev.json.gz",
+      "bytes": 63656,
+      "gitBlob": "601cff4ab10d0ff6d7f6ee92ca2f8b4f9508d082",
+      "sha256": "690cc94c128d2c72ffec689bf2e50b2f26a2a524f488c69c82b8736603141d1d"
+    },
+    {
+      "path": "neural/evidence/source-conditioned/dictionary-fma-dev.json.gz",
+      "bytes": 6970,
+      "gitBlob": "f44845bdedb4244d938879555db51455051d2620",
+      "sha256": "fee5f4f0615441cd887e3f4e35a391ba9b5050e83de0e8f9fe8234ac9bcb96b2"
+    },
+    {
+      "path": "neural/evidence/source-conditioned/dictionary-fma-squeak.json.gz",
+      "bytes": 3171,
+      "gitBlob": "173078d7773635e53dd97cefea33e5c5370b8e72",
+      "sha256": "2e33722b43cd29fd119cfed47eaf18b9924996fd9271ff3cd13f9b99659c97e6"
+    },
+    {
+      "path": "neural/evidence/source-conditioned/dictionary-fma-training.json.gz",
+      "bytes": 59006,
+      "gitBlob": "1fb9e64dd2c17f8ca059a71aeed82ee82835045f",
+      "sha256": "78bcd4bc45542e874866cd3f70f86e49eb2f4b6fb3bcb800ea829fb2c372961d"
+    },
+    {
+      "path": "neural/evidence/source-conditioned/dictionary-old-squeak.json.gz",
+      "bytes": 3199,
+      "gitBlob": "577d1a62aa70be38d71c03f94b0536d77b64b9b7",
+      "sha256": "2d07b6782bf2ae845b2bb1a056a03ec0957638d46b6d9539d1c56c78335e0b5f"
+    },
+    {
+      "path": "neural/evidence/source-conditioned/expanded-adapter-curve.json.gz",
+      "bytes": 134785,
+      "gitBlob": "6f69be2e2ae1ea99a99dcc6f5f6d7df09346d4f3",
+      "sha256": "ddfed4e20254d688c8db627693e6cf907279541852d2fcde6e511945295414e2"
+    },
+    {
+      "path": "neural/evidence/source-conditioned/expanded-panel.json.gz",
+      "bytes": 46995,
+      "gitBlob": "35075f005465339454a6f305b8c3c17d57a74bbc",
+      "sha256": "59acf89fc3d4b17c7377d49fcbbde22136cdbb26f482926d277b81f1492fb680"
+    },
+    {
+      "path": "neural/evidence/source-conditioned/fma-acquisition.json.gz",
+      "bytes": 6631,
+      "gitBlob": "867ed4a8e3c41ed534f8f5f7a9d9886c431ed43b",
+      "sha256": "e7909b7f01e529e7d7a1d41dc87da1916e985ecd1840a84f455d1c362011d7bd"
+    },
+    {
+      "path": "neural/evidence/source-conditioned/fma-heldout.json.gz",
+      "bytes": 5369,
+      "gitBlob": "149a0fc402b4945f394c096849ca059096608fde",
+      "sha256": "4c933ed8be21570078bcb776aa0e75278898f80343e96b30750550394783d780"
+    },
+    {
+      "path": "neural/evidence/source-conditioned/fma-test-expanded.json.gz",
+      "bytes": 4401,
+      "gitBlob": "93916be4189506fee02e30c71e5e2f7c4d58f414",
+      "sha256": "776f24f7e11b682bcab49e80e6d71318e2f7cf6be253a20004cf365b935fa328"
+    },
+    {
+      "path": "neural/evidence/source-conditioned/fma-test-old.json.gz",
+      "bytes": 4411,
+      "gitBlob": "6dce114863a7dcee757e2cf7d593167c3aff3658",
+      "sha256": "a578fb2c5190b8852305a191241c4e89eee703a07a5c707a3494bdb8fce6d331"
+    },
+    {
+      "path": "neural/evidence/source-conditioned/fsd-speech-acquisition.json.gz",
+      "bytes": 39226,
+      "gitBlob": "d7ff8f6171b73823fbb7a29c454ed32c9a857239",
+      "sha256": "b46dbf6f3679f73a6c5d7c76d5298bf36a7646860fa1a1cea6f5f71083de153c"
+    },
+    {
+      "path": "neural/evidence/source-conditioned/fsd50k-acquisition.json.gz",
+      "bytes": 82851,
+      "gitBlob": "70e4bc34bb547aa9820916af67753829518c3e85",
+      "sha256": "71a45b5878494f3d963cb0014d808ef393b36c09954bc913fca01e90775728a6"
+    },
+    {
+      "path": "neural/evidence/source-conditioned/latent-train-panel.json.gz",
+      "bytes": 51024,
+      "gitBlob": "989efab8dda0e7f618ace27b470c333070604917",
+      "sha256": "898046a702319a5d678cadb6e10d75cc1929040d47a32f9b09e83c851562dadc"
+    },
+    {
+      "path": "neural/evidence/source-conditioned/mls-acquisition.json.gz",
+      "bytes": 14741,
+      "gitBlob": "68d8cc946b54aa822a3af8077c7b1e2575252576",
+      "sha256": "5f5435def2d1217458edda137cf1019210ee2b2df5916eea4a7dfa433bbd697f"
+    },
+    {
+      "path": "neural/evidence/source-conditioned/musan-acquisition.json.gz",
+      "bytes": 2796,
+      "gitBlob": "7c24e36ce123fd90c130f9e87c755f8eff29a383",
+      "sha256": "743d0315842225a0a67851023e778280bdf307477c6cd7a0a74dd33ea1e1cbf4"
+    },
+    {
+      "path": "neural/evidence/source-conditioned/mvsep-development.json.gz",
+      "bytes": 8380,
+      "gitBlob": "2eda5ee97814bce5679d6d7a295dd64acab325e9",
+      "sha256": "761b58ce03595eafe7621aba23fc25ccfb97dedf555996a596a8d095fc59a052"
+    },
+    {
+      "path": "neural/evidence/source-conditioned/mvsep-expanded.json.gz",
+      "bytes": 64996,
+      "gitBlob": "2d8e7793f64930a1d880dcebbe2f872f040942cc",
+      "sha256": "ed775bb8c5ba424c7e6bb8b5e571edd3e234d6f13febe2456816d335f609ed3b"
+    },
+    {
+      "path": "neural/evidence/source-conditioned/mvsep-head-training.json.gz",
+      "bytes": 432,
+      "gitBlob": "d4f6feefff0ad4cd0d1fecd9c279d173a9e150a1",
+      "sha256": "70b968878537d1a29f3b5b1cfc9cae4ad5297dfa0717cba7dc2482bd394c22f2"
+    },
+    {
+      "path": "neural/evidence/source-conditioned/mvsep-training.json.gz",
+      "bytes": 37721,
+      "gitBlob": "da7ac2f3c5df6707a0d479f276f7ed5548894c63",
+      "sha256": "4e460870c44779d4fe2634ef4fdf335723a616c84988a5372b435fc5c5777f7e"
+    },
+    {
+      "path": "neural/evidence/source-conditioned/mvsep-tuned-dev.json.gz",
+      "bytes": 8476,
+      "gitBlob": "c9ba38d90a22b90e77ba6866599fca9aed9b62bb",
+      "sha256": "7ef2ad459139ca6903adb6d66707a7d9899f27c222b5bd9c522d5c1062e278f5"
+    },
+    {
+      "path": "neural/evidence/source-conditioned/mvsep-unseen.json.gz",
+      "bytes": 10637,
+      "gitBlob": "c37200ccea8f64fe7a2c83518efacd0ed3db916b",
+      "sha256": "970de5a3e146e26650cb174d0f35b4c47a73591a7f90d3ab6e3d40d1939192f2"
+    },
+    {
+      "path": "neural/evidence/source-conditioned/renderer-fit.json.gz",
+      "bytes": 220099,
+      "gitBlob": "00a4ea06b430f314c79b0371a31f7f84010c32ac",
+      "sha256": "7e2be38d03576c899d4750e666395cbff28ddcaeaf0a63453fed2e6af4c9e81a"
+    },
+    {
+      "path": "neural/evidence/source-conditioned/resample-controls.json.gz",
+      "bytes": 4757,
+      "gitBlob": "ea0371b4974cfad57cbde9fc6da7443cdb7c2fd0",
+      "sha256": "b36db727fda6c310bdd84e689eb2badf4b41fb861fac7bfe5af57d670922bab2"
+    },
+    {
+      "path": "neural/evidence/source-conditioned/shooter-gameplay.json.gz",
+      "bytes": 12341,
+      "gitBlob": "33c3dcfc9c9bac6efc0b38d751cac82ba81f1ba4",
+      "sha256": "4a23b045a96fb47a7de77e779e94e54ba1ac41b693ed3ebefa7e771551118bd2"
+    },
+    {
+      "path": "neural/evidence/source-conditioned/shooter-source-adapter-balanced.json.gz",
+      "bytes": 2191,
+      "gitBlob": "19fb19a3c67f55a0a2c6a87d97fc81880572300e",
+      "sha256": "730a82248c8030239b3f4db8417e414647dd77d9360c4d31f52c81ec2bd1ea36"
+    },
+    {
+      "path": "neural/evidence/source-conditioned/shooter-source-adapter-contextual.json.gz",
+      "bytes": 2250,
+      "gitBlob": "fc6cc1ac2976fce62d2d82b8a5194c451be7d408",
+      "sha256": "e205cbb565b35871648ca42e8de4792bb21c6a96c13c2e6c82ba9c5e234d796b"
+    },
+    {
+      "path": "neural/evidence/source-conditioned/shooter-source-adapter-expanded.json.gz",
+      "bytes": 2210,
+      "gitBlob": "037e58838cd8617053fca74a68329b96d946f651",
+      "sha256": "52147997e7163a983e1994b766cb6585ffe2441be42168ee1d1fabd40115cb98"
+    },
+    {
+      "path": "neural/evidence/source-conditioned/shooter-source-adapter-gameplay.json.gz",
+      "bytes": 2195,
+      "gitBlob": "2091b2698b5e9e96f96c2a93bcf9b4eb8894daa1",
+      "sha256": "288008dddc851715a517f886448a1eb557ff64d4d67ef1a9211cce070e6faedb"
+    },
+    {
+      "path": "neural/evidence/source-conditioned/shooter-source-adapter.json.gz",
+      "bytes": 2218,
+      "gitBlob": "dd50ba4d120261569a044916dadc70ccc58790f6",
+      "sha256": "29e0da42ee375c11b716a8ca16171a097c01fb8bd1a256bad4e272464202c3fe"
+    },
+    {
+      "path": "neural/evidence/source-conditioned/shooter-tuned.json.gz",
+      "bytes": 5452,
+      "gitBlob": "c185f585aea555b91e2dd4ca99d9abce28f95ce7",
+      "sha256": "ad97eb2135099b9af536124482d556e27dedf1a299df66d2c135bbcac8d73761"
+    },
+    {
+      "path": "neural/evidence/source-conditioned/source-adapter-contextual.json.gz",
+      "bytes": 81945,
+      "gitBlob": "50fd613626458e9dd011a434a2fa567c17d20cd0",
+      "sha256": "dda645fbe09ff224cf6cc42067b7f46afa6f6cd7cb36f0fd381c25a802f13d5e"
+    },
+    {
+      "path": "neural/evidence/source-conditioned/source-adapter-gameplay.json.gz",
+      "bytes": 80908,
+      "gitBlob": "07ff40f261786375a80b2503ebe038caeef3927f",
+      "sha256": "ffe858e90c2b38cfd68c88158266df866bd7a82b61a3f4078d9738428302a4a7"
+    },
+    {
+      "path": "neural/evidence/source-conditioned/squeak-base.json.gz",
+      "bytes": 4017,
+      "gitBlob": "69ab70e6ef90fa45f69f05658d51fd43b89812d4",
+      "sha256": "839821ba1fd1544eecf29d620799cb7fa9d588d7801d16996daf0658d5b726bd"
+    },
+    {
+      "path": "neural/evidence/source-conditioned/squeak-easy-capture.json.gz",
+      "bytes": 5337,
+      "gitBlob": "750e65b666a96702c968c822bac0b52eb520ec3e",
+      "sha256": "2fed74113f85f69aae505c39758b15c7640413c9c59d479410dbe4d4de301eb8"
+    },
+    {
+      "path": "neural/evidence/source-conditioned/squeak-hard-base.json.gz",
+      "bytes": 4278,
+      "gitBlob": "ff39d3be12061c7dd2c964655ca93103ed80c0e0",
+      "sha256": "751ba93b5d9c9c5fcc0252fee443379e131f6dc127c1cfcf0f2ed8c998b2e3bb"
+    },
+    {
+      "path": "neural/evidence/source-conditioned/squeak-hard-capture.json.gz",
+      "bytes": 8371,
+      "gitBlob": "6b62a46ec78cb8ac14ff4707e4580f1a87c1b226",
+      "sha256": "ab81b08db0b5114930dc37f86d322b5beadbbb5f8f7a80dbe5565e6dcc0181f9"
+    },
+    {
+      "path": "neural/evidence/source-conditioned/squeak-hard-tuned.json.gz",
+      "bytes": 4322,
+      "gitBlob": "84b4f2f21c75c9b1aee6d379c63e3f15f0cef6b9",
+      "sha256": "7522bf482181f490cfe1bf528b46ec8bd8141777a034a445d0590e16a229f674"
+    },
+    {
+      "path": "neural/evidence/source-conditioned/squeak-tuned.json.gz",
+      "bytes": 4072,
+      "gitBlob": "ce7c07b75df787d213448696510809d86059accf",
+      "sha256": "ffb2da7840edaebcebf0873189747444360b7bfd01002b923e987f64d5a9bfa2"
+    },
+    {
+      "path": "neural/evidence/source-conditioned/training-panel.json.gz",
+      "bytes": 26091,
+      "gitBlob": "d6e286fffea73ce0c1306d6df29f5a3d018d0924",
+      "sha256": "eed239fedbc1c974c88bae14c8bdc216bd43fba676f45faed7635f0d8fd1c4b3"
+    },
+    {
+      "path": "neural/evidence/source-conditioned/turbo-gameplay.json.gz",
+      "bytes": 12919,
+      "gitBlob": "bf544353a08a25abaa292b74976351464ecbc563",
+      "sha256": "ac6e4903313bbc8aae18d9ca1b48677eacbb5096c2ba8b684d0a654368a41b29"
+    },
+    {
+      "path": "neural/evidence/source-conditioned/turbo-isolated.json.gz",
+      "bytes": 4447,
+      "gitBlob": "d3deb1d64ab6853b9f869f5dc72b1567ebb47555",
+      "sha256": "0043c6696f9d762fa43cb2fe50d930f6d163b3d544623deb9152c470e3e5fa90"
+    },
+    {
+      "path": "neural/evidence/source-conditioned/turbo-long.json.gz",
+      "bytes": 4899,
+      "gitBlob": "9b064ae72266f46c072110cd6bf9867017369ca6",
+      "sha256": "54ddc972bca5e3a8e5f5391200e6713a8cc57a82405e7d8ffc7a9b4fe931d8c2"
+    },
+    {
+      "path": "neural/evidence/source-conditioned/unseen-panel.json.gz",
+      "bytes": 6859,
+      "gitBlob": "32363230e3ea426c6c27493957191ae5bcc4eef9",
+      "sha256": "1b99ce4d302afbc4b6e49f53e16f5f07645ee91cb6ca69233cb3624154814a3b"
+    },
+    {
+      "path": "neural/evidence/split.json",
+      "bytes": 1244,
+      "gitBlob": "91347d4b2d8627e9500359008292926f0efda931",
+      "sha256": "32d59c18bb32e9238353bdf9b8de8f78c04fa8d6ed184425c7ac1f59bbfa7193"
+    },
+    {
+      "path": "neural/evidence/tcn.json",
+      "bytes": 1253,
+      "gitBlob": "009548a2c090e424ac9cc96f7fef1c0b0eb73227",
+      "sha256": "8df4f421ef3a23e73db5ad533e5d4fed93877553c682345b733c4cdfe9e993cd"
+    },
+    {
+      "path": "neural/evidence/teacher-fit-astra.json.gz",
+      "bytes": 9624,
+      "gitBlob": "78bc435c34fe22aef8af30c052fa18f5322bb552",
+      "sha256": "008fe373c59f6830d2ff547ce9c6c161ba627741274afa99f22229332547814a"
+    },
+    {
+      "path": "neural/evidence/teacher/acquisition.json",
+      "bytes": 51,
+      "gitBlob": "00f9cddf050b27fede5f06e3060567a483284cde",
+      "sha256": "95ba7f9cf1dabda0424e15d4906d511e201eb2c67584589096afc549288e4fb0"
+    },
+    {
+      "path": "neural/evidence/teacher/astra-heard.json",
+      "bytes": 332,
+      "gitBlob": "4ad1d8ba4b9d87f4eb3dbcf2ca5ede82107bc996",
+      "sha256": "5909da8c8d924fa9d60a5b9c58ff6aedbee1044911865a3bccacc66ac59198ba"
+    },
+    {
+      "path": "neural/evidence/teacher/astra-key.json",
+      "bytes": 3176,
+      "gitBlob": "6d33f4cb0c57391e89350f04851f4d160314c382",
+      "sha256": "0f596ab2fba576ca3d6c5497af1dae0652683e1ee670447b0e09874a8c9bd908"
+    },
+    {
+      "path": "neural/evidence/teacher/astra-prediction.json",
+      "bytes": 269,
+      "gitBlob": "e70e11db809cb5426743351636f025648acf02d6",
+      "sha256": "1020d18eaa01c58c841cececc4722d77ff14cfb4512ce6d5e5b122dc72dc8945"
+    },
+    {
+      "path": "neural/evidence/teacher/astra-score.json",
+      "bytes": 3913,
+      "gitBlob": "b7ea19322bcb7cd9949f4ecb73598ac7b6a33e55",
+      "sha256": "f72059e245398af1cf360d84d5c4cf2c0d52799565a95e2e5f8054e7eecd8970"
+    },
+    {
+      "path": "neural/evidence/teacher/bandit-full-score.json.gz",
+      "bytes": 13408,
+      "gitBlob": "cae18aaededab35d514115b2cdaf452efea4975b",
+      "sha256": "cc61be9bb2bce27f83db57842e79b5a2d786fde2e6e91fc88229e6b0992b56b9"
+    },
+    {
+      "path": "neural/evidence/teacher/bandit-inference.json",
+      "bytes": 936,
+      "gitBlob": "743f1bae87336dc1f46eafd72e29ac6d60745a80",
+      "sha256": "0b9bd13c465d1b638ebfa2dd0f43591dde5e0d07b3e2ebf5b9252a26e804e77b"
+    },
+    {
+      "path": "neural/evidence/teacher/comparison-cases.json.gz",
+      "bytes": 1252,
+      "gitBlob": "02dc2cf971996be3c7afec51d98db6afc852774b",
+      "sha256": "32c9660fcff0fb3efd565cf58e01202615eb613b67f552ad5ed5e4c2c003dc0d"
+    },
+    {
+      "path": "neural/evidence/teacher/comparison-context-teacher-identity.json",
+      "bytes": 236,
+      "gitBlob": "c05ce17c6e86cc2e23f7bdeca148107badeae745",
+      "sha256": "ee12af65f2dd7b43827c4dffc618f071b7bd6e59fe8a52af6bbb0a3690eee38a"
+    },
+    {
+      "path": "neural/evidence/teacher/comparison-no-astra-context-gate.json.gz",
+      "bytes": 370,
+      "gitBlob": "d67cede8d5bc7715e0d31f3d2869238e6562aa93",
+      "sha256": "21f2de44995be593253c619ae9c1b4afdbe187e0614d9ff987c242b99dfe2085"
+    },
+    {
+      "path": "neural/evidence/teacher/comparison-no-astra-context.json.gz",
+      "bytes": 2423,
+      "gitBlob": "fa72bc39e11b4ab528a9f78e6111cd4fbe0f6289",
+      "sha256": "82a43657ba06d0d7723e26535ac0f6ef26ea95ae8750675d34ac354572cb7ab8"
+    },
+    {
+      "path": "neural/evidence/teacher/comparison-no-astra-short-gate.json.gz",
+      "bytes": 365,
+      "gitBlob": "53071bee8e02121d1895f0e4c4bf80096ba58115",
+      "sha256": "b4baed36a72ba55fe7c67c9f9c9f62781d13222374f3effcfdd0cd633866cf13"
+    },
+    {
+      "path": "neural/evidence/teacher/comparison-no-astra-short.json.gz",
+      "bytes": 2601,
+      "gitBlob": "cf96efc6f5b06e239fc7ef1ad829dcfc62871e48",
+      "sha256": "3c743b75671f347ba4613e584d6f6768ebd36a1ae3f42157837e8eeecd1be89f"
+    },
+    {
+      "path": "neural/evidence/teacher/comparison-oracle.json.gz",
+      "bytes": 2222,
+      "gitBlob": "c5c614ffa4f817d71e8fdc1024dcf8b35ac58b47",
+      "sha256": "5c414a3905bc488b4b512861c4679ea5cb2554c1b6e601522e50871e23d0daac"
+    },
+    {
+      "path": "neural/evidence/teacher/comparison-short-teacher-identity.json.gz",
+      "bytes": 222,
+      "gitBlob": "10c91647d383c093788cf5c16906c8baaec6dc7b",
+      "sha256": "96043cea937462d6efd12175048a9b88c6e381d45cc8dcb9ea7917f5f0bb4bdd"
+    },
+    {
+      "path": "neural/evidence/teacher/comparison-v2.json.gz",
+      "bytes": 2482,
+      "gitBlob": "35c88f8b992518892b9543450de021f6f5a2b5f8",
+      "sha256": "24ff06d508343ecb2afaf6220c363c6793b9ff4ba52617ad4cde9eb791b7c654"
+    },
+    {
+      "path": "neural/evidence/teacher/comparison-with-astra-context-gate.json.gz",
+      "bytes": 370,
+      "gitBlob": "77a27db0dd4c27a205a2feb857c4c5854428a030",
+      "sha256": "43c9f7941aea29d8425e1e319029054919f517f0bac165b48e02b8723fd830e5"
+    },
+    {
+      "path": "neural/evidence/teacher/comparison-with-astra-context.json.gz",
+      "bytes": 2465,
+      "gitBlob": "163055f2ba948618b31533473667fe2086d13f87",
+      "sha256": "751f3e4bf9a64ebdc22ba6bfb23d5737920d555d938ff79455f09be0d690ed2f"
+    },
+    {
+      "path": "neural/evidence/teacher/comparison-with-astra-short-gate.json.gz",
+      "bytes": 369,
+      "gitBlob": "cf98fbe2e4da23b362d13004d450c250b563fd50",
+      "sha256": "bea32339701065f54bd15e4a08bbb5a184b51fb6543ed4129440ae84904d6331"
+    },
+    {
+      "path": "neural/evidence/teacher/comparison-with-astra-short.json.gz",
+      "bytes": 2627,
+      "gitBlob": "f53de57485329aa1481ba7f4b545f9d548fa2776",
+      "sha256": "a417d6808d7ab8193a3dad48661f199fb3d47bcdbd064781fb63cfd6d0a4ec6d"
+    },
+    {
+      "path": "neural/evidence/teacher/context-reference-cases.json.gz",
+      "bytes": 1218,
+      "gitBlob": "1f6b57754b292a98b881074ecc08ea7cc43a8d7f",
+      "sha256": "8e48cfaa932a7b8378c45a54b0fc216b44c34b260a41ebe980b083644ce38405"
+    },
+    {
+      "path": "neural/evidence/teacher/context-reference-oracle.json.gz",
+      "bytes": 1892,
+      "gitBlob": "d277b58ecaa924b25ee2066d088cd6347d7c6863",
+      "sha256": "b5fa48965a9606206e0ac0378ef8fb27fc855794551af285205810a40b813878"
+    },
+    {
+      "path": "neural/evidence/teacher/context-reference-tiger-context.json.gz",
+      "bytes": 1973,
+      "gitBlob": "3faff4cf051228f83bfd85e5733116d26d2fca1c",
+      "sha256": "fde71b7e6d99f5579f8ab21c31003381797c835c9d9a41e57a75b2962d5f7a2a"
+    },
+    {
+      "path": "neural/evidence/teacher/context-reference-v2.json.gz",
+      "bytes": 2082,
+      "gitBlob": "47380f6292b7b8d80e82d2d2e2eb811bdedbbf23",
+      "sha256": "e41e6f07074a9ca631074345a24457075045759395d348e193e05f93e88a3447"
+    },
+    {
+      "path": "neural/evidence/teacher/continued-no-astra-continued-gate.json.gz",
+      "bytes": 319,
+      "gitBlob": "24718dfd42576dc2557bc02490b148c2dc0bdceb",
+      "sha256": "56a360b30bc2536e47ddb53e5bc32e2acd2a62390bcce0c092e5195ff5ccb6c3"
+    },
+    {
+      "path": "neural/evidence/teacher/continued-no-astra-continued.json.gz",
+      "bytes": 2377,
+      "gitBlob": "4c7b5bd496ebaf444a4bc45c37bdc0e98a9ffe1d",
+      "sha256": "e54df550271d1e6e420ef4ce775b7e8eb11f26bf68b3b1ed3b88f41ad91683f1"
+    },
+    {
+      "path": "neural/evidence/teacher/continued-noastra-train.json",
+      "bytes": 1361,
+      "gitBlob": "9a75808c42b3a38dab7a2e18029b51d797300984",
+      "sha256": "4dd684495ee2b28ad14f7b679ef7e474161bca1bd3243062228da6b5174a0105"
+    },
+    {
+      "path": "neural/evidence/teacher/continued-with-astra-continued-gate.json.gz",
+      "bytes": 325,
+      "gitBlob": "f3af04742e9a5bbcaa904a6f7f186d4ca5cd3239",
+      "sha256": "89844cce73bd1a22d29ab7f3f6518d0352857872ead8253368e9d8b13a61444a"
+    },
+    {
+      "path": "neural/evidence/teacher/continued-with-astra-continued.json.gz",
+      "bytes": 2363,
+      "gitBlob": "250dcd839080d39ebf621f5b695e5535c77020f4",
+      "sha256": "13d35f65e5854decc2fb796eccb1893db7b4758c3f1e57eea498798dd23d07af"
+    },
+    {
+      "path": "neural/evidence/teacher/continued-withastra-train.json",
+      "bytes": 1442,
+      "gitBlob": "14a3e963371e291b090adbd15a90b9431ca742d9",
+      "sha256": "e59c03c2f35b41d0d1829f6b90bbcc913ba7376c9810cd133b930467965273dc"
+    },
+    {
+      "path": "neural/evidence/teacher/corpus.jsonl.gz",
+      "bytes": 221711,
+      "gitBlob": "a92734bbfa35cbf0e477e863121beec462e7e162",
+      "sha256": "0e6c1a9ba0ecd284c735c3d71199728fa0a5f4cb23d2ee3a70f8fa84d3c67e40"
+    },
+    {
+      "path": "neural/evidence/teacher/fresh-cases.json.gz",
+      "bytes": 1022,
+      "gitBlob": "488b744baf471e045a14cbc3e9dfdf0494eb9eb5",
+      "sha256": "0ec3b52844c358617a04c9698c327ba9d8721a7c5dee5479c6e859d2059e94f6"
+    },
+    {
+      "path": "neural/evidence/teacher/fresh-context-teacher-identity.json.gz",
+      "bytes": 180,
+      "gitBlob": "2b7659ca1f4a539248ea40ed8446886da559e623",
+      "sha256": "15a2b9155bcce0c678b7ca75dde736e6271d90d6e08cc43e8e184cf04577c16f"
+    },
+    {
+      "path": "neural/evidence/teacher/fresh-no-astra-fresh-gate.json.gz",
+      "bytes": 319,
+      "gitBlob": "476d00b2160f1eb505d2810c93f2995633b04664",
+      "sha256": "e5f889f18f1bed905654b97032af4336e1ffe6dd28659ecfdcb248626d31affe"
+    },
+    {
+      "path": "neural/evidence/teacher/fresh-no-astra-fresh.json.gz",
+      "bytes": 1836,
+      "gitBlob": "840e1c00910239cb6fb1dc32ddd70dacf291efca",
+      "sha256": "92880fba31d10f68a04fbd508413a3c7092ad8bd0eac5af19443b538edd6c0ab"
+    },
+    {
+      "path": "neural/evidence/teacher/fresh-oracle.json.gz",
+      "bytes": 1695,
+      "gitBlob": "6652d4a70fe1956f6607cc758e1ac6f7cfad8559",
+      "sha256": "11d134e044fb4d08a1789c9022d5edea272ea9608e1086014da3dbaa3bcda1d0"
+    },
+    {
+      "path": "neural/evidence/teacher/fresh-v2.json.gz",
+      "bytes": 1815,
+      "gitBlob": "149b3af5afd456033f385efb20d2311ed98c85c9",
+      "sha256": "83a6917e9aba83a9f7ac4b8251b530b1f239314c7e164827dac40a93d0e692b7"
+    },
+    {
+      "path": "neural/evidence/teacher/fresh-with-astra-fresh-gate.json.gz",
+      "bytes": 317,
+      "gitBlob": "85e50fe22fc2342ba73a7b323eaa6b81926ee0dd",
+      "sha256": "cd1944a43813570736c951c128aa1217e3e9f9395cf97292177a46450e71bd91"
+    },
+    {
+      "path": "neural/evidence/teacher/fresh-with-astra-fresh.json.gz",
+      "bytes": 1822,
+      "gitBlob": "81111ab012e932353fc452925cdc2de973a5b8c3",
+      "sha256": "0222271f020643b9bfe4a37f22eae923f0e11675627273e88c8f2b24ad21c95d"
+    },
+    {
+      "path": "neural/evidence/teacher/noastra-train.json",
+      "bytes": 1504,
+      "gitBlob": "fdbfc2ef9b125194a1aa1e02aa73602081d7be65",
+      "sha256": "4a18f6d541a891a4cc152237a2141e677a6140f65c1adcd69456c9ac560b9249"
+    },
+    {
+      "path": "neural/evidence/teacher/short-dbs-short-gate.json",
+      "bytes": 822,
+      "gitBlob": "d5019c3a2fe284c74849641f3e4b72853482c7e0",
+      "sha256": "993d185d636c1828da32ed8c5bac00b0dcfa572e874125d46fb1c311f5741b27"
+    },
+    {
+      "path": "neural/evidence/teacher/short-dbs-short.json",
+      "bytes": 11607,
+      "gitBlob": "09e1f9403e72f8273aaff8fc9e1d478b3f3a9059",
+      "sha256": "a2387f73b65473f349b0dd3561712e1a37b4ee05b054c4dca083c5ac1fd07009"
+    },
+    {
+      "path": "neural/evidence/teacher/short-tiger-short-gate.json",
+      "bytes": 824,
+      "gitBlob": "af470735a353660645b9da393b9dcb086390ca63",
+      "sha256": "60935e685bf171dbe59756429005ff8f1494b263667b54a8fd99dc8da2b3b3df"
+    },
+    {
+      "path": "neural/evidence/teacher/short-tiger-short.json",
+      "bytes": 11675,
+      "gitBlob": "803a5c6afd0a36fb29a21c1379778da93efeaf6b",
+      "sha256": "63dadf625e13daa577aef73ca8e8348989964da5ead30cf32cfe24671f336679"
+    },
+    {
+      "path": "neural/evidence/teacher/short-tiger-transfer-expanded.json",
+      "bytes": 11599,
+      "gitBlob": "801997148e1f1dd8b00c23cc1592842a658dbddc",
+      "sha256": "a3a42516487c794598983427bd9ad4e94e67f177e679fc92b6a1e946bf7c06e7"
+    },
+    {
+      "path": "neural/evidence/teacher/short-v2.json",
+      "bytes": 12431,
+      "gitBlob": "8293adaa4e33f8fe197c41e2a66095f7e8b65248",
+      "sha256": "23d3910f37a556823a5bad247f745eed87f6a7777d76b9395aab45a6cc4106f6"
+    },
+    {
+      "path": "neural/evidence/teacher/transfer-train.json",
+      "bytes": 20858,
+      "gitBlob": "718f30a10827502c0e96ae4821e4f07f030a535a",
+      "sha256": "25fa4c6260a12442ef4ff1d4291c7c86cebe26fb18c9ecf04f1e9eb1560a5b90"
+    },
+    {
+      "path": "neural/evidence/teacher/withastra-train.json",
+      "bytes": 1581,
+      "gitBlob": "d31bcba59d7eb943272770a70d9c28d105347293",
+      "sha256": "540f773c643f1e54cc41f89db8dcf4adcffcc623d1d231f6e9840cc51d972c20"
+    },
+    {
+      "path": "neural/evidence/third-pass/alignment-fresh.json.gz",
+      "bytes": 4980,
+      "gitBlob": "8522bd9ba8db233674f375377ec73100f265c1e5",
+      "sha256": "675518bd03bd88a197fa7d8640557c43889aec90430f2a53486ff606e01e61c4"
+    },
+    {
+      "path": "neural/evidence/third-pass/alignment-native.json.gz",
+      "bytes": 7664,
+      "gitBlob": "92c21e63fceef74a6190235e162d64055cf156c8",
+      "sha256": "19fcf3026cf6e9cc6b01924fb6eb45cb97b92cb72cd1734a84ce5a019aa54ae0"
+    },
+    {
+      "path": "neural/evidence/third-pass/channel-policy.json.gz",
+      "bytes": 3313,
+      "gitBlob": "b1acb736ca6700ae778cc1ce6a0c885d1a1713e9",
+      "sha256": "c3e356df651341831ee7d6625d2cc122ba7f62f06165d9bf53bf61bf6e8ec578"
+    },
+    {
+      "path": "neural/evidence/third-pass/exact-target-audit.json",
+      "bytes": 723,
+      "gitBlob": "9da42c362bc09417a29c96839f2045b0277deb21",
+      "sha256": "b7a1ad236c49495ff1cfef488e32588874ecd4df9d1e2d71a7f6c75b71297591"
+    },
+    {
+      "path": "neural/evidence/third-pass/guard-panels.json.gz",
+      "bytes": 14759,
+      "gitBlob": "f16ed1c939a6c5904b7c4d2da9e54f9f362fb68c",
+      "sha256": "4404ee6a3fa8d112aa8aecfc5311d900fd41cb58c86656b501982d9171da9043"
+    },
+    {
+      "path": "neural/evidence/third-pass/native-replay.json.gz",
+      "bytes": 1990,
+      "gitBlob": "24431c7af857618f672785ca3d7b8c9bcbc6d7f8",
+      "sha256": "b655ed4b48c37f3eebacddeada5490eaf1938f2136b1c862e373c79fa26be1f9"
+    },
+    {
+      "path": "neural/evidence/third-pass/probe-cases.json.gz",
+      "bytes": 7780,
+      "gitBlob": "6b1280b569b75fc5508684390f33deac2b6eeaef",
+      "sha256": "d0666acd125bb0c4330a3ef186b17bc66a49fecca8df361730065cc062178975"
+    },
+    {
+      "path": "neural/evidence/third-pass/probe-plan.json",
+      "bytes": 900,
+      "gitBlob": "d7733010165905eab6dc1c9b14095e241f0999e4",
+      "sha256": "7188204a756fe3fd877c16e26a18013773eb1c76a5fff491536280aa13aa6102"
+    },
+    {
+      "path": "neural/evidence/third-pass/speech-diversity-manifest.jsonl.gz",
+      "bytes": 45278,
+      "gitBlob": "90724557f98a41659f1889782f9e3478a535762a",
+      "sha256": "cbc9f04429270156d13a4e3460f714f06e6863465e55b6d6b1d9b1e0d65c5423"
+    },
+    {
+      "path": "neural/evidence/third-pass/speech-diversity-report.json.gz",
+      "bytes": 10584,
+      "gitBlob": "fd35691f927b9d7d0d79158fcca4a5040b2d7311",
+      "sha256": "c14fadc231f2dc7801dd73275e552040a7604098fdcdf865092d6146ef1e8abd"
+    },
+    {
+      "path": "neural/runtime-evidence/gru-render.json",
+      "bytes": 1790,
+      "gitBlob": "537dc89dddf263f4205636459c4e643c05f75cce",
+      "sha256": "46f27573e5d2f0ae11717325eb71324151d32aad0b3e715f0456464a5f10ec7d"
+    },
+    {
+      "path": "neural/runtime-evidence/loaded-untrained.json",
+      "bytes": 1757,
+      "gitBlob": "ef663df9884e9d526380286232a87e74108b6508",
+      "sha256": "cabbdfafc3c7ee7b66b1959fc4fcbc571711eaf2cce2c7115c16a251a6153664"
+    },
+    {
+      "path": "neural/runtime-evidence/providers.csv",
+      "bytes": 32273,
+      "gitBlob": "04d1cdfc4ff353cb31e3272c4b2ce8902ceb807b",
+      "sha256": "d571340866a8a965f2ee4f6599549b97d005c524ccc5d1bae6d0b4afe01dca05"
+    },
+    {
+      "path": "neural/runtime-evidence/worker.txt",
+      "bytes": 389,
+      "gitBlob": "87b9c2eaf96a6f05d3f4c71d0b05e06eeb4adda4",
+      "sha256": "197e2d8f7f8ec7d2eb7d0f2adf6326a6900f0fb8c4a222716892d7a280f1e5ea"
+    }
+  ]
+}
