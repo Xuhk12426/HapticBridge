@@ -1,0 +1,160 @@
+{
+  "scope": "untrained CPU mechanics only; no representative DnR or semantic qualification",
+  "torch_version": "2.14.1+cpu",
+  "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+  "machine": "x86_64",
+  "threads": 2,
+  "interop_threads": 1,
+  "frame": 512,
+  "hop": 128,
+  "rate": 48000,
+  "mechanical_lookahead_samples": [
+    384,
+    511
+  ],
+  "input_duration_seconds": 2.0,
+  "pre_model_process_memory": {
+    "VmHWM_bytes": 302288896,
+    "VmRSS_bytes": 302288896,
+    "process_peak_rss_bytes": 302080000
+  },
+  "memory_note": "whole process RSS inc. torch runtime and previous tests; explicit state tensor count excludes allocator, framework and temporary activations",
+  "results": {
+    "Cascade": {
+      "parameters": 53668,
+      "parameter_storage_bytes": 214672,
+      "estimated_matrix_macs_per_hop": 52416,
+      "estimated_matrix_macs_per_second": 19656000.0,
+      "per_hop_streaming": {
+        "count": 718,
+        "median_ms": 0.422814,
+        "p95_ms": 0.50093265,
+        "p99_ms": 0.8628866800000023,
+        "worst_ms": 11.466033,
+        "input_chunk_samples": 128,
+        "input_samples_timed": 91904,
+        "elapsed_timed_cpu_wall_ms": 336.91102200000046,
+        "process_cpu_ms": 682.2857470000002,
+        "one_core_equivalent_realtime_utilization": 0.3563470127089138,
+        "calls_exceed_input_period": 5,
+        "real_time_factor": 0.17596327750696403,
+        "input_samples_per_second": 272784.18929256604,
+        "flush_ms_excluded": 1.018318,
+        "max_explicit_persistent_tensor_bytes": 19584,
+        "memory_after": {
+          "VmHWM_bytes": 326619136,
+          "VmRSS_bytes": 326619136,
+          "process_peak_rss_bytes": 326172672
+        }
+      },
+      "renderer_sized_chunk_streaming": {
+        "count": 382,
+        "median_ms": 0.7452445,
+        "p95_ms": 0.8499284,
+        "p99_ms": 1.1063689499999998,
+        "worst_ms": 65.282718,
+        "input_chunk_samples": 240,
+        "input_samples_timed": 91680,
+        "elapsed_timed_cpu_wall_ms": 350.3532829999999,
+        "process_cpu_ms": 653.0571629999994,
+        "one_core_equivalent_realtime_utilization": 0.3419147450261777,
+        "calls_exceed_input_period": 2,
+        "real_time_factor": 0.18343103821989526,
+        "input_samples_per_second": 261678.72387255472,
+        "flush_ms_excluded": 2.179854,
+        "max_explicit_persistent_tensor_bytes": 20480,
+        "memory_after": {
+          "VmHWM_bytes": 326619136,
+          "VmRSS_bytes": 326619136,
+          "process_peak_rss_bytes": 326172672
+        }
+      },
+      "batched_full_sequence": {
+        "count": 5,
+        "median_ms": 77.00345,
+        "p95_ms": 89.7871386,
+        "p99_ms": 91.26553652,
+        "worst_ms": 91.635136,
+        "median_real_time_factor": 0.038501725
+      },
+      "memory_before_model_run": {
+        "VmHWM_bytes": 302338048,
+        "VmRSS_bytes": 302338048,
+        "process_peak_rss_bytes": 302080000
+      },
+      "memory_after": {
+        "VmHWM_bytes": 374534144,
+        "VmRSS_bytes": 330878976,
+        "process_peak_rss_bytes": 374534144
+      }
+    },
+    "Direct": {
+      "parameters": 44310,
+      "parameter_storage_bytes": 177240,
+      "estimated_matrix_macs_per_hop": 42656,
+      "estimated_matrix_macs_per_second": 15996000.0,
+      "per_hop_streaming": {
+        "count": 718,
+        "median_ms": 0.29798250000000004,
+        "p95_ms": 0.3739495,
+        "p99_ms": 0.47522189000000065,
+        "worst_ms": 0.761674,
+        "input_chunk_samples": 128,
+        "input_samples_timed": 91904,
+        "elapsed_timed_cpu_wall_ms": 225.54223299999978,
+        "process_cpu_ms": 446.858084,
+        "one_core_equivalent_realtime_utilization": 0.2333868823119777,
+        "calls_exceed_input_period": 0,
+        "real_time_factor": 0.11779712726323108,
+        "input_samples_per_second": 407480.22566576296,
+        "flush_ms_excluded": 0.729546,
+        "max_explicit_persistent_tensor_bytes": 19520,
+        "memory_after": {
+          "VmHWM_bytes": 374534144,
+          "VmRSS_bytes": 330997760,
+          "process_peak_rss_bytes": 374534144
+        }
+      },
+      "renderer_sized_chunk_streaming": {
+        "count": 382,
+        "median_ms": 0.8446685,
+        "p95_ms": 4.686272899999999,
+        "p99_ms": 12.540852069999993,
+        "worst_ms": 24.050852,
+        "input_chunk_samples": 240,
+        "input_samples_timed": 91680,
+        "elapsed_timed_cpu_wall_ms": 576.4565430000004,
+        "process_cpu_ms": 1154.7661889999997,
+        "one_core_equivalent_realtime_utilization": 0.604589627748691,
+        "calls_exceed_input_period": 16,
+        "real_time_factor": 0.3018097083769635,
+        "input_samples_per_second": 159040.609588501,
+        "flush_ms_excluded": 1.454114,
+        "max_explicit_persistent_tensor_bytes": 20416,
+        "memory_after": {
+          "VmHWM_bytes": 374534144,
+          "VmRSS_bytes": 330997760,
+          "process_peak_rss_bytes": 374534144
+        }
+      },
+      "batched_full_sequence": {
+        "count": 5,
+        "median_ms": 70.971347,
+        "p95_ms": 87.0497204,
+        "p99_ms": 90.13690728,
+        "worst_ms": 90.908704,
+        "median_real_time_factor": 0.035485673499999995
+      },
+      "memory_before_model_run": {
+        "VmHWM_bytes": 374534144,
+        "VmRSS_bytes": 330887168,
+        "process_peak_rss_bytes": 374534144
+      },
+      "memory_after": {
+        "VmHWM_bytes": 376115200,
+        "VmRSS_bytes": 331018240,
+        "process_peak_rss_bytes": 376115200
+      }
+    }
+  }
+}

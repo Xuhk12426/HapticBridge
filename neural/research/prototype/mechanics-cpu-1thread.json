@@ -1,0 +1,192 @@
+{
+  "scope": "untrained CPU mechanics only; no representative DnR or semantic qualification",
+  "torch_version": "2.14.1+cpu",
+  "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+  "machine": "x86_64",
+  "threads": 1,
+  "interop_threads": 1,
+  "frame": 512,
+  "hop": 128,
+  "rate": 48000,
+  "mechanical_lookahead_samples": [
+    384,
+    511
+  ],
+  "input_duration_seconds": 2.0,
+  "pre_model_process_memory": {
+    "VmHWM_bytes": 301494272,
+    "VmRSS_bytes": 301494272,
+    "process_peak_rss_bytes": 301338624
+  },
+  "memory_note": "whole process RSS inc. torch runtime and previous tests; explicit state tensor count excludes allocator, framework and temporary activations",
+  "results": {
+    "Cascade": {
+      "parameters": 53668,
+      "parameter_storage_bytes": 214672,
+      "estimated_matrix_macs_per_hop": 52416,
+      "estimated_matrix_macs_per_second": 19656000.0,
+      "per_hop_streaming": {
+        "count": 718,
+        "median_ms": 0.381062,
+        "p95_ms": 0.7413886,
+        "p99_ms": 1.9929792000000168,
+        "worst_ms": 25.654226,
+        "input_chunk_samples": 128,
+        "input_samples_timed": 91904,
+        "elapsed_timed_cpu_wall_ms": 394.0152480000005,
+        "process_cpu_ms": 392.5384779999998,
+        "one_core_equivalent_realtime_utilization": 0.20501661455431744,
+        "calls_exceed_input_period": 6,
+        "real_time_factor": 0.20578790807799469,
+        "input_samples_per_second": 233249.85636088857,
+        "flush_ms_excluded": 1.145551,
+        "max_explicit_persistent_tensor_bytes": 19584,
+        "memory_after": {
+          "VmHWM_bytes": 321990656,
+          "VmRSS_bytes": 321990656,
+          "process_peak_rss_bytes": 321695744
+        }
+      },
+      "renderer_sized_chunk_streaming": {
+        "count": 382,
+        "median_ms": 0.7516685000000001,
+        "p95_ms": 1.533851799999999,
+        "p99_ms": 3.901961579999999,
+        "worst_ms": 7.214467,
+        "input_chunk_samples": 240,
+        "input_samples_timed": 91680,
+        "elapsed_timed_cpu_wall_ms": 341.8386930000001,
+        "process_cpu_ms": 342.8966850000003,
+        "one_core_equivalent_realtime_utilization": 0.17952706020942422,
+        "calls_exceed_input_period": 3,
+        "real_time_factor": 0.17897313769633513,
+        "input_samples_per_second": 268196.672516531,
+        "flush_ms_excluded": 0.845631,
+        "max_explicit_persistent_tensor_bytes": 20480,
+        "memory_after": {
+          "VmHWM_bytes": 321990656,
+          "VmRSS_bytes": 321990656,
+          "process_peak_rss_bytes": 321695744
+        }
+      },
+      "batched_full_sequence": {
+        "count": 5,
+        "median_ms": 149.214034,
+        "p95_ms": 190.7993554,
+        "p99_ms": 198.59708788,
+        "worst_ms": 200.546521,
+        "median_real_time_factor": 0.074607017
+      },
+      "memory_before_model_run": {
+        "VmHWM_bytes": 301551616,
+        "VmRSS_bytes": 301551616,
+        "process_peak_rss_bytes": 301338624
+      },
+      "memory_after": {
+        "VmHWM_bytes": 370008064,
+        "VmRSS_bytes": 324771840,
+        "process_peak_rss_bytes": 370008064
+      },
+      "optional_mechanics_updates": {
+        "updates": 8,
+        "fixed_algebraic_tensor_frames": 1021,
+        "objective": "same-example stereo partition MSE; no semantic supervision",
+        "loss_before_each_update": [
+          0.0010145065607503057,
+          0.0009923478355631232,
+          0.0009701311937533319,
+          0.0009466685587540269,
+          0.0009210997959598899,
+          0.0008927476592361927,
+          0.0008610462537035346,
+          0.0008254376007243991
+        ],
+        "loss_after_final_update": 0.0007853946299292147
+      }
+    },
+    "Direct": {
+      "parameters": 44310,
+      "parameter_storage_bytes": 177240,
+      "estimated_matrix_macs_per_hop": 42656,
+      "estimated_matrix_macs_per_second": 15996000.0,
+      "per_hop_streaming": {
+        "count": 718,
+        "median_ms": 0.31954,
+        "p95_ms": 0.7689913999999997,
+        "p99_ms": 2.5122119100000027,
+        "worst_ms": 28.939209,
+        "input_chunk_samples": 128,
+        "input_samples_timed": 91904,
+        "elapsed_timed_cpu_wall_ms": 337.869118,
+        "process_cpu_ms": 340.11274199999957,
+        "one_core_equivalent_realtime_utilization": 0.17763548502785492,
+        "calls_exceed_input_period": 4,
+        "real_time_factor": 0.1764636758356546,
+        "input_samples_per_second": 272010.65472932626,
+        "flush_ms_excluded": 0.657608,
+        "max_explicit_persistent_tensor_bytes": 19520,
+        "memory_after": {
+          "VmHWM_bytes": 400601088,
+          "VmRSS_bytes": 400601088,
+          "process_peak_rss_bytes": 400367616
+        }
+      },
+      "renderer_sized_chunk_streaming": {
+        "count": 382,
+        "median_ms": 0.5123145,
+        "p95_ms": 0.9752536499999999,
+        "p99_ms": 1.1851357499999997,
+        "worst_ms": 1.708837,
+        "input_chunk_samples": 240,
+        "input_samples_timed": 91680,
+        "elapsed_timed_cpu_wall_ms": 219.48785799999996,
+        "process_cpu_ms": 220.45980800000018,
+        "one_core_equivalent_realtime_utilization": 0.11542398324607339,
+        "calls_exceed_input_period": 0,
+        "real_time_factor": 0.11491510890052353,
+        "input_samples_per_second": 417699.6433214999,
+        "flush_ms_excluded": 1.493403,
+        "max_explicit_persistent_tensor_bytes": 20416,
+        "memory_after": {
+          "VmHWM_bytes": 400601088,
+          "VmRSS_bytes": 400601088,
+          "process_peak_rss_bytes": 400367616
+        }
+      },
+      "batched_full_sequence": {
+        "count": 5,
+        "median_ms": 62.892622,
+        "p95_ms": 244.06713179999997,
+        "p99_ms": 279.68497916,
+        "worst_ms": 288.589441,
+        "median_real_time_factor": 0.031446311000000005
+      },
+      "memory_before_model_run": {
+        "VmHWM_bytes": 400560128,
+        "VmRSS_bytes": 400560128,
+        "process_peak_rss_bytes": 400367616
+      },
+      "memory_after": {
+        "VmHWM_bytes": 448565248,
+        "VmRSS_bytes": 403214336,
+        "process_peak_rss_bytes": 448565248
+      },
+      "optional_mechanics_updates": {
+        "updates": 8,
+        "fixed_algebraic_tensor_frames": 1021,
+        "objective": "same-example stereo partition MSE; no semantic supervision",
+        "loss_before_each_update": [
+          0.0009065547492355108,
+          0.0008744703372940421,
+          0.0008418273064307868,
+          0.0008060747059062123,
+          0.0007657959358766675,
+          0.0007201171829365194,
+          0.0006683730753138661,
+          0.0006100271129980683
+        ],
+        "loss_after_final_update": 0.0005448010051622987
+      }
+    }
+  }
+}

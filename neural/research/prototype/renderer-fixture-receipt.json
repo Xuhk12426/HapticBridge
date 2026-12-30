@@ -1,0 +1,50 @@
+{
+  "scope": "nonmusical numerical reference fixture; untrained, no source quality or physical test",
+  "rate": 48000,
+  "block_frames": 240,
+  "frames": 57600,
+  "each_file_bytes": 230400,
+  "events": [
+    {
+      "start_frame": 4800,
+      "duration": 7200,
+      "left_gain": 0.13,
+      "right_gain": 0.0
+    },
+    {
+      "start_frame": 16800,
+      "duration": 4800,
+      "left_gain": 0.0,
+      "right_gain": 0.11
+    },
+    {
+      "start_frame": 26400,
+      "duration": 2400,
+      "left_gain": 0.0012,
+      "right_gain": 0.0
+    },
+    {
+      "start_frame": 36000,
+      "duration": 7200,
+      "left_gain": 0.08,
+      "right_gain": -0.04
+    }
+  ],
+  "alignment": "all output starts sample 0 after timestamp-compensated stream flush; real buffering delay separately reported",
+  "sha256": {
+    "baseline": "61faa61991ac05af793876eba8fe026ece318ed17527fa86e0d53edd16510b77",
+    "silence": "2a589ae1f2fa2a6328223ff195a29c9244bec633dca49139f6f231e1d79c0eb2",
+    "identity": "61faa61991ac05af793876eba8fe026ece318ed17527fa86e0d53edd16510b77",
+    "Cascade": "767225bb6b6fe419331f2f4ed06af00db6848d2f53fe8ec7ea4b0e02eb6f81f8",
+    "Direct": "32a5add19db2564686c815ccc638c23ce2cdadabfe5f2aa8f88bc16ee7837f5e"
+  },
+  "stream_plus_checked_pcm16_wall_ms": {
+    "IdentityOracle": 107.333272,
+    "IdentityOracle_batch_parity_max_pcm16_lsb": 0,
+    "Cascade": 245.33631,
+    "Cascade_batch_parity_max_pcm16_lsb": 1,
+    "Direct": 173.289093,
+    "Direct_batch_parity_max_pcm16_lsb": 1
+  },
+  "torch_version": "2.14.1+cpu"
+}

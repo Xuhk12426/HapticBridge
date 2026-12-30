@@ -1,0 +1,180 @@
+{
+  "scope": "untrained CPU mechanics only; no representative DnR or semantic qualification",
+  "torch_version": "2.14.1+cpu",
+  "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+  "machine": "x86_64",
+  "threads": 1,
+  "interop_threads": 1,
+  "frame": 512,
+  "hop": 128,
+  "rate": 48000,
+  "mechanical_lookahead_samples": [
+    384,
+    511
+  ],
+  "input_duration_seconds": 2.0,
+  "pre_model_process_memory": {
+    "VmHWM_bytes": 303165440,
+    "VmRSS_bytes": 303165440,
+    "process_peak_rss_bytes": 303001600
+  },
+  "memory_note": "whole process RSS inc. torch runtime and previous tests; explicit state tensor count excludes allocator, framework and temporary activations",
+  "results": {
+    "Cascade": {
+      "parameters": 53668,
+      "parameter_storage_bytes": 214672,
+      "estimated_matrix_macs_per_hop": 52416,
+      "estimated_matrix_macs_per_second": 19656000.0,
+      "per_hop_streaming": {
+        "count": 718,
+        "median_ms": 0.42968150000000005,
+        "p95_ms": 1.1309448,
+        "p99_ms": 2.538049300000006,
+        "worst_ms": 8.898465,
+        "input_chunk_samples": 128,
+        "input_samples_timed": 91904,
+        "elapsed_timed_cpu_wall_ms": 399.58447299999983,
+        "real_time_factor": 0.20869662587047344,
+        "input_samples_per_second": 229998.9269102557,
+        "flush_ms_excluded": 1.080376,
+        "max_explicit_persistent_tensor_bytes": 19584,
+        "memory_after": {
+          "VmHWM_bytes": 322633728,
+          "VmRSS_bytes": 322633728,
+          "process_peak_rss_bytes": 322310144
+        }
+      },
+      "renderer_sized_chunk_streaming": {
+        "count": 382,
+        "median_ms": 0.6917955,
+        "p95_ms": 1.1044015,
+        "p99_ms": 1.588370679999999,
+        "worst_ms": 5.802307,
+        "input_chunk_samples": 240,
+        "input_samples_timed": 91680,
+        "elapsed_timed_cpu_wall_ms": 282.18125499999985,
+        "real_time_factor": 0.1477388769633507,
+        "input_samples_per_second": 324897.5556508885,
+        "flush_ms_excluded": 0.860584,
+        "max_explicit_persistent_tensor_bytes": 20480,
+        "memory_after": {
+          "VmHWM_bytes": 322633728,
+          "VmRSS_bytes": 322633728,
+          "process_peak_rss_bytes": 322310144
+        }
+      },
+      "batched_full_sequence": {
+        "count": 5,
+        "median_ms": 68.430558,
+        "p95_ms": 103.6857626,
+        "p99_ms": 106.53830372,
+        "worst_ms": 107.251439,
+        "median_real_time_factor": 0.034215279
+      },
+      "memory_before_model_run": {
+        "VmHWM_bytes": 303222784,
+        "VmRSS_bytes": 303222784,
+        "process_peak_rss_bytes": 303001600
+      },
+      "memory_after": {
+        "VmHWM_bytes": 370438144,
+        "VmRSS_bytes": 326758400,
+        "process_peak_rss_bytes": 370438144
+      },
+      "optional_mechanics_updates": {
+        "updates": 8,
+        "fixed_algebraic_tensor_frames": 1021,
+        "objective": "same-example stereo partition MSE; no semantic supervision",
+        "loss_before_each_update": [
+          0.0010145065607503057,
+          0.0009923478355631232,
+          0.0009701311937533319,
+          0.0009466685587540269,
+          0.0009210997959598899,
+          0.0008927476592361927,
+          0.0008610462537035346,
+          0.0008254376007243991
+        ],
+        "loss_after_final_update": 0.0007853946299292147
+      }
+    },
+    "Direct": {
+      "parameters": 44310,
+      "parameter_storage_bytes": 177240,
+      "estimated_matrix_macs_per_hop": 42656,
+      "estimated_matrix_macs_per_second": 15996000.0,
+      "per_hop_streaming": {
+        "count": 718,
+        "median_ms": 0.2866065,
+        "p95_ms": 0.61883395,
+        "p99_ms": 1.0386238400000014,
+        "worst_ms": 7.772932,
+        "input_chunk_samples": 128,
+        "input_samples_timed": 91904,
+        "elapsed_timed_cpu_wall_ms": 253.8778060000001,
+        "real_time_factor": 0.13259634714484686,
+        "input_samples_per_second": 362000.92260132404,
+        "flush_ms_excluded": 0.842417,
+        "max_explicit_persistent_tensor_bytes": 19520,
+        "memory_after": {
+          "VmHWM_bytes": 401764352,
+          "VmRSS_bytes": 401764352,
+          "process_peak_rss_bytes": 401571840
+        }
+      },
+      "renderer_sized_chunk_streaming": {
+        "count": 382,
+        "median_ms": 0.5040685,
+        "p95_ms": 0.9370892,
+        "p99_ms": 1.27705436,
+        "worst_ms": 2.730147,
+        "input_chunk_samples": 240,
+        "input_samples_timed": 91680,
+        "elapsed_timed_cpu_wall_ms": 213.93305200000015,
+        "real_time_factor": 0.11200683350785348,
+        "input_samples_per_second": 428545.28153975913,
+        "flush_ms_excluded": 0.670308,
+        "max_explicit_persistent_tensor_bytes": 20416,
+        "memory_after": {
+          "VmHWM_bytes": 401768448,
+          "VmRSS_bytes": 401768448,
+          "process_peak_rss_bytes": 401571840
+        }
+      },
+      "batched_full_sequence": {
+        "count": 5,
+        "median_ms": 67.90865,
+        "p95_ms": 157.44365619999996,
+        "p99_ms": 174.63958004,
+        "worst_ms": 178.938561,
+        "median_real_time_factor": 0.033954325
+      },
+      "memory_before_model_run": {
+        "VmHWM_bytes": 401285120,
+        "VmRSS_bytes": 401285120,
+        "process_peak_rss_bytes": 401047552
+      },
+      "memory_after": {
+        "VmHWM_bytes": 448520192,
+        "VmRSS_bytes": 403177472,
+        "process_peak_rss_bytes": 448520192
+      },
+      "optional_mechanics_updates": {
+        "updates": 8,
+        "fixed_algebraic_tensor_frames": 1021,
+        "objective": "same-example stereo partition MSE; no semantic supervision",
+        "loss_before_each_update": [
+          0.0009065547492355108,
+          0.0008744703372940421,
+          0.0008418273064307868,
+          0.0008060747059062123,
+          0.0007657959358766675,
+          0.0007201171829365194,
+          0.0006683730753138661,
+          0.0006100271129980683
+        ],
+        "loss_after_final_update": 0.0005448010051622987
+      }
+    }
+  }
+}
