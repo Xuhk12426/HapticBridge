@@ -630,10 +630,19 @@ internal static class ProfilerTests
         var worker=new FakeWorker(Plan(),a,"{\"tool\":\"batch\",\"edits\":["+a+","+a+"]}",
             mismatched,a,b,c,"""{"action":"activate"}""");
         var progress=new List<string>();
+        var telemetry=new List<ProfilerProgressMetrics>();
         var result=await new Profiler(root,game,"",progress.Add,()=>worker,new Capabilities(true,false,"fixture",false,EventAdapter.OpenAL,declared),
-            observationRoute:ObservationRoute.Engine).Run(default);
+            observationRoute:ObservationRoute.Engine,metrics:telemetry.Add).Run(default);
         Check(result.Classifications is {Length:3}&&worker.Disposed&&worker.Calls==8&&progress.Any(s=>s.Contains("Repeated source identity"))&&progress.Any(s=>s.Contains("Evidence reason describes another"))&&
             progress.Any(s=>s.Contains("Malformed tool request")),"atomic source batch rejects duplicate and insufficient-size requests, recovers with singles, then saves exact decisions");
+        Check(telemetry.Any(m=>m is {PendingSourceIdentities:3,SourcesInJob:3,ReviewedThisRun:0,CurrentlyPendingSourceIdentities:3})&&
+            telemetry.Any(m=>m.RequestsCompleted>=4&&m.ReviewedThisRun==0&&m.CurrentlyPendingSourceIdentities==3),
+            "initial source selection and rejected calls must not count as reviewed");
+        foreach(int n in Enumerable.Range(1,3))
+            Check(telemetry.Any(m=>m.Stage=="Candidate profile validated"&&m.ReviewedThisRun==n&&m.CurrentlyPendingSourceIdentities==3-n),
+                "checkpointed classifications including abstention must advance reviewed identities");
+        Check(telemetry.Count(m=>m.AwaitingModelResponse)==worker.Calls&&telemetry.Any(m=>m.Stage=="Validating profile for activation"&&!m.AwaitingModelResponse),
+            "nonstream response waits and activation validation must stay distinct");
         Console.WriteLine("PASS bounded multi-source discovery batch, duplicate identities and exact grammar");
     }
 

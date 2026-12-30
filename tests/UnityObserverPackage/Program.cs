@@ -38,7 +38,7 @@ static class Program
     }
     static int Main(string[] args)
     {
-        if(args.Length!=2){Console.Error.WriteLine("Usage: <authorized existing Unity Mono player executable> <prebuilt zip>");return 2;}
+        if(args.Length is not (2 or 3)){Console.Error.WriteLine("Usage: <authorized existing Unity Mono player executable> <prebuilt zip> [wrong-platform zip]");return 2;}
         string source=Path.GetDirectoryName(Path.GetFullPath(args[0]))!,exe=Path.GetFileName(args[0]);
         string data=Path.GetFileNameWithoutExtension(exe)+"_Data";
         string package=Path.GetFullPath(args[1]),digest=Hash(File.ReadAllBytes(package));
@@ -58,6 +58,11 @@ static class Program
             byte[] plugin;using(var zip=ZipFile.OpenRead(package))using(var stream=zip.GetEntry("HapticBridge.Mono.dll")!.Open())using(var memory=new MemoryStream()){stream.CopyTo(memory);plugin=memory.ToArray();}
             void InstallZip(string zip)=>UnityObserverPackage.Install(Scan(),zip,Hash(File.ReadAllBytes(zip)));
             Reject(()=>UnityObserverPackage.Install(game,package,new string('0',64)),"archive digest");Clean(root);
+            if(args.Length==3)
+            {
+                string wrong=Path.GetFullPath(args[2]);
+                Reject(()=>InstallZip(wrong),"actual platform mismatch");Clean(root);
+            }
             Reject(()=>InstallZip(CreateZip(root,plugin,engine,"ELF x64","../escape.dll")),"traversal");Clean(root);
             Reject(()=>InstallZip(CreateZip(root,plugin,engine,"ELF x64","Manifest.json")),"duplicate case");Clean(root);
             Reject(()=>InstallZip(CreateZip(root,plugin,engine,"ELF x64","manifest.json")),"duplicate exact");Clean(root);

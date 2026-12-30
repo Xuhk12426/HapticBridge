@@ -34,6 +34,7 @@ public sealed class AuthorizedEventFeed : LiveEventFeed
     private long lastSequence;
     private long healthSequence,lastHealthUtc=long.MinValue,lastHealth=long.MinValue,lastPositive=long.MinValue,qualifiedHealth=long.MinValue;
     private readonly string? sessionNonce;
+    private int runtimeRevoked;
     public EventAdapter Adapter { get; }
     public EngineFeedPolicy Policy { get; }
     public AuthorizedEventFeed(EventAdapter adapter,EngineFeedPolicy policy=EngineFeedPolicy.CompleteExporter,string? sessionNonce=null)
@@ -54,18 +55,19 @@ public sealed class AuthorizedEventFeed : LiveEventFeed
         // A replayed marker cannot renew ownership in the new generation.
     }
     private static bool Fresh(long stamp,long now)=>stamp!=long.MinValue&&stamp<=now&&now-stamp<=750;
-    internal bool PartialAlive(long now)=>Fresh(Interlocked.Read(ref qualifiedHealth),now);
+    internal void RevokeRuntimeAuthorization()=>Interlocked.Exchange(ref runtimeRevoked,1);
+    internal bool PartialAlive(long now)=>Volatile.Read(ref runtimeRevoked)==0&&Fresh(Interlocked.Read(ref qualifiedHealth),now);
 
     private void Measured(Emitter emitter,bool freshLog)
     {
-        if(!freshLog||Policy!=EngineFeedPolicy.PartialIsolated||emitter.Phase is not (Phase.Start or Phase.Update)||emitter.Level<=0||!EventSpectrum.Valid(emitter.Spectrum))return;
+        if(Volatile.Read(ref runtimeRevoked)!=0||!freshLog||Policy!=EngineFeedPolicy.PartialIsolated||emitter.Phase is not (Phase.Start or Phase.Update)||emitter.Level<=0||!EventSpectrum.Valid(emitter.Spectrum))return;
         lastPositive=emitter.Milliseconds;
         if(Fresh(lastHealth,lastPositive))Interlocked.Exchange(ref qualifiedHealth,lastHealth);
     }
     internal void NoteMeasurement(Emitter emitter,bool freshLog)=>Measured(emitter,freshLog);
     internal bool TryRuntimeHealth(string text,bool freshLog,long now,long utcNow)
     {
-        if(!freshLog||Policy!=EngineFeedPolicy.PartialIsolated||!text.StartsWith("{\"HapticBridgeRuntimeHealth\":",StringComparison.Ordinal))return false;
+        if(Volatile.Read(ref runtimeRevoked)!=0||!freshLog||Policy!=EngineFeedPolicy.PartialIsolated||!text.StartsWith("{\"HapticBridgeRuntimeHealth\":",StringComparison.Ordinal))return false;
         try
         {
             using var doc=JsonDocument.Parse(text);

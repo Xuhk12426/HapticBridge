@@ -27,6 +27,17 @@ public static class UnityObserverPackageCatalog
         new("2019.4.40f1","Windows x64","HapticBridge.Mono-2019.4.40f1-windows-x64.zip","C80E2B4B1ED667A775A27BB624543750294D11BC0787CD234F726E09175B1B4D",Plugin2019),
         new("2022.3.5f1","ELF x64","HapticBridge.Mono-2022.3.5f1-linux-x64.zip","2BE10F7C9257F2BC9150370D76B9EB260A4F7E26DCC7F9703F2ABED11D4798B6",Plugin2022),
         new("2022.3.5f1","Windows x64","HapticBridge.Mono-2022.3.5f1-windows-x64.zip","F195FBD8304C4DC4FBD42770E88D38DA9944E4A87B4BA04793B9E20599215A46",Plugin2022)];
+    // Deliberately empty until private, explicitly enabled candidate qualification.
+    private static readonly UnityObserverPackagePin[] NextLaunchPins=[];
+    public const bool NativeNextLaunchQualified=false;
+    public static UnityObserverPackagePin? FindNextLaunchCandidate(RuntimeDiscovery runtime)
+        =>runtime.Architecture=="Windows x64"&&runtime.UnityLayout is {Backend:"Mono",CandidateVersion:true,LoaderFilesPresent:true} layout&&
+            runtime.Dependencies.Any(x=>x.Middleware=="Unity")?NextLaunchPins.SingleOrDefault(x=>x.EngineVersion==layout.Version):null;
+    public static bool ApprovedNextLaunchInstalled(Game game)
+    {
+        var pin=FindNextLaunchCandidate(RuntimeAdapterDiscovery.Inspect(game));
+        return pin!=null&&UnityObserverPackage.VerifyInstalledCandidate(game,pin.ArchiveSha256,pin.PluginSha256);
+    }
     public static UnityObserverPackagePin? Find(RuntimeDiscovery runtime)
         =>runtime.UnityLayout is {Backend:"Mono",CandidateVersion:true,LoaderFilesPresent:true} layout&&
             runtime.Dependencies.Any(x=>x.Middleware=="Unity")?Pins.SingleOrDefault(x=>x.Architecture==runtime.Architecture&&x.EngineVersion==layout.Version):null;

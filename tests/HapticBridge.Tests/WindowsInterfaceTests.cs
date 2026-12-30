@@ -546,16 +546,50 @@ public sealed class WindowsInterfaceTests
             // Render the actual modal with a delayed-cleanup test worker.
             // The popup must remain while cancellation is being finalized.
             var cleanup = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-            var wait = host.ShowProfilingProgress("AI adaptive profiling", async (token, report) =>
+            var responseReady=new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            var validationReady=new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            var reviewReady=new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            var unavailableReady=new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            var waitingMetrics=new HapticBridge.Core.Spatial.ProfilerProgressMetrics("Loading local profiler",0,TimeSpan.Zero,0,null,null,null,null,null,17,4,0,17);
+            var measured=waitingMetrics with {Stage="Validating candidate profile",RequestsCompleted=2,Elapsed=TimeSpan.FromSeconds(9),PeakWorkingSetBytes=2147483648,
+                LastCompletionTokens=128,LastCompletionTokensPerSecond=16.5,TotalCompletionTokens=256,
+                LastPromptProcessingTime=TimeSpan.FromMilliseconds(150),LastGenerationTime=TimeSpan.FromMilliseconds(7760)};
+            var wait = host.ShowProfilingProgress("AI adaptive profiling", async (token, report, metrics) =>
             {
-                report("Inspect game installation");
+                metrics(waitingMetrics);
+                await responseReady.Task.WaitAsync(token);
+                metrics(waitingMetrics with {Stage="Classifying observed sources",Elapsed=TimeSpan.FromSeconds(1),AwaitingModelResponse=true});
+                await validationReady.Task.WaitAsync(token);
+                metrics(measured);
+                await reviewReady.Task.WaitAsync(token);
+                metrics(measured with {Stage="Candidate profile validated",Elapsed=TimeSpan.FromSeconds(10),ReviewedThisRun=3,CurrentlyPendingSourceIdentities=14});
+                metrics(waitingMetrics); // stale callback must not erase accepted evidence
+                await unavailableReady.Task.WaitAsync(token);
+                metrics(measured with {Stage="Reviewing classifications",RequestsCompleted=3,Elapsed=TimeSpan.FromSeconds(11),ReviewedThisRun=3,CurrentlyPendingSourceIdentities=14,
+                    LastCompletionTokens=null,LastCompletionTokensPerSecond=null,TotalCompletionTokens=null,LastPromptProcessingTime=null,LastGenerationTime=null});
                 try { await Task.Delay(Timeout.Infinite, token); }
                 finally { await cleanup.Task; }
             });
             Pump(600);
             var progressWindow = host.OwnedWindows.Single(w => w.Title == "AI adaptive profiling");
-            Assert.IsTrue(progressWindow.GetVisualDescendants().OfType<TextBlock>()
-                .Any(t => t.Text == "Inspecting game installation…"));
+            bool ModalText(string text)=>progressWindow.GetVisualDescendants().OfType<TextBlock>().Any(t=>t.IsEffectivelyVisible&&t.Text?.Contains(text,StringComparison.Ordinal)==true);
+            Assert.IsTrue(ModalText("Loading local profiler"));
+            Save(progressWindow,"Profiling-progress-waiting");
+            responseReady.SetResult();Pump(600);
+            Assert.IsTrue(ModalText("Waiting for first response (prompt processing / generation)"));
+            Assert.IsFalse(ModalText("tok/s"));
+            Save(progressWindow,"Profiling-progress-prompt-or-generation");
+            validationReady.SetResult();Pump(600);
+            Assert.IsTrue(ModalText("Validating candidate profile"));
+            Assert.IsTrue(ModalText("Last response: 16.5 tok/s"));
+            Assert.IsTrue(ModalText("128 completion tokens"));
+            Assert.IsTrue(ModalText("Prompt processing: 0.15 s"));
+            Assert.IsTrue(ModalText("Generation: 7.76 s"));
+            Assert.IsTrue(ModalText("Reviewed this run: 0 · Still pending: 17"));
+            Save(progressWindow,"Profiling-progress-validation");
+            reviewReady.SetResult();Pump(600);
+            Assert.IsTrue(ModalText("Reviewed this run: 3 · Still pending: 14"));
+            Assert.IsTrue(ModalText("Candidate profile validated"));
             Assert.IsFalse(Find("Play").IsEffectivelyEnabled);
             // Exercise the production authenticated-command handler with a
             // deliberately synthetic, in-memory approved grant. No real
@@ -587,6 +621,11 @@ public sealed class WindowsInterfaceTests
                 HapticBridge.Audio.Wasapi.CompanionGameControl.IsEnabledForDevice=oldAllowed;
             }
             Save(progressWindow, "Profiling-progress-modal");
+            unavailableReady.SetResult();Pump(600);
+            Assert.IsTrue(ModalText("Timing / token usage not reported"));
+            Assert.IsFalse(ModalText("tok/s"));
+            Assert.IsFalse(ModalText("Prompt processing:"));
+            Save(progressWindow,"Profiling-progress-unavailable");
             PointerClick(progressWindow.GetVisualDescendants().OfType<Button>().Single(b => Equals(b.Content, "Cancel job")), progressWindow);
             Assert.IsFalse(wait.IsCompleted, "Cancel must wait for cleanup");
             Assert.IsTrue(progressWindow.IsVisible);

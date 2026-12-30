@@ -184,6 +184,9 @@ public partial class MainWindow : Window
     internal async Task ShutdownWirelessAsync()
     {
         gamesStop.Cancel();
+#if HB_EXPERIMENTAL_NEXT_LAUNCH_HOST
+        await nextLaunch.DisposeAsync();
+#endif
         await switchLock.WaitAsync();
         try
         {

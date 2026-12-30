@@ -73,6 +73,22 @@ public partial class MainWindow
     private static bool UsesEngineRoute(Preference? p)=>p!=null&&RouteProfiles.Select(p.LegacySpatial,p.Log!=null,p.AutoExporter,p.Adapter,p.PreferEffects)==ProfileRoute.Engine;
     private static ProfileRoute SelectedRoute(Game g)=>UsesEngineRoute(Pref(g))?ProfileRoute.Engine:ProfileRoute.MixedStereo;
     private static ProfileStore SelectedStore(Game g)=>RouteProfiles.Store(SpatialRoot,SelectedRoute(g));
+    private static RuntimeSourceIdentity? DeclaredUnityForHost(Game g,AuthorizedGameDescriptor? descriptor)
+    {
+#if HB_EXPERIMENTAL_NEXT_LAUNCH_HOST
+        return RuntimeSourceIdentity.TryDeclaredUnity(g,descriptor,allowNextLaunchCandidate:true);
+#else
+        return RuntimeSourceIdentity.TryDeclaredUnity(g,descriptor);
+#endif
+    }
+    private static UnityObserverPackagePin? CandidatePackageForHost(RuntimeDiscovery runtime)
+    {
+#if HB_EXPERIMENTAL_NEXT_LAUNCH_HOST
+        return UnityObserverPackageCatalog.FindNextLaunchCandidate(runtime)??UnityObserverPackageCatalog.Find(runtime);
+#else
+        return UnityObserverPackageCatalog.Find(runtime);
+#endif
+    }
     private static (bool Reusable,RuntimeSourceIdentity? Identity) SelectedRuntime(Game g,Preference? preference=null)
     {
         var pref=preference??Pref(g);
@@ -81,7 +97,7 @@ public partial class MainWindow
         // Never reopen a stale automatic log as a complete developer feed if
         // its installed descriptor disappeared or no longer matches selection.
         if(descriptor==null||descriptor.Adapter!=pref.Adapter)return(true,null);
-        return descriptor.IntegrationKind=="ReusableRuntime"?(true,RuntimeSourceIdentity.TryDeclaredUnity(g,descriptor)):(false,null);
+        return descriptor.IntegrationKind=="ReusableRuntime"?(true,DeclaredUnityForHost(g,descriptor)):(false,null);
     }
     private static void SaveSelectedProfile(Game g,SpatialProfile p)
     {
@@ -204,14 +220,18 @@ public partial class MainWindow
                     }
                     finally{switchLock.Release();}
                 }
-                if (initialScan || last != running || detectedPid != watch.SelectedPid)
+                bool handoffChanged=false;
+#if HB_EXPERIMENTAL_NEXT_LAUNCH_HOST
+                handoffChanged=await ReconcileRuntimeHandoff(new(running,watch.SelectedPid,watch.ActiveGameCount,watch.AmbiguousSession));
+#endif
+                if (initialScan || last != running || detectedPid != watch.SelectedPid || handoffChanged)
                 {
                     initialScan=false;
                     bool pidChanged=detectedPid!=watch.SelectedPid;
                     detectedPid = watch.SelectedPid; detectedGame = last = running;
                     if (running != null && Pref(running).Enabled && !invalidatedBuilds.Contains((running.Id,running.Build)))
                     {
-                        if(activeId!=running.Id||pidChanged)await Activate(running);
+                        if(activeId!=running.Id||pidChanged||handoffChanged)await Activate(running);
                         nextBuildCheck=Environment.TickCount64+30000;
                     }
                     else if (activeId != "desktop" && (activeId != null || Pref(Game.Desktop).Enabled)) await Activate(Game.Desktop);
@@ -221,9 +241,13 @@ public partial class MainWindow
             await Task.Delay(400);
         }
     }
-    private async Task EndSpatial(bool keepFreshFeed=false)
+    private async Task EndSpatial(bool keepFreshFeed=false,bool keepHandoff=false)
     {
         spatialStop?.Cancel();
+#if HB_EXPERIMENTAL_NEXT_LAUNCH_HOST
+        bool followsHandoff=nextLaunchSession!=null&&ReferenceEquals(nextLaunchSession.Follow,followLog);
+        if(!keepHandoff&&followsHandoff)await CancelRuntimeHandoff();
+#endif
         // The ordinary attached reader is scoped to the output. A prearmed
         // fresh reader separately belongs to the launch that authorized it.
         var fresh=activeFreshExporter;
@@ -232,7 +256,11 @@ public partial class MainWindow
             activeFreshExporter=null;
             fresh.Stop.Cancel();
         }
-        foreach (var task in new[] { localOutput, fresh==null?followLog:keepFreshFeed?null:fresh.Follow })
+        Task? endingFollower=fresh==null?followLog:keepFreshFeed?null:fresh.Follow;
+#if HB_EXPERIMENTAL_NEXT_LAUNCH_HOST
+        if(followsHandoff&&keepHandoff)endingFollower=null;
+#endif
+        foreach (var task in new[] { localOutput, endingFollower })
         {
             if (task == null) continue;
             try { await task; } catch (OperationCanceledException) { } catch (Exception e) { libraryStatus = e.Message; }
@@ -275,7 +303,14 @@ public partial class MainWindow
                 &&(g==Game.Desktop||detectedGame==g)
                 ?new(g.Id,g.Build,pref.Log,adapter,runtime.Identity?.AdapterFingerprint,detectedPid,RequestedFeedPolicy(g,pref,runtime)):null;
             bool keepFresh=requested!=null&&activeFreshExporter is {} active&&active.Binding.Matches(requested,!active.Follow.IsCompleted&&!active.Stop.IsCancellationRequested);
+#if HB_EXPERIMENTAL_NEXT_LAUNCH_HOST
+            var handoff=MatchedRuntimeHandoff(g);
+            bool experimentalInstalled=runtime.Identity!=null&&UnityObserverPackageCatalog.ApprovedNextLaunchInstalled(g);
+            if(experimentalInstalled){requested=null;keepFresh=false;}
+            await EndSpatial(keepFresh,handoff!=null);
+#else
             await EndSpatial(keepFresh);
+#endif
             if (pref.Enabled)
             {
                 if(gamesStop.IsCancellationRequested||g!=Game.Desktop&&detectedGame!=g)
@@ -291,7 +326,11 @@ public partial class MainWindow
                 if (detectedGame == g && OperatingSystem.IsWindowsVersionAtLeast(10, 0, 20348))
                     WirelessPanel.GamePid = activatingPid;
                 var p = pref.LegacySpatial ? SpatialProfile.Default : Compatible(g,engineRoute?ProfileRoute.Engine:ProfileRoute.MixedStereo);
-                if (engineRoute&&pref.Adapter != null && pref.Log != null)
+                if (engineRoute&&pref.Adapter != null && (pref.Log != null
+#if HB_EXPERIMENTAL_NEXT_LAUNCH_HOST
+                    ||handoff!=null
+#endif
+                    ))
                 {
                     p = p.WithAuthorizedEventDefaults();
                     if(p.Graph is { } graph)p=p with {Graph=graph with {PreferAuthorizedEffects=true,StereoFallback=true}};
@@ -305,11 +344,20 @@ public partial class MainWindow
                     // cancellation lifetime, to the active session.
                     preparedExporter=null;activeFreshExporter=ready;
                 }
+#if HB_EXPERIMENTAL_NEXT_LAUNCH_HOST
+                if(handoff!=null&&MatchedRuntimeHandoff(g)==handoff)
+                {WirelessPanel.DigFeed=handoff.Feed;followLog=handoff.Follow;}
+                else
+#endif
                 if(activeFreshExporter is {} session)
                 {
                     WirelessPanel.DigFeed=session.Feed;followLog=session.Follow;
                 }
-                else if(engineRoute&&pref.Log!=null)
+                else if(engineRoute&&pref.Log!=null
+#if HB_EXPERIMENTAL_NEXT_LAUNCH_HOST
+                    &&!experimentalInstalled
+#endif
+                    )
                 {
                     LiveEventFeed feed = pref.Adapter is { } logAdapter ?
                         new AuthorizedEventFeed(logAdapter,runtime.Reusable||AuthorizedGameDescriptor.Read(g) is {IntegrationKind:"ReusableRuntime"}?
@@ -364,6 +412,9 @@ public partial class MainWindow
             if(authorization?.Invoke()==false)throw new OperationCanceledException("Companion game access ended.");
         }
         RequireAuthorization();
+#if HB_EXPERIMENTAL_NEXT_LAUNCH_HOST
+        await CancelRuntimeHandoff();
+#endif
         if (game.Launch == null) throw new InvalidOperationException("Desktop needs no launch");
         if (libraryRefreshing || !libraryReady) throw new InvalidOperationException("Refresh the game library first.");
         await playGate.RequireLaunchReady();
@@ -580,7 +631,7 @@ public partial class MainWindow
             compatibilityRuntime=game==Game.Desktop?null:RuntimeAdapterDiscovery.Inspect(game);
             selectedExporter=game!=Game.Desktop&&game.Id.StartsWith("local-",StringComparison.Ordinal)?AuthorizedGameDescriptor.Read(game):null;
             selectedRuntimePin=game!=Game.Desktop&&game.Id.StartsWith("local-",StringComparison.Ordinal)?
-                UnityObserverPackageCatalog.Find(compatibilityRuntime!):null;
+                CandidatePackageForHost(compatibilityRuntime!):null;
             selectedRuntimeState=selectedRuntimePin!=null?UnityObserverPackage.InspectState(game):UnityObserverInstallState.Absent;
             compatibleProfile=false; savedProfile=false; compatibilityPref=null;
             try { compatibilityPref=Pref(game); }
@@ -737,6 +788,11 @@ public partial class MainWindow
             foreach (var button in selectionActions)
             {
                 if (button.Tag is "Play")button.IsVisible=selectedGame!=Game.Desktop;
+#if HB_EXPERIMENTAL_NEXT_LAUNCH_HOST
+                if(button.Tag is "Experimental: arm next launch")
+                    button.IsVisible=nextLaunch.Status!=RuntimeNextLaunchStatus.Idle||selectedGame is {} candidate&&candidate!=Game.Desktop&&
+                        UnityObserverPackageCatalog.ApprovedNextLaunchInstalled(candidate);
+#endif
                 if(button.Tag is "Set up AI profiling" or "Optimize haptics" or "Restore default profile" or "Restore previous" or "Import profile" or "Export profile")
                     button.IsVisible=selectedGame is {} currentGame&&currentGame!=Game.Desktop&&
                         (UsesEngineRoute(compatibilityPref));
@@ -959,7 +1015,7 @@ public partial class MainWindow
             bool automatic=autoExporter && mode.SelectedIndex is 1 or 3;
             if(mode.SelectedIndex==1&&logPath==null&&!automatic)
                 throw new InvalidDataException(UiLocale.Text("Link an authorized game effect feed or choose stereo fallback."));
-            if(automatic && (!g.Id.StartsWith("local-",StringComparison.Ordinal)||AuthorizedGameDescriptor.Read(g) is not { } declared||logFormat.SelectedIndex!=(int)declared.Adapter+1||declared.IntegrationKind=="ReusableRuntime"&&RuntimeSourceIdentity.TryDeclaredUnity(g,declared)==null))
+            if(automatic && (!g.Id.StartsWith("local-",StringComparison.Ordinal)||AuthorizedGameDescriptor.Read(g) is not { } declared||logFormat.SelectedIndex!=(int)declared.Adapter+1||declared.IntegrationKind=="ReusableRuntime"&&DeclaredUnityForHost(g,declared)==null))
                 throw new InvalidDataException("The selected authorized exporter is unavailable for this game build.");
             if (logFormat.SelectedIndex > 0 && (mode.SelectedIndex is 1 or 3) && logPath != null &&
                 !string.Equals(Path.GetExtension(logPath), ".jsonl", StringComparison.OrdinalIgnoreCase))
@@ -1001,10 +1057,13 @@ public partial class MainWindow
             watch.Scan(library.ToArray());
             return watch.ActiveGameCount>0||watch.AmbiguousSession;
         }
+#if HB_EXPERIMENTAL_NEXT_LAUNCH_HOST
+        ButtonFor(management,"Experimental: arm next launch",async g=>{await ToggleRuntimeHandoff(g);status.Text=libraryStatus;});
+#endif
         installRuntime=ButtonFor(main,"Install game effects adapter",async g=>
         {
             RequireAdapterIdle(g);
-            var pin=UnityObserverPackageCatalog.Find(RuntimeAdapterDiscovery.Inspect(g))??
+            var pin=CandidatePackageForHost(RuntimeAdapterDiscovery.Inspect(g))??
                 throw new InvalidDataException(UiLocale.Text("No matching prebuilt adapter for this runtime."));
             if(!await NoticeWindow.Confirm(this,UiLocale.Text("Install game effects adapter"),
                 UiLocale.Text("Only install in an offline game where modifications are permitted. Existing authorized BepInEx is required. The adapter observes some sources, not guaranteed full coverage. No game files are replaced."),
@@ -1012,6 +1071,9 @@ public partial class MainWindow
             string? archive=pin.StagedPath(Path.Combine(AppContext.BaseDirectory,"RuntimeAdapters"));
             archive??=await Pick(UiLocale.Text("Choose the matching HapticBridge prebuilt adapter ZIP"));
             if(archive==null)return;
+#if HB_EXPERIMENTAL_NEXT_LAUNCH_HOST
+            await CancelRuntimeHandoff();
+#endif
             RequireAdapterIdle(g);
             using var maintenance=playGate.BeginMaintenance();
             status.Text=UiLocale.Text("Installing game effects adapter…");SyncSelection();
@@ -1031,6 +1093,9 @@ public partial class MainWindow
             if(!await NoticeWindow.Confirm(this,UiLocale.Text("Remove game effects adapter"),
                 UiLocale.Text("Remove only the files installed by HapticBridge. Saved profiles and observations are retained; stereo fallback remains available."),
                 UiLocale.Text("Remove")))return;
+#if HB_EXPERIMENTAL_NEXT_LAUNCH_HOST
+            await CancelRuntimeHandoff();
+#endif
             RequireAdapterIdle(g);
             using var maintenance=playGate.BeginMaintenance();
             status.Text=UiLocale.Text("Removing game effects adapter…");SyncSelection();
@@ -1047,7 +1112,7 @@ public partial class MainWindow
         {
             if(!g.Id.StartsWith("local-",StringComparison.Ordinal)||AuthorizedGameDescriptor.Read(g) is not { } author)
                 throw new InvalidOperationException("No authorized exporter descriptor for this directly launched game build.");
-            if(author.IntegrationKind=="ReusableRuntime"&&RuntimeSourceIdentity.TryDeclaredUnity(g,author)==null)throw new InvalidDataException("Installed runtime adapter package or engine version is incompatible.");
+            if(author.IntegrationKind=="ReusableRuntime"&&DeclaredUnityForHost(g,author)==null)throw new InvalidDataException("Installed runtime adapter package or engine version is incompatible.");
             autoExporter=true;partialEffects.IsChecked=false;logPath=null;logFormat.SelectedIndex=(int)author.Adapter+1;mode.SelectedIndex=1;
             preferEffects.IsChecked=true;UpdateStrengthControls();log.Text=$"{author.MiddlewareVersion} · automatic log on launch";
             status.Text=UiLocale.Text(author.CompleteEffects?"Exporter declares full effect coverage; Apply to enable.":"Partial runtime coverage: observations only by default. Opt in to observed engine effects if you accept missing effects.");
@@ -1180,11 +1245,11 @@ public partial class MainWindow
             if(routeStore.Load(g.Id)==null&&RouteProfiles.Load(SpatialRoot,g,route,runtimeFingerprint:runtime.Identity?.AdapterFingerprint) is { } old&&old.Build==g.Build)
                 routeStore.Save(g.Id,old with {Route=route});
             int remaining=0,uncertain=0;
-            await ShowProfilingProgress("AI adaptive profiling", async (stop, report) =>
+            await ShowProfilingProgress("AI adaptive profiling", async (stop, report, reportMetrics) =>
             {
                 var job = new Profiler(routeRoot, g, Path.Combine(SpatialRoot, "profiler"),
                     text => { report(text); Dispatcher.UIThread.Post(() => status.Text = text); }, capabilities: capability,
-                    sharedObservationRoot:Path.Combine(SpatialRoot,"cache"),observationRoute:ObservationRoute.Engine);
+                    sharedObservationRoot:Path.Combine(SpatialRoot,"cache"),observationRoute:ObservationRoute.Engine,metrics:reportMetrics);
                 var result=await job.Run(stop);
                 remaining=job.RemainingObservedSourceIdentities;
                 uncertain=result.Classifications?.Count(c=>!c.Certain)??0;

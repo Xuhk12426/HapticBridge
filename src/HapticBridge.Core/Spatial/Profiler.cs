@@ -56,7 +56,9 @@ public sealed record Decision(string Build, SpatialProfile Candidate, string Fee
 public sealed record PendingProfileCommit(string Build, string StartingProfile, Decision Decision, Dictionary<string, string> Receipts);
 // Optional progress signals supplied by the host, not model-generated text.
 public sealed record ProfilerProgressMetrics(string Stage,int RequestsCompleted,TimeSpan Elapsed,long PeakWorkingSetBytes,
-    long? LastPromptTokens,long? LastCompletionTokens,double? LastCompletionTokensPerSecond,TimeSpan? LastResponseTime,long? TotalCompletionTokens);
+    long? LastPromptTokens,long? LastCompletionTokens,double? LastCompletionTokensPerSecond,TimeSpan? LastResponseTime,long? TotalCompletionTokens,
+    int? PendingSourceIdentities=null,int? SourcesInJob=null,int? ReviewedThisRun=null,int? CurrentlyPendingSourceIdentities=null,
+    bool AwaitingModelResponse=false,TimeSpan? LastPromptProcessingTime=null,TimeSpan? LastGenerationTime=null);
 public sealed class Profiler(string root, Game game, string package, Action<string> progress, Func<IProfilerWorker>? workerFactory = null, Capabilities? capabilities = null,string? sharedObservationRoot=null,ObservationRoute observationRoute=ObservationRoute.All,Action<ProfilerProgressMetrics>? metrics=null)
 {
     private const int MaxDecisionRevisions=16;
@@ -550,14 +552,19 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
         long totalCompletionTokens=0;
         bool completeTokenHistory=true;
         ProfilerWorkerMetrics? lastResponse=null;
-        void ReportMetrics(string stage)
+        var reviewedIdentities=new HashSet<(string,string)>();
+        int? currentPending=pendingSources;
+        bool reviewTelemetryValid=true;
+        void ReportMetrics(string stage,bool awaitingModelResponse=false)
         {
             if(metrics==null)return;
             try
             {
                 metrics(new(stage,completedRequests,jobClock.Elapsed,worker.PeakBytes,
                     lastResponse?.PromptTokens,lastResponse?.CompletionTokens,lastResponse?.CompletionTokensPerSecond,
-                    lastResponse?.ResponseTime,completedRequests>0&&completeTokenHistory?totalCompletionTokens:null));
+                    lastResponse?.ResponseTime,completedRequests>0&&completeTokenHistory?totalCompletionTokens:null,
+                    pendingSources,pendingInWindow,reviewTelemetryValid?reviewedIdentities.Count:null,currentPending,awaitingModelResponse,
+                    lastResponse?.PromptProcessingTime,lastResponse?.GenerationTime));
             }
             catch(Exception){} // progress-only observer must not change profile acceptance
         }
@@ -696,7 +703,7 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
                     throw new InvalidDataException("Context exhausted. Resume the checkpoint.");
                 string stage=reviewOnly?"Reviewing classifications":discoveryPlan?"Planning investigation":
                     discoveryFocus?"Classifying observed sources":"Evaluating profile";
-                ReportMetrics(stage);
+                ReportMetrics(stage,true);
                 string text = await worker.Ask(role, state + "\n" + instruction, schema, stop);
                 stop.ThrowIfCancellationRequested();
                 completedRequests++;
@@ -785,6 +792,7 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
         SpatialProfile CommitValidated(Decision checkpoint,ref bool activationRejected)
         {
             stop.ThrowIfCancellationRequested();
+            ReportMetrics("Validating profile for activation");
             Validation.Check(candidate, active);
             ProfilingSdk.ValidateObservedEvents(candidate, RegressionBaseline(candidate), samples.Values);
             ProfilingSdk.ValidateLifecycles(candidate,RegressionBaseline(candidate),histories);
@@ -911,6 +919,7 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
             // A model-requested semantic stop is different: investigate
             // new evidence first if there are pending sources.
             stop.ThrowIfCancellationRequested();
+            ReportMetrics("Validating candidate profile");
             feedback=Validation.Check(candidate,active);
             ProfilingSdk.ValidateObservedEvents(candidate,RegressionBaseline(candidate),samples.Values);
             ProfilingSdk.ValidateLifecycles(candidate,RegressionBaseline(candidate),histories);
@@ -918,7 +927,7 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
             ProfilingSdk.ValidateDeclaredEffects(candidate,active,capabilities?.DeclaredExporter);
             ProfilingSdk.ValidateLearnedEvents(candidate,RegressionBaseline(candidate),prior?.Cues);
             var checkpoint=resume with {Candidate=candidate,Feedback=feedback,HoldoutPassed=false,HoldoutSeed=holdoutSeed};
-            Files.Save(file,checkpoint);progress("Resumed and independently revalidated pending source classifications.");
+            Files.Save(file,checkpoint);ReportMetrics("Candidate profile validated");progress("Resumed and independently revalidated pending source classifications.");
             string verdict=await ReviewClassifications(checkpoint);
             if(verdict=="activate"){bool rejected=false;return CommitValidated(checkpoint,ref rejected);}
             if(verdict=="stop")throw new OperationCanceledException("Model requested more evidence. "+feedback);
@@ -1476,6 +1485,7 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
                         throw new InvalidDataException("New voice is unused. Add a real route in the same batch.");
                 if (Compact(edited.Graph) == Compact(candidate.Graph) && Compact(edited.Voices) == Compact(candidate.Voices)&&Compact(edited.Classifications)==Compact(candidate.Classifications)) throw new InvalidDataException("Graph unchanged");
                 if (!evaluated.Add(ProfileStore.Fingerprint(edited))) throw new InvalidDataException("Candidate already evaluated; choose a new configuration.");
+                ReportMetrics("Validating candidate profile");
                 progress("Replay " + call.GetRawText());
                 feedback = Validation.Check(edited, active);
                 var before = ProfilingSdk.Replay(active, samples.Values);
@@ -1488,6 +1498,7 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
                 ProfilingSdk.ValidateLearnedEvents(edited,RegressionBaseline(edited),prior?.Cues);
                 feedback += " observation metrics " + Compact(before) + " -> " + Compact(after);
                 Keep("validation", feedback);
+                var previousCandidate=candidate;
                 candidate = edited;
                 validated=true;
                 lastRejectedEdit=null;consecutiveRejectedEdits=0;
@@ -1496,6 +1507,23 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
                     samples.Values.Select(s => s.Key).Concat(prior?.Build == game.Build ? prior.Signatures ?? [] : []).Distinct().Take(64).ToArray(), startingProfile,
                     ProfilingSdk.Knowledge(candidate,samples.Values,prior?.Cues),failures.ToArray(),holdoutSeed,VersionHints:versionHints.Length==0?null:versionHints);
                 Files.Save(file, checkpoint);
+                // Diagnostic only: count recorded classification decisions after safety
+                // validation and persistence, not successful semantic qualification.
+                if(metrics!=null&&requestedSources.Length>0&&reviewTelemetryValid)
+                {
+                    try
+                    {
+                        foreach(var decision in candidate.Classifications??[])
+                        {
+                            var priorDecision=previousCandidate.Classifications?.FirstOrDefault(c=>c.Id==decision.Id&&c.Provenance==decision.Provenance);
+                            if(priorDecision!=decision)
+                                reviewedIdentities.Add((decision.Id,decision.Provenance));
+                        }
+                        currentPending=allDiscoveries.Count(g=>DiscoveryPending(g,candidate));
+                    }
+                    catch(Exception){reviewTelemetryValid=false;currentPending=null;}
+                }
+                ReportMetrics("Candidate profile validated");
                 progress(feedback);
                 // An abstention is a valid classification for one source, not
                 // a request to abandon unrelated discoveries. Continue with

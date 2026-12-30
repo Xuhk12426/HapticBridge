@@ -36,8 +36,8 @@ internal static class ProfilerTelemetryTests
             using var doc=JsonDocument.Parse(body);
             return LocalWorker.ParseMetrics(doc.RootElement,TimeSpan.FromSeconds(2),512);
         }
-        var valid=Parse("""{"usage":{"prompt_tokens":250,"completion_tokens":20},"timings":{"prompt_n":50,"cache_n":200,"predicted_n":20,"predicted_ms":400,"predicted_per_second":50}}""");
-        Check(valid is {PromptTokens:250,CompletionTokens:20,CompletionTokensPerSecond:50}&&valid.ResponseTime==TimeSpan.FromSeconds(2),"reported timing or usage lost");
+        var valid=Parse("""{"usage":{"prompt_tokens":250,"completion_tokens":20},"timings":{"prompt_n":50,"cache_n":200,"prompt_ms":120,"predicted_n":20,"predicted_ms":400,"predicted_per_second":50}}""");
+        Check(valid is {PromptTokens:250,CompletionTokens:20,CompletionTokensPerSecond:50}&&valid.ResponseTime==TimeSpan.FromSeconds(2)&&valid.PromptProcessingTime==TimeSpan.FromMilliseconds(120)&&valid.GenerationTime==TimeSpan.FromMilliseconds(400),"reported timing or usage lost");
         var cached=Parse("""{"timings":{"prompt_n":8,"cache_n":100,"predicted_n":10,"predicted_per_second":25}}""");
         Check(cached is {PromptTokens:108,CompletionTokens:10,CompletionTokensPerSecond:25},"cached prompt fallback lost or mislabeled");
         var partial=Parse("""{"timings":{"prompt_n":8,"predicted_ms":100,"predicted_n":5}}""");
@@ -53,6 +53,10 @@ internal static class ProfilerTelemetryTests
             """{"timings":{"predicted_n":10,"predicted_per_second":2000,"predicted_ms":1000}}""",
             """{"timings":{"predicted_n":10,"predicted_per_second":10,"predicted_ms":0}}"""})
             Check(Parse(odd).CompletionTokensPerSecond==null,"outlandish or contradictory rate accepted");
+
+        Check(Parse("""{"timings":{"prompt_ms":0,"predicted_n":2,"predicted_ms":20}}""") is {PromptProcessingTime:{},GenerationTime:{}}, "cached prompt and generation duration unavailable");
+        Check(Parse("""{"timings":{"prompt_ms":-1,"predicted_n":4,"predicted_ms":300001}}""") is {PromptProcessingTime:null,GenerationTime:null},"invalid durations accepted");
+        Check(Parse("""{"timings":{"predicted_n":10,"predicted_ms":1000,"predicted_per_second":2000}}""") is {CompletionTokensPerSecond:null,GenerationTime:null},"contradictory generation accepted");
 
         const string response="""{"choices":[{"message":{"content":"{\"tool\":\"inspect\"}"}}],"usage":{"prompt_tokens":250,"completion_tokens":20},"timings":{"predicted_n":20,"predicted_ms":400,"predicted_per_second":50}}""";
         using(var handler=new ResponseHandler(response))

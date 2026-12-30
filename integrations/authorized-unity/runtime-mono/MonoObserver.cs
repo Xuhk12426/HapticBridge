@@ -104,10 +104,10 @@ namespace HapticBridge.AuthorizedUnity
         }
 
 #if HB_EXPERIMENTAL_NEXT_LAUNCH
-        static void CloseBackground(LegacyEffectFeed writer)
+        static void CloseBackground(LegacyEffectFeed writer,Action<string> completed=null)
         {
             if(writer==null)return;
-            System.Threading.ThreadStart close=()=>{try{writer.Dispose();}catch(Exception){}};
+            System.Threading.ThreadStart close=()=>{try{writer.Dispose();if(completed!=null)completed(writer.DropDiagnostics());}catch(Exception){}};
             try{if(System.Threading.ThreadPool.QueueUserWorkItem(_=>close()))return;}catch(Exception){}
             try{new System.Threading.Thread(close){IsBackground=true}.Start();}catch(Exception){}
         }
@@ -354,12 +354,12 @@ namespace HapticBridge.AuthorizedUnity
             {
                 var old=feed;feed=null;
 #if HB_EXPERIMENTAL_NEXT_LAUNCH
-                if(experimental)CloseBackground(old);
+                if(experimental)CloseBackground(old,summary=>Logger.LogInfo("Producer loss final: "+summary));
                 else old.Dispose();
 #else
                 old.Dispose();
 #endif
-                Logger.LogInfo("Stopped " + reason + " shared=" + shared.Count + " skipped=" + skipped + " drops=" + old.Dropped);
+                Logger.LogInfo("Stopped " + reason + " shared=" + shared.Count + " skipped=" + skipped + " drops=" + old.Dropped + " producer loss: " + old.DropDiagnostics());
             }
             shared.Clear();
             if (monitor != null)

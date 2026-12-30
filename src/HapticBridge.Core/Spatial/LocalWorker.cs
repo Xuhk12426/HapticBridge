@@ -11,7 +11,7 @@ namespace HapticBridge.Core.Spatial;
 
 // Server-reported timing/usage only; there is deliberately no prompt or
 // generated text in this optional diagnostics contract.
-public sealed record ProfilerWorkerMetrics(long? PromptTokens,long? CompletionTokens,double? CompletionTokensPerSecond,TimeSpan ResponseTime);
+public sealed record ProfilerWorkerMetrics(long? PromptTokens,long? CompletionTokens,double? CompletionTokensPerSecond,TimeSpan ResponseTime,TimeSpan? PromptProcessingTime=null,TimeSpan? GenerationTime=null);
 public interface IProfilerWorker : IAsyncDisposable
 {
     long PeakBytes { get; }
@@ -261,6 +261,8 @@ public sealed class LocalWorker : IProfilerWorker
             =>obj.ValueKind==JsonValueKind.Object&&obj.TryGetProperty(name,out var e)&&e.ValueKind==JsonValueKind.Number&&e.TryGetInt64(out long n)&&n>=0&&n<=max?n:null;
         static double? Rate(JsonElement obj,string name)
             =>obj.ValueKind==JsonValueKind.Object&&obj.TryGetProperty(name,out var e)&&e.ValueKind==JsonValueKind.Number&&e.TryGetDouble(out double n)&&double.IsFinite(n)&&n>0&&n<=1_000_000?n:null;
+        static TimeSpan? Duration(JsonElement obj,string name,bool allowZero)
+            =>obj.ValueKind==JsonValueKind.Object&&obj.TryGetProperty(name,out var e)&&e.ValueKind==JsonValueKind.Number&&e.TryGetDouble(out double ms)&&double.IsFinite(ms)&&ms<=300_000&&(allowZero?ms>=0:ms>0)?TimeSpan.FromMilliseconds(ms):null;
         JsonElement usage=default,timings=default;
         if(response.ValueKind==JsonValueKind.Object)
         {response.TryGetProperty("usage",out usage);response.TryGetProperty("timings",out timings);}
@@ -276,13 +278,12 @@ public sealed class LocalWorker : IProfilerWorker
         // If the runtime supplies its own elapsed generation milliseconds,
         // reject contradictory timing fields instead of reporting nonsense.
         // The measured rate itself is never reconstructed from wall time.
-        if(rate is double reported&&timings.TryGetProperty("predicted_ms",out var milliseconds))
-        {
-            if(milliseconds.ValueKind!=JsonValueKind.Number||!milliseconds.TryGetDouble(out double ms)||
-                !double.IsFinite(ms)||ms<=0||ms>300_000||
-                Math.Abs(reported-predicted!.Value*1000.0/ms)>Math.Max(1,reported*.1))rate=null;
-        }
-        return new(prompt,completion,rate,responseTime);
+        TimeSpan? promptTime=Duration(timings,"prompt_ms",true);
+        TimeSpan? generationTime=predicted>0?Duration(timings,"predicted_ms",false):null;
+        if(rate is double reported&&timings.TryGetProperty("predicted_ms",out _)&&
+            (generationTime is not TimeSpan length||Math.Abs(reported-predicted!.Value/length.TotalSeconds)>Math.Max(1,reported*.1)))
+        {rate=null;generationTime=null;}
+        return new(prompt,completion,rate,responseTime,promptTime,generationTime);
     }
 
     internal static async Task<string> AskCompletion(HttpClient client,string system,string evidence,object schema,CancellationToken stop,Action<ProfilerWorkerMetrics>? telemetry)

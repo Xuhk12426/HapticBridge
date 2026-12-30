@@ -35,8 +35,12 @@ public sealed class Observations : IAsyncDisposable
     // Accessed only by the asynchronous history writer while the cache lease
     // is held. Cache file metadata to avoid re-parsing every retained record
     // on each high-rate source completion.
-    private sealed record RetainedHistory(long Length,long Stamp,string Id,string Provenance,bool Complete,double Peak);
+    private sealed record RetainedHistory(long Length,long Stamp,string Id,string Provenance,bool Complete,bool Measured,
+        double Peak,Guid SessionId,long Instance,long Generation,string ContextFamily);
     private readonly Dictionary<string,RetainedHistory> historyIndex=new(StringComparer.Ordinal);
+    // Positively parsed legacy foreign fingerprints are memoized at a bounded
+    // size so they need not be decoded on every asynchronous completion.
+    private readonly Dictionary<string,(long Length,long Stamp)> foreignHistoryIndex=new(StringComparer.Ordinal);
     private readonly Channel<TemporalSummary> temporalPending = Channel.CreateBounded<TemporalSummary>(2);
     private readonly string root, prefix;
     private readonly long limit;
@@ -46,7 +50,7 @@ public sealed class Observations : IAsyncDisposable
     private readonly (string? Id,string? Provenance,int Band,int Pan,int Level,long At)[] eventSeen=new (string?,string?,int,int,int,long)[64];
     private long eventWindow=long.MinValue;
     private int eventCount,eventBusy;
-    private int dropped, disposed;
+    private int dropped, quotaDropped, disposed;
     private readonly double[,] energy = new double[50,4], flux = new double[50,4], pan = new double[50,4], direct = new double[50,4];
     private readonly double[,] correlation=new double[50,4];
     private readonly double[,] peakEnergy = new double[50,4], peakFlux = new double[50,4];
@@ -77,6 +81,10 @@ public sealed class Observations : IAsyncDisposable
         catch {mutex.Dispose();throw;}
     }
     public int Dropped => Volatile.Read(ref dropped)+effectCollector.Dropped;
+    // Shared cache byte cap/free-space refusal. Never evict another adapter
+    // merely to make room for a new observation.
+    public int QuotaDropped=>Volatile.Read(ref quotaDropped);
+    private void DropForQuota(){Interlocked.Increment(ref quotaDropped);Interlocked.Increment(ref dropped);}
     public int PrunedHistories=>Volatile.Read(ref prunedHistories);
     public Observations(string directory, Game game, long bytes = 250_000_000,int effectHistoryRetention=64,ObservationRoute captureRoute=ObservationRoute.All,RuntimeSourceIdentity? runtime=null)
     {
@@ -101,8 +109,8 @@ public sealed class Observations : IAsyncDisposable
     // explicit global clearing may remove stale parts from other games.
     private static readonly Regex SnapshotName = new(@"\A[A-F0-9]{64}-[0-9A-F-]{1,48}\.hbobs\z",RegexOptions.CultureInvariant);
     private static readonly Regex TemporalName = new(@"\A[A-F0-9]{64}-[a-f0-9]{32}\.hbtem\z",RegexOptions.CultureInvariant);
-    private static readonly Regex HistoryName = new(@"\A[A-F0-9]{64}-[a-f0-9]{32}\.hbeffect\z",RegexOptions.CultureInvariant);
-    private static readonly Regex PartName = new(@"\A[A-F0-9]{64}-[0-9A-Fa-f-]{1,48}\.(?:hbobs|hbtem|hbeffect)(?:\.[a-f0-9]{32})?\.hbpart\z",RegexOptions.CultureInvariant);
+    private static readonly Regex HistoryName = new(@"\A[A-F0-9]{64}-(?:F[A-F0-9]{16}-)?[a-f0-9]{32}\.hbeffect\z",RegexOptions.CultureInvariant);
+    private static readonly Regex PartName = new(@"\A[A-F0-9]{64}-[0-9A-Fa-f-]{1,64}\.(?:hbobs|hbtem|hbeffect)(?:\.[a-f0-9]{32})?\.hbpart\z",RegexOptions.CultureInvariant);
     private static void CleanupInterrupted(string directory,string? scope)
     {
         // Grace period preserves a recent partial managed write from an
@@ -359,6 +367,30 @@ public sealed class Observations : IAsyncDisposable
            (p.Spectrum==null||EventSpectrum.Valid(p.Spectrum))&&
            (p.RelativePosition==null&&p.Units==null||p.RelativePosition is {Length:3}&&p.Units is {Length:>0 and <=20}&&p.Units.All(c=>char.IsAsciiLetterOrDigit(c)||c is '-' or '_')&&p.RelativePosition.All(x=>float.IsFinite(x)&&Math.Abs(x)<=1e6)))&&
         h.Points.Select(p=>p.OffsetMs).SequenceEqual(h.Points.Select(p=>p.OffsetMs).Distinct().Order());
+    private string LegacyHistoryName(EffectHistory history)=>prefix+history.CaptureId.ToString("N")+".hbeffect";
+    private string ScopedHistoryName(EffectHistory history)=>history.RuntimeAdapterFingerprint is {} hash
+        ?prefix+"F"+hash[..16]+"-"+history.CaptureId.ToString("N")+".hbeffect":LegacyHistoryName(history);
+    private bool CandidateHistoryScope(string name)
+    {
+        // New scoped filenames avoid opening unrelated adapter records. Old
+        // unsuffixed v3/v4 files remain compatible and require full record
+        // identity/fingerprint checks before reading or deletion.
+        if(!name.StartsWith(prefix+"F",StringComparison.Ordinal))return true;
+        return declaration?.RuntimeAdapterFingerprint is {} hash&&name.StartsWith(prefix+"F"+hash[..16]+"-",StringComparison.Ordinal);
+    }
+    private bool HistoryNameMatches(string name,EffectHistory history)=>
+        name==ScopedHistoryName(history)||name==LegacyHistoryName(history);
+    private static string ContextFamily(EffectHistory history)
+    {
+        // Advisory contexts distribute observation budget; no ID merging,
+        // category inference or blacklisting, including opaque singletons.
+        var meta=history.Discovery;
+        string context=history.Provenance+"|"+(meta?.Bus??"").ToUpperInvariant()+"|"+(meta?.SourceHint??"").ToUpperInvariant()+"|"+meta?.Spatial;
+        return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(context)))[..32];
+    }
+    private static RetainedHistory IndexHistory(EffectHistory history,long length,long stamp)=>new(length,stamp,
+        history.Id,history.Provenance,history.Complete,history.Complete&&history.Points.Any(p=>p.Spectrum!=null),
+        history.Points.Max(p=>p.Level),history.SessionId,history.Instance,history.Generation,ContextFamily(history));
     private async Task WriteHistory()
     {
         await foreach(var pendingHistory in historyPending.Reader.ReadAllAsync())
@@ -371,36 +403,39 @@ public sealed class Observations : IAsyncDisposable
                 {
                     if(!ValidHistory(history)){Interlocked.Increment(ref dropped);continue;}
                     byte[] data=JsonSerializer.SerializeToUtf8Bytes(history);
-                    if(data.Length>131072||!CanWrite(data.Length)){Interlocked.Increment(ref dropped);continue;}
-                    string file=Path.Combine(root,prefix+history.CaptureId.ToString("N")+".hbeffect"),part=file+"."+Guid.NewGuid().ToString("N")+".hbpart";
+                    if(data.Length>131072){Interlocked.Increment(ref dropped);continue;}
+                    if(!CanWrite(data.Length)){DropForQuota();continue;}
+                    string file=Path.Combine(root,ScopedHistoryName(history)),part=file+"."+Guid.NewGuid().ToString("N")+".hbpart";
                     bool own=false;
                     try{using(var stream=new FileStream(part,FileMode.CreateNew,FileAccess.Write,FileShare.None)){own=true;stream.Write(data);stream.Flush(true);}
                         File.Move(part,file,false);}
                     finally{if(own&&File.Exists(part))File.Delete(part);}
                     var info=new FileInfo(file);
-                    historyIndex[info.Name]=new(info.Length,info.LastWriteTimeUtc.Ticks,history.Id,history.Provenance,history.Complete,history.Points.Max(p=>p.Level));
+                    historyIndex[info.Name]=IndexHistory(history,info.Length,info.LastWriteTimeUtc.Ticks);
                     PruneHistories();
                 }
             }
             catch(Exception e)when(e is IOException or UnauthorizedAccessException){Interlocked.Increment(ref dropped);}
             finally{pendingHistory.Release();}
     }
-    // Preserve a useful corpus, not just the last repeated footstep. One
-    // recent complete representative per identity has first priority; use
-    // remaining capacity for quiet and stronger instances, then recency.
-    // The limit remains strict and pruning never touches another game/build.
+    // Unique generated clip IDs may crowd out recurrent sources.
+    // Reserve at most half the existing capacity for independently repeated
+    // measured instances, then distribute distinct identities across advisory
+    // contexts. Spare capacity keeps quiet, strong and recent examples.
     private void PruneHistories()
     {
-        var entries=new DirectoryInfo(root).EnumerateFiles(prefix+"*.hbeffect").Where(Managed)
+        var entries=new DirectoryInfo(root).EnumerateFiles(prefix+"*.hbeffect").Where(f=>Managed(f)&&CandidateHistoryScope(f.Name))
             .OrderByDescending(f=>f.LastWriteTimeUtc).ThenBy(f=>f.Name,StringComparer.Ordinal).ToArray();
         var existing=entries.Select(e=>e.Name).ToHashSet(StringComparer.Ordinal);
         foreach(var missing in historyIndex.Keys.Where(k=>!existing.Contains(k)).ToArray())historyIndex.Remove(missing);
+        foreach(var missing in foreignHistoryIndex.Keys.Where(k=>!existing.Contains(k)).ToArray())foreignHistoryIndex.Remove(missing);
         if(entries.Length<=historyRetention)return;
         foreach(var entry in entries)
         {
             long stamp=entry.LastWriteTimeUtc.Ticks,length=entry.Length;
             if(historyIndex.TryGetValue(entry.Name,out var cached)&&cached.Length==length&&cached.Stamp==stamp)continue;
-            historyIndex.Remove(entry.Name);
+            if(foreignHistoryIndex.TryGetValue(entry.Name,out var foreign)&&foreign==(length,stamp))continue;
+            historyIndex.Remove(entry.Name);foreignHistoryIndex.Remove(entry.Name);
             try
             {
                 if(length>131072)continue;
@@ -409,27 +444,63 @@ public sealed class Observations : IAsyncDisposable
                 var bytes=new byte[(int)length];stream.ReadExactly(bytes);
                 if(stream.ReadByte()!=-1)continue;
                 var h=JsonSerializer.Deserialize<EffectHistory>(bytes,SnapshotOptions);
-                if(ValidHistory(h)&&entry.Name==prefix+h!.CaptureId.ToString("N")+".hbeffect")
-                    historyIndex[entry.Name]=new(length,stamp,h.Id,h.Provenance,h.Complete,h.Points.Max(p=>p.Level));
+                if(ValidHistory(h)&&HistoryNameMatches(entry.Name,h!))
+                    historyIndex[entry.Name]=IndexHistory(h!,length,stamp);
+                else if(h!=null&&h.GameId==game.Id&&h.Build==game.Build&&
+                    h.RuntimeAdapterFingerprint!=declaration?.RuntimeAdapterFingerprint&&foreignHistoryIndex.Count<4096)
+                    foreignHistoryIndex[entry.Name]=(length,stamp);
             }
             catch(Exception e)when(e is IOException or JsonException or UnauthorizedAccessException or InvalidDataException){}
         }
-        var groups=entries.Where(e=>historyIndex.ContainsKey(e.Name)).GroupBy(e=>(historyIndex[e.Name].Provenance,historyIndex[e.Name].Id)).ToArray();
+        // Only valid current-scope records can be pruned. All other managed
+        // files continue counting against the shared disk quota.
+        var own=entries.Where(e=>historyIndex.ContainsKey(e.Name)).ToArray();
+        if(own.Length<=historyRetention)return;
+        var groups=own.GroupBy(e=>(historyIndex[e.Name].Provenance,historyIndex[e.Name].Id)).ToArray();
         var keep=new HashSet<string>(StringComparer.Ordinal);
-        void Retain(IEnumerable<FileInfo> candidates){foreach(var entry in candidates){if(keep.Count>=historyRetention)break;keep.Add(entry.Name);}}
-        FileInfo Recent(IGrouping<(string Provenance,string Id),FileInfo> group)=>group.OrderByDescending(e=>historyIndex[e.Name].Complete).ThenByDescending(e=>e.LastWriteTimeUtc).First();
-        Retain(groups.Select(Recent).OrderByDescending(e=>e.LastWriteTimeUtc));
-        Retain(groups.Select(g=>g.OrderByDescending(e=>historyIndex[e.Name].Complete).ThenBy(e=>historyIndex[e.Name].Peak>0?historyIndex[e.Name].Peak:double.MaxValue).ThenByDescending(e=>e.LastWriteTimeUtc).First()));
-        Retain(groups.Select(g=>g.OrderByDescending(e=>historyIndex[e.Name].Complete).ThenByDescending(e=>historyIndex[e.Name].Peak).ThenByDescending(e=>e.LastWriteTimeUtc).First()));
-        Retain(entries.Where(e=>historyIndex.ContainsKey(e.Name)).OrderByDescending(e=>historyIndex[e.Name].Complete).ThenByDescending(e=>e.LastWriteTimeUtc));
-        foreach(var e in entries.Where(e=>!keep.Contains(e.Name))){e.Delete();historyIndex.Remove(e.Name);Interlocked.Increment(ref prunedHistories);}
+        void Retain(IEnumerable<FileInfo> candidates,int limit){foreach(var entry in candidates){if(keep.Count>=limit)break;keep.Add(entry.Name);}}
+        RetainedHistory Info(FileInfo file)=>historyIndex[file.Name];
+        FileInfo Recent(IEnumerable<FileInfo> group)=>group.OrderByDescending(e=>Info(e).Complete).ThenByDescending(e=>e.LastWriteTimeUtc).First();
+        (Guid SessionId,long Instance,long Generation) InstanceKey(FileInfo file)=>(Info(file).SessionId,Info(file).Instance,Info(file).Generation);
+        var recurring=groups.Select(g=>g.Where(e=>Info(e).Measured).GroupBy(InstanceKey).Select(Recent).ToArray())
+            .Where(g=>g.Length>=2).OrderByDescending(g=>g.Length).ThenByDescending(g=>Recent(g).LastWriteTimeUtc).ToArray();
+        int recurrentReserve=historyRetention/2;
+        Retain(recurring.Select(Recent),recurrentReserve);
+        Retain(recurring.Select(g=>g.Where(e=>InstanceKey(e)!=InstanceKey(Recent(g)))
+            .OrderBy(e=>Info(e).Peak>0?Info(e).Peak:double.MaxValue).ThenByDescending(e=>e.LastWriteTimeUtc).First()),recurrentReserve);
+        Retain(recurring.Select(g=>g.OrderByDescending(e=>Info(e).Peak).ThenByDescending(e=>e.LastWriteTimeUtc).First()),recurrentReserve);
+        // Round robin context strata, including any opaque singleton bucket.
+        var strata=groups.Select(Recent).Where(e=>!keep.Contains(e.Name)).GroupBy(e=>Info(e).ContextFamily)
+            .Select(g=>new Queue<FileInfo>(g.OrderByDescending(e=>e.LastWriteTimeUtc))).OrderByDescending(q=>q.Peek().LastWriteTimeUtc).ToArray();
+        while(keep.Count<historyRetention&&strata.Any(q=>q.Count>0))
+            foreach(var q in strata){if(q.Count>0)Retain([q.Dequeue()],historyRetention);if(keep.Count>=historyRetention)break;}
+        Retain(groups.Select(g=>g.OrderByDescending(e=>Info(e).Complete).ThenBy(e=>Info(e).Peak>0?Info(e).Peak:double.MaxValue).ThenByDescending(e=>e.LastWriteTimeUtc).First()),historyRetention);
+        Retain(groups.Select(g=>g.OrderByDescending(e=>Info(e).Complete).ThenByDescending(e=>Info(e).Peak).ThenByDescending(e=>e.LastWriteTimeUtc).First()),historyRetention);
+        Retain(own.OrderByDescending(e=>Info(e).Complete).ThenByDescending(e=>e.LastWriteTimeUtc),historyRetention);
+        foreach(var e in own.Where(e=>!keep.Contains(e.Name)))
+        {
+            try
+            {
+                using(var stream=Files.OpenScopedRead(root,e.FullName))
+                {
+                    if(stream.Length>131072)continue;
+                    byte[] bytes=new byte[(int)stream.Length];stream.ReadExactly(bytes);
+                    if(stream.ReadByte()!=-1)continue;
+                    var record=JsonSerializer.Deserialize<EffectHistory>(bytes,SnapshotOptions);
+                    if(!ValidHistory(record)||!HistoryNameMatches(e.Name,record!))continue;
+                }
+                e.Delete();Interlocked.Increment(ref prunedHistories);
+            }
+            catch(Exception error)when(error is IOException or JsonException or UnauthorizedAccessException or InvalidDataException){}
+            finally{historyIndex.Remove(e.Name);}
+        }
     }
     public EffectHistory[] ReadHistories(int maximum=12)
     {
         var result=new List<EffectHistory>();
         using(Enter(root))
-            foreach(var entry in new DirectoryInfo(root).EnumerateFiles(prefix+"*.hbeffect").Where(Managed)
-                .OrderByDescending(f=>f.LastWriteTimeUtc).ThenBy(f=>f.Name,StringComparer.Ordinal).Take(128))
+            foreach(var entry in new DirectoryInfo(root).EnumerateFiles(prefix+"*.hbeffect").Where(f=>Managed(f)&&CandidateHistoryScope(f.Name))
+                .OrderByDescending(f=>f.LastWriteTimeUtc).ThenBy(f=>f.Name,StringComparer.Ordinal))
                 try
                 {
                     if(entry.Length>131072)continue;
@@ -438,7 +509,13 @@ public sealed class Observations : IAsyncDisposable
                     byte[] bytes=new byte[(int)stream.Length];stream.ReadExactly(bytes);
                     if(stream.ReadByte()!=-1)continue;
                     var h=JsonSerializer.Deserialize<EffectHistory>(bytes,SnapshotOptions);
-                    if(ValidHistory(h)&&entry.Name==prefix+h!.CaptureId.ToString("N")+".hbeffect")result.Add(h);
+                    if(ValidHistory(h)&&HistoryNameMatches(entry.Name,h!))
+                    {
+                        result.Add(h!);
+                        // Cap validated current records, not possibly foreign
+                        // names in a legacy observation cache.
+                        if(result.Count>=128)break;
+                    }
                 }
                 catch(Exception e)when(e is JsonException or IOException or UnauthorizedAccessException or InvalidDataException){}
         // Diverse event IDs first, then representative quiet instances.
@@ -456,7 +533,8 @@ public sealed class Observations : IAsyncDisposable
                 {
                     if(!ValidTemporal(summary)){Interlocked.Increment(ref dropped);continue;}
                     var data=JsonSerializer.SerializeToUtf8Bytes(summary);
-                    if(data.Length>32768||!CanWrite(data.Length)){Interlocked.Increment(ref dropped);continue;}
+                    if(data.Length>32768){Interlocked.Increment(ref dropped);continue;}
+                    if(!CanWrite(data.Length)){DropForQuota();continue;}
                     string name=prefix+summary.CaptureId.ToString("N")+".hbtem";
                     string file=Path.Combine(root,name),part=file+"."+Guid.NewGuid().ToString("N")+".hbpart";
                     bool own=false;
@@ -528,7 +606,7 @@ public sealed class Observations : IAsyncDisposable
                     }
                     byte[] data = JsonSerializer.SerializeToUtf8Bytes(item);
                     if (!CanWrite(data.Length,priorBytes))
-                    { Interlocked.Increment(ref dropped); continue; }
+                    { DropForQuota(); continue; }
                     string part=file+"."+Guid.NewGuid().ToString("N")+".hbpart";
                     bool own=false;
                     try

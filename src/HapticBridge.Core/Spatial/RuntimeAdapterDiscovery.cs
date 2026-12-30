@@ -199,7 +199,7 @@ public sealed record RuntimeSourceIdentity(EventAdapter Adapter,string GameBuild
     // This binds a selected, explicitly installed, exact runtime package to
     // its game build. It is not proof that the game actually loaded or
     // exported anything; unknown/partial feeds still cannot seize ownership.
-    public static RuntimeSourceIdentity? TryDeclaredUnity(Game game,AuthorizedGameDescriptor? descriptor)
+    public static RuntimeSourceIdentity? TryDeclaredUnity(Game game,AuthorizedGameDescriptor? descriptor,bool allowNextLaunchCandidate=false)
     {
         if(descriptor is not {IntegrationKind:"ReusableRuntime",Adapter:EventAdapter.Generic,CompleteEffects:false,Effects.Length:0,
             MiddlewareVersion:"Unity AudioSource",AdapterAssets:{}}||game.Folder==null)return null;
@@ -209,7 +209,7 @@ public sealed record RuntimeSourceIdentity(EventAdapter Adapter,string GameBuild
                 descriptor.EngineVersion!="Unity Mono "+layout.Version)return null;
             var packageReceipt=new FileInfo(Path.Combine(game.Folder,UnityObserverPackage.ReceiptName));
             bool packaged=packageReceipt.Exists||packageReceipt.LinkTarget!=null;
-            if(packaged?!UnityObserverPackageCatalog.ApprovedInstalled(game):!LegacyReceiptMatches(game))return null;
+            if(packaged?!(UnityObserverPackageCatalog.ApprovedInstalled(game)||allowNextLaunchCandidate&&UnityObserverPackageCatalog.ApprovedNextLaunchInstalled(game)):!LegacyReceiptMatches(game))return null;
             string[] loader=probe.Architecture=="Windows x64"?["winhttp.dll","doorstop_config.ini"]:["libdoorstop.so","run_bepinex.sh"];
             string[] required=["BepInEx/plugins/HapticBridge.Mono.dll","BepInEx/core/BepInEx.dll","BepInEx/core/0Harmony.dll",..loader];
             if(!required.Order(StringComparer.Ordinal).SequenceEqual(descriptor.AdapterAssets.Order(StringComparer.Ordinal)))return null;

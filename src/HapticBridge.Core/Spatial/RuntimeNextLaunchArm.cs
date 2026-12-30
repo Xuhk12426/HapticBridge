@@ -64,6 +64,7 @@ public sealed class RuntimeNextLaunchSession : IAsyncDisposable
         if(Interlocked.Exchange(ref closing,1)!=0){await finished.Task.ConfigureAwait(false);return;}
         try
         {
+            Feed.RevokeRuntimeAuthorization();
             stop.Cancel();
             lock(controlSync){control?.Dispose();control=null;}
             try{await Follow.ConfigureAwait(false);}catch(OperationCanceledException){}
@@ -110,9 +111,9 @@ public sealed class RuntimeNextLaunchArm : IAsyncDisposable
     }
     private static RuntimeSourceIdentity? PackagedIdentity(Game game)
     {
-        if(!OperatingSystem.IsWindows()||!UnityObserverPackageCatalog.ApprovedInstalled(game))return null;
+        if(!OperatingSystem.IsWindows()||!UnityObserverPackageCatalog.ApprovedNextLaunchInstalled(game))return null;
         game.RequireCurrentBuild();
-        return RuntimeSourceIdentity.TryDeclaredUnity(game,AuthorizedGameDescriptor.Read(game));
+        return RuntimeSourceIdentity.TryDeclaredUnity(game,AuthorizedGameDescriptor.Read(game),allowNextLaunchCandidate:true);
     }
 
     // Only an explicit UI action may call this method. No saved configuration
@@ -141,6 +142,11 @@ public sealed class RuntimeNextLaunchArm : IAsyncDisposable
     }
 
     internal static bool Token(string? value)=>value is {Length:32}&&value.All(c=>c is >= '0' and <= '9' or >= 'a' and <= 'f');
+    internal bool InstalledIdentityMatches(Game game,RuntimeSourceIdentity identity)
+    {
+        try{return verifyRuntime(game)==identity;}
+        catch(Exception error)when(error is IOException or UnauthorizedAccessException or InvalidDataException or ArgumentException or InvalidOperationException or System.ComponentModel.Win32Exception){return false;}
+    }
     private static bool SameProcess(RuntimeLaunchProcess? information,Pending expected,int kernelPid)
     {
         return information is { Pid:>0,CreationFileTimeUtc:>0 }&&information.Pid==kernelPid&&

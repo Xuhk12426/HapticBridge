@@ -1,0 +1,24 @@
+{
+  "scope": "Observed C arm progress before unexpected cloud executor storage reset; compact recovery record only. Raw model log, checkpoint, frozen DLLs, executable and held-out panel artifacts were lost. No final exit or restore log was observed; no candidate activation or new qualification is claimed.",
+  "frozenCoreSha256": "cef52f375eaa9b4d683e9c477e654a1e537a9603de2fde0663fb3f1369169663",
+  "frozenSpatialLabSha256": "be6cc165caa3e5194333a8a8279595c41ef49a2bf4da4ca7937b413a79d008b8",
+  "archivedProfileSha256": "19edaca756b466ac356a59430640462b6a9f02834da19f5d37be383f9916982f",
+  "preflight": {"exit": 0, "classifications": 18, "observations": 8, "histories": 64, "completeHistories": 64, "historyVersions": [3], "runtimeAdapterFingerprint": null, "scope": "legacy developer exporter OpenAL, not reusable runtime qualification"},
+  "initialPlanCompleted": true,
+  "observedProposedClassifications": [
+    {"id":"openal.sound.161","category":"Impact"},
+    {"id":"openal.sound.168","category":"Impact"},
+    {"id":"openal.sound.20","category":"Impact"},
+    {"id":"openal.sound.58","category":"Bright","note":"actual proposal corrected the former exact-category error; no independent approval or activation observed"},
+    {"id":"openal.sound.79","category":"Dialogue"},
+    {"id":"openal.sound.61","category":"Impact"}
+  ],
+  "observedCandidateEdits": 6,
+  "rationaleConsistencyIssues": [
+    {"id":"openal.sound.20","reportedPeakToMean":0.352,"actualMeanToPeak":0.35182880424874774,"actualPeakToMean":2.8422914438039766},
+    {"id":"openal.sound.79","reportedPeakToMean":0.654,"actualMeanToPeak":0.6537920454921935,"actualPeakToMean":1.5295383400499638}
+  ],
+  "lastObservedProgressUtc": "2026-12-30T17:19:39Z",
+  "reconnectedEmptyDiskUtc": "2026-12-30T17:23:30Z",
+  "outcome": "Unknown final model outcome; no independent scoring, acceptance result or executable restoration receipt survived reset. Prior successful A-arm remained 73/73 and 54/54 physical retained with exact 6/9 and 7/9 semantic categories, both gates failed."
+}

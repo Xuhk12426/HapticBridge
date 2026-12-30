@@ -12,6 +12,8 @@ using System.Threading;
 namespace HapticBridge.AuthorizedLegacy
 {
     public enum PhysicalEffect { Impact, Engine, Bright, Dig, Unknown, Ambient, Dialogue, Music, Ui }
+    public enum ProducerDropReason { GateUnavailable, QueueCapacity, TerminalMailboxCapacity, WriterAge, UnavailableRace }
+    public enum ProducerDropKind { Start, Update, Stop, Pulse, RuntimeHealth }
     public sealed class LegacyEffectFeed : IDisposable
     {
         const long FileLimit=8000000;
@@ -33,6 +35,40 @@ namespace HapticBridge.AuthorizedLegacy
         readonly Stopwatch clock=Stopwatch.StartNew();
         public int Dropped { get { return Interlocked.CompareExchange(ref dropped,0,0); } }
         public bool Failed { get { return Interlocked.CompareExchange(ref failed,0,0)!=0; } }
+        // Fixed-size diagnostics; no logging, allocation or extra locks in Add.
+        readonly int[] dropCounts=new int[25];
+        int queueHighWater,terminalMailboxHighWater,writerCompleted;
+        public int QueueHighWater { get {return Interlocked.CompareExchange(ref queueHighWater,0,0);} }
+        public int TerminalMailboxHighWater { get {return Interlocked.CompareExchange(ref terminalMailboxHighWater,0,0);} }
+        public bool DropDiagnosticsFinal { get {return Interlocked.CompareExchange(ref writerCompleted,0,0)!=0;} }
+        public int GetDropCount(ProducerDropReason reason,ProducerDropKind kind)
+        {
+            if((int)reason<0||(int)reason>=5||(int)kind<0||(int)kind>=5)throw new ArgumentOutOfRangeException();
+            return Interlocked.CompareExchange(ref dropCounts[(int)reason*5+(int)kind],0,0);
+        }
+        static void HighWater(ref int target,int value)
+        {
+            int prior=Interlocked.CompareExchange(ref target,0,0);
+            // Counter range is bounded by capacities, monotonically increases.
+            while(value>prior){int actual=Interlocked.CompareExchange(ref target,value,prior);if(actual==prior)return;prior=actual;}
+        }
+        void Drop(Record r,ProducerDropReason reason)
+        {
+            ProducerDropKind kind=r.RuntimeHealth?ProducerDropKind.RuntimeHealth:r.Pulse?ProducerDropKind.Pulse:
+                r.Phase=="Stop"?ProducerDropKind.Stop:r.Phase=="Start"?ProducerDropKind.Start:ProducerDropKind.Update;
+            Interlocked.Increment(ref dropCounts[(int)reason*5+(int)kind]);Interlocked.Increment(ref dropped);
+        }
+        public string DropDiagnostics()
+        {
+            var b=new StringBuilder(160);b.Append("settled=").Append(DropDiagnosticsFinal).Append(" failed=").Append(Failed)
+                .Append(" total=").Append(Dropped).Append(" queueHighWater=").Append(QueueHighWater).Append(" terminalHighWater=").Append(TerminalMailboxHighWater);
+            for(int i=0;i<5;i++)for(int j=0;j<5;j++){
+                int count=GetDropCount((ProducerDropReason)i,(ProducerDropKind)j);
+                if(count!=0)b.Append(' ').Append((ProducerDropReason)i).Append('.').Append((ProducerDropKind)j).Append('=').Append(count);
+            }
+            return b.ToString();
+        }
+
         sealed class Record
         {
             public string Id;public long Instance,Stamp,Order;public string Phase;public PhysicalEffect Category;
@@ -79,19 +115,23 @@ namespace HapticBridge.AuthorizedLegacy
             if(Interlocked.CompareExchange(ref closing,0,0)!=0||Failed)return false;
             bool terminal=r.Phase=="Stop";
             r.Order=Interlocked.Increment(ref enqueueOrder);
+            ProducerDropReason reason=ProducerDropReason.GateUnavailable;
             if(Monitor.TryEnter(gate))
             {
                 try{
                     if(Interlocked.CompareExchange(ref closing,0,0)!=0||Failed)return false;
                     // A burst of ordinary measurement updates must not
                     // consume all available terminal-record capacity.
-                    if(queue.Count<(terminal?128:96)){queue.Enqueue(r);Monitor.Pulse(gate);return true;}
+                    if(queue.Count<(terminal?128:96)){queue.Enqueue(r);HighWater(ref queueHighWater,queue.Count);Monitor.Pulse(gate);return true;}
+                    reason=ProducerDropReason.QueueCapacity;
                 }finally{Monitor.Exit(gate);}
             }
             if(terminal&&Interlocked.CompareExchange(ref closing,0,0)==0&&!Failed)
             {
-                if(Interlocked.Increment(ref pendingStopCount)<=StopLimit)
+                int count=Interlocked.Increment(ref pendingStopCount);
+                if(count<=StopLimit)
                 {
+                    HighWater(ref terminalMailboxHighWater,count);
                     Record head;
                     do{
                         head=Interlocked.CompareExchange<Record>(ref pendingStops,null,null);
@@ -99,9 +139,10 @@ namespace HapticBridge.AuthorizedLegacy
                     }while(Interlocked.CompareExchange<Record>(ref pendingStops,r,head)!=head);
                     return true;
                 }
-                Interlocked.Decrement(ref pendingStopCount);
+                Interlocked.Decrement(ref pendingStopCount);reason=ProducerDropReason.TerminalMailboxCapacity;
             }
-            Interlocked.Increment(ref dropped);return false;
+            else if(terminal)reason=ProducerDropReason.UnavailableRace;
+            Drop(r,reason);return false;
         }
         int TakeBatch(Record[] batch)
         {
@@ -254,7 +295,7 @@ namespace HapticBridge.AuthorizedLegacy
                         for(int index=0;index<count;index++)
                         {
                             Record r=batch[index];batch[index]=null;
-                            if(clock.ElapsedMilliseconds-r.Stamp>100&&r.Phase!="Stop"){Interlocked.Increment(ref dropped);continue;}
+                            if(clock.ElapsedMilliseconds-r.Stamp>100&&r.Phase!="Stop"){Drop(r,ProducerDropReason.WriterAge);continue;}
                             string line;
                             if(r.RuntimeHealth)
                             {
@@ -296,6 +337,7 @@ namespace HapticBridge.AuthorizedLegacy
                 }
             }
             catch(Exception){Interlocked.Exchange(ref failed,1);}
+            finally{Interlocked.Exchange(ref writerCompleted,1);}
         }
         public void Dispose()
         {

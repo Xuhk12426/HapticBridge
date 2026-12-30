@@ -35,6 +35,12 @@ if(args is ["runtime-unity-install-candidate",var approvedGame,var approvedArchi
     return;}
 if(args is ["runtime-unity-remove-candidate",var removeGame]){
     UnityObserverPackage.Remove(Game.Manual(Path.GetFullPath(removeGame)));return;}
+if(args is ["qualify-unity-binding-test",var unityBindingGame]){LocalProfilerQualification.VerifyUnityBinding(unityBindingGame);return;}
+if(args is ["qualify-unity-runtime-profiler",var unityRoot,var unityGame,var unityPackage,var unityArchive,var unityReport]) {
+    var game=Game.Manual(Path.GetFullPath(unityGame));
+    if(!UnityObserverPackageCatalog.ApprovedInstalled(game))throw new InvalidDataException("Exact direct-feed Unity package required");
+    var runtime=RuntimeSourceIdentity.TryDeclaredUnity(game,AuthorizedGameDescriptor.Read(game))??throw new InvalidDataException("Compatible reusable Unity runtime unavailable");
+    await LocalProfilerQualification.Run(unityRoot,unityGame,unityPackage,unityArchive,unityReport,runtime);return; }
 if(args is ["runtime-unity-binding",var unityExe]) {
     var game=Game.Manual(Path.GetFullPath(unityExe));
     var manifest=AuthorizedGameDescriptor.Read(game);
@@ -51,6 +57,7 @@ if(args is ["runtime-asset-references",var referenceExe,var trace]) {
 if(args is ["runtime-dependencies",var exe]) { Console.WriteLine(System.Text.Json.JsonSerializer.Serialize(RuntimeAdapterDiscovery.Inspect(Game.Manual(Path.GetFullPath(exe))),SpatialProfile.Options));return; }
 if(args is ["prior-build-source-hint"]){await ProfilerTests.RunPriorBuildSourceHint();return;}
 if(args is ["nuisance-capacity"]){ProfilerTests.NuisanceVoiceCapacity();return;}
+if(args is ["profiler-telemetry"]){await ProfilerTelemetryTests.Run();return;}
 if(args is ["discovery-contract"]){await ProfilerTests.RunDiscoveryContract();return;}
 if(args is ["authorized-quiet-threshold",var quietTrace,var quietReport]){GameProfileHoldout.RunQuietThresholdComparison(quietTrace,quietReport);return;}
 if(args is ["observation-churn",var churnSeconds,var churnReport]){await ObservationBenchmark.RunChurn(churnReport,int.Parse(churnSeconds));return;}

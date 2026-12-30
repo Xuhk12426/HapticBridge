@@ -1,0 +1,19 @@
+{
+  "scope": "Recorded metadata-only replay proxy results reconstructed from the observed tool output before the cloud workspace reset. The raw packet trace and original summary file were lost; no new replay or category qualification is claimed. The replay script is reconstructed from the original executed algorithm.",
+  "sourceSha256": "92a05ffaf32fd6d3dc709ea599875e17f58024ae6b84fa690f147add7c41f9b8",
+  "records": 5472,
+  "completedMeasured": 1358,
+  "completedDistinctIdentities": 1314,
+  "completedRecurrentIdentities": 10,
+  "dominantReportedContext": {
+    "name": "Unity audio object VIDAudioPlayer",
+    "distinctUnnamedPcmFingerprints": 1294,
+    "positiveSpectralFrames": 2231,
+    "note": "metadata context is not semantic truth"
+  },
+  "oldPolicy": {"histories": 64, "identities": 64, "recurrentIdentities": 10, "singletonIdentities": 54, "contextFamilies": 8, "currentFirstClassifierWindowRecurrent": 2, "currentFirstWindowDominantContext": 7},
+  "proposedPolicy": {"histories": 64, "identities": 50, "recurrentIdentities": 10, "singletonIdentities": 40, "contextFamilies": 9, "currentFirstClassifierWindowRecurrent": 10, "currentFirstWindowDominantContext": 1},
+  "counterfactualRecurrentFirstOld": {"histories": 64, "identities": 64, "recurrentIdentities": 0, "singletonIdentities": 64, "contextFamilies": 5, "currentFirstClassifierWindowRecurrent": 0, "currentFirstWindowDominantContext": 9},
+  "counterfactualRecurrentFirstProposed": {"histories": 64, "identities": 51, "recurrentIdentities": 10, "singletonIdentities": 41, "contextFamilies": 9, "currentFirstClassifierWindowRecurrent": 10, "currentFirstWindowDominantContext": 1},
+  "limitations": ["Packet completion order approximates writer order; incomplete/timeout excluded.", "Counterfactual reorders the same measured lifecycle identities, not a fresh actual game capture.", "No model inference or category labels involved.", "Raw retained packet artifact lost during cloud computer reset; future independent rerun needs a new authorized trace."]
+}

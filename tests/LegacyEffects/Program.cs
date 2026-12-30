@@ -236,6 +236,7 @@ class Program
     {
         if(args.Length==3&&args[0]=="runtime-interop")return RuntimeInterop(args[1],args[2]);
         if(args.Length==2&&args[0]=="health")return Health(args[1]);
+        if(args.Length==2&&args[0]=="drop-diagnostics")return ProducerDropDiagnosticsTests.Run(args[1]);
         if(args.Length!=1)return 2;
         using(var feed=new LegacyEffectFeed(args[0]))using(var voice=feed.CreateVoice("fixture.unity.effect",PhysicalEffect.Impact))
         {

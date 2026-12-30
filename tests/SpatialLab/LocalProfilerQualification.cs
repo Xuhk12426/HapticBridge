@@ -21,6 +21,10 @@ internal sealed class LinuxQualificationWorker(string archive) : IProfilerWorker
     public int Turns {get;private set;}
     public long LoadMilliseconds {get;private set;}
     public List<double> TurnMilliseconds {get;}=[];
+    // Use the exact production response parser; this receipt holds only
+    // measured numeric timing/usage, never the request or answer.
+    public ProfilerWorkerMetrics? LastMetrics {get;private set;}
+    public List<ProfilerWorkerMetrics?> ResponseMetrics {get;}=[];
     public bool Exited {get;private set;}
     private void Sample(){if(process is {HasExited:false} active){active.Refresh();PeakBytes=Math.Max(PeakBytes,active.PeakWorkingSet64);}}
     private static async Task Verify(string file,string digest,CancellationToken token){
@@ -51,7 +55,11 @@ internal sealed class LinuxQualificationWorker(string archive) : IProfilerWorker
         throw new TimeoutException("Linux model load timed out.");
     }
     public async Task<string> Ask(string system,string evidence,object schema,CancellationToken stop){
-        var timer=Stopwatch.StartNew();var answer=await LocalWorker.AskCompletion(client,system,evidence,schema,stop);Sample();Turns++;TurnMilliseconds.Add(timer.Elapsed.TotalMilliseconds);return answer;
+        LastMetrics=null;
+        var timer=Stopwatch.StartNew();
+        var answer=await LocalWorker.AskCompletion(client,system,evidence,schema,stop,m=>LastMetrics=m);
+        Sample();Turns++;TurnMilliseconds.Add(timer.Elapsed.TotalMilliseconds);ResponseMetrics.Add(LastMetrics);
+        return answer;
     }
     public async ValueTask DisposeAsync(){
         client.Dispose();var running=Interlocked.Exchange(ref process,null);
@@ -96,12 +104,46 @@ internal static class LocalProfilerQualification
         Console.WriteLine("PASS actual offline profile rollback, incompatible knowledge exclusion and exact reapply");
     }
 
+    private static AuthorizedGameDescriptor? ResolveDescriptor(Game game,AuthorizedGameDescriptor? declaration,RuntimeSourceIdentity? runtime)
+    {
+        if(runtime!=null)
+        {
+            if(!runtime.Matches(game))throw new InvalidDataException("Runtime identity/build mismatch.");
+            if(runtime.Adapter==EventAdapter.Generic)
+            {
+                if(declaration is not {IntegrationKind:"ReusableRuntime"}||!UnityObserverPackageCatalog.ApprovedInstalled(game)||
+                    RuntimeSourceIdentity.TryDeclaredUnity(game,declaration)!=runtime)
+                    throw new InvalidDataException("Unity runtime requires the exact installed reusable package.");
+                return null;
+            }
+            if(declaration!=null)throw new InvalidDataException("Runtime qualification cannot be supplied by a developer exporter.");
+            return null;
+        }
+        if(declaration==null||declaration.IntegrationKind=="ReusableRuntime")throw new InvalidDataException("No explicitly enabled developer exporter.");
+        return declaration;
+    }
+    // Actual installed exact candidate; negative controls change in-memory
+    // claims only, not the installation, and do not run any model or game.
+    public static void VerifyUnityBinding(string executable)
+    {
+        var game=Game.Manual(Path.GetFullPath(executable));game.RequireCurrentBuild();
+        var descriptor=AuthorizedGameDescriptor.Read(game)??throw new InvalidDataException("Descriptor absent");
+        var runtime=RuntimeSourceIdentity.TryDeclaredUnity(game,descriptor)??throw new InvalidDataException("Runtime absent");
+        if(ResolveDescriptor(game,descriptor,runtime)!=null)throw new InvalidDataException("Exact runtime mistaken for developer exporter");
+        void Reject(AuthorizedGameDescriptor? d,RuntimeSourceIdentity? r)
+        {try{ResolveDescriptor(game,d,r);}catch(InvalidDataException){return;}throw new InvalidDataException("Invalid qualification binding accepted");}
+        Reject(descriptor with {IntegrationKind="DeveloperExporter"},runtime);
+        Reject(descriptor,runtime with {AdapterFingerprint=new string(runtime.AdapterFingerprint[0]=='A'?'B':'A',64)});
+        Reject(descriptor,runtime with {GameBuild="wrong-build"});Reject(descriptor with {CompleteEffects=true},runtime);
+        Reject(descriptor,null);Reject(null,runtime);
+        Console.WriteLine(JsonSerializer.Serialize(new{game.Id,game.Build,Runtime=runtime,Passed="Exact installed reusable identity and six negative controls"}));
+    }
+
     public static async Task Run(string root,string executable,string package,string archive,string report,RuntimeSourceIdentity? runtime=null)
     {
         var game=Game.Manual(Path.GetFullPath(executable));game.RequireCurrentBuild();
         var inventory=Profiler.Inspect(game);var declaration=inventory.DeclaredExporter;
-        if(runtime==null&&declaration==null)throw new InvalidDataException("No explicitly enabled exporter or reusable runtime adapter.");
-        if(runtime!=null&&(!runtime.Matches(game)||declaration!=null))throw new InvalidDataException("Runtime qualification cannot be supplied by a developer exporter.");
+        declaration=ResolveDescriptor(game,declaration,runtime);
         string? engineName=runtime?.EngineVersion??declaration?.EngineVersion;string? middlewareName=runtime?.RuntimeVersion??declaration?.MiddlewareVersion;
         var store=new ProfileStore(root);var previous=store.Load(game.Id);
         var cacheRoot=Path.Combine(root,"cache");Dictionary<string,Sample> samples;EffectHistory[] histories;
@@ -114,9 +156,20 @@ internal static class LocalProfilerQualification
         Console.WriteLine($"Actual game {game.Title}; {engineName??"engine unknown"}, {middlewareName}; {samples.Count} real snapshots / {histories.Length} lifecycle histories.");
         var worker=new LinuxQualificationWorker(Path.GetFullPath(archive));var timer=Stopwatch.StartNew();
         var progress=new List<string>();string? failure=null;SpatialProfile? candidate=null;bool persisted=false;
+        var workerProgress=new List<ProfilerProgressMetrics>();
+        void ReportMetrics(ProfilerProgressMetrics item)
+        {
+            // Retain actual stage, request/awaiting state, source selection
+            // counts and response timing. A duplicate report that changes
+            // only elapsed time or peak working set need not bloat the trace.
+            if(workerProgress.LastOrDefault() is {} previous&&
+                (previous with {Elapsed=item.Elapsed,PeakWorkingSetBytes=item.PeakWorkingSetBytes})==item)return;
+            workerProgress.Add(item);
+            Console.WriteLine("Profiler numeric telemetry: "+JsonSerializer.Serialize(item));
+        }
         try{
             candidate=await new Profiler(root,game,package,message=>{Console.WriteLine(message);progress.Add(message);},()=>worker,
-                new Capabilities(true,false,"digital qualified renderer (no physical controller)",false,declaration?.Adapter,declaration,runtime),observationRoute:ObservationRoute.Engine).Run(default);
+                new Capabilities(true,false,"digital qualified renderer (no physical controller)",false,declaration?.Adapter,declaration,runtime),observationRoute:ObservationRoute.Engine,metrics:ReportMetrics).Run(default);
             var reread=store.Load(game.Id);persisted=reread!=null&&ProfileStore.Fingerprint(candidate)==ProfileStore.Fingerprint(reread)&&reread.Build==game.Build;
             if(!persisted||!worker.Exited)throw new InvalidDataException("Profile commit or worker termination not verified.");
         }catch(Exception e){failure=e.GetType().Name+": "+e.Message;Console.Error.WriteLine(failure);}
@@ -127,7 +180,12 @@ internal static class LocalProfilerQualification
         File.WriteAllText(report,JsonSerializer.Serialize(new{game.Title,game.Build,Engine=engineName,Middleware=middlewareName,RuntimeAdapter=runtime,Model=LocalWorker.Model,
             ModelHash=LocalWorker.Digest,Runtime="llama.cpp b13368 Linux CPU (pinned archive)",InitialObservations=samples.Count,InitialHistories=histories.Length,CompleteHistories=histories.Count(h=>h.Complete),EventIds=samples.Values.Where(s=>s.Event!=null).Select(s=>s.Event!.Value.Id).Concat(histories.Select(h=>h.Id)).Distinct().Order().ToArray(),PreviousProfileFingerprint=ProfileStore.Fingerprint(previous),
             worker.Turns,worker.LoadMilliseconds,worker.TurnMilliseconds,worker.PeakBytes,worker.Exited,persisted,ElapsedMilliseconds=timer.ElapsedMilliseconds,
-            Failure=failure,PreviousPreserved=failure==null||ProfileStore.Fingerprint(previous)==ProfileStore.Fingerprint(active),Before=before,After=after,Candidate=candidate,Progress=progress},new JsonSerializerOptions{WriteIndented=true}));
+            ResponseMetrics=worker.ResponseMetrics,ResponsesWithRate=worker.ResponseMetrics.Count(m=>m?.CompletionTokensPerSecond!=null),
+            ResponsesWithPromptTokens=worker.ResponseMetrics.Count(m=>m?.PromptTokens!=null),
+            ResponsesWithCompletionTokens=worker.ResponseMetrics.Count(m=>m?.CompletionTokens!=null),
+            ResponsesWithPromptProcessingTime=worker.ResponseMetrics.Count(m=>m?.PromptProcessingTime!=null),
+            ResponsesWithGenerationTime=worker.ResponseMetrics.Count(m=>m?.GenerationTime!=null),WorkerProgress=workerProgress,
+            CandidateFingerprint=candidate==null?null:ProfileStore.Fingerprint(candidate),Failure=failure,PreviousPreserved=failure==null||ProfileStore.Fingerprint(previous)==ProfileStore.Fingerprint(active),Before=before,After=after,Candidate=candidate,Progress=progress},new JsonSerializerOptions{WriteIndented=true}));
         if(failure!=null)throw new InvalidDataException("Actual model qualification failed; see report.");
     }
 }
