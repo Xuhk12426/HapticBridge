@@ -28,6 +28,9 @@ namespace HapticBridge.AuthorizedUnity
 
         LegacyEffectFeed feed;
         Harmony monitor;
+#if HB_EXPERIMENTAL_AUTHORED_METADATA
+        AuthoredClipObserver authoredMetadata;
+#endif
         static MonoObserver active;
         int skipped;
         float nextScan;
@@ -88,6 +91,10 @@ namespace HapticBridge.AuthorizedUnity
                 feed = new LegacyEffectFeed(path, advertiseOwnership:false,
                     runtimeSession:Environment.GetEnvironmentVariable("HB_RUNTIME_FEED_SESSION"));
                 active = this;
+#if HB_EXPERIMENTAL_AUTHORED_METADATA
+                if(Environment.GetEnvironmentVariable("HB_UNITY_AUTHORED_METADATA")=="1")
+                    authoredMetadata=AuthoredClipObserver.Start(CaptureAuthorized,Logger,gameThread);
+#endif
                 Logger.LogInfo("Observing Unity Mono " + Application.unityVersion);
             }
             catch (Exception e) { Shutdown(e.GetType().Name); }
@@ -242,6 +249,16 @@ namespace HapticBridge.AuthorizedUnity
             return "Unity audio object "+name;
         }
 
+        string SourceContext(AudioSource source,AudioClip clip)
+        {
+            string owner=SourceContext(source);
+#if HB_EXPERIMENTAL_AUTHORED_METADATA
+            try{if(authoredMetadata!=null)authoredMetadata.ObservePlayback(clip);}
+            catch(Exception){}
+#endif
+            return owner; // Diagnostic provenance must never enter semantic SourceHint.
+        }
+
         static AudioListener Listener()
         {
             AudioListener listener = null;
@@ -267,7 +284,7 @@ namespace HapticBridge.AuthorizedUnity
             bool spatial = source.spatialBlend >= .99f;
             var identity=Identity(clip);if(identity==null||!CaptureAuthorized())return false;
             var shot = new UnityClipFeed.ClipVoice(source, clip, listener.transform, source.transform.position,
-                feed.CreateDiscoveredVoice(identity.Key, clip.name, SourceContext(source)), spatial, spatial, gain);
+                feed.CreateDiscoveredVoice(identity.Key, clip.name, SourceContext(source,clip)), spatial, spatial, gain);
             if (!CaptureAuthorized()||!shot.Tick()) { shot.Dispose(); return false; }
             slots.Add(new Slot { Source = source, Listener = listener, Clip = clip, Shot = shot });
             return true;
@@ -322,7 +339,7 @@ namespace HapticBridge.AuthorizedUnity
                     var clip = source.clip;
                     var identity=Identity(clip);if(identity==null||!CaptureAuthorized())continue;
                     var voice = new UnityEffectVoice(source, listener.transform,
-                        feed.CreateDiscoveredVoice(identity.Key, clip.name, SourceContext(source)), clip.channels);
+                        feed.CreateDiscoveredVoice(identity.Key, clip.name, SourceContext(source,clip)), clip.channels);
                     if (!CaptureAuthorized()||!voice.Tick()) { voice.Dispose(); continue; }
                     slots.Add(new Slot { Source = source, Clip = clip, Listener = listener,
                         Voice = voice, Cursor = source.timeSamples });
@@ -340,6 +357,9 @@ namespace HapticBridge.AuthorizedUnity
         void Shutdown(string reason)
         {
             active = null;
+#if HB_EXPERIMENTAL_AUTHORED_METADATA
+            if(authoredMetadata!=null){authoredMetadata.Dispose();authoredMetadata=null;}
+#endif
 #if HB_EXPERIMENTAL_NEXT_LAUNCH
             if(experimental)
             {
