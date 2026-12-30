@@ -1,0 +1,132 @@
+{
+  "Adapter": "FmodStudio",
+  "ProfileFingerprint": null,
+  "CollectingEngineObservations": true,
+  "DistinctInstances": 21,
+  "Starts": 311,
+  "Updates": 1004,
+  "Stops": 21,
+  "Concurrent": 5,
+  "Primary": true,
+  "SpectralRecords": 1296,
+  "HeartbeatBlocks": 2009,
+  "EngineOwnedNonzeroBlocks": 118,
+  "UnownedNonzeroBlocks": 0,
+  "UnownedSourceRecords": 0,
+  "RenderedBlocks": 2009,
+  "NonzeroBlocks": 118,
+  "LeftDominant": 0,
+  "RightDominant": 0,
+  "FinalSilence": true,
+  "LastLivePeak": 0,
+  "Received": 1340,
+  "Rejected": 0,
+  "Dropped": 0,
+  "SequenceGaps": 0,
+  "StaleEvents": 0,
+  "SourceCoverage": [
+    {
+      "Id": "fmod.051E23DE4C99BA1442D9489FF43D1489",
+      "SourceName": "event:/sfx/madeline/footstep",
+      "Starts": 3,
+      "Finishes": 3,
+      "Measured": 3,
+      "MissingSpectrum": 0,
+      "NeverRunning": 0
+    },
+    {
+      "Id": "fmod.0A81FDC24C0D909A66989EA38086D095",
+      "SourceName": "event:/sfx/ui/pause",
+      "Starts": 2,
+      "Finishes": 2,
+      "Measured": 2,
+      "MissingSpectrum": 0,
+      "NeverRunning": 0
+    },
+    {
+      "Id": "fmod.44B5FE7A431951A32674F495FDB02C0E",
+      "SourceName": "event:/sfx/madeline/jump_wall",
+      "Starts": 1,
+      "Finishes": 1,
+      "Measured": 1,
+      "MissingSpectrum": 0,
+      "NeverRunning": 0
+    },
+    {
+      "Id": "fmod.44EB38D341724485CB0F6F9EFD91FDFD",
+      "SourceName": "event:/sfx/madeline/dash_red",
+      "Starts": 4,
+      "Finishes": 4,
+      "Measured": 4,
+      "MissingSpectrum": 0,
+      "NeverRunning": 0
+    },
+    {
+      "Id": "fmod.5CB6D8F844405772F2B4F0B296D9C6DF",
+      "SourceName": "event:/sfx/madeline/death",
+      "Starts": 1,
+      "Finishes": 1,
+      "Measured": 1,
+      "MissingSpectrum": 0,
+      "NeverRunning": 0
+    },
+    {
+      "Id": "fmod.63E907FA4F36C18AECA87A8DC8B43723",
+      "SourceName": "event:/sfx/madeline/revive",
+      "Starts": 1,
+      "Finishes": 1,
+      "Measured": 1,
+      "MissingSpectrum": 0,
+      "NeverRunning": 0
+    },
+    {
+      "Id": "fmod.7B1EEA09468C3C080A5FEF805CD7B0BD",
+      "SourceName": "event:/sfx/ui/unpause",
+      "Starts": 2,
+      "Finishes": 2,
+      "Measured": 2,
+      "MissingSpectrum": 0,
+      "NeverRunning": 0
+    },
+    {
+      "Id": "fmod.99C5883A4C090787BD80C78A3E96F8D3",
+      "SourceName": "event:/sfx/ambience/mountain",
+      "Starts": 1,
+      "Finishes": 1,
+      "Measured": 1,
+      "MissingSpectrum": 0,
+      "NeverRunning": 0
+    },
+    {
+      "Id": "fmod.DDAA39444027310C7357B68B5ECFCCF4",
+      "SourceName": "event:/sfx/general/spotlight_in",
+      "Starts": 1,
+      "Finishes": 1,
+      "Measured": 1,
+      "MissingSpectrum": 0,
+      "NeverRunning": 0
+    },
+    {
+      "Id": "fmod.F08E5B6649A9159C0A81858F18425970",
+      "SourceName": "event:/sfx/madeline/land",
+      "Starts": 2,
+      "Finishes": 2,
+      "Measured": 2,
+      "MissingSpectrum": 0,
+      "NeverRunning": 0
+    },
+    {
+      "Id": "player.jump",
+      "SourceName": "event:/sfx/madeline/jump",
+      "Starts": 3,
+      "Finishes": 3,
+      "Measured": 3,
+      "MissingSpectrum": 0,
+      "NeverRunning": 0
+    }
+  ],
+  "AdapterDiagnostics": "HB meter reads=1320 unavailable=137 spectral=1299 spectralUnavailable=1 unobserved=0 unspectral=0 untracked=0 snapshotsExcluded=2 dropped=0",
+  "TraceDigest": "5cafc3ab1ea17ba39f81418f3fde3491f40f1ae7ebe975950881c7d578a1ddd2",
+  "GameExit": 0,
+  "ReceiverExit": 0
+}

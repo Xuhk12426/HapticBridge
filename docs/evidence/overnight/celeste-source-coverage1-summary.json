@@ -1,0 +1,114 @@
+{
+  "ExactSDK": "FMOD Studio 2.02.18",
+  "ObservedSourceCoverage": [
+    {
+      "Id": "fmod.051E23DE4C99BA1442D9489FF43D1489",
+      "SourceName": "event:/sfx/madeline/footstep",
+      "Starts": 3,
+      "Finishes": 3,
+      "Measured": 3,
+      "MissingSpectrum": 0,
+      "NeverRunning": 0
+    },
+    {
+      "Id": "fmod.0A81FDC24C0D909A66989EA38086D095",
+      "SourceName": "event:/sfx/ui/pause",
+      "Starts": 2,
+      "Finishes": 2,
+      "Measured": 2,
+      "MissingSpectrum": 0,
+      "NeverRunning": 0
+    },
+    {
+      "Id": "fmod.44B5FE7A431951A32674F495FDB02C0E",
+      "SourceName": "event:/sfx/madeline/jump_wall",
+      "Starts": 1,
+      "Finishes": 1,
+      "Measured": 1,
+      "MissingSpectrum": 0,
+      "NeverRunning": 0
+    },
+    {
+      "Id": "fmod.44EB38D341724485CB0F6F9EFD91FDFD",
+      "SourceName": "event:/sfx/madeline/dash_red",
+      "Starts": 4,
+      "Finishes": 4,
+      "Measured": 4,
+      "MissingSpectrum": 0,
+      "NeverRunning": 0
+    },
+    {
+      "Id": "fmod.5CB6D8F844405772F2B4F0B296D9C6DF",
+      "SourceName": "event:/sfx/madeline/death",
+      "Starts": 1,
+      "Finishes": 1,
+      "Measured": 1,
+      "MissingSpectrum": 0,
+      "NeverRunning": 0
+    },
+    {
+      "Id": "fmod.63E907FA4F36C18AECA87A8DC8B43723",
+      "SourceName": "event:/sfx/madeline/revive",
+      "Starts": 1,
+      "Finishes": 1,
+      "Measured": 1,
+      "MissingSpectrum": 0,
+      "NeverRunning": 0
+    },
+    {
+      "Id": "fmod.7B1EEA09468C3C080A5FEF805CD7B0BD",
+      "SourceName": "event:/sfx/ui/unpause",
+      "Starts": 2,
+      "Finishes": 2,
+      "Measured": 2,
+      "MissingSpectrum": 0,
+      "NeverRunning": 0
+    },
+    {
+      "Id": "fmod.99C5883A4C090787BD80C78A3E96F8D3",
+      "SourceName": "event:/sfx/ambience/mountain",
+      "Starts": 1,
+      "Finishes": 1,
+      "Measured": 1,
+      "MissingSpectrum": 0,
+      "NeverRunning": 0
+    },
+    {
+      "Id": "fmod.DDAA39444027310C7357B68B5ECFCCF4",
+      "SourceName": "event:/sfx/general/spotlight_in",
+      "Starts": 1,
+      "Finishes": 1,
+      "Measured": 1,
+      "MissingSpectrum": 0,
+      "NeverRunning": 0
+    },
+    {
+      "Id": "fmod.F08E5B6649A9159C0A81858F18425970",
+      "SourceName": "event:/sfx/madeline/land",
+      "Starts": 2,
+      "Finishes": 2,
+      "Measured": 2,
+      "MissingSpectrum": 0,
+      "NeverRunning": 0
+    },
+    {
+      "Id": "fmod.F0BD3E0242CC5645B8277DA8D0215E6B",
+      "SourceName": "snapshot:/paused",
+      "Starts": 2,
+      "Finishes": 2,
+      "Measured": 0,
+      "MissingSpectrum": 2,
+      "NeverRunning": 0
+    },
+    {
+      "Id": "player.jump",
+      "SourceName": "event:/sfx/madeline/jump",
+      "Starts": 3,
+      "Finishes": 3,
+      "Measured": 3,
+      "MissingSpectrum": 0,
+      "NeverRunning": 0
+    }
+  ],
+  "Note": "Actual native Celeste64 game-owned source start and finish counters. SDK pause snapshots are non-audio control objects; no audio assets or raw PCM included."
+}

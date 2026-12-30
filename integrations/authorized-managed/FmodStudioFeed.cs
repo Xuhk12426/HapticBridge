@@ -26,6 +26,7 @@ public sealed class FmodStudioFeed : IDisposable
     private int discoveryCursor;
     private bool disposed,measuredOwnership;
     public long UntrackedStarts { get; private set; }
+    public long ControlSnapshotsExcluded { get; private set; }
     public long EnumeratedDescriptions {get;private set;}
     public long EnumeratedStarts {get;private set;}
     public long MeterReads { get; private set; }
@@ -35,12 +36,26 @@ public sealed class FmodStudioFeed : IDisposable
     public long VoicesWithoutSpectrum { get; private set; }
     public long MeterUnavailable { get; private set; }
     public int Dropped => publisher.Dropped;
-    private sealed class Tracked(EventInstance handle, AuthorizedEventPublisher.Voice voice, bool spatial,bool discovered)
+    // Bounded developer diagnostics, only exact SDK identifiers and counters.
+    // No PCM, paths outside reported SDK event names, or automatic upload.
+    public sealed record SourceCoverage(string Id,string? SourceName,int Starts,int Finishes,int Measured,int MissingSpectrum,int NeverRunning);
+    private readonly Dictionary<(string Id,string? Name),SourceCoverage> coverage=new();
+    public long CoverageIdentityOverflow{get;private set;}
+    public IReadOnlyList<SourceCoverage> CoverageSnapshot() => System.Linq.Enumerable.ToArray(
+        System.Linq.Enumerable.ThenBy(System.Linq.Enumerable.OrderBy(coverage.Values,x=>x.Id,StringComparer.Ordinal),x=>x.SourceName,StringComparer.Ordinal));
+    private void CoverageStart((string Id,string? Name) key)
+    {
+        if(coverage.TryGetValue(key,out var old)){coverage[key]=old with {Starts=old.Starts+1};return;}
+        if(coverage.Count>=128){CoverageIdentityOverflow++;return;}
+        coverage[key]=new(key.Id,key.Name,1,0,0,0,0);
+    }
+    private sealed class Tracked(EventInstance handle, AuthorizedEventPublisher.Voice voice, bool spatial,bool discovered,(string Id,string? Name) coverageKey)
     {
         public readonly EventInstance Handle = handle;
         public readonly AuthorizedEventPublisher.Voice Voice = voice;
         public readonly bool Spatial = spatial;
         public readonly bool Discovered=discovered;
+        public readonly (string Id,string? Name) CoverageKey=coverageKey;
         public FMOD.DSP Meter, Fft;
         public FMOD.ChannelGroup Group;
         public bool HasFft;
@@ -73,7 +88,14 @@ public sealed class FmodStudioFeed : IDisposable
         if (disposed || !instance.isValid()) return;
         if (active.Remove(instance.handle, out var old)) Finish(old);
         if (instance.getDescription(out var description) != FMOD.RESULT.OK ||
-            description.is3D(out var spatial) != FMOD.RESULT.OK) return;
+            description.isSnapshot(out var snapshot) != FMOD.RESULT.OK)
+        {UntrackedStarts++;return;}
+        // Studio snapshots alter mix state, not an independent audio
+        // source. The SDK says whether this is a snapshot; do not infer
+        // from a filename or fabricate a missing physical effect.
+        if(snapshot){ControlSnapshotsExcluded++;return;}
+        if(description.is3D(out var spatial) != FMOD.RESULT.OK)
+        {UntrackedStarts++;return;}
         string? path=description.getPath(out var name)==FMOD.RESULT.OK?name:null;
         var authored=path==null?null:classify(path);
         bool discovered=authored==null;
@@ -94,8 +116,10 @@ public sealed class FmodStudioFeed : IDisposable
             if(count>=12){UntrackedStarts++;return;}
         }
         if (active.Count >= 32) { UntrackedStarts++; return; }
-        var tracked = new Tracked(instance, publisher.CreateVoice(cue.Id, cue.Category,metadata), spatial,discovered);
+        var key=(cue.Id,metadata.Name);
+        var tracked = new Tracked(instance, publisher.CreateVoice(cue.Id, cue.Category,metadata), spatial,discovered,key);
         active.Add(instance.handle, tracked);
+        CoverageStart(key);
         // Try to arm the real analysis before the first mixer update, without
         // forcing Studio to flush its queued commands. Retry when available.
         if (meter && studio is { } system) { EnsureMeter(tracked); EnsureSpectrum(system, tracked); }
@@ -216,7 +240,8 @@ public sealed class FmodStudioFeed : IDisposable
         for(int i=0;i<Math.Min(8,available.Count)&&active.Count<32;i++)
         {
             var description=available[discoveryCursor++%available.Count];
-            if(!description.isValid()||description.getInstanceCount(out int count)!=FMOD.RESULT.OK||
+            if(!description.isValid()||description.isSnapshot(out var snapshot)!=FMOD.RESULT.OK||snapshot||
+                description.getInstanceCount(out int count)!=FMOD.RESULT.OK||
                 count is <1 or >64||description.getInstanceList(out var playing)!=FMOD.RESULT.OK)continue;
             foreach(var instance in playing)
             {
@@ -341,6 +366,10 @@ public sealed class FmodStudioFeed : IDisposable
     {
         if(!t.Published) UnobservedStarts++;
         if(meter && !t.PublishedSpectrum) VoicesWithoutSpectrum++;
+        if(coverage.TryGetValue(t.CoverageKey,out var counter))coverage[t.CoverageKey]=counter with {
+            Finishes=counter.Finishes+1,Measured=counter.Measured+(t.PublishedSpectrum?1:0),
+            MissingSpectrum=counter.MissingSpectrum+(meter&&!t.PublishedSpectrum?1:0),
+            NeverRunning=counter.NeverRunning+(!t.SeenRunning?1:0)};
         t.Voice.Dispose();
         if(t.HasFft)
         {
