@@ -42,25 +42,65 @@ public partial class MainWindow
     {
         var clock=Stopwatch.StartNew();
         var stage = new TextBlock { Text = UiLocale.Text("Preparing…"), TextWrapping = TextWrapping.Wrap };
-        var note = new TextBlock { Text = UiLocale.Text("Please wait for adaptive profiling to finish before starting a game."),
-            TextWrapping = TextWrapping.Wrap, Classes = { "copy" } };
-        var elapsed = new TextBlock { Classes = { "copy" } };
+        var note = new TextBlock { Text = UiLocale.Text("Game launches paused"),
+            TextWrapping = TextWrapping.Wrap, Classes = { "copy" },FontSize=13,VerticalAlignment=VerticalAlignment.Center };
+        ToolTip.SetTip(note,UiLocale.Text("Please wait for adaptive profiling to finish before starting a game."));
+        var elapsed = new TextBlock { Name="ProfilerElapsedValue", FontSize=18,FontWeight=FontWeight.SemiBold,TextWrapping=TextWrapping.NoWrap };
         var timer=new DispatcherTimer { Interval=TimeSpan.FromMilliseconds(500) };
-        void RefreshElapsed()=>elapsed.Text=UiLocale.Format("Elapsed: {0}",clock.Elapsed.ToString(@"hh\:mm\:ss"));
+        void RefreshElapsed()
+        {
+            elapsed.Text=clock.Elapsed.ToString(@"hh\:mm\:ss");
+            Avalonia.Automation.AutomationProperties.SetName(elapsed,UiLocale.Format("Elapsed: {0}",elapsed.Text));
+        }
         RefreshElapsed();timer.Tick+=(_,_)=>RefreshElapsed();
         TextBlock Row()=>new(){TextWrapping=TextWrapping.Wrap,Classes={"copy"},IsVisible=false};
-        var scope=Row();var review=Row();var waiting=Row();var last=Row();var timing=Row();var totals=Row();var memory=Row();
+        TextBlock Label(string label)=>new(){Text=UiLocale.Text(label),TextWrapping=TextWrapping.Wrap,Classes={"copy"},FontSize=13};
+        TextBlock Number(string id,int size)=>new(){Name=id,Text="—",FontSize=size,FontWeight=FontWeight.SemiBold,TextWrapping=TextWrapping.Wrap};
+        Border Card(params Control[] children)
+        {
+            var content=new StackPanel{Spacing=3};
+            foreach(var item in children)content.Children.Add(item);
+            return new Border{Classes={"gameCard"},Padding=new Thickness(12),Child=content};
+        }
+        Grid Pair(Control left,Control right)
+        {
+            var grid=new Grid{ColumnDefinitions=new ColumnDefinitions("*,*")};
+            left.Margin=new Thickness(0,0,5,0);right.Margin=new Thickness(5,0,0,0);
+            Grid.SetColumn(right,1);grid.Children.Add(left);grid.Children.Add(right);
+            return grid;
+        }
+        var rate=Number("ProfilerRateValue",36);rate.Classes.Add("gameAccent");
+        var rateCaption=Label("No completed model response yet");
+        var rateCard=Card(Label("Generation speed (tok/s)"),rate,rateCaption);
+        var elapsedCard=Card(Label("Elapsed"),elapsed);
+        var reviewed=Number("ProfilerReviewedValue",28);
+        var pending=Number("ProfilerPendingValue",28);
+        var reviewedCard=Card(Label("Reviewed this run"),reviewed);
+        var pendingCard=Card(Label("Still pending"),pending);
+        var scope=Row();var waiting=Row();var last=Row();var timing=Row();var totals=Row();var memory=Row();
         ToolTip.SetTip(scope,UiLocale.Text("Selected source identities are a bounded review window, not a qualification result."));
-        ToolTip.SetTip(review,UiLocale.Text("Reviewed means a classification or an explicit abstention was validated and checkpointed, not independently proven semantically correct."));
-        var telemetry = new StackPanel { Spacing=5,IsVisible=showMetrics,Children={scope,review,waiting,last,timing,totals,memory} };
+        ToolTip.SetTip(reviewedCard,UiLocale.Text("Reviewed means a classification or an explicit abstention was validated and checkpointed, not independently proven semantically correct."));
+        ToolTip.SetTip(rateCard,UiLocale.Text("Generation speed is from the last completed model response, not an instantaneous rate."));
+        Control headline=showMetrics?Pair(rateCard,elapsedCard):elapsedCard;
+        var sourceCards=Pair(reviewedCard,pendingCard);sourceCards.IsVisible=showMetrics;
+        var telemetry = new StackPanel { Spacing=4,IsVisible=showMetrics,Children={scope,last,timing,totals,memory} };
         var cancel = new Button { Content = UiLocale.Text("Cancel job"), HorizontalAlignment = HorizontalAlignment.Right };
         var progress = new ProgressBar { IsIndeterminate = true, Height = 5 };
+        Avalonia.Automation.AutomationProperties.SetName(progress,UiLocale.Text("Profiling in progress; completion percentage is unknown"));
+        stage.FontWeight=FontWeight.SemiBold;stage.FontSize=16;
+        var body=new StackPanel{Spacing=12,Children={Heading(UiLocale.Text(title)),headline,sourceCards,Label("Current stage"),stage,progress,waiting,telemetry}};
+        var scroll=new ScrollViewer{Content=body,HorizontalScrollBarVisibility=Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled,
+            VerticalScrollBarVisibility=Avalonia.Controls.Primitives.ScrollBarVisibility.Auto,MaxHeight=580};
+        var layout=new Grid{Margin=new Thickness(20),RowDefinitions=new RowDefinitions("*,Auto")};
+        var footer=new Grid{ColumnDefinitions=new ColumnDefinitions("*,Auto"),Margin=new Thickness(0,12,0,0)};
+        note.Margin=new Thickness(0,0,8,0);cancel.Margin=new Thickness(0);Grid.SetColumn(cancel,1);
+        footer.Children.Add(note);footer.Children.Add(cancel);
+        Grid.SetRow(footer,1);layout.Children.Add(scroll);layout.Children.Add(footer);
         var window = new Window
         {
             Title = UiLocale.Text(title), Width = 460, MinWidth = 320, MaxWidth = 600,
             SizeToContent = SizeToContent.Height, CanResize = false, WindowStartupLocation = WindowStartupLocation.CenterOwner,
-            Content = new StackPanel { Margin = new Thickness(24), Spacing = 16,
-                Children = { Heading(UiLocale.Text(title)), note, progress, elapsed, stage, telemetry, cancel } }
+            Content = layout
         };
         bool finished = false, cancelling = false;
         int requests=-1;TimeSpan reportedElapsed=TimeSpan.Zero;
@@ -92,9 +132,18 @@ public partial class MainWindow
             if(finished||cancelling||!showMetrics||value.RequestsCompleted<requests||value.Elapsed<reportedElapsed)return;
             requests=value.RequestsCompleted;reportedElapsed=value.Elapsed;
             stage.Text=UiLocale.Text(value.Stage);
-            Display(scope,SourceSelectionLabel(value));Display(review,ReviewProgressLabel(value));
+            Display(scope,SourceSelectionLabel(value));
+            bool hasRate=requests>0&&value.LastCompletionTokensPerSecond is double speed&&double.IsFinite(speed)&&speed>0&&speed<=1_000_000;
+            rate.Text=hasRate?UiLocale.Format("{0:0.0}",value.LastCompletionTokensPerSecond!.Value):"—";
+            rateCaption.Text=UiLocale.Text(requests<=0?"No completed model response yet":hasRate?"Last completed response":"Rate not reported");
+            Avalonia.Automation.AutomationProperties.SetName(rate,UiLocale.Format("Generation speed: {0} tok/s, last completed response",rate.Text));
+            reviewed.Text=value.ReviewedThisRun is int r&&r>=0?r.ToString():"—";
+            pending.Text=value.CurrentlyPendingSourceIdentities is int p&&p>=0?p.ToString():"—";
+            Avalonia.Automation.AutomationProperties.SetName(reviewed,UiLocale.Format("Reviewed this run: {0}",reviewed.Text));
+            Avalonia.Automation.AutomationProperties.SetName(pending,UiLocale.Format("Still pending: {0}",pending.Text));
             Display(waiting,value.AwaitingModelResponse?UiLocale.Text(requests==0?"Waiting for first response (prompt processing / generation)":"Waiting for model response (prompt processing / generation)"):null);
-            Display(last,requests>0?LastResponseLabel(value):null);
+            Display(last,requests>0?(value.LastCompletionTokens is long tokens&&tokens is >=0 and <=1024?
+                UiLocale.Format("Last response: {0} completion tokens",tokens):UiLocale.Text("Last response: token usage not reported")):null);
             Display(timing,LastResponseTimingLabel(value));
             Display(totals,requests>=0?UiLocale.Format("{0} model responses completed",requests)+(value.TotalCompletionTokens is long total&&total>=0?" · "+UiLocale.Format("{0} completion tokens total",total):""):null);
             Display(memory,value.PeakWorkingSetBytes>0?UiLocale.Format("Peak worker memory: {0:0.00} GiB",value.PeakWorkingSetBytes/1073741824.0):null);
