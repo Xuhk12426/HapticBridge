@@ -47,9 +47,12 @@ public sealed record KnowledgeCue(string Key,SourceBand Band,Sound Category,doub
 // Bounded structured failure history, not an inference transcript. Evidence
 // hashes bind a rejection to the exact observed data and renderer build.
 public sealed record RejectedAttempt(string Candidate,string Operation,string Evidence,string Description,string Reason);
+// Only a bounded semantic suggestion from the immediately preceding build.
+// No old renderer graph, model rationale, signal, or activation authority.
+public sealed record VersionSourceHint(string GameId,string SourceBuild,string Id,string Provenance,Sound Category,string Name,string Context);
 public sealed record Decision(string Build, SpatialProfile Candidate, string Feedback, int Revisions, string[]? Signatures = null,
     string? StartingProfile = null,KnowledgeCue[]? Cues=null,RejectedAttempt[]? Rejected=null,
-    int? HoldoutSeed=null,bool HoldoutPassed=false);
+    int? HoldoutSeed=null,bool HoldoutPassed=false,VersionSourceHint[]? VersionHints=null);
 public sealed record PendingProfileCommit(string Build, string StartingProfile, Decision Decision, Dictionary<string, string> Receipts);
 public sealed class Profiler(string root, Game game, string package, Action<string> progress, Func<IProfilerWorker>? workerFactory = null, Capabilities? capabilities = null,string? sharedObservationRoot=null,ObservationRoute observationRoute=ObservationRoute.All)
 {
@@ -143,6 +146,26 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
             r.Description is {Length:>0 and <=600}&&r.Reason is {Length:>0 and <=256}&&
             !r.Description.Any(char.IsControl)&&!r.Reason.Any(char.IsControl));
 
+    private static bool ValidVersionHints(VersionSourceHint[]? hints,string? gameId,string build)
+    {
+        if(hints==null||hints.Length==0)return true;
+        if(gameId==null||hints.Length>128)return false;
+        static bool ContextValid(string? context)
+        {
+            if(context==null||context.Length>197)return false;
+            var keys=context.Split(';');
+            return keys.Length is >0 and <=6&&keys.All(k=>k.Length==32&&k.All(char.IsAsciiHexDigitUpper))&&
+                keys.SequenceEqual(keys.Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal));
+        }
+        return hints.All(h=>h!=null&&h.GameId==gameId&&h.SourceBuild is {Length:>0 and <=256}&&
+            h.SourceBuild!=build&&!h.SourceBuild.Any(char.IsControl)&&ProgramGraph.ValidId(h.Id)&&
+            h.Provenance is "AuthorizedFeed.Generic" or "AuthorizedFeed.FmodStudio" or "AuthorizedFeed.Wwise" or "AuthorizedFeed.OpenAL" or "AuthorizedFeed.FmodEx"&&
+            h.Category is Sound.Impact or Sound.Engine or Sound.Bright or Sound.Dig or Sound.Ambient or Sound.Dialogue or Sound.Music or Sound.Ui&&
+            h.Name is {Length:>0}&&new EventDiscoveryMetadata(h.Name,null,null,null).Check()&&ContextValid(h.Context))&&
+            hints.Select(h=>h.SourceBuild).Distinct(StringComparer.Ordinal).Count()==1&&
+            hints.Select(h=>(h.Id,h.Provenance)).Distinct().Count()==hints.Length;
+    }
+
     // Recursively canonicalize objects, preserving the execution order of
     // arrays. Reordering fields in a nested edit does not create a new attempt.
     private static string Canonical(JsonElement input)
@@ -191,6 +214,7 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
                 pending.Receipts.Any(r => r.Key.Length > 128 || !Digest(r.Value)) ||
                 (decision.Signatures is { } keys && (keys.Length > 64 || keys.Any(k => k == null || k.Length > 48))) ||
                 !ProfilingSdk.ValidKnowledge(decision.Cues)||!ValidRejections(decision.Rejected)||
+                !ValidVersionHints(decision.VersionHints,decision.Candidate.GameId,decision.Build)||
                 (decision.HoldoutSeed.HasValue!=decision.HoldoutPassed))
                 throw new InvalidDataException("Malformed profile transaction");
             decision.Candidate.Validate();
@@ -277,6 +301,7 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
                 {
                     decision.Candidate.Validate();
                     if (!ProfilingSdk.ValidKnowledge(decision.Cues) || !ValidRejections(decision.Rejected) ||
+                        !ValidVersionHints(decision.VersionHints,game.Id,game.Build) ||
                         (decision.HoldoutPassed&&!decision.HoldoutSeed.HasValue) || decision.Feedback is not {Length:<=8192} || decision.Revisions is <0 or >MaxDecisionRevisions || decision.Candidate.GameId != game.Id || decision.Candidate.Build != game.Build ||
                         (decision.Signatures is { } keys && (keys.Length > 64 ||
                             keys.Any(s => s == null || s.Length > 48 || !System.Text.RegularExpressions.Regex.IsMatch(s, @"\A[0-9A-F-]+\z"))))) return null;
@@ -296,6 +321,35 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
         ProfileRoute? routeTag=observationRoute switch{ObservationRoute.Engine=>ProfileRoute.Engine,ObservationRoute.MixedStereo=>ProfileRoute.MixedStereo,_=>null};
         if(routeTag.HasValue&&original?.Route is {} originalRoute&&originalRoute!=routeTag)
             throw new InvalidDataException("Stored profile belongs to another acquisition route.");
+        VersionSourceHint[] versionHints=[];
+        VersionSourceHint[] FromStale(SpatialProfile? previous)
+        {
+            if(previous is not {Route:ProfileRoute.Engine,Version:2}||previous.GameId!=game.Id||
+                previous.Build is not {Length:>0}||previous.Build==game.Build)return [];
+            string oldBuild=previous.Build;
+            var hints=(previous.Classifications??[]).Where(c=>c.Certain&&c.SourceName!=null&&c.ContextEvidence!=null)
+                .OrderBy(c=>c.Id,StringComparer.Ordinal).ThenBy(c=>c.Provenance,StringComparer.Ordinal).Take(128)
+                .Select(c=>new VersionSourceHint(game.Id,oldBuild,c.Id,c.Provenance,c.Category,c.SourceName!,c.ContextEvidence!)).ToArray();
+            return ValidVersionHints(hints,game.Id,game.Build)?hints:[];
+        }
+        if(routeTag==ProfileRoute.Engine)
+        {
+            if(original?.Build!=game.Build)versionHints=FromStale(original);
+            else
+            {
+                // Keep a bounded record across independently validated jobs.
+                // The first new-build save replaces the active old profile;
+                // later saves also overwrite its backup. Learning must not
+                // discard still-unreviewed previous-build suggestions merely
+                // because the first panel was bounded to twelve sources.
+                versionHints=prior?.VersionHints is {Length:>0} persisted?persisted:
+                    resume?.VersionHints is {Length:>0} interrupted?interrupted:[];
+                if(versionHints.Length==0)
+                    try{versionHints=FromStale(store.Load(game.Id,true));}
+                    catch(Exception error) when(error is IOException or UnauthorizedAccessException or JsonException or InvalidDataException or ArgumentException)
+                    { progress("Ignoring unreadable prior-build suggestion backup. Current profile retained."); }
+            }
+        }
         var candidate = (resume?.Candidate ?? active) with { GameId = game.Id, Build = game.Build,Route=routeTag??active.Route };
         if(capabilities?.DeveloperFeed!=null)candidate=candidate.WithAuthorizedEventDefaults();
         candidate.Validate();
@@ -345,16 +399,14 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
             // never its graph, rationale or authority. Require same game,
             // exact provider/stable ID, one matching descriptive name and
             // unchanged authored metadata context on newly measured data.
-            if(original is not {Route:ProfileRoute.Engine,Version:2}
-                ||original.GameId!=game.Id||original.Build==game.Build||
-                group.Any(h=>h.MetadataConflict)||!group.Any(h=>h.Complete&&h.Points.Any(p=>p.Spectrum!=null)))
+            if(group.Any(h=>h.MetadataConflict)||!group.Any(h=>h.Complete&&h.Points.Any(p=>p.Spectrum!=null)))
                 return null;
             var names=SourceNames(group);
             if(names.Length!=1)return null;
-            var old=original.Classifications?.FirstOrDefault(c=>c.Certain&&c.Id==group[0].Id&&c.Provenance==group[0].Provenance);
-            if(old?.SourceName==null||old.ContextEvidence==null||!old.SourceName.Equals(names[0],StringComparison.OrdinalIgnoreCase))return null;
+            var old=versionHints.FirstOrDefault(c=>c.Id==group[0].Id&&c.Provenance==group[0].Provenance);
+            if(old==null||!old.Name.Equals(names[0],StringComparison.OrdinalIgnoreCase))return null;
             var context=ContextEvidence(group);
-            if(context.Length is <1 or >6||!string.Equals(old.ContextEvidence,string.Join(';',context),StringComparison.Ordinal))return null;
+            if(context.Length is <1 or >6||!string.Equals(old.Context,string.Join(';',context),StringComparison.Ordinal))return null;
             return old.Category;
         }
         static bool NewSourceContext(EffectHistory[] histories,EventClassification old)
@@ -1301,7 +1353,7 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
                 KeepFailures();
                 var checkpoint = new Decision(game.Build, candidate, feedback, edits,
                     samples.Values.Select(s => s.Key).Concat(prior?.Build == game.Build ? prior.Signatures ?? [] : []).Distinct().Take(64).ToArray(), startingProfile,
-                    ProfilingSdk.Knowledge(candidate,samples.Values,prior?.Cues),failures.ToArray(),holdoutSeed);
+                    ProfilingSdk.Knowledge(candidate,samples.Values,prior?.Cues),failures.ToArray(),holdoutSeed,VersionHints:versionHints.Length==0?null:versionHints);
                 Files.Save(file, checkpoint);
                 progress(feedback);
                 // An abstention is a valid classification for one source, not
@@ -1337,7 +1389,7 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
                 progress(feedback);
                 var rejectedCheckpoint=new Decision(game.Build, candidate, "Rejected edit. " + e.Message, edits,
                     samples.Values.Select(s => s.Key).Concat(prior?.Signatures ?? []).Distinct().Take(64).ToArray(), startingProfile,
-                    ProfilingSdk.Knowledge(candidate,samples.Values,prior?.Cues),failures.ToArray(),holdoutSeed);
+                    ProfilingSdk.Knowledge(candidate,samples.Values,prior?.Cues),failures.ToArray(),holdoutSeed,VersionHints:versionHints.Length==0?null:versionHints);
                 Files.Save(file,rejectedCheckpoint);
                 // An actual snapshot-only model repeated the exact already
                 // rejected route edit until its budget ran out. After three

@@ -337,7 +337,26 @@ internal static class ProfilerTests
         Check(result.Build==current.Build&&result.Classifications is {Length:2}&&result.Classifications.All(c=>!c.Certain&&c.Category==Sound.Unknown)&&
             new ProfileStore(root).Load(current.Id,true)?.Build==old.Build,
             "old categories never auto-activate, current build independently abstains and prior build remains available");
+        // A second bounded current-build job must not forget priors simply
+        // because active profile is now current. Its commit overwrites the
+        // old-build backup; a third job must still see only the safe suggestion.
+        await Capture(current,true);
+        var third=new FakeWorker(Plan(),Decision("fixture contact [hint.a]","Unknown","uncertain"),Decision("fixture other [hint.b]","Unknown","uncertain"),"{\"action\":\"activate\"}");
+        var thirdResult=await new Profiler(root,current,"",_=>{},()=>third,capability,observationRoute:ObservationRoute.Engine).Run(default);
+        Check(thirdResult.Classifications!.All(c=>!c.Certain)&&new ProfileStore(root).Load(current.Id,true)?.Build==current.Build,
+            "incremental save replaced stale backup without activating old category");
+        await Capture(current,true);
+        var fourth=new FakeWorker(Plan(),Decision("fixture contact [hint.a]","Impact","certain"),Decision("fixture other [hint.b]","Unknown","uncertain"),"{\"action\":\"activate\"}");
+        var fourthResult=await new Profiler(root,current,"",_=>{},()=>fourth,capability,observationRoute:ObservationRoute.Engine).Run(default);
+        var futurePrompts=fourth.Evidence.Where(x=>x.Contains("Classify the exact qualified source selectors")).ToArray();
+        Check(futurePrompts.Any(x=>System.Text.RegularExpressions.Regex.IsMatch(x,"fixture contact \\[hint\\.a\\][^}]*previousBuildCandidateHint\":\"Impact"))&&
+            !futurePrompts.Any(x=>System.Text.RegularExpressions.Regex.IsMatch(x,"fixture other \\[hint\\.b\\][^}]*previousBuildCandidateHint\":\"Ui")),
+            "bounded prior hints survive multiple committed current-build jobs after old backup replaced");
+        Check(fourthResult.Classifications!.Single(c=>c.Id=="hint.a").Certain&&
+            fourthResult.Classifications!.Single(c=>c.Id=="hint.b").Category==Sound.Unknown,
+            "only newly verified model decision activates, contrary context remains silent");
         Console.WriteLine("PASS same-game changed-build hints are context-bound suggestions, not migrated active mappings");
+        Console.WriteLine("PASS matching bounded prior suggestions survive subsequent commits without stale profile activation");
     }
 
     private static async Task DiscoveryBatchContract(string root)
