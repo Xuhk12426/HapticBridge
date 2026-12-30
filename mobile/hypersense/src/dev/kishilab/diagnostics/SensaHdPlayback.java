@@ -95,6 +95,7 @@ final class SensaHdPlayback {
                     if (universal) provider.reset();
                     else if (spectralMode) spectral.reset();
                     if (ultra && !universal) renderer.resetUltra();
+                    model.reset();
                     Arrays.fill(stereo, (short)0);
                 } else {
                     source.read(stereo, frame);
@@ -123,12 +124,20 @@ final class SensaHdPlayback {
                 } else {
                     if (ultra) renderer.renderUltra(stereo, amplitudes, frequencies, source.continuous());
                     else renderer.render(stereo, amplitudes, frequencies);
-                    if (ultra) for (int side=0; side<2; side++) {
-                        if (model.apply(stereo, side, single)) {
+                    if (!source.continuous()) model.reset();
+                    for (int side=0; side<2; side++) {
+                        // The reference meter measures peak PCM, not RMS over
+                        // a phase-dependent 2.5/7.5 ms key. Use the verified
+                        // single-tone fit for every single-band route; retain
+                        // the RMS fallback for genuine mixtures. On sparse,
+                        // eventless paths carry quantization energy only for
+                        // repeated real attacks, without inventing a floor.
+                        if (model.apply(stereo, side, single) || model.sparse(stereo, side, single)) {
                             System.arraycopy(single.bands[0].amplitudes, 0, amplitudes, side*4, 4);
                             frequencies[side] = single.bandCount == 0 ? 0 : single.bands[0].frequencies[0];
                         }
                     }
+                    if (!source.continuous()) model.reset();
                     for (int amplitude : amplitudes) audible |= amplitude != 0;
                 }
                 if (stop.requestedAt() >= 0) break;
@@ -140,6 +149,7 @@ final class SensaHdPlayback {
                     if (universal) provider.reset();
                     else if (spectralMode) spectral.reset();
                     if (ultra && !universal) renderer.resetUltra();
+                    model.reset();
                     if (effectOutstanding) {
                         requireComplete(writer.write(silence), silence.length, profile);
                         effectOutstanding = false;

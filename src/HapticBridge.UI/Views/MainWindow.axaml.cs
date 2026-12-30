@@ -265,11 +265,17 @@ public partial class MainWindow : Window
         WirelessPanel.ControllerOwnershipChanged = viewModel.SetWirelessOwnership;
         if (apolloHost is not null) WirelessPanel.DirectNetwork = async token =>
         {
-            if (viewModel.ApolloSettings?.ConnectionMode != ApolloConnectionMode.Auto) return null;
+            if (viewModel.ApolloSettings?.PreferPcHotspot != true) return null;
+            await viewModel.ApolloSettings.WaitForPreferredStartAsync().WaitAsync(token);
+            if (viewModel.ApolloSettings?.PreferPcHotspot != true) return null;
             var offer = await apolloHost.PrepareDirectAsync(token);
-            return viewModel.ApolloSettings?.ConnectionMode == ApolloConnectionMode.Auto ? offer : null;
+            return viewModel.ApolloSettings?.PreferPcHotspot == true ? offer : null;
         };
-        if (apolloHost is not null) Loaded += (_, _) => WirelessPanel.StartListener();
+        if (apolloHost is not null) Loaded += (_, _) =>
+        {
+            _ = viewModel.ApolloSettings?.StartPreferredNetworkAsync();
+            WirelessPanel.StartListener();
+        };
         if (apolloHost is not null) Loaded += (_, _) => StartLibrary();
 
         DataContext = viewModel;

@@ -125,7 +125,12 @@ public class DashboardViewModel : ViewModelBase
     {
         if (timer is not null) return;
         timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(3) };
-        timer.Tick += async (_, _) => { if (IsApollo) await ApolloSettings!.RefreshAsync(); await RefreshAllAsync(); };
+        timer.Tick += async (_, _) =>
+        {
+            if (IsApollo) await ApolloSettings!.RefreshAsync();
+            else if (IsWireless && ApolloSettings is { } network) await network.RefreshPreferredHotspotAddressAsync();
+            await RefreshAllAsync();
+        };
         timer.Start();
         _ = PcSetup.RefreshAsync();
         _ = RefreshAllAsync();

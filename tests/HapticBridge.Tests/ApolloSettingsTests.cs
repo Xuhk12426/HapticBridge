@@ -8,6 +8,72 @@ namespace HapticBridge.Tests;
 public sealed class ApolloSettingsTests
 {
     [TestMethod]
+    public async Task HotspotPreferenceStartsEarlyPersistsOptOutAndRetriesAfterRestart()
+    {
+        var root = Path.Combine(Path.GetTempPath(), "hb-network-" + Guid.NewGuid().ToString("N"));
+        var store = new NetworkModeStore(Path.Combine(root, "network-mode.txt"));
+        try
+        {
+            int starts = 0;
+            var host = new ApolloHostStatus(new Uri("https://localhost:47990/"), ApolloAudioMode.Unsupported, false);
+            bool address = true;
+            var model = new ApolloSettingsViewModel(() => Task.FromResult(host), _ => {}, startHotspot: () =>
+            {
+                starts++; host = host with { HotspotAddress = "192.168.137.1" }; return Task.CompletedTask;
+            }, networkMode: store, hotspotAddressAvailable: () => address);
+            Assert.IsTrue(model.PreferPcHotspot);
+            await model.StartPreferredNetworkAsync();
+            Assert.AreEqual(1, starts);
+            StringAssert.Contains(model.HotspotPreferenceStatus, "ready");
+            address = false; await model.RefreshPreferredHotspotAddressAsync();
+            StringAssert.Contains(model.HotspotPreferenceStatus, "unavailable");
+            address = true; await model.RefreshPreferredHotspotAddressAsync();
+            StringAssert.Contains(model.HotspotPreferenceStatus, "ready");
+            model.PreferPcHotspot = false;
+            Assert.AreEqual(ApolloConnectionMode.LocalNetwork, store.Read());
+            var restart = new ApolloSettingsViewModel(() => Task.FromResult(host), _ => {}, startHotspot: () =>
+            { starts++; return Task.CompletedTask; }, networkMode: store);
+            await restart.StartPreferredNetworkAsync();
+            Assert.AreEqual(1, starts);
+            Assert.IsFalse(restart.PreferPcHotspot);
+            restart.PreferPcHotspot = true;
+            await restart.WaitForPreferredStartAsync();
+            Assert.AreEqual(2, starts);
+            Assert.AreEqual(ApolloConnectionMode.Auto, store.Read());
+            File.WriteAllText(Path.Combine(root, "network-mode.txt"), "corrupt");
+            Assert.AreEqual(ApolloConnectionMode.LocalNetwork, store.Read());
+        }
+        finally { if (Directory.Exists(root)) Directory.Delete(root, true); }
+    }
+
+    [TestMethod]
+    public async Task PreferredHotspotFailureAndFastOptOutCannotOverrideSelectedNetwork()
+    {
+        int starts = 0;
+        var host = new ApolloHostStatus(new Uri("https://localhost:47990/"), ApolloAudioMode.Unsupported, false);
+        var gate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var model = new ApolloSettingsViewModel(() => Task.FromResult(host), _ => {}, startHotspot: async () =>
+        {
+            if (++starts == 1) { await gate.Task; throw new InvalidOperationException("unavailable"); }
+            host = host with { HotspotAddress = "192.168.137.1" };
+        });
+        var first = model.StartPreferredNetworkAsync();
+        model.PreferPcHotspot = false;
+        model.PreferPcHotspot = true;
+        gate.SetResult();
+        await first; await model.WaitForPreferredStartAsync();
+        Assert.AreEqual(2, starts);
+        StringAssert.Contains(model.HotspotPreferenceStatus, "ready");
+        model.PreferPcHotspot = false;
+        Assert.IsFalse(model.PreferPcHotspot);
+        StringAssert.Contains(model.HotspotPreferenceStatus, "existing local network");
+        var unavailable = new ApolloSettingsViewModel(() => Task.FromResult(host), _ => {}, startHotspot: () => Task.FromException(new InvalidOperationException()));
+        await unavailable.StartPreferredNetworkAsync();
+        StringAssert.Contains(unavailable.HotspotPreferenceStatus, "unavailable");
+        Assert.IsTrue(unavailable.PreferPcHotspot);
+    }
+
+    [TestMethod]
     public async Task IntegratedStartupWaitsForResponseAcrossStoppedPolls()
     {
         int starts = 0, probes = 0;

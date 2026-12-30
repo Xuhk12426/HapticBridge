@@ -60,9 +60,10 @@ final class SlotModel {
             // Average overlapping 10 ms estimates into four equal envelope intervals.
             double a=0;
             for (int i=p*parts; i<(p+1)*parts; i++) a+=magnitude[i/4];
-            band.amplitudes[p]=(int)Math.min(63,Math.round(a*63/(parts*32768)));
+            band.amplitudes[p]=PcmStrength.codeForPeak(a/parts, SensaHdProtocol.MAX_AMPLITUDE);
             if (band.amplitudes[p]>0) grip.bandCount=1;
         }
+        sparseEnergyRemainder[side]=0;
         return true;
     }
 
@@ -76,14 +77,14 @@ final class SlotModel {
 
     // Eventless routes have four amplitude keys. Carry quantization error in
     // squared amplitude so weak repeated hits retain their aggregate energy.
-    void sparse(short[] pcm, int side, SensaExtendedReport.Grip grip) {
+    boolean sparse(short[] pcm, int side, SensaExtendedReport.Grip grip) {
         double peak=0, sum=0;
         for (int i=side; i<pcm.length; i+=2) {
             double a=pcm[i];
             peak=Math.max(peak,Math.abs(a));
             sum+=a*a;
         }
-        if (peak*peak*40<=16*sum) { sparseEnergyRemainder[side]=0; return; }
+        if (peak*peak*40<=16*sum) { if (sum>0) sparseEnergyRemainder[side]=0; return false; }
         SensaExtendedReport.Band band=grip.bands[0];
         Arrays.fill(band.frequencies,24);
         grip.bandCount=0;
@@ -103,6 +104,7 @@ final class SlotModel {
             sparseEnergyRemainder[side]=target-code*code;
             if (code>0) grip.bandCount=1;
         }
+        return true;
     }
 
     void reset() {

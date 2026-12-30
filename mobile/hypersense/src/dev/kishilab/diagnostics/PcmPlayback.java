@@ -15,16 +15,11 @@ public final class PcmPlayback {
     private static volatile long lastSignal;
 
     public static void recordSignal(short[] samples, int offset, int count) {
-        int left = 0, right = 0;
-        int end = Math.min(samples.length, offset + count);
-        for (int i = offset; i + 1 < end; i += 2) {
-            left = Math.max(left, Math.abs((int)samples[i]));
-            right = Math.max(right, Math.abs((int)samples[i + 1]));
-        }
+        long current = PcmStrength.stereoPeaks(samples, offset, count);
+        int left = (int)(current >>> 32), right = (int)current;
         long now = System.nanoTime();
         long old = peaks.get();
         boolean expired = now - lastSignal > 120_000_000L;
-        long current = ((long)left << 32) | right;
         long combined = expired ? current :
                 ((long)Math.max(left, (int)(old >>> 32)) << 32) | Math.max(right, (int)old);
         lastSignal = now;

@@ -14,7 +14,7 @@ dotnet build tests/HapticBridge.Tests -m:1 -p:EnableWindowsTargeting=true
 # Provide a temporary Core-only runtime config. Leave all Windows build outputs intact.
 echo '{"runtimeOptions":{"tfm":"net10.0","framework":{"name":"Microsoft.NETCore.App","version":"10.0.0"}}}' >"$work/runtime.json"
 # Actual Windows locked-file installation needs the native OS and signing fixture.
-filter='(FullyQualifiedName~GameControlTests|FullyQualifiedName~WirelessInteropTests|FullyQualifiedName~WirelessControllerTests|FullyQualifiedName~ViiperV5InputFrameTests|FullyQualifiedName~WindowsUpdateTests)'
+filter='(FullyQualifiedName~GameControlTests|FullyQualifiedName~WirelessInteropTests|FullyQualifiedName~WirelessControllerTests|FullyQualifiedName~ViiperV5InputFrameTests|FullyQualifiedName~WindowsUpdateTests|FullyQualifiedName~ApolloSettingsTests)'
 filter+='&Name!~LockedFileFailureRestoresBackup'
 dotnet exec --runtimeconfig "$work/runtime.json" tests/HapticBridge.Tests/bin/Debug/net10.0-windows/HapticBridge.Tests.dll \
     --results-directory "$work/results" --filter "$filter"

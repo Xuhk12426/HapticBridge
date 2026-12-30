@@ -887,5 +887,19 @@
   "Removing AI profiling": "正在移除 AI 自适应配置",
   "Validating candidate profile…": "正在验证候选配置…",
   "Retrieving setup guidance…": "正在获取配置指南…",
-  "Inspecting game installation…": "正在检查游戏安装…"
+  "Inspecting game installation…": "正在检查游戏安装…",
+  "More stable connection / Offline (hotspot)": "更稳定的连接 / 离线（热点）",
+  "Retry hotspot": "重试热点",
+  "A local PC-to-phone connection is still required. Windows may require a connected network to start its hotspot.": "仍需电脑与手机之间的本地连接。Windows 可能需要已连接的网络才能启动热点。",
+  "Checking PC hotspot availability…": "正在检查电脑热点是否可用…",
+  "Using the existing local network.": "正在使用现有本地网络。",
+  "Hotspot preference off. HapticBridge will not start or offer one; the existing local network connection remains available.": "热点偏好已关闭。HapticBridge 不会启动或提供热点；仍可使用现有本地网络。",
+  "Could not save the network preference. The previous setting is retained.": "无法保存网络偏好。已保留之前的设置。",
+  "PC hotspot ready. Join it on your phone, or use the existing network.": "电脑热点已就绪。请在手机上连接热点，或使用现有网络。",
+  "PC hotspot address unavailable. Use the existing network or retry.": "电脑热点地址不可用。请使用现有网络或重试。",
+  "PC hotspot unavailable. Use the existing network.": "电脑热点不可用。请使用现有网络。",
+  "Starting PC hotspot…": "正在启动电脑热点…",
+  "PC hotspot address not ready. The existing network is still available.": "电脑热点地址尚未就绪。现有网络仍可使用。",
+  "PC hotspot unavailable. Continue on the existing network or retry in Remote play.": "电脑热点不可用。请继续使用现有网络，或在远程游戏中重试。",
+  "PC hotspot not connected. Use the existing network or retry in Remote play.": "电脑热点未连接。请使用现有网络，或在远程游戏中重试。"
 }

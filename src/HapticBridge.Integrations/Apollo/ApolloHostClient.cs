@@ -210,6 +210,8 @@ public sealed class ApolloHostClient(ApolloIntegration apollo)
     }
 
     public Task StartMobileHotspotAsync() => WindowsMobileHotspot.StartAsync();
+    public bool HasMobileHotspotAddress() => WindowsMobileHotspot.FindAddress(
+        System.Net.NetworkInformation.NetworkInterface.GetAllNetworkInterfaces()) is not null;
     public Task<(string NetworkName, string Password)> ReadMobileHotspotCredentialsAsync() => WindowsMobileHotspot.ReadCredentialsAsync();
 
     private static string? ResolveCertificatePath(string directory, ApolloConfigModel config)
