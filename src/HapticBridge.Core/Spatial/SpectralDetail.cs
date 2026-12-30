@@ -18,7 +18,8 @@ internal sealed class SpectralDetail
     // controller gain or actuator response estimate. For a given RMS feature
     // this is less than a sixth of the existing default impact route slope.
     private const double DetailSlope=.35;
-    private readonly double[] phase=new double[Count], left=new double[Count],right=new double[Count];
+    private readonly double[] left=new double[Count],right=new double[Count];
+    private long elapsedSamples;
     private readonly double strength, gain, width;
     private readonly Projection projection;
     private readonly bool separateAmbient;
@@ -33,8 +34,8 @@ internal sealed class SpectralDetail
 
     internal void Reset()
     {
-        Array.Clear(history); Array.Clear(phase); Array.Clear(left); Array.Clear(right);
-        hop = 0;
+        Array.Clear(history); Array.Clear(left); Array.Clear(right);
+        hop = 0; elapsedSamples = 0;
     }
 
     private double Rise(int index, double level)
@@ -107,15 +108,21 @@ internal sealed class SpectralDetail
             // Attack 1 ms, release over one hop (5 ms). Preserve inter-block phase
             // and envelope; no per-block phase resets or zero-order clicks.
             if(a==0&&b==0&&left[k]<1e-8&&right[k]<1e-8){left[k]=right[k]=0;continue;}
+            // Just as for measured event spectra, derive carrier phase from
+            // the continuous sample timeline even after a fully silent interval.
+            // Pausing a band until the next cue made an expired bright pulse
+            // change the later cue's mixed energy and digital envelope.
             double step=Math.Tau*Carrier[k]/48000;
+            double phase=(elapsedSamples*Carrier[k]%48000)*Math.Tau/48000;
             for(int i=0;i<mixed.Length;i+=2)
             {
                 left[k]+=(a-left[k])/(a>left[k]?48:240);
                 right[k]+=(b-right[k])/(b>right[k]?48:240);
-                double wave=Math.Sin(phase[k])*strength;
+                double wave=Math.Sin(phase)*strength;
                 mixed[i]+=wave*left[k];mixed[i+1]+=wave*right[k];
-                phase[k]+=step;if(phase[k]>=Math.Tau)phase[k]-=Math.Tau;
+                phase+=step;if(phase>=Math.Tau)phase-=Math.Tau;
             }
         }
+        elapsedSamples+=mixed.Length/2;
     }
 }

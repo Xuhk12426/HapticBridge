@@ -1,0 +1,28 @@
+{
+  "baseline": "0e327513c6b7835048a983b8a9d8176cf1f865a0",
+  "scope": "Independent actual universal V2 synthetic high-band transient, not a physical motor or separator test. Same sample timelines, earlier cue followed by >2 s silence, later identical cue. No changes in gain, limits, coefficients or category logic.",
+  "baselineProbe": [
+    "hz=1300 prior=1300 peaks=489/465 rmsRatio=0.909481 maxDiff=159 relWaveDiff=0.385267",
+    "hz=1300 prior=820 peaks=465/465 rmsRatio=1.000000 maxDiff=0 relWaveDiff=0.000000",
+    "hz=1300 prior=3600 peaks=465/465 rmsRatio=1.000000 maxDiff=0 relWaveDiff=0.000000",
+    "hz=3400 prior=3400 peaks=149/148 rmsRatio=0.998792 maxDiff=89 relWaveDiff=0.612135",
+    "hz=3400 prior=820 peaks=148/148 rmsRatio=1.000000 maxDiff=0 relWaveDiff=0.000000",
+    "hz=3400 prior=3600 peaks=149/148 rmsRatio=0.998792 maxDiff=89 relWaveDiff=0.612135",
+    "hz=6200 prior=6200 peaks=132/131 rmsRatio=1.001052 maxDiff=41 relWaveDiff=0.310401",
+    "hz=6200 prior=820 peaks=131/131 rmsRatio=1.000000 maxDiff=0 relWaveDiff=0.000000",
+    "hz=6200 prior=3600 peaks=131/131 rmsRatio=1.000000 maxDiff=0 relWaveDiff=0.000000",
+    "hz=9000 prior=9000 peaks=159/159 rmsRatio=1.000000 maxDiff=0 relWaveDiff=0.000000",
+    "hz=9000 prior=820 peaks=159/159 rmsRatio=1.000000 maxDiff=0 relWaveDiff=0.000000",
+    "hz=9000 prior=3600 peaks=159/159 rmsRatio=1.000000 maxDiff=0 relWaveDiff=0.000000",
+    "hz=14500 prior=14500 peaks=160/161 rmsRatio=0.999323 maxDiff=51 relWaveDiff=0.311864",
+    "hz=14500 prior=820 peaks=161/161 rmsRatio=1.000000 maxDiff=0 relWaveDiff=0.000000",
+    "hz=14500 prior=3600 peaks=161/161 rmsRatio=1.000000 maxDiff=0 relWaveDiff=0.000000",
+    "hz=19000 prior=19000 peaks=163/160 rmsRatio=0.997632 maxDiff=100 relWaveDiff=0.615732",
+    "hz=19000 prior=820 peaks=160/160 rmsRatio=1.000000 maxDiff=0 relWaveDiff=0.000000",
+    "hz=19000 prior=3600 peaks=160/160 rmsRatio=1.000000 maxDiff=0 relWaveDiff=0.000000"
+  ],
+  "targetedBefore": "Fail: 1300 Hz same earlier source, RMS ratio 0.909453, later peaks 489/465, max PCM delta 159, previous cue had fully decayed (exit 134).",
+  "targetedAfter": "Pass: all 18 combinations/corresponding later cues, identical within one PCM count and 0.1% RMS ratio tolerance, nonzero output, prior quiet tail; existing full-spectrum strengths, envelope, mirror, antiphase and profile tests also pass (exit 0).",
+  "repro": "dotnet run --project tests/SpatialLab -c Release -- full-spectrum-verify",
+  "change": "SpectralDetail carrier starts at continuous sample-clock phase, including intervals when the band is silent, with no new per-sample work while inactive."
+}

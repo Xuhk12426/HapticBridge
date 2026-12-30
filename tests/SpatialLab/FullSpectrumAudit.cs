@@ -225,6 +225,42 @@ internal static class FullSpectrumAudit
         var legacyJson=System.Text.Json.JsonSerializer.Serialize(prior,SpatialProfile.Options).Replace(",\"HighDetail\":false","");
         Check(!SpatialProfile.Parse(legacyJson).Graph!.HighDetail,"old profile retains prior semantics");
         Console.WriteLine("PASS full-spectrum: high pulses, mirror, intensity ordering, antiphase, centered, legacy JSON, explicit routes");
+        ExpiredDetailHistory();
+    }
+    // Two actual V2 streams have identical clocks and an identical late cue.
+    // A completely decayed earlier bright cue must not change the second
+    // cue by leaving a different paused detail-carrier phase behind.
+    private static void ExpiredDetailHistory()
+    {
+        foreach(double hz in new[]{1300d,3400,6200,9000,14500,19000})
+        foreach(double previous in new[]{hz,820d,3600d})
+        {
+            var a=new SpatialEngine(SpatialProfile.Universal);var b=new SpatialEngine(SpatialProfile.Universal);
+            short[] input=new short[480],zero=new short[480],x=new short[480],y=new short[480];
+            double powerA=0,powerB=0;int difference=0,peakA=0,peakB=0;
+            for(int block=0;block<550;block++)
+            {
+                for(int i=0;i<240;i++)
+                {
+                    int n=block*240+i;int start=block<12?0:120000;
+                    int t=n-start;double envelope=t<0||t>=2400?0:Math.Min(1,t/64d)*Math.Exp(-t/600d);
+                    input[2*i]=0;input[2*i+1]=S((block<12?.28:.24)*envelope*Sin(block<12?previous:hz,n));
+                }
+                a.Render(input,x);b.Render(block<12?zero:input,y);
+                if(block>=450&&block<500&&x.Any(v=>Math.Abs((int)v)>1))throw new Exception("FullSpectrum: prior cue did not expire");
+                if(block<500)continue;
+                for(int i=0;i<480;i++)
+                {
+                    difference=Math.Max(difference,Math.Abs(x[i]-y[i]));
+                    peakA=Math.Max(peakA,Math.Abs((int)x[i]));peakB=Math.Max(peakB,Math.Abs((int)y[i]));
+                    powerA+=(double)x[i]*x[i];powerB+=(double)y[i]*y[i];
+                }
+            }
+            double ratio=Math.Sqrt(powerA/Math.Max(1,powerB));
+            if(peakA==0||peakB==0||difference>1||Math.Abs(ratio-1)>.001)
+                throw new Exception(FormattableString.Invariant($"FullSpectrum: expired detail cue changed later {hz} Hz, prior {previous} Hz, RMS ratio {ratio:F6}, peak {peakA}/{peakB}, PCM difference {difference}"));
+        }
+        Console.WriteLine("PASS full-spectrum detail clock: 18 expired-cue histories, identical later active output and quiet tail");
     }
     private static void Row(string kind,string name,double hz,double amp,string side,Result r)
         =>Console.WriteLine(FormattableString.Invariant($"{kind},{name},{hz},{amp},{side},{r.L:F3},{r.R:F3},{r.Peak},{r.Late:F3},{r.Carrier},{r.OnsetMs:F3},{r.Limit}"));
