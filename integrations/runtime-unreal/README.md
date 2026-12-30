@@ -1,0 +1,17 @@
+# Unreal native audio runtime feasibility
+
+**Status:** existing reusable source-effect observer is a developer-owned source integration; UE4/UE5 existing packaged-game automatic acquisition remains unqualified. This note does not advertise a working runtime adapter.
+
+Epic's official [Audio Mixer overview for UE4.27](https://dev.epicgames.com/documentation/en-us/unreal-engine/audio-mixer-overview?application_version=4.27) and [UE5](https://dev.epicgames.com/documentation/en-us/unreal-engine/audio-mixer-overview-in-unreal-engine) describe source effects before final mixing, but also describe source buses that mix several sources. A DSP attached to a source bus, submix or master is not per-instance isolated physical audio. The existing `authorized-native/Unreal55.hpp` and `UnrealSourceTap.hpp` handle owner-authorized source-effect PCM with passthrough, mailbox, bounded FFT and worker-side event publication. Their source-level API does not establish exact ABI compatibility with a packaged UE4 or UE5 game. The source tap's authorization flag should mean permission to observe an independently identified source, not a predetermined physical classification.
+
+The [UE4SS C++ API documentation](https://docs.ue4ss.com/cpp-api.html) documents reflected game functionality exposed by a mod host. This does not establish native audio-mixer callback access, per-instance voice buffers, or supported loading of an audio source effect in a particular shipped game. A mod that lists audio-component objects alone cannot establish isolation of concurrent playback instances, reused objects, source buses or one-shots.
+
+## Qualification before existing-game support claims
+
+- Choose separately two legally available offline games with explicit supported modding/extension access and exact engine generation. Identify whether they use Unreal native mixer, FMOD or Wwise rather than using the Unreal executable alone.
+- On the actual runtime, demonstrate supported extension activation and ability to attach an existing compatible native source effect to only the independently identified playing source; do not invent an ABI, assume unrestricted plugin loading in a packaged build, or modify protected processes.
+- Observe distinct concurrent instances, including one-shots sharing an AudioComponent, source buses and source retirement, with known actual isolated sample buffers and metadata. A bus or one mixed callback is not a per-effect event. If no isolated callback interface is exposed, retain metadata-only/deterministic fallback status.
+- Enforce one source tap per actual playing instance, explicitly synchronized init/close and stable instance/stream lifecycle. Audio-thread effects remain passive, bounded, and listening samples unchanged; monitor callback drops. Pass only measured source spectrum, gain and authoritatively obtained transforms to the worker; unknown classification belongs to offline profiling.
+- Repeat real gameplay with held-out game and untouched classification labels through production observation/profile/renderer, verify teardown, native haptics arbitration and listening audio unaffected. Distinguish source-level validation from runtime qualification, and physical feedback separately.
+
+The existing native tests validate source-tap behavior under controlled PCM inputs, but not UE4/UE5 runtime availability. No proprietary SDK download or unsupported extension mechanism was attempted.
