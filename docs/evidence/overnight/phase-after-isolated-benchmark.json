@@ -1,0 +1,80 @@
+[
+  {
+    "Emitters": 1,
+    "Routes": 1,
+    "Spectrum": false,
+    "Blocks": 3000,
+    "MedianUs": 43.595,
+    "P95Us": 62.063,
+    "P99Us": 105.668,
+    "WorstUs": 2142.068,
+    "AllocatedBytes": 128,
+    "SteadyRenderAllocatedBytes": 0,
+    "Peak": 377
+  },
+  {
+    "Emitters": 1,
+    "Routes": 1,
+    "Spectrum": true,
+    "Blocks": 3000,
+    "MedianUs": 64.837,
+    "P95Us": 120.861,
+    "P99Us": 180.18,
+    "WorstUs": 4406.635,
+    "AllocatedBytes": 0,
+    "SteadyRenderAllocatedBytes": 0,
+    "Peak": 1110
+  },
+  {
+    "Emitters": 6,
+    "Routes": 6,
+    "Spectrum": false,
+    "Blocks": 3000,
+    "MedianUs": 65.228,
+    "P95Us": 110.936,
+    "P99Us": 170.215,
+    "WorstUs": 485.036,
+    "AllocatedBytes": 0,
+    "SteadyRenderAllocatedBytes": 0,
+    "Peak": 1259
+  },
+  {
+    "Emitters": 6,
+    "Routes": 6,
+    "Spectrum": true,
+    "Blocks": 3000,
+    "MedianUs": 191.898,
+    "P95Us": 302.994,
+    "P99Us": 479.938,
+    "WorstUs": 3473.301,
+    "AllocatedBytes": 0,
+    "SteadyRenderAllocatedBytes": 0,
+    "Peak": 3702
+  },
+  {
+    "Emitters": 32,
+    "Routes": 16,
+    "Spectrum": false,
+    "Blocks": 3000,
+    "MedianUs": 118.637,
+    "P95Us": 174.521,
+    "P99Us": 288.773,
+    "WorstUs": 7210.278,
+    "AllocatedBytes": 0,
+    "SteadyRenderAllocatedBytes": 0,
+    "Peak": 5600
+  },
+  {
+    "Emitters": 32,
+    "Routes": 16,
+    "Spectrum": true,
+    "Blocks": 3000,
+    "MedianUs": 490.745,
+    "P95Us": 851.32,
+    "P99Us": 2337.019,
+    "WorstUs": 12475.696,
+    "AllocatedBytes": 0,
+    "SteadyRenderAllocatedBytes": 0,
+    "Peak": 5600
+  }
+]

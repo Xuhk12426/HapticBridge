@@ -46,6 +46,13 @@ cue and corroborating actor role may support dialogue; a scream or grunt
 without clear physical-event evidence may remain uncertain. Preserve
 confirmed physical contact and impact effects even when associated with an
 actor, but do not infer an impact solely from speech-like transients.
+Measured level is source intensity, not evidence of whether a sound is
+physical. A quiet source or a low-frequency-dominant spectrum must not
+disqualify otherwise corroborated contact, locomotion, mechanical or movement
+effects. Use actual source role, time structure and available lifecycle
+information together; a useful short physical cue need not be a large
+collision. When evidence remains genuinely ambiguous, retain uncertainty
+without suppressing other justified effects.
 The source summaries report approximate frequency-band centers in Hz and
 normalized power fractions, not exact source frequencies or gain. Cite
 observed facts; never invent a category, spatial vector, frequency or timing.

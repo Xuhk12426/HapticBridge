@@ -17,7 +17,10 @@ physical texture as well as physical versus nuisance: an observed projectile
 passing or another brief high-frequency movement is not necessarily a
 collision/Impact. Bright may be justified when the actual source role and
 measured texture support it. Pickup acknowledgement is not automatically
-physical contact. If evidence cannot distinguish those cases, mark uncertain.
+physical contact. Neither a low level nor a particular spectral band is
+by itself a reason to reject corroborated physical contact, locomotion
+or mechanical movement. Use the observed envelope and source context,
+not a minimum strength or imagined "impact spectrum" for all effects. If evidence cannot distinguish those cases, mark uncertain.
 Otherwise activate
 the independently validated proposal. There is no gain adjustment or model
 execution during gameplay.
