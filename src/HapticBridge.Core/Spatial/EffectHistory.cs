@@ -69,8 +69,10 @@ internal sealed class EffectHistoryCollector
                 {
                     if(first.Name is {} oldName&&current.Name is {} newName&&
                         !oldName.Equals(newName,StringComparison.OrdinalIgnoreCase))MetadataConflict=true;
-                    else if(first.Name==null&&current.Name!=null)
-                        Identity=Identity with {Discovery=current with {Bus=current.Bus??first.Bus,SourceHint=current.SourceHint??first.SourceHint,Spatial=current.Spatial??first.Spatial,StableIdentity=current.StableIdentity??first.StableIdentity}};
+                    else if(first.Name==null&&current.Name!=null||first.Bus==null&&current.Bus!=null||
+                        first.SourceHint==null&&current.SourceHint!=null||first.Spatial==null&&current.Spatial!=null)
+                        Identity=Identity with {Discovery=first with {Name=first.Name??current.Name,Bus=first.Bus??current.Bus,
+                            SourceHint=first.SourceHint??current.SourceHint,Spatial=first.Spatial??current.Spatial,StableIdentity=first.StableIdentity??current.StableIdentity}};
                 }
                 else Identity=Identity with {Discovery=current};
             }

@@ -22,6 +22,7 @@ struct SourceObservation {
     std::uint32_t stableId{}; bool hasStableId{};
     Spatial coordinates{}; bool hasCoordinates{};
     std::array<char,129> sourceName{}; // bounded copied SDK metadata, optional
+    std::array<char,129> sourceHint{}; // actual developer-owned context, never a category guess
 };
 struct SourceSnapshot {
     std::array<SourceObservation,32> observations{};
@@ -83,8 +84,10 @@ class SourceSnapshotPump {
                     std::optional<Discovery> discovery;
                     if(o.category==Category::Unknown){
                         auto end=std::find(o.sourceName.begin(),o.sourceName.end(),'\0');
-                        Discovery md{std::string(o.sourceName.begin(),end),"","",o.hasCoordinates};
-                        if(!validDiscovery(md))md.name.clear();
+                        auto hintEnd=std::find(o.sourceHint.begin(),o.sourceHint.end(),'\0');
+                        Discovery md{std::string(o.sourceName.begin(),end),"",std::string(o.sourceHint.begin(),hintEnd),o.hasCoordinates};
+                        if(!validDiscovery(Discovery{md.name,"","",{}}))md.name.clear();
+                        if(!validDiscovery(Discovery{"","",md.sourceHint,{}}))md.sourceHint.clear();
                         discovery=std::move(md);
                     }
                     if(writer_.put({a.id,a.local,phase,a.category,level,o.hasPan?o.confidence:std::min(.25,o.confidence),o.hasPan&&!o.hasCoordinates?std::optional<double>{o.pan}:std::nullopt,spectrum,false,discovery,o.hasCoordinates?std::optional<Spatial>{o.coordinates}:std::nullopt},true)) {

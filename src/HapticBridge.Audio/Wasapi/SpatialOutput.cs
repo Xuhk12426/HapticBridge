@@ -71,9 +71,8 @@ public static partial class WasapiTestSignal
         var engine = new SpatialSessionRenderer(profile,profile.Graph?.PreferAuthorizedEffects==true?SpatialProfile.Universal with {Strength=profile.Strength}:null);
         short[] block = new short[480];
         int offset = 0;
-        var clock = new EventClock(live, (input, events, now) =>
+        var clock = new EventClock(live, (input, events, now,engineOwned) =>
         {
-            bool engineOwned=primary&&live is AuthorizedEventFeed sourceFeed&&sourceFeed.EffectsAlive(now);
             engine.Render(input, samples, events, now,engineOwned);
             observations?.Offer(engine.Features, input, now, events, engine.FineFeatures,engineOwned);
             frames.TryWrite(samples);

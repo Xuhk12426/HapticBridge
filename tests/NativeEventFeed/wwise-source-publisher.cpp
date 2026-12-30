@@ -40,5 +40,11 @@ int main(int argc,char** argv){
     registry.end(physical);registry.end(unknown);registry.end(invalid);publisher.poll(context);
     assert(!registry.offer(physical,&a,48000));
     publisher.close();assert(publisher.writerDrops()==0);
+    std::ifstream input(argv[1]);std::string line;bool ownership=false,firstSource=false;
+    while(std::getline(input,line)){
+        if(line=="{\"HapticBridgeEffectsAlive\":1}")ownership=true;
+        if(line.find("\"Phase\":")!=std::string::npos){assert(ownership);firstSource=true;break;}
+    }
+    assert(firstSource);
     std::cout<<"PASS actual SDK-header Wwise per-source publisher, effective gain, opaque discovery, silence and teardown; no live SDK/game claim\n";
 }

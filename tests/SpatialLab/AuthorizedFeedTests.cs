@@ -68,17 +68,17 @@ internal static class AuthorizedFeedTests
         string path=Path.Combine(folder,"effects.jsonl");using var stop=new CancellationTokenSource();
         var feed=new AuthorizedEventFeed(EventAdapter.FmodStudio);var follow=feed.Follow(path,stop.Token);
         var writer=new AuthorizedEventPublisher(path,EventAdapter.FmodStudio,rolling:true);
-        int supplied=-1,resets=0;short[] nuisance=Enumerable.Repeat((short)12000,480).ToArray();
-        var clock=new EventClock(feed,(pcm,_,_)=>supplied=pcm[0],preferEffects:true,reset:()=>resets++);
+        int supplied=-1,resets=0;bool owned=true;short[] nuisance=Enumerable.Repeat((short)12000,480).ToArray();
+        var clock=new EventClock(feed,(pcm,_,_,engineOwned)=>{supplied=pcm[0];owned=engineOwned;},preferEffects:true,reset:()=>resets++);
         try
         {
-            clock.Submit(nuisance,Environment.TickCount64);Require(supplied==12000,"unavailable primary uses stereo fallback");
+            clock.Submit(nuisance,Environment.TickCount64);Require(supplied==12000&&!owned,"unavailable primary uses stereo fallback");
             Require(writer.Pulse(),"heartbeat queued");
             for(int i=0;i<100&&!feed.EffectsAlive(Environment.TickCount64);i++)await Task.Delay(10);
             Require(feed.EffectsAlive(Environment.TickCount64),"silent game signals primary availability");
-            clock.Submit(nuisance,Environment.TickCount64);Require(supplied==0&&resets==1,"healthy effects path rejects unrelated mixer PCM");
+            clock.Submit(nuisance,Environment.TickCount64);Require(supplied==0&&owned&&resets==1,"healthy effects path rejects unrelated mixer PCM");
             await writer.DisposeAsync();await Task.Delay(800);
-            clock.Submit(nuisance,Environment.TickCount64);Require(supplied==12000&&resets==2,"stalled exporter returns to fallback and clears old state");
+            clock.Submit(nuisance,Environment.TickCount64);Require(supplied==12000&&!owned&&resets==2,"stalled exporter returns to fallback and clears old state");
             Console.WriteLine("PASS explicit primary effects heartbeat: mixer rejected while silent/healthy, fallback on expiry");
         }
         finally{stop.Cancel();try{await follow;}catch(OperationCanceledException){}await writer.DisposeAsync();Directory.Delete(folder,true);}

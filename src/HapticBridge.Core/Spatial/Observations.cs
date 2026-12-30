@@ -27,6 +27,7 @@ public sealed class Observations : IAsyncDisposable
     private readonly Task historyWriter;
     private readonly Func<EffectHistoryCollector.Slot,bool> enqueueHistory;
     private readonly int historyRetention;
+    private readonly bool captureEngine,captureMixed;
     private int historyBusy,prunedHistories;
     // Accessed only by the asynchronous history writer while the cache lease
     // is held. Cache file metadata to avoid re-parsing every retained record
@@ -74,8 +75,10 @@ public sealed class Observations : IAsyncDisposable
     }
     public int Dropped => Volatile.Read(ref dropped)+effectCollector.Dropped;
     public int PrunedHistories=>Volatile.Read(ref prunedHistories);
-    public Observations(string directory, Game game, long bytes = 250_000_000,int effectHistoryRetention=64)
+    public Observations(string directory, Game game, long bytes = 250_000_000,int effectHistoryRetention=64,ObservationRoute captureRoute=ObservationRoute.All)
     {
+        if(!Enum.IsDefined(captureRoute))throw new ArgumentOutOfRangeException(nameof(captureRoute));
+        captureEngine=captureRoute!=ObservationRoute.MixedStereo;captureMixed=captureRoute!=ObservationRoute.Engine;
         this.game=game; declaration=AuthorizedGameDescriptor.Read(game);
         enqueueHistory=EnqueueHistory; historyRetention=Math.Clamp(effectHistoryRetention,1,128);
         root = Path.GetFullPath(directory);
@@ -145,10 +148,11 @@ public sealed class Observations : IAsyncDisposable
     // without extending raw-audio retention. Explicit consent still required.
     public void Offer(ReadOnlySpan<Feature> bands, ReadOnlySpan<short> input, long now, ReadOnlySpan<Emitter> events = default, ReadOnlySpan<Feature> fine = default,bool primaryOnly=false)
     {
-        if(input.Length==480&&!primaryOnly)OfferTemporal(bands, fine, now);
+        if(!captureEngine)events=default;
+        if(captureMixed&&input.Length==480&&!primaryOnly)OfferTemporal(bands, fine, now);
         else if(primaryOnly&&temporalStart>=0&&Interlocked.Exchange(ref temporalBusy,1)==0)
         {try{ResetTemporal(-1);}finally{Volatile.Write(ref temporalBusy,0);}}
-        if(Volatile.Read(ref disposed)==0&&limit>0)
+        if(captureEngine&&Volatile.Read(ref disposed)==0&&limit>0)
         {
             if(Interlocked.Exchange(ref historyBusy,1)==0)
             {
@@ -192,7 +196,7 @@ public sealed class Observations : IAsyncDisposable
             }
             finally{Volatile.Write(ref eventBusy,0);}
         }
-        if(capturedEvent||primaryOnly)return;
+        if(capturedEvent||primaryOnly||!captureMixed)return;
         long available=Volatile.Read(ref next);
         if(now<available || bands[Signature.Strongest(bands)].Flux<.012) return;
         if(Interlocked.CompareExchange(ref next,now+1000,available)!=available || Volatile.Read(ref disposed)!=0) return;

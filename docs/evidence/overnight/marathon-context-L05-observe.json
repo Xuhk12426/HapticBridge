@@ -1,0 +1,30 @@
+{
+  "Adapter": "OpenAL",
+  "DistinctInstances": 227,
+  "Starts": 1778,
+  "Updates": 4999,
+  "Stops": 227,
+  "Concurrent": 11,
+  "Primary": true,
+  "SpectralRecords": 6777,
+  "HeartbeatBlocks": 4133,
+  "EngineOwnedNonzeroBlocks": 3862,
+  "UnownedNonzeroBlocks": 0,
+  "UnownedSourceRecords": 0,
+  "RenderedBlocks": 4133,
+  "NonzeroBlocks": 3862,
+  "LeftDominant": 2001,
+  "RightDominant": 1755,
+  "FinalSilence": true,
+  "LastLivePeak": 0,
+  "Received": 7033,
+  "Rejected": 0,
+  "Dropped": 0,
+  "SequenceGaps": 0,
+  "StaleEvents": 0,
+  "TraceSHA256": "698ffa483b5e80dbe7ce5c7b0771ce91a5c06de7abfd88dbc4763ab9ba3c95e3",
+  "InvalidContextExample": {
+    "openal.sound.51": "original table group flamethrower"
+  },
+  "Note": "Actual live game capture, invalid context parser draft; never used for training or acceptance. Corrected parser and freshly acquired data supersede this."
+}

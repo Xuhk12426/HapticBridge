@@ -12,17 +12,19 @@ internal static class AuthorizedGameLive
         using var stop = new CancellationTokenSource(TimeSpan.FromSeconds(seconds));
         var feed = new AuthorizedEventFeed(adapter);
         var follow = File.Exists(path) ? feed.Follow(path, stop.Token) : feed.FollowNew(path, stop.Token);
-        var renderer = new SpatialEngine(profile??SpatialProfile.Universal.WithAuthorizedEventDefaults());
-        await using var observations = game!=null && profileRoot!=null ? new Observations(Path.Combine(profileRoot,"cache"),game) : null;
+        var chosen=profile??SpatialProfile.Universal.WithAuthorizedEventDefaults();
+        if(primary&&chosen.Graph is {} graph)chosen=chosen with {Graph=graph with {PreferAuthorizedEffects=true,StereoFallback=true}};
+        var renderer = new SpatialSessionRenderer(chosen,primary?SpatialProfile.Universal with {Strength=chosen.Strength}:null);
+        await using var observations = game!=null && profileRoot!=null ? new Observations(Path.Combine(profileRoot,"cache"),game,captureRoute:ObservationRoute.Engine) : null;
         short[] output = new short[480];
         var active = new Dictionary<(string Id,long Instance,long Generation,string Provenance), Emitter>();
         var seen = new HashSet<(string Id,long Instance,long Generation,string Provenance)>();
         var records = new List<object>();
         int nonzero = 0, leftDominant = 0, rightDominant = 0, concurrent = 0, starts = 0, updates = 0, stops = 0;
-        int blocks = 0, finalPeak = 0, spectral=0, heartbeatBlocks=0;
-        var clock = new EventClock(feed, (input, events, now) =>
+        int blocks = 0, finalPeak = 0, spectral=0, heartbeatBlocks=0,ownedNonzero=0,unownedNonzero=0,unownedRecords=0;
+        var clock = new EventClock(feed, (input, events, now,engineOwned) =>
         {
-            if(feed.EffectsAlive(now))heartbeatBlocks++;
+            if(engineOwned)heartbeatBlocks++;else unownedRecords+=events.Length;
             foreach (var e in events)
             {
                 if(e.Spectrum!=null)spectral++;
@@ -33,11 +35,11 @@ internal static class AuthorizedGameLive
             }
             foreach(var key in active.Where(v => now - v.Value.Milliseconds > 100).Select(v=>v.Key).ToArray())active.Remove(key);
             concurrent=Math.Max(concurrent, active.Count);
-            renderer.Render(input, output, events, now);
-            observations?.Offer(renderer.Features,input,now,events,renderer.FineFeatures,primary&&feed.EffectsAlive(now));
+            renderer.Render(input, output, events, now,engineOwned);
+            observations?.Offer(renderer.Features,input,now,events,renderer.FineFeatures,engineOwned);
             var peaks=DiagnosticLab.Peaks(output);
             finalPeak=Math.Max(peaks.Left,peaks.Right);
-            if(finalPeak>0) nonzero++;
+            if(finalPeak>0){nonzero++;if(engineOwned)ownedNonzero++;else unownedNonzero++;}
             if(peaks.Left>peaks.Right)leftDominant++;
             if(peaks.Right>peaks.Left)rightDominant++;
             blocks++;
@@ -45,7 +47,7 @@ internal static class AuthorizedGameLive
                 if(records.Count<20000){
                     var delta=e.Position is {} p&&e.Listener is {} l?p-l:(System.Numerics.Vector3?)null;
                     records.Add(new {e.Id,e.Instance,e.Generation,Phase=e.Phase.ToString(),Category=e.Category.ToString(),e.Provenance,e.Level,e.Pan,e.Confidence,e.Spectrum,e.Discovery,
-                        RelativePosition=delta is {} v?new[]{v.X,v.Y,v.Z}:null,Units=delta.HasValue?e.Units:null,LeftPeak=peaks.Left,RightPeak=peaks.Right,Live=active.Count,Receipt=e.Milliseconds,Render=now});
+                        RelativePosition=delta is {} v?new[]{v.X,v.Y,v.Z}:null,Units=delta.HasValue?e.Units:null,LeftPeak=peaks.Left,RightPeak=peaks.Right,Live=active.Count,EngineOwned=engineOwned,Receipt=e.Milliseconds,Render=now});
                 }
         }, preferEffects: primary, reset: renderer.Discontinuity);
         Console.WriteLine("Authorized game follower ready");
@@ -53,14 +55,14 @@ internal static class AuthorizedGameLive
         try { await follow; } catch (OperationCanceledException) { }
         // Verify that the last game event cannot hold an actuator indefinitely.
         var zero=new short[480];
-        for(int i=0;i<700;i++) renderer.Render(zero,output,[],Environment.TickCount64+i*5);
+        for(int i=0;i<700;i++) renderer.Render(zero,output,[],Environment.TickCount64+i*5,primary);
         bool finalSilence=output.All(x=>x==0);
         var result=new { Adapter=adapter.ToString(),DistinctInstances=seen.Count,Starts=starts,Updates=updates,Stops=stops,
-            Concurrent=concurrent,Primary=primary,SpectralRecords=spectral,HeartbeatBlocks=heartbeatBlocks,RenderedBlocks=blocks,NonzeroBlocks=nonzero,LeftDominant=leftDominant,RightDominant=rightDominant,
+            Concurrent=concurrent,Primary=primary,SpectralRecords=spectral,HeartbeatBlocks=heartbeatBlocks,EngineOwnedNonzeroBlocks=ownedNonzero,UnownedNonzeroBlocks=unownedNonzero,UnownedSourceRecords=unownedRecords,RenderedBlocks=blocks,NonzeroBlocks=nonzero,LeftDominant=leftDominant,RightDominant=rightDominant,
             FinalSilence=finalSilence,LastLivePeak=finalPeak,feed.Counts.Received,feed.Counts.Rejected,feed.Counts.Dropped,feed.SequenceGaps,
             feed.StaleEvents,Records=records };
         File.WriteAllText(report,JsonSerializer.Serialize(result,new JsonSerializerOptions{WriteIndented=true}));
         Console.WriteLine($"{adapter} live: {seen.Count} instances, {nonzero} nonzero blocks, concurrency {concurrent}, final silence={finalSilence}");
-        if(seen.Count==0||nonzero==0||!finalSilence||feed.Counts.Rejected!=0 || primary&&(spectral==0||heartbeatBlocks==0))throw new InvalidDataException("Live gameplay acquisition/renderer acceptance failed");
+        if(seen.Count==0||nonzero==0||!finalSilence||feed.Counts.Rejected!=0 || primary&&(spectral==0||heartbeatBlocks==0||ownedNonzero==0||unownedNonzero!=0))throw new InvalidDataException("Live gameplay acquisition/renderer acceptance failed");
     }
 }

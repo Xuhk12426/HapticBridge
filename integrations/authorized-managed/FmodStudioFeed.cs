@@ -24,7 +24,7 @@ public sealed class FmodStudioFeed : IDisposable
     private long lastInventory=long.MinValue,lastDiscovery=long.MinValue;
     private readonly List<EventDescription> available=new(128);
     private int discoveryCursor;
-    private bool disposed;
+    private bool disposed,previousCaptureHealthy=true;
     public long UntrackedStarts { get; private set; }
     public long EnumeratedDescriptions {get;private set;}
     public long EnumeratedStarts {get;private set;}
@@ -107,8 +107,12 @@ public sealed class FmodStudioFeed : IDisposable
         long now = Environment.TickCount64;
         if (lastTick != long.MinValue && now-lastTick < 10) return;
         lastTick = now;
-        if(lastHeartbeat==long.MinValue||now-lastHeartbeat>=200)
+        // Authored volume alone is diagnostic metadata, not a qualified
+        // isolated waveform path. A sustained all-voice measurement failure
+        // must let the receiver's existing heartbeat expiry restore V2.
+        if(meter&&studio.isValid()&&previousCaptureHealthy&&(lastHeartbeat==long.MinValue||now-lastHeartbeat>=200))
         {if(publisher.Pulse())lastHeartbeat=now;}
+        int requiredMeasurements=0,validMeasurements=0;
         if(discoverUnknown)DiscoverPlaying(studio,now);
         bool haveListener = studio.getListenerAttributes(listener, out var listenerAttr) == FMOD.RESULT.OK;
         remove.Clear();
@@ -131,13 +135,15 @@ public sealed class FmodStudioFeed : IDisposable
             if (meter) { EnsureMeter(t); EnsureSpectrum(studio,t); }
             if (state == PLAYBACK_STATE.STARTING) continue;
             t.SeenRunning = true;
-            if (h.getListenerMask(out uint mask) != FMOD.RESULT.OK || (mask & (1u << listener)) == 0)
-            { t.Voice.Stop(); continue; }
+            if (h.getListenerMask(out uint mask) != FMOD.RESULT.OK)
+            { if(meter)requiredMeasurements++;t.Voice.Stop();continue; }
+            if ((mask & (1u << listener)) == 0) { t.Voice.Stop(); continue; }
             // Metering the existing channel group's tail DSP is optional;
             // it adds no DSP or waveform changes. No claim of calibrated SPL.
             double level;
             if (meter)
             {
+                requiredMeasurements++;
                 if (!TryRms(t, out level)) { MeterUnavailable++; t.Voice.Stop(); continue; }
                 MeterReads++;
             }
@@ -150,9 +156,10 @@ public sealed class FmodStudioFeed : IDisposable
             double[]? spectrum = null;
             if (meter && level > 0)
             {
-                if (TrySpectrum(studio,t,out spectrum)) SpectrumReads++;
+                if (TrySpectrum(studio,t,out spectrum)) {SpectrumReads++;validMeasurements++;}
                 else SpectrumUnavailable++;
             }
+            else if(meter)validMeasurements++; // valid measured zero (not missing data)
             bool published;
             if (t.Spatial && haveListener && right is { } r &&
                 h.get3DAttributes(out var source) == FMOD.RESULT.OK)
@@ -162,6 +169,7 @@ public sealed class FmodStudioFeed : IDisposable
             t.Published |= published; t.PublishedSpectrum |= published && spectrum is not null;
         }
         foreach (var key in remove) { Finish(active[key]); active.Remove(key); }
+        previousCaptureHealthy=requiredMeasurements==0||validMeasurements>0;
     }
 
     // Runtime enumeration complements the start hook. This discovers

@@ -78,12 +78,14 @@ internal static class ProfilerTests
             await HistoryDiversityRetention(Path.Combine(root,"lifecycle-diversity"));
             await SimultaneousHistoryBurst(Path.Combine(root,"burst"));
             RouteProfileIsolation(Path.Combine(root,"routes"));
+            await ObservationConsentIsolation(Path.Combine(root,"observation-consent"));
             QuietAuthorizedDefaults();
             await DiscoveredEventSafety(Path.Combine(root,"discovery"));
             await DiscoveryAbstentionContinues(Path.Combine(root,"continuation"));
             await DiscoveryBatchContract(Path.Combine(root,"batch"));
             await DiscoveryNameConflict(Path.Combine(root,"name-conflict"));
             await ClassificationReviewResume(Path.Combine(root,"review-resume"));
+            await CommittedClassificationCorrection(Path.Combine(root,"committed-correction"));
             await DeclaredSetup(Path.Combine(root,"declared-assets"));
         }
         finally {Directory.Delete(root,true);}
@@ -111,12 +113,14 @@ internal static class ProfilerTests
             await HistoryDiversityRetention(Path.Combine(root,"event-history-diversity"));
             await SimultaneousHistoryBurst(Path.Combine(root,"history-burst"));
             RouteProfileIsolation(Path.Combine(root,"route-profiles"));
+            await ObservationConsentIsolation(Path.Combine(root,"observation-consent"));
             QuietAuthorizedDefaults();
             await DiscoveredEventSafety(Path.Combine(root,"discoveries"));
             await DiscoveryAbstentionContinues(Path.Combine(root,"discovery-continue"));
             await DiscoveryBatchContract(Path.Combine(root,"discovery-batch"));
             await DiscoveryNameConflict(Path.Combine(root,"discovery-name-conflict"));
             await ClassificationReviewResume(Path.Combine(root,"discovery-review-resume"));
+            await CommittedClassificationCorrection(Path.Combine(root,"committed-correction"));
             ObservationQuotas(Path.Combine(root, "quota"));
             await ObservationConcurrency(Path.Combine(root,"cache-lock"));
             await ConcurrentProfileJob(Path.Combine(root,"profile-lock"));
@@ -358,6 +362,53 @@ internal static class ProfilerTests
         Console.WriteLine("PASS source-specific semantic review, safe stop checkpoint and revision without repeating prior investigation");
     }
 
+    private static async Task CommittedClassificationCorrection(string root)
+    {
+        Directory.CreateDirectory(root);var game=MakeGame(Path.Combine(root,"game"));
+        var declared=new AuthorizedGameDescriptor(1,EventAdapter.OpenAL,false,[new("authored.impact",Sound.Impact)],"FixtureEngine 1.0","OpenAL 1.1");
+        Files.Save(Path.Combine(game.Folder!,AuthorizedGameDescriptor.FileName),declared);game=Game.Manual(game.ExecutablePath!);
+        var power=new double[14];power[5]=1;
+        var evidence=new Emitter("unknown.clear",1,Phase.Start,10,Sound.Unknown,.8,1,.2,"AuthorizedFeed.OpenAL",Spectrum:power,
+            Discovery:new("clear",null,null,true,"unknown.clear"));
+        var cachePath=Path.Combine(root,"cache");
+        await using(var cache=new Observations(cachePath,game))
+        {
+            cache.Offer(Bands(),Pcm(),10,[evidence],primaryOnly:true);
+            cache.Offer(Bands(),Pcm(),30,[evidence with {Phase=Phase.Update,Milliseconds=30}],primaryOnly:true);
+            cache.Offer(Bands(),Pcm(),70,[evidence with {Phase=Phase.Stop,Milliseconds=70,Level=0}],primaryOnly:true);
+        }
+        var capability=new Capabilities(true,false,"fixture",false,EventAdapter.OpenAL,declared);
+        var initial=new FakeWorker(Plan(),"""{"tool":"classify-discovered","source":"clear [unknown.clear]","category":"Impact","certainty":"certain","reason":"Observed positioned transient and source name suggested a physical cue."}""","""{"action":"activate"}""");
+        var first=await new Profiler(root,game,"",_=>{},()=>initial,capability,observationRoute:ObservationRoute.Engine).Run(default);
+        Check(first.Classifications!.Single().Category==Sound.Impact&&first.Classifications![0].ContextEvidence!=null,"initial inferred classification committed, context fingerprint present");
+        // A subsequent real SDK update supplies a source annotation that
+        // was previously unavailable. Same name, actual new context.
+        var later=evidence with {Instance=2,Milliseconds=100};
+        var richer=later with {Phase=Phase.Update,Milliseconds=120,Discovery=new("clear",null,"original asset spoken words",true,"unknown.clear")};
+        await using(var cache=new Observations(cachePath,game))
+        {
+            cache.Offer(Bands(),Pcm(),100,[later],primaryOnly:true);
+            cache.Offer(Bands(),Pcm(),120,[richer],primaryOnly:true);
+            cache.Offer(Bands(),Pcm(),170,[later with {Phase=Phase.Stop,Milliseconds=170,Level=0}],primaryOnly:true);
+        }
+        await using(var cache=new Observations(cachePath,game))
+            Check(cache.ReadHistories().Any(h=>h.Discovery?.SourceHint=="original asset spoken words"),"same-name late source context retained");
+        var revised=new FakeWorker(Plan(),"""{"tool":"classify-discovered","source":"clear [unknown.clear]","category":"Dialogue","certainty":"certain","reason":"New SDK source hint identifies original spoken words, measured lifecycle supports voice not impact."}""","""{"action":"activate"}""");
+        var second=await new Profiler(root,game,"",_=>{},()=>revised,capability,observationRoute:ObservationRoute.Engine).Run(default);
+        Check(revised.Disposed&&second.Classifications!.Single().Category==Sound.Dialogue&&
+            second.Classifications![0].ContextEvidence!=first.Classifications![0].ContextEvidence,"new authoritative context permits correction of prior inferred class");
+        short[] zero=new short[480], output=new short[480], reference=new short[480];
+        new SpatialEngine(first).Render(zero,reference,[evidence],10);
+        new SpatialEngine(second).Render(zero,output,[evidence],10);
+        Check(reference.Any(x=>x!=0)&&output.All(x=>x==0),"corrected false inferred effect becomes silent through actual renderer");
+        var authored=evidence with {Id="authored.impact",Category=Sound.Impact,Discovery=null};
+        new SpatialEngine(first).Render(zero,reference,[authored],10);new SpatialEngine(second).Render(zero,output,[authored],10);
+        Check(reference.Any(x=>x!=0)&&reference.SequenceEqual(output),"existing author-labelled physical effect retained exactly");
+        Check(new ProfileStore(root).Load(game.Id,true)!.Classifications!.Single().Category==Sound.Impact,
+            "prior profile remains available for rollback");
+        Console.WriteLine("PASS actual context-bound correction of previously committed inferred category; authored physical output intact");
+    }
+
     private static void QuietAuthorizedDefaults()
     {
         var candidate=SpatialProfile.Universal.WithAuthorizedEventDefaults();
@@ -405,20 +456,63 @@ internal static class ProfilerTests
         var renderer=new SpatialSessionRenderer(engine,stereo);
         double[] power=new double[14];power[7]=1;short[] output=new short[480],zero=new short[480];
         var evt=new Emitter("source",1,Phase.Start,0,Sound.Impact,1,1,.8,"AuthorizedFeed.FmodStudio",Spectrum:power);
-        renderer.Render(zero,output,[evt],0,true);
-        Check(output.Any(x=>x!=0),"primary isolated route");
+        renderer.Render(Pcm(),output,[evt],0,true);
+        var isolated=new SpatialEngine(engine);short[] onlyEffect=new short[480];
+        isolated.Render(zero,onlyEffect,[evt],0);
+        Check(output.Any(x=>x!=0)&&output.SequenceEqual(onlyEffect),"primary exclusive route rejects injected listening PCM");
         renderer.Render(zero,output,[evt],5,false);
         Check(output.All(x=>x==0),"fallback cannot render stale engine voice");
         renderer.Render(Pcm(),output,[],10,false);
         var independent=new SpatialEngine(stereo);short[] expected=new short[480];
         independent.Render(zero,expected,[],5);independent.Render(Pcm(),expected,[],10);
         Check(output.SequenceEqual(expected),"fallback uses same renderer with its own profile");
-        renderer.Render(zero,output,[],15,true);
-        Check(output.All(x=>x==0),"return to engine clears stale fallback audio");
+        renderer.Render(Pcm(),output,[],15,true);
+        Check(output.All(x=>x==0),"return to engine clears stale fallback audio and rejects concurrent mixed PCM");
         RouteProfiles.Store(root,ProfileRoute.Engine).Save(game.Id,stereo);
         bool rejected=false;try{RouteProfiles.Load(root,game,ProfileRoute.Engine);}catch(InvalidDataException){rejected=true;}
         Check(rejected,"wrong route metadata rejected");
         Console.WriteLine("PASS engine-only profile storage and model-free universal fallback ownership transitions");
+    }
+
+    private static async Task ObservationConsentIsolation(string root)
+    {
+        Directory.CreateDirectory(root);var game=MakeGame(Path.Combine(root,"game"));
+        Check(ObservationConsent.Select(false,true,false)==null&&
+            ObservationConsent.Select(true,true,false)==ObservationRoute.Engine&&
+            ObservationConsent.Select(true,false,true)==ObservationRoute.MixedStereo&&
+            ObservationConsent.Select(true,true,true)==ObservationRoute.All&&
+            ObservationConsent.Select(false,true,true)==ObservationRoute.MixedStereo,
+            "separate opt-in, legacy engine consent does not authorize fallback PCM");
+        var power=new double[14];power[4]=1;
+        var e=new Emitter("source.consent",1,Phase.Start,0,Sound.Impact,.5,1,.2,"AuthorizedFeed.OpenAL",Spectrum:power);
+        var bands=Bands();var pcm=Pcm();
+        foreach(var route in new[]{ObservationRoute.Engine,ObservationRoute.MixedStereo,ObservationRoute.All})
+        {
+            string path=Path.Combine(root,route.ToString());
+            await using(var cache=new Observations(path,game,captureRoute:route))
+            {
+                // An authorized source plays, then the producer stalls and
+                // stereo fallback continues for more than a temporal window.
+                cache.Offer(bands,pcm,0,[e],primaryOnly:true);
+                cache.Offer(bands,pcm,5,[e with {Phase=Phase.Update,Milliseconds=5}],primaryOnly:true);
+                cache.Offer(bands,pcm,10,[e with {Phase=Phase.Stop,Milliseconds=10,Level=0}],primaryOnly:true);
+                for(int t=100;t<=5200;t+=100)cache.Offer(bands,pcm,t);
+            }
+            await using(var cache=new Observations(path,game))
+            {
+                var engine=cache.Read(out _,ObservationRoute.Engine);
+                var mixed=cache.Read(out _,ObservationRoute.MixedStereo);
+                int histories=cache.ReadHistories().Length,temporal=cache.ReadTemporal().Length;
+                Check((histories>0)==(route!=ObservationRoute.MixedStereo)&&
+                    (engine.Count>0)==(route!=ObservationRoute.MixedStereo)&&
+                    (mixed.Count>0)==(route!=ObservationRoute.Engine)&&
+                    (temporal>0)==(route!=ObservationRoute.Engine),
+                    "route consent applies across real ownership change, not just UI selection");
+                Check(engine.Values.All(v=>v.Pcm.All(x=>x==0))&&mixed.Values.All(v=>v.Event==null),
+                    "isolated and mixed diagnostics cannot be relabeled");
+            }
+        }
+        Console.WriteLine("PASS independent engine and stereo diagnostic consent; fallback never expands engine consent");
     }
 
     private static async Task LifecycleTransientAndMetadata(string root)

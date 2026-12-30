@@ -86,6 +86,14 @@ public:
                             a=active_.emplace(key.serial,Active{id,context->category,metadata,std::make_unique<Voice>(writer_,id,context->category,metadata,true)}).first;
                         }
                         double level=rms*(*context->effectiveGain);if(level>1)++clipped_;
+                        // The first verified measured source grants ownership
+                        // before its Start is enqueued. Queueing the heartbeat
+                        // afterwards could lose the first physical cue on an
+                        // already-running exclusive consumer.
+                        if(spectrum&&!observed_) {
+                            if(!writer_.pulse(true)){++rejected_;retire(key.serial);return;}
+                            observed_=true;lastHeartbeat_=std::chrono::steady_clock::now();
+                        }
                         if(a->second.voice->tick(std::min(1.,level),context->confidence,context->spatial,spectrum)){++published_;validWindow=true;if(spectrum)observed_=true;}
                     }
                 }

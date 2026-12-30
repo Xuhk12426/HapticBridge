@@ -1,0 +1,23 @@
+{
+  "Adapter": "FmodStudio",
+  "DistinctInstances": 25,
+  "Starts": 276,
+  "Updates": 914,
+  "Stops": 25,
+  "Concurrent": 5,
+  "Primary": true,
+  "SpectralRecords": 1168,
+  "HeartbeatBlocks": 1971,
+  "RenderedBlocks": 1971,
+  "NonzeroBlocks": 1083,
+  "LeftDominant": 301,
+  "RightDominant": 341,
+  "FinalSilence": true,
+  "LastLivePeak": 0,
+  "Received": 1220,
+  "Rejected": 0,
+  "Dropped": 0,
+  "SequenceGaps": 0,
+  "StaleEvents": 0,
+  "TraceSHA256": "6d1c9b97028245a82413e1ebb9dc8240a03a992c9a4278b6c8c42a4e92b1f37e"
+}

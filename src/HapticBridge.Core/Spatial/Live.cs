@@ -330,9 +330,14 @@ public sealed class NativePriority
 
 // WASAPI may stop returning packets for a silent game. Keep an event and its release
 // audible to the haptic sink even then, without feeding silence to the listening stream.
-public sealed class EventClock(ILiveEventFeed? feed, EventClock.Block render, int tailMilliseconds = 350, bool preferEffects = false, Action? reset = null)
+public sealed class EventClock(ILiveEventFeed? feed, EventClock.OwnedBlock render, int tailMilliseconds = 350, bool preferEffects = false, Action? reset = null)
 {
     public delegate void Block(ReadOnlySpan<short> input, ReadOnlySpan<Emitter> events, long now);
+    // One authoritative heartbeat decision per serialized render block. Do
+    // not re-read an asynchronously changing heartbeat inside the callback.
+    public delegate void OwnedBlock(ReadOnlySpan<short> input, ReadOnlySpan<Emitter> events, long now,bool engineOwned);
+    public EventClock(ILiveEventFeed? feed,Block render,int tailMilliseconds=350,bool preferEffects=false,Action? reset=null)
+        :this(feed,(input,events,now,_)=>render(input,events,now),tailMilliseconds,preferEffects,reset){}
     private readonly short[] silence = new short[480];
     private long lastAudio = long.MinValue, tail;
     private bool usingEffects;
@@ -351,7 +356,7 @@ public sealed class EventClock(ILiveEventFeed? feed, EventClock.Block render, in
 
     public void Submit(ReadOnlySpan<short> input, long now)
     {
-        if (feed == null) { render(input, [], now); return; }
+        if (feed == null) { render(input, [], now,false); return; }
         if (input.Length != 480) throw new ArgumentException("Expected 240 frames", nameof(input));
         Volatile.Write(ref lastAudio, now);
         if (Interlocked.Exchange(ref producer, 1) != 0)
@@ -425,7 +430,7 @@ public sealed class EventClock(ILiveEventFeed? feed, EventClock.Block render, in
         {
             bool effectsOnly=preferEffects && feed is AuthorizedEventFeed authorized && authorized.EffectsAlive(now);
             if(effectsOnly!=usingEffects){usingEffects=effectsOnly;reset?.Invoke();}
-            render(effectsOnly ? silence : input, events, now);
+            render(effectsOnly ? silence : input, events, now,effectsOnly);
             lastRender = now;
         }
     }

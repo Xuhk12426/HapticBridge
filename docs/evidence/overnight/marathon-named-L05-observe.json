@@ -1,0 +1,23 @@
+{
+  "Adapter": "OpenAL",
+  "DistinctInstances": 228,
+  "Starts": 1784,
+  "Updates": 4970,
+  "Stops": 228,
+  "Concurrent": 11,
+  "Primary": true,
+  "SpectralRecords": 6754,
+  "HeartbeatBlocks": 4087,
+  "RenderedBlocks": 4087,
+  "NonzeroBlocks": 3803,
+  "LeftDominant": 1962,
+  "RightDominant": 1739,
+  "FinalSilence": true,
+  "LastLivePeak": 0,
+  "Received": 7031,
+  "Rejected": 0,
+  "Dropped": 0,
+  "SequenceGaps": 0,
+  "StaleEvents": 0,
+  "TraceSHA256": "e389d07974f6f6b65325f2ee74bbdd31061b0b82230f99245fefd628eba27c5e"
+}

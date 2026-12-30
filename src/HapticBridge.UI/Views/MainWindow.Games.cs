@@ -37,7 +37,7 @@ public partial class MainWindow
     private bool libraryReady, libraryRefreshing;
     private Action? refreshGames;
     private Action<Game>? refreshGameCompatibility;
-    private sealed record Preference(bool Enabled, bool Local, bool Collect, string? Log, double? Strength, bool LegacySpatial = false, EventAdapter? Adapter = null, bool PreferEffects = false, bool AutoExporter = false, bool UsePcInput = false,int HistoryRetention=64);
+    private sealed record Preference(bool Enabled, bool Local, bool Collect, string? Log, double? Strength, bool LegacySpatial = false, EventAdapter? Adapter = null, bool PreferEffects = false, bool AutoExporter = false, bool UsePcInput = false,int HistoryRetention=64,bool CollectFallbackDiagnostics=false);
     private static string PrefPath(Game g) => Path.Combine(SpatialRoot, g.Id + ".settings");
     private static Preference Pref(Game g) => Files.Load<Preference>(PrefPath(g)) ?? new(false, false, false, null, null);
     // An unchecked authorized-feed preference chooses universal stereo,
@@ -239,9 +239,9 @@ public partial class MainWindow
                         followLog = feed.Follow(pref.Log, spatialStop.Token);
                     }
                 }
-                if (pref.Collect && !pref.LegacySpatial)
+                if (!pref.LegacySpatial && ObservationConsent.Select(engineRoute,pref.Collect,pref.CollectFallbackDiagnostics) is { } observationRoute)
                 {
-                    WirelessPanel.Samples = new Observations(Path.Combine(SpatialRoot, "cache"), g,effectHistoryRetention:pref.HistoryRetention);
+                    WirelessPanel.Samples = new Observations(Path.Combine(SpatialRoot, "cache"), g,effectHistoryRetention:pref.HistoryRetention,captureRoute:observationRoute);
                     WirelessPanel.ObserveGame = g.Id;
                 }
                 if (pref.Local)
@@ -529,8 +529,10 @@ public partial class MainWindow
         var strength = new Slider { Minimum = 0, Maximum = 100, Value = 35 };
         Avalonia.Automation.AutomationProperties.SetName(strength,"Haptic strength percentage");
         var inherit = new CheckBox { Content = UiLocale.Text("Use default spatial strength") };
-        var collect = new CheckBox { Content = UiLocale.Text("Collect local observations") };
-        ToolTip.SetTip(collect,UiLocale.Text("Engine effects retain derived lifecycle metadata. Stereo diagnostics may include brief audio containing speech; never continuous recording."));
+        var collect = new CheckBox { Content = UiLocale.Text("Collect engine effects for adaptive profiling") };
+        ToolTip.SetTip(collect,UiLocale.Text("Only isolated engine event metadata, not mixed listening audio."));
+        var collectDiagnostics = new CheckBox { Content = UiLocale.Text("Collect stereo fallback diagnostics") };
+        ToolTip.SetTip(collectDiagnostics,UiLocale.Text("Diagnostics may include brief mixed audio containing speech; never continuous recording. Not used for AI profiling."));
         var retention = new ComboBox{ItemsSource=new[]{16,32,64,128},SelectedIndex=2,MinWidth=100};
         ToolTip.SetTip(retention,UiLocale.Text("Maximum retained source effect histories for this game/build."));
         var phones = WirelessPanel.Phones.ToArray();
@@ -737,6 +739,7 @@ public partial class MainWindow
                 strength.Value = 100 * (pref.Strength ?? Pref(Game.Desktop).Strength ?? .35);
                 UpdateStrengthControls();
                 collect.IsChecked = pref.Collect;
+                collectDiagnostics.IsChecked = pref.CollectFallbackDiagnostics;
                 retention.SelectedItem=pref.HistoryRetention is 16 or 32 or 64 or 128?pref.HistoryRetention:64;
                 logPath = pref.Log; log.Text = logPath ?? "No game event log attached";
                 logFormat.SelectedIndex = pref.Adapter is { } adapter ? (int)adapter + 1 : 0;
@@ -806,7 +809,7 @@ public partial class MainWindow
             Files.Save(PrefPath(g), new Preference(mode.SelectedIndex != 0, mode.SelectedIndex == 3, collect.IsChecked == true,
                 mode.SelectedIndex is 1 or 3 ? logPath : null, inherit.IsChecked == true ? null : strength.Value / 100, mode.SelectedIndex == 4,
                 logFormat.SelectedIndex > 0 && (mode.SelectedIndex is 1 or 3) && (logPath != null || automatic) ? (EventAdapter)(logFormat.SelectedIndex - 1) : null,
-                preferEffects.IsChecked == true && logFormat.SelectedIndex > 0 && (logPath != null || automatic) && mode.SelectedIndex is 1 or 3,automatic,pcInput.IsChecked==true && mode.SelectedIndex==1 && preferEffects.IsChecked==true,retention.SelectedItem is int retain?retain:64));
+                preferEffects.IsChecked == true && logFormat.SelectedIndex > 0 && (logPath != null || automatic) && mode.SelectedIndex is 1 or 3,automatic,pcInput.IsChecked==true && mode.SelectedIndex==1 && preferEffects.IsChecked==true,retention.SelectedItem is int retain?retain:64,collectDiagnostics.IsChecked==true));
             RefreshCompanionSettings(g,"Settings saved on PC");
         }
         ButtonFor(main, "Play", async g => { await Launch(g); status.Text = UiLocale.Text("Launch requested"); }).Classes.Add("primary");
@@ -968,7 +971,7 @@ public partial class MainWindow
             var old=Pref(g);
             // Preserve user strength/preferences conservatively. No stale
             // profile, feed, collection or remote authorization is migrated.
-            if(!File.Exists(PrefPath(replacement)))Files.Save(PrefPath(replacement),old with {Enabled=false,Collect=false,Log=null,Adapter=null,AutoExporter=false,PreferEffects=false,UsePcInput=false});
+            if(!File.Exists(PrefPath(replacement)))Files.Save(PrefPath(replacement),old with {Enabled=false,Collect=false,CollectFallbackDiagnostics=false,Log=null,Adapter=null,AutoExporter=false,PreferEffects=false,UsePcInput=false});
             catalog.Relocate(g,replacement);
             grants=[..grants.Where(x=>x.Game.Id!=g.Id)];
             library.Remove(g);library.RemoveAll(x=>x.Id==replacement.Id);library.Add(replacement);
@@ -1140,7 +1143,7 @@ public partial class MainWindow
         gallery.Children.Add(new WrapPanel { Children = { previous, next } });
         var advancedOptions = new Expander { Header = UiLocale.Text("Advanced settings"), HorizontalAlignment = HorizontalAlignment.Stretch,
             Content = new StackPanel { Spacing = 10, Children = {
-                Heading(UiLocale.Text("Privacy and storage")), collect, Copy(UiLocale.Text("Retained engine effect histories")),retention,privacy,
+                Heading(UiLocale.Text("Privacy and storage")), collect, collectDiagnostics, Copy(UiLocale.Text("Diagnostics may include brief mixed audio containing speech; never continuous recording. Not used for AI profiling.")), Copy(UiLocale.Text("Retained engine effect histories")),retention,privacy,
                 Heading(UiLocale.Text("Developer integration")), capabilityLabel,
                 Copy("Per-game audio capture is available on supported Windows builds; otherwise the desktop mix is used."),
                 Copy("Use only explicitly exported game events. File detection cannot confirm middleware support."), logFormat, log, feeds, preferEffects, pcInput,

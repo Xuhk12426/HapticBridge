@@ -180,7 +180,7 @@ internal static class NativeFeedInteropTests
                 return e;
             }).First(e=>e.Phase==Phase.Start);
             Require(unknown.Id=="openal.sound.321"&&unknown.Category==Sound.Unknown&&unknown.Discovery!=null&&
-                unknown.Spectrum!=null&&unknown.Position.HasValue,"numeric game asset ID, spectrum and actual spatial data");
+                unknown.Spectrum!=null&&unknown.Position.HasValue&&unknown.Discovery.SourceHint=="author source role","numeric game asset ID, actual source role hint, spectrum and spatial data");
             var baseProfile=p with {GameId="local-native",Build="native-fixture",Route=ProfileRoute.Engine};
             var qualified=baseProfile with {Classifications=[new(unknown.Id,unknown.Provenance,Sound.Impact,true,new string('A',64),"Controlled actual isolated source fixture.")]};
             new SpatialEngine(baseProfile).Render(zero,output,[unknown],100);Require(output.All(x=>x==0),"unclassified native source silent");

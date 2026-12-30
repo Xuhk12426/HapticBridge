@@ -3,6 +3,17 @@ namespace HapticBridge.Core.Spatial;
 public enum ProfileRoute { Engine, MixedStereo }
 public enum ObservationRoute { All, Engine, MixedStereo }
 
+public static class ObservationConsent
+{
+    // The legacy general observation permission is retained for isolated
+    // engine evidence only. Mixed PCM may include speech and requires its
+    // own explicit opt-in. Absence of a feed never expands engine consent.
+    public static ObservationRoute? Select(bool engineConfigured,bool engineOptIn,bool diagnosticsOptIn)
+        =>engineConfigured&&engineOptIn
+            ?diagnosticsOptIn?ObservationRoute.All:ObservationRoute.Engine
+            :diagnosticsOptIn?ObservationRoute.MixedStereo:null;
+}
+
 // Only the authorized engine route persists adaptive profiles. The original
 // unscoped engine profiles remain readable, never overwritten. Universal
 // stereo fallback cannot acquire a profile store or require local inference.
@@ -37,6 +48,7 @@ public static class RouteProfiles
 // existing hybrid behavior when no separate exclusive fallback is supplied.
 public sealed class SpatialSessionRenderer
 {
+    private static readonly short[] Silence=new short[480];
     private readonly SpatialEngine main;
     private readonly SpatialEngine? fallback;
     private SpatialEngine selected;
@@ -53,6 +65,8 @@ public sealed class SpatialSessionRenderer
     {
         var next=fallback!=null&&!engineOwned?fallback:main;
         if(next!=selected){Discontinuity();selected=next;}
-        return selected.Render(pcm,output,next==fallback?default:events,now);
+        // Defense in depth: even a caller accidentally presenting a real
+        // listening block cannot inject mixed audio into exclusive ownership.
+        return selected.Render(fallback!=null&&engineOwned?Silence:pcm,output,next==fallback?default:events,now);
     }
 }

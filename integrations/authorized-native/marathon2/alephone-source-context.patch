@@ -1,0 +1,15 @@
+--- a/Source_Files/Sound/OpenALManager.cpp
++++ b/Source_Files/Sound/OpenALManager.cpp
+@@ -160,0 +161,12 @@
++            // Derived authoring notes and actual runtime sound flags, not
++            // a manually supplied category or a fabricated bus.
++            auto hint=hb::marathonSourceHint(sound->GetIdentifier());
++            size_t used=0;
++            auto appendHint=[&](std::string_view text) {
++                size_t n=std::min(text.size(),sample.sourceHint.size()-1-used);
++                std::copy_n(text.data(),n,sample.sourceHint.data()+used);used+=n;
++            };
++            appendHint(hint);
++            if(params.flags&_sound_is_ambient)appendHint(used?" - runtime ambient flag":"runtime ambient flag");
++            if(params.flags&_sound_cannot_be_restarted)appendHint(used?" - runtime nonrestart flag":"runtime nonrestart flag");
++

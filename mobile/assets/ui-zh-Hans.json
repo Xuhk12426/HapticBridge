@@ -920,6 +920,10 @@
   "Only supported engine integration uses adaptive profiling.": "仅支持的游戏引擎集成使用自适应配置。",
   "Universal stereo fallback needs no game profile or local LLM. ": "通用立体声后备方案无需游戏配置文件或本地大模型。",
   "Collect local observations": "收集本地观测数据",
+  "Collect engine effects for adaptive profiling": "收集引擎音效用于自适应配置",
+  "Only isolated engine event metadata, not mixed listening audio.": "仅记录独立的引擎音效事件元数据，不记录混合播放音频。",
+  "Collect stereo fallback diagnostics": "收集立体声回退诊断数据",
+  "Diagnostics may include brief mixed audio containing speech; never continuous recording. Not used for AI profiling.": "诊断可能包含短暂的混合音频（包括语音），不会连续录音，也不用于 AI 配置。",
   "Engine effects retain derived lifecycle metadata. Stereo diagnostics may include brief audio containing speech; never continuous recording.": "游戏引擎效果保留派生的生命周期元数据。立体声诊断可能包含短暂语音片段，但不会持续录音。",
   "Maximum retained source effect histories for this game/build.": "此游戏版本保留的最大效果历史记录数量。",
   "Retained engine effect histories": "保留的引擎效果历史记录"

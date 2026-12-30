@@ -815,10 +815,9 @@ public sealed class WirelessHapticServer : IAsyncDisposable
             byte[] packet = NewAudioPacket();
             int offset = 16;
             var continuity = new WasapiPacketContinuity();
-            var eventClock = new EventClock(renderer == null ? null : Integrated, (pcm, events, now) =>
+            var eventClock = new EventClock(renderer == null ? null : Integrated, (pcm, events, now,engineOwned) =>
             {
                 if (renderer == null) return;
-                bool engineOwned=PrimaryEffectsConfigured&&Integrated is AuthorizedEventFeed sourceFeed&&sourceFeed.EffectsAlive(now);
                 var spatialEvent = renderer.Render(pcm,generated,events,now,engineOwned);
                 Samples?.Offer(renderer.Features,pcm,now,events,renderer.FineFeatures,engineOwned);
                 lock (hapticGate)

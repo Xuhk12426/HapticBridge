@@ -27,6 +27,7 @@ int main(int argc,char**argv){
         alSourcePlay(sources[0]);
         OpenALSnapshot snapshot{};snapshot.stamp=std::chrono::steady_clock::now();
         OpenALObservation effect{7,nullptr,Category::Unknown};effect.stableId=321;effect.hasStableId=true;
+        const std::string sourceHint="author source role";std::copy(sourceHint.begin(),sourceHint.end(),effect.sourceHint.begin());
         assert(OpenALSnapshotPump::read(sources[0],true,false,effect)&&effect.hasCoordinates);
         effect.window.frames=1024;effect.window.channels=1;effect.window.rate=48000;
         for(unsigned i=0;i<effect.window.frames;i++)effect.window.pcm[i]=samples[i]/32768.f;
