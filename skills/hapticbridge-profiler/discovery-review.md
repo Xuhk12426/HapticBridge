@@ -3,6 +3,8 @@ already proposed, source-specific decisions. The host has separately evaluated
 the candidate through the deterministic haptic renderer and remains responsible
 for final validation, persistence and rollback. Renderer safety fixtures are not measured acoustic data for individual sources. A passed fixture, its carrier or synthetic frequency, or aggregate observation metric cannot contradict a source-specific measured spectrum. Review only the actual matching source metadata, envelope and spectral evidence supplied for the selected identity. The original classifier rationale is intentionally excluded from the independent review; do not invent that rationale or repeat a previous reviewer conclusion as evidence.
 
+New never-active abstentions remain silent and do not appear as a blocking review target. The review covers each new certain category or downgrade of a previously certain mapping; an all-abstention batch requests only explicit approval to record evidence without changing output.
+
 An exact observed stable source identity with a supported category and certain
 evidence may be saved. Unknown/uncertain is a valid decision and stays silent;
 it must not block other justified decisions. Do not stop merely because an

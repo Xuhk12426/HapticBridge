@@ -1,0 +1,49 @@
+{
+  "Build": "639342202883927515-6872168+F614440FED4C5E5C1AF40DA1B2A30B35EA8A21A959A3D9C161C1A886275AA057",
+  "TraceDigest": "CD5FF7714A7E02228BC7D34C4D346C623F02DEE54280E21F5E46B4DD96353CCA",
+  "CandidateFingerprint": "1ED33E1FF09BBA267255713B925E3EBB1C09864618364FFAEFF2514F14B7F04F",
+  "TotalRecords": 7114,
+  "LabelledRecords": 6031,
+  "UnscoredIds": [
+    "openal.sound.16",
+    "openal.sound.161",
+    "openal.sound.163",
+    "openal.sound.168",
+    "openal.sound.52",
+    "openal.sound.54",
+    "openal.sound.56",
+    "openal.sound.79"
+  ],
+  "Physical": 44,
+  "Retained": 44,
+  "Quiet": 0,
+  "QuietRetained": 0,
+  "ReferenceSilent": 0,
+  "Nuisance": 46,
+  "FalseOutput": 0,
+  "DirectionRegressions": 0,
+  "FullBefore": {
+    "Peak": 4496,
+    "LeftRms": 50.28289208064457,
+    "RightRms": 49.556642133456876,
+    "Rms": 70.59907942414874
+  },
+  "FullAfter": {
+    "Peak": 5600,
+    "LeftRms": 351.30692768825094,
+    "RightRms": 278.91366405369376,
+    "Rms": 448.5636960762816
+  },
+  "FullReference": {
+    "Peak": 5600,
+    "LeftRms": 351.30692768825094,
+    "RightRms": 278.91366405369376,
+    "Rms": 448.5636960762816
+  },
+  "AboveReference": 0,
+  "OriginalPassed": true,
+  "Passed": true,
+  "Note": "Actual time-aligned concurrent event panel. Each ablation reruns the same shared production renderer from the fixed original start, keeping all other labelled/authored sources. Nonlinear difference is a digital causal contribution, not physical actuator fidelity; unlabelled unknown identities excluded and listed. Independent from isolated acceptance.",
+  "QuietMeasurements": [],
+  "MissedPhysicalMeasurements": []
+}

@@ -227,6 +227,11 @@ internal static class ProfilerTests
         Console.WriteLine("PASS automatic discovery contract: unknown silent, validated exact mapping, metadata, nuisance and provider safety, universal fallback model-free");
     }
 
+    public static async Task RunAbstentionReview()
+    {
+        string root=Directory.CreateTempSubdirectory("hb-abstention-review-").FullName;
+        try{await DiscoveryAbstentionContinues(root);}finally{Directory.Delete(root,true);}
+    }
     private static async Task DiscoveryAbstentionContinues(string root)
     {
         Directory.CreateDirectory(root);var game=MakeGame(Path.Combine(root,"game"));
@@ -253,8 +258,23 @@ internal static class ProfilerTests
         Check(worker.Disposed&&worker.Calls==5&&result.Classifications is {Length:2}&&
             result.Classifications.Count(c=>!c.Certain&&c.Category==Sound.Unknown)==1&&result.Classifications.Count(c=>c.Certain&&c.Category==Sound.Ui)==1,
             "uncertain first discovery is safely retained while other source is examined and committed");
+        // Actual independent Qwen stopped the entire candidate by targeting
+        // an already silent, never-certain wall-jump abstention. Only changed
+        // active classifications (or a downgrade of a prior certain class)
+        // are semantic activation decisions; evidence for abstentions persists.
+        Check(worker.Schemas.Last().Contains("fixture menu [unknown.b]")&&
+            !worker.Schemas.Last().Contains("fixture unknown [unknown.a]")&&
+            worker.Evidence.Last().Contains("1 new silent abstention"),
+            "a never-active source's abstention is not a blocking review target");
         var oldUncertain=result.Classifications!.Single(c=>c.Id=="unknown.a");
         var oldMenu=result.Classifications!.Single(c=>c.Id=="unknown.b");
+        var earlierPhysical=oldUncertain with {Certain=true,Category=Sound.Impact};
+        Check(!Profiler.RequiresSourceReview(oldUncertain,[])&&
+            Profiler.RequiresSourceReview(oldUncertain,[earlierPhysical])&&
+            !Profiler.RequiresSourceReview(oldUncertain,[earlierPhysical with {Provenance="AuthorizedFeed.OpenAL"}])&&
+            Profiler.RequiresSourceReview(oldMenu,[]),
+            "prior certain demotion still requires semantic review of exact source/provider; new abstention does not");
+
         await using(var cache=new Observations(dir,game))
         {
             Check(cache.ReadHistories().Length==2,"lifecycle evidence remains available after committing classifications");

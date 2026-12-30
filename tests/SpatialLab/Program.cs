@@ -9,6 +9,7 @@ if(args is ["independent-amplitude-control"]){GameProfileHoldout.IndependentAmpl
 if(args is ["event-phase-isolation"]){GameProfileHoldout.EventPhaseIsolationControl();return;}
 if(args is ["repeated-edit-recovery"]){await ProfilerTests.RunRepeatedEditRecovery();return;}
 if(args is ["classification-review-scope"]){await ProfilerTests.RunClassificationReviewScope();return;}
+if(args is ["abstention-review"]){await ProfilerTests.RunAbstentionReview();return;}
 if(args is ["nuisance-capacity"]){ProfilerTests.NuisanceVoiceCapacity();return;}
 if(args is ["discovery-contract"]){await ProfilerTests.RunDiscoveryContract();return;}
 if(args is ["authorized-quiet-threshold",var quietTrace,var quietReport]){GameProfileHoldout.RunQuietThresholdComparison(quietTrace,quietReport);return;}

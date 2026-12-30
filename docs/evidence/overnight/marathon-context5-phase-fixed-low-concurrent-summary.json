@@ -1,0 +1,271 @@
+{
+  "Build": "639342202883927515-6872168+F614440FED4C5E5C1AF40DA1B2A30B35EA8A21A959A3D9C161C1A886275AA057",
+  "TraceDigest": "8257BB88D0ACF43793B01B150072B2AB8D188D3FD812BDC2FB73DC0EEAEC603D",
+  "CandidateFingerprint": "1ED33E1FF09BBA267255713B925E3EBB1C09864618364FFAEFF2514F14B7F04F",
+  "TotalRecords": 7013,
+  "LabelledRecords": 6223,
+  "UnscoredIds": [
+    "openal.sound.161",
+    "openal.sound.163",
+    "openal.sound.168",
+    "openal.sound.52",
+    "openal.sound.54",
+    "openal.sound.56",
+    "openal.sound.79"
+  ],
+  "Physical": 40,
+  "Retained": 40,
+  "Quiet": 6,
+  "QuietRetained": 6,
+  "ReferenceSilent": 0,
+  "Nuisance": 54,
+  "FalseOutput": 0,
+  "DirectionRegressions": 0,
+  "FullBefore": {
+    "Peak": 270,
+    "LeftRms": 2.9358379184169867,
+    "RightRms": 2.780102102918472,
+    "Rms": 4.04327985500221
+  },
+  "FullAfter": {
+    "Peak": 747,
+    "LeftRms": 20.450451063020733,
+    "RightRms": 28.16855997084674,
+    "Rms": 34.809319434774864
+  },
+  "FullReference": {
+    "Peak": 747,
+    "LeftRms": 20.450451063020733,
+    "RightRms": 28.16855997084674,
+    "Rms": 34.809319434774864
+  },
+  "AboveReference": 0,
+  "OriginalPassed": true,
+  "Passed": true,
+  "Note": "Actual time-aligned concurrent event panel. Each ablation reruns the same shared production renderer from the fixed original start, keeping all other labelled/authored sources. Nonlinear difference is a digital causal contribution, not physical actuator fidelity; unlabelled unknown identities excluded and listed. Independent from isolated acceptance.",
+  "QuietMeasurements": [
+    {
+      "Key": {
+        "Id": "openal.sound.164",
+        "Instance": 10,
+        "Generation": 0,
+        "Provenance": "AuthorizedFeed.OpenAL"
+      },
+      "label": 1,
+      "physical": true,
+      "from": 751,
+      "to": 883,
+      "expected": {
+        "Peak": 35,
+        "LeftRms": 5.697584438544411,
+        "RightRms": 7.046945304975279,
+        "Rms": 9.06211380229009
+      },
+      "before": {
+        "Peak": 0,
+        "LeftRms": 0,
+        "RightRms": 0,
+        "Rms": 0
+      },
+      "after": {
+        "Peak": 35,
+        "LeftRms": 5.697584438544411,
+        "RightRms": 7.046945304975279,
+        "Rms": 9.06211380229009
+      },
+      "ratio": 1,
+      "retained": true,
+      "leakage": false,
+      "aboveReference": false,
+      "falseOutput": false,
+      "referenceSilent": false,
+      "referenceQuiet": true
+    },
+    {
+      "Key": {
+        "Id": "openal.sound.57",
+        "Instance": 15,
+        "Generation": 0,
+        "Provenance": "AuthorizedFeed.OpenAL"
+      },
+      "label": 1,
+      "physical": true,
+      "from": 904,
+      "to": 1020,
+      "expected": {
+        "Peak": 62,
+        "LeftRms": 7.47672634122777,
+        "RightRms": 7.76399135635848,
+        "Rms": 10.778728986444477
+      },
+      "before": {
+        "Peak": 0,
+        "LeftRms": 0,
+        "RightRms": 0,
+        "Rms": 0
+      },
+      "after": {
+        "Peak": 62,
+        "LeftRms": 7.47672634122777,
+        "RightRms": 7.76399135635848,
+        "Rms": 10.778728986444477
+      },
+      "ratio": 1,
+      "retained": true,
+      "leakage": false,
+      "aboveReference": false,
+      "falseOutput": false,
+      "referenceSilent": false,
+      "referenceQuiet": true
+    },
+    {
+      "Key": {
+        "Id": "openal.sound.57",
+        "Instance": 68,
+        "Generation": 0,
+        "Provenance": "AuthorizedFeed.OpenAL"
+      },
+      "label": 1,
+      "physical": true,
+      "from": 3415,
+      "to": 3533,
+      "expected": {
+        "Peak": 78,
+        "LeftRms": 13.312094666384388,
+        "RightRms": 14.664402592326443,
+        "Rms": 19.805468128691384
+      },
+      "before": {
+        "Peak": 0,
+        "LeftRms": 0,
+        "RightRms": 0,
+        "Rms": 0
+      },
+      "after": {
+        "Peak": 78,
+        "LeftRms": 13.312094666384388,
+        "RightRms": 14.664402592326443,
+        "Rms": 19.805468128691384
+      },
+      "ratio": 1,
+      "retained": true,
+      "leakage": false,
+      "aboveReference": false,
+      "falseOutput": false,
+      "referenceSilent": false,
+      "referenceQuiet": true
+    },
+    {
+      "Key": {
+        "Id": "openal.sound.162",
+        "Instance": 69,
+        "Generation": 0,
+        "Provenance": "AuthorizedFeed.OpenAL"
+      },
+      "label": 1,
+      "physical": true,
+      "from": 3415,
+      "to": 3538,
+      "expected": {
+        "Peak": 81,
+        "LeftRms": 10.681330431327261,
+        "RightRms": 9.567319600391917,
+        "Rms": 14.339610319644017
+      },
+      "before": {
+        "Peak": 0,
+        "LeftRms": 0,
+        "RightRms": 0,
+        "Rms": 0
+      },
+      "after": {
+        "Peak": 81,
+        "LeftRms": 10.681330431327261,
+        "RightRms": 9.567319600391917,
+        "Rms": 14.339610319644017
+      },
+      "ratio": 1,
+      "retained": true,
+      "leakage": false,
+      "aboveReference": false,
+      "falseOutput": false,
+      "referenceSilent": false,
+      "referenceQuiet": true
+    },
+    {
+      "Key": {
+        "Id": "openal.sound.162",
+        "Instance": 73,
+        "Generation": 0,
+        "Provenance": "AuthorizedFeed.OpenAL"
+      },
+      "label": 1,
+      "physical": true,
+      "from": 3692,
+      "to": 3803,
+      "expected": {
+        "Peak": 93,
+        "LeftRms": 15.62169844999136,
+        "RightRms": 13.43049759933584,
+        "Rms": 20.601352582493902
+      },
+      "before": {
+        "Peak": 0,
+        "LeftRms": 0,
+        "RightRms": 0,
+        "Rms": 0
+      },
+      "after": {
+        "Peak": 93,
+        "LeftRms": 15.62169844999136,
+        "RightRms": 13.43049759933584,
+        "Rms": 20.601352582493902
+      },
+      "ratio": 1,
+      "retained": true,
+      "leakage": false,
+      "aboveReference": false,
+      "falseOutput": false,
+      "referenceSilent": false,
+      "referenceQuiet": true
+    },
+    {
+      "Key": {
+        "Id": "openal.sound.121",
+        "Instance": 112,
+        "Generation": 0,
+        "Provenance": "AuthorizedFeed.OpenAL"
+      },
+      "label": 1,
+      "physical": true,
+      "from": 10864,
+      "to": 11255,
+      "expected": {
+        "Peak": 99,
+        "LeftRms": 5.415648799373771,
+        "RightRms": 13.06498243338485,
+        "Rms": 14.14294940607557
+      },
+      "before": {
+        "Peak": 0,
+        "LeftRms": 0,
+        "RightRms": 0,
+        "Rms": 0
+      },
+      "after": {
+        "Peak": 99,
+        "LeftRms": 5.415648799373771,
+        "RightRms": 13.06498243338485,
+        "Rms": 14.14294940607557
+      },
+      "ratio": 1,
+      "retained": true,
+      "leakage": false,
+      "aboveReference": false,
+      "falseOutput": false,
+      "referenceSilent": false,
+      "referenceQuiet": true
+    }
+  ],
+  "MissedPhysicalMeasurements": []
+}

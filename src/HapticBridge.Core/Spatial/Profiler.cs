@@ -54,6 +54,9 @@ public sealed record PendingProfileCommit(string Build, string StartingProfile, 
 public sealed class Profiler(string root, Game game, string package, Action<string> progress, Func<IProfilerWorker>? workerFactory = null, Capabilities? capabilities = null,string? sharedObservationRoot=null,ObservationRoute observationRoute=ObservationRoute.All)
 {
     private const int MaxDecisionRevisions=16;
+    internal static bool RequiresSourceReview(EventClassification proposed,EventClassification[]? previous)=>
+        proposed.Certain||(previous??[]).Any(old=>old.Id==proposed.Id&&old.Provenance==proposed.Provenance&&old.Certain);
+
     private static string Skill(string name)
     {
         var asm = typeof(Profiler).Assembly;
@@ -632,9 +635,34 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
             var changed=(candidate.Classifications??[]).Where(c=>!(active.Classifications??[]).Contains(c))
                 .Select(c=>new{classification=c,group=allDiscoveries.FirstOrDefault(g=>g[0].Id==c.Id&&g[0].Provenance==c.Provenance)}).ToArray();
             if(changed.Length==0||changed.Any(x=>x.group==null))throw new InvalidDataException("A pending classification lacks current measured source evidence. Retain checkpoint and observe that source again.");
-            // Chunk the complete changed set instead of silently omitting
-            // checkpointed decisions outside the current investigation window.
-            foreach(var reviewGroup in changed.Chunk(8))
+            // A never-active source's explicit abstention cannot enable
+            // haptic output. An actual semantic reviewer stopped a valid
+            // partial profile solely because an already silent wall-jump
+            // source lacked evidence. Retain that observation/abstention,
+            // but do not expose it as a blocking activation target. A prior
+            // certain classification being downgraded to Unknown can remove
+            // real output and must still receive full source review.
+            var reviewable=changed.Where(x=>RequiresSourceReview(x.classification,active.Classifications)).ToArray();
+            int silentAbstentions=changed.Length-reviewable.Length;
+            if(reviewable.Length==0)
+            {
+                var verdict=await Call($"{silentAbstentions} new silent abstention(s), no previously active source changed. "+
+                    "The model already deliberately chose uncertainty. Their evidence remains available for future observation. "+
+                    "No new source becomes physical. Explicitly approve recording these safe abstentions, or stop and retain previous state.",
+                    new{anyOf=new[]{Schema(new{action=Choice("activate")},"action"),
+                        Schema(new{action=Choice("stop"),reason=new{type="string",minLength=12,maxLength=240}},"action","reason")}},
+                    discoveryFocus:true,reviewOnly:true);
+                string request=verdict.GetProperty("action").GetString()!;
+                if(request!="activate")
+                {
+                    feedback="Semantic review stop for silent abstentions: "+BoundedText(verdict.GetProperty("reason").GetString()??"",240);
+                    Files.Save(file,checkpoint with {Feedback=feedback});progress(feedback);
+                }
+                return request;
+            }
+            // Chunk every changed activation/demotion, including checkpointed
+            // decisions outside the current investigation window.
+            foreach(var reviewGroup in reviewable.Chunk(8))
             {
                 var evidence=reviewGroup.Select(x=>{
                     var g=x.group!;var h=g.OrderByDescending(y=>y.Complete).ThenByDescending(y=>y.Points.Length).First();
@@ -656,6 +684,7 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
                     Schema(new{action=Choice("revise","stop"),source=Choice(reviewGroup.Select(x=>DiscoveryKey(x.group!)).ToArray()),
                         reason=new{type="string",minLength=12,maxLength=240}},"action","source","reason")};
                 var verdict=await Call("Review these source decisions only. The current candidate has passed the independent digital replay/safety checks. "+
+                    $"{silentAbstentions} new silent abstention(s) are retained for later evidence; they cannot block unrelated justified classifications. "+
                     "Prior mappings may change only on new SDK context, not new intensity alone. Verify any listed prior classification against the actual new context. Unclassified or uncertain sources stay silent. There is no required DSP change. "+
                     "Approve the justified candidate, or identify a specific changed source and evidence defect. "+
                     "The renderer safety result only means the candidate passed general checks; it does not identify an event, determine its spectrum or contradict its measured history. "+
