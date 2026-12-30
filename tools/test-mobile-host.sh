@@ -17,7 +17,7 @@ for suite in ProtocolTests LivePcmTests SensaHdTests SensaReconstructionTests Se
   java -cp "$classpath" "dev.kishilab.diagnostics.$suite"
 done
 for suite in SessionTests SessionRecoveryTests WirelessFrameTests ControllerReportTests AssociationTransferTests \
-  AssociationPreferencesTests AssociationProofTests GameControlTests GameStreamLaunchTests ListeningAudioTests MotionValuesTests UpdateTests HidProbeTranscriptTests; do
+  AssociationPreferencesTests AssociationProofTests GameControlTests GameStreamLaunchTests ProfilingWaitTests ListeningAudioTests MotionValuesTests UpdateTests HidProbeTranscriptTests; do
   java -cp "$classpath" "dev.hapticbridge.mobile.$suite"
 done
 java -cp "$classpath" dev.kishilab.diagnostics.LabPcmFixtures "$work/stereo.wav"

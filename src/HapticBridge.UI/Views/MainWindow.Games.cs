@@ -121,7 +121,10 @@ public partial class MainWindow
                 if(gamesStop.IsCancellationRequested) return;
                 bool remote = WirelessPanel.RemoteActive;
                 activeGameCount = watch.ActiveGameCount;
-                playGate.Observe(!libraryReady || libraryRefreshing || activeGameCount != 0 || remote);
+                if(activeGameCount!=0||remote)
+                    await playGate.ObserveAndQuiesce();
+                else playGate.Observe(!libraryReady||libraryRefreshing);
+                if(gamesStop.IsCancellationRequested)return;
                 if (watch.ActiveGameCount > 1) libraryStatus = "Multiple registered games active; using Desktop preferences.";
                 else if(watch.AmbiguousSession) libraryStatus="Ambiguous game process trees; using Desktop preferences. Close other instances or register the intended executable.";
                 else if (libraryStatus.StartsWith("Multiple registered games", StringComparison.Ordinal)||

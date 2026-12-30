@@ -290,6 +290,22 @@ public sealed class PlayGate : IDisposable
             busy = playing;
         }
     }
+    // External launches cannot be prevented by the library. Once observed,
+    // cancel setup and do not activate the new game output until the worker
+    // has actually unloaded. The wait is outside the shared launch/job lock.
+    public async Task ObserveAndQuiesce()
+    {
+        Task wait;
+        lock (sync)
+        {
+            if(closed)throw new ObjectDisposedException(nameof(PlayGate));
+            Observe(true);
+            wait=running;
+        }
+        try { await wait.ConfigureAwait(false); }
+        catch(Exception) when(!LocalWorker.Alive) { }
+        if(LocalWorker.Alive)throw new InvalidOperationException("Inference worker still running.");
+    }
     public Task Profile(Func<CancellationToken, Task> action)
     {
         lock (sync)

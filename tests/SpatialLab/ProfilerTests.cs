@@ -1143,6 +1143,32 @@ internal static class ProfilerTests
         Console.WriteLine("PASS adaptive typed investigations, event-specific configuration, provider binding, revalidation and corrupt-state recovery");
     }
 
+    internal static async Task ExternalLaunchQuiescence()
+    {
+        using var gate=new PlayGate();gate.Observe(false);
+        var entered=new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var cancelled=new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var unloaded=new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        bool workerExited=false;
+        var job=gate.Profile(async token=>{
+            entered.SetResult();
+            try{await Task.Delay(Timeout.Infinite,token);}catch(OperationCanceledException){cancelled.SetResult();}
+            // Simulate the inference process's asynchronous disposal after
+            // cancellation. The old Observe(true) returned at this point,
+            // so StartLibrary could activate the game before worker exit.
+            await unloaded.Task;workerExited=true;
+        });
+        await entered.Task.WaitAsync(TimeSpan.FromSeconds(3));
+        var quiesce=gate.ObserveAndQuiesce();
+        await cancelled.Task.WaitAsync(TimeSpan.FromSeconds(3));
+        Check(!workerExited&&!quiesce.IsCompleted&&gate.Busy&&gate.Profiling,
+            "external launch does not start output during worker shutdown");
+        unloaded.SetResult();
+        await quiesce.WaitAsync(TimeSpan.FromSeconds(3));await job;
+        Check(workerExited&&!gate.Profiling&&gate.Busy,"external launch waits for actual unloading while keeping setup excluded");
+        Console.WriteLine("PASS external-game detection awaits cancelled profiling worker teardown before activation");
+    }
+
     private static async Task CancellationAndGate(string root)
     {
         Directory.CreateDirectory(root); var game = MakeGame(Path.Combine(root, "game"));
@@ -1170,6 +1196,7 @@ internal static class ProfilerTests
         gate.Observe(true);
         Check(gate.Busy, "active game keeps profiling excluded");
         Console.WriteLine("PASS profiler lifecycle: cancellation and controlled launch barrier");
+        await ExternalLaunchQuiescence();
     }
 
     private sealed class BlockingWorker : IProfilerWorker
