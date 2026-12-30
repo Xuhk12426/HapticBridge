@@ -1,0 +1,322 @@
+{
+  "gameExit": 0,
+  "checkerExit": 0,
+  "checker": {
+    "drained": 5460,
+    "positive": 4086,
+    "positioned": 1774,
+    "healthQualifiedPolls": 36599,
+    "started": 1362,
+    "closed": 1362,
+    "names": 23,
+    "hints": 9,
+    "Received": 5472,
+    "Rejected": 0,
+    "Dropped": 0,
+    "Coalesced": 12,
+    "SequenceGaps": 0,
+    "StaleEvents": 0
+  },
+  "rawEventRecords": 5472,
+  "rawPositiveMeasured": 4098,
+  "rawHealthMarkers": 1826,
+  "sequenceMonotonicContiguous": true,
+  "healthSequenceMonotonicContiguous": true,
+  "nonceMatches": true,
+  "completeOwnershipMarkers": 0,
+  "allRawCategoriesUnknown": true,
+  "rawStartedInstances": 1362,
+  "rawClosedInstances": 1362,
+  "rawOrphanStops": 0,
+  "positionReceipts": {
+    "save-start": {
+      "position": {
+        "x": 12.75,
+        "y": 0.9599999,
+        "z": 41.8
+      },
+      "yaw": 0.0,
+      "worldContext": "Dungeon"
+    },
+    "save-moved": {
+      "position": {
+        "x": 12.15248,
+        "y": 0.9599998,
+        "z": 33.25505
+      },
+      "yaw": 184.0,
+      "worldContext": "Dungeon"
+    },
+    "save-door": {
+      "position": {
+        "x": 19.82787,
+        "y": 0.9599999,
+        "z": 19.12796
+      },
+      "yaw": 88.0,
+      "worldContext": "Dungeon"
+    },
+    "save-room": {
+      "position": {
+        "x": 26.7544,
+        "y": 0.9599998,
+        "z": 19.10523
+      },
+      "yaw": 94.0,
+      "worldContext": "Dungeon"
+    }
+  },
+  "focusUtc": 1798649993502,
+  "screenshotUtc": {
+    "hud-before-save": 1798649968811,
+    "hud-focus-save": 1798649996122,
+    "hallway-start": 1798650032957,
+    "hallway-end": 1798650046132,
+    "door-closed": 1798650136913,
+    "door-open": 1798650139345,
+    "inside-room": 1798650166587,
+    "room-save": 1798650185452,
+    "pause-menu": 1798650195254,
+    "confirm-exit": 1798650201474
+  },
+  "rawFeedSha256": "92a05ffaf32fd6d3dc709ea599875e17f58024ae6b84fa690f147add7c41f9b8",
+  "timingNote": "Phase association uses most recent preceding health timestamp, not a precise source event timestamp. Visually confirmed actions are independent of source labels.",
+  "sourceContextsByApproxPhase": {
+    "beforeHud": {
+      "Unity audio object VIDAudioPlayer": {
+        "positive": 2231,
+        "positioned": 0,
+        "firstHealthUtc": 1798649621929,
+        "lastHealthUtc": 1798649948876,
+        "uniqueIdentities": 1294,
+        "fingerprintFormatIdentities": 1294,
+        "sessionOnlyIdentities": 0,
+        "distinctInstances": 1294,
+        "fingerprintFormatIdsRepeatedWithinRun": 0
+      },
+      "Unity audio object DaggerfallUI": {
+        "positive": 80,
+        "positioned": 50,
+        "firstHealthUtc": 1798649659863,
+        "lastHealthUtc": 1798649968094,
+        "uniqueIdentities": 4,
+        "fingerprintFormatIdentities": 4,
+        "sessionOnlyIdentities": 0,
+        "distinctInstances": 7,
+        "fingerprintFormatIdsRepeatedWithinRun": 1
+      },
+      "Unity audio object DaggerfallBillboard TEXTURE.210 Index 1": {
+        "positive": 122,
+        "positioned": 122,
+        "firstHealthUtc": 1798649948876,
+        "lastHealthUtc": 1798649968094,
+        "uniqueIdentities": 1,
+        "fingerprintFormatIdentities": 1,
+        "sessionOnlyIdentities": 0,
+        "distinctInstances": 1,
+        "fingerprintFormatIdsRepeatedWithinRun": 0
+      }
+    },
+    "unfocusedHud": {
+      "Unity audio object DaggerfallBillboard TEXTURE.210 Index 1": {
+        "positive": 305,
+        "positioned": 305,
+        "firstHealthUtc": 1798649968898,
+        "lastHealthUtc": 1798649993412,
+        "uniqueIdentities": 1,
+        "fingerprintFormatIdentities": 1,
+        "sessionOnlyIdentities": 0,
+        "distinctInstances": 1,
+        "fingerprintFormatIdsRepeatedWithinRun": 0
+      },
+      "Unity audio object AmbientEffects": {
+        "positive": 8,
+        "positioned": 8,
+        "firstHealthUtc": 1798649981823,
+        "lastHealthUtc": 1798649982395,
+        "uniqueIdentities": 1,
+        "fingerprintFormatIdentities": 1,
+        "sessionOnlyIdentities": 0,
+        "distinctInstances": 1,
+        "fingerprintFormatIdsRepeatedWithinRun": 0
+      }
+    },
+    "focusedGameplay": {
+      "Unity audio object DaggerfallBillboard TEXTURE.210 Index 1": {
+        "positive": 693,
+        "positioned": 693,
+        "firstHealthUtc": 1798649993889,
+        "lastHealthUtc": 1798650044208,
+        "uniqueIdentities": 1,
+        "fingerprintFormatIdentities": 1,
+        "sessionOnlyIdentities": 0,
+        "distinctInstances": 1,
+        "fingerprintFormatIdsRepeatedWithinRun": 0,
+        "fingerprintIds": [
+          "unity.bf70e619bde62807.27476.11025.1"
+        ],
+        "fingerprintIdInstanceCounts": {
+          "unity.bf70e619bde62807.27476.11025.1": 1
+        }
+      },
+      "Unity audio object AmbientEffects": {
+        "positive": 280,
+        "positioned": 280,
+        "firstHealthUtc": 1798650001056,
+        "lastHealthUtc": 1798650194510,
+        "uniqueIdentities": 8,
+        "fingerprintFormatIdentities": 8,
+        "sessionOnlyIdentities": 0,
+        "distinctInstances": 13,
+        "fingerprintFormatIdsRepeatedWithinRun": 4,
+        "fingerprintIds": [
+          "unity.060e4af98588c6e5.26406.11025.1",
+          "unity.1c422e403c235d5f.21664.11025.1",
+          "unity.3b73a74b78f5e509.10938.11025.1",
+          "unity.511d516fcc4215e5.5041.11025.1",
+          "unity.965b8c7b26b1bfaf.9201.11025.1",
+          "unity.d45f2153f92189bf.15459.11025.1",
+          "unity.d933b542ad980d4a.55297.11025.1",
+          "unity.fa27992d8111ac11.22506.11025.1"
+        ],
+        "fingerprintIdInstanceCounts": {
+          "unity.060e4af98588c6e5.26406.11025.1": 1,
+          "unity.965b8c7b26b1bfaf.9201.11025.1": 1,
+          "unity.511d516fcc4215e5.5041.11025.1": 2,
+          "unity.3b73a74b78f5e509.10938.11025.1": 3,
+          "unity.1c422e403c235d5f.21664.11025.1": 2,
+          "unity.d45f2153f92189bf.15459.11025.1": 2,
+          "unity.fa27992d8111ac11.22506.11025.1": 1,
+          "unity.d933b542ad980d4a.55297.11025.1": 1
+        }
+      },
+      "Unity audio object PlayerAdvanced": {
+        "positive": 52,
+        "positioned": 0,
+        "firstHealthUtc": 1798650044208,
+        "lastHealthUtc": 1798650193411,
+        "uniqueIdentities": 4,
+        "fingerprintFormatIdentities": 4,
+        "sessionOnlyIdentities": 0,
+        "distinctInstances": 19,
+        "fingerprintFormatIdsRepeatedWithinRun": 3,
+        "fingerprintIds": [
+          "unity.0238de98904e4c18.2626.11025.1",
+          "unity.2c3d9f6064c185de.775.11025.1",
+          "unity.5611de33192fb14a.10086.11025.1",
+          "unity.65155518984a6797.979.11025.1"
+        ],
+        "fingerprintIdInstanceCounts": {
+          "unity.65155518984a6797.979.11025.1": 8,
+          "unity.2c3d9f6064c185de.775.11025.1": 6,
+          "unity.0238de98904e4c18.2626.11025.1": 4,
+          "unity.5611de33192fb14a.10086.11025.1": 1
+        }
+      },
+      "Unity audio object DaggerfallEnemy GiantBat": {
+        "positive": 138,
+        "positioned": 138,
+        "firstHealthUtc": 1798650055702,
+        "lastHealthUtc": 1798650114797,
+        "uniqueIdentities": 2,
+        "fingerprintFormatIdentities": 2,
+        "sessionOnlyIdentities": 0,
+        "distinctInstances": 8,
+        "fingerprintFormatIdsRepeatedWithinRun": 1,
+        "fingerprintIds": [
+          "unity.61d9980ff839d992.8102.11025.1",
+          "unity.bf0e37edc4c1908d.9978.11025.1"
+        ],
+        "fingerprintIdInstanceCounts": {
+          "unity.bf0e37edc4c1908d.9978.11025.1": 7,
+          "unity.61d9980ff839d992.8102.11025.1": 1
+        }
+      },
+      "Unity audio object DaggerfallEnemy Rat": {
+        "positive": 156,
+        "positioned": 156,
+        "firstHealthUtc": 1798650087427,
+        "lastHealthUtc": 1798650190043,
+        "uniqueIdentities": 2,
+        "fingerprintFormatIdentities": 2,
+        "sessionOnlyIdentities": 0,
+        "distinctInstances": 15,
+        "fingerprintFormatIdsRepeatedWithinRun": 2,
+        "fingerprintIds": [
+          "unity.580e94b42d08133f.2773.11025.1",
+          "unity.634a72822565882a.9978.11025.1"
+        ],
+        "fingerprintIdInstanceCounts": {
+          "unity.634a72822565882a.9978.11025.1": 13,
+          "unity.580e94b42d08133f.2773.11025.1": 2
+        }
+      },
+      "Unity audio object DaggerfallMesh ID 55012": {
+        "positive": 24,
+        "positioned": 24,
+        "firstHealthUtc": 1798650138070,
+        "lastHealthUtc": 1798650140233,
+        "uniqueIdentities": 1,
+        "fingerprintFormatIdentities": 1,
+        "sessionOnlyIdentities": 0,
+        "distinctInstances": 1,
+        "fingerprintFormatIdsRepeatedWithinRun": 0,
+        "fingerprintIds": [
+          "unity.106d28dab045a12d.23320.11025.1"
+        ],
+        "fingerprintIdInstanceCounts": {
+          "unity.106d28dab045a12d.23320.11025.1": 1
+        }
+      },
+      "Unity audio object DaggerfallEnemy Imp": {
+        "positive": 5,
+        "positioned": 5,
+        "firstHealthUtc": 1798650182563,
+        "lastHealthUtc": 1798650182876,
+        "uniqueIdentities": 1,
+        "fingerprintFormatIdentities": 1,
+        "sessionOnlyIdentities": 0,
+        "distinctInstances": 1,
+        "fingerprintFormatIdsRepeatedWithinRun": 0,
+        "fingerprintIds": [
+          "unity.2f8dff4d643181d1.8102.11025.1"
+        ],
+        "fingerprintIdInstanceCounts": {
+          "unity.2f8dff4d643181d1.8102.11025.1": 1
+        }
+      }
+    },
+    "paused": {
+      "Unity audio object DaggerfallUI": {
+        "positive": 4,
+        "positioned": 0,
+        "firstHealthUtc": 1798650200617,
+        "lastHealthUtc": 1798650208138,
+        "uniqueIdentities": 1,
+        "fingerprintFormatIdentities": 1,
+        "sessionOnlyIdentities": 0,
+        "distinctInstances": 2,
+        "fingerprintFormatIdsRepeatedWithinRun": 1
+      }
+    }
+  },
+  "producer": {
+    "sharedSourceComponents": 8,
+    "skippedOneShotObservations": 0,
+    "drops": 162
+  },
+  "verifiedOriginalHashes": {
+    "linuxPlayerSha256": "19d9b4735933c6ff013a05831a69acd3a10269b2934b38e51ff641b0202e01b1",
+    "managedGameAssemblySha256": "7c322122d03c149079ee0d4451c9805331ae92ec9566ef6d7953bf96464daee8"
+  },
+  "scope": {
+    "gameplayVisuallyVerified": true,
+    "ordinarySaveVerified": true,
+    "actualIsolatedSourceSubsetAcquisition": true,
+    "completeEngineCoverageVerified": false,
+    "automaticClassificationVerified": false,
+    "hardwareVerified": false,
+    "nativeWindowsVerified": false,
+    "heldOutReplayVerified": false
+  }
+}

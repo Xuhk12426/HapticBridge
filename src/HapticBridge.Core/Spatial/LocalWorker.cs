@@ -9,9 +9,13 @@ using System.Runtime.InteropServices;
 
 namespace HapticBridge.Core.Spatial;
 
+// Server-reported timing/usage only; there is deliberately no prompt or
+// generated text in this optional diagnostics contract.
+public sealed record ProfilerWorkerMetrics(long? PromptTokens,long? CompletionTokens,double? CompletionTokensPerSecond,TimeSpan ResponseTime);
 public interface IProfilerWorker : IAsyncDisposable
 {
     long PeakBytes { get; }
+    ProfilerWorkerMetrics? LastMetrics => null;
     Task Start(string directory, CancellationToken stop);
     Task<string> Ask(string system, string evidence, object schema, CancellationToken stop);
 }
@@ -28,6 +32,7 @@ public sealed class LocalWorker : IProfilerWorker
     private static int workers;
     public static bool Alive => Volatile.Read(ref workers) > 0;
     public long PeakBytes { get; private set; }
+    public ProfilerWorkerMetrics? LastMetrics { get; private set; }
     // Canonical manifests independently derived from the two pinned
     // b13368 official Windows archive SHA-256s. A modified executable and
     // its modified adjacent engine.json cannot authorize each other.
@@ -208,9 +213,16 @@ public sealed class LocalWorker : IProfilerWorker
 
     public async Task<string> Ask(string system, string evidence, object schema, CancellationToken stop)
     {
-        string answer=await AskCompletion(client,system,evidence,schema,stop);
-        process!.Refresh();
-        PeakBytes = Math.Max(PeakBytes, process.PeakWorkingSet64);
+        LastMetrics=null;
+        string answer=await AskCompletion(client,system,evidence,schema,stop,m=>LastMetrics=m);
+        // Metrics collection is optional; an exited or inaccessible process
+        // cannot turn an otherwise valid model response into a failed parse.
+        try
+        {
+            process!.Refresh();
+            PeakBytes = Math.Max(PeakBytes, process.PeakWorkingSet64);
+        }
+        catch(Exception error) when(error is InvalidOperationException or System.ComponentModel.Win32Exception){}
         return answer;
     }
     // A typed multi-source batch can require more than the old 512-token
@@ -236,22 +248,68 @@ public sealed class LocalWorker : IProfilerWorker
 
     // The Linux qualification worker in SpatialLab uses the identical request
     // schema and response parser; production process startup remains Windows-pinned.
-    internal static async Task<string> AskCompletion(HttpClient client,string system,string evidence,object schema,CancellationToken stop)
+    internal static Task<string> AskCompletion(HttpClient client,string system,string evidence,object schema,CancellationToken stop)
+        =>AskCompletion(client,system,evidence,schema,stop,null);
+    // The pinned b13368 chat API includes optional usage and timings fields.
+    // prompt_n counts uncached prompt evaluation; total prompt count uses
+    // usage.prompt_tokens or prompt_n+cache_n, never prompt_n alone.
+    // Accept only plausible bounded fields; unavailable telemetry must not
+    // modify model answers, acceptance, or the original request schema.
+    internal static ProfilerWorkerMetrics ParseMetrics(JsonElement response,TimeSpan responseTime,int completionBudget)
+    {
+        static long? Count(JsonElement obj,string name,int max)
+            =>obj.ValueKind==JsonValueKind.Object&&obj.TryGetProperty(name,out var e)&&e.ValueKind==JsonValueKind.Number&&e.TryGetInt64(out long n)&&n>=0&&n<=max?n:null;
+        static double? Rate(JsonElement obj,string name)
+            =>obj.ValueKind==JsonValueKind.Object&&obj.TryGetProperty(name,out var e)&&e.ValueKind==JsonValueKind.Number&&e.TryGetDouble(out double n)&&double.IsFinite(n)&&n>0&&n<=1_000_000?n:null;
+        JsonElement usage=default,timings=default;
+        if(response.ValueKind==JsonValueKind.Object)
+        {response.TryGetProperty("usage",out usage);response.TryGetProperty("timings",out timings);}
+        const int contextTokens=16384;
+        long? prompt=Count(usage,"prompt_tokens",contextTokens);
+        if(prompt==null&&Count(timings,"prompt_n",contextTokens) is long fresh&&Count(timings,"cache_n",contextTokens) is long cached&&fresh+cached<=contextTokens)
+            prompt=fresh+cached;
+        long? predicted=Count(timings,"predicted_n",completionBudget);
+        long? completion=Count(usage,"completion_tokens",completionBudget)??predicted;
+        // Speed is the actual server-reported generation rate, not tokens
+        // divided by wall-clock completion (which includes prompt/loading).
+        double? rate=predicted>0?Rate(timings,"predicted_per_second"):null;
+        // If the runtime supplies its own elapsed generation milliseconds,
+        // reject contradictory timing fields instead of reporting nonsense.
+        // The measured rate itself is never reconstructed from wall time.
+        if(rate is double reported&&timings.TryGetProperty("predicted_ms",out var milliseconds))
+        {
+            if(milliseconds.ValueKind!=JsonValueKind.Number||!milliseconds.TryGetDouble(out double ms)||
+                !double.IsFinite(ms)||ms<=0||ms>300_000||
+                Math.Abs(reported-predicted!.Value*1000.0/ms)>Math.Max(1,reported*.1))rate=null;
+        }
+        return new(prompt,completion,rate,responseTime);
+    }
+
+    internal static async Task<string> AskCompletion(HttpClient client,string system,string evidence,object schema,CancellationToken stop,Action<ProfilerWorkerMetrics>? telemetry)
     {
         if(client.BaseAddress is not {Scheme:"http"} uri||!IPAddress.TryParse(uri.Host,out var address)||!IPAddress.IsLoopback(address))
             throw new IOException("Profiler requires a local loopback worker.");
+        int completionBudget=CompletionTokenBudget(schema);
+        var responseClock=Stopwatch.StartNew();
         var body = new
         {
             messages = new[] { new { role = "system", content = system }, new { role = "user", content = evidence } },
             temperature = 0,
-            max_tokens = CompletionTokenBudget(schema),
+            max_tokens = completionBudget,
             response_format = new { type = "json_object", schema },
             chat_template_kwargs = new { enable_thinking = false }
         };
         using var response = await client.PostAsJsonAsync("v1/chat/completions", body, stop);
         if (!response.IsSuccessStatusCode) throw new IOException($"Local completion returned {response.StatusCode}");
         using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync(stop));
-        return json.RootElement.GetProperty("choices")[0].GetProperty("message").GetProperty("content").GetString()!;
+        string answer=json.RootElement.GetProperty("choices")[0].GetProperty("message").GetProperty("content").GetString()!;
+        stop.ThrowIfCancellationRequested();
+        if(telemetry!=null)
+        {
+            try{telemetry(ParseMetrics(json.RootElement,responseClock.Elapsed,completionBudget));}
+            catch(Exception){} // diagnostics cannot modify response acceptance
+        }
+        return answer;
     }
 
     public async ValueTask DisposeAsync()

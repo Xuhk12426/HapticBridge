@@ -54,7 +54,10 @@ public sealed record Decision(string Build, SpatialProfile Candidate, string Fee
     string? StartingProfile = null,KnowledgeCue[]? Cues=null,RejectedAttempt[]? Rejected=null,
     int? HoldoutSeed=null,bool HoldoutPassed=false,VersionSourceHint[]? VersionHints=null);
 public sealed record PendingProfileCommit(string Build, string StartingProfile, Decision Decision, Dictionary<string, string> Receipts);
-public sealed class Profiler(string root, Game game, string package, Action<string> progress, Func<IProfilerWorker>? workerFactory = null, Capabilities? capabilities = null,string? sharedObservationRoot=null,ObservationRoute observationRoute=ObservationRoute.All)
+// Optional progress signals supplied by the host, not model-generated text.
+public sealed record ProfilerProgressMetrics(string Stage,int RequestsCompleted,TimeSpan Elapsed,long PeakWorkingSetBytes,
+    long? LastPromptTokens,long? LastCompletionTokens,double? LastCompletionTokensPerSecond,TimeSpan? LastResponseTime,long? TotalCompletionTokens);
+public sealed class Profiler(string root, Game game, string package, Action<string> progress, Func<IProfilerWorker>? workerFactory = null, Capabilities? capabilities = null,string? sharedObservationRoot=null,ObservationRoute observationRoute=ObservationRoute.All,Action<ProfilerProgressMetrics>? metrics=null)
 {
     private const int MaxDecisionRevisions=16;
     /// <summary>Observed source identities still awaiting investigation after
@@ -543,7 +546,24 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
         int pendingInWindow=discoveries.Count(g=>DiscoveryPending(g,candidate));
         if(pendingSources>pendingInWindow)progress($"This bounded job investigates {pendingInWindow} of {pendingSources} currently observed pending sources; remaining unknown effects stay silent.");
         await using var worker = workerFactory?.Invoke() ?? new LocalWorker();
+        int completedRequests=0;
+        long totalCompletionTokens=0;
+        bool completeTokenHistory=true;
+        ProfilerWorkerMetrics? lastResponse=null;
+        void ReportMetrics(string stage)
+        {
+            if(metrics==null)return;
+            try
+            {
+                metrics(new(stage,completedRequests,jobClock.Elapsed,worker.PeakBytes,
+                    lastResponse?.PromptTokens,lastResponse?.CompletionTokens,lastResponse?.CompletionTokensPerSecond,
+                    lastResponse?.ResponseTime,completedRequests>0&&completeTokenHistory?totalCompletionTokens:null));
+            }
+            catch(Exception){} // progress-only observer must not change profile acceptance
+        }
+        ReportMetrics("Loading local profiler");
         await worker.Start(package, stop);
+        ReportMetrics("Inspecting game evidence");
         string system = Skill("SKILL");
         string discoverySystem = Skill("discovery");
         const int DiscoveryContextLimit=16000,GeneralContextLimit=28000,RetryContextReserve=128;
@@ -674,7 +694,17 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
                     :Context(instruction,role,discoveryFocus);
                 if (role.Length + state.Length + instruction.Length > 30000)
                     throw new InvalidDataException("Context exhausted. Resume the checkpoint.");
+                string stage=reviewOnly?"Reviewing classifications":discoveryPlan?"Planning investigation":
+                    discoveryFocus?"Classifying observed sources":"Evaluating profile";
+                ReportMetrics(stage);
                 string text = await worker.Ask(role, state + "\n" + instruction, schema, stop);
+                stop.ThrowIfCancellationRequested();
+                completedRequests++;
+                lastResponse=worker.LastMetrics;
+                if(lastResponse?.CompletionTokens is long actual&&actual is >=0 and <=1024)
+                    totalCompletionTokens+=actual;
+                else completeTokenHistory=false;
+                ReportMetrics(stage);
                 try
                 {
                     if (text is not { Length: >0 and <=4096 }) throw new JsonException("Tool call exceeds limit");
@@ -779,6 +809,7 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
                 .ToDictionary(p=>p.Key,p=>p.Value,StringComparer.Ordinal);
             store.SaveIfUnchanged(game.Id, candidate, startingProfile, ()=>
                 Files.Save(journal, new PendingProfileCommit(game.Build, startingProfile, checkpoint, processed)));
+            ReportMetrics("Finalizing validated profile");
             progress("Profile committed; finalizing knowledge and cache.");
             if(!FinishPending(game, store, cache, journal, knowledge, file))
                 throw new IOException("Active profile changed before finalization. Newer profile and observations retained.");
