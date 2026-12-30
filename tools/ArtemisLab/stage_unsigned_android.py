@@ -17,6 +17,30 @@ from check_branding import check_badging
 
 SIGNER = "ffd1026ddaba1920d758e7aecb82f3e5061a8209df2b3d3825ab2cee11f4836c"
 PACKAGE = "dev.hapticbridge.artemislab.noirdebug"
+# Existing pinned Artemis stereo-3D asset; omitted by corresponding-source
+# archive rules, but required in the actual application package.
+EXISTING_ASSETS = {"assets/midas-midas-v2-w8a8.tflite":
+    "8ef53cc9b156b8553cadd62f83ac275b61982d6f858b7f6dd8d203f3a087e444"}
+
+def verify_existing_assets(archive: ZipFile) -> None:
+    for name, expected in EXISTING_ASSETS.items():
+        if name not in archive.namelist() or hashlib.sha256(archive.read(name)).hexdigest() != expected:
+            raise ValueError("Missing or changed pinned runtime asset: " + name)
+
+
+def verify_unsigned_archive(path: Path) -> None:
+    # A failed apksigner verify is not enough: a malformed or wrong-key
+    # APK can still contain a signature. Check both v1 entries and the
+    # v2/v3 APK Signing Block immediately before the central directory.
+    with ZipFile(path) as archive:
+        if any(SIGNATURE.fullmatch(name) for name in archive.namelist()):
+            raise ValueError("APK contains v1 signature metadata")
+        central = archive.start_dir
+    if central >= 16:
+        with path.open("rb") as stream:
+            stream.seek(central - 16)
+            if stream.read(16) == b"APK Sig Block 42":
+                raise ValueError("APK contains an APK Signing Block")
 
 def run(*cmd: str | Path) -> str:
     return subprocess.check_output([str(x) for x in cmd], text=True, stderr=subprocess.STDOUT)
@@ -58,11 +82,14 @@ def stage(args: argparse.Namespace) -> list[dict]:
         expected[f"lib/{abi}/libandroidx.graphics.path.so"] = GRAPHICS_PATH[abi]
         candidate = args.build_dir / f"app-nonRoot_game-{abi}-debug-unsigned.apk"
         verify_badging(run(aapt, "dump", "badging", candidate), args.version, args.version_code, abi)
-        rose = subprocess.run([str(x) for x in (*signer, "verify", candidate)], capture_output=True)
-        if rose.returncode == 0:
+        verify_unsigned_archive(candidate)
+        signature_check = subprocess.run([str(x) for x in (*signer, "verify", candidate)], capture_output=True)
+        if signature_check.returncode == 0:
             raise ValueError("Input unexpectedly signed")
         final = args.output / f"HapticBridge-Mobile-{args.version}-{abi}-unsigned.apk"
         with ZipFile(baseline) as old, ZipFile(candidate) as current:
+            verify_existing_assets(old)
+            verify_existing_assets(current)
             if native(old) != expected:
                 raise ValueError("Prior signed APK native content differs from trusted source receipt")
             built = native(current)
@@ -83,6 +110,7 @@ def stage(args: argparse.Namespace) -> list[dict]:
                                         else current.read(entry))
                 run(align, "-P", "16", "-f", "4", presign, final)
         run(align, "-c", "-P", "16", "4", final)
+        verify_unsigned_archive(final)
         verify_badging(run(aapt, "dump", "badging", final), args.version, args.version_code, abi)
         with ZipFile(final) as result, ZipFile(candidate) as original:
             if native(result) != expected or result.testzip() is not None:
@@ -98,6 +126,7 @@ def stage(args: argparse.Namespace) -> list[dict]:
             digest = hashlib.file_digest(f, "sha256").hexdigest()
         rows.append(dict(file=final.name, sha256=digest, bytes=final.stat().st_size, abi=abi,
                          package=PACKAGE, minSdk=29, targetSdk=34, unsigned=True,
+                         signatureBlockAbsent=True, runtimeAssets=EXISTING_ASSETS,
                          replacedNative=replacements, native=expected))
         print(f"{final.name}: verified identity, unsigned, approved native inputs and 16KiB alignment")
     (args.output / "unsigned-verified.json").write_text(json.dumps(rows, indent=2) + "\n")

@@ -1,8 +1,8 @@
 [
   {
     "file": "HapticBridge-Mobile-2.6.5-alpha.1-arm64-v8a-unsigned.apk",
-    "sha256": "905ec2e6df44061712e3ba4117cda26096279f22b305f2e896ddc198d029ce77",
-    "bytes": 52179659,
+    "sha256": "403180a2de347999078e736548074e05aa9d293c31bc07c4b13fe6c070b2e84e",
+    "bytes": 69928802,
     "abi": "arm64-v8a",
     "package": "dev.hapticbridge.artemislab.noirdebug",
     "minSdk": 29,
@@ -19,12 +19,18 @@
       "lib/arm64-v8a/libtensorflowlite_gpu_jni.so": "b4f04c3bea1eef65e4e5173dc5d9b1f37d872abcb81e1773283560ab55951eef",
       "lib/arm64-v8a/libtensorflowlite_jni.so": "246a3e0f91308ff27dfd74eea8fe03622303c6bd1d54b5d722f0abe099d2bd57",
       "lib/arm64-v8a/libandroidx.graphics.path.so": "41e9a793c43a0f4fddb19e33f346bace464f30f888ba7b9eaf96294ea115bfb6"
-    }
+    },
+    "runtimeAssets": {
+      "assets/midas-midas-v2-w8a8.tflite": "8ef53cc9b156b8553cadd62f83ac275b61982d6f858b7f6dd8d203f3a087e444"
+    },
+    "nonGeneratedStableAssetsByteIdentical": true,
+    "signatureBlockAbsent": true,
+    "nativeRebuilt": false
   },
   {
     "file": "HapticBridge-Mobile-2.6.5-alpha.1-armeabi-v7a-unsigned.apk",
-    "sha256": "f37193d1ba342cfc600471ede7c19482301dbdc45572c02f401a661587b348e2",
-    "bytes": 41076551,
+    "sha256": "35092447cabe5b005959cd227c49c41fc27a41a2311d7fc66a33fde13cce2035",
+    "bytes": 58825694,
     "abi": "armeabi-v7a",
     "package": "dev.hapticbridge.artemislab.noirdebug",
     "minSdk": 29,
@@ -41,12 +47,18 @@
       "lib/armeabi-v7a/libtensorflowlite_gpu_jni.so": "8cce8f81a7d14c41a1ead2f7bbee2d865ad78e0414e48503c61c2098a158df67",
       "lib/armeabi-v7a/libtensorflowlite_jni.so": "98ea6e63c135baac1e6c42be1e14d4190499f75bb0e3b1d607d88f635fae8ac5",
       "lib/armeabi-v7a/libandroidx.graphics.path.so": "41399eba6fc2a60f6f14642375c1824f3cf25eb8fec7397d753730a3ceda3e2b"
-    }
+    },
+    "runtimeAssets": {
+      "assets/midas-midas-v2-w8a8.tflite": "8ef53cc9b156b8553cadd62f83ac275b61982d6f858b7f6dd8d203f3a087e444"
+    },
+    "nonGeneratedStableAssetsByteIdentical": true,
+    "signatureBlockAbsent": true,
+    "nativeRebuilt": false
   },
   {
     "file": "HapticBridge-Mobile-2.6.5-alpha.1-x86-unsigned.apk",
-    "sha256": "0a0e0c78c20f8cff31900906a9818520e7dbcbb348edfd1258f3ac5125de44b5",
-    "bytes": 73155503,
+    "sha256": "571eff4aad722adbffef0056a2dac626b6d9abf98f7c7375d1371439a6d134d7",
+    "bytes": 90904646,
     "abi": "x86",
     "package": "dev.hapticbridge.artemislab.noirdebug",
     "minSdk": 29,
@@ -63,12 +75,18 @@
       "lib/x86/libtensorflowlite_gpu_jni.so": "2704eab1938db9c2e6242036b600cc8cd957f1abe6ee5793e92086a3e357b615",
       "lib/x86/libtensorflowlite_jni.so": "3128076b75aed66f1caa87ea5d9ac9d05a81aaed39df5965353a564526559d25",
       "lib/x86/libandroidx.graphics.path.so": "eb0570b41fd3bff25d8204a967c03bd7550719e768b791f680cc40cbe35f29af"
-    }
+    },
+    "runtimeAssets": {
+      "assets/midas-midas-v2-w8a8.tflite": "8ef53cc9b156b8553cadd62f83ac275b61982d6f858b7f6dd8d203f3a087e444"
+    },
+    "nonGeneratedStableAssetsByteIdentical": true,
+    "signatureBlockAbsent": true,
+    "nativeRebuilt": false
   },
   {
     "file": "HapticBridge-Mobile-2.6.5-alpha.1-x86_64-unsigned.apk",
-    "sha256": "c5448c9b30d6f762bcd2978d841debe1f4dcb16b239c2b5a3d6565dd218e5c12",
-    "bytes": 86746225,
+    "sha256": "1e2b5faa2ac87004f116c31dd35b4b335bfa0d3fb731aa8801920a10941692be",
+    "bytes": 104495368,
     "abi": "x86_64",
     "package": "dev.hapticbridge.artemislab.noirdebug",
     "minSdk": 29,
@@ -85,6 +103,12 @@
       "lib/x86_64/libtensorflowlite_gpu_jni.so": "ab309e257d722811364e1eb3f4adfb578110930465e9b4c575b4c61f28210e9d",
       "lib/x86_64/libtensorflowlite_jni.so": "4d201057ca55005c7288436d21d521c915716c76d7d397e5c71afcba6edec5e7",
       "lib/x86_64/libandroidx.graphics.path.so": "4e56c996f13670e70082658de7880c4020eabf4f25e43387f88ed78a713fc9f0"
-    }
+    },
+    "runtimeAssets": {
+      "assets/midas-midas-v2-w8a8.tflite": "8ef53cc9b156b8553cadd62f83ac275b61982d6f858b7f6dd8d203f3a087e444"
+    },
+    "nonGeneratedStableAssetsByteIdentical": true,
+    "signatureBlockAbsent": true,
+    "nativeRebuilt": false
   }
 ]
