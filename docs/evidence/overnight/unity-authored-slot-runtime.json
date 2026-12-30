@@ -1,0 +1,107 @@
+{
+  "candidateSourceCommit": "a20a498ddbd8b62e3d75a98b76349e526ab8948d",
+  "candidateOwnedDllSha256": "f8b93e2e9967c29304f291cd0992ad0da8c91d3644406ce7af9aed1631b94db3",
+  "originalPinnedOwnedDllSha256": "b37659a3e63ff033bed4d632a19c317329aae870a0519b26d6aedfba15ed562b",
+  "stockAssemblySha256": "7c322122d03c149079ee0d4451c9805331ae92ec9566ef6d7953bf96464daee8",
+  "stockAssemblyMvid": "181896c6-8df9-4f4a-90be-afb342195557",
+  "stockImmutableFiles": 2297,
+  "stockImmutableManifestSha256": "b6df0a565fdc19bd6358bdc674489f220b49adfc94a2c771626bef7259f39873",
+  "copyBeforeAfterAndOriginalAfterVerificationSha256": "89c244f4593c0213ca09c756da67c384562e2d8336a3ed04373c1040979f8ff2",
+  "privateSaveAndSettingsUnchanged": true,
+  "explicitResearchOptInOnly": true,
+  "noProductionRegistrationOrNonce": true,
+  "semanticInputs": false,
+  "runtimeAliasDomainMemberCount": 2,
+  "runtimeAliasAbstentionVerified": true,
+  "independentGameRuns": {
+    "baseline-run": {
+      "gameExit": 0,
+      "observerRawDecoderExit": 0,
+      "actualProtocolRecords": 1150,
+      "positiveSpectrum": 974,
+      "positionedPositive": 566,
+      "positiveIds": 145,
+      "instances": 165,
+      "closed": 165,
+      "open": 0,
+      "peakConcurrent": 4,
+      "sequenceContiguous": true,
+      "allCategoriesUnknown": true,
+      "typedHintsInFeed": 0,
+      "ownershipMarkers": 0,
+      "diagnosticCounts": {},
+      "matchedPlaybackPriorLoaderRevision": 0,
+      "naturalAliasAbstentions": 0,
+      "naturalConflicts": 0,
+      "unpatchErrors": 0,
+      "diagnosticCapReached": false,
+      "writerSummary": "destroyed shared=4 skipped=0 drops=26 producer loss: settled=True failed=False total=26 queueHighWater=4 terminalHighWater=1 recoveredStarts=0 GateUnavailable.Start=16 GateUnavailable.Update=10",
+      "resources": {
+        "exit": 0,
+        "elapsedSeconds": 92.47521333299983,
+        "cpuUserSeconds": 300.68633,
+        "cpuSystemSeconds": 34.487239,
+        "maxRssKiB": 1277056
+      },
+      "evidenceSha256": {
+        "events.jsonl": "735aecbc8627bbb9488c209bf355a79ac5d3c4257b0e2b898a011cabddd2cad2",
+        "game.log": "f40675f2b7de791adad9b12a15783fb3307f439ebf4ee7408e0fe7184a6ab78e",
+        "ui-actions.log": "189b3f4e8cc033decd729a012b197e2df3af9c854ac972504557d52039907ede",
+        "resources.json": "993b91ace616256fe9cedb699e78f2697b44708e711f2e3333fec865ca36990e",
+        "original-before.sha256": "06da484430357c0897e30da99aee823dda9fd26e44f99b918775e14ca3359a4e",
+        "original-after-check.txt": "d249c50a3ac9034db2406798a0a30a46ea3277ef1474cb1f7cd2bcdb96eac09f"
+      }
+    },
+    "active-run": {
+      "gameExit": 0,
+      "observerRawDecoderExit": 0,
+      "actualProtocolRecords": 1315,
+      "positiveSpectrum": 1223,
+      "positionedPositive": 1115,
+      "positiveIds": 34,
+      "instances": 82,
+      "closed": 82,
+      "open": 0,
+      "peakConcurrent": 5,
+      "sequenceContiguous": true,
+      "allCategoriesUnknown": true,
+      "typedHintsInFeed": 0,
+      "ownershipMarkers": 0,
+      "diagnosticCounts": {
+        "LoaderReturn.MatchedNumericArgument": 41,
+        "PlaybackCandidate.MatchedNumericArgument": 16,
+        "LoaderReturn.UnknownArgument": 1
+      },
+      "matchedPlaybackPriorLoaderRevision": 16,
+      "naturalAliasAbstentions": 1,
+      "naturalConflicts": 0,
+      "unpatchErrors": 0,
+      "diagnosticCapReached": false,
+      "writerSummary": "destroyed shared=7 skipped=0 drops=30 producer loss: settled=True failed=False total=30 queueHighWater=5 terminalHighWater=1 recoveredStarts=0 GateUnavailable.Start=23 GateUnavailable.Update=7",
+      "resources": {
+        "exit": 0,
+        "elapsedSeconds": 148.1117041409998,
+        "cpuUserSeconds": 488.481101,
+        "cpuSystemSeconds": 52.468466,
+        "maxRssKiB": 1273456
+      },
+      "evidenceSha256": {
+        "events.jsonl": "1f24f4d9dd425f4a177dc64023058b9b96112b6da4f69c3ca38b4c12255600ec",
+        "game.log": "47da721cba6e0ff7d0f090bb7395034d21cc06b1fa77e5687b225a1f467a93c2",
+        "ui-actions.log": "2feb8c3844ecd96f1b561ee61b8721b7766f1ca77aa91687b1fc0204e7de52ad",
+        "resources.json": "cea2c677e72b4e0e39eeb946e3063546a3ffe0aed88739f700d61e5a26233834",
+        "original-before.sha256": "06da484430357c0897e30da99aee823dda9fd26e44f99b918775e14ca3359a4e",
+        "original-after-check.txt": "d249c50a3ac9034db2406798a0a30a46ea3277ef1474cb1f7cd2bcdb96eac09f"
+      }
+    }
+  },
+  "limitations": [
+    "Enabled run needed second save load after endogenous death; no causal overhead estimate",
+    "PlaybackCandidate records voice creation, not independently joined measured feed instance",
+    "No naturally observed Conflict; controlled claim logic tests only",
+    "Normal shutdown and absence of unpatch errors, not direct post-unpatch call proof",
+    "No bit-exact listening comparison or physical/Windows proof",
+    "One exact stock game only; no generalized automatic integration qualification"
+  ],
+  "runtimeAliasedArgument": 138
+}
