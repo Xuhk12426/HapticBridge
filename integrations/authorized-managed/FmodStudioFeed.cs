@@ -142,7 +142,7 @@ public sealed class FmodStudioFeed : IDisposable
             if (meter)
             {
                 requiredMeasurements++;
-                if (!TryRms(t, out level)) { MeterUnavailable++; t.Voice.Stop(); continue; }
+                if (!TryRms(t, out level)) { MeterUnavailable++; continue; }
                 MeterReads++;
             }
             else
@@ -155,7 +155,12 @@ public sealed class FmodStudioFeed : IDisposable
             if (meter && level > 0)
             {
                 if (TrySpectrum(studio,t,out spectrum)) SpectrumReads++;
-                else {SpectrumUnavailable++;t.Voice.Stop();continue;}
+                else {
+                    // Failed analysis is not a playback lifecycle Stop.
+                    // Leave the last measured record to its bounded expiry;
+                    // the next real measurement retains the native identity.
+                    SpectrumUnavailable++;continue;
+                }
             }
             else if(meter&&!t.PublishedSpectrum)continue; // first empty meter is not measured ownership
             bool marker=meter&&spectrum!=null&&(!measuredOwnership||lastHeartbeat==long.MinValue||now-lastHeartbeat>=200);
