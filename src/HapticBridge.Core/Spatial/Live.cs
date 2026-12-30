@@ -358,10 +358,14 @@ public abstract class LiveEventFeed : ILiveEventFeed
                     }
                     if(Decode(record,sequence+1,receivedAt,out var emitter))
                     {
-                        sequence++;Interlocked.Increment(ref received);Volatile.Write(ref generationReceived,1);Interlocked.Exchange(ref lastReceipt,emitter.Milliseconds);
+                        sequence++;Interlocked.Exchange(ref lastReceipt,emitter.Milliseconds);
                         RecordEvidence(emitter);
                         if(Enqueue(emitter with {Generation=generation}))
                             (this as AuthorizedEventFeed)?.NoteMeasurement(emitter,fresh);
+                        // Observers can drain immediately after seeing the
+                        // receipt. Publish it only after the queue decision.
+                        Volatile.Write(ref generationReceived,1);
+                        Interlocked.Increment(ref received);
                     }
                     else Interlocked.Increment(ref rejected);
                 }
