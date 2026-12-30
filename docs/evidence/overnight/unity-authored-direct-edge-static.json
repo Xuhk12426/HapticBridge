@@ -1,0 +1,106 @@
+{
+  "AssemblySha256": "7C322122D03C149079EE0D4451C9805331AE92EC9566EF6D7953BF96464DAEE8",
+  "Mvid": "181896c6-8df9-4f4a-90be-afb342195557",
+  "MetadataOnly": true,
+  "NoActivation": true,
+  "ReferenceShapeControls": true,
+  "TargetAssemblySha256": "4C049ABBA4A486E1861A653F2F2FC5C24AF3109910C2CE97186793FC5FD45EA5",
+  "TargetMvid": "0aee9f62-d95d-4025-96e3-a0ccf0b308b7",
+  "TargetDefinitions": [
+    {
+      "Token": 100663412,
+      "Signature": "System.Void UnityEngine.AudioSource::PlayOneShot(UnityEngine.AudioClip)",
+      "BodySha256": "4352F5506E615E39757942BCA63C71FB90729615744D66C477906493ACDDA5B9"
+    },
+    {
+      "Token": 100663413,
+      "Signature": "System.Void UnityEngine.AudioSource::PlayOneShot(UnityEngine.AudioClip,System.Single)",
+      "BodySha256": "76908F4D3CD01CED9AC4C6AFC8C92EAB63B9D5B1A5A5986FDA6DC0D3F4343CAB"
+    }
+  ],
+  "Methods": [
+    {
+      "Token": 100669149,
+      "BodySha256": "4E524186E72887AB99C176EFB083A05DCEBEFE8B0309CA408E734C318380ADA0",
+      "BodyBytes": 1571,
+      "ExceptionHandlers": 0,
+      "OtherCalls": 70,
+      "ComplexTransfers": [],
+      "DirectEdges": [
+        {
+          "Offset": 1222,
+          "Op": "callvirt",
+          "Target": "System.Void UnityEngine.AudioSource::PlayOneShot(UnityEngine.AudioClip,System.Single)",
+          "MemberRefToken": 167774168,
+          "ResolvedTargetMethodDef": 100663413
+        },
+        {
+          "Offset": 1258,
+          "Op": "callvirt",
+          "Target": "System.Void UnityEngine.AudioSource::PlayOneShot(UnityEngine.AudioClip,System.Single)",
+          "MemberRefToken": 167774168,
+          "ResolvedTargetMethodDef": 100663413
+        },
+        {
+          "Offset": 1507,
+          "Op": "callvirt",
+          "Target": "System.Void UnityEngine.AudioSource::PlayOneShot(UnityEngine.AudioClip,System.Single)",
+          "MemberRefToken": 167774168,
+          "ResolvedTargetMethodDef": 100663413
+        },
+        {
+          "Offset": 1539,
+          "Op": "callvirt",
+          "Target": "System.Void UnityEngine.AudioSource::PlayOneShot(UnityEngine.AudioClip,System.Single)",
+          "MemberRefToken": 167774168,
+          "ResolvedTargetMethodDef": 100663413
+        }
+      ],
+      "TrivialWholeMethodScopeCandidate": false
+    },
+    {
+      "Token": 100677794,
+      "BodySha256": "4FD7700DD94F164D85B7F269740378E1D06DC484B00200EBBF6E6C17380A8125",
+      "BodyBytes": 41,
+      "ExceptionHandlers": 0,
+      "OtherCalls": 3,
+      "ComplexTransfers": [],
+      "DirectEdges": [
+        {
+          "Offset": 35,
+          "Op": "callvirt",
+          "Target": "System.Void UnityEngine.AudioSource::PlayOneShot(UnityEngine.AudioClip)",
+          "MemberRefToken": 167772448,
+          "ResolvedTargetMethodDef": 100663412
+        }
+      ],
+      "TrivialWholeMethodScopeCandidate": false
+    },
+    {
+      "Token": 100668227,
+      "BodySha256": "0C8B1658A6551F519C7ACD87B08AB21B478111C50B9EB98277233C95BD4CC0DB",
+      "BodyBytes": 107,
+      "ExceptionHandlers": 0,
+      "OtherCalls": 9,
+      "ComplexTransfers": [],
+      "DirectEdges": [
+        {
+          "Offset": 61,
+          "Op": "callvirt",
+          "Target": "System.Void UnityEngine.AudioSource::PlayOneShot(UnityEngine.AudioClip,System.Single)",
+          "MemberRefToken": 167774168,
+          "ResolvedTargetMethodDef": 100663413
+        },
+        {
+          "Offset": 101,
+          "Op": "callvirt",
+          "Target": "System.Void UnityEngine.AudioSource::PlayOneShot(UnityEngine.AudioClip,System.Single)",
+          "MemberRefToken": 167774168,
+          "ResolvedTargetMethodDef": 100663413
+        }
+      ],
+      "TrivialWholeMethodScopeCandidate": false
+    }
+  ],
+  "Interpretation": "Static reference shape and exact body digest only; all whole-method scopes rejected; no runtime activation, semantic inference or production integration."
+}
