@@ -20,8 +20,9 @@ namespace HapticBridge.AuthorizedUnity
         }
         void Update()
         {
-            if(feed==null)return;feed.Pulse();
+            if(feed==null)return;
             for(int i=voices.Count-1;i>=0;i--)if(!voices[i].Tick())voices.RemoveAt(i);
+            feed.Pulse(voices.Count==0&&UntrackedStarts==0&&AudioSettings.outputSampleRate>=8000);
         }
         void OnDestroy(){foreach(var v in voices)v.Dispose();voices.Clear();if(feed!=null){feed.Dispose();feed=null;}}
         // Call in the game's explicit physical-effect start logic, after
@@ -46,7 +47,7 @@ namespace HapticBridge.AuthorizedUnity
         readonly AudioSource source;readonly Transform listener;readonly LegacyEffectFeed.Voice voice;readonly int channels;
         readonly float[] wave=new float[1024],fft=new float[1024];readonly double[] bands=new double[14];
         static readonly double[] centers={32,70,145,220,340,540,820,1300,2100,3400,5500,9000,14500,19000};
-        float next;bool ended;public int MissingSpectra{get;private set;}
+        float next;bool ended,measured;public int MissingSpectra{get;private set;}
         internal UnityEffectVoice(AudioSource source,Transform listener,LegacyEffectFeed.Voice voice,int channels)
         {this.source=source;this.listener=listener;this.voice=voice;this.channels=channels;}
         // Drive from the game owner at its update rate; source FFT/RMS are
@@ -78,14 +79,18 @@ namespace HapticBridge.AuthorizedUnity
                 }
             }
             double level=Math.Min(1,Math.Sqrt(energy/(wave.Length*channels)));
-            double[] spectrum=null;if(power>1e-14){for(int i=0;i<bands.Length;i++)bands[i]/=power;spectrum=bands;}else MissingSpectra++;
+            double[] spectrum=null;if(power>1e-14&&level>0){for(int i=0;i<bands.Length;i++)bands[i]/=power;spectrum=bands;}
+            else if(level>0){MissingSpectra++;return true;}
+            else if(!measured)return true;
             // Unity's author-controlled spatial blend and 2D stereo pan are
             // evidence, not exact distance, elevation, or HRTF attenuation.
             Vector3 delta=source.transform.position-listener.position;
             double direction=delta.sqrMagnitude>1e-10?Vector3.Dot(delta.normalized,listener.right):0;
             double blend=Mathf.Clamp01(source.spatialBlend);double pan=Math.Max(-1,Math.Min(1,direction*blend+source.panStereo*(1-blend)));
-            if(blend>=.99f)voice.UpdatePositioned(level,.8,spectrum,Vector(source.transform.position),Vector(listener.position),Vector(listener.right));
-            else voice.Update(level,.8,pan,spectrum);return true;
+            bool accepted=blend>=.99f?voice.UpdatePositioned(level,.8,spectrum,Vector(source.transform.position),Vector(listener.position),Vector(listener.right),verifiedSilence:level==0)
+                :voice.Update(level,.8,pan,spectrum,verifiedSilence:level==0);
+            if(accepted&&spectrum!=null)measured=true;
+            return true;
         }
         static double[] Vector(Vector3 v){return new double[]{v.x,v.y,v.z};}
         public void Dispose(){if(ended)return;ended=true;voice.Dispose();}

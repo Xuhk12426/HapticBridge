@@ -21,14 +21,15 @@ namespace HapticBridge.AuthorizedLegacy
         readonly Queue<Record> queue=new Queue<Record>(128);
         readonly object gate=new object();
         readonly Thread thread;readonly FileStream file;
-        int closing,dropped,failed;long next,epoch,sequence,lastPulse=-1000;
+        int closing,dropped,failed;long next,epoch,sequence,lastPulse=-1000,lastMeasured=-1000;
+        bool measuredOwnership;
         readonly Stopwatch clock=Stopwatch.StartNew();
         public int Dropped { get { return Interlocked.CompareExchange(ref dropped,0,0); } }
         public bool Failed { get { return Interlocked.CompareExchange(ref failed,0,0)!=0; } }
         sealed class Record
         {
             public string Id;public long Instance,Stamp;public string Phase;public PhysicalEffect Category;
-            public double Level,Confidence;public double? Pan;public double[] Spectrum;public bool Pulse;
+            public double Level,Confidence;public double? Pan;public double[] Spectrum;public bool Pulse,PrecedeWithPulse;
             public bool Discover;public string Name;public double[] Source,Listener,Right;
         }
         public LegacyEffectFeed(string newPath)
@@ -69,11 +70,22 @@ namespace HapticBridge.AuthorizedLegacy
                 return queue.Count==0?null:queue.Dequeue();
             }
         }
-        // Caller advances only from the actual game update loop.
-        public void Pulse()
+        bool TryHeartbeat(long now)
         {
-            long now=clock.ElapsedMilliseconds;if(now-lastPulse<200)return;
-            if(Add(new Record{Pulse=true,Stamp=now}))lastPulse=now;
+            if(now-lastPulse<200)return true;
+            if(!Add(new Record{Pulse=true,Stamp=now}))return false;
+            lastPulse=now;return true;
+        }
+        // A bare owner update / authored gain is not proof of source audio.
+        // Require a valid isolated spectrum first. A caller may explicitly
+        // prove healthy idle only after that; otherwise measurement expiry
+        // stops renewals and the shared decoder can recover stereo fallback.
+        public void Pulse(bool verifiedHealthyIdle=false)
+        {
+            if(!measuredOwnership)return;
+            long now=clock.ElapsedMilliseconds;
+            if(!verifiedHealthyIdle&&now-lastMeasured>=100){measuredOwnership=false;return;}
+            TryHeartbeat(now);
         }
         public Voice CreateVoice(string id,PhysicalEffect category)
         {
@@ -101,29 +113,42 @@ namespace HapticBridge.AuthorizedLegacy
         public sealed class Voice : IDisposable
         {
             readonly LegacyEffectFeed owner;readonly string id;readonly PhysicalEffect category;readonly string sourceName;
-            long instance,lastStart=-1000;bool started;
+            long instance,lastStart=-1000;bool started,measured;
             internal Voice(LegacyEffectFeed owner,string id,PhysicalEffect category,string sourceName){this.owner=owner;this.id=id;this.category=category;this.sourceName=sourceName;}
-            public bool Update(double level,double confidence,double? pan,double[] spectrum){return Publish(level,confidence,pan,spectrum,null,null,null);}
-            public bool UpdatePositioned(double level,double confidence,double[] spectrum,double[] source,double[] listener,double[] right)
+            public bool Update(double level,double confidence,double? pan,double[] spectrum,bool verifiedSilence=false){return Publish(level,confidence,pan,spectrum,null,null,null,verifiedSilence);}
+            public bool UpdatePositioned(double level,double confidence,double[] spectrum,double[] source,double[] listener,double[] right,bool verifiedSilence=false)
             {
                 if(!ValidVector(source)||!ValidVector(listener)||!ValidVector(right))return false;
                 double norm=right[0]*right[0]+right[1]*right[1]+right[2]*right[2];if(norm<.5||norm>1.5)return false;
-                return Publish(level,confidence,null,spectrum,source,listener,right);
+                return Publish(level,confidence,null,spectrum,source,listener,right,verifiedSilence);
             }
-            bool Publish(double level,double confidence,double? pan,double[] spectrum,double[] source,double[] listener,double[] right)
+            bool Publish(double level,double confidence,double? pan,double[] spectrum,double[] source,double[] listener,double[] right,bool verifiedSilence)
             {
                 if(!Unit(level)||!Unit(confidence)||(pan.HasValue&&!(pan.Value>=-1&&pan.Value<=1))||!ValidSpectrum(spectrum))return false;
                 if(instance==0)instance=Interlocked.Increment(ref owner.next);
-                long now=owner.clock.ElapsedMilliseconds;bool start=!started||now-lastStart>=80;
-                bool accepted=owner.Add(new Record{Id=id,Instance=instance,Stamp=now,Phase=start?"Start":"Update",Category=category,
+                long now=owner.clock.ElapsedMilliseconds;
+                bool validSpectrum=spectrum!=null&&level>0;
+                // A metadata-only/zero Start may precede first measured PCM.
+                // Ownership changes reset the consumer's old voices, so
+                // the first valid measured record must explicitly Start.
+                bool start=!started||now-lastStart>=80||(validSpectrum&&(!measured||!owner.measuredOwnership));
+                // Queue the ownership marker and source as one record: a
+                // full mailbox or stale record must not grant ownership
+                // without its qualifying measurement.
+                bool pulse=validSpectrum&&(!owner.measuredOwnership||now-owner.lastPulse>=200);
+                bool accepted=owner.Add(new Record{Id=id,Instance=instance,Stamp=now,Phase=start?"Start":"Update",Category=category,PrecedeWithPulse=pulse,
                     Level=level,Confidence=pan.HasValue||source!=null?confidence:Math.Min(.25,confidence),Pan=pan,Spectrum=spectrum==null?null:(double[])spectrum.Clone(),
                     Discover=category==PhysicalEffect.Unknown,Name=sourceName,Source=source,Listener=listener,Right=right});
-                if(accepted){started=true;if(start)lastStart=now;}return accepted;
+                if(accepted){
+                    started=true;if(start)lastStart=now;
+                    if(validSpectrum){measured=true;owner.measuredOwnership=true;owner.lastMeasured=now;if(pulse)owner.lastPulse=now;}
+                    else if(measured&&verifiedSilence&&level==0)owner.lastMeasured=now;
+                }return accepted;
             }
             public void Stop()
             {
                 if(started)owner.Add(new Record{Id=id,Instance=instance,Phase="Stop",Category=category,Stamp=owner.clock.ElapsedMilliseconds,Discover=category==PhysicalEffect.Unknown,Name=sourceName});
-                started=false;instance=0;
+                started=false;measured=false;instance=0;
             }
             public void Dispose(){Stop();}
         }
@@ -163,6 +188,7 @@ namespace HapticBridge.AuthorizedLegacy
                             if(r.Spectrum!=null){b.Append(",\"Spectrum\":[");for(int i=0;i<14;i++){if(i!=0)b.Append(',');b.Append(Number(r.Spectrum[i]));}b.Append(']');}
                             line=b.Append('}').ToString();
                         }
+                        if(r.PrecedeWithPulse)line="{\"HapticBridgeEffectsAlive\":1}"+stream.NewLine+line;
                         int bytes=Encoding.UTF8.GetByteCount(line+stream.NewLine);if(written+bytes>FileLimit)begin();
                         stream.WriteLine(line);stream.Flush();written+=bytes;
                     }
