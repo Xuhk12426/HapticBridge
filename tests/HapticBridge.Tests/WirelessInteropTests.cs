@@ -320,6 +320,18 @@ public sealed class WirelessInteropTests
             Assert.AreEqual("steam-42",update.GameId);
             Assert.AreEqual(.45,update.Strength,.00001);
             Assert.IsTrue(update.UniversalSpatial);
+            // The Java peer has disconnected and VerifyAssociation disposed
+            // the actual pinned TLS server. Restore only the device grant:
+            // a new authorization must not revive an already queued command
+            // from the terminated transport session.
+            Volatile.Write(ref grant,1);
+            Assert.IsTrue(CompanionGameControl.IsEnabledForDevice(update.DeviceId));
+            Assert.IsTrue(update.SessionLifetime.IsCancellationRequested);
+            int delayedSideEffects=0;
+            Action dispatchQueued=()=>{if(update.IsAuthorized)Interlocked.Increment(ref delayedSideEffects);};
+            dispatchQueued();
+            Assert.IsFalse(update.IsAuthorized);
+            Assert.AreEqual(0,Volatile.Read(ref delayedSideEffects),"Disconnected TLS session cannot commit queued action after re-grant.");
         }
         finally
         {

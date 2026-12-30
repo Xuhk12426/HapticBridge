@@ -21,7 +21,8 @@ public partial class MainWindow
     private readonly SemaphoreSlim switchLock = new(1);
     private readonly List<Game> library = [Game.Desktop];
 
-    private string? activeId;
+    private string? activeId,activeBuild;
+    private int? activePid;
     private CancellationTokenSource? spatialStop;
     private ControllerModeOwnership.Lease? localOwner;
     private int? detectedPid;
@@ -247,7 +248,7 @@ public partial class MainWindow
         WirelessPanel.NextSpatial = null;
         WirelessPanel.NextPcInput = false;
         WirelessPanel.ObserveGame = null;
-        activeId = null;
+        activeId = activeBuild = null;activePid=null;
     }
     private async Task Activate(Game g,bool skipIfActive=false)
     {
@@ -286,8 +287,9 @@ public partial class MainWindow
                     if(keepFresh){await EndSpatial();keepFresh=false;}
                     requested=null;
                 }
+                int? activatingPid=g==Game.Desktop?null:detectedPid;
                 if (detectedGame == g && OperatingSystem.IsWindowsVersionAtLeast(10, 0, 20348))
-                    WirelessPanel.GamePid = detectedPid;
+                    WirelessPanel.GamePid = activatingPid;
                 var p = pref.LegacySpatial ? SpatialProfile.Default : Compatible(g,engineRoute?ProfileRoute.Engine:ProfileRoute.MixedStereo);
                 if (engineRoute&&pref.Adapter != null && pref.Log != null)
                 {
@@ -334,7 +336,7 @@ public partial class MainWindow
                     if (localOutput.IsFaulted) await localOutput;
                 }
                 else { WirelessPanel.NextSpatial = p; WirelessPanel.NextPcInput = engineRoute&&pref.Adapter!=null&&pref.UsePcInput; }
-                activeId = g.Id;
+                activeId = g.Id;activeBuild=g.Build;activePid=activatingPid;
             }
         }
         catch
@@ -570,13 +572,15 @@ public partial class MainWindow
         }
         Preference? compatibilityPref=null;
         bool compatibleProfile=false, savedProfile=false, profilerPresent=false;
-        string? compatibilityGameId=null;
+        string? compatibilityGameId=null,compatibilityBuild=null;
+        RuntimeDiscovery? compatibilityRuntime=null;
         void UpdateCompatibilitySnapshot(Game game)
         {
-            compatibilityGameId=game.Id;
+            compatibilityGameId=game.Id;compatibilityBuild=game.Build;
+            compatibilityRuntime=game==Game.Desktop?null:RuntimeAdapterDiscovery.Inspect(game);
             selectedExporter=game!=Game.Desktop&&game.Id.StartsWith("local-",StringComparison.Ordinal)?AuthorizedGameDescriptor.Read(game):null;
             selectedRuntimePin=game!=Game.Desktop&&game.Id.StartsWith("local-",StringComparison.Ordinal)?
-                UnityObserverPackageCatalog.Find(RuntimeAdapterDiscovery.Inspect(game)):null;
+                UnityObserverPackageCatalog.Find(compatibilityRuntime!):null;
             selectedRuntimeState=selectedRuntimePin!=null?UnityObserverPackage.InspectState(game):UnityObserverInstallState.Absent;
             compatibleProfile=false; savedProfile=false; compatibilityPref=null;
             try { compatibilityPref=Pref(game); }
@@ -603,16 +607,19 @@ public partial class MainWindow
         void RefreshCompatibility()
         {
             var game=selectedGame;
-            if(game==null || compatibilityGameId!=game.Id)return;
-            bool current=game==Game.Desktop?detectedGame==null:detectedGame?.Id==game.Id;
+            if(game==null || compatibilityGameId!=game.Id || compatibilityBuild!=game.Build)return;
+            bool current=game==Game.Desktop?detectedGame==null:GameFeatureCompatibility.SameDetectedGame(game,detectedGame,detectedPid);
             bool native=current && (WirelessPanel.NativeHapticsObserved||localTelemetry.NativeOwned);
-            bool feed=current && activeId==game.Id && WirelessPanel.DigFeed is LiveEventFeed live && live.HasReceivedInGeneration;
+            bool exactSession=GameFeatureCompatibility.MatchesCurrentSession(game,detectedGame,detectedPid,activeId,activeBuild,activePid);
+            var live=exactSession?WirelessPanel.DigFeed as LiveEventFeed:null;
+            bool feed=live?.HasReceivedInGeneration==true;
             selectedOutput.Text=UiLocale.Format("Current output: {0}",UiLocale.Text(current?CurrentProcessingStatus():"Not running"));
             var input=new GameFeatureCompatibility.Inputs(game==Game.Desktop,game.Build!=""&&game.Folder!=null,
                 invalidatedBuilds.Contains((game.Id,game.Build)),native,OperatingSystem.IsWindowsVersionAtLeast(10,0,20348),
                 compatibilityPref?.Enabled==true,UsesEngineRoute(compatibilityPref),feed,savedProfile,compatibleProfile,
                 profilerPresent,grants.Count(g=>g.Game==game),
-                (DataContext as ViewModels.DashboardViewModel)?.ApolloSettings?.ReadyHost!=null);
+                (DataContext as ViewModels.DashboardViewModel)?.ApolloSettings?.ReadyHost!=null,
+                compatibilityRuntime,live?.Evidence);
             var rows=GameFeatureCompatibility.Describe(input);
             var summary=UiLocale.Display(GameFeatureCompatibility.Summary(input));
             neuralStatus.Text = UiLocale.Text("AI audio separation deferred (unavailable) · V2 remains available");
@@ -620,12 +627,15 @@ public partial class MainWindow
             for(int i=0;i<featureLabels.Count;i++)
             {
                 var widgets=featureLabels[i]; var row=rows[i];
-                if(widgets.Value.Text==UiLocale.Display(row.Status) && widgets.Symbol.Text==row.Symbol &&
-                    Avalonia.Automation.AutomationProperties.GetName(widgets.Row)==row.Feature+", "+row.Status+", "+row.Detail) continue;
+                var statusText=UiLocale.Display(row.Status);
+                var detailText=UiLocale.Display(row.Detail)+(row.ReportedCount is {} count?" · "+UiLocale.Format("Reported records: {0}",count):"");
+                var accessible=UiLocale.Text(row.Feature)+", "+statusText+", "+detailText;
+                if(widgets.Value.Text==statusText && widgets.Symbol.Text==row.Symbol &&
+                    Avalonia.Automation.AutomationProperties.GetName(widgets.Row)==accessible) continue;
                 widgets.Symbol.Text=row.Symbol;
-                widgets.Value.Text=UiLocale.Display(row.Status);
-                ToolTip.SetTip(widgets.Row,UiLocale.Display(row.Detail));
-                Avalonia.Automation.AutomationProperties.SetName(widgets.Row,row.Feature+", "+row.Status+", "+row.Detail);
+                widgets.Value.Text=statusText;
+                ToolTip.SetTip(widgets.Row,detailText);
+                Avalonia.Automation.AutomationProperties.SetName(widgets.Row,accessible);
             }
         }
         CancellationTokenSource? inspectSelection=null;
@@ -844,13 +854,14 @@ public partial class MainWindow
                     inventoryCache[key]=inventory;
                 }
                 if(token.IsCancellationRequested||selectedGame?.Id!=game.Id||selectedGame.Build!=game.Build)return;
+                if(compatibilityGameId==game.Id&&compatibilityBuild==game.Build)
+                {compatibilityRuntime=inventory.RuntimeDependencies;RefreshCompatibility();}
                 string hints=inventory.assets.Count==0?UiLocale.Text("No recognized audio-file hints"):string.Join(", ",inventory.assets.Take(6).Select(x=>$"{x.Key} ({x.Value})"));
                 if(inventory.VersionHints is {Length:>0} versions) hints+=". "+UiLocale.Text("Version hints")+": "+string.Join(", ",versions.Take(5).Select(v=>$"{v.Component} {v.Version}"));
                 else if(inventory.DeclaredExporter==null) hints+=". "+UiLocale.Text("Engine and middleware versions unknown");
                 if(inventory.RuntimeDependencies is {Dependencies.Length:>0} runtime)
                 {
                     hints+=". "+UiLocale.Text("Declared binary dependencies")+": "+runtime.Architecture+" · "+string.Join(", ",runtime.Dependencies.Select(d=>d.Middleware+" ("+d.Library+")").Take(4));
-                    hints+=". "+UiLocale.Text("Runtime / ABI / metadata / live sources / gameplay / automatic integration / physical output: unverified");
                 }
                 if(inventory.RuntimeDependencies?.UnityLayout is {} unity)
                     hints+=". "+UiLocale.Text("Unity runtime layout")+": "+unity.Version+" · "+unity.Backend+" · "+UiLocale.Text(unity.CandidateVersion?"Candidate version; activation unverified":"No qualified adapter for this version");
