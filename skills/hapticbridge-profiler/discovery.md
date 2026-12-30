@@ -19,8 +19,10 @@ together, never frequency, level, name or ID alone. Opaque or contradictory
 metadata and insufficient independent evidence require uncertainty. Descriptive
 contact/motion/machine roles plus compatible measured activity may support
 physical classification even when quiet or nonspatial. Position alone does not
-establish source semantics. Keep dialogue, music, UI and unrelated ambient
-background silent; a noisy or loud physical event is not thereby music.
+establish source semantics. For this existing renderer policy, dialogue, music, UI and unrelated ambient
+background remain silent. Ui is a semantic role, not evidence of irrelevance or a
+claim that intentional authored tactile UI is unwanted; native authored haptics are unchanged.
+A noisy or loud physical event is not thereby music.
 
 Exact categories: Impact is contact, collision, landing, footsteps or brief
 physical contact/movement; Engine is sustained motor/vehicle-like activity;
@@ -29,7 +31,7 @@ motion with no evidence of contact; Dig is terrain interaction. Ui is
 interface/menu/navigation, Dialogue is speech, Music is musical content,
 Ambient is unrelated background texture. A high-frequency impact is possible,
 and a low-frequency UI or speech cue is possible. No frequency or loudness
-threshold determines category. A transient alone is not necessarily Impact.
+threshold determines category. A certain Ambient, Dialogue, Music or Ui decision needs positive source-role evidence; a numeric record label, generic object owner, or absence of contact is not proof of unrelated background. If positiveRoleEvidence is false, use Unknown/uncertain when semantics remain unresolved. Do not deny an observed sampled peak merely because the source is quiet. A transient alone is not necessarily Impact.
 Distinguish passing movement from contact and corroborate with measured shape,
 position, role and texture. Pickup acknowledgement is not automatically contact.
 A character activation/chatter/random slot is not necessarily a physical

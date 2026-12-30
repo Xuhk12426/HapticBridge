@@ -26,6 +26,6 @@ physical contact. Neither a low level nor a particular spectral band is
 by itself a reason to reject corroborated physical contact, locomotion
 or mechanical movement. Use the observed envelope and source context,
 not a minimum strength or imagined "impact spectrum" for all effects. If evidence cannot distinguish those cases, mark uncertain.
-Otherwise activate
+Ui identifies an interface source, not whether intentionally authored tactile UI is desirable; the existing renderer output policy remains unchanged. A certain Ambient, Dialogue, Music or Ui decision needs positive source-role evidence; a numeric record label, generic object owner, or absence of contact is not proof of unrelated background. If positiveRoleEvidence is false, use Unknown/uncertain when semantics remain unresolved. Do not deny an observed sampled peak merely because the source is quiet. Otherwise activate
 the independently validated proposal. There is no gain adjustment or model
 execution during gameplay.

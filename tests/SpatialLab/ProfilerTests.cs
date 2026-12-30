@@ -67,6 +67,7 @@ internal static class ProfilerTests
 
     public static async Task RunDiscoveryContract()
     {
+        DiscoveryContextGateTests.Run();
         string root=Directory.CreateTempSubdirectory("hb-discovery-contract-").FullName;
         try
         {
@@ -89,6 +90,7 @@ internal static class ProfilerTests
             PersistentSourceIdentity();
             await DiscoveredEventSafety(Path.Combine(root,"discovery"));
             await DiscoveryAbstentionContinues(Path.Combine(root,"continuation"));
+            await DiscoveryOpaqueContext(Path.Combine(root,"opaque-context"));
             await DiscoveryScheduling(Path.Combine(root,"priority"));
             await DiscoveryLifecycleEvidence(Path.Combine(root,"semantic-shape"));
             await DiscoveryPromptBudget(Path.Combine(root,"prompt-budget"));
@@ -105,6 +107,7 @@ internal static class ProfilerTests
 
     public static async Task Run()
     {
+        DiscoveryContextGateTests.Run();
         string root = Directory.CreateTempSubdirectory("hb-profiler-tests-").FullName;
         try
         {
@@ -137,6 +140,7 @@ internal static class ProfilerTests
             PersistentSourceIdentity();
             await DiscoveredEventSafety(Path.Combine(root,"discoveries"));
             await DiscoveryAbstentionContinues(Path.Combine(root,"discovery-continue"));
+            await DiscoveryOpaqueContext(Path.Combine(root,"discovery-opaque-context"));
             await DiscoveryScheduling(Path.Combine(root,"discovery-priority"));
             await DiscoveryLifecycleEvidence(Path.Combine(root,"semantic-shape"));
             await DiscoveryPromptBudget(Path.Combine(root,"prompt-budget"));
@@ -467,6 +471,60 @@ internal static class ProfilerTests
             "interrupted classification fixture cannot activate an unvalidated profile");
         Console.WriteLine("PASS production discovery grammar prioritizes rare new source and contrary context over recurrent abstentions");
     }
+    private static async Task DiscoveryOpaqueContext(string root)
+    {
+        Directory.CreateDirectory(root);var game=MakeGame(Path.Combine(root,"game"));
+        var declared=new AuthorizedGameDescriptor(1,EventAdapter.FmodStudio,false,[new("known.impact",Sound.Impact)],"FixtureEngine 1.0","FMOD 2.02.18");
+        Files.Save(Path.Combine(game.Folder!,AuthorizedGameDescriptor.FileName),declared);
+        game=Game.Manual(game.ExecutablePath!);
+        var cap=new Capabilities(true,false,"fixture",false,EventAdapter.FmodStudio,declared);
+        var power=new double[14];power[8]=1;
+        const string id="opaque.source",label="AudioClip Index 42 ID 7",selector=label+" ["+id+"]";
+        await using(var cache=new Observations(Path.Combine(root,"cache"),game))
+        {
+            var e=new Emitter(id,1,Phase.Start,10,Sound.Unknown,.8,1,.03,"AuthorizedFeed.FmodStudio",Spectrum:power,
+                Position:new System.Numerics.Vector3(1,0,-1),Listener:System.Numerics.Vector3.Zero,Units:"engine-unit",
+                Discovery:new(label,null,"Unity audio object ActorRoot",true,id));
+            cache.Offer(Bands(),Pcm(),10,[e],primaryOnly:true);
+            cache.Offer(Bands(),Pcm(),40,[e with {Phase=Phase.Update,Milliseconds=40,Level=.2}],primaryOnly:true);
+            cache.Offer(Bands(),Pcm(),80,[e with {Phase=Phase.Update,Milliseconds=80,Level=.02}],primaryOnly:true);
+            cache.Offer(Bands(),Pcm(),120,[e with {Phase=Phase.Stop,Milliseconds=120,Level=0}],primaryOnly:true);
+        }
+        string Classification(string category,string certainty,string reason)=>JsonSerializer.Serialize(new{tool="classify-discovered",source=selector,category,certainty,reason});
+        var progress=new List<string>();
+        var worker=new FakeWorker(Plan(),
+            Classification("Ambient","certain","No positive role evidence was supplied beyond the measured envelope."),
+            Classification("Impact","certain","The source is lacking any sharp peaks but has a positional measurement."),
+            Classification("Impact","certain","The observed positioned source has a pronounced sampled peak."),
+            JsonSerializer.Serialize(new{action="stop",source=selector,reason="Preserve this uncommitted proposal for a separate review."}));
+        try
+        {
+            await new Profiler(root,game,"",progress.Add,()=>worker,cap,observationRoute:ObservationRoute.Engine).Run(default);
+            throw new Exception("Fixture semantic stop must not activate the candidate.");
+        }
+        catch(OperationCanceledException){}
+        Check(worker.Disposed&&progress.Any(x=>x.Contains("positive source-role evidence",StringComparison.Ordinal))&&
+            progress.Any(x=>x.Contains("explicitly denies sharp or abrupt peaks",StringComparison.Ordinal)),
+            "host accepted opaque nuisance certainty or directly contradictory measured-peak claim");
+        var store=new ProfileStore(root);string file=Path.Combine(root,game.Id+".checkpoint");
+        var checkpoint=Files.Load<Decision>(file);
+        Check(store.Load(game.Id)==null&&checkpoint?.Candidate.Classifications is {Length:1}&&checkpoint.Candidate.Classifications[0].Category==Sound.Impact,
+            "rejected semantic proposals replaced the active profile");
+        // Simulate an earlier-policy uncommitted checkpoint with a certain
+        // opaque nuisance decision. It still carries the exact old evidence,
+        // but must not silently activate or trap repeated resume attempts.
+        var earlier=checkpoint!.Candidate.Classifications![0] with {Category=Sound.Ambient,Reason="Prior proposal assumed a background role from an opaque record."};
+        Files.Save(file,checkpoint with {Candidate=checkpoint.Candidate with {Classifications=[earlier]},Feedback="Semantic review stop for "+selector+": pending."});
+        var resumed=new FakeWorker(Plan(),Classification("Unknown","uncertain","Opaque identity and generic owner do not establish a specific source role."),
+            """{"action":"activate"}""");
+        progress.Clear();
+        var result=await new Profiler(root,game,"",progress.Add,()=>resumed,cap,observationRoute:ObservationRoute.Engine).Run(default);
+        Check(result.Classifications is {Length:1}&&result.Classifications[0] is {Category:Sound.Unknown,Certain:false}&&
+            resumed.Disposed&&progress.Any(x=>x.Contains("Reconsider 1 unsupported pending source proposal",StringComparison.Ordinal)),
+            "earlier unsupported checkpoint did not recover to an independently reviewed abstention");
+        Console.WriteLine("PASS profiler role/peak evidence gate and unsupported pending checkpoint recovery");
+    }
+
     public static async Task RunAbstentionReview()
     {
         string root=Directory.CreateTempSubdirectory("hb-abstention-review-").FullName;

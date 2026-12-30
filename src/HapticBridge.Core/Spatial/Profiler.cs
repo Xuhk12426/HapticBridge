@@ -425,6 +425,36 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
             capabilities?.EngineFeed is {} adapter&&h.Provenance==AuthorizedEventFeed.Provenance(adapter))
             .GroupBy(h=>(h.Id,h.Provenance))
             .Select(g=>g.OrderBy(h=>h.CaptureId).ToArray()).ToArray();
+        // A checkpoint from an earlier evidence policy may contain a
+        // proposed certain nuisance classification based on an opaque ID.
+        // Do not silently activate it or make every subsequent job resume
+        // the same unsupported candidate. Preserve committed mappings and
+        // other pending work; leave the unsupported proposal unclassified
+        // (or restore its exact prior decision) for new investigation.
+        if(resume!=null&&candidate.Classifications!=null)
+        {
+            var retained=new List<EventClassification>();
+            int reconsider=0;
+            foreach(var classification in candidate.Classifications)
+            {
+                var group=allDiscoveries.FirstOrDefault(g=>g[0].Id==classification.Id&&g[0].Provenance==classification.Provenance);
+                var priorDecision=active.Classifications?.FirstOrDefault(c=>c.Id==classification.Id&&c.Provenance==classification.Provenance);
+                if(classification.Certain&&classification!=priorDecision&&group!=null&&
+                    DiscoveryEvidenceGate.Rejection(classification.Category,classification.Reason,group,RuntimeReference)!=null)
+                {
+                    reconsider++;
+                    if(priorDecision!=null)retained.Add(priorDecision);
+                }
+                else retained.Add(classification);
+            }
+            if(reconsider>0)
+            {
+                candidate=candidate with {Classifications=retained.Count==0&&active.Classifications==null?null:retained.ToArray()};
+                resume=resume with {Candidate=candidate,HoldoutPassed=false,
+                    Feedback="Pending source proposal needs positive role evidence or a measured-fact correction. Previous committed mapping retained."};
+                progress($"Reconsider {reconsider} unsupported pending source proposal(s); committed profile unchanged.");
+            }
+        }
         var boundedDiscoveries=allDiscoveries.OrderBy(g=>DiscoveryPriority(g,candidate))
             // Re-investigate matching previously known sources early after a
             // version change; no stale classification is copied into active.
@@ -626,6 +656,7 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
                 .OrderByDescending(x=>x.powerFraction).Take(4).ToArray();
             return new {source=DiscoveryKey(g),stableId=h.Id,h.Provenance,
                 metadataConflict=g.Any(x=>x.MetadataConflict)||SourceNames(g).Length>1,reportedNames=SourceNames(g).Take(4),
+                positiveRoleEvidence=DiscoveryEvidenceGate.HasPositiveRoleContext(g,RuntimeReference),
                 trustedObservedCategory=trustedExample?h.Category.ToString():null,
                 previousBuildCandidateHint=trustedExample?null:PriorBuildSourceHint(g)?.ToString(),
                 sourceHints=g.Select(x=>x.Discovery?.SourceHint).OfType<string>().Distinct().Take(4),sourceBuses=g.Select(x=>x.Discovery?.Bus).OfType<string>().Distinct().Take(4),
@@ -789,9 +820,20 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
         string feedback = resume?.Build == game.Build ? discoveries.Length>0?"Resume: previous validated classifications retained. Match reasoning to the exact current stable source identity.":resume.Feedback : "";
         string? reviewCorrection=resume?.Feedback.StartsWith("Semantic review revise for ",StringComparison.Ordinal)==true?
             discoveries.Select(DiscoveryKey).FirstOrDefault(k=>resume.Feedback.StartsWith("Semantic review revise for "+k+":",StringComparison.Ordinal)):null;
+        void ValidateChangedDiscoveryContext()
+        {
+            foreach(var classification in (candidate.Classifications??[]).Where(c=>c.Certain&&!(active.Classifications??[]).Contains(c)))
+            {
+                var group=allDiscoveries.FirstOrDefault(g=>g[0].Id==classification.Id&&g[0].Provenance==classification.Provenance)
+                    ??throw new InvalidDataException("A pending classification lacks current measured source evidence.");
+                if(DiscoveryEvidenceGate.Rejection(classification.Category,classification.Reason,group,RuntimeReference) is string rejected)
+                    throw new InvalidDataException(rejected);
+            }
+        }
         SpatialProfile CommitValidated(Decision checkpoint,ref bool activationRejected)
         {
             stop.ThrowIfCancellationRequested();
+            ValidateChangedDiscoveryContext();
             ReportMetrics("Validating profile for activation");
             Validation.Check(candidate, active);
             ProfilingSdk.ValidateObservedEvents(candidate, RegressionBaseline(candidate), samples.Values);
@@ -836,6 +878,7 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
             Compact(candidate.Classifications)!=Compact(active.Classifications);
         async Task<string> ReviewClassifications(Decision checkpoint)
         {
+            ValidateChangedDiscoveryContext();
             var changed=(candidate.Classifications??[]).Where(c=>!(active.Classifications??[]).Contains(c))
                 .Select(c=>new{classification=c,group=allDiscoveries.FirstOrDefault(g=>g[0].Id==c.Id&&g[0].Provenance==c.Provenance)}).ToArray();
             if(changed.Length==0||changed.Any(x=>x.group==null))throw new InvalidDataException("A pending classification lacks current measured source evidence. Retain checkpoint and observe that source again.");
@@ -878,7 +921,8 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
                     // original rationale in the persisted proposal/audit.
                     return new {source=DiscoveryKey(g),x.classification.Category,x.classification.Certain,
                         priorClassification=active.Classifications?.FirstOrDefault(c=>c.Id==h.Id&&c.Provenance==h.Provenance)?.Category,
-                        sourceMetadata=h.Discovery,referenceAsset=RuntimeReference(h),observedHints=g.Select(y=>y.Discovery?.SourceHint).OfType<string>().Distinct().Take(4),
+                        sourceMetadata=h.Discovery,referenceAsset=RuntimeReference(h),positiveRoleEvidence=DiscoveryEvidenceGate.HasPositiveRoleContext(g,RuntimeReference),
+                        observedHints=g.Select(y=>y.Discovery?.SourceHint).OfType<string>().Distinct().Take(4),
                         observedBuses=g.Select(y=>y.Discovery?.Bus).OfType<string>().Distinct().Take(4),metadataConflict=g.Any(y=>y.MetadataConflict)||SourceNames(g).Length>1,
                         instances=g.Length,complete=h.Complete,durationMs=h.DurationMs,
                         lifecycle=DescribeLifecycle(h),
@@ -1079,9 +1123,11 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
                         bool metadataContext=historiesForId.Any(x=>x.Discovery?.Name!=null||x.Discovery?.Bus!=null||RuntimeReference(x)!=null||
                             x.Discovery?.SourceHint is {} hint&&hint is not ("OpenAL static buffer PCM fingerprint" or "OpenAL streaming PCM fingerprint unresolved"));
                         bool measuredPosition=historiesForId.Any(x=>x.Points.Any(p=>p.RelativePosition!=null));
-                        bool semanticNuisance=category is Sound.Dialogue or Sound.Music or Sound.Ui;
-                        if(!measuredLifecycle||(!metadataContext&&(!measuredPosition||semanticNuisance)))
-                            throw new InvalidDataException("Certain classification requires measured lifecycle/spectrum plus credible source context. Dialogue, music or UI cannot be identified confidently from opaque spectra and positions alone; retain Unknown/uncertain.");
+                        bool requiresRoleEvidence=DiscoveryEvidenceGate.RequiresPositiveRole(category);
+                        if(!measuredLifecycle||(!metadataContext&&(!measuredPosition||requiresRoleEvidence)))
+                            throw new InvalidDataException("Certain classification requires measured lifecycle/spectrum plus credible source context. Ambient, dialogue, music or UI cannot be identified confidently from opaque spectra and positions alone; retain Unknown/uncertain.");
+                        if(DiscoveryEvidenceGate.Rejection(category,reason,historiesForId,RuntimeReference) is string contextRejected)
+                            throw new InvalidDataException(contextRejected);
                     }
                     var classifications=(current.Classifications??[]).Where(c=>c.Id!=h.Id||c.Provenance!=h.Provenance).ToList();
                     if(classifications.Count>=SpatialProfile.MaxClassifications)throw new InvalidDataException("Discovered classification limit reached.");
