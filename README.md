@@ -4,11 +4,21 @@
 
 **Your phone. Your controller. Wireless DualSense.**
 
-HapticBridge turns an Android phone and compatible Razer Kishi controller into a wireless DualSense for PC gaming. VIIPER exposes an audio-capable virtual DualSense to Windows so compatible games can generate their own dedicated haptic waveforms. HapticBridge forwards those waveforms to Android instead of deriving vibration from ordinary game audio.
+HapticBridge turns an Android phone and compatible Razer Kishi controller into a wireless DualSense for PC gaming. In the native authored-haptics mode, VIIPER exposes an audio-capable virtual DualSense to Windows so compatible games can generate dedicated haptic waveforms. HapticBridge forwards those waveforms to Android unchanged by spatial processing. The 3.0 development engine path described below is separate and does not require virtual DualSense emulation solely for haptics.
 
-**Current stable release: 2.6.4 · Maintenance mode**
+**Current stable release: 2.6.4 · Active development: 3.0.0 Alpha 1 (unpublished)**
 
-**2.6.4 installation maintenance:** the recommended Windows x64 installer detects the required .NET Desktop Runtime and offers approved dependency installation. The portable ZIP remains an advanced alternative. [Setup and qualification](docs/RELEASE_2.6.4.md).
+The development branch adds authorized per-effect game-engine integration,
+offline adaptive profiling, and a shared deterministic full-spectrum spatial
+haptics renderer. Native game-authored haptics retain priority; the
+universal audio fallback does not require the optional profiler. The
+revised real-time AI separation fallback remains disabled until independently
+qualified. Compatibility depends on the exact authorized engine adapter,
+game build and controller. See the [architecture and limitations](docs/3.0.0_ARCHITECTURE.md)
+and [engine compatibility evidence](docs/2.7.0_ENGINE_COMPATIBILITY.md).
+These are development results, not released or physically qualified features.
+
+**2.6.4 installation maintenance:** the recommended Windows x64 installer detects the required .NET Desktop Runtime and offers approved dependency installation. The portable ZIP is also available. [Setup and qualification](docs/RELEASE_2.6.4.md).
 
 > [!IMPORTANT]
 > **Portable ZIP prerequisite — install .NET 10 Desktop Runtime (Windows x64) BEFORE launching HapticBridge.** [Official Microsoft download](https://dotnet.microsoft.com/en-us/download/dotnet/10.0). Select **.NET Desktop Runtime 10.x → Windows → x64** (not just the .NET Runtime or ASP.NET Core Runtime). The Windows ZIP does not bundle .NET; PC Setup cannot open until the runtime is installed.

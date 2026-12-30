@@ -5,8 +5,8 @@
 AppId=HapticBridge.PerUser
 AppName=HapticBridge
 AppPublisher=HapticBridge
-AppVersion=2.6.4
-VersionInfoVersion=2.6.4.0
+AppVersion=3.0.0-alpha.1
+VersionInfoVersion=3.0.0.0
 DefaultDirName={localappdata}\Programs\HapticBridge
 DisableDirPage=no
 DisableProgramGroupPage=yes
@@ -17,7 +17,7 @@ MinVersion=10.0.22000
 WizardStyle=modern dynamic
 SetupIconFile=..\src\HapticBridge.UI\Assets\RazerDualSenseInstaller.ico
 UninstallDisplayIcon={app}\HapticBridge.exe
-OutputBaseFilename=HapticBridge-2.6.4-Setup-x64
+OutputBaseFilename=HapticBridge-3.0.0-alpha.1-Setup-x64
 CloseApplications=no
 [Tasks]
 Name: desktop; Description: "Create a desktop shortcut"; Flags: unchecked
