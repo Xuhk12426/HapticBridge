@@ -238,9 +238,9 @@ public abstract class LiveEventFeed : ILiveEventFeed
             generation++;Interlocked.Increment(ref feedGeneration);ResetEvidence();Interlocked.Increment(ref reconnects);line.Clear();overflow=false;
             Volatile.Write(ref generationReceived,0);Interlocked.Exchange(ref lastReceipt,long.MinValue);Interlocked.Exchange(ref lastEffectsHeartbeat,long.MinValue);
         }
-        void SkipHistory(FileStream current)
+        void SkipHistory(FileStream current,long end)
         {
-            position=current.Length;boundaryLength=(int)Math.Min(position,boundary.Length);
+            position=end;boundaryLength=(int)Math.Min(position,boundary.Length);
             current.Position=position-boundaryLength;
             boundaryLength=current.ReadAtLeast(boundary.AsSpan(0,boundaryLength),boundaryLength,false);
             overflow=boundaryLength>0&&boundary[boundaryLength-1]!=(byte)'\n';
@@ -268,7 +268,7 @@ public abstract class LiveEventFeed : ILiveEventFeed
                             file?.Dispose();file=candidate;candidate=null;
                             if(!initialized)
                             {
-                                if(!missing&&!fresh)SkipHistory(file);
+                                if(!missing&&!fresh)SkipHistory(file,file.Length);
                                 initialized=true;
                             }
                             else if(missing || identity!=currentIdentity)Reset();
@@ -304,8 +304,12 @@ public abstract class LiveEventFeed : ILiveEventFeed
                     int n=file.ReadAtLeast(probe.AsSpan(0,boundaryLength),boundaryLength,false);
                     if(n!=boundaryLength||!probe.AsSpan(0,n).SequenceEqual(boundary.AsSpan(0,boundaryLength)))Reset();
                 }
-                if(file.Length-position>65536)
-                {Reset();SkipHistory(file);}
+                // Snapshot the backlog boundary before publishing a new
+                // generation. A fresh Start appended in response to Reset
+                // belongs to the new generation and must not be skipped.
+                long backlogEnd=file.Length;
+                if(backlogEnd-position>65536)
+                {Reset();SkipHistory(file,backlogEnd);}
                 file.Position=position;
                 int count=file.Read(bytes,0,bytes.Length);
                 // A producer can rotate after our first identity/header
