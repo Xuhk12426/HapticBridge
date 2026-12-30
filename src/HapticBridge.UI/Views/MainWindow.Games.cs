@@ -468,7 +468,7 @@ public partial class MainWindow
             SelectedIndex = 0, HorizontalAlignment = HorizontalAlignment.Stretch
         };
         var preferEffects = new CheckBox { Content = UiLocale.Text("Use game effects only while the authorized feed is active") };
-        ToolTip.SetTip(preferEffects,"Enable only for an exporter with confirmed effect coverage. Mixed audio resumes if its heartbeat disappears.");
+        ToolTip.SetTip(preferEffects,UiLocale.Text("Enable only for an exporter with confirmed effect coverage. Mixed audio resumes if its heartbeat disappears."));
         string? logPath = null;
         bool autoExporter=false;
         var main = new WrapPanel(); var advanced = new WrapPanel();
@@ -623,6 +623,7 @@ public partial class MainWindow
                 }
                 if(token.IsCancellationRequested||selectedGame?.Id!=game.Id||selectedGame.Build!=game.Build)return;
                 string hints=inventory.assets.Count==0?"No recognized audio-file hints":string.Join(", ",inventory.assets.Take(6).Select(x=>$"{x.Key} ({x.Value})"));
+                if(inventory.VersionHints is {Length:>0} versions)hints+=". "+UiLocale.Text("Version hints")+": "+string.Join(", ",versions.Take(5).Select(v=>$"{v.Component} {v.Version}"));
                 var pref=Pref(game);
                 capabilityLabel.Text=hints+". File hints do not establish runtime support. "+
                     (inventory.DeclaredExporter is { } author ? $"Developer exporter declared: {author.EngineVersion} / {author.MiddlewareVersion}. {(author.CompleteEffects ? "Full coverage declared" : "Partial effect coverage declared")}; runtime unconfirmed." :
@@ -653,7 +654,7 @@ public partial class MainWindow
                 logPath = pref.Log; log.Text = logPath ?? "No game event log attached";
                 logFormat.SelectedIndex = pref.Adapter is { } adapter ? (int)adapter + 1 : 0;
                 preferEffects.IsChecked=pref.PreferEffects;
-                autoExporter=pref.AutoExporter;if(autoExporter)log.Text="Authorized exporter · automatic log on launch";
+                autoExporter=pref.AutoExporter;if(autoExporter)log.Text=UiLocale.Text("Authorized exporter · automatic log on launch");
                 var profile = pref.LegacySpatial ? SpatialProfile.Default : Compatible(game);
                 string build = game.Build.Split('+')[0];
                 string install = game == Game.Desktop ? "Default controller preferences" :
@@ -946,7 +947,7 @@ public partial class MainWindow
                 throw new InvalidOperationException("No authorized exporter descriptor for this directly launched game build.");
             autoExporter=true;logPath=null;logFormat.SelectedIndex=(int)author.Adapter+1;mode.SelectedIndex=1;
             preferEffects.IsChecked=author.CompleteEffects;log.Text=$"{author.MiddlewareVersion} · automatic log on launch";
-            status.Text=author.CompleteEffects?"Exporter declares full effect coverage; Apply to enable.":"Partial effect coverage declared. Choose effects-only if desired, then Apply.";
+            status.Text=UiLocale.Text(author.CompleteEffects?"Exporter declares full effect coverage; Apply to enable.":"Partial effect coverage declared. Choose effects-only if desired, then Apply.");
             return Task.CompletedTask;
         });
         ButtonFor(feeds, "Detach log", _ => { autoExporter=false;logPath = null; log.Text = "No log attached"; return Task.CompletedTask; });

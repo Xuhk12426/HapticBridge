@@ -55,6 +55,12 @@ internal static class GameBuildStamp
                 if(file.Length>32768)Add("oversized-disabled");else {byte[] bytes=new byte[(int)file.Length];file.ReadExactly(bytes);if(file.Length!=bytes.Length)throw new IOException("Descriptor changed");hash.AppendData(SHA256.HashData(bytes));}}
             catch(Exception e)when(e is IOException or InvalidDataException or UnauthorizedAccessException){Add("unreadable-disabled");}
         }
+        string ueBuild=Path.Combine(folder,"Engine","Build","Build.version");
+        if(File.Exists(ueBuild)){
+            Add("hb-ue-build-declaration-v1");
+            try{using var file=Files.OpenScopedRead(folder,ueBuild);if(file.Length>16384)Add("oversized-disabled");else {byte[] bytes=new byte[(int)file.Length];file.ReadExactly(bytes);if(file.Length!=bytes.Length)throw new IOException("Engine declaration changed");hash.AppendData(SHA256.HashData(bytes));}}
+            catch(Exception e)when(e is IOException or InvalidDataException or UnauthorizedAccessException){Add("unreadable-disabled");}
+        }
         foreach(string path in sampled)Sample(path);
         // Preserve the previous stamp for small libraries. In larger games
         // hash inexpensive metadata for every remaining bounded relevant file
@@ -89,7 +95,7 @@ internal static class GameBuildStamp
         var name = Path.GetFileName(path);
         var ext = Path.GetExtension(name).ToLowerInvariant();
         return ext is ".exe" or ".bank" or ".bnk" or ".wem" or ".wav" or ".ogg" ||
-            (ext is ".dll" or ".so" or ".dylib" && new[]{"fmod", "wwise", "aksoundengine", "openal", "steamaudio", "phonon", "xaudio", "unityplayer"}
+            ((ext is ".dll" or ".so" or ".dylib" || name.Contains(".so.",StringComparison.OrdinalIgnoreCase)) && new[]{"fmod", "wwise", "aksoundengine", "openal", "soft_oal", "steamaudio", "phonon", "xaudio", "unityplayer", "libunity", "ue4editor-core", "unrealeditor-core"}
                 .Any(prefix => name.Contains(prefix, StringComparison.OrdinalIgnoreCase)));
     }
 }

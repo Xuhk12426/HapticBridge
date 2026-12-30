@@ -78,6 +78,24 @@ public static class LibraryTests
             File.SetLastWriteTimeUtc(tail,File.GetLastWriteTimeUtc(tail).AddSeconds(2));
             var changedTail=Game.Manual(preferred);
             Assert(changedTail.Build!=changedExe.Build,"metadata of later bank outside content sample cap invalidates build");
+            string versionRoot=Path.Combine(root,"versioned-game");Directory.CreateDirectory(versionRoot);
+            string executable=Path.Combine(versionRoot,"game.exe");File.WriteAllText(executable,"fixture executable");
+            // A version resource from our actual test PE; file copying is
+            // only a synthetic library fixture, never a Unity runtime claim.
+            string unity=Path.Combine(versionRoot,"UnityPlayer.dll");File.Copy(typeof(LibraryTests).Assembly.Location,unity);
+            File.WriteAllText(Path.Combine(versionRoot,"AkSoundEngine.dll"),"malformed version resource");
+            File.WriteAllText(Path.Combine(versionRoot,"libopenal.so.1.19.1"),"fixture version suffix");
+            File.WriteAllText(Path.Combine(versionRoot,"xaudio2_7.dll"),"fixture filename only");
+            Directory.CreateDirectory(Path.Combine(versionRoot,"Engine","Build"));string ue=Path.Combine(versionRoot,"Engine","Build","Build.version");
+            File.WriteAllText(ue,"{\"MajorVersion\":5,\"MinorVersion\":5,\"PatchVersion\":4}");
+            var versioned=Game.Manual(executable);var inv=Profiler.Inspect(versioned);
+            string? actual=System.Diagnostics.FileVersionInfo.GetVersionInfo(unity).FileVersion;
+            Assert(inv.VersionHints!.Any(x=>x.Component=="Unity player"&&x.Version==actual),"scoped PE native version resource from actual managed test assembly");
+            Assert(inv.VersionHints!.Any(x=>x.Component=="OpenAL library"&&x.Version=="1.19.1")&&inv.VersionHints!.Any(x=>x.Component=="Unreal engine"&&x.Version=="5.5.4")&&inv.VersionHints!.Any(x=>x.Component=="XAudio2"&&x.Version=="2.7"),"version hints from explicit metadata and file name");
+            Assert(inv.VersionHints!.All(x=>x.Component!="Wwise SoundEngine")&&inv.DeclaredExporter==null,"malformed library is not real version or integration evidence");
+            File.WriteAllText(ue,"{\"MajorVersion\":5,\"MinorVersion\":5,\"PatchVersion\":5}");
+            Assert(Game.Manual(executable).Build!=versioned.Build,"engine build declaration version change invalidates old build identity");
+            Console.WriteLine("PASS bounded version-resource evidence: Unity PE, OpenAL suffix, Unreal build declaration, XAudio2 generation, malformed Wwise rejected");
             Console.WriteLine($"PASS library tests: Steam discovery, explicit manual relocation, profile save/load/backup, invalid ids, bounded-tail and mandatory executable evidence ({timer.ElapsedMilliseconds} ms for 521-file fixture)");
         }
         finally { if (Directory.Exists(root)) Directory.Delete(root, recursive: true); }

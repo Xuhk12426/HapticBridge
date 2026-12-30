@@ -59,10 +59,11 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
         return reader.ReadToEnd();
     }
 
-    public sealed record Inventory(string Id,string Build,Dictionary<string,int> assets,string access, AuthorizedGameDescriptor? DeclaredExporter=null);
+    public sealed record Inventory(string Id,string Build,Dictionary<string,int> assets,string access, AuthorizedGameDescriptor? DeclaredExporter=null, EngineVersionHint[]? VersionHints=null);
     public static Inventory Inspect(Game game,CancellationToken stop=default)
     {
         var assets = new Dictionary<string, int>();
+        var discovered = new List<string>();
         if (game.Folder != null)
         {
             string dir = Files.PlainDirectory(game.Folder);
@@ -76,6 +77,7 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
             foreach (string f in Directory.EnumerateFiles(dir, "*", options).Take(3000))
             {
                 stop.ThrowIfCancellationRequested();
+                discovered.Add(f);
                 string ext = Path.GetExtension(f).ToLowerInvariant();
                 string name = Path.GetFileName(f).ToLowerInvariant();
                 string? tag = ext switch
@@ -92,7 +94,7 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
                 if (tag != null) assets[tag] = assets.GetValueOrDefault(tag) + 1;
             }
         }
-        return new(game.Id, game.Build, assets, "Inventory hints are not runtime capabilities. Stereo fallback, private Luanti V1/V2 log, or explicitly configured authorized Generic/FmodStudio/Wwise/OpenAL JSONL developer export. Library presence is not runtime acquisition; no proprietary bank decoding. A developer descriptor is a declaration, not verified runtime coverage.",AuthorizedGameDescriptor.Read(game));
+        return new(game.Id, game.Build, assets, "Inventory hints are not runtime capabilities. Stereo fallback, private Luanti V1/V2 log, or explicitly configured authorized Generic/FmodStudio/Wwise/OpenAL JSONL developer export. Library presence is not runtime acquisition; no proprietary bank decoding. A developer descriptor is a declaration, not verified runtime coverage.",AuthorizedGameDescriptor.Read(game),EngineVersionEvidence.Inspect(game,discovered));
     }
 
     private static object Choice(params string[] values) => new { type = "string", @enum = values };

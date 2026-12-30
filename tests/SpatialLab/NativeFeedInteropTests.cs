@@ -38,6 +38,18 @@ internal static class NativeFeedInteropTests
         Require(output.All(x=>x==0),"actual stop leaves no persistent haptic");
         Console.WriteLine("PASS OpenAL SDK-generated events through production decoder and renderer; controlled null driver only");
     }
+    public static void RunLegacySpectrum(string path)
+    {
+        var lines=File.ReadAllLines(path);Require(lines.Contains("{\"HapticBridgeEffectsAlive\":1}"),"portable managed heartbeat");
+        var records=lines.Where(l=>l.Contains("\"Version\"")).ToArray();Require(records.Length==2,"portable legacy exporter records");
+        var p=SpatialProfile.Universal.WithAuthorizedEventDefaults();var renderer=new SpatialEngine(p with {Graph=p.Graph! with {StereoFallback=false}});
+        short[] zero=new short[480],output=new short[480];
+        Require(AuthorizedEventFeed.TryDecodePacket(records[0],EventAdapter.Generic,0,out var ev,out _)&&ev.Spectrum![11]==1&&ev.Spectrum[0]==0,"legacy publisher spectra copied and production decoded");
+        renderer.Render(zero,output,[ev],0);Require(DiagnosticLab.Peaks(output) is {Left:0,Right:>0},"legacy exporter effect reaches correct grip");
+        Require(AuthorizedEventFeed.TryDecodePacket(records[1],EventAdapter.Generic,5,out var end,out _),"legacy stop decoded");renderer.Render(zero,output,[end],5);
+        for(int i=0;i<700;i++)renderer.Render(zero,output,[],10+i*5);
+        Require(output.All(x=>x==0),"legacy effect released");Console.WriteLine("PASS legacy managed spectral wire → production renderer, no Unity game SDK claim");
+    }
     public static void RunWwiseSpectrum(string directory)
     {
         var lines=File.ReadAllLines(Path.Combine(directory,"WwiseSpectrum.jsonl"));

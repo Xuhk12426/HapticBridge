@@ -10,7 +10,7 @@ public sealed record AuthorizedGameDescriptor(int Version,EventAdapter Adapter,b
 {
     public const string FileName="hapticbridge.effects.json";
     [System.Text.Json.Serialization.JsonIgnore]
-    public string? LogEnvironment => Adapter switch {EventAdapter.FmodStudio=>"HB_EVENT_FEED",EventAdapter.OpenAL=>"HB_OPENAL_EVENT_FEED",_=>null};
+    public string? LogEnvironment => Adapter switch {EventAdapter.FmodStudio=>"HB_EVENT_FEED",EventAdapter.OpenAL=>"HB_OPENAL_EVENT_FEED",EventAdapter.Wwise=>"HB_WWISE_EVENT_FEED",EventAdapter.Generic=>"HB_GENERIC_EVENT_FEED",_=>null};
     private static bool ValidVersion(string? v)=>v is {Length:>0 and <=80}&&v.All(c=>char.IsAsciiLetterOrDigit(c)||c is ' ' or '.' or '-' or '_' or '+');
     public static AuthorizedGameDescriptor? Read(Game game)
     {
