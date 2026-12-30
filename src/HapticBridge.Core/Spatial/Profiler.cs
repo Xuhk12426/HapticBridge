@@ -459,7 +459,7 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
             // Re-investigate matching previously known sources early after a
             // version change; no stale classification is copied into active.
             .ThenByDescending(g=>PriorBuildSourceHint(g)!=null)
-            .ThenByDescending(g=>g.Count(h=>h.Complete&&h.Points.Any(p=>p.Spectrum!=null)))
+            .ThenByDescending(g=>g.Count(h=>h.Complete&&DiscoveryEvidenceGate.HasPositiveSpectrum(h)))
             .ThenBy(g=>g[0].Id,StringComparer.Ordinal).Take(12);
         // Recovered, uncommitted decisions must remain reviewable even
         // after newer pending identities fill the bounded 12-source window.
@@ -479,7 +479,7 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
                 return "Certain discovery requires current scoped source evidence from the selected authorized runtime.";
             if(group[0].Id.StartsWith("unity.session.",StringComparison.Ordinal))
                 return "Session-only source identity cannot authorize persistent certain routing.";
-            if(group.Any(h=>h.MetadataConflict)||SourceNames(group).Length>1||ContextEvidence(group).Length>6)
+            if(DiscoveryEvidenceGate.HasMetadataConflict(group)||ContextEvidence(group).Length>6)
                 return "Conflicting source metadata requires uncertainty until the adapter resolves the exact source.";
             if(!HasMeasuredLifecycle(group))
                 return "Certain classification requires a retained complete measured lifecycle and spectrum.";
@@ -517,11 +517,7 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
             if(!HasMeasuredLifecycle(group))return 3;
             return old==null?1:2;
         }
-        static bool HasMeasuredLifecycle(EffectHistory[] histories)
-        {
-            int complete=histories.Count(h=>h.Complete&&h.Points.Any(p=>p.Spectrum!=null));
-            return complete>=2||histories.Any(h=>h.Complete&&h.Points.Length>=2&&h.Points.Any(p=>p.Spectrum!=null));
-        }
+        static bool HasMeasuredLifecycle(EffectHistory[] histories)=>DiscoveryEvidenceGate.HasMeasuredLifecycle(histories);
         string[] ContextEvidence(EffectHistory[] histories)
         {
             // Compact identity context, not changes in observed signal level.
@@ -541,7 +537,7 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
             // never its graph, rationale or authority. Require same game,
             // exact provider/stable ID, one matching descriptive name and
             // unchanged authored metadata context on newly measured data.
-            if(group.Any(h=>h.MetadataConflict)||!group.Any(h=>h.Complete&&h.Points.Any(p=>p.Spectrum!=null)))
+            if(DiscoveryEvidenceGate.HasMetadataConflict(group)||!group.Any(h=>h.Complete&&DiscoveryEvidenceGate.HasPositiveSpectrum(h)))
                 return null;
             var names=SourceNames(group);
             if(names.Length!=1)return null;
@@ -553,7 +549,7 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
         }
         bool NewSourceContext(EffectHistory[] histories,EventClassification old)
         {
-            if(histories.Any(h=>h.MetadataConflict)||SourceNames(histories).Length>1)return old.Evidence!=SourceEvidence(histories);
+            if(DiscoveryEvidenceGate.HasMetadataConflict(histories))return old.Evidence!=SourceEvidence(histories);
             string[] context=ContextEvidence(histories);
             if(context.Length==0||context.Length>6)return false;
             if(old.ContextEvidence!=null)return context.Any(field=>!old.ContextEvidence.Split(';').Contains(field,StringComparer.Ordinal));
@@ -574,7 +570,7 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
                 if(next==null||old.Category==next.Category)continue;
                 var evidence=discoveries.FirstOrDefault(g=>g[0].Id==old.Id&&g[0].Provenance==old.Provenance);
                 if(evidence==null||!NewSourceContext(evidence,old)||(next.ContextEvidence??"")!=string.Join(';',ContextEvidence(evidence))||
-                    next.Evidence!=SourceEvidence(evidence)||!evidence.Any(h=>h.Complete&&h.Points.Any(p=>p.Spectrum!=null)))continue;
+                    next.Evidence!=SourceEvidence(evidence)||!evidence.Any(h=>h.Complete&&DiscoveryEvidenceGate.HasPositiveSpectrum(h)))continue;
                 // A previous model's classification of an UNKNOWN source
                 // is not an authored physical ground truth. Compare DSP
                 // using the independently context-bound revised semantic
@@ -684,7 +680,7 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
             var dominant=spectrum==null?null:spectrum.Select((power,k)=>new{centerHz=centers[k],powerFraction=Math.Round(power,3)})
                 .OrderByDescending(x=>x.powerFraction).Take(4).ToArray();
             return new {source=DiscoveryKey(g),stableId=h.Id,h.Provenance,
-                metadataConflict=g.Any(x=>x.MetadataConflict)||SourceNames(g).Length>1,reportedNames=SourceNames(g).Take(4),
+                metadataConflict=DiscoveryEvidenceGate.HasMetadataConflict(g),reportedNames=SourceNames(g).Take(4),
                 trustedObservedCategory=trustedExample?h.Category.ToString():null,
                 previousBuildCandidateHint=trustedExample?null:PriorBuildSourceHint(g)?.ToString(),
                 corroboratingContextAvailable=DiscoveryEvidenceGate.HasCorroboratingContext(g,RuntimeReference),
@@ -954,7 +950,7 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
                         corroboratingContextAvailable=DiscoveryEvidenceGate.HasCorroboratingContext(g,RuntimeReference),
                         roleClues=DiscoveryEvidenceGate.Context(g,RuntimeReference).Take(8),sampleFacts=DiscoveryEvidenceGate.Facts(g),
                         observedHints=g.Select(y=>y.Discovery?.SourceHint).OfType<string>().Distinct().Take(4),
-                        observedBuses=g.Select(y=>y.Discovery?.Bus).OfType<string>().Distinct().Take(4),metadataConflict=g.Any(y=>y.MetadataConflict)||SourceNames(g).Length>1,
+                        observedBuses=g.Select(y=>y.Discovery?.Bus).OfType<string>().Distinct().Take(4),metadataConflict=DiscoveryEvidenceGate.HasMetadataConflict(g),
                         instances=g.Length,complete=h.Complete,durationMs=h.DurationMs,
                         lifecycle=DescribeLifecycle(h),
                         dominant=h.Points.Where(y=>y.Spectrum!=null).OrderByDescending(y=>y.Level).FirstOrDefault()?.Spectrum?.Select((value,i)=>new{centerHz=SpatialEngine.FineFrequencies[i],powerFraction=Math.Round(value,3)}).OrderByDescending(y=>y.powerFraction).Take(4)};

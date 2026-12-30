@@ -1108,10 +1108,26 @@ internal static class ProfilerTests
             Send(250,.05,new("fixture music",null,null,true,"effect.late"));
             Send(280,.1,named);
             cache.Offer(Bands(),Pcm(),300,[initial with {Phase=Phase.Stop,Milliseconds=300,Level=0}],primaryOnly:true);
+            var second=initial with {Id="effect.bus",Instance=2,Milliseconds=310,
+                Discovery=new("fixture source","effect bus","contact context",true,"effect.bus")};
+            cache.Offer(Bands(),Pcm(),310,[second],primaryOnly:true);
+            cache.Offer(Bands(),Pcm(),330,[second with {Phase=Phase.Update,Milliseconds=330,
+                Discovery=second.Discovery! with{Bus="other bus"}}],primaryOnly:true);
+            cache.Offer(Bands(),Pcm(),350,[second with {Phase=Phase.Stop,Milliseconds=350,Level=0}],primaryOnly:true);
+            var third=second with {Id="effect.hint",Instance=3,Milliseconds=360,
+                Discovery=second.Discovery! with {StableIdentity="effect.hint"}};
+            cache.Offer(Bands(),Pcm(),360,[third],primaryOnly:true);
+            cache.Offer(Bands(),Pcm(),380,[third with {Phase=Phase.Update,Milliseconds=380}],primaryOnly:true);
+            cache.Offer(Bands(),Pcm(),400,[third with {Phase=Phase.Stop,Milliseconds=400,Level=0,
+                Discovery=third.Discovery! with{SourceHint="different context"}}],primaryOnly:true);
         }
         await using(var cache=new Observations(dir,game))
         {
-            var h=cache.ReadHistories().Single();
+            var records=cache.ReadHistories();
+            var h=records.Single(x=>x.Id=="effect.late");
+            Check(records.Single(x=>x.Id=="effect.bus").MetadataConflict&&
+                records.Single(x=>x.Id=="effect.hint").MetadataConflict,
+                "explicit bus update and terminal source hint contradictions were lost");
             Check(h.Version==3&&h.Complete&&h.DurationMs==300&&h.MetadataConflict&&h.Discovery is {Name:"fixture impact",Bus:"effects",SourceHint:"physical source"},
                 "late SDK metadata retained and contrary names explicitly tagged");
             Check(h.Points.Any(p=>p.OffsetMs==5&&p.Level==.9)&&h.Points.Any(p=>p.OffsetMs==245&&p.Level==.8)&&h.Downsampled,

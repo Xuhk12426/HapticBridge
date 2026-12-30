@@ -33,13 +33,32 @@ internal static class DiscoveryContextGateTests
         Check(DiscoveryEvidenceGate.HasCorroboratingContext([ui],NoAsset),"available UI role context confused with tactile relevance");
         var ambient=History(new("room tone", "bus:/master/environment background",null,false));
         Check(DiscoveryEvidenceGate.HasCorroboratingContext([ambient],NoAsset),"distinct authored role channels not available");
-        foreach(string genericBus in new[]{"Master","bus:/","bus:/Master","SFX"})
+        foreach(string genericBus in new[]{"Master","bus:/","bus:/Master","SFX","Group01","Channel02","group_19/channel-4","bus:/Root/Group07"})
             Check(!DiscoveryEvidenceGate.HasCorroboratingContext([opaque with {Discovery=opaque.Discovery! with {Bus=genericBus}}],NoAsset),
                 "generic master bus presented as positive event role");
         Check(!DiscoveryEvidenceGate.HasCorroboratingContext([opaque],_=>"room tone ambience.wav"),"single exact asset label treated as definitive semantic context");
         Check(DiscoveryEvidenceGate.HasCorroboratingContext([opaque with {Discovery=opaque.Discovery! with{Bus="environment background"}}],_=>"room tone ambience.wav"),
             "opaque ID with exact asset relation and actual different bus lost");
         Check(!DiscoveryEvidenceGate.HasCorroboratingContext([opaque],_=>"001.wav"),"numeric asset filename presented as positive role");
+
+        var zeroMeasured=authored with{Points=[Point(0,0),Point(30,0)]};
+        var tinyMeasured=authored with{Points=[Point(0,0),Point(30,1e-12)]};
+        Check(!DiscoveryEvidenceGate.HasPositiveSpectrum(zeroMeasured)&&
+            !DiscoveryEvidenceGate.HasMeasuredLifecycle([zeroMeasured,zeroMeasured]),
+            "zero-level normalized spectrum treated as measured physical evidence");
+        Check(DiscoveryEvidenceGate.HasMeasuredLifecycle([tinyMeasured]),"true quiet positive spectrum rejected");
+        var noPower=tinyMeasured with{Points=[Point(0,0),Point(30,1e-12) with{Spectrum=new double[14]}]};
+        Check(!DiscoveryEvidenceGate.HasMeasuredLifecycle([noPower]),"invalid zero power distribution treated as measured");
+        var lateContext=authored with{Discovery=authored.Discovery! with{SourceHint="original surface contact"}};
+        Check(!DiscoveryEvidenceGate.HasMetadataConflict([authored,lateContext]),"late genuinely new context treated as contradiction");
+        var contraryBus=authored with{Discovery=authored.Discovery! with{Bus="interface navigation"}};
+        var contraryHint=lateContext with{Discovery=lateContext.Discovery! with{SourceHint="different authored context"}};
+        Check(DiscoveryEvidenceGate.HasMetadataConflict([authored,contraryBus])&&
+            !DiscoveryEvidenceGate.HasCorroboratingContext([authored,contraryBus],NoAsset),
+            "distinct explicit bus histories combined as corroboration");
+        Check(DiscoveryEvidenceGate.HasMetadataConflict([lateContext,contraryHint])&&
+            !DiscoveryEvidenceGate.HasCorroboratingContext([lateContext,contraryHint],NoAsset),
+            "distinct explicit source hints combined as corroboration");
 
         // Structured claims only: no subjective peak/shape conclusion, no
         // prose parsing (including quoted or negated text), no absolute

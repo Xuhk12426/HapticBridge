@@ -18,7 +18,7 @@ internal static class DiscoveryEvidenceGate
     {
         "unknown","generic","default","audio","audioclip","audiosource","gameobject","clip","source","event","sound",
         "buffer","record","index","id","slot","object","fixture","runtime","measured","observed","context","metadata",
-        "transport","fingerprint","pcm","streaming","static","master","root","main","sfx","effect","effects","output","bus",
+        "transport","fingerprint","pcm","streaming","static","master","root","main","sfx","effect","effects","output","bus","group","channel","track","voice",
         "foo","bar","test","placeholder","unnamed","unassigned","none","temporary","temp"
     };
 
@@ -40,6 +40,27 @@ internal static class DiscoveryEvidenceGate
     private static bool RoleBearingBus(string? value)
         =>!IdentityOnlyName(value)&&!IdentityOnlyName(Leaf(value!))&&
             Leaf(value!).ToUpperInvariant() is not ("BUS:" or "MASTER" or "DEFAULT" or "ROOT" or "MAIN" or "AUDIO" or "OUTPUT" or "SFX" or "EFFECTS");
+
+    internal static bool HasPositiveSpectrum(EffectHistory h)
+        =>h.Points.Any(p=>double.IsFinite(p.Level)&&p.Level>0&&EventSpectrum.Valid(p.Spectrum));
+
+    internal static bool HasMeasuredLifecycle(EffectHistory[] histories)
+    {
+        int complete=histories.Count(h=>h.Complete&&HasPositiveSpectrum(h));
+        return complete>=2||histories.Any(h=>h.Complete&&h.Points.Length>=2&&HasPositiveSpectrum(h));
+    }
+
+    // Null means unavailable, not a contradiction. Different explicit
+    // advisory contexts cannot be merged as positive role corroboration for
+    // a single stable source; they can indicate a genuinely shared identity.
+    internal static bool HasMetadataConflict(IEnumerable<EffectHistory> histories)
+    {
+        var group=histories.ToArray();
+        return group.Any(h=>h.MetadataConflict)||Different(h=>h.Discovery?.Name)||
+            Different(h=>h.Discovery?.Bus)||Different(h=>h.Discovery?.SourceHint);
+        bool Different(Func<EffectHistory,string?> selector)
+            =>group.Select(selector).OfType<string>().Distinct(StringComparer.OrdinalIgnoreCase).Skip(1).Any();
+    }
 
     internal sealed record RoleClue(string Kind,string Value);
     // Distinct attributable fields, not two variations of the same label.
@@ -75,7 +96,9 @@ internal static class DiscoveryEvidenceGate
     }
     internal static bool HasCorroboratingContext(IEnumerable<EffectHistory> histories,Func<EffectHistory,string?> referenceAsset)
     {
-        var clues=Context(histories,referenceAsset);
+        var group=histories.ToArray();
+        if(HasMetadataConflict(group))return false;
+        var clues=Context(group,referenceAsset);
         // Multiple actual fields are a minimum opportunity for corroboration,
         // not proof of consistency or category truth. A single exact matched
         // asset still identifies a source, not its full semantic role. An
