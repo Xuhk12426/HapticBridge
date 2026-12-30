@@ -106,6 +106,7 @@ internal static class ProfilerTests
             await InitialIncrementalAndRecovery(Path.Combine(root, "workflow"));
             await FailureCheckpointAndResume(Path.Combine(root, "resume"));
             await PersistentRejectedApproaches(Path.Combine(root,"failures"));
+            await RepeatedEditRecovery(Path.Combine(root,"repeat-review"));
             await InterruptedCommitAndRollback(Path.Combine(root, "commit"));
             await AdaptiveInvestigation(Path.Combine(root, "adaptive"));
             await DeclaredSetup(Path.Combine(root,"declared"));
@@ -375,6 +376,12 @@ internal static class ProfilerTests
         Console.WriteLine("PASS source-specific semantic review, safe stop checkpoint and revision without repeating prior investigation");
     }
 
+    public static async Task RunClassificationReviewScope()
+    {
+        string root=Directory.CreateTempSubdirectory("hb-review-scope-").FullName;
+        try{await ClassificationReviewScope(root);}finally{Directory.Delete(root,true);}
+    }
+
     private static async Task ClassificationReviewScope(string root)
     {
         Directory.CreateDirectory(root);var game=MakeGame(Path.Combine(root,"game"));
@@ -382,7 +389,7 @@ internal static class ProfilerTests
         Files.Save(Path.Combine(game.Folder!,AuthorizedGameDescriptor.FileName),declared);game=Game.Manual(game.ExecutablePath!);
         var capability=new Capabilities(true,false,"fixture",false,EventAdapter.OpenAL,declared);
         static string Selector(int i)=>$"interface {i} [unknown.scope.{i}]";
-        static string Classify(int i)=>JsonSerializer.Serialize(new{tool="classify-discovered",source=Selector(i),category="Ui",certainty="certain",reason="Observed source metadata and measured lifecycle indicate interface feedback."});
+        static string Classify(int i)=>JsonSerializer.Serialize(new{tool="classify-discovered",source=Selector(i),category="Ui",certainty="certain",reason=i==0?"Prior-model rationale marker: unrelated 83Hz veto; observed interface context.":"Observed source metadata and measured lifecycle indicate interface feedback."});
         async Task Capture(int from,int to)
         {
             var power=new double[14];power[5]=1;
@@ -417,6 +424,9 @@ internal static class ProfilerTests
         // and bright veto" success marker with evidence about a wall jump.
         // Semantic decisions must never receive generic regression figures
         // as if they were measured data for the selected source.
+        Check(reviews.All(r=>!r.Contains("Prior-model rationale marker"))&&
+            saved.Classifications!.Any(c=>c.Reason.Contains("Prior-model rationale marker")),
+            "independent reviewer does not echo an untrusted earlier rationale; stored provenance is retained");
         Check(reviews.All(r=>!r.Contains("right 83Hz")&&!r.Contains("observation metrics")&&!r.Contains("pass attack"))&&
             reviews.All(r=>r.Contains("sourceMetadata")&&r.Contains("dominant")),
             "semantic review sees measured source evidence, not unrelated synthetic replay diagnostics");
@@ -918,6 +928,34 @@ internal static class ProfilerTests
         Check(resumed.Evidence[0].Contains("\"resuming\":") && !resumed.Evidence[0].Contains("\"resuming\":null"), "checkpoint is offered to resumed session");
         Check(resumed.Disposed && File.Exists(Path.Combine(root, game.Id + ".json")), "resumed candidate is independently validated and committed");
         Console.WriteLine("PASS profiler recovery: failed candidate retained and resumed safely");
+    }
+
+    public static async Task RunRepeatedEditRecovery()
+    {
+        string root=Directory.CreateTempSubdirectory("hb-repeat-review-").FullName;
+        try{await RepeatedEditRecovery(root);}finally{Directory.Delete(root,true);}
+    }
+    private static async Task RepeatedEditRecovery(string root)
+    {
+        foreach(bool activate in new[]{false,true})
+        {
+            string task=Path.Combine(root,activate?"approve":"stop");
+            var game=MakeGame(Path.Combine(task,"game"));
+            var good=Edit(voice:1);
+            var worker=new FakeWorker(Plan(),good,"{\"action\":\"revise\"}",good,good,good,
+                activate?"{\"action\":\"activate\"}":"{\"action\":\"stop\"}");
+            var messages=new List<string>();
+            bool stopped=false;
+            try {await new Profiler(task,game,"",messages.Add,()=>worker).Run(default);}
+            catch(OperationCanceledException){stopped=true;}
+            Check(worker.Disposed&&worker.Calls==7&&messages.Any(x=>x.Contains("Repeated identical rejected edit; request review"))&&
+                worker.Evidence.Last().Contains("previously validated candidate"),
+                "repeated unchanged generic edit forces an explicit bounded candidate-review decision instead of exhausting every edit");
+            var store=new ProfileStore(task);
+            Check(activate?(!stopped&&store.Load(game.Id)!=null):(stopped&&store.Load(game.Id)==null&&File.Exists(Path.Combine(task,game.Id+".checkpoint"))),
+                "loop recovery does not silently activate a candidate or discard its validated checkpoint");
+        }
+        Console.WriteLine("PASS repeated unchanged renderer edits recover via explicit review, safe stop or independently validated activation");
     }
 
     private static async Task PersistentRejectedApproaches(string root)

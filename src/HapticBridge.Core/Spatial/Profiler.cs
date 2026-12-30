@@ -639,7 +639,13 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
                 var evidence=reviewGroup.Select(x=>{
                     var g=x.group!;var h=g.OrderByDescending(y=>y.Complete).ThenByDescending(y=>y.Points.Length).First();
                     var peak=h.Points.OrderByDescending(y=>y.Level).First();
-                    return new {source=DiscoveryKey(g),x.classification.Category,x.classification.Certain,x.classification.Reason,
+                    // A resumed actual Qwen review echoed a false
+                    // prior-model justification even after removing the DSP
+                    // fixture feedback. Independently assess the proposed
+                    // category/certainty from measured evidence, not the
+                    // previous model's unverified explanation. Keep the
+                    // original rationale in the persisted proposal/audit.
+                    return new {source=DiscoveryKey(g),x.classification.Category,x.classification.Certain,
                         priorClassification=active.Classifications?.FirstOrDefault(c=>c.Id==h.Id&&c.Provenance==h.Provenance)?.Category,
                         sourceMetadata=h.Discovery,observedHints=g.Select(y=>y.Discovery?.SourceHint).OfType<string>().Distinct().Take(4),
                         observedBuses=g.Select(y=>y.Discovery?.Bus).OfType<string>().Distinct().Take(4),metadataConflict=g.Any(y=>y.MetadataConflict)||SourceNames(g).Length>1,
@@ -653,7 +659,7 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
                     "Prior mappings may change only on new SDK context, not new intensity alone. Verify any listed prior classification against the actual new context. Unclassified or uncertain sources stay silent. There is no required DSP change. "+
                     "Approve the justified candidate, or identify a specific changed source and evidence defect. "+
                     "The renderer safety result only means the candidate passed general checks; it does not identify an event, determine its spectrum or contradict its measured history. "+
-                    "Use only the matching source's scoped measured evidence below for category review. Candidate: "+Compact(evidence),
+                    "Independently assess the proposed category and certainty using only the matching source's scoped measured evidence below. Prior model explanations are deliberately not evidence in this review. Candidate: "+Compact(evidence),
                     new{anyOf=alternatives},discoveryFocus:true,reviewOnly:true);
                 string request=verdict.GetProperty("action").GetString()!;
                 if(request!="activate"){
@@ -1007,6 +1013,8 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
         var referenceTopics=new[]{"workflow","troubleshooting","acoustics","validation","integration","tools","providers","routing"};
         var inspectTargets=availableTools;
         bool singleDiscoveryRecovery=false;
+        string? lastRejectedEdit=null;
+        int consecutiveRejectedEdits=0;
         for (int step = 0; step < StepBudget && edits < EditBudget; step++)
         {
             stop.ThrowIfCancellationRequested();
@@ -1237,6 +1245,7 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
                 Keep("validation", feedback);
                 candidate = edited;
                 validated=true;
+                lastRejectedEdit=null;consecutiveRejectedEdits=0;
                 KeepFailures();
                 var checkpoint = new Decision(game.Build, candidate, feedback, edits,
                     samples.Values.Select(s => s.Key).Concat(prior?.Build == game.Build ? prior.Signatures ?? [] : []).Distinct().Take(64).ToArray(), startingProfile,
@@ -1274,9 +1283,40 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
                 KeepFailures();
                 feedback = "Rejected " + call.GetRawText() + " " + e.Message;
                 progress(feedback);
-                Files.Save(file, new Decision(game.Build, candidate, "Rejected edit. " + e.Message, edits,
+                var rejectedCheckpoint=new Decision(game.Build, candidate, "Rejected edit. " + e.Message, edits,
                     samples.Values.Select(s => s.Key).Concat(prior?.Signatures ?? []).Distinct().Take(64).ToArray(), startingProfile,
-                    ProfilingSdk.Knowledge(candidate,samples.Values,prior?.Cues),failures.ToArray(),holdoutSeed));
+                    ProfilingSdk.Knowledge(candidate,samples.Values,prior?.Cues),failures.ToArray(),holdoutSeed);
+                Files.Save(file,rejectedCheckpoint);
+                // An actual snapshot-only model repeated the exact already
+                // rejected route edit until its budget ran out. After three
+                // failures under unchanged evidence, explicitly review the
+                // last valid generic proposal instead. Discovery has its own
+                // source-specific semantic review and bounded recovery.
+                string rejectedKey=candidateDigest+operationDigest+evidenceDigest;
+                if(!discoveryPending&&!validated&&!activationRejected&&!ClassificationOnlyChange())
+                {
+                    consecutiveRejectedEdits=lastRejectedEdit==rejectedKey?consecutiveRejectedEdits+1:1;
+                    lastRejectedEdit=rejectedKey;
+                    if(consecutiveRejectedEdits>=3)
+                    {
+                        progress("Repeated identical rejected edit; request review of the previously validated candidate.");
+                        if(ProfileStore.Fingerprint(candidate)==ProfileStore.Fingerprint(active))
+                            throw new InvalidDataException("Repeated unchanged edit without a validated candidate. Previous profile retained.");
+                        // No implicit approval or skipped activation gate.
+                        feedback=Validation.Check(candidate,active);
+                        ProfilingSdk.ValidateObservedEvents(candidate,RegressionBaseline(candidate),samples.Values);
+                        ProfilingSdk.ValidateLifecycles(candidate,RegressionBaseline(candidate),histories);
+                        ProfilingSdk.ValidateConcurrentLifecycles(candidate,RegressionBaseline(candidate),histories);
+                        ProfilingSdk.ValidateDeclaredEffects(candidate,active,capabilities?.DeclaredExporter);
+                        ProfilingSdk.ValidateLearnedEvents(candidate,RegressionBaseline(candidate),prior?.Cues);
+                        var action=(await Call("The same edit was rejected three times under unchanged evidence. Review the previously validated candidate, not the rejected request. "+
+                            "Current graph "+Compact(candidate.Graph)+" Voices "+Compact(candidate.Voices)+" Independent renderer safety: "+feedback+
+                            ". Activate only if its meaningful changes are justified by measured evidence; otherwise stop and retain the previous profile.",
+                            Schema(new {action=Choice("activate","stop")},"action"))).GetProperty("action").GetString();
+                        if(action!="activate")throw new OperationCanceledException("Model stopped after repeated identical rejected edit. Previous profile and checkpoint retained.");
+                        return CommitValidated(rejectedCheckpoint with {Feedback=feedback},ref activationRejected);
+                    }
+                }
             }
         }
         throw new InvalidDataException("Edit budget exhausted. Previous profile retained.");
