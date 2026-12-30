@@ -1,0 +1,147 @@
+--- a/dnr-v3/src/organize/datasets/fma.py
++++ b/dnr-v3/src/organize/datasets/fma.py
+@@ -0,0 +1,3 @@
++# HapticBridge local metadata-only adaptation of Apache-2.0 licensed upstream.
++# Upstream source: https://github.com/kwatcharasupat/divide-and-remaster-v3
++# Pinned revision: 548ed67df39cac7fcd221e97233d1ee3ee7c1887
+@@ -708,12 +711,8 @@
+-def organize_split(split: str, cfg: DictConfig, parallel=True) -> None:
+-    """Organizes all files for a single FMA dataset split."""
+-    fma_subset = cfg.fma.subset
+-
+-    run_smad_first = False
+-    if cfg.fma.get("run_smad", False):
+-        if cfg.fma.get("smad_data_root", None) is None:
+-            run_smad_first = True
+-            print("Running smad first")
+-
+-    manifest = []
+-
++def organize_metadata_split(split: str, cfg: DictConfig, rights_registry, rights_policy, declared_labels):
++    """HapticBridge adaptation: metadata candidacy ONLY, no media processing."""
++    from neural.research.dnr_license_guard.guard import filter_fma_frame
++
++    usage_filter = cfg.fma.get("license_filter", None)
++    if not usage_filter:
++        raise ValueError("Explicit FMA license_filter is required")
++    frames = []
+@@ -722,60 +721,4 @@
+-
+-        return df
+-
+-        if cfg.fma.get("license_filter", None) is not None:
+-            df = df[df.license_usage.isin(cfg.fma.license_filter)]
+-
+-        track_ids = df.id.tolist()
+-        licenses = df.license.tolist()
+-        license_usage = df.license_usage.tolist()
+-        license_family = df.license_family.tolist()
+-
+-        if run_smad_first:
+-            print(
+-                "Running SMAD only first. Set `smad_data_root` then come back to run the rest."
+-            )
+-            run_smad(track_ids, raw_cfg, cfg)
+-            continue
+-
+-        if parallel:
+-            manifest += process_map(
+-                organize_file,
+-                track_ids,
+-                licenses,
+-                license_usage,
+-                license_family,
+-                [split] * len(track_ids),
+-                [raw_cfg] * len(track_ids),
+-                [cfg] * len(track_ids),
+-                chunksize=1,
+-                # max_workers=16
+-            )
+-
+-        else:
+-            for track_id, license_, license_usage_, license_family_ in tqdm(
+-                zip(track_ids, licenses, license_usage, license_family)
+-            ):
+-                manifest += [
+-                    organize_file(
+-                        track_id=track_id,
+-                        license_=license_,
+-                        license_usage=license_usage_,
+-                        license_family=license_family_,
+-                        split=split,
+-                        raw_cfg=raw_cfg,
+-                        cfg=cfg,
+-                    )
+-                ]
+-
+-    if cfg.fma.get("chunk", False) or cfg.fma.get("run_smad", False):
+-        manifest = list(chain(*manifest))
+-
+-    manifest = pd.DataFrame(manifest)
+-
+-    for subset, dfg in manifest.groupby("subset"):
+-        manifest_path = os.path.join(
+-            cfg.data.cleaned_data_root,
+-            cfg.dataset.name,
+-            MANIFEST,
+-            subset,
+-            f"{split}.csv",
++        df = df[df.license_usage.isin(usage_filter)]
++        df = filter_fma_frame(
++            df, rights_registry, rights_policy,
++            declared_labels=declared_labels, upstream_license_filter=usage_filter,
+@@ -783,29 +726,14 @@
+-
+-        failed_path = os.path.join(
+-            cfg.data.cleaned_data_root,
+-            cfg.dataset.name,
+-            MANIFEST,
+-            subset,
+-            f"{split}_failed.csv",
+-        )
+-
+-        os.makedirs(os.path.dirname(manifest_path), exist_ok=True)
+-        os.makedirs(os.path.dirname(failed_path), exist_ok=True)
+-
+-        failed_dfg = dfg[dfg.cleaned_path.isna()]
+-        dfg = dfg.dropna(subset=["cleaned_path"])
+-
+-        succeeded = len(dfg)
+-        failed = len(failed_dfg)
+-
+-        print(f"Split: {split}, Subset: {subset}")
+-        print(f"Succeeded: {succeeded}, Failed: {failed}")
+-        print(f"Pct failed: {100 * failed / (succeeded + failed):.2f}")
+-
+-        dfg.to_csv(manifest_path, index=False)
+-        failed_dfg.to_csv(failed_path, index=False)
+-
+-
+-def organize_fma(cfg: DictConfig) -> None:
+-    """Main entry point for organizing the FMA dataset."""
+-    preface(cfg)
++        frames.append(df)
++    if not frames:
++        raise ValueError("No FMA metadata source configured")
++    return pd.concat(frames)
++
++
++def organize_split(split: str, cfg: DictConfig, parallel=True) -> None:
++    raise RuntimeError("Audio organization disabled: metadata-only prerequisite")
++
++
++
++
++def organize_fma_metadata(cfg: DictConfig, rights_registry, rights_policy, declared_labels) -> None:
++    """Metadata compatibility summary only; no generation."""
+@@ -822 +750,3 @@
+-        df = organize_split(split=split, cfg=cfg)
++        df = organize_metadata_split(
++            split, cfg, rights_registry, rights_policy, declared_labels,
++        )
+@@ -876,0 +807,5 @@
++
++
++
++def organize_fma(cfg: DictConfig) -> None:
++    raise RuntimeError("Audio generation disabled: metadata-only prerequisite")
