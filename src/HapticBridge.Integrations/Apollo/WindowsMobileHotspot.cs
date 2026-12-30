@@ -81,7 +81,16 @@ internal static class WindowsMobileHotspot
             (parts[0] == 192 && parts[1] == 168);
     }
 
+    // A startup preference, authenticated direct offer, and manual retry
+    // can overlap. Serialize WinRT start operations (never on audio threads).
+    private static readonly SemaphoreSlim StartGate = new(1, 1);
     internal static async Task StartAsync()
+    {
+        await StartGate.WaitAsync().ConfigureAwait(false);
+        try { await StartCoreAsync().ConfigureAwait(false); }
+        finally { StartGate.Release(); }
+    }
+    private static async Task StartCoreAsync()
     {
         var (exitCode, output, error) = await RunAsync(StartScript).ConfigureAwait(false);
         if (exitCode == 0 && output == "Success") return;
