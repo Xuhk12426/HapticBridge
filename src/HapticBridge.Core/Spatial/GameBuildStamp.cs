@@ -118,7 +118,13 @@ internal static class GameBuildStamp
     {
         var name = Path.GetFileName(path);
         var ext = Path.GetExtension(name).ToLowerInvariant();
-        return ext is ".exe" or ".bank" or ".bnk" or ".wem" or ".wav" or ".ogg" ||
+        // Unity's executable can be byte-identical after an Assembly-CSharp
+        // or packed resource update, including old .x86 Linux players.
+        return name.Equals("Assembly-CSharp.dll",StringComparison.OrdinalIgnoreCase)||
+            name.Equals("Assembly-CSharp-firstpass.dll",StringComparison.OrdinalIgnoreCase)||
+            name.Equals("globalgamemanagers",StringComparison.OrdinalIgnoreCase)||
+            name.Equals("resources.assets",StringComparison.OrdinalIgnoreCase)||
+            ext is ".exe" or ".bank" or ".bnk" or ".wem" or ".wav" or ".ogg" ||
             ((ext is ".dll" or ".so" or ".dylib" || name.Contains(".so.",StringComparison.OrdinalIgnoreCase)) && new[]{"fmod", "wwise", "aksoundengine", "openal", "soft_oal", "steamaudio", "phonon", "xaudio", "unityplayer", "libunity", "ue4editor-core", "unrealeditor-core"}
                 .Any(prefix => name.Contains(prefix, StringComparison.OrdinalIgnoreCase)));
     }

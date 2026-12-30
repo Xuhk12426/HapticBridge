@@ -1,0 +1,11 @@
+--- a/Source_Files/Sound/OpenALManager.cpp
++++ b/Source_Files/Sound/OpenALManager.cpp
+@@ -21,0 +22 @@
++#include "HapticBridgeSoundNames.hpp"
+@@ -156 +157,5 @@
+-        if(!label){sample.stableId=static_cast<std::uint32_t>(sound->GetIdentifier());sample.hasStableId=true;}
++        if(!label){
++            sample.stableId=static_cast<std::uint32_t>(sound->GetIdentifier());sample.hasStableId=true;
++            auto name=hb::marathonSourceName(sound->GetIdentifier());
++            std::copy_n(name.data(),std::min(name.size(),sample.sourceName.size()-1),sample.sourceName.data());
++        }

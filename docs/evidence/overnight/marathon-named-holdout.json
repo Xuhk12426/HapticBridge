@@ -1,0 +1,87 @@
+{
+  "Adapter": "OpenAL",
+  "DistinctInstances": 121,
+  "Starts": 980,
+  "Updates": 2721,
+  "Stops": 121,
+  "Concurrent": 9,
+  "Primary": true,
+  "SpectralRecords": 3691,
+  "HeartbeatBlocks": 4043,
+  "RenderedBlocks": 4043,
+  "NonzeroBlocks": 2165,
+  "LeftDominant": 176,
+  "RightDominant": 56,
+  "FinalSilence": true,
+  "LastLivePeak": 0,
+  "Received": 3879,
+  "Rejected": 0,
+  "Dropped": 0,
+  "SequenceGaps": 0,
+  "StaleEvents": 1,
+  "TraceDigest": "1436DEE35226DB26F5154B90A695A9CFF68D3BF746FB70FDD4703958352DB9C2",
+  "SourceNames": [
+    [
+      "openal.sound.121",
+      "_snd_exit_sewage"
+    ],
+    [
+      "openal.sound.122",
+      "_snd_enter_sewage"
+    ],
+    [
+      "openal.sound.161",
+      "_snd_yeti_melee_attack"
+    ],
+    [
+      "openal.sound.162",
+      "_snd_yeti_melee_attack_hit"
+    ],
+    [
+      "openal.sound.163",
+      "_snd_yeti_projectile_attack"
+    ],
+    [
+      "openal.sound.164",
+      "_snd_yeti_projectile_sewage_attack_hit"
+    ],
+    [
+      "openal.sound.168",
+      "_snd_yeti_dying"
+    ],
+    [
+      "openal.sound.51",
+      "_snd_bullet_hitting_flesh"
+    ],
+    [
+      "openal.sound.52",
+      "_snd_fighter_activate"
+    ],
+    [
+      "openal.sound.54",
+      "_snd_fighter_scream"
+    ],
+    [
+      "openal.sound.55",
+      "_snd_fighter_chatter"
+    ],
+    [
+      "openal.sound.56",
+      "_snd_fighter_attack"
+    ],
+    [
+      "openal.sound.57",
+      "_snd_fighter_projectile_hit"
+    ],
+    [
+      "openal.sound.58",
+      "_snd_fighter_projectile_flyby"
+    ],
+    [
+      "openal.sound.91",
+      "_snd_sewage"
+    ]
+  ],
+  "UnknownInstances": 95,
+  "UnknownIds": 15
+}

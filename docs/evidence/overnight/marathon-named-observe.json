@@ -1,0 +1,75 @@
+{
+  "Adapter": "OpenAL",
+  "DistinctInstances": 122,
+  "Starts": 984,
+  "Updates": 2761,
+  "Stops": 122,
+  "Concurrent": 12,
+  "Primary": true,
+  "SpectralRecords": 3745,
+  "HeartbeatBlocks": 4063,
+  "RenderedBlocks": 4063,
+  "NonzeroBlocks": 1864,
+  "LeftDominant": 739,
+  "RightDominant": 863,
+  "FinalSilence": true,
+  "LastLivePeak": 0,
+  "Received": 3895,
+  "Rejected": 0,
+  "Dropped": 0,
+  "SequenceGaps": 0,
+  "StaleEvents": 0,
+  "TraceDigest": "15CCA0243C4823838C8076C310A56A6E030DB929AA7A5C431E318F1661943ADC",
+  "SourceNames": [
+    [
+      "openal.sound.1",
+      "_snd_teleport_in"
+    ],
+    [
+      "openal.sound.2",
+      "_snd_teleport_out"
+    ],
+    [
+      "openal.sound.51",
+      "_snd_bullet_hitting_flesh"
+    ],
+    [
+      "openal.sound.52",
+      "_snd_fighter_activate"
+    ],
+    [
+      "openal.sound.54",
+      "_snd_fighter_scream"
+    ],
+    [
+      "openal.sound.55",
+      "_snd_fighter_chatter"
+    ],
+    [
+      "openal.sound.83",
+      "_snd_human_trash_talk"
+    ],
+    [
+      "openal.sound.85",
+      "_snd_human_activation"
+    ],
+    [
+      "openal.sound.88",
+      "_snd_human_area_secure"
+    ],
+    [
+      "openal.sound.90",
+      "_snd_water"
+    ],
+    [
+      "openal.sound.95",
+      "_snd_wind"
+    ],
+    [
+      "openal.sound.96",
+      "_snd_waterfall"
+    ]
+  ],
+  "UnknownInstances": 68,
+  "UnknownIds": 12
+}

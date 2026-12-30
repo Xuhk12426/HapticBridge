@@ -74,6 +74,8 @@ internal static class ProfilerTests
             RouteProfileIsolation(Path.Combine(root,"routes"));
             await DiscoveredEventSafety(Path.Combine(root,"discovery"));
             await DiscoveryAbstentionContinues(Path.Combine(root,"continuation"));
+            await DiscoveryBatchContract(Path.Combine(root,"batch"));
+            await DeclaredSetup(Path.Combine(root,"declared-assets"));
         }
         finally {Directory.Delete(root,true);}
     }
@@ -100,6 +102,7 @@ internal static class ProfilerTests
             RouteProfileIsolation(Path.Combine(root,"route-profiles"));
             await DiscoveredEventSafety(Path.Combine(root,"discoveries"));
             await DiscoveryAbstentionContinues(Path.Combine(root,"discovery-continue"));
+            await DiscoveryBatchContract(Path.Combine(root,"discovery-batch"));
             ObservationQuotas(Path.Combine(root, "quota"));
             await ObservationConcurrency(Path.Combine(root,"cache-lock"));
             await ConcurrentProfileJob(Path.Combine(root,"profile-lock"));
@@ -198,9 +201,9 @@ internal static class ProfilerTests
             cache.Offer(Bands(),Pcm(),60,[a with {Phase=Phase.Stop,Milliseconds=60,Level=0},b with {Phase=Phase.Stop,Milliseconds=60,Level=0}],primaryOnly:true);
         }
         var worker=new FakeWorker(Plan(),
-            """{"tool":"classify-discovered","source":"unknown.a","category":"Unknown","certainty":"certain","reason":"Invalid contradictory certainty."}""",
-            """{"tool":"classify-discovered","source":"unknown.a","category":"Unknown","certainty":"uncertain","reason":"Insufficient source context for a certain classification."}""",
-            """{"tool":"classify-discovered","source":"unknown.b","category":"Ui","certainty":"certain","reason":"Observed short nonspatial interface effect with measured spectrum."}""",
+            """{"tool":"classify-discovered","source":"fixture unknown [unknown.a]","category":"Unknown","certainty":"certain","reason":"Invalid contradictory certainty."}""",
+            """{"tool":"classify-discovered","source":"fixture unknown [unknown.a]","category":"Unknown","certainty":"uncertain","reason":"Insufficient source context for a certain classification."}""",
+            """{"tool":"classify-discovered","source":"fixture menu [unknown.b]","category":"Ui","certainty":"certain","reason":"Observed short nonspatial interface effect with measured spectrum."}""",
             """{"action":"activate"}""");
         var result=await new Profiler(root,game,"",_=>{},()=>worker,new Capabilities(true,false,"fixture",false,EventAdapter.FmodStudio,declared),
             observationRoute:ObservationRoute.Engine).Run(default);
@@ -210,6 +213,35 @@ internal static class ProfilerTests
         await using(var cache=new Observations(dir,game))
             Check(cache.ReadHistories().Length==2,"lifecycle evidence remains available after committing classifications");
         Console.WriteLine("PASS discovery workflow abstains on one source without abandoning other unknown identities");
+    }
+
+    private static async Task DiscoveryBatchContract(string root)
+    {
+        Directory.CreateDirectory(root);var game=MakeGame(Path.Combine(root,"game"));
+        var declared=new AuthorizedGameDescriptor(1,EventAdapter.OpenAL,false,[],"FixtureEngine 1.0","OpenAL 1.1");
+        Files.Save(Path.Combine(game.Folder!,AuthorizedGameDescriptor.FileName),declared);game=Game.Manual(game.ExecutablePath!);
+        var power=new double[14];power[8]=1;
+        await using(var cache=new Observations(Path.Combine(root,"cache"),game))
+        {
+            var events=new[]{"unknown.a","unknown.b","unknown.c"}.Select((id,i)=>new Emitter(id,i+1,Phase.Start,10,Sound.Unknown,null,.25,.12,
+                "AuthorizedFeed.OpenAL",Spectrum:power,Discovery:new($"fixture source {i}",null,null,false,id))).ToArray();
+            cache.Offer(Bands(),Pcm(),10,events,primaryOnly:true);
+            cache.Offer(Bands(),Pcm(),30,events.Select(e=>e with {Phase=Phase.Update,Milliseconds=30}).ToArray(),primaryOnly:true);
+            cache.Offer(Bands(),Pcm(),60,events.Select(e=>e with {Phase=Phase.Stop,Milliseconds=60,Level=0}).ToArray(),primaryOnly:true);
+        }
+        var a="""{"tool":"classify-discovered","source":"fixture source 0 [unknown.a]","category":"Unknown","certainty":"uncertain","reason":"Insufficient source context for a certain classification."}""";
+        var b="""{"tool":"classify-discovered","source":"fixture source 1 [unknown.b]","category":"Ui","certainty":"certain","reason":"Controlled nonspatial interface source with measured lifecycle."}""";
+        var c="""{"tool":"classify-discovered","source":"fixture source 2 [unknown.c]","category":"Ambient","certainty":"certain","reason":"Controlled metadata and measured lifecycle identify background context."}""";
+        var mismatched=b.Replace("Controlled nonspatial interface source with measured lifecycle.","Source name 'fixture source 2' with measured lifecycle.");
+        var worker=new FakeWorker(Plan(),a,"{\"tool\":\"batch\",\"edits\":["+a+","+a+"]}",
+            "{\"tool\":\"batch\",\"edits\":["+a+","+mismatched+"]}",
+            "{\"tool\":\"batch\",\"edits\":["+a+","+b+","+c+"]}","""{"action":"activate"}""");
+        var progress=new List<string>();
+        var result=await new Profiler(root,game,"",progress.Add,()=>worker,new Capabilities(true,false,"fixture",false,EventAdapter.OpenAL,declared),
+            observationRoute:ObservationRoute.Engine).Run(default);
+        Check(result.Classifications is {Length:3}&&worker.Disposed&&worker.Calls==6&&progress.Any(s=>s.Contains("Repeated source identity"))&&progress.Any(s=>s.Contains("Evidence reason describes another"))&&
+            progress.Any(s=>s.Contains("Malformed tool request")),"atomic source batch rejects duplicate and insufficient-size requests, then saves exact decisions");
+        Console.WriteLine("PASS bounded multi-source discovery batch, duplicate identities and exact grammar");
     }
 
     private static void RouteProfileIsolation(string root)
@@ -599,6 +631,12 @@ internal static class ProfilerTests
         File.SetLastWriteTimeUtc(bank,time);
         var after=Game.Manual(game.ExecutablePath!);
         Check(before.Build!=after.Build,"midpoint bank edit invalidates build");
+        string unity=Path.Combine(game.Folder!,"fixture_Data","Managed");Directory.CreateDirectory(unity);
+        string assembly=Path.Combine(unity,"Assembly-CSharp.dll");File.WriteAllBytes(assembly,new byte[8192]);
+        var unityBuild=Game.Manual(game.ExecutablePath!);DateTime assemblyTime=File.GetLastWriteTimeUtc(assembly);
+        using(var file=File.OpenWrite(assembly)){file.Position=4096;file.WriteByte(4);}
+        File.SetLastWriteTimeUtc(assembly,assemblyTime);
+        Check(Game.Manual(game.ExecutablePath!).Build!=unityBuild.Build,"Unity managed game update invalidates unchanged executable identity");
         Console.WriteLine("PASS corrupt transaction/snapshot recovery, signature identity, canonical loop recovery, profile identity and midpoint build fingerprint");
     }
 
@@ -635,6 +673,17 @@ internal static class ProfilerTests
         using(var stream=File.OpenWrite(data)){stream.Position=8192;stream.WriteByte(3);}
         File.SetLastWriteTimeUtc(data,stamp);
         Check(Game.Manual(game.ExecutablePath!).Build!=dataBuild.Build,"explicit opaque audio container content change invalidates build");
+        // Unity's apphost/player can be unchanged while its managed game
+        // code or packed asset contents change in an otherwise identical build.
+        var unityData=Path.Combine(game.Folder!,"Game_Data","Managed");
+        Directory.CreateDirectory(unityData);
+        string mainAssembly=Path.Combine(unityData,"Assembly-CSharp.dll");
+        File.WriteAllBytes(mainAssembly,new byte[16384]);
+        var unityBuild=Game.Manual(game.ExecutablePath!);
+        var assemblyStamp=File.GetLastWriteTimeUtc(mainAssembly);
+        using(var stream=File.OpenWrite(mainAssembly)){stream.Position=8192;stream.WriteByte(7);}
+        File.SetLastWriteTimeUtc(mainAssembly,assemblyStamp);
+        Check(Game.Manual(game.ExecutablePath!).Build!=unityBuild.Build,"Unity managed game update invalidates unchanged apphost build");
         Files.Save(manifest,declared with {AudioAssets=["../outside.dat"]});
         Check(AuthorizedGameDescriptor.Read(versioned)==null,"declared audio container traversal is rejected");
         Files.Save(manifest,declared with {Effects=[],CompleteEffects=false});
