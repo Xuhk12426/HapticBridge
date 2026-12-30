@@ -62,6 +62,40 @@ internal sealed class LinuxQualificationWorker(string archive) : IProfilerWorker
 
 internal static class LocalProfilerQualification
 {
+    public static void VerifyRollback(string root,string executable,string report)
+    {
+        var game=Game.Manual(Path.GetFullPath(executable));game.RequireCurrentBuild();
+        var store=new ProfileStore(root);
+        var saved=store.Load(game.Id)??throw new InvalidDataException("No saved profile");
+        var previous=store.Load(game.Id,true)??throw new InvalidDataException("No preceding profile");
+        if(saved.Build!=game.Build||previous.Build!=game.Build||saved.GameId!=game.Id||previous.GameId!=game.Id)
+            throw new InvalidDataException("Profile rollback build/identity mismatch");
+        string currentDigest=ProfileStore.Fingerprint(saved),previousDigest=ProfileStore.Fingerprint(previous);
+        if(currentDigest==previousDigest)throw new InvalidDataException("Rollback fixture has no meaningful prior state.");
+        var knowledge=Files.Load<Decision>(Path.Combine(root,game.Id+".knowledge"));
+        bool rollback=false,oldKnowledgeIncompatible=false,restored=false;
+        try
+        {
+            // Same atomic store backup replacement used by the real UI.
+            // This command is run on a private copy of the real profile.
+            store.Save(game.Id,previous);
+            rollback=ProfileStore.Fingerprint(store.Load(game.Id))==previousDigest&&
+                ProfileStore.Fingerprint(store.Load(game.Id,true))==currentDigest;
+            oldKnowledgeIncompatible=knowledge==null||ProfileStore.Fingerprint(knowledge.Candidate)!=ProfileStore.Fingerprint(store.Load(game.Id));
+            if(!rollback||!oldKnowledgeIncompatible)throw new InvalidDataException("Rollback failed to restore exact prior profile or invalidate new learned knowledge.");
+        }
+        finally
+        {
+            store.Save(game.Id,saved);
+            restored=ProfileStore.Fingerprint(store.Load(game.Id))==currentDigest&&ProfileStore.Fingerprint(store.Load(game.Id,true))==previousDigest;
+            if(!restored)throw new InvalidDataException("Reapply failed.");
+        }
+        File.WriteAllText(report,JsonSerializer.Serialize(new{game.Build,Current=currentDigest,Previous=previousDigest,Rollback=rollback,
+            OldKnowledgeIncompatible=oldKnowledgeIncompatible,Reapplied=restored,ModelRequired=false,
+            Note="Actual saved game profiles in private copy, same atomic ProfileStore as Restore previous UI. No worker/model inference."},new JsonSerializerOptions{WriteIndented=true}));
+        Console.WriteLine("PASS actual offline profile rollback, incompatible knowledge exclusion and exact reapply");
+    }
+
     public static async Task Run(string root,string executable,string package,string archive,string report)
     {
         var game=Game.Manual(Path.GetFullPath(executable));game.RequireCurrentBuild();
@@ -84,7 +118,7 @@ internal static class LocalProfilerQualification
             if(!persisted||!worker.Exited)throw new InvalidDataException("Profile commit or worker termination not verified.");
         }catch(Exception e){failure=e.GetType().Name+": "+e.Message;Console.Error.WriteLine(failure);}
         // Preserve exact failure evidence, no fake fallback or hardcoded candidate.
-        var active=store.Load(game.Id);var prior=previous?.Version==2&&previous.Build==game.Build?previous:SpatialProfile.Universal.WithAuthorizedEventDefaults();
+        var active=store.Load(game.Id);var prior=previous?.Version==2&&previous.Build==game.Build?previous.WithAuthorizedEventDefaults():SpatialProfile.Universal.WithAuthorizedEventDefaults();
         var before=ProfilingSdk.Replay(prior,samples.Values);
         var after=candidate!=null?ProfilingSdk.Replay(candidate,samples.Values):null;
         File.WriteAllText(report,JsonSerializer.Serialize(new{game.Title,game.Build,Engine=declaration.EngineVersion,Middleware=declaration.MiddlewareVersion,Model=LocalWorker.Model,

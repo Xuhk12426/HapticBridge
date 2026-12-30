@@ -1,0 +1,23 @@
+{
+  "Adapter": "Generic",
+  "DistinctInstances": 1,
+  "Starts": 1,
+  "Updates": 1,
+  "Stops": 1,
+  "Concurrent": 1,
+  "Primary": true,
+  "SpectralRecords": 2,
+  "HeartbeatBlocks": 68,
+  "RenderedBlocks": 68,
+  "NonzeroBlocks": 20,
+  "LeftDominant": 0,
+  "RightDominant": 0,
+  "FinalSilence": true,
+  "LastLivePeak": 0,
+  "Received": 4,
+  "Rejected": 0,
+  "Dropped": 0,
+  "SequenceGaps": 0,
+  "StaleEvents": 0,
+  "TraceSHA256": "63595afea4d4a7a06c5e5a0fa02ec897c64906eea1c987dd95a3d8bb0d7c912d"
+}

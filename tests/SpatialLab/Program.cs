@@ -2,13 +2,16 @@ using System.Diagnostics;
 using HapticBridge.Core.Spatial;
 
 if(args is ["discovery-contract"]){await ProfilerTests.RunDiscoveryContract();return;}
+if(args is ["authorized-quiet-threshold",var quietTrace,var quietReport]){GameProfileHoldout.RunQuietThresholdComparison(quietTrace,quietReport);return;}
+if(args is ["observation-churn",var churnSeconds,var churnReport]){await ObservationBenchmark.RunChurn(churnReport,int.Parse(churnSeconds));return;}
 if(args is ["observation-benchmark",var observationBenchmark]){await ObservationBenchmark.Run(observationBenchmark);return;}
+if(args is ["discovery-checkpoint-holdout",var pendingRoot,var pendingExe,var pendingTrace,var pendingTruth,var pendingReport,..var pendingObserved]){GameProfileHoldout.RunDiscovery(pendingRoot,pendingExe,pendingTrace,pendingTruth,pendingReport,pendingObserved,checkpointOnly:true);return;}
 if(args is ["discovery-profile-holdout",var discoveryRoot,var discoveryExe,var discoveryTrace,var discoveryTruth,var discoveryReport,..var observedTraces]){GameProfileHoldout.RunDiscovery(discoveryRoot,discoveryExe,discoveryTrace,discoveryTruth,discoveryReport,observedTraces);return;}
 if(args is ["authorized-game-profile",var profileFeed,var profileAdapter,var profileDuration,var profileReport,var profileExe,var actualProfileRoot]){
     var g=Game.Manual(Path.GetFullPath(profileExe));g.RequireCurrentBuild();
     var profile=new ProfileStore(actualProfileRoot).Load(g.Id)??throw new InvalidDataException("No saved profile");
     if(profile.Build!=g.Build)throw new InvalidDataException("Profile build mismatch");
-    await AuthorizedGameLive.Run(profileFeed,Enum.Parse<EventAdapter>(profileAdapter),int.Parse(profileDuration),profileReport,true,profile:profile);return;
+    await AuthorizedGameLive.Run(profileFeed,Enum.Parse<EventAdapter>(profileAdapter),int.Parse(profileDuration),profileReport,true,profile:profile.WithAuthorizedEventDefaults());return;
 }
 if(args is ["game-profile-holdout",var holdoutRoot,var holdoutExe,var holdoutTrace,var holdoutReport]) { GameProfileHoldout.Run(holdoutRoot,holdoutExe,holdoutTrace,holdoutReport);return; }
 if(args is ["hold-profile-job",var profileRoot,var executable]) { await ProfilerTests.HoldProfileJob(profileRoot,executable);return; }
@@ -18,6 +21,7 @@ if(args is ["primary-spectrum-benchmark",var primaryBenchmark]) { PrimarySpectru
 if(args is ["authorized-game-observe",var observationPath,var observationAdapter,var observationSeconds,var observationReport,var observationExe,var observationRoot]) {
     var game=Game.Manual(Path.GetFullPath(observationExe));
     await AuthorizedGameLive.Run(observationPath,Enum.Parse<EventAdapter>(observationAdapter),int.Parse(observationSeconds),observationReport,true,game,observationRoot);return; }
+if(args is ["qualify-profile-rollback",var rollbackRoot,var rollbackGame,var rollbackReport]){LocalProfilerQualification.VerifyRollback(rollbackRoot,rollbackGame,rollbackReport);return;}
 if(args is ["qualify-local-profiler",var qualifierRoot,var qualifierGame,var qualifierPackage,var qualifierArchive,var qualifierReport]) {
     await LocalProfilerQualification.Run(qualifierRoot,qualifierGame,qualifierPackage,qualifierArchive,qualifierReport);return; }
 if(args is ["authorized-game-primary",var primaryPath,var primaryAdapter,var primaryDuration,var primaryReport]) { await AuthorizedGameLive.Run(primaryPath,Enum.Parse<EventAdapter>(primaryAdapter),int.Parse(primaryDuration),primaryReport,true);return; }

@@ -6,7 +6,7 @@ public sealed record DeclaredEffect(string Id,Sound Category);
 // Optional manifest supplied by the developer's authorized exporter build.
 // This is bounded declared capability, never code, a DLL hook, an assertion
 // of permission or proof that the executable actually exports anything.
-public sealed record AuthorizedGameDescriptor(int Version,EventAdapter Adapter,bool CompleteEffects,DeclaredEffect[] Effects, string EngineVersion, string MiddlewareVersion,string[]? AudioAssets=null)
+public sealed record AuthorizedGameDescriptor(int Version,EventAdapter Adapter,bool CompleteEffects,DeclaredEffect[] Effects, string EngineVersion, string MiddlewareVersion,string[]? AudioAssets=null,string[]? AdapterAssets=null)
 {
     public const string FileName="hapticbridge.effects.json";
     [System.Text.Json.Serialization.JsonIgnore]
@@ -23,7 +23,9 @@ public sealed record AuthorizedGameDescriptor(int Version,EventAdapter Adapter,b
             !ValidVersion(data.EngineVersion)||!ValidVersion(data.MiddlewareVersion)||
             data.Effects.Any(e=>e==null||!ProgramGraph.ValidId(e.Id)||e.Category is not (Sound.Impact or Sound.Engine or Sound.Bright or Sound.Dig)) ||
             data.Effects.Select(e=>e.Id).Distinct(StringComparer.Ordinal).Count()!=data.Effects.Length||
-            (data.AudioAssets is {} assets&&(assets.Length>64||assets.Any(a=>!ValidAsset(a))||assets.Distinct(StringComparer.OrdinalIgnoreCase).Count()!=assets.Length))) return null;
+            (data.AudioAssets is {} assets&&(assets.Length>64||assets.Any(a=>!ValidAsset(a))||assets.Distinct(StringComparer.OrdinalIgnoreCase).Count()!=assets.Length))||
+            (data.AdapterAssets is {} adapters&&(adapters.Length>64||adapters.Any(a=>!ValidAsset(a))||adapters.Distinct(StringComparer.OrdinalIgnoreCase).Count()!=adapters.Length))||
+            ((data.AudioAssets?.Length??0)+(data.AdapterAssets?.Length??0)>64)) return null;
         return data;
     }
     public static AuthorizedGameDescriptor? Read(Game game)

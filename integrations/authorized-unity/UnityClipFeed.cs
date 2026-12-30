@@ -30,15 +30,15 @@ namespace HapticBridge.AuthorizedUnity
         // Developer-owned source instance: track its actual transform only
         // when the source is authored as spatial. Nonspatial sources have
         // no fabricated listener-relative position.
-        public bool BeginOwned(AudioSource source,AudioClip clip,Transform listener,string id,PhysicalEffect effect,string assetName)
+        public bool BeginOwned(AudioSource source,AudioClip clip,Transform listener,string id,PhysicalEffect effect,string assetName,float volumeScale=1f)
         {
             if(source==null)return false;
             bool positioned=listener!=null&&source.spatialBlend>=.5f;
-            return BeginCore(source,clip,listener,source.transform.position,id,effect,assetName,positioned,positioned);
+            return BeginCore(source,clip,listener,source.transform.position,id,effect,assetName,positioned,positioned,volumeScale);
         }
-        bool BeginCore(AudioSource source,AudioClip clip,Transform listener,Vector3 effectPosition,string id,PhysicalEffect effect,string name,bool positioned=true,bool followSource=false)
+        bool BeginCore(AudioSource source,AudioClip clip,Transform listener,Vector3 effectPosition,string id,PhysicalEffect effect,string name,bool positioned=true,bool followSource=false,float volumeScale=1f)
         {
-            if(feed==null||source==null||clip==null||(positioned&&listener==null))return false;
+            if(feed==null||source==null||clip==null||(positioned&&listener==null)||float.IsNaN(volumeScale)||float.IsInfinity(volumeScale)||volumeScale<=0)return false;
             if(voices.Count+mixer.Count>=32){CapacityDrops++;return false;}
             if(clip.channels<1||clip.channels>2||clip.frequency<8000||clip.frequency>192000||clip.samples<1||source.pitch<=0)
             {UnavailableClips++;return false;}
@@ -49,7 +49,7 @@ namespace HapticBridge.AuthorizedUnity
             if(clip.loadType!=AudioClipLoadType.DecompressOnLoad||clip.loadState!=AudioDataLoadState.Loaded)
                 return BeginMixer(source,clip,listener,effectPosition,id,effect,name,positioned,followSource);
             try{
-                var v=new ClipVoice(source,clip,listener,effectPosition,(effect==PhysicalEffect.Unknown?feed.CreateDiscoveredVoice(id,name):feed.CreateVoice(id,effect)),positioned,followSource);
+                var v=new ClipVoice(source,clip,listener,effectPosition,(effect==PhysicalEffect.Unknown?feed.CreateDiscoveredVoice(id,name):feed.CreateVoice(id,effect)),positioned,followSource,volumeScale);
                 if(v.Tick()){voices.Add(v);return true;}v.Dispose();return BeginMixer(source,clip,listener,effectPosition,id,effect,name,positioned,followSource);
             }catch(Exception e){UnavailableClips++;Debug.LogWarning("HapticBridge isolated clip unavailable: "+e.Message);return false;}
         }
@@ -134,10 +134,10 @@ namespace HapticBridge.AuthorizedUnity
             readonly AudioSource source;readonly AudioClip clip;readonly Transform listener;readonly Vector3 position;readonly bool positioned,followSource;
             readonly LegacyEffectFeed.Voice voice;
             readonly float[] input;readonly double[] real=new double[N],imag=new double[N],bands=new double[14];
-            readonly double[] window=new double[N];readonly double begun;double last,frame,next;bool disposed,started;
-            public ClipVoice(AudioSource source,AudioClip clip,Transform listener,Vector3 position,LegacyEffectFeed.Voice voice,bool positioned,bool followSource)
+            readonly double[] window=new double[N];readonly double begun;readonly float volumeScale;double last,frame,next;bool disposed,started;
+            public ClipVoice(AudioSource source,AudioClip clip,Transform listener,Vector3 position,LegacyEffectFeed.Voice voice,bool positioned,bool followSource,float volumeScale)
             {
-                this.source=source;this.clip=clip;this.listener=listener;this.position=position;this.voice=voice;this.positioned=positioned;this.followSource=followSource;
+                this.volumeScale=volumeScale;this.source=source;this.clip=clip;this.listener=listener;this.position=position;this.voice=voice;this.positioned=positioned;this.followSource=followSource;
                 input=new float[N*clip.channels];begun=last=AudioSettings.dspTime;next=begun;
                 for(int i=0;i<N;i++)window[i]=.5-.5*Math.Cos(2*Math.PI*i/(N-1));
             }
@@ -168,7 +168,7 @@ namespace HapticBridge.AuthorizedUnity
                         double p=real[i]*real[i]+imag[i]*imag[i];bands[k]+=p;power+=p;
                     }
                 }
-                double level=Math.Min(1,Math.Sqrt(energy/(levelFrames*clip.channels))*source.volume*AudioListener.volume);
+                double level=Math.Min(1,Math.Sqrt(energy/(levelFrames*clip.channels))*source.volume*volumeScale*AudioListener.volume);
                 // Zero-energy windows must not create a vibration or invent
                 // spectral content; preserve timing for later active windows.
                 if(power<=1e-14||level<=0)return true;

@@ -19,6 +19,8 @@ public sealed record SpatialProfile(int Version, double Strength, Voice[] Voices
     public ProfileRoute? Route {get;init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
     public EventClassification[]? Classifications {get;init;}
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
+    public int? EngineDefaultsRevision {get;init;}
     internal Emitter Classify(Emitter ev)
     {
         if(ev.Category!=Sound.Unknown||Classifications==null)return ev;
@@ -35,10 +37,21 @@ public sealed record SpatialProfile(int Version, double Strength, Voice[] Voices
         if (Version != 2 || Graph == null) return this;
         var routes = Graph.Routes.ToList();
         foreach (var category in new[]{Sound.Impact, Sound.Engine, Sound.Bright, Sound.Dig})
-            if (routes.Count < 16 && !routes.Any(r => r.Source == SourceBand.Event && r.EventId == null && r.Match == category))
-                routes.Add(new(SourceBand.Event, category, category == Sound.Engine && Voices.Length > 1 ? 1 : 0,
-                    .5, 1, 22));
-        return this with { Graph = Graph with { Routes = routes.ToArray() } };
+        {
+            int voice=category==Sound.Engine&&Voices.Length>1?1:0;
+            var formerDefault=new Route(SourceBand.Event,category,voice,.5,1,22);
+            var currentDefault=formerDefault with {Threshold=.002};
+            // Migrate only byte-for-byte former generated category templates.
+            // Any specific event route, custom voice/envelope/threshold or
+            // already revised profile is retained; a user can intentionally
+            // select the old threshold after migration.
+            if(EngineDefaultsRevision.GetValueOrDefault()<2)
+                for(int i=0;i<routes.Count;i++)
+                    if(routes[i]==formerDefault)routes[i]=currentDefault;
+            if(routes.Count<16&&!routes.Any(r=>r.Source==SourceBand.Event&&r.EventId==null&&r.Match==category))
+                routes.Add(currentDefault);
+        }
+        return this with {Graph=Graph with {Routes=routes.ToArray()},EngineDefaultsRevision=2};
     }
 
     public static readonly JsonSerializerOptions Options = new()
@@ -60,7 +73,7 @@ public sealed record SpatialProfile(int Version, double Strength, Voice[] Voices
     public void Validate()
     {
         static bool Within(double x, double limit) => x >= 0 && x <= limit;
-        if (Version is not (1 or 2) || (Version==2)!=(Graph!=null) || !Within(Strength, 1) || Voices is not { Length: >= 1 and <= 8 } ||
+        if (Version is not (1 or 2) || (Version==2)!=(Graph!=null) || (EngineDefaultsRevision is int revision&&(Version!=2||revision is <1 or >2)) || !Within(Strength, 1) || Voices is not { Length: >= 1 and <= 8 } ||
             Voices.Any(v => v is null || !Enum.IsDefined(v.Match) || v.Match == Texture.Silence ||
                 !Within(v.Gain, 1) || !Within(v.Width, 1) || !Within(v.CarrierHz, 220) || v.CarrierHz < 35))
             throw new InvalidDataException("Invalid spatial profile");

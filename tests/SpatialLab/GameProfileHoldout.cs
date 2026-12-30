@@ -40,13 +40,32 @@ internal static class GameProfileHoldout
         return new(rows[0].Id,rows[0].Instance,blocks,peak,Math.Sqrt(l/(blocks*240)),Math.Sqrt(r/(blocks*240)),error,
             (outputEnvelope.IndexOf(outPeak)-targetEnvelope.IndexOf(targetPeak))*5);
     }
-    public static void RunDiscovery(string root,string executable,string trace,string truthPath,string report,string[]? observationTraces=null)
+    public static void RunDiscovery(string root,string executable,string trace,string truthPath,string report,string[]? observationTraces=null,bool checkpointOnly=false)
     {
         var game=Game.Manual(Path.GetFullPath(executable));game.RequireCurrentBuild();
         var store=new ProfileStore(root);
-        var candidate=store.Load(game.Id)??throw new InvalidDataException("No saved discovery profile.");
-        var previous=store.Load(game.Id,true);if(previous?.Build!=game.Build)previous=null;
+        var saved=store.Load(game.Id);
+        SpatialProfile candidate;SpatialProfile? previous;
+        if(checkpointOnly)
+        {
+            var pending=Files.Load<Decision>(Path.Combine(root,game.Id+".checkpoint"))??throw new InvalidDataException("No pending source classification checkpoint.");
+            if(pending.Build!=game.Build||pending.StartingProfile!=ProfileStore.Fingerprint(saved)||pending.Candidate.GameId!=game.Id)
+                throw new InvalidDataException("Pending candidate belongs to a different active profile or game build.");
+            candidate=pending.Candidate;candidate.Validate();previous=saved;
+        }
+        else
+        {
+            candidate=saved??throw new InvalidDataException("No saved discovery profile.");
+            previous=store.Load(game.Id,true);
+        }
+        if(previous?.Build!=game.Build)previous=null;
         if(candidate.Build!=game.Build)throw new InvalidDataException("Profile build mismatch.");
+        string candidateStored=ProfileStore.Fingerprint(candidate),previousStored=ProfileStore.Fingerprint(previous);
+        // The real authorized game route applies exactly this compatibility
+        // migration before entering the shared renderer. Do not benchmark
+        // an obsolete stored default that production no longer uses.
+        candidate=candidate.WithAuthorizedEventDefaults();
+        previous=previous?.WithAuthorizedEventDefaults();
         var truth=JsonSerializer.Deserialize<Dictionary<string,Sound>>(File.ReadAllBytes(truthPath),SpatialProfile.Options)
             ??throw new InvalidDataException("Missing independently labeled source map.");
         using var doc=JsonDocument.Parse(File.ReadAllBytes(trace));
@@ -90,41 +109,64 @@ internal static class GameProfileHoldout
             return new{label,actual[0].Id,actual[0].Instance,actual[0].Provenance,expected,selected,previousSelected,physical,
                 previouslyObserved=observedDigests.Count>0?(bool?)observedIds.Contains((actual[0].Id,actual[0].Provenance)):null,
                 rmsRatio=referenceRms>0?(double?)afterRms/referenceRms:null,envelopeDelta=after.EnvelopeError-reference.EnvelopeError,peakDelayDeltaMs=after.PeakDelayMs-reference.PeakDelayMs,
-                previousRetained=previousMetric!=null&&physical&&reference.Peak>100&&previousMetric.Peak>=reference.Peak*.9&&Math.Sqrt(previousMetric.LeftRms*previousMetric.LeftRms+previousMetric.RightRms*previousMetric.RightRms)>=.9*referenceRms,
+                previousRetained=previousMetric!=null&&physical&&reference.Peak>0&&previousMetric.Peak>=reference.Peak*.9&&Math.Sqrt(previousMetric.LeftRms*previousMetric.LeftRms+previousMetric.RightRms*previousMetric.RightRms)>=.9*referenceRms,
                 previousFalseOutput=previousMetric!=null&&!physical&&previousMetric.Peak>0,
-                retained=physical&&reference.Peak>100&&after.Peak>=reference.Peak*.9&&
+                retained=physical&&reference.Peak>0&&after.Peak>=reference.Peak*.9&&
                     Math.Sqrt(after.LeftRms*after.LeftRms+after.RightRms*after.RightRms)>=.9*Math.Sqrt(reference.LeftRms*reference.LeftRms+reference.RightRms*reference.RightRms),
-                directionRegression=physical&&reference.Peak>100&&(reference.LeftRms>2*reference.RightRms&&after.RightRms>.8*after.LeftRms||reference.RightRms>2*reference.LeftRms&&after.LeftRms>.8*after.RightRms),
+                directionRegression=physical&&reference.Peak>0&&(reference.LeftRms>2*reference.RightRms&&after.RightRms>.8*after.LeftRms||reference.RightRms>2*reference.LeftRms&&after.LeftRms>.8*after.RightRms),
                 falseOutput=!physical&&after.Peak>0,reference,before,previous=previousMetric,after};
         }).ToArray();
         var unique=measured.GroupBy(x=>(x.Id,x.Provenance)).Select(g=>g.First()).ToArray();
         int physicalCount=measured.Count(x=>x.physical),retained=measured.Count(x=>x.retained),nuisanceCount=measured.Count(x=>!x.physical),falseOutput=measured.Count(x=>x.falseOutput),directionRegressions=measured.Count(x=>x.directionRegression);
         int semanticCorrect=unique.Count(x=>x.physical?x.selected is Sound.Impact or Sound.Engine or Sound.Bright or Sound.Dig:x.selected==x.expected);
         bool accepted=physicalCount>0&&nuisanceCount>0&&retained>=.9*physicalCount&&semanticCorrect>=.9*unique.Length&&falseOutput==0&&directionRegressions==0;
-        var result=new{game.Build,TraceDigest=Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(File.ReadAllBytes(trace))),
+        var result=new{game.Build,ActivationState=checkpointOnly?"pending checkpoint, not activated":"saved profile",TraceDigest=Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(File.ReadAllBytes(trace))),
             TruthDigest=Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(File.ReadAllBytes(truthPath))),
             UnseenSourceIds=unique.Length,HeldoutSourceIds=unique.Length,Correct=unique.Count(x=>x.selected==x.expected),
             ObservationDigests=observedDigests.ToArray(),PreviouslyObservedIds=unique.Count(x=>x.previouslyObserved==true),
             PreviouslyObservedCorrect=unique.Count(x=>x.previouslyObserved==true&&x.selected==x.expected),
             NeverObservedIds=unique.Where(x=>x.previouslyObserved==false).Select(x=>x.Id).ToArray(),
             NeverObservedAbstentions=unique.Count(x=>x.previouslyObserved==false&&x.selected==Sound.Unknown),
-            PreviousProfileFingerprint=previous!=null?ProfileStore.Fingerprint(previous):null,
+            CandidateStoredFingerprint=candidateStored,CandidateEffectiveFingerprint=ProfileStore.Fingerprint(candidate),
+            PreviousProfileFingerprint=previous!=null?previousStored:null,PreviousEffectiveFingerprint=previous!=null?ProfileStore.Fingerprint(previous):null,
             PreviousCorrect=previous!=null?(int?)unique.Count(x=>x.previousSelected==x.expected):null,
             PreviousRetained=previous!=null?(int?)measured.Count(x=>x.previousRetained):null,
             PreviousFalseOutput=previous!=null?(int?)measured.Count(x=>x.previousFalseOutput):null,
             SemanticCorrect=semanticCorrect,UnscoredSourceIds=entries.Where(e=>e.Category==Sound.Unknown&&TruthKey(e)==null).Select(e=>e.Id).Distinct().Order().ToArray(),
             Abstained=unique.Count(x=>x.selected==Sound.Unknown),
-            PhysicalInstances=physicalCount,Retained=retained,NuisanceInstances=nuisanceCount,FalseOutput=falseOutput,DirectionRegressions=directionRegressions,Accepted=accepted,Measurements=measured,
-            Note="Separate actual gameplay, manually audited source semantics not supplied to the profiler. HeldoutSourceIds includes independent recordings of previously discovered identities; NeverObservedIds are distinct. Original full-panel acceptance unchanged. Reference uses true source category with identical measured spectrum and intensity; no physical controller claim."};
+            PhysicalInstances=physicalCount,ReferenceSilentPhysical=measured.Count(x=>x.physical&&x.reference.Peak==0),ReferenceQuietPhysical=measured.Count(x=>x.physical&&x.reference.Peak is >0 and <=100),Retained=retained,NuisanceInstances=nuisanceCount,FalseOutput=falseOutput,DirectionRegressions=directionRegressions,Accepted=accepted,Measurements=measured,
+            Note="Separate actual gameplay, manually audited source semantics not supplied to the profiler. HeldoutSourceIds includes independent recordings of previously discovered identities; NeverObservedIds are distinct. Original full-panel 90% amplitude/retention and zero-false gates unchanged. Positive quiet digital reference outputs are measurable; reference-silent physical instances are not counted retained. Production default compatibility applied symmetrically. No physical controller claim."};
         File.WriteAllText(report,JsonSerializer.Serialize(result,new JsonSerializerOptions{WriteIndented=true}));
-        Console.WriteLine($"Blind source evaluation: {result.Correct}/{result.UnseenSourceIds} labels, {result.Retained}/{result.PhysicalInstances} physical retained, {result.FalseOutput}/{result.NuisanceInstances} false output.");
+        Console.WriteLine($"{result.ActivationState}: blind source evaluation: {result.Correct}/{result.UnseenSourceIds} labels, {result.Retained}/{result.PhysicalInstances} physical retained, {result.FalseOutput}/{result.NuisanceInstances} false output.");
         if(!accepted)throw new InvalidDataException("Independent labeled source discovery did not pass. See recorded metrics.");
+    }
+    public static void RunQuietThresholdComparison(string trace,string report)
+    {
+        using var doc=JsonDocument.Parse(File.ReadAllBytes(trace));
+        var options=new JsonSerializerOptions{PropertyNameCaseInsensitive=true};
+        options.Converters.Add(new System.Text.Json.Serialization.JsonStringEnumConverter(allowIntegerValues:false));
+        var entries=doc.RootElement.GetProperty("Records").Deserialize<Entry[]>(options)??[];
+        if(entries.Length==0||entries.Length>20000||entries.Any(e=>e.Render<e.Receipt||!Enum.IsDefined(e.Phase)||!Enum.IsDefined(e.Category)))throw new InvalidDataException("Invalid independent event trace.");
+        var candidate=SpatialProfile.Universal.WithAuthorizedEventDefaults();
+        var former=candidate with {Graph=candidate.Graph! with {Routes=candidate.Graph.Routes.Select(r=>r.Source==SourceBand.Event&&r.EventId==null?r with {Threshold=.008}:r).ToArray()}};
+        var cases=entries.Where(e=>e.Category is Sound.Impact or Sound.Engine or Sound.Bright or Sound.Dig)
+            .GroupBy(e=>(e.Id,e.Instance,e.Generation,e.Provenance)).Where(g=>g.Any(e=>e.Phase==Phase.Start)&&g.Any(e=>e.Spectrum!=null))
+            .Select(g=>g.ToArray()).ToArray();
+        var results=cases.Select(rows=>new{rows[0].Id,rows[0].Instance,PeakInput=rows.Max(e=>e.Level),Before=Render(rows,former),After=Render(rows,candidate)}).ToArray();
+        bool passed=results.Any(x=>x.PeakInput is >=.002 and <.008&&x.Before.Peak==0&&x.After.Peak>0);
+        var value=new{TraceDigest=Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(File.ReadAllBytes(trace))),PreviousGate=.008,NewDefaultGate=.002,
+            Strength=candidate.Strength,RetainedQuiet=results.Count(x=>x.PeakInput is >=.002 and <.008&&x.Before.Peak==0&&x.After.Peak>0),
+            Cases=results,Passed=passed,Note="Identical real game event records and strength; only default isolated-event gate differs. PCM measurements, not physical response."};
+        File.WriteAllText(report,JsonSerializer.Serialize(value,new JsonSerializerOptions{WriteIndented=true}));
+        Console.WriteLine($"Actual source quiet-gate comparison: {value.RetainedQuiet} previously silent real effects recovered, {results.Length} measured instances.");
+        if(!passed)throw new InvalidDataException("No real quiet event was recovered within the measured trace.");
     }
     public static void Run(string root,string executable,string trace,string report)
     {
         var game=Game.Manual(Path.GetFullPath(executable));game.RequireCurrentBuild();
         var store=new ProfileStore(root);var candidate=store.Load(game.Id)??throw new InvalidDataException("No activated profile for actual game.");
         if(candidate.Build!=game.Build)throw new InvalidDataException("Saved profile incompatible with actual game build.");
+        candidate=candidate.WithAuthorizedEventDefaults();
         using var json=JsonDocument.Parse(File.ReadAllBytes(trace));
         var options=new JsonSerializerOptions{PropertyNameCaseInsensitive=true};
         options.Converters.Add(new System.Text.Json.Serialization.JsonStringEnumConverter(allowIntegerValues:false));

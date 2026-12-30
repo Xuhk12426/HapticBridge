@@ -292,6 +292,7 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
         if(routeTag.HasValue&&original?.Route is {} originalRoute&&originalRoute!=routeTag)
             throw new InvalidDataException("Stored profile belongs to another acquisition route.");
         var candidate = (resume?.Candidate ?? active) with { GameId = game.Id, Build = game.Build,Route=routeTag??active.Route };
+        if(capabilities?.DeveloperFeed!=null)candidate=candidate.WithAuthorizedEventDefaults();
         candidate.Validate();
         var samples = cache.Read(out var receipts,observationRoute);
         var temporal = observationRoute==ObservationRoute.Engine?[]:cache.ReadTemporal();
@@ -441,17 +442,18 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
             }
             return string.Join("\n", parts);
         }
-        async Task<JsonElement> Call(string instruction, object schema,bool discoveryFocus=false)
+        async Task<JsonElement> Call(string instruction, object schema,bool discoveryFocus=false,bool reviewOnly=false)
         {
             stop.ThrowIfCancellationRequested();
             var definition = JsonSerializer.SerializeToElement(schema);
             for (int retry = 0; retry < 3; retry++)
             {
                 if (++requests > RequestBudget) throw new InvalidDataException("Request budget exhausted. Resume the checkpoint.");
-                string state = Context(instruction,discoveryFocus);
-                if (system.Length + state.Length + instruction.Length > 30000)
+                string state = reviewOnly?baseState:Context(instruction,discoveryFocus);
+                string role=reviewOnly?Skill("discovery-review"):system;
+                if (role.Length + state.Length + instruction.Length > 30000)
                     throw new InvalidDataException("Context exhausted. Resume the checkpoint.");
-                string text = await worker.Ask(system, state + "\n" + instruction, schema, stop);
+                string text = await worker.Ask(role, state + "\n" + instruction, schema, stop);
                 try
                 {
                     if (text is not { Length: >0 and <=4096 }) throw new JsonException("Tool call exceeds limit");
@@ -524,6 +526,89 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
         if(capabilities?.DeveloperFeed!=null)Keep("skill:integration",Skill("integration"));
         Keep("baseline", Compact(ProfileLab.Replay(active)));
         string feedback = resume?.Build == game.Build ? discoveries.Length>0?"Resume: previous validated classifications retained. Match reasoning to the exact current stable source identity.":resume.Feedback : "";
+        SpatialProfile CommitValidated(Decision checkpoint,ref bool activationRejected)
+        {
+            stop.ThrowIfCancellationRequested();
+            Validation.Check(candidate, active);
+            ProfilingSdk.ValidateObservedEvents(candidate, active, samples.Values);
+            ProfilingSdk.ValidateLifecycles(candidate,active,histories);
+            ProfilingSdk.ValidateConcurrentLifecycles(candidate,active,histories);
+            ProfilingSdk.ValidateDeclaredEffects(candidate,active,capabilities?.DeclaredExporter);
+            ProfilingSdk.ValidateLearnedEvents(candidate,active,prior?.Cues);
+            if (Compact(candidate.Graph) == Compact(active.Graph) && Compact(candidate.Voices) == Compact(active.Voices)&&Compact(candidate.Classifications)==Compact(active.Classifications))
+                throw new InvalidDataException("No meaningful change remains relative to the starting profile.");
+            try { RegressionCorpus.CheckActivationHoldout(candidate,active,holdoutSeed); }
+            catch(InvalidDataException error)
+            {
+                activationRejected=true;
+                throw new InvalidDataException("Independent activation holdout rejected an established effect. "+error.Message,error);
+            }
+            checkpoint=checkpoint with {HoldoutPassed=true,Feedback=feedback+"; "+RegressionCorpus.ActivationHoldoutCases+" independent activation cases passed."};
+            Files.Save(file,checkpoint);
+            if (Compact(store.Load(game.Id)!) != Compact(original!)) throw new IOException("Active profile changed. Re-run.");
+            game.RequireCurrentBuild();
+            stop.ThrowIfCancellationRequested();
+            var processed=receipts.Where(pair=>samples.FirstOrDefault(s=>Path.GetFileName(s.Key)==pair.Key).Value?.Event is not {Category:Sound.Unknown} unknown||
+                candidate.Classifications?.Any(c=>c.Matches(unknown))==true)
+                .ToDictionary(p=>p.Key,p=>p.Value,StringComparer.Ordinal);
+            store.SaveIfUnchanged(game.Id, candidate, startingProfile, ()=>
+                Files.Save(journal, new PendingProfileCommit(game.Build, startingProfile, checkpoint, processed)));
+            progress("Profile committed; finalizing knowledge and cache.");
+            if(!FinishPending(game, store, cache, journal, knowledge, file))
+                throw new IOException("Active profile changed before finalization. Newer profile and observations retained.");
+            progress($"Activated after {checkpoint.Revisions} validated proposal edits ({edits} in this run). Worker peak {worker.PeakBytes} bytes.");
+            return candidate;
+        }
+        bool ClassificationOnlyChange()=>Compact(candidate.Graph)==Compact(active.Graph)&&Compact(candidate.Voices)==Compact(active.Voices)&&
+            Compact(candidate.Classifications)!=Compact(active.Classifications);
+        async Task<string> ReviewClassifications(Decision checkpoint)
+        {
+            var changed=(candidate.Classifications??[]).Where(c=>!(active.Classifications??[]).Contains(c))
+                .Select(c=>new{classification=c,group=discoveries.FirstOrDefault(g=>g[0].Id==c.Id&&g[0].Provenance==c.Provenance)})
+                .Where(x=>x.group!=null).ToArray();
+            if(changed.Length==0)throw new InvalidDataException("No current measured source supports the pending classification review.");
+            var evidence=changed.Select(x=>{
+                var g=x.group!;var h=g.OrderByDescending(y=>y.Complete).ThenByDescending(y=>y.Points.Length).First();
+                var peak=h.Points.OrderByDescending(y=>y.Level).First();
+                return new {source=DiscoveryKey(g),x.classification.Category,x.classification.Certain,x.classification.Reason,
+                    sourceMetadata=h.Discovery,metadataConflict=g.Any(y=>y.MetadataConflict)||SourceNames(g).Length>1,
+                    instances=g.Length,complete=h.Complete,durationMs=h.DurationMs,peakLevel=peak.Level,peakAtMs=peak.OffsetMs,
+                    dominant=peak.Spectrum?.Select((value,i)=>new{centerHz=SpatialEngine.FineFrequencies[i],powerFraction=value}).OrderByDescending(y=>y.powerFraction).Take(3)};
+            });
+            var alternatives=new[]{Schema(new{action=Choice("activate")},"action"),
+                Schema(new{action=Choice("revise","stop"),source=Choice(changed.Select(x=>DiscoveryKey(x.group!)).ToArray()),
+                    reason=new{type="string",minLength=12,maxLength=240}},"action","source","reason")};
+            var verdict=await Call("Review these source decisions only. The current candidate has passed the independent digital replay/safety checks. "+
+                "Prior committed mappings are unchanged. Unclassified or uncertain sources stay silent. There is no required DSP change. "+
+                "Approve the justified candidate, or identify a specific changed source and evidence defect. Candidate: "+Compact(evidence)+
+                "\nIndependent feedback: "+BoundedText(feedback,1000),new{anyOf=alternatives},discoveryFocus:true,reviewOnly:true);
+            string request=verdict.GetProperty("action").GetString()!;
+            if(request!="activate"){
+                feedback="Semantic review "+request+" for "+verdict.GetProperty("source").GetString()+": "+BoundedText(verdict.GetProperty("reason").GetString()??"",240);
+                Files.Save(file,checkpoint with {Feedback=feedback});progress(feedback);
+            }
+            return request;
+        }
+        // A fully proposed classification checkpoint may exist when a
+        // previous worker was cancelled or declined its final review. Re-use
+        // those exact proposals, independently revalidate against current
+        // evidence and ask the model for a focused verdict rather than
+        // forcing an unrelated new DSP edit.
+        if(resume!=null&&discoveries.Length>0&&ClassificationOnlyChange()&&!discoveries.Any(g=>DiscoveryPending(g,candidate)))
+        {
+            stop.ThrowIfCancellationRequested();
+            feedback=Validation.Check(candidate,active);
+            ProfilingSdk.ValidateObservedEvents(candidate,active,samples.Values);
+            ProfilingSdk.ValidateLifecycles(candidate,active,histories);
+            ProfilingSdk.ValidateConcurrentLifecycles(candidate,active,histories);
+            ProfilingSdk.ValidateDeclaredEffects(candidate,active,capabilities?.DeclaredExporter);
+            ProfilingSdk.ValidateLearnedEvents(candidate,active,prior?.Cues);
+            var checkpoint=resume with {Candidate=candidate,Feedback=feedback,HoldoutPassed=false,HoldoutSeed=holdoutSeed};
+            Files.Save(file,checkpoint);progress("Resumed and independently revalidated pending source classifications.");
+            string verdict=await ReviewClassifications(checkpoint);
+            if(verdict=="activate"){bool rejected=false;return CommitValidated(checkpoint,ref rejected);}
+            if(verdict=="stop")throw new OperationCanceledException("Model requested more evidence. "+feedback);
+        }
         var attempts = new HashSet<string>();
         var evaluated = new HashSet<string> { ProfileStore.Fingerprint(candidate) };
         var investigations = new HashSet<string>();
@@ -674,7 +759,7 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
                     var classifications=(current.Classifications??[]).Where(c=>c.Id!=h.Id||c.Provenance!=h.Provenance).ToList();
                     if(classifications.Count>=SpatialProfile.MaxClassifications)throw new InvalidDataException("Discovered classification limit reached.");
                     string evidenceHash=SourceEvidence(historiesForId);
-                    var existing=(current.Classifications??[]).FirstOrDefault(c=>c.Id==h.Id&&c.Provenance==h.Provenance);
+                    var existing=(active.Classifications??[]).FirstOrDefault(c=>c.Id==h.Id&&c.Provenance==h.Provenance);
                     if(existing is {Certain:true}&&existing.Category!=category&&existing.Evidence==evidenceHash)
                         throw new InvalidDataException("Preserve existing certain classifications until contrary new evidence is available.");
                     var namesForIdentity=SourceNames(historiesForId);
@@ -1048,42 +1133,13 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
                     feedback+="; independently validated classifications checkpointed. Proceed with other unclassified sources; uncertainty remains silent.";
                     continue;
                 }
-                var verdict = await Call("Proposed " + call.GetRawText() + " Independent feedback " + feedback +
-                    ". Request activation if justified, revise for another edit or stop for missing evidence."+(classificationOnly?" Confident validated mappings can be saved even when other sources remain uncertain; uncertain sources stay silent.":"") ,
-                    Schema(new { action = Choice("activate", "revise", "stop") }, "action"));
-                string? request = verdict.GetProperty("action").GetString();
+                string? request=classificationOnly&&ClassificationOnlyChange()?await ReviewClassifications(checkpoint):
+                    (await Call("Proposed " + call.GetRawText() + " Independent feedback " + feedback +
+                    ". Request activation if justified, revise for another edit or stop for missing evidence.",
+                    Schema(new { action = Choice("activate", "revise", "stop") }, "action"))).GetProperty("action").GetString();
                 if (request == "revise") continue;
-                if (request != "activate") throw new OperationCanceledException("Model requested more evidence.");
-                stop.ThrowIfCancellationRequested();
-                Validation.Check(candidate, active);
-                ProfilingSdk.ValidateObservedEvents(candidate, active, samples.Values);
-                ProfilingSdk.ValidateLifecycles(candidate,active,histories);
-                ProfilingSdk.ValidateConcurrentLifecycles(candidate,active,histories);
-                ProfilingSdk.ValidateDeclaredEffects(candidate,active,capabilities?.DeclaredExporter);
-                ProfilingSdk.ValidateLearnedEvents(candidate,active,prior?.Cues);
-                if (Compact(candidate.Graph) == Compact(active.Graph) && Compact(candidate.Voices) == Compact(active.Voices)&&Compact(candidate.Classifications)==Compact(active.Classifications))
-                    throw new InvalidDataException("No meaningful change remains relative to the starting profile.");
-                try { RegressionCorpus.CheckActivationHoldout(candidate,active,holdoutSeed); }
-                catch(InvalidDataException error)
-                {
-                    activationRejected=true;
-                    throw new InvalidDataException("Independent activation holdout rejected an established effect. "+error.Message,error);
-                }
-                checkpoint=checkpoint with {HoldoutPassed=true,Feedback=feedback+"; "+RegressionCorpus.ActivationHoldoutCases+" independent activation cases passed."};
-                Files.Save(file,checkpoint);
-                if (Compact(store.Load(game.Id)!) != Compact(original!)) throw new IOException("Active profile changed. Re-run.");
-                game.RequireCurrentBuild();
-                stop.ThrowIfCancellationRequested();
-                var processed=receipts.Where(pair=>samples.FirstOrDefault(s=>Path.GetFileName(s.Key)==pair.Key).Value?.Event is not {Category:Sound.Unknown} unknown||
-                    candidate.Classifications?.Any(c=>c.Id==unknown.Id&&c.Provenance==unknown.Provenance&&c.Certain)==true)
-                    .ToDictionary(p=>p.Key,p=>p.Value,StringComparer.Ordinal);
-                store.SaveIfUnchanged(game.Id, candidate, startingProfile, ()=>
-                    Files.Save(journal, new PendingProfileCommit(game.Build, startingProfile, checkpoint, processed)));
-                progress("Profile committed; finalizing knowledge and cache.");
-                if(!FinishPending(game, store, cache, journal, knowledge, file))
-                    throw new IOException("Active profile changed before finalization. Newer profile and observations retained.");
-                progress($"Activated after {edits} edits. Worker peak {worker.PeakBytes} bytes.");
-                return candidate;
+                if (request != "activate") throw new OperationCanceledException("Model requested more evidence."+(classificationOnly?" "+feedback:""));
+                return CommitValidated(checkpoint,ref activationRejected);
             }
             catch (Exception e) when (e is InvalidDataException or FormatException or ArgumentException or OverflowException)
             {

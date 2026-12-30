@@ -1,0 +1,36 @@
+{
+  "TraceDigest": "395CC299C03747889B0BF58F39A05A8685D45CC123D42E9C582B45503CAF6905",
+  "PreviousGate": 0.008,
+  "NewDefaultGate": 0.002,
+  "Strength": 0.35,
+  "RetainedQuiet": 1,
+  "Cases": [
+    {
+      "Id": "dfu.footstep.53",
+      "Instance": 1,
+      "PeakInput": 0.00351562491,
+      "Before": {
+        "Id": "dfu.footstep.53",
+        "Instance": 1,
+        "Blocks": 89,
+        "Peak": 0,
+        "LeftRms": 0,
+        "RightRms": 0,
+        "EnvelopeError": 0.29981267559834457,
+        "PeakDelayMs": 0
+      },
+      "After": {
+        "Id": "dfu.footstep.53",
+        "Instance": 1,
+        "Blocks": 89,
+        "Peak": 83,
+        "LeftRms": 9.10347044578623,
+        "RightRms": 9.10347044578623,
+        "EnvelopeError": 0.20021394639716125,
+        "PeakDelayMs": 0
+      }
+    }
+  ],
+  "Passed": true,
+  "Note": "Identical real game event records and strength; only default isolated-event gate differs. PCM measurements, not physical response."
+}

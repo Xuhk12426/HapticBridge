@@ -27,7 +27,12 @@ public sealed class Observations : IAsyncDisposable
     private readonly Task historyWriter;
     private readonly Func<EffectHistoryCollector.Slot,bool> enqueueHistory;
     private readonly int historyRetention;
-    private int historyBusy;
+    private int historyBusy,prunedHistories;
+    // Accessed only by the asynchronous history writer while the cache lease
+    // is held. Cache file metadata to avoid re-parsing every retained record
+    // on each high-rate source completion.
+    private sealed record RetainedHistory(long Length,long Stamp,string Id,string Provenance,bool Complete,double Peak);
+    private readonly Dictionary<string,RetainedHistory> historyIndex=new(StringComparer.Ordinal);
     private readonly Channel<TemporalSummary> temporalPending = Channel.CreateBounded<TemporalSummary>(2);
     private readonly string root, prefix;
     private readonly long limit;
@@ -68,6 +73,7 @@ public sealed class Observations : IAsyncDisposable
         catch {mutex.Dispose();throw;}
     }
     public int Dropped => Volatile.Read(ref dropped)+effectCollector.Dropped;
+    public int PrunedHistories=>Volatile.Read(ref prunedHistories);
     public Observations(string directory, Game game, long bytes = 250_000_000,int effectHistoryRetention=64)
     {
         this.game=game; declaration=AuthorizedGameDescriptor.Read(game);
@@ -311,12 +317,52 @@ public sealed class Observations : IAsyncDisposable
                     try{using(var stream=new FileStream(part,FileMode.CreateNew,FileAccess.Write,FileShare.None)){own=true;stream.Write(data);stream.Flush(true);}
                         File.Move(part,file,false);}
                     finally{if(own&&File.Exists(part))File.Delete(part);}
-                    foreach(var entry in new DirectoryInfo(root).EnumerateFiles(prefix+"*.hbeffect").Where(Managed)
-                        .OrderByDescending(f=>f.LastWriteTimeUtc).ThenBy(f=>f.Name,StringComparer.Ordinal).Skip(historyRetention))entry.Delete();
+                    var info=new FileInfo(file);
+                    historyIndex[info.Name]=new(info.Length,info.LastWriteTimeUtc.Ticks,history.Id,history.Provenance,history.Complete,history.Points.Max(p=>p.Level));
+                    PruneHistories();
                 }
             }
             catch(Exception e)when(e is IOException or UnauthorizedAccessException){Interlocked.Increment(ref dropped);}
             finally{pendingHistory.Release();}
+    }
+    // Preserve a useful corpus, not just the last repeated footstep. One
+    // recent complete representative per identity has first priority; use
+    // remaining capacity for quiet and stronger instances, then recency.
+    // The limit remains strict and pruning never touches another game/build.
+    private void PruneHistories()
+    {
+        var entries=new DirectoryInfo(root).EnumerateFiles(prefix+"*.hbeffect").Where(Managed)
+            .OrderByDescending(f=>f.LastWriteTimeUtc).ThenBy(f=>f.Name,StringComparer.Ordinal).ToArray();
+        var existing=entries.Select(e=>e.Name).ToHashSet(StringComparer.Ordinal);
+        foreach(var missing in historyIndex.Keys.Where(k=>!existing.Contains(k)).ToArray())historyIndex.Remove(missing);
+        if(entries.Length<=historyRetention)return;
+        foreach(var entry in entries)
+        {
+            long stamp=entry.LastWriteTimeUtc.Ticks,length=entry.Length;
+            if(historyIndex.TryGetValue(entry.Name,out var cached)&&cached.Length==length&&cached.Stamp==stamp)continue;
+            historyIndex.Remove(entry.Name);
+            try
+            {
+                if(length>131072)continue;
+                using var stream=Files.OpenScopedRead(root,entry.FullName);
+                if(stream.Length!=length)continue;
+                var bytes=new byte[(int)length];stream.ReadExactly(bytes);
+                if(stream.ReadByte()!=-1)continue;
+                var h=JsonSerializer.Deserialize<EffectHistory>(bytes,SnapshotOptions);
+                if(ValidHistory(h)&&entry.Name==prefix+h!.CaptureId.ToString("N")+".hbeffect")
+                    historyIndex[entry.Name]=new(length,stamp,h.Id,h.Provenance,h.Complete,h.Points.Max(p=>p.Level));
+            }
+            catch(Exception e)when(e is IOException or JsonException or UnauthorizedAccessException or InvalidDataException){}
+        }
+        var groups=entries.Where(e=>historyIndex.ContainsKey(e.Name)).GroupBy(e=>(historyIndex[e.Name].Provenance,historyIndex[e.Name].Id)).ToArray();
+        var keep=new HashSet<string>(StringComparer.Ordinal);
+        void Retain(IEnumerable<FileInfo> candidates){foreach(var entry in candidates){if(keep.Count>=historyRetention)break;keep.Add(entry.Name);}}
+        FileInfo Recent(IGrouping<(string Provenance,string Id),FileInfo> group)=>group.OrderByDescending(e=>historyIndex[e.Name].Complete).ThenByDescending(e=>e.LastWriteTimeUtc).First();
+        Retain(groups.Select(Recent).OrderByDescending(e=>e.LastWriteTimeUtc));
+        Retain(groups.Select(g=>g.OrderByDescending(e=>historyIndex[e.Name].Complete).ThenBy(e=>historyIndex[e.Name].Peak>0?historyIndex[e.Name].Peak:double.MaxValue).ThenByDescending(e=>e.LastWriteTimeUtc).First()));
+        Retain(groups.Select(g=>g.OrderByDescending(e=>historyIndex[e.Name].Complete).ThenByDescending(e=>historyIndex[e.Name].Peak).ThenByDescending(e=>e.LastWriteTimeUtc).First()));
+        Retain(entries.Where(e=>historyIndex.ContainsKey(e.Name)).OrderByDescending(e=>historyIndex[e.Name].Complete).ThenByDescending(e=>e.LastWriteTimeUtc));
+        foreach(var e in entries.Where(e=>!keep.Contains(e.Name))){e.Delete();historyIndex.Remove(e.Name);Interlocked.Increment(ref prunedHistories);}
     }
     public EffectHistory[] ReadHistories(int maximum=12)
     {

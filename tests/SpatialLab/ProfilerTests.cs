@@ -75,12 +75,15 @@ internal static class ProfilerTests
                 LocalWorker.CompletionTokenBudget(new {maxItems=999})==1024,"bounded completion budget fits legal multi-source JSON");
             await SourceHistories(Path.Combine(root,"histories"));
             await LifecycleTransientAndMetadata(Path.Combine(root,"lifecycle-peaks"));
+            await HistoryDiversityRetention(Path.Combine(root,"lifecycle-diversity"));
             await SimultaneousHistoryBurst(Path.Combine(root,"burst"));
             RouteProfileIsolation(Path.Combine(root,"routes"));
+            QuietAuthorizedDefaults();
             await DiscoveredEventSafety(Path.Combine(root,"discovery"));
             await DiscoveryAbstentionContinues(Path.Combine(root,"continuation"));
             await DiscoveryBatchContract(Path.Combine(root,"batch"));
             await DiscoveryNameConflict(Path.Combine(root,"name-conflict"));
+            await ClassificationReviewResume(Path.Combine(root,"review-resume"));
             await DeclaredSetup(Path.Combine(root,"declared-assets"));
         }
         finally {Directory.Delete(root,true);}
@@ -105,12 +108,15 @@ internal static class ProfilerTests
             await QuietAndUnpositionedObservations(Path.Combine(root,"event-level"));
             await SourceHistories(Path.Combine(root,"event-history"));
             await LifecycleTransientAndMetadata(Path.Combine(root,"event-history-peaks"));
+            await HistoryDiversityRetention(Path.Combine(root,"event-history-diversity"));
             await SimultaneousHistoryBurst(Path.Combine(root,"history-burst"));
             RouteProfileIsolation(Path.Combine(root,"route-profiles"));
+            QuietAuthorizedDefaults();
             await DiscoveredEventSafety(Path.Combine(root,"discoveries"));
             await DiscoveryAbstentionContinues(Path.Combine(root,"discovery-continue"));
             await DiscoveryBatchContract(Path.Combine(root,"discovery-batch"));
             await DiscoveryNameConflict(Path.Combine(root,"discovery-name-conflict"));
+            await ClassificationReviewResume(Path.Combine(root,"discovery-review-resume"));
             ObservationQuotas(Path.Combine(root, "quota"));
             await ObservationConcurrency(Path.Combine(root,"cache-lock"));
             await ConcurrentProfileJob(Path.Combine(root,"profile-lock"));
@@ -313,6 +319,73 @@ internal static class ProfilerTests
         Console.WriteLine("PASS inconsistent source metadata remains uncertain under stable identity");
     }
 
+    private static async Task ClassificationReviewResume(string root)
+    {
+        Directory.CreateDirectory(root);var game=MakeGame(Path.Combine(root,"game"));
+        var declared=new AuthorizedGameDescriptor(1,EventAdapter.OpenAL,false,[],"FixtureEngine 1.0","OpenAL 1.1");
+        Files.Save(Path.Combine(game.Folder!,AuthorizedGameDescriptor.FileName),declared);game=Game.Manual(game.ExecutablePath!);
+        double[] power=new double[14];power[5]=1;
+        await using(var cache=new Observations(Path.Combine(root,"cache"),game))
+        {
+            var e=new Emitter("unknown.review",1,Phase.Start,10,Sound.Unknown,null,.25,.18,"AuthorizedFeed.OpenAL",Spectrum:power,
+                Discovery:new("fixture interface","ui",null,false,"unknown.review"));
+            cache.Offer(Bands(),Pcm(),10,[e],primaryOnly:true);
+            cache.Offer(Bands(),Pcm(),30,[e with {Phase=Phase.Update,Milliseconds=30}],primaryOnly:true);
+            cache.Offer(Bands(),Pcm(),60,[e with {Phase=Phase.Stop,Milliseconds=60,Level=0}],primaryOnly:true);
+        }
+        const string select="fixture interface [unknown.review]";
+        var physical=JsonSerializer.Serialize(new{tool="classify-discovered",source=select,category="Impact",certainty="certain",reason="Observed transient is provisionally identified as physical."});
+        var ui=JsonSerializer.Serialize(new{tool="classify-discovered",source=select,category="Ui",certainty="certain",reason="Observed source metadata and lifecycle indicate interface feedback."});
+        var stop=JsonSerializer.Serialize(new{action="stop",source=select,reason="The proposed impact classification conflicts with the interface context."});
+        var revise=JsonSerializer.Serialize(new{action="revise",source=select,reason="Correct the tentative category using actual interface context."});
+        var capability=new Capabilities(true,false,"fixture",false,EventAdapter.OpenAL,declared);
+        var failed=new FakeWorker(Plan(),physical,stop);
+        try{await new Profiler(root,game,"",_=>{},()=>failed,capability,observationRoute:ObservationRoute.Engine).Run(default);throw new Exception("Semantic stop must not commit candidate.");}
+        catch(OperationCanceledException){}
+        var store=new ProfileStore(root);
+        var saved=Files.Load<Decision>(Path.Combine(root,game.Id+".checkpoint"));
+        Check(store.Load(game.Id)==null&&saved?.Candidate.Classifications is {Length:1}&&saved.Feedback.Contains("conflicts")&&failed.Disposed,
+            "specific semantic rejection is saved without activation");
+        // Revalidate the exact pending proposal, request a source-specific
+        // revision, then permit a correction of the uncommitted category.
+        var corrected=new FakeWorker(Plan(),revise,ui,"""{"action":"activate"}""");
+        var progress=new List<string>();
+        var result=await new Profiler(root,game,"",progress.Add,()=>corrected,capability,observationRoute:ObservationRoute.Engine).Run(default);
+        Check(corrected.Calls==4&&corrected.Disposed&&result.Classifications is {Length:1}&&result.Classifications[0].Category==Sound.Ui&&
+            progress.Any(x=>x.Contains("Resumed and independently revalidated"))&&
+            ProfileStore.Fingerprint(store.Load(game.Id))==ProfileStore.Fingerprint(result),
+            "resumed semantic checkpoint is revalidated, corrected and saved after explicit model activation");
+        Console.WriteLine("PASS source-specific semantic review, safe stop checkpoint and revision without repeating prior investigation");
+    }
+
+    private static void QuietAuthorizedDefaults()
+    {
+        var candidate=SpatialProfile.Universal.WithAuthorizedEventDefaults();
+        var former=candidate with {Graph=candidate.Graph! with {Routes=candidate.Graph.Routes.Select(r=>r.Source==SourceBand.Event&&r.EventId==null?r with {Threshold=.008}:r).ToArray()}};
+        var spectrum=new double[14];spectrum[8]=1;
+        short[] zero=new short[480];
+        short[] Render(SpatialProfile p,double level,Sound category=Sound.Impact)
+        {
+            var renderer=new SpatialEngine(p);var pcm=new short[480];
+            var e=new Emitter("quiet.effect",1,Phase.Start,0,category,null,.25,level,"AuthorizedFeed.Generic",Spectrum:spectrum);
+            renderer.Render(zero,pcm,[e],0);return pcm;
+        }
+        foreach(double level in new[]{.0025,.0031,.0054})
+            Check(Render(former,level).All(x=>x==0)&&Render(candidate,level).Any(x=>x!=0),"measured quiet authorized source no longer discarded");
+        var migrated=(former with {EngineDefaultsRevision=null}).WithAuthorizedEventDefaults();
+        Check(migrated.EngineDefaultsRevision==2&&migrated.Graph!.Routes.SequenceEqual(candidate.Graph!.Routes),"old exact generated primary category routes migrate to the new quiet gate");
+        var custom=former with {EngineDefaultsRevision=null,Graph=former.Graph! with {Routes=former.Graph.Routes.Select(r=>r.Source==SourceBand.Event&&r.EventId==null&&r.Match==Sound.Engine?r with {ReleaseMs=35}:r).ToArray()}};
+        Check(custom.WithAuthorizedEventDefaults().Graph!.Routes.Any(r=>r.Source==SourceBand.Event&&r.EventId==null&&r.Match==Sound.Engine&&r.Threshold==.008&&r.ReleaseMs==35),
+            "custom older envelope/threshold is preserved");
+        Check(former.WithAuthorizedEventDefaults().Graph!.Routes.SequenceEqual(former.Graph!.Routes),"already revised user threshold is respected");
+        foreach(double level in new[]{.009,.025,.1,.75})
+            Check(Render(former,level).SequenceEqual(Render(candidate,level)),"existing above-gate authored PCM waveform unchanged");
+        Check(Render(candidate,0).All(x=>x==0)&&Render(candidate,.001).All(x=>x==0)&&Render(candidate,.5,Sound.Unknown).All(x=>x==0)&&
+            Render(candidate,.5,Sound.Dialogue).All(x=>x==0)&&candidate.Graph.Routes.Where(r=>r.Source!=SourceBand.Event).SequenceEqual(former.Graph!.Routes.Where(r=>r.Source!=SourceBand.Event)),
+            "quiet gate does not activate silence, unknown/nuisance or change mixed route");
+        Console.WriteLine("PASS quiet authorized event gate preserves measured effects without increasing existing PCM strength");
+    }
+
     private static void RouteProfileIsolation(string root)
     {
         Directory.CreateDirectory(root);var game=MakeGame(Path.Combine(root,"game"));
@@ -375,6 +448,30 @@ internal static class ProfilerTests
                 "5 ms attack and later between-sample transient retained at actual measured times");
         }
         Console.WriteLine("PASS lifecycle transient peaks, late source metadata and conflicting SDK identity");
+    }
+
+    private static async Task HistoryDiversityRetention(string root)
+    {
+        Directory.CreateDirectory(root);var game=MakeGame(Path.Combine(root,"game"));var dir=Path.Combine(root,"cache");
+        var spectrum=new double[14];spectrum[5]=1;
+        var cache=new Observations(dir,game,effectHistoryRetention:4);
+        for(int i=0;i<12;i++)
+        {
+            int time=100*i;string id=i==0?"rare.effect":"common.effect";double level=i is 0 or 1?.01:i==2?.8:.15+i*.01;
+            var e=new Emitter(id,i+1,Phase.Start,time,Sound.Impact,.5,1,level,"AuthorizedFeed.OpenAL",Spectrum:spectrum);
+            cache.Offer(Bands(),Pcm(),time,[e],primaryOnly:true);
+            cache.Offer(Bands(),Pcm(),time+10,[e with {Phase=Phase.Update,Milliseconds=time+10}],primaryOnly:true);
+            cache.Offer(Bands(),Pcm(),time+20,[e with {Phase=Phase.Stop,Milliseconds=time+20,Level=0}],primaryOnly:true);
+        }
+        await cache.DisposeAsync();
+        Check(cache.Dropped==0&&cache.PrunedHistories==8,"strict retention counts intentional pruning separately from source loss");
+        await using(var reader=new Observations(dir,game,effectHistoryRetention:4))
+        {
+            var h=reader.ReadHistories();
+            Check(h.Length==4&&h.Any(x=>x.Id=="rare.effect")&&h.Any(x=>x.Id=="common.effect"&&x.Points.Max(y=>y.Level)==.01)&&
+                h.Any(x=>x.Id=="common.effect"&&x.Points.Max(y=>y.Level)==.8)&&h.All(x=>x.Complete),"repetitive effects cannot evict the rare identity or quiet/strong examples");
+        }
+        Console.WriteLine("PASS bounded representative source retention preserves rare, quiet and strong effects");
     }
 
     private static async Task SourceHistories(string root)
@@ -782,6 +879,14 @@ internal static class ProfilerTests
         using(var stream=File.OpenWrite(mainAssembly)){stream.Position=8192;stream.WriteByte(7);}
         File.SetLastWriteTimeUtc(mainAssembly,assemblyStamp);
         Check(Game.Manual(game.ExecutablePath!).Build!=unityBuild.Build,"Unity managed game update invalidates unchanged apphost build");
+        string adapterFile=Path.Combine(game.Folder!,"private-exporter.bin");File.WriteAllBytes(adapterFile,new byte[16384]);
+        Files.Save(manifest,declared with {AdapterAssets=["private-exporter.bin"]});
+        var adapterBuild=Game.Manual(game.ExecutablePath!);var adapterStamp=File.GetLastWriteTimeUtc(adapterFile);
+        using(var stream=File.OpenWrite(adapterFile)){stream.Position=8192;stream.WriteByte(9);}
+        File.SetLastWriteTimeUtc(adapterFile,adapterStamp);
+        Check(Game.Manual(game.ExecutablePath!).Build!=adapterBuild.Build,"scoped exporter binary update invalidates profile even with unchanged game executable and descriptor");
+        Files.Save(manifest,declared with {AdapterAssets=["../outside.bin"]});
+        Check(AuthorizedGameDescriptor.Read(versioned)==null,"declared adapter asset cannot escape selected installation");
         Files.Save(manifest,declared with {AudioAssets=["../outside.dat"]});
         Check(AuthorizedGameDescriptor.Read(versioned)==null,"declared audio container traversal is rejected");
         Files.Save(manifest,declared with {Effects=[],CompleteEffects=false});

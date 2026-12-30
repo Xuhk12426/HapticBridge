@@ -58,4 +58,76 @@ internal static class ObservationBenchmark
         }
         finally{if(Directory.Exists(directory))Directory.Delete(directory,true);}
     }
+
+    public static async Task RunChurn(string report,int seconds)
+    {
+        if(seconds is <10 or >180)throw new ArgumentOutOfRangeException(nameof(seconds));
+        string directory=Path.Combine(Path.GetTempPath(),"hb-obs-churn-"+Guid.NewGuid().ToString("N"));
+        var game=new Game("local-obs-churn","Observation churn benchmark",null,"fixture-v3");
+        const int voiceCount=16;
+        int frames=seconds*200;
+        var samples=new short[480];var bands=new Feature[4];var spectrum=new double[14];spectrum[8]=1;
+        var ids=Enumerable.Range(0,voiceCount).Select(v=>"churn."+v).ToArray();
+        var periods=Enumerable.Range(0,voiceCount).Select(v=>30+v*9).ToArray();
+        var instances=new long[voiceCount];var events=new Emitter[voiceCount*2];
+        long nextInstance=0,alloc=0;int started=0,stopped=0;
+        double[] elapsed=new double[frames],late=new double[frames];
+        var process=Process.GetCurrentProcess();var cpuBefore=process.TotalProcessorTime;
+        int[] beforeGc=[GC.CollectionCount(0),GC.CollectionCount(1),GC.CollectionCount(2)];
+        try
+        {
+            var cache=new Observations(directory,game,effectHistoryRetention:64);
+            await using(cache)
+            {
+                await Task.Factory.StartNew(()=>{
+                    var timer=Stopwatch.StartNew();
+                    Emitter Event(int v,long instance,Phase phase,long time,double level)=>new(ids[v],instance,phase,time,Sound.Impact,v%2==0?-.8:.8,1,level,"AuthorizedFeed.Generic",Spectrum:spectrum);
+                    for(int f=0;f<frames;f++)
+                    {
+                        long now=f*5;int count=0;
+                        for(int v=0;v<voiceCount;v++)
+                        {
+                            // One rare identity only in the first three seconds:
+                            // repetitive later effects must not evict it.
+                            bool done=v==0&&f>=600;
+                            bool cycle=f%periods[v]==0;
+                            if(instances[v]!=0&&(done||cycle)){events[count++]=Event(v,instances[v],Phase.Stop,now,0);instances[v]=0;stopped++;}
+                            if(done)continue;
+                            if(instances[v]==0){instances[v]=++nextInstance;events[count++]=Event(v,instances[v],Phase.Start,now,.003+(v%5)*.04);started++;}
+                            else if(f%2==0)events[count++]=Event(v,instances[v],Phase.Update,now,.003+.35*Math.Abs(Math.Sin(f*.13+v)));
+                        }
+                        long allocatedBefore=GC.GetAllocatedBytesForCurrentThread(),begin=Stopwatch.GetTimestamp();
+                        cache.Offer(bands,samples,now,events.AsSpan(0,count),primaryOnly:true);
+                        elapsed[f]=Stopwatch.GetElapsedTime(begin).TotalMicroseconds;
+                        alloc+=GC.GetAllocatedBytesForCurrentThread()-allocatedBefore;
+                        int sleep=(int)((f+1)*5-timer.ElapsedMilliseconds);
+                        late[f]=Math.Max(0,timer.Elapsed.TotalMilliseconds-(f+1)*5);
+                        if(sleep>0)Thread.Sleep(sleep);
+                    }
+                    int end=0;
+                    for(int v=0;v<voiceCount;v++)if(instances[v]!=0){events[end++]=Event(v,instances[v],Phase.Stop,frames*5,0);stopped++;}
+                    cache.Offer(bands,samples,frames*5,events.AsSpan(0,end),primaryOnly:true);
+                },CancellationToken.None,TaskCreationOptions.LongRunning,TaskScheduler.Default);
+            }
+            int drops=cache.Dropped,pruned=cache.PrunedHistories;
+            EffectHistory[] histories;await using(var reader=new Observations(directory,game))histories=reader.ReadHistories(128);
+            var storage=Observations.Usage(directory);
+            var cpu=(process.TotalProcessorTime-cpuBefore).TotalSeconds;process.Refresh();
+            Array.Sort(elapsed);Array.Sort(late);
+            double Pt(double[] x,double q)=>x[(int)((x.Length-1)*q)];
+            var result=new {Seconds=seconds,Frames=frames,Voices=voiceCount,Started=started,Stopped=stopped,
+                MedianUs=Pt(elapsed,.5),P95Us=Pt(elapsed,.95),P99Us=Pt(elapsed,.99),WorstUs=elapsed[^1],
+                DeadlineP99Ms=Pt(late,.99),DeadlineMaxMs=late[^1],CpuSeconds=cpu,AverageCpuCores=cpu/seconds,
+                PeakWorkingSetBytes=process.PeakWorkingSet64,AllocatedBytesPerBlock=alloc/(double)frames,
+                GcCollections=Enumerable.Range(0,3).Select(g=>GC.CollectionCount(g)-beforeGc[g]).ToArray(),
+                Dropped=drops,IntentionallyPruned=pruned,Stored=histories.Length,Complete=histories.Count(h=>h.Complete),
+                DistinctIdentities=histories.Select(h=>h.Id).Distinct().Count(),RareRetained=histories.Any(h=>h.Id=="churn.0"),
+                StoredRecords=storage.Count,StorageBytes=storage.Bytes,Scope="paced 5ms controlled isolated source churn; digital software logging, not Windows WASAPI or hardware latency"};
+            File.WriteAllText(report,JsonSerializer.Serialize(result,new JsonSerializerOptions{WriteIndented=true}));
+            Console.WriteLine(JsonSerializer.Serialize(result));
+            if(result.RareRetained==false||result.Stored>64||result.DistinctIdentities<voiceCount||result.Dropped!=0)
+                throw new InvalidDataException("Long-run source history coverage or bounded retention failed.");
+        }
+        finally{if(Directory.Exists(directory))Directory.Delete(directory,true);}
+    }
 }
