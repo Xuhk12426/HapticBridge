@@ -36,3 +36,12 @@ The fixtures test documented syntax, exact case, ambiguity, corrupt data,
 bounded input and no writes, and optional actual metadata/config inspection
 without executing any game code. Later runtime health and independently
 observed measurements, rather than this advisory, are authoritative.
+
+Post-reset actual targeted .NET fixture passed (exit 0, 1.68s), including
+bounds, malformed, duplicate, linked, exact version/default and case
+controls. The exact restored Daggerfall Unity 5.4.23.6 stock runtime was
+independently identified as Disabled without altering the config hash.
+The read-only advisory does not prohibit activation with that setting;
+the known actual scene-lifetime failure and independently qualified
+runtime health determine readiness. No loader configuration writes or
+package changes were performed by the helper.
