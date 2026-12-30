@@ -357,6 +357,18 @@ internal static class ProfilerTests
             "only newly verified model decision activates, contrary context remains silent");
         Console.WriteLine("PASS same-game changed-build hints are context-bound suggestions, not migrated active mappings");
         Console.WriteLine("PASS matching bounded prior suggestions survive subsequent commits without stale profile activation");
+        // Only the fixture owns these files. A damaged optional legacy backup
+        // cannot prevent a valid current profile from being used or refined.
+        File.Delete(Path.Combine(root,current.Id+".knowledge"));
+        File.WriteAllText(Path.Combine(root,current.Id+".json.bak"),"{broken");
+        await Capture(current,true);
+        var backupWarnings=new List<string>();
+        var recovery=new FakeWorker(Plan(),Decision("fixture other [hint.b]","Unknown","uncertain"),"{\"action\":\"activate\"}");
+        var recovered=await new Profiler(root,current,"",backupWarnings.Add,()=>recovery,capability,observationRoute:ObservationRoute.Engine).Run(default);
+        Check(backupWarnings.Any(message=>message.Contains("Ignoring unreadable prior-build suggestion backup"))&&
+            recovered.Classifications!.Single(c=>c.Id=="hint.a").Category==Sound.Impact,
+            "malformed optional backup does not interrupt established current-build mapping");
+        Console.WriteLine("PASS malformed optional prior-build backup leaves current mappings intact");
     }
 
     private static async Task DiscoveryBatchContract(string root)
@@ -536,7 +548,10 @@ internal static class ProfilerTests
         var uncertain13=JsonSerializer.Serialize(new{tool="classify-discovered",source=Selector(13),category="Unknown",certainty="uncertain",reason="Observed evidence does not establish an exact nonphysical category."});
         var completed=new FakeWorker(Plan(),revise13,uncertain13,"""{"action":"activate"}""");
         var remaining=new List<string>();
-        var partial=await new Profiler(root,game,"",remaining.Add,()=>completed,capability,observationRoute:ObservationRoute.Engine).Run(default);
+        var partialJob=new Profiler(root,game,"",remaining.Add,()=>completed,capability,observationRoute:ObservationRoute.Engine);
+        var partial=await partialJob.Run(default);
+        Check(partialJob.RemainingObservedSourceIdentities>0&&remaining.Any(x=>x.Contains($"{partialJob.RemainingObservedSourceIdentities} observed source identities still await review")),
+            "committed partial profile exposes structured remaining discovery count to real UI");
         Check(partial.Classifications is {Length:14}&&completed.Calls==4&&completed.Disposed&&
             partial.Classifications.Single(c=>c.Id=="unknown.scope.13") is {Certain:false,Category:Sound.Unknown}&&
             partial.Classifications.All(c=>c.Id!="unknown.scope.14")&&remaining.Any(x=>x.Contains("still await review")),

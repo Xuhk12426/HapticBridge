@@ -57,6 +57,9 @@ public sealed record PendingProfileCommit(string Build, string StartingProfile, 
 public sealed class Profiler(string root, Game game, string package, Action<string> progress, Func<IProfilerWorker>? workerFactory = null, Capabilities? capabilities = null,string? sharedObservationRoot=null,ObservationRoute observationRoute=ObservationRoute.All)
 {
     private const int MaxDecisionRevisions=16;
+    /// <summary>Observed source identities still awaiting investigation after
+    /// the successful committed job. Never a claim about unseen game effects.</summary>
+    public int RemainingObservedSourceIdentities { get; private set; }
     internal static bool RequiresSourceReview(EventClassification proposed,EventClassification[]? previous)=>
         proposed.Certain||(previous??[]).Any(old=>old.Id==proposed.Id&&old.Provenance==proposed.Provenance&&old.Certain);
 
@@ -346,7 +349,7 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
                     resume?.VersionHints is {Length:>0} interrupted?interrupted:[];
                 if(versionHints.Length==0)
                     try{versionHints=FromStale(store.Load(game.Id,true));}
-                    catch(Exception error) when(error is IOException or UnauthorizedAccessException or JsonException or InvalidDataException or ArgumentException)
+                    catch(Exception error) when(error is IOException or UnauthorizedAccessException or JsonException or InvalidDataException or ArgumentException or NullReferenceException or OverflowException)
                     { progress("Ignoring unreadable prior-build suggestion backup. Current profile retained."); }
             }
         }
@@ -699,8 +702,8 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
             if(!FinishPending(game, store, cache, journal, knowledge, file))
                 throw new IOException("Active profile changed before finalization. Newer profile and observations retained.");
             progress($"Activated after {checkpoint.Revisions} validated proposal edits ({edits} in this run). Worker peak {worker.PeakBytes} bytes.");
-            int remaining=allDiscoveries.Count(g=>DiscoveryPending(g,candidate));
-            if(remaining>0)progress($"Profile saved; {remaining} observed source identities still await review. Optimize again after collecting more evidence if needed.");
+            RemainingObservedSourceIdentities=allDiscoveries.Count(g=>DiscoveryPending(g,candidate));
+            if(RemainingObservedSourceIdentities>0)progress($"Profile saved; {RemainingObservedSourceIdentities} observed source identities still await review. Optimize again after collecting more evidence if needed.");
             return candidate;
         }
         bool ClassificationOnlyChange()=>Compact(candidate.Graph)==Compact(active.Graph)&&Compact(candidate.Voices)==Compact(active.Voices)&&

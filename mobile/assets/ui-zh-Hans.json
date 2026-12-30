@@ -975,5 +975,9 @@
   "Deleted {0} observation records. Profiles retained; future collection remains opt-in.": "已删除 {0} 条观察记录。配置文件保留；未来采集仍需选择启用。",
   "Clear current-build observations": "清除当前游戏版本的观察记录",
   "Pair a phone in Wireless first, then select it here.": "请先在无线连接页面配对手机，再在此选择。",
-  "Allow clearing observations for all games": "允许清除所有游戏的观察记录"
+  "Allow clearing observations for all games": "允许清除所有游戏的观察记录",
+  "Profile saved · more effects await review": "配置已保存 · 仍有待审核效果",
+  "{0} · Profile saved. {1} observed sources await review. You can play or optimize again.": "{0} · 配置已保存。仍有 {1} 个已观察音源待审核。可以游玩或继续优化。",
+  "{0} · Profile saved. {1} uncertain sources remain silent.": "{0} · 配置已保存。{1} 个不确定音源保持静默。",
+  "{0} · Validated profile saved. Ready to play.": "{0} · 已保存验证通过的配置，可以游玩。"
 }

@@ -978,18 +978,25 @@ public partial class MainWindow
             var routeStore=new ProfileStore(routeRoot);
             if(routeStore.Load(g.Id)==null&&RouteProfiles.Load(SpatialRoot,g,route) is { } old&&old.Build==g.Build)
                 routeStore.Save(g.Id,old with {Route=route});
+            int remaining=0,uncertain=0;
             await ShowProfilingProgress("AI adaptive profiling", async (stop, report) =>
             {
                 var job = new Profiler(routeRoot, g, Path.Combine(SpatialRoot, "profiler"),
                     text => { report(text); Dispatcher.UIThread.Post(() => status.Text = text); }, capabilities: capability,
                     sharedObservationRoot:Path.Combine(SpatialRoot,"cache"),observationRoute:ObservationRoute.Engine);
-                await job.Run(stop);
+                var result=await job.Run(stop);
+                remaining=job.RemainingObservedSourceIdentities;
+                uncertain=result.Classifications?.Count(c=>!c.Certain)??0;
             });
             if (!Pref(g).Enabled || Pref(g).LegacySpatial) Files.Save(PrefPath(g), Pref(g) with { Enabled = true, LegacySpatial = false });
-            RefreshCompanionSettings(g,"Validated profile saved");
+            RefreshCompanionSettings(g,remaining>0||uncertain>0?"Profile saved · more effects await review":"Validated profile saved");
             if (selectedGame == g) Select(g);
             Refresh();
-            status.Text = $"{g.Title} · Validated and saved. Ready to play.";
+            status.Text=remaining>0
+                ? UiLocale.Format("{0} · Profile saved. {1} observed sources await review. You can play or optimize again.",g.Title,remaining)
+                : uncertain>0
+                    ? UiLocale.Format("{0} · Profile saved. {1} uncertain sources remain silent.",g.Title,uncertain)
+                    : UiLocale.Format("{0} · Validated profile saved. Ready to play.",g.Title);
         }
         ButtonFor(main,"Optimize haptics",OptimizeRoute);
         cancelJob = ButtonFor(jobs, "Cancel job", g => { playGate.Cancel(); return Task.CompletedTask; }, global: true);
