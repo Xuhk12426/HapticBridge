@@ -7,6 +7,31 @@ namespace HapticBridge.Tests;
 public sealed class CompanionGameControlTests
 {
     [TestMethod]
+    public void QueuedCommandsLoseAuthorizationWhenTheirSessionEnds()
+    {
+        var enabled=CompanionGameControl.IsEnabledForDevice;
+        var apply=CompanionGameControl.Apply;
+        try
+        {
+            using var session=new CancellationTokenSource();
+            CompanionGameControl.Update? queued=null;
+            CompanionGameControl.IsEnabledForDevice=_=>true;
+            CompanionGameControl.Apply=u=>{queued=u;return true;};
+            Assert.IsTrue(CompanionGameControl.TryApplyAuthenticated("paired-phone","steam-42",.5,true,1,true,session.Token));
+            Assert.IsTrue(queued!.IsAuthorized);
+            session.Cancel();
+            Assert.IsFalse(queued.IsAuthorized);
+            Assert.IsFalse(CompanionGameControl.TryApplyAuthenticated("paired-phone","steam-42",.5,true,2,false,session.Token));
+            using var replacement=new CancellationTokenSource();
+            Assert.IsTrue(CompanionGameControl.TryApplyAuthenticated("paired-phone","steam-42",.5,true,3,false,replacement.Token));
+            Assert.IsTrue(queued!.IsAuthorized);
+            CompanionGameControl.IsEnabledForDevice=_=>false;
+            Assert.IsFalse(queued.IsAuthorized);
+        }
+        finally { CompanionGameControl.IsEnabledForDevice=enabled;CompanionGameControl.Apply=apply; }
+    }
+
+    [TestMethod]
     public void CatalogBoundsAndRevocationAreExplicit()
     {
         var oldEnabled=CompanionGameControl.IsEnabledForDevice;

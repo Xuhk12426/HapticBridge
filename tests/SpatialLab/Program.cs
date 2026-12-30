@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using HapticBridge.Core.Spatial;
 
+if(args is ["wwise-generated-metadata",..var wwise]){WwiseGeneratedMetadataTests.Run(wwise.FirstOrDefault());return;}
 if(args is ["persistent-source-identity"]){ProfilerTests.PersistentSourceIdentity();return;}
 if(args is ["external-launch-quiescence"]){await ProfilerTests.ExternalLaunchQuiescence();return;}
 if(args is ["maintenance-gate"]){await PlayGateMaintenanceTests.Run();return;}
@@ -10,6 +11,7 @@ if(args is ["independent-amplitude-control"]){GameProfileHoldout.IndependentAmpl
 if(args is ["event-phase-isolation"]){GameProfileHoldout.EventPhaseIsolationControl();return;}
 if(args is ["repeated-edit-recovery"]){await ProfilerTests.RunRepeatedEditRecovery();return;}
 if(args is ["classification-review-scope"]){await ProfilerTests.RunClassificationReviewScope();return;}
+if(args is ["discovery-prompt-budget"]){await ProfilerTests.RunDiscoveryPromptBudget();return;}
 if(args is ["discovery-lifecycle-evidence"]){await ProfilerTests.RunDiscoveryLifecycleEvidence();return;}
 if(args is ["discovery-scheduling"]){await ProfilerTests.RunDiscoveryScheduling();return;}
 if(args is ["abstention-review"]){await ProfilerTests.RunAbstentionReview();return;}

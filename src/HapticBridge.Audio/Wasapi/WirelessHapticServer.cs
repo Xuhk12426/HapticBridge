@@ -741,7 +741,7 @@ public sealed class WirelessHapticServer : IAsyncDisposable
                     controllerMetadata ? UpdateControllerMetadata : null,
                     controllerAssociation ? QueueAssociationRequest : null, controllerAssociation, events ? QueueDiagnostic : null,
                     gameControl, gameControl ? request => CompanionGameControl.TryApplyAuthenticated(device,
-                        request.GameId, request.Strength, request.UniversalSpatial, request.Revision, request.Launch) : null);
+                        request.GameId, request.Strength, request.UniversalSpatial, request.Revision, request.Launch, session.Token) : null);
             else if (timed)
                 input = WirelessControllerReader.RunTelemetryAsync(stream, Latency, timingClock, session.Token,
                     controllerMetadata ? UpdateControllerMetadata : null);

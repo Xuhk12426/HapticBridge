@@ -63,6 +63,21 @@ internal static class GameBuildStamp
             try{using var file=Files.OpenScopedRead(folder,ueBuild);if(file.Length>16384)Add("oversized-disabled");else {byte[] bytes=new byte[(int)file.Length];file.ReadExactly(bytes);if(file.Length!=bytes.Length)throw new IOException("Engine declaration changed");hash.AppendData(SHA256.HashData(bytes));}}
             catch(Exception e)when(e is IOException or InvalidDataException or UnauthorizedAccessException){Add("unreadable-disabled");}
         }
+        // Generated authoring metadata is only advisory, but a changed
+        // event ID catalog must invalidate mappings learned against it.
+        foreach(var directory in WwiseGeneratedMetadata.Directories(folder,executable).Distinct(StringComparer.Ordinal))
+            foreach(string name in new[]{"ProjectInfo.json","Wwise_IDs.h"})
+            {
+                string path=Path.Combine(directory,name);
+                if(!File.Exists(path))continue;
+                Add("hb-wwise-generated-metadata-v1");Add(Path.GetRelativePath(folder,path));
+                try{
+                    using var stream=Files.OpenScopedRead(folder,path);
+                    int limit=name=="ProjectInfo.json"?WwiseGeneratedMetadata.ProjectLimit:WwiseGeneratedMetadata.HeaderLimit;
+                    if(stream.Length is <1||stream.Length>limit)Add("oversized-disabled");
+                    else {byte[] bytes=new byte[(int)stream.Length];stream.ReadExactly(bytes);if(stream.ReadByte()!=-1)throw new IOException("Generated metadata changed");hash.AppendData(SHA256.HashData(bytes));}
+                }catch(Exception e)when(e is IOException or InvalidDataException or UnauthorizedAccessException){Add("unreadable-disabled");}
+            }
         foreach(string path in sampled)Sample(path);
         // Developer exporters can explicitly declare bounded game-specific
         // audio containers that do not have a standard bank extension.

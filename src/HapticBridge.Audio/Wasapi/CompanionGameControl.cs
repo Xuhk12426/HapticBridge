@@ -14,7 +14,12 @@ public static class CompanionGameControl
     public enum PlaybackMode : byte { Off, WirelessSpatial, LocalSpatial, LegacyV1 }
     public sealed record Entry(string Id, string Title, string Status, bool LaunchEnabled,
         int? CurrentStrength=null, PlaybackMode? CurrentMode=null);
-    public sealed record Update(string DeviceId, string GameId, double Strength, bool UniversalSpatial, long Revision, bool Launch = false);
+    public sealed record Update(string DeviceId, string GameId, double Strength, bool UniversalSpatial, long Revision, bool Launch = false, CancellationToken SessionLifetime = default)
+    {
+        // The transport supplies this internal token, never the remote peer.
+        // Deferred consumers must check it again before committing an action.
+        public bool IsAuthorized => !SessionLifetime.IsCancellationRequested && IsEnabledForDevice?.Invoke(DeviceId) == true;
+    }
 
     /// <summary>Raised on the caller's thread after validation. Handlers should marshal to their UI thread.</summary>
     public static event Action<Update>? Changed;
@@ -82,14 +87,14 @@ public static class CompanionGameControl
 
     /// <summary>Call from a transport only after its own authentication and opt-in checks.</summary>
     public static bool TryApplyAuthenticated(string deviceId, string gameId, double strength,
-        bool universalSpatial, long revision, bool launch = false)
+        bool universalSpatial, long revision, bool launch = false, CancellationToken sessionLifetime = default)
     {
         if (string.IsNullOrWhiteSpace(deviceId) || deviceId.Length > 128 || gameId is null ||
             !Regex.IsMatch(gameId, @"\A[a-z0-9A-F-]{1,80}\z") ||
             !double.IsFinite(strength) || strength is < 0 or > 1 || revision < 0)
             return false;
-        if (IsEnabledForDevice?.Invoke(deviceId) != true) return false;
-        var update = new Update(deviceId, gameId, strength, universalSpatial, revision, launch);
+        var update = new Update(deviceId, gameId, strength, universalSpatial, revision, launch, sessionLifetime);
+        if (!update.IsAuthorized) return false;
         var apply = Apply;
         if (apply is null || !apply(update)) return false;
         Changed?.Invoke(update);

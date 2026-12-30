@@ -44,7 +44,7 @@ public partial class MainWindow
         CompanionGameControl.Apply = command =>
         {
             var grant = grants.FirstOrDefault(g => g.Device == command.DeviceId && g.Game.Id == command.GameId);
-            if (grant == null || playGate.Profiling || playGate.Maintenance || command.Launch && !grant.Entry.LaunchEnabled) return false;
+            if (!command.IsAuthorized || grant == null || playGate.Profiling || playGate.Maintenance || command.Launch && !grant.Entry.LaunchEnabled) return false;
             Dispatcher.UIThread.Post(async () =>
             {
                 try
@@ -53,16 +53,18 @@ public partial class MainWindow
                     // a status refresh must not invalidate unrelated queued updates.
                     var current=grants.FirstOrDefault(g=>g.Device==command.DeviceId && g.Game.Id==command.GameId &&
                         g.Game.Build==grant.Game.Build && (!command.Launch || g.Entry.LaunchEnabled));
-                    if (current==null || playGate.Profiling || playGate.Maintenance || !library.Contains(current.Game) || gamesStop.IsCancellationRequested) return;
+                    if (!command.IsAuthorized || current==null || playGate.Profiling || playGate.Maintenance || !library.Contains(current.Game) || gamesStop.IsCancellationRequested) return;
                     var game = current.Game;
                     if (command.Launch)
                     {
                         if (playGate.Profiling || playGate.Maintenance || Environment.TickCount64 < nextLaunch) return;
                         nextLaunch = Environment.TickCount64 + 30000;
-                        await Launch(game);
+                        await Launch(game, () => command.IsAuthorized && grants.Any(g => g.Device==command.DeviceId &&
+                            g.Game.Id==game.Id && g.Game.Build==game.Build && g.Entry.LaunchEnabled));
                     }
                     else
                     {
+                        if (!command.IsAuthorized) return;
                         Files.Save(PrefPath(game), Pref(game) with { Strength = command.Strength, Enabled = command.UniversalSpatial, Local = false, LegacySpatial = false });
                         RefreshCompanionSettings(game,"Settings saved on PC");
                         if (activeId == game.Id) await Activate(game);

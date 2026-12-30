@@ -91,6 +91,7 @@ internal static class ProfilerTests
             await DiscoveryAbstentionContinues(Path.Combine(root,"continuation"));
             await DiscoveryScheduling(Path.Combine(root,"priority"));
             await DiscoveryLifecycleEvidence(Path.Combine(root,"semantic-shape"));
+            await DiscoveryPromptBudget(Path.Combine(root,"prompt-budget"));
             await PriorBuildSourceHint(Path.Combine(root,"prior-build-hint"));
             await DiscoveryBatchContract(Path.Combine(root,"batch"));
             await DiscoveryNameConflict(Path.Combine(root,"name-conflict"));
@@ -138,6 +139,7 @@ internal static class ProfilerTests
             await DiscoveryAbstentionContinues(Path.Combine(root,"discovery-continue"));
             await DiscoveryScheduling(Path.Combine(root,"discovery-priority"));
             await DiscoveryLifecycleEvidence(Path.Combine(root,"semantic-shape"));
+            await DiscoveryPromptBudget(Path.Combine(root,"prompt-budget"));
             await PriorBuildSourceHint(Path.Combine(root,"prior-build-hint"));
             await DiscoveryBatchContract(Path.Combine(root,"discovery-batch"));
             await DiscoveryNameConflict(Path.Combine(root,"discovery-name-conflict"));
@@ -233,6 +235,116 @@ internal static class ProfilerTests
         try{await new Profiler(root,game,"not-installed",_=>{}).Run(default);}catch(InvalidOperationException){refused=true;}
         Check(refused,"production fallback cannot start LLM profiling");
         Console.WriteLine("PASS automatic discovery contract: unknown silent, validated exact mapping, metadata, nuisance and provider safety, universal fallback model-free");
+    }
+
+    public static async Task RunDiscoveryPromptBudget()
+    {
+        string root=Directory.CreateTempSubdirectory("hb-discovery-prompt-budget-").FullName;
+        try{await DiscoveryPromptBudget(root);}finally{Directory.Delete(root,true);}
+    }
+
+    private sealed class DiscoveryBudgetWorker : IProfilerWorker
+    {
+        public long PeakBytes=>0;
+        public bool Disposed,ReachedSingle;
+        public int ClassificationCalls;
+        public HashSet<string> Completed {get;} = new(StringComparer.Ordinal);
+        private int requests;
+        public Task Start(string directory,CancellationToken stop)=>Task.CompletedTask;
+        public Task<string> Ask(string system,string evidence,object schema,CancellationToken stop)
+        {
+            stop.ThrowIfCancellationRequested();
+            if(++requests==1)
+            {
+                using var planState=JsonDocument.Parse(evidence.Split('\n')[0]);
+                var planFacts=planState.RootElement;
+                Check(system.Length+evidence.Length<4000&&planFacts.GetProperty("Build").GetString() is {Length:>0}&&
+                    planFacts.GetProperty("discoverySources").GetInt32()==12&&planFacts.GetProperty("engineHistories").GetInt32()==12&&
+                    planFacts.GetProperty("capabilities").GetProperty("engineFeed").GetString()=="OpenAL"&&
+                    !evidence.Contains("discovered-events-",StringComparison.Ordinal),
+                    "initial typed plan uses concise build, capabilities and measured counts without truncated source panels");
+                // Exercise adaptive selection of different valid tools/skill
+                // rather than a hard-coded host plan.
+                return Task.FromResult(Plan("acoustics","resources","effect-history"));
+            }
+            if(evidence.Contains("new silent abstention(s), no previously active source changed.",StringComparison.Ordinal))
+                return Task.FromResult("""{"action":"activate"}""");
+            using var definition=JsonDocument.Parse(JsonSerializer.Serialize(schema));
+            var selectors=new HashSet<string>(StringComparer.Ordinal);
+            int batchMin=0,batchMax=0;
+            void Walk(JsonElement element)
+            {
+                if(element.ValueKind==JsonValueKind.Object)
+                {
+                    if(element.TryGetProperty("properties",out var props)&&props.TryGetProperty("tool",out var tool)&&tool.TryGetProperty("enum",out var kinds))
+                    {
+                        var kind=kinds[0].GetString();
+                        if(kind=="classify-discovered"&&props.TryGetProperty("source",out var source))
+                            foreach(var selector in source.GetProperty("enum").EnumerateArray())selectors.Add(selector.GetString()!);
+                        if(kind=="batch"&&props.TryGetProperty("edits",out var edits))
+                        {
+                            batchMin=edits.GetProperty("minItems").GetInt32();batchMax=edits.GetProperty("maxItems").GetInt32();
+                            Check(batchMin<=batchMax,"batch minimum never exceeds available admitted source count");
+                        }
+                    }
+                    foreach(var property in element.EnumerateObject())Walk(property.Value);
+                }
+                else if(element.ValueKind==JsonValueKind.Array)foreach(var item in element.EnumerateArray())Walk(item);
+            }
+            Walk(definition.RootElement);
+            var supplied=new HashSet<string>(StringComparer.Ordinal);
+            foreach(string line in evidence.Split('\n').Where(line=>line.StartsWith("current-discovery-window-",StringComparison.Ordinal)))
+            {
+                using var row=JsonDocument.Parse(line[(line.IndexOf(' ')+1)..]);
+                supplied.Add(row.RootElement.GetProperty("source").GetString()!);
+            }
+            Check(system.Length+evidence.Length<=16000,"classification obeys fixed common-PC prompt cap");
+            Check(selectors.Count>0&&selectors.SetEquals(supplied),"every typed classification selector has exactly one whole matching source summary");
+            Check(batchMax==0||batchMax<=selectors.Count,"batch max does not exceed schema's admitted identities");
+            ReachedSingle|=selectors.Count==1;ClassificationCalls++;
+            var operations=selectors.Take(Math.Max(1,batchMin)).Select(source=>{
+                Check(Completed.Add(source),"new classification makes forward progress instead of repeating earlier identity");
+                return new{tool="classify-discovered",source,category="Unknown",certainty="uncertain",reason="Fixture only tests evidence admission; no ground truth supplied."};
+            }).ToArray();
+            return Task.FromResult(operations.Length==1?JsonSerializer.Serialize(operations[0]):JsonSerializer.Serialize(new{tool="batch",edits=operations}));
+        }
+        public ValueTask DisposeAsync(){Disposed=true;return ValueTask.CompletedTask;}
+    }
+
+    private static async Task DiscoveryPromptBudget(string root)
+    {
+        var game=MakeGame(Path.Combine(root,"game"));
+        var descriptor=new AuthorizedGameDescriptor(1,EventAdapter.OpenAL,false,[],"FixtureEngine 1.0","OpenAL 1.1");
+        Files.Save(Path.Combine(game.Folder!,AuthorizedGameDescriptor.FileName),descriptor);
+        game=Game.Manual(game.ExecutablePath!);
+        var capability=new Capabilities(true,false,"fixture",false,EventAdapter.OpenAL,descriptor);
+        var power=new double[14];power[8]=1;
+        await using(var cache=new Observations(Path.Combine(root,"cache"),game))
+        {
+            // Long but valid metadata and detailed measured lateral motion
+            // stress the real context limit; prior implementation exposed four
+            // legal selectors but only one corresponding source summary.
+            for(int i=0;i<12;i++)
+            {
+                long t=100+i*200;string id=$"budget.{i:00}";
+                var e=new Emitter(id,i+1,Phase.Start,t,Sound.Unknown,.2,1,.09,"AuthorizedFeed.OpenAL",
+                    Position:new System.Numerics.Vector3(-1,0,1),Listener:System.Numerics.Vector3.Zero,Units:"engine-unit",Spectrum:power,
+                    Discovery:new($"long descriptive event source {i:00} with dynamic movement and texture and environmental identity",
+                        "hierarchy/effects/physical/texture/movement/longname",
+                        "runtime measured source role contextual metadata from game SDK and authored asset information available for classification",true,id));
+                cache.Offer(Bands(),Pcm(),t,[e],primaryOnly:true);
+                for(int j=1;j<14;j++)cache.Offer(Bands(),Pcm(),t+j*10,[e with {Phase=Phase.Update,Milliseconds=t+j*10,Level=.08+.001*j,
+                    Position=new System.Numerics.Vector3(-1+j/5f,0,1),Pan=-.7+j/10.0}],primaryOnly:true);
+                cache.Offer(Bands(),Pcm(),t+150,[e with {Phase=Phase.Stop,Milliseconds=t+150,Level=0}],primaryOnly:true);
+            }
+        }
+        var worker=new DiscoveryBudgetWorker();var progress=new List<string>();
+        var result=await new Profiler(root,game,"",progress.Add,()=>worker,capability,observationRoute:ObservationRoute.Engine).Run(default);
+        Check(progress.Contains("Retrieved acoustics")&&progress.Contains("Inspect resources")&&progress.Contains("Inspect effect-history"),
+            "host actually follows valid selected planning tools and skill");
+        Check(worker.Disposed&&worker.Completed.Count==12&&worker.ReachedSingle&&result.Classifications is {Length:12}&&result.Classifications.All(c=>!c.Certain),
+            "all twelve admitted long-name identities progressed to a safe persisted abstention, including a one-source remainder");
+        Console.WriteLine($"PASS exact schema/source evidence parity across {worker.ClassificationCalls} fixed-budget classification turns, including single-source remainder");
     }
 
     public static async Task RunDiscoveryLifecycleEvidence()

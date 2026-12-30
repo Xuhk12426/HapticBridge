@@ -1,0 +1,93 @@
+{
+  "scope": "Controlled continuation B used the same 18-classification archive, 64 complete measured histories, eight snapshots, pinned Qwen and deadlines as A; it timed out before initial plan completion. B provides no semantic or tactile measurement. The subsequent context corrections were deterministically verified, not run through actual Qwen.",
+  "A": {
+    "InitialObservations": 8,
+    "InitialHistories": 64,
+    "CompleteHistories": 64,
+    "ModelHash": "00FE7986FF5F6B463E62455821146049DB6F9313603938A70800D1FB69EF11A4",
+    "Runtime": "llama.cpp b13368 Linux CPU (pinned archive)",
+    "PreviousProfileFingerprint": "19EDACA756B466AC356A59430640462B6A9F02834DA19F5D37BE383F9916982F",
+    "Turns": 7,
+    "LoadMilliseconds": 18464,
+    "ElapsedMilliseconds": 1061857,
+    "PeakBytes": 5100392448,
+    "Exited": true,
+    "persisted": true,
+    "Failure": null,
+    "PreviousPreserved": true
+  },
+  "B": {
+    "InitialObservations": 8,
+    "InitialHistories": 64,
+    "CompleteHistories": 64,
+    "ModelHash": "00FE7986FF5F6B463E62455821146049DB6F9313603938A70800D1FB69EF11A4",
+    "Runtime": "llama.cpp b13368 Linux CPU (pinned archive)",
+    "PreviousProfileFingerprint": "19EDACA756B466AC356A59430640462B6A9F02834DA19F5D37BE383F9916982F",
+    "Turns": 0,
+    "LoadMilliseconds": 22313,
+    "ElapsedMilliseconds": 322954,
+    "PeakBytes": 4816941056,
+    "Exited": true,
+    "persisted": false,
+    "Failure": "TaskCanceledException: The request was canceled due to the configured HttpClient.Timeout of 300 seconds elapsing.",
+    "PreviousPreserved": true
+  },
+  "BExitCode": 134,
+  "BInputProfileSha256": "19edaca756b466ac356a59430640462b6a9f02834da19f5d37be383f9916982f",
+  "BArchivePreserved": true,
+  "BExecutableRestored": true,
+  "BCheckpointProduced": false,
+  "CPUCondition": "Pinned Linux CPU worker; other short builds occurred during B. The exact cause of the 300-second HTTP completion timeout is not established.",
+  "contextDefectReproduction": {
+    "allowedSelectors": 4,
+    "completeMatchingSummaries": 1,
+    "systemChars": 9271,
+    "evidenceChars": 6621
+  },
+  "firstPlanDeterministicReproductionBefore": {
+    "SystemChars": 9271,
+    "EvidenceChars": 18242,
+    "TotalChars": 27513,
+    "SchemaChars": 411,
+    "DiscoveryGroupLines": 3,
+    "IncompleteDiscoveryGroupLines": 3,
+    "RoleDigest": "D0B82C1C276D4923A2DCBD695100521F2A987FB706861A5D6FC8899A57470E7D",
+    "PromptDigest": "435CCA6D39ED05F07BF8E0D888C56BDED89C5685E5B5732053E83123ADFEB387"
+  },
+  "firstPlanDeterministicReproductionAfter": {
+    "SystemChars": 473,
+    "EvidenceChars": 668,
+    "TotalChars": 1141,
+    "SchemaChars": 411,
+    "DiscoveryGroupLines": 0,
+    "IncompleteDiscoveryGroupLines": 0,
+    "RoleDigest": "799A75192AD9CADEAADC7228882F53B078D92139BC3FBAEA62538DF2894FE6C0",
+    "PromptDigest": "37ECFDBE7743009D8F6E70F2DA7DFA65F8A8FF5B9FE2B2EADB57BBF7E5E6B42C"
+  },
+  "firstPlanCharacterReductionPct": 95.85,
+  "samePlanSchema": true,
+  "qualification": "No new actual model inference after context corrections. No improvement in semantic labels claimed. Actual prior A remains 73/73 and54/54 physical retained, exact6/9 and7/9, no false output, both failed acceptance.",
+  "deterministicTests": {
+    "discovery-prompt-budget": {
+      "exit": 0,
+      "classificationCalls": 7,
+      "identityCount": 12,
+      "oneSourceRemainder": true,
+      "schemaEvidenceParity": true,
+      "cap": 16000,
+      "adaptivePlanningSelectionExecuted": true
+    },
+    "build": {
+      "exit": 0,
+      "warnings": 0,
+      "errors": 0
+    }
+  },
+  "evidenceDigests": {
+    "evidence-overnight/marathon-same-install-lifecycle-ab/actual-model.json": "8940078a763ed44ecb00dd3241745cb7c4db0e46dbc34370aeb2a98643dc20ec",
+    "evidence-overnight/marathon-same-install-lifecycle-ab/training-history-sha256.txt": "2db7d5189fea03ecfa3794ed17b4e9f2fa12b04f0c4f04ac93a9dd3b519d4aba",
+    "evidence-overnight/marathon-same-install-lifecycle-ab/restore.txt": "1f133fa779bd54e34df59b45c6f138b1529020ea40ccb851be42f86179960fd9",
+    "runtime-profiler-audit/plan-probe/first-plan-b.json": "10e1cdd618e6f060ca291dd8e90205b110aadb8d992b51a68ba41458a298172e",
+    "runtime-profiler-audit/plan-probe-corrected/first-plan-corrected.json": "486c5e89e2e0cf1a47de891f6ea8c4075be2c57c803722d0726864c793001eca"
+  }
+}

@@ -355,13 +355,19 @@ public partial class MainWindow
             switchLock.Release();
         }
     }
-    private async Task Launch(Game game)
+    private async Task Launch(Game game, Func<bool>? authorization=null)
     {
+        void RequireAuthorization()
+        {
+            if(authorization?.Invoke()==false)throw new OperationCanceledException("Companion game access ended.");
+        }
+        RequireAuthorization();
         if (game.Launch == null) throw new InvalidOperationException("Desktop needs no launch");
         if (libraryRefreshing || !libraryReady) throw new InvalidOperationException("Refresh the game library first.");
         await playGate.RequireLaunchReady();
         bool manual = game.Id.StartsWith("local-");
         await Task.Run(game.RequireCurrentBuild);
+        RequireAuthorization();
         var pref=Pref(game);
         if(detectedGame==game)
         {
@@ -418,6 +424,7 @@ public partial class MainWindow
             // Re-check immediately before a synchronous launcher starts;
             // an old reservation cannot bypass a newly started maintenance.
             await playGate.RequireLaunchReady();
+            RequireAuthorization();
             using var process=Process.Start(start);
             if(prepared!=null&&process is {HasExited:false}&&activeGameCount==0)
             {
