@@ -61,22 +61,7 @@ internal sealed class EffectHistoryCollector
         public void Add(Emitter e,Vector3? relative,int concurrent)
         {
             int offset=(int)(e.Milliseconds-Start);Last=e.Milliseconds;
-            // The SDK can supply descriptive metadata later than its Start
-            // callback. Retain real enrichment, but don't silently replace
-            // an explicit contradictory source identity within one lifecycle.
-            if(e.Discovery is {} current)
-            {
-                if(Identity.Discovery is {} first)
-                {
-                    if(first.Name is {} oldName&&current.Name is {} newName&&
-                        !oldName.Equals(newName,StringComparison.OrdinalIgnoreCase))MetadataConflict=true;
-                    else if(first.Name==null&&current.Name!=null||first.Bus==null&&current.Bus!=null||
-                        first.SourceHint==null&&current.SourceHint!=null||first.Spatial==null&&current.Spatial!=null)
-                        Identity=Identity with {Discovery=first with {Name=first.Name??current.Name,Bus=first.Bus??current.Bus,
-                            SourceHint=first.SourceHint??current.SourceHint,Spatial=first.Spatial??current.Spatial,StableIdentity=first.StableIdentity??current.StableIdentity}};
-                }
-                else Identity=Identity with {Discovery=current};
-            }
+            ObserveMetadata(e);
             // Preserve every 5 ms attack observation, then compact longer
             // histories. If a transient falls in a coarser interval, retain
             // its actual time/level/spectrum rather than dropping it.
@@ -106,6 +91,26 @@ internal sealed class EffectHistoryCollector
                 Count=write;Interval=Math.Min(640,Interval*2);Downsampled=true;
             }
             bucketBegin=offset;points[Count].Read(offset,e,relative,concurrent,SpectrumAt(Count));Count++;AddedThisOffer=true;
+        }
+        public void ObserveMetadata(Emitter e)
+        {
+            // The SDK can supply descriptive metadata later than its Start
+            // callback. Retain real enrichment, but don't silently replace
+            // an explicit contradictory source identity within one lifecycle.
+            if(e.Discovery is {} current)
+            {
+                if(Identity.Discovery is {} first)
+                {
+                    if(Contrary(first.Name,current.Name)||Contrary(first.Bus,current.Bus)||Contrary(first.SourceHint,current.SourceHint))MetadataConflict=true;
+                    if(first.Name==null&&current.Name!=null||first.Bus==null&&current.Bus!=null||
+                        first.SourceHint==null&&current.SourceHint!=null||first.Spatial==null&&current.Spatial!=null)
+                        Identity=Identity with {Discovery=first with {Name=first.Name??current.Name,Bus=first.Bus??current.Bus,
+                            SourceHint=first.SourceHint??current.SourceHint,Spatial=first.Spatial??current.Spatial,StableIdentity=first.StableIdentity??current.StableIdentity}};
+                }
+                else Identity=Identity with {Discovery=current};
+            }
+            static bool Contrary(string? previous,string? current)=>previous!=null&&current!=null&&
+                !previous.Equals(current,StringComparison.OrdinalIgnoreCase);
         }
         public void SetBatchConcurrency(int count)
         {if(AddedThisOffer&&Count>0)points[Count-1].Concurrent=Math.Clamp(count,1,32);AddedThisOffer=false;}
@@ -181,7 +186,7 @@ internal sealed class EffectHistoryCollector
                 match=free;activeCount++;
             }
             if(match==null||e.Milliseconds<match.Last)continue;
-            if(e.Phase==Phase.Stop){Flush(match,e.Milliseconds,true,finish,game,declaration);activeCount--;continue;}
+            if(e.Phase==Phase.Stop){match.ObserveMetadata(e);Flush(match,e.Milliseconds,true,finish,game,declaration);activeCount--;continue;}
             if(e.Phase is not (Phase.Start or Phase.Update))continue;
             Vector3? relative=null;
             if(e.Position is {} p&&e.Listener is {} l&&e.Units is {Length:>0 and <=20})

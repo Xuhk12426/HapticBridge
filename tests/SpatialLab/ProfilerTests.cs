@@ -67,6 +67,7 @@ internal static class ProfilerTests
 
     public static async Task RunDiscoveryContract()
     {
+        DiscoveryContextGateTests.Run();
         string root=Directory.CreateTempSubdirectory("hb-discovery-contract-").FullName;
         try
         {
@@ -89,6 +90,7 @@ internal static class ProfilerTests
             PersistentSourceIdentity();
             await DiscoveredEventSafety(Path.Combine(root,"discovery"));
             await DiscoveryAbstentionContinues(Path.Combine(root,"continuation"));
+            await DiscoveryOpaqueContext(Path.Combine(root,"opaque-context"));
             await DiscoveryScheduling(Path.Combine(root,"priority"));
             await DiscoveryLifecycleEvidence(Path.Combine(root,"semantic-shape"));
             await DiscoveryPromptBudget(Path.Combine(root,"prompt-budget"));
@@ -105,6 +107,7 @@ internal static class ProfilerTests
 
     public static async Task Run()
     {
+        DiscoveryContextGateTests.Run();
         string root = Directory.CreateTempSubdirectory("hb-profiler-tests-").FullName;
         try
         {
@@ -137,6 +140,7 @@ internal static class ProfilerTests
             PersistentSourceIdentity();
             await DiscoveredEventSafety(Path.Combine(root,"discoveries"));
             await DiscoveryAbstentionContinues(Path.Combine(root,"discovery-continue"));
+            await DiscoveryOpaqueContext(Path.Combine(root,"discovery-opaque-context"));
             await DiscoveryScheduling(Path.Combine(root,"discovery-priority"));
             await DiscoveryLifecycleEvidence(Path.Combine(root,"semantic-shape"));
             await DiscoveryPromptBudget(Path.Combine(root,"prompt-budget"));
@@ -467,6 +471,89 @@ internal static class ProfilerTests
             "interrupted classification fixture cannot activate an unvalidated profile");
         Console.WriteLine("PASS production discovery grammar prioritizes rare new source and contrary context over recurrent abstentions");
     }
+    private static async Task DiscoveryOpaqueContext(string root)
+    {
+        Directory.CreateDirectory(root);var game=MakeGame(Path.Combine(root,"game"));
+        var declared=new AuthorizedGameDescriptor(1,EventAdapter.FmodStudio,false,[new("known.impact",Sound.Impact)],"FixtureEngine 1.0","FMOD 2.02.18");
+        Files.Save(Path.Combine(game.Folder!,AuthorizedGameDescriptor.FileName),declared);
+        game=Game.Manual(game.ExecutablePath!);
+        var cap=new Capabilities(true,false,"fixture",false,EventAdapter.FmodStudio,declared);
+        var power=new double[14];power[8]=1;
+        const string id="opaque.source",label="AudioClip Index 42 ID 7",selector=label+" ["+id+"]";
+        await using(var cache=new Observations(Path.Combine(root,"cache"),game))
+        {
+            var e=new Emitter(id,1,Phase.Start,10,Sound.Unknown,.8,1,.03,"AuthorizedFeed.FmodStudio",Spectrum:power,
+                Position:new System.Numerics.Vector3(1,0,-1),Listener:System.Numerics.Vector3.Zero,Units:"engine-unit",
+                Discovery:new(label,null,"Unity audio object ActorRoot",true,id));
+            cache.Offer(Bands(),Pcm(),10,[e],primaryOnly:true);
+            cache.Offer(Bands(),Pcm(),40,[e with {Phase=Phase.Update,Milliseconds=40,Level=.2}],primaryOnly:true);
+            cache.Offer(Bands(),Pcm(),80,[e with {Phase=Phase.Update,Milliseconds=80,Level=.02}],primaryOnly:true);
+            cache.Offer(Bands(),Pcm(),120,[e with {Phase=Phase.Stop,Milliseconds=120,Level=0}],primaryOnly:true);
+        }
+        string Decision(string category,string certainty,string reason)=>JsonSerializer.Serialize(new{tool="classify-discovered",source=selector,category,certainty,reason});
+        var worker=new FakeWorker(Plan(),
+            Decision("Ambient","certain","No positive role evidence was supplied beyond the measured envelope."),
+            Decision("Impact","certain","The source appears positioned and has a measured transient."),
+            Decision("Unknown","uncertain","Do not interpret the quoted claim 'no sharp peaks' as evidence."),
+            """{"action":"activate"}""");
+        var result=await new Profiler(root,game,"",_=>{},()=>worker,cap,observationRoute:ObservationRoute.Engine).Run(default);
+        Check(!worker.Schemas[1].Contains("\"Ambient\"")&&!worker.Schemas[1].Contains("\"Impact\"")&&
+            result.Classifications is {Length:1}&&result.Classifications[0] is {Category:Sound.Unknown,Certain:false}&&worker.Disposed,
+            "opaque source admitted a certain category or quoted prose was incorrectly rejected");
+
+        // Separate new game/root: two genuinely attributable synthetic
+        // source contexts. Observe a structured measured-fact correction,
+        // then evict only one uncommitted source's retained history.
+        string retainedRoot=Path.Combine(root,"retained");var retainedGame=MakeGame(Path.Combine(retainedRoot,"game"));
+        Files.Save(Path.Combine(retainedGame.Folder!,AuthorizedGameDescriptor.FileName),declared);
+        retainedGame=Game.Manual(retainedGame.ExecutablePath!);
+        const string goodId="specific.good",lostId="specific.lost",goodLabel="Fixture contact",lostLabel="Fixture movement";
+        string goodSelector=goodLabel+" ["+goodId+"]",lostSelector=lostLabel+" ["+lostId+"]";
+        string cacheRoot=Path.Combine(retainedRoot,"cache");
+        await using(var cache=new Observations(cacheRoot,retainedGame))
+        {
+            Emitter Make(string key,string name,string bus,long instance)=>new(key,instance,Phase.Start,10,Sound.Unknown,.8,1,.03,
+                "AuthorizedFeed.FmodStudio",Spectrum:power,Discovery:new(name,bus,null,true,key));
+            var a=Make(goodId,goodLabel,"material interaction",1);var b=Make(lostId,lostLabel,"locomotion dynamics",2);
+            cache.Offer(Bands(),Pcm(),10,[a,b],primaryOnly:true);
+            cache.Offer(Bands(),Pcm(),40,[a with {Phase=Phase.Update,Milliseconds=40,Level=.2},b with {Phase=Phase.Update,Milliseconds=40,Level=.2}],primaryOnly:true);
+            cache.Offer(Bands(),Pcm(),80,[a with {Phase=Phase.Update,Milliseconds=80,Level=.02},b with {Phase=Phase.Update,Milliseconds=80,Level=.02}],primaryOnly:true);
+            cache.Offer(Bands(),Pcm(),120,[a with {Phase=Phase.Stop,Milliseconds=120,Level=0},b with {Phase=Phase.Stop,Milliseconds=120,Level=0}],primaryOnly:true);
+        }
+        string Certain(string source,object? claim=null)=>claim==null?
+            JsonSerializer.Serialize(new{tool="classify-discovered",source,category="Impact",certainty="certain",reason="Observed source role clues and measured samples were considered."}):
+            JsonSerializer.Serialize(new{tool="classify-discovered",source,category="Impact",certainty="certain",reason="The structured sample fact refers to actual retained source samples.",sampleFact=claim});
+        var progress=new List<string>();
+        var first=new FakeWorker(Plan(),
+            Certain(goodSelector,new{historyIndex=0,fact="peakLevel",value=0}),
+            Certain(goodSelector),Certain(lostSelector),
+            JsonSerializer.Serialize(new{action="stop",source=goodSelector,reason="Preserve current uncommitted proposals for independent review."}));
+        try
+        {
+            await new Profiler(retainedRoot,retainedGame,"",progress.Add,()=>first,cap,observationRoute:ObservationRoute.Engine).Run(default);
+            throw new Exception("Fixture semantic stop must not activate the candidate.");
+        }
+        catch(OperationCanceledException){}
+        Check(first.Disposed&&progress.Any(x=>x.Contains("structured sampleFact",StringComparison.Ordinal)),
+            "explicit wrong measured claim admitted despite independent context");
+        var store=new ProfileStore(retainedRoot);
+        string checkpointPath=Path.Combine(retainedRoot,retainedGame.Id+".checkpoint");
+        var checkpoint=Files.Load<Decision>(checkpointPath);
+        Check(store.Load(retainedGame.Id)==null&&checkpoint?.Candidate.Classifications is {Length:2},"pending source fixtures missing");
+        foreach(string path in Directory.EnumerateFiles(cacheRoot,"*.hbeffect"))
+        {
+            var stored=JsonSerializer.Deserialize<EffectHistory>(File.ReadAllBytes(path));
+            if(stored?.Id==lostId)File.Delete(path);
+        }
+        var resumed=new FakeWorker(Plan(),"""{"action":"activate"}""");
+        progress.Clear();
+        var accepted=await new Profiler(retainedRoot,retainedGame,"",progress.Add,()=>resumed,cap,observationRoute:ObservationRoute.Engine).Run(default);
+        Check(accepted.Classifications is {Length:1}&&accepted.Classifications[0] is {Id:goodId,Certain:true}&&
+            resumed.Disposed&&progress.Any(x=>x.Contains("Reconsider 1 unsupported pending source proposal",StringComparison.Ordinal)),
+            "evicted proposal blocked or altered an unrelated retained certain decision");
+        Console.WriteLine("PASS all-category certainty gate, explicit sampled-fact contradiction and partial checkpoint eviction recovery");
+    }
+
     public static async Task RunAbstentionReview()
     {
         string root=Directory.CreateTempSubdirectory("hb-abstention-review-").FullName;
@@ -519,7 +606,7 @@ internal static class ProfilerTests
         {
             Check(cache.ReadHistories().Length==2,"lifecycle evidence remains available after committing classifications");
             var newEffect=new Emitter("unknown.a",3,Phase.Start,100,Sound.Unknown,.6,1,.17,"AuthorizedFeed.FmodStudio",Spectrum:power,
-                Discovery:new("fixture unknown",null,"physical impact",true,"unknown.a"),Position:new System.Numerics.Vector3(.6f,0,-1),Listener:System.Numerics.Vector3.Zero,Units:"engine-unit");
+                Discovery:new("fixture unknown","contact cues","physical impact",true,"unknown.a"),Position:new System.Numerics.Vector3(.6f,0,-1),Listener:System.Numerics.Vector3.Zero,Units:"engine-unit");
             cache.Offer(Bands(),Pcm(),100,[newEffect],primaryOnly:true);
             cache.Offer(Bands(),Pcm(),120,[newEffect with {Phase=Phase.Update,Milliseconds=120,Level=.3}],primaryOnly:true);
             cache.Offer(Bands(),Pcm(),150,[newEffect with {Phase=Phase.Stop,Milliseconds=150,Level=0}],primaryOnly:true);
@@ -559,6 +646,19 @@ internal static class ProfilerTests
             cache.Offer(Bands(),Pcm(),60,[contact with {Phase=Phase.Stop,Milliseconds=60,Level=0},other with {Phase=Phase.Stop,Milliseconds=60,Level=0}],primaryOnly:true);
         }
         static string Decision(string source,string c,string certainty)=>JsonSerializer.Serialize(new{tool="classify-discovered",source,category=c,certainty,reason="Measured lifecycle and current source context independently examined."});
+        static bool ScopedHints(IEnumerable<string> prompts)
+        {
+            var rows=new List<(string Source,string? Hint)>();
+            foreach(var line in prompts.SelectMany(p=>p.Split('\n')).Where(l=>l.StartsWith("current-discovery-window-",StringComparison.Ordinal)))
+            {
+                using var json=JsonDocument.Parse(line[(line.IndexOf(' ')+1)..]);
+                var item=json.RootElement;
+                rows.Add((item.GetProperty("source").GetString()!,item.GetProperty("previousBuildCandidateHint").GetString()));
+            }
+            return rows.Any(x=>x.Source=="fixture contact [hint.a]"&&x.Hint=="Impact")&&
+                rows.Any(x=>x.Source=="fixture other [hint.b]")&&
+                rows.Where(x=>x.Source=="fixture other [hint.b]").All(x=>x.Hint==null);
+        }
         await Capture(game,false);
         var first=new FakeWorker(Plan(),Decision("fixture contact [hint.a]","Impact","certain"),Decision("fixture other [hint.b]","Ui","certain"),"{\"action\":\"activate\"}");
         var old=await new Profiler(root,game,"",_=>{},()=>first,capability,observationRoute:ObservationRoute.Engine).Run(default);
@@ -569,8 +669,7 @@ internal static class ProfilerTests
         var second=new FakeWorker(Plan(),Decision("fixture contact [hint.a]","Unknown","uncertain"),Decision("fixture other [hint.b]","Unknown","uncertain"),"{\"action\":\"activate\"}");
         var result=await new Profiler(root,current,"",_=>{},()=>second,capability,observationRoute:ObservationRoute.Engine).Run(default);
         var prompts=second.Evidence.Where(x=>x.Contains("Classify the exact qualified source selectors")).ToArray();
-        Check(prompts.Any(x=>System.Text.RegularExpressions.Regex.IsMatch(x,"fixture contact \\[hint\\.a\\][^}]*previousBuildCandidateHint\":\"Impact"))&&
-            !prompts.Any(x=>System.Text.RegularExpressions.Regex.IsMatch(x,"fixture other \\[hint\\.b\\][^}]*previousBuildCandidateHint\":\"Ui")),
+        Check(ScopedHints(prompts),
             "only exact matching previous-build source context becomes an explicitly untrusted suggestion");
         Check(result.Build==current.Build&&result.Classifications is {Length:2}&&result.Classifications.All(c=>!c.Certain&&c.Category==Sound.Unknown)&&
             new ProfileStore(root).Load(current.Id,true)?.Build==old.Build,
@@ -587,8 +686,7 @@ internal static class ProfilerTests
         var fourth=new FakeWorker(Plan(),Decision("fixture contact [hint.a]","Impact","certain"),Decision("fixture other [hint.b]","Unknown","uncertain"),"{\"action\":\"activate\"}");
         var fourthResult=await new Profiler(root,current,"",_=>{},()=>fourth,capability,observationRoute:ObservationRoute.Engine).Run(default);
         var futurePrompts=fourth.Evidence.Where(x=>x.Contains("Classify the exact qualified source selectors")).ToArray();
-        Check(futurePrompts.Any(x=>System.Text.RegularExpressions.Regex.IsMatch(x,"fixture contact \\[hint\\.a\\][^}]*previousBuildCandidateHint\":\"Impact"))&&
-            !futurePrompts.Any(x=>System.Text.RegularExpressions.Regex.IsMatch(x,"fixture other \\[hint\\.b\\][^}]*previousBuildCandidateHint\":\"Ui")),
+        Check(ScopedHints(futurePrompts),
             "bounded prior hints survive multiple committed current-build jobs after old backup replaced");
         Check(fourthResult.Classifications!.Single(c=>c.Id=="hint.a").Certain&&
             fourthResult.Classifications!.Single(c=>c.Id=="hint.b").Category==Sound.Unknown,
@@ -618,7 +716,8 @@ internal static class ProfilerTests
         await using(var cache=new Observations(Path.Combine(root,"cache"),game))
         {
             var events=new[]{"unknown.a","unknown.b","unknown.c"}.Select((id,i)=>new Emitter(id,i+1,Phase.Start,10,Sound.Unknown,null,.25,.12,
-                "AuthorizedFeed.OpenAL",Spectrum:power,Discovery:new($"fixture source {i}",null,null,false,id))).ToArray();
+                "AuthorizedFeed.OpenAL",Spectrum:power,Discovery:new($"fixture source {i}",i==1?"menu navigation":i==2?"environment background":null,
+                    i==1?"interface selection tone":i==2?"room tone loop":null,false,id))).ToArray();
             cache.Offer(Bands(),Pcm(),10,events,primaryOnly:true);
             cache.Offer(Bands(),Pcm(),30,events.Select(e=>e with {Phase=Phase.Update,Milliseconds=30}).ToArray(),primaryOnly:true);
             cache.Offer(Bands(),Pcm(),60,events.Select(e=>e with {Phase=Phase.Stop,Milliseconds=60,Level=0}).ToArray(),primaryOnly:true);
@@ -676,7 +775,7 @@ internal static class ProfilerTests
         try{result=await new Profiler(root,game,"",progress.Add,()=>worker,new Capabilities(true,false,"fixture",false,EventAdapter.OpenAL,declared),observationRoute:ObservationRoute.Engine).Run(default);}
         catch {Console.WriteLine("Conflict fixture diagnostics: "+string.Join(" | ",progress)+"; schema="+worker.Schemas.LastOrDefault());throw;}
         Check(result.Classifications is {Length:1}&&result.Classifications[0] is {Certain:false,Category:Sound.Unknown}&&
-            progress.Any(s=>s.Contains("Conflicting names were reported"))&&worker.Disposed,"conflicting real-source metadata cannot authorize confident output");
+            !worker.Schemas[1].Contains("\"Impact\"")&&worker.Disposed,"conflicting real-source metadata cannot enter the certain grammar or authorize confident output");
         Console.WriteLine("PASS inconsistent source metadata remains uncertain under stable identity");
     }
 
@@ -740,7 +839,7 @@ internal static class ProfilerTests
             for(int i=from;i<=to;i++){
                 long t=1000+i*100;
                 var e=new Emitter($"unknown.scope.{i}",i+1,Phase.Start,t,Sound.Unknown,null,.25,.18,
-                    "AuthorizedFeed.OpenAL",Spectrum:power,Discovery:new($"interface {i}",null,null,false,$"unknown.scope.{i}"));
+                    "AuthorizedFeed.OpenAL",Spectrum:power,Discovery:new($"interface {i}","menu navigation",null,false,$"unknown.scope.{i}"));
                 cache.Offer(Bands(),Pcm(),t,[e],primaryOnly:true);
                 cache.Offer(Bands(),Pcm(),t+20,[e with {Phase=Phase.Update,Milliseconds=t+20}],primaryOnly:true);
                 cache.Offer(Bands(),Pcm(),t+50,[e with {Phase=Phase.Stop,Milliseconds=t+50,Level=0}],primaryOnly:true);
@@ -813,7 +912,7 @@ internal static class ProfilerTests
         Files.Save(Path.Combine(game.Folder!,AuthorizedGameDescriptor.FileName),declared);game=Game.Manual(game.ExecutablePath!);
         var power=new double[14];power[5]=1;
         var evidence=new Emitter("unknown.clear",1,Phase.Start,10,Sound.Unknown,.8,1,.2,"AuthorizedFeed.OpenAL",Spectrum:power,
-            Discovery:new("clear",null,null,true,"unknown.clear"));
+            Discovery:new("clear","actor sounds",null,true,"unknown.clear"));
         var cachePath=Path.Combine(root,"cache");
         await using(var cache=new Observations(cachePath,game))
         {
@@ -828,7 +927,7 @@ internal static class ProfilerTests
         // A subsequent real SDK update supplies a source annotation that
         // was previously unavailable. Same name, actual new context.
         var later=evidence with {Instance=2,Milliseconds=100};
-        var richer=later with {Phase=Phase.Update,Milliseconds=120,Discovery=new("clear",null,"original asset spoken words",true,"unknown.clear")};
+        var richer=later with {Phase=Phase.Update,Milliseconds=120,Discovery=new("clear","actor sounds","original asset spoken words",true,"unknown.clear")};
         await using(var cache=new Observations(cachePath,game))
         {
             cache.Offer(Bands(),Pcm(),100,[later],primaryOnly:true);
@@ -1009,10 +1108,26 @@ internal static class ProfilerTests
             Send(250,.05,new("fixture music",null,null,true,"effect.late"));
             Send(280,.1,named);
             cache.Offer(Bands(),Pcm(),300,[initial with {Phase=Phase.Stop,Milliseconds=300,Level=0}],primaryOnly:true);
+            var second=initial with {Id="effect.bus",Instance=2,Milliseconds=310,
+                Discovery=new("fixture source","effect bus","contact context",true,"effect.bus")};
+            cache.Offer(Bands(),Pcm(),310,[second],primaryOnly:true);
+            cache.Offer(Bands(),Pcm(),330,[second with {Phase=Phase.Update,Milliseconds=330,
+                Discovery=second.Discovery! with{Bus="other bus"}}],primaryOnly:true);
+            cache.Offer(Bands(),Pcm(),350,[second with {Phase=Phase.Stop,Milliseconds=350,Level=0}],primaryOnly:true);
+            var third=second with {Id="effect.hint",Instance=3,Milliseconds=360,
+                Discovery=second.Discovery! with {StableIdentity="effect.hint"}};
+            cache.Offer(Bands(),Pcm(),360,[third],primaryOnly:true);
+            cache.Offer(Bands(),Pcm(),380,[third with {Phase=Phase.Update,Milliseconds=380}],primaryOnly:true);
+            cache.Offer(Bands(),Pcm(),400,[third with {Phase=Phase.Stop,Milliseconds=400,Level=0,
+                Discovery=third.Discovery! with{SourceHint="different context"}}],primaryOnly:true);
         }
         await using(var cache=new Observations(dir,game))
         {
-            var h=cache.ReadHistories().Single();
+            var records=cache.ReadHistories();
+            var h=records.Single(x=>x.Id=="effect.late");
+            Check(records.Single(x=>x.Id=="effect.bus").MetadataConflict&&
+                records.Single(x=>x.Id=="effect.hint").MetadataConflict,
+                "explicit bus update and terminal source hint contradictions were lost");
             Check(h.Version==3&&h.Complete&&h.DurationMs==300&&h.MetadataConflict&&h.Discovery is {Name:"fixture impact",Bus:"effects",SourceHint:"physical source"},
                 "late SDK metadata retained and contrary names explicitly tagged");
             Check(h.Points.Any(p=>p.OffsetMs==5&&p.Level==.9)&&h.Points.Any(p=>p.OffsetMs==245&&p.Level==.8)&&h.Downsampled,

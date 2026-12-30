@@ -19,8 +19,10 @@ together, never frequency, level, name or ID alone. Opaque or contradictory
 metadata and insufficient independent evidence require uncertainty. Descriptive
 contact/motion/machine roles plus compatible measured activity may support
 physical classification even when quiet or nonspatial. Position alone does not
-establish source semantics. Keep dialogue, music, UI and unrelated ambient
-background silent; a noisy or loud physical event is not thereby music.
+establish source semantics. For this existing renderer policy, dialogue, music, UI and unrelated ambient
+background remain silent. Ui is a semantic role, not evidence of irrelevance or a
+claim that intentional authored tactile UI is unwanted; native authored haptics are unchanged.
+A noisy or loud physical event is not thereby music.
 
 Exact categories: Impact is contact, collision, landing, footsteps or brief
 physical contact/movement; Engine is sustained motor/vehicle-like activity;
@@ -29,7 +31,7 @@ motion with no evidence of contact; Dig is terrain interaction. Ui is
 interface/menu/navigation, Dialogue is speech, Music is musical content,
 Ambient is unrelated background texture. A high-frequency impact is possible,
 and a low-frequency UI or speech cue is possible. No frequency or loudness
-threshold determines category. A transient alone is not necessarily Impact.
+threshold determines category. A newly certain category requires corroborating attributable source-role context and complete positively measured lifecycle with a valid spectrum. A tiny positive level can be real evidence; a zero level with normalized spectral metadata cannot establish measurement. Numeric record labels, generic owner or channel/group ordinals, position, envelope or one descriptive string alone do not establish a role. Different explicit names, buses or source hints for one identity may indicate shared or conflicting context; missing metadata followed by genuine enrichment does not. The corroboratingContextAvailable flag and roleClues describe available evidence, not semantic truth: use Unknown/uncertain if the clues do not actually support the category. Optional sampleFact may cite one exact displayed sampleFacts historyIndex, fact and numeric value; do not infer an unsampled waveform. A transient alone is not necessarily Impact.
 Distinguish passing movement from contact and corroborate with measured shape,
 position, role and texture. Pickup acknowledgement is not automatically contact.
 A character activation/chatter/random slot is not necessarily a physical
