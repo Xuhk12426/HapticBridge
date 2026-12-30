@@ -140,6 +140,173 @@ internal static class GameProfileHoldout
         Console.WriteLine($"{result.ActivationState}: blind source evaluation: {result.Correct}/{result.UnseenSourceIds} labels, {result.Retained}/{result.PhysicalInstances} physical retained, {result.FalseOutput}/{result.NuisanceInstances} false output.");
         if(!accepted)throw new InvalidDataException("Independent labeled source discovery did not pass. See recorded metrics.");
     }
+    // Counterfactual concurrent replay: remove exactly one measured event
+    // lifecycle from identical fixed-timing input. Unlike simply summing
+    // isolated output levels this captures real contention, clipping and
+    // interference in the shared production renderer.
+    private readonly record struct Identity(string Id,long Instance,long Generation,string Provenance);
+    private static Identity IdentityOf(Entry e)=>new(e.Id,e.Instance,e.Generation,e.Provenance);
+    private static Identity IdentityOf(Emitter e)=>new(e.Id,e.Instance,e.Generation,e.Provenance);
+    private sealed class ConcurrentTimeline
+    {
+        public readonly long Origin;
+        public readonly int Blocks;
+        private readonly Emitter[][] queue;
+        public ConcurrentTimeline(Entry[] rows,long origin,long end)
+        {
+            Origin=origin;
+            if(origin<0||end<origin||end-origin>120000)throw new InvalidDataException("Concurrent panel exceeds 120 seconds.");
+            Blocks=checked((int)((end-origin)/5+81));
+            queue=new Emitter[Blocks][];
+            foreach(var group in rows.GroupBy(e=>(int)((e.Render-origin)/5)))
+            {
+                long now=group.Key*5L;
+                queue[group.Key]=group.Select(e=>new Emitter(e.Id,e.Instance,e.Phase,Math.Clamp(e.Receipt-origin,0,now),
+                    e.Category,e.Pan,e.Confidence,e.Level,e.Provenance,Generation:e.Generation,Spectrum:e.Spectrum,Discovery:e.Discovery)).ToArray();
+            }
+        }
+        public short[] Full(SpatialProfile profile)
+        {
+            var wave=new short[checked(Blocks*480)];
+            Render(profile,Blocks,null,(b,pcm)=>pcm.CopyTo(wave.AsSpan(b*480,480)));
+            return wave;
+        }
+        private delegate void FrameReceiver(int block,ReadOnlySpan<short> pcm);
+        private void Render(SpatialProfile profile,int blocks,Identity? omitted,FrameReceiver receive)
+        {
+            var renderer=new SpatialSessionRenderer(profile,SpatialProfile.Universal);
+            short[] zero=new short[480];short[] output=new short[480];
+            int maxEvents=queue.Max(x=>x?.Length??0);
+            var filtered=new Emitter[maxEvents];
+            for(int block=0;block<blocks;block++)
+            {
+                ReadOnlySpan<Emitter> events=queue[block]??[];
+                if(omitted is {} identity)
+                {
+                    int count=0;
+                    foreach(var e in events)if(IdentityOf(e)!=identity)filtered[count++]=e;
+                    events=filtered.AsSpan(0,count);
+                }
+                renderer.Render(zero,output,events,block*5L,true);
+                receive(block,output);
+            }
+        }
+        public Contribution Measure(SpatialProfile profile,short[] full,Identity removed,int from,int to)
+        {
+            int peak=0;double left=0,right=0;long samples=0;
+            // Replay all earlier events to recover oscillator/envelope state;
+            // measure only the event window plus 250ms release.
+            Render(profile,to,removed,(block,without)=>{
+                if(block<from)return;
+                var with=full.AsSpan(block*480,480);
+                for(int i=0;i<480;i+=2)
+                {
+                    int l=(int)with[i]-without[i],r=(int)with[i+1]-without[i+1];
+                    peak=Math.Max(peak,Math.Max(Math.Abs(l),Math.Abs(r)));
+                    left+=(double)l*l;right+=(double)r*r;samples++;
+                }
+            });
+            return new(peak,Math.Sqrt(left/Math.Max(1,samples)),Math.Sqrt(right/Math.Max(1,samples)));
+        }
+    }
+    private sealed record Contribution(int Peak,double LeftRms,double RightRms)
+    {
+        public double Rms=>Math.Sqrt(LeftRms*LeftRms+RightRms*RightRms);
+    }
+    private static bool Physical(Sound s)=>s is Sound.Impact or Sound.Engine or Sound.Bright or Sound.Dig;
+    private static Contribution Energy(short[] pcm)
+    {
+        double l=0,r=0;int peak=0;
+        for(int i=0;i<pcm.Length;i+=2)
+        {
+            double a=pcm[i],b=pcm[i+1];l+=a*a;r+=b*b;peak=Math.Max(peak,Math.Max(Math.Abs(pcm[i]),Math.Abs(pcm[i+1])));
+        }
+        return new(peak,Math.Sqrt(l/(pcm.Length/2)),Math.Sqrt(r/(pcm.Length/2)));
+    }
+    internal static void ConcurrentReplayControl()
+    {
+        const string provenance="AuthorizedFeed.OpenAL";
+        var spectrum=new double[14];spectrum[8]=1;
+        Entry[] rows=[
+            new("left",1,Phase.Start,Sound.Impact,provenance,.08,-1,1,spectrum,100,100),
+            new("right",2,Phase.Start,Sound.Impact,provenance,.06,1,1,spectrum,100,100),
+            new("ambient",3,Phase.Start,Sound.Ambient,provenance,.9,0,1,spectrum,100,100),
+            new("left",1,Phase.Update,Sound.Impact,provenance,.08,-1,1,spectrum,130,130),
+            new("right",2,Phase.Update,Sound.Impact,provenance,.06,1,1,spectrum,130,130),
+            new("ambient",3,Phase.Update,Sound.Ambient,provenance,.9,0,1,spectrum,130,130),
+            new("left",1,Phase.Stop,Sound.Impact,provenance,0,-1,1,null,160,160),
+            new("right",2,Phase.Stop,Sound.Impact,provenance,0,1,1,null,160,160),
+            new("ambient",3,Phase.Stop,Sound.Ambient,provenance,0,0,1,null,160,160)];
+        var profile=SpatialProfile.Universal.WithAuthorizedEventDefaults();
+        var timeline=new ConcurrentTimeline(rows,100,160);
+        var full=timeline.Full(profile);
+        var left=timeline.Measure(profile,full,IdentityOf(rows[0]),0,timeline.Blocks);
+        var right=timeline.Measure(profile,full,IdentityOf(rows[1]),0,timeline.Blocks);
+        var ambient=timeline.Measure(profile,full,IdentityOf(rows[2]),0,timeline.Blocks);
+        if(left.Peak<=0||right.Peak<=0||left.LeftRms<=2*left.RightRms||right.RightRms<=2*right.LeftRms||
+            ambient.Peak!=0||!full.SequenceEqual(timeline.Full(profile)))
+            throw new InvalidDataException("Concurrent ablation control failed.");
+        Console.WriteLine("PASS concurrent replay control: isolated contributions measured during actual overlap, silent nuisance invariant, deterministic replay");
+    }
+    public static void RunConcurrentDiscovery(string root,string executable,string trace,string truthPath,string report)
+    {
+        var game=Game.Manual(Path.GetFullPath(executable));game.RequireCurrentBuild();
+        var saved=new ProfileStore(root).Load(game.Id)??throw new InvalidDataException("No saved discovery profile.");
+        if(saved.Build!=game.Build)throw new InvalidDataException("Profile build mismatch.");
+        var candidate=saved.WithAuthorizedEventDefaults();
+        var baseline=SpatialProfile.Universal.WithAuthorizedEventDefaults() with {Strength=candidate.Strength};
+        var truth=JsonSerializer.Deserialize<Dictionary<string,Sound>>(File.ReadAllBytes(truthPath),SpatialProfile.Options)
+            ??throw new InvalidDataException("Missing independently labeled identities.");
+        var traceBytes=File.ReadAllBytes(trace);using var doc=JsonDocument.Parse(traceBytes);
+        var options=new JsonSerializerOptions{PropertyNameCaseInsensitive=true};
+        options.Converters.Add(new System.Text.Json.Serialization.JsonStringEnumConverter(allowIntegerValues:false));
+        var rows=doc.RootElement.GetProperty("Records").Deserialize<Entry[]>(options)??[];
+        if(rows.Length==0||rows.Length>20000||rows.Any(e=>e.Render<e.Receipt||!Enum.IsDefined(e.Phase)||!Enum.IsDefined(e.Category)))
+            throw new InvalidDataException("Invalid concurrent holdout records.");
+        Sound? Label(Entry e)=>e.Category!=Sound.Unknown?e.Category:truth.TryGetValue(e.Id,out var category)?category:
+            e.Discovery?.Name is {} name&&truth.TryGetValue(name,out category)?category:null;
+        // Unknown, unlabelled voices cannot be treated as ground truth.
+        // Keep every independently labelled and every authored voice in
+        // exactly the original timeline, and count omitted unknown IDs.
+        var panel=rows.Where(e=>Label(e)!=null).ToArray();
+        var cases=panel.Where(e=>e.Category==Sound.Unknown).GroupBy(IdentityOf)
+            .Where(g=>g.Any(e=>e.Phase==Phase.Start)&&g.Any(e=>e.Spectrum!=null)).ToArray();
+        if(cases.Length is <1 or >256)throw new InvalidDataException("Concurrent panel must contain 1–256 independently labelled lifecycles.");
+        long origin=rows.Min(e=>e.Render),end=rows.Max(e=>e.Render);
+        var observed=new ConcurrentTimeline(panel,origin,end);
+        var reference=new ConcurrentTimeline(panel.Select(e=>e with {Category=Label(e)!.Value}).ToArray(),origin,end);
+        var fullBefore=observed.Full(baseline);var fullAfter=observed.Full(candidate);var fullReference=reference.Full(baseline);
+        var measurements=cases.Select(g=>{
+            var label=Label(g.First())!.Value;bool physical=Physical(label);
+            int from=(int)((g.Min(e=>e.Render)-origin)/5),to=Math.Min(observed.Blocks,(int)((g.Max(e=>e.Render)-origin)/5)+51);
+            var expected=reference.Measure(baseline,fullReference,g.Key,from,to);
+            var before=observed.Measure(baseline,fullBefore,g.Key,from,to);
+            var after=observed.Measure(candidate,fullAfter,g.Key,from,to);
+            double? ratio=expected.Rms>0?after.Rms/expected.Rms:null;
+            bool retained=physical&&expected.Peak>0&&after.Peak>=.9*expected.Peak&&ratio>=.9;
+            bool leakage=physical&&expected.Peak>0&&(expected.LeftRms>2*expected.RightRms&&after.RightRms>.8*after.LeftRms||
+                expected.RightRms>2*expected.LeftRms&&after.LeftRms>.8*after.RightRms);
+            return new{g.Key,label,physical,from,to,expected,before,after,ratio,retained,leakage,falseOutput=!physical&&after.Peak>0,
+                referenceSilent=physical&&expected.Peak==0,referenceQuiet=physical&&expected.Peak is >0 and <=100};
+        }).ToArray();
+        int physicalCount=measurements.Count(x=>x.physical),nuisanceCount=measurements.Count(x=>!x.physical);
+        int quietCount=measurements.Count(x=>x.referenceQuiet),quietRetained=measurements.Count(x=>x.referenceQuiet&&x.retained);
+        bool passed=physicalCount>0&&nuisanceCount>0&&measurements.Count(x=>x.retained)>=.9*physicalCount&&
+            (quietCount==0||quietRetained>=.9*quietCount)&&!measurements.Any(x=>x.falseOutput||x.leakage);
+        var result=new{game.Build,TraceDigest=Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(traceBytes)),
+            CandidateFingerprint=ProfileStore.Fingerprint(saved),TotalRecords=rows.Length,LabelledRecords=panel.Length,
+            UnscoredIds=rows.Where(e=>Label(e)==null).Select(e=>e.Id).Distinct().Order().ToArray(),
+            Physical=measurements.Count(x=>x.physical),Retained=measurements.Count(x=>x.retained),
+            Quiet=measurements.Count(x=>x.referenceQuiet),QuietRetained=measurements.Count(x=>x.referenceQuiet&&x.retained),
+            ReferenceSilent=measurements.Count(x=>x.referenceSilent),Nuisance=measurements.Count(x=>!x.physical),
+            FalseOutput=measurements.Count(x=>x.falseOutput),DirectionRegressions=measurements.Count(x=>x.leakage),
+            FullBefore=Energy(fullBefore),FullAfter=Energy(fullAfter),FullReference=Energy(fullReference),Passed=passed,Measurements=measurements,
+            Note="Actual time-aligned concurrent event panel. Each ablation reruns the same shared production renderer from the fixed original start, keeping all other labelled/authored sources. Nonlinear difference is a digital causal contribution, not physical actuator fidelity; unlabelled unknown identities excluded and listed. Independent from isolated acceptance."};
+        File.WriteAllText(report,JsonSerializer.Serialize(result,new JsonSerializerOptions{WriteIndented=true}));
+        Console.WriteLine($"Concurrent discovery: {result.Retained}/{result.Physical} physical, {result.QuietRetained}/{result.Quiet} quiet, {result.FalseOutput}/{result.Nuisance} nuisance contributions, {result.DirectionRegressions} direction regressions.");
+        if(!passed)throw new InvalidDataException("Independent concurrent labelled replay did not pass. See recorded metrics.");
+    }
+
     public static void RunQuietThresholdComparison(string trace,string report)
     {
         using var doc=JsonDocument.Parse(File.ReadAllBytes(trace));

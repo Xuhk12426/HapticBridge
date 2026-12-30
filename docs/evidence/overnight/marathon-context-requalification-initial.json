@@ -1,0 +1,952 @@
+[
+  {
+    "run": "marathon-context2-L00-observe",
+    "sourceTraceSha256": "9455b4a9e6846e2cb588ceb9336bc872f9998ede50fcea85cd19676430bf8c6a",
+    "summary": {
+      "Adapter": "OpenAL",
+      "DistinctInstances": 123,
+      "Starts": 986,
+      "Updates": 2787,
+      "Stops": 123,
+      "Concurrent": 12,
+      "Primary": true,
+      "SpectralRecords": 3773,
+      "HeartbeatBlocks": 4113,
+      "EngineOwnedNonzeroBlocks": 2131,
+      "UnownedNonzeroBlocks": 0,
+      "UnownedSourceRecords": 0,
+      "RenderedBlocks": 4113,
+      "NonzeroBlocks": 2131,
+      "LeftDominant": 780,
+      "RightDominant": 1129,
+      "FinalSilence": true,
+      "LastLivePeak": 0,
+      "Received": 3924,
+      "Rejected": 0,
+      "Dropped": 0,
+      "SequenceGaps": 0,
+      "StaleEvents": 0
+    },
+    "sources": {
+      "openal.sound.95": {
+        "name": "_snd_wind",
+        "sourceHint": "original table group looping ambient - runtime ambient flag",
+        "category": "Unknown",
+        "peakLevel": 0.110699906,
+        "instances": 7
+      },
+      "openal.sound.52": {
+        "name": "_snd_fighter_activate",
+        "sourceHint": "original table group 21300 fighter",
+        "category": "Unknown",
+        "peakLevel": 0.0422453653,
+        "instances": 3
+      },
+      "openal.sound.85": {
+        "name": "_snd_human_activation",
+        "sourceHint": "original table group bob - original asset comment quotes spoken words - runtime nonrestart flag",
+        "category": "Unknown",
+        "peakLevel": 0.0313886308,
+        "instances": 1
+      },
+      "openal.sound.55": {
+        "name": "_snd_fighter_chatter",
+        "sourceHint": "original table group 21300 fighter",
+        "category": "Unknown",
+        "peakLevel": 0.0240249193,
+        "instances": 1
+      },
+      "openal.sound.1": {
+        "name": "_snd_teleport_in",
+        "sourceHint": null,
+        "category": "Unknown",
+        "peakLevel": 0.0689580363,
+        "instances": 5
+      },
+      "action.impulse": {
+        "name": null,
+        "sourceHint": null,
+        "category": "Impact",
+        "peakLevel": 0.238859203,
+        "instances": 33
+      },
+      "openal.sound.51": {
+        "name": "_snd_bullet_hitting_flesh",
+        "sourceHint": null,
+        "category": "Unknown",
+        "peakLevel": 0.0849272861,
+        "instances": 28
+      },
+      "openal.sound.54": {
+        "name": "_snd_fighter_scream",
+        "sourceHint": "original table group 21300 fighter",
+        "category": "Unknown",
+        "peakLevel": 0.0594891529,
+        "instances": 5
+      },
+      "openal.sound.83": {
+        "name": "_snd_human_trash_talk",
+        "sourceHint": "original table group bob - original asset comment quotes spoken words - runtime nonrestart flag",
+        "category": "Unknown",
+        "peakLevel": 0.0730854627,
+        "instances": 5
+      },
+      "impact.contact": {
+        "name": null,
+        "sourceHint": null,
+        "category": "Impact",
+        "peakLevel": 0.0189443572,
+        "instances": 9
+      },
+      "door": {
+        "name": null,
+        "sourceHint": null,
+        "category": "Impact",
+        "peakLevel": 0.0537965044,
+        "instances": 9
+      },
+      "impact.fall": {
+        "name": null,
+        "sourceHint": null,
+        "category": "Impact",
+        "peakLevel": 0.0200511658,
+        "instances": 4
+      },
+      "openal.sound.88": {
+        "name": "_snd_human_area_secure",
+        "sourceHint": "original table group bob - runtime nonrestart flag",
+        "category": "Unknown",
+        "peakLevel": 0.104986013,
+        "instances": 4
+      },
+      "openal.sound.2": {
+        "name": "_snd_teleport_out",
+        "sourceHint": null,
+        "category": "Unknown",
+        "peakLevel": 0.0708052429,
+        "instances": 4
+      },
+      "openal.sound.90": {
+        "name": "_snd_water",
+        "sourceHint": "original table group looping ambient - runtime ambient flag",
+        "category": "Unknown",
+        "peakLevel": 0.0890098664,
+        "instances": 3
+      },
+      "openal.sound.96": {
+        "name": "_snd_waterfall",
+        "sourceHint": "original table group looping ambient - runtime ambient flag",
+        "category": "Unknown",
+        "peakLevel": 0.0183136483,
+        "instances": 2
+      }
+    },
+    "usedForFinalModel": false
+  },
+  {
+    "run": "marathon-context2-L05-observe",
+    "sourceTraceSha256": "58fc01c230c2ff4bacc65efb191973763298f7ceab587b1cfaa8e876e73a405d",
+    "summary": {
+      "Adapter": "OpenAL",
+      "DistinctInstances": 226,
+      "Starts": 1769,
+      "Updates": 4975,
+      "Stops": 226,
+      "Concurrent": 12,
+      "Primary": true,
+      "SpectralRecords": 6744,
+      "HeartbeatBlocks": 4143,
+      "EngineOwnedNonzeroBlocks": 3828,
+      "UnownedNonzeroBlocks": 0,
+      "UnownedSourceRecords": 0,
+      "RenderedBlocks": 4143,
+      "NonzeroBlocks": 3828,
+      "LeftDominant": 2003,
+      "RightDominant": 1705,
+      "FinalSilence": true,
+      "LastLivePeak": 0,
+      "Received": 7003,
+      "Rejected": 0,
+      "Dropped": 0,
+      "SequenceGaps": 0,
+      "StaleEvents": 0
+    },
+    "sources": {
+      "openal.sound.95": {
+        "name": "_snd_wind",
+        "sourceHint": "original table group looping ambient - runtime ambient flag",
+        "category": "Unknown",
+        "peakLevel": 0.0748887683,
+        "instances": 8
+      },
+      "openal.sound.91": {
+        "name": "_snd_sewage",
+        "sourceHint": "original table group looping ambient - runtime ambient flag",
+        "category": "Unknown",
+        "peakLevel": 0.0596709346,
+        "instances": 9
+      },
+      "openal.sound.85": {
+        "name": "_snd_human_activation",
+        "sourceHint": "original table group bob - original asset comment quotes spoken words - runtime nonrestart flag",
+        "category": "Unknown",
+        "peakLevel": 0.0512343927,
+        "instances": 2
+      },
+      "openal.sound.1": {
+        "name": "_snd_teleport_in",
+        "sourceHint": null,
+        "category": "Unknown",
+        "peakLevel": 0.0689532624,
+        "instances": 7
+      },
+      "action.impulse": {
+        "name": null,
+        "sourceHint": null,
+        "category": "Impact",
+        "peakLevel": 0.238859203,
+        "instances": 81
+      },
+      "openal.sound.123": {
+        "name": "_snd_small_sewage_splash",
+        "sourceHint": "original table group sewage",
+        "category": "Unknown",
+        "peakLevel": 0.0149658447,
+        "instances": 14
+      },
+      "openal.sound.84": {
+        "name": "_snd_human_apology",
+        "sourceHint": "original table group bob - original asset comment quotes spoken words - runtime nonrestart flag",
+        "category": "Unknown",
+        "peakLevel": 0.098440785,
+        "instances": 3
+      },
+      "openal.sound.80": {
+        "name": "_snd_human_hit",
+        "sourceHint": "original table group bob",
+        "category": "Unknown",
+        "peakLevel": 0.145722727,
+        "instances": 2
+      },
+      "openal.sound.121": {
+        "name": "_snd_exit_sewage",
+        "sourceHint": "original table group sewage",
+        "category": "Unknown",
+        "peakLevel": 0.0292781627,
+        "instances": 1
+      },
+      "openal.sound.51": {
+        "name": "_snd_bullet_hitting_flesh",
+        "sourceHint": null,
+        "category": "Unknown",
+        "peakLevel": 0.158276103,
+        "instances": 3
+      },
+      "openal.sound.61": {
+        "name": "_snd_compiler_hit",
+        "sourceHint": null,
+        "category": "Unknown",
+        "peakLevel": 0.0487841336,
+        "instances": 23
+      },
+      "openal.sound.60": {
+        "name": "_snd_compiler_death",
+        "sourceHint": "original table group 21200 compiler",
+        "category": "Unknown",
+        "peakLevel": 0.0262559758,
+        "instances": 6
+      },
+      "openal.sound.83": {
+        "name": "_snd_human_trash_talk",
+        "sourceHint": "original table group bob - original asset comment quotes spoken words - runtime nonrestart flag",
+        "category": "Unknown",
+        "peakLevel": 0.0937226361,
+        "instances": 6
+      },
+      "impact.contact": {
+        "name": null,
+        "sourceHint": null,
+        "category": "Impact",
+        "peakLevel": 0.00973024026,
+        "instances": 22
+      },
+      "openal.sound.122": {
+        "name": "_snd_enter_sewage",
+        "sourceHint": "original table group sewage",
+        "category": "Unknown",
+        "peakLevel": 0.050032101,
+        "instances": 6
+      },
+      "openal.sound.59": {
+        "name": "_snd_compiler_attack",
+        "sourceHint": "original table group 21200 compiler",
+        "category": "Unknown",
+        "peakLevel": 0.0305157746,
+        "instances": 6
+      },
+      "openal.sound.79": {
+        "name": "_snd_human_scream",
+        "sourceHint": "original table group bob",
+        "category": "Unknown",
+        "peakLevel": 0.194749566,
+        "instances": 3
+      },
+      "openal.sound.63": {
+        "name": "_snd_compiler_projectile_hit",
+        "sourceHint": "original table group 21200 compiler",
+        "category": "Unknown",
+        "peakLevel": 0.0747857996,
+        "instances": 8
+      },
+      "impact.fall": {
+        "name": null,
+        "sourceHint": null,
+        "category": "Impact",
+        "peakLevel": 0.131296365,
+        "instances": 2
+      },
+      "openal.sound.81": {
+        "name": "_snd_human_chatter",
+        "sourceHint": "original table group bob - original asset comment quotes spoken words - runtime nonrestart flag",
+        "category": "Unknown",
+        "peakLevel": 0.148194043,
+        "instances": 3
+      },
+      "openal.sound.62": {
+        "name": "_snd_compiler_projectile_flyby",
+        "sourceHint": "original table group 21200 compiler",
+        "category": "Unknown",
+        "peakLevel": 0.0644489512,
+        "instances": 4
+      },
+      "openal.sound.20": {
+        "name": "_snd_got_item",
+        "sourceHint": null,
+        "category": "Unknown",
+        "peakLevel": 0.116952251,
+        "instances": 1
+      },
+      "openal.sound.86": {
+        "name": "_snd_human_clear",
+        "sourceHint": "original table group bob - original asset comment quotes spoken words - runtime nonrestart flag",
+        "category": "Unknown",
+        "peakLevel": 0.164842781,
+        "instances": 5
+      },
+      "mechanical.click": {
+        "name": null,
+        "sourceHint": null,
+        "category": "Impact",
+        "peakLevel": 0.119163773,
+        "instances": 1
+      }
+    },
+    "usedForFinalModel": false
+  },
+  {
+    "run": "marathon-final-train-L00",
+    "sourceTraceSha256": "af0c9bbc1ade3e144d7cb22eb1ec7330bd6b777fc3ed6c2a724eab56495fabaf",
+    "summary": {
+      "Adapter": "OpenAL",
+      "DistinctInstances": 122,
+      "Starts": 991,
+      "Updates": 2800,
+      "Stops": 122,
+      "Concurrent": 12,
+      "Primary": true,
+      "SpectralRecords": 3791,
+      "HeartbeatBlocks": 4136,
+      "EngineOwnedNonzeroBlocks": 2143,
+      "UnownedNonzeroBlocks": 0,
+      "UnownedSourceRecords": 0,
+      "RenderedBlocks": 4136,
+      "NonzeroBlocks": 2143,
+      "LeftDominant": 786,
+      "RightDominant": 1111,
+      "FinalSilence": true,
+      "LastLivePeak": 0,
+      "Received": 3932,
+      "Rejected": 0,
+      "Dropped": 0,
+      "SequenceGaps": 0,
+      "StaleEvents": 0
+    },
+    "sources": {
+      "openal.sound.95": {
+        "name": "_snd_wind",
+        "sourceHint": "original table group looping ambient - runtime ambient flag",
+        "category": "Unknown",
+        "peakLevel": 0.110699906,
+        "instances": 7
+      },
+      "openal.sound.52": {
+        "name": "_snd_fighter_activate",
+        "sourceHint": "original table group 21300 fighter",
+        "category": "Unknown",
+        "peakLevel": 0.0425592199,
+        "instances": 3
+      },
+      "openal.sound.85": {
+        "name": "_snd_human_activation",
+        "sourceHint": "original table group bob - original asset comment quotes spoken words - runtime nonrestart flag",
+        "category": "Unknown",
+        "peakLevel": 0.0616399926,
+        "instances": 1
+      },
+      "openal.sound.55": {
+        "name": "_snd_fighter_chatter",
+        "sourceHint": "original table group 21300 fighter",
+        "category": "Unknown",
+        "peakLevel": 0.0240947036,
+        "instances": 1
+      },
+      "openal.sound.1": {
+        "name": "_snd_teleport_in",
+        "sourceHint": null,
+        "category": "Unknown",
+        "peakLevel": 0.0689580363,
+        "instances": 5
+      },
+      "action.impulse": {
+        "name": null,
+        "sourceHint": null,
+        "category": "Impact",
+        "peakLevel": 0.238859203,
+        "instances": 32
+      },
+      "openal.sound.51": {
+        "name": "_snd_bullet_hitting_flesh",
+        "sourceHint": null,
+        "category": "Unknown",
+        "peakLevel": 0.0849272861,
+        "instances": 28
+      },
+      "openal.sound.54": {
+        "name": "_snd_fighter_scream",
+        "sourceHint": "original table group 21300 fighter",
+        "category": "Unknown",
+        "peakLevel": 0.0594891529,
+        "instances": 5
+      },
+      "openal.sound.83": {
+        "name": "_snd_human_trash_talk",
+        "sourceHint": "original table group bob - original asset comment quotes spoken words - runtime nonrestart flag",
+        "category": "Unknown",
+        "peakLevel": 0.0730854627,
+        "instances": 5
+      },
+      "impact.contact": {
+        "name": null,
+        "sourceHint": null,
+        "category": "Impact",
+        "peakLevel": 0.0189443572,
+        "instances": 9
+      },
+      "door": {
+        "name": null,
+        "sourceHint": null,
+        "category": "Impact",
+        "peakLevel": 0.0537965044,
+        "instances": 9
+      },
+      "impact.fall": {
+        "name": null,
+        "sourceHint": null,
+        "category": "Impact",
+        "peakLevel": 0.0200511658,
+        "instances": 4
+      },
+      "openal.sound.88": {
+        "name": "_snd_human_area_secure",
+        "sourceHint": "original table group bob - runtime nonrestart flag",
+        "category": "Unknown",
+        "peakLevel": 0.105027585,
+        "instances": 4
+      },
+      "openal.sound.2": {
+        "name": "_snd_teleport_out",
+        "sourceHint": null,
+        "category": "Unknown",
+        "peakLevel": 0.0708052429,
+        "instances": 4
+      },
+      "openal.sound.90": {
+        "name": "_snd_water",
+        "sourceHint": "original table group looping ambient - runtime ambient flag",
+        "category": "Unknown",
+        "peakLevel": 0.0890098664,
+        "instances": 3
+      },
+      "openal.sound.96": {
+        "name": "_snd_waterfall",
+        "sourceHint": "original table group looping ambient - runtime ambient flag",
+        "category": "Unknown",
+        "peakLevel": 0.0183136483,
+        "instances": 2
+      }
+    },
+    "usedForFinalModel": true
+  },
+  {
+    "run": "marathon-final-train-L05",
+    "sourceTraceSha256": "7cbc1a369826ff75b4bca49f95431547643f65f7b3b6aeeea26da4f48f324ad6",
+    "summary": {
+      "Adapter": "OpenAL",
+      "DistinctInstances": 228,
+      "Starts": 1786,
+      "Updates": 5004,
+      "Stops": 228,
+      "Concurrent": 11,
+      "Primary": true,
+      "SpectralRecords": 6790,
+      "HeartbeatBlocks": 4132,
+      "EngineOwnedNonzeroBlocks": 3841,
+      "UnownedNonzeroBlocks": 0,
+      "UnownedSourceRecords": 0,
+      "RenderedBlocks": 4132,
+      "NonzeroBlocks": 3841,
+      "LeftDominant": 2007,
+      "RightDominant": 1732,
+      "FinalSilence": true,
+      "LastLivePeak": 0,
+      "Received": 7039,
+      "Rejected": 0,
+      "Dropped": 0,
+      "SequenceGaps": 0,
+      "StaleEvents": 0
+    },
+    "sources": {
+      "openal.sound.95": {
+        "name": "_snd_wind",
+        "sourceHint": "original table group looping ambient - runtime ambient flag",
+        "category": "Unknown",
+        "peakLevel": 0.0737999371,
+        "instances": 8
+      },
+      "openal.sound.91": {
+        "name": "_snd_sewage",
+        "sourceHint": "original table group looping ambient - runtime ambient flag",
+        "category": "Unknown",
+        "peakLevel": 0.0596709346,
+        "instances": 9
+      },
+      "openal.sound.85": {
+        "name": "_snd_human_activation",
+        "sourceHint": "original table group bob - original asset comment quotes spoken words - runtime nonrestart flag",
+        "category": "Unknown",
+        "peakLevel": 0.0512343927,
+        "instances": 2
+      },
+      "openal.sound.1": {
+        "name": "_snd_teleport_in",
+        "sourceHint": null,
+        "category": "Unknown",
+        "peakLevel": 0.0689532624,
+        "instances": 7
+      },
+      "action.impulse": {
+        "name": null,
+        "sourceHint": null,
+        "category": "Impact",
+        "peakLevel": 0.238859203,
+        "instances": 81
+      },
+      "openal.sound.123": {
+        "name": "_snd_small_sewage_splash",
+        "sourceHint": "original table group sewage",
+        "category": "Unknown",
+        "peakLevel": 0.0150165722,
+        "instances": 14
+      },
+      "openal.sound.84": {
+        "name": "_snd_human_apology",
+        "sourceHint": "original table group bob - original asset comment quotes spoken words - runtime nonrestart flag",
+        "category": "Unknown",
+        "peakLevel": 0.098440785,
+        "instances": 3
+      },
+      "openal.sound.80": {
+        "name": "_snd_human_hit",
+        "sourceHint": "original table group bob",
+        "category": "Unknown",
+        "peakLevel": 0.145722727,
+        "instances": 2
+      },
+      "openal.sound.121": {
+        "name": "_snd_exit_sewage",
+        "sourceHint": "original table group sewage",
+        "category": "Unknown",
+        "peakLevel": 0.0292781627,
+        "instances": 1
+      },
+      "openal.sound.51": {
+        "name": "_snd_bullet_hitting_flesh",
+        "sourceHint": null,
+        "category": "Unknown",
+        "peakLevel": 0.158276103,
+        "instances": 3
+      },
+      "openal.sound.61": {
+        "name": "_snd_compiler_hit",
+        "sourceHint": null,
+        "category": "Unknown",
+        "peakLevel": 0.0487841336,
+        "instances": 23
+      },
+      "openal.sound.60": {
+        "name": "_snd_compiler_death",
+        "sourceHint": "original table group 21200 compiler",
+        "category": "Unknown",
+        "peakLevel": 0.0264101407,
+        "instances": 6
+      },
+      "openal.sound.83": {
+        "name": "_snd_human_trash_talk",
+        "sourceHint": "original table group bob - original asset comment quotes spoken words - runtime nonrestart flag",
+        "category": "Unknown",
+        "peakLevel": 0.0937226361,
+        "instances": 6
+      },
+      "impact.contact": {
+        "name": null,
+        "sourceHint": null,
+        "category": "Impact",
+        "peakLevel": 0.00973024026,
+        "instances": 22
+      },
+      "openal.sound.122": {
+        "name": "_snd_enter_sewage",
+        "sourceHint": "original table group sewage",
+        "category": "Unknown",
+        "peakLevel": 0.050032101,
+        "instances": 6
+      },
+      "openal.sound.59": {
+        "name": "_snd_compiler_attack",
+        "sourceHint": "original table group 21200 compiler",
+        "category": "Unknown",
+        "peakLevel": 0.0304796121,
+        "instances": 6
+      },
+      "openal.sound.79": {
+        "name": "_snd_human_scream",
+        "sourceHint": "original table group bob",
+        "category": "Unknown",
+        "peakLevel": 0.194749566,
+        "instances": 3
+      },
+      "openal.sound.63": {
+        "name": "_snd_compiler_projectile_hit",
+        "sourceHint": "original table group 21200 compiler",
+        "category": "Unknown",
+        "peakLevel": 0.0747857996,
+        "instances": 8
+      },
+      "impact.fall": {
+        "name": null,
+        "sourceHint": null,
+        "category": "Impact",
+        "peakLevel": 0.131296365,
+        "instances": 2
+      },
+      "openal.sound.81": {
+        "name": "_snd_human_chatter",
+        "sourceHint": "original table group bob - original asset comment quotes spoken words - runtime nonrestart flag",
+        "category": "Unknown",
+        "peakLevel": 0.148194043,
+        "instances": 3
+      },
+      "openal.sound.62": {
+        "name": "_snd_compiler_projectile_flyby",
+        "sourceHint": "original table group 21200 compiler",
+        "category": "Unknown",
+        "peakLevel": 0.0644489512,
+        "instances": 4
+      },
+      "openal.sound.20": {
+        "name": "_snd_got_item",
+        "sourceHint": null,
+        "category": "Unknown",
+        "peakLevel": 0.116952251,
+        "instances": 1
+      },
+      "openal.sound.86": {
+        "name": "_snd_human_clear",
+        "sourceHint": "original table group bob - original asset comment quotes spoken words - runtime nonrestart flag",
+        "category": "Unknown",
+        "peakLevel": 0.164842781,
+        "instances": 7
+      },
+      "mechanical.click": {
+        "name": null,
+        "sourceHint": null,
+        "category": "Impact",
+        "peakLevel": 0.119163773,
+        "instances": 1
+      }
+    },
+    "usedForFinalModel": true
+  },
+  {
+    "run": "marathon-final-train-GUI",
+    "sourceTraceSha256": "796e408d633afe35e0a078da2f9061ef48c58303f12e99e3d5888480c1d367c1",
+    "summary": {
+      "Adapter": "OpenAL",
+      "DistinctInstances": 187,
+      "Starts": 3574,
+      "Updates": 10313,
+      "Stops": 187,
+      "Concurrent": 4,
+      "Primary": true,
+      "SpectralRecords": 13887,
+      "HeartbeatBlocks": 18519,
+      "EngineOwnedNonzeroBlocks": 0,
+      "UnownedNonzeroBlocks": 0,
+      "UnownedSourceRecords": 0,
+      "RenderedBlocks": 18519,
+      "NonzeroBlocks": 0,
+      "LeftDominant": 0,
+      "RightDominant": 0,
+      "FinalSilence": true,
+      "LastLivePeak": 0,
+      "Received": 14101,
+      "Rejected": 0,
+      "Dropped": 0,
+      "SequenceGaps": 0,
+      "StaleEvents": 0
+    },
+    "sources": {
+      "openal.sound.16": {
+        "name": "_snd_pattern_buffer",
+        "sourceHint": "original table group control panels",
+        "category": "Unknown",
+        "peakLevel": 0.0594739118,
+        "instances": 2
+      },
+      "openal.sound.95": {
+        "name": "_snd_wind",
+        "sourceHint": "original table group looping ambient - runtime ambient flag",
+        "category": "Unknown",
+        "peakLevel": 0.111373459,
+        "instances": 32
+      },
+      "openal.sound.91": {
+        "name": "_snd_sewage",
+        "sourceHint": "original table group looping ambient - runtime ambient flag",
+        "category": "Unknown",
+        "peakLevel": 0.0211305594,
+        "instances": 36
+      },
+      "openal.sound.97": {
+        "name": "_snd_siren",
+        "sourceHint": "original table group looping ambient - runtime ambient flag",
+        "category": "Unknown",
+        "peakLevel": 0.0171715246,
+        "instances": 103
+      },
+      "openal.sound.175": {
+        "name": "_snd_surface_explosion",
+        "sourceHint": null,
+        "category": "Unknown",
+        "peakLevel": 0.117515743,
+        "instances": 14
+      }
+    },
+    "usedForFinalModel": true
+  },
+  {
+    "run": "actual initial Qwen model",
+    "reportSha256": "1627b48ad06563ca012969ce4baa968bc190f21576581c3045307e81260357c1",
+    "Build": "639342152731243809-6871864+1EE65F2A6F0AF2E99BF2AF1CD9099DEDF6FD2299A9AF59BFFEA25FEA400D458B",
+    "Engine": "Aleph One 1.11.1",
+    "Middleware": "OpenAL 1.1 Soft 1.24.2",
+    "Model": "Qwen3.5-4B-Q4_K_M.gguf",
+    "ModelHash": "00FE7986FF5F6B463E62455821146049DB6F9313603938A70800D1FB69EF11A4",
+    "Runtime": "llama.cpp b13368 Linux CPU (pinned archive)",
+    "InitialObservations": 8,
+    "InitialHistories": 64,
+    "CompleteHistories": 64,
+    "EventIds": [
+      "action.impulse",
+      "door",
+      "impact.contact",
+      "impact.fall",
+      "mechanical.click",
+      "openal.sound.1",
+      "openal.sound.121",
+      "openal.sound.122",
+      "openal.sound.123",
+      "openal.sound.16",
+      "openal.sound.175",
+      "openal.sound.2",
+      "openal.sound.20",
+      "openal.sound.51",
+      "openal.sound.52",
+      "openal.sound.54",
+      "openal.sound.55",
+      "openal.sound.59",
+      "openal.sound.60",
+      "openal.sound.61",
+      "openal.sound.62",
+      "openal.sound.63",
+      "openal.sound.79",
+      "openal.sound.80",
+      "openal.sound.81",
+      "openal.sound.83",
+      "openal.sound.84",
+      "openal.sound.85",
+      "openal.sound.86",
+      "openal.sound.88",
+      "openal.sound.90",
+      "openal.sound.91",
+      "openal.sound.95",
+      "openal.sound.96",
+      "openal.sound.97"
+    ],
+    "Turns": 11,
+    "LoadMilliseconds": 14279,
+    "TurnMilliseconds": [
+      128194.6881,
+      82204.7307,
+      39747.0285,
+      43652.918,
+      10826.9334,
+      10634.8947,
+      42103.9759,
+      44684.1405,
+      8060.0947,
+      41728.289,
+      42939.5419
+    ],
+    "PeakBytes": 6444937216,
+    "Exited": true,
+    "persisted": true,
+    "ElapsedMilliseconds": 516596,
+    "Failure": null,
+    "PreviousPreserved": true,
+    "classifications": [
+      {
+        "Id": "openal.sound.122",
+        "Provenance": "AuthorizedFeed.OpenAL",
+        "Category": 1,
+        "Certain": true,
+        "Evidence": "E612743227F70C1568554C2C1235A922CCCFBBA78093C83465304C34230B66B2",
+        "Reason": "Source name indicates sewage entry, measured envelope shows a distinct transient peak at 120ms followed by sustained decay consistent with a physical contact or",
+        "SourceName": "_snd_enter_sewage",
+        "ContextEvidence": "2239ACE16E197C72314E345904031638;2DA4AC14E8B98A353711CE8575F5791F"
+      },
+      {
+        "Id": "openal.sound.175",
+        "Provenance": "AuthorizedFeed.OpenAL",
+        "Category": 1,
+        "Certain": true,
+        "Evidence": "C4B364DF4C3E4BFF81A96C2F5604B7A23A9915D98981B5ED769BB5EACD5E8412",
+        "Reason": "Source name explicitly denotes explosion, measured spectral power is concentrated in low-frequency bands (70Hz, 32Hz) with a rapid rise and long decay envelope,",
+        "SourceName": "_snd_surface_explosion",
+        "ContextEvidence": "2A3D25D462C5007F429788C7BD81926F"
+      },
+      {
+        "Id": "openal.sound.91",
+        "Provenance": "AuthorizedFeed.OpenAL",
+        "Category": 3,
+        "Certain": true,
+        "Evidence": "2F0146C41CBEED974C3783C4531A60FA68A62B2B7D11BC51A1EE28F2C8CA5362",
+        "Reason": "Source hint identifies it as looping ambient, measured spectrum is dominated by high frequencies (540Hz, 820Hz, 1300Hz) with a sustained envelope lacking impact",
+        "SourceName": "_snd_sewage",
+        "ContextEvidence": "5E72313257CFA0F99135E192AD9D3ED1;A9140E1AAB391BC8B34FCD112B3EFA9B"
+      },
+      {
+        "Id": "openal.sound.95",
+        "Provenance": "AuthorizedFeed.OpenAL",
+        "Category": 3,
+        "Certain": true,
+        "Evidence": "7A417C32E450C9F4D80E759E446AC487F264FEEED5EBB1F7CD0C2EEBF82107DF",
+        "Reason": "Source name indicates wind, measured spectrum is dominated by low-frequency rumble (32Hz) with a high sustained fraction (0.54) and no impact-like transients",
+        "SourceName": "_snd_wind",
+        "ContextEvidence": "A9140E1AAB391BC8B34FCD112B3EFA9B;B7CD3AC3DFAE55F4EA5D9BB0F482A0F7"
+      },
+      {
+        "Id": "openal.sound.1",
+        "Provenance": "AuthorizedFeed.OpenAL",
+        "Category": 1,
+        "Certain": true,
+        "Evidence": "A71861BF8F4042125E8F85C4579D6CEDFABA92F6DA2ED8EFFC89512A7F4C3FF8",
+        "Reason": "High-frequency transient burst (3.4kHz dominant) with rapid decay envelope and relative position data matches physical impact/teleportation mechanics.",
+        "SourceName": "_snd_teleport_in",
+        "ContextEvidence": "A2A3E418E081F2D563E0E6E76CB2A079"
+      },
+      {
+        "Id": "openal.sound.2",
+        "Provenance": "AuthorizedFeed.OpenAL",
+        "Category": 1,
+        "Certain": true,
+        "Evidence": "CCE49A93036CB257C6AE7F0D2C186CF4818093192664DF32ADA4B2C3F2DD5559",
+        "Reason": "Sustained high-frequency energy (2.1kHz dominant) with directional panning and relative position tracking indicates a physical movement or ejection event.",
+        "SourceName": "_snd_teleport_out",
+        "ContextEvidence": "E4E367FE85662E456FB9EEBB2717F324"
+      },
+      {
+        "Id": "openal.sound.123",
+        "Provenance": "AuthorizedFeed.OpenAL",
+        "Category": 1,
+        "Certain": true,
+        "Evidence": "48D77494FADF9EFB82B1524838D5B12194684777D14CB5324C5F7617DE3832E7",
+        "Reason": "Low-frequency burst (540Hz dominant) with immediate decay and minimal pan variance corresponds to a localized fluid contact impact.",
+        "SourceName": "_snd_small_sewage_splash",
+        "ContextEvidence": "2DA4AC14E8B98A353711CE8575F5791F;991282FA77D5A067979CA622E9703925"
+      },
+      {
+        "Id": "openal.sound.97",
+        "Provenance": "AuthorizedFeed.OpenAL",
+        "Category": 3,
+        "Certain": true,
+        "Evidence": "0EC36257E47F9E0794EB7D1EB5FCF66607C2EB0F4CDE826D90691A480563D06C",
+        "Reason": "Continuous looping profile with sustained high-frequency content and no positional movement or impact envelope distinguishes it as background ambient.",
+        "SourceName": "_snd_siren",
+        "ContextEvidence": "0EECEDFD2A322969EBE98D424DBB36B4;A9140E1AAB391BC8B34FCD112B3EFA9B"
+      },
+      {
+        "Id": "openal.sound.52",
+        "Provenance": "AuthorizedFeed.OpenAL",
+        "Category": 2,
+        "Certain": true,
+        "Evidence": "4705A71BDD06EF85C52B975F4C4EEA6E7EB2EC5B15DDF9EF34BBC155CF8B8306",
+        "Reason": "Sustained 620ms duration with dominant 820Hz band and 'fighter activate' name indicates mechanical system startup.",
+        "SourceName": "_snd_fighter_activate",
+        "ContextEvidence": "EC130636F2F7EC953DE643B19412E60D;FC5FEB6FB59350D752B7673AB5128FB2"
+      },
+      {
+        "Id": "openal.sound.54",
+        "Provenance": "AuthorizedFeed.OpenAL",
+        "Category": 6,
+        "Certain": true,
+        "Evidence": "C59AD7443385B4E321D562DE8E64600AF343F67BD657AC3227D9D2683869B87B",
+        "Reason": "High sustained fraction (0.51) and 820Hz/1300Hz bands with 'scream' name align with vocal content.",
+        "SourceName": "_snd_fighter_scream",
+        "ContextEvidence": "56C02C60565E9EA4E6975782C04ABC80;FC5FEB6FB59350D752B7673AB5128FB2"
+      },
+      {
+        "Id": "openal.sound.60",
+        "Provenance": "AuthorizedFeed.OpenAL",
+        "Category": 1,
+        "Certain": true,
+        "Evidence": "AB7CF5D9A82B9A0F55F2F7EB008756DA21A5A11D4C765446F375F8DF1B8EC78E",
+        "Reason": "High-frequency dominant bands (5500Hz/9000Hz) and 'death' name indicate a sharp, transient physical impact.",
+        "SourceName": "_snd_compiler_death",
+        "ContextEvidence": "208F71A7811C61C4BCDED334C97F38E4;5B109B1BFD8BC8368AF99BD84C941583"
+      },
+      {
+        "Id": "openal.sound.51",
+        "Provenance": "AuthorizedFeed.OpenAL",
+        "Category": 1,
+        "Certain": true,
+        "Evidence": "90B55713FF14F0873452E96574088F6174864AAE9D4C785D66D4ABF3F4C81E88",
+        "Reason": "Multi-band spectrum including 2100Hz with 'hitting flesh' name confirms contact impact.",
+        "SourceName": "_snd_bullet_hitting_flesh",
+        "ContextEvidence": "5F2D06BF78A564DD6871813AAC7B4F65"
+      }
+    ],
+    "Pending": 18,
+    "IndependentAcceptance": "not yet evaluated"
+  }
+]

@@ -213,11 +213,16 @@ internal sealed partial class Router
             // Only a validated, exact game/profile identity may promote a
             // discovered unknown source. Authored categories are not overridden.
             var resolved=ev.Category==Sound.Unknown&&discoveredClasses.TryGetValue((ev.Provenance,ev.Id),out var classification)&&classification.Matches(ev)?ev with {Category=classification.Category}:ev;
-            if(resolved.Category is Sound.Unknown or Sound.Music or Sound.Dialogue or Sound.Ui)
+            if(resolved.Category is Sound.Unknown or Sound.Music or Sound.Dialogue or Sound.Ui||
+                !HasRenderableEventRoute(resolved))
             {
-                // A nuisance update must also remove any stale active voice.
+                // Silent/unrouted/suppressed sources must never consume the
+                // bounded physical voice slots. Keep explicitly mapped
+                // ambient effects possible, but not unselected background.
+                // A stale nuisance update must not erase a newer voice.
                 for(int i=0;i<active.Length;i++)
-                    if(active[i] is {} oldEvent&&oldEvent.Instance==ev.Instance&&oldEvent.Provenance==ev.Provenance&&oldEvent.Generation==ev.Generation)
+                    if(active[i] is {} oldEvent&&oldEvent.Instance==ev.Instance&&oldEvent.Id==ev.Id&&
+                        oldEvent.Provenance==ev.Provenance&&oldEvent.Generation==ev.Generation&&oldEvent.Milliseconds<=ev.Milliseconds)
                         active[i]=null;
                 continue;
             }
@@ -381,6 +386,16 @@ internal sealed partial class Router
     private static bool EventMatches(Route route, Sound category) =>
         route.Match == category || route.Match == Sound.Any &&
         category is not (Sound.Dialogue or Sound.Music or Sound.Unknown or Sound.Ambient or Sound.Ui);
+    private bool HasRenderableEventRoute(Emitter emitter)
+    {
+        if(SuppressEvent(emitter))return false;
+        foreach(var route in routes)
+            if(route.Source==SourceBand.Event&&!route.Suppress&&
+                (route.EventId==null||route.EventId==emitter.Id)&&
+                (route.EventProvenance==null||route.EventProvenance==emitter.Provenance)&&
+                EventMatches(route,emitter.Category))return true;
+        return false;
+    }
     private bool SuppressEvent(Emitter emitter)
     {
         foreach(var route in routes)

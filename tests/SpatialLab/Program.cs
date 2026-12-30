@@ -1,11 +1,13 @@
 using System.Diagnostics;
 using HapticBridge.Core.Spatial;
 
+if(args is ["nuisance-capacity"]){ProfilerTests.NuisanceVoiceCapacity();return;}
 if(args is ["discovery-contract"]){await ProfilerTests.RunDiscoveryContract();return;}
 if(args is ["authorized-quiet-threshold",var quietTrace,var quietReport]){GameProfileHoldout.RunQuietThresholdComparison(quietTrace,quietReport);return;}
 if(args is ["observation-churn",var churnSeconds,var churnReport]){await ObservationBenchmark.RunChurn(churnReport,int.Parse(churnSeconds));return;}
 if(args is ["observation-benchmark",var observationBenchmark]){await ObservationBenchmark.Run(observationBenchmark);return;}
 if(args is ["discovery-checkpoint-holdout",var pendingRoot,var pendingExe,var pendingTrace,var pendingTruth,var pendingReport,..var pendingObserved]){GameProfileHoldout.RunDiscovery(pendingRoot,pendingExe,pendingTrace,pendingTruth,pendingReport,pendingObserved,checkpointOnly:true);return;}
+if(args is ["discovery-concurrent-holdout",var concurrentRoot,var concurrentExe,var concurrentTrace,var concurrentTruth,var concurrentReport]){GameProfileHoldout.RunConcurrentDiscovery(concurrentRoot,concurrentExe,concurrentTrace,concurrentTruth,concurrentReport);return;}
 if(args is ["discovery-profile-holdout",var discoveryRoot,var discoveryExe,var discoveryTrace,var discoveryTruth,var discoveryReport,..var observedTraces]){GameProfileHoldout.RunDiscovery(discoveryRoot,discoveryExe,discoveryTrace,discoveryTruth,discoveryReport,observedTraces);return;}
 if(args is ["authorized-game-profile",var profileFeed,var profileAdapter,var profileDuration,var profileReport,var profileExe,var actualProfileRoot]){
     var g=Game.Manual(Path.GetFullPath(profileExe));g.RequireCurrentBuild();

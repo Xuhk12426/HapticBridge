@@ -80,6 +80,8 @@ internal static class ProfilerTests
             RouteProfileIsolation(Path.Combine(root,"routes"));
             await ObservationConsentIsolation(Path.Combine(root,"observation-consent"));
             QuietAuthorizedDefaults();
+            NuisanceVoiceCapacity();
+            GameProfileHoldout.ConcurrentReplayControl();
             await DiscoveredEventSafety(Path.Combine(root,"discovery"));
             await DiscoveryAbstentionContinues(Path.Combine(root,"continuation"));
             await DiscoveryBatchContract(Path.Combine(root,"batch"));
@@ -115,6 +117,8 @@ internal static class ProfilerTests
             RouteProfileIsolation(Path.Combine(root,"route-profiles"));
             await ObservationConsentIsolation(Path.Combine(root,"observation-consent"));
             QuietAuthorizedDefaults();
+            NuisanceVoiceCapacity();
+            GameProfileHoldout.ConcurrentReplayControl();
             await DiscoveredEventSafety(Path.Combine(root,"discoveries"));
             await DiscoveryAbstentionContinues(Path.Combine(root,"discovery-continue"));
             await DiscoveryBatchContract(Path.Combine(root,"discovery-batch"));
@@ -435,6 +439,39 @@ internal static class ProfilerTests
             Render(candidate,.5,Sound.Dialogue).All(x=>x==0)&&candidate.Graph.Routes.Where(r=>r.Source!=SourceBand.Event).SequenceEqual(former.Graph!.Routes.Where(r=>r.Source!=SourceBand.Event)),
             "quiet gate does not activate silence, unknown/nuisance or change mixed route");
         Console.WriteLine("PASS quiet authorized event gate preserves measured effects without increasing existing PCM strength");
+    }
+
+    internal static void NuisanceVoiceCapacity()
+    {
+        var profile=SpatialProfile.Universal.WithAuthorizedEventDefaults();
+        short[] zero=new short[480], expected=new short[480], actual=new short[480];
+        var power=new double[14];power[8]=1;
+        const string provenance="AuthorizedFeed.OpenAL";
+        var impact=new Emitter("quiet.physical",65,Phase.Start,5,Sound.Impact,.8,1,.015,provenance,Spectrum:power);
+        var background=Enumerable.Range(0,32).Select(i=>new Emitter("ambient."+i,i+1,Phase.Start,0,Sound.Ambient,0,1,.5,provenance,Spectrum:power)).ToArray();
+        var reference=new SpatialEngine(profile);var crowded=new SpatialEngine(profile);
+        reference.Render(zero,expected,[],0);crowded.Render(zero,actual,background,0);
+        Check(actual.All(x=>x==0),"unrouted ambient is silent");
+        reference.Render(zero,expected,[impact],5);crowded.Render(zero,actual,[impact],5);
+        Check(expected.Any(x=>x!=0)&&expected.SequenceEqual(actual),"unrouted ambient cannot exhaust physical voice capacity");
+        // Explicit manual ambient mapping remains permitted, and contributes
+        // only when intentionally enabled (no default/learned ambient route).
+        var manual=profile with {Graph=profile.Graph! with {Routes=[..profile.Graph.Routes,new Route(SourceBand.Event,Sound.Ambient,0,.1,1,20,"ambient.0")]}};
+        var explicitRenderer=new SpatialEngine(manual);
+        explicitRenderer.Render(zero,actual,[background[0]],0);
+        Check(actual.Any(x=>x!=0),"explicit ambient route remains functional");
+        // Stale nuisance updates from the same lifecycle must not erase a
+        // newer physical event. A current legitimate category update can.
+        var clean=new SpatialEngine(profile);var stale=new SpatialEngine(profile);
+        clean.Render(zero,expected,[impact],5);stale.Render(zero,actual,[impact],5);
+        var outOfOrder=impact with {Phase=Phase.Update,Category=Sound.Dialogue,Milliseconds=0};
+        clean.Render(zero,expected,[],10);stale.Render(zero,actual,[outOfOrder],10);
+        Check(expected.SequenceEqual(actual)&&actual.Any(x=>x!=0),"old nuisance update cannot erase newer physical voice");
+        var now=outOfOrder with {Milliseconds=15};
+        clean.Render(zero,expected,[impact with {Phase=Phase.Stop,Milliseconds=15,Level=0}],15);
+        stale.Render(zero,actual,[now],15);
+        Check(expected.SequenceEqual(actual),"current nuisance update ends physical voice exactly like a stop");
+        Console.WriteLine("PASS unrouted ambient voice capacity, explicit ambient mapping, stale nuisance ordering");
     }
 
     private static void RouteProfileIsolation(string root)

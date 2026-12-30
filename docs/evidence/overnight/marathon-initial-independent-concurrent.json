@@ -1,0 +1,218 @@
+{
+  "marathon-final-initial-isolated": {
+    "summary": {
+      "Build": "639342152731243809-6871864+1EE65F2A6F0AF2E99BF2AF1CD9099DEDF6FD2299A9AF59BFFEA25FEA400D458B",
+      "ActivationState": "saved profile",
+      "TraceDigest": "071C19B1713B33919E535477BECEF344743D2F872DF30B32A646D9B919DE8860",
+      "TruthDigest": "4FC65F4134FF0A76E7BB39F8C3C2970499DBA0880AED0A9B99AB10798DCFCA5A",
+      "UnseenSourceIds": 9,
+      "HeldoutSourceIds": 9,
+      "Correct": 3,
+      "ObservationDigests": [
+        "AF0C9BBC1ADE3E144D7CB22EB1EC7330BD6B777FC3ED6C2A724EAB56495FABAF",
+        "7CBC1A369826FF75B4BCA49F95431547643F65F7B3B6AEEEA26DA4F48F324AD6",
+        "796E408D633AFE35E0A078DA2F9061EF48C58303F12E99E3D5888480C1D367C1"
+      ],
+      "PreviouslyObservedIds": 5,
+      "PreviouslyObservedCorrect": 3,
+      "NeverObservedIds": [
+        "openal.sound.57",
+        "openal.sound.164",
+        "openal.sound.162",
+        "openal.sound.58"
+      ],
+      "NeverObservedAbstentions": 4,
+      "CandidateStoredFingerprint": "9807AD0BB4B6C3B179859602DB96AAD041C25109D4A63C1C9F987137DC65418A",
+      "CandidateEffectiveFingerprint": "9807AD0BB4B6C3B179859602DB96AAD041C25109D4A63C1C9F987137DC65418A",
+      "PreviousProfileFingerprint": null,
+      "PreviousEffectiveFingerprint": null,
+      "PreviousCorrect": null,
+      "PreviousRetained": null,
+      "PreviousFalseOutput": null,
+      "SemanticCorrect": 3,
+      "UnscoredSourceIds": [
+        "openal.sound.161",
+        "openal.sound.163",
+        "openal.sound.168",
+        "openal.sound.52",
+        "openal.sound.54",
+        "openal.sound.56"
+      ],
+      "Abstained": 6,
+      "PhysicalInstances": 44,
+      "ReferenceSilentPhysical": 0,
+      "ReferenceQuietPhysical": 0,
+      "Retained": 16,
+      "NuisanceInstances": 14,
+      "FalseOutput": 0,
+      "DirectionRegressions": 0,
+      "Accepted": false,
+      "Note": "Separate actual gameplay, manually audited source semantics not supplied to the profiler. HeldoutSourceIds includes independent recordings of previously discovered identities; NeverObservedIds are distinct. Original full-panel 90% amplitude/retention and zero-false gates unchanged. Positive quiet digital reference outputs are measurable; reference-silent physical instances are not counted retained. Production default compatibility applied symmetrically. No physical controller claim."
+    },
+    "reportSha256": "2f1d2b23df7b133f1a5e888d27c7299336a1dcf3d6797cbfe934802cdf8efe67",
+    "perSource": {
+      "openal.sound.91": {
+        "cases": 9,
+        "retained": 0,
+        "falseOutput": 0,
+        "referenceSilent": 0
+      },
+      "openal.sound.55": {
+        "cases": 5,
+        "retained": 0,
+        "falseOutput": 0,
+        "referenceSilent": 0
+      },
+      "openal.sound.57": {
+        "cases": 11,
+        "retained": 0,
+        "falseOutput": 0,
+        "referenceSilent": 0
+      },
+      "openal.sound.122": {
+        "cases": 7,
+        "retained": 7,
+        "falseOutput": 0,
+        "referenceSilent": 0
+      },
+      "openal.sound.164": {
+        "cases": 6,
+        "retained": 0,
+        "falseOutput": 0,
+        "referenceSilent": 0
+      },
+      "openal.sound.51": {
+        "cases": 9,
+        "retained": 9,
+        "falseOutput": 0,
+        "referenceSilent": 0
+      },
+      "openal.sound.121": {
+        "cases": 5,
+        "retained": 0,
+        "falseOutput": 0,
+        "referenceSilent": 0
+      },
+      "openal.sound.162": {
+        "cases": 5,
+        "retained": 0,
+        "falseOutput": 0,
+        "referenceSilent": 0
+      },
+      "openal.sound.58": {
+        "cases": 1,
+        "retained": 0,
+        "falseOutput": 0,
+        "referenceSilent": 0
+      }
+    }
+  },
+  "marathon-final-initial-concurrent": {
+    "summary": {
+      "Build": "639342152731243809-6871864+1EE65F2A6F0AF2E99BF2AF1CD9099DEDF6FD2299A9AF59BFFEA25FEA400D458B",
+      "TraceDigest": "071C19B1713B33919E535477BECEF344743D2F872DF30B32A646D9B919DE8860",
+      "CandidateFingerprint": "9807AD0BB4B6C3B179859602DB96AAD041C25109D4A63C1C9F987137DC65418A",
+      "TotalRecords": 3872,
+      "LabelledRecords": 3014,
+      "UnscoredIds": [
+        "openal.sound.161",
+        "openal.sound.163",
+        "openal.sound.168",
+        "openal.sound.52",
+        "openal.sound.54",
+        "openal.sound.56"
+      ],
+      "Physical": 44,
+      "Retained": 14,
+      "Quiet": 2,
+      "QuietRetained": 0,
+      "ReferenceSilent": 0,
+      "Nuisance": 14,
+      "FalseOutput": 0,
+      "DirectionRegressions": 0,
+      "FullBefore": {
+        "Peak": 5600,
+        "LeftRms": 621.9573091789521,
+        "RightRms": 621.2146002432088,
+        "Rms": 879.0554442106893
+      },
+      "FullAfter": {
+        "Peak": 5600,
+        "LeftRms": 740.9546079579866,
+        "RightRms": 764.5320970865018,
+        "Rms": 1064.6703990107258
+      },
+      "FullReference": {
+        "Peak": 5600,
+        "LeftRms": 965.634348234854,
+        "RightRms": 980.7275838913218,
+        "Rms": 1376.3271007635724
+      },
+      "Passed": false,
+      "Note": "Actual time-aligned concurrent event panel. Each ablation reruns the same shared production renderer from the fixed original start, keeping all other labelled/authored sources. Nonlinear difference is a digital causal contribution, not physical actuator fidelity; unlabelled unknown identities excluded and listed. Independent from isolated acceptance."
+    },
+    "reportSha256": "78a10e4056c89a078ef2d179f6b0268fd302c4cf2f1516504fe765660b35af9d",
+    "perSource": {
+      "openal.sound.91": {
+        "cases": 9,
+        "retained": 0,
+        "falseOutput": 0,
+        "referenceSilent": 0
+      },
+      "openal.sound.55": {
+        "cases": 5,
+        "retained": 0,
+        "falseOutput": 0,
+        "referenceSilent": 0
+      },
+      "openal.sound.57": {
+        "cases": 11,
+        "retained": 0,
+        "falseOutput": 0,
+        "referenceSilent": 0
+      },
+      "openal.sound.122": {
+        "cases": 7,
+        "retained": 7,
+        "falseOutput": 0,
+        "referenceSilent": 0
+      },
+      "openal.sound.164": {
+        "cases": 6,
+        "retained": 0,
+        "falseOutput": 0,
+        "referenceSilent": 0
+      },
+      "openal.sound.51": {
+        "cases": 9,
+        "retained": 7,
+        "falseOutput": 0,
+        "referenceSilent": 0
+      },
+      "openal.sound.121": {
+        "cases": 5,
+        "retained": 0,
+        "falseOutput": 0,
+        "referenceSilent": 0
+      },
+      "openal.sound.162": {
+        "cases": 5,
+        "retained": 0,
+        "falseOutput": 0,
+        "referenceSilent": 0
+      },
+      "openal.sound.58": {
+        "cases": 1,
+        "retained": 0,
+        "falseOutput": 0,
+        "referenceSilent": 0
+      }
+    }
+  },
+  "nuisanceCapacity": {
+    "baselineExit": 134,
+    "baselineFailure": "unrouted ambient cannot exhaust physical voice capacity",
+    "correctedExit": 0,
+    "corrected": "PASS unrouted ambient voice capacity, explicit ambient mapping, stale nuisance ordering"
+  }
+}
