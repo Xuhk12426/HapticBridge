@@ -30,7 +30,7 @@ public sealed record ProgramGraph(Route[] Routes, Projection Device = Projection
                 (r.EventId != null && (r.Source != SourceBand.Event || !ValidId(r.EventId))) ||
                 (r.EventProvenance != null && (r.Source != SourceBand.Event ||
                     r.EventProvenance is not ("HB_DIG_V1" or "Minetest.devtest.cue-v2" or
-                    "AuthorizedFeed.Generic" or "AuthorizedFeed.FmodStudio" or "AuthorizedFeed.Wwise" or "AuthorizedFeed.OpenAL"))) ||
+                    "AuthorizedFeed.Generic" or "AuthorizedFeed.FmodStudio" or "AuthorizedFeed.Wwise" or "AuthorizedFeed.OpenAL" or "AuthorizedFeed.FmodEx"))) ||
                 (r.Source != SourceBand.Event && r.Match is Sound.Dig or Sound.Music or Sound.Dialogue or Sound.Unknown or Sound.Ui))
                 throw new InvalidDataException("Invalid source, classification, voice index, threshold or envelope");
     }
@@ -258,7 +258,7 @@ internal sealed partial class Router
                     // dropped by a directional threshold. Never invent pan.
                     bool authorizedUnpositioned=(e.Pan==null||e.Confidence<route.Minimum)&&
                         (e.Category is Sound.Impact or Sound.Engine or Sound.Bright or Sound.Dig)&&
-                        (e.Provenance is "AuthorizedFeed.Generic" or "AuthorizedFeed.FmodStudio" or "AuthorizedFeed.Wwise" or "AuthorizedFeed.OpenAL");
+                        (e.Provenance is "AuthorizedFeed.Generic" or "AuthorizedFeed.FmodStudio" or "AuthorizedFeed.Wwise" or "AuthorizedFeed.OpenAL" or "AuthorizedFeed.FmodEx");
                     double confidence=authorizedUnpositioned?Math.Max(route.Minimum,e.Confidence):e.Confidence;
                     if (Project(j, e.Level, authorizedUnpositioned?0:e.Pan??0, confidence, out double l, out double r))
                     {

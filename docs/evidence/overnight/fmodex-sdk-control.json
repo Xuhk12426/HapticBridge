@@ -1,0 +1,15 @@
+{
+  "Runtime": "00044427",
+  "SourceArchiveSHA256": "11637edac2524a4dc157b32670dcad6232d577582d2150695ccc79336c5874cb",
+  "RuntimeLibrarySHA256": "b8154736a0c2420f5d7555276e2e1882c6e67364bf5c203df8910192aef81aa1",
+  "TraceSHA256": "b6984b1a4a1af15f129ab7f1d65c4f872989b7c02dc950a65228f8d68865912f",
+  "Packets": 34,
+  "InitialMeasuredLevel": 0.129048693,
+  "HalfGainMeasuredLevel": 0.0650632764,
+  "GainRatio": 0.5041761748024832,
+  "LowBand": 4,
+  "BrightBand": 10,
+  "BrightName": "bright source",
+  "IndependentPlaybackIdentities": 3,
+  "ScopedVerification": "actual vendor runtime controlled original PCM and production renderer; not yet actual game qualification"
+}

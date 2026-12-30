@@ -32,7 +32,7 @@
 #endif
 
 namespace hb {
-enum class Adapter { Generic, FmodStudio, Wwise, OpenAL };
+enum class Adapter { Generic, FmodStudio, Wwise, OpenAL, FmodEx };
 enum class Category { Impact, Engine, Ambient, Bright, Dig, Dialogue, Music, Unknown, Any, Ui };
 enum class Phase { Start, Update, Stop };
 struct Vec3 { double x{}, y{}, z{}; };
@@ -56,7 +56,7 @@ inline bool validId(std::string_view id) {
     return true;
 }
 inline const char* name(Adapter v) {
-    switch(v){case Adapter::Generic:return "Generic";case Adapter::FmodStudio:return "FmodStudio";case Adapter::Wwise:return "Wwise";case Adapter::OpenAL:return "OpenAL";}
+    switch(v){case Adapter::Generic:return "Generic";case Adapter::FmodStudio:return "FmodStudio";case Adapter::Wwise:return "Wwise";case Adapter::OpenAL:return "OpenAL";case Adapter::FmodEx:return "FmodEx";}
     return nullptr;
 }
 inline const char* name(Category v) {

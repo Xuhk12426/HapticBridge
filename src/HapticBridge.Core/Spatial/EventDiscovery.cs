@@ -11,7 +11,7 @@ public sealed record EventDiscoveryMetadata(string? Name,string? Bus,string? Sou
 public sealed record EventClassification(string Id,string Provenance,Sound Category,bool Certain,string Evidence,string Reason="")
 {
     public bool Valid()=>ProgramGraph.ValidId(Id)&&
-        Provenance is "AuthorizedFeed.Generic" or "AuthorizedFeed.FmodStudio" or "AuthorizedFeed.Wwise" or "AuthorizedFeed.OpenAL"&&
+        Provenance is "AuthorizedFeed.Generic" or "AuthorizedFeed.FmodStudio" or "AuthorizedFeed.Wwise" or "AuthorizedFeed.OpenAL" or "AuthorizedFeed.FmodEx"&&
         Category is Sound.Impact or Sound.Engine or Sound.Bright or Sound.Dig or Sound.Ambient or Sound.Dialogue or Sound.Music or Sound.Ui or Sound.Unknown&&
         (!Certain?Category==Sound.Unknown:Category!=Sound.Unknown)&&
         Evidence is {Length:64}&&Evidence.All(c=>char.IsAsciiHexDigitUpper(c))&&Reason is {Length:>=12 and <=240}&&!Reason.Any(char.IsControl);

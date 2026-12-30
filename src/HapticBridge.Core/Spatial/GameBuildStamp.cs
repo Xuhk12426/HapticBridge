@@ -49,10 +49,12 @@ internal static class GameBuildStamp
         var sampled=relevant.Take(512).ToArray();
         // Full bounded descriptor hash must accompany the executable stamp.
         string descriptor=Path.Combine(folder,AuthorizedGameDescriptor.FileName);
+        string[] declaredAssets=[];
         if(File.Exists(descriptor)){
             Add("hb-effects-descriptor-v1");
             try{using var file=Files.OpenScopedRead(folder,descriptor);
-                if(file.Length>32768)Add("oversized-disabled");else {byte[] bytes=new byte[(int)file.Length];file.ReadExactly(bytes);if(file.Length!=bytes.Length)throw new IOException("Descriptor changed");hash.AppendData(SHA256.HashData(bytes));}}
+                if(file.Length>32768)Add("oversized-disabled");else {byte[] bytes=new byte[(int)file.Length];file.ReadExactly(bytes);if(file.Length!=bytes.Length)throw new IOException("Descriptor changed");hash.AppendData(SHA256.HashData(bytes));
+                    try{declaredAssets=AuthorizedGameDescriptor.Parse(bytes)?.AudioAssets??[];}catch(System.Text.Json.JsonException){/* invalid declaration remains disabled */}}}
             catch(Exception e)when(e is IOException or InvalidDataException or UnauthorizedAccessException){Add("unreadable-disabled");}
         }
         string ueBuild=Path.Combine(folder,"Engine","Build","Build.version");
@@ -62,6 +64,21 @@ internal static class GameBuildStamp
             catch(Exception e)when(e is IOException or InvalidDataException or UnauthorizedAccessException){Add("unreadable-disabled");}
         }
         foreach(string path in sampled)Sample(path);
+        // Developer exporters can explicitly declare bounded game-specific
+        // audio containers that do not have a standard bank extension.
+        if(declaredAssets.Length>0)
+        {
+            Add("hb-declared-audio-assets-v1");
+            foreach(string relative in declaredAssets.Order(StringComparer.Ordinal))
+            {
+                Add(relative);
+                string path=Path.Combine(folder,relative.Replace('/',Path.DirectorySeparatorChar));
+                if(!File.Exists(path)){Add("missing");continue;}
+                // Even if generic sampling already included it, the declaration
+                // is explicit content evidence, not merely a filename hint.
+                Sample(path);
+            }
+        }
         // Preserve the previous stamp for small libraries. In larger games
         // hash inexpensive metadata for every remaining bounded relevant file
         // so a later bank update cannot silently disappear behind the content cap.

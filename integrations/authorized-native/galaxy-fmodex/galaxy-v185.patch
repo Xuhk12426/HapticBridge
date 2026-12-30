@@ -1,0 +1,60 @@
+--- a/src/common/soundfx.cpp
++++ b/src/common/soundfx.cpp
+@@ -566,0 +567,6 @@
++#include "FmodExSnapshotPump.hpp"
++#include <memory>
++#include <cstdlib>
++#include <cstdio>
++static std::unique_ptr<hb::FmodExSnapshotPump> hb_ex;
++static bool hb_test_nosound(){const char* v=std::getenv("HB_FMODEX_TEST_NOSOUND");return v&&std::strcmp(v,"1")==0&&std::getenv("HB_FMODEX_EVENT_FEED");}
+@@ -568,0 +575 @@
++	if(hb_ex){std::fprintf(stderr,"HB FMOD Ex published=%llu misses=%u lost=%u dropped=%llu\n",(unsigned long long)hb_ex->published(),hb_ex->misses(),hb_ex->lostTracks(),(unsigned long long)hb_ex->dropped());hb_ex.reset();}
+@@ -620 +627 @@
+-	} else m_bDiskWrite = false;
++	} else {m_bDiskWrite = false;if(hb_test_nosound())FMOD_System_SetOutput(m_pclSoundSys,FMOD_OUTPUTTYPE_NOSOUND);}
+@@ -623 +630,8 @@
+-	ReloadSounds(); //now takes an acceptable amount of time (800ms->9ms) with the use of CreateStream
++	if(!m_bDiskWrite)if(const char* log=std::getenv("HB_FMODEX_EVENT_FEED")){
++        unsigned version=0;
++        if(FMOD_System_GetVersion(m_pclSoundSys,&version)==FMOD_OK&&version==0x00044427){
++            try{hb_ex=std::make_unique<hb::FmodExSnapshotPump>(m_pclSoundSys,log);std::fprintf(stderr,"HB actual FMOD Ex runtime %08x\n",version);}
++            catch(const std::exception& ex){std::fprintf(stderr,"HB exporter unavailable: %s\n",ex.what());}
++        }
++    }
++    ReloadSounds(); //now takes an acceptable amount of time (800ms->9ms) with the use of CreateStream
+@@ -633 +647 @@
+-	if(m_pclSoundSys) FMOD_System_Update(m_pclSoundSys);
++	if(m_pclSoundSys){FMOD_System_Update(m_pclSoundSys);if(hb_ex)hb_ex->tick();}
+@@ -740 +754 @@
+-	FMOD_System_PlaySound(m_pclSoundSys, FMOD_CHANNEL_FREE, m_pclSounds[i_iIndex], 0, &pclChannel);
++	auto hb_play=FMOD_System_PlaySound(m_pclSoundSys, FMOD_CHANNEL_FREE, m_pclSounds[i_iIndex], 0, &pclChannel);
+@@ -755,0 +770,7 @@
++    // Only game-owned effect channels; score/checkpoint sounds are initially
++    // unidentified. Music is never observed or supplied to the exporter.
++    if(hb_ex&&hb_play==FMOD_OK&&pclChannel&&i_iIndex>=0&&i_iIndex<10){
++        static const char* ids[]={"galaxy.fire","galaxy.explosion","galaxy.engine","galaxy.land","galaxy.impact",nullptr,nullptr,"galaxy.bounce","galaxy.load","galaxy.unload"};
++        auto category=i_iIndex==2?hb::Category::Engine:ids[i_iIndex]?hb::Category::Impact:hb::Category::Unknown;
++        hb_ex->started(pclChannel,m_pclSounds[i_iIndex],static_cast<unsigned>(i_iIndex),ids[i_iIndex],category,m_pszFilenames[i_iIndex]);
++    }
+@@ -762 +783 @@
+-	if(i_pChannel) FMOD_Channel_Stop((FMOD_CHANNEL*)i_pChannel);
++	if(i_pChannel){if(hb_ex)hb_ex->stopped((FMOD_CHANNEL*)i_pChannel);FMOD_Channel_Stop((FMOD_CHANNEL*)i_pChannel);}
+--- a/src/galaxyv2/galaxy.cpp
++++ b/src/galaxyv2/galaxy.cpp
+@@ -356,2 +356 @@
+-		m_pclSound->LoadWav((char*)"Galaxy tune - Omar soriano.ogg", C_Global::szResourceFile, 10);
+-		StartMusic();
++		if(!getenv("HB_FMODEX_TEST_NOSOUND")){m_pclSound->LoadWav((char*)"Galaxy tune - Omar soriano.ogg", C_Global::szResourceFile, 10);StartMusic();}
+@@ -377 +376 @@
+-		if(m_pclMemberAch->GetInfo(szExternalIP, &iVersionMajor, &iVersionMinor, &bPortOk)) {
++		if(!getenv("HB_FMODEX_TEST_NOSOUND")&&m_pclMemberAch->GetInfo(szExternalIP, &iVersionMajor, &iVersionMinor, &bPortOk)) {
+--- a/src/common/socket_2.cpp
++++ b/src/common/socket_2.cpp
+@@ -0,0 +1 @@
++#include <cstdlib>
+@@ -227 +228 @@
+-	m_stAddrLocal.sin_addr.s_addr = INADDR_ANY; //listen on all interfaces (maybe change later)
++	m_stAddrLocal.sin_addr.s_addr = std::getenv("HB_FMODEX_TEST_NOSOUND")?htonl(INADDR_LOOPBACK):INADDR_ANY; // qualification only: local original server
+@@ -564 +565 @@
+-	m_stAddrLocal.sin_addr.s_addr = INADDR_ANY;              //any interface
++	m_stAddrLocal.sin_addr.s_addr = std::getenv("HB_FMODEX_TEST_NOSOUND")?htonl(INADDR_LOOPBACK):INADDR_ANY; // qualification only

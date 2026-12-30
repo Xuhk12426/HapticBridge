@@ -40,9 +40,9 @@ public sealed class SpatialSessionRenderer
     private readonly SpatialEngine main;
     private readonly SpatialEngine? fallback;
     private SpatialEngine selected;
-    public SpatialSessionRenderer(SpatialProfile profile,SpatialProfile? stereoFallback=null,ITactileMask? researchMask=null)
+    public SpatialSessionRenderer(SpatialProfile profile,SpatialProfile? stereoFallback=null)
     {
-        main=new(profile,researchMask);
+        main=new(profile);
         fallback=stereoFallback==null?null:new SpatialEngine(stereoFallback);
         selected=main;
     }

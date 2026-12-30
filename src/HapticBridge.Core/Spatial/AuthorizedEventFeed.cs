@@ -7,7 +7,7 @@ namespace HapticBridge.Core.Spatial;
 
 // Adapter labels identify an explicitly selected developer feed. They do not
 // attest the producer's identity or prove actual vendor SDK integration.
-public enum EventAdapter { Generic, FmodStudio, Wwise, OpenAL }
+public enum EventAdapter { Generic, FmodStudio, Wwise, OpenAL, FmodEx }
 public sealed record EventPacket(int Version, EventAdapter Adapter, long Sequence, string Id, long Instance,
     Phase Phase, Sound Category, double Level, double Confidence, double? Pan = null,
     float[]? Source = null, float[]? Listener = null, float[]? ListenerRight = null,

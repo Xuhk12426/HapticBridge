@@ -66,7 +66,7 @@ public sealed record SpatialProfile(int Version, double Strength, Voice[] Voices
             throw new InvalidDataException("Invalid spatial profile");
         if (Build is {Length:>128} || GameId is {Length:>80} || Route is {} route && !Enum.IsDefined(route))throw new InvalidDataException("Invalid identity");
         Graph?.Check(Voices.Length);
-        if(Classifications!=null&&(GameId==null||Build==null||Classifications.Length>MaxClassifications||
+        if(Classifications!=null&&(GameId==null||Build==null||Route!=ProfileRoute.Engine||Classifications.Length>MaxClassifications||
            Classifications.Any(c=>c==null||!c.Valid())||
            Classifications.Select(c=>(c.Provenance,c.Id)).Distinct().Count()!=Classifications.Length))
             throw new InvalidDataException("Invalid bounded discovered-event classifications.");

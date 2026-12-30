@@ -117,3 +117,7 @@ the actual HapticBridge renderer. It does not execute the Wwise sound engine.
 The exact three tested versions pass; the developer-specific registered
 runtime, authoring plugin/banks, actual playable game and physical controller
 remain separate requirements. No proprietary SDK file is in HapticBridge.
+
+## FMOD Ex legacy version
+
+FmodExSnapshotPump.hpp is a separate read-only FMOD Ex C API acquisition boundary using actual isolated channel wave data, audibility and authored pan; the bounded spectrum/instance publisher is shared in SourceSnapshotPump.hpp with OpenAL. The developer-source Galaxy Forces V2 1.85 adapter has actual 4.44.27 native game qualification through the production renderer (two gameplay runs). See galaxy-fmodex/README.md for exact authorized source provenance, build flags and local verification. This is not FMOD Studio and is not an arbitrary retail injection mechanism. No proprietary SDK runtime is distributed by HapticBridge.

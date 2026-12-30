@@ -91,6 +91,42 @@ internal static class NativeFeedInteropTests
         }
         Console.WriteLine("PASS SDK-neutral Wwise spectrum → actual production renderer; no Wwise SDK/game claim");
     }
+    public static void RunFmodExSnapshot(string directory)
+    {
+        var lines=File.ReadAllLines(Path.Combine(directory,"FmodExSnapshot.jsonl"));
+        Require(lines.Contains("{\"HapticBridgeEffectsAlive\":1}"),"real FMOD Ex heartbeat");
+        var records=new List<Emitter>();long seq=0;
+        foreach(string line in lines.Where(l=>l.Contains("\"Version\"")))
+        {
+            Require(AuthorizedEventFeed.TryDecodePacket(line,EventAdapter.FmodEx,seq*5,out var e,out long s)&&s==++seq,
+                "actual FMOD Ex wire/provenance");
+            records.Add(e);
+        }
+        var first=records.Where(e=>e.Id=="low"&&e.Level>0&&e.Pan==-1).First();
+        var moved=records.Where(e=>e.Id=="low"&&e.Instance==first.Instance&&e.Level>0&&e.Pan==1).First();
+        Require(first.Spectrum?[4]>.5&&moved.Spectrum?[4]>.5&&Math.Abs(moved.Level/first.Level-.5)<.04,
+            "actual full-spectrum bin and exactly-once measured gain");
+        Require(records.Where(e=>e.Id=="low"&&e.Phase==Phase.Start).Select(e=>e.Instance).Distinct().Count()==2,
+            "reused native channel has distinct playback ID");
+        var unknown=records.First(e=>e.Id=="fmodex.sound.2"&&e.Level>0);
+        Require(unknown.Category==Sound.Unknown&&unknown.Pan==1&&unknown.Spectrum?[10]>.8&&unknown.Discovery?.Name=="bright source",
+            "actual opaque high-frequency source and optional SDK asset name");
+        var baseline=SpatialProfile.Universal.WithAuthorizedEventDefaults();short[] zero=new short[480],output=new short[480];
+        var knownEngine=new SpatialEngine(baseline);
+        knownEngine.Render(zero,output,[first with {Phase=Phase.Start,Milliseconds=0}],0);
+        Require(DiagnosticLab.Peaks(output) is {Left:>0,Right:0},"actual FMOD Ex left source through renderer");
+        var noProfile=new SpatialEngine(baseline);
+        noProfile.Render(zero,output,[unknown with {Phase=Phase.Start,Milliseconds=0}],0);
+        Require(output.All(x=>x==0),"unknown source silent without validated profile");
+        var profile=baseline with {GameId="local-native-fmodex",Build="native-fixture",Route=ProfileRoute.Engine,Classifications=[new(unknown.Id,unknown.Provenance,Sound.Bright,true,new string('B',64),"Controlled native source observation for routing regression.")]};
+        var classified=new SpatialEngine(profile);
+        classified.Render(zero,output,[unknown with {Phase=Phase.Start,Milliseconds=0}],0);
+        Require(DiagnosticLab.Peaks(output) is {Left:0,Right:>0},"actual bright source after exact classification");
+        classified.Render(zero,output,[unknown with {Phase=Phase.Stop,Milliseconds=5,Level=0,Spectrum=null}],5);
+        for(int i=0;i<700;i++)classified.Render(zero,output,[],10+i*5);
+        Require(output.All(x=>x==0),"actual lifecycle final silence");
+        Console.WriteLine($"PASS actual FMOD Ex 4.44.27 controlled SDK -> production renderer ({records.Count} packets; half gain, high spectrum, separate opaque identity)");
+    }
     public static void RunOpenALSnapshot(string directory)
     {
         var lines=File.ReadAllLines(Path.Combine(directory,"OpenALSnapshot.jsonl"));
@@ -116,7 +152,7 @@ internal static class NativeFeedInteropTests
             }).First(e=>e.Phase==Phase.Start);
             Require(unknown.Id=="openal.sound.321"&&unknown.Category==Sound.Unknown&&unknown.Discovery!=null&&
                 unknown.Spectrum!=null&&unknown.Position.HasValue,"numeric game asset ID, spectrum and actual spatial data");
-            var baseProfile=p with {GameId="local-native",Build="native-fixture"};
+            var baseProfile=p with {GameId="local-native",Build="native-fixture",Route=ProfileRoute.Engine};
             var qualified=baseProfile with {Classifications=[new(unknown.Id,unknown.Provenance,Sound.Impact,true,new string('A',64),"Controlled actual isolated source fixture.")]};
             new SpatialEngine(baseProfile).Render(zero,output,[unknown],100);Require(output.All(x=>x==0),"unclassified native source silent");
             new SpatialEngine(qualified).Render(zero,output,[unknown],100);Require(output.Any(x=>x!=0),"validated native source mapped through shared renderer");

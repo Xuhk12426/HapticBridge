@@ -546,7 +546,7 @@ public partial class MainWindow
         var log = Label();
         var logFormat = new ComboBox
         {
-            ItemsSource = new[] { "Luanti private development log", "Authorized JSONL · generic", "Authorized JSONL · FMOD Studio exporter", "Authorized JSONL · Wwise exporter", "Authorized JSONL · OpenAL exporter" },
+            ItemsSource = new[] { "Luanti private development log", "Authorized JSONL · generic", "Authorized JSONL · FMOD Studio exporter", "Authorized JSONL · Wwise exporter", "Authorized JSONL · OpenAL exporter", "Authorized JSONL · FMOD Ex exporter" }.Select(UiLocale.Text).ToArray(),
             SelectedIndex = 0, HorizontalAlignment = HorizontalAlignment.Stretch
         };
         var preferEffects = new CheckBox { Content = UiLocale.Text("Use game effects only while the authorized feed is active") };

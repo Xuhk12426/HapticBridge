@@ -322,7 +322,7 @@ public static class ProfilingSdk
                 c.EventId!=null && ProgramGraph.ValidId(c.EventId) && c.Level is >0 and <=1 && (c.PanKnown||c.Confidence<=.25) &&
                 (c.Spectrum==null || EventSpectrum.Valid(c.Spectrum)) &&
                 c.Provenance is "HB_DIG_V1" or "Minetest.devtest.cue-v2" or "AuthorizedFeed.Generic" or
-                    "AuthorizedFeed.FmodStudio" or "AuthorizedFeed.Wwise" or "AuthorizedFeed.OpenAL"));
+                    "AuthorizedFeed.FmodStudio" or "AuthorizedFeed.Wwise" or "AuthorizedFeed.OpenAL" or "AuthorizedFeed.FmodEx"));
 
     public static KnowledgeCue[] Knowledge(SpatialProfile profile,IEnumerable<Sample> samples,KnowledgeCue[]? previous)
     {

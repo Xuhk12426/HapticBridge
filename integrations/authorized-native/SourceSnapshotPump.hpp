@@ -1,0 +1,113 @@
+#pragma once
+// Shared bounded, SDK-independent source PCM publisher. The SDK-owned
+// producer supplies isolated PCM, measured gain and lateral/position
+// evidence. All FFT, JSON and file operations execute on the worker.
+#include "EffectPcm.hpp"
+#include <array>
+#include <atomic>
+#include <chrono>
+#include <cstdint>
+#include <thread>
+#include <type_traits>
+#include <unordered_map>
+
+namespace hb {
+struct SourceObservation {
+    std::uint64_t instance{}; // assigned by the game, distinct per playback
+    const char* id{}; // static lifetime, explicit authored label (optional)
+    Category category{};
+    double level{}, confidence{}, pan{};
+    bool hasPan{};
+    EffectWindow window{};
+    std::uint32_t stableId{}; bool hasStableId{};
+    Spatial coordinates{}; bool hasCoordinates{};
+    std::array<char,129> sourceName{}; // bounded copied SDK metadata, optional
+};
+struct SourceSnapshot {
+    std::array<SourceObservation,32> observations{};
+    unsigned count{};
+    std::chrono::steady_clock::time_point stamp{};
+};
+static_assert(std::is_trivially_copyable_v<SourceSnapshot>);
+static_assert(std::atomic<unsigned>::is_always_lock_free);
+
+// Single callback producer, one consumer. Caller must stop the callback
+// before destruction. The ring is bounded and never blocks the mixer.
+class SourceSnapshotPump {
+    Writer writer_;
+    const std::string opaquePrefix_;
+    std::array<SourceSnapshot,8> queue_{};
+    std::atomic<unsigned> write_{0},read_{0};
+    std::atomic<bool> done_{false};
+    std::atomic<std::uint64_t> dropped_{0},retired_{0},published_{0};
+    std::thread worker_;
+    struct Active {std::string id; Category category; std::int64_t local; bool started{}; std::chrono::steady_clock::time_point lastStart{};};
+    void run() noexcept {
+        std::unordered_map<std::uint64_t,Active> active;
+        auto last = std::chrono::steady_clock::now(), lastHeartbeat=last-std::chrono::seconds(1);
+        auto retire=[&](Active& a){ if(a.started)writer_.put({a.id,a.local,Phase::Stop,a.category,0,0,{}, {},false,a.category==Category::Unknown?std::optional<Discovery>{Discovery{}}:std::nullopt},true); ++retired_; };
+        try {
+            while(!done_.load() || read_.load()!=write_.load()) {
+                unsigned r=read_.load(std::memory_order_relaxed);
+                if(r==write_.load(std::memory_order_acquire)) {
+                    if(std::chrono::steady_clock::now()-last>=std::chrono::milliseconds(100)) {
+                        for(auto& entry:active)retire(entry.second);
+                        active.clear();
+                    }
+                    std::this_thread::sleep_for(std::chrono::milliseconds(2));continue;
+                }
+                auto snapshot=queue_[r%queue_.size()];read_.store(r+1,std::memory_order_release);
+                auto now=std::chrono::steady_clock::now();
+                // Never turn a stale callback backlog into fresh vibrations.
+                if(now-snapshot.stamp>std::chrono::milliseconds(100)) {++dropped_;continue;}
+                last=snapshot.stamp;
+                if(now-lastHeartbeat>=std::chrono::milliseconds(200)&&writer_.pulse(true))lastHeartbeat=now;
+                for(auto it=active.begin();it!=active.end();) {
+                    bool present=false;
+                    for(unsigned k=0;k<snapshot.count;k++)if(snapshot.observations[k].instance==it->first){present=true;break;}
+                    if(!present){retire(it->second);it=active.erase(it);}else ++it;
+                }
+                for(unsigned k=0;k<snapshot.count;k++) {
+                    const auto& o=snapshot.observations[k];
+                    if(!o.instance||(!o.id&&!o.hasStableId)||!name(o.category))continue;
+                    std::string id=o.id?o.id:opaquePrefix_+std::to_string(o.stableId);
+                    if(!validId(id))continue;
+                    auto found=active.find(o.instance);
+                    if(found==active.end())found=active.emplace(o.instance,Active{id,o.category,writer_.allocate()}).first;
+                    auto& a=found->second;
+                    if(a.id!=id||a.category!=o.category) {retire(a); a=Active{id,o.category,writer_.allocate()};}
+                    Phase phase=!a.started||now-a.lastStart>=std::chrono::milliseconds(80)?Phase::Start:Phase::Update;
+                    // A gain value alone is not measured source intensity.
+                    double rms=0;auto spectrum=analyze(o.window,rms);
+                    double level=spectrum?std::clamp(o.level*rms,0.0,1.0):0.0;
+                    std::optional<Discovery> discovery;
+                    if(o.category==Category::Unknown){
+                        auto end=std::find(o.sourceName.begin(),o.sourceName.end(),'\0');
+                        Discovery md{std::string(o.sourceName.begin(),end),"","",o.hasCoordinates};
+                        if(!validDiscovery(md))md.name.clear();
+                        discovery=std::move(md);
+                    }
+                    if(writer_.put({a.id,a.local,phase,a.category,level,o.hasPan?o.confidence:std::min(.25,o.confidence),o.hasPan&&!o.hasCoordinates?std::optional<double>{o.pan}:std::nullopt,spectrum,false,discovery,o.hasCoordinates?std::optional<Spatial>{o.coordinates}:std::nullopt},true)) {
+                        a.started=true;if(phase==Phase::Start)a.lastStart=now;++published_;
+                    }
+                }
+            }
+            for(auto& e:active)retire(e.second);
+        } catch(...) { ++dropped_; }
+    }
+public:
+    explicit SourceSnapshotPump(const std::filesystem::path& log,Adapter adapter,std::string opaquePrefix):writer_(log,adapter,8000000,true),opaquePrefix_(std::move(opaquePrefix)),worker_([this]{run();}) {}
+    SourceSnapshotPump(const SourceSnapshotPump&)=delete;
+    ~SourceSnapshotPump(){done_.store(true);if(worker_.joinable())worker_.join();writer_.close();}
+    bool offer(const SourceSnapshot& snapshot) noexcept {
+        if(snapshot.count>snapshot.observations.size()||done_.load(std::memory_order_relaxed))return false;
+        unsigned w=write_.load(std::memory_order_relaxed);
+        if(w-read_.load(std::memory_order_acquire)>=queue_.size()){++dropped_;return false;}
+        auto& slot=queue_[w%queue_.size()];slot.count=snapshot.count;slot.stamp=snapshot.stamp;
+        for(unsigned k=0;k<slot.count;k++)slot.observations[k]=snapshot.observations[k];
+        write_.store(w+1,std::memory_order_release);return true;
+    }
+    std::uint64_t dropped()const{return dropped_.load()+writer_.dropped();}
+    std::uint64_t published()const{return published_.load();}
+};
+}

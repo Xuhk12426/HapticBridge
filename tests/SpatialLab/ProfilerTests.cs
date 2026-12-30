@@ -64,6 +64,20 @@ internal static class ProfilerTests
         cache.Offer(Bands(.2, .5 + n * .4), Pcm((short)(1200 + n)), n * 1000L + 1);
     }
 
+    public static async Task RunDiscoveryContract()
+    {
+        string root=Directory.CreateTempSubdirectory("hb-discovery-contract-").FullName;
+        try
+        {
+            await SourceHistories(Path.Combine(root,"histories"));
+            await SimultaneousHistoryBurst(Path.Combine(root,"burst"));
+            RouteProfileIsolation(Path.Combine(root,"routes"));
+            await DiscoveredEventSafety(Path.Combine(root,"discovery"));
+            await DiscoveryAbstentionContinues(Path.Combine(root,"continuation"));
+        }
+        finally {Directory.Delete(root,true);}
+    }
+
     public static async Task Run()
     {
         string root = Directory.CreateTempSubdirectory("hb-profiler-tests-").FullName;
@@ -184,12 +198,13 @@ internal static class ProfilerTests
             cache.Offer(Bands(),Pcm(),60,[a with {Phase=Phase.Stop,Milliseconds=60,Level=0},b with {Phase=Phase.Stop,Milliseconds=60,Level=0}],primaryOnly:true);
         }
         var worker=new FakeWorker(Plan(),
-            """{"tool":"classify-discovered","discovery":0,"category":"Unknown","certainty":"uncertain","reason":"Insufficient source context for a certain classification."}""",
-            """{"tool":"classify-discovered","discovery":1,"category":"Ui","certainty":"certain","reason":"Observed short nonspatial interface effect with measured spectrum."}""",
+            """{"tool":"classify-discovered","source":"unknown.a","category":"Unknown","certainty":"certain","reason":"Invalid contradictory certainty."}""",
+            """{"tool":"classify-discovered","source":"unknown.a","category":"Unknown","certainty":"uncertain","reason":"Insufficient source context for a certain classification."}""",
+            """{"tool":"classify-discovered","source":"unknown.b","category":"Ui","certainty":"certain","reason":"Observed short nonspatial interface effect with measured spectrum."}""",
             """{"action":"activate"}""");
         var result=await new Profiler(root,game,"",_=>{},()=>worker,new Capabilities(true,false,"fixture",false,EventAdapter.FmodStudio,declared),
             observationRoute:ObservationRoute.Engine).Run(default);
-        Check(worker.Disposed&&worker.Calls==4&&result.Classifications is {Length:2}&&
+        Check(worker.Disposed&&worker.Calls==5&&result.Classifications is {Length:2}&&
             result.Classifications.Count(c=>!c.Certain&&c.Category==Sound.Unknown)==1&&result.Classifications.Count(c=>c.Certain&&c.Category==Sound.Ui)==1,
             "uncertain first discovery is safely retained while other source is examined and committed");
         await using(var cache=new Observations(dir,game))
@@ -610,6 +625,22 @@ internal static class ProfilerTests
         try{versioned.RequireCurrentBuild();throw new Exception("old engine profile reused across version change");}catch(IOException){}
         Files.Save(manifest,declared with {Effects=[new("../bad",Sound.Engine)]});
         Check(AuthorizedGameDescriptor.Read(versioned)==null,"reject untrusted malformed descriptor");
+        // Game-owned opaque resource containers are not recognized by
+        // ordinary middleware extension scanning. Explicit bounded
+        // declarations must participate in exact build identity.
+        string data=Path.Combine(game.Folder!,"resource.dat");File.WriteAllBytes(data,new byte[16384]);
+        Files.Save(manifest,declared with {AudioAssets=["resource.dat"]});
+        var dataBuild=Game.Manual(game.ExecutablePath!);
+        var stamp=File.GetLastWriteTimeUtc(data);
+        using(var stream=File.OpenWrite(data)){stream.Position=8192;stream.WriteByte(3);}
+        File.SetLastWriteTimeUtc(data,stamp);
+        Check(Game.Manual(game.ExecutablePath!).Build!=dataBuild.Build,"explicit opaque audio container content change invalidates build");
+        Files.Save(manifest,declared with {AudioAssets=["../outside.dat"]});
+        Check(AuthorizedGameDescriptor.Read(versioned)==null,"declared audio container traversal is rejected");
+        Files.Save(manifest,declared with {Effects=[],CompleteEffects=false});
+        Check(AuthorizedGameDescriptor.Read(versioned) is {Effects.Length:0,CompleteEffects:false},"discovery-only adapter need not preclassify any effect");
+        Files.Save(manifest,declared with {Effects=[],CompleteEffects=true});
+        Check(AuthorizedGameDescriptor.Read(versioned)==null,"empty preclassified list cannot claim complete effect coverage");
         Console.WriteLine("PASS authorized exporter declaration, version identity, offline adaptive setup, and invalid declaration rejection");
     }
 

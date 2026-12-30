@@ -129,7 +129,7 @@ internal sealed class EffectHistoryCollector
         {
             if(e.Version!=1||!Enum.IsDefined(e.Category)||!ProgramGraph.ValidId(e.Id)||
                (e.Category is not (Sound.Impact or Sound.Engine or Sound.Bright or Sound.Dig)&&!(e.Discovery is {} meta&&meta.Check()))||
-               e.Provenance is not ("AuthorizedFeed.Generic" or "AuthorizedFeed.FmodStudio" or "AuthorizedFeed.Wwise" or "AuthorizedFeed.OpenAL")||
+               e.Provenance is not ("AuthorizedFeed.Generic" or "AuthorizedFeed.FmodStudio" or "AuthorizedFeed.Wwise" or "AuthorizedFeed.OpenAL" or "AuthorizedFeed.FmodEx")||
                e.Milliseconds>now||e.Milliseconds<now-100||e.Level is not (>=0 and <=1)||
                e.Confidence is not (>=0 and <=1)||e.Pan is not (null or >=-1 and <=1)||
                (e.Spectrum!=null&&!EventSpectrum.Valid(e.Spectrum)))continue;

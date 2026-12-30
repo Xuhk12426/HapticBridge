@@ -107,7 +107,7 @@ public sealed class Observations : IAsyncDisposable
         e is { Id: "dig", Category: Sound.Dig, Provenance: "HB_DIG_V1" } ||
         e is { Id: "cue", Category: Sound.Impact, Provenance: "Minetest.devtest.cue-v2" } ||
         ((Enum.IsDefined(e.Category)&&(e.Category is Sound.Impact or Sound.Engine or Sound.Bright or Sound.Dig || e.Discovery is { } metadata&&metadata.Check())) && ProgramGraph.ValidId(e.Id) &&
-            e.Provenance is "AuthorizedFeed.Generic" or "AuthorizedFeed.FmodStudio" or "AuthorizedFeed.Wwise" or "AuthorizedFeed.OpenAL");
+            e.Provenance is "AuthorizedFeed.Generic" or "AuthorizedFeed.FmodStudio" or "AuthorizedFeed.Wwise" or "AuthorizedFeed.OpenAL" or "AuthorizedFeed.FmodEx");
     private static bool ValidKey(string? key) => key != null && System.Text.RegularExpressions.Regex.IsMatch(key, @"\A[0-9A-F-]{1,48}\z");
     private static int LevelBucket(double level)=>level<.008?0:level<.03?1:level<.1?2:level<.3?3:4;
     private static int PanBin(double? pan)=>pan.HasValue?(int)((pan.Value+1)*4):9;
@@ -287,7 +287,7 @@ public sealed class Observations : IAsyncDisposable
         (h.Version==1||h.SessionId!=Guid.Empty&&h.SessionOffsetMs is >=0 and <=43200000)&&h.GameId==game.Id&&h.Build==game.Build&&h.CaptureId!=Guid.Empty&&ProgramGraph.ValidId(h.Id)&&
         h.EngineVersion==declaration?.EngineVersion&&h.MiddlewareVersion==declaration?.MiddlewareVersion&&
         Enum.IsDefined(h.Category)&&(h.Category is Sound.Impact or Sound.Engine or Sound.Bright or Sound.Dig||h.Discovery is {} metadata&&metadata.Check())&&
-        h.Provenance is "AuthorizedFeed.Generic" or "AuthorizedFeed.FmodStudio" or "AuthorizedFeed.Wwise" or "AuthorizedFeed.OpenAL"&&
+        h.Provenance is "AuthorizedFeed.Generic" or "AuthorizedFeed.FmodStudio" or "AuthorizedFeed.Wwise" or "AuthorizedFeed.OpenAL" or "AuthorizedFeed.FmodEx"&&
         h.Points.All(p=>p!=null&&p.OffsetMs>=0&&p.OffsetMs<=h.DurationMs&&p.Level is >=0 and <=1&&
            p.Pan is null or >=-1 and <=1&&p.Confidence is >=0 and <=1&&p.Concurrent is >=1 and <=32&&
            (p.Spectrum==null||EventSpectrum.Valid(p.Spectrum))&&
