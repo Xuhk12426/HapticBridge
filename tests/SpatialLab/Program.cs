@@ -35,6 +35,7 @@ if(args is ["authorized-game-live",var eventPath,var adapterName,var duration,va
 if(args is ["source-snapshot-health",var sourceHealthDirectory]){NativeFeedInteropTests.RunSnapshotHealth(sourceHealthDirectory);return;}
 if(args is ["legacy-spectrum",var legacyPath]) { NativeFeedInteropTests.RunLegacySpectrum(legacyPath);return; }
 if(args is ["unreal-spectrum",var unrealPath]) { NativeFeedInteropTests.RunUnrealSpectrum(unrealPath);return; }
+if(args is ["wwise-source-health",var wwiseHealthPath]){await NativeFeedInteropTests.RunWwiseHealth(wwiseHealthPath);return;}
 if(args is ["wwise-source-publisher",var wwisePublisherPath]) {NativeFeedInteropTests.RunWwisePublisher(wwisePublisherPath);return;}
 if(args is ["wwise-spectrum",var wwisePath]) { NativeFeedInteropTests.RunWwiseSpectrum(wwisePath);return; }
 if(args is ["fmodex-snapshot",var fmodexPath]){NativeFeedInteropTests.RunFmodExSnapshot(fmodexPath);return;}

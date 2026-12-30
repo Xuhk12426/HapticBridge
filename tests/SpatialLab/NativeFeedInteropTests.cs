@@ -116,6 +116,60 @@ internal static class NativeFeedInteropTests
         }
         Console.WriteLine("PASS SDK-neutral Wwise spectrum → actual production renderer; no Wwise SDK/game claim");
     }
+    public static async Task RunWwiseHealth(string directory)
+    {
+        const string heartbeat="{\"HapticBridgeEffectsAlive\":1}";
+        var stalled=Path.Combine(directory,"stalled.jsonl");
+        Require(File.ReadLines(stalled).Count(l=>l==heartbeat)==1&&
+            File.ReadLines(Path.Combine(directory,"quiet.jsonl")).Count(l=>l==heartbeat)==2,
+            "stalled SDK fixture cannot renew ownership; explicitly verified quiet can");
+        using var stop=new CancellationTokenSource();
+        var feed=new AuthorizedEventFeed(EventAdapter.Wwise);
+        // Production late attach deliberately skips existing history. Replay
+        // the exact emitted native bytes into a newly armed exclusive path.
+        var temporary=Directory.CreateTempSubdirectory("hb-wwise-health-");
+        var path=Path.Combine(temporary.FullName,"live.jsonl");
+        var nativeLines=File.ReadAllLines(stalled);
+        Require(nativeLines.Length==4,"native epoch, ownership, Start, Stop trace");
+        // Preserve the actual producer's separate Start/Stop lifecycle
+        // rather than replaying the finished file as one impossible instant.
+        var renderer=new SpatialSessionRenderer(SpatialProfile.Universal.WithAuthorizedEventDefaults(),SpatialProfile.Universal);
+        short[] mixed=Enumerable.Repeat((short)12000,480).ToArray(),outp=new short[480];
+        bool owned=false;int supplied=-1;
+        var clock=new EventClock(feed,(pcm,events,now,primary)=>{
+            owned=primary;supplied=pcm[0];renderer.Render(pcm,outp,events,now,primary);
+        },preferEffects:true);
+        // Pre-arm production renderer/clock before a producer exists.
+        // Do not make first-use JIT/engine allocation eat a live 100ms
+        // source deadline in this SDK-header transport fixture.
+        clock.Submit(new short[480],Environment.TickCount64);
+        renderer.Render(new short[480],outp,[],Environment.TickCount64,true);
+        var follow=feed.FollowNew(path,stop.Token);
+        try
+        {
+            File.WriteAllLines(path,nativeLines[..3]);
+            for(int i=0;i<100&&(!feed.EffectsAlive(Environment.TickCount64)||feed.Counts.Received<1);i++)await Task.Delay(5);
+            Require(feed.Counts.Received==1&&feed.Counts.Rejected==0,"actual Wwise-header Start transport");
+            bool measured=false;
+            for(int i=0;i<12&&!measured;i++){
+                clock.Submit(mixed,Environment.TickCount64);
+                Require(owned&&supplied==0,"owned route never receives unrelated mixed PCM");
+                measured=outp.Any(x=>x!=0);
+                if(!measured)await Task.Delay(5);
+            }
+            Require(measured,$"first measured native source renders without mixed PCM (stale {feed.StaleEvents})");
+            await Task.Delay(230);
+            File.AppendAllText(path,nativeLines[3]+"\n");
+            for(int i=0;i<100&&feed.Counts.Received<2;i++)await Task.Delay(5);
+            Require(feed.Counts.Received==2&&feed.Counts.Rejected==0,"actual Wwise-header Stop transport");
+            clock.Submit(mixed,Environment.TickCount64);
+            await Task.Delay(810);
+            clock.Submit(mixed,Environment.TickCount64);
+            Require(!owned&&supplied==12000,"stalled Wwise source expiry recovers deterministic fallback");
+            Console.WriteLine("PASS Wwise SDK-header stalled source through actual feed, owner clock and shared renderer");
+        }
+        finally{stop.Cancel();try{await follow;}catch(OperationCanceledException){}temporary.Delete(true);}
+    }
     public static void RunWwisePublisher(string trace)
     {
         var lines=File.ReadAllLines(trace);

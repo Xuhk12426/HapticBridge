@@ -25,11 +25,12 @@ class WwiseSourcePublisher {
         Category category;
         std::optional<Discovery> discovery;
         std::unique_ptr<Voice> voice;
+        std::chrono::steady_clock::time_point lastWindow{};
     };
     std::unordered_map<std::uint64_t,Active> active_;
-    std::chrono::steady_clock::time_point lastHeartbeat_{};
+    std::chrono::steady_clock::time_point lastHeartbeat_{},lastMeasured_{};
     bool observed_{false},closed_{false};
-    std::uint64_t rejected_{},published_{},clipped_{};
+    std::uint64_t rejected_{},published_{},clipped_{},stalled_{};
     static bool same(const std::optional<Discovery>& a,const std::optional<Discovery>& b) {
         if(a.has_value()!=b.has_value())return false;
         if(!a)return true;
@@ -48,8 +49,13 @@ public:
     // SDK state, never untrusted model-directed execution. Audio callbacks only
     // enqueue their preallocated PCM windows via WwiseVoiceTapRegistry.
     template<class Resolver>
-    void poll(Resolver&& resolve) {
+    void poll(Resolver&& resolve,bool freshEngineHealth=false) {
         if(closed_)return;
+        // True only on fresh authoritative owner evidence that the
+        // configured isolated source acquisition is running and fully
+        // updated (including genuine idle silence). A mere worker poll is
+        // not an SDK heartbeat, and an old caller is safe by default.
+        auto now=std::chrono::steady_clock::now();
         bool sawWindow=false,validWindow=false;
         registry_.poll([&](WwiseVoiceIdentity key){
             auto a=active_.find(key.serial);
@@ -75,6 +81,7 @@ public:
                     const bool silent=!spectrum&&measuredSilence(*window);
                     if((!spectrum&&!silent)||!validId(id)){++rejected_;retire(key.serial);}
                     else {
+                        if(!spectrum&&!observed_)return; // zero alone never establishes ownership
                         auto metadata=context->discovery;
                         if(context->category==Category::Unknown&&!metadata)metadata=Discovery{};
                         if(metadata&&!metadata->spatial.has_value())metadata->spatial=context->spatial.has_value();
@@ -83,7 +90,7 @@ public:
                             retire(key.serial);a=active_.end();
                         }
                         if(a==active_.end()) {
-                            a=active_.emplace(key.serial,Active{id,context->category,metadata,std::make_unique<Voice>(writer_,id,context->category,metadata,true)}).first;
+                            a=active_.emplace(key.serial,Active{id,context->category,metadata,std::make_unique<Voice>(writer_,id,context->category,metadata,true),now}).first;
                         }
                         double level=rms*(*context->effectiveGain);if(level>1)++clipped_;
                         // The first verified measured source grants ownership
@@ -94,7 +101,9 @@ public:
                             if(!writer_.pulse(true)){++rejected_;retire(key.serial);return;}
                             observed_=true;lastHeartbeat_=std::chrono::steady_clock::now();
                         }
-                        if(a->second.voice->tick(std::min(1.,level),context->confidence,context->spatial,spectrum)){++published_;validWindow=true;if(spectrum)observed_=true;}
+                        if(a->second.voice->tick(std::min(1.,level),context->confidence,context->spatial,spectrum)){
+                            ++published_;validWindow=true;a->second.lastWindow=now;lastMeasured_=now;if(spectrum)observed_=true;
+                        }
                     }
                 }
             }}catch(...){++rejected_;retire(key.serial);}
@@ -104,8 +113,16 @@ public:
         // producer heartbeats after the first genuine isolated measured
         // observation. A quiet healthy game may then remain silent without
         // accidentally invoking mixed-audio fallback.
-        if(sawWindow&&!validWindow&&active_.empty())observed_=false;
-        auto now=std::chrono::steady_clock::now();
+        bool stale=false;
+        for(auto it=active_.begin();it!=active_.end();){
+            if(now-it->second.lastWindow<std::chrono::milliseconds(100)){++it;continue;}
+            it->second.voice->end();it=active_.erase(it);++stalled_;stale=true;
+        }
+        if((sawWindow&&!validWindow&&active_.empty())||(stale&&!validWindow)||
+           (!freshEngineHealth&&!validWindow&&now-lastMeasured_>=std::chrono::milliseconds(100)))
+            observed_=false;
+        // Healthy, explicitly verified idle can keep ownership after a
+        // first measured source. Missing/stalled SDK callbacks cannot.
         try{if(observed_&&now-lastHeartbeat_>=std::chrono::milliseconds(200)&&writer_.pulse(true))lastHeartbeat_=now;}catch(...){++rejected_;}
     }
     void close() noexcept {
@@ -116,6 +133,7 @@ public:
     std::uint64_t rejected()const noexcept{return rejected_+registry_.rejected();}
     std::uint64_t published()const noexcept{return published_;}
     std::uint64_t clipped()const noexcept{return clipped_;}
+    std::uint64_t stalled()const noexcept{return stalled_;}
     std::uint64_t writerDrops()const noexcept{return writer_.dropped();}
     std::uint64_t mailboxDrops()const noexcept{return registry_.droppedSnapshots();}
 };

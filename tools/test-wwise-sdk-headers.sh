@@ -11,3 +11,10 @@ trap 'rm -rf "$work"' EXIT
 "${CXX:-c++}" -std=c++17 -O2 -pthread -I"$include" tests/NativeEventFeed/wwise-source-effect.cpp -o "$work/wwise-source-effect"
 "$work/wwise-source-effect"
 dotnet run --project tests/SpatialLab -c Release -- wwise-spectrum "$work"
+
+"${CXX:-c++}" -std=c++17 -O2 -pthread -I"$include" tests/NativeEventFeed/wwise-source-publisher.cpp -o "$work/wwise-source-publisher"
+"$work/wwise-source-publisher" "$work/WwisePublisher.jsonl"
+"${CXX:-c++}" -std=c++17 -O2 -pthread -I"$include" tests/NativeEventFeed/wwise-source-health.cpp -o "$work/wwise-source-health"
+"$work/wwise-source-health" "$work"
+dotnet run --project tests/SpatialLab -c Release -- wwise-source-publisher "$work/WwisePublisher.jsonl"
+dotnet run --project tests/SpatialLab -c Release -- wwise-source-health "$work"

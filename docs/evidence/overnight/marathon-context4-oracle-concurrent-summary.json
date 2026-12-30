@@ -1,0 +1,97 @@
+{
+  "Build": "639342193325931808-6872168+11EE6EF8060314DE10F2498A06D7D1417448ADBBF468DE3F52DB07280E737F42",
+  "TraceDigest": "0992ABC0C4755759C92D37FC06B5DCB61D7EDB2B15EB619DE9388C956D6F1021",
+  "CandidateFingerprint": "587BF444C94462675D39BB1606F923F565766E0ECF7A9D07F41B30869CAEB8AB",
+  "TotalRecords": 7310,
+  "LabelledRecords": 6802,
+  "UnscoredIds": [
+    "openal.sound.16",
+    "openal.sound.161",
+    "openal.sound.163",
+    "openal.sound.168",
+    "openal.sound.52",
+    "openal.sound.56",
+    "openal.sound.79"
+  ],
+  "Physical": 55,
+  "Retained": 55,
+  "Quiet": 0,
+  "QuietRetained": 0,
+  "ReferenceSilent": 0,
+  "Nuisance": 46,
+  "FalseOutput": 0,
+  "DirectionRegressions": 0,
+  "FullBefore": {
+    "Peak": 3091,
+    "LeftRms": 48.23025831983785,
+    "RightRms": 44.083841322512015,
+    "Rms": 65.34173921274751
+  },
+  "FullAfter": {
+    "Peak": 5600,
+    "LeftRms": 307.53912822676523,
+    "RightRms": 490.6672874205015,
+    "Rms": 579.0809117343377
+  },
+  "FullReference": {
+    "Peak": 5600,
+    "LeftRms": 307.53912822676523,
+    "RightRms": 490.6672874205015,
+    "Rms": 579.0809117343377
+  },
+  "AboveReference": 0,
+  "OriginalPassed": true,
+  "Passed": true,
+  "Note": "Actual time-aligned concurrent event panel. Each ablation reruns the same shared production renderer from the fixed original start, keeping all other labelled/authored sources. Nonlinear difference is a digital causal contribution, not physical actuator fidelity; unlabelled unknown identities excluded and listed. Independent from isolated acceptance.",
+  "BySource": {
+    "openal.sound.55": {
+      "instances": 9,
+      "retained": 0,
+      "falseOutput": 0,
+      "aboveReference": 0
+    },
+    "openal.sound.91": {
+      "instances": 37,
+      "retained": 0,
+      "falseOutput": 0,
+      "aboveReference": 0
+    },
+    "openal.sound.122": {
+      "instances": 21,
+      "retained": 21,
+      "falseOutput": 0,
+      "aboveReference": 0
+    },
+    "openal.sound.121": {
+      "instances": 15,
+      "retained": 15,
+      "falseOutput": 0,
+      "aboveReference": 0
+    },
+    "openal.sound.57": {
+      "instances": 14,
+      "retained": 14,
+      "falseOutput": 0,
+      "aboveReference": 0
+    },
+    "openal.sound.164": {
+      "instances": 1,
+      "retained": 1,
+      "falseOutput": 0,
+      "aboveReference": 0
+    },
+    "openal.sound.162": {
+      "instances": 2,
+      "retained": 2,
+      "falseOutput": 0,
+      "aboveReference": 0
+    },
+    "openal.sound.58": {
+      "instances": 2,
+      "retained": 2,
+      "falseOutput": 0,
+      "aboveReference": 0
+    }
+  },
+  "Qualification": "DIAGNOSTIC ONLY: independent known reference categories substituted in a private profile copy; not actual model output or activation"
+}

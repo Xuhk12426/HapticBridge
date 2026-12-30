@@ -139,7 +139,15 @@ offline discovery. Different voice instances under one playing ID remain
 separate. The observer never alters listening output. Unknown events remain
 silent until validated engine-path profiling. A healthy producer heartbeat
 starts only after a real nonzero measured source spectrum, never from file
-detection or an empty callback. Stop the SDK callbacks before closing its
+detection or an empty callback. A polling worker without actual fresh
+source evidence must not repeatedly renew ownership. Pass the optional
+second parameter `freshEngineHealth=true` only when the game owner has
+fresh, authoritative SDK update/acquisition health (including a genuine
+quiet/idle game). Default false is safe; it expires the lease after
+stalled source callbacks. An established active voice with no new valid
+window for 100ms is stopped and counted in the stalled diagnostic; a
+subsequent measured source can re-establish ownership. Never supply this
+flag just because the poll function is running. Stop the SDK callbacks before closing its
 owner/publisher. The non-mixer worker's short queue mutex does not enclose disk
 I/O; no locks, allocation, I/O or inference are added to the audio callback.
 
