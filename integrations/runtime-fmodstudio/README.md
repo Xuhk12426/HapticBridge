@@ -142,3 +142,11 @@ Official references: [RuntimeManager public API](https://www.fmod.com/docs/unity
 [event description](https://www.fmod.com/docs/api/studio-api-eventdescription.html),
 [channel-group API](https://www.fmod.com/docs/api/core-api-channelgroup.html),
 [DSP API](https://www.fmod.com/docs/api/core-api-dsp.html).
+
+For an authorized existing host that exposes a public live EventInstance but
+not the initialized Studio system itself, see [public EventInstance bootstrap](PUBLIC_EVENT_HOST.md).
+FMOD added this getter in 2.03.00; the exact available Celeste64 runtime
+2.02.18 does not have it. This source-level bridge is gated by actual native
+version and same-Core-system identity before returning an initialized handle.
+It does not itself obtain a live event, qualify an existing game, or change
+automatic integration status.
