@@ -1,0 +1,7 @@
+...
+----------------------------------------------------------------------
+Ran 3 tests in 0.102s
+
+OK
+ASSEMBLIES baseline NeuralLab SHA256 2369229fe5c8eabd91eb6fd27ac803bfb179954d52b14c2c6e533d12ad8e3204 Core SHA256 51861dc9f4d3aaa68ca03500ae154bf8fbe6526f82e01e869646ac42a6cdf461
+ASSEMBLIES candidate NeuralLab SHA256 41307e78f5c5bb611efc6680e03e1e95b6faa62a4646cb61444a007d9bb2bbe1 Core SHA256 f2d88c71ccc86a90a878ba60780259c8860c3a96ae13fd36eaad63fc210214a2

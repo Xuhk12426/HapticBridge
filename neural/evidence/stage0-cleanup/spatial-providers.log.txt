@@ -1,0 +1,89 @@
+fixture,provider,reports,active_reports,peak_left,peak_right,max_bands,max_transients
+bass-left,E,404,191,5607,107,0,0
+bass-left,F-PRO,121,43,11,0,3,1
+bass-left,G-PRO,121,43,11,0,3,1
+bass-left,F-ULTRA,121,44,15,0,1,0
+bass-left,G-ULTRA,121,43,12,0,1,0
+bass-left,F-XL_HID,121,43,11,0,3,0
+bass-left,G-XL_HID,121,43,11,0,3,1
+bass-left,F-XL_ANDROID,18,15,10,0,2,0
+bass-left,G-XL_ANDROID,18,15,10,0,2,0
+bass-left,G-PCM-V2,404,144,6800,0,0,0
+bass-left,G-PCM-ULTRA,404,144,5770,0,0,0
+bass-left,G-PCM-PRO,404,144,6800,0,0,0
+bass-left,G-PCM-XL_HID,404,144,6800,0,0,0
+bass-left,G-PCM-XL_ANDROID,404,150,7227,0,0,0
+presence-right RMS per 10 ms 208.5 226.5 235.2 205.6, gap energy 4.40%
+presence-right,E,404,113,0,531,0,0
+presence-right,F-PRO,121,14,0,1,1,0
+presence-right F-PRO 56 active keys, mean encoded 178.8 Hz
+presence-right,G-PRO,121,14,0,1,1,0
+presence-right G-PRO 56 active keys, mean encoded 178.8 Hz
+presence-right,F-ULTRA,121,20,0,1,1,0
+presence-right F-ULTRA 69 active keys, mean encoded 153.3 Hz
+presence-right,G-ULTRA,121,14,0,1,1,0
+presence-right G-ULTRA 56 active keys, mean encoded 178.8 Hz
+presence-right,F-XL_HID,121,14,0,1,1,0
+presence-right F-XL_HID 56 active keys, mean encoded 178.8 Hz
+presence-right,G-XL_HID,121,14,0,1,1,0
+presence-right G-XL_HID 56 active keys, mean encoded 178.8 Hz
+presence-right,F-XL_ANDROID,7,3,0,1,1,0
+presence-right F-XL_ANDROID 10 active keys, mean encoded 179.5 Hz
+presence-right,G-XL_ANDROID,7,3,0,1,1,0
+presence-right G-XL_ANDROID 10 active keys, mean encoded 179.5 Hz
+presence-right,G-PCM-V2,404,51,0,520,0,0
+presence-right,G-PCM-ULTRA,404,51,0,520,0,0
+presence-right,G-PCM-PRO,404,51,0,520,0,0
+presence-right,G-PCM-XL_HID,404,51,0,520,0,0
+presence-right,G-PCM-XL_ANDROID,404,29,0,520,0,0
+quiet-presence-right,E,404,100,0,53,0,0
+quiet-presence-right,F-PRO,121,0,0,0,0,0
+quiet-presence-right,G-PRO,121,0,0,0,0,0
+quiet-presence-right,F-ULTRA,121,0,0,0,1,0
+quiet-presence-right,G-ULTRA,121,0,0,0,1,0
+quiet-presence-right,F-XL_HID,121,0,0,0,1,0
+quiet-presence-right,G-XL_HID,121,0,0,0,0,0
+quiet-presence-right,F-XL_ANDROID,1,0,0,0,1,0
+quiet-presence-right,G-XL_ANDROID,1,0,0,0,1,0
+quiet-presence-right,G-PCM-V2,404,0,0,0,0,0
+quiet-presence-right,G-PCM-ULTRA,404,0,0,0,0,0
+quiet-presence-right,G-PCM-PRO,404,0,0,0,0,0
+quiet-presence-right,G-PCM-XL_HID,404,0,0,0,0,0
+quiet-presence-right,G-PCM-XL_ANDROID,404,0,0,0,0,0
+air-right RMS per 10 ms 206.2 254.3 259.8 238.7, gap energy 3.27%
+air-right,E,404,116,0,360,0,0
+air-right,F-PRO,121,15,0,1,1,0
+air-right F-PRO 60 active keys, mean encoded 210.6 Hz
+air-right,G-PRO,121,15,0,1,1,0
+air-right G-PRO 60 active keys, mean encoded 210.6 Hz
+air-right,F-ULTRA,121,20,0,1,1,0
+air-right F-ULTRA 70 active keys, mean encoded 189.0 Hz
+air-right,G-ULTRA,121,15,0,1,1,0
+air-right G-ULTRA 60 active keys, mean encoded 210.6 Hz
+air-right,F-XL_HID,121,15,0,1,1,0
+air-right F-XL_HID 60 active keys, mean encoded 210.6 Hz
+air-right,G-XL_HID,121,15,0,1,1,0
+air-right G-XL_HID 60 active keys, mean encoded 210.6 Hz
+air-right,F-XL_ANDROID,11,5,0,1,1,0
+air-right F-XL_ANDROID 16 active keys, mean encoded 210.6 Hz
+air-right,G-XL_ANDROID,11,5,0,1,1,0
+air-right G-XL_ANDROID 16 active keys, mean encoded 210.6 Hz
+air-right,G-PCM-V2,404,54,0,519,0,0
+air-right,G-PCM-ULTRA,404,54,0,519,0,0
+air-right,G-PCM-PRO,404,54,0,519,0,0
+air-right,G-PCM-XL_HID,404,54,0,519,0,0
+air-right,G-PCM-XL_ANDROID,404,44,0,519,0,0
+quiet-air-right,E,404,101,0,36,0,0
+quiet-air-right,F-PRO,121,0,0,0,0,0
+quiet-air-right,G-PRO,121,0,0,0,0,0
+quiet-air-right,F-ULTRA,121,0,0,0,1,0
+quiet-air-right,G-ULTRA,121,0,0,0,1,0
+quiet-air-right,F-XL_HID,121,0,0,0,1,0
+quiet-air-right,G-XL_HID,121,0,0,0,0,0
+quiet-air-right,F-XL_ANDROID,1,0,0,0,1,0
+quiet-air-right,G-XL_ANDROID,1,0,0,0,1,0
+quiet-air-right,G-PCM-V2,404,0,0,0,0,0
+quiet-air-right,G-PCM-ULTRA,404,0,0,0,0,0
+quiet-air-right,G-PCM-PRO,404,0,0,0,0,0
+quiet-air-right,G-PCM-XL_HID,404,0,0,0,0,0
+quiet-air-right,G-PCM-XL_ANDROID,404,0,0,0,0,0

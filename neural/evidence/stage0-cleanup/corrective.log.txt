@@ -1,0 +1,8 @@
+PASS hybrid partial metadata: stereo (2627, 0), event (0, 5599), hybrid (2627, 5599), duplicate (0, 5599)
+PASS common limiter preserves channel ratio at saturation: (2800, 5600)
+PASS explicit event suppression overrides generic category and preserves unrelated source
+PASS bounded WAV imports 44.1k mono PCM24, 96k stereo float, resampling, invalid samples
+PASS bounded public audio header evidence, no Ogg audio decoder claim
+PASS concurrent clock: 8 retained, 1 explicit bounded overflow, zero silent contention loss
+PASS late consumer attaches without replay and recovers via authoritative Start heartbeat
+PASS pathname replacement, sequence reset, stale generation, partial line and truncate/write; reconnects 3

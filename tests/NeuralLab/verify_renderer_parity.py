@@ -76,6 +76,46 @@ def validate_artifacts(before,after):
         print("ASSEMBLIES",label,"NeuralLab SHA256",entry["cli_sha256"],"Core SHA256",entry["core_sha256"])
     return before,after
 
+def check_guard_redistribution(before,after,root):
+    """Adversarial donors and recipients: adjacent and whole-bank must diverge."""
+    observed=array.array("d",[0.0]*(2*128))
+    predicted=array.array("d",observed)
+    # Broad-band, left-only measured energy. Frame 0 has an adjacent donor;
+    # frame 1 has only a far donor. Right side stays exactly zero.
+    for frame,(levels,wants) in enumerate((((.1,.9,.2,.1),(.4,.1,.4,.1)),
+                                           ((.9,.1,.1,.1),(.1,.1,.1,.6)))):
+        for band,(level,want) in enumerate(zip(levels,wants)):
+            offset=frame*128+band*7
+            observed[offset]=level;predicted[offset]=want
+            observed[offset+4]=predicted[offset+4]=-1
+    src=root/"distribution-observed.raw";pred=root/"distribution-predicted.raw"
+    for path,values in ((src,observed),(pred,predicted)):
+        if sys.byteorder!="little": values.byteswap()
+        path.write_bytes(values.tobytes())
+    results={}
+    for bound in ("per-band","bank","adjacent"):
+        old=root/("distribution-"+bound+"-old.raw")
+        new=root/("distribution-"+bound+"-new.raw")
+        run(before,"tactile-bound",pred,src,old,bound);run(after,"tactile-bound",pred,src,new,bound)
+        if old.read_bytes()!=new.read_bytes() or old.stat().st_size!=2*128*8:
+            raise SystemExit("FAIL adversarial guard "+bound)
+        result=array.array("d")
+        result.frombytes(new.read_bytes())
+        if sys.byteorder!="little": result.byteswap()
+        results[bound]=result
+        print("PASS byte-identical adversarial guard",bound,sha(old))
+    # Ensure this test actually distinguishes the guards rather than executing
+    # three names with equivalent all-deficit evidence.
+    def expect(mode,frame,band,level):
+        actual=results[mode][frame*128+band*7]
+        if not math.isclose(actual,level,abs_tol=1e-10):
+            raise SystemExit(f"FAIL {mode} frame {frame} band {band}: {actual} != {level}")
+    expect("per-band",0,0,.1);expect("adjacent",0,0,.4)
+    expect("per-band",1,3,.1);expect("adjacent",1,3,.1);expect("bank",1,3,.6)
+    if any(results[mode][frame*128+7*band+1]!=0 for mode in results for frame in range(2) for band in range(18)):
+        raise SystemExit("FAIL guard invented right-hand evidence")
+    print("PASS adversarial guard discriminates per-band/adjacent/nonlocal whole-bank and no cross-grip")
+
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument("--before-tree",type=Path,required=True)
@@ -140,6 +180,7 @@ def main():
             print("PASS byte-identical",render,sha(old))
         if sha(src)!=source_hash:
             raise SystemExit("FAIL listening input mutation")
+        check_guard_redistribution(before,after,root)
         run(after,"tactile-alias-check");run(after,"renderer-check")
         print("PASS untouched generated input",source_hash)
 

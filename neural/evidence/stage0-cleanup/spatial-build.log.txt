@@ -1,0 +1,11 @@
+  Determining projects to restore...
+  Restored <WORKSPACE>/hb-neural-parity-after/tests/SpatialLab/SpatialLab.csproj (in 189 ms).
+  1 of 2 projects are up-to-date for restore.
+  HapticBridge.Core -> <WORKSPACE>/hb-neural-parity-after/src/HapticBridge.Core/bin/Release/net10.0/HapticBridge.Core.dll
+  SpatialLab -> <WORKSPACE>/hb-neural-parity-after/tests/SpatialLab/bin/Release/net10.0/SpatialLab.dll
+
+Build succeeded.
+    0 Warning(s)
+    0 Error(s)
+
+Time Elapsed 00:00:09.36

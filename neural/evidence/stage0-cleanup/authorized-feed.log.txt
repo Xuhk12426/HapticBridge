@@ -1,0 +1,9 @@
+PASS fresh launch reader retains initial cue; old log attachment cannot replay historical audio
+PASS session-bound partial runtime ownership: explicit policy, fresh launch, nonce/UTC/sequence, positive spectrum, quiet renewal, expiry, rotation, disconnect, backlog
+PASS feed-generation evidence: metadata vs positive spectrum, terminal/zero/invalid/legacy exclusions, reset and disconnect; no ownership claim
+PASS measured primary effects heartbeat: metadata rejected, spectral Start paired, mixer rejected while healthy, fallback on expiry
+PASS exact authorized categories, unknown/low-confidence centered output, nuisance silence
+PASS primary isolated spectral events: 35/220 Hz, RMS 791.50/791.50, zero opposite grip, unrelated audio invariant; broadband RMS 791.25, direct sine max error 1 PCM
+PASS coalesced real-game transient preserves measured peak, immediate next-block Stop and concurrent cue
+PASS rolling C# publisher: 13 rotations, 13 reconnects, 54 events, 0 rejected
+PASS authorized JSONL publisher/consumer, coordinates, lifecycle, bounds, privacy and production rendering (SDK fixture only)

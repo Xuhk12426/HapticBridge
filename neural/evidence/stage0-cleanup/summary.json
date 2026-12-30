@@ -1,0 +1,186 @@
+{
+  "phase": "stage0 cleanup pass1/pass3 runtime qualification, final independent review pending",
+  "baseline_local_commit": "4922dfab936696d8d2d8d163029e7b5e7e89bdb2",
+  "baseline_local_tree": "ec33f93dfe8f1f53f936f88aa805ef447ae2f158",
+  "candidate_local_commit": "32f20c5e62a9e2f98a4674cbda3ef24c07f74c4c",
+  "candidate_local_tree": "8c853d025eba571e9a7a7eb8e1dd561c1051befa",
+  "parent_verified_remote_equivalent_baseline": "68841696780d5b5d21cc78864bdaa9a996854216",
+  "parent_verified_remote_equivalent_candidate": "cf457727fa5c5ce370a018a06bc8142f3ad739f3",
+  "sdk_version": "10.0.405",
+  "python_numpy": "2.3.5",
+  "before_core_sha256": "643393f4d49bc2574ef75e8af5ccb966e632c89bbe3e6cc42252dfd9cc8080ad",
+  "after_core_sha256": "f84640268970a499b5b167c4c6bd6ae4c7d0c8dd8c058022cfd9822d449c881d",
+  "before_cli_sha256": "1fd9bfa4632d12753af87a2c80ea1621998fea175ecb6e06ad17664dfaf34b20",
+  "after_cli_sha256": "f2b7139540d37c3fac6d6059e4e3461dc0a39990e4cbb7507a90899742d58502",
+  "worktrees_clean_after_tests": true,
+  "tests": [
+    {
+      "case": "authorized-feed",
+      "command": "dotnet tests/SpatialLab/bin/Release/net10.0/SpatialLab.dll authorized-feed",
+      "exit": 0,
+      "raw_log_sha256": "484006e927ebf8f2dc7a68c40e1c37e2658491893357937eadda6a0c8b9dc292",
+      "stored_log_sha256": "484006e927ebf8f2dc7a68c40e1c37e2658491893357937eadda6a0c8b9dc292",
+      "raw_bytes": 1107,
+      "stored_path": "authorized-feed.log.txt",
+      "pass_markers": 9
+    },
+    {
+      "case": "corrective",
+      "command": "dotnet tests/SpatialLab/bin/Release/net10.0/SpatialLab.dll corrective",
+      "exit": 0,
+      "raw_log_sha256": "8bba7308b9a4522be72c6891229d564171b6a1ebb1f32ec6d08c0abb8b72a65a",
+      "stored_log_sha256": "8bba7308b9a4522be72c6891229d564171b6a1ebb1f32ec6d08c0abb8b72a65a",
+      "raw_bytes": 716,
+      "stored_path": "corrective.log.txt",
+      "pass_markers": 8
+    },
+    {
+      "case": "discovery-contract",
+      "command": "dotnet tests/SpatialLab/bin/Release/net10.0/SpatialLab.dll discovery-contract",
+      "exit": 0,
+      "raw_log_sha256": "1b127c7824e23d19e5dcb9e23d9d3b20f9d30a19a587ba2d6095f043d5304485",
+      "stored_log_sha256": "1b127c7824e23d19e5dcb9e23d9d3b20f9d30a19a587ba2d6095f043d5304485",
+      "raw_bytes": 3176,
+      "stored_path": "discovery-contract.log.txt",
+      "pass_markers": 30
+    },
+    {
+      "case": "event-phase-isolation",
+      "command": "dotnet tests/SpatialLab/bin/Release/net10.0/SpatialLab.dll event-phase-isolation",
+      "exit": 0,
+      "raw_log_sha256": "070ad131d807322286422ac6804e6394bbdda39b4ba4c4e98058e21940fde74f",
+      "stored_log_sha256": "070ad131d807322286422ac6804e6394bbdda39b4ba4c4e98058e21940fde74f",
+      "raw_bytes": 101,
+      "stored_path": "event-phase-isolation.log.txt",
+      "pass_markers": 1
+    },
+    {
+      "case": "full-spectrum-audit",
+      "command": "dotnet tests/SpatialLab/bin/Release/net10.0/SpatialLab.dll full-spectrum-audit",
+      "exit": 0,
+      "raw_log_sha256": "2ae0f904ed483968fed1e1c330055ea85922f44507541d0afd35d5ed0397358b",
+      "stored_log_sha256": "2ae0f904ed483968fed1e1c330055ea85922f44507541d0afd35d5ed0397358b",
+      "raw_bytes": 39978,
+      "stored_path": "full-spectrum-audit.log.txt",
+      "pass_markers": 0
+    },
+    {
+      "case": "full-spectrum-mixtures",
+      "command": "dotnet tests/SpatialLab/bin/Release/net10.0/SpatialLab.dll full-spectrum-mixtures",
+      "exit": 0,
+      "raw_log_sha256": "adb4cab86b6c97afba87da4cd4e73da4ed95ed16367bed93da02ec58a40fde9c",
+      "stored_log_sha256": "adb4cab86b6c97afba87da4cd4e73da4ed95ed16367bed93da02ec58a40fde9c",
+      "raw_bytes": 4359,
+      "stored_path": "full-spectrum-mixtures.log.txt",
+      "pass_markers": 0
+    },
+    {
+      "case": "full-spectrum-verify",
+      "command": "dotnet tests/SpatialLab/bin/Release/net10.0/SpatialLab.dll full-spectrum-verify",
+      "exit": 0,
+      "raw_log_sha256": "d2cb055bc7d9e37bf7522ebfd457516417de48b6aa5a27928ca49cce2d13a2d2",
+      "stored_log_sha256": "d2cb055bc7d9e37bf7522ebfd457516417de48b6aa5a27928ca49cce2d13a2d2",
+      "raw_bytes": 837,
+      "stored_path": "full-spectrum-verify.log.txt",
+      "pass_markers": 2
+    },
+    {
+      "case": "guard-adversarial",
+      "command": "import verify_renderer_parity; validate_artifacts(BEFORE/NeuralLab.dll, AFTER/NeuralLab.dll); check_guard_redistribution(before,after,temporary_directory) (new supplementary helper, against exact already-built Core binaries recorded in log)",
+      "exit": 0,
+      "raw_log_sha256": "0a98d9a3c022886382f31dc0348fd695201a2d2600c7f3cf4299e3a303e31646",
+      "stored_log_sha256": "0a98d9a3c022886382f31dc0348fd695201a2d2600c7f3cf4299e3a303e31646",
+      "raw_bytes": 784,
+      "stored_path": "guard-adversarial.log.txt",
+      "pass_markers": 4
+    },
+    {
+      "case": "independent-amplitude-control",
+      "command": "dotnet tests/SpatialLab/bin/Release/net10.0/SpatialLab.dll independent-amplitude-control",
+      "exit": 0,
+      "raw_log_sha256": "86c24cad1e858338dff1d6bd2e84f20ce17285692906c910f2d68bad88e4a49b",
+      "stored_log_sha256": "86c24cad1e858338dff1d6bd2e84f20ce17285692906c910f2d68bad88e4a49b",
+      "raw_bytes": 149,
+      "stored_path": "independent-amplitude-control.log.txt",
+      "pass_markers": 1
+    },
+    {
+      "case": "parity-provenance",
+      "command": "PYTHONDONTWRITEBYTECODE=1 python tests/NeuralLab/test_renderer_parity_provenance.py",
+      "exit": 0,
+      "raw_log_sha256": "9c549c0d5239b54dc8ab17940be2f7e7774bd5cbf91e9f1f74c473736e4f63f0",
+      "stored_log_sha256": "9c549c0d5239b54dc8ab17940be2f7e7774bd5cbf91e9f1f74c473736e4f63f0",
+      "raw_bytes": 460,
+      "stored_path": "parity-provenance.log.txt",
+      "pass_markers": 0
+    },
+    {
+      "case": "parity",
+      "command": "python tests/NeuralLab/verify_renderer_parity.py --before-tree BEFORE --before-commit 4922dfab936696d8d2d8d163029e7b5e7e89bdb2 --after-tree AFTER --after-commit 32f20c5e62a9e2f98a4674cbda3ef24c07f74c4c",
+      "exit": 0,
+      "raw_log_sha256": "f1e89b777647245f44312e528c2ab30621a5dd556c7231ead0b5a87f58beb5b3",
+      "stored_log_sha256": "71c8183b61be1c58c8e6b03052486b5bc7d468b6e76bd956989a370c5cd0000a",
+      "raw_bytes": 3977,
+      "stored_path": "parity.log.txt",
+      "pass_markers": 17
+    },
+    {
+      "case": "pretrained-self-test",
+      "command": "python tools/PretrainedDme/evaluate_separation.py --self-test",
+      "exit": 0,
+      "raw_log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stored_log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "raw_bytes": 0,
+      "stored_path": "pretrained-self-test.log.txt",
+      "pass_markers": 0
+    },
+    {
+      "case": "production-intensity-control",
+      "command": "dotnet tests/SpatialLab/bin/Release/net10.0/SpatialLab.dll production-intensity-control",
+      "exit": 0,
+      "raw_log_sha256": "3a21772a7c64e3cfc74f6defd54d2f1098425622445f8e42deac138d518e9470",
+      "stored_log_sha256": "3a21772a7c64e3cfc74f6defd54d2f1098425622445f8e42deac138d518e9470",
+      "raw_bytes": 110,
+      "stored_path": "production-intensity-control.log.txt",
+      "pass_markers": 1
+    },
+    {
+      "case": "spatial-build",
+      "command": "dotnet build -c Release -m:1 tests/SpatialLab",
+      "exit": 0,
+      "raw_log_sha256": "920968fcf202e023eb4cf4149b1ed6d222248730aa8e1dc229409fee676b3da9",
+      "stored_log_sha256": "761578f3cf5949ee0eeb6d9b1a462f03d9fae17de4301c3f9a12eca3be982754",
+      "raw_bytes": 538,
+      "stored_path": "spatial-build.log.txt",
+      "pass_markers": 0
+    },
+    {
+      "case": "spatial-providers",
+      "command": "bash tools/test-spatial-providers.sh",
+      "exit": 0,
+      "raw_log_sha256": "d9080c17afcff46fc386a0164865c80219f9db260940efe603ca12f2e7f37a62",
+      "stored_log_sha256": "d9080c17afcff46fc386a0164865c80219f9db260940efe603ca12f2e7f37a62",
+      "raw_bytes": 3926,
+      "stored_path": "spatial-providers.log.txt",
+      "pass_markers": 0
+    },
+    {
+      "case": "transport-audit",
+      "command": "dotnet tests/SpatialLab/bin/Release/net10.0/SpatialLab.dll transport-audit",
+      "exit": 0,
+      "raw_log_sha256": "f5e1513962c007833d436fd9c90d6e21cd3bbdac9616f9d6c4680f2b891e811f",
+      "stored_log_sha256": "f5e1513962c007833d436fd9c90d6e21cd3bbdac9616f9d6c4680f2b891e811f",
+      "raw_bytes": 327,
+      "stored_path": "transport-audit.log.txt",
+      "pass_markers": 0
+    }
+  ],
+  "notes": [
+    "Distinct actual Core and CLI hashes verified, two independent exact clean source trees.",
+    "14 ordinary and semantic byte-parity markers plus three adversarial guard marker outputs; max PCM difference 0 direct-vs-rich replay. Input generated only.",
+    "Provider script 5 fixtures \u00d7 14 routes; quiet right presence/air had E digital peak 53/36, existing F/G variants zero active reports for these specific quiet cases. No physical efficacy claim.",
+    "Pretrained self-test exit0 is synthetic raw metric integrity only; no weights, recordings, source separation or model execution.",
+    "No native Windows/device or learned performance claim; unsigned full portable suite not run on this research commit in initial CPU window.",
+    "Raw output logs sanitized only replacing absolute workspace path with <WORKSPACE>; both SHA256s recorded. Empty pretrained self-test output intentional; exit code confirms assertions."
+  ]
+}

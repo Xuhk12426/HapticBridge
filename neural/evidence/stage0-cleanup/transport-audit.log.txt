@@ -1,0 +1,2 @@
+Idle follower+clock: wall 1001 ms, process CPU 538 ms, process allocations 81336 B; no game/AI.
+Active 32 emitters: wall 3971 ms, process CPU 2508 ms, allocations 8493376 B, feed receive/reject/drop/coalesce 3232/0/0/0, writer drops 0, gaps 0, audio defer/drop 4/0, submit us p50/p95/p99 208.5/665.1/3327.1, file 711510 bytes.

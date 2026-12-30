@@ -1,0 +1,7 @@
+Pulse 5273 Hz, 30-40 ms RMS short 7.0, long 215.1, carrier 190 Hz, sustained late 0.29
+Pulse 12839 Hz, 30-40 ms RMS short 4.3, long 156.6, carrier 210 Hz, sustained late 0.00
+Pulse 17123 Hz, 30-40 ms RMS short 3.4, long 118.4, carrier 220 Hz, sustained late 0.00
+pass attack 3219 tail 1100 leakage 0.006, right 83Hz and bright veto; 32 held-out directional, overlap, moving, high-detail, quiet, ambiguous and clipped-input cases
+Manually authored profile: pass attack 3219 tail 1100 leakage 0.006, right 83Hz and bright veto; 32 held-out directional, overlap, moving, high-detail, quiet, ambiguous and clipped-input cases
+PASS full-spectrum: high pulses, mirror, intensity ordering, antiphase, centered, legacy JSON, explicit routes
+PASS full-spectrum detail clock: 18 expired-cue histories, identical later active output and quiet tail

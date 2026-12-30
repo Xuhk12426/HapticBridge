@@ -1,0 +1,43 @@
+BUILD 4922dfab936696d8d2d8d163029e7b5e7e89bdb2 ec33f93dfe8f1f53f936f88aa805ef447ae2f158 ['<WORKSPACE>/hb-dotnet/dotnet', 'build', '-c', 'Release', '-m:1', '--no-incremental', '-t:Rebuild', '<WORKSPACE>/hb-neural-parity-before/tests/NeuralLab/NeuralLab.csproj']
+  Determining projects to restore...
+  Restored <WORKSPACE>/hb-neural-parity-before/src/HapticBridge.Core/HapticBridge.Core.csproj (in 135 ms).
+  Restored <WORKSPACE>/hb-neural-parity-before/tests/NeuralLab/NeuralLab.csproj (in 147 ms).
+  HapticBridge.Core -> <WORKSPACE>/hb-neural-parity-before/src/HapticBridge.Core/bin/Release/net10.0/HapticBridge.Core.dll
+  NeuralLab -> <WORKSPACE>/hb-neural-parity-before/tests/NeuralLab/bin/Release/net10.0/NeuralLab.dll
+
+Build succeeded.
+    0 Warning(s)
+    0 Error(s)
+
+Time Elapsed 00:00:14.33
+BUILD 32f20c5e62a9e2f98a4674cbda3ef24c07f74c4c 8c853d025eba571e9a7a7eb8e1dd561c1051befa ['<WORKSPACE>/hb-dotnet/dotnet', 'build', '-c', 'Release', '-m:1', '--no-incremental', '-t:Rebuild', '<WORKSPACE>/hb-neural-parity-after/tests/NeuralLab/NeuralLab.csproj']
+  Determining projects to restore...
+  Restored <WORKSPACE>/hb-neural-parity-after/src/HapticBridge.Core/HapticBridge.Core.csproj (in 107 ms).
+  Restored <WORKSPACE>/hb-neural-parity-after/tests/NeuralLab/NeuralLab.csproj (in 120 ms).
+  HapticBridge.Core -> <WORKSPACE>/hb-neural-parity-after/src/HapticBridge.Core/bin/Release/net10.0/HapticBridge.Core.dll
+  NeuralLab -> <WORKSPACE>/hb-neural-parity-after/tests/NeuralLab/bin/Release/net10.0/NeuralLab.dll
+
+Build succeeded.
+    0 Warning(s)
+    0 Error(s)
+
+Time Elapsed 00:00:13.24
+PASS deterministic reference/replay max PCM difference 0; listening PCM unchanged
+PASS fine-bank reset, engine event ownership/discontinuity, native priority threshold/hold; no inference
+ASSEMBLIES baseline NeuralLab SHA256 1fd9bfa4632d12753af87a2c80ea1621998fea175ecb6e06ad17664dfaf34b20 Core SHA256 643393f4d49bc2574ef75e8af5ccb966e632c89bbe3e6cc42252dfd9cc8080ad
+ASSEMBLIES candidate NeuralLab SHA256 f2b7139540d37c3fac6d6059e4e3461dc0a39990e4cbb7507a90899742d58502 Core SHA256 f84640268970a499b5b167c4c6bd6ae4c7d0c8dd8c058022cfd9822d449c881d
+PASS byte-identical reference a3267f44b4fddde4e91f9e0f2ab4fac025c6e72312780d4e69e5b11ffe51cdd8
+PASS byte-identical reference-clips 9bd90a482c7b82217f37e2f65d1ef0f11afa9a482d8baf6ddd7d37202ca9e1bd
+PASS byte-identical reference-profile-clips ac679bca7ffd91ea1ec0a14825139712205b223282dd8994ffe4e046e0d1769a
+PASS byte-identical semantic-reference dbaeb3edbbb85a38cef74c143625557810ae12f02b45ef778187b4ce2b71f32e
+PASS byte-identical tactile-observe 14f4ec76aef57ce089589e286b5a1959971de4b73b361095bf1afb5b43c50677
+PASS byte-identical tactile-observe per-band guard 7441ccaa5ef4261c9808fc77e9f8c0a1a1d62926d97e8371e95d3b8d650fcf19
+PASS byte-identical tactile-observe bank guard 6bc570b1ed6207dc8210bff84061276a3e772d7a1d97ce3f5358fb44f93f8325
+PASS byte-identical tactile-observe adjacent guard 7441ccaa5ef4261c9808fc77e9f8c0a1a1d62926d97e8371e95d3b8d650fcf19
+PASS byte-identical tactile-render 9bd90a482c7b82217f37e2f65d1ef0f11afa9a482d8baf6ddd7d37202ca9e1bd
+PASS byte-identical semantic-observe 1719d8acc848fe784ba2b1983bc1e224a3144d1e2f75f6590946a171ec1cfdb9
+PASS byte-identical semantic-observe per-band guard 16c58ec881bb2b5962883f3b3ac8b1234cbba5f2fd26d287b57cd280189753d8
+PASS byte-identical semantic-observe bank guard b302dc18ef37079893baf3f141ee34ab2219da6cc1045f59ab741d619e905a92
+PASS byte-identical semantic-observe adjacent guard 16c58ec881bb2b5962883f3b3ac8b1234cbba5f2fd26d287b57cd280189753d8
+PASS byte-identical semantic-render dbaeb3edbbb85a38cef74c143625557810ae12f02b45ef778187b4ce2b71f32e
+PASS untouched generated input b4f47da9eaeafa263c561a20bcb5309748e723c7340751c4bd4ed290763c08a5
