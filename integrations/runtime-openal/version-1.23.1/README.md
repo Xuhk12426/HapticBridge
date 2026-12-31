@@ -214,3 +214,14 @@ IDs,745 noncentral rightward,30 terminal groups with at least9 carry-in.
 refreshes. Strict whole-session gate rejects. See controlled receipt. No
 raw capture, semantic classification, profile qualification or product
 activation. Existing prior normal interactive measurements remain separate.
+
+**Fresh distinct stock allies-01 mission (ordinary complete observation
+file, not normal game close):** exact corrected observer mapped, native
+3,946 measured observations with zero reported losses; strict shared
+decoder exit0 confirms 4,064 contiguous records,14 opaque source IDs,
+118/118 observed terminal generations, no rolling or carry-in. 3,946
+positive 14-bin measured spectra/positions,3,676 noncentral rightward.
+Real mission progressed742 unique positive network frames. The official
+GameOver/Benchmark normal exit was not reached within120s, forced143; no
+raw grant, model, profile, deterministic output or automatic integration
+claim. See controlled receipt; no further same no-input mission retry.

@@ -141,3 +141,36 @@ receipt SHA256 237178ab5d2ae5a354f2ccb9f63ae14c8c77fe2717e0bda751a149775b979727.
 Private compact observation file/replay/logs (not raw recordings) are not
 committed. No actual source semantic evidence, raw grant, inference, profile,
 renderer/provider output, automatic integration or physical qualification.
+
+Independent approved alternative stock allies-01 normal GameOver attempt.
+Original authored opening patrol AI, vulnerable primary-objective actor
+and stock World.GameOver→Benchmark Exit; no injected action, forced loss
+or speed change. Existing software EGL/SDL offscreen only, stock supported
+Graphics.WindowedSize=800,600, CapFramerate=true, MaxFramerate=20 persisted.
+Actual stock local mission map UID0b9c1247193da00c3784c62f54364028ede8aa13
+started and progressed; natural GameOver not reached within120s. Bounded
+forced exit143, wall120.964s; no benchmark completion files. Corrected exact
+observer mapped, original software/staged software/approved content unchanged.
+Final native teardown counters blocks5959 published3946 dropped0 unsupported0
+overflow0 contention0 partial-coverage-only. Full observed epoch1 compact
+file 1,996,467 bytes, sequence1..4064 contiguous, no retention rollover.
+Exact unchanged shared packet decoder default strict exit0: 4064 decoded,
+3946 actual positive14-bin measured spectra and positions,14 opaque IDs,
+118 Start-to-terminal groups/118 closed positive, no carry-in, 794 marker
+refreshes, 3034 updates, maxConcurrent12,0 rejects/gaps/orphans/ownership.
+3676 noncentral rightward,0 leftward; minLevel0.0000664026498 max0.216797622.
+This verifies the ordinary complete observed metadata, NOT natural game
+process close or every actual game source/lifecycle across all coverage.
+No renderer/model output or raw eligibility is inferred. Feed SHA256
+c093d1b5bdb43b04659f0ee4d0b95e6b3156ebc44b0827f4f568f05f79c23a7e;
+strict receipt SHA256 6558c7f16cc1400501ba57e92a31e28bef35e01f46440d9d21bf81c986b39798.
+Actual replay header/frame counts: 1513 complete records/34301 bytes,1483
+positive frame records,742 unique positive network frames1..742,1 incomplete
+trailing byte. Replay SHA256 50ee8bf77797bf2aff2e6470c8980d11b6d29f389de1e40ec0fc8cb1353c2607.
+Client log SHA256 8ef823372b8c1ed89880931f5ab780b2038a33862fd0e559abbbc72f9a8ddc21,
+server log SHA256 9819376b874584689d614d160ea69d0ba892571ef262c9cf5baef49c97d468c8.
+Natural normal-exit path not established in this offscreen environment;
+actual prior interactive X display now unavailable due AF_UNIX EPERM.
+No repeat of same no-input mission without materially new supported route.
+Independent actual strict shared decoder rerun matched every scalar and
+exit0 on exact feed; natural forced143 remains explicitly unqualified.
