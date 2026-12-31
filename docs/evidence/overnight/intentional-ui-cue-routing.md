@@ -32,7 +32,8 @@ Mute, explicit suppression, missing/contradictory metadata, unbound context,
 stale events and revocation cannot create menu output. A previously accepted
 cue's exact UI route and spectral envelope are cleared on subsequent authority
 loss (including receipt revocation without any new packet). An ordinary valid
-Stop retains its normal bounded release; physical routes are not reset. At bounded active
+Stop retains its normal bounded release while the lease remains valid, but
+a later revocation also cancels that release tail; physical routes are not reset. At bounded active
 voice capacity, physical activity can reclaim the oldest UI voice; the
 reverse cannot occur. Existing exclusive engine/fallback ownership and
 native-authoritative paths are unchanged.

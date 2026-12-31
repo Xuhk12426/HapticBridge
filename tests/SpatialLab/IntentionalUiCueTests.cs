@@ -81,7 +81,13 @@ internal static class IntentionalUiCueTests
         concurrentUi.Render(zero,pcm,[cue with {Attribution=receipt,Pan=-1,Confidence=1},
             cue with {Id="actual.hit",Instance=2,Category=Sound.Impact,Level=.35,Pan=1,Confidence=1}],0);
         Check(Peak(pcm,0)>0&&Peak(pcm,1)>0,"live UI overlaps an actual opposite physical effect");
+        var releasingUi=new SpatialEngine(bound);
+        releasingUi.Render(zero,pcm,[cue with {Attribution=receipt}],0);
+        releasingUi.Render(zero,pcm,[cue with {Attribution=receipt,Phase=Phase.Stop,Level=0,Spectrum=null,Milliseconds=5}],5);
+        Check(!Silent(pcm),"valid UI Stop retains natural release before lease revocation");
         lease.Revoke();Check(Silent(Render(bound,cue with {Attribution=receipt})),"revoked source cannot render");
+        releasingUi.Render(zero,pcm,[],10);
+        Check(Silent(pcm),"lease revocation also cancels a previously stopped UI release tail");
         activeUi.Render(zero,pcm,[],5);
         Check(Silent(pcm),"already active UI must stop next hop after revocation without a new packet");
         concurrentUi.Render(zero,pcm,[],5);

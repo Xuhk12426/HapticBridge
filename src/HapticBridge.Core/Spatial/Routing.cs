@@ -169,6 +169,7 @@ internal sealed partial class Router
     private readonly ProgramGraph graph;
     private readonly double[] phase, left, right, targetL, targetR;
     private readonly EventSpectrumRenderer eventSpectrum;
+    private readonly ContextLease?[] uiRouteLeases;
     private readonly double[] coverL = new double[Enum.GetValues<Sound>().Length], coverR = new double[Enum.GetValues<Sound>().Length];
     private readonly Route[] routes;
     private readonly SpectralDetail? detail;
@@ -187,6 +188,7 @@ internal sealed partial class Router
         phase = new double[routes.Length]; left = new double[routes.Length]; right = new double[routes.Length];
         targetL = new double[routes.Length]; targetR = new double[routes.Length];
         eventSpectrum = new(routes.Length);
+        uiRouteLeases=new ContextLease?[routes.Length];
     }
     private void Analyze(ReadOnlySpan<short> data)
     {
@@ -213,6 +215,10 @@ internal sealed partial class Router
             hasRight |= bin.Right > .008 && bin.Right > 2 * bin.Left;
         }
         Array.Clear(coverL); Array.Clear(coverR);
+        // A normal Stop may leave a bounded release tail. The authority for
+        // that tail is still the live source lease, even after active removal.
+        for(int i=0;i<uiRouteLeases.Length;i++)
+            if(uiRouteLeases[i]?.Revoked==true)RevokeUiRoute(i);
         for (int i = 0; i < active.Length; i++)
             if(active[i] is { } old)
             {
@@ -307,6 +313,7 @@ internal sealed partial class Router
                     double confidence=authorizedUnpositioned?Math.Max(route.Minimum,e.Confidence):e.Confidence;
                     if (Project(j, e.Level, authorizedUnpositioned?0:e.Pan??0, confidence, out double l, out double r))
                     {
+                        if(route.IntentionalUiCue)uiRouteLeases[j]=e.Attribution?.Lease;
                         // Dig is a transient; other explicit categories are not guessed.
                         int category = (int)(e.Category == Sound.Dig ? Sound.Impact : e.Category);
                         coverL[category] += l;
@@ -428,12 +435,16 @@ internal sealed partial class Router
         active[slot]=null;
         for(int i=0;i<routes.Length;i++)
             if(IntentionalUi.IsRoute(routes[i],emitter.Id,emitter.Provenance))
-            {
-                // Reset only this exact UI route. Valid simultaneous physical
-                // routes are not reset, and an ordinary Stop still releases.
-                left[i]=right[i]=targetL[i]=targetR[i]=0;
-                eventSpectrum.RevokeRoute(i);
-            }
+                RevokeUiRoute(i);
+    }
+    private void RevokeUiRoute(int i)
+    {
+        // Reset only this exact UI route. Valid simultaneous physical
+        // routes are not reset, and an ordinary Stop with a valid lease
+        // still releases.
+        left[i]=right[i]=targetL[i]=targetR[i]=0;
+        uiRouteLeases[i]=null;
+        eventSpectrum.RevokeRoute(i);
     }
     private static bool EventMatches(Route route, Sound category) =>
         category==Sound.Ui ? route.IntentionalUiCue&&route.Match==Sound.Ui :

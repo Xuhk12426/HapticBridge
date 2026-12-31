@@ -41,7 +41,7 @@ internal sealed partial class Router
         Array.Clear(Features); Array.Clear(FineFeatures); Timing = default;
         foreach (var b in bands) b.Reset();
         foreach (var b in fineBands) b.Reset();
-        Array.Clear(active);
+        Array.Clear(active); Array.Clear(uiRouteLeases);
         Array.Clear(left); Array.Clear(right); Array.Clear(phase);
         detail?.Reset();
         tonalBlocks = leftTonal = rightTonal = 0;
