@@ -553,3 +553,51 @@ One separately authorized real Woof QA/MCQ run remains a bounded component
 only; even a valid broad hypothesis cannot establish exact role, physical
 retention or cross-model superiority without equivalent independent data
 and broad-relevance comparison.
+
+### Actual pinned native QA component (stock Woof, research only)
+
+The authorized five-window capture was independently bound to complete
+retained histories and the persisted ordinary game feed. A fresh native
+QA/MCQ job, using the unchanged observation-byte manifest and fixed
+nonsemantic plan, completed successfully with all eleven native requests
+accepted (five natural descriptions and five broad choices with audio,
+one model review without audio). Actual load was 9.912 s, total job
+57.811 s, and measured peak 2,876,530,688 bytes. Complete native
+request telemetry summed to 5,828 prompt and 127 completion tokens,
+43.002 s response wall time; the host aggregate reports two logical
+requests and nine completion tokens rather than all native calls.
+This telemetry discrepancy is a product-readiness defect, not an
+inference-speed improvement. No aggregate live tokens/s is inferred.
+
+All five broad hypotheses were INCLUDE. These five windows represent
+three independently verified nonmusic source families and four unique
+waveforms. Independent family adjudication found one broadly compatible
+mechanical impact, two general tone descriptions without exact family
+identification, and two identical repeated notification-like
+descriptions inconsistent with the authored pistol family (which is
+also used in UI, so its actual role remains unclear). This panel has no
+negative examples; an always-INCLUDE baseline equally succeeds. Exact
+gameplay role remains unverified in all three families. No balanced
+recognition accuracy, physical retention, or cross-model ranking follows.
+
+The existing role gate correctly produced three Unknown/uncertain source
+decisions; actual independent model review approved recording the silent
+abstentions. The validated profile persisted, worker exited, and staging
+was clean. Actual model-off replay of the *same recorded observation
+trace* (not independent holdout) processed five complete instances:
+every isolated and mixed digital peak remained zero before and after.
+There was no playable provider route, positive retention denominator,
+fresh live activation, or physical evidence.
+
+Private frozen receipt SHA-256
+`2d1112d90485ea94987d29c9d1e69ec4216d9391a3477b188baeaf9836c74222`;
+sanitized numerical evidence SHA-256
+`7445b02099fb5b6e02a259b8d71d4f27f4c2b94e6974d2a1bc038a48635f6d92`;
+model-off same-trace replay receipt SHA-256
+`3f486c326dcecc11d28dbd51541470c607319dc60b8ac50489fc782e4070e78c`.
+No captured audio, private source identifiers, transcripts, consent
+documents, or raw descriptions are included here. The Qwen exact-subtype
+arm abstained and stopped at review; it is not an equivalent broad
+relevance task and must not be ranked against this result. Future
+research requires blinded negatives, independently supported roles and
+an equivalent relevance criterion; production default remains unchanged.
