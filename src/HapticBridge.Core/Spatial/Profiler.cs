@@ -649,6 +649,8 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
         int pendingInWindow=Math.Min(MaxDecisionRevisions,pendingSources);
         if(pendingSources>pendingInWindow)progress($"This bounded job can investigate up to {pendingInWindow} of {pendingSources} currently observed pending sources. Other unknown effects stay silent.");
         await using var worker = workerFactory?.Invoke() ?? new LocalWorker();
+        if(worker is not IProfilerResearchWorker&&File.Exists(Path.Combine(root,"liquid-research-root.json")))
+            throw new InvalidOperationException("An ordinary profiler cannot reopen a marked native-audio research root; use a separate initial comparison root.");
         if(worker is IProfilerResearchWorker&&(observationRoute!=ObservationRoute.Engine||runtimeFingerprint==null||workerFactory==null))
             throw new InvalidOperationException("Research profiler requires an explicitly selected engine runtime and injected worker.");
         int completedRequests=0;

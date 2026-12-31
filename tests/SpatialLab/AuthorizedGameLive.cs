@@ -6,6 +6,9 @@ using HapticBridge.Core.Spatial;
 // event-clock scheduler and production renderer; no vendor/game mock.
 internal static class AuthorizedGameLive
 {
+    internal static bool ResearchCollectorAcceptance(int rejected,int dropped,long gaps,long stale,int observationDrops,bool finalSilence,int instances,int spectral,
+        int nonzero,int heartbeatBlocks,int ownedNonzero)=>rejected==0&&dropped==0&&gaps==0&&stale==0&&observationDrops==0&&finalSilence&&instances>0&&spectral>0&&
+        nonzero==0&&heartbeatBlocks==0&&ownedNonzero==0;
     public static async Task Run(string path, EventAdapter adapter, int seconds, string report, bool primary=false, Game? game=null, string? profileRoot=null, SpatialProfile? profile=null,RuntimeSourceIdentity? runtime=null,bool discoveryOnly=false,string? researchCollectorReceipt=null)
     {
         if (seconds is < 1 or > 120) throw new ArgumentOutOfRangeException(nameof(seconds));
@@ -17,7 +20,7 @@ internal static class AuthorizedGameLive
             ResearchCollectorReceipt.CreateResearchRootMarker(profileRoot,game,runtime);
         }
         using var stop = new CancellationTokenSource(TimeSpan.FromSeconds(seconds));
-        var feed = new AuthorizedEventFeed(adapter);
+        var feed = researchCollectorReceipt!=null?new AuthorizedEventFeed(adapter,EngineFeedPolicy.ObserveOnly):new AuthorizedEventFeed(adapter);
         var follow = File.Exists(path) ? feed.Follow(path, stop.Token) : feed.FollowNew(path, stop.Token);
         var chosen=profile??SpatialProfile.Universal.WithAuthorizedEventDefaults();
         if(primary&&chosen.Graph is {} graph)chosen=chosen with {Graph=graph with {PreferAuthorizedEffects=true,StereoFallback=true}};
@@ -72,8 +75,8 @@ internal static class AuthorizedGameLive
         File.WriteAllText(report,JsonSerializer.Serialize(result,new JsonSerializerOptions{WriteIndented=true}));
         if(researchCollectorReceipt!=null)
         {
-            if(feed.Counts.Rejected!=0||feed.Counts.Dropped!=0||feed.SequenceGaps!=0||feed.StaleEvents!=0||
-                observations==null||observations.Dropped!=0||!finalSilence||seen.Count==0||spectral==0)
+            if(observations==null||!ResearchCollectorAcceptance(feed.Counts.Rejected,feed.Counts.Dropped,feed.SequenceGaps,feed.StaleEvents,
+                observations.Dropped,finalSilence,seen.Count,spectral,nonzero,heartbeatBlocks,ownedNonzero))
                 throw new InvalidDataException("Lossy observer cannot issue a research collector join receipt");
             await observations.DisposeAsync();
             if(observations.Dropped!=0)throw new InvalidDataException("Observation settlement lost data");

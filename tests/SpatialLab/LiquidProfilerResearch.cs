@@ -231,9 +231,9 @@ internal sealed class LiquidResearchWorker(ILiquidResearchTransport transport,Re
     }
     internal static string MapClassification(string answer,ProfilerResearchSource source,out string hypothesis,out string recognition)
     {
-        var m=Regex.Match(answer,@"\ARECOGNITION: ([^\r\n]{1,160})\nRELEVANCE: (include|exclude|defer)\nCATEGORY: (Impact|Engine|Bright|Dig|Ambient|Dialogue|Music|Ui|Unknown)\nCERTAINTY: (certain|uncertain)\nEVIDENCE: ([^\r\n]{12,160})\nSAMPLE_FACT: (none|[0-2] [A-Za-z][A-Za-z0-9]+ -?[0-9]+(?:\.[0-9]+)?)\z",RegexOptions.CultureInvariant);
+        var m=Regex.Match(answer.Replace("\r\n","\n"),@"\ARECOGNITION: ([^\r\n]{1,160})\nRELEVANCE: (include|exclude|defer)\nCATEGORY: (Impact|Engine|Bright|Dig|Ambient|Dialogue|Music|Ui|Unknown)\nCERTAINTY: (certain|uncertain)\nEVIDENCE: ([^\r\n]{12,160})\nSAMPLE_FACT: (none|[0-2] [A-Za-z][A-Za-z0-9]+ -?[0-9]+(?:\.[0-9]+)?)\z",RegexOptions.CultureInvariant|RegexOptions.IgnoreCase);
         if(!m.Success)throw new InvalidDataException("Invalid Liquid classification fields");
-        string relevance=m.Groups[2].Value,category=m.Groups[3].Value,certainty=m.Groups[4].Value,reason=m.Groups[5].Value;
+        string relevance=m.Groups[2].Value.ToLowerInvariant(),category=Enum.Parse<Sound>(m.Groups[3].Value,true).ToString(),certainty=m.Groups[4].Value.ToLowerInvariant(),reason=m.Groups[5].Value;
         hypothesis=relevance+"/"+category+"/"+certainty;recognition=m.Groups[1].Value;
         if(certainty=="certain"&&(category=="Unknown"||relevance=="defer"||
             relevance=="include"&&category is "Dialogue" or "Music"||relevance=="exclude"&&category is "Impact" or "Engine" or "Bright" or "Dig"))
@@ -244,12 +244,14 @@ internal sealed class LiquidResearchWorker(ILiquidResearchTransport transport,Re
         if(!certain){category="Unknown";certainty="uncertain";if(!source.CertainAllowed)reason="Host evidence gate does not permit certain source classification.";}
         var operation=new Dictionary<string,object>{{"tool","classify-discovered"},{"source",source.Selector},{"category",category},{"certainty",certainty},{"reason",reason}};
         string fact=m.Groups[6].Value;
-        if(certain&&source.SampleFactRequired&&fact=="none")throw new InvalidDataException("Typed certainty needs a model-selected measured sample fact");
-        if(certain&&fact!="none")
+        if(certain&&source.SampleFactRequired&&fact.Equals("none",StringComparison.OrdinalIgnoreCase))throw new InvalidDataException("Typed certainty needs a model-selected measured sample fact");
+        if(certain&&!fact.Equals("none",StringComparison.OrdinalIgnoreCase))
         {
             var fields=fact.Split(' ');
             if(!double.TryParse(fields[2],NumberStyles.Float,CultureInfo.InvariantCulture,out var value)||!double.IsFinite(value))throw new InvalidDataException("Invalid measured fact");
-            operation["sampleFact"]=new {historyIndex=int.Parse(fields[0],CultureInfo.InvariantCulture),fact=fields[1],value};
+            string? field=DiscoveryEvidenceGate.ClaimFields.FirstOrDefault(f=>f.Equals(fields[1],StringComparison.OrdinalIgnoreCase));
+            if(field==null)throw new InvalidDataException("Unknown measured fact");
+            operation["sampleFact"]=new {historyIndex=int.Parse(fields[0],CultureInfo.InvariantCulture),fact=field,value};
         }
         return JsonSerializer.Serialize(operation);
     }
@@ -294,9 +296,9 @@ internal sealed class LiquidResearchWorker(ILiquidResearchTransport transport,Re
                         (topics.Length>0?"If a technical reference is necessary, reply REFERENCE: one of "+string.Join(", ",topics)+". ":"")+
                         "Use the following exactly six newline-separated fields, text only:\nRECOGNITION: brief description\nRELEVANCE: include, exclude or defer (one)\nCATEGORY: Impact, Engine, Bright, Dig, Ambient, Dialogue, Music, Ui or Unknown (one)\nCERTAINTY: certain or uncertain\nEVIDENCE: one brief evidence sentence\nSAMPLE_FACT: none or historyIndex fact value. Cite actual displayed values only. Do not invent event identity or transcribe dialogue or lyrics. Unknown is appropriate when uncertain.\n"+
                         OwnEvidence(source,turn)+"\nNative window scope: "+clipContext,wave,source.Selector,text=>{
-                            if(text=="INSPECT"&&canInspect)return Checked(turn,JsonSerializer.Serialize(inspect));
-                            if(text.StartsWith("REFERENCE: ",StringComparison.Ordinal)&&topics.Contains(text[11..],StringComparer.Ordinal))
-                                return Checked(turn,JsonSerializer.Serialize(new{tool="reference",topic=text[11..]}));
+                            if(text.Equals("INSPECT",StringComparison.OrdinalIgnoreCase)&&canInspect)return Checked(turn,JsonSerializer.Serialize(inspect));
+                            if(text.StartsWith("REFERENCE: ",StringComparison.OrdinalIgnoreCase)&&topics.FirstOrDefault(t=>t.Equals(text[11..],StringComparison.OrdinalIgnoreCase)) is {} topic)
+                                return Checked(turn,JsonSerializer.Serialize(new{tool="reference",topic}));
                             string result=MapClassification(text,source,out var hypothesis,out var recognition);
                             Audit.Add(new(turn.Phase,source.Selector,source.CertainAllowed?"proposed":"gate-withheld",hypothesis,wave!=null,recognition,transport.LastMetrics,
                                 wave==null?null:Convert.ToHexString(SHA256.HashData(wave)),source.EvidenceDigest));
@@ -337,8 +339,8 @@ internal sealed class LiquidResearchWorker(ILiquidResearchTransport transport,Re
                     var wave=windows[wi];string clipContext=wave==null?"":JsonSerializer.Serialize(new{clips[wi].Proof.WindowKind,clips[wi].Proof.NativeRate,clips[wi].Proof.NativeFrames,clips[wi].Proof.StartPosition});
                     var verdict=await Query(turn,"Independently review the actual proposed category against this exact source window. "+(wave==null?"No waveform is available. ":"Listen to isolated source. ")+
                         "Reply exactly APPROVE or REVISE: reason or STOP: reason (12-240 characters). Do not trust previous explanations.\n"+OwnEvidence(source,turn)+"\nNative window scope: "+clipContext,wave,source.Selector,text=>{
-                            if(text=="APPROVE"){Audit.Add(new(turn.Phase,source.Selector,"review-approve",null,wave!=null,ResponseMetrics:transport.LastMetrics,AudioSha256:wave==null?null:Convert.ToHexString(SHA256.HashData(wave)),SourceEvidenceDigest:source.EvidenceDigest));return text;}
-                            var m=Regex.Match(text,@"\A(REVISE|STOP): ([^\r\n]{12,240})\z");
+                            if(text.Equals("APPROVE",StringComparison.OrdinalIgnoreCase)){Audit.Add(new(turn.Phase,source.Selector,"review-approve",null,wave!=null,ResponseMetrics:transport.LastMetrics,AudioSha256:wave==null?null:Convert.ToHexString(SHA256.HashData(wave)),SourceEvidenceDigest:source.EvidenceDigest));return "APPROVE";}
+                            var m=Regex.Match(text,@"\A(REVISE|STOP): ([^\r\n]{12,240})\z",RegexOptions.CultureInvariant|RegexOptions.IgnoreCase);
                             if(!m.Success)throw new InvalidDataException("Invalid review verdict");
                             return Checked(turn,JsonSerializer.Serialize(new{action=m.Groups[1].Value.ToLowerInvariant(),source=source.Selector,reason=m.Groups[2].Value}));
                         },stop);

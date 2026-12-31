@@ -261,3 +261,37 @@ collector receipt issuance/normal host join, actual normalized proof
 issuance and native Liquid model execution were **not** performed by these
 tests; those genuine acquisition and independent qualification gates remain
 open. No actual capture proof was fabricated from controlled results.
+
+Independent review of prior exact `14f0421` tree gave conditional GO
+for the independently verified OpenAL capture→collector→issuer proof
+architecture, **not model or actual game qualification**. It found that
+the actual collector previously used the legacy default CompleteExporter
+feed and emitted its receipt before the later discovery-only silence
+assertion. The research-only collector now explicitly selects
+`ObserveOnly` and requires zero output, owned output, heartbeat blocks,
+rejected/dropped/gapped/stale events and observation drops, complete
+positive evidence and terminal silence *before* issuing a receipt.
+The ordinary path is unchanged. The host must also independently witness
+successful normal collector process exit; a receipt alone is not a
+process-exit proof.
+
+Two other concrete pre-live risks were addressed. An ordinary worker now
+refuses to start on a marked native-audio research root, so a previously
+pending candidate cannot be reopened by a mismatched worker that lacks
+native proof/consent validation. Matched Qwen and Liquid comparisons must
+use separate initial/private copies of the same underlying observation
+cache, not run one model on the other's pending or active profile.
+Prior actual native control responses used uppercase category/relevance;
+the native text decoder now accepts only exact case-insensitive canonical
+enum/operation/role/sample-fact tokens, without fuzzy labels or semantic
+guessing. This removes a formatting limitation, not a semantic gate.
+
+Final one-core Release build **0 warnings, 0 errors** (16.57 s);
+`liquid-profiler-research` exit0. Controlled tests exercised the zero
+output/ownership/heartbeat pre-receipt predicate, refusal of ordinary
+worker start on a marked native root, actual scripted classifier and
+review with uppercase/lowercase allowed tokens, and rejection of a
+non-enumerated category. Existing proof, source detail, repeated-window
+disagreement, cancellation and commit-revocation checks still passed.
+No actual game raw proof, actual derived grant, native model, physical
+controller, or production activation was exercised in this correction.

@@ -16,6 +16,13 @@ internal static class LiquidProfilerResearchTests
         w.Write(16000);w.Write(32000);w.Write((short)2);w.Write((short)16);w.Write("data"u8);w.Write(320);
         for(int i=0;i<160;i++)w.Write((short)(i==4?10000:0));return s.ToArray();
     }
+    private sealed class OrdinaryWorker:IProfilerWorker
+    {
+        public long PeakBytes=>0;public bool Started,Disposed;
+        public Task Start(string directory,CancellationToken stop){Started=true;return Task.CompletedTask;}
+        public Task<string> Ask(string system,string evidence,object schema,CancellationToken stop)=>throw new Exception("ordinary worker must not query marked native root");
+        public ValueTask DisposeAsync(){Disposed=true;return ValueTask.CompletedTask;}
+    }
     private sealed class Scripted(params LiquidFinal[] answers):ILiquidResearchTransport
     {
         int index;
@@ -100,7 +107,8 @@ internal static class LiquidProfilerResearchTests
             var resolver=new ResearchAudioResolver(captureRoot,grantSha);
             const string plan="""{"first":"inventory","second":"spectrum","skill":"routing"}""";
             const string classify="RECOGNITION: short contact\nRELEVANCE: include\nCATEGORY: Impact\nCERTAINTY: certain\nEVIDENCE: Direct material descriptor and measured contact history.\nSAMPLE_FACT: 0 durationMs 25";
-            var transport=new Scripted(new(plan,"stop"),new("INSPECT","stop"),new("REFERENCE: acoustics","stop"),new(classify,"stop"),new("APPROVE","stop"));
+            string caseVariant=classify.Replace("include","INCLUDE").Replace("Impact","IMPACT").Replace("certain","CERTAIN").Replace("durationMs","DURATIONMS");
+            var transport=new Scripted(new(plan,"stop"),new("inspect","stop"),new("reference: ACOUSTICS","stop"),new(caseVariant,"stop"),new("approve","stop"));
             var worker=new LiquidResearchWorker(transport,resolver);string root=Trial("working");
             var profile=await new Profiler(root,game,"",_=>{},()=>worker,cap,observationRoute:ObservationRoute.Engine).Run(default);
             Check(transport.Started&&transport.Disposed&&transport.Calls.Count==5&&worker.NativeResponses.Count==5&&worker.NativeResponses.All(r=>r.Outcome=="complete")&&!transport.Calls[0].wave&&transport.Calls.Skip(1).All(c=>c.wave)&&transport.Calls[2].prompt.Contains("Requested source detail",StringComparison.Ordinal)&&transport.Calls[3].prompt.Contains("Requested technical reference",StringComparison.Ordinal)&&
@@ -158,12 +166,29 @@ internal static class LiquidProfilerResearchTests
                 rejected=false;try{ResearchCollectorReceipt.VerifyCompleteFeed(wire,0);}catch(InvalidDataException){rejected=true;}
                 Check(rejected,"collector must reject an unconsumed feed tail");
             }
+            if(OperatingSystem.IsLinux())
+            {
+                string marked=Trial("ordinary-marked");File.SetUnixFileMode(marked,UnixFileMode.UserRead|UnixFileMode.UserWrite|UnixFileMode.UserExecute);
+                ResearchCollectorReceipt.CreateResearchRootMarker(marked,game,rt);
+                var ordinary=new OrdinaryWorker();rejected=false;
+                try{await new Profiler(marked,game,"",_=>{},()=>ordinary,cap,observationRoute:ObservationRoute.Engine).Run(default);}
+                catch(InvalidOperationException){rejected=true;}
+                Check(rejected&&!ordinary.Started&&ordinary.Disposed,"ordinary worker must not reopen marked native pending evidence root");
+            }
+            Check(AuthorizedGameLive.ResearchCollectorAcceptance(0,0,0,0,0,true,1,1,0,0,0)&&
+                !AuthorizedGameLive.ResearchCollectorAcceptance(0,0,0,0,0,true,1,1,1,0,0)&&
+                !AuthorizedGameLive.ResearchCollectorAcceptance(0,0,0,0,0,true,1,1,0,1,0)&&
+                !AuthorizedGameLive.ResearchCollectorAcceptance(0,0,0,0,0,true,1,1,0,0,1)&&
+                !AuthorizedGameLive.ResearchCollectorAcceptance(0,0,1,0,0,true,1,1,0,0,0),
+                "actual collector proof requires no output, owner, heartbeat or loss");
             var forbidden=new Scripted(new LiquidFinal(plan,"stop"));var forbiddenWorker=new LiquidResearchWorker(forbidden,resolver);rejected=false;
             try{await new Profiler(Trial("forbidden"),game,"",_=>{},()=>forbiddenWorker,observationRoute:ObservationRoute.MixedStereo).Run(default);}
             catch(InvalidOperationException){rejected=true;}
             Check(rejected&&!forbidden.Started&&forbidden.Disposed,"fallback must not load an injected research model");
             var source=new ProfilerResearchSource(id,id,history.Provenance,new string('C',64),false,false,
                 [new(history.CaptureId,history.SessionId,history.Instance,history.Generation,HistoryHash(history))],JsonSerializer.SerializeToElement(new{observed="controlled"}));
+            bool fuzzyRejected=false;try{LiquidResearchWorker.MapClassification(classify.Replace("Impact","Collision"),source,out _,out _);}catch(InvalidDataException){fuzzyRejected=true;}
+            Check(fuzzyRejected,"unknown native category must not be mapped by fuzzy guessing");
             string mapped=LiquidResearchWorker.MapClassification(classify,source,out string hypothesis,out string recognition);
             Check(hypothesis=="include/Impact/certain"&&recognition=="short contact"&&JsonDocument.Parse(mapped).RootElement.GetProperty("category").GetString()=="Unknown","opaque model hypothesis must not override evidence gate");
             var turn=new ProfilerResearchTurn(ProfilerResearchPhase.Classify,game.Id,game.Build,rt.AdapterFingerprint,[source],"","",JsonSerializer.SerializeToElement(new{}));
