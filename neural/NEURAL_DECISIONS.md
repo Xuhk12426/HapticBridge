@@ -76,3 +76,6 @@ This log applies to branch dev/3.0.0-neural-research independently of ongoing Al
 
 ## N-015 — 2026-12-30: resumed selective official DnR acquisition
 - HF pinned selective downloads and Netflix metadata access verified. Four full scenes now actually decoded and aligned, including newly reviewed train004453. Exact 24 file receipts, known heldout creator alias overlap, 102 metadata candidates and minimal offline validation workflow: [checkpoint](research/DNR_SELECTIVE_ACQUISITION_CHECKPOINT.md). Protected musical content retrieval remains an execution restriction, not an assertion of incompatible CC BY/SA commercial licensing. No representative training, local collection or publication; independent paired N3 research continues.
+
+## N-016 — 2026-12-30: independent measured texture supervision
+- 18 complete author-hosted Apache-2.0 Cluster texture trials (12 development/6 held-out by material), 92 files/12,729,937 bytes independently hash-verified and decoded. Actual varying serial row cadence (8618.96–8713.74 Hz), low-rate force and audio/accel endpoint mismatch invalidate uniform exact 5ms assumptions. Longer-window physical texture candidate only, no true stereo or controller perceptual targets. [Scripts, receipt and limitations](research/cluster_texture_pilot/README.md). No training; DnR remains primary.
