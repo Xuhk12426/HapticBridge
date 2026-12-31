@@ -1088,5 +1088,15 @@
   "A running process or digital output does not establish verified gameplay integration.": "存在运行中的进程或数字输出，并不代表游戏集成已通过实测。",
   "Digital haptic signals do not establish physical controller output or tactile fidelity.": "数字触觉信号不能证明实体控制器的输出或触觉还原效果。",
   "Configured feed records received; this does not establish runtime, isolated-source or gameplay qualification.": "已收到配置的事件源记录；这并不代表运行时、独立音源或游戏集成已通过验证。",
-  "Reported records: {0}": "已报告记录：{0}"
+  "Reported records: {0}": "已报告记录：{0}",
+  "Install virtual DualSense dependencies": "安装虚拟 DualSense 依赖",
+  "Virtual DualSense components": "虚拟 DualSense 组件",
+  "Virtual DualSense setup available · Open PC Setup": "可配置虚拟 DualSense · 打开电脑配置",
+  "Checking virtual DualSense dependencies…": "正在检查虚拟 DualSense 依赖…",
+  "Virtual DualSense dependencies need attention. Nonvirtual haptics have separate game and controller readiness checks.": "虚拟 DualSense 依赖需要处理。非虚拟触觉具有独立的游戏和手柄就绪检查。",
+  "Virtual DualSense dependencies detected. Run the virtual DualSense test to verify audio.": "已检测到虚拟 DualSense 依赖。运行虚拟 DualSense 测试以验证音频。",
+  "Finish gameplay, remote sessions and controller tests before verifying PC Setup.": "验证电脑配置之前，请结束游戏、远程会话与手柄测试。",
+  "Another session owns the controller. End it before verifying PC Setup.": "其他会话正在使用手柄。请结束会话后再验证电脑配置。",
+  "Controller ownership is unavailable. Reopen PC Setup from the main window.": "手柄所有权不可用。请从主窗口重新打开电脑配置。",
+  "Finish PC Setup verification before testing haptics.": "请先完成电脑配置验证，再进行触觉测试。"
 }

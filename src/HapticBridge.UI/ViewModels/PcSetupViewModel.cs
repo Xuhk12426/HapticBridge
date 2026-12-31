@@ -7,8 +7,11 @@ namespace HapticBridge.UI.ViewModels;
 public sealed class PcSetupViewModel : ViewModelBase
 {
     private readonly IPcSetupService service;
-    private bool busy, checking;
-    private string message = "Checking required components…";
+    private bool busy, checking, verifying;
+    private readonly Func<Task> verifyBackend;
+    internal Func<IDisposable>? ReserveVerification { get; set; }
+    internal bool Verifying => verifying;
+    private string message = "Checking virtual DualSense dependencies…";
     private string[] pending = [];
     private bool repairing;
     public ObservableCollection<SetupComponent> Required { get; } = [];
@@ -30,9 +33,10 @@ public sealed class PcSetupViewModel : ViewModelBase
 
     public PcSetupViewModel() : this(new PcSetupService()) { }
 
-    internal PcSetupViewModel(IPcSetupService service)
+    internal PcSetupViewModel(IPcSetupService service, Func<Task>? verifyBackend = null)
     {
         this.service = service;
+        this.verifyBackend = verifyBackend ?? BackendVerification.RunAsync;
         Verify = Track(new AsyncRelayCommand(VerifyAsync, () => !Busy && !ApprovalVisible && Required.Count == 2 && !NeedsSetup));
         Refresh = Track(new AsyncRelayCommand(RefreshAsync, () => !Busy));
         InstallRequired = Track(new RelayCommand(() => Request(Required.Where(x => x.CanInstall).Select(x => x.Id).ToArray(), false),
@@ -44,12 +48,27 @@ public sealed class PcSetupViewModel : ViewModelBase
     }
     private async Task VerifyAsync()
     {
-        busy = true;
+        if (Busy || ApprovalVisible || Required.Count != 2 || NeedsSetup) return;
+        IDisposable reservation;
+        try
+        {
+            // The main window supplies the same exclusive gates used by real
+            // local/wireless game output. Never start a probe without them.
+            reservation = ReserveVerification?.Invoke() ??
+                throw new InvalidOperationException("Controller ownership is unavailable. Reopen PC Setup from the main window.");
+        }
+        catch (Exception ex)
+        {
+            Message = ex.Message;
+            return;
+        }
+        verifying = busy = true;
+        OnPropertyChanged(nameof(Verifying));
         Notify();
         Message = "Testing virtual DualSense attachment and WASAPI capture…";
         try
         {
-            await Task.Run(BackendVerification.RunAsync);
+            await Task.Run(verifyBackend);
             for (int i = 0; i < Required.Count; i++)
                 Required[i] = Required[i] with { State = ComponentState.Operational };
             Message = "Virtual DualSense, WASAPI capture and endpoint removal passed.";
@@ -59,7 +78,15 @@ public sealed class PcSetupViewModel : ViewModelBase
             try { await InspectAsync(); } catch { }
             Message = "Verification failed. " + ex.Message + " Check USB/IP and close competing controller tools.";
         }
-        finally { busy = false; Notify(); }
+        finally
+        {
+            // BackendVerification has already completed its controller and
+            // endpoint cleanup (or reported failure) before releasing the gates.
+            reservation.Dispose();
+            verifying = busy = false;
+            OnPropertyChanged(nameof(Verifying));
+            Notify();
+        }
     }
 
     private void Notify()
@@ -86,8 +113,8 @@ public sealed class PcSetupViewModel : ViewModelBase
         var items = await Task.Run(service.Inspect);
         Required.Clear(); Optional.Clear();
         foreach (var item in items) (item.Optional ? Optional : Required).Add(item);
-        Message = NeedsSetup ? "Required components need attention. Controller testing and PC haptic capture may be unavailable."
-            : "Required components detected. Run the virtual DualSense test to verify audio.";
+        Message = NeedsSetup ? "Virtual DualSense dependencies need attention. Nonvirtual haptics have separate game and controller readiness checks."
+            : "Virtual DualSense dependencies detected. Run the virtual DualSense test to verify audio.";
     }
     private async Task ConfirmAsync()
     {

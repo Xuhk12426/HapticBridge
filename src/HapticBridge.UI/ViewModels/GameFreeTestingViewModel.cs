@@ -33,6 +33,8 @@ public sealed class GameFreeTestingViewModel : ViewModelBase
     private string _status = string.Empty;
     private bool _isChallengeActive;
     private int _completedCues;
+    internal Func<bool>? ControllerTestBlocked { get; set; }
+    private bool CanUseController => ControllerTestBlocked?.Invoke() != true;
 
     internal GameFreeTestingViewModel(IAudioEndpointService audio, IControllerDetectionService controllers,
         ControllerSessionViewModel? session, Func<AudioEndpointModel?> selectedOutput)
@@ -43,9 +45,9 @@ public sealed class GameFreeTestingViewModel : ViewModelBase
         _selectedOutput = selectedOutput;
         PlaySpeakersCommand = Track(new AsyncRelayCommand(() => PlayAsync(false), () => !IsPlaying && _selectedOutput() is not null));
         PlayDualSenseCommand = Track(new AsyncRelayCommand(() => PlayAsync(true),
-            () => !IsPlaying && _session?.HasInput == true && _selectedOutput() is not null));
+            () => !IsPlaying && CanUseController && _session?.HasInput == true && _selectedOutput() is not null));
         StartChallengeCommand = Track(new AsyncRelayCommand(PlayChallengeAsync,
-            () => !IsPlaying && _session?.HasInput == true));
+            () => !IsPlaying && CanUseController && _session?.HasInput == true));
         StopCommand = Track(new RelayCommand(Stop, () => IsPlaying));
     }
 
@@ -96,6 +98,11 @@ public sealed class GameFreeTestingViewModel : ViewModelBase
     private async Task RunTestAsync(Func<CancellationToken, Task> test, bool usesController)
     {
         if (IsPlaying) return;
+        if (usesController && !CanUseController)
+        {
+            Status = "Finish PC Setup verification before testing haptics.";
+            return;
+        }
         using var stop = new CancellationTokenSource();
         _stop = stop;
         OnPropertyChanged(nameof(IsPlaying));

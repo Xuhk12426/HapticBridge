@@ -8,7 +8,7 @@
                    Classes="copy" TextWrapping="Wrap"/>
         <Button Content="{DynamicResource UiText_1bcdbdad14a2f14d}" Click="OpenRuntime" HorizontalAlignment="Left"/>
         <WrapPanel>
-          <Button Classes="primary" Content="{DynamicResource UiText_9d57698a7be7ef55}" Command="{Binding InstallRequired}" Margin="0,0,8,6"/>
+          <Button Classes="primary" Content="{DynamicResource UiText_2ba190d4f9469bf3}" Command="{Binding InstallRequired}" Margin="0,0,8,6"/>
           <Button Content="{DynamicResource UiText_c17bac18b5a6250d}" Command="{Binding Cancel}" Margin="0,0,8,6"/>
           <Button Content="{DynamicResource UiText_68f4b862b522b029}" Command="{Binding Verify}" Margin="0,0,8,6"/>
           <Button Content="{DynamicResource UiText_442c4b893915d8df}" Command="{Binding Refresh}" Margin="0,0,8,6"/>
@@ -24,7 +24,7 @@
         </Border>
       </StackPanel>
     </Border>
-    <TextBlock Text="{DynamicResource UiText_9c1b2447fc1ee203}" FontSize="18" FontWeight="SemiBold"/>
+    <TextBlock Text="{DynamicResource UiText_1e96c64969af1716}" FontSize="18" FontWeight="SemiBold"/>
     <ItemsControl ItemsSource="{Binding Required}" ItemTemplate="{StaticResource ComponentTemplate}"/>
     <TextBlock Text="{DynamicResource UiText_6287d6def3a12dab}" FontSize="18" FontWeight="SemiBold"/>
     <ItemsControl ItemsSource="{Binding Optional}" ItemTemplate="{StaticResource ComponentTemplate}"/>

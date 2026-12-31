@@ -94,7 +94,7 @@
         </DockPanel>
         <Button DockPanel.Dock="Bottom" HorizontalAlignment="Right" Content="{DynamicResource UiText_9d182c2644dbe1c4}"
                 Click="OpenSettings" Margin="0,8,0,0" IsVisible="{Binding Updates.HasUpdate, FallbackValue=False}" />
-        <Button DockPanel.Dock="Bottom" HorizontalAlignment="Left" Content="{DynamicResource UiText_e9b9461d3ec2a4d3}"
+        <Button DockPanel.Dock="Bottom" HorizontalAlignment="Left" Content="{DynamicResource UiText_154cfc93938a7bc9}"
                 Command="{Binding ShowPcSetupCommand}" Margin="0,8,0,0" IsVisible="{Binding PcSetup.NeedsSetup}"/>
         <ScrollViewer x:Name="DashboardScroll" Padding="0,2,10,16" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
             <StackPanel x:Name="PageBody" Margin="0,0,0,12">

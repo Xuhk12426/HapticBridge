@@ -9,6 +9,10 @@ public sealed partial class PcSetupService
 {
     public async Task InstallAsync(IEnumerable<string> ids, IProgress<string> progress, CancellationToken token = default, bool repair = false)
     {
+        // Do not probe Windows-only registrations, acquire a setup lock, or
+        // download packages on an unsupported host.
+        if (!SupportsAutomaticSetup())
+            throw new NotSupportedException("Automatic setup requires x64 Windows.");
         if (!await Gate.WaitAsync(0, token).ConfigureAwait(false))
             throw new InvalidOperationException("Another setup operation is running.");
         try
@@ -20,8 +24,6 @@ public sealed partial class PcSetupService
                 var package = Packages.Single(p => p.Id == id);
                 bool Allowed() => repair ? CanRepairPackage(package) : Inspect(package).CanInstall;
                 if (!Allowed()) continue;
-                if (System.Runtime.InteropServices.RuntimeInformation.OSArchitecture != System.Runtime.InteropServices.Architecture.X64)
-                    throw new NotSupportedException("Automatic setup requires x64 Windows.");
                 string temp = Directory.CreateTempSubdirectory("HapticBridge-PCSetup-").FullName;
                 try
                 {

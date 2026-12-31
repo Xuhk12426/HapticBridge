@@ -1,6 +1,6 @@
 namespace HapticBridge.UI;
 
-internal enum ControllerMode { Idle, NativeDualSense, PrimaryGameEffects }
+internal enum ControllerMode { Idle, NativeDualSense, PrimaryGameEffects, SetupVerification }
 
 /// <summary>Serializes the desktop workflows while the wireless session owns the virtual controller.</summary>
 internal sealed class ControllerModeOwnership

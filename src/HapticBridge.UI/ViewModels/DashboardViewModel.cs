@@ -41,7 +41,10 @@ public class DashboardViewModel : ViewModelBase
         ControllerSession = controllerSession;
         ApolloSettings = apolloSettings;
         Updates = updates;
-        Testing = new GameFreeTestingViewModel(audio, controllers, controllerSession, () => CanSelectAudioOutput ? selected : null);
+        Testing = new GameFreeTestingViewModel(audio, controllers, controllerSession, () => CanSelectAudioOutput ? selected : null)
+        {
+            ControllerTestBlocked = () => PcSetup.Verifying
+        };
         ShowGamesCommand = Track(new AsyncRelayCommand(() => SwitchPageAsync(DashboardPage.Games), () => !IsGames, AsyncRelayCommandOptions.AllowConcurrentExecutions));
         ShowPcSetupCommand = Track(new AsyncRelayCommand(() => SwitchPageAsync(DashboardPage.PcSetup), () => !IsPcSetup));
         ShowWirelessCommand = Track(new AsyncRelayCommand(() => SwitchPageAsync(DashboardPage.Wireless), () => page != DashboardPage.Wireless, CommunityToolkit.Mvvm.Input.AsyncRelayCommandOptions.AllowConcurrentExecutions));
@@ -49,7 +52,11 @@ public class DashboardViewModel : ViewModelBase
         ShowApolloCommand = Track(new AsyncRelayCommand(() => SwitchPageAsync(DashboardPage.Apollo), () => page != DashboardPage.Apollo && ApolloSettings is not null, CommunityToolkit.Mvvm.Input.AsyncRelayCommandOptions.AllowConcurrentExecutions));
         RefreshCommand = Track(new AsyncRelayCommand(() => IsApollo ? ApolloSettings!.RefreshAsync() : RefreshAllAsync()));
         OpenDiagnosticsCommand = Track(new RelayCommand(() => RequestOpenDiagnostics?.Invoke()));
-        RepairHidHideCommand = Track(new AsyncRelayCommand(RepairHidHideAsync, () => !WirelessOwnsController && !repairing && hidPlan?.HasHidHideRepair == true));
+        RepairHidHideCommand = Track(new AsyncRelayCommand(RepairHidHideAsync, () => !WirelessOwnsController && !PcSetup.Verifying && !repairing && hidPlan?.HasHidHideRepair == true));
+        PcSetup.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(PcSetupViewModel.Verifying)) RefreshCommands();
+        };
         if (controllerSession is not null) controllerSession.PropertyChanged += (_, e) =>
         {
             if (e.PropertyName == nameof(ControllerSessionViewModel.IsRunning)) RefreshCommands();
@@ -69,7 +76,7 @@ public class DashboardViewModel : ViewModelBase
     public bool UsesExternalTools => false;
     public string PageTitle => UiLocale.Text(IsGames ? "Game library" : IsWireless ? "Wireless" : IsApollo ? "Remote play" : IsPcSetup ? "PC Setup" : "Controller tests");
     public bool WirelessOwnsController { get; private set; }
-    internal bool HasActiveControllerTest => repairing || Testing.UsesControllerDuringTest;
+    internal bool HasActiveControllerTest => repairing || Testing.UsesControllerDuringTest || PcSetup.Verifying;
     internal void SetWirelessOwnership(bool owned)
     {
         WirelessOwnsController = owned;
@@ -214,7 +221,7 @@ public class DashboardViewModel : ViewModelBase
     }
     private async Task RepairHidHideAsync()
     {
-        if (setup is null || hidPlan is not { HasHidHideRepair: true } plan || repairing) return;
+        if (WirelessOwnsController || PcSetup.Verifying || setup is null || hidPlan is not { HasHidHideRepair: true } plan || repairing) return;
         repairing = true;
         try { HidHideStatus = (await Task.Run(() => setup.Apply(plan, onlyHidHide: true))).Single().Detail; hidPlan = null; }
         finally { repairing = false; RefreshCommands(); }

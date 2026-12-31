@@ -46,11 +46,27 @@ public static class BackendVerification
             finally
             {
                 bridge.Disconnect();
-                await session.WaitAsync(TimeSpan.FromSeconds(15));
+                // VIIPER owns its cancellation, bounded transactions and bus
+                // cleanup. Wait for that actual worker to terminate instead of
+                // releasing the caller's ownership lease on an outer timeout.
+                await CompleteCleanupAsync(session, created is null ? null :
+                    () => audio.GetAllRenderEndpoints().Any(e => e.IsActive && e.Id == created),
+                    TimeSpan.FromSeconds(10));
             }
         }
-        using var cleanup = new CancellationTokenSource(TimeSpan.FromSeconds(10));
-        while (audio.GetAllRenderEndpoints().Any(e => e.IsActive && e.Id == created))
-            await Task.Delay(200, cleanup.Token);
+    }
+    // Keep the endpoint check in a finally: a faulted controller worker
+    // still owns the verification reservation until cleanup has been checked.
+    internal static async Task CompleteCleanupAsync(Task session, Func<bool>? endpointStillActive, TimeSpan timeout)
+    {
+        try { await session; }
+        finally
+        {
+            if (endpointStillActive is not null)
+            {
+                using var cleanup = new CancellationTokenSource(timeout);
+                while (endpointStillActive()) await Task.Delay(200, cleanup.Token);
+            }
+        }
     }
 }

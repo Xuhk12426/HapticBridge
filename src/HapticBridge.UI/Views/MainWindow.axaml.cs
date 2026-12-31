@@ -263,6 +263,9 @@ public partial class MainWindow : Window
         WirelessPanel.HasActiveTest = () => viewModel.HasActiveControllerTest;
         var ownership = new ControllerModeOwnership();
         WirelessPanel.Ownership = ownership;
+        viewModel.PcSetup.ReserveVerification = () => SetupVerificationReservation.Acquire(playGate, ownership,
+            () => viewModel.HasActiveControllerTest || WirelessPanel.RemoteActive || activeGameCount != 0 ||
+                localOutput is { IsCompleted: false });
         WirelessPanel.BeforeStreaming=playGate.RequireLaunchReady;
         WirelessPanel.ControllerStateChanged = state => viewModel.ControllerSession?.ObserveWireless(state);
         WirelessPanel.ControllerOwnershipChanged = viewModel.SetWirelessOwnership;

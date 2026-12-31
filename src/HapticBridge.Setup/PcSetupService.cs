@@ -72,12 +72,17 @@ public sealed partial class PcSetupService : IPcSetupService
     private static readonly System.Net.Http.HttpClient Http = new() { Timeout = TimeSpan.FromMinutes(20) };
     public IReadOnlyList<SetupComponent> Inspect() => Packages.Select(Inspect).ToArray();
 
+    internal static bool SupportsAutomaticSetup(bool windows, System.Runtime.InteropServices.Architecture architecture) =>
+        windows && architecture == System.Runtime.InteropServices.Architecture.X64;
+    private static bool SupportsAutomaticSetup() => SupportsAutomaticSetup(OperatingSystem.IsWindows(),
+        System.Runtime.InteropServices.RuntimeInformation.OSArchitecture);
+
     private SetupComponent Inspect(Package p)
     {
         SetupComponent Result(ComponentState state, string detail) => new(p.Id, p.Name, p.Version, p.Optional, state, detail);
         try
         {
-            if (System.Runtime.InteropServices.RuntimeInformation.OSArchitecture != System.Runtime.InteropServices.Architecture.X64)
+            if (!SupportsAutomaticSetup())
                 return Result(ComponentState.Unsupported, "Requires Windows x64.");
             string marker = StatePath(p.Id + ".restart");
             string? pending = File.Exists(marker) ? File.ReadAllText(marker) : null;
