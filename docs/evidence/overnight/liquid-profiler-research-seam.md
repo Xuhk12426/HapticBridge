@@ -675,3 +675,60 @@ Qwen private frozen receipt SHA-256
 sanitized aggregate receipt
 `2a96a17ab998a4ff0a0707ae2402880807b174e394e535a9db50d097ddd906a1`.
 Exact previous failures and actual controlled syntax regression retained.
+
+### Blinded asset-only paired relevance result (actual, independently scored)
+
+Both frozen arms completed the independently sealed eleven-case panel,
+with exact ordered source/member/native/semantic/window hashes and
+numeric evidence matched to the approved dry-run *before* model launch.
+Five independently attributed effect assets and six genuine music
+controls were used; selected windows totaled 79.117 s and ranged from
+0.392 to 13.162 s. Neither arm received names, identity, source labels,
+or ground truth. No negative dialogue/speech examples were present.
+Independent reviewer scored only after both result receipts froze.
+
+| Actual result | Liquid native audio + metadata | Qwen metadata only |
+|---|---:|---:|
+| Valid requests | 22/22 | 22/22 |
+| Accepted descriptions | 11/11 | 11/11 |
+| True positive / false negative | 5 / 0 | 0 / 5 |
+| False positive / true negative | 6 / 0 | 0 / 6 |
+| Defer / invalid | 0 / 0 | 0 / 0 |
+| Raw accuracy | 45.45% | 54.55% |
+| Balanced accuracy | **50%** | **50%** |
+| Job wall time | 85.253 s | 553.075 s |
+| Load time | 10.275 s | 15.625 s |
+| Measured peak RSS | 3.037 GB | 5.998 GB |
+| Response wall time | 73.098 s | 534.513 s |
+| Prompt / completion tokens | 7,202 / 240 | 10,080 / 660 |
+| Median reported generation rate | 27.762 tk/s (9 measured calls) | 9.802 tk/s (22 calls) |
+
+Liquid always selected INCLUDE, while Qwen always selected EXCLUDE.
+Both exactly equal the corresponding trivial constant baselines and
+neither discriminated the two classes. Valid syntax and distinct
+description digests are not semantic accuracy. Fixed option order,
+model relevance bias, small correlated title/source selection and
+duration differences remain possible confounders. Private descriptions
+were deliberately not persisted; this evidence cannot localize the
+failure to acoustic recognition versus the relevance judgment.
+The earlier positive-only real Woof component therefore cannot justify
+a model switch. No actual live-game role, tactile retention, quiet-effect
+recall, renderer improvement, physical hardware or generic model ranking
+was established by this asset diagnostic. Both actual processes exited
+and staging was removed; no raw PCM files were created.
+
+Frozen Liquid result SHA-256
+`ef35c9c9f0d302fded95c11fcc8d29d005c32c438978cc29d3a3db3ca8a212dd`;
+frozen Qwen result SHA-256
+`1217aa278d5cf70eeb824f4bedfe8f5749d264ab6033f40f0605cc5822bc1e3b`;
+paired sanitized pre-score aggregate SHA-256
+`b3bfabdb8576e8579b7753a561e1e366da3acf91bb242f3a07e413dc161769f7`.
+The verified decoder environment with exact feeder guard SHA-256
+`420507da58eb82547aceef7c30ab877e176956b56d625503b506b08e6f2918b8`.
+No new trial on exposed cases: a future fresh independently attributed
+authorized panel should preregister counterbalanced choice positions
+independent of labels, separately test simple acoustic content recognition
+and tactile-role relevance, include negative speech/dialogue and
+representative real game contexts, and keep equal evidence apart from
+the intended input-modality difference. Research paused at user-directed
+Alpha4 priority; production model remains unchanged.
