@@ -1,0 +1,41 @@
+# DnR official selective acquisition — 2026-12-30, resumed cloud investigation
+
+## Actual access and restriction
+
+Official [publisher acquisition documentation](https://github.com/kwatcharasupat/divide-and-remaster-v3/wiki/Getting-the-Dataset), [licenses](https://github.com/kwatcharasupat/divide-and-remaster-v3/wiki/Licenses), and [Hugging Face dataset](https://huggingface.co/datasets/kwatcharasupat/dnr-v3-multilingual) were investigated. The pinned HF revision is `24b089134ed926a364e4d165c47938cc76afbbd1`. The file metadata request with blobs=true returned 85,801 entries including 46,800 FLACs, 209,778,852,149 total FLAC bytes. The exact metadata JSON digest is `02a8725dbbede1ce57088c0729e568fb879b1120adfbe0c23f0f6ae650511a3f`. Direct per-file requests returned complete official LFS objects with exact size and SHA-256. Dataset-viewer failure is not a direct download blocker.
+
+The Netflix publisher metadata tar.gz returned 15,222,452 bytes and 39,000 CSVs, SHA-256 `777202b3c9d12e610c6f0c6567dbf1a0af5e81c7f02f7ccb4d6f8d390cd4fe05`. HEAD returned 200 and Accept-Ranges bytes for the split archives: train 161,641,244,970 bytes, val 15,528,824,206, test 31,856,031,976. A compressed tar range is not an indexed scene API; no official random scene index was established. Bulk retrieval would include protected musical recordings and exceed the approximately 45 GB available cloud disk for training alone. No bulk archive downloaded. The original Zenodo train archive is declared corrupted by the publisher. HF selective is the functional method.
+
+The remaining **execution restriction** is retrieval of protected music, including it inside a mixture. This is not an assertion that CC BY/SA is noncommercial, that the released dataset is illegal, or that DnR has no accessible files. The previously accepted separate commercial/attribution strategy remains unchanged. Only independently evidenced eligible original/public-domain music recordings were included in the bounded four-scene technical test; other music or mixed files were not fetched. No gaming-profiler audio is used.
+
+## Official complete scenes actually present in the cloud
+
+24 stems, four complete scenes: two train, one val, one test. All six official FLACs per scene match publisher LFS SHA-256/length, decode independently as mono 48 kHz 24-bit 60 seconds, 2,880,000 frames. Technical integrity details: [receipt](DNR_FOUR_SCENE_RECEIPT.json). MIX − DX − MX − FX max2 PCM24 LSB, FX − FG − BG max1 for every scene.
+
+| Split | Scene | Mix residual RMS, LSB24 | Scope |
+|---|---|---:|---|
+| train | 002919 | 0.71909 | previously separately audited original CC0 contest track |
+| train | 004453 | 1.04661 | newly reviewed train scene |
+| val | 000117 | 0.86271 | original/self-dedicated music, technical integrity only |
+| test | 000311 | 1.01770 | original/self-dedicated music, technical integrity only |
+
+For train004453 the exact historical FMA IDs are 41399, Victor Herbert Orchestra 1909 recording of Mendelssohn's Spring Song, documented Edison cylinder 10260 in [contemporary 1909 trade journal](https://www.worldradiohistory.com/Archive-Talking-Machine/00s/Talking-Machine-1909-11.pdf#page=15), [composition reference](https://www.loc.gov/collections/american-sheet-music-1820-to-1860/articles-and-essays/greatest-hits-1820-60-variety-music-cavalcade/1840-to-1849/) and [US Copyright Office pre-1972 date rules](https://www.copyright.gov/music-modernization/pre1972-soundrecordings/index.html); 141898, Street Mame by [creator Marsel Minga](https://freemusicarchive.org/music/Marsel_Minga/) with creator's public-domain dedication. Independent exact metadata review: seven permissive speech events, 25 distinct FX IDs (12 BY3, 13 CC0); FSD196104 title/tag ambiguity resolved from creator description recorded vinyl crackling, not music playback. Preserve appropriate underlying attribution, not a legal opinion for all jurisdictions.
+
+Val000117: FMA144454 TRG Banks Father Green, historical CC0 and [LOC same-title/artist released work](https://citizen-dj.labs.loc.gov/items/loc-fma/fma-175116/) corroborates, not exact same master ID; FMA149063 Monplaisir [original CC0 track](https://freemusicarchive.org/music/Monplaisir/Lack_of_Feedback/Monplaisir_-_Lack_of_Feedback_-_09_Un_message_pour_toi/), [artist album authorship](https://chezmonplaisir.bandcamp.com/album/lack-of-feedback). Test000311: Komiku FMA153142 [LOC exact public-domain item](https://citizen-dj.labs.loc.gov/items/loc-fma/fma-153142/), FMA154818 [CC0 track](https://freemusicarchive.org/music/Komiku/A_Monplaisir_Best-Of__Lets_hear_that_crap/Komiku_-_A_Monplaisir_Best-of__Lets_here_that_crap_-_16_Decisive_battle_with_the_childhood_friend/), FMA155167 [CC0 track](https://freemusicarchive.org/music/Komiku/Its_time_for_adventure__vol_4/Komiku_-_Its_time_for_adventure_vol_4_-_06_Someday_Ill_like_you_but_before_let_me_rest_in_my_solitude_Lonely_characters_theme/). Monplaisir and Komiku are aliases of the same creator, so these val/test scenes are **not artist-independent**. The four complete scenes do not justify a representative learnability run; the 11 nominal PD-family scenes (4/6/1) cannot supply diversity, and their labels alone are not recording clearance.
+
+## Representative POC acquisition floor, not a production claim
+
+An independently proposed modest planning floor: 60 train, 12 dev, 30 final test one-minute official scenes = 102 scenes/102 minutes. Rationale: actual diverse independent train sources, distinct validation for decisions, at least 30 independent held-out clusters for initial event-level confidence. The count alone does not guarantee statistical validity or quiet-effect coverage. Expand if fewer than 30 independent quiet/physical clusters or inadequate overlapping speech/music, SNR, effect types and speech-language coverage. DnR mono does not prove spatial stereo; separate legitimate stereo evidence is required by the original gate. The planned subset is ~2.7 GB compressed (~3.53 GB for four PCM24 stems), manageable within the cloud and 200 GB local budget.
+
+The metadata-only selector reads the official two exact metadata inputs and the existing audited source manifest. It preserves official train/val/test and excludes known cross-split artist aliases, albums, tracks, FX IDs and speech identifiers. It seeks diversity in known source corpora, artists, foreground event density and source level. The selected IDs are listed in [candidate list](DNR_102_CANDIDATE_SCENES.csv); exact per-file hashes are reproduced from pinned publisher metadata, not inferred from samples. It is a candidate list only: incomplete speaker/artist aliases, FSD recording families/near duplicates, underlying rights and actual quiet-effect coverage require independent validation before acceptance. Selection is not access authorization.
+
+## Minimal resumption instructions (prepared in cloud, not run on laptop)
+
+If the owner independently supplies an authorized local DnR subset, use the official publisher's per-file layout and retain rights/attribution/immutable manifest records. No automatic acquisition of protected music or mixtures is provided. The following tool is network-free. Its `select` step accepts the publisher metadata files already obtained above; the offline `validate` step reads only supplied local files. Requires Python 3.11+, NumPy, ffmpeg and ffprobe already available on the execution machine. Do not install anything or collect data on the owner's laptop before authorization consistent with the cloud-POC requirement.
+
+```
+python neural/research/dnr_subset_manifest.py select --netflix-metadata multi-metadata.tar.gz --hf-metadata hf-pinned-file-metadata.json --output candidate.json
+python neural/research/dnr_subset_manifest.py validate --manifest candidate.json --root /path/to/authorized/local/scene/root --output integrity.json
+```
+
+Expected local layout `<root>/<train|val|test>/<six-digit-id>/<stem>.flac`. A failure or missing file remains a failure; a matching hash and stem residual are technical integrity only. Use the already established stage/rights validation before training. No production training, POC quality claim, local execution, release or separate dataset substitution was performed.
