@@ -427,6 +427,11 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
         // neither a content-matched asset nor independent playback context.
         var managedReferences=observationRoute==ObservationRoute.Engine&&managedReferenceResearch!=null&&capabilities?.RuntimeAdapter is {} managedRuntime?
             ManagedSourceReference.Find(game,managedRuntime,allHistories,managedReferenceResearch,token):new Dictionary<string,ManagedReferenceSymbol>();
+        void VerifyManagedAdvisoryAssembly()
+        {
+            if(managedReferences.Count>0&&!ManagedSourceReference.AssemblyMatches(game,managedReferenceResearch!.Pin))
+                throw new IOException("Pinned managed advisory assembly changed. Resume with an independently verified immutable installation and current observations.");
+        }
         ManagedReferenceSymbol? ManagedReference(EffectHistory h)=>managedReferences.TryGetValue(h.Id,out var symbol)&&symbol.Provider==h.Provenance?symbol:null;
         object WithManagedAdvisory(object summary,EffectHistory h)
         {
@@ -804,7 +809,9 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
                 string stage=reviewOnly?"Reviewing classifications":discoveryPlan?"Planning investigation":
                     discoveryFocus?"Classifying observed sources":"Evaluating profile";
                 ReportMetrics(stage,true);
+                VerifyManagedAdvisoryAssembly();
                 string text = await worker.Ask(role, state + "\n" + instruction, schema, stop);
+                VerifyManagedAdvisoryAssembly();
                 stop.ThrowIfCancellationRequested();
                 completedRequests++;
                 lastResponse=worker.LastMetrics;
@@ -924,6 +931,14 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
             // Review can take minutes. Bind even demotions to the exact
             // evidence still on disk, after the last worker response.
             var currentHistories=cache.ReadHistories(128);
+            VerifyManagedAdvisoryAssembly();
+            if(managedReferences.Count>0)
+            {
+                var currentReferences=ManagedSourceReference.Find(game,capabilities!.RuntimeAdapter!,currentHistories,managedReferenceResearch!,stop);
+                if(currentReferences.Count!=managedReferences.Count||managedReferences.Any(pair=>
+                    !currentReferences.TryGetValue(pair.Key,out var current)||current!=pair.Value))
+                    throw new IOException("Retained managed advisory evidence changed during review. Resume with current independently verified observations.");
+            }
             foreach(var change in (candidate.Classifications??[]).Except(active.Classifications??[]))
             {
                 var current=currentHistories.Where(h=>h.Id==change.Id&&h.Provenance==change.Provenance&&

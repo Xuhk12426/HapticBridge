@@ -101,3 +101,42 @@ incremental build: **0 warnings, 0 errors** (10.04s); actual targeted test exit
 0, `PASS managed source reference metadata-only index and original exact
 scope; aliases, replacements, conflicts, mismatches and no certainty
 (controlled only)`. No real-game receipt or model inference was performed.
+
+### Follow-up independent review: advisory prompt and mutable evidence
+
+The retained cache is a bounded, representative selection (at most 128
+histories), not a complete inventory of all source lifetimes. An advisory
+only describes the retained histories for which receipts were independently
+established; an unretained or newly observed conflict may remain unknown. A
+production caller cannot treat this evidence as whole-game semantic proof.
+
+For this offline research helper the caller must hold a controlled immutable
+installation snapshot. The full assembly SHA-256 is now rechecked at the end
+of reference resolution and before/after each worker response whenever a
+reference exists, rather than relying on the sampled game build stamp. The
+bounded retained reference map is independently recomputed before profile
+commit; changing or evicting any referenced retained evidence rejects that
+attempt. These checks detect mutation at these boundaries, not arbitrary
+concurrent replacement/restoration between checks. No installation lock or
+runtime attestation is claimed.
+
+The actual `Profiler.Run` path was tested with a scripted worker and three
+identical controlled version-4 history fixtures, comparing no request,
+invalid request, and valid advisory. No-request and invalid-request model
+prompt, tool-schema and role byte sequences were identical. A valid advisory
+appeared in the actual model-visible classification prompt, while the
+classification schema and role stayed identical; an opaque source could
+not request `inspect-discovery` or assert Impact/other unsupported certain
+classifications. An initial fixture tried to inspect that opaque identity;
+the real schema correctly rejected the request, so the regression now
+explicitly requires the exclusion. The worker's Unknown/uncertain selection
+remained non-rendering in actual digital replay. Appending bytes to the
+otherwise pinned assembly during a worker response rejected the job,
+disposed the worker and did not commit any profile. The first execution
+needed a private writable HOME/XDG_RUNTIME_DIR for named mutex setup; no
+application change was made for that sandbox-only error.
+
+Final Release build (one MSBuild job): 0 warnings, 0 errors, 7.00 s.
+Targeted executable exited 0 with both PASS markers. This is controlled
+functional coverage, not actual local LLM inference, verified live original
+slot provenance, physical haptics, or stock-game semantic qualification.

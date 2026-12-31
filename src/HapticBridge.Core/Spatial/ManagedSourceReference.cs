@@ -15,7 +15,7 @@ public sealed record ManagedReferencePin(string GameId,string Build,string Adapt
     string AssemblySha256,Guid ModuleVersionId,string EnumType,int EnumWrapperToken,int IntegerLoaderToken,
     string WrapperIlSha256,string LoaderIlSha256,string NamePrefix,string SourceCommit,string SourcePath,string RelationProofSha256);
 
-// Host-provided receipt for an observed complete history, not the numeric name
+// Host-provided receipt for one retained observed complete history, not the numeric name
 // alone. OriginalUnreplaced must come from independently verified actual source
 // acquisition. A stock executable or the same slot name cannot prove this.
 public sealed record ManagedOriginalSlotReceipt(Guid CaptureId,Guid SessionId,long Instance,long Generation,string GameId,string Build,
@@ -28,7 +28,7 @@ public sealed record ManagedReferenceRequest(ManagedReferencePin Pin,ManagedOrig
 // a content-matched reference asset in DiscoveryEvidenceGate.
 public sealed record ManagedReferenceSymbol(string StableId,string Provider,string ObservedName,string EnumType,string Member,int SlotIndex,uint RecordId,
     string AssemblySha256,Guid ModuleVersionId,string ReferenceCommit,string ReferencePath,string RelationProofSha256,string? OriginalProofSetSha256=null,
-    string Scope="Advisory original managed slot symbol only; not a live playback-use relation, semantic class or tactile authority.");
+    string Scope="Advisory original managed slot symbol for retained observed histories only; not a complete lifetime, live playback-use relation, semantic class or tactile authority.");
 
 public static class ManagedSourceReference
 {
@@ -59,6 +59,23 @@ public static class ManagedSourceReference
             !uint.TryParse(name.AsSpan(split+4),NumberStyles.None,CultureInfo.InvariantCulture,out record))return false;
         return index>=0&&name==begin+index.ToString(CultureInfo.InvariantCulture)+" ID "+record.ToString(CultureInfo.InvariantCulture);
     }
+
+    // Require the full pinned assembly again, not merely the bounded game
+    // build stamp. The host must still provide an immutable offline snapshot;
+    // these checks detect changes at the boundaries, not every possible race.
+    internal static bool AssemblyMatches(Game game,ManagedReferencePin pin)
+    {
+        if(game.Folder==null||pin.GameId!=game.Id||pin.Build!=game.Build||
+            !Relative(pin.AssemblyRelativePath)||!Hex(pin.AssemblySha256,64))return false;
+        try
+        {
+            game.RequireCurrentBuild();
+            using var file=Files.OpenScopedRead(game.Folder,Path.Combine(game.Folder,pin.AssemblyRelativePath));
+            return file.Length is >0 and <=MaxAssemblyBytes&&HashStream(file)==pin.AssemblySha256;
+        }
+        catch(Exception e) when(e is IOException or UnauthorizedAccessException or ArgumentException or InvalidOperationException){return false;}
+    }
+    private static string HashStream(Stream stream)=>Convert.ToHexString(SHA256.HashData(stream));
 
     public static IReadOnlyDictionary<string,ManagedReferenceSymbol> Find(Game game,RuntimeSourceIdentity runtime,
         IEnumerable<EffectHistory> histories,ManagedReferenceRequest request,CancellationToken token=default)
@@ -145,7 +162,7 @@ public static class ManagedSourceReference
             }
             // If the installation changed during the advisory job, do not
             // expose stale reference metadata. No runtime activation occurs.
-            game.RequireCurrentBuild();return result;
+            return AssemblyMatches(game,pin)?result:empty;
         }
         catch(Exception e) when(e is IOException or UnauthorizedAccessException or InvalidDataException or BadImageFormatException or ArgumentException or OverflowException or InvalidOperationException)
         {return empty;}
