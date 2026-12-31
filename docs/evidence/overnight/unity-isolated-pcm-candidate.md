@@ -369,3 +369,56 @@ that earlier command's exact flags were not recovered, so no bit-identical
 binary-build claim is made. Independent source review and actual separate
 private stock game acquisition remain prerequisites; the cap change itself
 is not evidence Liquid can solve semantics.
+
+## Actual V2 stock-game follow-up — limited acquisition, not longer coverage
+
+One approved independent V2 launch used a new private copy from the exact
+stock player, candidate DLL SHA256 above, private authenticated Xvfb and
+isolated PulseAudio. Seven distinct opaque sound-record IDs were granted
+(complete positive historical source observations, five from the actual
+prior pilot and two from the older genuine observation archive; none among
+the original five accepted clips). The two extra historical IDs had native
+clip lengths 1.056/1.865 s with complete observed durations of 1.032/2.012 s.
+The candidate selection included quiet historical levels, e.g. peak 0.008
+and median 0.0054, but these are digital observations and not physical
+perceptibility ratings. No qualification labels or expected categories
+entered the grant. The game loaded the genuinely restored save in its
+unmodified UI, with private actual screenshots showing the dungeon HUD
+through normal directional/movement inputs. The game later returned to the
+menu; the operator used ordinary Escape/Exit, process exit code `0`.
+
+All 2,298 inventoried pre-existing files rehashed unchanged afterward,
+including the original executable/Assembly-CSharp and exact V2 adapter
+components; the independently recomputed game/build/adapter scope was
+byte-identical to the prelaunch binding. No game source, original stock
+installation or listening stream was modified. Final actual producer
+loss report:
+
+```
+settled=True failed=False total=14 queueHighWater=5 terminalHighWater=2 recoveredStarts=0 GateUnavailable.Start=7 GateUnavailable.Update=7
+```
+
+Fourteen admission losses were measured; no reported accepted-record
+WriterAge/WriterOrphan or recovered starts; no separate WriterAbandoned
+counter (a fully drained settled/nonfailed close is the available inference).
+The ordinary feed contained 987 JSONL lines, 458,788 bytes, SHA256
+`a6cec88a1a4b52506fbbdbe5791460c62533cccacbbc526ff64b95439a67dd59`.
+V2 private PCM completion receipt reports two retained files, 0 invalid,
+0 unavailable, `settled=1`, `normal=1`, no `.part` remaining. Combined
+sidecar files total 69,221 bytes. Local raw header metadata inspection (not
+an independent host lifecycle join) measured both V2/limit2, both clip EOF:
+
+* Native 1.0331 s, first native offset 470, retained 10,920 frames at
+  11,025 Hz = 0.9905 s; 25 locally accepted windows.
+* Native 0.5595 s, offset zero, retained 6,169 native frames at 11,025 Hz =
+  0.5595 s; 12 locally accepted windows.
+
+**Neither acquired window exceeds the previous one-second limit.** This
+actual pilot therefore verifies two new candidate raw records and the V2
+format/authorization in the real runtime, but does not validate longer
+than V1 usable audio or broad source acquisition coverage. No more launches
+are justified simply to obtain a preferred outcome. Only separately
+host-validated complete source/lifecycle joins may be consumed in the
+fresh offline evaluation. The game, save, source audio, grant and wire feed
+remain private and uncommitted. Semantic and hardware qualification,
+performance overhead comparison and production activation remain unclaimed.
