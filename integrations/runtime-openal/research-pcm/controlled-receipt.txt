@@ -1,0 +1,31 @@
+Controlled research-only qualification; no stock gameplay raw PCM, protected
+music, model execution, production package, or controller involvement.
+
+Upstream OpenAL Soft: b2c48f7718ef3fcf67921a8b6534c4914e328970
+Reviewed source checkpoint local: 87e53130c93f66f2ac6184b01f4c6d88c21c4b62
+Research OpenAL library SHA256: dde65381b8e8dc158ba64b9c0ce5c82a14e400413b1a1794704c8cfbdbebac04
+Ordinary v3 baseline SHA256: 04c7460325ccf7860dd443a4345d7f4908541d4fbbc2f154051d5c9a6f09daec
+Loopback consumer SHA256: 3114125a272201e6632cc5375902b1eb1dfff130ff9e25633c5ffab651fa8273
+Compiler: GCC 14.2.0; CMake 3.31.6; OpenSSL Crypto 3.5.10.
+Release, -j2; exact pinned preparation, full and incremental build all exited 0.
+Ordinary source/production package files unchanged.
+The build emitted warnings (including established old-style casts); no build errors.
+
+Actual real OpenAL loopback stdout, exit 0:
+ordinary HapticBridge OpenAL runtime: blocks=650 published=1200 dropped=0 unsupported=0 overflow=0 contention=0 partial-coverage-only
+research-no-grant HapticBridge OpenAL runtime: blocks=650 published=1200 dropped=0 unsupported=0 overflow=0 contention=0 partial-coverage-only
+hash HapticBridge OpenAL private PCM research: writerFailed=0 revoked=0
+{"hashRows": 1, "privateReceipt": "hash-integrity.json", "rawAuthorized": false}
+raw HapticBridge OpenAL private PCM research: writerFailed=0 revoked=0
+{"windows": 1, "complete": 1, "over2s": 1, "privateReceipt": "capture-integrity.json"}
+PASS actual loopback same listening bytes across ordinary/disabled/hash-only/raw, exact selected clip 3s and independent ordinary source mapping; no real game
+
+Actual controlled standalone worker stdout, exit 0:
+PASS controlled worker capture producer HapticBridge OpenAL private PCM research: writerFailed=0 revoked=0
+{"windows": 6, "complete": 3, "over2s": 3, "privateReceipt": "capture-integrity.json"}
+PASS revocation worker path HapticBridge OpenAL private PCM research: writerFailed=0 revoked=1
+PASS hash-only controlled worker (no PCM)
+{"hashRows": 8, "privateReceipt": "hash-integrity.json", "rawAuthorized": false}
+PASS grant denial, full source digest, exact bytes, repeats, lifecycle, 3s/4s continuity, seek, mapping, supervised exit and revoke deletion
+
+Final standalone worker binary SHA256: 0406675dcccb93f767c09af488407f5a0d951b53e8be3d741b69de078b49718d

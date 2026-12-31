@@ -183,3 +183,57 @@ correspondence, actual capture rate and timing, producer counters,
 activation/expiry/revocation, and bounded sustained CPU. A result with
 capture data but altered ordinary outputs is a failed gate. No actual
 game/model classification or physical controller claim from these tests.
+
+## Actual controlled verification (not game/model qualification)
+
+Pinned upstream OpenAL Soft SHA `b2c48f7718ef3fcf67921a8b6534c4914e328970`,
+Linux x64, GCC 14.2.0, CMake 3.31.6, OpenSSL Crypto 3.5.10. The full
+research build completed, then the corrected exact three-file generated
+source diff (static source binding rather than streaming queue, copied
+storage proof and capture-deadline check) was applied after the first build
+settled and verified byte-equivalent to a newly prepared source tree.
+Incremental Release build completed with exit 0. The baseline ordinary
+v3 library was unchanged; exact binary digests are in the sanitized
+`controlled-receipt.txt`. The research version has its own hash and is not
+an authorized production package or replacement activation pin.
+
+Actual standalone worker tests passed the normal and failure paths, using
+only synthetic nonmusical numeric fixtures: six valid windows, three
+complete and three longer than two seconds. They exercised exact full
+source authorization and rejection, wrong grant token/bytes, one-use
+grant, repeat selection, exact copied float32 stereo samples, cursor
+discontinuity, source end/padding, device/source-rate distinction, mapped
+synthetic ordinary records and supervised normal exit, scope tampering,
+hash-only with eight bounded digest rows/no PCM, actual post-exit
+retention cleanup, nonzero child exit and malformed completion immediate
+purge, independent invalid-scope revocation, and symlink-residual cleanup
+that leaves the unrelated target intact. The standalone ordinary metadata
+is explicitly synthetic, not production event acquisition.
+
+A separate actual OpenAL loopback test built the same public API consumer
+once and ran the exact same deterministic mechanical fixture under the
+ordinary runtime and research runtime (grant disabled, hash-only, and
+raw grant). It passed: 650 mixer blocks, 1,200 ordinary published records,
+zero reported drops/unsupported/overflow/contention in the ordinary and
+research-disabled arms. Byte-exact listening PCM matched all four arms.
+The hash-only arm returned one full source digest/shape row and no PCM.
+The raw arm returned exactly one *selected* complete mono source instance:
+3.0 seconds, 144,000 frames at 48 kHz, float32 playback bytes identical to
+the exact known integer fixture converted to float. The concurrent
+unselected source remained in the listening mix but was not captured.
+The host verifier checked actual persisted ordinary source IDs, mapping,
+closed lifecycle and zero accepted transport loss/rollover; source ID sets
+matched across ordinary, disabled and raw arms. This does not assert
+byte-identical ordinary JSONL: periodic refreshed Start markers are
+wall-clock-dependent. Both private hash and raw scopes were revoked and
+temporary test artifacts deleted.
+
+The independent review first rejected the initial candidate for missing
+full source digest/shape (sampled fingerprint was insufficient), grant and
+revocation weaknesses, non-joined ordinary local IDs, failed-launch cleanup
+and missing completion proof. Corrective code and the controlled receipts
+support a narrow GO for a future explicitly authorized offline **hash-only**
+selected-source preflight, then separately authorized exact full-digest
+raw pilot after independent source-role/rights review. No actual stock
+game raw capture, native audio model inference, full gameplay source
+coverage, sustained runtime deadline or physical controller claim is made.
