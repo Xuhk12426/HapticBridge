@@ -135,7 +135,7 @@ internal sealed class ResearchAudioResolver(string directory,string grantSha,boo
         var turn=new ProfilerResearchTurn(ProfilerResearchPhase.Other,commit.GameId,commit.Build,commit.AdapterFingerprint,commit.Sources,"","",JsonSerializer.SerializeToElement(new{}));
         if(commit.Sources.Sum(s=>ResolveAll(turn,s).Length)!=GrantedCount(turn))throw new InvalidDataException("Retained native evidence changed before research commit");
     }
-    private static bool ValidWave(byte[] b)
+    internal static bool ValidWave(byte[] b)
     {
         int U32(int i)=>BinaryPrimitives.ReadInt32LittleEndian(b.AsSpan(i,4));
         int U16(int i)=>BinaryPrimitives.ReadUInt16LittleEndian(b.AsSpan(i,2));
@@ -159,7 +159,7 @@ internal interface ILiquidResearchTransport:IAsyncDisposable
 }
 internal sealed record LiquidDecisionAudit(ProfilerResearchPhase Phase,string? Selector,string Outcome,string? Hypothesis,bool HasAudio,string? Recognition=null,ProfilerWorkerMetrics? ResponseMetrics=null,string? AudioSha256=null,string? SourceEvidenceDigest=null);
 internal sealed record LiquidNativeResponseAudit(ProfilerResearchPhase Phase,string? Selector,string Outcome,bool HasAudio,double WallMilliseconds,ProfilerWorkerMetrics? Metrics,string? ParserFailure=null,int? FinalChars=null,int? FinalLines=null,string? FinalSha256=null,string? FinishReason=null);
-internal sealed class LiquidResearchWorker(ILiquidResearchTransport transport,ResearchAudioResolver audio,bool nativeQaMcq=false):IProfilerResearchWorker
+internal sealed class LiquidResearchWorker(ILiquidResearchTransport transport,ResearchAudioResolver audio,bool nativeQaMcq=false,bool metadataComparator=false):IProfilerResearchWorker
 {
     public long PeakBytes=>transport.PeakBytes;
     public ProfilerWorkerMetrics? LastMetrics=>transport.LastMetrics;
@@ -445,9 +445,9 @@ internal sealed class LiquidResearchWorker(ILiquidResearchTransport transport,Re
                 bool canInspect=Permits(turn,inspect);var topics=ReferenceTopics(turn);
                 for(int wi=0;wi<windows.Length;wi++)
                 {
-                    var wave=windows[wi];
-                    string clipContext=wave==null?"":JsonSerializer.Serialize(new{clips[wi].Proof.WindowKind,clips[wi].Proof.SourceRate,clips[wi].Proof.SourceLength,clips[wi].Proof.StartPosition,
-                        clips[wi].Proof.NativeRate,clips[wi].Proof.NativeFrames,clips[wi].Proof.NativeChannels,SemanticRate=16000,SemanticFrames=(wave.Length-44)/2});
+                    var wave=metadataComparator?null:windows[wi];
+                    string clipContext=clips.Length==0?"":JsonSerializer.Serialize(new{clips[wi].Proof.WindowKind,clips[wi].Proof.SourceRate,clips[wi].Proof.SourceLength,clips[wi].Proof.StartPosition,
+                        clips[wi].Proof.NativeRate,clips[wi].Proof.NativeFrames,clips[wi].Proof.NativeChannels,SemanticRate=16000,SemanticFrames=(windows[wi]!.Length-44)/2});
                     string operation;
                     if(nativeQaMcq)
                     {
@@ -480,13 +480,13 @@ internal sealed class LiquidResearchWorker(ILiquidResearchTransport transport,Re
                     e.GetProperty("certainty").GetString()==first.GetProperty("certainty").GetString());
                 if(nativeQaMcq&&broadChoices.Distinct(StringComparer.Ordinal).Count()>1)
                 {
-                    Audit.Add(new(turn.Phase,source.Selector,"relevance-window-disagreement",null,windows.Any(w=>w!=null),SourceEvidenceDigest:source.EvidenceDigest));
+                    Audit.Add(new(turn.Phase,source.Selector,"relevance-window-disagreement",null,!metadataComparator&&windows.Any(w=>w!=null),SourceEvidenceDigest:source.EvidenceDigest));
                     agree=false;
                 }
                 if(agree)edits.Add(first);
                 else
                 {
-                    Audit.Add(new(turn.Phase,source.Selector,"window-disagreement",null,true,SourceEvidenceDigest:source.EvidenceDigest));
+                    Audit.Add(new(turn.Phase,source.Selector,"window-disagreement",null,!metadataComparator&&windows.Any(w=>w!=null),SourceEvidenceDigest:source.EvidenceDigest));
                     edits.Add(JsonSerializer.SerializeToElement(new{tool="classify-discovered",source=source.Selector,category="Unknown",
                         certainty="uncertain",reason="Independent native windows disagreed; retain uncertainty and gather additional evidence."}));
                 }
@@ -505,7 +505,7 @@ internal sealed class LiquidResearchWorker(ILiquidResearchTransport transport,Re
                 byte[]?[] windows=clips.Length==0?[null]:clips.Select(c=>(byte[]?)c.Wave).ToArray();
                 for(int wi=0;wi<windows.Length;wi++)
                 {
-                    var wave=windows[wi];string clipContext=wave==null?"":JsonSerializer.Serialize(new{clips[wi].Proof.WindowKind,clips[wi].Proof.NativeRate,clips[wi].Proof.NativeFrames,clips[wi].Proof.StartPosition});
+                    var wave=metadataComparator?null:windows[wi];string clipContext=clips.Length==0?"":JsonSerializer.Serialize(new{clips[wi].Proof.WindowKind,clips[wi].Proof.NativeRate,clips[wi].Proof.NativeFrames,clips[wi].Proof.StartPosition});
                     if(nativeQaMcq)
                     {
                         string choice=await Query(turn,"Independently review this actual proposed source category and its own evidence. Choose A. APPROVE; B. REVISE; C. STOP. Answer exact letter or word. "+

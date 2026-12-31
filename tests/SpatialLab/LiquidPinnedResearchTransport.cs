@@ -10,7 +10,7 @@ using HapticBridge.Core.Spatial;
 
 // Optional Linux research transport only. No automatic downloads, no
 // production model selection, and no real execution by controlled tests.
-internal sealed class LiquidPinnedResearchTransport(string archive,string privateStagingRoot,bool nativeQaMcq=false):ILiquidResearchTransport
+internal sealed class LiquidPinnedResearchTransport(string archive,string privateStagingRoot,bool nativeQaMcq=false,bool metadataComparator=false):ILiquidResearchTransport
 {
     const string Model="LFM3-Audio-2B-Q4_K_M.gguf",Projector="mmproj-LFM3-Audio-2B-F16.gguf";
     const string ModelSha="9A773289BD321ED879CD3A76545F6ACA506E403851A45FB315420AEE45625BE2";
@@ -65,9 +65,9 @@ internal sealed class LiquidPinnedResearchTransport(string archive,string privat
     }
     private void VerifyModelFiles(CancellationToken stop)
     {
-        if(modelPath==null||projectorPath==null)throw new IOException("Native model package unavailable");
+        if(modelPath==null||!metadataComparator&&projectorPath==null)throw new IOException("Native model package unavailable");
         stop.ThrowIfCancellationRequested();
-        foreach(var item in new[]{(modelPath,ModelSha),(projectorPath,ProjectorSha)})
+        foreach(var item in metadataComparator?new[]{(modelPath,LocalWorker.Digest)}:new[]{(modelPath,ModelSha),(projectorPath!,ProjectorSha)})
         {
             RequireImmutablePath(item.Item1);
             using var stream=Files.OpenScopedRead(Path.GetDirectoryName(item.Item1)!,item.Item1);
@@ -83,11 +83,11 @@ internal sealed class LiquidPinnedResearchTransport(string archive,string privat
         if(!OperatingSystem.IsLinux()||!Environment.Is64BitProcess||process!=null)throw new PlatformNotSupportedException("Explicit Linux research transport only");
         var clock=Stopwatch.StartNew();
         var assets=Files.PlainDirectory(directory);
-        var model=Path.Combine(assets,Model);var projector=Path.Combine(assets,Projector);
-        RequireImmutablePath(assets);RequireImmutablePath(model);RequireImmutablePath(projector);modelPath=model;projectorPath=projector;
+        var model=Path.Combine(assets,metadataComparator?LocalWorker.Model:Model);var projector=Path.Combine(assets,Projector);
+        RequireImmutablePath(assets);RequireImmutablePath(model);if(!metadataComparator)RequireImmutablePath(projector);modelPath=model;projectorPath=metadataComparator?null:projector;
         // Assets must remain on the controlled immutable package snapshot.
-        await using var modelCheck=await Verified(model,ModelSha,stop);
-        await using var projectorCheck=await Verified(projector,ProjectorSha,stop);
+        await using var modelCheck=await Verified(model,metadataComparator?LocalWorker.Digest:ModelSha,stop);
+        await using var projectorCheck=metadataComparator?null:await Verified(projector,ProjectorSha,stop);
         await using var archiveCheck=await Verified(archive,ArchiveSha,stop);
         var root=Files.PlainDirectory(privateStagingRoot);
         if((File.GetUnixFileMode(root)&(UnixFileMode.GroupRead|UnixFileMode.GroupWrite|UnixFileMode.GroupExecute|UnixFileMode.OtherRead|UnixFileMode.OtherWrite|UnixFileMode.OtherExecute))!=0)
@@ -103,7 +103,8 @@ internal sealed class LiquidPinnedResearchTransport(string archive,string privat
         foreach(var env in launch.Environment.Keys.ToArray())
             if(env.StartsWith("LLAMA_",StringComparison.OrdinalIgnoreCase)||env.StartsWith("GGML_",StringComparison.OrdinalIgnoreCase)||env is "LD_PRELOAD" or "LD_LIBRARY_PATH")launch.Environment.Remove(env);
         launch.Environment["LLAMA_API_KEY"]=key;launch.Environment["LD_LIBRARY_PATH"]=launch.WorkingDirectory;
-        foreach(var arg in new[]{"-m",model,"--mmproj",projector,"--device","none","--gpu-layers","0","--no-mmproj-offload",
+        foreach(var arg in metadataComparator?new[]{"--reasoning","off"}:new[]{"--mmproj",projector,"--no-mmproj-offload"})launch.ArgumentList.Add(arg);
+        foreach(var arg in new[]{"-m",model,"--device","none","--gpu-layers","0",
             "--threads","4","--threads-batch","4","--ctx-size","16384","--parallel","1","--host","127.0.0.1","--port",port.ToString(System.Globalization.CultureInfo.InvariantCulture),
             "--log-disable","--no-webui","--no-warmup"})launch.ArgumentList.Add(arg);
         process=Process.Start(launch)??throw new IOException("Cannot start pinned Liquid research process");
@@ -119,7 +120,7 @@ internal sealed class LiquidPinnedResearchTransport(string archive,string privat
                     RequirePeer();
                     using var props=await client.GetAsync("props",stop);props.EnsureSuccessStatusCode();
                     using var result=JsonDocument.Parse(await props.Content.ReadAsStringAsync(stop));
-                    if(!result.RootElement.TryGetProperty("modalities",out var modes)||!modes.TryGetProperty("audio",out var audio)||audio.ValueKind!=JsonValueKind.True)
+                    if(!metadataComparator&&(!result.RootElement.TryGetProperty("modalities",out var modes)||!modes.TryGetProperty("audio",out var audio)||audio.ValueKind!=JsonValueKind.True))
                         throw new InvalidDataException("Pinned worker does not advertise native audio input");
                     RequirePeer();VerifyModelFiles(stop);LoadMilliseconds=clock.ElapsedMilliseconds;return;
                 }
@@ -133,18 +134,19 @@ internal sealed class LiquidPinnedResearchTransport(string archive,string privat
     {
         if(process is not {HasExited:false}||client.BaseAddress is not {Scheme:"http"} uri||
             !IPAddress.TryParse(uri.Host,out var addr)||!IPAddress.IsLoopback(addr)||prompt.Length is <=0 or >60000||
-            semanticWave is {Length:>960044})throw new IOException("Invalid or unavailable local research worker");
+            semanticWave is {Length:>960044}||metadataComparator&&semanticWave!=null)throw new IOException("Invalid or unavailable local research worker");
         RequirePeer();LastMetrics=null;var clock=Stopwatch.StartNew();
         var content=new List<object>();
         if(semanticWave!=null)content.Add(new{type="input_audio",input_audio=new{data=Convert.ToBase64String(semanticWave),format="wav"}});
         content.Add(new{type="text",text=prompt});
         const int completionBudget=768;
-        var body=new{model=Path.GetFileNameWithoutExtension(Model),messages=new object[]{
-            new{role="system",content=nativeQaMcq?
+        var messages=new object[]{
+            new{role="system",content=metadataComparator?"Answer only using the provided measured metadata. Do not claim to hear audio; when explicit choices are requested give the exact choice.":nativeQaMcq?
                 "Answer the audio-understanding question in text. When explicit choices are requested, give the exact choice. Do not produce audio, transcripts or tool calls.":
                 "Respond with final text only using the requested exact control or classification fields. Do not produce audio, transcripts or tool calls."},
-            new{role="user",content}},temperature=0,max_tokens=completionBudget,
-            reasoning_format="deepseek",stream=false};
+            new{role="user",content}};
+        object body=metadataComparator?new{model=Path.GetFileNameWithoutExtension(LocalWorker.Model),messages,temperature=0,max_tokens=completionBudget,reasoning_format="none",stream=false,chat_template_kwargs=new{enable_thinking=false}}:
+            new{model=Path.GetFileNameWithoutExtension(Model),messages,temperature=0,max_tokens=completionBudget,reasoning_format="deepseek",stream=false};
         try
         {
             using var response=await client.PostAsJsonAsync("v1/chat/completions",body,stop);

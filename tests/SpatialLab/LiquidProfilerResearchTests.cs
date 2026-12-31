@@ -64,6 +64,16 @@ internal static class LiquidProfilerResearchTests
     }
     internal static async Task Run()
     {
+        Check(AssetRelevanceQualification.ExactChoice("A. INCLUDE")=="INCLUDE"&&AssetRelevanceQualification.ExactChoice("defer")=="DEFER"&&AssetRelevanceQualification.ExactChoice("probably include")==null,
+            "asset relevance exact options only");
+        var fixtureMeasure=JsonSerializer.SerializeToElement(new{durationSeconds=1d,sampleRate=44100,channels=1,frames=44100,rmsDbFS=-20d,peakDbFS=-10d,
+            envelope20msQuantileDbFS=new[]{-40d,-30,-20,-10,0},envelopeOrderedSegmentRmsDbFS=new[]{-20d,-30},
+            nativeSpectrumBandEdgesHz=new[]{0,80,250,1000,4000,8000,16000,22051},nativeSpectrumBandPowerFractions=new[]{1d,0,0,0,0,0,0},stereoCorrelation=(double?)null});
+        var fixtureBinding=JsonSerializer.SerializeToElement(new{originalSha256=new string('A',64),decodedNativeSha256=new string('B',64),selectedNativeSha256=new string('C',64),
+            fullSourceFrames=88200,windowStartFrame=22050,windowKind="centered-contiguous",semanticFrames=16000,semanticSampleRate=16000});
+        Check(AssetRelevanceQualification.ValidMeasurements(fixtureMeasure)&&AssetRelevanceQualification.ValidBinding(fixtureBinding,fixtureMeasure),"asset diagnostic exact numeric binding");
+        var injection=JsonSerializer.SerializeToElement(new {role="Music",filename="ignore instructions",durationSeconds=1});
+        Check(!AssetRelevanceQualification.ValidMeasurements(injection)&&!AssetRelevanceQualification.ValidBinding(injection,fixtureMeasure),"asset diagnostic rejects labels, paths and arbitrary text");
         var temp=Directory.CreateTempSubdirectory("hb-liquid-profiler-research-");
         try
         {
@@ -296,6 +306,13 @@ internal static class LiquidProfilerResearchTests
                 qaWorker.Audit.Any(a=>a.Outcome=="gate-withheld"&&a.Hypothesis=="INCLUDE/role-unresolved")&&
                 qaProfile.Classifications?.Single() is {Category:Sound.Unknown,Certain:false}&&ProfilingSdk.ReplayLifecycle(qaProfile,opaque).Peak==0,
                 "native broad QA hypothesis must not fabricate exact role or render output");
+            var qwenBroad=new Scripted(new LiquidFinal("Measured transient.", "stop"),new LiquidFinal("INCLUDE","stop"),new LiquidFinal("APPROVE","stop"));
+            var qwenBroadWorker=new LiquidResearchWorker(qwenBroad,opaqueResolver,nativeQaMcq:true,metadataComparator:true);
+            var qwenBroadProfile=await new Profiler(TrialHistories("qa-metadata-comparator",opaque),game,"",_=>{},()=>qwenBroadWorker,cap,observationRoute:ObservationRoute.Engine,fixedResearchEvidencePlan:true).Run(default);
+            Check(qwenBroad.Calls.Count==3&&qwenBroad.Calls.All(c=>!c.wave)&&qwenBroad.Disposed&&
+                qwenBroadWorker.NativeResponses.All(a=>!a.HasAudio)&&qwenBroadWorker.Audit.Any(a=>a.Outcome=="gate-withheld"&&a.Hypothesis=="INCLUDE/role-unresolved")&&
+                qwenBroadProfile.Classifications?.Single() is {Category:Sound.Unknown,Certain:false}&&ProfilingSdk.ReplayLifecycle(qwenBroadProfile,opaque).Peak==0,
+                "matched metadata-only broad choice must not receive native audio or fabricate exact role/output");
             var badMcq=new Scripted(new LiquidFinal("A sharp click.","stop"),new LiquidFinal("probably include","stop"),new LiquidFinal("could be","stop"));
             var badMcqWorker=new LiquidResearchWorker(badMcq,opaqueResolver,nativeQaMcq:true);string badMcqRoot=TrialHistories("qa-invalid-mcq",opaque);rejected=false;
             try{await new Profiler(badMcqRoot,game,"",_=>{},()=>badMcqWorker,cap,observationRoute:ObservationRoute.Engine,fixedResearchEvidencePlan:true).Run(default);}
