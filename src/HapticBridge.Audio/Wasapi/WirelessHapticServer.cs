@@ -140,6 +140,13 @@ public sealed class WirelessHapticServer : IAsyncDisposable
     internal Func<HapticPcmHandler, CancellationToken, Task>? TestListeningCapture { get; init; }
     private volatile string? _listeningError;
     public string? ListeningError => _listeningError;
+    private WirelessDiscoveryResponder? _discoveryResponder;
+    internal Func<string,WirelessDiscoveryResponder>? DiscoveryFactory { get; init; }
+    public WirelessDiscoveryHealth? DiscoveryHealth => _discoveryResponder?.Health;
+    private CancellationTokenSource? _discoveryStop;
+    private volatile bool _accepting;
+    public bool AcceptingConnections => _accepting && !_stop.IsCancellationRequested;
+    public string? ListenerError { get; private set; }
 
     public WirelessHapticServer(IPAddress address, int port = 37843) : this(address, port, null) { }
 
@@ -247,10 +254,14 @@ public sealed class WirelessHapticServer : IAsyncDisposable
     {
         if (_run is not null) throw new InvalidOperationException("Server already started.");
         _listener.Start(1);
+        _accepting = true;
+        _discoveryStop = CancellationTokenSource.CreateLinkedTokenSource(_stop.Token);
         _controller = controller;
         _companionReady = companionReady;
         _run = RunAsync(captureSource, _stop.Token);
-        if (_testCapture is null) _discovery = DiscoverAsync(_stop.Token);
+        _discoveryResponder = DiscoveryFactory?.Invoke(Fingerprint) ?? (_testCapture is null
+            ? new WirelessDiscoveryResponder(IPAddress.Any, _address, 37844, Fingerprint, Environment.MachineName, IsLocalAddress) : null);
+        if (_discoveryResponder is not null) _discovery = _discoveryResponder.RunAsync(_discoveryStop.Token);
         return _run;
     }
 
@@ -274,8 +285,15 @@ public sealed class WirelessHapticServer : IAsyncDisposable
         catch (OperationCanceledException) when (stop.IsCancellationRequested) { }
         catch (SocketException) when (stop.IsCancellationRequested) { }
         catch (ObjectDisposedException) when (stop.IsCancellationRequested) { }
+        catch (SocketException error)
+        {
+            ListenerError = $"Wireless TCP listener unavailable ({error.SocketErrorCode}). Restart wireless.";
+            Record(_connectionCount, ListenerError);
+        }
         finally
         {
+            _accepting = false;
+            _discoveryStop?.Cancel(); // Never advertise an unavailable TCP listener.
             await Task.WhenAll(clients).ConfigureAwait(false);
             if (stop.IsCancellationRequested) _status = "Stopped";
         }
@@ -1038,29 +1056,6 @@ public sealed class WirelessHapticServer : IAsyncDisposable
         return packet;
     }
 
-    private async Task DiscoverAsync(CancellationToken stop)
-    {
-        try
-        {
-            using var receiver = new UdpClient(new IPEndPoint(IPAddress.Any, 37844));
-            using var boundReply = _address.Equals(IPAddress.Any) ? null : new UdpClient(new IPEndPoint(_address, 0));
-            var reply = boundReply ?? receiver;
-            byte[] payload = System.Text.Encoding.UTF8.GetBytes("HB HERE " + Environment.MachineName);
-            byte[] identified = System.Text.Encoding.UTF8.GetBytes($"HB HERE2 {Fingerprint} {Environment.MachineName}");
-            while (!stop.IsCancellationRequested)
-            {
-                var request = await receiver.ReceiveAsync(stop).ConfigureAwait(false);
-                if (!IsLocalAddress(request.RemoteEndPoint.Address)) continue;
-                if (request.Buffer.AsSpan().SequenceEqual("HB DISCOVER"u8))
-                    await reply.SendAsync(payload, request.RemoteEndPoint, stop).ConfigureAwait(false);
-                if (request.Buffer.AsSpan().SequenceEqual("HB DISCOVER2"u8))
-                    await reply.SendAsync(identified, request.RemoteEndPoint, stop).ConfigureAwait(false);
-            }
-        }
-        catch (OperationCanceledException) when (stop.IsCancellationRequested) { }
-        catch (SocketException error) { System.Diagnostics.Trace.TraceWarning("HapticBridge discovery: {0}", error.Message); }
-    }
-
     public async ValueTask DisposeAsync()
     {
         if (Interlocked.Exchange(ref _disposed, 1) != 0) return;
@@ -1075,6 +1070,7 @@ public sealed class WirelessHapticServer : IAsyncDisposable
         {
             CryptographicOperations.ZeroMemory(_pairingToken);
             _certificate.Dispose();
+            _discoveryStop?.Dispose();
             _stop.Dispose();
         }
     }

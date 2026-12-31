@@ -118,6 +118,20 @@ public class WindowsUpdateTests
         Assert.IsNull(UpdatePolicy.Pick(Array.Empty<UpdateRelease>(), UpdateVersion.Parse("2.5.3")!, true));
     }
 
+    [TestMethod]
+    public void Stable265UpgradeWinsForStableAndAlpha5BothChannels()
+    {
+        var stable = Release("v2.6.5", false, new UpdateRelease.Asset("HapticBridge-2.6.5-Windows-x64.zip", "u", "", 2));
+        var alpha = Release("v2.6.5-alpha.5", true, new UpdateRelease.Asset("HapticBridge-2.6.5-alpha.5-Windows-x64.zip", "u", "", 2));
+        var feed = new[] { alpha, stable };
+        foreach (var channel in new[] { false, true })
+        {
+            foreach (var installed in new[] { "2.6.4", "2.6.5-alpha.5" })
+                Assert.AreEqual("HapticBridge-2.6.5-Windows-x64.zip", UpdatePolicy.Pick(feed, UpdateVersion.Parse(installed)!, channel)!.PickWindowsAsset()!.Name);
+            Assert.IsNull(UpdatePolicy.Pick(feed, UpdateVersion.Parse("2.6.5")!, channel));
+        }
+    }
+
     // ---------- asset selection ----------
 
     [TestMethod]

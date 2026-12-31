@@ -5,8 +5,8 @@
 AppId=HapticBridge.PerUser
 AppName=HapticBridge
 AppPublisher=HapticBridge
-AppVersion=2.6.5-alpha.5
-VersionInfoVersion=2.6.5.5
+AppVersion=2.6.5
+VersionInfoVersion=2.6.5.6
 DefaultDirName={localappdata}\Programs\HapticBridge
 DisableDirPage=no
 DisableProgramGroupPage=yes
@@ -17,7 +17,7 @@ MinVersion=10.0.22000
 WizardStyle=modern dynamic
 SetupIconFile=..\src\HapticBridge.UI\Assets\RazerDualSenseInstaller.ico
 UninstallDisplayIcon={app}\HapticBridge.exe
-OutputBaseFilename=HapticBridge-2.6.5-alpha.5-Setup-x64
+OutputBaseFilename=HapticBridge-2.6.5-Setup-x64
 CloseApplications=yes
 RestartApplications=no
 DisableWelcomePage=yes
@@ -58,7 +58,7 @@ function DetectInstall: String;
 var BinaryVersion, Candidate: Int64;
 begin
   Result := '';
-  Operation := 'Install HapticBridge 2.6.5-alpha.5';
+  Operation := 'Install HapticBridge 2.6.5';
   InstalledDir := '';
   IsUpgrade := False;
   if not RegKeyExists(HKCU, UserKey) then begin
@@ -78,15 +78,15 @@ begin
   if not FileExists(AddBackslash(InstalledDir) + 'HapticBridge.exe') or
      not FileExists(AddBackslash(InstalledDir) + 'unins000.dat') or
      not GetPackedVersion(AddBackslash(InstalledDir) + 'HapticBridge.dll', BinaryVersion) or
-     not StrToVersion('2.6.5.5', Candidate) then
+     not StrToVersion('2.6.5.6', Candidate) then
     Result := 'The registered installation is incomplete. Check ' + InstalledDir + ' before retrying.'
   else if BinaryVersion > Candidate then
     Result := 'A newer version is installed. Setup will not downgrade it.'
   else if BinaryVersion = Candidate then
-    Operation := 'Repair HapticBridge 2.6.5-alpha.5'
+    Operation := 'Repair HapticBridge 2.6.5'
   else begin
     IsUpgrade := True;
-    Operation := 'Update HapticBridge ' + InstalledVersion + ' to 2.6.5-alpha.5';
+    Operation := 'Update HapticBridge ' + InstalledVersion + ' to 2.6.5';
   end;
 end;
 

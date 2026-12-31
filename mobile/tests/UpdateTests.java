@@ -61,6 +61,16 @@ public final class UpdateTests {
     }
 
     private static void releaseSelection() {
+        List<UpdateRelease> stable265 = Arrays.asList(
+                releaseWithAssets("v2.6.5-alpha.5", true, "HapticBridge-Mobile-2.6.5-alpha.5-arm64-v8a.apk"),
+                releaseWithAssets("v2.6.5", false, "HapticBridge-Mobile-2.6.5-arm64-v8a.apk"));
+        for (boolean channel : new boolean[]{false, true}) {
+            for (String installed : new String[]{"2.6.4", "2.6.5-alpha.5"}) {
+                UpdateRelease upgrade = UpdatePolicy.pick(stable265, UpdateVersion.parse(installed), channel);
+                expect(upgrade != null && upgrade.pickApk("arm64-v8a").name.equals("HapticBridge-Mobile-2.6.5-arm64-v8a.apk"), "Stable 2.6.5 must replace Alpha 5 and earlier stable builds.");
+            }
+            expect(UpdatePolicy.pick(stable265, UpdateVersion.parse("2.6.5"), channel) == null, "Stable must not downgrade to Alpha 5.");
+        }
         List<UpdateRelease> next = Arrays.asList(
                 releaseWithAssets("v2.6.2-alpha.6", true, "HapticBridge-Mobile-2.6.2-alpha.6-arm64-v8a.apk"));
         expect(UpdatePolicy.pick(next, UpdateVersion.parse("2.6.2-alpha.5"), true) != null,

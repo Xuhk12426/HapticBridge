@@ -78,6 +78,7 @@ final class ControllerReports {
     private AssociationTransfer.Transfer associationTransfer;
     private final ArrayDeque<String> canceledAssociationIds = new ArrayDeque<>();
     volatile String status = "Input disconnected";
+    private volatile long wireFrames, wirePhysicalFrames;
     private volatile MotionDelivery motionDelivery;
     volatile Runnable physicalReadinessChanged = () -> { };
 
@@ -179,6 +180,10 @@ final class ControllerReports {
     }
 
     synchronized State physicalState() { return physical; }
+    synchronized String wireDiagnostics() {
+        return "physical attached " + physical.attached + " | wire frames written " + wireFrames +
+                ", carrying physical input " + wirePhysicalFrames;
+    }
 
     void update(State next) { update(next, 0, -1); }
 
@@ -398,6 +403,8 @@ final class ControllerReports {
                 }
                 output.write(report.array(), 0, report.position());
                 output.flush();
+                wireFrames++;
+                if (companion ? state.physicalAttached : state.attached) wirePhysicalFrames++;
                 if (trace) {
                     long completed = System.nanoTime();
                     if (pending.eventAge >= 0) timing.add("Android event to callback", sequence, pending.eventAge,

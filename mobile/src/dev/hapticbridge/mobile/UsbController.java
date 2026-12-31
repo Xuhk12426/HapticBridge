@@ -52,13 +52,16 @@ final class UsbController implements AutoCloseable {
     private OtgReadiness otg = OtgReadiness.UNKNOWN;
     private PendingIntent permissionCallback;
     private Uri permissionRequest;
+    private final InputInventory inputInventory = new InputInventory();
+    private InputAttachment input = new InputAttachment(null, false, 0, 0, false);
+    private Collection<UsbDevice> visiblePeripherals = Collections.emptyList();
 
     private final BroadcastReceiver topology = new BroadcastReceiver() {
         @Override public void onReceive(Context context, Intent intent) {
             UsbDevice event = intent.getParcelableExtra(UsbManager.EXTRA_DEVICE);
             UsbDevice removed = UsbManager.ACTION_USB_DEVICE_DETACHED.equals(intent.getAction()) ? event : null;
             forgetSensa(removed);
-            refresh(removed);
+            refresh(removed, removed == null ? event : null);
             changed.run();
         }
     };
@@ -104,10 +107,34 @@ final class UsbController implements AutoCloseable {
         this.context.registerReceiver(topology, filter);
     }
 
-    void refresh() { refresh(null); }
+    void refresh() { refresh(null, null); }
 
-    private void refresh(UsbDevice removed) {
-        Collection<UsbDevice> peripherals = hostPeripherals(usb);
+    private void refresh(UsbDevice removed, UsbDevice attached) {
+        Collection<UsbDevice> raw = hostPeripherals(usb);
+        java.util.Set<String> physical = new java.util.HashSet<>();
+        for (UsbDevice d : raw) if (compatibleInput(d)) physical.add(inputKey(d));
+        SensaApproval approval = confirmedSensa;
+        boolean hadApprovedPhysical = approval != null && inputInventory.accepted.contains(inputKey(approval.device));
+        inputInventory.reconcile(physical, compatibleInput(removed) ? inputKey(removed) : null,
+                compatibleInput(attached) ? inputKey(attached) : null, SystemClock.uptimeMillis());
+        // A missed detach callback must not grant attachment-scoped Sensa approval
+        // to a later device that happens to reuse the same USB path.
+        if (hadApprovedPhysical && !inputInventory.accepted.contains(inputKey(approval.device)))
+            forgetSensa(approval.device);
+        java.util.List<UsbDevice> peripherals = new java.util.ArrayList<>();
+        UsbDevice match = null;
+        int count = 0;
+        for (UsbDevice d : raw) {
+            if (compatibleInput(d)) {
+                if (!inputInventory.accepted.contains(inputKey(d))) continue;
+                match = d;
+                count++;
+            } else if (d.equals(removed)) continue;
+            peripherals.add(d);
+        }
+        visiblePeripherals = peripherals;
+        input = new InputAttachment(count == 1 ? match : null, count > 1,
+                inputInventory.epoch, inputInventory.detachedAt, count == 0 && inputInventory.observedPhysical);
         boolean hasPeripheral = false;
         for (UsbDevice peripheral : peripherals) {
             if (!peripheral.equals(removed)) {
@@ -146,30 +173,59 @@ final class UsbController implements AutoCloseable {
         return null;
     }
 
+    private static boolean compatibleInput(UsbDevice d) {
+        return d != null && (HyperSenseOutput.isCompatible(d) || Route.identify(d.getVendorId(), d.getProductId()) != null);
+    }
+
+    // Device names are OS-local connection identities. They are never logged or persisted.
+    private static String inputKey(UsbDevice d) {
+        return d.getDeviceName() + "|" + d.getVendorId() + "|" + d.getProductId();
+    }
+
+    /** Reconcile one USB snapshot and explicit callbacks, which Android can deliver in either order. */
+    static final class InputInventory {
+        final java.util.Set<String> removed = new java.util.HashSet<>();
+        java.util.Set<String> accepted = new java.util.HashSet<>();
+        long epoch, detachedAt;
+        boolean observedPhysical;
+
+        void reconcile(java.util.Set<String> raw, String detached, String attached, long now) {
+            if (detached != null) removed.add(detached);
+            if (attached != null) removed.remove(attached);
+            // A stale detached entry stays excluded across later refreshes until the
+            // OS observes its absence, or a new attach callback confirms a new lifecycle.
+            removed.retainAll(raw);
+            java.util.Set<String> next = new java.util.HashSet<>(raw);
+            next.removeAll(removed);
+            boolean loss = !next.containsAll(accepted) ||
+                    (detached != null && (accepted.contains(detached) || !observedPhysical));
+            if (loss) detachedAt = Math.max(detachedAt, now);
+            if (!next.equals(accepted) || loss) epoch++;
+            observedPhysical |= !next.isEmpty() || detached != null;
+            accepted = next;
+        }
+    }
+
     static final class InputAttachment {
         final UsbDevice device;
-        final boolean ambiguous;
-        InputAttachment(UsbDevice device, boolean ambiguous) { this.device=device; this.ambiguous=ambiguous; }
-    }
-    InputAttachment inputAttachment() {
-        UsbDevice match = null;
-        for (UsbDevice d : hostPeripherals(usb)) {
-            if (!HyperSenseOutput.isCompatible(d) && Route.identify(d.getVendorId(), d.getProductId()) == null) continue;
-            if (match != null) return new InputAttachment(null,true);
-            match = d;
+        final boolean ambiguous, blockLogicalFallback;
+        final long epoch, detachedAt;
+        InputAttachment(UsbDevice device, boolean ambiguous, long epoch, long detachedAt, boolean blockLogicalFallback) {
+            this.device=device; this.ambiguous=ambiguous; this.epoch=epoch;
+            this.detachedAt=detachedAt; this.blockLogicalFallback=blockLogicalFallback;
         }
-        return new InputAttachment(match,false);
     }
+    InputAttachment inputAttachment() { return input; }
     UsbDevice physicalDevice() {
         if (controller != null) return controller;
-        for (UsbDevice device : hostPeripherals(usb))
+        for (UsbDevice device : visiblePeripherals)
             if (HyperSenseOutput.isCompatible(device) ||
                     Route.identify(device.getVendorId(), device.getProductId()) != null) return device;
         return null;
     }
 
     String unavailableReason() {
-        for (UsbDevice device : hostPeripherals(usb)) {
+        for (UsbDevice device : visiblePeripherals) {
             Route route = Route.identify(device.getVendorId(), device.getProductId());
             if (route != null) return route.title + (SensaHdOutput.isCandidate(device) ?
                     " · Attach only one Sensa controller." : " · Unsupported haptics interface. Check USB mode in Nexus.");
@@ -180,7 +236,7 @@ final class UsbController implements AutoCloseable {
     UsbDevice sensaCandidate() {
         if (controller != null && !approvedSensa(controller)) return null;
         UsbDevice candidate = null;
-        for (UsbDevice device : hostPeripherals(usb)) {
+        for (UsbDevice device : visiblePeripherals) {
             if (!SensaHdOutput.isCandidate(device)) continue;
             if (candidate != null) return null;
             candidate = device;

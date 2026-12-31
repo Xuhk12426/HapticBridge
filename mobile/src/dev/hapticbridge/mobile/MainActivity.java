@@ -50,9 +50,11 @@ public final class MainActivity extends androidx.activity.ComponentActivity impl
 
     private final KishiInput kishiInput = new KishiInput(StreamingService.controllerReports);
     private InputManager inputManager;
+    private long nextInputReconcile, nextEventReconcile;
+    private static final long INPUT_RECONCILE_MS = 1000;
     private final InputManager.InputDeviceListener inputTopology = new InputManager.InputDeviceListener() {
-        @Override public void onInputDeviceAdded(int id) { controllerTopologyChanged(); }
-        @Override public void onInputDeviceRemoved(int id) { controllerTopologyChanged(); }
+        @Override public void onInputDeviceAdded(int id) { kishiInput.inputAdded(id); controllerTopologyChanged(); }
+        @Override public void onInputDeviceRemoved(int id) { kishiInput.inputRemoved(id, SystemClock.uptimeMillis()); controllerTopologyChanged(); }
         @Override public void onInputDeviceChanged(int id) { controllerTopologyChanged(); }
     };
     private boolean preparing;
@@ -91,7 +93,7 @@ public final class MainActivity extends androidx.activity.ComponentActivity impl
     private boolean recordMotionOnReturn;
     private PinPairing pinPairing;
     private boolean startingService;
-    private long connectionIntent;
+    private final WirelessConnectionIntent connectionIntent = new WirelessConnectionIntent();
     private final ControllerReadiness.ManualUsbDisconnect<UsbDevice> usbDisconnect = new ControllerReadiness.ManualUsbDisconnect<>();
     private final ExecutorService updateWorker =
             Executors.newSingleThreadExecutor(task -> new Thread(task, "hapticbridge-updates"));
@@ -105,6 +107,13 @@ public final class MainActivity extends androidx.activity.ComponentActivity impl
     private final Runnable tick = new Runnable() {
         @Override public void run() {
             if (session.status().permission == PlaybackSession.Permission.REQUESTING) usb.checkRequest();
+            long now = SystemClock.uptimeMillis();
+            // Recover missed USB/InputDevice callbacks while relevant to the foreground UI.
+            // Stable snapshots do not publish or clear held controls; no busy-loop scanning.
+            if (resumed && hasWindowFocus() && now >= nextInputReconcile) {
+                reconcileInput();
+                nextInputReconcile = now + INPUT_RECONCILE_MS;
+            }
             maybeAutoCheck();
             render();
             main.postDelayed(this, 200);
@@ -141,7 +150,7 @@ public final class MainActivity extends androidx.activity.ComponentActivity impl
         studio.motionDeliveryStatus.setText("No live motion recorded.");
         studio.probeStatus.setText("Capture starts after 5 seconds and lasts 10 seconds.");
         studio.exportProbe.setEnabled(false);
-        usb = new UsbController(this, this::render);
+        usb = new UsbController(this, this::usbTopologyChanged);
         session = usb.session;
         setGripStrength();
         usb.refresh();
@@ -181,7 +190,10 @@ public final class MainActivity extends androidx.activity.ComponentActivity impl
     }
 
     void connectCode(String code, boolean resolveSavedAddress, String hostName) {
-            if (startingService || StreamingService.running || usbCaptureRunning) return;
+        connectCode(code, resolveSavedAddress, hostName, true);
+    }
+
+    private void connectCode(String code, boolean resolveSavedAddress, String hostName, boolean explicit) {
             usb.refresh();
             String[] values = code.trim().split("/", -1);
             if (values.length != 4 || !values[0].equals("HB3") ||
@@ -191,6 +203,16 @@ public final class MainActivity extends androidx.activity.ComponentActivity impl
                 render();
                 return;
             }
+            if (startingService || StreamingService.running || usbCaptureRunning) {
+                if (explicit && StreamingService.stoppingSession() && !usbCaptureRunning) {
+                    connectionIntent.invalidate();
+                    connectionIntent.queue(() -> connectCode(code, resolveSavedAddress, hostName, true),
+                            android.os.SystemClock.elapsedRealtime());
+                    pairingError = null;
+                } else if (explicit) pairingError = "An existing connection is active or starting. Disconnect it first.";
+                return;
+            }
+            if (explicit) connectionIntent.invalidate();
             pairingError = null;
             pendingPairing = code.trim();
             session.disconnect();
@@ -356,7 +378,7 @@ public final class MainActivity extends androidx.activity.ComponentActivity impl
     }
 
     void disconnectCompanion() {
-        connectionIntent++;
+        connectionIntent.invalidate();
         pendingPairing = null;
         startingService = false;
         navigation.showDashboard();
@@ -559,24 +581,26 @@ public final class MainActivity extends androidx.activity.ComponentActivity impl
     void scanHosts() { startScan(true); }
 
     private void startScan(boolean manual) {
-        if (scanning) return;
-        scanning = true;
         if (manual) pairingError = null;
+        if (!connectionIntent.beginScan(manual)) return;
+        scanning = true;
         sourceWorker.execute(() -> {
             try {
                 java.util.List<HostDiscovery.Host> hosts = HostDiscovery.scan();
                 main.post(() -> {
                     if (destroyed) return;
-                    discovered = hosts;
                     scanning = false;
-                    if (manual && hosts.isEmpty()) pairingError = "No PC found. Check HapticBridge is open and both devices are on the same network.";
-                    else if (manual && resumed && hasWindowFocus() && !StreamingService.running) chooseHost();
-                    else if (!manual && companion.prefs.getBoolean("autoconnect", false)) {
+                    int result = connectionIntent.finishScan();
+                    if (result == 0) return;
+                    discovered = hosts;
+                    if (result == 2 && hosts.isEmpty()) pairingError = "No PC found. Check HapticBridge is open and both devices are on the same network.";
+                    else if (result == 2 && resumed && hasWindowFocus() && !StreamingService.running) chooseHost();
+                    else if (result == 1 && automaticConnectionAllowed() && companion.prefs.getBoolean("autoconnect", false)) {
                         String last = companion.prefs.getString("recentHost", "");
                         for (HostDiscovery.Host host : hosts) {
                             SavedHosts.Host known = findSaved(host);
                             if (known != null && (known.id.equals(last) || known.address.equals(last))) {
-                                connectSaved(known.id, host.address);
+                                connectSaved(known.id, host.address, false, null, false);
                                 break;
                             }
                         }
@@ -585,7 +609,8 @@ public final class MainActivity extends androidx.activity.ComponentActivity impl
             } catch (IOException error) {
                 main.post(() -> {
                     scanning = false;
-                    if (manual) pairingError = "Network scan unavailable. Try advanced connection options.";
+                    if (!destroyed && connectionIntent.finishScan() == 2)
+                        pairingError = "Network scan unavailable. Try advanced connection options.";
                 });
             }
         });
@@ -653,6 +678,11 @@ public final class MainActivity extends androidx.activity.ComponentActivity impl
         });
     }
 
+    private boolean automaticConnectionAllowed() {
+        return resumed && hasWindowFocus() && !startingService && !StreamingService.running &&
+                !StreamingService.stoppingSession() && !connectionIntent.queued() && pinPairing == null;
+    }
+
     private void connectSaved(String id, String address) {
         connectSaved(id, address, false);
     }
@@ -662,18 +692,27 @@ public final class MainActivity extends androidx.activity.ComponentActivity impl
     }
 
     private void connectSaved(String id, String address, boolean resolveSavedAddress, String hostName) {
-        final long intent = connectionIntent;
+        connectSaved(id, address, resolveSavedAddress, hostName, true);
+    }
+
+    private void connectSaved(String id, String address, boolean resolveSavedAddress, String hostName, boolean explicit) {
+        final long intent = connectionIntent.generation();
         sourceWorker.execute(() -> {
             try {
                 String code = savedHosts.read(id);
-                if (code == null) return;
+                if (code == null) throw new IOException("Saved pairing unavailable");
                 String[] parts = code.split("/", -1);
                 String relocated = "HB3/" + address + "/" + parts[2] + "/" + parts[3];
                 main.post(() -> {
-                    if (!destroyed && resumed && intent == connectionIntent && pinPairing == null) connectCode(relocated, resolveSavedAddress, hostName);
+                    if (!destroyed && resumed && connectionIntent.current(intent) && pinPairing == null &&
+                            (explicit || automaticConnectionAllowed()))
+                        connectCode(relocated, resolveSavedAddress, hostName, explicit);
                 });
             } catch (Exception error) {
-                main.post(() -> pairingError = "Saved pairing is unavailable. Retry or forget this PC and pair again.");
+                main.post(() -> {
+                    if (!destroyed && connectionIntent.current(intent))
+                        pairingError = "Saved pairing is unavailable. Retry or forget this PC and pair again.";
+                });
             }
         });
     }
@@ -828,24 +867,41 @@ public final class MainActivity extends androidx.activity.ComponentActivity impl
 
     @Override public void onWindowFocusChanged(boolean focused) {
         super.onWindowFocusChanged(focused);
-        if (focused && resumed && usb != null) {
-            usb.refresh();
-            render();
-        }
-        refreshInput();
+        if (focused && resumed && usb != null) controllerTopologyChanged();
+        else refreshInput();
         if (companion != null) refreshMotion();
     }
 
     private void controllerTopologyChanged() {
-        if (usb != null) {
-            usb.refresh();
-            render();
-        }
+        if (destroyed || usb == null) return;
+        reconcileInput();
+        if (resumed) render();
+    }
+
+    private void usbTopologyChanged() {
+        if (destroyed || usb == null) return;
+        // UsbController has already reconciled the explicit USB event and cached inventory.
+        // Refresh logical input before publishing readiness or switching screens.
         refreshInput();
+        if (resumed) render();
+    }
+
+    private void reconcileInput() {
+        if (usb != null) usb.refresh();
+        refreshInput();
+    }
+
+    private void reconcileInputForEvent(InputDevice device) {
+        if (kishiInput.matchesDevice(device)) return;
+        long now = SystemClock.uptimeMillis();
+        if (now < nextEventReconcile) return;
+        nextEventReconcile = now + 100;
+        reconcileInput();
     }
 
     private void refreshInput() {
         kishiInput.refresh(resumed && hasWindowFocus(), usb == null ? null : usb.inputAttachment());
+        SessionEvents.inputDiagnostics = kishiInput.diagnostics() + " | " + reports().wireDiagnostics();
         if (localDrawing != null) localDrawing.display(reports().physicalState());
     }
 
@@ -1191,6 +1247,10 @@ public final class MainActivity extends androidx.activity.ComponentActivity impl
         if (session == null) return;
         rememberController();
         if (StreamingService.running) startingService = false;
+        if (connectionIntent.expire(android.os.SystemClock.elapsedRealtime()))
+            pairingError = "Previous connection has not finished closing. Retry after it disconnects.";
+        Runnable queuedReconnect = connectionIntent.take(!StreamingService.running && !startingService, resumed && hasWindowFocus());
+        if (queuedReconnect != null) queuedReconnect.run();
         String connectedAddress = StreamingService.connectedAddress;
         if (StreamingService.authenticated && connectedAddress != null && pendingPairing != null) {
             String[] parts = pendingPairing.split("/", -1);
@@ -1336,7 +1396,8 @@ public final class MainActivity extends androidx.activity.ComponentActivity impl
         String host = StreamingService.connectedName;
         if (host == null || host.isEmpty()) host = StreamingService.connectedAddress;
         String address = StreamingService.connectedAddress;
-        String network = StreamingService.authenticated ?
+        String network = connectionIntent.queued() ? "Waiting for previous connection to close before reconnecting." :
+                StreamingService.stoppingSession() ? (pairingError == null ? "Disconnecting from Windows." : pairingError) : StreamingService.authenticated ?
                 (address == null || address.equals(host) ? "Connected" : "Connected · " + address) :
                 scanning ? "Searching the local network…" :
                 pairingError != null ? pairingError : startingService ? "Starting connection…" :
@@ -1391,7 +1452,8 @@ public final class MainActivity extends androidx.activity.ComponentActivity impl
     @Override public boolean dispatchKeyEvent(KeyEvent event) {
         if (isKishi(event.getDevice()) && (event.isFromSource(InputDevice.SOURCE_GAMEPAD) ||
                 event.isFromSource(InputDevice.SOURCE_DPAD) || KeyEvent.isGamepadButton(event.getKeyCode()))) {
-            if (!kishiInput.matches(event.getDeviceId())) refreshInput();
+            reconcileInputForEvent(event.getDevice());
+            if (!kishiInput.matchesDevice(event.getDevice())) { kishiInput.rejectedKey(); return super.dispatchKeyEvent(event); }
             if (!kishiInput.key(event)) return super.dispatchKeyEvent(event);
             if (showDiagnostics) {
                 localDrawing.display(reports().physicalState());
@@ -1407,7 +1469,8 @@ public final class MainActivity extends androidx.activity.ComponentActivity impl
 
     @Override public boolean dispatchGenericMotionEvent(MotionEvent event) {
         if (isKishi(event.getDevice()) && event.isFromSource(InputDevice.SOURCE_JOYSTICK)) {
-            if (!kishiInput.matches(event.getDeviceId())) refreshInput();
+            reconcileInputForEvent(event.getDevice());
+            if (!kishiInput.matchesDevice(event.getDevice())) { kishiInput.rejectedMotion(); return super.dispatchGenericMotionEvent(event); }
             if (!kishiInput.motion(event)) return super.dispatchGenericMotionEvent(event);
             if (showDiagnostics) localDrawing.display(reports().physicalState());
             long now = SystemClock.elapsedRealtime();

@@ -20,7 +20,8 @@ internal readonly record struct WirelessTestStatus(bool Running, bool Paired, bo
 
 internal readonly record struct WirelessPageStatus(WirelessTestStatus Session, WirelessMode Mode, string? PhoneName = null,
     string? PhoneAddress = null, bool Capturing = false, bool AudioRequested = false, string? Error = null,
-    WirelessControllerMetadata? Controller = null, ControllerMode Ownership = ControllerMode.Idle);
+    WirelessControllerMetadata? Controller = null, ControllerMode Ownership = ControllerMode.Idle,
+    WirelessDiscoveryHealth? Discovery = null, bool Accepting = true);
 
 public partial class DualSenseWirelessPanel : UserControl
 {
@@ -124,6 +125,11 @@ public partial class DualSenseWirelessPanel : UserControl
     private async void ToggleSession(object? sender, RoutedEventArgs args)
     {
         if (_server is null) StartListener();
+        else if (!_server.AcceptingConnections && !_server.IsPaired)
+        {
+            await StopAsync();
+            if (!_shuttingDown) StartListener();
+        }
         else await StopAsync();
         Refresh();
     }
@@ -424,12 +430,13 @@ public partial class DualSenseWirelessPanel : UserControl
         var phone = server?.ConnectedPhone;
         string? error = _startupError;
         if (error is null && server?.Status == "Error") error = server.Error;
+        if (error is null) error = server?.ListenerError;
         if (error is null && server?.IsPaired == true &&
             _controllerTask is { IsCompleted: true } && _bridge is { IsConnected: false } bridge)
             error = bridge.Status;
         RenderStatus(new(TestStatus(), _mode, phone?.Name, phone?.Address,
             server?.HapticCaptureActive == true, _listeningRequested, error,
-            server?.ControllerMetadata, Ownership?.Mode ?? ControllerMode.Idle));
+            server?.ControllerMetadata, Ownership?.Mode ?? ControllerMode.Idle, server?.DiscoveryHealth, server?.AcceptingConnections ?? false));
         bool busy = _stopping is { IsCompleted: false };
         SessionButton.IsEnabled = ApplyButton.IsEnabled = !busy && !_shuttingDown;
 
@@ -470,24 +477,31 @@ public partial class DualSenseWirelessPanel : UserControl
             : !view.Capturing ? "Waiting for capture endpoint"
             : controller != null && !feedback ? "Waiting for haptic initialization"
             : "Ready";
+        bool listenerUnavailable = session.Running && !session.Paired && !view.Accepting;
+        bool discoveryPending = session.Running && !session.Paired && view.Accepting && view.Discovery is { State: DiscoveryState.Starting or DiscoveryState.Retrying or DiscoveryState.Stopped };
+        string? discoveryWarning = session.Running && !session.Paired ? view.Discovery?.Error : null;
         ConnectionHeadline.Text = !session.Running && view.Error is not null ? "Wireless could not start"
             : inputReady && acquired ? "Controller ready"
             : session.Paired ? "Phone connected"
+            : listenerUnavailable ? "Wireless listener unavailable"
+            : discoveryPending ? "Wireless ready · discovery pending"
             : session.Running ? "Ready to pair" : "Wireless paused";
         StatusDot.Fill = (Brush)Application.Current!.Resources[view.Error is not null ? "ErrorBrush"
             : inputReady && acquired ? "SuccessBrush"
-            : session.Paired ? "WarningBrush" : "TextSecondaryBrush"]!;
+            : session.Paired || listenerUnavailable || discoveryPending || discoveryWarning is not null ? "WarningBrush" : "TextSecondaryBrush"]!;
         ConnectionDetails.Text = session.Paired
             ? string.Join("  ·  ", new[] { "Authenticated phone", view.PhoneName ?? "HapticBridge Mobile", view.PhoneAddress }
                 .Where(text => !string.IsNullOrWhiteSpace(text)))
+            : listenerUnavailable ? "Restart wireless to accept connections."
+            : discoveryPending ? "The TCP listener is ready; automatic PC discovery is starting or retrying. Use the PC address in Mobile advanced connection options if needed."
             : session.Running ? "On the same network, open Play → Connect on Mobile and select this PC."
             : "Resume wireless to accept a connection from Mobile.";
-        SessionButton.Content = session.Running ? "Pause wireless" : "Resume wireless";
+        SessionButton.Content = listenerUnavailable ? "Restart wireless" : session.Running ? "Pause wireless" : "Resume wireless";
         var actionStyle = session.Running ? "SecondaryButtonStyle" : "PrimaryButtonStyle";
         SessionButton.Classes.Set("primary", actionStyle == "PrimaryButtonStyle");
         DevicesButton.IsEnabled = session.Running;
-        ConnectionError.Text = view.Error ?? "";
-        ConnectionError.IsVisible = view.Error is not null;
+        ConnectionError.Text = view.Error ?? discoveryWarning ?? "";
+        ConnectionError.IsVisible = view.Error is not null || discoveryWarning is not null;
         OperatingStatus.Text = view.Mode == WirelessMode.HapticTesting ? "Haptic testing only"
             : integrated ? "Native DualSense — Integrated Artemis"
             : native ? "Native DualSense — Standalone" : "Automatic";

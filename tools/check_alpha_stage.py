@@ -1,4 +1,4 @@
-"""Verify a complete locally signed modern alpha stage. Never signs or publishes."""
+"""Verify a complete locally signed 2.6.5 maintenance release or modern alpha stage. Never signs or publishes."""
 from __future__ import annotations
 import argparse
 import hashlib
@@ -56,7 +56,7 @@ def verify_pe_version(path: Path, version: str, require_product: bool) -> None:
              "[pscustomobject]@{file=$v.FileVersion;product=$v.ProductVersion}|ConvertTo-Json -Compress"
     metadata=json.loads(subprocess.check_output(["powershell.exe","-NoProfile","-NonInteractive",
                     "-Command",script], env=env, text=True))
-    expected = "2.6.5.5" if version == "2.6.5-alpha.5" else "2.6.5.4" if version == "2.6.5-alpha.4" else "2.6.5.3" if version == "2.6.5-alpha.3" else "2.6.5.2" if version == "2.6.5-alpha.2" else version.split("-",1)[0]+".0"
+    expected = "2.6.5.6" if version == "2.6.5" else "2.6.5.5" if version == "2.6.5-alpha.5" else "2.6.5.4" if version == "2.6.5-alpha.4" else "2.6.5.3" if version == "2.6.5-alpha.3" else "2.6.5.2" if version == "2.6.5-alpha.2" else version.split("-",1)[0]+".0"
     if (metadata["file"] or "").strip()!=expected or (require_product and (metadata["product"] or "").strip()!=version):
         raise ValueError("PE version metadata mismatch: "+path.name)
 
@@ -128,8 +128,8 @@ def main():
     p.add_argument("--commit",required=True)
     p.add_argument("--dotnet",default="dotnet")
     args=p.parse_args()
-    if not re.fullmatch(r"\d+\.\d+\.\d+-alpha\.\d+",args.version):
-        p.error("Use an explicit alpha version")
+    if args.version != "2.6.5" and not re.fullmatch(r"\d+\.\d+\.\d+-alpha\.\d+",args.version):
+        p.error("Use stable 2.6.5 or an explicit alpha version")
     verify(args)
 
 if __name__=="__main__":
