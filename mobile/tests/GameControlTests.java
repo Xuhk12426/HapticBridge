@@ -47,6 +47,25 @@ public final class GameControlTests {
             if (!reports.requestGameControl("steam-730", 0, false, true) || reports.gameControlRequestForReport()==null)
                 throw new AssertionError("Launch should recover after host job finishes");
         }
+        // The authenticated writer may remain alive briefly solely to flush terminal telemetry.
+        reports.acceptGameCatalog(catalog.array());
+        if (!reports.requestGameControl("steam-730", 0, false, true) || !reports.requestGameControl("steam-730", 35, true))
+            throw new AssertionError("Expected queued launch and settings");
+        long stoppedEpoch = reports.gameControlEpoch();
+        reports.stopTransport();
+        if (reports.gameControlEpoch() == stoppedEpoch || reports.gameCatalogReceived() ||
+                !reports.gameCatalog().isEmpty() || reports.gameControlRequestForReport() != null ||
+                reports.requestGameControl("steam-730", 0, false, true))
+            throw new AssertionError("Stopped transport retained remote game authority");
+        reports.acceptGameCatalog(catalog.array());
+        if (reports.gameCatalogReceived() || !reports.gameCatalog().isEmpty() ||
+                reports.gameControlRequestForReport() != null) throw new AssertionError("Late catalog revived stopped transport");
+        reports.startTransport();
+        if (reports.requestGameControl("steam-730", 0, false, true)) throw new AssertionError("Stale authorization reused");
+        reports.setGameControlProtocolSupported(true);
+        reports.acceptGameCatalog(catalog.array());
+        if (!reports.requestGameControl("steam-730", 0, false, true) || reports.gameControlRequestForReport()==null)
+            throw new AssertionError("Fresh negotiated catalog did not restore authorized route");
         if (reports.requestGameControl("../outside", 35, true) || reports.requestGameControl("steam-730", 101, true) ||
             reports.requestGameControl("steam-999",35,true)) throw new AssertionError("Invalid request accepted");
         for(int i=0;i<8;i++)if(!reports.requestGameControl("steam-730",35,true))throw new AssertionError("Bounded queue not filled");

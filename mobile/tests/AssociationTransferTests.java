@@ -81,6 +81,30 @@ public final class AssociationTransferTests {
             interrupted.await(1, java.util.concurrent.TimeUnit.SECONDS);
             throw new AssertionError("A disconnected association request completed successfully.");
         } catch (IOException expected) { }
+        ControllerReports stoppingReports = new ControllerReports();
+        stoppingReports.startTransport();
+        stoppingReports.setAssociationProtocolSupported(true);
+        AssociationTransfer.Transfer stopping = new AssociationTransfer.Transfer(UUID, APOLLO_PIN, HAPTIC_PIN);
+        stoppingReports.requestAssociation(stopping);
+        stopping.requestForReport(); // may already be on TCP before stop
+        stoppingReports.stopTransport();
+        try { stopping.await(1, java.util.concurrent.TimeUnit.SECONDS); throw new AssertionError("Stop did not cancel association"); }
+        catch (IOException expected) { }
+        stoppingReports.acceptAssociationResponse(response(stopping.id, 3, 0, 0, new byte[0], 0));
+        byte[] malformed = response(stopping.id, 3, 0, 0, new byte[0], 0); malformed[25] = 1;
+        try { stoppingReports.acceptAssociationResponse(malformed); throw new AssertionError("Malformed canceled frame accepted"); }
+        catch (IOException expected) { }
+        try { stoppingReports.acceptAssociationResponse(response(different.id, 3, 0, 0, new byte[0], 0)); throw new AssertionError("Unmatched frame accepted"); }
+        catch (IOException expected) { }
+        try { stoppingReports.requestAssociation(new AssociationTransfer.Transfer(UUID, APOLLO_PIN, HAPTIC_PIN)); throw new AssertionError("New association during stop"); }
+        catch (IOException expected) { }
+        stoppingReports.startTransport();
+        stoppingReports.setAssociationProtocolSupported(true);
+        AssociationTransfer.Transfer restored = new AssociationTransfer.Transfer(UUID, APOLLO_PIN, HAPTIC_PIN);
+        stoppingReports.requestAssociation(restored);
+        stoppingReports.acceptAssociationResponse(response(restored.id, 5, 0, 0, new byte[0], 0));
+        if (restored.await(1, java.util.concurrent.TimeUnit.SECONDS).status != 5)
+            throw new AssertionError("Fresh association failed after stop");
         System.out.println("Association request, nonce, bounded chunks, and failure tests passed.");
     }
 

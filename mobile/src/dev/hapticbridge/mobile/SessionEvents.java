@@ -34,6 +34,8 @@ final class SessionEvents {
     private static long id = UUID.randomUUID().getLeastSignificantBits(), sequence;
     private static String peer;
     static volatile boolean structured;
+    // In-memory aggregate observations, never key values or USB/peer identifiers.
+    static volatile String inputDiagnostics = "";
     private static boolean dirty, writing;
 
     static synchronized void initialize(File filesDirectory) {
@@ -205,6 +207,7 @@ final class SessionEvents {
 
     static synchronized String report() {
         StringBuilder text = new StringBuilder("HapticBridge Android\n");
+        if (!inputDiagnostics.isEmpty()) text.append(inputDiagnostics).append('\n');
         if (failed != null && (peer == null || failed.peer.equals(peer))) append(text, failed.events);
         append(text, history);
         return text.toString();

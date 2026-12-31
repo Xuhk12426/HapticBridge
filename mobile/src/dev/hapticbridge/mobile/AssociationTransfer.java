@@ -32,6 +32,22 @@ final class AssociationTransfer {
         return value.toString();
     }
 
+    /** A canceled request's late frame can be discarded, but only with valid frame shape. */
+    static void validateCanceledResponse(byte[] payload) throws IOException {
+        if (responseId(payload) == null) throw new IOException("Invalid canceled association frame.");
+        int status = payload[4] & 255;
+        int total = (payload[21] & 255) << 8 | payload[22] & 255;
+        int offset = (payload[23] & 255) << 8 | payload[24] & 255;
+        if (status > 5 || (status != 0 && (total != 0 || offset != 0)) ||
+                (status == 0 && (total < 1 || total > 4096 || offset >= total)))
+            throw new IOException("Invalid canceled association response fields.");
+        int length = status == 0 ? Math.min(RESPONSE_CHUNK_BYTES, total - offset) : 0;
+        for (int i = 25; i < 25 + length; i++)
+            if ((payload[i] & 0x80) != 0) throw new IOException("Canceled association response is not ASCII.");
+        for (int i = 25 + length; i < payload.length; i++)
+            if (payload[i] != 0) throw new IOException("Invalid canceled association response padding.");
+    }
+
     static final class Result {
         final int status;
         final String proof;
