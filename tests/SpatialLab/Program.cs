@@ -102,6 +102,7 @@ if(args is ["openal-feed",var openAlPath]) { NativeFeedInteropTests.RunOpenAL(op
 if(args is ["rolling-native",var rollingExecutable,var rollingDirectory]) { await NativeFeedInteropTests.RunRolling(rollingExecutable,rollingDirectory);return; }
 if(args is ["native-feed",var nativePath]) { NativeFeedInteropTests.Run(nativePath);return; }
 if(args is ["partial-runtime-interop",var dotnetPath,var legacyProducer]){await PartialRuntimeOwnershipTests.RunLegacyInterop(dotnetPath,legacyProducer);return;}
+if(args is ["feed-lifecycle-order"]) { await FeedLifecycleOrderingTests.Run();return; }
 if(args is ["authorized-feed"]) { await AuthorizedFeedTests.Run();return; }
 if(args is ["corrective"]) { await CorrectiveTests.Run();
 await ManagedSourceReferenceTests.Run();return; }
