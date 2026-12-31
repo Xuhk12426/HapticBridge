@@ -1,0 +1,429 @@
+{
+  "scope": "three real ESC10 train-only physical recordings, controlled stereo; no learned or game/physical claim",
+  "common_scale": 1.0,
+  "rows": [
+    {
+      "case": "retain-both-with-quiet",
+      "declared_gains": [
+        1,
+        1,
+        1
+      ],
+      "target": {
+        "power": 39609244722.0,
+        "pan": -0.8467082669559821,
+        "reference_power": 39609244722.0,
+        "power_ratio": 1.0,
+        "relative_waveform_mse": 0.0
+      },
+      "baseline": {
+        "power": 39609244722.0,
+        "pan": -0.8467082669559821,
+        "reference_power": 39609244722.0,
+        "power_ratio": 1.0,
+        "relative_waveform_mse": 0.0
+      },
+      "guard": {
+        "power": 39609244722.0,
+        "pan": -0.8467082669559821,
+        "reference_power": 39609244722.0,
+        "power_ratio": 1.0,
+        "relative_waveform_mse": 0.0
+      },
+      "sources": [
+        {
+          "source": "esc10-19898",
+          "isolated_target": {
+            "power": 40033591241.0,
+            "pan": -0.9550063718951284,
+            "reference_power": 40033591241.0,
+            "power_ratio": 1.0,
+            "relative_waveform_mse": 0.0
+          },
+          "conditional_target": {
+            "power": 38106311246.0,
+            "pan": -0.9195504302631287,
+            "reference_power": 38106311246.0,
+            "power_ratio": 1.0,
+            "relative_waveform_mse": 0.0
+          },
+          "baseline_conditional": {
+            "power": 38106311246.0,
+            "pan": -0.9195504302631287,
+            "reference_power": 38106311246.0,
+            "power_ratio": 1.0,
+            "relative_waveform_mse": 0.0
+          },
+          "guard_conditional": {
+            "power": 38106311246.0,
+            "pan": -0.9195504302631287,
+            "reference_power": 38106311246.0,
+            "power_ratio": 1.0,
+            "relative_waveform_mse": 0.0
+          }
+        },
+        {
+          "source": "esc10-21935",
+          "isolated_target": {
+            "power": 3001154251.0,
+            "pan": 0.9545674881740692,
+            "reference_power": 3001154251.0,
+            "power_ratio": 1.0,
+            "relative_waveform_mse": 0.0
+          },
+          "conditional_target": {
+            "power": 2732752801.0,
+            "pan": 0.52040863208688,
+            "reference_power": 2732752801.0,
+            "power_ratio": 1.0,
+            "relative_waveform_mse": 0.0
+          },
+          "baseline_conditional": {
+            "power": 2732752801.0,
+            "pan": 0.52040863208688,
+            "reference_power": 2732752801.0,
+            "power_ratio": 1.0,
+            "relative_waveform_mse": 0.0
+          },
+          "guard_conditional": {
+            "power": 2732752801.0,
+            "pan": 0.52040863208688,
+            "reference_power": 2732752801.0,
+            "power_ratio": 1.0,
+            "relative_waveform_mse": 0.0
+          }
+        },
+        {
+          "source": "esc10-21189",
+          "isolated_target": {
+            "power": 256579.0,
+            "pan": 0.9976615389412228,
+            "reference_power": 256579.0,
+            "power_ratio": 1.0,
+            "relative_waveform_mse": 0.0
+          },
+          "conditional_target": {
+            "power": 34125165.0,
+            "pan": -0.5062258013990555,
+            "reference_power": 34125165.0,
+            "power_ratio": 1.0,
+            "relative_waveform_mse": 0.0
+          },
+          "baseline_conditional": {
+            "power": 34125165.0,
+            "pan": -0.5062258013990555,
+            "reference_power": 34125165.0,
+            "power_ratio": 1.0,
+            "relative_waveform_mse": 0.0
+          },
+          "guard_conditional": {
+            "power": 34125165.0,
+            "pan": -0.5062258013990555,
+            "reference_power": 34125165.0,
+            "power_ratio": 1.0,
+            "relative_waveform_mse": 0.0
+          },
+          "target_marginal_onset_ms": 1530,
+          "guard_marginal_onset_ms": 1530,
+          "target_preplacement_power": 0.0,
+          "guard_preplacement_power": 0.0,
+          "diagnostic_power_cutoff": 19115.82
+        }
+      ]
+    },
+    {
+      "case": "justified-left-reduction-control",
+      "declared_gains": [
+        0.1,
+        1,
+        1
+      ],
+      "target": {
+        "power": 2765059269.0,
+        "pan": 0.9306931767617022,
+        "reference_power": 2765059269.0,
+        "power_ratio": 1.0,
+        "relative_waveform_mse": 0.0
+      },
+      "baseline": {
+        "power": 39609244722.0,
+        "pan": -0.8467082669559821,
+        "reference_power": 2765059269.0,
+        "power_ratio": 14.324917069978365,
+        "relative_waveform_mse": 13.782147296532326
+      },
+      "guard": {
+        "power": 473698369.0,
+        "pan": 0.9500425512336944,
+        "reference_power": 2765059269.0,
+        "power_ratio": 0.17131581022902118,
+        "relative_waveform_mse": 0.8362151885576815
+      },
+      "sources": [
+        {
+          "source": "esc10-19898",
+          "isolated_target": {
+            "power": 34784.0,
+            "pan": -1.0,
+            "reference_power": 34784.0,
+            "power_ratio": 1.0,
+            "relative_waveform_mse": 0.0
+          },
+          "conditional_target": {
+            "power": 14564533.0,
+            "pan": 0.1257816505342121,
+            "reference_power": 14564533.0,
+            "power_ratio": 1.0,
+            "relative_waveform_mse": 0.0
+          },
+          "baseline_conditional": {
+            "power": 38106311246.0,
+            "pan": -0.9195504302631287,
+            "reference_power": 14564533.0,
+            "power_ratio": 2616.377143434671,
+            "relative_waveform_mse": 2616.5242736584823
+          },
+          "guard_conditional": {
+            "power": 2479854063.0,
+            "pan": 0.9538095020553635,
+            "reference_power": 14564533.0,
+            "power_ratio": 170.2666376601296,
+            "relative_waveform_mse": 158.7544590684782
+          }
+        },
+        {
+          "source": "esc10-21935",
+          "isolated_target": {
+            "power": 3001154251.0,
+            "pan": 0.9545674881740692,
+            "reference_power": 3001154251.0,
+            "power_ratio": 1.0,
+            "relative_waveform_mse": 0.0
+          },
+          "conditional_target": {
+            "power": 2765813521.0,
+            "pan": 0.9307134220926386,
+            "reference_power": 2765813521.0,
+            "power_ratio": 1.0,
+            "relative_waveform_mse": 0.0
+          },
+          "baseline_conditional": {
+            "power": 2732752801.0,
+            "pan": 0.52040863208688,
+            "reference_power": 2765813521.0,
+            "power_ratio": 0.9880466561650018,
+            "relative_waveform_mse": 0.49898073659753434
+          },
+          "guard_conditional": {
+            "power": 473685914.0,
+            "pan": 0.9500938252514725,
+            "reference_power": 2765813521.0,
+            "power_ratio": 0.17126458830410787,
+            "relative_waveform_mse": 0.8362828127919908
+          }
+        },
+        {
+          "source": "esc10-21189",
+          "isolated_target": {
+            "power": 256579.0,
+            "pan": 0.9976615389412228,
+            "reference_power": 256579.0,
+            "power_ratio": 1.0,
+            "relative_waveform_mse": 0.0
+          },
+          "conditional_target": {
+            "power": 71150418.0,
+            "pan": 0.9354862539247486,
+            "reference_power": 71150418.0,
+            "power_ratio": 1.0,
+            "relative_waveform_mse": 0.0
+          },
+          "baseline_conditional": {
+            "power": 34125165.0,
+            "pan": -0.5062258013990555,
+            "reference_power": 71150418.0,
+            "power_ratio": 0.4796200213468879,
+            "relative_waveform_mse": 1.4840777042237474
+          },
+          "guard_conditional": {
+            "power": 20965.0,
+            "pan": null,
+            "reference_power": 71150418.0,
+            "power_ratio": 0.0002946574396794127,
+            "relative_waveform_mse": 1.0017822664091727
+          },
+          "target_marginal_onset_ms": 1680,
+          "guard_marginal_onset_ms": null,
+          "target_preplacement_power": 0.0,
+          "guard_preplacement_power": 0.0,
+          "diagnostic_power_cutoff": 248503.1
+        }
+      ]
+    },
+    {
+      "case": "moving-source-retain",
+      "declared_gains": [
+        1,
+        1,
+        1
+      ],
+      "target": {
+        "power": 14510684265.0,
+        "pan": 0.4299419343061559,
+        "reference_power": 14510684265.0,
+        "power_ratio": 1.0,
+        "relative_waveform_mse": 0.0
+      },
+      "baseline": {
+        "power": 14510684265.0,
+        "pan": 0.4299419343061559,
+        "reference_power": 14510684265.0,
+        "power_ratio": 1.0,
+        "relative_waveform_mse": 0.0
+      },
+      "guard": {
+        "power": 14510684265.0,
+        "pan": 0.4299419343061559,
+        "reference_power": 14510684265.0,
+        "power_ratio": 1.0,
+        "relative_waveform_mse": 0.0
+      },
+      "sources": [
+        {
+          "source": "esc10-19898",
+          "isolated_target": {
+            "power": 14757190002.0,
+            "pan": 0.4150049191729584,
+            "reference_power": 14757190002.0,
+            "power_ratio": 1.0,
+            "relative_waveform_mse": 0.0
+          },
+          "conditional_target": {
+            "power": 14821087817.0,
+            "pan": 0.45179116861581176,
+            "reference_power": 14821087817.0,
+            "power_ratio": 1.0,
+            "relative_waveform_mse": 0.0
+          },
+          "baseline_conditional": {
+            "power": 14821087817.0,
+            "pan": 0.45179116861581176,
+            "reference_power": 14821087817.0,
+            "power_ratio": 1.0,
+            "relative_waveform_mse": 0.0
+          },
+          "guard_conditional": {
+            "power": 14821087817.0,
+            "pan": 0.45179116861581176,
+            "reference_power": 14821087817.0,
+            "power_ratio": 1.0,
+            "relative_waveform_mse": 0.0
+          }
+        },
+        {
+          "source": "esc10-21935",
+          "isolated_target": {
+            "power": 3001154251.0,
+            "pan": 0.9545674881740692,
+            "reference_power": 3001154251.0,
+            "power_ratio": 1.0,
+            "relative_waveform_mse": 0.0
+          },
+          "conditional_target": {
+            "power": 3385642604.0,
+            "pan": 0.5166110214744923,
+            "reference_power": 3385642604.0,
+            "power_ratio": 1.0,
+            "relative_waveform_mse": 0.0
+          },
+          "baseline_conditional": {
+            "power": 3385642604.0,
+            "pan": 0.5166110214744923,
+            "reference_power": 3385642604.0,
+            "power_ratio": 1.0,
+            "relative_waveform_mse": 0.0
+          },
+          "guard_conditional": {
+            "power": 3385642604.0,
+            "pan": 0.5166110214744923,
+            "reference_power": 3385642604.0,
+            "power_ratio": 1.0,
+            "relative_waveform_mse": 0.0
+          }
+        },
+        {
+          "source": "esc10-21189",
+          "isolated_target": {
+            "power": 256579.0,
+            "pan": 0.9976615389412228,
+            "reference_power": 256579.0,
+            "power_ratio": 1.0,
+            "relative_waveform_mse": 0.0
+          },
+          "conditional_target": {
+            "power": 458176715.0,
+            "pan": 0.26779080861846066,
+            "reference_power": 458176715.0,
+            "power_ratio": 1.0,
+            "relative_waveform_mse": 0.0
+          },
+          "baseline_conditional": {
+            "power": 458176715.0,
+            "pan": 0.26779080861846066,
+            "reference_power": 458176715.0,
+            "power_ratio": 1.0,
+            "relative_waveform_mse": 0.0
+          },
+          "guard_conditional": {
+            "power": 458176715.0,
+            "pan": 0.26779080861846066,
+            "reference_power": 458176715.0,
+            "power_ratio": 1.0,
+            "relative_waveform_mse": 0.0
+          },
+          "target_marginal_onset_ms": 2085,
+          "guard_marginal_onset_ms": 2085,
+          "target_preplacement_power": 0.0,
+          "guard_preplacement_power": 0.0,
+          "diagnostic_power_cutoff": 874222.68
+        }
+      ],
+      "early_late": [
+        {
+          "window": "first-second",
+          "target": {
+            "power": 696860505.0,
+            "pan": 0.661070351518917,
+            "reference_power": 696860505.0,
+            "power_ratio": 1.0,
+            "relative_waveform_mse": 0.0
+          },
+          "guard": {
+            "power": 696860505.0,
+            "pan": 0.661070351518917,
+            "reference_power": 696860505.0,
+            "power_ratio": 1.0,
+            "relative_waveform_mse": 0.0
+          }
+        },
+        {
+          "window": "last-second",
+          "target": {
+            "power": 502756546.0,
+            "pan": 0.870619808896531,
+            "reference_power": 502756546.0,
+            "power_ratio": 1.0,
+            "relative_waveform_mse": 0.0
+          },
+          "guard": {
+            "power": 502756546.0,
+            "pan": 0.870619808896531,
+            "reference_power": 502756546.0,
+            "power_ratio": 1.0,
+            "relative_waveform_mse": 0.0
+          }
+        }
+      ]
+    }
+  ]
+}

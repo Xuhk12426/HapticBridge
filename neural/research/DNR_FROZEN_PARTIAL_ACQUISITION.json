@@ -1,0 +1,1098 @@
+{
+  "scope": "Metadata-only checkpoint for private cloud partial acquisition, no audio or trained weights included. Source eligibility scoped to actual dialogue-only and independently reviewed effect-only stems. No protected music, mixtures or combined FX stems acquired; no heldout reading beyond publisher hash and format checks; no qualified full scenes.",
+  "publisher_revision": "24b089134ed926a364e4d165c47938cc76afbbd1",
+  "frozen_candidate_sha256": "3205cc1a3f4811167a17f109288940f8b4a4b4372331aeef6fbfc77b67535298",
+  "selected_scenes": 105,
+  "expected_files": 630,
+  "verified_files": 26,
+  "complete_scenes": 0,
+  "total_verified_bytes": 88911903,
+  "speech_file_count": 18,
+  "speech_bytes": 67749142,
+  "fx_file_count": 8,
+  "fx_bytes": 21162761,
+  "frozen_panel_music_label_combinations": {
+    "BY": 21,
+    "BY+BY-SA": 48,
+    "BY+BY-SA+CC0": 10,
+    "BY+BY-SA+PD": 6,
+    "BY+BY-SA+PDM": 7,
+    "BY+CC0": 5,
+    "BY+CC0+PDM": 1,
+    "BY+PD": 3,
+    "BY+PDM": 3,
+    "BY-SA+PD": 1
+  },
+  "frozen_all_PD_CC0_label_scenes": 0,
+  "music_label_note": "Every frozen scene has one or more CC BY or CC BY-SA-labelled music source; these are not independently established unprotected recordings/compositions or true dedications. This is not a finding that commercial use is prohibited by the licenses. No music/mixture retrieval for these 105 scenes.",
+  "speech_scope": "Official frozen DnR speech-only partial acquisition. No speech is in preliminary trainer; no music/SFX/mixes retrieved. Not gate pass.",
+  "fx_scope": "8 independently hand-reviewed FX-only candidate stems. All exact FSD labels, titles, descriptions, tags and licenses support nonmusic physical recordings; incidental field sounds remain possible; no music/mix or combined official sfx stem fetched. Private separate frozen cache, not diagnostic trainer. No heldout waveform inspection beyond integrity+format.",
+  "FSD_metadata_md5": "b9ea0c829a411c1d42adb9da539ed237",
+  "FSD_ground_truth_md5": "ca27382c195e37d2269c4c866dd73485",
+  "records": [
+    {
+      "split": "test",
+      "scene": "000022",
+      "path": "flac/test/000022/speech.flac",
+      "bytes": 3079582,
+      "sha256": "d3e7329ae6a59a961d768acc57c603dd480e82a9aa1136e4270e6ee83e2a2ac3",
+      "corp": [
+        "speech-chinese-slr93-aishell3",
+        "speech-english-slr12-librispeech-hq",
+        "speech-english-slr83-google-british-isles",
+        "speech-indic-slr-google",
+        "speech-javanese-slr41-google",
+        "speech-yoruba-slr86-google"
+      ],
+      "format": {
+        "codec_name": "flac",
+        "sample_rate": "48000",
+        "channels": 1,
+        "duration": "60.000000",
+        "bits_per_raw_sample": "24"
+      }
+    },
+    {
+      "split": "test",
+      "scene": "000041",
+      "path": "flac/test/000041/speech.flac",
+      "bytes": 3989522,
+      "sha256": "2ea5bec8c47fb618812bf7fc3d6096851116826326a0d05751d1f854765566a1",
+      "corp": [
+        "speech-chinese-slr93-aishell3",
+        "speech-english-slr83-google-british-isles",
+        "speech-indic-slr-google",
+        "speech-za-slr32-google"
+      ],
+      "format": {
+        "codec_name": "flac",
+        "sample_rate": "48000",
+        "channels": 1,
+        "duration": "60.000000",
+        "bits_per_raw_sample": "24"
+      }
+    },
+    {
+      "split": "test",
+      "scene": "000068",
+      "path": "flac/test/000068/speech.flac",
+      "bytes": 3572637,
+      "sha256": "b498c720ad94f2ad35a83bff20bbb034d5a17aa99f6459039eb735f043608e02",
+      "corp": [
+        "speech-chinese-slr93-aishell3",
+        "speech-english-slr12-librispeech-hq",
+        "speech-english-slr83-google-british-isles",
+        "speech-german-hui",
+        "speech-indic-slr-google"
+      ],
+      "format": {
+        "codec_name": "flac",
+        "sample_rate": "48000",
+        "channels": 1,
+        "duration": "60.000000",
+        "bits_per_raw_sample": "24"
+      }
+    },
+    {
+      "split": "test",
+      "scene": "000242",
+      "path": "flac/test/000242/speech.flac",
+      "bytes": 4002201,
+      "sha256": "83719796ec1e118163193507ed462ee68ebd4cd61cfa50b5c8f45b06747b7326",
+      "corp": [
+        "speech-burmese-slr80-google",
+        "speech-chinese-slr93-aishell3",
+        "speech-english-slr83-google-british-isles",
+        "speech-indic-slr-google",
+        "speech-spanish-slr-google"
+      ],
+      "format": {
+        "codec_name": "flac",
+        "sample_rate": "48000",
+        "channels": 1,
+        "duration": "60.000000",
+        "bits_per_raw_sample": "24"
+      }
+    },
+    {
+      "split": "test",
+      "scene": "000260",
+      "path": "flac/test/000260/speech.flac",
+      "bytes": 3880398,
+      "sha256": "164a21c49c6c2194bce8ef4579f0e59b1d04518326f1ecf3cd208443b0073013",
+      "corp": [
+        "speech-burmese-slr80-google",
+        "speech-chinese-slr93-aishell3",
+        "speech-english-slr12-librispeech-hq",
+        "speech-english-slr83-google-british-isles",
+        "speech-spanish-slr-google",
+        "speech-sundanese-slr44-google"
+      ],
+      "format": {
+        "codec_name": "flac",
+        "sample_rate": "48000",
+        "channels": 1,
+        "duration": "60.000000",
+        "bits_per_raw_sample": "24"
+      }
+    },
+    {
+      "split": "test",
+      "scene": "000300",
+      "role": "sfx_bg",
+      "path": "flac/test/000300/sfx_bg.flac",
+      "bytes": 4381412,
+      "sha256": "3a2cb3f21d086f138c26fddfc4ef67ab16c4f316c860bdfc3be6b3eb1d373e01",
+      "source_metadata": [
+        {
+          "freesound_id": "125394",
+          "uploader": "thegoose09",
+          "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+          "title": "Slider door.wav",
+          "labels": [
+            "Rattle",
+            "Sliding_door",
+            "Slam",
+            "Door",
+            "Domestic_sounds_and_home_sounds"
+          ]
+        },
+        {
+          "freesound_id": "171451",
+          "uploader": "hinzebeat",
+          "license": "http://creativecommons.org/licenses/by/3.0/",
+          "title": "microwave door.wav",
+          "labels": [
+            "Microwave_oven",
+            "Domestic_sounds_and_home_sounds"
+          ]
+        },
+        {
+          "freesound_id": "149258",
+          "uploader": "extrafonia",
+          "license": "http://creativecommons.org/licenses/by/3.0/",
+          "title": "sliding gate.wav",
+          "labels": [
+            "Rattle",
+            "Walk_and_footsteps",
+            "Sliding_door",
+            "Thump_and_thud",
+            "Frog",
+            "Door",
+            "Domestic_sounds_and_home_sounds",
+            "Wild_animals",
+            "Animal"
+          ]
+        },
+        {
+          "freesound_id": "120026",
+          "uploader": "kklab5050",
+          "license": "http://creativecommons.org/licenses/by/3.0/",
+          "title": "Fart Sound.wav",
+          "labels": [
+            "Fart"
+          ]
+        },
+        {
+          "freesound_id": "117089",
+          "uploader": "joedeshon",
+          "license": "http://creativecommons.org/licenses/by/3.0/",
+          "title": "car_door_close.wav",
+          "labels": [
+            "Slam",
+            "Car",
+            "Thump_and_thud",
+            "Motor_vehicle_(road)",
+            "Vehicle",
+            "Door",
+            "Domestic_sounds_and_home_sounds"
+          ]
+        },
+        {
+          "freesound_id": "380349",
+          "uploader": "fennelliott",
+          "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+          "title": "Machine Gun.wav",
+          "labels": [
+            "Gunshot_and_gunfire",
+            "Explosion"
+          ]
+        },
+        {
+          "freesound_id": "275135",
+          "uploader": "rfmfilm",
+          "license": "http://creativecommons.org/licenses/by/3.0/",
+          "title": "HDD fan - Ventilator - Atmo",
+          "labels": [
+            "Mechanical_fan",
+            "Mechanisms"
+          ]
+        },
+        {
+          "freesound_id": "335023",
+          "uploader": "HeraclitoPD",
+          "license": "http://creativecommons.org/licenses/by/3.0/",
+          "title": "Knuckles-boom.wav",
+          "labels": [
+            "Crack",
+            "Hands"
+          ]
+        }
+      ],
+      "format": {
+        "codec_name": "flac",
+        "sample_rate": "48000",
+        "channels": 1,
+        "duration": "60.000000",
+        "bits_per_raw_sample": "24"
+      }
+    },
+    {
+      "split": "test",
+      "scene": "000507",
+      "path": "flac/test/000507/speech.flac",
+      "bytes": 4223745,
+      "sha256": "806fb853790e96fd48b2d50ed096145bef65ba0a8feb7a693ad53a1556942a83",
+      "corp": [
+        "speech-basque-slr76-google",
+        "speech-burmese-slr80-google",
+        "speech-chinese-slr93-aishell3",
+        "speech-english-slr70-google-nigerian",
+        "speech-english-slr83-google-british-isles",
+        "speech-german-hui",
+        "speech-indic-slr-google",
+        "speech-khmer-slr42-google"
+      ],
+      "format": {
+        "codec_name": "flac",
+        "sample_rate": "48000",
+        "channels": 1,
+        "duration": "60.000000",
+        "bits_per_raw_sample": "24"
+      }
+    },
+    {
+      "split": "test",
+      "scene": "000641",
+      "role": "sfx_fg",
+      "path": "flac/test/000641/sfx_fg.flac",
+      "bytes": 3108119,
+      "sha256": "f4b2a4deb0ba556950d75405b737ccc7d9f4c0dfddeb8c0c7395b0fbe87063f3",
+      "source_metadata": [
+        {
+          "freesound_id": "195952",
+          "uploader": "minian89",
+          "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+          "title": "swing_blood_splatter.mp3",
+          "labels": [
+            "Splash_and_splatter",
+            "Liquid"
+          ]
+        },
+        {
+          "freesound_id": "340871",
+          "uploader": "passAirmangrace",
+          "license": "http://creativecommons.org/licenses/by/3.0/",
+          "title": "ShowerRunning2_Low_bip.wav",
+          "labels": [
+            "Trickle_and_dribble",
+            "Bathtub_(filling_or_washing)",
+            "Water_tap_and_faucet",
+            "Pour",
+            "Liquid",
+            "Domestic_sounds_and_home_sounds"
+          ]
+        },
+        {
+          "freesound_id": "427812",
+          "uploader": "seenms",
+          "license": "http://creativecommons.org/licenses/by/3.0/",
+          "title": "Microwave in kitchen",
+          "labels": [
+            "Walk_and_footsteps",
+            "Dishes_and_pots_and_pans",
+            "Microwave_oven",
+            "Domestic_sounds_and_home_sounds"
+          ]
+        },
+        {
+          "freesound_id": "112579",
+          "uploader": "Dredile",
+          "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+          "title": "Old Heavy Parchment.wav",
+          "labels": [
+            "Crumpling_and_crinkling"
+          ]
+        },
+        {
+          "freesound_id": "198466",
+          "uploader": "ejgvibes",
+          "license": "http://creativecommons.org/licenses/by/3.0/",
+          "title": "Thunder in Syracuse, New York",
+          "labels": [
+            "Thunder",
+            "Thunderstorm"
+          ]
+        },
+        {
+          "freesound_id": "213979",
+          "uploader": "FenrirFangs",
+          "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+          "title": "coin clatter 3.wav",
+          "labels": [
+            "Coin_(dropping)",
+            "Wood",
+            "Domestic_sounds_and_home_sounds"
+          ]
+        },
+        {
+          "freesound_id": "39535",
+          "uploader": "THE_bizniss",
+          "license": "http://creativecommons.org/licenses/by/3.0/",
+          "title": "file can fast.wav",
+          "labels": [
+            "Tools"
+          ]
+        },
+        {
+          "freesound_id": "316849",
+          "uploader": "gezortenplotz",
+          "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+          "title": "thunder2_surround_sound.wav",
+          "labels": [
+            "Raindrop",
+            "Thunder",
+            "Rain",
+            "Water",
+            "Thunderstorm"
+          ]
+        }
+      ],
+      "format": {
+        "codec_name": "flac",
+        "sample_rate": "48000",
+        "channels": 1,
+        "duration": "60.000000",
+        "bits_per_raw_sample": "24"
+      }
+    },
+    {
+      "split": "test",
+      "scene": "000749",
+      "path": "flac/test/000749/speech.flac",
+      "bytes": 3542049,
+      "sha256": "f657be56058fef84fcfa0d068a274a3deb95a7b629ed0f364d33d982d94bed84",
+      "corp": [
+        "speech-chinese-slr93-aishell3",
+        "speech-english-slr70-google-nigerian",
+        "speech-english-slr83-google-british-isles",
+        "speech-indic-slr-google",
+        "speech-javanese-slr41-google",
+        "speech-khmer-slr42-google",
+        "speech-sundanese-slr44-google",
+        "speech-za-slr32-google"
+      ],
+      "format": {
+        "codec_name": "flac",
+        "sample_rate": "48000",
+        "channels": 1,
+        "duration": "60.000000",
+        "bits_per_raw_sample": "24"
+      }
+    },
+    {
+      "split": "test",
+      "scene": "000762",
+      "path": "flac/test/000762/speech.flac",
+      "bytes": 3667904,
+      "sha256": "562cd639e35829b5053c0e54df59df7a1dbc0bd59dc180ad3f598ae47503a671",
+      "corp": [
+        "speech-chinese-slr93-aishell3",
+        "speech-english-slr12-librispeech-hq",
+        "speech-english-slr83-google-british-isles",
+        "speech-indic-slr-google",
+        "speech-spanish-slr-google"
+      ],
+      "format": {
+        "codec_name": "flac",
+        "sample_rate": "48000",
+        "channels": 1,
+        "duration": "60.000000",
+        "bits_per_raw_sample": "24"
+      }
+    },
+    {
+      "split": "test",
+      "scene": "000815",
+      "role": "sfx_fg",
+      "path": "flac/test/000815/sfx_fg.flac",
+      "bytes": 3302679,
+      "sha256": "6f5fc83c2b1a8e25c4b93b5f66e78d404c5e522ec8059d279d05c9613656cac7",
+      "source_metadata": [
+        {
+          "freesound_id": "411883",
+          "uploader": "Yin_Yang_Jake007",
+          "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+          "title": "Pop.mp3",
+          "labels": [
+            "Crushing",
+            "Explosion"
+          ]
+        },
+        {
+          "freesound_id": "176753",
+          "uploader": "dav0r",
+          "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+          "title": "d0_drips_01",
+          "labels": [
+            "Drip",
+            "Trickle_and_dribble",
+            "Liquid",
+            "Pour"
+          ]
+        },
+        {
+          "freesound_id": "257437",
+          "uploader": "bormane",
+          "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+          "title": "Kitchen sink.wav",
+          "labels": [
+            "Sink_(filling_or_washing)",
+            "Water_tap_and_faucet",
+            "Domestic_sounds_and_home_sounds"
+          ]
+        },
+        {
+          "freesound_id": "394891",
+          "uploader": "Ryujin95",
+          "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+          "title": "hammer pounding on wood.wav",
+          "labels": [
+            "Hammer",
+            "Tools"
+          ]
+        },
+        {
+          "freesound_id": "72189",
+          "uploader": "snowflakes",
+          "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+          "title": "whip01.wav",
+          "labels": [
+            "Whoosh_and_swoosh_and_swish"
+          ]
+        },
+        {
+          "freesound_id": "238728",
+          "uploader": "fkunze",
+          "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+          "title": "Night in a Minnesota Pond",
+          "labels": [
+            "Insect",
+            "Wild_animals",
+            "Animal"
+          ]
+        },
+        {
+          "freesound_id": "242217",
+          "uploader": "sonictechtonic",
+          "license": "http://creativecommons.org/licenses/by/3.0/",
+          "title": "BadBreaks_Crunch_and_Snap.wav",
+          "labels": [
+            "Crushing"
+          ]
+        }
+      ],
+      "format": {
+        "codec_name": "flac",
+        "sample_rate": "48000",
+        "channels": 1,
+        "duration": "60.000000",
+        "bits_per_raw_sample": "24"
+      }
+    },
+    {
+      "split": "test",
+      "scene": "000996",
+      "path": "flac/test/000996/speech.flac",
+      "bytes": 3672884,
+      "sha256": "a50abb4d28f150b2d384b5a7e26e0f5c89ec3d74ab52647d82a10648b04c8d25",
+      "corp": [
+        "speech-chinese-slr93-aishell3",
+        "speech-english-slr12-librispeech-hq",
+        "speech-english-slr83-google-british-isles",
+        "speech-indic-slr-google",
+        "speech-spanish-slr-google"
+      ],
+      "format": {
+        "codec_name": "flac",
+        "sample_rate": "48000",
+        "channels": 1,
+        "duration": "60.000000",
+        "bits_per_raw_sample": "24"
+      }
+    },
+    {
+      "split": "test",
+      "scene": "001053",
+      "role": "sfx_fg",
+      "path": "flac/test/001053/sfx_fg.flac",
+      "bytes": 1016133,
+      "sha256": "fd51e634f98b29b6a4ff1222e642e4904cab5849fedcea6693e2137b42f70def",
+      "source_metadata": [
+        {
+          "freesound_id": "117644",
+          "uploader": "joedeshon",
+          "license": "http://creativecommons.org/licenses/by/3.0/",
+          "title": "wooden_drawer_close.wav",
+          "labels": [
+            "Drawer_open_or_close",
+            "Domestic_sounds_and_home_sounds"
+          ]
+        },
+        {
+          "freesound_id": "194968",
+          "uploader": "soundmary",
+          "license": "http://creativecommons.org/licenses/by/3.0/",
+          "title": "brake squeek.mp3",
+          "labels": [
+            "Squeak",
+            "Engine",
+            "Mechanisms"
+          ]
+        },
+        {
+          "freesound_id": "249715",
+          "uploader": "djwhity",
+          "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+          "title": "Pencil_on_paper_line.aif",
+          "labels": [
+            "Writing",
+            "Tap",
+            "Domestic_sounds_and_home_sounds"
+          ]
+        },
+        {
+          "freesound_id": "94131",
+          "uploader": "BMacZero",
+          "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+          "title": "Rattle1.wav",
+          "labels": [
+            "Ratchet_and_pawl",
+            "Mechanisms"
+          ]
+        },
+        {
+          "freesound_id": "85481",
+          "uploader": "JasonElrod",
+          "license": "http://creativecommons.org/licenses/by/3.0/",
+          "title": "Velcro.aif",
+          "labels": [
+            "Domestic_sounds_and_home_sounds"
+          ]
+        }
+      ],
+      "format": {
+        "codec_name": "flac",
+        "sample_rate": "48000",
+        "channels": 1,
+        "duration": "60.000000",
+        "bits_per_raw_sample": "24"
+      }
+    },
+    {
+      "split": "test",
+      "scene": "001053",
+      "path": "flac/test/001053/speech.flac",
+      "bytes": 3587904,
+      "sha256": "552485af4c7ccbef9df6f9355f54739babbaf817d27f964fa19b12afdc7d90a7",
+      "corp": [
+        "speech-chinese-slr93-aishell3",
+        "speech-english-slr12-librispeech-hq",
+        "speech-english-slr83-google-british-isles",
+        "speech-indic-slr-google",
+        "speech-spanish-slr-google"
+      ],
+      "format": {
+        "codec_name": "flac",
+        "sample_rate": "48000",
+        "channels": 1,
+        "duration": "60.000000",
+        "bits_per_raw_sample": "24"
+      }
+    },
+    {
+      "split": "train",
+      "scene": "001148",
+      "path": "flac/train/001148/speech.flac",
+      "bytes": 3469757,
+      "sha256": "b822a2c380e730e092728a88598e7d7dc2615aaed67d085010a79a4d5ebe23b1",
+      "corp": [
+        "speech-chinese-slr93-aishell3",
+        "speech-english-slr12-librispeech-hq",
+        "speech-english-slr70-google-nigerian",
+        "speech-english-slr83-google-british-isles",
+        "speech-indic-slr-google",
+        "speech-khmer-slr42-google",
+        "speech-spanish-slr-google"
+      ],
+      "format": {
+        "codec_name": "flac",
+        "sample_rate": "48000",
+        "channels": 1,
+        "duration": "60.000000",
+        "bits_per_raw_sample": "24"
+      }
+    },
+    {
+      "split": "train",
+      "scene": "001522",
+      "path": "flac/train/001522/speech.flac",
+      "bytes": 4353054,
+      "sha256": "7ce38f11442cdb68c1099f441311fee41001ae04157f1e89d0d6a6cf5babb742",
+      "corp": [
+        "speech-burmese-slr80-google",
+        "speech-chinese-slr93-aishell3",
+        "speech-english-slr12-librispeech-hq",
+        "speech-indic-slr-google",
+        "speech-spanish-slr-google"
+      ],
+      "format": {
+        "codec_name": "flac",
+        "sample_rate": "48000",
+        "channels": 1,
+        "duration": "60.000000",
+        "bits_per_raw_sample": "24"
+      }
+    },
+    {
+      "split": "train",
+      "scene": "001851",
+      "role": "sfx_fg",
+      "path": "flac/train/001851/sfx_fg.flac",
+      "bytes": 860296,
+      "sha256": "d66222286cc431975a589caa9bbb08c2a2b429f6cea3e6420fc26fde77ad0398",
+      "source_metadata": [
+        {
+          "freesound_id": "65160",
+          "uploader": "IFartInUrGeneralDirection",
+          "license": "http://creativecommons.org/licenses/by/3.0/",
+          "title": "fart 48.mp3",
+          "labels": [
+            "Fart"
+          ]
+        },
+        {
+          "freesound_id": "417737",
+          "uploader": "InspectorJ",
+          "license": "http://creativecommons.org/licenses/by/3.0/",
+          "title": "Water Pour, Sink, A.wav",
+          "labels": [
+            "Sink_(filling_or_washing)",
+            "Domestic_sounds_and_home_sounds"
+          ]
+        }
+      ],
+      "format": {
+        "codec_name": "flac",
+        "sample_rate": "48000",
+        "channels": 1,
+        "duration": "60.000000",
+        "bits_per_raw_sample": "24"
+      }
+    },
+    {
+      "split": "train",
+      "scene": "002107",
+      "role": "sfx_bg",
+      "path": "flac/train/002107/sfx_bg.flac",
+      "bytes": 3827947,
+      "sha256": "2e1b2872a2a3c6276e2d7c3d5c861baeb1d0987a0472dd0e06d2ca964b42c584",
+      "source_metadata": [
+        {
+          "freesound_id": "148838",
+          "uploader": "cedarstudios",
+          "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+          "title": "9mm target side metal.mp3",
+          "labels": [
+            "Gunshot_and_gunfire",
+            "Explosion"
+          ]
+        },
+        {
+          "freesound_id": "397027",
+          "uploader": "shelf-employed",
+          "license": "http://creativecommons.org/licenses/by/3.0/",
+          "title": "Rooster crows 2 times.wav",
+          "labels": [
+            "Chicken_and_rooster",
+            "Fowl",
+            "Livestock_and_farm_animals_and_working_animals",
+            "Animal"
+          ]
+        },
+        {
+          "freesound_id": "432380",
+          "uploader": "Fedor_Ogon",
+          "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+          "title": "Dry cough.wav",
+          "labels": [
+            "Cough",
+            "Respiratory_sounds"
+          ]
+        },
+        {
+          "freesound_id": "280204",
+          "uploader": "memuse",
+          "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+          "title": "traffic pass by close.wav",
+          "labels": [
+            "Car_passing_by",
+            "Traffic_noise_and_roadway_noise",
+            "Engine",
+            "Car",
+            "Motor_vehicle_(road)",
+            "Vehicle"
+          ]
+        },
+        {
+          "freesound_id": "233384",
+          "uploader": "laiaoreka",
+          "license": "http://creativecommons.org/licenses/by/3.0/",
+          "title": "People_steps.wav",
+          "labels": [
+            "Walk_and_footsteps"
+          ]
+        },
+        {
+          "freesound_id": "267973",
+          "uploader": "Roulaine",
+          "license": "http://creativecommons.org/licenses/by/3.0/",
+          "title": "Lawn Mower.wav",
+          "labels": [
+            "Engine"
+          ]
+        },
+        {
+          "freesound_id": "124194",
+          "uploader": "dobroide",
+          "license": "http://creativecommons.org/licenses/by/3.0/",
+          "title": "20110710_crunch.12.wav",
+          "labels": [
+            "Crushing"
+          ]
+        }
+      ],
+      "format": {
+        "codec_name": "flac",
+        "sample_rate": "48000",
+        "channels": 1,
+        "duration": "60.000000",
+        "bits_per_raw_sample": "24"
+      }
+    },
+    {
+      "split": "train",
+      "scene": "002107",
+      "path": "flac/train/002107/speech.flac",
+      "bytes": 3855365,
+      "sha256": "f1b6fe629b5051aa12b06d0b5cd149c18858cb9649b92667e4bcbef348334d1b",
+      "corp": [
+        "speech-chinese-slr93-aishell3",
+        "speech-english-slr12-librispeech-hq",
+        "speech-indic-slr-google",
+        "speech-khmer-slr42-google",
+        "speech-spanish-slr-google",
+        "speech-za-slr32-google"
+      ],
+      "format": {
+        "codec_name": "flac",
+        "sample_rate": "48000",
+        "channels": 1,
+        "duration": "60.000000",
+        "bits_per_raw_sample": "24"
+      }
+    },
+    {
+      "split": "train",
+      "scene": "003125",
+      "role": "sfx_fg",
+      "path": "flac/train/003125/sfx_fg.flac",
+      "bytes": 3652076,
+      "sha256": "f315b0ade7932a1f9abd94da77122de12f1ab95f141052f208c19d7a8c67e4c7",
+      "source_metadata": [
+        {
+          "freesound_id": "105053",
+          "uploader": "mbezzola",
+          "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+          "title": "Skateboard_Fahren_Kurz.wav",
+          "labels": [
+            "Skateboard",
+            "Vehicle"
+          ]
+        },
+        {
+          "freesound_id": "176539",
+          "uploader": "finestship",
+          "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+          "title": "focus_01_copy.aif",
+          "labels": [
+            "Camera",
+            "Mechanisms"
+          ]
+        },
+        {
+          "freesound_id": "111093",
+          "uploader": "soundbytez",
+          "license": "http://creativecommons.org/licenses/by/3.0/",
+          "title": "roseate_spoonbill.wav",
+          "labels": [
+            "Bird",
+            "Wild_animals",
+            "Animal"
+          ]
+        },
+        {
+          "freesound_id": "234099",
+          "uploader": "IvoryBunker",
+          "license": "http://creativecommons.org/licenses/by/3.0/",
+          "title": "Wave_Mallorca_7_IBSP2.wav",
+          "labels": [
+            "Waves_and_surf",
+            "Ocean",
+            "Water"
+          ]
+        },
+        {
+          "freesound_id": "351297",
+          "uploader": "apolloaiello",
+          "license": "http://creativecommons.org/licenses/by/3.0/",
+          "title": "Keys.wav",
+          "labels": [
+            "Keys_jangling",
+            "Domestic_sounds_and_home_sounds"
+          ]
+        },
+        {
+          "freesound_id": "365179",
+          "uploader": "AlienXXX",
+          "license": "http://creativecommons.org/licenses/by/3.0/",
+          "title": "Over-happy cat.wav",
+          "labels": [
+            "Purr",
+            "Cat",
+            "Domestic_animals_and_pets",
+            "Animal"
+          ]
+        },
+        {
+          "freesound_id": "138058",
+          "uploader": "daboy291",
+          "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+          "title": "walking_footsteps_tennis_shoes_tile_floor_4.wav",
+          "labels": [
+            "Walk_and_footsteps"
+          ]
+        },
+        {
+          "freesound_id": "19002",
+          "uploader": "LG",
+          "license": "http://creativecommons.org/licenses/by/3.0/",
+          "title": "Train10.wav",
+          "labels": [
+            "Train",
+            "Rail_transport",
+            "Vehicle"
+          ]
+        },
+        {
+          "freesound_id": "7054",
+          "uploader": "mystiscool",
+          "license": "http://creativecommons.org/licenses/by/3.0/",
+          "title": "eel fishing 2.wav",
+          "labels": [
+            "Splash_and_splatter",
+            "Liquid"
+          ]
+        }
+      ],
+      "format": {
+        "codec_name": "flac",
+        "sample_rate": "48000",
+        "channels": 1,
+        "duration": "60.000000",
+        "bits_per_raw_sample": "24"
+      }
+    },
+    {
+      "split": "val",
+      "scene": "000041",
+      "path": "flac/val/000041/speech.flac",
+      "bytes": 3421588,
+      "sha256": "d7738d1a49949202f23581c07029c2fe5ef696c190b3880b1de9e86abd9292ed",
+      "corp": [
+        "speech-chinese-slr93-aishell3",
+        "speech-english-slr12-librispeech-hq",
+        "speech-indic-slr-google",
+        "speech-javanese-slr41-google",
+        "speech-spanish-slr-google",
+        "speech-za-slr32-google"
+      ],
+      "format": {
+        "codec_name": "flac",
+        "sample_rate": "48000",
+        "channels": 1,
+        "duration": "60.000000",
+        "bits_per_raw_sample": "24"
+      }
+    },
+    {
+      "split": "val",
+      "scene": "000082",
+      "path": "flac/val/000082/speech.flac",
+      "bytes": 3414330,
+      "sha256": "0dbef3127f7693e66664f140044e0aedd5bba3ad13fe91007990b36a1c02b38c",
+      "corp": [
+        "speech-chinese-slr93-aishell3",
+        "speech-english-slr12-librispeech-hq",
+        "speech-english-slr70-google-nigerian",
+        "speech-english-slr83-google-british-isles",
+        "speech-indic-slr-google",
+        "speech-spanish-slr-google"
+      ],
+      "format": {
+        "codec_name": "flac",
+        "sample_rate": "48000",
+        "channels": 1,
+        "duration": "60.000000",
+        "bits_per_raw_sample": "24"
+      }
+    },
+    {
+      "split": "val",
+      "scene": "000102",
+      "path": "flac/val/000102/speech.flac",
+      "bytes": 4369635,
+      "sha256": "0fc896aca8860f70324db357ba4f7f888a3db13a7e784e29890c9a7becf78c9e",
+      "corp": [
+        "speech-english-slr12-librispeech-hq",
+        "speech-english-slr83-google-british-isles",
+        "speech-indic-slr-google"
+      ],
+      "format": {
+        "codec_name": "flac",
+        "sample_rate": "48000",
+        "channels": 1,
+        "duration": "60.000000",
+        "bits_per_raw_sample": "24"
+      }
+    },
+    {
+      "split": "val",
+      "scene": "000181",
+      "role": "sfx_fg",
+      "path": "flac/val/000181/sfx_fg.flac",
+      "bytes": 1014099,
+      "sha256": "21f42f1fb0ded1c3482b13a671f5bfcfdf2c7b24d97cd73c16f0a6379218d5b0",
+      "source_metadata": [
+        {
+          "freesound_id": "249809",
+          "uploader": "spookymodem",
+          "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+          "title": "Waving Torch.wav",
+          "labels": [
+            "Whoosh_and_swoosh_and_swish",
+            "Fire"
+          ]
+        },
+        {
+          "freesound_id": "170015",
+          "uploader": "fabiopx",
+          "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+          "title": "one bark of a poodle dog",
+          "labels": [
+            "Bark",
+            "Dog",
+            "Domestic_animals_and_pets",
+            "Animal"
+          ]
+        },
+        {
+          "freesound_id": "377536",
+          "uploader": "13FPanska_Machacova_Petra",
+          "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+          "title": "Rubbing.wav",
+          "labels": [
+            "Cutlery_and_silverware",
+            "Domestic_sounds_and_home_sounds"
+          ]
+        },
+        {
+          "freesound_id": "186486",
+          "uploader": "jose908",
+          "license": "http://creativecommons.org/licenses/by/3.0/",
+          "title": "Closing door",
+          "labels": [
+            "Rattle",
+            "Screech",
+            "Slam",
+            "Door",
+            "Domestic_sounds_and_home_sounds"
+          ]
+        }
+      ],
+      "format": {
+        "codec_name": "flac",
+        "sample_rate": "48000",
+        "channels": 1,
+        "duration": "60.000000",
+        "bits_per_raw_sample": "24"
+      }
+    },
+    {
+      "split": "val",
+      "scene": "000326",
+      "path": "flac/val/000326/speech.flac",
+      "bytes": 3954583,
+      "sha256": "29e6f43ac8e6c300dc12d8f0254bd423e49d6bc55e796fbfcccd1034f5dae511",
+      "corp": [
+        "speech-chinese-slr93-aishell3",
+        "speech-english-slr12-librispeech-hq",
+        "speech-english-slr70-google-nigerian",
+        "speech-german-hui",
+        "speech-javanese-slr41-google",
+        "speech-khmer-slr42-google",
+        "speech-spanish-slr-google",
+        "speech-za-slr32-google"
+      ],
+      "format": {
+        "codec_name": "flac",
+        "sample_rate": "48000",
+        "channels": 1,
+        "duration": "60.000000",
+        "bits_per_raw_sample": "24"
+      }
+    },
+    {
+      "split": "val",
+      "scene": "000588",
+      "path": "flac/val/000588/speech.flac",
+      "bytes": 3692004,
+      "sha256": "c075b36f2bff52a12972ca1297c6fdb322f63fd1be7e1dcafe99c212ae88dc2f",
+      "corp": [
+        "speech-chinese-slr93-aishell3",
+        "speech-english-slr83-google-british-isles",
+        "speech-german-hui",
+        "speech-indic-slr-google",
+        "speech-khmer-slr42-google",
+        "speech-spanish-slr-google"
+      ],
+      "format": {
+        "codec_name": "flac",
+        "sample_rate": "48000",
+        "channels": 1,
+        "duration": "60.000000",
+        "bits_per_raw_sample": "24"
+      }
+    }
+  ]
+}

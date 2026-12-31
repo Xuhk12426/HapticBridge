@@ -394,3 +394,22 @@ trainer. After a valid prototype actually starts, only
 can resume its exact immutable state. Neither the metadata plan nor an
 empty/failed gate starts training. No acquisition, model install or
 production-scale action is performed by this launcher.
+
+### Explicit small-cloud disk allocation
+
+The representative gate is unchanged. The default `--storage-policy local-200gb`
+still enforces the owner's 200 GB allocation and 25 GB free reserve. For a
+deliberately selected small-volume **cloud research POC only**, the launcher and
+direct trainer both accept `--storage-policy cloud-poc`. It measures the actual
+output volume capacity, caps the allocation at the original 200 GB ceiling,
+requires the supplied DnR files and outputs to share that volume, and leaves
+at least 2 GB or 10% of the measured allocation free (whichever is larger).
+The local default does not auto-switch. Neither policy changes source rights,
+representative coverage, actual renderer, stereo, or independent evidence
+requirements. Checkpoints bind the exact policy/allocation/reserve and reject a
+different resumed policy or cloud allocation capacity. The estimate covers the complete
+selected renderer panel plus a 1 GB checkpoint/receipt/temporary-output
+allowance. Exact-sized canonical output files in the existing run are counted
+as already allocated; their hash/renderer receipts are still verified before
+reuse. Unrelated/partial files do not earn credits. Free space is checked again
+before each checkpoint and held-out scene. No production pathway is activated.

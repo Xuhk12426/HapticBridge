@@ -55,7 +55,7 @@ class GateTests(unittest.TestCase):
     def test_storage_reserve_and_200gb_budget(self):
         with tempfile.TemporaryDirectory() as td:
             folder=pathlib.Path(td);work=folder/"work";root=folder/"flac";work.mkdir();root.mkdir()
-            manifest={"counts":{"test":33},"compressed_bytes":2798710864}
+            manifest={"counts":{"test":33},"compressed_bytes":2798710864,"scenes":[{"split":"test","scene":f"{i:06d}"} for i in range(33)]}
             with mock.patch.object(runner.shutil,"disk_usage",return_value=SimpleNamespace(free=40_000_000_000)):
                 self.assertEqual(runner.storage_preflight(work,root,None,manifest)["free_reserve_bytes"],25_000_000_000)
                 with self.assertRaisesRegex(ValueError,"200 GB"):runner.storage_preflight(work,root,None,{**manifest,"compressed_bytes":199_000_000_000})
