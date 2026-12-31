@@ -74,7 +74,23 @@ internal static class IntentionalUiCueTests
         bound.Validate();
         Check(!Silent(Render(bound,cue with {Attribution=receipt}))&&Silent(Render(bound,cue))&&
             Silent(Render(bound,cue with {Attribution=receipt,Instance=2})),"runtime binding exact live identity");
+        var activeUi=new SpatialEngine(bound);
+        activeUi.Render(zero,pcm,[cue with {Attribution=receipt}],0);
+        Check(!Silent(pcm),"live cue admitted before lease revocation");
+        var concurrentUi=new SpatialEngine(bound);
+        concurrentUi.Render(zero,pcm,[cue with {Attribution=receipt,Pan=-1,Confidence=1},
+            cue with {Id="actual.hit",Instance=2,Category=Sound.Impact,Level=.35,Pan=1,Confidence=1}],0);
+        Check(Peak(pcm,0)>0&&Peak(pcm,1)>0,"live UI overlaps an actual opposite physical effect");
         lease.Revoke();Check(Silent(Render(bound,cue with {Attribution=receipt})),"revoked source cannot render");
+        activeUi.Render(zero,pcm,[],5);
+        Check(Silent(pcm),"already active UI must stop next hop after revocation without a new packet");
+        concurrentUi.Render(zero,pcm,[],5);
+        Check(Peak(pcm,0)==0&&Peak(pcm,1)>0,"revocation clears only UI and retains concurrent physical route");
+        var changedUi=new SpatialEngine(p);
+        changedUi.Render(zero,pcm,[cue],0);
+        Check(!Silent(pcm),"legacy selected UI admitted before contradictory metadata");
+        changedUi.Render(zero,pcm,[cue with {Phase=Phase.Update,Milliseconds=5,Discovery=metadata with {Bus="Music"}}],5);
+        Check(Silent(pcm),"contradictory metadata must invalidate previously accumulated UI envelope");
         // Real authorized packet decoder + ownership lease, not a synthetic
         // boolean. Still a controlled adapter contract, not a gameplay claim.
         var actualGame=new Game(game,"Fixture",null,build);
@@ -83,7 +99,21 @@ internal static class IntentionalUiCueTests
         var discovery=metadata with {StableIdentity=id};context=context with {Scope=scope};
         var scopedProfile=bound with {Classifications=[row with {RuntimeBinding=context.Binding(discovery),ContextEvidence=new string('D',32)}]};
         const string nonce="0123456789abcdef0123456789abcdef";
-        var feed=AuthorizedEventFeed.ForRuntime(actualGame,runtime,launch,EngineFeedPolicy.PartialIsolated,nonce,scopedProfile);
+        Check(!runtime.HasPlayableProfile(actualGame,scopedProfile),"UI-only profile has no physical ownership preflight");
+        try
+        {
+            AuthorizedEventFeed.ForRuntime(actualGame,runtime,launch,EngineFeedPolicy.PartialIsolated,nonce,scopedProfile);
+            throw new InvalidOperationException("UI-only profile incorrectly activated partial ownership");
+        }
+        catch(ArgumentException) {}
+        var physicalDiscovery=new EventDiscoveryMetadata("Fixture impact","Effects",null,true,"actual.hit");
+        var physicalContext=context with {StableId="actual.hit",Instance=2,Relations=new(RuntimeLink.DescriptorArgument,"Impact","Hit","Object.Collide","Effects","Object")};
+        var physicalRow=new EventClassification("actual.hit",provenance,Sound.Impact,true,new string('E',64),
+            "Independent fixture physical impact evidence",SourceName:physicalDiscovery.Name,SourceBus:physicalDiscovery.Bus,
+            RuntimeBinding:physicalContext.Binding(physicalDiscovery),ContextEvidence=new string('F',32));
+        var physicalProfile=scopedProfile with {Classifications=[..scopedProfile.Classifications!,physicalRow]};
+        Check(runtime.HasPlayableProfile(actualGame,physicalProfile),"physical profile is eligible for partial preflight");
+        var feed=AuthorizedEventFeed.ForRuntime(actualGame,runtime,launch,EngineFeedPolicy.PartialIsolated,nonce,physicalProfile);
         Check(feed.TryRuntimeHealth($$$"""{"HapticBridgeRuntimeHealth":1,"Nonce":"{{{nonce}}}","Sequence":1,"UtcMilliseconds":1000}""",true,100,1000),"valid health alone");
         feed.NoteMeasurement(cue with {Milliseconds=100},true);
         Check(!feed.PartialAlive(100),"unbound UI cannot acquire isolated ownership");
@@ -91,8 +121,23 @@ internal static class IntentionalUiCueTests
             Spectrum:spectrum,Discovery:discovery,Context:context,ContextUtcMs:1000);
         Check(feed.TryReceive(JsonSerializer.Serialize(packet,SpatialProfile.Options),100,1000,out var observed),"exact controlled typed cue decoded");
         feed.NoteMeasurement(observed,true);
-        Check(feed.PartialAlive(100),"exact measured UI cue receives the same scoped ownership lease");
-        feed.RevokeRuntimeAuthorization();Check(!feed.PartialAlive(105)&&Silent(Render(scopedProfile,observed with {Milliseconds=0})),"runtime shutdown revokes authority and output");
+        Check(!feed.PartialAlive(100),"even exact measured UI cue cannot acquire physical ownership");
+        var fallback=new SpatialSessionRenderer(sessionProfile,SpatialProfile.Universal);
+        var listening=Enumerable.Range(0,480).Select(i=>(short)(16000*Math.Sin(Math.Tau*82*(i/2)/48000d))).ToArray();
+        var fallbackReference=new short[480];
+        new SpatialEngine(SpatialProfile.Universal).Render(listening,fallbackReference,[],100);
+        fallback.Render(listening,pcm,[observed],100,feed.PartialAlive(100));
+        Check(!Silent(fallbackReference)&&pcm.SequenceEqual(fallbackReference),"UI-only measured cue leaves deterministic fallback intact");
+        var physicalPacket=new EventPacket(4,EventAdapter.Generic,2,"actual.hit",2,Phase.Start,Sound.Unknown,.35,1,null,
+            Spectrum:spectrum,Discovery:physicalDiscovery,Context:physicalContext,ContextUtcMs:1000);
+        Check(feed.TryReceive(JsonSerializer.Serialize(physicalPacket,SpatialProfile.Options),100,1000,out var physical),"exact physical source decoded");
+        feed.NoteMeasurement(physical,true);
+        Check(feed.PartialAlive(100),"actual independently classified physical source grants lease");
+        Check(!Silent(Render(physicalProfile,observed with {Milliseconds=0})),"verified UI may render within established physical ownership");
+        feed.NoteMeasurement(observed,true);
+        observed.Attribution!.Lease.Revoke();
+        Check(feed.PartialAlive(105),"UI lease cannot replace or revoke physical ownership");
+        feed.RevokeRuntimeAuthorization();Check(!feed.PartialAlive(105)&&Silent(Render(physicalProfile,observed with {Milliseconds=0})),"runtime shutdown revokes authority and output");
         Console.WriteLine("PASS intentional UI cue digital weak/strong, scope, legacy, suppression, overlap, capacity, stop, exclusive fallback and runtime binding (controlled only)");
     }
 }

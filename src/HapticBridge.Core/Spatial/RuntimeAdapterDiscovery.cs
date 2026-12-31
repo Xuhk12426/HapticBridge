@@ -158,7 +158,7 @@ public sealed record RuntimeSourceIdentity(EventAdapter Adapter,string GameBuild
         try{profile.Validate();}catch(InvalidDataException){return false;}
         profile=profile.WithAuthorizedEventDefaults();
         string provenance=AuthorizedEventFeed.Provenance(Adapter);
-        return profile.Classifications!.Any(c=>c.Certain&&c.Provenance==provenance&&
+        return profile.Classifications!.Any(c=>c.Certain&&c.Provenance==provenance&&c.Category!=Sound.Ui&&
             HasPlayableRoute(profile,c.Id,c.Provenance,c.Category));
     }
     // Same scope, precedence, mute, and threshold checks for prospective

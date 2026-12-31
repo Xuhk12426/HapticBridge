@@ -95,7 +95,10 @@ public sealed class AuthorizedEventFeed : LiveEventFeed
         {
             var classified=scopedPlayback.Classify(emitter);
             if(classified.Provenance!=Provenance(Adapter)||
-                classified.Category==Sound.Ui&&!IntentionalUi.Allows(scopedPlayback,emitter)||
+                // A supplemental menu cue cannot establish or refresh
+                // the physical-source lease. It still flows to a renderer
+                // when independently qualified physical ownership is active.
+                classified.Category==Sound.Ui||
                 !RuntimeSourceIdentity.HasPlayableRoute(scopedPlayback,classified.Id,classified.Provenance,
                     classified.Category,classified.Level,classified.Confidence))return;
         }

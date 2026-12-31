@@ -214,7 +214,14 @@ internal sealed partial class Router
         }
         Array.Clear(coverL); Array.Clear(coverR);
         for (int i = 0; i < active.Length; i++)
-            if (active[i] is { } old && (now - old.Milliseconds > 100 || now < old.Milliseconds||old.Attribution?.Lease.Revoked==true)) active[i] = null;
+            if(active[i] is { } old)
+            {
+                // Expiry/Stop retain the normal envelope release. Loss of
+                // positive authority is different: stop this exact cue
+                // immediately, including its previously accumulated envelope.
+                if(old.Category==Sound.Ui&&!IntentionalUi.Allows(profile,old))RevokeUiSlot(i,old);
+                else if(now-old.Milliseconds>100||now<old.Milliseconds||old.Attribution?.Lease.Revoked==true)active[i]=null;
+            }
         foreach (var ev in events[..Math.Min(events.Length, 32)])
         {
             if (ev.Version != 1 || ev.Instance <= 0 || !Enum.IsDefined(ev.Phase) || !Enum.IsDefined(ev.Category) ||
@@ -235,7 +242,10 @@ internal sealed partial class Router
                 for(int i=0;i<active.Length;i++)
                     if(active[i] is {} oldEvent&&oldEvent.Instance==ev.Instance&&oldEvent.Id==ev.Id&&
                         oldEvent.Provenance==ev.Provenance&&oldEvent.Generation==ev.Generation&&oldEvent.Milliseconds<=ev.Milliseconds)
-                        active[i]=null;
+                    {
+                        if(oldEvent.Category==Sound.Ui)RevokeUiSlot(i,oldEvent);
+                        else active[i]=null;
+                    }
                 continue;
             }
             int existing = -1, free = -1;
@@ -243,7 +253,7 @@ internal sealed partial class Router
             {
                 if (active[j] is not { } item) { if (free < 0) free = j; continue; }
                 if (item.Provenance == resolved.Provenance && item.Generation != resolved.Generation)
-                { active[j] = null; if (free < 0) free = j; continue; }
+                { if(item.Category==Sound.Ui)RevokeUiSlot(j,item);else active[j]=null; if (free < 0) free = j; continue; }
                 if (item.Instance == ev.Instance && item.Provenance == ev.Provenance)
                 { existing = j; break; }
             }
@@ -251,6 +261,7 @@ internal sealed partial class Router
             {
                 var item = active[existing]!.Value;
                 if (item.Milliseconds > ev.Milliseconds || item.Id != ev.Id) continue;
+                if(item.Category==Sound.Ui&&resolved.Category!=Sound.Ui)RevokeUiSlot(existing,item);
                 active[existing] = resolved.Phase == Phase.Stop ? null : resolved;
             }
             else if (resolved.Phase == Phase.Start)
@@ -265,7 +276,11 @@ internal sealed partial class Router
                         if(active[j] is {Category:Sound.Ui} queued&&queued.Milliseconds<oldest)
                         {oldest=queued.Milliseconds;free=j;}
                 }
-                if(free>=0&&(resolved.Category!=Sound.Ui||resolved.Level>0))active[free]=resolved;
+                if(free>=0&&(resolved.Category!=Sound.Ui||resolved.Level>0))
+                {
+                    if(active[free] is {Category:Sound.Ui} displaced)RevokeUiSlot(free,displaced);
+                    active[free]=resolved;
+                }
             }
         }
         Array.Clear(targetL); Array.Clear(targetR);
@@ -407,6 +422,18 @@ internal sealed partial class Router
         var low = Features[0];
         return new(frame, low.Energy < .001 ? Texture.Silence : low.Class == Sound.Impact ? Texture.Impact : Texture.Sustained,
             low.Pan, Math.Min(1, low.Energy * 40) * low.Direct, low.Energy, low.Flux, low.Correlation);
+    }
+    private void RevokeUiSlot(int slot,Emitter emitter)
+    {
+        active[slot]=null;
+        for(int i=0;i<routes.Length;i++)
+            if(IntentionalUi.IsRoute(routes[i],emitter.Id,emitter.Provenance))
+            {
+                // Reset only this exact UI route. Valid simultaneous physical
+                // routes are not reset, and an ordinary Stop still releases.
+                left[i]=right[i]=targetL[i]=targetR[i]=0;
+                eventSpectrum.RevokeRoute(i);
+            }
     }
     private static bool EventMatches(Route route, Sound category) =>
         category==Sound.Ui ? route.IntentionalUiCue&&route.Match==Sound.Ui :
