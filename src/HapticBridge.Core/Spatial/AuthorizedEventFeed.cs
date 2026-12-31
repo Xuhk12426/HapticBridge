@@ -69,6 +69,12 @@ public sealed class AuthorizedEventFeed : LiveEventFeed
         // Keep the launch's health sequence across log replacement/rotation.
         // A replayed marker cannot renew ownership in the new generation.
     }
+    protected override void EndDecoder()
+    {
+        // A host-scoped reader may never leak queued attribution authority
+        // beyond its lifetime. Unscoped legacy feed behavior is unchanged.
+        if(contexts!=null)RevokeRuntimeAuthorization();
+    }
     private static bool Fresh(long stamp,long now)=>stamp!=long.MinValue&&stamp<=now&&now-stamp<=750;
     internal void RevokeRuntimeAuthorization()
     {

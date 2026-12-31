@@ -236,6 +236,11 @@ public sealed class Observations : IAsyncDisposable
                 foreach(var e in events[..Math.Min(32,events.Length)])
                 {
                     if(eventCount>=4)break;
+                    // The compact per-frame schema intentionally discards
+                    // instance and host lease authority. Never turn scoped
+                    // typed measurements into unauthenticated legacy replay
+                    // samples; the full v5 lifecycle retains exact context.
+                    if(e.Attribution!=null)continue;
                     if(e is not {Phase:Phase.Start or Phase.Update,Version:1,Confidence:>=0 and <=1,Level:>0 and <=1}||
                         (e.Pan!=null&&e.Pan is not (>=-1 and <=1))||e.Milliseconds>now||e.Milliseconds<now-100||!SupportedEvent(e))continue;
                     var spectrum=e.Spectrum;

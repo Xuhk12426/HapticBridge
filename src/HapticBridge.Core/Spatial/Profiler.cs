@@ -496,6 +496,7 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
             if(classification.RuntimeBinding!=DiscoveryEvidenceGate.Binding(group!)||
                 classification.ContextEvidence!=string.Join(';',ContextEvidence(group!))||
                 classification.SourceName!=SourceNames(group!).SingleOrDefault()||
+                classification.RuntimeBinding==null&&(classification.SourceBus!=SourceBus(group!)||classification.SourceRoleHint!=SourceRoleHint(group!))||
                 classification.Evidence!=SourceEvidence(group!))
                 return "Pending source proposal evidence changed or was partially evicted; collect/review the current retained source evidence.";
             var priorDecision=active.Classifications?.FirstOrDefault(c=>c.Id==classification.Id&&c.Provenance==classification.Provenance);
@@ -595,6 +596,13 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
         // to attach the right reasoning to the wrong event.
         static string[] SourceNames(EffectHistory[] g)=>g.Select(h=>h.Discovery?.Name)
             .OfType<string>().Where(n=>n.Length>0).Distinct(StringComparer.OrdinalIgnoreCase).Order(StringComparer.OrdinalIgnoreCase).ToArray();
+        // Only admissible unconflicted groups are used for certain rows.
+        // Preserve exact observed metadata as optional restrictions on newly
+        // saved legacy rows; missing SDK fields and old profiles are legal.
+        static string? SourceBus(EffectHistory[] g)=>g.Select(h=>h.Discovery?.Bus).OfType<string>()
+            .Distinct(StringComparer.OrdinalIgnoreCase).SingleOrDefault();
+        static string? SourceRoleHint(EffectHistory[] g)=>g.Select(h=>h.Discovery?.SourceHint).OfType<string>()
+            .Distinct(StringComparer.OrdinalIgnoreCase).SingleOrDefault();
         static string DiscoveryKey(EffectHistory[] g)
         {
             var names=SourceNames(g);
@@ -1182,8 +1190,9 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
                         throw new InvalidDataException("Preserve existing certain classifications until contrary new evidence is available.");
                     var namesForIdentity=SourceNames(historiesForId);
                     var contextEvidence=ContextEvidence(historiesForId);
+                    var binding=certain?DiscoveryEvidenceGate.Binding(historiesForId):null;
                     var value=new EventClassification(h.Id,h.Provenance,category,certain,evidenceHash,reason,namesForIdentity.Length==1?namesForIdentity[0]:null,contextEvidence.Length is >0 and <=6?string.Join(';',contextEvidence):null,
-                        certain?DiscoveryEvidenceGate.Binding(historiesForId):null);
+                        binding,certain&&binding==null?SourceBus(historiesForId):null,certain&&binding==null?SourceRoleHint(historiesForId):null);
                     if(!value.Valid())throw new InvalidDataException("Invalid discovery classification.");
                     classifications.Add(value);
                     return current with {Classifications=classifications.ToArray(),Build=game.Build,GameId=game.Id};

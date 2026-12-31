@@ -11,7 +11,9 @@ public sealed record EventDiscoveryMetadata(string? Name,string? Bus,string? Sou
 public sealed record EventClassification(string Id,string Provenance,Sound Category,bool Certain,string Evidence,string Reason="",
     [property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] string? SourceName=null,
     [property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] string? ContextEvidence=null,
-    [property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] string? RuntimeBinding=null)
+    [property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] string? RuntimeBinding=null,
+    [property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] string? SourceBus=null,
+    [property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] string? SourceRoleHint=null)
 {
     internal bool Matches(Emitter e,SpatialProfile? profile=null)=>Certain&&e.Id==Id&&e.Provenance==Provenance&&
         (RuntimeBinding==null?e.Attribution==null:
@@ -21,7 +23,10 @@ public sealed record EventClassification(string Id,string Provenance,Sound Categ
         // SDKs can omit a name on later lifecycle packets. A name that is
         // explicitly different, however, is contrary evidence and cannot
         // silently inherit the old effect classification.
-        (SourceName==null||e.Discovery?.Name==null||SourceName.Equals(e.Discovery.Name,StringComparison.OrdinalIgnoreCase));
+        Compatible(SourceName,e.Discovery?.Name)&&Compatible(SourceBus,e.Discovery?.Bus)&&
+        Compatible(SourceRoleHint,e.Discovery?.SourceHint);
+    private static bool Compatible(string? expected,string? reported)=>expected==null||reported==null||
+        expected.Equals(reported,StringComparison.OrdinalIgnoreCase);
     private static bool ValidContext(string? context)
     {
         if(context==null)return true;
@@ -30,7 +35,7 @@ public sealed record EventClassification(string Id,string Provenance,Sound Categ
         return hashes.Length is >0 and <=6&&hashes.All(d=>d is {Length:32}&&d.All(char.IsAsciiHexDigitUpper))&&
             hashes.SequenceEqual(hashes.Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal));
     }
-    public bool Valid()=>ProgramGraph.ValidId(Id)&&new EventDiscoveryMetadata(SourceName,null,null,null).Check()&&
+    public bool Valid()=>ProgramGraph.ValidId(Id)&&new EventDiscoveryMetadata(SourceName,SourceBus,SourceRoleHint,null).Check()&&
         Provenance is "AuthorizedFeed.Generic" or "AuthorizedFeed.FmodStudio" or "AuthorizedFeed.Wwise" or "AuthorizedFeed.OpenAL" or "AuthorizedFeed.FmodEx"&&
         Category is Sound.Impact or Sound.Engine or Sound.Bright or Sound.Dig or Sound.Ambient or Sound.Dialogue or Sound.Music or Sound.Ui or Sound.Unknown&&
         (!Certain?Category==Sound.Unknown:Category!=Sound.Unknown&&!Id.StartsWith("unity.session.",StringComparison.Ordinal))&&

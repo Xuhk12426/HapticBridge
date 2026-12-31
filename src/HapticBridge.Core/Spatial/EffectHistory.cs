@@ -146,7 +146,7 @@ internal sealed class EffectHistoryCollector
             return new(receipt!=null?5:declaration?.RuntimeAdapterFingerprint!=null?4:3,Guid.NewGuid(),owner.Id,owner.Build,declaration?.EngineVersion,declaration?.MiddlewareVersion,
                 Identity.Id,Identity.Instance,Identity.Generation,Identity.Category,Identity.Provenance,Duration,Complete,
                 output,Identity.Discovery,Downsampled,receipt?.Context.Scope.Session??Session,SessionOffset,
-                MetadataConflict,declaration?.RuntimeAdapterFingerprint,receipt?.Context);
+                MetadataConflict||receipt?.Lease.Conflicted==true,declaration?.RuntimeAdapterFingerprint,receipt?.Context);
         }
         public void Release()
         {

@@ -925,7 +925,20 @@ internal static partial class ProfilerTests
         var capability=new Capabilities(true,false,"fixture",false,EventAdapter.OpenAL,declared);
         var initial=new FakeWorker(Plan(),"""{"tool":"classify-discovered","source":"clear [unknown.clear]","category":"Impact","certainty":"certain","reason":"Observed positioned transient and source name suggested a physical cue."}""","""{"action":"activate"}""");
         var first=await new Profiler(root,game,"",_=>{},()=>initial,capability,observationRoute:ObservationRoute.Engine).Run(default);
-        Check(first.Classifications!.Single().Category==Sound.Impact&&first.Classifications![0].ContextEvidence!=null,"initial inferred classification committed, context fingerprint present");
+        Check(first.Classifications!.Single().Category==Sound.Impact&&first.Classifications![0].ContextEvidence!=null&&
+            first.Classifications![0].SourceBus=="actor sounds","initial inferred classification committed, context and bus present");
+        static bool Renders(SpatialProfile p,Emitter emitter)
+        {
+            short[] output=new short[480];
+            new SpatialEngine(p).Render(new short[480],output,[emitter with {Phase=Phase.Start}],emitter.Milliseconds);
+            return output.Any(v=>v!=0);
+        }
+        var changedBus=evidence with {Discovery=evidence.Discovery! with {Bus="other actual bus"}};
+        var absentBus=evidence with {Discovery=evidence.Discovery! with {Bus=null}};
+        var oldProfile=first with {Classifications=[first.Classifications![0] with {SourceBus=null}]};
+        Check(!Renders(first,changedBus)&&Renders(first,absentBus)&&Renders(oldProfile,changedBus)&&
+            Renders(first,changedBus with {Category=Sound.Impact}),
+            "explicit changed bus matched new discovery, missing field or historical/manual classification regressed");
         // A subsequent real SDK update supplies a source annotation that
         // was previously unavailable. Same name, actual new context.
         var later=evidence with {Instance=2,Milliseconds=100};
@@ -941,7 +954,11 @@ internal static partial class ProfilerTests
         var revised=new FakeWorker(Plan(),"""{"tool":"classify-discovered","source":"clear [unknown.clear]","category":"Dialogue","certainty":"certain","reason":"New SDK source hint identifies original spoken words, measured lifecycle supports voice not impact."}""","""{"action":"activate"}""");
         var second=await new Profiler(root,game,"",_=>{},()=>revised,capability,observationRoute:ObservationRoute.Engine).Run(default);
         Check(revised.Disposed&&second.Classifications!.Single().Category==Sound.Dialogue&&
-            second.Classifications![0].ContextEvidence!=first.Classifications![0].ContextEvidence,"new authoritative context permits correction of prior inferred class");
+            second.Classifications![0].ContextEvidence!=first.Classifications![0].ContextEvidence&&
+            second.Classifications![0].SourceRoleHint=="original asset spoken words","new authoritative context permits correction of prior inferred class");
+        var physicalHint=second with {Classifications=[second.Classifications![0] with {Category=Sound.Impact}]};
+        Check(Renders(physicalHint,richer)&&!Renders(physicalHint,richer with {Discovery=richer.Discovery! with {SourceHint="other actual hint"}}),
+            "explicit changed runtime source hint could inherit discovery");
         short[] zero=new short[480], output=new short[480], reference=new short[480];
         new SpatialEngine(first).Render(zero,reference,[evidence],10);
         new SpatialEngine(second).Render(zero,output,[evidence],10);

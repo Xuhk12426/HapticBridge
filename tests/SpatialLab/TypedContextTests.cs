@@ -54,9 +54,9 @@ internal static partial class ProfilerTests
             Invalid(start with {Adapter=EventAdapter.OpenAL}),"wrong stable source or adapter");
         var e1=Read(reader,start,100);
         Check(Invalid(start)&&Invalid(Packet(2,1,Phase.Update)),"duplicate revision admitted");
-        var e2=Read(reader,Packet(3,3,Phase.Update,level:.35),130);
+        var e2=Read(reader,Packet(3,2,Phase.Update,level:.35),130);
         Check(Invalid(Packet(4,2,Phase.Update))&&Invalid(Packet(2,4,Phase.Update)),"reorder admitted");
-        var stop=Read(reader,Packet(5,4,Phase.Stop),160);
+        var stop=Read(reader,Packet(5,3,Phase.Stop),160);
         Check(Invalid(Packet(6,5,Phase.Update))&&Invalid(Packet(7,1,Phase.Start))&&e1.Attribution!.Available,
             "late update or closed instance reuse");
         Console.WriteLine("PASS scoped v4 packet, launch/build/adapter, stale, duplicate, reorder, terminal lifecycle");
@@ -74,8 +74,10 @@ internal static partial class ProfilerTests
         }
         await Capture(cacheDir,e1,e2,stop);
         var h=await Retained(cacheDir);
-        Check(h is {Version:5,Complete:true,MetadataConflict:false,Context.Revision:4}&&h.SessionId==scope.Session&&
+        Check(h is {Version:5,Complete:true,MetadataConflict:false,Context.Revision:3}&&h.SessionId==scope.Session&&
             h.Points.Length==2&&h.Points[1].Level==.35,"scoped history lost or stop counted as measurement");
+        await using(var typedCache=new Observations(cacheDir,game,runtime:runtime))
+            Check(typedCache.Read(out _,ObservationRoute.Engine).Count==0,"typed attribution stripped into legacy replay snapshot");
         bool Eligible(RuntimeRelations r)=>DiscoveryEvidenceGate.HasCorroboratingContext([h with {Context=c with {Relations=r}}],_=>null);
         Check(Eligible(relations)&&!Eligible(relations with {Member="Impact"})&&!Eligible(relations with {MixerBus="Master"})&&
             !Eligible(relations with {Link=RuntimeLink.PlaybackObject,Member=null,DescriptorType=null,Caller="Actor.Play",OwnerType="Impact"})&&
@@ -116,15 +118,16 @@ internal static partial class ProfilerTests
             var live=Reader();
             string path=Path.Combine(root,"session.jsonl");
             var follow=live.FollowNew(path,cancel.Token);
+            Emitter[] received=[];
             try
             {
                 await File.WriteAllTextAsync(path,Wire(start with {ContextUtcMs=DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()})+"\n");
-                Emitter[] received=[];
                 for(int n=0;n<200&&received.Length==0&&live.Counts.Rejected==0;n++)
                 {await Task.Delay(5);received=live.Drain().ToArray();}
                 Check(received.Length==1&&Renders(received[0])&&!live.EffectsAlive(Environment.TickCount64),"live typed observe-only file path");
             }
             finally{cancel.Cancel();try{await follow;}catch(OperationCanceledException){}}
+            Check(!Renders(received.Single()),"terminated file reader left a routable scoped lease");
         }
         Console.WriteLine("PASS production typed profiler, pinned detail, structured contradiction, exact saved replay and routing");
 
@@ -157,7 +160,47 @@ internal static partial class ProfilerTests
         a=Read(reader,start with {Context=c with {Relations=null}},100);
         b=Read(reader,Packet(2,2,Phase.Start),130);
         Check(!Renders(a)&&!Renders(b),"late metadata manufactured a complete attribution");
-        Console.WriteLine("PASS coalesced contradiction, terminal loss, late metadata and sticky eviction guard");
+        reader=Reader();
+        a=Read(reader,start,100);
+        b=Read(reader,Packet(3,3,Phase.Update),130); // missing revision 2 of this same instance
+        end=Read(reader,Packet(4,4,Phase.Stop),160);
+        Check(!Renders(a)&&!Renders(b with {Phase=Phase.Start})&&
+            !Renders(Read(reader,Packet(5,1,Phase.Start,2),180)),
+            "a skipped revision or later voice restored conflicted source certainty");
+        await Capture(Path.Combine(root,"revision-gap"),a,b,end);
+        Check((await Retained(Path.Combine(root,"revision-gap"))).MetadataConflict,
+            "a skipped revision disappeared from retained lifecycle evidence");
+
+        // Distinguish a same-source contradiction after Transfer from normal
+        // launch closure while the completed observation awaits its writer.
+        // This checks the actual collector slot (writer-owned, not a mock).
+        var collector=new EffectHistoryCollector();
+        EffectHistoryCollector.Slot? completed=null;
+        bool Take(EffectHistoryCollector.Slot slot){completed=slot;return true;}
+        reader=Reader();
+        a=Read(reader,start,100);
+        b=Read(reader,Packet(2,2,Phase.Update),130);
+        end=Read(reader,Packet(3,3,Phase.Stop),160);
+        foreach(var e in new[]{a,b,end})
+            collector.Offer([e],e.Milliseconds,Take,game,new(runtime.EngineVersion,runtime.RuntimeVersion,runtime.AdapterFingerprint));
+        Check(completed!=null,"collector did not transfer completed source");
+        var newContrary=Packet(4,1,Phase.Start,2);
+        Read(reader,newContrary with {Context=newContrary.Context! with {Relations=contrary}},180);
+        Check(completed!.Materialize().MetadataConflict,"late local conflict lost while completed history awaited writer");
+        completed.Release();
+        completed=null;
+        reader=Reader();
+        a=Read(reader,start,100);
+        b=Read(reader,Packet(2,2,Phase.Update),130);
+        end=Read(reader,Packet(3,3,Phase.Stop),160);
+        foreach(var e in new[]{a,b,end})
+            collector.Offer([e],e.Milliseconds,Take,game,new(runtime.EngineVersion,runtime.RuntimeVersion,runtime.AdapterFingerprint));
+        reader.RevokeRuntimeAuthorization();
+        Check(completed!=null&&!completed.Materialize().MetadataConflict,
+            "normal launch close incorrectly contaminated completed history");
+        completed!.Release();
+
+        Console.WriteLine("PASS coalesced contradiction, terminal loss, revision gap, late metadata and sticky eviction guard");
 
         reader=Reader();
         var pressure=new PendingFeed();

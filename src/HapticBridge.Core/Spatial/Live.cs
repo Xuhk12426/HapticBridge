@@ -90,6 +90,7 @@ public abstract class LiveEventFeed : ILiveEventFeed
     public int Coalesced => Volatile.Read(ref coalesced);
     protected abstract bool Decode(string text, long sequence, long observedAt, out Emitter emitter);
     protected virtual void ResetDecoder() { }
+    protected virtual void EndDecoder() { }
 
     public ReadOnlySpan<Emitter> Drain()
     {
@@ -372,7 +373,7 @@ public abstract class LiveEventFeed : ILiveEventFeed
                 await Task.Delay(10,stop).ConfigureAwait(false);
             }
         }
-        finally{Volatile.Write(ref connected,0);file?.Dispose();}
+        finally{Volatile.Write(ref connected,0);EndDecoder();file?.Dispose();}
 
     }
 }

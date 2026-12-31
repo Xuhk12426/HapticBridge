@@ -50,6 +50,9 @@ internal sealed class ContextLease(ContextLease? parent=null)
 {
     private int revoked;
     internal bool Revoked=>Volatile.Read(ref revoked)!=0||parent?.Revoked==true;
+    // Local revocation marks negative source evidence. Parent revocation is
+    // ordinary launch teardown; it must not contaminate completed histories.
+    internal bool Conflicted=>Volatile.Read(ref revoked)!=0;
     internal void Revoke()=>Interlocked.Exchange(ref revoked,1);
 }
 
@@ -120,6 +123,12 @@ internal sealed class ContextReader(RuntimeContextScope scope)
         {
             if(old.Receipt.Context.StableId!=e.Id){old.Receipt.Lease.Revoke();return false;}
             if(old.Receipt.Binding!=binding||utc-old.Utc>350)old.Receipt.Lease.Revoke();
+            // Per-instance revisions prove that every context snapshot in
+            // the voice was observed. A jump can hide a changed or missing
+            // descriptor even if the current binding equals the old one.
+            // Consume the diagnostic packet but revoke shared certainty.
+            if(c.Revision>old.Receipt.Context.Revision&&
+                c.Revision-old.Receipt.Context.Revision!=1)old.Receipt.Lease.Revoke();
             if(c.Revision<=old.Receipt.Context.Revision||utc<old.Utc)
             {
                 if(e.Phase==Phase.Stop)old.Receipt.Lease.Revoke();
