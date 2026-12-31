@@ -177,3 +177,84 @@ no warnings/errors. Exact private candidates:
 
 No actual gameplay pair, production package pin or provider activation has
 occurred at this checkpoint; both candidates are private research binaries.
+
+## Actual matched-input stock Daggerfall FIFO pair — narrow transport result
+
+Both exact private candidate builds above were actually launched in separate
+stock DFu v1.1.1 CVE-fixed Linux x64 copies with the same authorized
+BepInEx 5.4.23.6 runtime, identical genuine pre-existing 12-file save manifest
+(SHA256 `49b16158865ebe37b4251967c55d20086a2962ac65479eaf967e0ad15af973cc`),
+identical game settings SHA256
+`9d00ea9e37f357291e8eb8e60e898f3b03cc3335189be114f4f82a031c3bd9b5`,
+private authenticated Xvfb and separate isolated local PulseAudio sinks.
+All 2,298 inventoried pre-existing files were identical between the two
+copies except the separately pinned candidate DLL, and all remained
+unchanged after each launch. The original executable and original managed
+assembly hashes separately passed. Neither launch used the raw PCM research
+capture, a model, renderer profile, controller output or ownership nonce.
+Each had distinct private ordinary observation JSONL feed and normal
+`Exit` process code 0, settled/nonfailed writer. The original stock game
+was not modified and no production runtime pin was changed.
+
+The action-plan hash was identical:
+`c06352034440b9e270ddd2da0472fb8d9bff9df5f62b24fea32e33b2b965d91c`.
+Both loaded the same visible restored save, with the exact same private
+load-menu screenshot digest, and performed all seven planned key holds,
+with actual dungeon HUD screenshots, then death cinematic, planned Escape
+and normal visible Exit. Load click to third HUD screenshot was 12.282 s
+ordinary and 12.355 s SPSC; load to return Escape 31.550 vs 35.731 s;
+load to Exit click 39.605 vs 44.934 s. Operator inspection/scene timings
+and game event activity were different; this is a matched input plan, not an
+identical simulation replay. No repeated attempts were made to obtain a
+preferred result.
+
+| Actual metric | Ordinary legacy | Candidate SPSC |
+|---|---:|---:|
+| Add attempts | 1,162 | 984 |
+| Queue admissions | 1,149 (98.881%) | 984 (100% observed) |
+| Start attempted/admitted | 389 / 383 | 338 / 338 |
+| Update attempted/admitted | 593 / 586 | 509 / 509 |
+| Stop attempted/admitted | 180 / 180 | 137 / 137 |
+| Admission loss | 13 (6 Start, 7 Update, GateUnavailable only) | 0 observed |
+| Unavailable admission | 0 | 0 |
+| WriterAge/WriterOrphan/WriterAbandoned | 0 / 0 / 0 | 0 / 0 / 0 |
+| Recovered starts | 0 | 0 |
+| Wrong publisher API/one-shot callback | 0 / 0 | 0 / 0 |
+| Queue / terminal high-water | 4 / 1 | 5 / 0 |
+| Decoded ordinary events | 1,149 | 984 |
+| Decoder rejections / gaps / orphans | 0 / 0 / 0 | 0 / 0 / 0 |
+| Positive measurements | 860 | 793 |
+| Positioned measurements | 251 | 338 |
+| Observed stable source IDs | 169 | 121 |
+| Observed instances / complete positive instances | 180 / 180 | 137 / 137 |
+| Start refresh records | 203 | 201 |
+
+All decoded events remained Unknown. There were 120 stable IDs in common,
+49 ordinary-only and one SPSC-only. These differences plus the 178 fewer
+candidate Add attempts prohibit causal claims about source coverage, user
+visible missing effects, acquisition intensity or throughput. The ordinary
+feed was 543,036 bytes (1,150 lines including epoch), SHA256
+`b4756133850169a5f584ad22f7846e095064e4962eea282a4d50bbd4316b48ec`;
+SPSC 494,831 bytes (985 lines including epoch), SHA256
+`d5602900b19ac8bd3a5a4a82758cfe0845b4da93a65090440515d75395d006da`.
+These exact successfully closed feeds were decoded independently using
+shared Core `AuthorizedEventFeed.TryDecodePacket` from main integration
+commit `ae4530dff981d22f549ae5f62d31f663a5b4ac2f` (Release build 0 warnings,
+0 errors). Actual aggregate private verifier/decoder receipts' SHA256 are
+`631d20cf033dcb6364424e8e70be23d2ebea2191f2397195500796835b08d335`
+and `054889eff686139f093c9dddb7526f397a860b6e758689d7f17ffb97a95b8bea`.
+The equivalent reproducible verification source and recorded action-plan
+script are in `tests/UnityFifoPairEvidence`; raw feeds, saves, game material,
+private screenshots and model data remain uncommitted.
+
+**Independent reviewer cross-checked actual final receipt arithmetic,
+packet hashes, complete lifecycles and overlap.** The opt-in FIFO eliminated
+observed GateUnavailable losses in the single stock candidate run, compared
+with a 1.119% admission loss in the ordinary arm. This is narrow actual
+engine-producer queue qualification on this sampled workload, not proof of
+universal zero loss, improved per-source coverage, timing/CPU overhead,
+live renderer ingestion, provider output, semantic classification, physical
+haptics or complete existing-game integration. The independent decoder
+performed offline validation only. Continue holding production activation
+and package/catalog pins until the remaining appropriate runtime,
+concurrency/performance and end-to-end gates are independently established.
