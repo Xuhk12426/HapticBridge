@@ -1,0 +1,148 @@
+using System.Diagnostics;
+using System.Formats.Tar;
+using System.IO.Compression;
+using System.Net;
+using System.Net.Http.Json;
+using System.Net.Sockets;
+using System.Security.Cryptography;
+using System.Text.Json;
+using HapticBridge.Core.Spatial;
+
+// Optional Linux research transport only. No automatic downloads, no
+// production model selection, and no real execution by controlled tests.
+internal sealed class LiquidPinnedResearchTransport(string archive,string privateStagingRoot):ILiquidResearchTransport
+{
+    const string Model="LFM3-Audio-2B-Q4_K_M.gguf",Projector="mmproj-LFM3-Audio-2B-F16.gguf";
+    const string ModelSha="9A773289BD321ED879CD3A76545F6ACA506E403851A45FB315420AEE45625BE2";
+    const string ProjectorSha="BD0FCE0670C96E405A753F996701DEE6568BC6A1318A80091D74FB58F7510D79";
+    const string ArchiveSha="20BC773E5520FD593DF1CD7F51D9845F4B7E565296FBDA940DB739727358BA83";
+    private readonly HttpClient client=new(new HttpClientHandler{UseProxy=false,AllowAutoRedirect=false})
+    {Timeout=TimeSpan.FromMinutes(2),MaxResponseContentBufferSize=65536};
+    private Process? process;private string? staging;
+    public long PeakBytes {get;private set;}
+    public ProfilerWorkerMetrics? LastMetrics {get;private set;}
+    public long LoadMilliseconds {get;private set;}
+    public bool Exited {get;private set;}
+    private void Sample()
+    {
+        try{if(process is {HasExited:false} p){p.Refresh();PeakBytes=Math.Max(PeakBytes,p.PeakWorkingSet64);}}
+        catch(InvalidOperationException){}
+    }
+    private static async Task<FileStream> Verified(string path,string digest,CancellationToken stop)
+    {
+        path=Path.GetFullPath(path);var f=Files.OpenScopedRead(Path.GetDirectoryName(path)!,path);
+        try
+        {
+            if(Convert.ToHexString(await SHA256.HashDataAsync(f,stop))!=digest)throw new InvalidDataException("Pinned research asset hash mismatch");
+            f.Position=0;return f;
+        }
+        catch{f.Dispose();throw;}
+    }
+    public async Task Start(string directory,CancellationToken stop)
+    {
+        if(!OperatingSystem.IsLinux()||!Environment.Is64BitProcess||process!=null)throw new PlatformNotSupportedException("Explicit Linux research transport only");
+        var clock=Stopwatch.StartNew();
+        var assets=Files.PlainDirectory(directory);
+        var model=Path.Combine(assets,Model);var projector=Path.Combine(assets,Projector);
+        // Assets must remain on the controlled immutable package snapshot.
+        await using var modelCheck=await Verified(model,ModelSha,stop);
+        await using var projectorCheck=await Verified(projector,ProjectorSha,stop);
+        await using var archiveCheck=await Verified(archive,ArchiveSha,stop);
+        var root=Files.PlainDirectory(privateStagingRoot);
+        if((File.GetUnixFileMode(root)&(UnixFileMode.GroupRead|UnixFileMode.GroupWrite|UnixFileMode.GroupExecute|UnixFileMode.OtherRead|UnixFileMode.OtherWrite|UnixFileMode.OtherExecute))!=0)
+            throw new IOException("Private research staging root required");
+        staging=Path.Combine(root,"worker-"+Guid.NewGuid().ToString("N"));Directory.CreateDirectory(staging,UnixFileMode.UserRead|UnixFileMode.UserWrite|UnixFileMode.UserExecute);
+        using(var gz=new GZipStream(archiveCheck,CompressionMode.Decompress,leaveOpen:true))TarFile.ExtractToDirectory(gz,staging,overwriteFiles:false);
+        string exe=Path.Combine(staging,"llama-b13368","llama-server");
+        if(!File.Exists(exe))throw new IOException("Unexpected pinned llama archive layout");
+        int port;using(var socket=new TcpListener(IPAddress.Loopback,0)){socket.Start();port=((IPEndPoint)socket.LocalEndpoint).Port;}
+        string key=Convert.ToHexString(RandomNumberGenerator.GetBytes(32));
+        client.BaseAddress=new($"http://127.0.0.1:{port}/");client.DefaultRequestHeaders.Authorization=new("Bearer",key);
+        var launch=new ProcessStartInfo(exe){UseShellExecute=false,WorkingDirectory=Path.GetDirectoryName(exe)!,RedirectStandardError=true,RedirectStandardOutput=true};
+        foreach(var env in launch.Environment.Keys.ToArray())
+            if(env.StartsWith("LLAMA_",StringComparison.OrdinalIgnoreCase)||env.StartsWith("GGML_",StringComparison.OrdinalIgnoreCase)||env is "LD_PRELOAD" or "LD_LIBRARY_PATH")launch.Environment.Remove(env);
+        launch.Environment["LLAMA_API_KEY"]=key;launch.Environment["LD_LIBRARY_PATH"]=launch.WorkingDirectory;
+        foreach(var arg in new[]{"-m",model,"--mmproj",projector,"--device","none","--gpu-layers","0","--no-mmproj-offload",
+            "--threads","4","--threads-batch","4","--ctx-size","16384","--parallel","1","--host","127.0.0.1","--port",port.ToString(System.Globalization.CultureInfo.InvariantCulture),
+            "--log-disable","--no-webui","--no-warmup"})launch.ArgumentList.Add(arg);
+        process=Process.Start(launch)??throw new IOException("Cannot start pinned Liquid research process");
+        process.BeginErrorReadLine();process.BeginOutputReadLine(); // drain, never retain private prompt or audio logs
+        for(int i=0;i<600;i++)
+        {
+            stop.ThrowIfCancellationRequested();if(process.HasExited)throw new IOException($"Pinned Liquid exited {process.ExitCode}");Sample();
+            try
+            {
+                using var r=await client.GetAsync("health",stop);
+                if(r.IsSuccessStatusCode)
+                {
+                    using var props=await client.GetAsync("props",stop);props.EnsureSuccessStatusCode();
+                    using var result=JsonDocument.Parse(await props.Content.ReadAsStringAsync(stop));
+                    if(!result.RootElement.TryGetProperty("modalities",out var modes)||!modes.TryGetProperty("audio",out var audio)||audio.ValueKind!=JsonValueKind.True)
+                        throw new InvalidDataException("Pinned worker does not advertise native audio input");
+                    LoadMilliseconds=clock.ElapsedMilliseconds;return;
+                }
+            }
+            catch(HttpRequestException){}
+            await Task.Delay(200,stop);
+        }
+        throw new TimeoutException("Pinned Liquid worker startup timed out");
+    }
+    public async Task<LiquidFinal> Complete(string prompt,byte[]? semanticWave,CancellationToken stop)
+    {
+        if(process is not {HasExited:false}||client.BaseAddress is not {Scheme:"http"} uri||
+            !IPAddress.TryParse(uri.Host,out var addr)||!IPAddress.IsLoopback(addr)||prompt.Length is <=0 or >60000||
+            semanticWave is {Length:>960044})throw new IOException("Invalid or unavailable local research worker");
+        LastMetrics=null;var clock=Stopwatch.StartNew();
+        var content=new List<object>();
+        if(semanticWave!=null)content.Add(new{type="input_audio",input_audio=new{data=Convert.ToBase64String(semanticWave),format="wav"}});
+        content.Add(new{type="text",text=prompt});
+        const int completionBudget=768;
+        var body=new{model=Path.GetFileNameWithoutExtension(Model),messages=new[]{new{role="user",content}},temperature=0,max_tokens=completionBudget,
+            reasoning_format="deepseek",stream=false};
+        try
+        {
+            using var response=await client.PostAsJsonAsync("v1/chat/completions",body,stop);
+            if(!response.IsSuccessStatusCode)throw new IOException($"Native local completion returned HTTP {(int)response.StatusCode}");
+            using var json=JsonDocument.Parse(await response.Content.ReadAsStringAsync(stop));
+            LastMetrics=LocalWorker.ParseMetrics(json.RootElement,clock.Elapsed,completionBudget);Sample();
+            return ParseFinal(json.RootElement);
+        }
+        catch(OperationCanceledException ex)when(!stop.IsCancellationRequested){throw new TimeoutException("Native local completion timed out",ex);}
+        catch(JsonException){return new(null,null);}
+    }
+    internal static LiquidFinal ParseFinal(JsonElement root)
+    {
+        static bool Unique(JsonElement e)=>e.ValueKind switch
+        {
+            JsonValueKind.Object=>e.EnumerateObject().Select(p=>p.Name).Distinct(StringComparer.Ordinal).Count()==e.EnumerateObject().Count()&&e.EnumerateObject().All(p=>Unique(p.Value)),
+            JsonValueKind.Array=>e.EnumerateArray().All(Unique),
+            _=>true
+        };
+        if(root.ValueKind!=JsonValueKind.Object||!Unique(root)||!root.TryGetProperty("choices",out var choices)||choices.ValueKind!=JsonValueKind.Array||choices.GetArrayLength()!=1)
+            return new(null,null);
+        var choice=choices[0];
+        if(choice.ValueKind!=JsonValueKind.Object||!choice.TryGetProperty("message",out var msg)||msg.ValueKind!=JsonValueKind.Object||
+            msg.TryGetProperty("role",out var role)&&(role.ValueKind!=JsonValueKind.String||role.GetString()!="assistant"))return new(null,null);
+        string? Text(JsonElement e,string name)=>e.TryGetProperty(name,out var v)&&v.ValueKind==JsonValueKind.String?v.GetString():null;
+        bool Present(string name)=>msg.TryGetProperty(name,out var v)&&v.ValueKind!=JsonValueKind.Null&&!(v.ValueKind==JsonValueKind.Array&&v.GetArrayLength()==0);
+        // llama.cpp separated reasoning_content is not final answer, never
+        // concatenate, parse or retain it. Only final content is handed off.
+        return new(Text(msg,"content"),Text(choice,"finish_reason"),Present("audio")||Present("tool_calls")||Present("function_call"));
+    }
+    public async ValueTask DisposeAsync()
+    {
+        client.Dispose();var running=Interlocked.Exchange(ref process,null);
+        try
+        {
+            if(running!=null)
+            {
+                if(!running.HasExited)running.Kill(true);
+                await running.WaitForExitAsync().WaitAsync(TimeSpan.FromSeconds(10));
+                Exited=running.HasExited;running.Dispose();
+                if(!Exited)throw new IOException("Native research worker exit unverified");
+            }
+            else Exited=true;
+        }
+        finally{if(Exited&&staging!=null)Directory.Delete(staging,true);}
+    }
+}

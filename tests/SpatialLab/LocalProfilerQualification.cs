@@ -104,7 +104,7 @@ internal static class LocalProfilerQualification
         Console.WriteLine("PASS actual offline profile rollback, incompatible knowledge exclusion and exact reapply");
     }
 
-    private static AuthorizedGameDescriptor? ResolveDescriptor(Game game,AuthorizedGameDescriptor? declaration,RuntimeSourceIdentity? runtime)
+    internal static AuthorizedGameDescriptor? ResolveDescriptor(Game game,AuthorizedGameDescriptor? declaration,RuntimeSourceIdentity? runtime)
     {
         if(runtime!=null)
         {

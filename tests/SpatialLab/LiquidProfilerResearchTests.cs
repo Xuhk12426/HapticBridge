@@ -74,12 +74,19 @@ internal static class LiquidProfilerResearchTests
             var transport=new Scripted(new(plan,"stop"),new(classify,"stop"),new("APPROVE","stop"));
             var worker=new LiquidResearchWorker(transport,resolver);string root=Trial("working");
             var profile=await new Profiler(root,game,"",_=>{},()=>worker,cap,observationRoute:ObservationRoute.Engine).Run(default);
-            Check(transport.Started&&transport.Disposed&&transport.Calls.Count==3&&!transport.Calls[0].wave&&transport.Calls[1].wave&&transport.Calls[2].wave&&
+            Check(transport.Started&&transport.Disposed&&transport.Calls.Count==3&&worker.NativeResponses.Count==3&&worker.NativeResponses.All(r=>r.Outcome=="complete")&&!transport.Calls[0].wave&&transport.Calls[1].wave&&transport.Calls[2].wave&&
                 profile.Classifications is {Length:1}&&profile.Classifications[0] is {Category:Sound.Impact,Certain:true}&&
                 new ProfileStore(root).Load(game.Id)?.Classifications?.Single()==profile.Classifications[0]&&
-                ProfilingSdk.ReplayLifecycle(profile,history).Peak>0&&worker.Audit.Any(a=>a.Outcome=="review-approve"),
+                ProfilingSdk.ReplayLifecycle(profile,history).Peak>0&&worker.Audit.Any(a=>a.Outcome=="review-approve"&&a.AudioSha256==Hash(wave)),
                 "actual planning, native classification, independent review, persistence, shutdown or renderer failed");
 
+            LiquidFinal Parse(string json)=>LiquidPinnedResearchTransport.ParseFinal(JsonDocument.Parse(json).RootElement);
+            Check(Parse("""{"choices":[{"message":{"content":"APPROVE","reasoning_content":"not final"},"finish_reason":"stop"}]}""") is {Content:"APPROVE",FinishReason:"stop",CarriesAudioOrTool:false}&&
+                Parse("""{"choices":[{"message":{"content":null,"reasoning_content":"reason only"},"finish_reason":"length"}]}""") is {Content:null,FinishReason:"length"}&&
+                Parse("""{"choices":[{"message":{"content":"APPROVE","audio":{}},"finish_reason":"stop"}]}""").CarriesAudioOrTool&&
+                Parse("""{"choices":[{"message":{"content":"APPROVE","tool_calls":[{}]},"finish_reason":"stop"}]}""").CarriesAudioOrTool&&
+                Parse("""{"choices":[{},{}]}""").Content==null&&Parse("""{"choices":[{"message":{"content":"APPROVE","content":"STOP"},"finish_reason":"stop"}]}""").Content==null,
+                "native response parser must isolate final text and reject nontext output and multi-choice results");
             var invalidTransport=new Scripted(new(plan,"stop"),new(classify,"length"),new("<think>truncated","stop"));
             var invalidWorker=new LiquidResearchWorker(invalidTransport,resolver);string invalidRoot=Trial("invalid");bool rejected=false;
             try{await new Profiler(invalidRoot,game,"",_=>{},()=>invalidWorker,cap,observationRoute:ObservationRoute.Engine).Run(default);}
@@ -92,6 +99,10 @@ internal static class LiquidProfilerResearchTests
             Check(rejected&&broken.Disposed&&broken.Calls.Count==1&&brokenWorker.Audit.Single().Outcome=="transport-failure"&&new ProfileStore(brokenRoot).Load(game.Id)==null,
                 "transport loss is not semantic abstention");
 
+            var forbidden=new Scripted(new LiquidFinal(plan,"stop"));var forbiddenWorker=new LiquidResearchWorker(forbidden,resolver);rejected=false;
+            try{await new Profiler(Trial("forbidden"),game,"",_=>{},()=>forbiddenWorker,observationRoute:ObservationRoute.MixedStereo).Run(default);}
+            catch(InvalidOperationException){rejected=true;}
+            Check(rejected&&!forbidden.Started&&forbidden.Disposed,"fallback must not load an injected research model");
             var source=new ProfilerResearchSource(id,id,history.Provenance,new string('C',64),false,false,
                 [new(history.CaptureId,history.SessionId,history.Instance,history.Generation)],JsonSerializer.SerializeToElement(new{observed="controlled"}));
             string mapped=LiquidResearchWorker.MapClassification(classify,source,out string hypothesis,out string recognition);

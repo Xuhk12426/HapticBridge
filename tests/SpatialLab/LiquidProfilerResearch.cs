@@ -1,5 +1,6 @@
 using System.Buffers.Binary;
 using System.Globalization;
+using System.Diagnostics;
 using System.Security.Cryptography;
 using System.Text.Json;
 using System.Text.RegularExpressions;
@@ -57,6 +58,7 @@ internal sealed class ResearchAudioResolver(string directory,string grantSha)
         return wave;
     }
     public void Revalidate(ProfilerResearchTurn turn)=>Grant(turn);
+    public int GrantedCount(ProfilerResearchTurn turn)=>Grant(turn).Waves.Length;
     private static bool ValidWave(byte[] b)
     {
         int U32(int i)=>BinaryPrimitives.ReadInt32LittleEndian(b.AsSpan(i,4));
@@ -78,12 +80,14 @@ internal interface ILiquidResearchTransport:IAsyncDisposable
     Task Start(string directory,CancellationToken stop);
     Task<LiquidFinal> Complete(string prompt,byte[]? semanticWave,CancellationToken stop);
 }
-internal sealed record LiquidDecisionAudit(ProfilerResearchPhase Phase,string? Selector,string Outcome,string? Hypothesis,bool HasAudio,string? Recognition=null,ProfilerWorkerMetrics? ResponseMetrics=null);
+internal sealed record LiquidDecisionAudit(ProfilerResearchPhase Phase,string? Selector,string Outcome,string? Hypothesis,bool HasAudio,string? Recognition=null,ProfilerWorkerMetrics? ResponseMetrics=null,string? AudioSha256=null,string? SourceEvidenceDigest=null);
+internal sealed record LiquidNativeResponseAudit(ProfilerResearchPhase Phase,string? Selector,string Outcome,bool HasAudio,double WallMilliseconds,ProfilerWorkerMetrics? Metrics);
 internal sealed class LiquidResearchWorker(ILiquidResearchTransport transport,ResearchAudioResolver audio):IProfilerResearchWorker
 {
     public long PeakBytes=>transport.PeakBytes;
     public ProfilerWorkerMetrics? LastMetrics=>transport.LastMetrics;
     public List<LiquidDecisionAudit> Audit {get;}=[];
+    public List<LiquidNativeResponseAudit> NativeResponses {get;}=[];
     public Task Start(string path,CancellationToken stop)=>transport.Start(path,stop);
     public Task<string> Ask(string system,string evidence,object schema,CancellationToken stop)=>throw new InvalidOperationException("Use explicit research turn");
     public ValueTask DisposeAsync()=>transport.DisposeAsync();
@@ -100,12 +104,32 @@ internal sealed class LiquidResearchWorker(ILiquidResearchTransport transport,Re
         for(int attempt=0;attempt<2;attempt++)
         {
             stop.ThrowIfCancellationRequested();audio.Revalidate(turn);
-            LiquidFinal f;
+            LiquidFinal f;var clock=Stopwatch.StartNew();
             try{f=await transport.Complete(prompt,wave,stop);}
-            catch(Exception ex) when(ex is IOException or HttpRequestException or TimeoutException){Audit.Add(new(turn.Phase,selector,"transport-failure",null,wave!=null,ResponseMetrics:transport.LastMetrics));throw;}
-            audio.Revalidate(turn);stop.ThrowIfCancellationRequested();
-            try {return parse(Final(f));}
-            catch(InvalidDataException){Audit.Add(new(turn.Phase,selector,"invalid-final",null,wave!=null,ResponseMetrics:transport.LastMetrics));if(attempt==1)throw;}
+            catch(Exception ex) when(ex is IOException or HttpRequestException or TimeoutException)
+            {
+                NativeResponses.Add(new(turn.Phase,selector,"transport-failure",wave!=null,clock.Elapsed.TotalMilliseconds,transport.LastMetrics));
+                Audit.Add(new(turn.Phase,selector,"transport-failure",null,wave!=null,ResponseMetrics:transport.LastMetrics));throw;
+            }
+            try
+            {
+                audio.Revalidate(turn);stop.ThrowIfCancellationRequested();
+            }
+            catch(Exception ex) when(ex is IOException or InvalidDataException or OperationCanceledException)
+            {
+                NativeResponses.Add(new(turn.Phase,selector,"scope-or-cancellation",wave!=null,clock.Elapsed.TotalMilliseconds,transport.LastMetrics));throw;
+            }
+            try
+            {
+                var result=parse(Final(f));
+                NativeResponses.Add(new(turn.Phase,selector,"complete",wave!=null,clock.Elapsed.TotalMilliseconds,transport.LastMetrics));
+                return result;
+            }
+            catch(InvalidDataException)
+            {
+                NativeResponses.Add(new(turn.Phase,selector,"invalid-final",wave!=null,clock.Elapsed.TotalMilliseconds,transport.LastMetrics));
+                Audit.Add(new(turn.Phase,selector,"invalid-final",null,wave!=null,ResponseMetrics:transport.LastMetrics));if(attempt==1)throw;
+            }
         }
         throw new InvalidDataException("Liquid response budget exhausted");
     }
@@ -165,7 +189,7 @@ internal sealed class LiquidResearchWorker(ILiquidResearchTransport transport,Re
                     "Use the following exactly six newline-separated fields, text only:\nRECOGNITION: brief description\nRELEVANCE: include, exclude or defer (one)\nCATEGORY: Impact, Engine, Bright, Dig, Ambient, Dialogue, Music, Ui or Unknown (one)\nCERTAINTY: certain or uncertain\nEVIDENCE: one brief evidence sentence\nSAMPLE_FACT: none or historyIndex fact value. Cite actual displayed values only. Do not invent event identity or transcribe dialogue or lyrics. Unknown is appropriate when uncertain.\n"+
                     source.Evidence.GetRawText(),wave,source.Selector,text=>{
                         string result=MapClassification(text,source,out var hypothesis,out var recognition);
-                        Audit.Add(new(turn.Phase,source.Selector,source.CertainAllowed?"proposed":"gate-withheld",hypothesis,wave!=null,recognition,transport.LastMetrics));
+                        Audit.Add(new(turn.Phase,source.Selector,source.CertainAllowed?"proposed":"gate-withheld",hypothesis,wave!=null,recognition,transport.LastMetrics,wave==null?null:Convert.ToHexString(SHA256.HashData(wave)),source.EvidenceDigest));
                         return result;
                     },stop);
                 edits.Add(ParseJson(operation));
@@ -183,7 +207,7 @@ internal sealed class LiquidResearchWorker(ILiquidResearchTransport transport,Re
                 var wave=audio.Resolve(turn,source);
                 var verdict=await Query(turn,"Independently review the actual proposed category against this exact source. "+(wave==null?"No waveform is available. ":"Listen to isolated source. ")+
                     "Reply exactly APPROVE or REVISE: reason or STOP: reason (12-240 characters). Do not trust previous explanations.\n"+source.Evidence.GetRawText(),wave,source.Selector,text=>{
-                        if(text=="APPROVE"){Audit.Add(new(turn.Phase,source.Selector,"review-approve",null,wave!=null,ResponseMetrics:transport.LastMetrics));return text;}
+                        if(text=="APPROVE"){Audit.Add(new(turn.Phase,source.Selector,"review-approve",null,wave!=null,ResponseMetrics:transport.LastMetrics,AudioSha256:wave==null?null:Convert.ToHexString(SHA256.HashData(wave)),SourceEvidenceDigest:source.EvidenceDigest));return text;}
                         var m=Regex.Match(text,@"\A(REVISE|STOP): ([^\r\n]{12,240})\z");
                         if(!m.Success)throw new InvalidDataException("Invalid review verdict");
                         return Checked(turn,JsonSerializer.Serialize(new{action=m.Groups[1].Value.ToLowerInvariant(),source=source.Selector,reason=m.Groups[2].Value}));

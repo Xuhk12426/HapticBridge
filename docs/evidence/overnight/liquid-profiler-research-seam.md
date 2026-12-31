@@ -80,3 +80,56 @@ and real Qwen matched full profiler evaluation and rollback; independent
 fresh gameplay plus actual digital controller-provider output; original
 acceptance metrics and physical validation separately. No real model,
 production default, or automatic game activation was changed.
+
+## Follow-up: real native transport preparation (not run)
+
+The isolated branch was rebased onto remote main
+`5bba46589215257676033c2e4d607ca522111cf2` (tracker-only difference from the
+tested base; all six initial test/implementation blobs unchanged). A
+separate test-only Linux transport now uses the exact previously qualified
+llama.cpp b13368 archive, Liquid LFM3-Audio-2B Q4_K_M and F16 audio projector
+SHA-256 pins. It requires an existing immutable package, private staging
+root, explicit local worker start and loopback-only authenticated HTTP (no
+proxy/redirect). No automated acquisition or production installer change.
+The actual API request uses native `input_audio` and text content in one
+user message, no assistant prefill and no response-format grammar,
+`reasoning_format: deepseek`, and parses only final text, not separated
+reasoning. Protocol error, transport failure, null/truncated output,
+unsupported audio/tool output and cancellation are distinct. A private
+native-response receipt logs actual responses separately from host-batched
+telemetry, including reported timings when available, audio digest and
+source evidence digest for classified/reviewed rows. No waveforms, raw
+prompts, or reasoning traces are logged.
+
+Two explicit commands are now compiled, **not executed**. Do not invoke
+until the independent representative acquisition/environment/rights gate
+passes and the corresponding predeclared grant is verified:
+
+```sh
+SpatialLab qualify-liquid-runtime-profiler <private-profile-root> <game-exe> <verified-openal-library> <liquid-package> <pinned-linux-archive> <private-staging-root> <private-grant-root> <grant-sha> <expected-waves> <private-report>
+SpatialLab qualify-liquid-unity-profiler <private-profile-root> <game-exe> <liquid-package> <pinned-linux-archive> <private-staging-root> <private-grant-root> <grant-sha> <expected-waves> <private-report>
+```
+
+These commands reuse the existing exact installed runtime qualification
+validation and host `Profiler.Run`, preflight the exact predeclared grant
+WAV count against complete positive retained source histories, and reject
+unmatched or ambiguously joined data before launching the model. The grant
+is a private host-derived bridge from independently verified acquisition
+and semantic conversion, not an alternative capture authority. The
+resolver permits one exact representative waveform per source per job; all
+retained repeated-instance measurements remain available in its structured
+evidence. A fresh matched panel and separately held-out game/session assess
+generalization. A real profile commit alone is not success. The actual
+digital controller-provider, independent heldout scoring and rollback
+remain distinct acceptance tasks after a real research profile is saved.
+
+Second controlled one-core Release build 0 warnings/errors (8.01 s);
+targeted test exit0. The native response parser rejected multiple choices,
+duplicate JSON keys, audio/tool responses and incomplete reasoning-only
+output, and accepted separated final content only. The controlled injected
+research worker was rejected *before Start* on mixed fallback. Existing
+scripted profiler/persistence/digital replay and grant-negative controls
+still passed. First compilation identified a test-only params overload
+target-type error; it was corrected, with no production gate changes.
+Actual pinned server start, native model inference and actual game
+acquisition remain unverified by this checkpoint.

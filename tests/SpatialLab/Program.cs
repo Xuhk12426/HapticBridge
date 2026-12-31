@@ -60,6 +60,14 @@ if(args is ["prior-build-source-hint"]){await ProfilerTests.RunPriorBuildSourceH
 if(args is ["intentional-ui-cue"]){IntentionalUiCueTests.Run();return;}
 if(args is ["nuisance-capacity"]){ProfilerTests.NuisanceVoiceCapacity();return;}
 if(args is ["profiler-telemetry"]){await ProfilerTelemetryTests.Run();return;}
+if(args is ["qualify-liquid-runtime-profiler",var liquidRoot,var liquidExe,var liquidLibrary,var liquidPackage,var liquidArchive,var liquidStaging,var liquidAudio,var liquidGrant,var liquidCount,var liquidReport]){
+    var game=Game.Manual(Path.GetFullPath(liquidExe));var runtime=RuntimeSourceIdentity.OpenALQualification(game,Path.GetFullPath(liquidLibrary));
+    await LiquidActualProfilerQualification.Run(liquidRoot,game,runtime,liquidPackage,liquidArchive,liquidStaging,liquidAudio,liquidGrant,int.Parse(liquidCount),liquidReport);return;}
+if(args is ["qualify-liquid-unity-profiler",var liquidUnityRoot,var liquidUnityExe,var liquidUnityPackage,var liquidUnityArchive,var liquidUnityStaging,var liquidUnityAudio,var liquidUnityGrant,var liquidUnityCount,var liquidUnityReport]){
+    var game=Game.Manual(Path.GetFullPath(liquidUnityExe));
+    if(!UnityObserverPackageCatalog.ApprovedInstalled(game))throw new InvalidDataException("Exact direct-feed Unity package required");
+    var runtime=RuntimeSourceIdentity.TryDeclaredUnity(game,AuthorizedGameDescriptor.Read(game))??throw new InvalidDataException("Compatible runtime unavailable");
+    await LiquidActualProfilerQualification.Run(liquidUnityRoot,game,runtime,liquidUnityPackage,liquidUnityArchive,liquidUnityStaging,liquidUnityAudio,liquidUnityGrant,int.Parse(liquidUnityCount),liquidUnityReport);return;}
 if(args is ["liquid-profiler-research"]){await LiquidProfilerResearchTests.Run();return;}
 if(args is ["managed-source-reference"]){await ManagedSourceReferenceTests.Run();return;}
 if(args is ["discovery-contract"]){await ProfilerTests.RunDiscoveryContract();return;}
