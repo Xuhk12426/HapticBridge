@@ -601,3 +601,43 @@ arm abstained and stopped at review; it is not an equivalent broad
 relevance task and must not be ranked against this result. Future
 research requires blinded negatives, independently supported roles and
 an equivalent relevance criterion; production default remains unchanged.
+
+### Matched broad metadata comparator and asset-only blinded supplement
+
+Controlled QA transport adds an explicit Qwen metadata-only arm, with
+identical recorded source/window identities, measured evidence, broad
+INCLUDE/EXCLUDE/DEFER question, fixed evidence plan, and actual host
+classification/review/validation gates. No waveform is transferred to the
+Qwen model. The first real broad comparator failed before even producing
+a semantic description: two complete well-timed responses included
+thinking markers in final content and were rejected by the exact parser.
+Load 17.456 s, peak 5,057,593,344 B, total 50.231 s, verified worker exit,
+no saved profile or accepted broad hypothesis. Private receipt SHA-256
+`a67ba547575ff87816e9e8ecf28833eeb3f627d6a5f42c63089c7f173bfc12b4`;
+sanitized receipt SHA-256
+`483c554c1ca095e3739e8594b21b96de6330c23a0afcc443ddcff16144417f34`.
+This is a protocol failure, not a semantic failure or model ranking.
+One targeted comparator correction uses the same Qwen constrained
+JSON-object protocol that passed the ordinary text profiler: an exact
+one-string answer field constrains syntax only, not the broad answer or
+host semantic authority. The native audio transport remains unchanged.
+
+The separate private asset-only supplement supplies blinded positive and
+negative controls; it is not live game data or a renderer test. The
+preselected exact local ZIP/member hashes and contiguous windows are
+verified against an independently sealed input manifest, with no truth
+labels in the feeder. Numeric-only measured native spectrum/envelope,
+duration, stereo correlation and intensity evidence is identical for
+both arms. Only the native arm receives an in-memory anti-aliased 16 kHz
+mono semantic copy; neither arm receives filenames, source identifiers,
+archive names, full-source duration or crop-selection metadata in its
+model prompt. No audio, private input rows, transcripts, model
+descriptions or labels are saved in Git. Every actual feeder row must
+match the independently verified paired dry-run hash before transfer.
+Eleven ordered opaque cases decoded successfully; two independent
+dry-run numeric receipts were byte-identical (SHA-256
+`223ce40f066fb1fb3865aaa26c42d4ce49dcdab3bd2cf747dc3ffefe4d6f49ee`).
+Independent reviewer verified exact original and selected window
+provenance, finite numeric evidence and decoder pins without accessing
+the sealed labels. Asset trials remain small and possible duration,
+source-family and selection biases must be acknowledged.

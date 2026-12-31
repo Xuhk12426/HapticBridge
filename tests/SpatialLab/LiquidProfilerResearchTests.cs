@@ -64,6 +64,10 @@ internal static class LiquidProfilerResearchTests
     }
     internal static async Task Run()
     {
+        Check(LiquidPinnedResearchTransport.ParseMetadataAnswer(new("{\"answer\":\"A\"}","stop")).Content=="A"&&
+            LiquidPinnedResearchTransport.ParseMetadataAnswer(new("{\"answer\":\"A\",\"answer\":\"B\"}","stop")).Content==null&&
+            LiquidPinnedResearchTransport.ParseMetadataAnswer(new("<think>not final</think>","stop")).Content==null,
+            "metadata comparator constrained syntax only, rejects duplicates and incomplete thinking");
         Check(AssetRelevanceQualification.ExactChoice("A. INCLUDE")=="INCLUDE"&&AssetRelevanceQualification.ExactChoice("defer")=="DEFER"&&AssetRelevanceQualification.ExactChoice("probably include")==null,
             "asset relevance exact options only");
         var fixtureMeasure=JsonSerializer.SerializeToElement(new{durationSeconds=1d,sampleRate=44100,channels=1,frames=44100,rmsDbFS=-20d,peakDbFS=-10d,

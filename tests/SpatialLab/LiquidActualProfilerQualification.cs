@@ -19,7 +19,7 @@ internal static class LiquidActualProfilerQualification
         ResearchCollectorReceipt.RequirePrivateDirectory(staging);
         ResearchCollectorReceipt.RequirePrivateDirectory(audioRoot);
         if(Path.GetFullPath(root)==Path.GetFullPath(audioRoot)||Path.GetFullPath(root)==Path.GetFullPath(staging)||
-            Path.GetFullPath(report)!=Path.Combine(Path.GetFullPath(audioRoot),metadataComparator?"e0ba6d93ca504dd78b6fbe3850a9e461.proof.json":"liquid-profiler-result.json"))
+            !(metadataComparator?new[]{"e0ba6d93ca504dd78b6fbe3850a9e461.proof.json","53b65828387d4bcc8ce533af8713cd101.proof.json"}:new[]{"liquid-profiler-result.json"}).Any(name=>Path.GetFullPath(report)==Path.Combine(Path.GetFullPath(audioRoot),name)))
             throw new InvalidDataException("Separate research profile/staging roots and retention-scoped private result required");
         _=LocalProfilerQualification.ResolveDescriptor(game,Profiler.Inspect(game).DeclaredExporter,runtime);
         if(expectedWaves is <1 or >16||File.Exists(report))throw new InvalidDataException("Fresh report and exact preregistered source count required");

@@ -145,7 +145,15 @@ internal sealed class LiquidPinnedResearchTransport(string archive,string privat
                 "Answer the audio-understanding question in text. When explicit choices are requested, give the exact choice. Do not produce audio, transcripts or tool calls.":
                 "Respond with final text only using the requested exact control or classification fields. Do not produce audio, transcripts or tool calls."},
             new{role="user",content}};
-        object body=metadataComparator?new{model=Path.GetFileNameWithoutExtension(LocalWorker.Model),messages,temperature=0,max_tokens=completionBudget,reasoning_format="none",stream=false,chat_template_kwargs=new{enable_thinking=false}}:
+        // Qwen's documented, already qualified text path uses constrained
+        // JSON rather than the native audio final-text protocol. This
+        // envelope constrains syntax only; the model still selects its
+        // own answer and the common exact choice/host gates remain.
+        object body=metadataComparator?new{
+            messages=new[]{new{role="system",content="Answer only using the provided measured metadata. Never claim to hear audio. Put your exact answer in the answer field."},
+                new{role="user",content=prompt}},temperature=0,max_tokens=completionBudget,
+            response_format=new{type="json_object",schema=new{type="object",properties=new{answer=new{type="string"}},required=new[]{"answer"},additionalProperties=false}},
+            chat_template_kwargs=new{enable_thinking=false}}:
             new{model=Path.GetFileNameWithoutExtension(Model),messages,temperature=0,max_tokens=completionBudget,reasoning_format="deepseek",stream=false};
         try
         {
@@ -153,10 +161,22 @@ internal sealed class LiquidPinnedResearchTransport(string archive,string privat
             if(!response.IsSuccessStatusCode)throw new IOException($"Native local completion returned HTTP {(int)response.StatusCode}");
             using var json=JsonDocument.Parse(await response.Content.ReadAsStringAsync(stop));
             RequirePeer();LastMetrics=LocalWorker.ParseMetrics(json.RootElement,clock.Elapsed,completionBudget);Sample();
-            return ParseFinal(json.RootElement);
+            var final=ParseFinal(json.RootElement);return metadataComparator?ParseMetadataAnswer(final):final;
         }
         catch(OperationCanceledException ex)when(!stop.IsCancellationRequested){throw new TimeoutException("Native local completion timed out",ex);}
         catch(JsonException){return new(null,null);}
+    }
+    internal static LiquidFinal ParseMetadataAnswer(LiquidFinal f)
+    {
+        if(f.Content==null||f.FinishReason!="stop"||f.CarriesAudioOrTool)return f with {Content=null};
+        try
+        {
+            using var doc=JsonDocument.Parse(f.Content);var e=doc.RootElement;
+            if(e.ValueKind!=JsonValueKind.Object||e.EnumerateObject().Count()!=1||!e.TryGetProperty("answer",out var answer)||answer.ValueKind!=JsonValueKind.String)
+                return f with {Content=null};
+            return f with{Content=answer.GetString()};
+        }
+        catch(JsonException){return f with {Content=null};}
     }
     internal static LiquidFinal ParseFinal(JsonElement root)
     {

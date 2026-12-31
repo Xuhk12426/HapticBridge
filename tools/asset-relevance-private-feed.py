@@ -65,7 +65,7 @@ def semantic(window,rate):
 
 def main():
     p=argparse.ArgumentParser()
-    p.add_argument("manifest");p.add_argument("manifest_sha");p.add_argument("arm",choices=["native","metadata","dry-run"]);a=p.parse_args()
+    p.add_argument("manifest");p.add_argument("manifest_sha");p.add_argument("arm",choices=["native","metadata","dry-run"]);p.add_argument("--expected-receipt");p.add_argument("--expected-sha");a=p.parse_args()
     path=pathlib.Path(a.manifest).absolute(); parent=path.parent
     if parent.is_symlink() or parent.stat().st_mode & 0o077:raise ValueError("Private panel root required")
     private_file(path)
@@ -73,9 +73,16 @@ def main():
     if digest(data)!=a.manifest_sha.lower():raise ValueError("Blind manifest digest mismatch")
     m=json.loads(data); cases=m["cases"]
     if m["schema"]!="HB-ASSET-RELEVANCE-PANEL-1" or not 1<=len(cases)<=20:raise ValueError("Invalid blinded manifest")
+    trusted_rows=None
+    if a.expected_receipt or a.expected_sha:
+        trusted=private_file(pathlib.Path(a.expected_receipt).absolute()).read_bytes()
+        if digest(trusted)!=a.expected_sha.lower():raise ValueError("Dry-run receipt digest mismatch")
+        trusted_rows=[json.loads(line) for line in trusted.splitlines()]
+        if len(trusted_rows)!=len(cases):raise ValueError("Dry-run receipt count mismatch")
+    elif a.arm!="dry-run":raise ValueError("Actual arm requires independently verified exact dry-run receipt")
     archives={}
     try:
-        for c in cases:
+        for ordinal,c in enumerate(cases):
             archive_name=c["archive"]
             if pathlib.Path(archive_name).name!=archive_name:raise ValueError("Bad archive name")
             if archive_name not in archives:
@@ -104,6 +111,7 @@ def main():
                 "selectedNativeSha256":digest(selected.astype("<f4").tobytes()).upper(),"fullSourceFrames":n,
                 "windowStartFrame":offset,"windowKind":rule["kind"],"semanticFrames":(len(sem)-44)//2,"semanticSampleRate":16000}
             row={"caseId":c["caseId"],"manifestSha256":a.manifest_sha.upper(),"semanticSha256":digest(sem).upper(),"measured":evidence,"binding":binding}
+            if trusted_rows is not None and row!=trusted_rows[ordinal]:raise ValueError("Actual model input differs from verified dry-run")
             if a.arm=="native":row["wave"]=base64.b64encode(sem).decode()
             
             print(json.dumps(row,separators=(",",":")),flush=True)
