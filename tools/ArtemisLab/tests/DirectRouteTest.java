@@ -179,6 +179,16 @@ public class DirectRouteTest {
         assertNull(route.target(new WirelessReceiver()));
     }
 
+    @Test public void queuedOfferSurvivesFollowToAllow() {
+        byte[] data = "{\"Address\":\"192.168.137.1\",\"Ssid\":\"Test\",\"Security\":2,\"Password\":\"queued-password\"}"
+                .getBytes(StandardCharsets.UTF_8);
+        route.offer(original, data);
+        DirectRoute.setHotspotPolicy(activity, DirectRoute.ALLOW_HOTSPOT);
+        shadowOf(Looper.getMainLooper()).idle();
+        DirectRoute.resume(activity);
+        assertNotNull(shadowOf(activity).getLastRequestedPermission());
+        assertArrayEquals(new byte[data.length], data);
+    }
     @Test public void queuedOfferCannotSurviveABlockAndUnblock() {
         byte[] offer = "{\"Address\":\"192.168.137.1\",\"Ssid\":\"Test\",\"Security\":2,\"Password\":\"queued-password\"}"
                 .getBytes(StandardCharsets.UTF_8);

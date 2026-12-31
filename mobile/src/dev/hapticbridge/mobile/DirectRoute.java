@@ -85,7 +85,7 @@ final class DirectRoute {
         int old = hotspotPolicy(prefs);
         prefs.edit().putInt(HOTSPOT_POLICY, policy).apply();
         if (route != null && policy != old) {
-            ++route.policyGeneration;
+            if (old == BLOCK_HOTSPOT || policy == BLOCK_HOTSPOT) ++route.policyGeneration;
             route.policyChanged();
         }
     }
