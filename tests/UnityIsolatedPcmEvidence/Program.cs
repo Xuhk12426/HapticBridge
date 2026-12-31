@@ -31,7 +31,9 @@ string marker=Path.Combine(dir,"grant.txt"),complete=Path.Combine(dir,"completio
 var markerBytes=Bounded(marker,8192);
 var grant=Lines(markerBytes);
 Require(Convert.ToHexString(SHA256.HashData(markerBytes))==grantSha.ToUpperInvariant(),"Grant hash mismatch");
-Require(grant.Length==8&&grant[0]=="HBIPCM-GRANT-1"&&grant[1]==game&&grant[2]==build&&grant[3]=="Generic"&&grant[4]==fingerprint&&grant[5]==session,"Scope mismatch");
+int maxSeconds=grant.Length==8&&grant[0]=="HBIPCM-GRANT-1"?1:
+    grant.Length==9&&grant[0]=="HBIPCM-GRANT-2"&&grant[8]=="2"?2:0;
+Require(maxSeconds>0&&grant[1]==game&&grant[2]==build&&grant[3]=="Generic"&&grant[4]==fingerprint&&grant[5]==session,"Scope mismatch");
 long expiry=Number(grant[6]);
 Require(DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()<expiry,"Grant expired or revoked before consumption");
 var permitted=grant[7].Split(',');
@@ -78,15 +80,17 @@ foreach(var f in files)
     Require(new FileInfo(p).Length==f.Value,"Capture length mismatch");
     byte[] pcmBytes=Bounded(p,8*1024*1024);Require(pcmBytes.LongLength==f.Value,"Capture changed during read");
     using var reader=new BinaryReader(new MemoryStream(pcmBytes,false),new UTF8Encoding(false,true));
-    Require(Encoding.ASCII.GetString(reader.ReadBytes(8))=="HBIPCM01"&&reader.ReadInt32()==1,"Bad PCM header");
+    string magic=Encoding.ASCII.GetString(reader.ReadBytes(8));int version=reader.ReadInt32();
+Require(maxSeconds==1&&magic=="HBIPCM01"&&version==1||maxSeconds==2&&magic=="HBIPCM02"&&version==2&&reader.ReadInt32()==2,"PCM version/grant mismatch");
     Require(Field(reader,128)==game&&Field(reader,192)==build&&Field(reader,16)=="Generic"&&Field(reader,64)==fingerprint&&Field(reader,32)==session,"PCM header scope mismatch");
     string id=Field(reader,128);long instance=reader.ReadInt64();
     Require(permitted.Contains(id,StringComparer.Ordinal)&&seenSources.Add(id)&&instance>0,"Invalid/repeated captured source");
     int rate=reader.ReadInt32(),channels=reader.ReadInt32(),clipFrames=reader.ReadInt32(),start=reader.ReadInt32(),frames=reader.ReadInt32();
+    int capacity=(rate is >=8000 and <=192000&&channels is 1 or 2&&clipFrames>0)?Math.Min(Math.Min(rate*maxSeconds,clipFrames),384000/channels):0;
     int termination=reader.ReadInt32(),windows=reader.ReadInt32(),last=reader.ReadInt32(),cursor=reader.ReadInt32(),readOk=reader.ReadInt32();
     double firstDsp=reader.ReadDouble(),lastDsp=reader.ReadDouble();long firstUtc=reader.ReadInt64(),lastUtc=reader.ReadInt64();
     float pitch=reader.ReadSingle(),volume=reader.ReadSingle(),listener=reader.ReadSingle(),gain=reader.ReadSingle();
-    Require(rate is >=8000 and <=192000&&channels is 1 or 2&&clipFrames>0&&start>=0&&frames>0&&frames<=rate&&start<=(long)clipFrames-frames&&last>=start&&last<(long)start+frames&&termination is >=1 and <=4&&windows>0&&frames<=(long)windows*1024&&(termination!=1||frames==rate)&&(termination!=2||(long)start+frames==clipFrames)&&cursor==1&&readOk==1&&
+    Require(rate is >=8000 and <=192000&&channels is 1 or 2&&clipFrames>0&&start>=0&&frames>0&&frames<=capacity&&start<=(long)clipFrames-frames&&last>=start&&last<(long)start+frames&&termination is >=1 and <=4&&windows>0&&frames<=(long)windows*1024&&(termination!=1||frames==capacity)&&(termination!=2||(long)start+frames==clipFrames)&&cursor==1&&readOk==1&&
             double.IsFinite(firstDsp)&&double.IsFinite(lastDsp)&&firstDsp>=0&&lastDsp>=firstDsp&&firstUtc>=grantCreated&&lastUtc>=firstUtc&&lastUtc<expiry&&
             float.IsFinite(pitch)&&pitch>0&&float.IsFinite(volume)&&volume>=0&&float.IsFinite(listener)&&listener>=0&&float.IsFinite(gain)&&gain>0,"Invalid PCM measurements");
     Require(lifecycles.TryGetValue(instance,out var track)&&track.Id==id&&track.Closed&&track.Positive>=windows,"No exact complete positive written lifecycle");
@@ -105,7 +109,7 @@ foreach(var f in files)
         firstDsp,lastDsp,firstUtc,lastUtc,pitch,volume,listener,gain,pcmOffset,peak,rms=energy.Select(x=>Math.Sqrt(x/frames)).ToArray()});
 }
 Require(DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()<expiry&&Hash(marker)==grantSha.ToUpperInvariant(),"Grant revoked during consumption");
-var result=new {Scope="isolated playback-bound pre-mix clip windows; estimated cursor; no semantic, exact post-mix, or persistent profile authority",
+var result=new {MaximumConsentSeconds=maxSeconds, Scope="isolated playback-bound pre-mix clip windows; estimated cursor; no semantic, exact post-mix, or persistent profile authority",
     game,build,fingerprint,session,FeedHash=feedHash,Retained=retained,Invalid=invalid,Unavailable=unavailable,WrittenRecords=seq,Captures=read};
 var opts=new FileStreamOptions{Mode=FileMode.CreateNew,Access=FileAccess.Write};
 if(!OperatingSystem.IsWindows())opts.UnixCreateMode=UnixFileMode.UserRead|UnixFileMode.UserWrite;
