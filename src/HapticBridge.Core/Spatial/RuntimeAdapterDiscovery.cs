@@ -158,22 +158,32 @@ public sealed record RuntimeSourceIdentity(EventAdapter Adapter,string GameBuild
         try{profile.Validate();}catch(InvalidDataException){return false;}
         profile=profile.WithAuthorizedEventDefaults();
         string provenance=AuthorizedEventFeed.Provenance(Adapter);
-        foreach(var c in profile.Classifications!)
-        {
-            if(!c.Certain||c.Provenance!=provenance||c.Category is Sound.Unknown or Sound.Music or Sound.Dialogue or Sound.Ui)continue;
-            var routes=profile.Graph!.Routes;
-            if(routes.Any(r=>r.Source==SourceBand.Event&&r.Suppress&&r.EventId==c.Id&&
-                (r.EventProvenance==null||r.EventProvenance==provenance)&&(r.Match==Sound.Any||r.Match==c.Category)))continue;
-            bool Match(Route r)=>r.Source==SourceBand.Event&&!r.Suppress&&
-                (r.EventId==null||r.EventId==c.Id)&&(r.EventProvenance==null||r.EventProvenance==provenance)&&
-                (r.Match==c.Category||r.Match==Sound.Any&&c.Category!=Sound.Ambient);
-            // Same precedence as Router: an explicit ID route overrides
-            // category defaults, even when the explicit route is muted.
-            bool specific=routes.Any(r=>Match(r)&&r.EventId!=null);
-            if(routes.Any(r=>Match(r)&&(!specific||r.EventId!=null)&&
-                profile.Voices[r.Voice].Gain>0&&r.Threshold<1))return true;
-        }
-        return false;
+        return profile.Classifications!.Any(c=>c.Certain&&c.Provenance==provenance&&
+            HasPlayableRoute(profile,c.Id,c.Provenance,c.Category));
+    }
+    // Same scope, precedence, mute, and threshold checks for prospective
+    // profile ownership and for the actual measured source. The supplied
+    // profile is validated with authorized defaults before either call.
+    internal static bool HasPlayableRoute(SpatialProfile profile,string id,string provenance,Sound category,
+        double? measuredLevel=null,double? measuredConfidence=null)
+    {
+        if(category is Sound.Unknown or Sound.Music or Sound.Dialogue or Sound.Ui or Sound.Any)return false;
+        if(measuredLevel is {} amplitude&&(!double.IsFinite(amplitude)||amplitude is <=0 or >1)||
+            measuredConfidence is {} confidence&&(!double.IsFinite(confidence)||confidence is <0 or >1))return false;
+        var routes=profile.Graph!.Routes;
+        if(routes.Any(r=>r.Source==SourceBand.Event&&r.Suppress&&r.EventId==id&&
+            (r.EventProvenance==null||r.EventProvenance==provenance)&&(r.Match==Sound.Any||r.Match==category)))return false;
+        bool Match(Route r)=>r.Source==SourceBand.Event&&!r.Suppress&&
+            (r.EventId==null||r.EventId==id)&&(r.EventProvenance==null||r.EventProvenance==provenance)&&
+            (r.Match==category||r.Match==Sound.Any&&category!=Sound.Ambient);
+        // An explicit ID route shadows category fallback even if muted.
+        bool specific=routes.Any(r=>Match(r)&&r.EventId!=null);
+        return routes.Any(r=>Match(r)&&(!specific||r.EventId!=null)&&profile.Voices[r.Voice].Gain>0&&
+            r.Threshold<1&&(measuredLevel==null||measuredLevel>=r.Threshold)&&
+            // Renderer treats authorized physical confidence as positional
+            // and keeps measured unpositioned effects centered. Ambient
+            // still requires its explicitly configured confidence gate.
+            (category!=Sound.Ambient||measuredConfidence==null||measuredConfidence>=r.Minimum));
     }
 
     // Development-only source installer remains available as a scoped

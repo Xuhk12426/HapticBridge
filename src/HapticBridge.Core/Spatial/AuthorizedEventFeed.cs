@@ -36,7 +36,7 @@ public sealed class AuthorizedEventFeed : LiveEventFeed
         return TryDecodePacket(sample,EventAdapter.Generic,0,out _,out _);
     });
     private ContextReader? contexts;
-    private SpatialProfile? typedPlayback;
+    private SpatialProfile? scopedPlayback;
     private ContextLease? measuredLease;
     public static AuthorizedEventFeed ForRuntime(Game game,RuntimeSourceIdentity runtime,Guid launch,EngineFeedPolicy policy,string? nonce=null,SpatialProfile? playback=null)
     {
@@ -44,7 +44,7 @@ public sealed class AuthorizedEventFeed : LiveEventFeed
         if(policy==EngineFeedPolicy.PartialIsolated&&!runtime.HasPlayableProfile(game,playback))
             throw new ArgumentException("Partial playback requires the exact playable profile.");
         return new(runtime.Adapter,policy,nonce){contexts=new(RuntimeContextScope.ForLaunch(game,runtime,launch)),
-            typedPlayback=playback?.Classifications?.Any(c=>c.RuntimeBinding!=null)==true?playback:null};
+            scopedPlayback=playback?.WithAuthorizedEventDefaults()};
     }
     private long lastSequence;
     private long healthSequence,lastHealthUtc=long.MinValue,lastHealth=long.MinValue,lastPositive=long.MinValue,qualifiedHealth=long.MinValue;
@@ -86,9 +86,18 @@ public sealed class AuthorizedEventFeed : LiveEventFeed
     private void Measured(Emitter emitter,bool freshLog)
     {
         if(Volatile.Read(ref runtimeRevoked)!=0||emitter.Attribution is {Available:false}||!freshLog||Policy!=EngineFeedPolicy.PartialIsolated||emitter.Phase is not (Phase.Start or Phase.Update)||emitter.Level<=0||!EventSpectrum.Valid(emitter.Spectrum))return;
-        // A typed-only profile cannot seize fallback on incompatible or
-        // downgraded measurements. Health alone still grants no ownership.
-        if(typedPlayback!=null&&typedPlayback.Classify(emitter).Category is not (Sound.Impact or Sound.Engine or Sound.Bright or Sound.Dig))return;
+        // Any host-selected reusable runtime requires a fresh matched
+        // source with a playable route before acquiring ownership. A
+        // positive but unknown, stale-context, muted or gated source is
+        // not sufficient. Manual/unscoped and healthy-idle behavior stay
+        // unchanged: health keeps an existing qualified lease alive.
+        if(scopedPlayback!=null)
+        {
+            var classified=scopedPlayback.Classify(emitter);
+            if(classified.Provenance!=Provenance(Adapter)||
+                !RuntimeSourceIdentity.HasPlayableRoute(scopedPlayback,classified.Id,classified.Provenance,
+                    classified.Category,classified.Level,classified.Confidence))return;
+        }
         Volatile.Write(ref measuredLease,emitter.Attribution?.Lease);
         lastPositive=emitter.Milliseconds;
         if(Fresh(lastHealth,lastPositive))Interlocked.Exchange(ref qualifiedHealth,lastHealth);
