@@ -74,6 +74,58 @@ class PreliminaryTests(unittest.TestCase):
         self.assertAlmostEqual(loss([1,0,0],True),loss([0,0,1],True),places=5)
         self.assertLess(loss([1,0,0],False),loss([0,0,1],False))
 
+    def test_fixed_fx_nuisance_only_snr(self):
+        from preliminary_tactile_active_pairs import fixed_fx_pair
+        first,reason=fixed_fx_pair(self.bank,0,-6.)
+        second,reason2=fixed_fx_pair(self.bank,0,-12.)
+        self.assertIsNone(reason);self.assertIsNone(reason2)
+        self.assertAlmostEqual(first[2]['actual_snr'],-6.,places=4)
+        self.assertAlmostEqual(second[2]['actual_snr'],-12.,places=4)
+        np.testing.assert_allclose(first[1][2]/first[2]['shared_headroom_scale'],
+            second[1][2]/second[2]['shared_headroom_scale'],rtol=1e-6,atol=1e-8)
+        self.assertFalse(first[2]['quiet_requested'])
+        self.assertFalse(second[2]['quiet_requested'])
+
+    def test_quiet_renderer_regression_requires_rollback(self):
+        from preliminary_dialogue_overlap import summary_guard,SNR_LEVELS
+        def report(count,wave):
+            iso={r:{'strict_retained_bins':80,'eligible_bins':120,'mean_output_ratios':[0.,0.,.05]} for r in ROLES}
+            return {'isolated':iso,'pairs':{'strata':{str(level):{
+                'fx_relative_wave_error_mean':wave,'actual_renderer':{
+                    'clean_threshold_active_blocks':10,'quiet_clean_active_blocks':4,
+                    'candidate_strict_retained_active_blocks':10,'candidate_strict_retained_quiet_blocks':count}}
+                for level in SNR_LEVELS}}}
+        self.assertTrue(summary_guard(report(4,2.),report(0,1.5))['rollback_exploratory_arm'])
+        self.assertFalse(summary_guard(report(4,2.),report(4,1.5))['rollback_exploratory_arm'])
+
+    def test_dialogue_only_pair_exact_references(self):
+        from preliminary_dialogue_overlap import dialogue_pair,pair_loss,SNR_LEVELS
+        for level in SNR_LEVELS:
+            ex=dialogue_pair(self.bank,'train',5,level)
+            self.assertEqual(ex[2]['active'],['dx','fx'])
+            self.assertAlmostEqual(ex[2]['actual_snr'],level,places=4)
+            np.testing.assert_array_equal(ex[0],ex[1].sum(0))
+            self.assertTrue(np.all(ex[1][1]==0))
+            x,y=tensors([ex]);loss,_,n1=pair_loss(y,y)
+            self.assertEqual(float(loss),0.)
+            self.assertEqual(float(n1),0.)
+            bad=y.clone();bad[:,0]+=bad[:,2];bad[:,2]=0
+            loss,_,n1=pair_loss(bad,y)
+            self.assertGreater(float(loss),0.)
+            self.assertGreater(float(n1),0.)
+
+    def test_explicit_train_activity_window(self):
+        bank=dict(self.bank)
+        row,a=bank['train','fx'][0]
+        bank['train','fx']=[(dict(row,scored_valid_starts=[13]),a)]
+        ex=mixture(bank,'train','isolated',2,71)
+        self.assertEqual(ex[2]['sources'][0]['source_start'],13)
+        bank['train','fx']=[(dict(row,scored_valid_starts=[a.shape[-1]]),a)]
+        with self.assertRaises(ValueError):mixture(bank,'train','isolated',2,71)
+        row,a=bank['val','fx'][0]
+        bank['val','fx']=[(dict(row,scored_valid_starts=[13]),a)]
+        with self.assertRaises(ValueError):mixture(bank,'val','isolated',2,71)
+
     def test_common_training_level_augmentation(self):
         from preliminary_isolated_diagnostic import augment_isolated
         ex=mixture(self.bank,'train','isolated',2,71)

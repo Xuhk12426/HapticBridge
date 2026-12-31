@@ -1,0 +1,1143 @@
+{
+  "scope": "Authorized train-only representative source diversity supplement, not current run, not frozen POC. Real original FSD effects via official DnR independent single-annotation crops. No music/mixed stems retrieved.",
+  "stems": [
+    {
+      "scene": "000366",
+      "sha256": "96a028ef6dcae6ca707bb9e8ff93813b105532bd3361eacc9b8e5cc50fbb0c54",
+      "bytes": 3551652,
+      "url": "https://huggingface.co/datasets/kwatcharasupat/dnr-v3-multilingual/resolve/24b089134ed926a364e4d165c47938cc76afbbd1/flac/train/000366/sfx_fg.flac",
+      "source_metadata": [
+        {
+          "recording_id": "176227",
+          "title": "Clank2.wav",
+          "uploader": "markgia",
+          "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+          "labels": [
+            "Hammer",
+            "Chink_and_clink",
+            "Tools",
+            "Glass"
+          ],
+          "start_sample": 82789,
+          "length_sample": 772080,
+          "source_segment_start_sample": 0
+        },
+        {
+          "recording_id": "405054",
+          "title": "small town early morning city haze distant rooster nearby bird chirp nice echo short Saravena, Colombia 2016.flac",
+          "uploader": "kyles",
+          "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+          "labels": [
+            "Chicken_and_rooster",
+            "Fowl",
+            "Livestock_and_farm_animals_and_working_animals",
+            "Animal"
+          ],
+          "start_sample": 702394,
+          "length_sample": 730300,
+          "source_segment_start_sample": 0
+        },
+        {
+          "recording_id": "212730",
+          "title": "pouring01.mp3",
+          "uploader": "Taira Komori",
+          "license": "http://creativecommons.org/licenses/by/3.0/",
+          "labels": [
+            "Fill_(with_liquid)",
+            "Liquid"
+          ],
+          "start_sample": 1372479,
+          "length_sample": 249071,
+          "source_segment_start_sample": 0
+        },
+        {
+          "recording_id": "34525",
+          "title": "20070504.ShureFP24.EdirolR09.wav",
+          "uploader": "dobroide",
+          "license": "http://creativecommons.org/licenses/by/3.0/",
+          "labels": [
+            "Alarm"
+          ],
+          "start_sample": 1602586,
+          "length_sample": 200789,
+          "source_segment_start_sample": 0
+        },
+        {
+          "recording_id": "68752",
+          "title": "ZipOnBag.wav",
+          "uploader": "mikaelfernstrom",
+          "license": "http://creativecommons.org/licenses/by/3.0/",
+          "labels": [
+            "Zipper_(clothing)",
+            "Domestic_sounds_and_home_sounds"
+          ],
+          "start_sample": 1855408,
+          "length_sample": 172082,
+          "source_segment_start_sample": 0
+        },
+        {
+          "recording_id": "120790",
+          "title": "OPEN_CLOSE_TUBE_01.WAV",
+          "uploader": "Manicciola",
+          "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+          "labels": [
+            "Tap"
+          ],
+          "start_sample": 2072119,
+          "length_sample": 393363,
+          "source_segment_start_sample": 0
+        }
+      ],
+      "native_rate": 48000,
+      "channels": 1,
+      "bits": 24,
+      "frames": 2880000
+    },
+    {
+      "scene": "004683",
+      "sha256": "264bdd284cf759ce5ad801525c7e27153dc2194302de2cd3481de23aa58b6f03",
+      "bytes": 4138755,
+      "url": "https://huggingface.co/datasets/kwatcharasupat/dnr-v3-multilingual/resolve/24b089134ed926a364e4d165c47938cc76afbbd1/flac/train/004683/sfx_fg.flac",
+      "source_metadata": [
+        {
+          "recording_id": "17585",
+          "title": "20060328.fat.fly.flac",
+          "uploader": "dobroide",
+          "license": "http://creativecommons.org/licenses/by/3.0/",
+          "labels": [
+            "Insect",
+            "Wild_animals",
+            "Animal"
+          ],
+          "start_sample": 179245,
+          "length_sample": 239569,
+          "source_segment_start_sample": 0
+        },
+        {
+          "recording_id": "25067",
+          "title": "stonesaw01.WAV",
+          "uploader": "WIM",
+          "license": "http://creativecommons.org/licenses/by/3.0/",
+          "labels": [
+            "Sawing",
+            "Tools"
+          ],
+          "start_sample": 491420,
+          "length_sample": 621660,
+          "source_segment_start_sample": 0
+        },
+        {
+          "recording_id": "104001",
+          "title": "Wood_Knocks_4.aif",
+          "uploader": "RutgerMuller",
+          "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+          "labels": [
+            "Knock",
+            "Door",
+            "Domestic_sounds_and_home_sounds"
+          ],
+          "start_sample": 1187353,
+          "length_sample": 264472,
+          "source_segment_start_sample": 0
+        },
+        {
+          "recording_id": "263619",
+          "title": "metal on concrete",
+          "uploader": "zaneclampett",
+          "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+          "labels": [
+            "Chink_and_clink",
+            "Glass"
+          ],
+          "start_sample": 1375123,
+          "length_sample": 432462,
+          "source_segment_start_sample": 0
+        },
+        {
+          "recording_id": "190664",
+          "title": "Agua_Viento.wav",
+          "uploader": "davidferoli",
+          "license": "http://creativecommons.org/licenses/by/3.0/",
+          "labels": [
+            "Wind"
+          ],
+          "start_sample": 1858087,
+          "length_sample": 799418,
+          "source_segment_start_sample": 0
+        },
+        {
+          "recording_id": "153310",
+          "title": "Boots walking",
+          "uploader": "felipelnv",
+          "license": "http://creativecommons.org/licenses/by/3.0/",
+          "labels": [
+            "Walk_and_footsteps"
+          ],
+          "start_sample": 2592453,
+          "length_sample": 168435,
+          "source_segment_start_sample": 0
+        },
+        {
+          "recording_id": "387690",
+          "title": "Dogs barking 5",
+          "uploader": "Jagadamba",
+          "license": "http://creativecommons.org/licenses/by/3.0/",
+          "labels": [
+            "Bark",
+            "Dog",
+            "Domestic_animals_and_pets",
+            "Animal"
+          ],
+          "start_sample": 2796728,
+          "length_sample": 82993,
+          "source_segment_start_sample": 0
+        }
+      ],
+      "native_rate": 48000,
+      "channels": 1,
+      "bits": 24,
+      "frames": 2880000
+    },
+    {
+      "scene": "002566",
+      "sha256": "05897cb749fe6a07675a918dbd67bdad9b9ec33999ca011d04a1f324a6ab7274",
+      "bytes": 4827866,
+      "url": "https://huggingface.co/datasets/kwatcharasupat/dnr-v3-multilingual/resolve/24b089134ed926a364e4d165c47938cc76afbbd1/flac/train/002566/sfx_fg.flac",
+      "source_metadata": [
+        {
+          "recording_id": "389539",
+          "title": "Metal_sink_drip_2.wav",
+          "uploader": "J0hnLang",
+          "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+          "labels": [
+            "Drip",
+            "Trickle_and_dribble",
+            "Traffic_noise_and_roadway_noise",
+            "Liquid",
+            "Pour",
+            "Motor_vehicle_(road)",
+            "Vehicle"
+          ],
+          "start_sample": 71397,
+          "length_sample": 495653,
+          "source_segment_start_sample": 0
+        },
+        {
+          "recording_id": "178402",
+          "title": "honk2.mp3",
+          "uploader": "genel",
+          "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+          "labels": [
+            "Vehicle_horn_and_car_horn_and_honking",
+            "Car",
+            "Motor_vehicle_(road)",
+            "Vehicle",
+            "Alarm"
+          ],
+          "start_sample": 544765,
+          "length_sample": 73594,
+          "source_segment_start_sample": 0
+        },
+        {
+          "recording_id": "72030",
+          "title": "FP_Footsteps_Boots_Concrete_Floor.wav",
+          "uploader": "cmusounddesign",
+          "license": "http://creativecommons.org/licenses/by/3.0/",
+          "labels": [
+            "Walk_and_footsteps"
+          ],
+          "start_sample": 567953,
+          "length_sample": 519010,
+          "source_segment_start_sample": 0
+        },
+        {
+          "recording_id": "417549",
+          "title": "computer_keyboard_slow_1.aif",
+          "uploader": "rui_aires",
+          "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+          "labels": [
+            "Computer_keyboard",
+            "Typing",
+            "Domestic_sounds_and_home_sounds"
+          ],
+          "start_sample": 1026376,
+          "length_sample": 397977,
+          "source_segment_start_sample": 0
+        },
+        {
+          "recording_id": "131226",
+          "title": "Zipping-and-unzipping-jacket.wav",
+          "uploader": "sound_ims",
+          "license": "http://creativecommons.org/licenses/by/3.0/",
+          "labels": [
+            "Zipper_(clothing)",
+            "Domestic_sounds_and_home_sounds"
+          ],
+          "start_sample": 1357677,
+          "length_sample": 370740,
+          "source_segment_start_sample": 0
+        },
+        {
+          "recording_id": "36426",
+          "title": "knee tapping.wav",
+          "uploader": "marvman",
+          "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+          "labels": [
+            "Tap"
+          ],
+          "start_sample": 1740055,
+          "length_sample": 867839,
+          "source_segment_start_sample": 0
+        },
+        {
+          "recording_id": "330265",
+          "title": "Fan med far.wav",
+          "uploader": "Adam_N",
+          "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+          "labels": [
+            "Mechanical_fan",
+            "Mechanisms"
+          ],
+          "start_sample": 2299432,
+          "length_sample": 487202,
+          "source_segment_start_sample": 0
+        },
+        {
+          "recording_id": "405753",
+          "title": "sizzle4-water-into-hot-pan.wav",
+          "uploader": "davidh4976",
+          "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+          "labels": [
+            "Hiss"
+          ],
+          "start_sample": 2650465,
+          "length_sample": 183345,
+          "source_segment_start_sample": 0
+        }
+      ],
+      "native_rate": 48000,
+      "channels": 1,
+      "bits": 24,
+      "frames": 2880000
+    },
+    {
+      "scene": "003595",
+      "sha256": "9003df0e0f527b05431110dca1855af3ea3019e7b719cf483aae80445247c519",
+      "bytes": 3903909,
+      "url": "https://huggingface.co/datasets/kwatcharasupat/dnr-v3-multilingual/resolve/24b089134ed926a364e4d165c47938cc76afbbd1/flac/train/003595/sfx_fg.flac",
+      "source_metadata": [
+        {
+          "recording_id": "150225",
+          "title": "Running Stream.mp3",
+          "uploader": "Syphex1",
+          "license": "http://creativecommons.org/licenses/by/3.0/",
+          "labels": [
+            "Stream",
+            "Water"
+          ],
+          "start_sample": 151479,
+          "length_sample": 736301,
+          "source_segment_start_sample": 0
+        },
+        {
+          "recording_id": "327500",
+          "title": "Coin Spinning OWI.wav",
+          "uploader": "DavidFrbr",
+          "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+          "labels": [
+            "Coin_(dropping)",
+            "Domestic_sounds_and_home_sounds"
+          ],
+          "start_sample": 798494,
+          "length_sample": 256874,
+          "source_segment_start_sample": 0
+        },
+        {
+          "recording_id": "112152",
+          "title": "icesplashes1.wav",
+          "uploader": "plingativator",
+          "license": "http://creativecommons.org/licenses/by/3.0/",
+          "labels": [
+            "Splash_and_splatter",
+            "Liquid"
+          ],
+          "start_sample": 1161092,
+          "length_sample": 334220,
+          "source_segment_start_sample": 0
+        },
+        {
+          "recording_id": "150864",
+          "title": "Burning_wood_3.flac",
+          "uploader": "Zbylut",
+          "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+          "labels": [
+            "Fire"
+          ],
+          "start_sample": 1489221,
+          "length_sample": 640340,
+          "source_segment_start_sample": 0
+        },
+        {
+          "recording_id": "232668",
+          "title": "Golpe de puerta.wav",
+          "uploader": "renatofarabeuf",
+          "license": "http://creativecommons.org/licenses/by/3.0/",
+          "labels": [
+            "Knock",
+            "Door",
+            "Domestic_sounds_and_home_sounds"
+          ],
+          "start_sample": 1954198,
+          "length_sample": 419678,
+          "source_segment_start_sample": 0
+        },
+        {
+          "recording_id": "100080",
+          "title": "rawburp.mp3",
+          "uploader": "NoiseCollector",
+          "license": "http://creativecommons.org/licenses/by/3.0/",
+          "labels": [
+            "Burping_and_eructation"
+          ],
+          "start_sample": 2383247,
+          "length_sample": 192933,
+          "source_segment_start_sample": 0
+        },
+        {
+          "recording_id": "269483",
+          "title": "Chop Hard and Withdraw",
+          "uploader": "editor_adp",
+          "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+          "labels": [
+            "Chink_and_clink",
+            "Domestic_sounds_and_home_sounds",
+            "Glass"
+          ],
+          "start_sample": 2650568,
+          "length_sample": 150680,
+          "source_segment_start_sample": 0
+        },
+        {
+          "recording_id": "405467",
+          "title": "stRT.wav",
+          "uploader": "penetrermind",
+          "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+          "labels": [
+            "Bird",
+            "Wild_animals",
+            "Animal"
+          ],
+          "start_sample": 2747281,
+          "length_sample": 71807,
+          "source_segment_start_sample": 0
+        }
+      ],
+      "native_rate": 48000,
+      "channels": 1,
+      "bits": 24,
+      "frames": 2880000
+    },
+    {
+      "scene": "002932",
+      "sha256": "376d1c604445401c02bb82bfcfc8ccda756aacbfaa514d9f604e8208f3c5c922",
+      "bytes": 4764158,
+      "url": "https://huggingface.co/datasets/kwatcharasupat/dnr-v3-multilingual/resolve/24b089134ed926a364e4d165c47938cc76afbbd1/flac/train/002932/sfx_fg.flac",
+      "source_metadata": [
+        {
+          "recording_id": "333110",
+          "title": "bathtub_running_with_drips_and_drain.wav",
+          "uploader": "smokenweewALT",
+          "license": "http://creativecommons.org/licenses/by/3.0/",
+          "labels": [
+            "Bathtub_(filling_or_washing)",
+            "Water_tap_and_faucet",
+            "Domestic_sounds_and_home_sounds"
+          ],
+          "start_sample": 64900,
+          "length_sample": 485332,
+          "source_segment_start_sample": 0
+        },
+        {
+          "recording_id": "251434",
+          "title": "mlotek.wav",
+          "uploader": "colo777",
+          "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+          "labels": [
+            "Hammer",
+            "Tools"
+          ],
+          "start_sample": 439812,
+          "length_sample": 164424,
+          "source_segment_start_sample": 0
+        },
+        {
+          "recording_id": "388905",
+          "title": "Tabletop clock ticking, 1/4 speed",
+          "uploader": "ycbcr",
+          "license": "http://creativecommons.org/licenses/by/3.0/",
+          "labels": [
+            "Tick-tock",
+            "Clock",
+            "Mechanisms"
+          ],
+          "start_sample": 598832,
+          "length_sample": 727464,
+          "source_segment_start_sample": 0
+        },
+        {
+          "recording_id": "435279",
+          "title": "Farts_40.wav",
+          "uploader": "penetrermind",
+          "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+          "labels": [
+            "Fart"
+          ],
+          "start_sample": 1359841,
+          "length_sample": 37979,
+          "source_segment_start_sample": 0
+        },
+        {
+          "recording_id": "263865",
+          "title": "cricket.wav",
+          "uploader": "ceich93",
+          "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+          "labels": [
+            "Cricket",
+            "Insect",
+            "Wild_animals",
+            "Animal"
+          ],
+          "start_sample": 1448758,
+          "length_sample": 328600,
+          "source_segment_start_sample": 0
+        },
+        {
+          "recording_id": "395119",
+          "title": "Mechanical keyboard",
+          "uploader": "Alayan",
+          "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+          "labels": [
+            "Computer_keyboard",
+            "Typing",
+            "Domestic_sounds_and_home_sounds"
+          ],
+          "start_sample": 1725749,
+          "length_sample": 416775,
+          "source_segment_start_sample": 0
+        },
+        {
+          "recording_id": "399351",
+          "title": "agia pelagia balcony 2.mp3",
+          "uploader": "BillAizer",
+          "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+          "labels": [
+            "Ocean",
+            "Water"
+          ],
+          "start_sample": 2142474,
+          "length_sample": 709184,
+          "source_segment_start_sample": 0
+        },
+        {
+          "recording_id": "92646",
+          "title": "Original Cap Explosions.mp3",
+          "uploader": "CGEffex",
+          "license": "http://creativecommons.org/licenses/by/3.0/",
+          "labels": [
+            "Explosion"
+          ],
+          "start_sample": 2646479,
+          "length_sample": 109503,
+          "source_segment_start_sample": 0
+        },
+        {
+          "recording_id": "336617",
+          "title": "egg - shell crunch - wide - dried 02.wav",
+          "uploader": "Anthousai",
+          "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+          "labels": [
+            "Crushing"
+          ],
+          "start_sample": 2775540,
+          "length_sample": 102042,
+          "source_segment_start_sample": 0
+        }
+      ],
+      "native_rate": 48000,
+      "channels": 1,
+      "bits": 24,
+      "frames": 2880000
+    },
+    {
+      "scene": "003017",
+      "sha256": "94bac0c721d22aa7369511af248364d76fc2b2d60aa0aee498c4984fa2073fa0",
+      "bytes": 1890604,
+      "url": "https://huggingface.co/datasets/kwatcharasupat/dnr-v3-multilingual/resolve/24b089134ed926a364e4d165c47938cc76afbbd1/flac/train/003017/sfx_fg.flac",
+      "source_metadata": [
+        {
+          "recording_id": "245909",
+          "title": "drawer_open_close_01",
+          "uploader": "Ediecz",
+          "license": "http://creativecommons.org/licenses/by/3.0/",
+          "labels": [
+            "Drawer_open_or_close",
+            "Domestic_sounds_and_home_sounds"
+          ],
+          "start_sample": 67799,
+          "length_sample": 28671,
+          "source_segment_start_sample": 0
+        },
+        {
+          "recording_id": "332114",
+          "title": "Thunder_Loud.wav",
+          "uploader": "rambler52",
+          "license": "http://creativecommons.org/licenses/by/3.0/",
+          "labels": [
+            "Thunder",
+            "Thunderstorm"
+          ],
+          "start_sample": 248860,
+          "length_sample": 279255,
+          "source_segment_start_sample": 0
+        },
+        {
+          "recording_id": "335944",
+          "title": "marker-whiteboard-phrase09",
+          "uploader": "newagesoup",
+          "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+          "labels": [
+            "Writing",
+            "Domestic_sounds_and_home_sounds"
+          ],
+          "start_sample": 621960,
+          "length_sample": 140705,
+          "source_segment_start_sample": 0
+        },
+        {
+          "recording_id": "76804",
+          "title": "AE0090 Volvo 740 GLE handbrake turn 01.flac",
+          "uploader": "audible-edge",
+          "license": "http://creativecommons.org/licenses/by/3.0/",
+          "labels": [
+            "Car",
+            "Motor_vehicle_(road)",
+            "Vehicle"
+          ],
+          "start_sample": 775288,
+          "length_sample": 179612,
+          "source_segment_start_sample": 0
+        },
+        {
+          "recording_id": "164524",
+          "title": "Door open and close.wav",
+          "uploader": "Adam_N",
+          "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+          "labels": [
+            "Squeak",
+            "Cupboard_open_or_close",
+            "Wood",
+            "Domestic_sounds_and_home_sounds"
+          ],
+          "start_sample": 992972,
+          "length_sample": 101412,
+          "source_segment_start_sample": 0
+        },
+        {
+          "recording_id": "253337",
+          "title": "Wine bottles clinking on a concrete floor",
+          "uploader": "jmayoff",
+          "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+          "labels": [
+            "Chink_and_clink",
+            "Glass"
+          ],
+          "start_sample": 1143996,
+          "length_sample": 373882,
+          "source_segment_start_sample": 0
+        },
+        {
+          "recording_id": "73075",
+          "title": "Door basement 23.wav",
+          "uploader": "LG",
+          "license": "http://creativecommons.org/licenses/by/3.0/",
+          "labels": [
+            "Slam",
+            "Door",
+            "Domestic_sounds_and_home_sounds"
+          ],
+          "start_sample": 1525334,
+          "length_sample": 36517,
+          "source_segment_start_sample": 0
+        },
+        {
+          "recording_id": "434446",
+          "title": "Glass Smash 3",
+          "uploader": "MysteryPancake",
+          "license": "http://creativecommons.org/licenses/by/3.0/",
+          "labels": [
+            "Shatter",
+            "Crushing",
+            "Glass"
+          ],
+          "start_sample": 1620264,
+          "length_sample": 62139,
+          "source_segment_start_sample": 0
+        }
+      ],
+      "native_rate": 48000,
+      "channels": 1,
+      "bits": 24,
+      "frames": 2880000
+    }
+  ],
+  "sources": [
+    {
+      "id": "dnr-transient-176227",
+      "role": "fx",
+      "family": "fsd50k-recording-176227",
+      "families": [
+        "fsd50k-recording-176227",
+        "fsd50k-uploader-markgia"
+      ],
+      "split": "train",
+      "path": "fx-crops/train-000366-176227.wav",
+      "sha256": "f6daad8f08b28891ceadc91e2a567734d1ff3bd86f1474389b79ad93a17991ab",
+      "provenance": "Official DnR v3 train FX-only stem CC BY-SA4.0 https://huggingface.co/datasets/kwatcharasupat/dnr-v3-multilingual/resolve/24b089134ed926a364e4d165c47938cc76afbbd1/flac/train/000366/sfx_fg.flac, publisher SHA256 96a028ef6dcae6ca707bb9e8ff93813b105532bd3361eacc9b8e5cc50fbb0c54; exact native PCM24 crop [82789,697594) at 48kHz (one intersecting authored annotation, no adjacent or other effect timestamps, original mastered relative scale; source recording Freesound 176227 https://freesound.org/s/176227/, uploader markgia, http://creativecommons.org/publicdomain/zero/1.0/, Clank2.wav, labels ['Hammer', 'Chink_and_clink', 'Tools', 'Glass']. Known source/uploader families disjoint from frozen 105 and preliminary effect IDs present in FSD metadata; train-only diagnostic source, no native stereo claim.",
+      "measured": {
+        "duration_s": 12.8084375,
+        "rms_fs": 0.014449370804755094,
+        "peak_fs": 0.38386476039886475,
+        "active_20ms_bins_above_minus65db": 328,
+        "total_20ms_bins": 640
+      },
+      "source_event": {
+        "recording_id": "176227",
+        "title": "Clank2.wav",
+        "uploader": "markgia",
+        "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+        "labels": [
+          "Hammer",
+          "Chink_and_clink",
+          "Tools",
+          "Glass"
+        ],
+        "start_sample": 82789,
+        "length_sample": 772080,
+        "source_segment_start_sample": 0
+      },
+      "crop_interval": [
+        82789,
+        697594
+      ]
+    },
+    {
+      "id": "dnr-transient-120790",
+      "role": "fx",
+      "family": "fsd50k-recording-120790",
+      "families": [
+        "fsd50k-recording-120790",
+        "fsd50k-uploader-Manicciola"
+      ],
+      "split": "train",
+      "path": "fx-crops/train-000366-120790.wav",
+      "sha256": "a09d8e772824ef521da9aac9b95d80a56b88c119b8702f91509ea2ef67901854",
+      "provenance": "Official DnR v3 train FX-only stem CC BY-SA4.0 https://huggingface.co/datasets/kwatcharasupat/dnr-v3-multilingual/resolve/24b089134ed926a364e4d165c47938cc76afbbd1/flac/train/000366/sfx_fg.flac, publisher SHA256 96a028ef6dcae6ca707bb9e8ff93813b105532bd3361eacc9b8e5cc50fbb0c54; exact native PCM24 crop [2067319,2470282) at 48kHz (one intersecting authored annotation, no adjacent or other effect timestamps, original mastered relative scale; source recording Freesound 120790 https://freesound.org/s/120790/, uploader Manicciola, http://creativecommons.org/publicdomain/zero/1.0/, OPEN_CLOSE_TUBE_01.WAV, labels ['Tap']. Known source/uploader families disjoint from frozen 105 and preliminary effect IDs present in FSD metadata; train-only diagnostic source, no native stereo claim.",
+      "measured": {
+        "duration_s": 8.3950625,
+        "rms_fs": 0.010107609123438065,
+        "peak_fs": 0.5530194044113159,
+        "active_20ms_bins_above_minus65db": 262,
+        "total_20ms_bins": 419
+      },
+      "source_event": {
+        "recording_id": "120790",
+        "title": "OPEN_CLOSE_TUBE_01.WAV",
+        "uploader": "Manicciola",
+        "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+        "labels": [
+          "Tap"
+        ],
+        "start_sample": 2072119,
+        "length_sample": 393363,
+        "source_segment_start_sample": 0
+      },
+      "crop_interval": [
+        2067319,
+        2470282
+      ]
+    },
+    {
+      "id": "dnr-transient-263619",
+      "role": "fx",
+      "family": "fsd50k-recording-263619",
+      "families": [
+        "fsd50k-recording-263619",
+        "fsd50k-uploader-zaneclampett"
+      ],
+      "split": "train",
+      "path": "fx-crops/train-004683-263619.wav",
+      "sha256": "5f98f51d473d8b7a77efc1090606b1e8a30cc2e0427daeedfee64360ecac808b",
+      "provenance": "Official DnR v3 train FX-only stem CC BY-SA4.0 https://huggingface.co/datasets/kwatcharasupat/dnr-v3-multilingual/resolve/24b089134ed926a364e4d165c47938cc76afbbd1/flac/train/004683/sfx_fg.flac, publisher SHA256 264bdd284cf759ce5ad801525c7e27153dc2194302de2cd3481de23aa58b6f03; exact native PCM24 crop [1456625,1807585) at 48kHz (one intersecting authored annotation, no adjacent or other effect timestamps, original mastered relative scale; source recording Freesound 263619 https://freesound.org/s/263619/, uploader zaneclampett, http://creativecommons.org/publicdomain/zero/1.0/, metal on concrete, labels ['Chink_and_clink', 'Glass']. Known source/uploader families disjoint from frozen 105 and preliminary effect IDs present in FSD metadata; train-only diagnostic source, no native stereo claim.",
+      "measured": {
+        "duration_s": 7.3116666666666665,
+        "rms_fs": 0.010280230167631957,
+        "peak_fs": 0.31273066997528076,
+        "active_20ms_bins_above_minus65db": 365,
+        "total_20ms_bins": 365
+      },
+      "source_event": {
+        "recording_id": "263619",
+        "title": "metal on concrete",
+        "uploader": "zaneclampett",
+        "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+        "labels": [
+          "Chink_and_clink",
+          "Glass"
+        ],
+        "start_sample": 1375123,
+        "length_sample": 432462,
+        "source_segment_start_sample": 0
+      },
+      "crop_interval": [
+        1456625,
+        1807585
+      ]
+    },
+    {
+      "id": "dnr-transient-153310",
+      "role": "fx",
+      "family": "fsd50k-recording-153310",
+      "families": [
+        "fsd50k-recording-153310",
+        "fsd50k-uploader-felipelnv"
+      ],
+      "split": "train",
+      "path": "fx-crops/train-004683-153310.wav",
+      "sha256": "6d990e790b03e54edb6fbf0061bb83f4e74572553469905a6918b01e677cac4f",
+      "provenance": "Official DnR v3 train FX-only stem CC BY-SA4.0 https://huggingface.co/datasets/kwatcharasupat/dnr-v3-multilingual/resolve/24b089134ed926a364e4d165c47938cc76afbbd1/flac/train/004683/sfx_fg.flac, publisher SHA256 264bdd284cf759ce5ad801525c7e27153dc2194302de2cd3481de23aa58b6f03; exact native PCM24 crop [2662305,2760888) at 48kHz (one intersecting authored annotation, no adjacent or other effect timestamps, original mastered relative scale; source recording Freesound 153310 https://freesound.org/s/153310/, uploader felipelnv, http://creativecommons.org/licenses/by/3.0/, Boots walking, labels ['Walk_and_footsteps']. Known source/uploader families disjoint from frozen 105 and preliminary effect IDs present in FSD metadata; train-only diagnostic source, no native stereo claim.",
+      "measured": {
+        "duration_s": 2.0538125,
+        "rms_fs": 0.02903706488868226,
+        "peak_fs": 0.771202802658081,
+        "active_20ms_bins_above_minus65db": 102,
+        "total_20ms_bins": 102
+      },
+      "source_event": {
+        "recording_id": "153310",
+        "title": "Boots walking",
+        "uploader": "felipelnv",
+        "license": "http://creativecommons.org/licenses/by/3.0/",
+        "labels": [
+          "Walk_and_footsteps"
+        ],
+        "start_sample": 2592453,
+        "length_sample": 168435,
+        "source_segment_start_sample": 0
+      },
+      "crop_interval": [
+        2662305,
+        2760888
+      ]
+    },
+    {
+      "id": "dnr-transient-417549",
+      "role": "fx",
+      "family": "fsd50k-recording-417549",
+      "families": [
+        "fsd50k-recording-417549",
+        "fsd50k-uploader-rui_aires"
+      ],
+      "split": "train",
+      "path": "fx-crops/train-002566-417549.wav",
+      "sha256": "4c35df46162cec8a88615bea5b3b6f95b7a6cb92ee7855998dac527ee8cfca21",
+      "provenance": "Official DnR v3 train FX-only stem CC BY-SA4.0 https://huggingface.co/datasets/kwatcharasupat/dnr-v3-multilingual/resolve/24b089134ed926a364e4d165c47938cc76afbbd1/flac/train/002566/sfx_fg.flac, publisher SHA256 05897cb749fe6a07675a918dbd67bdad9b9ec33999ca011d04a1f324a6ab7274; exact native PCM24 crop [1091763,1352877) at 48kHz (one intersecting authored annotation, no adjacent or other effect timestamps, original mastered relative scale; source recording Freesound 417549 https://freesound.org/s/417549/, uploader rui_aires, http://creativecommons.org/publicdomain/zero/1.0/, computer_keyboard_slow_1.aif, labels ['Computer_keyboard', 'Typing', 'Domestic_sounds_and_home_sounds']. Known source/uploader families disjoint from frozen 105 and preliminary effect IDs present in FSD metadata; train-only diagnostic source, no native stereo claim.",
+      "measured": {
+        "duration_s": 5.439875,
+        "rms_fs": 0.004409223728275831,
+        "peak_fs": 0.0970454216003418,
+        "active_20ms_bins_above_minus65db": 242,
+        "total_20ms_bins": 271
+      },
+      "source_event": {
+        "recording_id": "417549",
+        "title": "computer_keyboard_slow_1.aif",
+        "uploader": "rui_aires",
+        "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+        "labels": [
+          "Computer_keyboard",
+          "Typing",
+          "Domestic_sounds_and_home_sounds"
+        ],
+        "start_sample": 1026376,
+        "length_sample": 397977,
+        "source_segment_start_sample": 0
+      },
+      "crop_interval": [
+        1091763,
+        1352877
+      ]
+    },
+    {
+      "id": "dnr-transient-36426",
+      "role": "fx",
+      "family": "fsd50k-recording-36426",
+      "families": [
+        "fsd50k-recording-36426",
+        "fsd50k-uploader-marvman"
+      ],
+      "split": "train",
+      "path": "fx-crops/train-002566-36426.wav",
+      "sha256": "d48d420f75d17d390c912a16fa2b4758f81f2912a24e46108e1098784afedd03",
+      "provenance": "Official DnR v3 train FX-only stem CC BY-SA4.0 https://huggingface.co/datasets/kwatcharasupat/dnr-v3-multilingual/resolve/24b089134ed926a364e4d165c47938cc76afbbd1/flac/train/002566/sfx_fg.flac, publisher SHA256 05897cb749fe6a07675a918dbd67bdad9b9ec33999ca011d04a1f324a6ab7274; exact native PCM24 crop [1740055,2294632) at 48kHz (one intersecting authored annotation, no adjacent or other effect timestamps, original mastered relative scale; source recording Freesound 36426 https://freesound.org/s/36426/, uploader marvman, http://creativecommons.org/publicdomain/zero/1.0/, knee tapping.wav, labels ['Tap']. Known source/uploader families disjoint from frozen 105 and preliminary effect IDs present in FSD metadata; train-only diagnostic source, no native stereo claim.",
+      "measured": {
+        "duration_s": 11.5536875,
+        "rms_fs": 0.008177083088090138,
+        "peak_fs": 0.2870379686355591,
+        "active_20ms_bins_above_minus65db": 480,
+        "total_20ms_bins": 577
+      },
+      "source_event": {
+        "recording_id": "36426",
+        "title": "knee tapping.wav",
+        "uploader": "marvman",
+        "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+        "labels": [
+          "Tap"
+        ],
+        "start_sample": 1740055,
+        "length_sample": 867839,
+        "source_segment_start_sample": 0
+      },
+      "crop_interval": [
+        1740055,
+        2294632
+      ]
+    },
+    {
+      "id": "dnr-transient-232668",
+      "role": "fx",
+      "family": "fsd50k-recording-232668",
+      "families": [
+        "fsd50k-recording-232668",
+        "fsd50k-uploader-renatofarabeuf"
+      ],
+      "split": "train",
+      "path": "fx-crops/train-003595-232668.wav",
+      "sha256": "8ffd5390d74a77522c14f620f3d6927c448298ddbf6fc54f398ca1401cc0d1ce",
+      "provenance": "Official DnR v3 train FX-only stem CC BY-SA4.0 https://huggingface.co/datasets/kwatcharasupat/dnr-v3-multilingual/resolve/24b089134ed926a364e4d165c47938cc76afbbd1/flac/train/003595/sfx_fg.flac, publisher SHA256 9003df0e0f527b05431110dca1855af3ea3019e7b719cf483aae80445247c519; exact native PCM24 crop [2134361,2373876) at 48kHz (one intersecting authored annotation, no adjacent or other effect timestamps, original mastered relative scale; source recording Freesound 232668 https://freesound.org/s/232668/, uploader renatofarabeuf, http://creativecommons.org/licenses/by/3.0/, Golpe de puerta.wav, labels ['Knock', 'Door', 'Domestic_sounds_and_home_sounds']. Known source/uploader families disjoint from frozen 105 and preliminary effect IDs present in FSD metadata; train-only diagnostic source, no native stereo claim.",
+      "measured": {
+        "duration_s": 4.989895833333334,
+        "rms_fs": 0.0027377403147480586,
+        "peak_fs": 0.123634934425354,
+        "active_20ms_bins_above_minus65db": 1,
+        "total_20ms_bins": 249
+      },
+      "source_event": {
+        "recording_id": "232668",
+        "title": "Golpe de puerta.wav",
+        "uploader": "renatofarabeuf",
+        "license": "http://creativecommons.org/licenses/by/3.0/",
+        "labels": [
+          "Knock",
+          "Door",
+          "Domestic_sounds_and_home_sounds"
+        ],
+        "start_sample": 1954198,
+        "length_sample": 419678,
+        "source_segment_start_sample": 0
+      },
+      "crop_interval": [
+        2134361,
+        2373876
+      ]
+    },
+    {
+      "id": "dnr-transient-269483",
+      "role": "fx",
+      "family": "fsd50k-recording-269483",
+      "families": [
+        "fsd50k-recording-269483",
+        "fsd50k-uploader-editor_adp"
+      ],
+      "split": "train",
+      "path": "fx-crops/train-003595-269483.wav",
+      "sha256": "cf1a88f3bb678d6182bfe92afd07fa4125ae806367c40a358da15394bd4aaa02",
+      "provenance": "Official DnR v3 train FX-only stem CC BY-SA4.0 https://huggingface.co/datasets/kwatcharasupat/dnr-v3-multilingual/resolve/24b089134ed926a364e4d165c47938cc76afbbd1/flac/train/003595/sfx_fg.flac, publisher SHA256 9003df0e0f527b05431110dca1855af3ea3019e7b719cf483aae80445247c519; exact native PCM24 crop [2650568,2742481) at 48kHz (one intersecting authored annotation, no adjacent or other effect timestamps, original mastered relative scale; source recording Freesound 269483 https://freesound.org/s/269483/, uploader editor_adp, http://creativecommons.org/publicdomain/zero/1.0/, Chop Hard and Withdraw, labels ['Chink_and_clink', 'Domestic_sounds_and_home_sounds', 'Glass']. Known source/uploader families disjoint from frozen 105 and preliminary effect IDs present in FSD metadata; train-only diagnostic source, no native stereo claim.",
+      "measured": {
+        "duration_s": 1.9148541666666667,
+        "rms_fs": 0.012607390678005285,
+        "peak_fs": 0.5159705877304077,
+        "active_20ms_bins_above_minus65db": 95,
+        "total_20ms_bins": 95
+      },
+      "source_event": {
+        "recording_id": "269483",
+        "title": "Chop Hard and Withdraw",
+        "uploader": "editor_adp",
+        "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+        "labels": [
+          "Chink_and_clink",
+          "Domestic_sounds_and_home_sounds",
+          "Glass"
+        ],
+        "start_sample": 2650568,
+        "length_sample": 150680,
+        "source_segment_start_sample": 0
+      },
+      "crop_interval": [
+        2650568,
+        2742481
+      ]
+    },
+    {
+      "id": "dnr-transient-251434",
+      "role": "fx",
+      "family": "fsd50k-recording-251434",
+      "families": [
+        "fsd50k-recording-251434",
+        "fsd50k-uploader-colo777"
+      ],
+      "split": "train",
+      "path": "fx-crops/train-002932-251434.wav",
+      "sha256": "8526f8056496a240c3123f00bbb36dcf2db049f31f2a1fcaab3d60ac9fd6c385",
+      "provenance": "Official DnR v3 train FX-only stem CC BY-SA4.0 https://huggingface.co/datasets/kwatcharasupat/dnr-v3-multilingual/resolve/24b089134ed926a364e4d165c47938cc76afbbd1/flac/train/002932/sfx_fg.flac, publisher SHA256 376d1c604445401c02bb82bfcfc8ccda756aacbfaa514d9f604e8208f3c5c922; exact native PCM24 crop [555032,594032) at 48kHz (one intersecting authored annotation, no adjacent or other effect timestamps, original mastered relative scale; source recording Freesound 251434 https://freesound.org/s/251434/, uploader colo777, http://creativecommons.org/publicdomain/zero/1.0/, mlotek.wav, labels ['Hammer', 'Tools']. Known source/uploader families disjoint from frozen 105 and preliminary effect IDs present in FSD metadata; train-only diagnostic source, no native stereo claim.",
+      "measured": {
+        "duration_s": 0.8125,
+        "rms_fs": 5.138779192035568e-05,
+        "peak_fs": 0.0004596710205078125,
+        "active_20ms_bins_above_minus65db": 0,
+        "total_20ms_bins": 40
+      },
+      "source_event": {
+        "recording_id": "251434",
+        "title": "mlotek.wav",
+        "uploader": "colo777",
+        "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+        "labels": [
+          "Hammer",
+          "Tools"
+        ],
+        "start_sample": 439812,
+        "length_sample": 164424,
+        "source_segment_start_sample": 0
+      },
+      "crop_interval": [
+        555032,
+        594032
+      ]
+    },
+    {
+      "id": "dnr-transient-395119",
+      "role": "fx",
+      "family": "fsd50k-recording-395119",
+      "families": [
+        "fsd50k-recording-395119",
+        "fsd50k-uploader-Alayan"
+      ],
+      "split": "train",
+      "path": "fx-crops/train-002932-395119.wav",
+      "sha256": "06e25fe7938521fed1aeceae4c83efac88c39a338ad5d4e86b5bca6bcd783fd7",
+      "provenance": "Official DnR v3 train FX-only stem CC BY-SA4.0 https://huggingface.co/datasets/kwatcharasupat/dnr-v3-multilingual/resolve/24b089134ed926a364e4d165c47938cc76afbbd1/flac/train/002932/sfx_fg.flac, publisher SHA256 376d1c604445401c02bb82bfcfc8ccda756aacbfaa514d9f604e8208f3c5c922; exact native PCM24 crop [1782158,2137674) at 48kHz (one intersecting authored annotation, no adjacent or other effect timestamps, original mastered relative scale; source recording Freesound 395119 https://freesound.org/s/395119/, uploader Alayan, http://creativecommons.org/publicdomain/zero/1.0/, Mechanical keyboard, labels ['Computer_keyboard', 'Typing', 'Domestic_sounds_and_home_sounds']. Known source/uploader families disjoint from frozen 105 and preliminary effect IDs present in FSD metadata; train-only diagnostic source, no native stereo claim.",
+      "measured": {
+        "duration_s": 7.406583333333334,
+        "rms_fs": 0.013409862917665015,
+        "peak_fs": 0.20076251029968262,
+        "active_20ms_bins_above_minus65db": 370,
+        "total_20ms_bins": 370
+      },
+      "source_event": {
+        "recording_id": "395119",
+        "title": "Mechanical keyboard",
+        "uploader": "Alayan",
+        "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+        "labels": [
+          "Computer_keyboard",
+          "Typing",
+          "Domestic_sounds_and_home_sounds"
+        ],
+        "start_sample": 1725749,
+        "length_sample": 416775,
+        "source_segment_start_sample": 0
+      },
+      "crop_interval": [
+        1782158,
+        2137674
+      ]
+    },
+    {
+      "id": "dnr-transient-245909",
+      "role": "fx",
+      "family": "fsd50k-recording-245909",
+      "families": [
+        "fsd50k-recording-245909",
+        "fsd50k-uploader-Ediecz"
+      ],
+      "split": "train",
+      "path": "fx-crops/train-003017-245909.wav",
+      "sha256": "4003ad8b2e8ae02510b44842b1c1bfa64ca934d53caa5b5fe45a96befec69b6f",
+      "provenance": "Official DnR v3 train FX-only stem CC BY-SA4.0 https://huggingface.co/datasets/kwatcharasupat/dnr-v3-multilingual/resolve/24b089134ed926a364e4d165c47938cc76afbbd1/flac/train/003017/sfx_fg.flac, publisher SHA256 94bac0c721d22aa7369511af248364d76fc2b2d60aa0aee498c4984fa2073fa0; exact native PCM24 crop [62999,101270) at 48kHz (one intersecting authored annotation, no adjacent or other effect timestamps, original mastered relative scale; source recording Freesound 245909 https://freesound.org/s/245909/, uploader Ediecz, http://creativecommons.org/licenses/by/3.0/, drawer_open_close_01, labels ['Drawer_open_or_close', 'Domestic_sounds_and_home_sounds']. Known source/uploader families disjoint from frozen 105 and preliminary effect IDs present in FSD metadata; train-only diagnostic source, no native stereo claim.",
+      "measured": {
+        "duration_s": 0.7973125,
+        "rms_fs": 0.0021588860975374777,
+        "peak_fs": 0.010684728622436523,
+        "active_20ms_bins_above_minus65db": 29,
+        "total_20ms_bins": 39
+      },
+      "source_event": {
+        "recording_id": "245909",
+        "title": "drawer_open_close_01",
+        "uploader": "Ediecz",
+        "license": "http://creativecommons.org/licenses/by/3.0/",
+        "labels": [
+          "Drawer_open_or_close",
+          "Domestic_sounds_and_home_sounds"
+        ],
+        "start_sample": 67799,
+        "length_sample": 28671,
+        "source_segment_start_sample": 0
+      },
+      "crop_interval": [
+        62999,
+        101270
+      ]
+    },
+    {
+      "id": "dnr-transient-253337",
+      "role": "fx",
+      "family": "fsd50k-recording-253337",
+      "families": [
+        "fsd50k-recording-253337",
+        "fsd50k-uploader-jmayoff"
+      ],
+      "split": "train",
+      "path": "fx-crops/train-003017-253337.wav",
+      "sha256": "1c8066780ead5855e27fdbe2a431a02ef27f9e424f6bc5ec74ae0ff79b831e8e",
+      "provenance": "Official DnR v3 train FX-only stem CC BY-SA4.0 https://huggingface.co/datasets/kwatcharasupat/dnr-v3-multilingual/resolve/24b089134ed926a364e4d165c47938cc76afbbd1/flac/train/003017/sfx_fg.flac, publisher SHA256 94bac0c721d22aa7369511af248364d76fc2b2d60aa0aee498c4984fa2073fa0; exact native PCM24 crop [1139196,1522678) at 48kHz (one intersecting authored annotation, no adjacent or other effect timestamps, original mastered relative scale; source recording Freesound 253337 https://freesound.org/s/253337/, uploader jmayoff, http://creativecommons.org/publicdomain/zero/1.0/, Wine bottles clinking on a concrete floor, labels ['Chink_and_clink', 'Glass']. Known source/uploader families disjoint from frozen 105 and preliminary effect IDs present in FSD metadata; train-only diagnostic source, no native stereo claim.",
+      "measured": {
+        "duration_s": 7.989208333333333,
+        "rms_fs": 0.020579632734089557,
+        "peak_fs": 0.2654656171798706,
+        "active_20ms_bins_above_minus65db": 250,
+        "total_20ms_bins": 399
+      },
+      "source_event": {
+        "recording_id": "253337",
+        "title": "Wine bottles clinking on a concrete floor",
+        "uploader": "jmayoff",
+        "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+        "labels": [
+          "Chink_and_clink",
+          "Glass"
+        ],
+        "start_sample": 1143996,
+        "length_sample": 373882,
+        "source_segment_start_sample": 0
+      },
+      "crop_interval": [
+        1139196,
+        1522678
+      ]
+    }
+  ],
+  "errors": []
+}

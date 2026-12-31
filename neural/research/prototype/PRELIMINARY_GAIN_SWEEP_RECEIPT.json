@@ -1,0 +1,46 @@
+{
+  "scope": "Independent dev-only same-recording gain intervention; no optimizer, test decoding/inference, audio output, or representative POC qualification",
+  "checkpoint_sha256": "824313ca1c93e3228b47ddcc7b501cf9916dc82aeba0f72d5d183242d96c4218",
+  "manifest_sha256": "2a5e4ab9c96d6bf6435a7a27b81e44062781c051b23a90c77ca1bbb890d1dfad",
+  "checkpoint_steps": 240,
+  "seed": 17021,
+  "examples": 12,
+  "channels": "matched mono diagnostic condition",
+  "torch_threads": 1,
+  "elapsed_seconds": 5.028,
+  "gains_db": [-12, -6, 0, 6, 12],
+  "full_context_plus_score_plus_suffix_peak_cap": 0.95,
+  "proposed_conditions": 60,
+  "valid_conditions": 53,
+  "baseline_validation": "All 0 dB source IDs and RMS replayed from original independent per-source dev report; FX ratios equal within 1e-6. Reject unsafe peak instead of clipping.",
+  "precision": "Per-source input RMS rounded to six decimals, FX output RMS ratios rounded to three decimals, aggregate medians rounded to five decimals, rejected peak estimates rounded to two decimals, exactly as printed by the successful independent command.",
+  "per_source": [
+    {"source":"esc10-132852","category":"rain","baseline_rms":0.160434,"dominant":["fx","fx","fx",null,null],"fx_ratio":[0.953,0.953,0.952,null,null],"rejected_peaks":{"+6":1.06,"+12":2.12}},
+    {"source":"esc10-140774","category":"rain","baseline_rms":0.055703,"dominant":["fx","fx","fx","fx",null],"fx_ratio":[0.805,0.903,0.920,0.922,null],"rejected_peaks":{"+12":1.09}},
+    {"source":"esc10-144827","category":"sea_waves","baseline_rms":0.080095,"dominant":["fx","fx","fx","fx",null],"fx_ratio":[0.815,0.892,0.912,0.922,null],"rejected_peaks":{"+12":1.29}},
+    {"source":"esc10-155642","category":"sea_waves","baseline_rms":0.116476,"dominant":["fx","fx","fx","fx",null],"fx_ratio":[0.939,0.940,0.941,0.941,null],"rejected_peaks":{"+12":1.65}},
+    {"source":"esc10-143933","category":"clock_tick","baseline_rms":0.004902,"dominant":["dx","dx","dx","dx","dx"],"fx_ratio":[0.067,0.076,0.141,0.373,0.550]},
+    {"source":"esc10-150979","category":"helicopter","baseline_rms":0.051938,"dominant":["mx","mx","mx","mx","fx"],"fx_ratio":[0.042,0.039,0.053,0.394,0.909]},
+    {"source":"esc10-154926","category":"helicopter","baseline_rms":0.070928,"dominant":["fx","fx","fx","fx",null],"fx_ratio":[0.568,0.880,0.906,0.905,null],"rejected_peaks":{"+12":1.09}},
+    {"source":"esc10-118656","category":"chainsaw","baseline_rms":0.064603,"dominant":["fx","fx","fx","fx","fx"],"fx_ratio":[0.925,0.933,0.937,0.938,0.938]},
+    {"source":"esc10-118657","category":"chainsaw","baseline_rms":0.011866,"dominant":["dx","fx","fx","fx","fx"],"fx_ratio":[0.239,0.868,0.924,0.935,0.939]},
+    {"source":"esc10-104632","category":"crackling_fire","baseline_rms":0.001491,"dominant":["dx","dx","dx","dx",null],"fx_ratio":[0.086,0.106,0.126,0.174,null],"rejected_peaks":{"+12":1.27}},
+    {"source":"esc10-104958","category":"crackling_fire","baseline_rms":0.007092,"dominant":["dx","dx","dx","dx","dx"],"fx_ratio":[0.121,0.120,0.119,0.121,0.127]},
+    {"source":"esc10-150363","category":"clock_tick","baseline_rms":0.001603,"dominant":["dx","dx","dx","fx","fx"],"fx_ratio":[0.022,0.030,0.127,0.748,0.904]}
+  ],
+  "per_gain": [
+    {"gain_db":-12,"valid":12,"fx_dominant":6,"median_fx_ratio":0.40336,"strict_bins":31,"eligible_bins":108,"median_relative_wave_error":0.64551},
+    {"gain_db":-6,"valid":12,"fx_dominant":7,"median_fx_ratio":0.87385,"strict_bins":45,"eligible_bins":117,"median_relative_wave_error":0.13682},
+    {"gain_db":0,"valid":12,"fx_dominant":7,"median_fx_ratio":0.90866,"strict_bins":64,"eligible_bins":120,"median_relative_wave_error":0.10414},
+    {"gain_db":6,"valid":11,"fx_dominant":7,"median_fx_ratio":0.90498,"strict_bins":56,"eligible_bins":110,"median_relative_wave_error":0.11269},
+    {"gain_db":12,"valid":6,"fx_dominant":4,"median_fx_ratio":0.90634,"strict_bins":40,"eligible_bins":60,"median_relative_wave_error":0.10229}
+  ],
+  "paired_all_valid": {
+    "count": 6,
+    "fx_dominant_by_gain": [1,2,2,3,4],
+    "median_fx_ratio_by_gain": [0.09394,0.09792,0.13418,0.57084,0.90634],
+    "median_paired_fx_ratio_change_plus12_minus12": 0.59178,
+    "improved_plus12_vs_minus12": 6
+  },
+  "interpretation": "Same-clip interventions establish causal amplitude sensitivity of semantic routing on the tested dev checkpoint. This does not establish amplitude as the sole cause: quiet clock/fire examples remain dialogue-like even at boosted gain. Validity is diagnostic only; no final test/generalization/hardware claim. Compare paired sources rather than pooled gain summaries because peak rejection changes support. Preserve exact scaled targets and native intensity in corrective training."
+}

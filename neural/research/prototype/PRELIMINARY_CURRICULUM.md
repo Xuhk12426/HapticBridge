@@ -181,3 +181,75 @@ python neural/research/prototype/preliminary_isolated_diagnostic.py \
   --amplitude-augmentation --initial-checkpoint PRIVATE_DIVERSE.pt \
   --initial-checkpoint-sha256 VERIFIED_PRIVATE_CHECKPOINT_HASH
 ```
+
+### Targeted transient diversity and dialogue-only overlap diagnostics
+
+The exact expanded source manifest joins the original 62 immutable rows
+with 11 train-only DnR foreground transient source crops (73 rows); actual
+source and uploader families, SHA and license receipts are retained.
+All 11 added sources and all 12 original training FX were sampled in a
+bounded 180-update continuation, 90 additional/90 original FX examples.
+A sparse actual door knock was sampled 7 times using independently measured
+valid scored-window starts, verified against actual PCM. The original
+ultraquiet hammer file and provenance remain retained separately: its
+maximum 200 ms RMS was 6.48e-5 FS (below both current -65 dB sampling and
+-70 dB evaluation floors), so no fabricated gain or claimed eligible native
+tactile reference. No heldout rows changed; new transients are not
+independently qualified by the earlier six-category dev panel.
+
+The added source arm improved FX desired ratio .775→.819 and strict
+bins80→84/120, but speech dominant 10→8/12 and unwanted speech FX ratio
+.207→.366. The arm is preserved privately, not promoted. Joint evidence
+favored the preceding 420-update checkpoint for a separately authorized
+bounded dialogue-only overlap experiment, with exact train-only expanded
+manifest verification.
+
+Actual deterministic renderer dev comparison (prior240→420): FX rendered
+energy .591→.732 of exact clean, strict retained 146→166 / 226 thresholded
+clean-active 5 ms blocks, onsets12→15/20. There were 347 any-nonzero clean
+blocks, **not** the strict threshold denominator. Speech-only digital
+nuisance energy1050.95→56.06, despite worse acoustic leakage, showing why
+both acoustic and actual digital scores matter. Music-only digital output
+was zero in both. Matched-mono only, no native spatial claim.
+
+The 120-update dialogue+FX diagnostic retained isolated replay and directly
+supervised the N1 residual relative to exact physical waveform as well as
+final FX. At -18/-12/-6 dB, both N1 and final FX relative acoustic errors
+improved, but final mean errors remained > silence's 1.0; isolated FX
+strict retention80→68/120 and dominant role10→7/12. Its first actual
+renderer subset at quiet negative SNRs produced **zero clean quiet active
+support**, due to double attenuation in the mixture construction. At 0 dB
+actual quiet clean support4 blocks, strict4→0 and candidate energy→0.
+The original average-only guard returned false rollback; corrected
+integer-count and digital regression adjudication explicitly rolls back
+the private paired arm. Raw receipt is preserved separately, digest and
+original guard recorded; no activation.
+
+A corrected, distinct renderer dev panel fixed the physical crop at its
+predetermined level and adjusted dialogue gain only within1/64–16, with
+one common headroom scale. No candidate prediction was consulted during
+selection. Of 72 planned (24 base pairs × 3 negative SNRs), 32 were
+gain-feasible and 22 had actual clean quiet-active digital support
+(5/8/9 at -18/-12/-6 dB). Quiet digital blocks45/61/90; after the rejected
+pair arm strict retention0/45,1/61,0/90, with enormous excess nuisance
+energy, worse than V2 strict1/45,1/61,7/90. This confirms a real learned
+overlap failure, not merely clean-silent artifacts. Remaining gain-feasible
+clean-silent cases and exact source-conditioned mask representability
+diagnostics remain separate. No music-overlap/full mixed experimental
+progression, no final test evaluation and no representative POC claim.
+
+`PRELIMINARY_DIALOGUE_OVERLAP_RECEIPT.json` contains the original guard,
+corrected adjudication, actual paired and corrected-panel aggregate results,
+raw receipt hashes, and regression scope. The independent same-clip gain
+sweep reproducer/receipt show old checkpoint routing depends strongly on
+source RMS; neither is an inference normalization proposal.
+
+```sh
+python neural/research/prototype/preliminary_dialogue_overlap.py \
+  --root PRIVATE_EXPANDED_SOURCES --manifest PRIVATE_EXPANDED_MANIFEST.json \
+  --parent PRIVATE_BALANCED_LEVELS.pt --parent-sha256 VERIFIED_PARENT_HASH \
+  --parent-manifest PRIVATE_ORIGINAL_MANIFEST.json \
+  --output PRIVATE_DX_ONLY.json --steps 120 \
+  --renderer-dll tests/NeuralLab/bin/Release/net10.0/NeuralLab.dll \
+  --renderer-profile tests/NeuralLab/static.json
+```

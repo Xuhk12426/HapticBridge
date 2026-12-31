@@ -77,7 +77,7 @@ def main():
     for key in ('root','manifest','output'):p.add_argument('--'+key,type=Path,required=True)
     p.add_argument('--steps',type=int,default=120);p.add_argument('--model',choices=('cascade_asinh','cascade_asinh_magnitude'),default='cascade_asinh_magnitude')
     p.add_argument('--diverse',action='store_true');p.add_argument('--amplitude-augmentation',action='store_true')
-    p.add_argument('--initial-checkpoint',type=Path);p.add_argument('--initial-checkpoint-sha256')
+    p.add_argument('--initial-checkpoint',type=Path);p.add_argument('--initial-checkpoint-sha256');p.add_argument('--parent-manifest',type=Path)
     a=p.parse_args()
     # Both choices are bounded; same actual train and development partition.
     if not 1<=a.steps<=300:raise ValueError('Diagnostic step cap')
@@ -86,22 +86,44 @@ def main():
     bank,_=load_bank(a.root,manifest_raw,decode_splits=('train','val'));model=make_model(a.model,16);opt=torch.optim.Adam(model.parameters(),lr=.003)
     start_cursor=0
     parent_sha=None
+    old_bank=bank;new_fx_bank=None
+    if a.parent_manifest is not None:
+        # Changed-distribution arm: exact retained source rows, additions
+        # restricted to training FX, no renamed test/dev source, preserve
+        # SHA- and family-validated original input corpus.
+        parent_raw=a.parent_manifest.read_bytes()
+        old_rows={r['id']:r for r in json.loads(parent_raw)['sources']}
+        new_rows={r['id']:r for r in json.loads(manifest_raw)['sources']}
+        if not old_rows.keys()<=new_rows.keys() or any(new_rows[k]!=v for k,v in old_rows.items()):
+            raise ValueError('Train-only expansion cannot modify old source rows')
+        additions=set(new_rows)-set(old_rows)
+        if not additions or any(new_rows[k]['split']!='train' or new_rows[k]['role']!='fx' for k in additions):
+            raise ValueError('Only train FX source expansion allowed in this bounded arm')
+        original_fx=[v for v in bank['train','fx'] if v[0]['id'] in old_rows]
+        supplement_fx=[v for v in bank['train','fx'] if v[0]['id'] in additions]
+        old_bank=dict(bank);old_bank['train','fx']=original_fx
+        new_fx_bank=dict(bank);new_fx_bank['train','fx']=supplement_fx
+        if not a.initial_checkpoint or not a.diverse:raise ValueError('Expansion requires explicit verified warm start')
     if a.initial_checkpoint is not None:
         if not a.diverse or not a.initial_checkpoint_sha256:raise ValueError('Explicit private checkpoint SHA and diverse condition required')
         data=a.initial_checkpoint.read_bytes();parent_sha=hashlib.sha256(data).hexdigest()
         if parent_sha!=a.initial_checkpoint_sha256:raise ValueError('Parent checkpoint SHA mismatch')
         state=torch.load(io.BytesIO(data),map_location='cpu',weights_only=True)
-        if state['kind']!=a.model or state['manifest_sha256']!=manifest_sha or not 0<state['steps']<=900:
+        expected_parent_manifest=hashlib.sha256(a.parent_manifest.read_bytes()).hexdigest() if a.parent_manifest else manifest_sha
+        if state['kind']!=a.model or state['manifest_sha256']!=expected_parent_manifest or not 0<state['steps']<=900:
             raise ValueError('Parent checkpoint model/manifest/cursor mismatch')
         start_cursor=state['steps'];model.load_state_dict(state['model']);opt.load_state_dict(state['optimizer'])
     if a.amplitude_augmentation and not a.diverse:raise ValueError('Amplitude augmentation requires diverse condition')
-    train=[mixture(bank,'train','isolated',i,17021,False,channel_mode='matched_mono') for i in range(3)]
+    train=[mixture(old_bank,'train','isolated',i,17021,False,channel_mode='matched_mono') for i in range(3)]
     val=[mixture(bank,'val','isolated',i,17021,False,channel_mode='matched_mono') for i in range(36)]
     initial={'fixed_train':isolated_metrics(model,train),'development':isolated_metrics(model,val)}
     start=time.perf_counter();losses=[];checkpoints=[];levels=[[],[],[]]
     for step in range(a.steps):
         cursor=start_cursor+step
-        sample=[mixture(bank,'train','isolated',cursor*3+i,17021,True,channel_mode='matched_mono') for i in range(3)] if a.diverse else train
+        # Half old FX, half fresh eligible transients, independently of
+        # augmentation parity (separate alternating 2-step blocks).
+        sample_bank=new_fx_bank if new_fx_bank is not None and (cursor//2)%2 else old_bank
+        sample=[mixture(sample_bank,'train','isolated',cursor*3+i,17021,True,channel_mode='matched_mono') for i in range(3)] if a.diverse else train
         if a.amplitude_augmentation:sample=[augment_isolated(ex,cursor,i) for i,ex in enumerate(sample)]
         for i,ex in enumerate(sample):levels[i].append(rms(ex[0][...,CONTEXT:CONTEXT+SCORE]))
         model.train();x,y=tensors(sample);opt.zero_grad(set_to_none=True)
@@ -118,7 +140,7 @@ def main():
     final={'fixed_train':isolated_metrics(model,train),'development':isolated_metrics(model,val)}
     report={'scope':'DEV-ONLY three-crop train overfit' if not a.diverse else 'DEV-ONLY diverse isolated curriculum','model':a.model,
         'steps':a.steps,'start_cursor':start_cursor,'parent_checkpoint_sha256':parent_sha,'manifest_sha256':manifest_sha,
-        'amplitude_augmentation':a.amplitude_augmentation,'initial':initial,'final':final,'loss_trace':losses,
+        'amplitude_augmentation':a.amplitude_augmentation,'new_train_fx_count':len(new_fx_bank['train','fx']) if new_fx_bank else 0,'initial':initial,'final':final,'loss_trace':losses,
         'development_checkpoints':checkpoints,
         'training_scored_rms_quantiles':{ROLES[i]:np.quantile(v,[0,.1,.5,.9,1]).tolist() for i,v in enumerate(levels)},
         'measured_seconds':time.perf_counter()-start,'streaming':parity(model,val[0]),'test_evaluated':False}

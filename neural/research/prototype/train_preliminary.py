@@ -98,17 +98,27 @@ def pattern(stage,index,replay=True):
 def rms(a):return float(np.sqrt(np.mean(a.astype(np.float64)**2)))
 
 
-def mixture(bank,split,stage,index,seed,replay=True,channel_mode='native'):
+def mixture(bank,split,stage,index,seed,replay=True,channel_mode='native',quiet_design=True):
     key=f'{seed}/{split}/{stage}/{index}'.encode()
     r=random.Random(int.from_bytes(hashlib.sha256(key).digest()[:8],'big'))
     active=pattern(stage,index,replay);target=np.zeros((3,2,SPAN),np.float32);details=[]
     for i in active:
         pool=bank[(split,ROLES[i])]
         row,a=r.choice(pool) if replay else pool[(index//{'isolated':3,'pairs':2,'full':1}[stage])%len(pool)]
-        for _ in range(64):
-            start=r.randrange(a.shape[-1]-SPAN+1); v=a[:,start:start+SPAN]
-            if rms(v[:,CONTEXT:CONTEXT+SCORE])>=10**(-65/20):break
-        else:raise ValueError(f"Insufficient non-silent windows in {row['id']}")
+        valid=row.get('scored_valid_starts')
+        if valid is not None:
+            # Explicit source-local activity windows are allowed for train
+            # only, never heldout tuning or inference. Independently verify
+            # selected actual scored PCM energy and exact bounds.
+            if split!='train' or not isinstance(valid,list) or not valid or len(valid)>4096 or any(type(v) is not int or not 0<=v<=a.shape[-1]-SPAN for v in valid):
+                raise ValueError('Invalid training activity-window evidence')
+            start=r.choice(valid);v=a[:,start:start+SPAN]
+            if rms(v[:,CONTEXT:CONTEXT+SCORE])<10**(-65/20):raise ValueError('Activity-window PCM evidence mismatch')
+        else:
+            for _ in range(64):
+                start=r.randrange(a.shape[-1]-SPAN+1); v=a[:,start:start+SPAN]
+                if rms(v[:,CONTEXT:CONTEXT+SCORE])>=10**(-65/20):break
+            else:raise ValueError(f"Insufficient non-silent windows in {row['id']}")
         # Matched channel condition is explicit diagnostic only. Original PCM
         # and native channel provenance are preserved; do not use this for
         # genuine stereo acceptance. Same pan distribution for every role.
@@ -123,7 +133,7 @@ def mixture(bank,split,stage,index,seed,replay=True,channel_mode='native'):
         details.append({'role':ROLES[i],'source':row['id'],'families':families(row),'source_start':start,'gain':gain,'controlled_pan':pan})
     # Scale one physical source only downwards for controlled quieter cases;
     # no per-channel leveling, no labels as model inputs, no clipping.
-    quiet=len(active)>1 and 2 in active and (index//2)%2==1
+    quiet=quiet_design and len(active)>1 and 2 in active and (index//2)%2==1
     if quiet:
         view=target[:,:,CONTEXT:CONTEXT+SCORE]
         n=math.hypot(rms(view[0]),rms(view[1]));e=rms(view[2])
@@ -258,8 +268,14 @@ def actual_renderer(p,t,x,folder,key,renderer):
     vals['clean_energy']=float(np.sum(ref**2));vals['clean_amplitude_sum']=float(np.sum(ref))
     def direction(a):return (a[:,1]-a[:,0])/np.maximum(a.sum(1),1e-9)
     active=ref.max(1)>=max(1.,float(ref.max())*.05)
+    vals['clean_threshold_active_blocks']=int(active.sum())
     direction_ref=direction(ref);directional=active&(np.abs(direction_ref)>.1)
     vals['directional_blocks']=int(directional.sum())
+    def acoustic_block_rms(v):
+        return np.sqrt(np.mean(v[...,CONTEXT:CONTEXT+SCORE].reshape(2,-1,240).astype(np.float64)**2,axis=(0,2)))
+    clean_fx=acoustic_block_rms(t[2]);nuisance=np.hypot(acoustic_block_rms(t[0]),acoustic_block_rms(t[1]))
+    quiet=active&(clean_fx>=10**(-70/20))&(nuisance>=.001)&(clean_fx<=nuisance*10**(-6/20))
+    vals['quiet_clean_active_blocks']=int(quiet.sum());vals['quiet_clean_energy']=float(np.sum(ref[quiet]**2))
     # Diagnostic onset only: event may begin before crop, so count
     # visible rising onsets after a genuinely inactive reference block.
     reference_onset=np.flatnonzero(active[1:]&~active[:-1])+1
@@ -272,6 +288,8 @@ def actual_renderer(p,t,x,folder,key,renderer):
         relative=np.linalg.norm(y-ref,axis=1)/np.maximum(scale,1e-9)
         retained=active&(relative<=.1)
         vals[name+'_strict_retained_active_blocks']=int(retained.sum())
+        vals[name+'_strict_retained_quiet_blocks']=int(np.sum(retained&quiet))
+        vals[name+'_quiet_energy']=float(np.sum(y[quiet]**2))
         # Never credit silence as spatial success: require actual amplitude
         # preservation and directional error <= .1 on clean directional blocks.
         vals[name+'_strict_retained_directional_blocks']=int(np.sum(retained&directional&(np.abs(dr-direction_ref)<=.1)))

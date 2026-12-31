@@ -1,0 +1,275 @@
+{
+  "schema": "HB-PRELIMINARY-CURRICULUM-1",
+  "scope": "Train-only supplemental rows; not a complete split bank; combine in separate experimental root with immutable earlier manifest only after control decision. Actual source-family and publisher checks, diagnostic-only.",
+  "sources": [
+    {
+      "id": "dnr-transient-176227",
+      "role": "fx",
+      "family": "fsd50k-recording-176227",
+      "families": [
+        "fsd50k-recording-176227",
+        "fsd50k-uploader-markgia"
+      ],
+      "split": "train",
+      "path": "fx-crops/train-000366-176227.wav",
+      "sha256": "f6daad8f08b28891ceadc91e2a567734d1ff3bd86f1474389b79ad93a17991ab",
+      "provenance": "Official DnR v3 train FX-only stem CC BY-SA4.0 https://huggingface.co/datasets/kwatcharasupat/dnr-v3-multilingual/resolve/24b089134ed926a364e4d165c47938cc76afbbd1/flac/train/000366/sfx_fg.flac, publisher SHA256 96a028ef6dcae6ca707bb9e8ff93813b105532bd3361eacc9b8e5cc50fbb0c54; exact native PCM24 crop [82789,697594) at 48kHz (one intersecting authored annotation, no adjacent or other effect timestamps, original mastered relative scale; source recording Freesound 176227 https://freesound.org/s/176227/, uploader markgia, http://creativecommons.org/publicdomain/zero/1.0/, Clank2.wav, labels ['Hammer', 'Chink_and_clink', 'Tools', 'Glass']. Known source/uploader families disjoint from frozen 105 and preliminary effect IDs present in FSD metadata; train-only diagnostic source, no native stereo claim."
+    },
+    {
+      "id": "dnr-transient-120790",
+      "role": "fx",
+      "family": "fsd50k-recording-120790",
+      "families": [
+        "fsd50k-recording-120790",
+        "fsd50k-uploader-Manicciola"
+      ],
+      "split": "train",
+      "path": "fx-crops/train-000366-120790.wav",
+      "sha256": "a09d8e772824ef521da9aac9b95d80a56b88c119b8702f91509ea2ef67901854",
+      "provenance": "Official DnR v3 train FX-only stem CC BY-SA4.0 https://huggingface.co/datasets/kwatcharasupat/dnr-v3-multilingual/resolve/24b089134ed926a364e4d165c47938cc76afbbd1/flac/train/000366/sfx_fg.flac, publisher SHA256 96a028ef6dcae6ca707bb9e8ff93813b105532bd3361eacc9b8e5cc50fbb0c54; exact native PCM24 crop [2067319,2470282) at 48kHz (one intersecting authored annotation, no adjacent or other effect timestamps, original mastered relative scale; source recording Freesound 120790 https://freesound.org/s/120790/, uploader Manicciola, http://creativecommons.org/publicdomain/zero/1.0/, OPEN_CLOSE_TUBE_01.WAV, labels ['Tap']. Known source/uploader families disjoint from frozen 105 and preliminary effect IDs present in FSD metadata; train-only diagnostic source, no native stereo claim."
+    },
+    {
+      "id": "dnr-transient-263619",
+      "role": "fx",
+      "family": "fsd50k-recording-263619",
+      "families": [
+        "fsd50k-recording-263619",
+        "fsd50k-uploader-zaneclampett"
+      ],
+      "split": "train",
+      "path": "fx-crops/train-004683-263619.wav",
+      "sha256": "5f98f51d473d8b7a77efc1090606b1e8a30cc2e0427daeedfee64360ecac808b",
+      "provenance": "Official DnR v3 train FX-only stem CC BY-SA4.0 https://huggingface.co/datasets/kwatcharasupat/dnr-v3-multilingual/resolve/24b089134ed926a364e4d165c47938cc76afbbd1/flac/train/004683/sfx_fg.flac, publisher SHA256 264bdd284cf759ce5ad801525c7e27153dc2194302de2cd3481de23aa58b6f03; exact native PCM24 crop [1456625,1807585) at 48kHz (one intersecting authored annotation, no adjacent or other effect timestamps, original mastered relative scale; source recording Freesound 263619 https://freesound.org/s/263619/, uploader zaneclampett, http://creativecommons.org/publicdomain/zero/1.0/, metal on concrete, labels ['Chink_and_clink', 'Glass']. Known source/uploader families disjoint from frozen 105 and preliminary effect IDs present in FSD metadata; train-only diagnostic source, no native stereo claim."
+    },
+    {
+      "id": "dnr-transient-153310",
+      "role": "fx",
+      "family": "fsd50k-recording-153310",
+      "families": [
+        "fsd50k-recording-153310",
+        "fsd50k-uploader-felipelnv"
+      ],
+      "split": "train",
+      "path": "fx-crops/train-004683-153310.wav",
+      "sha256": "6d990e790b03e54edb6fbf0061bb83f4e74572553469905a6918b01e677cac4f",
+      "provenance": "Official DnR v3 train FX-only stem CC BY-SA4.0 https://huggingface.co/datasets/kwatcharasupat/dnr-v3-multilingual/resolve/24b089134ed926a364e4d165c47938cc76afbbd1/flac/train/004683/sfx_fg.flac, publisher SHA256 264bdd284cf759ce5ad801525c7e27153dc2194302de2cd3481de23aa58b6f03; exact native PCM24 crop [2662305,2760888) at 48kHz (one intersecting authored annotation, no adjacent or other effect timestamps, original mastered relative scale; source recording Freesound 153310 https://freesound.org/s/153310/, uploader felipelnv, http://creativecommons.org/licenses/by/3.0/, Boots walking, labels ['Walk_and_footsteps']. Known source/uploader families disjoint from frozen 105 and preliminary effect IDs present in FSD metadata; train-only diagnostic source, no native stereo claim."
+    },
+    {
+      "id": "dnr-transient-417549",
+      "role": "fx",
+      "family": "fsd50k-recording-417549",
+      "families": [
+        "fsd50k-recording-417549",
+        "fsd50k-uploader-rui_aires"
+      ],
+      "split": "train",
+      "path": "fx-crops/train-002566-417549.wav",
+      "sha256": "4c35df46162cec8a88615bea5b3b6f95b7a6cb92ee7855998dac527ee8cfca21",
+      "provenance": "Official DnR v3 train FX-only stem CC BY-SA4.0 https://huggingface.co/datasets/kwatcharasupat/dnr-v3-multilingual/resolve/24b089134ed926a364e4d165c47938cc76afbbd1/flac/train/002566/sfx_fg.flac, publisher SHA256 05897cb749fe6a07675a918dbd67bdad9b9ec33999ca011d04a1f324a6ab7274; exact native PCM24 crop [1091763,1352877) at 48kHz (one intersecting authored annotation, no adjacent or other effect timestamps, original mastered relative scale; source recording Freesound 417549 https://freesound.org/s/417549/, uploader rui_aires, http://creativecommons.org/publicdomain/zero/1.0/, computer_keyboard_slow_1.aif, labels ['Computer_keyboard', 'Typing', 'Domestic_sounds_and_home_sounds']. Known source/uploader families disjoint from frozen 105 and preliminary effect IDs present in FSD metadata; train-only diagnostic source, no native stereo claim."
+    },
+    {
+      "id": "dnr-transient-36426",
+      "role": "fx",
+      "family": "fsd50k-recording-36426",
+      "families": [
+        "fsd50k-recording-36426",
+        "fsd50k-uploader-marvman"
+      ],
+      "split": "train",
+      "path": "fx-crops/train-002566-36426.wav",
+      "sha256": "d48d420f75d17d390c912a16fa2b4758f81f2912a24e46108e1098784afedd03",
+      "provenance": "Official DnR v3 train FX-only stem CC BY-SA4.0 https://huggingface.co/datasets/kwatcharasupat/dnr-v3-multilingual/resolve/24b089134ed926a364e4d165c47938cc76afbbd1/flac/train/002566/sfx_fg.flac, publisher SHA256 05897cb749fe6a07675a918dbd67bdad9b9ec33999ca011d04a1f324a6ab7274; exact native PCM24 crop [1740055,2294632) at 48kHz (one intersecting authored annotation, no adjacent or other effect timestamps, original mastered relative scale; source recording Freesound 36426 https://freesound.org/s/36426/, uploader marvman, http://creativecommons.org/publicdomain/zero/1.0/, knee tapping.wav, labels ['Tap']. Known source/uploader families disjoint from frozen 105 and preliminary effect IDs present in FSD metadata; train-only diagnostic source, no native stereo claim. Source is knee slapping in a rhythm; physical impulses but semantic/music context ambiguous; explicit diagnostic hard case, not general clean physical qualification."
+    },
+    {
+      "id": "dnr-transient-232668",
+      "role": "fx",
+      "family": "fsd50k-recording-232668",
+      "families": [
+        "fsd50k-recording-232668",
+        "fsd50k-uploader-renatofarabeuf"
+      ],
+      "split": "train",
+      "path": "fx-crops/train-003595-232668.wav",
+      "sha256": "8ffd5390d74a77522c14f620f3d6927c448298ddbf6fc54f398ca1401cc0d1ce",
+      "provenance": "Official DnR v3 train FX-only stem CC BY-SA4.0 https://huggingface.co/datasets/kwatcharasupat/dnr-v3-multilingual/resolve/24b089134ed926a364e4d165c47938cc76afbbd1/flac/train/003595/sfx_fg.flac, publisher SHA256 9003df0e0f527b05431110dca1855af3ea3019e7b719cf483aae80445247c519; exact native PCM24 crop [2134361,2373876) at 48kHz (one intersecting authored annotation, no adjacent or other effect timestamps, original mastered relative scale; source recording Freesound 232668 https://freesound.org/s/232668/, uploader renatofarabeuf, http://creativecommons.org/licenses/by/3.0/, Golpe de puerta.wav, labels ['Knock', 'Door', 'Domestic_sounds_and_home_sounds']. Known source/uploader families disjoint from frozen 105 and preliminary effect IDs present in FSD metadata; train-only diagnostic source, no native stereo claim. Sparse door knock; 32 evenly spaced exact valid starts from whole-source 620 eligible starts; starts relative to whole 48k native crop and pre-context begins at given start; preserve 4800 context + 9600 score + 640 suffix unchanged.",
+      "eligible_score_starts": [
+        223856,
+        223875,
+        223895,
+        223915,
+        223935,
+        223955,
+        223975,
+        223995,
+        224015,
+        224035,
+        224055,
+        224075,
+        224095,
+        224115,
+        224135,
+        224155,
+        224175,
+        224195,
+        224215,
+        224235,
+        224255,
+        224275,
+        224295,
+        224315,
+        224335,
+        224355,
+        224375,
+        224395,
+        224415,
+        224435,
+        224455,
+        224475
+      ]
+    },
+    {
+      "id": "dnr-transient-269483",
+      "role": "fx",
+      "family": "fsd50k-recording-269483",
+      "families": [
+        "fsd50k-recording-269483",
+        "fsd50k-uploader-editor_adp"
+      ],
+      "split": "train",
+      "path": "fx-crops/train-003595-269483.wav",
+      "sha256": "cf1a88f3bb678d6182bfe92afd07fa4125ae806367c40a358da15394bd4aaa02",
+      "provenance": "Official DnR v3 train FX-only stem CC BY-SA4.0 https://huggingface.co/datasets/kwatcharasupat/dnr-v3-multilingual/resolve/24b089134ed926a364e4d165c47938cc76afbbd1/flac/train/003595/sfx_fg.flac, publisher SHA256 9003df0e0f527b05431110dca1855af3ea3019e7b719cf483aae80445247c519; exact native PCM24 crop [2650568,2742481) at 48kHz (one intersecting authored annotation, no adjacent or other effect timestamps, original mastered relative scale; source recording Freesound 269483 https://freesound.org/s/269483/, uploader editor_adp, http://creativecommons.org/publicdomain/zero/1.0/, Chop Hard and Withdraw, labels ['Chink_and_clink', 'Domestic_sounds_and_home_sounds', 'Glass']. Known source/uploader families disjoint from frozen 105 and preliminary effect IDs present in FSD metadata; train-only diagnostic source, no native stereo claim."
+    },
+    {
+      "id": "dnr-transient-395119",
+      "role": "fx",
+      "family": "fsd50k-recording-395119",
+      "families": [
+        "fsd50k-recording-395119",
+        "fsd50k-uploader-Alayan"
+      ],
+      "split": "train",
+      "path": "fx-crops/train-002932-395119.wav",
+      "sha256": "06e25fe7938521fed1aeceae4c83efac88c39a338ad5d4e86b5bca6bcd783fd7",
+      "provenance": "Official DnR v3 train FX-only stem CC BY-SA4.0 https://huggingface.co/datasets/kwatcharasupat/dnr-v3-multilingual/resolve/24b089134ed926a364e4d165c47938cc76afbbd1/flac/train/002932/sfx_fg.flac, publisher SHA256 376d1c604445401c02bb82bfcfc8ccda756aacbfaa514d9f604e8208f3c5c922; exact native PCM24 crop [1782158,2137674) at 48kHz (one intersecting authored annotation, no adjacent or other effect timestamps, original mastered relative scale; source recording Freesound 395119 https://freesound.org/s/395119/, uploader Alayan, http://creativecommons.org/publicdomain/zero/1.0/, Mechanical keyboard, labels ['Computer_keyboard', 'Typing', 'Domestic_sounds_and_home_sounds']. Known source/uploader families disjoint from frozen 105 and preliminary effect IDs present in FSD metadata; train-only diagnostic source, no native stereo claim."
+    },
+    {
+      "id": "dnr-transient-245909",
+      "role": "fx",
+      "family": "fsd50k-recording-245909",
+      "families": [
+        "fsd50k-recording-245909",
+        "fsd50k-uploader-Ediecz"
+      ],
+      "split": "train",
+      "path": "fx-crops/train-003017-245909.wav",
+      "sha256": "4003ad8b2e8ae02510b44842b1c1bfa64ca934d53caa5b5fe45a96befec69b6f",
+      "provenance": "Official DnR v3 train FX-only stem CC BY-SA4.0 https://huggingface.co/datasets/kwatcharasupat/dnr-v3-multilingual/resolve/24b089134ed926a364e4d165c47938cc76afbbd1/flac/train/003017/sfx_fg.flac, publisher SHA256 94bac0c721d22aa7369511af248364d76fc2b2d60aa0aee498c4984fa2073fa0; exact native PCM24 crop [62999,101270) at 48kHz (one intersecting authored annotation, no adjacent or other effect timestamps, original mastered relative scale; source recording Freesound 245909 https://freesound.org/s/245909/, uploader Ediecz, http://creativecommons.org/licenses/by/3.0/, drawer_open_close_01, labels ['Drawer_open_or_close', 'Domestic_sounds_and_home_sounds']. Known source/uploader families disjoint from frozen 105 and preliminary effect IDs present in FSD metadata; train-only diagnostic source, no native stereo claim."
+    },
+    {
+      "id": "dnr-transient-253337",
+      "role": "fx",
+      "family": "fsd50k-recording-253337",
+      "families": [
+        "fsd50k-recording-253337",
+        "fsd50k-uploader-jmayoff"
+      ],
+      "split": "train",
+      "path": "fx-crops/train-003017-253337.wav",
+      "sha256": "1c8066780ead5855e27fdbe2a431a02ef27f9e424f6bc5ec74ae0ff79b831e8e",
+      "provenance": "Official DnR v3 train FX-only stem CC BY-SA4.0 https://huggingface.co/datasets/kwatcharasupat/dnr-v3-multilingual/resolve/24b089134ed926a364e4d165c47938cc76afbbd1/flac/train/003017/sfx_fg.flac, publisher SHA256 94bac0c721d22aa7369511af248364d76fc2b2d60aa0aee498c4984fa2073fa0; exact native PCM24 crop [1139196,1522678) at 48kHz (one intersecting authored annotation, no adjacent or other effect timestamps, original mastered relative scale; source recording Freesound 253337 https://freesound.org/s/253337/, uploader jmayoff, http://creativecommons.org/publicdomain/zero/1.0/, Wine bottles clinking on a concrete floor, labels ['Chink_and_clink', 'Glass']. Known source/uploader families disjoint from frozen 105 and preliminary effect IDs present in FSD metadata; train-only diagnostic source, no native stereo claim."
+    }
+  ],
+  "excluded_from_current_sampler": [
+    {
+      "id": "dnr-transient-251434",
+      "reason": "0 eligible under current -65 dB scored-window floor; max 200ms RMS below -70 dB qualification floor; preserved unchanged as ultraquiet source, not discarded or amplified."
+    }
+  ],
+  "score_window_measurements": {
+    "dnr-transient-176227": {
+      "eligible_count": 355060,
+      "total_count": 599766,
+      "fraction": 0.5919975457094934,
+      "max_rms_fs": 0.039392025020322435,
+      "random_64_failure_probability": 1.2089758756325733e-25
+    },
+    "dnr-transient-120790": {
+      "eligible_count": 353976,
+      "total_count": 387924,
+      "fraction": 0.9124880131159712,
+      "max_rms_fs": 0.0461572034704181,
+      "random_64_failure_probability": 1.9603013138369182e-68
+    },
+    "dnr-transient-263619": {
+      "eligible_count": 335921,
+      "total_count": 335921,
+      "fraction": 1.0,
+      "max_rms_fs": 0.03679045319857576,
+      "random_64_failure_probability": 0.0
+    },
+    "dnr-transient-153310": {
+      "eligible_count": 83544,
+      "total_count": 83544,
+      "fraction": 1.0,
+      "max_rms_fs": 0.05409618186813415,
+      "random_64_failure_probability": 0.0
+    },
+    "dnr-transient-417549": {
+      "eligible_count": 244896,
+      "total_count": 246075,
+      "fraction": 0.9952087778116427,
+      "max_rms_fs": 0.01011834264814753,
+      "random_64_failure_probability": 3.5364207025752633e-149
+    },
+    "dnr-transient-36426": {
+      "eligible_count": 534245,
+      "total_count": 539538,
+      "fraction": 0.9901897549384844,
+      "max_rms_fs": 0.02101344140281499,
+      "random_64_failure_probability": 2.934342479304488e-129
+    },
+    "dnr-transient-232668": {
+      "eligible_count": 620,
+      "total_count": 224476,
+      "fraction": 0.002761987918530266,
+      "max_rms_fs": 0.01154669111468784,
+      "random_64_failure_probability": 0.83776990574537
+    },
+    "dnr-transient-269483": {
+      "eligible_count": 76874,
+      "total_count": 76874,
+      "fraction": 1.0,
+      "max_rms_fs": 0.01026267361771975,
+      "random_64_failure_probability": 0.0
+    },
+    "dnr-transient-251434": {
+      "eligible_count": 0,
+      "total_count": 23961,
+      "fraction": 0.0,
+      "max_rms_fs": 6.484027843604e-05,
+      "random_64_failure_probability": 1.0
+    },
+    "dnr-transient-395119": {
+      "eligible_count": 340477,
+      "total_count": 340477,
+      "fraction": 1.0,
+      "max_rms_fs": 0.02832156838104978,
+      "random_64_failure_probability": 0.0
+    },
+    "dnr-transient-245909": {
+      "eligible_count": 23232,
+      "total_count": 23232,
+      "fraction": 1.0,
+      "max_rms_fs": 0.003151226018890941,
+      "random_64_failure_probability": 0.0
+    },
+    "dnr-transient-253337": {
+      "eligible_count": 294796,
+      "total_count": 368443,
+      "fraction": 0.8001129075596497,
+      "max_rms_fs": 0.06694867564048619,
+      "random_64_failure_probability": 1.7791970508967163e-45
+    }
+  }
+}
