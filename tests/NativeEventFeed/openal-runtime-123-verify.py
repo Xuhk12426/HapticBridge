@@ -62,11 +62,13 @@ with tempfile.TemporaryDirectory(prefix="hb-oal123-controlled-") as temp:
             print("OBSERVATION",{"identities":2,"instances":len(starts),"closed":len(stops),"records":len(packets)})
             # Each lifecycle test has a fresh feed and no persistent source files.
             for fixture,arguments in ((a.device_close,[]),(a.device_close,["allocated"]),(a.device_close,["exit"]),
-                                      (a.stress,[]),(a.stress,["simultaneous"])):
+                                      (a.stress,[]),(a.stress,["multi"]),(a.stress,["early"])):
                 for trial in range(3):
                     env["HB_OPENAL_RUNTIME_FEED"]=str(d/f"lifecycle-{fixture.name}-{arguments}-{trial}.jsonl")
-                    subprocess.run([str(fixture.resolve()),*arguments],env=env,check=True,timeout=90,
-                                   stdout=subprocess.DEVNULL,stderr=subprocess.PIPE)
+                    life=subprocess.run([str(fixture.resolve()),*arguments],env=env,check=True,timeout=90,
+                                   stdout=subprocess.DEVNULL,stderr=subprocess.PIPE,text=True)
+                    require("partial-coverage-only" in life.stderr,"missing teardown evidence")
+                print("LIFECYCLE",fixture.name,arguments,"3/3 normal exits with partial observer teardown")
     # This is an exact controlled playback parity gate, not a game qualification.
     require(controls["reference"]==controls["candidate"],"exact-source enabled listening or extension metadata differs")
     require(controls["stock"]==controls["candidate"],"stock listening/extension metadata differs; investigate build features before game")

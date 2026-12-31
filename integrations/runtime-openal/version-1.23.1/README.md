@@ -70,7 +70,7 @@ Stock OpenRA.Game.dll / Platforms.Default.dll SHA256 respectively
 and `f096902d85f9006bc97400a311fad0f3cb1c192a2cb4c433d88c3732ef298b9c`.
 Exact source versions do not prove identical compiler/feature flags.
 
-## Required controlled gates (not yet executed)
+## Reproducible controlled gates
 
 Run only after coordination; do not use the candidate on a game first.
 Both exact source builds use the same normal CMake options/compiler and
@@ -140,8 +140,41 @@ remains separate. No raw PCM capture is authorized by this candidate.
 
 Source preparation executed successfully against the exact clean pinned
 upstream source; first ambiguous close pattern failed closed, then the
-correct exact close-site pattern generated a fresh source tree. Generated
-receipt hashes each edited upstream file and shared header; upstream
-checkout untouched. Python syntax checks passed. The code, C++ builds,
-public API tests, game launch and runtime observation have **not** yet
-been executed. No model, physical hardware, or product activation claim.
+correct exact close-site pattern generated a fresh source tree. Independently
+rehashing the original and generated edits and copied headers matched
+8/8, 8/8 and 6/6 against the preparation receipt respectively. The upstream
+checkout and game original remained untouched.
+
+**Actual controlled gate PASS, not stock adapter gameplay qualification.**
+Both exact upstream 1.23.1 and generated observer Linux x64 Release builds
+completed, using CMake 3.31.6 and GCC 14.2.0, parallelism 1. Public exported
+OpenAL/ALC symbol sets were 175 each for stock/reference/candidate. The
+actual public API loopback fixture produced byte-identical listening PCM
+(SHA-256 `22561313ba2d39888b10eafa1c0d029f251b38b8b18fab636053b96b6fb68ec6`)
+and identical AL version/renderer/extensions metadata across all three.
+Candidate observed exactly 2 expected static identities, 10/10 distinct
+closed instances, 164 records, valid positive spectrum and opposing source
+positions, no complete-feed heartbeat. Mutated pre-play and queued sources
+did not introduce false identities.
+
+Independent audit found the original lifecycle script invoked the stress
+executable with `simultaneous` whereas its actual multi-device argument is
+`multi`; fixed and also added `early` exit. Three repeats each of ordinary
+device closure, allocated/no playback, process exit without explicit
+closure, stress, actual multi-device and early process termination passed:
+18/18 normal exits with partial observer teardown summaries. This does not
+prove every concurrent mutation schedule or all future game workloads.
+Buffer mutation revision is a conservative provenance boundary, not
+proof of exact content identity at every possible concurrent write; raw
+PCM capture is not part of this adapter.
+
+See [controlled receipt](controlled-receipt.txt) for exact measured hashes,
+stdout and scope. A discovery-only .NET shared-decoder audit under
+`tests/Oal123ObservationAudit` builds with 0 warnings/errors. It deliberately
+does not use `RuntimeSourceIdentity.OpenALQualification`, which is pinned to
+1.25.2; no incorrect version claim or production default is introduced.
+
+**Actual candidate OpenRA gameplay observation remains pending** isolated
+private copy and normal gameplay qualification. No raw/hash-only PCM
+research protocol, model, physical hardware, or product activation claim
+for this version.

@@ -1,0 +1,26 @@
+Controlled nonmusical public API and asynchronous lifecycle qualification.
+No stock-game adapter run, raw PCM capture, model, or physical hardware.
+Original source and stock binary unchanged.
+OpenAL Soft pinned upstream d3875f333fb6abe2f39d82caca329414871ae53b
+Local source candidate 96a4e942e1b428402c819313830807e400f3c66d
+Remote candidate 7202472f32c65ea80a16591148bcf40f160046ad
+Original/modified source and header receipt matches: 8/8, 8/8, 6/6.
+Generated receipt SHA256 1c8ea34655f9dda8ff484c814016cbe527a1e9d50683ab9a37d14d04190b655e
+Stock bundled runtime SHA256 8f284ef74e7f2dce92d35401d90c4f69b94753e5f88fc3613cc4fb790731ef83
+Exact upstream reference library SHA256 cc295690b1c18efb832114cfcf5dabba9322c5c5713f5acb41492ff4ff581a49
+Exact observation-only candidate library SHA256 3d8b1b2a4c15038b370b957162c72bd47a1c2292d798421eeed292b654752197
+Controlled public API fixture executable SHA256 ebfee895ca01b2e52262e375f967afb5db2ea298608e4f081fb6ea22a488c760
+GCC 14.2.0, CMake 3.31.6, Release -j1, both builds exit 0.
+Builds emitted warnings; no build error.
+Controlled verification actual stdout, exit 0:
+PUBLIC_EXPORTS {'stock': 175, 'reference': 175, 'candidate': 175}
+OBSERVATION {'identities': 2, 'instances': 10, 'closed': 10, 'records': 164}
+LIFECYCLE openal-runtime-device-close [] 3/3 normal exits with partial observer teardown
+LIFECYCLE openal-runtime-device-close ['allocated'] 3/3 normal exits with partial observer teardown
+LIFECYCLE openal-runtime-device-close ['exit'] 3/3 normal exits with partial observer teardown
+LIFECYCLE openal-runtime-stress [] 3/3 normal exits with partial observer teardown
+LIFECYCLE openal-runtime-stress ['multi'] 3/3 normal exits with partial observer teardown
+LIFECYCLE openal-runtime-stress ['early'] 3/3 normal exits with partial observer teardown
+PASS controlled stock/reference/candidate byte parity, exports, source identity and teardown 22561313ba2d39888b10eafa1c0d029f251b38b8b18fab636053b96b6fb68ec6
+
+Discovery-only decoder audit Release build exit 0; 0 warnings, 0 errors (actual game decode pending).
