@@ -111,6 +111,7 @@ internal fun CompanionScreen.showArtemisMixer() {
     Heading("Appearance")
     Choice("Theme",listOf("System","Light","Dark"),prefs.getInt("appearance",0)) { choose("appearance",it) }
     Choice("Accent",listOf("Violet","Blue","Green","Red","Orange","Graphite","Lagoon"),prefs.getInt("accent",6)) { choose("accent",it) }
+    HotspotSettings()
     Heading("Touchpad and motion")
     Preference("PlayStation specific buttons","virtualOptions",true)
     Preference("Gyroscope","gyro",true,main.motion.hasGyroscope()) { main.refreshMotion() }
@@ -132,6 +133,27 @@ internal fun CompanionScreen.showArtemisMixer() {
         Heading("Updates")
         Updates()
     }
+}
+
+@Composable private fun CompanionScreen.HotspotSettings() {
+    val chinese = androidx.compose.ui.platform.LocalConfiguration.current.locales[0].language == "zh"
+    var hotspotPolicy by remember { mutableIntStateOf(DirectRoute.hotspotPolicy(prefs)) }
+    Heading(if (chinese) "连接" else "Connection")
+    Choice(if (chinese) "电脑热点" else "PC hotspot",
+        if (chinese) listOf("跟随电脑", "允许", "禁止")
+        else listOf("Follow PC", "Allow", "Block"), hotspotPolicy) {
+        hotspotPolicy = it
+        DirectRoute.setHotspotPolicy(ui, it)
+    }
+    Hint(if (chinese) when (hotspotPolicy) {
+        DirectRoute.BLOCK_HOTSPOT -> "禁止新的电脑热点请求，保留普通网络连接。当前热点会话在重新连接时结束。"
+        DirectRoute.ALLOW_HOTSPOT -> "允许已配对电脑发出的热点请求。不会强制开启电脑热点。"
+        else -> "跟随当前已配对电脑的热点设置。仅当电脑提供热点时请求连接。"
+    } else when (hotspotPolicy) {
+        DirectRoute.BLOCK_HOTSPOT -> "Reject new PC hotspot requests. A current hotspot session is kept until reconnection; ordinary network connections remain available."
+        DirectRoute.ALLOW_HOTSPOT -> "Allow hotspot requests from the connected PC when offered. This cannot turn on a disabled PC hotspot."
+        else -> "Follow the connected PC's hotspot setting. Only request a connection when that PC offers one."
+    })
 }
 
 @Composable internal fun CompanionScreen.Updates() {

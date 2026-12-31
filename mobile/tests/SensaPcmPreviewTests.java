@@ -39,10 +39,57 @@ public final class SensaPcmPreviewTests {
             preview.render(input, output, false);
             for (int i = 0; i < pairs; i++) check(output[2 * i + 1] == 0, target + " leaked into right grip");
         }
+        precisionAndMeter();
         playback(false);
         playback(true);
         for (SensaPreviewTarget target : SensaPreviewTarget.values()) liveRecovery(target);
         System.out.println("Profile G V2 PCM preview tests passed.");
+    }
+
+    private static void precisionAndMeter() {
+        int priorPeak = -1;
+        for (int strength : new int[]{0,32,64,128,200,259,500,16000,32767}) {
+            short[] samples = new short[4000];
+            for (int i = 0; i < samples.length / 2; i++)
+                samples[2*i] = (short)Math.round(strength * Math.sin(2*Math.PI*143*i/4000+.817));
+            PcmClip clip = new PcmClip(samples, strength, strength, 1, 4000, null);
+            final long[] now = {0};
+            PcmPlayback.Clock clock = new PcmPlayback.Clock() {
+                public long now() {return now[0];}
+                public void waitUntil(long due, PcmPlayback.Stop stop) { now[0] = due; }
+            };
+            PcmPlayback.takePeaks();
+            long[] previous = {0}; int[] count={0}, peak={0};
+            PcmPlayback.Result result = SensaPcmPreviewPlayback.play(SensaPreviewTarget.V2, clip, null, clock, bytes -> {
+                long actual = PcmPlayback.takePeaks();
+                if (!Boolean.getBoolean("hb.alpha3.baseline")) check(actual == previous[0], "Meter differs from previous successful V2 packet at " + strength + ", " + count[0]);
+                short[] pcm = new short[24];
+                for (int i=0;i<24;i++) pcm[i]=(short)((bytes[10+2*i]&255)|(bytes[11+2*i]<<8));
+                check((int)PcmStrength.stereoPeaks(pcm,0,24)==0,"Opposite grip is not silent");
+                previous[0] = PcmStrength.stereoPeaks(pcm,0,24);
+                if (count[0]++ > 20) peak[0] = Math.max(peak[0], (int)(previous[0]>>>32));
+                return bytes.length;
+            }, new PcmPlayback.Stop(), (a,b,c)->{});
+            check(result.error==null && result.stopWrites==3, "V2 reference playback failed: "+result.error);
+            if (!Boolean.getBoolean("hb.alpha3.baseline")) {
+                check(strength == 0 ? peak[0] == 0 : Math.abs(peak[0]-strength)<=Math.max(3, strength*.06),
+                    "V2 digital output should follow input without a 6-bit floor: "+strength+" -> "+peak[0]);
+                check(peak[0]>=priorPeak,"V2 digital strength is nonmonotonic");
+            }
+            priorPeak=peak[0];
+            System.out.println("V2 output PCM peak: input="+strength+" emitted="+peak[0]+" clipped="+result.previewClippedSamples);
+        }
+        // An incomplete write must never publish a peak. Stop cleanup is still attempted.
+        short[] strong = new short[400];
+        for (int i=0;i<strong.length/2;i++) strong[2*i]=(short)(14000*Math.sin(2*Math.PI*200*i/4000));
+        PcmPlayback.takePeaks();
+        int[] writes = {0}; final long[] time={0};
+        PcmPlayback.Result failed=SensaPcmPreviewPlayback.play(SensaPreviewTarget.V2,new PcmClip(strong,14000,14000,1,4000,null),null,
+            new PcmPlayback.Clock(){ public long now(){return time[0];} public void waitUntil(long d,PcmPlayback.Stop stop){time[0]=d;} },
+            bytes->{ int index=++writes[0]; if(index==2)return bytes.length-1;
+                check(PcmPlayback.takePeaks()==0,"Unconfirmed packet updated meter");return bytes.length; },
+            new PcmPlayback.Stop(),(a,b,c)->{});
+        check(failed.error!=null && failed.stopWrites==3,"Short write was not safely stopped");
     }
 
     private static void liveRecovery(SensaPreviewTarget target) {

@@ -4,8 +4,8 @@
     <AssemblyName>HapticBridge</AssemblyName>
     <RootNamespace>HapticBridge.UI</RootNamespace>
     <Product>$(AssemblyName)</Product>
-    <Version>2.6.5-alpha.3</Version>
-    <FileVersion>2.6.5.3</FileVersion>
+    <Version>2.6.5-alpha.4</Version>
+    <FileVersion>2.6.5.4</FileVersion>
     <AssemblyTitle>$(AssemblyName)</AssemblyTitle>
     <Description>DualSense haptics for compatible controllers on Windows.</Description>
     <Copyright>Copyright (c) 2026 HapticBridge contributors</Copyright>

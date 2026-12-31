@@ -91,7 +91,7 @@
                   <StackPanel Spacing="5">
                     <CheckBox Content="More stable connection / Offline (hotspot)" IsChecked="{Binding ApolloSettings.PreferPcHotspot, Mode=TwoWay}"/>
                     <TextBlock Classes="copy" TextWrapping="Wrap" Text="{Binding ApolloSettings.HotspotPreferenceStatus}"/>
-                    <Button Content="Retry hotspot" Command="{Binding ApolloSettings.RetryPreferredHotspotCommand}" IsVisible="{Binding ApolloSettings.PreferPcHotspot}" HorizontalAlignment="Left"/>
+                    <Button Content="Retry hotspot" Command="{Binding ApolloSettings.RetryPreferredHotspotCommand}" IsVisible="{Binding ApolloSettings.ShowRetryPreferredHotspot}" HorizontalAlignment="Left"/>
                     <TextBlock Classes="copy" TextWrapping="Wrap" Text="A local PC-to-phone connection is still required. Windows may require a connected network to start its hotspot."/>
                   </StackPanel>
                 </Border>

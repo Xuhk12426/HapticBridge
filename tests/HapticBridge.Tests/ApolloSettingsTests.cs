@@ -22,14 +22,21 @@ public sealed class ApolloSettingsTests
                 starts++; host = host with { HotspotAddress = "192.168.137.1" }; return Task.CompletedTask;
             }, networkMode: store, hotspotAddressAvailable: () => address);
             Assert.IsTrue(model.PreferPcHotspot);
+            Assert.IsFalse(model.ShowRetryPreferredHotspot, "Unknown readiness should not expose retry.");
             await model.StartPreferredNetworkAsync();
             Assert.AreEqual(1, starts);
             StringAssert.Contains(model.HotspotPreferenceStatus, "ready");
+            Assert.IsFalse(model.ShowRetryPreferredHotspot);
+            Assert.IsFalse(model.RetryPreferredHotspotCommand.CanExecute(null));
             address = false; await model.RefreshPreferredHotspotAddressAsync();
             StringAssert.Contains(model.HotspotPreferenceStatus, "unavailable");
+            Assert.IsTrue(model.ShowRetryPreferredHotspot);
+            Assert.IsTrue(model.RetryPreferredHotspotCommand.CanExecute(null));
             address = true; await model.RefreshPreferredHotspotAddressAsync();
             StringAssert.Contains(model.HotspotPreferenceStatus, "ready");
+            Assert.IsFalse(model.ShowRetryPreferredHotspot);
             model.PreferPcHotspot = false;
+            Assert.IsFalse(model.ShowRetryPreferredHotspot);
             Assert.AreEqual(ApolloConnectionMode.LocalNetwork, store.Read());
             var restart = new ApolloSettingsViewModel(() => Task.FromResult(host), _ => {}, startHotspot: () =>
             { starts++; return Task.CompletedTask; }, networkMode: store);
@@ -71,6 +78,7 @@ public sealed class ApolloSettingsTests
         await unavailable.StartPreferredNetworkAsync();
         StringAssert.Contains(unavailable.HotspotPreferenceStatus, "unavailable");
         Assert.IsTrue(unavailable.PreferPcHotspot);
+        Assert.IsTrue(unavailable.ShowRetryPreferredHotspot);
     }
 
     [TestMethod]

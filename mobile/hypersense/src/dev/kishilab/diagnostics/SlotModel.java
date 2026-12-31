@@ -75,6 +75,18 @@ final class SlotModel {
 
     double middlePitch(int pairs) { return pitch[pairs / 40 / 2]; }
 
+    // This slot fit has already passed the waveform recurrence and residual
+    // checks. Keep the actual magnitude until V2's final PCM16 conversion.
+    void emitReference(int side, int pairs, SensaSpectralRenderer.Analysis analysis) {
+        int parts = pairs / 40;
+        double hz = Math.max(30, Math.min(400, pitch[parts / 2]));
+        for (int p = 0; p < 4; p++) {
+            double a = 0;
+            for (int i = p * parts; i < (p + 1) * parts; i++) a += magnitude[i / 4];
+            analysis.carrier(side, 0, p, a / parts / PcmStrength.FULL_SCALE, hz);
+        }
+    }
+
     // Eventless routes have four amplitude keys. Carry quantization error in
     // squared amplitude so weak repeated hits retain their aggregate energy.
     boolean sparse(short[] pcm, int side, SensaExtendedReport.Grip grip) {

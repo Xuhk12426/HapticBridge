@@ -64,6 +64,8 @@ final class SensaPcmPreviewPlayback {
                 HyperSenseProtocol.encodeFirmwareNative(packet, packetPcm, 0);
                 started = true; // A short write may still have delivered output.
                 if (writer.write(packet) != packet.length) throw new IOException("USB returned an incomplete preview packet.");
+                // Meter exactly the successfully delivered reconstructed PCM16, not raw game samples.
+                PcmPlayback.recordSignal(packetPcm, 0, packetPcm.length);
                 long done = clock.now();
                 if (result.completed == 0) result.firstFrameNs = done;
                 result.lastFrameNs = done;

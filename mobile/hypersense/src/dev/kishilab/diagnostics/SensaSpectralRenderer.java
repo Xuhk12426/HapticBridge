@@ -77,6 +77,18 @@ final class SensaSpectralRenderer {
     }
 
     private double threshold = HALF_LEVEL;
+    // A scratch logical frame is used only for fit selection in V2 reference
+    // mode; its 6-bit fields are never used for V2 output.
+    private final SensaExtendedReport.Frame referenceModel = new SensaExtendedReport.Frame(SLOT_MS);
+    private boolean referenceFit;
+
+    void analyzeReference(short[] stereo, Analysis sink) {
+        if (stereo.length != 2 * SLOT_PAIRS || sink == null) throw new IllegalArgumentException();
+        threshold = 0.5 / PcmStrength.FULL_SCALE;
+        referenceFit = true;
+        try { decompose(stereo, referenceModel, true, SLOT_PAIRS, 3, sink); }
+        finally { referenceFit = false; threshold = HALF_LEVEL; }
+    }
 
     void analyze(short[] stereo, Analysis sink) {
         if (stereo.length != 2 * SLOT_PAIRS || sink == null) throw new IllegalArgumentException();
@@ -121,7 +133,7 @@ final class SensaSpectralRenderer {
 
     private void decompose(short[] stereo, SensaExtendedReport.Frame frame, boolean allowEvents,
                            int pairs, int limit, Analysis analysis) {
-        refinePairs = analysis == null;
+        refinePairs = analysis == null || referenceFit;
         int start = WINDOW - pairs;
         for (int side = 0; side < histories.length; side++) {
             double[] history = histories[side];
@@ -146,10 +158,12 @@ final class SensaSpectralRenderer {
                 // sinusoid before we replace its meter-matched carrier with
                 // multiple grid-aligned fits. Otherwise an off-grid tone can
                 // be split across nearly identical carriers and lose strength.
-                if (moving || stationary(pitch)) continue;
-                if (!hasResolvedClosePair(grip, limit)) continue;
+                if (moving || stationary(pitch) || !hasResolvedClosePair(grip, limit)) {
+                    if (referenceFit) model.emitReference(side, pairs, analysis);
+                    continue;
+                }
                 grip.bandCount = grip.transientCount = 0;
-                writeAmplitudes(grip, pairs, null, side);
+                writeAmplitudes(grip, pairs, analysis, side);
                 continue;
             }
             lastSinglePitch[side] = 0;

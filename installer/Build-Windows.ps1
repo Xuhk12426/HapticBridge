@@ -29,7 +29,7 @@ if ($Feed) { $source = @('--source', $Feed) }
 & $Dotnet publish "$root/src/HapticBridge.UI" -c Release -r win-x64 --self-contained false -m:1 -o $payload @source
 if ($LASTEXITCODE) { throw 'Windows publish failed.' }
 $exe = Join-Path $payload 'HapticBridge.exe'
-if ((Get-Item $exe).VersionInfo.FileVersion -ne '2.6.5.3') { throw 'Unexpected version.' }
+if ((Get-Item $exe).VersionInfo.FileVersion -ne '2.6.5.4') { throw 'Unexpected version.' }
 if (Get-ChildItem $payload -Recurse -File | Where-Object Extension -In '.pfx','.jks','.keystore','.key','.log','.pdb') {
     throw 'Unexpected private or development files.'
 }
@@ -46,11 +46,11 @@ if (!$UnsignedCandidate) {
 } else {
     'Unsigned local qualification only. Do not distribute.' | Set-Content "$stage/UNSIGNED.txt"
 }
-$zip = Join-Path $stage 'HapticBridge-2.6.5-alpha.3-Windows-x64.zip'
+$zip = Join-Path $stage 'HapticBridge-2.6.5-alpha.4-Windows-x64.zip'
 [IO.Compression.ZipFile]::CreateFromDirectory($payload, $zip)
 & $Compiler "/O$stage" "/DPayload=$payload" "$PSScriptRoot/Windows.iss"
 if ($LASTEXITCODE) { throw 'Inno Setup failed.' }
-$setup = Join-Path $stage 'HapticBridge-2.6.5-alpha.3-Setup-x64.exe'
+$setup = Join-Path $stage 'HapticBridge-2.6.5-alpha.4-Setup-x64.exe'
 if (!$UnsignedCandidate) {
     Set-ReleaseSignature $setup
     & $Dotnet $verifier --installer $setup

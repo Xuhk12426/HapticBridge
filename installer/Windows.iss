@@ -5,8 +5,8 @@
 AppId=HapticBridge.PerUser
 AppName=HapticBridge
 AppPublisher=HapticBridge
-AppVersion=2.6.5-alpha.3
-VersionInfoVersion=2.6.5.3
+AppVersion=2.6.5-alpha.4
+VersionInfoVersion=2.6.5.4
 DefaultDirName={localappdata}\Programs\HapticBridge
 DisableDirPage=no
 DisableProgramGroupPage=yes
@@ -17,7 +17,7 @@ MinVersion=10.0.22000
 WizardStyle=modern dynamic
 SetupIconFile=..\src\HapticBridge.UI\Assets\RazerDualSenseInstaller.ico
 UninstallDisplayIcon={app}\HapticBridge.exe
-OutputBaseFilename=HapticBridge-2.6.5-alpha.3-Setup-x64
+OutputBaseFilename=HapticBridge-2.6.5-alpha.4-Setup-x64
 CloseApplications=yes
 RestartApplications=no
 DisableWelcomePage=yes
@@ -26,11 +26,13 @@ SetupLogging=yes
 AllowUNCPath=no
 [Tasks]
 Name: desktop; Description: "Create a desktop shortcut"; Flags: unchecked; Check: OfferShortcut
+Name: desktopupgrade; Description: "A HapticBridge desktop shortcut was not detected. Create one?"; Flags: unchecked; Check: OfferUpgradeDesktopShortcut
 [Files]
 Source: "{#Payload}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs
 [Icons]
 Name: "{userprograms}\HapticBridge"; Filename: "{app}\HapticBridge.exe"
-Name: "{userdesktop}\HapticBridge"; Filename: "{app}\HapticBridge.exe"; Tasks: desktop; Check: OfferShortcut
+Name: "{userdesktop}\HapticBridge"; Filename: "{app}\HapticBridge.exe"; WorkingDir: "{app}"; IconFilename: "{app}\HapticBridge.exe"; Tasks: desktop; Check: OfferShortcut
+Name: "{code:UpgradeDesktopShortcutName}"; Filename: "{app}\HapticBridge.exe"; WorkingDir: "{app}"; IconFilename: "{app}\HapticBridge.exe"; Tasks: desktopupgrade; Check: CreateUpgradeDesktopShortcut
 [Run]
 Filename: "{app}\HapticBridge.exe"; Description: "Launch HapticBridge"; Flags: postinstall skipifsilent nowait; Check: LaunchReady
 [Code]
@@ -40,7 +42,10 @@ const
 var
   InstalledDir, InstalledVersion, Operation: String;
   Download: TDownloadWizardPage;
-  Ready, Reboot: Boolean;
+  Ready, Reboot, IsUpgrade: Boolean;
+  UpgradeShortcutBase: String;
+
+#include "ShortcutPolicy.iss"
 
 function InitializeSetup: Boolean;
 begin
@@ -52,8 +57,9 @@ function DetectInstall: String;
 var BinaryVersion, Candidate: Int64;
 begin
   Result := '';
-  Operation := 'Install HapticBridge 2.6.5-alpha.3';
+  Operation := 'Install HapticBridge 2.6.5-alpha.4';
   InstalledDir := '';
+  IsUpgrade := False;
   if not RegKeyExists(HKCU, UserKey) then begin
     if RegKeyExists(HKLM64, MachineKey) or RegKeyExists(HKLM32, MachineKey) or
        FileExists(ExpandConstant('{commonpf64}\HapticBridge\HapticBridge.exe')) then
@@ -71,14 +77,16 @@ begin
   if not FileExists(AddBackslash(InstalledDir) + 'HapticBridge.exe') or
      not FileExists(AddBackslash(InstalledDir) + 'unins000.dat') or
      not GetPackedVersion(AddBackslash(InstalledDir) + 'HapticBridge.dll', BinaryVersion) or
-     not StrToVersion('2.6.5.3', Candidate) then
+     not StrToVersion('2.6.5.4', Candidate) then
     Result := 'The registered installation is incomplete. Check ' + InstalledDir + ' before retrying.'
   else if BinaryVersion > Candidate then
     Result := 'A newer version is installed. Setup will not downgrade it.'
   else if BinaryVersion = Candidate then
-    Operation := 'Repair HapticBridge 2.6.5-alpha.3'
-  else
-    Operation := 'Update HapticBridge ' + InstalledVersion + ' to 2.6.5-alpha.3';
+    Operation := 'Repair HapticBridge 2.6.5-alpha.4'
+  else begin
+    IsUpgrade := True;
+    Operation := 'Update HapticBridge ' + InstalledVersion + ' to 2.6.5-alpha.4';
+  end;
 end;
 
 procedure InitializeWizard;
@@ -97,14 +105,72 @@ end;
 function OfferShortcut: Boolean;
 begin
   Result := (InstalledDir = '') and
-    not FileExists(ExpandConstant('{userdesktop}\HapticBridge.lnk')) and
-    not FileExists(ExpandConstant('{commondesktop}\HapticBridge.lnk'));
+    not ShortcutOccupied(ExpandConstant('{userdesktop}\HapticBridge.lnk')) and
+    not ShortcutOccupied(ExpandConstant('{commondesktop}\HapticBridge.lnk'));
+end;
+
+function FindInstalledDesktopShortcut: Boolean;
+var Exe: String;
+begin
+  Exe := AddBackslash(InstalledDir) + 'HapticBridge.exe';
+  Result := IsHapticBridgeShortcut(ExpandConstant('{userdesktop}\HapticBridge.lnk'), Exe) or
+    IsHapticBridgeShortcut(ExpandConstant('{userdesktop}\HapticBridge (App).lnk'), Exe) or
+    IsHapticBridgeShortcut(ExpandConstant('{commondesktop}\HapticBridge.lnk'), Exe) or
+    IsHapticBridgeShortcut(ExpandConstant('{commondesktop}\HapticBridge (App).lnk'), Exe);
+end;
+
+function UpgradeDesktopShortcutName(Param: String): String;
+begin
+  Result := UpgradeShortcutBase;
+  if Result = '' then Result := ExpandConstant('{userdesktop}\HapticBridge');
+end;
+
+function OfferUpgradeDesktopShortcut: Boolean;
+var FreeName: String;
+begin
+  Result := False;
+  if not IsUpgrade or FindInstalledDesktopShortcut then exit;
+  FreeName := FindFreeShortcutName(
+    ExpandConstant('{userdesktop}\HapticBridge'), ExpandConstant('{userdesktop}\HapticBridge (App)'),
+    ShortcutOccupied(ExpandConstant('{userdesktop}\HapticBridge.lnk')),
+    ShortcutOccupied(ExpandConstant('{userdesktop}\HapticBridge (App).lnk')));
+  if UpgradeShortcutBase = '' then UpgradeShortcutBase := FreeName;
+  Result := ShouldOfferUpgradeShortcut(IsUpgrade, FindInstalledDesktopShortcut, UpgradeShortcutBase) and
+    not ShortcutOccupied(UpgradeShortcutBase + '.lnk');
+end;
+
+function CreateUpgradeDesktopShortcut: Boolean;
+begin
+  Result := ShouldCreateUpgradeShortcut(IsUpgrade, WizardIsTaskSelected('desktopupgrade'),
+    FindInstalledDesktopShortcut, ShortcutOccupied(UpgradeDesktopShortcutName('') + '.lnk'));
+end;
+
+procedure RefreshUpgradeDesktopShortcuts;
+var Names: TArrayOfString; I, J: Integer; Duplicate, Failed: Boolean; Exe: String;
+begin
+  if not IsUpgrade then exit;
+  Exe := ExpandConstant('{app}\HapticBridge.exe');
+  SetArrayLength(Names, 4);
+  Names[0] := ExpandConstant('{userdesktop}\HapticBridge.lnk');
+  Names[1] := ExpandConstant('{userdesktop}\HapticBridge (App).lnk');
+  Names[2] := ExpandConstant('{commondesktop}\HapticBridge.lnk');
+  Names[3] := ExpandConstant('{commondesktop}\HapticBridge (App).lnk');
+  Failed := WizardIsTaskSelected('desktopupgrade') and not FindInstalledDesktopShortcut;
+  for I := 0 to GetArrayLength(Names) - 1 do begin
+    Duplicate := False;
+    for J := 0 to I - 1 do
+      if CompareText(Names[I], Names[J]) = 0 then Duplicate := True;
+    if not Duplicate and IsHapticBridgeShortcut(Names[I], Exe) then
+      if not RefreshHapticBridgeShortcut(Names[I], Exe) then Failed := True;
+  end;
+  if Failed then
+    MsgBox('Setup installed the updated app, but could not create or refresh one or more desktop shortcuts. Existing unrelated shortcuts were left unchanged. You can create a shortcut from the Start menu.', mbInformation, MB_OK);
 end;
 
 function ShouldSkipPage(PageID: Integer): Boolean;
 begin
   Result := ((PageID = wpSelectDir) and (InstalledDir <> '')) or
-    ((PageID = wpSelectTasks) and not OfferShortcut);
+    ((PageID = wpSelectTasks) and not OfferShortcut and not OfferUpgradeDesktopShortcut);
 end;
 
 procedure CurPageChanged(PageID: Integer);
@@ -114,8 +180,14 @@ begin
     WizardForm.PageDescriptionLabel.Caption := 'Close HapticBridge and end active sessions before continuing.';
     WizardForm.ReadyLabel.Caption := 'Setup will replace the application files in this folder.';
     WizardForm.ReadyMemo.Text := InstalledDir + #13#10#13#10 +
-      'Settings, pairings and desktop shortcuts will stay as they are.' + #13#10 +
+      'Settings and pairings will stay as they are.' + #13#10 +
+      'Setup will refresh existing HapticBridge desktop shortcuts on update.' + #13#10 +
       'Setup will check required components and show any that need attention.';
+    if IsUpgrade and not FindInstalledDesktopShortcut then begin
+      if UpgradeShortcutBase = '' then WizardForm.ReadyMemo.Text := WizardForm.ReadyMemo.Text + #13#10 + 'No desktop shortcut was detected; shortcut names already in use will be left unchanged.'
+      else if WizardIsTaskSelected('desktopupgrade') then WizardForm.ReadyMemo.Text := WizardForm.ReadyMemo.Text + #13#10 + 'Create a HapticBridge desktop shortcut.'
+      else WizardForm.ReadyMemo.Text := WizardForm.ReadyMemo.Text + #13#10 + 'No desktop shortcut will be created.'
+    end;
     if Pos('Repair', Operation) = 1 then WizardForm.NextButton.Caption := '&Repair'
     else WizardForm.NextButton.Caption := '&Update';
   end;
@@ -242,6 +314,7 @@ procedure CurStepChanged(Step: TSetupStep);
 var Code: Integer;
 begin
   if Step = ssPostInstall then begin
+    RefreshUpgradeDesktopShortcuts;
     if HasDesktop and Exec(ExpandConstant('{app}\HapticBridge.exe'), '--pc-setup', ExpandConstant('{app}'), SW_SHOW, ewWaitUntilTerminated, Code) then begin
       Ready := Code = 0;
       Reboot := Code = 3010;

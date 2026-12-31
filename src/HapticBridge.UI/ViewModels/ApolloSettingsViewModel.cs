@@ -34,6 +34,7 @@ public sealed class ApolloSettingsViewModel : ViewModelBase
     private Task? _preferredStart;
     private int _preferredStartEpoch = -1;
     private bool _preferredStarting;
+    private bool? _preferredReady;
 
     private string _hostStatus = "Checking Apollo…";
     private string _actionStatus = string.Empty;
@@ -71,7 +72,7 @@ public sealed class ApolloSettingsViewModel : ViewModelBase
         {
             if (HostReady) ManagementRequested?.Invoke(_host!, ApolloManagementPage.Devices);
         }, () => HostReady && !_starting));
-        RetryPreferredHotspotCommand = Track(new AsyncRelayCommand(StartPreferredNetworkAsync, () => PreferPcHotspot && !_preferredStarting && !_startingHotspot && _startHotspot is not null));
+        RetryPreferredHotspotCommand = Track(new AsyncRelayCommand(StartPreferredNetworkAsync, () => ShowRetryPreferredHotspot));
         StartHotspotCommand = Track(new AsyncRelayCommand(StartHotspotAsync, () => CanStartHotspot));
         ToggleHotspotCredentialsCommand = Track(new AsyncRelayCommand(ToggleHotspotCredentialsAsync, () => CanShowHotspotCredentials));
         OpenHotspotSettingsCommand = Track(new RelayCommand(() => Open(new Uri("ms-settings:network-mobilehotspot"))));
@@ -116,7 +117,11 @@ public sealed class ApolloSettingsViewModel : ViewModelBase
             if (previouslyPreferred != PreferPcHotspot) ++_networkEpoch;
             OnPropertyChanged();
             OnPropertyChanged(nameof(PreferPcHotspot));
-            if (!PreferPcHotspot) HotspotPreferenceStatus = "Hotspot preference off. HapticBridge will not start or offer one; the existing local network connection remains available.";
+            if (!PreferPcHotspot)
+            {
+                _preferredReady = null;
+                HotspotPreferenceStatus = "Hotspot preference off. HapticBridge will not start or offer one; the existing local network connection remains available.";
+            }
             else if (_preferredNetworkStarted && !previouslyPreferred) _ = StartPreferredNetworkAsync();
             HideHotspotCredentials();
             OnPropertyChanged(nameof(UsesHotspot));
@@ -134,6 +139,18 @@ public sealed class ApolloSettingsViewModel : ViewModelBase
         set { if (value != PreferPcHotspot) ConnectionMode = value ? ApolloConnectionMode.Auto : ApolloConnectionMode.LocalNetwork; }
     }
     public string HotspotPreferenceStatus { get => _hotspotPreferenceStatus; private set => SetProperty(ref _hotspotPreferenceStatus, value); }
+    // This is actual Windows hotspot address readiness, NOT a paired phone
+    // or ordinary LAN session. Unknown and starting states aren't retryable.
+    public bool ShowRetryPreferredHotspot => PreferPcHotspot && _preferredReady == false &&
+        !_preferredStarting && !_startingHotspot && _startHotspot is not null;
+
+    private void SetHotspotReadiness(bool ready, string? unavailable = null)
+    {
+        _preferredReady = ready;
+        HotspotPreferenceStatus = ready ? "PC hotspot ready. Join it on your phone, or use the existing network." :
+            unavailable ?? "PC hotspot address unavailable. Use the existing network or retry.";
+        RefreshHostCommands();
+    }
     internal Task StartPreferredNetworkAsync()
     {
         _preferredNetworkStarted = true;
@@ -154,9 +171,7 @@ public sealed class ApolloSettingsViewModel : ViewModelBase
         catch (Exception error) when (error is System.Net.NetworkInformation.NetworkInformationException or InvalidOperationException)
         { ready = false; }
         if (PreferPcHotspot && epoch == _networkEpoch && !_preferredStarting)
-            HotspotPreferenceStatus = ready
-                ? "PC hotspot ready. Join it on your phone, or use the existing network."
-                : "PC hotspot address unavailable. Use the existing network or retry.";
+            SetHotspotReadiness(ready);
     }
 
     private async Task StartPreferredCoreAsync(int epoch, Task? predecessor)
@@ -166,7 +181,8 @@ public sealed class ApolloSettingsViewModel : ViewModelBase
         // overwrite the newly selected network status.
         if (predecessor is not null) await predecessor;
         if (!PreferPcHotspot || epoch != _networkEpoch) return;
-        if (_startHotspot is null) { HotspotPreferenceStatus = "PC hotspot unavailable. Use the existing network."; return; }
+        if (_startHotspot is null) { SetHotspotReadiness(false, "PC hotspot unavailable. Use the existing network."); return; }
+        _preferredReady = null;
         _preferredStarting = true;
         HotspotPreferenceStatus = "Starting PC hotspot…";
         RefreshHostCommands();
@@ -178,16 +194,16 @@ public sealed class ApolloSettingsViewModel : ViewModelBase
                 await RefreshAsync();
                 if (!PreferPcHotspot || epoch != _networkEpoch) break;
                 if (_host?.HotspotAddress is not null)
-                { HotspotPreferenceStatus = "PC hotspot ready. Join it on your phone, or use the existing network."; return; }
+                { SetHotspotReadiness(true); return; }
                 if (i < 4) await Task.Delay(800);
             }
             if (PreferPcHotspot && epoch == _networkEpoch)
-                HotspotPreferenceStatus = "PC hotspot address not ready. The existing network is still available.";
+                SetHotspotReadiness(false, "PC hotspot address not ready. The existing network is still available.");
         }
         catch (Exception exception) when (exception is Win32Exception or InvalidOperationException or System.IO.IOException or UnauthorizedAccessException)
         {
             if (PreferPcHotspot && epoch == _networkEpoch)
-                HotspotPreferenceStatus = "PC hotspot unavailable. Continue on the existing network or retry in Remote play.";
+                SetHotspotReadiness(false, "PC hotspot unavailable. Continue on the existing network or retry in Remote play.");
         }
         finally { _preferredStarting = false; RefreshHostCommands(); }
     }
@@ -259,9 +275,7 @@ public sealed class ApolloSettingsViewModel : ViewModelBase
             if (host.HotspotAddress != _host?.HotspotAddress) HideHotspotCredentials();
             _host = host;
             if (PreferPcHotspot && _preferredNetworkStarted && _preferredStart is not { IsCompleted: false })
-                HotspotPreferenceStatus = host.HotspotAddress is not null
-                    ? "PC hotspot ready. Join it on your phone, or use the existing network."
-                    : "PC hotspot not connected. Use the existing network or retry in Remote play.";
+                SetHotspotReadiness(host.HotspotAddress is not null, "PC hotspot not connected. Use the existing network or retry in Remote play.");
             OnPropertyChanged(nameof(ReadyHost));
             OnPropertyChanged(nameof(Addresses));
             OnPropertyChanged(nameof(AddressRows));
@@ -284,6 +298,8 @@ public sealed class ApolloSettingsViewModel : ViewModelBase
             Win32Exception or InvalidOperationException)
         {
             _host = null;
+            if (PreferPcHotspot && _preferredNetworkStarted && !_preferredStarting && _hotspotAddressAvailable is null)
+                SetHotspotReadiness(false, "PC hotspot status unavailable. Use the existing network or retry.");
             HideHotspotCredentials();
             OnPropertyChanged(nameof(Addresses));
             OnPropertyChanged(nameof(AddressRows));
@@ -302,6 +318,7 @@ public sealed class ApolloSettingsViewModel : ViewModelBase
     private void RefreshHostCommands()
     {
         OnPropertyChanged(nameof(Pending));
+        OnPropertyChanged(nameof(ShowRetryPreferredHotspot));
         OnPropertyChanged(nameof(DisplayStatus));
         OnPropertyChanged(nameof(IntegratedLabel));
         RefreshCommands();
