@@ -300,3 +300,48 @@ and infeasible counts, family support, waveform and actual digital
 statistics, raw receipt SHA, renderer/profile hashes. Identity and exact
 cancellation / zero-observation tests passed. Clean=baseline identity
 and silence strict-count tests now use explicit clean threshold support.
+
+### Evidence-driven signed-complex N1 correction, actual learned result
+
+The continuous complex oracle advantage justified one narrow comparison:
+retain conditioned N1 projection/GRU/real logits, existing mixture-consistent
+stage partition, unchanged WOLA/stream and N2. Add only two zero-initialized
+N1 signed correction heads matching the existing bounded-complex rho=.5
+square bounds and zero imaginary DC/Nyquist endpoints. Actual parent
+equivalence was exactly zero. Matching names/shapes transferred 16 previous
+Adam parameter states, with fresh state only for the new correction
+parameters; not an exact-run optimizer resume under changed architecture.
+
+True clean training references define the phase-sensitive supervised DX
+real target (1 - clipped FX real projection) and bounded DX signed
+correction with opposite sign to the feasible FX correction. Weight
+observed mixture and physical-source energy separately per example, no
+inference labels. Optimize actual N1 residual waveform/envelope and phase
+target, interleave isolated role-balanced replay with existing supervision.
+N2 receives no gradient and changes no parameters at every pair step;
+isolated replay changes both existing heads. Actual first complex-head
+gradient norms real2.017/imag2.924 and parameter update norms real.1816/
+imag.1905; later correction updates remain nonzero.
+
+120 updates, 120 accepted dialogue-only pairs (30 at each -18/-12/-6/0dB,
+50 infeasible training attempts skipped under explicit gain bounds).
+Actual same 32 feasible development pairs comparison: full FX mean relative
+waveform errors parent5.500/2.423/1.449 → 2.801/1.643/1.222 at -18/-12/-6dB;
+still worse than silence1. Actual quiet strict0/45,2/61,7/90 vs parent1,1,3;
+quiet energy ratio405/16.7/1.74×clean. Isolated FX strict80→44/120, dominant
+10→8/12, desired mean RMS .775→.652. **Rollback**; neither parent nor this
+complex correction is qualified. N1-only residual retains worse errors
+than full two-stage output, further locating remaining nuisance leakage.
+
+Trained streaming chunk parity 2.98e-8, future prefix exactly unchanged,
+controlled stereo mixture consistency1.19e-7. Channel-swap equivariance
+is not automatic: controlled swap max error.00804, polarity inversion
+max error.0532; we explicitly do not claim spatial/polarity equivalence.
+No true stereo or physical controller qualification. Existing N1/N2
+parameter changes and private model hash recorded in
+PRELIMINARY_PHASE_SENSITIVE_RECEIPT.json, no weights committed.
+
+The next single fixed training-only pair memorization diagnostic is
+to distinguish capacity/optimization from transfer, not another broad
+unmeasured architecture or full-mixture trial. No heldout test was decoded
+or inferred during this comparison. Do not bypass the representative gate.

@@ -1,0 +1,360 @@
+{
+  "accepted_training_pair_snr_counts": {
+    "-12.0": 30,
+    "-18.0": 30,
+    "-6.0": 30,
+    "0.0": 30
+  },
+  "actual_tests": {
+    "command": "python -m unittest test_preliminary_complex_n1 -v",
+    "failed": 0,
+    "passed": 2,
+    "scope": "actual zero-init parent equivalence, real/imag gradient and optimizer steps, updated correction bound/endpoints, N2 pair unchanged, zero observation, mixture consistency, streaming parity",
+    "seconds": 3.417
+  },
+  "after_isolated": {
+    "dx": {
+      "correct_dominant": 11,
+      "count": 12,
+      "eligible_bins": 109,
+      "family_count": 6,
+      "mean_output_ratios": [
+        0.8238136181207345,
+        0.045708527003541576,
+        0.18740396026994854
+      ],
+      "mean_relative_wave_error": 0.21463236276248984,
+      "strict_retained_bins": 42
+    },
+    "fx": {
+      "correct_dominant": 8,
+      "count": 12,
+      "eligible_bins": 120,
+      "family_count": 12,
+      "mean_output_ratios": [
+        0.2973966376080976,
+        0.08680766840359522,
+        0.6518687663324235
+      ],
+      "mean_relative_wave_error": 0.3799359003733786,
+      "strict_retained_bins": 44
+    },
+    "mx": {
+      "correct_dominant": 12,
+      "count": 12,
+      "eligible_bins": 118,
+      "family_count": 2,
+      "mean_output_ratios": [
+        0.1482124102199974,
+        0.9018599767507515,
+        0.009705200749755505
+      ],
+      "mean_relative_wave_error": 0.1511202072695045,
+      "strict_retained_bins": 67
+    }
+  },
+  "before_isolated": {
+    "dx": {
+      "correct_dominant": 10,
+      "count": 12,
+      "eligible_bins": 109,
+      "family_count": 6,
+      "mean_output_ratios": [
+        0.7670185518071547,
+        0.0850834304194464,
+        0.20706626689781324
+      ],
+      "mean_relative_wave_error": 0.273293980537549,
+      "strict_retained_bins": 46
+    },
+    "fx": {
+      "correct_dominant": 10,
+      "count": 12,
+      "eligible_bins": 120,
+      "family_count": 12,
+      "mean_output_ratios": [
+        0.14424570500898368,
+        0.08821327027579423,
+        0.775134416531326
+      ],
+      "mean_relative_wave_error": 0.23189124509864165,
+      "strict_retained_bins": 80
+    },
+    "mx": {
+      "correct_dominant": 9,
+      "count": 12,
+      "eligible_bins": 118,
+      "family_count": 2,
+      "mean_output_ratios": [
+        0.24106174184655635,
+        0.7588718590765114,
+        0.011008777178175333
+      ],
+      "mean_relative_wave_error": 0.2505612316110423,
+      "strict_retained_bins": 78
+    }
+  },
+  "carried_adam_parameter_states": 16,
+  "controlled_mixture_consistency_max_abs": 1.1920928955078125e-07,
+  "controlled_polarity_max_abs_error": 0.05320032685995102,
+  "controlled_stereo_swap_max_abs_error": 0.008035942912101746,
+  "decision": "Rollback, preserve private candidate and original parent. Actual phase-trained N1 improves overlap acoustic errors and moderate-SNR digital results but still exceeds silence at all strata, fails quiet retention and regresses isolated FX (80\u219244 strict). Controlled stereo swap and polarity errors explicitly nonzero. Further fixed train-only pair overfit is a diagnostic of optimization/capacity vs transfer, not another broad blind candidate.",
+  "exploratory_rollback": true,
+  "gain_infeasible_training_attempts": 50,
+  "loss_trace": [
+    {
+      "aux": {
+        "isolated_ce": 0.06205363944172859
+      },
+      "correction_gradient": {
+        "dialogue.correction_imag.bias": 0.005009078420698643,
+        "dialogue.correction_imag.weight": 0.011608966626226902,
+        "dialogue.correction_real.bias": 0.09926429390907288,
+        "dialogue.correction_real.weight": 0.7938524484634399
+      },
+      "correction_parameter_delta": {
+        "correction_imag.bias": 0.05825411528348923,
+        "correction_imag.weight": 0.22753629088401794,
+        "correction_real.bias": 0.06734897196292877,
+        "correction_real.weight": 0.27068114280700684
+      },
+      "kind": "isolated_replay",
+      "loss": 0.17569635808467865,
+      "step": 1,
+      "wave": 0.11364272236824036
+    },
+    {
+      "aux": {
+        "complex_correction_loss": 0.2790318429470062,
+        "mask_bce": 1.4283668994903564
+      },
+      "correction_gradient": {
+        "dialogue.correction_imag.bias": 0.7888762950897217,
+        "dialogue.correction_imag.weight": 2.923832416534424,
+        "dialogue.correction_real.bias": 0.5611589550971985,
+        "dialogue.correction_real.weight": 2.016993999481201
+      },
+      "correction_parameter_delta": {
+        "correction_imag.bias": 0.04830500856041908,
+        "correction_imag.weight": 0.19045303761959076,
+        "correction_real.bias": 0.044943682849407196,
+        "correction_real.weight": 0.18155865371227264
+      },
+      "kind": "phase_sensitive_n1_only",
+      "loss": 2.954141616821289,
+      "step": 2,
+      "wave": 1.2467429637908936
+    },
+    {
+      "aux": {
+        "complex_correction_loss": 0.16258129477500916,
+        "mask_bce": 0.7269660234451294
+      },
+      "correction_gradient": {
+        "dialogue.correction_imag.bias": 0.048895448446273804,
+        "dialogue.correction_imag.weight": 0.11491592228412628,
+        "dialogue.correction_real.bias": 0.10327550023794174,
+        "dialogue.correction_real.weight": 0.23135338723659515
+      },
+      "correction_parameter_delta": {
+        "correction_imag.bias": 0.011886365711688995,
+        "correction_imag.weight": 0.04713698849081993,
+        "correction_real.bias": 0.01292983628809452,
+        "correction_real.weight": 0.044260770082473755
+      },
+      "kind": "phase_sensitive_n1_only",
+      "loss": 1.8940355777740479,
+      "step": 30,
+      "wave": 1.004488229751587
+    },
+    {
+      "aux": {
+        "complex_correction_loss": 0.27959144115448,
+        "mask_bce": 0.6733370423316956
+      },
+      "correction_gradient": {
+        "dialogue.correction_imag.bias": 0.0455324612557888,
+        "dialogue.correction_imag.weight": 0.0943584144115448,
+        "dialogue.correction_real.bias": 0.3457501232624054,
+        "dialogue.correction_real.weight": 0.4104595482349396
+      },
+      "correction_parameter_delta": {
+        "correction_imag.bias": 0.016362708061933517,
+        "correction_imag.weight": 0.046798694878816605,
+        "correction_real.bias": 0.015982745215296745,
+        "correction_real.weight": 0.06358583271503448
+      },
+      "kind": "phase_sensitive_n1_only",
+      "loss": 2.3990416526794434,
+      "step": 60,
+      "wave": 1.446113109588623
+    },
+    {
+      "aux": {
+        "complex_correction_loss": 0.3834136128425598,
+        "mask_bce": 0.472755491733551
+      },
+      "correction_gradient": {
+        "dialogue.correction_imag.bias": 0.06943719834089279,
+        "dialogue.correction_imag.weight": 0.17959260940551758,
+        "dialogue.correction_real.bias": 0.13504870235919952,
+        "dialogue.correction_real.weight": 0.49972766637802124
+      },
+      "correction_parameter_delta": {
+        "correction_imag.bias": 0.005845955573022366,
+        "correction_imag.weight": 0.018358511850237846,
+        "correction_real.bias": 0.006226764526218176,
+        "correction_real.weight": 0.024359790608286858
+      },
+      "kind": "phase_sensitive_n1_only",
+      "loss": 1.8063137531280518,
+      "step": 90,
+      "wave": 0.9501447081565857
+    },
+    {
+      "aux": {
+        "complex_correction_loss": 0.22488823533058167,
+        "mask_bce": 0.6082221269607544
+      },
+      "correction_gradient": {
+        "dialogue.correction_imag.bias": 0.02843104675412178,
+        "dialogue.correction_imag.weight": 0.04555939510464668,
+        "dialogue.correction_real.bias": 0.08827723562717438,
+        "dialogue.correction_real.weight": 0.3125212788581848
+      },
+      "correction_parameter_delta": {
+        "correction_imag.bias": 0.00866716168820858,
+        "correction_imag.weight": 0.02811501920223236,
+        "correction_real.bias": 0.00742202578112483,
+        "correction_real.weight": 0.026244506239891052
+      },
+      "kind": "phase_sensitive_n1_only",
+      "loss": 1.737444519996643,
+      "step": 120,
+      "wave": 0.9043341875076294
+    }
+  ],
+  "manifest_sha256": "bf6d6dc538ef32d38e7201e4df162d664def006ad376617caea87c6ebf005ab6",
+  "oracle_receipt_sha256": "7fded5d0f79d510870ab902103e2f74d01a0a6956684c68e3358979532bfffec",
+  "paired_summary": {
+    "-12.0": {
+      "feasible": 10,
+      "full": {
+        "all_abs_error": 39677.23286171537,
+        "inactive_false_energy": 1900219.6291666667,
+        "inactive_false_nonzero": 60,
+        "mean_fx_error": 1.6430997633193587,
+        "quiet_abs_error": 24632.78805778112,
+        "quiet_energy": 16249116.266666664,
+        "renderer_count": 10,
+        "strict_active": 3,
+        "strict_quiet": 2,
+        "unavailable": 0
+      },
+      "n1_only": {
+        "all_abs_error": 43702.95362077027,
+        "inactive_false_energy": 2007355.9458333328,
+        "inactive_false_nonzero": 73,
+        "mean_fx_error": 1.8606516834722129,
+        "quiet_abs_error": 25218.416629693038,
+        "quiet_energy": 16547888.704166668,
+        "renderer_count": 10,
+        "strict_active": 16,
+        "strict_quiet": 2,
+        "unavailable": 0
+      },
+      "parent_mean_fx_error": 2.4230906650797124,
+      "parent_strict_quiet": 1,
+      "quiet_clean_active_blocks": 61,
+      "quiet_clean_energy": 973286.4833333333
+    },
+    "-18.0": {
+      "feasible": 7,
+      "full": {
+        "all_abs_error": 14506.883760138897,
+        "inactive_false_energy": 12430.591666666667,
+        "inactive_false_nonzero": 64,
+        "mean_fx_error": 2.8010199457780742,
+        "quiet_abs_error": 11961.086535457416,
+        "quiet_energy": 7035447.166666667,
+        "renderer_count": 7,
+        "strict_active": 0,
+        "strict_quiet": 0,
+        "unavailable": 0
+      },
+      "n1_only": {
+        "all_abs_error": 27615.28024384825,
+        "inactive_false_energy": 1278349.6708333332,
+        "inactive_false_nonzero": 77,
+        "mean_fx_error": 3.3636894577484577,
+        "quiet_abs_error": 15312.807013485764,
+        "quiet_energy": 8404186.658333333,
+        "renderer_count": 7,
+        "strict_active": 12,
+        "strict_quiet": 0,
+        "unavailable": 0
+      },
+      "parent_mean_fx_error": 5.499902396991663,
+      "parent_strict_quiet": 1,
+      "quiet_clean_active_blocks": 45,
+      "quiet_clean_energy": 17370.308333333334
+    },
+    "-6.0": {
+      "feasible": 15,
+      "full": {
+        "all_abs_error": 58188.908513960836,
+        "inactive_false_energy": 54634.662500000006,
+        "inactive_false_nonzero": 59,
+        "mean_fx_error": 1.2224792215988993,
+        "quiet_abs_error": 23064.58338717189,
+        "quiet_energy": 13871622.8625,
+        "renderer_count": 15,
+        "strict_active": 18,
+        "strict_quiet": 7,
+        "unavailable": 0
+      },
+      "n1_only": {
+        "all_abs_error": 58795.87126430714,
+        "inactive_false_energy": 89413.5125,
+        "inactive_false_nonzero": 72,
+        "mean_fx_error": 1.2773061844343743,
+        "quiet_abs_error": 23260.39060875348,
+        "quiet_energy": 14098652.354166666,
+        "renderer_count": 15,
+        "strict_active": 32,
+        "strict_quiet": 7,
+        "unavailable": 0
+      },
+      "parent_mean_fx_error": 1.4494028339603724,
+      "parent_strict_quiet": 3,
+      "quiet_clean_active_blocks": 90,
+      "quiet_clean_energy": 7980539.866666667
+    }
+  },
+  "parameter_change_audit": {
+    "existing_dialogue_L2": 8.692596216543967,
+    "existing_music_L2": 3.2132164269541414,
+    "music_scope": "Changed during isolated replay only; exact no gradient/parameter update assertions at all paired N1 steps",
+    "new_correction_parameter_norm": {
+      "imag_bias": 0.3345787823200226,
+      "imag_weight": 0.926825761795044,
+      "real_bias": 0.5654747486114502,
+      "real_weight": 1.6375939846038818
+    }
+  },
+  "parent_sha256": "23a03f72a559acc5eeef8c21897c6fb334ce705ec7fea5e20f5f36ff6f89006c",
+  "private_checkpoint_sha256": "123b446b283788ca77cbd92cb20eb7adf1d489db91782abcf2cf8a121b73c453",
+  "production_qualified": false,
+  "raw_receipt_sha256": "18eddffd65beb2e5fa38eaf92105018e29b4921a035452d16d29fa9970ee0aef",
+  "scope": "bounded DEV-only complex N1 comparison, no test or qualification",
+  "seconds": 61.490333569000086,
+  "steps": 120,
+  "streaming": {
+    "future_prefix_max_abs": 0.0,
+    "lookahead_samples": 511,
+    "right_guard": 640,
+    "stream_chunk_max_abs": 2.9802322387695312e-08
+  },
+  "test_evaluated": false,
+  "zero_correction_parent_parity": 0.0
+}

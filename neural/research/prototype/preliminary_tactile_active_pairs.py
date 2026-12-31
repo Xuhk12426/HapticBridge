@@ -12,10 +12,10 @@ from train_preliminary import (mixture,load_bank,make_model,full_sequence,tensor
 LEVELS=(-18.,-12.,-6.)
 
 
-def fixed_fx_pair(bank,index,snr,seed=17021):
+def fixed_fx_pair(bank,index,snr,seed=17021,split='val'):
     # No prior quiet attenuation. Same real predeclared independently gained
     # clean crop for every stratum; only nuisance gain sets the SNR.
-    x,y,meta=mixture(bank,'val','pairs',2*index,seed,replay=False,channel_mode='matched_mono',quiet_design=False)
+    x,y,meta=mixture(bank,split,'pairs',2*index,seed,replay=False,channel_mode='matched_mono',quiet_design=False)
     d=rms(y[0,:,CONTEXT:CONTEXT+SCORE]);f=rms(y[2,:,CONTEXT:CONTEXT+SCORE])
     desired=10**(snr/20);gain=f/(desired*max(d,1e-12))
     # Bound additional permitted nuisance source gain relative to its
