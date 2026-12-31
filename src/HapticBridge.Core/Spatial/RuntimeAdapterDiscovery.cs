@@ -158,7 +158,7 @@ public sealed record RuntimeSourceIdentity(EventAdapter Adapter,string GameBuild
         try{profile.Validate();}catch(InvalidDataException){return false;}
         profile=profile.WithAuthorizedEventDefaults();
         string provenance=AuthorizedEventFeed.Provenance(Adapter);
-        return profile.Classifications!.Any(c=>c.Certain&&c.Provenance==provenance&&
+        return profile.Classifications!.Any(c=>c.Certain&&c.Provenance==provenance&&c.Category!=Sound.Ui&&
             HasPlayableRoute(profile,c.Id,c.Provenance,c.Category));
     }
     // Same scope, precedence, mute, and threshold checks for prospective
@@ -167,7 +167,8 @@ public sealed record RuntimeSourceIdentity(EventAdapter Adapter,string GameBuild
     internal static bool HasPlayableRoute(SpatialProfile profile,string id,string provenance,Sound category,
         double? measuredLevel=null,double? measuredConfidence=null)
     {
-        if(category is Sound.Unknown or Sound.Music or Sound.Dialogue or Sound.Ui or Sound.Any)return false;
+        if(category is Sound.Unknown or Sound.Music or Sound.Dialogue or Sound.Any||
+            category==Sound.Ui&&!IntentionalUi.HasRoute(profile,id,provenance))return false;
         if(measuredLevel is {} amplitude&&(!double.IsFinite(amplitude)||amplitude is <=0 or >1)||
             measuredConfidence is {} confidence&&(!double.IsFinite(confidence)||confidence is <0 or >1))return false;
         var routes=profile.Graph!.Routes;
@@ -175,7 +176,8 @@ public sealed record RuntimeSourceIdentity(EventAdapter Adapter,string GameBuild
             (r.EventProvenance==null||r.EventProvenance==provenance)&&(r.Match==Sound.Any||r.Match==category)))return false;
         bool Match(Route r)=>r.Source==SourceBand.Event&&!r.Suppress&&
             (r.EventId==null||r.EventId==id)&&(r.EventProvenance==null||r.EventProvenance==provenance)&&
-            (r.Match==category||r.Match==Sound.Any&&category!=Sound.Ambient);
+            (category==Sound.Ui?IntentionalUi.IsRoute(r,id,provenance):
+                r.Match==category||r.Match==Sound.Any&&category!=Sound.Ambient);
         // An explicit ID route shadows category fallback even if muted.
         bool specific=routes.Any(r=>Match(r)&&r.EventId!=null);
         return routes.Any(r=>Match(r)&&(!specific||r.EventId!=null)&&profile.Voices[r.Voice].Gain>0&&

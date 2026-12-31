@@ -31,6 +31,12 @@ internal sealed class EventSpectrumRenderer(int routeCount)
     private long elapsedSamples;
     public void Begin(){Array.Clear(targetL);Array.Clear(targetR);}
     public void Reset(){Begin();Array.Clear(left);Array.Clear(right);elapsedSamples=0;}
+    public void RevokeRoute(int route)
+    {
+        int start=route*EventSpectrum.Count;
+        Array.Clear(targetL,start,EventSpectrum.Count);Array.Clear(targetR,start,EventSpectrum.Count);
+        Array.Clear(left,start,EventSpectrum.Count);Array.Clear(right,start,EventSpectrum.Count);
+    }
     public void Add(int route,double l,double r,double[] spectrum)
     {
         for(int k=0;k<EventSpectrum.Count;k++)

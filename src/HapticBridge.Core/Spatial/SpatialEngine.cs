@@ -86,6 +86,9 @@ public sealed record SpatialProfile(int Version, double Strength, Voice[] Voices
            Classifications.Any(c=>c==null||!c.Valid()||c.RuntimeBinding!=null&&RuntimeAdapterFingerprint==null)||
            Classifications.Select(c=>(c.Provenance,c.Id)).Distinct().Count()!=Classifications.Length))
             throw new InvalidDataException("Invalid bounded discovered-event classifications.");
+        if(Graph!=null&&(Graph.Routes.Any(r=>r.IntentionalUiCue&&!IntentionalUi.HasValidatedSource(this,r))||
+            Graph.Routes.Where(r=>r.IntentionalUiCue).GroupBy(r=>(r.EventId,r.EventProvenance)).Any(g=>g.Count()!=1)))
+            throw new InvalidDataException("Intentional UI feedback requires a validated exact engine-source classification and route.");
     }
 }
 

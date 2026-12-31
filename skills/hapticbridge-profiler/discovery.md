@@ -19,9 +19,12 @@ together, never frequency, level, name or ID alone. Opaque or contradictory
 metadata and insufficient independent evidence require uncertainty. Descriptive
 contact/motion/machine roles plus compatible measured activity may support
 physical classification even when quiet or nonspatial. Position alone does not
-establish source semantics. For this existing renderer policy, dialogue, music, UI and unrelated ambient
-background remain silent. Ui is a semantic role, not evidence of irrelevance or a
-claim that intentional authored tactile UI is unwanted; native authored haptics are unchanged.
+establish source semantics. Dialogue, music, generic UI and unrelated ambient
+background remain silent. Ui is a semantic role, not evidence of irrelevance.
+Intentional menu cues may supplement established physical engine ownership
+only when the host independently authorizes the exact validated source route.
+A classification or generic UI owner cannot authorize a cue; do not invent
+route evidence or boost a quiet effect. Native authored haptics are unchanged.
 A noisy or loud physical event is not thereby music.
 
 Exact categories: Impact is contact, collision, landing, footsteps or brief

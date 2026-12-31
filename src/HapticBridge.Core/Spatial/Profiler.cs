@@ -1268,18 +1268,23 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
                         ev=observed;
                     }
                     ev=current.Classify(ev);
-                    if(op!="event-suppress"&&ev.Category is Sound.Unknown or Sound.Dialogue or Sound.Music or Sound.Ui or Sound.Ambient)
+                    // A model may tune an already independently selected UI
+                    // cue, but cannot confer intentional-output authority by
+                    // classifying an arbitrary Ui source or by naming a route.
+                    bool intentionalUi=ev.Category==Sound.Ui&&IntentionalUi.Allows(current,ev);
+                    if(op!="event-suppress"&&(ev.Category is Sound.Unknown or Sound.Dialogue or Sound.Music or Sound.Ambient||ev.Category==Sound.Ui&&!intentionalUi))
                         throw new InvalidDataException("Uncertain or nuisance sources do not receive a physical route.");
                     bool authorized = capabilities?.EngineFeed is { } adapter &&
                         ev.Provenance == AuthorizedEventFeed.Provenance(adapter);
                     if (!authorized && !(capabilities?.DigLog == true && (ev.Provenance is "HB_DIG_V1" or "Minetest.devtest.cue-v2")))
                         throw new InvalidDataException("Observed event provider is not configured.");
-                    if(op=="event-suppress"&&ev.Category is Sound.Impact or Sound.Engine or Sound.Bright or Sound.Dig)
+                    if(op=="event-suppress"&&(ev.Category is Sound.Impact or Sound.Engine or Sound.Bright or Sound.Dig||intentionalUi))
                         throw new InvalidDataException("Cannot suppress a trusted observed physical effect; adjust its route instead.");
                     var route = op=="event-suppress"
                         ? new Route(SourceBand.Event,ev.Category,0,EventId:ev.Id,Suppress:true,EventProvenance:ev.Provenance)
                         : new Route(SourceBand.Event, ev.Category, Required("voice").GetInt32(), Read("minimum"),
-                            Read("attackMs"), Read("releaseMs"), ev.Id, Read("threshold"), EventProvenance: ev.Provenance);
+                            Read("attackMs"), Read("releaseMs"), ev.Id, Read("threshold"), EventProvenance: ev.Provenance,IntentionalUiEvidence:intentionalUi?
+                                routes.First(r=>IntentionalUi.IsRoute(r,ev.Id,ev.Provenance)).IntentionalUiEvidence:null);
                     if(op=="observed-route"){
                         // Resolve the identity-to-index relationship here, rather
                         // than requiring a small model to coordinate two input
