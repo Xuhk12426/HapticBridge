@@ -274,3 +274,5 @@ resetEngine.RenderTactile(new double[TactileEvidence.Length],afterReset);
 Require(afterReset.All(x=>x==0),"discontinuity retained unintended output");
 Print("moving early",early); Print("moving late",late);
 Console.WriteLine("PASS actual renderer direction/repeatability/movement/reset; digital only, no ML or physical claims");
+
+SourceDirectionAudit.Run();

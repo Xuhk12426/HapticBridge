@@ -129,3 +129,68 @@ veto, unilateral, tiny bilateral underflow, transient, timing match/mismatch,
 alias, and predicted/observed NaN, infinity and invalid range checks passed; invalid frames leave the sentinel output unchanged. The moving test measured early and late digital
 direction, not absolute 3D position. These are controlled falsification and
 mechanism tests, not learned N3 enhancement or human perceptual evaluation.
+
+## Source/time-aware counterfactual evaluation (controlled fixtures)
+
+`SourceDirectionAudit.cs` extends this same test command without changing
+the per-band guard, the renderer or any production code. Each mechanical
+fixture has aligned, independently generated stereo sources. Targets and
+source-specific attenuation (1.0 to retain both, or 0.1 on the designated
+source in the positive-control example) are declared **before rendering**.
+They are engineering targets, not human-authored tactile preference or
+paired production supervision. Render the selected target PCM once through
+the unchanged V2 renderer; do not add independently rendered PCM. Compare
+unmodified input, identity prediction through the existing guard, and a
+deliberately adverse Low-band-only 0.1 prediction through that guard.
+
+Each full and leave-one-source-out counterfactual gets its own fresh,
+identically configured engine, full lead-in and state progression. The
+conditional influence is the squared difference of two output PCM streams.
+It is **not** a recovered isolated source: nonlinear thresholds, phases,
+envelopes and limiting can alter even the sign of marginal direction.
+The separately rendered isolated target is another diagnostic, not an
+additive decomposition of a mixture. The source labels and prescribed
+source gains are used by this evaluator only; candidate inference accepts
+only observed mixture evidence. No sum of overlapping broad/fine bins is
+treated as partitioned energy.
+
+Measured results (same Universal profile, 0.35 strength; complete stdout
+in source-direction-actual-receipt.txt):
+
+* The *identical* opposing cross-band input has two valid conditional
+  references: retain both (target pan -0.991285) versus predeclared
+  left-source attenuation (target pan +0.739298). The latter is a positive
+  control for legitimate aggregate reversal if the attenuation genuinely
+  is justified. The alternative desired action is not inferable solely
+  from the identical PCM in this example.
+* Identity prediction through the current guard matches baseline digital
+  power and direction to reported precision in all measured windows.
+  The adverse selective attenuation loses nearly all digital power in
+  the retain-both cross-band case (ratio 0.000010), same-band opposition
+  (0.000009), and single cross-band effect (0.000011), despite preserved
+  local direction. The positive-control target is not recovered either
+  (actual pan -0.981958). This is a deliberately failing prediction,
+  **not a claim that identity use of the guard loses these effects.**
+* Quiet transient under a stronger left effect: the clean isolated
+  target has power 61,587,766 and paired mixed marginal power 90,627
+  during hops 50–65; zero before onset, as checked by executable assertions.
+  Selective attenuation loses the mixed marginal response entirely.
+* Moving source: unmodified target pan moves from -0.880966 to +0.792708;
+  the adverse prediction nearly silences early output and loses the
+  late window entirely. Changing dominance is independently demonstrated
+  in a two-source fixture (target -0.941928 to +0.480210); the test records
+  power as well as pan because tiny surviving energy with apparently
+  correct direction is not retention.
+
+A global pan equality constraint would reject a justified positive-control
+target and does not resolve same-band source ambiguity. A source-conditioned
+training/evaluation strategy should instead score effect-specific timing,
+intensity, direction and retention against aligned independently justified
+references, report uncertainty for weak or cancelled effects and use
+aggregate direction only against the selected reference, not the unmodified
+mixture unconditionally. DnR effects stems themselves do not automatically
+provide individual source identities. This evidence does not authorize
+runtime source IDs, target gains or independent source decomposition, and
+does not establish a trainable enhancement target. Existing N3 guard remains
+a conservative research baseline; no new runtime architecture, training,
+physical fidelity or deployment qualification is claimed.

@@ -1,0 +1,44 @@
+manual observed baseline: left_energy=59562712800; right_energy=4180900089; digital_power_pan=-0.8688213642273332
+manual old opposite pan: left_energy=3524003670; right_energy=67062366516; digital_power_pan=0.9001505910924729
+manual guarded: left_energy=59562712800; right_energy=4180900089; digital_power_pan=-0.8688213642273332
+asymmetric conservative attenuation: left_energy=535048493; right_energy=79773797; digital_power_pan=-0.7404980323663932
+asymmetric requested L/R=.03/.02 accepted=0.03/0.006
+cross-band observed baseline: left_energy=179381577501; right_energy=84632861234; digital_power_pan=-0.35887702476038597
+cross-band guarded selective attenuation: left_energy=3297892645; right_energy=51523446368; digital_power_pan=0.8796858046747834
+KNOWN LIMITATION: aggregate direction may change with selective band attenuation despite preserved per-band direction
+PASS silence/quiet/ambiguity/cancellation/unilateral/timing/transient/alias/invalid range and nonfinite bounds
+actual observed PCM baseline: left_energy=71894571134; right_energy=3163676580; digital_power_pan=-0.9157007610394852
+actual observed PCM old inverted: left_energy=3163676125; right_energy=71894594661; digital_power_pan=0.9157007990759602
+actual observed PCM guarded: left_energy=71894571134; right_energy=3163676580; digital_power_pan=-0.9157007610394852
+actual observer active_hops=72; exact evidence identity hops=106
+moving early: left_energy=30227157873; right_energy=1581113887; digital_power_pan=-0.9005847347551711
+moving late: left_energy=949756388; right_energy=8080500236; digital_power_pan=0.7896501887940145
+PASS actual renderer direction/repeatability/movement/reset; digital only, no ML or physical claims
+N3 source audit opposing-cross-band-retain-both hops=25:125; baselinePan=-0.991285; guardPan=-0.981958; identityGuardPan=-0.991285; identityGuardBaselinePowerRatio=1.000000; targetPan=-0.991285; guardTargetPowerRatio=0.000010
+  left-relevant: isolatedTargetPower=54621244906; targetInfluence=63404541565; baselineInfluence=63404541565; guardInfluence=654254; targetInfluencePan=-0.991881; guardInfluencePan=-0.953034
+  right-relevant: isolatedTargetPower=3543165; targetInfluence=10029950234; baselineInfluence=10029950234; guardInfluence=35847; targetInfluencePan=-0.552672; guardInfluencePan=0.857840
+N3 source audit opposing-cross-band-justified-left-reduction hops=25:125; baselinePan=-0.991285; guardPan=-0.981958; identityGuardPan=-0.991285; identityGuardBaselinePowerRatio=1.000000; targetPan=0.739298; guardTargetPowerRatio=0.382263
+  left-relevant: isolatedTargetPower=562177204; targetInfluence=367474; baselineInfluence=63404541565; guardInfluence=654254; targetInfluencePan=0.951888; guardInfluencePan=-0.953034
+  right-relevant: isolatedTargetPower=3543165; targetInfluence=554823507; baselineInfluence=10029950234; guardInfluence=35847; targetInfluencePan=-0.821728; guardInfluencePan=0.857840
+N3 source audit opposing-same-band-retain-both hops=25:125; baselinePan=-0.286652; guardPan=-0.211110; identityGuardPan=-0.286652; identityGuardBaselinePowerRatio=1.000000; targetPan=-0.286652; guardTargetPowerRatio=0.000009
+  left-relevant: isolatedTargetPower=54621244906; targetInfluence=49057668418; baselineInfluence=49057668418; guardInfluence=169456; targetInfluencePan=-0.165352; guardInfluencePan=-0.953970
+  right-relevant: isolatedTargetPower=24521535760; targetInfluence=51724584468; baselineInfluence=51724584468; guardInfluence=98049; targetInfluencePan=-0.471256; guardInfluencePan=-0.016594
+N3 source audit single-cross-band hops=25:125; baselinePan=-0.797105; guardPan=-0.821148; identityGuardPan=-0.797105; identityGuardBaselinePowerRatio=1.000000; targetPan=-0.797105; guardTargetPowerRatio=0.000011
+  single-cross-band-effect: isolatedTargetPower=21538510711; targetInfluence=21538510711; baselineInfluence=21538510711; guardInfluence=235234; targetInfluencePan=-0.797105; guardInfluencePan=-0.821148
+N3 source audit quiet-transient-under-left hops=50:65; baselinePan=-0.894801; guardPan=0.000000; identityGuardPan=-0.894801; identityGuardBaselinePowerRatio=1.000000; targetPan=-0.894801; guardTargetPowerRatio=0.000000
+  left-relevant: isolatedTargetPower=13891090651; targetInfluence=13897438266; baselineInfluence=13897438266; guardInfluence=68240948; targetInfluencePan=-0.888311; guardInfluencePan=0.956844
+  quiet-transient: isolatedTargetPower=61587766; targetInfluence=90627; baselineInfluence=90627; guardInfluence=0; targetInfluencePan=0.827998; guardInfluencePan=0.000000
+N3 source audit quiet-before-window hops=35:50; baselinePan=-0.812864; guardPan=-1.000000; identityGuardPan=-0.812864; identityGuardBaselinePowerRatio=1.000000; targetPan=-0.812864; guardTargetPowerRatio=0.000000
+  left-relevant: isolatedTargetPower=5650921808; targetInfluence=5650921808; baselineInfluence=5650921808; guardInfluence=319; targetInfluencePan=-0.812864; guardInfluencePan=-1.000000
+  quiet-transient: isolatedTargetPower=0; targetInfluence=0; baselineInfluence=0; guardInfluence=0; targetInfluencePan=0.000000; guardInfluencePan=0.000000
+N3 source audit moving-early hops=15:30; baselinePan=-0.880966; guardPan=-0.909279; identityGuardPan=-0.880966; identityGuardBaselinePowerRatio=1.000000; targetPan=-0.880966; guardTargetPowerRatio=0.010057
+  moving-cross-band: isolatedTargetPower=9768125482; targetInfluence=9768125482; baselineInfluence=9768125482; guardInfluence=98241612; targetInfluencePan=-0.880966; guardInfluencePan=-0.909279
+N3 source audit moving-late hops=115:135; baselinePan=0.792708; guardPan=0.000000; identityGuardPan=0.792708; identityGuardBaselinePowerRatio=1.000000; targetPan=0.792708; guardTargetPowerRatio=0.000000
+  moving-cross-band: isolatedTargetPower=4819353544; targetInfluence=4819353544; baselineInfluence=4819353544; guardInfluence=0; targetInfluencePan=0.792708; guardInfluencePan=0.000000
+N3 source audit dominance-early hops=20:40; baselinePan=-0.941928; guardPan=-0.866678; identityGuardPan=-0.941928; identityGuardBaselinePowerRatio=1.000000; targetPan=-0.941928; guardTargetPowerRatio=0.001771
+  left-relevant: isolatedTargetPower=9000705347; targetInfluence=9135129949; baselineInfluence=9135129949; guardInfluence=15494917; targetInfluencePan=-0.982775; guardInfluencePan=-0.988539
+  right-relevant: isolatedTargetPower=92549951; targetInfluence=286460839; baselineInfluence=286460839; guardInfluence=705435; targetInfluencePan=0.732207; guardInfluencePan=0.908065
+N3 source audit dominance-late hops=115:135; baselinePan=0.480210; guardPan=1.000000; identityGuardPan=0.480210; identityGuardBaselinePowerRatio=1.000000; targetPan=0.480210; guardTargetPowerRatio=0.014587
+  left-relevant: isolatedTargetPower=260776792; targetInfluence=138956; baselineInfluence=138956; guardInfluence=145; targetInfluencePan=0.480210; guardInfluencePan=1.000000
+  right-relevant: isolatedTargetPower=0; targetInfluence=256393854; baselineInfluence=256393854; guardInfluence=2027; targetInfluencePan=-0.822778; guardInfluencePan=1.000000
+PASS source/time audit discriminator and observation ambiguity; no runtime source identity claim
