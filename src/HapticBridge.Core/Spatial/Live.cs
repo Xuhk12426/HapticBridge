@@ -109,7 +109,17 @@ public abstract class LiveEventFeed : ILiveEventFeed
                 if(IsTransient(current))
                     for(int b=0;b<count;b++)
                         if(SameInstance(batch[b],current)){deferred=true;break;}
-                if(deferred){index++;continue;}
+                if(deferred)
+                {
+                    // A following Start may belong to a *sequential* source.
+                    // Let the measured attack render once, but do not pass
+                    // the earlier terminal and manufacture an overlap.
+                    // Genuine concurrent Starts before this Stop are still
+                    // in the batch. Other deferred updates retain the old
+                    // bounded scan/coalescing behavior.
+                    if(current.Phase==Phase.Stop)break;
+                    index++;continue;
+                }
                 batch[count++]=current;queue.RemoveAt(index);
             }
             return batch.AsSpan(0,count);
