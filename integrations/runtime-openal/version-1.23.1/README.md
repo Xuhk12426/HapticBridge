@@ -110,7 +110,7 @@ investigate exact cause; do not weaken the gate or assume ABI/version
 compatibility. Additional independent adversarial review, negative controls
 and actual performance measurement required.
 
-## Actual game progression (not yet executed)
+## Actual game progression (scoped observation passed)
 
 Baseline first: use the untouched AppImage extraction preserved privately
 and official nonmusic content path, isolated user settings, no network
@@ -174,7 +174,14 @@ stdout and scope. A discovery-only .NET shared-decoder audit under
 does not use `RuntimeSourceIdentity.OpenALQualification`, which is pinned to
 1.25.2; no incorrect version claim or production default is introduced.
 
-**Actual candidate OpenRA gameplay observation remains pending** isolated
-private copy and normal gameplay qualification. No raw/hash-only PCM
-research protocol, model, physical hardware, or product activation claim
-for this version.
+**Actual candidate OpenRA gameplay observation PASS** on the private copy:
+normal existing-game local skirmish play and exit, exact mapped candidate
+runtime and unchanged original files, 332 actual decoded packets, 315
+positive observations with populated position fields (all source and
+listener vectors exactly zero; **actual-game spatial qualification not
+established**), 6 static opaque identities and 17/17
+closed measured distinct instances; no packet rejections/gaps/orphans,
+producer drops or ownership heartbeat. See the [actual game observation
+receipt](game-observation-receipt.md). This is explicitly observation-only;
+no raw/hash-only PCM research protocol, model, physical hardware, automatic
+activation or production package claim for this version.
