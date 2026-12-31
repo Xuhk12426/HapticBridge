@@ -201,3 +201,16 @@ events, not a generic incompatibility. No moving-source, semantic, timing,
 renderer output, physical device or automatic activation qualification.
 
 A separate [exact private-copy provisioning mechanism](../PRIVATE_APP_LOCAL_STAGE.md) is research-only and restricted to the independently controlled-qualified corrected candidate. A fresh repeat of the prior numeric fixture exposed a device-base identity mismatch; distinct preallocated handles deterministically reproduced the loss. The version-specific close cast corrected it in three measured numeric trials and the full existing controlled regression. The independent fresh compile and rerun reproduced the exact results, permitting only the corrected candidate research pin; see the controlled receipt. The stock offscreen client progressed an actual survival mission in the cloud, but timed out rather than exiting normally; no observer, source capture, semantics or provider output was tested in that fresh stock run. Production activation remains unavailable.
+
+**Fresh cloud actual corrected ObserveOnly stock-client mission:** exact private
+corrected candidate mapped, real stock survival map progressed 420 positive
+network frames; 16,553 native measured observations published and zero
+reported producer losses, original/stage unchanged. The documented benchmark
+normal GameOver exit did not occur within90s (forced143). The bounded log
+rolled; actual retained epoch2 shared decoder accepts829 packets for
+research diagnostic only, 799 positive spectra/positions,11 opaque source
+IDs,745 noncentral rightward,30 terminal groups with at least9 carry-in.
+21 Start-marker→Stop groups do not prove original onsets because Start also
+refreshes. Strict whole-session gate rejects. See controlled receipt. No
+raw capture, semantic classification, profile qualification or product
+activation. Existing prior normal interactive measurements remain separate.

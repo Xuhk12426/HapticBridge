@@ -104,3 +104,40 @@ stage inventory SHA256 c758b6bfb0dc799b164c9a6087cbd612c80b90167974aeb93e6c5d896
 Exact candidate pin, original stock hash unchanged, decorative link omitted,
 receipt activationAllowed=false/researchOnly=true. No actual observer game
 run at this checkpoint; independent real source observation is next.
+
+Actual private corrected observer stock survival mission, release-20250330.
+Same verified stage and private 39-file nonmusic content. Official SDL2
+offscreen llvmpipe OpenGL4.5, Launch.Map=survival01, Launch.Benchmark=hb-survival-private
+uses supported GameOver→Exit path; no game code modification or injected input.
+No natural GameOver before90s; forced stop exit143, wall91.117s. Exact private
+observer soft_oal mapped; original and stage verified unchanged. The native
+final teardown summary reported blocks4457 published16553 dropped0
+unsupported0 overflow0 contention0 partial-coverage-only. This is not
+normal stock game close or full retained session: bounded rolling metadata
+file reached7,929,338 bytes monitored before rolling, final epoch2 407391 bytes.
+Stock actual replay frame header evidence: 863 complete records/22076 bytes,
+839 positive frame records,420 unique positive network frames 1..420,11
+trailing bytes incomplete. Replay SHA256 a2275ddd82b4aacb27a55febf32e44d30c421ea5c018cd59ca84d83d443f1244
+not normal replay closure or a substitute for actual live interaction.
+Private logs SHA256 client e2cb7566533e34100d7421ffe2e24307695dbe5ce37b509a28426feda1f5aa5d,
+server 60db0341b101a294aad649a408f759b7974ef383c66eb6b2312db526e9ca3630,
+perf 5c64f7758e9206c440f086d4189835cfe4a6afd411fb7b3d4160c62235f80e32.
+Actual final compact feed SHA256 9d84e1ca57a8092e1b1f870263da3eb40a0db8bf0bb9570ff004508e9ec8ca63.
+Existing shared production decoder in `Oal123ObservationAudit` default strict
+full-session gate rejected epoch2 (exit2), no fabricated prior epoch. Explicit
+`--retained-epoch` research diagnostic (exit3, NONSUCCESS) decoded829 packets,
+sequence16255..17083 contiguous,0 rejected/gaps/ownership/invalid lifecycle
+transitions within observed tail,11 static opaque identities,799 positive
+measured spectra of14 bins and source/listener positions,745 noncentral and
+rightward,0 leftward (no opposing or moving-source claim), maxConcurrent17,
+activity range 0.0000106361946..0.216797622. 182 Start markers including161
+refresh,617 Update,30 terminal Stop. Nine known carry-in instances and27
+pre-refresh packets. Other21 start-marker→Stop within retained epoch; first
+retained Start may itself be a refresh and cannot prove original onset.
+All 30 groups have terminal Stop. Audit only, no full qualification; native
+loss counters do not establish retention completeness. Strict receipt SHA256
+4d27ae13f13083e325fe589046239dade3100b43cad1a741dda19a66d0723458; retained
+receipt SHA256 237178ab5d2ae5a354f2ccb9f63ae14c8c77fe2717e0bda751a149775b979727.
+Private compact observation file/replay/logs (not raw recordings) are not
+committed. No actual source semantic evidence, raw grant, inference, profile,
+renderer/provider output, automatic integration or physical qualification.
