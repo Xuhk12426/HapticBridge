@@ -29,3 +29,9 @@ not a minimum strength or imagined "impact spectrum" for all effects. If evidenc
 Ui identifies an interface source, not whether intentionally authored tactile UI is desirable; the existing renderer output policy remains unchanged. A newly certain category requires corroborating attributable source-role context and complete positively measured lifecycle with a valid spectrum. A tiny positive level can be real evidence; a zero level with normalized spectral metadata cannot establish measurement. Numeric record labels, generic owner or channel/group ordinals, position, envelope or one descriptive string alone do not establish a role. Different explicit names, buses or source hints for one identity may indicate shared or conflicting context; missing metadata followed by genuine enrichment does not. The corroboratingContextAvailable flag and roleClues describe available evidence, not semantic truth: use Unknown/uncertain if the clues do not actually support the category. Optional sampleFact may cite one exact displayed sampleFacts historyIndex, fact and numeric value; do not infer an unsampled waveform. Otherwise activate
 the independently validated proposal. There is no gain adjustment or model
 execution during gameplay.
+
+For directRelations, check the reported descriptor argument and actual bus
+or matched asset together against the selected history. Caller and owner are
+diagnostic only. Category words and numeric matches carry no authority.
+maxRise and maxFall measure adjacent sample differences, not attack or decay
+between samples. distinctInstances counts retained instances, not loop proof.

@@ -29,8 +29,8 @@ internal static class DependencyWizard
         {
             panel.Controls.Clear();
             choices.Clear();
-            panel.Controls.Add(new F.Label { Width = 600, Height = 44,
-                Text = "Select missing components or repairs. Windows may ask for administrator approval.\nApollo is unsigned. Review Windows warnings. Optional components are unnecessary for standalone play." });
+            panel.Controls.Add(new F.Label { Width = 600, Height = 60,
+                Text = "Select missing components or repairs. Windows may ask for administrator approval.\nApollo is unsigned. Review Windows warnings. Optional components are unnecessary for standalone play.\nPC setup does not install AI. Optional game profiling is configured separately." });
             foreach (var item in service.Inspect())
             {
                 var box = new F.CheckBox { Width = 590, Height = 52,

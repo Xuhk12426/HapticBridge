@@ -2,6 +2,7 @@ using System.Diagnostics;
 using HapticBridge.Core.Spatial;
 
 if(args is ["wwise-generated-metadata",..var wwise]){WwiseGeneratedMetadataTests.Run(wwise.FirstOrDefault());return;}
+if(args is ["typed-context"]){await ProfilerTests.RunTypedContext();return;}
 if(args is ["persistent-source-identity"]){ProfilerTests.PersistentSourceIdentity();return;}
 if(args is ["external-launch-quiescence"]){await ProfilerTests.ExternalLaunchQuiescence();return;}
 if(args is ["maintenance-gate"]){await PlayGateMaintenanceTests.Run();return;}

@@ -90,6 +90,7 @@ public abstract class LiveEventFeed : ILiveEventFeed
     public int Coalesced => Volatile.Read(ref coalesced);
     protected abstract bool Decode(string text, long sequence, long observedAt, out Emitter emitter);
     protected virtual void ResetDecoder() { }
+    protected virtual void EndDecoder() { }
 
     public ReadOnlySpan<Emitter> Drain()
     {
@@ -131,14 +132,15 @@ public abstract class LiveEventFeed : ILiveEventFeed
                 {
                     var previous=queue[i];
                     if(previous.Instance!=item.Instance || previous.Provenance!=item.Provenance || previous.Generation!=item.Generation)continue;
-                    if(previous.Id==item.Id && previous.Phase is Phase.Start or Phase.Update &&
+                    if(previous.Id==item.Id && previous.Category==item.Category&&previous.Discovery==item.Discovery&&
+                        (previous.Attribution==null)==(item.Attribution==null)&&previous.Phase is Phase.Start or Phase.Update &&
                         previous.Milliseconds<=item.Milliseconds)
                     {
                         // Keep the physically measured peak of a pending
                         // short impact, not the final near-zero release. Do
                         // not renew its receipt time or invent a new level.
                         Emitter evidence=IsTransient(item)&&item.Milliseconds-previous.Milliseconds<=100&&previous.Level>item.Level?previous:item;
-                        queue[i]=evidence with {Phase=item.Phase==Phase.Start || previous.Phase==Phase.Start ? Phase.Start : Phase.Update};
+                        queue[i]=evidence with {Attribution=item.Attribution,Coalesced=true,Phase=item.Phase==Phase.Start || previous.Phase==Phase.Start ? Phase.Start : Phase.Update};
                         Interlocked.Increment(ref coalesced);
                         return true;
                     }
@@ -146,11 +148,12 @@ public abstract class LiveEventFeed : ILiveEventFeed
                 }
             if(queue.Count==Capacity)
             {
-                if(item.Phase==Phase.Update){Interlocked.Increment(ref dropped);return false;}
+                if(item.Phase==Phase.Update){item.Attribution?.Lease.Revoke();Interlocked.Increment(ref dropped);return false;}
                 int index=queue.FindIndex(e=>e.Phase==Phase.Update&&e.Category is Sound.Unknown or Sound.Dialogue or Sound.Music or Sound.Ui);
                 if(index<0)index=queue.FindIndex(e=>e.Phase==Phase.Update);
                 if(index<0 && item.Phase==Phase.Stop)index=queue.FindIndex(e=>e.Phase==Phase.Start);
-                if(index<0){Interlocked.Increment(ref dropped);return false;}
+                if(index<0){item.Attribution?.Lease.Revoke();Interlocked.Increment(ref dropped);return false;}
+                queue[index].Attribution?.Lease.Revoke();
                 queue.RemoveAt(index);
                 Interlocked.Increment(ref dropped);
             }
@@ -213,12 +216,13 @@ public abstract class LiveEventFeed : ILiveEventFeed
         string directory = Path.GetDirectoryName(fullPath)!;
         Files.PlainDirectory(directory);
         var bytes = new byte[4096];
+        var discardBytes = new byte[65536];
         var boundary = new byte[64];
         var probe = new byte[64];
         var epochBytes=new byte[48];
         long? epoch=null;
         var line = new StringBuilder(512);
-        bool overflow = false, initialized = false, missing = false;
+        bool overflow = false, initialized = false, missing = false,discardBacklogLine=false;
         long sequence = 0, position = 0, generation = 0, nextIdentityCheck=0;
         int boundaryLength = 0,dirty=1;
         string? identity=null;
@@ -233,15 +237,28 @@ public abstract class LiveEventFeed : ILiveEventFeed
         void Reset()
         {
             position=0;boundaryLength=0;ResetDecoder();DiscardPending();
-            generation++;Interlocked.Increment(ref feedGeneration);ResetEvidence();Interlocked.Increment(ref reconnects);line.Clear();overflow=false;
+            generation++;Interlocked.Increment(ref feedGeneration);ResetEvidence();Interlocked.Increment(ref reconnects);line.Clear();overflow=false;discardBacklogLine=false;
             Volatile.Write(ref generationReceived,0);Interlocked.Exchange(ref lastReceipt,long.MinValue);Interlocked.Exchange(ref lastEffectsHeartbeat,long.MinValue);
         }
-        void SkipHistory(FileStream current)
+        void SkipHistory(FileStream current,long end)
         {
-            position=current.Length;boundaryLength=(int)Math.Min(position,boundary.Length);
+            position=end;boundaryLength=(int)Math.Min(position,boundary.Length);
             current.Position=position-boundaryLength;
             boundaryLength=current.ReadAtLeast(boundary.AsSpan(0,boundaryLength),boundaryLength,false);
             overflow=boundaryLength>0&&boundary[boundaryLength-1]!=(byte)'\n';
+        }
+        // Record only bytes actually read, even while continuing a
+        // skipped partial record. Do not re-read a concurrently rewritten
+        // checkpoint or accidentally consume records beyond its newline.
+        void AdvanceCheckpoint(byte[] data,int count)
+        {
+            position+=count;
+            if(count==0)return;
+            int append=Math.Min(count,boundary.Length);
+            int retain=Math.Min(boundaryLength,boundary.Length-append);
+            Array.Copy(boundary,boundaryLength-retain,boundary,0,retain);
+            Array.Copy(data,count-append,boundary,retain,append);
+            boundaryLength=retain+append;
         }
         try
         {
@@ -266,7 +283,7 @@ public abstract class LiveEventFeed : ILiveEventFeed
                             file?.Dispose();file=candidate;candidate=null;
                             if(!initialized)
                             {
-                                if(!missing&&!fresh)SkipHistory(file);
+                                if(!missing&&!fresh)SkipHistory(file,file.Length);
                                 initialized=true;
                             }
                             else if(missing || identity!=currentIdentity)Reset();
@@ -302,8 +319,28 @@ public abstract class LiveEventFeed : ILiveEventFeed
                     int n=file.ReadAtLeast(probe.AsSpan(0,boundaryLength),boundaryLength,false);
                     if(n!=boundaryLength||!probe.AsSpan(0,n).SequenceEqual(boundary.AsSpan(0,boundaryLength)))Reset();
                 }
-                if(file.Length-position>65536)
-                {Reset();SkipHistory(file);}
+                // Snapshot the backlog boundary before publishing a new
+                // generation. A fresh Start appended in response to Reset
+                // belongs to the new generation and must not be skipped.
+                long backlogEnd=file.Length;
+                if(backlogEnd-position>65536)
+                {
+                    if(discardBacklogLine)
+                    {
+                        // A producer may have been halfway through a large
+                        // append at the first skip. Finish discarding only
+                        // that known partial record, in bounded chunks. A
+                        // second wholesale skip could swallow a fresh Start
+                        // appended after the already-published reset.
+                        file.Position=position;
+                        int n=file.Read(discardBytes,0,(int)Math.Min(discardBytes.Length,backlogEnd-position));
+                        int newline=discardBytes.AsSpan(0,n).IndexOf((byte)'\n');
+                        AdvanceCheckpoint(discardBytes,newline<0?n:newline+1);
+                        if(newline>=0){discardBacklogLine=false;overflow=false;line.Clear();}
+                        await Task.Delay(10,stop).ConfigureAwait(false);continue;
+                    }
+                    Reset();SkipHistory(file,backlogEnd);discardBacklogLine=overflow;
+                }
                 file.Position=position;
                 int count=file.Read(bytes,0,bytes.Length);
                 // A producer can rotate after our first identity/header
@@ -318,17 +355,7 @@ public abstract class LiveEventFeed : ILiveEventFeed
                         await Task.Delay(10,stop).ConfigureAwait(false);continue;
                     }
                 }
-                position+=count;
-                // checkpoint only bytes actually read, not a second read
-                // racing with a producer truncate/rewrite.
-                if(count>0)
-                {
-                    int append=Math.Min(count,boundary.Length);
-                    int retain=Math.Min(boundaryLength,boundary.Length-append);
-                    Array.Copy(boundary,boundaryLength-retain,boundary,0,retain);
-                    Array.Copy(bytes,count-append,boundary,retain,append);
-                    boundaryLength=retain+append;
-                }
+                AdvanceCheckpoint(bytes,count);
                 for(int i=0;i<count;i++)
                 {
                     if(bytes[i]!=(byte)'\n')
@@ -337,7 +364,7 @@ public abstract class LiveEventFeed : ILiveEventFeed
                         continue;
                     }
                     string record=overflow?string.Empty:line.ToString().TrimEnd('\r');
-                    line.Clear();overflow=false;
+                    line.Clear();overflow=false;discardBacklogLine=false;
                     if(IsEpochRecord(record))continue;
                     long receivedAt=Environment.TickCount64;
                     if(this is AuthorizedEventFeed authorized)
@@ -352,17 +379,21 @@ public abstract class LiveEventFeed : ILiveEventFeed
                     }
                     if(Decode(record,sequence+1,receivedAt,out var emitter))
                     {
-                        sequence++;Interlocked.Increment(ref received);Volatile.Write(ref generationReceived,1);Interlocked.Exchange(ref lastReceipt,emitter.Milliseconds);
+                        sequence++;Interlocked.Exchange(ref lastReceipt,emitter.Milliseconds);
                         RecordEvidence(emitter);
                         if(Enqueue(emitter with {Generation=generation}))
                             (this as AuthorizedEventFeed)?.NoteMeasurement(emitter,fresh);
+                        // Observers can drain immediately after seeing the
+                        // receipt. Publish it only after the queue decision.
+                        Volatile.Write(ref generationReceived,1);
+                        Interlocked.Increment(ref received);
                     }
                     else Interlocked.Increment(ref rejected);
                 }
                 await Task.Delay(10,stop).ConfigureAwait(false);
             }
         }
-        finally{Volatile.Write(ref connected,0);file?.Dispose();}
+        finally{Volatile.Write(ref connected,0);EndDecoder();file?.Dispose();}
 
     }
 }

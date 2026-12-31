@@ -99,6 +99,33 @@ public partial class MainWindow
         if(descriptor==null||descriptor.Adapter!=pref.Adapter)return(true,null);
         return descriptor.IntegrationKind=="ReusableRuntime"?(true,DeclaredUnityForHost(g,descriptor)):(false,null);
     }
+    // Setup and eligibility are conventional checks. This method does not
+    // require a model, instantiate a worker, install anything, or classify
+    // effects. Call before offering the optional profiling package as well
+    // as before the explicitly requested model job.
+    internal static Capabilities CheckOptionalProfilingTarget(Game game,ProfileRoute route,
+        bool automatic,EventAdapter? adapter,string? log,bool gameLoopback,string output,bool hardwareConnected)
+    {
+        if(game==Game.Desktop)throw new InvalidOperationException("Select a game first.");
+        if(route!=ProfileRoute.Engine)
+            throw new InvalidOperationException("AI adaptive profiling requires authorized engine integration. Stereo fallback works without setup.");
+        game.RequireCurrentBuild();
+        bool hasLog=log!=null&&File.Exists(log);
+        var declared=automatic?AuthorizedGameDescriptor.Read(game):null;
+        if(automatic&&(declared==null||declared.Adapter!=adapter))
+            throw new InvalidDataException("Installed runtime adapter is incompatible. Recheck the exact package before profiling.");
+        RuntimeSourceIdentity? runtime=null;
+        if(declared is {IntegrationKind:"ReusableRuntime"})
+        {
+            runtime=DeclaredUnityForHost(game,declared);
+            if(runtime==null)throw new InvalidDataException("Installed runtime adapter is incompatible. Recheck the exact package before profiling.");
+        }
+        var result=new Capabilities(gameLoopback,hasLog&&adapter==null,output,hardwareConnected,
+            runtime==null&&(hasLog||declared!=null)?adapter:null,runtime==null?declared:null,runtime);
+        if(result.EngineFeed==null&&!result.DigLog)
+            throw new InvalidOperationException("AI adaptive profiling requires authorized engine integration. Stereo fallback works without setup.");
+        return result;
+    }
     private static void SaveSelectedProfile(Game g,SpatialProfile p)
     {
         ProfileRoute route=SelectedRoute(g);
@@ -464,7 +491,10 @@ public partial class MainWindow
                     var policy=RequestedFeedPolicy(game,pref,runtime);
                     string? sessionNonce=policy==EngineFeedPolicy.PartialIsolated?Guid.NewGuid().ToString("N"):null;
                     if(sessionNonce!=null)start.Environment["HB_RUNTIME_FEED_SESSION"]=sessionNonce;
-                    var feed=new AuthorizedEventFeed(exporter.Adapter,policy,sessionNonce);
+                    var feed=runtime.Identity is {} identity?
+                        AuthorizedEventFeed.ForRuntime(game,identity,Guid.ParseExact(Path.GetFileNameWithoutExtension(log),"N"),policy,sessionNonce,
+                            policy==EngineFeedPolicy.PartialIsolated?SelectedProfile(game):null):
+                        new AuthorizedEventFeed(exporter.Adapter,policy,sessionNonce);
                     prepared=new(new(game.Id,game.Build,log,exporter.Adapter,runtime.Identity?.AdapterFingerprint,null,policy),
                         feed,lifetime,feed.FollowNew(log,lifetime.Token));
                     preparedExporter=prepared;
@@ -595,7 +625,7 @@ public partial class MainWindow
         var progress = new ProgressBar { Height = 5, IsVisible = false };
         var scan = Copy("");
         var loading = new ProgressBar { Height = 4, IsVisible = false };
-        var setup = new Expander { Header = UiLocale.Text("AI adaptive profiling"), HorizontalAlignment = HorizontalAlignment.Stretch };
+        var setup = new Expander { Header = UiLocale.Text("Optional AI profiling"), HorizontalAlignment = HorizontalAlignment.Stretch };
         Expander? profilesSection=null,phoneSection=null;
         Button? configureExporter=null,installRuntime=null,removeRuntime=null;
         UnityObserverPackagePin? selectedRuntimePin=null;
@@ -793,7 +823,7 @@ public partial class MainWindow
                     button.IsVisible=nextLaunch.Status!=RuntimeNextLaunchStatus.Idle||selectedGame is {} candidate&&candidate!=Game.Desktop&&
                         UnityObserverPackageCatalog.ApprovedNextLaunchInstalled(candidate);
 #endif
-                if(button.Tag is "Set up AI profiling" or "Optimize haptics" or "Restore default profile" or "Restore previous" or "Import profile" or "Export profile")
+                if(button.Tag is "AI profiling options" or "Optimize haptics" or "Restore default profile" or "Restore previous" or "Import profile" or "Export profile")
                     button.IsVisible=selectedGame is {} currentGame&&currentGame!=Game.Desktop&&
                         (UsesEngineRoute(compatibilityPref));
                 button.IsEnabled=!executing.Contains(button) && selectedGame is Game game &&
@@ -802,7 +832,7 @@ public partial class MainWindow
                         "Install game effects adapter" => selectedRuntimePin!=null&&selectedRuntimeState==UnityObserverInstallState.Absent&&activeGameCount==0&&!playGate.Busy&&!playGate.Profiling&&!WirelessPanel.RemoteActive&&!libraryRefreshing,
                         "Remove game effects adapter" => (selectedRuntimeState is UnityObserverInstallState.InstalledCandidate or UnityObserverInstallState.Interrupted)&&activeGameCount==0&&!playGate.Busy&&!playGate.Profiling&&!WirelessPanel.RemoteActive&&!libraryRefreshing,
                         "Configure game effects" => selectedExporter!=null&&!playGate.Profiling&&game.Build!=""&&!invalidatedBuilds.Contains((game.Id,game.Build)),
-                        "Set up AI profiling" => !playGate.Profiling && game != Game.Desktop && game.Build != "" && !invalidatedBuilds.Contains((game.Id,game.Build)),
+                        "AI profiling options" => !playGate.Profiling && game != Game.Desktop && game.Build != "" && !invalidatedBuilds.Contains((game.Id,game.Build)),
                         "Optimize haptics" => game!=Game.Desktop && game.Build!="" && !invalidatedBuilds.Contains((game.Id,game.Build)) && libraryReady && !libraryRefreshing && !playGate.Busy && !playGate.Profiling && !WirelessPanel.RemoteActive,
                         "Play" => !playGate.Maintenance&&!playGate.Profiling && game!=Game.Desktop && game.Build!="" && !invalidatedBuilds.Contains((game.Id,game.Build)),
                         "Allow phone launch and control" => game!=Game.Desktop && game.Build!="" && !invalidatedBuilds.Contains((game.Id,game.Build))&&picker.SelectedIndex>=0&&picker.SelectedIndex<phones.Length,
@@ -1100,7 +1130,7 @@ public partial class MainWindow
             Files.Save(PrefPath(next),pref with {Enabled=true,LegacySpatial=false,AutoExporter=true,Adapter=EventAdapter.Generic,
                 PreferEffects=true,Log=null,Collect=false,UsePartialEngineOnly=false});
             Select(next);Refresh();
-            status.Text=UiLocale.Text("Adapter installed as a candidate. Enable engine observations, play once, then set up adaptive profiling.");
+            status.Text=UiLocale.Text("Adapter installed as a candidate. No AI is required for setup. Engine observations and AI profiling are optional.");
         });
         removeRuntime=ButtonFor(management,"Remove game effects adapter",async g=>
         {
@@ -1133,12 +1163,12 @@ public partial class MainWindow
             status.Text=UiLocale.Text(author.CompleteEffects?"Exporter declares full effect coverage; Apply to enable.":"Partial runtime coverage: observations only by default. Opt in to observed engine effects if you accept missing effects.");
             return Task.CompletedTask;
         });
-        ButtonFor(main, "Set up AI profiling", _ =>
+        ButtonFor(main, "AI profiling options", async g =>
         {
+            await CheckRequestedProfilingTarget(g);
             status.Text = "";
             setup.IsExpanded = true;
             Dispatcher.UIThread.Post(() => setup.BringIntoView(), DispatcherPriority.Loaded);
-            return Task.CompletedTask;
         });
         ButtonFor(apply, "Apply", async g =>
         {
@@ -1169,8 +1199,19 @@ public partial class MainWindow
             RefreshCompatibility();
         }
         RefreshPackage();
-        async Task Package(bool removePackage)
+        async Task<Capabilities> CheckRequestedProfilingTarget(Game game)
         {
+            var p=Pref(game);
+            bool loopback=OperatingSystem.IsWindowsVersionAtLeast(10,0,20348);
+            bool physical=WirelessPanel.TestStatus().Physical;
+            return await Task.Run(()=>CheckOptionalProfilingTarget(game,UsesEngineRoute(p)?ProfileRoute.Engine:ProfileRoute.MixedStereo,
+                p.AutoExporter,p.Adapter,p.Log,loopback,p.Local?"Local rear lanes":"Mobile PCM",physical));
+        }
+        async Task Package(Game game,bool removePackage)
+        {
+            if (playGate.Busy || playGate.Profiling || WirelessPanel.RemoteActive || activeGameCount!=0)
+                throw new InvalidOperationException("Close games and finish other jobs first.");
+            if(!removePackage)await CheckRequestedProfilingTarget(game);
             if (playGate.Busy || playGate.Profiling || WirelessPanel.RemoteActive || activeGameCount!=0)
                 throw new InvalidOperationException("Close games and finish other jobs first.");
             if (!OperatingSystem.IsWindows()) throw new PlatformNotSupportedException("Optional profiler installation requires Windows.");
@@ -1210,14 +1251,17 @@ public partial class MainWindow
             RefreshPackage();
             status.Text=removePackage?"AI profiling removed. Saved profiles retained.":"AI profiling installed. No model was started.";
         }
-        ButtonFor(packageActions,"Install / repair AI profiling",_=>Package(false),global:true);
+        ButtonFor(packageActions,"Install / repair AI profiling",g=>Package(g,false),global:true);
         var allowRemovePackage = new CheckBox {Content="Allow removing the AI runtime and model"};
-        ButtonFor(removal,"Remove AI profiling",_=>allowRemovePackage.IsChecked==true?Package(true):
+        ButtonFor(removal,"Remove AI profiling",g=>allowRemovePackage.IsChecked==true?Package(g,true):
             throw new InvalidOperationException("Enable optional package removal first."),global:true);
         async Task OptimizeRoute(Game g)
         {
-            if (g == Game.Desktop) throw new InvalidOperationException("Select a game first.");
-            if(SelectedRoute(g)!=ProfileRoute.Engine)throw new InvalidOperationException("AI adaptive profiling requires authorized engine integration. Stereo fallback works without setup.");
+            if (!libraryReady || libraryRefreshing || WirelessPanel.RemoteActive || playGate.Busy || playGate.Profiling)
+                throw new InvalidOperationException("Finish gameplay, streaming and other jobs first.");
+            // The model package is an optional semantic optimization, not a
+            // remedy for missing or incompatible engine/controller setup.
+            await CheckRequestedProfilingTarget(g);
             if (!File.Exists(Path.Combine(SpatialRoot, "profiler", LocalWorker.Model)) ||
                 !File.Exists(Path.Combine(SpatialRoot, "profiler", "llama-server.exe")))
             {
@@ -1226,9 +1270,6 @@ public partial class MainWindow
                 Dispatcher.UIThread.Post(() => setup.BringIntoView(), DispatcherPriority.Loaded);
                 return;
             }
-            if (!libraryReady || libraryRefreshing || WirelessPanel.RemoteActive || playGate.Busy || playGate.Profiling)
-                throw new InvalidOperationException("Finish gameplay, streaming and other jobs first.");
-            await Task.Run(g.RequireCurrentBuild);
             await switchLock.WaitAsync();
             try
             {
@@ -1240,24 +1281,16 @@ public partial class MainWindow
                 }
             }
             finally { switchLock.Release(); }
-            var pref = Pref(g);
-            bool hasLog = pref.Log is string path && File.Exists(path);
-            var declared=pref.AutoExporter?AuthorizedGameDescriptor.Read(g):null;
-            if(declared?.Adapter!=pref.Adapter)declared=null;
+            // Re-check persisted authorization/build after asynchronous
+            // output teardown in case the selected setup has changed.
+            var capability=await CheckRequestedProfilingTarget(g);
             var route=ProfileRoute.Engine;
-            bool engineRoute=SelectedRoute(g)==ProfileRoute.Engine;
-            var runtime=SelectedRuntime(g,pref);
-            if(runtime.Reusable&&runtime.Identity==null)throw new InvalidDataException("Installed runtime adapter is incompatible. Recheck the exact package before profiling.");
-            var capability = new Capabilities(OperatingSystem.IsWindowsVersionAtLeast(10, 0, 20348),
-                hasLog&&pref.Adapter==null, pref.Local ? "Local rear lanes" : "Mobile PCM",
-                WirelessPanel.TestStatus().Physical, engineRoute&&runtime.Identity==null&&(hasLog||declared!=null)?pref.Adapter:null,engineRoute&&runtime.Identity==null?declared:null,engineRoute?runtime.Identity:null);
-            if(capability.EngineFeed==null&&!capability.DigLog)
-                throw new InvalidOperationException("AI adaptive profiling requires authorized engine integration. Stereo fallback works without setup.");
+            var runtimeFingerprint=capability.RuntimeAdapter?.AdapterFingerprint;
             // Explicit route-specific migration: copy a matching old profile
             // only on the first authorized optimization, retain the original.
             var routeRoot=RouteProfiles.Root(SpatialRoot,route);
             var routeStore=new ProfileStore(routeRoot);
-            if(routeStore.Load(g.Id)==null&&RouteProfiles.Load(SpatialRoot,g,route,runtimeFingerprint:runtime.Identity?.AdapterFingerprint) is { } old&&old.Build==g.Build)
+            if(routeStore.Load(g.Id)==null&&RouteProfiles.Load(SpatialRoot,g,route,runtimeFingerprint:runtimeFingerprint) is { } old&&old.Build==g.Build)
                 routeStore.Save(g.Id,old with {Route=route});
             int remaining=0,uncertain=0;
             await ShowProfilingProgress("AI adaptive profiling", async (stop, report, reportMetrics) =>
@@ -1444,7 +1477,7 @@ public partial class MainWindow
         });
         ButtonFor(main, "Spatial Lab", g => ShowLab(this, Compatible(g)));
         setup.Content = new StackPanel { Spacing = 8, Children = {
-            Copy(UiLocale.Text("For supported engine integrations, AI adaptive profiling can classify and refine game-specific effects. Stereo fallback needs no profile or AI setup.")),
+            Copy(UiLocale.Text("Game integration and controller setup use deterministic checks. Optional AI profiling classifies and refines game-specific effects. Stereo fallback and saved profiles work without AI.")),
             Copy(UiLocale.Text("For unknown effects, enable Collect engine effects in PC game haptics and Apply. Play, exit the game, then select Optimize haptics.")),
             packageStatus, Copy(UiLocale.Text("Download: about 2.7 GB · Free space: 10 GiB · GPU performance unverified.")),
             profilerVariant, packageActions } };

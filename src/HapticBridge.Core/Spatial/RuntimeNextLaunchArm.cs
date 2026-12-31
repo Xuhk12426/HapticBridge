@@ -193,7 +193,7 @@ public sealed class RuntimeNextLaunchArm : IAsyncDisposable
                 string token=Guid.NewGuid().ToString("N");
                 string? nonce=selected.Policy==EngineFeedPolicy.PartialIsolated?Guid.NewGuid().ToString("N"):null;
                 string path=FeedPath(token);
-                var feed=new AuthorizedEventFeed(selected.Identity.Adapter,selected.Policy,nonce);
+                var feed=AuthorizedEventFeed.ForRuntime(selected.Game,selected.Identity,Guid.ParseExact(token,"N"),selected.Policy,nonce,selected.Profile);
                 var stop=new CancellationTokenSource();
                 try
                 {

@@ -259,7 +259,7 @@ public sealed class WindowsInterfaceTests
                 Assert.AreEqual("游戏库",chineseDashboard.PageTitle);
                 var tile=chineseWindow.GetVisualDescendants().OfType<Button>().First(x=>Avalonia.Automation.AutomationProperties.GetName(x)?.StartsWith(sample.Title+",")==true);
                 tile.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));Dispatcher.UIThread.RunJobs();
-                Assert.IsTrue(chineseWindow.GetVisualDescendants().OfType<Button>().Any(x=>Equals(x.Content,"设置 AI 自适应配置")));
+                Assert.IsTrue(chineseWindow.GetVisualDescendants().OfType<Button>().Any(x=>Equals(x.Content,"AI 配置选项")));
                 using(var frame=chineseWindow.CaptureRenderedFrame()??throw new AssertFailedException())
                     frame.Save(Path.Combine(directory!,"Gallery-Chinese.png"));
             }
@@ -346,7 +346,7 @@ public sealed class WindowsInterfaceTests
             quickLab.Close(); Pump();
             PointerClick(Find("Desktop settings"),host);
             Assert.IsTrue(Find("Apply").IsEnabled);
-            Assert.IsFalse(Find("Set up AI profiling").IsEnabled);
+            Assert.IsFalse(Find("AI profiling options").IsEnabled);
             Save(games, "Desktop");
             PointerClick(Find("‹  All games"),host);
             Assert.IsFalse(Find("Apply").IsEnabled);
@@ -465,15 +465,19 @@ public sealed class WindowsInterfaceTests
             fullCompatibility.IsExpanded=false; scroll.Offset=default; Pump();
             var profileSection=page.GetVisualDescendants().OfType<Expander>().Single(e=>Equals(e.Header,"Profiles and rollback"));
             Assert.IsFalse(profileSection.IsEffectivelyVisible,"Universal stereo has no game-specific AI profile workflow.");
-            Assert.IsFalse(Find("Set up AI profiling").IsEffectivelyVisible);
+            Assert.IsFalse(Find("AI profiling options").IsEffectivelyVisible);
             var collectEngine=page.GetVisualDescendants().OfType<CheckBox>().Single(c=>Equals(c.Content,"Collect engine effects for adaptive profiling"));
             Assert.IsFalse(collectEngine.IsEffectivelyVisible,"Universal stereo must not solicit engine-specific observations.");
             var configure=Find("Configure game effects");
             PointerClick(configure,host);
             Assert.IsFalse(profileSection.IsEffectivelyVisible,"Choosing the declared exporter is not implicit activation.");
             var apply=Find("Apply");apply.BringIntoView();Pump();PointerClick(apply,host);
-            Assert.IsTrue(profileSection.IsEffectivelyVisible&&Find("Set up AI profiling").IsEffectivelyVisible,
+            Assert.IsTrue(profileSection.IsEffectivelyVisible&&Find("AI profiling options").IsEffectivelyVisible,
                 "Explicitly applied authorized exporter exposes engine-only profile workflow.");
+            var optionalPanel=page.GetVisualDescendants().OfType<Expander>().Single(e=>Equals(e.Header,"Optional AI profiling"));
+            Assert.IsFalse(optionalPanel.IsExpanded,"Deterministic integration setup does not open the model installer.");
+            Assert.IsFalse(HapticBridge.Core.Spatial.LocalWorker.Alive,"Configuring and applying an engine feed does not start a model.");
+
             Assert.IsTrue(collectEngine.IsEffectivelyVisible);
             Assert.IsFalse(collectEngine.IsChecked==true,"Observation consent is not silently enabled.");
             collectEngine.BringIntoView();Pump();PointerClick(collectEngine,host);
@@ -541,7 +545,9 @@ public sealed class WindowsInterfaceTests
             games.Width = 1120;
             Assert.IsTrue(Find("Optimize haptics").IsEnabled);
             Assert.IsFalse(Find("Cancel job").IsEnabled);
-            Click("Set up AI profiling");
+            Click("AI profiling options");
+            Assert.IsTrue(optionalPanel.IsExpanded,"Model options appear only on explicit request.");
+            Assert.IsFalse(HapticBridge.Core.Spatial.LocalWorker.Alive,"Opening profiling options is not inference.");
             Save(games, "Setup-fixture");
             // Render the actual modal with a delayed-cleanup test worker.
             // The popup must remain while cancellation is being finalized.

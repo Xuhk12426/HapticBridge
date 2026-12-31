@@ -18,7 +18,11 @@ public sealed record EventPacket(int Version, EventAdapter Adapter, long Sequenc
     [property: System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     double[]? Spectrum = null,
     [property: System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
-    EventDiscoveryMetadata? Discovery=null);
+    EventDiscoveryMetadata? Discovery=null,
+    [property: System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    RuntimeContext? Context=null,
+    [property: System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    long? ContextUtcMs=null);
 
 public sealed class AuthorizedEventFeed : LiveEventFeed
 {
@@ -31,6 +35,17 @@ public sealed class AuthorizedEventFeed : LiveEventFeed
         const string sample="""{"Version":3,"Adapter":"Generic","Sequence":1,"Id":"decoder.warm","Instance":1,"Phase":"Start","Category":"Unknown","Level":0.1,"Confidence":1,"Source":[1,0,0],"Listener":[0,0,0],"ListenerRight":[1,0,0],"Spectrum":[0,0,0,1,0,0,0,0,0,0,0,0,0,0],"Discovery":{"Name":"decoder warm","Bus":null,"SourceHint":null,"Spatial":true}}""";
         return TryDecodePacket(sample,EventAdapter.Generic,0,out _,out _);
     });
+    private ContextReader? contexts;
+    private SpatialProfile? scopedPlayback;
+    private ContextLease? measuredLease;
+    public static AuthorizedEventFeed ForRuntime(Game game,RuntimeSourceIdentity runtime,Guid launch,EngineFeedPolicy policy,string? nonce=null,SpatialProfile? playback=null)
+    {
+        if(policy==EngineFeedPolicy.CompleteExporter)throw new ArgumentException("A reusable runtime cannot own a complete feed.");
+        if(policy==EngineFeedPolicy.PartialIsolated&&!runtime.HasPlayableProfile(game,playback))
+            throw new ArgumentException("Partial playback requires the exact playable profile.");
+        return new(runtime.Adapter,policy,nonce){contexts=new(RuntimeContextScope.ForLaunch(game,runtime,launch)),
+            scopedPlayback=playback?.WithAuthorizedEventDefaults()};
+    }
     private long lastSequence;
     private long healthSequence,lastHealthUtc=long.MinValue,lastHealth=long.MinValue,lastPositive=long.MinValue,qualifiedHealth=long.MinValue;
     private readonly string? sessionNonce;
@@ -49,18 +64,41 @@ public sealed class AuthorizedEventFeed : LiveEventFeed
     }
     protected override void ResetDecoder()
     {
-        lastSequence=0;lastHealth=lastPositive=long.MinValue;
+        contexts?.Invalidate();lastSequence=0;lastHealth=lastPositive=long.MinValue;
         Interlocked.Exchange(ref qualifiedHealth,long.MinValue);
         // Keep the launch's health sequence across log replacement/rotation.
         // A replayed marker cannot renew ownership in the new generation.
     }
+    protected override void EndDecoder()
+    {
+        // A host-scoped reader may never leak queued attribution authority
+        // beyond its lifetime. Unscoped legacy feed behavior is unchanged.
+        if(contexts!=null)RevokeRuntimeAuthorization();
+    }
     private static bool Fresh(long stamp,long now)=>stamp!=long.MinValue&&stamp<=now&&now-stamp<=750;
-    internal void RevokeRuntimeAuthorization()=>Interlocked.Exchange(ref runtimeRevoked,1);
-    internal bool PartialAlive(long now)=>Volatile.Read(ref runtimeRevoked)==0&&Fresh(Interlocked.Read(ref qualifiedHealth),now);
+    internal void RevokeRuntimeAuthorization()
+    {
+        Interlocked.Exchange(ref runtimeRevoked,1);
+        contexts?.Close();
+    }
+    internal bool PartialAlive(long now)=>Volatile.Read(ref runtimeRevoked)==0&&Volatile.Read(ref measuredLease)?.Revoked!=true&&Fresh(Interlocked.Read(ref qualifiedHealth),now);
 
     private void Measured(Emitter emitter,bool freshLog)
     {
-        if(Volatile.Read(ref runtimeRevoked)!=0||!freshLog||Policy!=EngineFeedPolicy.PartialIsolated||emitter.Phase is not (Phase.Start or Phase.Update)||emitter.Level<=0||!EventSpectrum.Valid(emitter.Spectrum))return;
+        if(Volatile.Read(ref runtimeRevoked)!=0||emitter.Attribution is {Available:false}||!freshLog||Policy!=EngineFeedPolicy.PartialIsolated||emitter.Phase is not (Phase.Start or Phase.Update)||emitter.Level<=0||!EventSpectrum.Valid(emitter.Spectrum))return;
+        // Any host-selected reusable runtime requires a fresh matched
+        // source with a playable route before acquiring ownership. A
+        // positive but unknown, stale-context, muted or gated source is
+        // not sufficient. Manual/unscoped and healthy-idle behavior stay
+        // unchanged: health keeps an existing qualified lease alive.
+        if(scopedPlayback!=null)
+        {
+            var classified=scopedPlayback.Classify(emitter);
+            if(classified.Provenance!=Provenance(Adapter)||
+                !RuntimeSourceIdentity.HasPlayableRoute(scopedPlayback,classified.Id,classified.Provenance,
+                    classified.Category,classified.Level,classified.Confidence))return;
+        }
+        Volatile.Write(ref measuredLease,emitter.Attribution?.Lease);
         lastPositive=emitter.Milliseconds;
         if(Fresh(lastHealth,lastPositive))Interlocked.Exchange(ref qualifiedHealth,lastHealth);
     }
@@ -102,19 +140,25 @@ public sealed class AuthorizedEventFeed : LiveEventFeed
 
     public static string Provenance(EventAdapter adapter) => "AuthorizedFeed." + adapter;
     public static bool TryDecodePacket(string text, EventAdapter expected, long observedAt, out Emitter emitter, out long sequence)
+        =>TryRead(text,expected,observedAt,out emitter,out sequence,null,0,0);
+
+    private static bool TryRead(string text,EventAdapter expected,long observedAt,out Emitter emitter,out long sequence,
+        ContextReader? contexts,long after,long utc)
     {
         emitter = default; sequence = 0;
         if (text.Length is < 2 or > 2048 || !Enum.IsDefined(expected)) return false;
         try
         {
             var packet = JsonSerializer.Deserialize<EventPacket>(text, SpatialProfile.Options);
-            if (packet is not { Version: 1 or 2 or 3, Sequence: > 0, Instance: > 0, Level: >= 0 and <= 1, Confidence: >= 0 and <= 1 } ||
-                packet.Adapter != expected || !Enum.IsDefined(packet.Phase) || !Enum.IsDefined(packet.Category) ||
+            if (packet is not { Version: 1 or 2 or 3 or 4, Sequence: > 0, Instance: > 0, Level: >= 0 and <= 1, Confidence: >= 0 and <= 1 } ||
+                packet.Version<4&&packet.Sequence<=after||packet.Adapter != expected||
+                (packet.Version!=4&&(packet.Context!=null||packet.ContextUtcMs!=null))||
+                (packet.Version==4&&(packet.Category!=Sound.Unknown||packet.Context==null||packet.ContextUtcMs==null||contexts==null)) || !Enum.IsDefined(packet.Phase) || !Enum.IsDefined(packet.Category) ||
                 !ProgramGraph.ValidId(packet.Id) ||
                 (packet.Version == 1 && packet.Spectrum != null) ||
                 (packet.Version == 2 && (packet.Phase == Phase.Stop || !EventSpectrum.Valid(packet.Spectrum))) ||
                 (packet.Version<3&&packet.Discovery!=null)||
-                (packet.Version==3&&(packet.Discovery==null||!packet.Discovery.Check()||
+                (packet.Version>=3&&(packet.Discovery==null||!packet.Discovery.Check()||
                     packet.Spectrum!=null&&(packet.Phase==Phase.Stop||!EventSpectrum.Valid(packet.Spectrum))))) return false;
             if (packet.Pan is not null && packet.Pan.Value is not (>= -1 and <= 1)) return false;
             double? pan = packet.Pan; Vector3? sourcePosition=null,listenerPosition=null;
@@ -132,6 +176,12 @@ public sealed class AuthorizedEventFeed : LiveEventFeed
             sequence = packet.Sequence;
             emitter = new(packet.Id, packet.Instance, packet.Phase, observedAt, packet.Category,
                 pan, confidence, packet.Phase == Phase.Stop ? 0 : packet.Level, Provenance(expected), Position:sourcePosition,Listener:listenerPosition,Units:sourcePosition.HasValue?"engine-unit":null,Spectrum: packet.Spectrum,Discovery:packet.Discovery);
+            if(packet.Context is {} context)
+            {
+                if(!contexts!.Accept(context,packet.ContextUtcMs!.Value,utc,sequence,ref emitter,after))
+                { emitter=default;sequence=0;return false; }
+            }
+            else contexts?.Legacy(ref emitter);
             return true;
         }
         catch (JsonException) { return false; }
@@ -146,9 +196,13 @@ public sealed class AuthorizedEventFeed : LiveEventFeed
     }
 
     protected override bool Decode(string text, long sequence, long observedAt, out Emitter emitter)
+        =>TryReceive(text,observedAt,DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(),out emitter);
+
+    internal bool TryReceive(string text,long observedAt,long utc,out Emitter emitter)
     {
-        if (!TryDecodePacket(text, Adapter, observedAt, out emitter, out var receivedSequence) || receivedSequence <= lastSequence)
-            return false;
+        emitter=default;
+        if(Volatile.Read(ref runtimeRevoked)!=0||
+            !TryRead(text,Adapter,observedAt,out emitter,out var receivedSequence,contexts,lastSequence,utc))return false;
         if (lastSequence > 0 && receivedSequence - lastSequence > 1)
             SequenceGap(receivedSequence - lastSequence - 1);
         lastSequence = receivedSequence;

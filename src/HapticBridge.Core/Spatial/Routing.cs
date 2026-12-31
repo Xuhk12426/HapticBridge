@@ -48,7 +48,12 @@ public sealed record ProgramGraph(Route[] Routes, Projection Device = Projection
 public readonly record struct Emitter(string Id, long Instance, Phase Phase, long Milliseconds,
     Sound Category, double? Pan, double Confidence, double Level, string Provenance,
     System.Numerics.Vector3? Position = null, System.Numerics.Vector3? Listener = null, string? Units = null, int Version = 1,
-    double? ListenerYawRadians = null, double? ListenerPitchRadians = null, long Generation = 0, double[]? Spectrum = null, EventDiscoveryMetadata? Discovery=null);
+    double? ListenerYawRadians = null, double? ListenerPitchRadians = null, long Generation = 0, double[]? Spectrum = null, EventDiscoveryMetadata? Discovery=null)
+{
+    // Host-only. Never deserialize receipt authority from snapshots.
+    internal ContextReceipt? Attribution {get;init;}
+    internal bool Coalesced {get;init;}
+}
 
 public readonly record struct Feature(double Energy, double Pan, double Direct, double Correlation, double Flux, Sound Class);
 
@@ -202,7 +207,7 @@ internal sealed partial class Router
         }
         Array.Clear(coverL); Array.Clear(coverR);
         for (int i = 0; i < active.Length; i++)
-            if (active[i] is { } old && (now - old.Milliseconds > 100 || now < old.Milliseconds)) active[i] = null;
+            if (active[i] is { } old && (now - old.Milliseconds > 100 || now < old.Milliseconds||old.Attribution?.Lease.Revoked==true)) active[i] = null;
         foreach (var ev in events[..Math.Min(events.Length, 32)])
         {
             if (ev.Version != 1 || ev.Instance <= 0 || !Enum.IsDefined(ev.Phase) || !Enum.IsDefined(ev.Category) ||
@@ -212,7 +217,7 @@ internal sealed partial class Router
                 ev.Milliseconds > now || ev.Milliseconds < now - 100 || !ProgramGraph.ValidId(ev.Id)) continue;
             // Only a validated, exact game/profile identity may promote a
             // discovered unknown source. Authored categories are not overridden.
-            var resolved=ev.Category==Sound.Unknown&&discoveredClasses.TryGetValue((ev.Provenance,ev.Id),out var classification)&&classification.Matches(ev)?ev with {Category=classification.Category}:ev;
+            var resolved=ev.Category==Sound.Unknown&&discoveredClasses.TryGetValue((ev.Provenance,ev.Id),out var classification)&&classification.Matches(ev,profile)?ev with {Category=classification.Category}:ev;
             if(resolved.Category is Sound.Unknown or Sound.Music or Sound.Dialogue or Sound.Ui||
                 !HasRenderableEventRoute(resolved))
             {

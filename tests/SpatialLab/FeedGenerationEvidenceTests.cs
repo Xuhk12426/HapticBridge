@@ -58,6 +58,16 @@ internal static class FeedGenerationEvidenceTests
                 Check(feed.Evidence is {MetadataRecords:0,PositiveSpectrumRecords:0},"skipped backlog invalidates previous scope evidence");
                 Append(path,Packet(1,spectrum:power));
                 await Until(()=>feed.Evidence.PositiveSpectrumRecords==1,"positive record after backlog");
+                // Force a first backlog skip into a partially written
+                // oversize record. The continuation alone exceeds a full
+                // backlog threshold. A Start after its newline belongs to
+                // the already-published reset generation, not the old burst.
+                long splitGeneration=feed.Evidence.Generation;
+                File.AppendAllText(path,new string('x',131072));
+                await Until(()=>feed.Evidence.Generation>splitGeneration,"partial backlog reset");
+                Check(feed.Evidence is {MetadataRecords:0,PositiveSpectrumRecords:0},"partial backlog invalidates old evidence");
+                File.AppendAllText(path,new string('x',131072)+"\n"+Packet(1,spectrum:power)+"\n");
+                await Until(()=>feed.Evidence.PositiveSpectrumRecords==1,"positive record after split backlog continuation");
                 File.Delete(path);
                 await Until(()=>!feed.Evidence.Connected,"deleted feed disconnects");
                 Check(feed.Evidence is {MetadataRecords:0,PositiveSpectrumRecords:0},"disconnect masks previous evidence");

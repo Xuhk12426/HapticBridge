@@ -1,0 +1,180 @@
+{
+  "scope": "nonmusical controlled API mechanics only",
+  "runtime": "version: 1.2.0-dev (build 13368, commit 7b923e60a)\nbuilt with GNU 11.4.0 for Linux x86_64",
+  "artifact_sha256": {
+    "LFM3-Audio-2B-Q4_K_M.gguf": "9a773289bd321ed879cd3a76545f6aca506e403851a45fb315420aee45625be2",
+    "mmproj-LFM3-Audio-2B-F16.gguf": "bd0fce0670c96e405a753f996701dee6568bc6a1318a80091d74fb58f7510d79"
+  },
+  "cpu_threads": 4,
+  "context": 4096,
+  "extended": false,
+  "bounded_reasoning": true,
+  "start": {
+    "seconds": 6.59,
+    "modalities": {
+      "vision": false,
+      "video": false,
+      "audio": true
+    },
+    "build_info": "b13368-7b923e60a",
+    "memory": {
+      "VmHWM": 2544865280,
+      "VmRSS": 2544865280
+    }
+  },
+  "cases": [
+    {
+      "fixture": "silence",
+      "format": "label",
+      "wall_seconds": 1.264,
+      "text": null,
+      "accepted_exact_label": null,
+      "has_audio_output": false,
+      "message_keys": [
+        "content",
+        "role"
+      ],
+      "reasoning_content_present": true,
+      "finish_reason": "stop",
+      "usage": {
+        "completion_tokens": 12,
+        "prompt_tokens": 53,
+        "total_tokens": 65,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "timings": {
+        "cache_n": 0,
+        "prompt_n": 53,
+        "prompt_ms": 874.093,
+        "prompt_per_token_ms": 16.49232075471698,
+        "prompt_per_second": 60.634280334014804,
+        "predicted_n": 12,
+        "predicted_ms": 376.001,
+        "predicted_per_token_ms": 34.18190909090909,
+        "predicted_per_second": 29.255241342443238
+      },
+      "server_memory": {
+        "VmHWM": 2569687040,
+        "VmRSS": 2569687040
+      }
+    },
+    {
+      "fixture": "single",
+      "format": "label",
+      "wall_seconds": 1.173,
+      "text": null,
+      "accepted_exact_label": null,
+      "has_audio_output": false,
+      "message_keys": [
+        "content",
+        "role"
+      ],
+      "reasoning_content_present": true,
+      "finish_reason": "stop",
+      "usage": {
+        "completion_tokens": 12,
+        "prompt_tokens": 53,
+        "total_tokens": 65,
+        "prompt_tokens_details": {
+          "cached_tokens": 1
+        }
+      },
+      "timings": {
+        "cache_n": 1,
+        "prompt_n": 52,
+        "prompt_ms": 809.042,
+        "prompt_per_token_ms": 15.5585,
+        "prompt_per_second": 64.27354822122956,
+        "predicted_n": 12,
+        "predicted_ms": 353.793,
+        "predicted_per_token_ms": 32.163000000000004,
+        "predicted_per_second": 31.09162702484221
+      },
+      "server_memory": {
+        "VmHWM": 2574741504,
+        "VmRSS": 2574741504
+      }
+    },
+    {
+      "fixture": "repeated",
+      "format": "label",
+      "wall_seconds": 1.334,
+      "text": null,
+      "accepted_exact_label": null,
+      "has_audio_output": false,
+      "message_keys": [
+        "content",
+        "role"
+      ],
+      "reasoning_content_present": true,
+      "finish_reason": "stop",
+      "usage": {
+        "completion_tokens": 12,
+        "prompt_tokens": 53,
+        "total_tokens": 65,
+        "prompt_tokens_details": {
+          "cached_tokens": 1
+        }
+      },
+      "timings": {
+        "cache_n": 1,
+        "prompt_n": 52,
+        "prompt_ms": 785.138,
+        "prompt_per_token_ms": 15.098807692307693,
+        "prompt_per_second": 66.23039516620008,
+        "predicted_n": 12,
+        "predicted_ms": 534.136,
+        "predicted_per_token_ms": 48.55781818181818,
+        "predicted_per_second": 20.59400602093849
+      },
+      "server_memory": {
+        "VmHWM": 2580533248,
+        "VmRSS": 2580533248
+      }
+    },
+    {
+      "fixture": "single",
+      "format": "schema",
+      "wall_seconds": 1.561,
+      "text": "{\n  \"category\": \"silence\"\n}",
+      "accepted_exact_label": "silence",
+      "has_audio_output": false,
+      "message_keys": [
+        "content",
+        "role"
+      ],
+      "reasoning_content_present": false,
+      "finish_reason": "stop",
+      "usage": {
+        "completion_tokens": 15,
+        "prompt_tokens": 50,
+        "total_tokens": 65,
+        "prompt_tokens_details": {
+          "cached_tokens": 1
+        }
+      },
+      "timings": {
+        "cache_n": 1,
+        "prompt_n": 49,
+        "prompt_ms": 789.627,
+        "prompt_per_token_ms": 16.114836734693878,
+        "prompt_per_second": 62.05461566030544,
+        "predicted_n": 15,
+        "predicted_ms": 746.229,
+        "predicted_per_token_ms": 53.30207142857143,
+        "predicted_per_second": 18.76099695937842
+      },
+      "server_memory": {
+        "VmHWM": 2598658048,
+        "VmRSS": 2598658048
+      }
+    }
+  ],
+  "peak_memory": {
+    "VmHWM": 2598658048,
+    "VmRSS": 2598658048
+  },
+  "worker_exited": true
+}
