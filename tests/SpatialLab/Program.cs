@@ -60,6 +60,7 @@ if(args is ["prior-build-source-hint"]){await ProfilerTests.RunPriorBuildSourceH
 if(args is ["intentional-ui-cue"]){IntentionalUiCueTests.Run();return;}
 if(args is ["nuisance-capacity"]){ProfilerTests.NuisanceVoiceCapacity();return;}
 if(args is ["profiler-telemetry"]){await ProfilerTelemetryTests.Run();return;}
+if(args is ["managed-source-reference"]){await ManagedSourceReferenceTests.Run();return;}
 if(args is ["discovery-contract"]){await ProfilerTests.RunDiscoveryContract();return;}
 if(args is ["authorized-quiet-threshold",var quietTrace,var quietReport]){GameProfileHoldout.RunQuietThresholdComparison(quietTrace,quietReport);return;}
 if(args is ["observation-churn",var churnSeconds,var churnReport]){await ObservationBenchmark.RunChurn(churnReport,int.Parse(churnSeconds));return;}
@@ -102,7 +103,8 @@ if(args is ["rolling-native",var rollingExecutable,var rollingDirectory]) { awai
 if(args is ["native-feed",var nativePath]) { NativeFeedInteropTests.Run(nativePath);return; }
 if(args is ["partial-runtime-interop",var dotnetPath,var legacyProducer]){await PartialRuntimeOwnershipTests.RunLegacyInterop(dotnetPath,legacyProducer);return;}
 if(args is ["authorized-feed"]) { await AuthorizedFeedTests.Run();return; }
-if(args is ["corrective"]) { await CorrectiveTests.Run();return; }
+if(args is ["corrective"]) { await CorrectiveTests.Run();
+await ManagedSourceReferenceTests.Run();return; }
 if(args is ["overlap-audit"]) { OverlapAudit.Run();return; }
 if(args is ["dsp-audit"]) { DspAuditTests.Run();return; }
 if(args is ["full-spectrum-audit"]) { FullSpectrumAudit.Run();return; }

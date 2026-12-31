@@ -30,6 +30,7 @@ namespace HapticBridge.AuthorizedUnity
         Harmony monitor;
         static MonoObserver active;
         int skipped;
+        long wrongThreadShotCallbacks;
         float nextScan;
 #if HB_EXPERIMENTAL_NEXT_LAUNCH
         RuntimeNextLaunchClient nextLaunch;
@@ -57,7 +58,7 @@ namespace HapticBridge.AuthorizedUnity
                 // inspect native sources if an unexpected caller invokes
                 // the managed overload from a different thread.
                 if(System.Threading.Thread.CurrentThread.ManagedThreadId!=observer.gameThread)
-                {observer.unsafeCoverage=true;return;}
+                {System.Threading.Interlocked.Increment(ref observer.wrongThreadShotCallbacks);observer.unsafeCoverage=true;return;}
                 if(observer.unsafeCoverage||__instance==null||!observer.shared.TryMark(__instance.GetInstanceID(),__instance))
                     observer.unsafeCoverage=true;
                 else if(!observer.BeginShot(__instance,__0,__1))observer.skipped++;
@@ -86,7 +87,11 @@ namespace HapticBridge.AuthorizedUnity
                 if(!PatchMonitor())return;
                 // Direct explicit environment route remains unchanged.
                 feed = new LegacyEffectFeed(path, advertiseOwnership:false,
-                    runtimeSession:Environment.GetEnvironmentVariable("HB_RUNTIME_FEED_SESSION"));
+                    runtimeSession:Environment.GetEnvironmentVariable("HB_RUNTIME_FEED_SESSION")
+#if HB_EXPERIMENTAL_SINGLE_PUBLISHER
+                    ,singlePublisherThreadId:gameThread
+#endif
+                    );
                 active = this;
                 Logger.LogInfo("Observing Unity Mono " + Application.unityVersion);
             }
@@ -121,7 +126,11 @@ namespace HapticBridge.AuthorizedUnity
             {
                 if(!control.CanCreateFeed(grant)){factoryFailed=true;return;}
                 writer=new LegacyEffectFeed(grant.FeedPath,advertiseOwnership:false,
-                    runtimeSession:grant.SessionNonce,verifyOpened:file=>control.VerifyOpenedFeed(grant,file));
+                    runtimeSession:grant.SessionNonce,verifyOpened:file=>control.VerifyOpenedFeed(grant,file)
+#if HB_EXPERIMENTAL_SINGLE_PUBLISHER
+                    ,singlePublisherThreadId:gameThread
+#endif
+                    );
                 if(!control.IsAlive){factoryFailed=true;return;}
                 System.Threading.Interlocked.Exchange(ref pendingFeed,writer);writer=null;
                 // Shutdown may race with background publication. The worker
@@ -359,7 +368,7 @@ namespace HapticBridge.AuthorizedUnity
 #else
                 old.Dispose();
 #endif
-                Logger.LogInfo("Stopped " + reason + " shared=" + shared.Count + " skipped=" + skipped + " drops=" + old.Dropped + " producer loss: " + old.DropDiagnostics());
+                Logger.LogInfo("Stopped " + reason + " shared=" + shared.Count + " skipped=" + skipped + " wrongThreadShotCallbacks=" + System.Threading.Interlocked.Read(ref wrongThreadShotCallbacks) + " drops=" + old.Dropped + " producer loss: " + old.DropDiagnostics());
             }
             shared.Clear();
             if (monitor != null)

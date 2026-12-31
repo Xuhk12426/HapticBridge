@@ -59,7 +59,7 @@ public sealed record ProfilerProgressMetrics(string Stage,int RequestsCompleted,
     long? LastPromptTokens,long? LastCompletionTokens,double? LastCompletionTokensPerSecond,TimeSpan? LastResponseTime,long? TotalCompletionTokens,
     int? PendingSourceIdentities=null,int? SourcesInJob=null,int? ReviewedThisRun=null,int? CurrentlyPendingSourceIdentities=null,
     bool AwaitingModelResponse=false,TimeSpan? LastPromptProcessingTime=null,TimeSpan? LastGenerationTime=null);
-public sealed class Profiler(string root, Game game, string package, Action<string> progress, Func<IProfilerWorker>? workerFactory = null, Capabilities? capabilities = null,string? sharedObservationRoot=null,ObservationRoute observationRoute=ObservationRoute.All,Action<ProfilerProgressMetrics>? metrics=null)
+public sealed class Profiler(string root, Game game, string package, Action<string> progress, Func<IProfilerWorker>? workerFactory = null, Capabilities? capabilities = null,string? sharedObservationRoot=null,ObservationRoute observationRoute=ObservationRoute.All,Action<ProfilerProgressMetrics>? metrics=null,ManagedReferenceRequest? managedReferenceResearch=null)
 {
     private const int MaxDecisionRevisions=16;
     /// <summary>Observed source identities still awaiting investigation after
@@ -422,6 +422,25 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
         var runtimeReferences=capabilities?.RuntimeAdapter?.Adapter==EventAdapter.OpenAL?
             RuntimeAssetEvidence.FindOpenAlWavReferences(game,allHistories.Select(h=>h.Id),token):new Dictionary<string,string>();
         string? RuntimeReference(EffectHistory h)=>runtimeReferences.TryGetValue(h.Id,out var asset)?asset:null;
+        // Optional explicitly host-pinned research only. Never feed this
+        // advisory symbol to RuntimeReference or DiscoveryEvidenceGate: it is
+        // neither a content-matched asset nor independent playback context.
+        var managedReferences=observationRoute==ObservationRoute.Engine&&managedReferenceResearch!=null&&capabilities?.RuntimeAdapter is {} managedRuntime?
+            ManagedSourceReference.Find(game,managedRuntime,allHistories,managedReferenceResearch,token):new Dictionary<string,ManagedReferenceSymbol>();
+        void VerifyManagedAdvisoryAssembly()
+        {
+            if(managedReferences.Count>0&&!ManagedSourceReference.AssemblyMatches(game,managedReferenceResearch!.Pin))
+                throw new IOException("Pinned managed advisory assembly changed. Resume with an independently verified immutable installation and current observations.");
+        }
+        ManagedReferenceSymbol? ManagedReference(EffectHistory h)=>managedReferences.TryGetValue(h.Id,out var symbol)&&symbol.Provider==h.Provenance?symbol:null;
+        object WithManagedAdvisory(object summary,EffectHistory h)
+        {
+            if(ManagedReference(h) is not {} symbol)return summary; // preserve ordinary prompt bytes
+            var fields=JsonSerializer.SerializeToElement(summary,SpatialProfile.Options).EnumerateObject()
+                .ToDictionary(p=>p.Name,p=>p.Value,StringComparer.Ordinal);
+            fields.Add("referenceSymbol",JsonSerializer.SerializeToElement(symbol,SpatialProfile.Options));
+            return fields;
+        }
         var histories=allHistories.Take(48).ToArray();
         var allDiscoveries=allHistories.Where(h=>h.Category==Sound.Unknown&&h.Discovery!=null&&
             capabilities?.EngineFeed is {} adapter&&h.Provenance==AuthorizedEventFeed.Provenance(adapter))
@@ -472,7 +491,9 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
             .ThenBy(g=>g[0].Id,StringComparer.Ordinal).ToArray();
         // A prior abstention may be reconsidered only after meaningful new
         // captured evidence; the same uncertain source must not spin forever.
-        string SourceEvidence(EffectHistory[] g)=>DigestText(RuntimeReference(g[0]) is {} asset?Compact(new { histories=g,referenceAsset=asset }):Compact(g));
+        string SourceEvidence(EffectHistory[] g)=>DigestText(ManagedReference(g[0]) is {} advisory?
+            Compact(new {histories=g,referenceAsset=RuntimeReference(g[0]),referenceSymbol=advisory}):
+            RuntimeReference(g[0]) is {} asset?Compact(new { histories=g,referenceAsset=asset }):Compact(g));
         string? CertainSourceRejection(EffectHistory[]? group)
         {
             if(group==null||group.Length==0)return "Pending source proposal lacks retained current measured evidence; observe that exact identity again.";
@@ -705,7 +726,7 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
             // coarse band center is not an exact measured sound frequency.
             var dominant=spectrum==null?null:spectrum.Select((power,k)=>new{centerHz=centers[k],powerFraction=Math.Round(power,3)})
                 .OrderByDescending(x=>x.powerFraction).Take(4).ToArray();
-            return new {source=DiscoveryKey(g),stableId=h.Id,h.Provenance,
+            return WithManagedAdvisory(new {source=DiscoveryKey(g),stableId=h.Id,h.Provenance,
                 metadataConflict=DiscoveryEvidenceGate.HasMetadataConflict(g),reportedNames=SourceNames(g).Take(4),
                 trustedObservedCategory=trustedExample?h.Category.ToString():null,
                 previousBuildCandidateHint=trustedExample?null:PriorBuildSourceHint(g)?.ToString(),
@@ -720,7 +741,7 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
                 lifecycle=DescribeLifecycle(h),
                 peakLevelRange=new[]{g.Min(x=>x.Points.Max(y=>y.Level)),g.Max(x=>x.Points.Max(y=>y.Level))},
                 maxConcurrentSources=p.Max(x=>x.Concurrent),
-                dominantBands=dominant};
+                dominantBands=dominant},h);
           }
           discoverySummaries=discoveries.Select(g=>DescribeSource(g)).ToArray();
           for(int i=0;i<Math.Min(12,discoverySummaries.Length);i+=4)Keep("discovered-events-"+(i/4),Compact(discoverySummaries.Skip(i).Take(4)));
@@ -788,7 +809,9 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
                 string stage=reviewOnly?"Reviewing classifications":discoveryPlan?"Planning investigation":
                     discoveryFocus?"Classifying observed sources":"Evaluating profile";
                 ReportMetrics(stage,true);
+                VerifyManagedAdvisoryAssembly();
                 string text = await worker.Ask(role, state + "\n" + instruction, schema, stop);
+                VerifyManagedAdvisoryAssembly();
                 stop.ThrowIfCancellationRequested();
                 completedRequests++;
                 lastResponse=worker.LastMetrics;
@@ -908,6 +931,14 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
             // Review can take minutes. Bind even demotions to the exact
             // evidence still on disk, after the last worker response.
             var currentHistories=cache.ReadHistories(128);
+            VerifyManagedAdvisoryAssembly();
+            if(managedReferences.Count>0)
+            {
+                var currentReferences=ManagedSourceReference.Find(game,capabilities!.RuntimeAdapter!,currentHistories,managedReferenceResearch!,stop);
+                if(currentReferences.Count!=managedReferences.Count||managedReferences.Any(pair=>
+                    !currentReferences.TryGetValue(pair.Key,out var current)||current!=pair.Value))
+                    throw new IOException("Retained managed advisory evidence changed during review. Resume with current independently verified observations.");
+            }
             foreach(var change in (candidate.Classifications??[]).Except(active.Classifications??[]))
             {
                 var current=currentHistories.Where(h=>h.Id==change.Id&&h.Provenance==change.Provenance&&
@@ -983,7 +1014,7 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
                     // category/certainty from measured evidence, not the
                     // previous model's unverified explanation. Keep the
                     // original rationale in the persisted proposal/audit.
-                    return new {source=DiscoveryKey(g),x.classification.Category,x.classification.Certain,
+                    return WithManagedAdvisory(new {source=DiscoveryKey(g),x.classification.Category,x.classification.Certain,
                         priorClassification=active.Classifications?.FirstOrDefault(c=>c.Id==h.Id&&c.Provenance==h.Provenance)?.Category,
                         sourceMetadata=h.Discovery,referenceAsset=RuntimeReference(h),
                         corroboratingContextAvailable=DiscoveryEvidenceGate.HasCorroboratingContext(g,RuntimeReference),
@@ -992,7 +1023,7 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
                         observedBuses=g.Select(y=>y.Discovery?.Bus).OfType<string>().Distinct().Take(4),metadataConflict=DiscoveryEvidenceGate.HasMetadataConflict(g),
                         instances=g.Length,complete=h.Complete,durationMs=h.DurationMs,
                         lifecycle=DescribeLifecycle(h),
-                        dominant=h.Points.Where(y=>y.Spectrum!=null).OrderByDescending(y=>y.Level).FirstOrDefault()?.Spectrum?.Select((value,i)=>new{centerHz=SpatialEngine.FineFrequencies[i],powerFraction=Math.Round(value,3)}).OrderByDescending(y=>y.powerFraction).Take(4)};
+                        dominant=h.Points.Where(y=>y.Spectrum!=null).OrderByDescending(y=>y.Level).FirstOrDefault()?.Spectrum?.Select((value,i)=>new{centerHz=SpatialEngine.FineFrequencies[i],powerFraction=Math.Round(value,3)}).OrderByDescending(y=>y.powerFraction).Take(4)},h);
                 });
                 var alternatives=new[]{Schema(new{action=Choice("activate")},"action"),
                     Schema(new{action=Choice("revise","stop"),source=Choice(reviewGroup.Select(x=>DiscoveryKey(x.group!)).ToArray()),
@@ -1473,12 +1504,12 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
                     // the common case budget. Preserve facts and selector.
                     var g=discoveries[index];
                     var h=DiscoveryEvidenceGate.Representatives(g).First();
-                    summary=Compact(new {source=DiscoveryKey(g),stableId=h.Id,h.Provenance,
+                    summary=Compact(WithManagedAdvisory(new {source=DiscoveryKey(g),stableId=h.Id,h.Provenance,
                         metadataConflict=DiscoveryEvidenceGate.HasMetadataConflict(g),
                         corroboratingContextAvailable=DiscoveryEvidenceGate.HasCorroboratingContext(g,RuntimeReference),
                         roleClues=DiscoveryEvidenceGate.Context(g,RuntimeReference).Take(3),
                         sampleFacts=DiscoveryEvidenceGate.Facts(g),directRelations=h.Context?.Relations,
-                        distinctInstances=DiscoveryEvidenceGate.Instances(g),lifecycle=DescribeLifecycle(h)});
+                        distinctInstances=DiscoveryEvidenceGate.Instances(g),lifecycle=DescribeLifecycle(h)},h));
                 }
                 if(used+summary.Length+key.Length+2>promptLimit)
                 {
@@ -1587,11 +1618,11 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
                         var h=DiscoveryEvidenceGate.Representatives(group).First();
                         int peakIndex=Array.IndexOf(h.Points,h.Points.MaxBy(q=>q.Level));
                         detailSource=target;
-                        detail=Compact(new {source=target,historyIndex=0,h.DurationMs,h.Complete,h.Downsampled,h.MetadataConflict,
+                        detail=Compact(WithManagedAdvisory(new {source=target,historyIndex=0,h.DurationMs,h.Complete,h.Downsampled,h.MetadataConflict,
                             directRelations=h.Context?.Relations,samples=h.Points.Where((p,k)=>k==0||k==h.Points.Length-1||
                                 k==peakIndex||k%Math.Max(1,(h.Points.Length+5)/6)==0)
                                 .Select(p=>new {p.OffsetMs,p.Level,p.Pan,p.Confidence,p.Concurrent,p.RelativePosition,p.Units,
-                                    strongestBandHz=p.Spectrum==null?(double?)null:SpatialEngine.FineFrequencies[Array.IndexOf(p.Spectrum,p.Spectrum.Max())]})});
+                                    strongestBandHz=p.Spectrum==null?(double?)null:SpatialEngine.FineFrequencies[Array.IndexOf(p.Spectrum,p.Spectrum.Max())]})},h));
                     }
                     else Keep(key,selectedTool=="reference"?Skill(target):InspectTool(target));
                 }
