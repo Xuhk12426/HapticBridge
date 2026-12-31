@@ -147,3 +147,14 @@ exact runtime binding, settled selected full-digest preflight and no-PCM gate;
 see [stock hash-only receipt](stock-hash-only-receipt.md). The three selected
 source families were all <2s; a longer actual evidence panel remains absent.
 No raw scope, model or inference launched.
+
+Fresh cloud correction: the reused 1.23.1 ordinary preparer now passes the
+actual `DeviceBase*` subobject on device close (the C++ multiple-inheritance
+layout otherwise prevents retirement on distinct allocations). `verify.py`
+pins the corrected independently verified ordinary baseline only. Actual
+controlled numeric no-grant distinct-device, original scoped/privacy worker
+and full listening/teardown controls pass on the newly generated research
+binary. See corrected controlled receipt; independent fresh controlled qualification reproduced exact results, permitting
+only the corrected research runtime pin `2b5bf22f16f9412cc936e7f0d1bb76051a256dbae13229aa9b781c0b0587859d`
+for a future separately authorized real-game scope meeting every original gate. No
+actual game raw access or production activation is implied.

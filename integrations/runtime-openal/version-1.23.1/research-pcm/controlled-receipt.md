@@ -108,3 +108,64 @@ prior exact fixture, device-close and stress executable paths and this
 research binary. Preserve scoped execution and no contested model timing.
 This control pass does not activate the production route or authorize
 actual source audio collection. Independent rerun is pending.
+
+## Fresh cloud corrected lifecycle qualification (controlled only)
+
+The ordinary 1.23.1 observer previously passed intermittently because its
+ProcessContexts callback stores `DeviceBase*` but `alcCloseDevice` used the
+complete `ALCdevice*`. Actual compiler conversion offset is 16 bytes. Two
+preallocated distinct device handles deterministically reproduced half the
+expected blocks and generations. The ordinary exact fix is d6f4ad5168a6380cd2df49aeaafc046a0b11978c
+on its separate research branch. This PCM variant generator reuses the same
+ordinary preparer; apply exactly the same cast before research hooks, no
+change to authorization or worker. Use only independently corrected ordinary
+baseline SHA256 a12031c9f55d4f2881f78f49f3a73ef74a6ef16a494e47b6a23a4ee6e6d67935.
+Fresh generated receipt SHA256 1ff83ad8082f00a6c96ad293476b16993fad5c734f56e6e9258c8187bb527ea0;
+corrected separate research binary SHA256 2b5bf22f16f9412cc936e7f0d1bb76051a256dbae13229aa9b781c0b0587859d.
+Exact pinned upstream d3875f333fb6abe2f39d82caca329414871ae53b, verified
+shared source dependency hashes unchanged. CMake3.31.6, GCC14.2, Release
+`-j1`, Crypto3.5.10; actual build exit0. Build log SHA256
+496d2e9ec0a8ef3ce74d494225940c3c9e54c0474ab8b56230b70d6507ffc52e.
+Existing controlled loopback fixture SHA256 3a7167ed9bee30eac8aa7455594952b18e8e55cd6510b833b1cf1b3aa5819aa8;
+actual generated-worker fixture SHA256 51f58e200a6116be595113227a34b423b375ffe86c64cf48691341629818a446.
+New ordinary public distinct preallocated fixture SHA256 ebbd3135219a4156b6095194897327910b10357c04d7adfb1c8ed66af774885d.
+Actual corrected research no-grant 3/3 distinct-device reopen and unrelated
+third device closure during active first device PASS. Each produces exactly
+10 distinct logical generations, 164 packets, 296 mixer blocks /154
+published/0 dropped/122 correctly unsupported/0 overflow/0 contention,
+no ownership heartbeat, one terminal Stop per generation and no reuse.
+Same numeric stock/reference bytes SHA22561313ba2d39888b10eafa1c0d029f251b38b8b18fab636053b96b6fb68ec6.
+Reopen stdout SHA256 fd23bdf27ae4f3540e5fd642517a82b95950bfc2589f920cdf4a522a88cc88fe.
+Actual original synthetic scope verifier PASS (same prior log SHA256
+b82ac6bfc929875aa7938a6f3fbe77eae1fdd74cc504678b4cea59ab19e27375):
+175 exports each stock/reference/ordinary/research; all actual listener
+bytes and AL metadata identical; no grant and hash-only no PCM; exact
+selected original synthetic numeric 144000-frame/3s mono S16 isolated
+source rendered float32 exact; ordinary join, wrong SHA/shape rejected,
+SubData and mapped writes revoke, failed scope and retention purge.
+Existing generated worker control PASS, identical log SHA256
+1ccc0589b26c84e6e4585c4dce4f77b95919ed67433c70bd5fbffd05e66f5b5e.
+Existing full public ordinary observation parity PASS, log SHA256
+a19df4e7fbf0b46ec943a5fc46d1e3f2ddcf54d5e3892a3c2d42354e18f061de,
+175 exports each,2 IDs/10 complete/164 records,18/18 teardown/stress normal
+exits, no ownership. Independent fresh verification now PASS for the exact candidate; no actual
+real-game launch or grant without fresh explicit selected authorization. No actual audio, real game hash/PCM
+scope, inference, profile or production activation.
+
+Independent fresh controlled pass3 actual: exact corrected research candidate
+2b5bf22f16f9412cc936e7f0d1bb76051a256dbae13229aa9b781c0b0587859d,
+fresh compiled public loopback SHA3a7167ed9bee30eac8aa7455594952b18e8e55cd6510b833b1cf1b3aa5819aa8,
+independent generated header worker SHA0406675dcccb93f767c09af488407f5a0d951b53e8be3d741b69de078b49718d,
+fresh distinct fixture exact ebbd3135219a4156b6095194897327910b10357c04d7adfb1c8ed66af774885d.
+Independent original scope, generated worker,3/3 distinct-device and full
+175-export/18-exit listening controls produced identical log hashes
+b82ac6bfc929875aa7938a6f3fbe77eae1fdd74cc504678b4cea59ab19e27375,
+1ccc0589b26c84e6e4585c4dce4f77b95919ed67433c70bd5fbffd05e66f5b5e,
+fd23bdf27ae4f3540e5fd642517a82b95950bfc2589f920cdf4a522a88cc88fe,
+and a19df4e7fbf0b46ec943a5fc46d1e3f2ddcf54d5e3892a3c2d42354e18f061de.
+Exact corrected candidate is approved only as a future isolated research
+runtime pin after separately authorized source selection and actual native
+proof; it is not ordinary observer, not production activation and does
+not authorize a real game launch or source acquisition. Existing real game
+normal-settlement, cryptographic proof, consent, source eligibility and
+retention requirements remain unchanged. No actual game raw capture occurred.

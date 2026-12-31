@@ -6,7 +6,7 @@ verified,exe,stock,reference,ordinary,research=map(lambda x:pathlib.Path(x).reso
 def sha(p):return hashlib.sha256(p.read_bytes()).hexdigest()
 assert sha(verified/'scope.py')=='f501f9b33997be81aea7a819e54db8b07f42485c28edef44e16bdf980256830b'
 assert sha(stock)=='8f284ef74e7f2dce92d35401d90c4f69b94753e5f88fc3613cc4fb790731ef83'
-assert sha(ordinary)=='3d8b1b2a4c15038b370b957162c72bd47a1c2292d798421eeed292b654752197'
+assert sha(ordinary)=='a12031c9f55d4f2881f78f49f3a73ef74a6ef16a494e47b6a23a4ee6e6d67935'
 def elf(lib):
     text=subprocess.check_output(['readelf','-W','-h','-d','--dyn-syms',str(lib)],text=True)
     assert 'ELF64' in text and 'Advanced Micro Devices X86-64' in text and 'libopenal.so.1' in text

@@ -133,7 +133,7 @@ edit("alc/alc.cpp",[
     ('ALC_API ALCdevice* ALC_APIENTRY alcLoopbackOpenDeviceSOFT(const ALCchar *deviceName)\nSTART_API_FUNC\n{\n    InitConfig();',
      'ALC_API ALCdevice* ALC_APIENTRY alcLoopbackOpenDeviceSOFT(const ALCchar *deviceName)\nSTART_API_FUNC\n{\n    InitConfig();\n    hb123::initialize();'),
     ('    dev->Flags.reset(DeviceRunning);\n\n    return ALC_TRUE;\n}\nEND_API_FUNC\n\n\n/************************************************\n * ALC capture functions\n ************************************************/',
-     '    dev->Flags.reset(DeviceRunning);\n    hb123::closeDevice(dev.get());\n\n    return ALC_TRUE;\n}\nEND_API_FUNC\n\n\n/************************************************\n * ALC capture functions\n ************************************************/')
+     '    dev->Flags.reset(DeviceRunning);\n    // Match the actual ProcessContexts(DeviceBase*) subobject identity.\n    hb123::closeDevice(static_cast<DeviceBase*>(dev.get()));\n\n    return ALC_TRUE;\n}\nEND_API_FUNC\n\n\n/************************************************\n * ALC capture functions\n ************************************************/')
 ])
 edit("CMakeLists.txt",[
     ('# An alias for sub-project builds\nadd_library(OpenAL::OpenAL ALIAS OpenAL)', '''# Separate C++20 observer object: all upstream files retain C++14 and original flags.

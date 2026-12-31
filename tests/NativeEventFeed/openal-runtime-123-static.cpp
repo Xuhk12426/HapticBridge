@@ -8,15 +8,24 @@
 #include <chrono>
 #include <cmath>
 #include <cstdio>
+#include <cstring>
 #include <thread>
 int main(int argc,char** argv){
-    if(argc!=2)return 1;
+    if(argc!=2&&(argc!=3||std::strcmp(argv[2],"--distinct-devices")!=0))return 1;
+    const bool distinct=argc==3;
     auto open=(LPALCLOOPBACKOPENDEVICESOFT)alcGetProcAddress(nullptr,"alcLoopbackOpenDeviceSOFT");
     auto render=(LPALCRENDERSAMPLESSOFT)alcGetProcAddress(nullptr,"alcRenderSamplesSOFT");
     if(!open||!render)return 2;
     auto file=std::fopen(argv[1],"wb");if(!file)return 3;
+    // Allocate both handles while live so the second cannot reuse the first
+    // allocation. Mix them sequentially; this is not simultaneous capture.
+    ALCdevice* devices[2]{}; ALCdevice* unrelated=nullptr;
+    if(distinct){devices[0]=open(nullptr);devices[1]=open(nullptr);
+        unrelated=open(nullptr);
+        if(!devices[0]||!devices[1]||!unrelated||devices[0]==devices[1]||
+            unrelated==devices[0]||unrelated==devices[1])return 17;}
     for(int cycle=0;cycle<2;++cycle){
-        auto d=open(nullptr);if(!d)return 4;
+        auto d=distinct?devices[cycle]:open(nullptr);if(!d)return 4;
         const ALCint attrs[]={ALC_FORMAT_CHANNELS_SOFT,ALC_STEREO_SOFT,ALC_FORMAT_TYPE_SOFT,ALC_SHORT_SOFT,ALC_FREQUENCY,48000,0};
         auto c=alcCreateContext(d,attrs);if(!c||!alcMakeContextCurrent(c))return 5;
         auto subdata=(PFNALBUFFERSUBDATASOFTPROC)alGetProcAddress("alBufferSubDataSOFT");
@@ -50,7 +59,9 @@ int main(int argc,char** argv){
             }return true;
         };
         alSourcePlay(s[0]);alSourcePlay(s[1]);alSourcePlay(s[2]);
-        if(!blocks(30))return 8;
+        if(distinct&&cycle==0){
+            if(!blocks(5)||!alcCloseDevice(unrelated)||!blocks(25))return 8;
+        }else if(!blocks(30))return 8;
         alSourcePlay(s[0]);if(!blocks(5))return 9;
         alSourcef(s[0],AL_SEC_OFFSET,.04f);if(!blocks(30))return 10; // voice restart
         alSourcePlay(s[3]);if(!blocks(30))return 11; // invalidated fingerprint
