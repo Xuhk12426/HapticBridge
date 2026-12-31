@@ -337,6 +337,10 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
             throw new InvalidOperationException("Adaptive profiling requires authorized engine integration.");
         if(workerFactory==null&&observationRoute==ObservationRoute.MixedStereo)
             throw new InvalidOperationException("Stereo fallback requires no adaptive profiling.");
+        bool markedNativeRoot=File.Exists(Path.Combine(root,"liquid-research-root.json"));
+        await using var markedLease=markedNativeRoot?new ProfilerEarlyResearchLease(workerFactory?.Invoke()):null;
+        if(markedNativeRoot&&markedLease?.Worker is not IProfilerResearchWorker)
+            throw new InvalidOperationException("An ordinary profiler cannot reopen a marked native-audio research root; use a separate initial comparison root.");
         using var budget = CancellationTokenSource.CreateLinkedTokenSource(token);
         var jobClock=Stopwatch.StartNew();
         budget.CancelAfter(TimeSpan.FromMinutes(20));
@@ -648,7 +652,7 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
         progress($"Verifying shared model · {samples.Count} unresolved snapshots · {pendingSources} source identities awaiting review");
         int pendingInWindow=Math.Min(MaxDecisionRevisions,pendingSources);
         if(pendingSources>pendingInWindow)progress($"This bounded job can investigate up to {pendingInWindow} of {pendingSources} currently observed pending sources. Other unknown effects stay silent.");
-        await using var worker = workerFactory?.Invoke() ?? new LocalWorker();
+        await using var worker = markedLease?.Take() ?? workerFactory?.Invoke() ?? new LocalWorker();
         if(worker is not IProfilerResearchWorker&&File.Exists(Path.Combine(root,"liquid-research-root.json")))
             throw new InvalidOperationException("An ordinary profiler cannot reopen a marked native-audio research root; use a separate initial comparison root.");
         if(worker is IProfilerResearchWorker&&(observationRoute!=ObservationRoute.Engine||runtimeFingerprint==null||workerFactory==null))

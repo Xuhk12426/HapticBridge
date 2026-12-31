@@ -98,11 +98,15 @@ internal static class OpenALResearchGrantIssuer
                 var proofBytes=JsonSerializer.SerializeToUtf8Bytes(proof);Write(proof.WaveFile,waves[i]);Write(proofName,proofBytes);
                 permitted.Add(new(proof.Id,proof.Provenance,proof.CaptureId,proof.SessionId,proof.Instance,proof.Generation,proof.WaveFile,proof.WaveSha256,Hash(proofBytes),proofName));
             }
-            game.RequireCurrentBuild();
-            if(grantExpiry<=DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()||File.Exists(Path.Combine(directory,"revoke"))||originalGrant!=Hash(Read("grant.txt",8192))||
-                Hash(sourceIntegrity)!=Hash(Read("capture-integrity.json",1024*1024)))throw new InvalidDataException("Original capture grant changed before semantic conversion publication");
+            void CheckOriginalGrant()
+            {
+                game.RequireCurrentBuild();
+                if(grantExpiry<=DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()||File.Exists(Path.Combine(directory,"revoke"))||originalGrant!=Hash(Read("grant.txt",8192))||
+                    Hash(sourceIntegrity)!=Hash(Read("capture-integrity.json",1024*1024)))throw new InvalidDataException("Original capture grant changed during semantic conversion publication");
+            }
             var data=JsonSerializer.SerializeToUtf8Bytes(new ResearchAudioGrant(game.Id,game.Build,runtime.AdapterFingerprint,grantExpiry,permitted.ToArray(),originalGrant));
-            Write("liquid-research-grant.json",data);return Hash(data);
+            ResearchCollectorReceipt.WritePrivateChecked(Path.Combine(directory,"liquid-research-grant.json"),data,CheckOriginalGrant);
+            return Hash(data);
         }
         catch{foreach(string name in written)File.Delete(Path.Combine(directory,name));throw;}
     }

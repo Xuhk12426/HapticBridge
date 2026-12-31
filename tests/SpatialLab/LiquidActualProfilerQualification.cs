@@ -54,13 +54,12 @@ internal static class LiquidActualProfilerQualification
         finally{Console.CancelKeyPress-=cancel;}
         // Research outputs are private, not automatically published.
         // No raw waveform, prompt, reasoning trace or test labels.
-        resolver.Revalidate(preflight);
-        var options=new FileStreamOptions{Mode=FileMode.CreateNew,Access=FileAccess.Write,UnixCreateMode=UnixFileMode.UserRead|UnixFileMode.UserWrite};
-        using(var f=new FileStream(report,options))JsonSerializer.Serialize(f,new{game.Id,game.Build,Runtime=runtime,GrantSha256=grantSha,
+        var reportBytes=JsonSerializer.SerializeToUtf8Bytes(new{game.Id,game.Build,Runtime=runtime,GrantSha256=grantSha,
             MatchedAuthorizedSources=expectedWaves,ObservedHistories=histories.Length,PreviousProfile=ProfileStore.Fingerprint(previous),
             ActiveProfile=ProfileStore.Fingerprint(store.Load(game.Id)),persisted,Failure=failure,WorkerExited=transport.Exited,
             transport.LoadMilliseconds,transport.PeakBytes,JobMilliseconds=clock.ElapsedMilliseconds,worker.Audit,worker.NativeResponses,Telemetry=telemetry,
             Scope="actual research profile job only; digital controller-provider and independent heldout semantic qualification remain separate"},new JsonSerializerOptions{WriteIndented=true});
+        ResearchCollectorReceipt.WritePrivateChecked(report,reportBytes,()=>resolver.Revalidate(preflight));
         if(failure!=null)throw new InvalidDataException("Actual native research job failed; see private qualification receipt ("+failure+")");
     }
 }

@@ -176,13 +176,39 @@ internal sealed class LiquidResearchWorker(ILiquidResearchTransport transport,Re
             throw new InvalidDataException("Liquid final text not complete");
         return text.Trim();
     }
+    private async Task<LiquidFinal> CompleteWhileConsented(ProfilerResearchTurn turn,string prompt,byte[]? wave,CancellationToken stop)
+    {
+        using var requestStop=CancellationTokenSource.CreateLinkedTokenSource(stop);
+        var pending=transport.Complete(prompt,wave,requestStop.Token);
+        while(!pending.IsCompleted)
+        {
+            await Task.WhenAny(pending,Task.Delay(500,stop));
+            if(pending.IsCompleted)break;
+            try {stop.ThrowIfCancellationRequested();audio.Revalidate(turn);}
+            catch(Exception ex) when(ex is IOException or UnauthorizedAccessException or InvalidDataException or OperationCanceledException)
+            {
+                requestStop.Cancel();
+                // Cancellation is followed by Profiler's verified worker
+                // disposal. Never wait unboundedly for an uncooperative
+                // transport to acknowledge a revoked private request.
+                try{await pending.WaitAsync(TimeSpan.FromSeconds(1));}catch(Exception){}
+                if(!pending.IsCompleted)_=pending.ContinueWith(t=>{_=t.Exception;},TaskContinuationOptions.OnlyOnFaulted|TaskContinuationOptions.ExecuteSynchronously);
+                throw new OperationCanceledException("Native response cancelled because scope was revoked, unavailable or cancelled",ex,stop);
+            }
+        }
+        return await pending;
+    }
     private async Task<string> Query(ProfilerResearchTurn turn,string prompt,byte[]? wave,string? selector,Func<string,string> parse,CancellationToken stop)
     {
         for(int attempt=0;attempt<2;attempt++)
         {
             stop.ThrowIfCancellationRequested();audio.Revalidate(turn);
             LiquidFinal f;var clock=Stopwatch.StartNew();
-            try{f=await transport.Complete(prompt,wave,stop);}
+            try{f=await CompleteWhileConsented(turn,prompt,wave,stop);}
+            catch(OperationCanceledException)
+            {
+                NativeResponses.Add(new(turn.Phase,selector,"scope-or-cancellation",wave!=null,clock.Elapsed.TotalMilliseconds,transport.LastMetrics));throw;
+            }
             catch(Exception ex) when(ex is IOException or HttpRequestException or TimeoutException)
             {
                 NativeResponses.Add(new(turn.Phase,selector,"transport-failure",wave!=null,clock.Elapsed.TotalMilliseconds,transport.LastMetrics));
@@ -192,7 +218,7 @@ internal sealed class LiquidResearchWorker(ILiquidResearchTransport transport,Re
             {
                 audio.Revalidate(turn);stop.ThrowIfCancellationRequested();
             }
-            catch(Exception ex) when(ex is IOException or InvalidDataException or OperationCanceledException)
+            catch(Exception ex) when(ex is IOException or UnauthorizedAccessException or InvalidDataException or OperationCanceledException)
             {
                 NativeResponses.Add(new(turn.Phase,selector,"scope-or-cancellation",wave!=null,clock.Elapsed.TotalMilliseconds,transport.LastMetrics));throw;
             }

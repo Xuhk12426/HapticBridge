@@ -23,12 +23,22 @@ internal static class ResearchCollectorReceipt
         using var f=Files.OpenScopedRead(parent,path);if(f.Length<=0||f.Length>maximum)throw new InvalidDataException("Private research file bound");
         byte[] b=new byte[(int)f.Length];f.ReadExactly(b);if(f.ReadByte()!=-1)throw new IOException("Private research file changed");return b;
     }
-    internal static void WritePrivate(string path,byte[] data)
+    internal static void WritePrivate(string path,byte[] data)=>WritePrivateChecked(path,data,()=>{});
+    // Check both sides of CreateNew+durable write. If expiry/revocation
+    // occurred during the write, unlink only this call's new file.
+    internal static void WritePrivateChecked(string path,byte[] data,Action verify)
     {
         if(!OperatingSystem.IsLinux())throw new PlatformNotSupportedException("Linux research only");
         RequirePrivateDirectory(Path.GetDirectoryName(Path.GetFullPath(path))!);
-        using var f=new FileStream(path,new FileStreamOptions{Mode=FileMode.CreateNew,Access=FileAccess.Write,UnixCreateMode=UnixFileMode.UserRead|UnixFileMode.UserWrite});
-        f.Write(data);f.Flush(true);
+        bool created=false,accepted=false;
+        try
+        {
+            verify();
+            using(var f=new FileStream(path,new FileStreamOptions{Mode=FileMode.CreateNew,Access=FileAccess.Write,UnixCreateMode=UnixFileMode.UserRead|UnixFileMode.UserWrite}))
+            {created=true;f.Write(data);f.Flush(true);}
+            verify();accepted=true;
+        }
+        finally{if(created&&!accepted)File.Delete(path);}
     }
     internal static void CreateResearchRootMarker(string root,Game game,RuntimeSourceIdentity runtime)
     {

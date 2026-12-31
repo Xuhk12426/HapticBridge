@@ -295,3 +295,40 @@ non-enumerated category. Existing proof, source detail, repeated-window
 disagreement, cancellation and commit-revocation checks still passed.
 No actual game raw proof, actual derived grant, native model, physical
 controller, or production activation was exercised in this correction.
+
+Final narrowly scoped independent correction: the marked native research
+root now preselects and explicitly verifies the research worker before
+opening any profile/cache state or invoking transaction recovery. A
+single transferable disposable lease avoids double ownership; the normal
+unmarked text-worker path remains unchanged. An ordinary injected worker
+was rejected before its Start or any mutation of a sentinel pending
+transaction (no rename or recovery).
+
+Private CreateNew publication now validates consent before and after the
+durable write for the derived grant and private model result. If the
+original scope is revoked during publication, only the current call's
+newly created file is unlinked; other pre-existing files are preserved.
+While a native completion is pending, consent is polled on a 500 ms target,
+then cancellation is signaled, with at most one additional second awaiting
+transport acknowledgement. The existing worker lifetime disposes the
+native process; post-response and precommit rechecks remain. This is
+bounded cooperative cancellation plus verified disposal, not a guarantee
+against same-user hostile path replacement or an uncooperative process.
+The host must still confirm actual process exit and invoke scope revocation
+after use, including interrupted runs.
+
+Independent source re-review: scoped GO for these three corrections.
+Controlled Release build **0 warnings, 0 errors** (15.57 s);
+`liquid-profiler-research` exit0. Tests specifically passed the unchanged
+marked-root pending sentinel, post-write revocation unlink of the new
+output and preservation of a pre-existing file, and a deliberately delayed
+native request cancelled by mid-generation revocation within the 3 s
+controlled threshold, followed by disposal and no profile commit. Actual
+native process cancellation latency, actual stock acquisition and real model
+quality remain unverified, and no actual model was run.
+
+Exact verified controlled build artifacts:
+- SpatialLab.dll SHA-256 `28ab2d4f48d701de64f02ea655af4e7a734ce8f1b7cf3facaf6409b0162ecefb`.
+- HapticBridge.Core.dll SHA-256 `c810f90e3e4af58f3f7edcd638874371b469ee9c1f6fb39fb53999309243094b`.
+- Build log SHA-256 `c18e6b1e68b13bde0b97055bb86b0c71fd585ed204ef3fdde9a82b5c493ca7c3`.
+- Test log SHA-256 `84265a7dcf3d78aa1e0460c856e3e9bcb54e31d536917043d9441054d07ff31b`.

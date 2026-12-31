@@ -19,3 +19,13 @@ public interface IProfilerResearchWorker:IProfilerWorker
     Task<string> AskResearch(ProfilerResearchTurn turn,CancellationToken stop);
     void ValidateResearchCommit(ProfilerResearchCommit commit,CancellationToken stop);
 }
+
+// The marked research root must select its worker before opening any
+// profile state. Transfer the worker exactly once to the normal lifetime.
+internal sealed class ProfilerEarlyResearchLease(IProfilerWorker? worker):IAsyncDisposable
+{
+    private IProfilerWorker? held=worker;
+    public IProfilerWorker? Worker=>held;
+    public IProfilerWorker? Take()=>Interlocked.Exchange(ref held,null);
+    public async ValueTask DisposeAsync(){if(Take() is {} current)await current.DisposeAsync();}
+}

@@ -1,4 +1,5 @@
 using System.Security.Cryptography;
+using System.Diagnostics;
 using System.Net;
 using System.Net.Sockets;
 using System.Text;
@@ -32,6 +33,7 @@ internal static class LiquidProfilerResearchTests
         public bool Failure;
         public Action? OnCommit;
         public Action<int>? OnResponse;
+        public int DelayRequest;public bool DelayCancelled;public double DelayCancelledMs;
         public void ValidateCommit(CancellationToken stop)=>OnCommit?.Invoke();
         public List<(string prompt,bool wave)> Calls {get;}=[];
         public Task Start(string directory,CancellationToken stop){Started=true;return Task.CompletedTask;}
@@ -40,7 +42,14 @@ internal static class LiquidProfilerResearchTests
             Calls.Add((prompt,semanticWave!=null));if(Failure)throw new IOException("controlled transport loss");
             OnResponse?.Invoke(Calls.Count);
             if(index>=answers.Length)throw new Exception("unexpected model query");
+            if(Calls.Count==DelayRequest)return Delay();
             return Task.FromResult(answers[index++]);
+            async Task<LiquidFinal> Delay()
+            {
+                var watch=Stopwatch.StartNew();
+                try{await Task.Delay(TimeSpan.FromSeconds(10),stop);return answers[index++];}
+                catch(OperationCanceledException){DelayCancelled=true;DelayCancelledMs=watch.Elapsed.TotalMilliseconds;throw;}
+            }
         }
         public ValueTask DisposeAsync(){Disposed=true;return ValueTask.CompletedTask;}
     }
@@ -170,10 +179,19 @@ internal static class LiquidProfilerResearchTests
             {
                 string marked=Trial("ordinary-marked");File.SetUnixFileMode(marked,UnixFileMode.UserRead|UnixFileMode.UserWrite|UnixFileMode.UserExecute);
                 ResearchCollectorReceipt.CreateResearchRootMarker(marked,game,rt);
+                string sentinel=Path.Combine(marked,game.Id+".commit");File.WriteAllText(sentinel,"unopened research recovery sentinel");
                 var ordinary=new OrdinaryWorker();rejected=false;
                 try{await new Profiler(marked,game,"",_=>{},()=>ordinary,cap,observationRoute:ObservationRoute.Engine).Run(default);}
                 catch(InvalidOperationException){rejected=true;}
-                Check(rejected&&!ordinary.Started&&ordinary.Disposed,"ordinary worker must not reopen marked native pending evidence root");
+                Check(rejected&&!ordinary.Started&&ordinary.Disposed&&File.ReadAllText(sentinel)=="unopened research recovery sentinel"&&!File.Exists(sentinel+".invalid"),
+                    "ordinary worker must not touch marked native pending evidence before rejection");
+                string privateOutput=Path.Combine(marked,"derived-test.json");int checks=0;rejected=false;
+                try{ResearchCollectorReceipt.WritePrivateChecked(privateOutput,Encoding.UTF8.GetBytes("private fixture"),()=>{if(++checks==2)throw new InvalidDataException("test revoke during publication");});}
+                catch(InvalidDataException){rejected=true;}
+                Check(rejected&&checks==2&&!File.Exists(privateOutput),"post-write revocation must unlink this newly created research output");
+                File.WriteAllText(privateOutput,"existing");
+                try{ResearchCollectorReceipt.WritePrivateChecked(privateOutput,Encoding.UTF8.GetBytes("replacement"),()=>{});}catch(IOException){}
+                Check(File.ReadAllText(privateOutput)=="existing","research post-write cleanup must never delete another preexisting output");
             }
             Check(AuthorizedGameLive.ResearchCollectorAcceptance(0,0,0,0,0,true,1,1,0,0,0)&&
                 !AuthorizedGameLive.ResearchCollectorAcceptance(0,0,0,0,0,true,1,1,1,0,0)&&
@@ -203,6 +221,16 @@ internal static class LiquidProfilerResearchTests
             catch(IOException){rejected=true;}
             Check(rejected&&precommitTransport.Disposed&&new ProfileStore(commitRoot).Load(game.Id)==null,"revocation after review must block commit");
             Check(WriteGrant(grant)==grantSha,"exact controlled grant restoration");
+
+            var midTransport=new Scripted(new(plan,"stop"),new(classify,"stop")){DelayRequest=2};
+            midTransport.OnResponse=n=>{if(n==2)File.AppendAllText(grantPath,"mid-generation revoke");};
+            string midRoot=Trial("revoked-mid-generation");rejected=false;var midWorker=new LiquidResearchWorker(midTransport,resolver);
+            try{await new Profiler(midRoot,game,"",_=>{},()=>midWorker,cap,observationRoute:ObservationRoute.Engine).Run(default);}
+            catch(OperationCanceledException){rejected=true;}
+            Check(rejected&&midTransport.DelayCancelled&&midTransport.DelayCancelledMs<3000&&midTransport.Disposed&&midTransport.Calls.Count==2&&
+                midWorker.NativeResponses.Any(r=>r.Outcome=="scope-or-cancellation")&&new ProfileStore(midRoot).Load(game.Id)==null,
+                "mid-generation grant revocation must promptly cancel native transport and dispose without activation");
+            Check(WriteGrant(grant)==grantSha,"restore controlled grant after delayed cancellation");
 
             var secondHistory=history with {CaptureId=Guid.NewGuid(),Instance=2,Context=context with {Instance=2}};
             var secondReceipt=MakeReceipt(secondHistory,8000);var multiGrant=grant with {Waves=[receipt,secondReceipt]};
