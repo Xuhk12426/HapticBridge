@@ -204,3 +204,137 @@ or a trained separator qualification.
 Reproduction (single-thread, existing CPU PyTorch environment):
 `python -m unittest -v test_bounded_complex`. The test fixtures are
 numerical probes only, not a substitute for held-out DnR data.
+
+## Bounded local-data trainer (prepared, not executed)
+
+`train_dnr_prototype.py` is a **separate research-only local POC** entry
+point using the exact existing Cascade, Direct and BoundedComplex causal
+models. The current representative-data gate remains NO-GO: locally
+supplied independently rights-reviewed, exact official DnR and a separate
+qualified stereo reference panel are required. The trainer must be
+combined with the reviewed `dnr_local_poc.py`/`dnr_subset_manifest.py`
+checkpoint; it calls their shared gate and refuses any altered/failing
+receipt before importing Torch, initializing a model or decoding a stem.
+No downloader, external protected audio retrieval, production model,
+Network 3 training, ONNX export or automatic activation is provided.
+
+The launcher is the preferred entry point after the independent gate.
+For an exact, already validated local run, the trainer command is:
+
+```sh
+python neural/research/prototype/train_dnr_prototype.py \
+  --root PRIVATE_AUTHORIZED_DNR_FLAC_ROOT \
+  --manifest PRIVATE_RUN/candidate.json \
+  --integrity PRIVATE_RUN/integrity-EXACT.json \
+  --gate PRIVATE_RUN/gate-EXACT.json \
+  --review-evidence PRIVATE_REVIEW/representative-review.json \
+  --netflix-metadata PRIVATE_METADATA/multi-metadata.tar.gz \
+  --hf-metadata PRIVATE_METADATA/hf-pinned-file-metadata.json \
+  --output PRIVATE_NEW_RUN --device auto --threads 2 \
+  --renderer-dll tests/NeuralLab/bin/Release/net10.0/NeuralLab.dll \
+  --renderer-profile tests/NeuralLab/static.json
+```
+
+Build the exact existing renderer first with `dotnet build tests/NeuralLab
+-c Release`. The launcher requires that actual renderer before training;
+if direct invocation lacks it, the heldout PCM still stays private and
+available for later actual evaluation. Exact file and source hashes,
+Torch/device/config and frozen checkpoint identities are recorded. Direct
+CPU or CUDA selection is supported (`--device cpu` or `cuda`); `auto`
+selects CUDA only if actually available. The selected Torch environment
+must already be installed; deterministic operators are requested and
+unsupported device operations fail rather than silently changing the
+architecture. GPU acceleration and actual optimization have not been
+executed here (Torch is absent in this cloud reset).
+
+### Finite curriculum and immutable evidence
+
+No per-segment, per-source or L/R normalization. Exact compressed and
+native PCM24 decoded hashes are verified against the official receipt
+immediately before each read, decoded through local pipes only. One
+scene is held at a time, no decoded disk cache. Pair mixtures use only
+supplied original clean stems with a shared fixed scale; over-range sums
+are rejected, never clipped. Mono DnR is duplicated identically to L/R
+only for early joint-architecture fitting, not stereo supervision.
+
+Default same seed, hidden16, 1-second scored segment with 100 ms causal
+preceding context; six isolated role windows, four pair/full windows
+per training scene per epoch; maximum three epochs per phase/candidate.
+The stages are isolated source roles, speech+FX/music+FX pairs, then
+actual official dialogue/music/effects mixtures. Advance only on fixed
+development evidence: actual nuisance output reduction, FX target
+accuracy/retention, quiet attributable recovery and improvement over the
+candidate's initial validation; silence cannot pass. These are early
+comparative software gates, not altered 90%/15 dB production targets.
+No final result tuning; if no model passes development, final heldout
+is untouched. Candidate architectures receive the same data order,
+fixed budgets and loss. The actual pipeline does not select a production
+model or change the deferred AI fallback.
+
+Checkpoint snapshots are immutable SHA-bound files with atomic current
+pointers. Resume with the exact same args plus `--resume`, including
+identical run directory, gate, code/device/config and renderer pin. A
+crash before pointer publication preserves the previous complete epoch.
+Once heldout starts, no optimizer steps are allowed on resumption;
+complete per-candidate/per-scene receipts and exact private renderer
+outputs are reused by hash, interrupted scene may only be recomputed
+from the same frozen checkpoint. Completed `result.json` cannot be
+rerun. Do not tune against or replace these heldout measurements.
+
+### Separate unseen objectives and actual renderer
+
+Evaluate complete 60-second official test scenes using the actual
+causal Stream with persistent state and exact terminal flush, not
+isolated-window resets. Primary 30 foreground-disjoint and original
+30 challenge reports remain separate (27 overlap; not independent
+replications). The full 33 reviewed test scenes are evaluated once per
+frozen candidate. Independent gate canonical recording/speaker/artist
+families and exact event-anchored 20 ms bins/100 ms nuisance occupancy
+are used for physical and nuisance diagnostics. Single annotated FG
+with measured BG below the independently frozen cutoff is compared to
+actual FG; concurrent/BG-rich FX remains aggregate. Separate clean
+speech/music energies determine speech-only, music-only and simultaneous
+quiet overlap, avoiding cancellation-based shortcuts. Report actual
+per-role error and target-absent unwanted output, not merely threshold
+crossings. Source family and nuisance-connected groups remain explicit;
+20 ms frames and repeated nuisance conditions are not independent trials.
+
+Heldout outputs are always private, exact aligned S16LE 48 kHz stereo
+(duplicated mono) for unfiltered input, clean combined FX, clean FG
+(reference only) and candidate FX. No clipping/amplification: out-of-range
+input/output is explicitly unqualified and unavailable for that renderer
+case. The file receipt includes exact hashes. With the local existing
+NeuralLab DLL, trainer runs actual `reference` on each stream. Otherwise
+run the unchanged command per receipt input, choosing a new output path:
+
+```sh
+dotnet tests/NeuralLab/bin/Release/net10.0/NeuralLab.dll reference \
+  PRIVATE_RUN/renderer-inputs/EXACT.pcm PRIVATE_NEW_OUTPUT.raw tests/NeuralLab/static.json
+```
+
+Actual tactile diagnostics compare eligible quiet FG reference energy
+and envelope (5 ms rendered blocks wholly within independently verified
+source bins, 0.9–1.1 amplitude and <=10% envelope error criterion) plus
+separate target-absent dialogue/music output attenuation. Partial event
+coverage cannot prove onset, concurrent-source identity, native stereo,
+real-time latency or physical output. Preserve exact provider and stereo
+qualification, independent cluster review and all original POC/production
+gates. The trainer deliberately returns status 2 for completed but
+unqualified diagnostics; it never prints a production or full-POC GO.
+Private outputs are bounded to planned scenes/candidates, with at least
+25 GB free reserve before renderer materialization. Store only in an
+owner-approved private data/run location; never commit audio/weights or
+expose them. No new data acquisition or training occurred here.
+
+### Software-only verification
+
+```sh
+PYTHONDONTWRITEBYTECODE=1 python -m unittest -v test_train_dnr_prototype
+```
+
+The new tests exercise numerical method and rejection behavior only:
+pre-model failing gate, deterministic scheduling, overflow refusal,
+background-masking counterexample, opposite nuisance cancellation,
+actual frozen-bin identity, no-silence success, repeated source-family
+aggregation and local exact-file scope/hash checks. They do not train a
+model or establish representative mixed-source learnability.
