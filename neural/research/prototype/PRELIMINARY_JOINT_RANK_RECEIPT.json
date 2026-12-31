@@ -1,0 +1,339 @@
+{
+  "actual_train_renderer_rows": [
+    {
+      "candidates": {
+        "bounded_complex_oracle": {
+          "acoustic": {
+            "output_rms_ratio": 0.943743826726238,
+            "quiet_bins": 8,
+            "quiet_relative_envelope_error_sum": 0.6286300406845795,
+            "relative_wave_error": 0.1482928431283074,
+            "strict_quiet": 6
+          },
+          "digital": {
+            "all_abs_error": 11.086933184226382,
+            "inactive_false_energy": 1.6666666666666665,
+            "inactive_false_nonzero": 4,
+            "quiet_abs_error": 5.031106677744463,
+            "quiet_energy": 47.349999999999994,
+            "strict_active": 5,
+            "strict_quiet": 3
+          }
+        },
+        "clipped_full_rank_target": {
+          "acoustic": {
+            "output_rms_ratio": 0.9429389133642971,
+            "quiet_bins": 8,
+            "quiet_relative_envelope_error_sum": 0.6362837343434761,
+            "relative_wave_error": 0.1487656834190144,
+            "strict_quiet": 5
+          },
+          "digital": {
+            "all_abs_error": 11.09102743897367,
+            "inactive_false_energy": 1.7333333333333336,
+            "inactive_false_nonzero": 4,
+            "quiet_abs_error": 4.975625170493031,
+            "quiet_energy": 47.224999999999994,
+            "strict_active": 5,
+            "strict_quiet": 3
+          }
+        },
+        "joint_rank16": {
+          "acoustic": {
+            "output_rms_ratio": 1.1465961385114005,
+            "quiet_bins": 8,
+            "quiet_relative_envelope_error_sum": 1.7501395396317743,
+            "relative_wave_error": 0.6267997492828391,
+            "strict_quiet": 3
+          },
+          "digital": {
+            "all_abs_error": 319.4008769145815,
+            "inactive_false_energy": 2441.9083333333333,
+            "inactive_false_nonzero": 12,
+            "quiet_abs_error": 170.79840247139043,
+            "quiet_energy": 4618.116666666667,
+            "strict_active": 0,
+            "strict_quiet": 0
+          }
+        },
+        "joint_rank32": {
+          "acoustic": {
+            "output_rms_ratio": 1.0505083709644027,
+            "quiet_bins": 8,
+            "quiet_relative_envelope_error_sum": 0.7366651194513211,
+            "relative_wave_error": 0.32123837278319406,
+            "strict_quiet": 5
+          },
+          "digital": {
+            "all_abs_error": 21.891604247543956,
+            "inactive_false_energy": 2.4250000000000003,
+            "inactive_false_nonzero": 4,
+            "quiet_abs_error": 11.606682574796231,
+            "quiet_energy": 63.0,
+            "strict_active": 3,
+            "strict_quiet": 1
+          }
+        }
+      },
+      "quiet_clean_active": 6,
+      "quiet_clean_energy": 25.924999999999997,
+      "snr": -18.0
+    },
+    {
+      "candidates": {
+        "bounded_complex_oracle": {
+          "acoustic": {
+            "output_rms_ratio": 0.9616632674825996,
+            "quiet_bins": 8,
+            "quiet_relative_envelope_error_sum": 0.47008724086971404,
+            "relative_wave_error": 0.11696771993478813,
+            "strict_quiet": 8
+          },
+          "digital": {
+            "all_abs_error": 5.738849863655929,
+            "inactive_false_energy": 0.09166666666666665,
+            "inactive_false_nonzero": 1,
+            "quiet_abs_error": 4.153831724569791,
+            "quiet_energy": 43.58333333333333,
+            "strict_active": 5,
+            "strict_quiet": 3
+          }
+        },
+        "clipped_full_rank_target": {
+          "acoustic": {
+            "output_rms_ratio": 0.9610891971376674,
+            "quiet_bins": 8,
+            "quiet_relative_envelope_error_sum": 0.47448141347272943,
+            "relative_wave_error": 0.11733404925401981,
+            "strict_quiet": 8
+          },
+          "digital": {
+            "all_abs_error": 5.689335717729391,
+            "inactive_false_energy": 0.07500000000000001,
+            "inactive_false_nonzero": 1,
+            "quiet_abs_error": 4.141082884960406,
+            "quiet_energy": 43.475,
+            "strict_active": 5,
+            "strict_quiet": 3
+          }
+        },
+        "joint_rank16": {
+          "acoustic": {
+            "output_rms_ratio": 1.021216215793041,
+            "quiet_bins": 8,
+            "quiet_relative_envelope_error_sum": 0.33773806085037344,
+            "relative_wave_error": 0.35571645238698485,
+            "strict_quiet": 8
+          },
+          "digital": {
+            "all_abs_error": 11.23055960127253,
+            "inactive_false_energy": 2.658333333333333,
+            "inactive_false_nonzero": 2,
+            "quiet_abs_error": 6.1062565818428,
+            "quiet_energy": 14.024999999999999,
+            "strict_active": 2,
+            "strict_quiet": 1
+          }
+        },
+        "joint_rank32": {
+          "acoustic": {
+            "output_rms_ratio": 1.0072209846077818,
+            "quiet_bins": 8,
+            "quiet_relative_envelope_error_sum": 0.15623429912781409,
+            "relative_wave_error": 0.17810075787533888,
+            "strict_quiet": 8
+          },
+          "digital": {
+            "all_abs_error": 15.711727816981172,
+            "inactive_false_energy": 0.725,
+            "inactive_false_nonzero": 2,
+            "quiet_abs_error": 10.41553903798186,
+            "quiet_energy": 70.95,
+            "strict_active": 2,
+            "strict_quiet": 0
+          }
+        }
+      },
+      "quiet_clean_active": 6,
+      "quiet_clean_energy": 25.924999999999997,
+      "snr": -12.0
+    },
+    {
+      "candidates": {
+        "bounded_complex_oracle": {
+          "acoustic": {
+            "output_rms_ratio": 0.973433661927622,
+            "quiet_bins": 6,
+            "quiet_relative_envelope_error_sum": 0.3229743291417104,
+            "relative_wave_error": 0.09818026865870244,
+            "strict_quiet": 6
+          },
+          "digital": {
+            "all_abs_error": 4.0070241093660925,
+            "inactive_false_energy": 0.0,
+            "inactive_false_nonzero": 0,
+            "quiet_abs_error": 1.5589361024922122,
+            "quiet_energy": 23.916666666666668,
+            "strict_active": 5,
+            "strict_quiet": 2
+          }
+        },
+        "clipped_full_rank_target": {
+          "acoustic": {
+            "output_rms_ratio": 0.9729239278779005,
+            "quiet_bins": 6,
+            "quiet_relative_envelope_error_sum": 0.3252459131207347,
+            "relative_wave_error": 0.09842093529331297,
+            "strict_quiet": 6
+          },
+          "digital": {
+            "all_abs_error": 4.071194032238266,
+            "inactive_false_energy": 0.0,
+            "inactive_false_nonzero": 0,
+            "quiet_abs_error": 1.587260644206404,
+            "quiet_energy": 24.041666666666668,
+            "strict_active": 5,
+            "strict_quiet": 2
+          }
+        },
+        "joint_rank16": {
+          "acoustic": {
+            "output_rms_ratio": 0.9949232964867735,
+            "quiet_bins": 6,
+            "quiet_relative_envelope_error_sum": 0.46401211987927543,
+            "relative_wave_error": 0.23740768106460688,
+            "strict_quiet": 4
+          },
+          "digital": {
+            "all_abs_error": 19.52026664097479,
+            "inactive_false_energy": 6.874999999999999,
+            "inactive_false_nonzero": 5,
+            "quiet_abs_error": 4.939552251945358,
+            "quiet_energy": 6.108333333333334,
+            "strict_active": 2,
+            "strict_quiet": 1
+          }
+        },
+        "joint_rank32": {
+          "acoustic": {
+            "output_rms_ratio": 0.9999865531343333,
+            "quiet_bins": 6,
+            "quiet_relative_envelope_error_sum": 0.27023302798107746,
+            "relative_wave_error": 0.14141586335888878,
+            "strict_quiet": 6
+          },
+          "digital": {
+            "all_abs_error": 9.238668741073328,
+            "inactive_false_energy": 1.0666666666666667,
+            "inactive_false_nonzero": 2,
+            "quiet_abs_error": 2.7179655454673215,
+            "quiet_energy": 25.55833333333333,
+            "strict_active": 3,
+            "strict_quiet": 2
+          }
+        }
+      },
+      "quiet_clean_active": 4,
+      "quiet_clean_energy": 17.808333333333334,
+      "snr": -6.0
+    }
+  ],
+  "decision": "Joint weighted rank32 approximate target substantially improves waveform and some actual tactile metrics relative rank16, not uniformly; bounded evidence justified one matched width32 train-only overfit, no proof of neural generalization.",
+  "independent_numerical_rank_verification": {
+    "joint_columns": 1538,
+    "joint_frames": 363,
+    "rank_residual_sensitivity": {
+      "0.0001": {
+        "column_weighted": {
+          "16": 0.05426291093641245,
+          "32": 0.021394975977116076,
+          "64": 0.00438100231173892
+        },
+        "unweighted": {
+          "16": 0.47964834582651306,
+          "32": 0.3575651734762116,
+          "64": 0.20429913497205843
+        }
+      },
+      "0.001": {
+        "column_weighted": {
+          "16": 0.04829875545434327,
+          "32": 0.018290070594029203,
+          "64": 0.0035110906472856735
+        },
+        "unweighted": {
+          "16": 0.43566374975450906,
+          "32": 0.32572727488113146,
+          "64": 0.1892228789533343
+        }
+      }
+    },
+    "scope": "repeat exact numerical rank check only; no renderer/model repeats",
+    "verified_reconstructed_rank": {
+      "16": {
+        "next_relative_singular": 1.2724972293653991e-06,
+        "relative_1e-5_count": 16,
+        "target_rank": 16
+      },
+      "32": {
+        "next_relative_singular": 9.525124937681539e-07,
+        "relative_1e-5_count": 32,
+        "target_rank": 32
+      }
+    }
+  },
+  "joint_columns": 1538,
+  "joint_frames": 363,
+  "overfit_receipt_sha256": "22165953f472ba7b9e3a0011445af5a4cdeb26f2c6bd07ca3992a709bc0b90bc",
+  "rank_residual_sensitivity": {
+    "0.0001": {
+      "column_weighted": {
+        "16": 0.05426291093641245,
+        "32": 0.021394975977116076,
+        "64": 0.00438100231173892
+      },
+      "unweighted": {
+        "16": 0.47964834582651306,
+        "32": 0.3575651734762116,
+        "64": 0.20429913497205843
+      }
+    },
+    "0.001": {
+      "column_weighted": {
+        "16": 0.04829875545434327,
+        "32": 0.018290070594029203,
+        "64": 0.0035110906472856735
+      },
+      "unweighted": {
+        "16": 0.43566374975450906,
+        "32": 0.32572727488113146,
+        "64": 0.1892228789533343
+      }
+    }
+  },
+  "rank_verification_receipt_sha256": "70e2cac7cdca04a10d84e30e0706c5de5508eca9bd3f4bef51269952df4e57b0",
+  "raw_receipt_sha256": "45437782ce7b5b092d6cb8df185b61fc09b24263cf0dafda877f12b6df0151f1",
+  "scope": "Shared hidden-basis representability diagnostic on same fixed training\nsource pair levels. All-frame joint 1538 preactivation columns. Clipped target\ninverse activations, approximate column-weighted rank factorization (not\ntraining, global waveform bound, or actual inference). Decode approximate\nrank16/32 through same WOLA and actual renderer before any width decision.\n",
+  "support": {
+    "base_saturated": {
+      "count_fraction": 0.47627317905426025,
+      "mixture_energy_fraction": 0.4592326581478119,
+      "physical_energy_fraction": 0.611398458480835
+    },
+    "imag_correction_saturated": {
+      "count_fraction": 0.10781318694353104,
+      "mixture_energy_fraction": 0.007400597911328077,
+      "physical_energy_fraction": 0.0932568609714508
+    },
+    "invalid_or_tiny": {
+      "count_fraction": 0.001586433849297464,
+      "mixture_energy_fraction": 1.2038150153364374e-13,
+      "physical_energy_fraction": 5.078766920907363e-11
+    },
+    "real_correction_saturated": {
+      "count_fraction": 0.05358501896262169,
+      "mixture_energy_fraction": 0.0018304473487660289,
+      "physical_energy_fraction": 0.04390732944011688
+    }
+  }
+}

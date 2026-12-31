@@ -3,7 +3,7 @@ import torch
 from causal_separator import FREQ,full_sequence
 from train_preliminary import SPAN,parity,CONTEXT,SCORE,objective
 from preliminary_conditioning import ConditionedCascade
-from preliminary_complex_n1 import ComplexConditionedCascade,N1Only,BOX,RHO,load_exact_parent
+from preliminary_complex_n1 import ComplexConditionedCascade,N1Only,BOX,RHO,load_exact_parent,expand_n1_width
 from preliminary_phase_sensitive_training import phase_targets
 
 class ComplexN1Tests(unittest.TestCase):
@@ -18,6 +18,23 @@ class ComplexN1Tests(unittest.TestCase):
         a=full_sequence(parent,x);b=full_sequence(model,x)
         torch.testing.assert_close(a,b,atol=2e-6,rtol=1e-5)
         torch.testing.assert_close(b.sum(1),x,atol=2e-6,rtol=1e-5)
+
+    def test_function_preserving_width_expansion(self):
+        torch.manual_seed(29);parent=ComplexConditionedCascade(16);wide=expand_n1_width(parent,32)
+        self.assertEqual(wide.music.rnn.hidden_size,16);self.assertEqual(wide.dialogue.rnn.hidden_size,32)
+        x=torch.rand(1,2,SPAN)*.05
+        torch.testing.assert_close(full_sequence(wide,x),full_sequence(parent,x),atol=2e-6,rtol=1e-5)
+        self.assertTrue(all(torch.equal(v,parent.music.state_dict()[k]) for k,v in wide.music.state_dict().items()))
+        y=torch.stack((x*.8,torch.zeros_like(x),x*.2),dim=1)
+        opt=torch.optim.Adam(wide.dialogue.parameters(),lr=.003)
+        nonzero_new_hidden=False
+        for _ in range(3):
+            opt.zero_grad(set_to_none=True)
+            pred=full_sequence(N1Only(wide.dialogue),x);wave,_=objective(pred,y);b,c=phase_targets(wide,x,y)
+            (wave+b+c).backward()
+            nonzero_new_hidden|=bool(wide.dialogue.project.weight.grad[16:].abs().max()>0)
+            opt.step()
+        self.assertTrue(nonzero_new_hidden)
 
     def test_endpoint_bound_zero_and_actual_gradients(self):
         torch.manual_seed(22)
@@ -47,7 +64,7 @@ class ComplexN1Tests(unittest.TestCase):
         self.assertTrue(all(torch.equal(v,old[n]) for n,v in model.music.named_parameters()))
         out=full_sequence(model,x);torch.testing.assert_close(out.sum(1),x,atol=2e-6,rtol=1e-5)
         zero=full_sequence(model,torch.zeros_like(x))
-        self.assertEqual(float(zero.abs().max()),0.)
+        self.assertEqual(float(zero.detach().abs().max()),0.)
         ex=(x[0].numpy(),y[0].numpy(),{})
         self.assertLess(parity(model,ex)['stream_chunk_max_abs'],2e-6)
 

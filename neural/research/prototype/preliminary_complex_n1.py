@@ -37,8 +37,8 @@ class ComplexDialogue(ConditionedHead):
 
 
 class ComplexConditionedCascade(nn.Module):
-    def __init__(self,h=16):
-        super().__init__();self.dialogue=ComplexDialogue(h);self.music=ConditionedHead(h,1,True)
+    def __init__(self,h=16,n2_hidden=None):
+        super().__init__();self.dialogue=ComplexDialogue(h);self.music=ConditionedHead(h if n2_hidden is None else n2_hidden,1,True)
 
     def forward(self,spectrum,states=None):
         a,b=(None,None) if states is None else states
@@ -63,3 +63,28 @@ def load_exact_parent(model,parent_state):
         raise ValueError('Unexpected conditioned parent mismatch')
     if any(torch.count_nonzero(v) for name,v in model.named_parameters() if name in expected):
         raise ValueError('Complex correction is not zero initialized')
+
+
+def expand_n1_width(parent,new_hidden=32):
+    # Function-preserving width expansion: old projection rows and each GRU
+    # gate's old recurrent/input blocks copied; all new→old weights zero.
+    # New rows retain ordinary finite random initialization to be trainable.
+    # Existing logits/correction outputs receive zero new hidden columns.
+    # N2 is untouched at original size.
+    old=parent.dialogue;h=old.rnn.hidden_size
+    if new_hidden<=h:raise ValueError('Expansion requires more N1 units')
+    model=ComplexConditionedCascade(new_hidden,parent.music.rnn.hidden_size);new=model.dialogue
+    with torch.no_grad():
+        new.project.weight[:h].copy_(old.project.weight);new.project.bias[:h].copy_(old.project.bias)
+        for gate in range(3):
+            old_rows=slice(gate*h,(gate+1)*h);new_rows=slice(gate*new_hidden,gate*new_hidden+h)
+            for name in ('weight_ih_l0','weight_hh_l0'):
+                target=getattr(new.rnn,name);source=getattr(old.rnn,name)
+                target[new_rows].zero_();target[new_rows,:h].copy_(source[old_rows])
+            for name in ('bias_ih_l0','bias_hh_l0'):
+                getattr(new.rnn,name)[new_rows].copy_(getattr(old.rnn,name)[old_rows])
+        for name in ('logits','correction_real','correction_imag'):
+            target=getattr(new,name);source=getattr(old,name)
+            target.weight.zero_();target.weight[:,:h].copy_(source.weight);target.bias.copy_(source.bias)
+    model.music.load_state_dict(parent.music.state_dict())
+    return model

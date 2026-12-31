@@ -373,3 +373,55 @@ A shared all-output rank approximation decoded through identical WOLA and
 actual renderer is the next evidence gate for any width change, not
 arbitrary architecture accumulation. PRELIMINARY_PHASE_OVERFIT_RECEIPT.json
 records actual training-only raw receipt digest and source-level metrics.
+
+### Evidence-limited capacity comparison, not another broad model search
+
+The joint all-frame clipped target preactivation matrix contains 363 frames
+×1538 columns (514 DX logits, 514 signed real and 510 interior imaginary
+correction coordinates sharing one hidden basis). Invalid/tiny bins .159%
+by count/negligible energy, neutral imputation only. Base saturation
+47.6% by count (45.9% mixture energy,61.1% physical energy); real correction
+5.36%, imaginary10.78%. Approximate column-constant physical+mixture energy
+weighting preserves rank; no claim of exact weighted matrix optimization.
+At inverse activation epsilon1e-3 weighted residual rank16 .0483→rank32
+.0183, epsilon1e-4 .0543→.0214. Numerical centered reconstructed ranks
+verified 16/32 at relative1e-5; next singular ratios1.27e-6/9.53e-7.
+
+Decode all columns through actual sigmoid, bounded tanh real/imag correction,
+identical WOLA and actual renderer. Same correlated fixed train pair gains:
+rank16→32 waveform .627→.321, .356→.178, .237→.141. Digital strict quiet
+0→1/6,1→0/6,1→2/4; especially -18dB excess digital energy178×→2.43×
+clean, inactive false energy2441.9→2.43; imperfect across strata. The
+full clipped target closely reproduces feasible complex oracle. This
+constructive result justified one matched width32 N1-only training comparison.
+
+Expand old16 N1 projection and GRU gates exactly: block-copy old weights,
+zero new→old links and new output columns, finite new hidden rows; N2
+unchanged width16. Starting model waveform parity2.98e-8. New output
+columns receive actual gradient .218 at step1; new projection-row
+gradient0→.012 step2→.098 step120. Same fixed train pair at three SNRs,
+same 120 updates and fresh Adam LR.003; no dev or test PCM decoded.
+N2 exactly frozen. Compared with width16, learned waveform error
+.570/.439/.375→.486/.360/.297, but actual strict quiet retention
+3/16→1/16 and -18dB output energy only .133×clean. Thus wider acoustic
+fit does not improve the actual tactile objective. Do not proceed to
+width64 or qualify either model.
+
+N1 parameters52,466→106,466, N2 unchanged35,058. Unconstrained CPU
+diagnostic on three 1.253s streams: median processing .353→.549s,
+5ms call median1.29→1.61ms, P95 1.84→6.38ms, max7.20→15.66ms.
+No calibrated sustained host or physical control latency claim.
+Trained chunk parity5.96e-8 with unchanged future prefix; controlled
+channel-swap and polarity errors .00117/.00441, not equivariance.
+
+PRELIMINARY_JOINT_RANK_RECEIPT.json and PRELIMINARY_WIDTH32_RECEIPT.json
+preserve raw receipt hashes, exact fixed-source comparisons and actual
+model/renderer results. Current research has demonstrated real CPU
+optimization, isolated transfer and partial mixed-source learning; it has
+not passed actual tactile separation quality, quiet retention, native stereo,
+or representative DnR POC gates. The measured evidence points to unresolved
+real nuisance generalization, phase-sensitive physical preservation and
+tactile objective alignment, not a license to replace the dataset or start
+production training. Continue representative authorized data preparation
+independently; any further model intervention must address a newly measured
+cause rather than repeat these failed approaches.

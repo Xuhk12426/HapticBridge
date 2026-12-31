@@ -3,15 +3,16 @@ Predeclare clean renderer-active train pairs by SNR before model eval; compare
 same parent/complex-start/overfit and clean-informed representability. Tests
 capacity/optimization, not generalization or qualification. N2 fully frozen.
 """
-import argparse,hashlib,io,json,math,time
+import argparse,copy,hashlib,io,json,math,time
 from pathlib import Path
 import numpy as np
 import torch
-from train_preliminary import load_bank,make_model,full_sequence,tensors,objective,parity,CONTEXT,SCORE
-from preliminary_complex_n1 import ComplexConditionedCascade,N1Only
+from train_preliminary import load_bank,make_model,full_sequence,tensors,objective,parity,mixture,CONTEXT,SCORE
+from preliminary_complex_n1 import ComplexConditionedCascade,N1Only,expand_n1_width
 from preliminary_phase_sensitive_training import phase_targets
 from preliminary_tactile_active_pairs import fixed_fx_pair,eligible_clean
 from preliminary_oracle_pairs import oracle,render,digital_metrics,acoustic_metrics
+from causal_separator import Stream
 
 
 def main():
@@ -19,6 +20,7 @@ def main():
     for k in ('root','manifest','parent','complex-start','renderer-dll','renderer-profile','output'):
         p.add_argument('--'+k,type=Path,required=True)
     p.add_argument('--parent-sha256',required=True);p.add_argument('--complex-sha256',required=True);p.add_argument('--dotnet',default='dotnet');p.add_argument('--steps',type=int,default=120)
+    p.add_argument('--expand-n1',type=int,choices=(32,));p.add_argument('--selection-receipt',type=Path)
     a=p.parse_args()
     if not 1<=a.steps<=180 or a.output.exists():raise ValueError('Bounded fresh training-only diagnostic required')
     torch.set_num_threads(2);torch.set_num_interop_threads(1);torch.manual_seed(17021);torch.use_deterministic_algorithms(True)
@@ -26,14 +28,24 @@ def main():
     examples=[];selection=[]
     # Fixed predeclared indices; first feasible source pair with nonzero
     # quiet actual clean renderer output per SNR. No model predictions used.
+    prior_selection=None
+    if a.selection_receipt:
+        prior=json.loads(a.selection_receipt.read_text())
+        if prior['manifest_sha256']!=hashlib.sha256(raw).hexdigest():raise ValueError('Fixed pair manifest mismatch')
+        prior_selection={r['snr']:r for r in prior['selection'] if 'sources' in r}
     for level in (-18.,-12.,-6.):
         tested=[]
-        for index in range(24):
+        if prior_selection is not None and level not in prior_selection:
+            selection.append({'snr':level,'reason':'No eligible prior matched case; do not add to matched-width comparison'});continue
+        indices=[prior_selection[level]['index']] if prior_selection is not None else range(24)
+        for index in indices:
             ex,reason=fixed_fx_pair(bank,index,level,split='train')
             if reason:tested.append({'index':index,**reason});continue
             clean=eligible_clean(ex,renderer,a.output.parent)
             tested.append({'index':index,'clean':clean})
             if clean['quiet_clean_active_blocks']>0:
+                if prior_selection and (prior_selection[level]['sources']!=ex[2] or prior_selection[level]['clean']!=clean):
+                    raise ValueError('Actual fixed pair/clean reference mismatch')
                 examples.append(ex);selection.append({'snr':level,'index':index,'sources':ex[2],'clean':clean,'attempts':tested});break
         else:selection.append({'snr':level,'reason':'no eligible training pair in fixed24','attempts':tested})
     if not examples:raise ValueError('No genuine training clean-active support')
@@ -44,7 +56,13 @@ def main():
     cp=read(a.parent,a.parent_sha256);start=read(a.complex_start,a.complex_sha256)
     if start['manifest_sha256']!=hashlib.sha256(raw).hexdigest():raise ValueError('Complex checkpoint bank mismatch')
     parent=make_model(cp['kind'],16);parent.load_state_dict(cp['model']);parent.eval()
-    model=ComplexConditionedCascade(16);model.load_state_dict(start['model']);model.eval()
+    start_model=ComplexConditionedCascade(16);start_model.load_state_dict(start['model']);start_model.eval()
+    model=expand_n1_width(start_model,a.expand_n1) if a.expand_n1 else copy.deepcopy(start_model)
+    model.eval()
+    with torch.no_grad():
+        xa,_=tensors(examples)
+        expansion_parity=float((full_sequence(model,xa)-full_sequence(start_model,xa)).abs().max())
+    if expansion_parity>2e-6:raise ValueError('Width expansion parent output mismatch')
     n2={k:v.detach().clone() for k,v in model.music.named_parameters()}
     # Fresh Adam explicitly; isolate fixed training ability, do not conflate
     # with exact checkpoint resume or ongoing curriculum.
@@ -60,7 +78,7 @@ def main():
             pf,pn=signals(parent,ex);sf,sn=signals(model,ex)
             before.append({'parent_full':pf,'parent_n1':pn,'complex_start_full':sf,'complex_start_n1':sn,
                 'real_oracle':real[0].numpy(),'bounded_complex_oracle':cx[0].numpy(),'passthrough':ex[0],'silence':np.zeros_like(ex[1][2])})
-    trace=[];t0=time.perf_counter()
+    trace=[];t0=time.perf_counter();new_gradients=[]
     for step in range(a.steps):
         model.train();optimizer.zero_grad(set_to_none=True)
         p=full_sequence(N1Only(model.dialogue),x);wave,_=objective(p,y);bce,c=phase_targets(model,x,y);loss=wave+bce+c
@@ -68,6 +86,10 @@ def main():
         loss.backward()
         if any(v.grad is None or not torch.isfinite(v.grad).all() for v in model.dialogue.parameters()):raise ValueError('Missing/nonfinite gradient')
         if any(v.grad is not None for v in model.music.parameters()):raise ValueError('N2 received overfit gradient')
+        if a.expand_n1 and step in (0,1,2,10,119):
+            h=16;g=model.dialogue
+            new_gradients.append({'step':step+1,'new_output_column_grad':float(g.logits.weight.grad[:,h:].norm()),
+                'new_projection_row_grad':float(g.project.weight.grad[h:].norm())})
         torch.nn.utils.clip_grad_norm_(model.dialogue.parameters(),10.);optimizer.step()
         if step==0 or (step+1)%30==0:
             trace.append({'step':step+1,'wave':float(wave.detach()),'mask_bce':float(bce.detach()),'complex_correction_loss':float(c.detach())})
@@ -87,10 +109,32 @@ def main():
                 except ValueError as exc:item['digital']={'unavailable':str(exc)}
                 r['signals'][name]=item
             rows.append(r)
+    if a.expand_n1 and not any(r['new_projection_row_grad']>0 for r in new_gradients):
+        raise ValueError('New hidden units never received gradient')
+    def benchmark(m):
+        durations=[];t=torch.cat((x[:1],x[:1],x[:1],x[:1]),dim=-1).contiguous()
+        for rep in range(3):
+            stream=Stream(m);lat=[];start_time=time.perf_counter()
+            for i in range(0,t.shape[-1],240):
+                begin=time.perf_counter();stream.push(t[...,i:i+240]);lat.append(time.perf_counter()-begin)
+            stream.flush();durations.append((time.perf_counter()-start_time,lat))
+        times=np.array([q for _,r in durations for q in r])
+        return {'n1_parameters':sum(p.numel() for p in m.dialogue.parameters()),'n2_parameters':sum(p.numel() for p in m.music.parameters()),
+            'audio_seconds_per_run':t.shape[-1]/48000,'runs':3,'median_run_seconds':float(np.median([d for d,_ in durations])),
+            'call_median_ms':float(np.median(times)*1000),'call_p95_ms':float(np.quantile(times,.95)*1000),'call_max_ms':float(times.max()*1000)}
+    stereo=mixture(bank,'train','isolated',2,17021,False,channel_mode='controlled_stereo')
+    with torch.no_grad():
+        xx,_=tensors([stereo]);sp=full_sequence(model,xx)
+        swap=float((full_sequence(model,xx.flip(1))-sp.flip(2)).abs().max())
+        polarity=float((full_sequence(model,-xx)+sp).abs().max())
     result={'scope':'training-only fixed pair memorization; no dev/test inference or generalization claim',
         'parent_sha256':a.parent_sha256,'complex_start_sha256':a.complex_sha256,'manifest_sha256':hashlib.sha256(raw).hexdigest(),
         'steps':a.steps,'selection':selection,'train_rows':rows,'loss_trace':trace,'seconds':time.perf_counter()-t0,
-        'n2_unchanged':True,'streaming':parity(model,examples[0]),'test_evaluated':False,'dev_evaluated':False}
+        'n2_unchanged':True,'streaming':parity(model,examples[0]),'test_evaluated':False,'dev_evaluated':False,
+        'n1_hidden':model.dialogue.rnn.hidden_size,'n2_hidden':model.music.rnn.hidden_size,
+        'width_expansion_parent_parity':expansion_parity,'new_unit_gradients':new_gradients,
+        'controlled_swap_error':swap,'controlled_polarity_error':polarity,
+        'cpu_benchmark_unconstrained_diagnostic':{'complex_start16':benchmark(start_model),'trained':benchmark(model)}}
     a.output.write_text(json.dumps(result,indent=2,allow_nan=False)+'\n');a.output.chmod(0o600)
     print(json.dumps({'steps':a.steps,'selected':len(examples),'loss_trace':trace,
         'results':[{'snr':r['source_meta']['requested_snr'],'signals':{k:{'acoustic':v['acoustic'],'digital':v['digital']} for k,v in r['signals'].items()}} for r in rows]},allow_nan=False))
