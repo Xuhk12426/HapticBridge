@@ -184,3 +184,23 @@ renderer and provider results are a separate root verification, not inferred
 from these mechanics. The original listening audio, normal controller input,
 engine/native precedence and hardware qualification are unaffected; no runtime
 route is integrated.
+
+### Bounded complex comparator (research-only)
+`bounded_complex.py` reuses the Direct joint stereo causal state and WOLA.
+The two direct signed complex residual heads predict bounded corrections
+to DX/MX, with FX the exact mixture residual. For a nonnegative softmax
+partition m, and diagnostic rho in [0,1], each direct correction has modulus
+at most rho, so |D| <= (mD+rho)|X|, |M| <= (mM+rho)|X| and
+|E| <= (mE+2rho)|X|. The DC/Nyquist imaginary degrees of freedom are
+omitted structurally. At rho=0 this reduces numerically to Direct.
+True cancellation (X=0) or targets beyond the bound remain impossible;
+joint stereo features do not establish per-source spatial fidelity.
+Conservation in the spectrum does not guarantee signed PCM16 range after
+WOLA; retain the existing checked conversion and reject overshoot rather
+than routing the output. Do not mistake this controlled representability
+comparison for actual acoustic inference, a production gain parameter,
+or a trained separator qualification.
+
+Reproduction (single-thread, existing CPU PyTorch environment):
+`python -m unittest -v test_bounded_complex`. The test fixtures are
+numerical probes only, not a substitute for held-out DnR data.
