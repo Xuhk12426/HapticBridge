@@ -6,7 +6,7 @@ internal static partial class ProfilerTests
     internal static async Task RunTypedContext()
     {
         var root=Directory.CreateTempSubdirectory("hb-typed-");
-        try { await TypedContext(root.FullName); }
+        try { await TypedContext(root.FullName);await TypedMigration(Path.Combine(root.FullName,"migration")); }
         finally { root.Delete(true); }
     }
 
@@ -261,6 +261,85 @@ internal static partial class ProfilerTests
         Check(stale.Disposed&&new ProfileStore(evicted).Load(game.Id)==null,"evicted proposal persisted");
         Console.WriteLine("PASS actual profiler rechecks retained source evidence after final review");
         await DiscoveryRefill(Path.Combine(root,"refill"));
+    }
+
+    private static async Task TypedMigration(string root)
+    {
+        var game=MakeGame(Path.Combine(root,"game"));
+        const string id="sample.migration";
+        var runtime=new RuntimeSourceIdentity(EventAdapter.Generic,game.Build,"Unity AudioSource","ELF x64",
+            new string('D',64),"Unity Mono 2022.3.5f1");
+        var capability=new Capabilities(true,false,"fixture",false,RuntimeAdapter:runtime);
+        var discovery=new EventDiscoveryMetadata("Material scrape","Movement layer",null,true,id);
+        var relations=new RuntimeRelations(RuntimeLink.DescriptorArgument,"Audio.MaterialAction","RollOver",null,"Movement layer",null);
+        var power=new double[14];power[5]=1;
+        var legacy=new Emitter(id,1,Phase.Start,100,Sound.Unknown,.5,1,.4,AuthorizedEventFeed.Provenance(runtime.Adapter),
+            Spectrum:power,Discovery:discovery);
+        var update=legacy with {Phase=Phase.Update,Milliseconds=130,Level=.5};
+        var stop=legacy with {Phase=Phase.Stop,Milliseconds=160,Level=0,Spectrum=null};
+        async Task Capture(Emitter[] events)
+        {
+            await using var cache=new Observations(Path.Combine(root,"cache"),game,captureRoute:ObservationRoute.Engine,runtime:runtime);
+            foreach(var e in events)cache.Offer(Bands(),Pcm(),e.Milliseconds,[e],primaryOnly:true);
+        }
+        await Capture([legacy,update,stop]);
+        string Proposal(bool typed)=>typed?JsonSerializer.Serialize(new{tool="classify-discovered",source="Material scrape ["+id+"]",
+            category="Bright",certainty="certain",reason="Descriptor and mixer relation accompany a measured rise.",
+            sampleFact=new{historyIndex=0,fact="durationMs",value=60}}):
+            JsonSerializer.Serialize(new{tool="classify-discovered",source="Material scrape ["+id+"]",category="Bright",certainty="certain",
+            reason="Reported source name and distinct mixer bus accompany a measured rise."});
+        const string activate="""{"action":"activate"}""";
+        var firstWorker=new FakeWorker(Plan(),Proposal(false),activate);
+        var first=await new Profiler(root,game,"",_=>{},()=>firstWorker,capability,observationRoute:ObservationRoute.Engine).Run(default);
+        Check(first.Classifications!.Single() is {Category:Sound.Bright,RuntimeBinding:null},"legacy migration baseline did not commit");
+        Guid launch=Guid.NewGuid();
+        var scope=RuntimeContextScope.ForLaunch(game,runtime,launch);
+        var reader=AuthorizedEventFeed.ForRuntime(game,runtime,launch,EngineFeedPolicy.ObserveOnly);
+        Emitter Read(Emitter e,long rev)
+        {
+            var packet=new EventPacket(4,runtime.Adapter,rev,id,e.Instance,e.Phase,Sound.Unknown,e.Level,e.Confidence,e.Pan,
+                Spectrum:e.Spectrum,Discovery:discovery,Context:new(1,scope,id,e.Instance,rev,relations),ContextUtcMs:1000+rev);
+            Check(reader.TryReceive(JsonSerializer.Serialize(packet,SpatialProfile.Options),e.Milliseconds,1000+rev,out var typed),
+                "typed migration packet rejected");
+            return typed;
+        }
+        var typedStart=Read(legacy with {Milliseconds=200},1);
+        var typedUpdate=Read(update with {Milliseconds=230},2);
+        var typedStop=Read(stop with {Milliseconds=260},3);
+        await Capture([typedStart,typedUpdate,typedStop]);
+        await using(var cache=new Observations(Path.Combine(root,"cache"),game,runtime:runtime))
+        {
+            var histories=cache.ReadHistories();
+            var oldHistory=histories.Single(h=>h.Version==4);
+            var newHistory=histories.Single(h=>h.Version==5);
+            Check(ProfilingSdk.ReplayLifecycle(first,oldHistory).Peak>100&&newHistory.Complete&&
+                DiscoveryEvidenceGate.HasCorroboratingContext(histories,_=>null),"migration fixture did not retain independently routable old history and typed evidence");
+        }
+        var typedWorker=new FakeWorker(Plan(),Proposal(true),activate);
+        var progress=new List<string>();
+        SpatialProfile migrated;
+        try
+        {
+            migrated=await new Profiler(root,game,"",progress.Add,()=>typedWorker,capability,observationRoute:ObservationRoute.Engine).Run(default);
+        }
+        catch(Exception e)
+        {
+            throw new Exception("same-category migration failed: "+string.Join(" | ",progress),e);
+        }
+        var mapping=migrated.Classifications!.Single();
+        Check(mapping is {Category:Sound.Bright,RuntimeBinding:not null}&&
+            migrated.Classify(legacy).Category==Sound.Unknown&&migrated.Classify(typedStart).Category==Sound.Bright,
+            "same-category upgrade did not revoke legacy authority and retain exact typed routing");
+        await using(var cache=new Observations(Path.Combine(root,"cache"),game,runtime:runtime))
+        {
+            var history=cache.ReadHistories().Single(h=>h.Version==5);
+            var equivalent=first with {Classifications=[mapping]};
+            var before=ProfilingSdk.ReplayLifecycle(equivalent,history);
+            var after=ProfilingSdk.ReplayLifecycle(migrated,history);
+            Check(before.Peak>100&&after.Peak==before.Peak&&after.Rms==before.Rms&&after.EnvelopeError==before.EnvelopeError,
+                "same-category scoped migration changed actual digital effect rendering");
+        }
+        Console.WriteLine("PASS same-category legacy-to-typed migration retains exact measured effect and bars stale legacy authority");
     }
 
     private static async Task DiscoveryRefill(string root)

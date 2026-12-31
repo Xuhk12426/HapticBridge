@@ -577,15 +577,23 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
             {
                 var old=mappings[i];if(!old.Certain)continue;
                 var next=proposed.Classifications.FirstOrDefault(c=>c.Id==old.Id&&c.Provenance==old.Provenance);
-                if(next==null||old.Category==next.Category)continue;
+                if(next==null)continue;
+                bool typedUpgrade=old.Category==next.Category&&old.RuntimeBinding==null&&next.RuntimeBinding!=null&&next.Certain;
+                if(old.Category==next.Category&&!typedUpgrade)continue;
                 var evidence=discoveries.FirstOrDefault(g=>g[0].Id==old.Id&&g[0].Provenance==old.Provenance);
                 if(evidence==null||!NewSourceContext(evidence,old)||(next.ContextEvidence??"")!=string.Join(';',ContextEvidence(evidence))||
-                    next.Evidence!=SourceEvidence(evidence)||!evidence.Any(h=>h.Complete&&DiscoveryEvidenceGate.HasPositiveSpectrum(h)))continue;
+                    next.Evidence!=SourceEvidence(evidence)||!evidence.Any(h=>h.Complete&&DiscoveryEvidenceGate.HasPositiveSpectrum(h))||
+                    typedUpgrade&&PendingCertainRejection(next,evidence)!=null)continue;
                 // A previous model's classification of an UNKNOWN source
                 // is not an authored physical ground truth. Compare DSP
                 // using the independently context-bound revised semantic
-                // decision. Explicit developer-labelled physical cues and
-                // all other classifications remain exactly as before.
+                // decision. For a same-category legacy-to-typed upgrade,
+                // compare the old renderer with the newly validated precise
+                // binding; intentionally retired unscoped histories cannot
+                // demand legacy authority back. Actual v5 lifecycle metrics
+                // must still retain the established effect. No typed
+                // downgrade is authorized by this path. Explicit
+                // developer-labelled cues and all other rows stay unchanged.
                 mappings[i]=next;changed=true;
             }
             return changed?active with {Classifications=mappings}:active;
