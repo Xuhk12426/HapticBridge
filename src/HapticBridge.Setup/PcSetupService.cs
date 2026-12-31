@@ -69,7 +69,7 @@ public sealed partial class PcSetupService : IPcSetupService
         SetupComponent Result(ComponentState state, string detail) => new(p.Id, p.Name, p.Version, p.Optional, state, detail);
         try
         {
-            if (System.Runtime.InteropServices.RuntimeInformation.OSArchitecture != System.Runtime.InteropServices.Architecture.X64)
+            if (!OperatingSystem.IsWindows() || System.Runtime.InteropServices.RuntimeInformation.OSArchitecture != System.Runtime.InteropServices.Architecture.X64)
                 return Result(ComponentState.Unsupported, "Requires Windows x64.");
             string marker = StatePath(p.Id + ".restart");
             string? pending = File.Exists(marker) ? File.ReadAllText(marker) : null;

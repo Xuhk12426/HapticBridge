@@ -101,11 +101,11 @@ public class UpdatesViewModel : ViewModelBase
         if (!_service.Settings.CheckDue(DateTime.UtcNow)) return;
         TimeSpan delay = retryDelay ?? TimeSpan.FromSeconds(60);
         for (int attempt = 0; attempt < 5 && busyProvider(); attempt++)
-            await Task.Delay(delay).ConfigureAwait(false);
-        await CheckCoreAsync(manual: false).ConfigureAwait(false);
+            await Task.Delay(delay);
+        await CheckCoreAsync(manual: false);
     }
 
-    public async Task CheckNowAsync() => await CheckCoreAsync(manual: true).ConfigureAwait(false);
+    public async Task CheckNowAsync() => await CheckCoreAsync(manual: true);
 
     private async Task CheckCoreAsync(bool manual)
     {
@@ -113,7 +113,7 @@ public class UpdatesViewModel : ViewModelBase
         StatusText = manual ? "Checking for updates…" : "Checking for updates in the background…";
         try
         {
-            List<UpdateRelease> releases = await _service.CheckAsync().ConfigureAwait(false);
+            List<UpdateRelease> releases = await _service.CheckAsync();
             UpdateRelease? offer = _service.SelectOffer(releases, _installed);
             _latest = offer;
             HasUpdate = offer != null;
@@ -161,6 +161,9 @@ public class UpdatesViewModel : ViewModelBase
         RefreshCommands();
     }
 
+    internal void ReportLaunchFailure(string reason) =>
+        StatusText = "Update did not start. Retry or use the Windows installer. " + reason;
+
     public void CancelDownload() => _service.CancelDownload();
 
     /// <summary>Downloads and stages the approved offer. The caller launches the external installer afterwards.</summary>
@@ -172,7 +175,7 @@ public class UpdatesViewModel : ViewModelBase
         StatusText = "Downloading " + _latest.Tag + "…";
         try
         {
-            await _service.StageAsync(_latest, new Progress<double>(percent => ProgressPercent = percent * 100)).ConfigureAwait(false);
+            await _service.StageAsync(_latest, new Progress<double>(percent => ProgressPercent = percent * 100));
             StatusText = "Package verified. Ready to install.";
             ProgressPercent = 100;
             return true;
@@ -187,7 +190,7 @@ public class UpdatesViewModel : ViewModelBase
             StatusText = exception.Message;
             return false;
         }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or InvalidDataException)
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or InvalidDataException or System.Net.Http.HttpRequestException or System.Security.Cryptography.CryptographicException)
         {
             StatusText = "The package could not be prepared: " + exception.Message;
             return false;

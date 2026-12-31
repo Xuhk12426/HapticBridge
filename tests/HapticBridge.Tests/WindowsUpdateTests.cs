@@ -13,6 +13,26 @@ namespace HapticBridge.Tests;
 [TestClass]
 public class WindowsUpdateTests
 {
+    [TestMethod]
+    public async Task RapidRestartAcceptsOnlyFreshHeartbeatFromLaunchedProcess()
+    {
+        var temp = Directory.CreateTempSubdirectory();
+        try
+        {
+            var installer = new UpdateInstaller(temp.FullName, temp.FullName);
+            var start = DateTime.UnixEpoch.AddSeconds(123456789).AddMilliseconds(300);
+            File.WriteAllText(installer.HeartbeatPath, JsonSerializer.Serialize(new {
+                pid = 42, utc = 123456789, utcTicks = start.AddMilliseconds(20).Ticks
+            }));
+            Assert.IsTrue(await installer.ReadHeartbeat(start, 42));
+            Assert.IsFalse(await installer.ReadHeartbeat(start, 43));
+            Assert.IsFalse(await installer.ReadHeartbeat(start.AddMilliseconds(21), 42));
+            SelfUpdateService.WriteHeartbeat(temp.FullName);
+            Assert.IsTrue(await installer.ReadHeartbeat(start, Environment.ProcessId));
+        }
+        finally { temp.Delete(true); }
+    }
+
     private sealed class FakeHandler : HttpMessageHandler
     {
         private readonly Func<HttpRequestMessage, HttpResponseMessage> _respond;

@@ -5,8 +5,8 @@
 AppId=HapticBridge.PerUser
 AppName=HapticBridge
 AppPublisher=HapticBridge
-AppVersion=2.6.5-alpha.1
-VersionInfoVersion=2.6.5.0
+AppVersion=2.6.5-alpha.2
+VersionInfoVersion=2.6.5.2
 DefaultDirName={localappdata}\Programs\HapticBridge
 DisableDirPage=no
 DisableProgramGroupPage=yes
@@ -17,8 +17,12 @@ MinVersion=10.0.22000
 WizardStyle=modern dynamic
 SetupIconFile=..\src\HapticBridge.UI\Assets\RazerDualSenseInstaller.ico
 UninstallDisplayIcon={app}\HapticBridge.exe
-OutputBaseFilename=HapticBridge-2.6.5-alpha.1-Setup-x64
-CloseApplications=no
+OutputBaseFilename=HapticBridge-2.6.5-alpha.2-Setup-x64
+CloseApplications=yes
+RestartApplications=no
+DisableWelcomePage=no
+SetupLogging=yes
+AllowUNCPath=no
 [Tasks]
 Name: desktop; Description: "Create a desktop shortcut"; Flags: unchecked
 [Files]
@@ -29,7 +33,11 @@ Name: "{userdesktop}\HapticBridge"; Filename: "{app}\HapticBridge.exe"; Tasks: d
 [Run]
 Filename: "{app}\HapticBridge.exe"; Description: "Launch HapticBridge"; Flags: postinstall skipifsilent nowait; Check: LaunchReady
 [Code]
+const
+  UserKey = 'Software\Microsoft\Windows\CurrentVersion\Uninstall\HapticBridge.PerUser_is1';
+  MachineKey = 'Software\Microsoft\Windows\CurrentVersion\Uninstall\HapticBridge.Desktop_is1';
 var
+  InstalledDir, InstalledVersion, Operation: String;
   Download: TDownloadWizardPage;
   Ready, Reboot: Boolean;
 
@@ -39,8 +47,54 @@ begin
   if not Result then MsgBox('Start Setup normally from your Windows account. Only vendor installers need elevation.', mbError, MB_OK);
 end;
 
-procedure InitializeWizard;
+function DetectInstall: String;
+var BinaryVersion, Candidate: Int64;
 begin
+  Result := '';
+  Operation := 'Install HapticBridge 2.6.5-alpha.2';
+  InstalledDir := '';
+  if not RegKeyExists(HKCU, UserKey) then begin
+    if RegKeyExists(HKLM64, MachineKey) or RegKeyExists(HKLM32, MachineKey) or
+       FileExists(ExpandConstant('{commonpf64}\HapticBridge\HapticBridge.exe')) then
+      Result := 'An older machine-wide installation was found. Review Windows Installed apps before switching to per-user Setup. No files have been changed.';
+    exit;
+  end;
+  if not RegQueryStringValue(HKCU, UserKey, 'InstallLocation', InstalledDir) or
+     (InstalledDir = '') or
+     not RegQueryStringValue(HKCU, UserKey, 'DisplayVersion', InstalledVersion) or
+     (InstalledVersion = '') then begin
+    Result := 'The installed folder or version is missing. Check HapticBridge in Windows Installed apps.';
+    exit;
+  end;
+  InstalledDir := RemoveBackslashUnlessRoot(InstalledDir);
+  if not FileExists(AddBackslash(InstalledDir) + 'HapticBridge.exe') or
+     not FileExists(AddBackslash(InstalledDir) + 'unins000.dat') or
+     not GetPackedVersion(AddBackslash(InstalledDir) + 'HapticBridge.dll', BinaryVersion) or
+     not StrToVersion('2.6.5.2', Candidate) then
+    Result := 'The registered installation is incomplete. Check ' + InstalledDir + ' before retrying.'
+  else if BinaryVersion > Candidate then
+    Result := 'A newer version is installed. Setup will not downgrade it.'
+  else if BinaryVersion = Candidate then
+    Operation := 'Repair HapticBridge 2.6.5-alpha.2'
+  else
+    Operation := 'Update HapticBridge ' + InstalledVersion + ' to 2.6.5-alpha.2';
+end;
+
+procedure InitializeWizard;
+var Issue: String;
+
+begin
+  Issue := DetectInstall;
+  if Issue <> '' then begin
+    MsgBox(Issue, mbError, MB_OK);
+    Abort;
+  end;
+  WizardForm.WelcomeLabel1.Caption := Operation;
+  if InstalledDir <> '' then begin
+    WizardForm.DirEdit.Text := InstalledDir;
+    WizardForm.WelcomeLabel2.Caption := 'Use the existing x64 installation in ' + InstalledDir +
+      '. Your settings and pairings stay in place. End active sessions and close HapticBridge before continuing.';
+  end;
   Download := CreateDownloadPage('Microsoft .NET 10 Desktop Runtime', 'Downloading the x64 runtime from Microsoft', nil);
 end;
 
@@ -88,24 +142,45 @@ begin
     HasStableFramework(Root, 'Microsoft.WindowsDesktop.App', 'System.Windows.Forms.dll');
 end;
 
+function TargetIssue: String;
+var Dir: String; Entry: TFindRec;
+begin
+  Result := DetectInstall;
+  if Result <> '' then exit;
+  Dir := RemoveBackslashUnlessRoot(ExpandFileName(WizardDirValue));
+  if InstalledDir <> '' then begin
+    if CompareText(Dir, InstalledDir) <> 0 then
+      Result := 'Use the registered installation folder ' + InstalledDir + '.';
+  end else if FindFirst(AddBackslash(Dir) + '*', Entry) then begin
+    try
+      repeat
+        if (Entry.Name <> '.') and (Entry.Name <> '..') then begin
+          Result := 'Choose an empty folder. Keep portable copies separate.';
+          exit;
+        end;
+      until not FindNext(Entry);
+    finally
+      FindClose(Entry);
+    end;
+  end;
+end;
+
 function NextButtonClick(Page: Integer): Boolean;
-var Dir: String;
+var Issue: String;
 begin
   Result := True;
   if Page = wpSelectDir then begin
-    Dir := AddBackslash(WizardDirValue);
-    if DirExists(Dir) and not FileExists(Dir + 'unins000.dat') and
-      (FileExists(Dir + 'HapticBridge.exe') or FileExists(Dir + 'HapticBridge.dll')) then begin
-      MsgBox('Keep your portable copy intact. Choose a separate empty folder.', mbError, MB_OK);
-      Result := False;
-    end;
+    Issue := TargetIssue;
+    Result := Issue = '';
+    if not Result then MsgBox(Issue, mbError, MB_OK);
   end;
 end;
 
 function PrepareToInstall(var NeedsRestart: Boolean): String;
 var Code: Integer; FileName, SafeName: String;
 begin
-  Result := '';
+  Result := TargetIssue;
+  if Result <> '' then exit;
   if HasDesktop then exit;
   Result := 'Install Microsoft .NET 10 Desktop Runtime x64, then retry.';
   if MsgBox('Download and install Microsoft .NET 10 Desktop Runtime x64? Windows may ask for administrator approval.', mbConfirmation, MB_YESNO) <> IDYES then exit;

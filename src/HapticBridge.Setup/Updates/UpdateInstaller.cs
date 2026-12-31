@@ -25,6 +25,7 @@ public sealed class UpdateInstaller
     public string UpdateRoot { get; }
     public int SelfProcessId { get; }
 
+    private int? _expectedPid;
     private readonly Launcher _launcher;
     private readonly HealthProbe _healthProbe;
 
@@ -177,7 +178,7 @@ public sealed class UpdateInstaller
     }
 
     /// <summary>Stops HapticBridge-owned processes, then waits for their file handles to close.</summary>
-    public void StopOwnedProcesses()
+    public bool StopOwnedProcesses()
     {
         foreach (Process process in Process.GetProcesses())
         {
@@ -202,13 +203,10 @@ public sealed class UpdateInstaller
                 }
                 catch (Exception) { }
             }
-            if (remaining.Count == 0) return;
-            foreach (int pid in remaining)
-            {
-                try { using Process process = Process.GetProcessById(pid); process.Kill(); } catch (Exception) { }
-            }
+            if (remaining.Count == 0) return true;
             Thread.Sleep(250);
         }
+        return false;
     }
 
     /// <summary>True only for HapticBridge processes whose executable lives inside this installation directory.</summary>
@@ -218,7 +216,7 @@ public sealed class UpdateInstaller
         {
             string? path = process.MainModule?.FileName;
             return path != null
-                && path.StartsWith(InstallDir, StringComparison.OrdinalIgnoreCase)
+                && string.Equals(Path.GetDirectoryName(path), Path.TrimEndingDirectorySeparator(InstallDir), StringComparison.OrdinalIgnoreCase)
                 && process.ProcessName.StartsWith("HapticBridge", StringComparison.OrdinalIgnoreCase);
         }
         catch (Exception) { return false; }
@@ -349,8 +347,9 @@ public sealed class UpdateInstaller
         }
         IReadOnlyList<string> files = lease.Files;
         if (files.Count == 0) return false;
+        if (!StopOwnedProcesses()) return false;
+        cancellationToken.ThrowIfCancellationRequested();
         WriteState(PhaseApplied, version);
-        StopOwnedProcesses();
         if (!BackupInstallFiles(files))
         {
             RestoreBackup();
@@ -364,14 +363,23 @@ public sealed class UpdateInstaller
             File.Delete(StatePath);
             return false;
         }
-        int pid = _launcher(Path.Combine(InstallDir, "HapticBridge.exe"), string.Empty);
-        DateTime appliedUtc = DateTime.UtcNow;
         bool healthy = false;
-        for (int attempt = 0; attempt < 30 && !cancellationToken.IsCancellationRequested; attempt++)
+        try
         {
-            healthy = await _healthProbe(appliedUtc).ConfigureAwait(false);
-            if (healthy) break;
-            await Task.Delay(1000, cancellationToken).ConfigureAwait(false);
+            DateTime appliedUtc = DateTime.UtcNow;
+            _expectedPid = _launcher(Path.Combine(InstallDir, "HapticBridge.exe"), "--update-health-check");
+            for (int attempt = 0; attempt < 30; attempt++)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                healthy = await _healthProbe(appliedUtc).ConfigureAwait(false);
+                if (healthy) break;
+                await Task.Delay(1000, cancellationToken).ConfigureAwait(false);
+            }
+        }
+        catch (Exception ex) when (ex is OperationCanceledException or IOException or
+            UnauthorizedAccessException or System.ComponentModel.Win32Exception or InvalidOperationException)
+        {
+            // The new app never confirmed startup. Preserve the backup until restored.
         }
         if (healthy)
         {
@@ -380,8 +388,7 @@ public sealed class UpdateInstaller
             if (Directory.Exists(BackupDir)) Directory.Delete(BackupDir, true);
             return true;
         }
-        RestoreBackup();
-        File.Delete(StatePath);
+        if (StopOwnedProcesses() && RestoreBackup()) File.Delete(StatePath);
         return false;
     }
 
@@ -396,12 +403,19 @@ public sealed class UpdateInstaller
         return process.Id;
     }
 
-    private Task<bool> DefaultHealthProbe(DateTime appliedUtc)
+    private Task<bool> DefaultHealthProbe(DateTime appliedUtc) => ReadHeartbeat(appliedUtc, _expectedPid);
+
+    internal Task<bool> ReadHeartbeat(DateTime appliedUtc, int? expectedPid)
     {
         try
         {
             if (!File.Exists(HeartbeatPath)) return Task.FromResult(false);
-            JsonDocument document = JsonDocument.Parse(File.ReadAllText(HeartbeatPath));
+            using JsonDocument document = JsonDocument.Parse(File.ReadAllText(HeartbeatPath));
+            var root = document.RootElement;
+            if (expectedPid.HasValue && root.GetProperty("pid").GetInt32() != expectedPid.Value)
+                return Task.FromResult(false);
+            if (root.TryGetProperty("utcTicks", out var ticks))
+                return Task.FromResult(new DateTime(ticks.GetInt64(), DateTimeKind.Utc) >= appliedUtc);
             long beat = document.RootElement.TryGetProperty("utc", out JsonElement value) && value.TryGetInt64(out long seconds) ? seconds : 0;
             if (beat <= 0) return Task.FromResult(false);
             return Task.FromResult(DateTimeOffset.FromUnixTimeSeconds(beat).UtcDateTime >= appliedUtc);
@@ -415,9 +429,8 @@ public sealed class UpdateInstaller
         UpdateInstaller installer = new UpdateInstaller(installDir, updateRoot);
         TransactionState? state = ReadState(installer.StatePath);
         if (state == null || state.Phase != PhaseStaged) return false;
-        bool ok = await installer.ApplyAsync(state.Version).ConfigureAwait(false);
-        installer.ReleaseLock();
-        return ok;
+        try { return await installer.ApplyAsync(state.Version).ConfigureAwait(false); }
+        finally { installer.ReleaseLock(); }
     }
 
     /// <summary>Recovers leftover transaction state at startup: staged means nothing was installed; applied needs a health check or rollback.</summary>

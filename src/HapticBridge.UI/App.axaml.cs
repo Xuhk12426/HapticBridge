@@ -46,6 +46,11 @@ public partial class App : Application
     {
         base.OnFrameworkInitializationCompleted();
         if (ApplicationLifetime is not IClassicDesktopStyleApplicationLifetime desktop) return;
+        InitializeDesktop(desktop);
+    }
+
+    private void InitializeDesktop(IClassicDesktopStyleApplicationLifetime desktop)
+    {
         SystemEvents.UserPreferenceChanged += WindowsPreferenceChanged;
         desktop.Exit += (_, _) => SystemEvents.UserPreferenceChanged -= WindowsPreferenceChanged;
 
@@ -64,8 +69,7 @@ public partial class App : Application
         // 2. Initialize ViewModels
         string installDir = AppContext.BaseDirectory.TrimEnd('\\', '/');
         string updateRoot = SelfUpdateService.DefaultUpdateRoot;
-        SelfUpdateService.WriteHeartbeat(updateRoot);
-        _ = UpdateInstaller.RecoverAsync(installDir, updateRoot);
+
         var updateSettings = new UpdateSettings(new UpdateSettings.FileStore(Path.Combine(updateRoot, "settings.json")));
         UpdateVersion? installedVersion = ResolveInstalledVersion();
         var updateService = new SelfUpdateService(installedVersion?.ToString() ?? "0.0.0", updateSettings,
@@ -116,6 +120,10 @@ public partial class App : Application
         mainWindow.Opened += (_, _) =>
         {
             dashboardVm.StartMonitoring();
+            SelfUpdateService.WriteHeartbeat(updateRoot);
+            // The parent updater owns commit and rollback while probing this launch.
+            if (desktop.Args is not ["--update-health-check"])
+                _ = UpdateInstaller.RecoverAsync(installDir, updateRoot);
             _ = updatesVm.RunStartupCheckAsync(() => dashboardVm.WirelessOwnsController || controllerSession.IsRunning);
         };
     }
@@ -145,14 +153,19 @@ public partial class App : Application
         await new UpdateDialogWindow(confirmation).ShowDialog(desktop.Windows.OfType<AppearanceWindow>().FirstOrDefault() ?? Main!);
         if (!confirmation.UserApproved) return;
         if (!await viewModel.DownloadAndStageAsync()) return;
-        if (service.RequiresElevation())
+        try
         {
-            RelaunchInstallerElevated();
-            desktop.Shutdown();
+            if (service.RequiresElevation()) RelaunchInstallerElevated();
+            else service.LaunchInstaller();
+        }
+        catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or IOException or
+            UnauthorizedAccessException or InvalidOperationException)
+        {
+            service.Installer.ReleaseLock();
+            viewModel.ReportLaunchFailure(ex.Message);
             return;
         }
-        service.LaunchInstaller();
-        desktop.Shutdown();
+        Main?.Close();
     }
 
     private void RelaunchInstallerElevated()
@@ -163,7 +176,7 @@ public partial class App : Application
             UseShellExecute = true,
             Verb = "runas",
         };
-        Process.Start(start);
+        using var process = Process.Start(start) ?? throw new InvalidOperationException("Windows did not open the updater.");
     }
 
     private void WindowsPreferenceChanged(object sender, UserPreferenceChangedEventArgs args)

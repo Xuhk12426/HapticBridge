@@ -14,6 +14,12 @@ public abstract class ViewModelBase : ObservableObject
 
     internal static void RefreshCommands()
     {
+        // Commands are shared across view models and may have live Avalonia button subscribers.
+        if (Avalonia.Application.Current is not null && !Avalonia.Threading.Dispatcher.UIThread.CheckAccess())
+        {
+            Avalonia.Threading.Dispatcher.UIThread.Post(RefreshCommands);
+            return;
+        }
         IRelayCommand[] live;
         lock (Commands)
         {

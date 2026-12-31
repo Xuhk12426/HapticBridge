@@ -1,3 +1,5 @@
+using HapticBridge.Setup.Updates;
+using System.Net;
 using Avalonia;
 using Avalonia.Headless;
 using Avalonia.Controls;
@@ -16,6 +18,48 @@ namespace HapticBridge.Tests;
 [TestClass]
 public sealed class WindowsInterfaceTests
 {
+    private sealed class DelayedFeed : HttpMessageHandler
+    {
+        internal readonly TaskCompletionSource<HttpResponseMessage> Response =
+            new(TaskCreationOptions.RunContinuationsAsynchronously);
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken token)
+            => Response.Task.WaitAsync(token);
+    }
+
+    private static void CheckUpdateButton()
+    {
+        var temp = Directory.CreateTempSubdirectory();
+        try
+        {
+            using var feed = new DelayedFeed();
+            var settings = new UpdateSettings(new UpdateSettings.FileStore(Path.Combine(temp.FullName, "settings.json")));
+            var service = new SelfUpdateService("2.6.4", settings, checker: new UpdateChecker(feed));
+            var vm = new UpdatesViewModel(service, UpdateVersion.Parse("2.6.4"));
+            var button = new Button { Command = vm.CheckCommand };
+            var window = new Window { Content = button };
+            window.Show();
+            try
+            {
+                var command = (CommunityToolkit.Mvvm.Input.IAsyncRelayCommand)button.Command!;
+                var check = command.ExecuteAsync(null);
+                Assert.IsTrue(vm.IsChecking);
+                feed.Response.SetResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent("[]") });
+                for (int i = 0; i < 500 && !check.IsCompleted; i++)
+                {
+                    Dispatcher.UIThread.RunJobs();
+                    Thread.Sleep(10);
+                }
+                Assert.IsTrue(check.IsCompleted);
+                check.GetAwaiter().GetResult();
+                Dispatcher.UIThread.RunJobs();
+                Assert.IsFalse(vm.IsChecking);
+                Assert.IsTrue(button.IsEffectivelyEnabled);
+            }
+            finally { window.Close(); }
+        }
+        finally { temp.Delete(true); }
+    }
+
     [TestMethod]
     public void HeadlessDashboardAndDiagnosticsRender()
     {
@@ -25,9 +69,20 @@ public sealed class WindowsInterfaceTests
         var previousContext = SynchronizationContext.Current;
         try
         {
-            AppBuilder.Configure<App>().UseSkia()
+            var builder = AppBuilder.Configure<App>().UseSkia();
+            if (OperatingSystem.IsLinux())
+                builder.With(new Avalonia.Media.FontManagerOptions
+                {
+                    DefaultFamilyName = "DejaVu Sans",
+                    FontFamilyMappings = new Dictionary<string, Avalonia.Media.FontFamily>
+                    {
+                        ["Segoe UI"] = new("DejaVu Sans")
+                    }
+                });
+            builder
                 .UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false })
                 .SetupWithoutStarting();
+            CheckUpdateButton();
             using var audio = new WasapiStereoPlayback();
             var dashboard = new DashboardViewModel(new MockAudioEndpointService(), new EmptyControllers(), audio,
                 apolloSettings: new ApolloSettingsViewModel(new HapticBridge.Integrations.Apollo.ApolloHostClient(
@@ -40,9 +95,9 @@ public sealed class WindowsInterfaceTests
                 image.Save(Path.Combine(directory, "Windows-Wireless.png"));
             dashboard.ShowPcSetupCommand.Execute(null);
             var setupCheck = dashboard.PcSetup.RefreshAsync();
-            for (int i = 0; i < 400 && !setupCheck.IsCompleted; i++) { Dispatcher.UIThread.RunJobs(); Thread.Sleep(25); }
+            for (int i = 0; i < 400 && (!setupCheck.IsCompleted || dashboard.PcSetup.Busy); i++) { Dispatcher.UIThread.RunJobs(); Thread.Sleep(25); }
             Assert.IsTrue(setupCheck.IsCompletedSuccessfully);
-            Assert.AreEqual(2, dashboard.PcSetup.Required.Count);
+            Assert.AreEqual(2, dashboard.PcSetup.Required.Count, dashboard.PcSetup.Message);
             Dispatcher.UIThread.RunJobs();
             Assert.IsTrue(dashboard.IsPcSetup);
             var setupPanel = window.FindDescendantOfType<PcSetupPanel>();

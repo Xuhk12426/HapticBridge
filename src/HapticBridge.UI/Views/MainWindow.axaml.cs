@@ -177,7 +177,8 @@ public partial class MainWindow : Window
             transition?.Cancel();
             transition?.Dispose();
             transition = null;
-            if (!System.Windows.Forms.SystemInformation.IsMenuAnimationEnabled) return;
+            static bool WindowsAnimations() => System.Windows.Forms.SystemInformation.IsMenuAnimationEnabled;
+            if (!OperatingSystem.IsWindows() || !WindowsAnimations()) return;
             transition = new CancellationTokenSource();
             PageBody.RenderTransform = new Avalonia.Media.TranslateTransform();
             var enter = new Avalonia.Animation.Animation

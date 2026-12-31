@@ -123,7 +123,7 @@ public sealed class SelfUpdateService
         {
             Directory.CreateDirectory(updateRoot);
             File.WriteAllText(Path.Combine(updateRoot, UpdateInstaller.HeartbeatName),
-                System.Text.Json.JsonSerializer.Serialize(new { pid = Environment.ProcessId, utc = DateTimeOffset.UtcNow.ToUnixTimeSeconds() }));
+                System.Text.Json.JsonSerializer.Serialize(new { pid = Environment.ProcessId, utc = DateTimeOffset.UtcNow.ToUnixTimeSeconds(), utcTicks = DateTime.UtcNow.Ticks }));
         }
         catch (IOException) { }
         catch (UnauthorizedAccessException) { }
