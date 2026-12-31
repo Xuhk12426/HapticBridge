@@ -43,3 +43,19 @@ no output after dispose. Existing legacy reasons and health suite passed.
 These are controlled tests, not exact Mono runtime compilation or live stock
 qualification. Actual producer overhead, matched game loss and output,
 fault-injection and stale acceptance controls remain open; no deployment.
+
+### Focused writer follow-up
+
+The SPSC writer is also exercised with explicitly seeded stale Start, fresh
+measured Update and Stop records (same instance/voice); output was recovered
+Start then Stop, original stale Start rejected and exactly one recovered start.
+A second fixture waits for the actual flushed epoch then closes its private file
+handle. It seeds a controlled batch larger than the writer's private 16-record
+batch while holding a synthetic admission open, forcing actual writer IO failure.
+The writer cannot declare settled or close its signal before that admission
+releases; at least 16 known never-attempted records are counted as
+WriterAbandoned, total agrees with reason matrix and subsequent public
+publication fails. This is adversarial test-only ring seeding, not purported
+game behavior. Build again 0 warnings/errors and focused command passed
+four consecutive actual runs. Real game/Mono compilation, performance
+and independent qualification remain outstanding.

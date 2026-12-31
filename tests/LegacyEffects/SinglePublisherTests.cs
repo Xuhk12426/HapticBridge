@@ -130,9 +130,77 @@ internal static class SinglePublisherTests
             rows[2].Contains("\"Instance\":2,\"Phase\":\"Start\"")&&rows[3].Contains("\"Instance\":2,\"Phase\":\"Stop\""),"wire lifecycle duplicate/orphan/restart");
         Check(!rows.Any(x=>x.Contains("\"Level\":0.9")),"wrong-thread measurement reached wire");
     }
+    static object WireRecord(long instance,long stamp,string phase,double level,LegacyEffectFeed.Voice voice)
+    {
+        object r=Record((int)instance);
+        void Field(string name,object value){RecordType.GetField(name,Members).SetValue(r,value);}
+        Field("Stamp",stamp);Field("Phase",phase);Field("Id","spsc.control");
+        Field("Origin",voice);Field("Category",PhysicalEffect.Impact);Field("Level",level);
+        Field("Confidence",1d);Field("Pan",(double?)0);
+        if(level>0){var spectrum=new double[14];spectrum[5]=1;Field("Spectrum",spectrum);}
+        return r;
+    }
+    static void WaitFor(Func<bool> condition,string why)
+    {
+        var start=System.Diagnostics.Stopwatch.StartNew();
+        while(!condition()&&start.ElapsedMilliseconds<1500)Thread.Sleep(1);
+        Check(condition(),why);
+    }
+    static void WriterRecoveryAndFault(string dir)
+    {
+        string recovery=Path.Combine(dir,"spsc-recovery.jsonl");
+        using(var feed=new LegacyEffectFeed(recovery,false,singlePublisherThreadId:Thread.CurrentThread.ManagedThreadId))
+        {
+            // Directly seed the actual writer's ring with controlled timestamp
+            // evidence rather than guessing a game scheduling delay.
+            var ring=typeof(LegacyEffectFeed).GetField("single",Members).GetValue(feed);
+            var clock=(System.Diagnostics.Stopwatch)typeof(LegacyEffectFeed).GetField("clock",Members).GetValue(feed);
+            var voice=feed.CreateVoice("spsc.control",PhysicalEffect.Impact);
+            Check(Admit(ring,WireRecord(1,-1000,"Start",.2,voice),false),"stale injection failed");
+            Check(Admit(ring,WireRecord(1,clock.ElapsedMilliseconds,"Update",.3,voice),false),"fresh injection failed");
+            Check(Admit(ring,WireRecord(1,clock.ElapsedMilliseconds,"Stop",0,voice),true),"stop injection failed");
+            Call(ring,"Signal");feed.Dispose();
+            Check(feed.DropDiagnosticsFinal&&!feed.Failed&&feed.RecoveredStarts==1&&feed.GetDropCount(ProducerDropReason.WriterAge,ProducerDropKind.Start)==1,"SPSC stale/recovery diagnostics");
+            var rows=File.ReadAllLines(recovery).Where(x=>x.Contains("\"Phase\"")).ToArray();
+            Check(rows.Length==2&&rows[0].Contains("\"Phase\":\"Start\"")&&rows[0].Contains("\"Level\":0.3")&&rows[1].Contains("\"Phase\":\"Stop\""),"SPSC orphan prevention/recovered Start");
+        }
+        string failure=Path.Combine(dir,"spsc-io-fault.jsonl");FileStream opened=null;
+        using(var feed=new LegacyEffectFeed(failure,false,verifyOpened:file=>{opened=file;return true;},singlePublisherThreadId:Thread.CurrentThread.ManagedThreadId))
+        {
+            // Flush of the real epoch proves the writer is initialized.
+            WaitFor(()=>new FileInfo(failure).Length>0,"writer initialization not observed");
+            // Invalidate only the fixture's actual file, while the writer is
+            // idle. Queue a controlled batch larger than the actual 16-record
+            // private batch and hold its synthetic admission fence; this is
+            // not a game caller and never exercises production over-admission.
+            opened.Dispose();
+            var ring=typeof(LegacyEffectFeed).GetField("single",Members).GetValue(feed);
+            var clock=(System.Diagnostics.Stopwatch)typeof(LegacyEffectFeed).GetField("clock",Members).GetValue(feed);
+            Check((bool)Call(ring,"Begin"),"IO fault fixture admission unavailable");
+            try
+            {
+                for(int n=0;n<32;n++)
+                    Check(Push(ring,WireRecord(n+1,clock.ElapsedMilliseconds,"Start",.2,null),false,out _,out _,out _),"IO fault fixture enqueue");
+                Call(ring,"Signal");
+                WaitFor(()=>feed.Failed,"actual closed file did not fault writer");
+                Check(!feed.DropDiagnosticsFinal,"writer settled despite in-progress admission");
+                // Writer failure may close the admission fence, but cannot
+                // dispose the producer's notification before its End.
+                Call(ring,"Signal");
+            }
+            finally{Call(ring,"End");}
+            feed.Dispose();
+            Check(feed.DropDiagnosticsFinal&&feed.Failed,"fault writer did not settle");
+            Check(feed.GetDropCount(ProducerDropReason.WriterAbandoned,ProducerDropKind.Start)>=16,"known abandoned ring records unaccounted");
+            int sum=0;foreach(ProducerDropReason reason in Enum.GetValues(typeof(ProducerDropReason)))
+                foreach(ProducerDropKind kind in Enum.GetValues(typeof(ProducerDropKind)))sum+=feed.GetDropCount(reason,kind);
+            Check(sum==feed.Dropped,"fault diagnostic matrix totals differ");
+            Check(!feed.CreateVoice("after.fault",PhysicalEffect.Impact).Update(.2,1,0,null),"post-fault publication accepted");
+        }
+    }
     internal static int Run(string dir)
     {
-        Directory.CreateDirectory(dir);CapacityAndClose();ConcurrentWrap();ActualWire(dir);
-        Console.WriteLine("PASS opt-in SPSC exact tagged capacity/order, deterministic close fence, 20000 concurrent wraps, old gate isolation and wrong-thread wire lifecycle");return 0;
+        Directory.CreateDirectory(dir);CapacityAndClose();ConcurrentWrap();ActualWire(dir);WriterRecoveryAndFault(dir);
+        Console.WriteLine("PASS opt-in SPSC exact tagged capacity/order, deterministic close fence, 20000 concurrent wraps, old gate isolation, wrong-thread wire lifecycle, stale recovery, actual file fault settlement");return 0;
     }
 }
