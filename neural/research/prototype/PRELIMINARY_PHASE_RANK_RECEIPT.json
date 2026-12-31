@@ -1,0 +1,82 @@
+{
+  "base_dx_target": {
+    "frames": 225,
+    "saturated_fraction_of_observed": 0.43469002842903137,
+    "shared_clipped": {
+      "mix_and_physical_column_weighted": {
+        "relative_rank_1e-5": 193,
+        "residual_energy_fraction": {
+          "16": 0.021590044892687132,
+          "32": 0.004505514588997762,
+          "64": 0.0004501734914727583,
+          "8": 0.08382296143923684
+        }
+      },
+      "unweighted": {
+        "relative_rank_1e-5": 224,
+        "residual_energy_fraction": {
+          "16": 0.4667541918514242,
+          "32": 0.27805076309484517,
+          "64": 0.09643607088670385,
+          "8": 0.6098517440574558
+        }
+      }
+    },
+    "shared_observed_columns": 456,
+    "shared_unsaturated": "No shared columns",
+    "shared_unsaturated_observed_columns": 0,
+    "target_columns": 514,
+    "tiny_or_invalid_bin_fraction": 0.0010722005972638726
+  },
+  "complex_correction_target": {
+    "frames": 225,
+    "saturated_fraction_of_observed": 0.06924834847450256,
+    "shared_clipped": {
+      "mix_and_physical_column_weighted": {
+        "relative_rank_1e-5": 224,
+        "residual_energy_fraction": {
+          "16": 0.1789411436426415,
+          "32": 0.04595209301010678,
+          "64": 0.005940673215148099,
+          "8": 0.39122562685936463
+        }
+      },
+      "unweighted": {
+        "relative_rank_1e-5": 224,
+        "residual_energy_fraction": {
+          "16": 0.6261800669052646,
+          "32": 0.43698847711751615,
+          "64": 0.22058322833377791,
+          "8": 0.7684981162679814
+        }
+      }
+    },
+    "shared_observed_columns": 910,
+    "shared_unsaturated": {
+      "mix_and_physical_column_weighted": {
+        "relative_rank_1e-5": 4,
+        "residual_energy_fraction": {
+          "16": 0.0,
+          "32": 0.0,
+          "64": 0.0,
+          "8": 0.0
+        }
+      },
+      "unweighted": {
+        "relative_rank_1e-5": 4,
+        "residual_energy_fraction": {
+          "16": 0.0,
+          "32": 0.0,
+          "64": 0.0,
+          "8": 0.0
+        }
+      }
+    },
+    "shared_unsaturated_observed_columns": 8,
+    "target_columns": 1024,
+    "tiny_or_invalid_bin_fraction": 0.0009288194705732167
+  },
+  "overfit_receipt_sha256": "22165953f472ba7b9e3a0011445af5a4cdeb26f2c6bd07ca3992a709bc0b90bc",
+  "raw_receipt_sha256": "3e875628ae72875a76eac12ee5b84025a200a78acac6d46de279240bf5804ac7",
+  "scope": "Training-only diagnostic of affine hidden-width bottleneck in target\npreactivations. Not a global WOLA/renderer capacity bound. Tanh/logit clipping,\nshared observed columns, and column weights are explicit; correlated gains\nfrom one source pair are not independent observations.\n"
+}

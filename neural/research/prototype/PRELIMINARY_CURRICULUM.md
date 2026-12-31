@@ -345,3 +345,31 @@ The next single fixed training-only pair memorization diagnostic is
 to distinguish capacity/optimization from transfer, not another broad
 unmeasured architecture or full-mixture trial. No heldout test was decoded
 or inferred during this comparison. Do not bypass the representative gate.
+
+### Fixed training-pair phase memorization diagnostic
+
+Predeclared first clean-renderer-eligible training pair at each of -18/
+-12/-6 dB selected the **same** actual FX recording and DnR dialogue source
+with three gains (not three independent families). No development or test
+PCM decoded. Fresh Adam, 120 N1-only updates, N2 fully frozen. Waveform/
+envelope objective1.014→.342; phase mask CE.510→.232 and complex correction
+loss.315→.233. Trained streaming4.47e-8/future0. Actual overfit FX relative
+waveform error .570/.439/.375 vs phase-trained start1.549/.999/.766 and
+privileged real projection .480/.406/.335, but much worse than feasible
+bounded complex .148/.117/.098. Actual strict quiet2/6,1/6,0/4 (small
+correlated support) vs complex oracle3/6,3/6,2/4; nuisance false output
+drops markedly on this memorized pair. This demonstrates functioning
+mixed-source fitting, but cannot claim the current tiny N1 predicts
+phase corrections robustly or generalizes.
+
+Target preactivation rank diagnostic on these exact frames:
+the separate weighted correction target retains residual energy .179 at
+rank16 vs .046 at32 on clipped shared-observed columns; only8 common
+unsaturated correction columns (rank4), no comparable shared finite base
+logit columns. Saturation/tiny-bin rates and clipping must be considered;
+this alone is not proof of head capacity or renderer quality. Report
+PRELIMINARY_PHASE_RANK_RECEIPT.json contains exact separate-head diagnostic.
+A shared all-output rank approximation decoded through identical WOLA and
+actual renderer is the next evidence gate for any width change, not
+arbitrary architecture accumulation. PRELIMINARY_PHASE_OVERFIT_RECEIPT.json
+records actual training-only raw receipt digest and source-level metrics.
