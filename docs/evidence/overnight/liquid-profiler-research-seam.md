@@ -1005,3 +1005,87 @@ metadata). No raw capture authorization or actual Profiler inference
 from that run. Different historical OpenAL ABI and exact source scope
 must be independently verified; do not reuse earlier proofs or relax
 source provenance/normal closure gates.
+
+### Explicit legacy OpenAL 1.23.1 isolated offline research connection
+
+Imported the independently reviewed scope/collector/issuer contract from
+legacy collector local `1712347776463fac913dd67d4122b29b0948e2a3`,
+remote source `75dee990cb107fa64b946af59ef89aeae2344787`. The exact
+corrected research library pin is
+`2B5BF22F16F9412CC936E7F0D1BB76051A256DBAE13229AA9B781C0B0587859D`
+after independent controlled native ABI, listening parity, privacy,
+reopen, stress and teardown verification; not an actual gameplay raw
+qualification. Historical buggy `BC726D54...28E9` cannot be used. Stock
+apphost/managed assembly pins, canonical app-local library path/inode,
+selected source digest/shape authorization and private grants remain
+mandatory. No generic support for other legacy versions and no public
+`RuntimeSourceIdentity.Matches` or `HasPlayableProfile` expansion.
+
+The internal factory accepts only an exact private research token and
+injected native research worker, marked same run profile/cache, current
+selected game/build, Engine route, settled normal actual exit and fresh
+fixed evidence plan; no arbitrary shared cache, explicit developer feed,
+exporter or production output. The actual CLI verifies selected original
+capture/derived grant and retained complete source lifecycle joins
+before creating a worker. Legacy cache opening is token-only. The normal
+public profiler still rejects this legacy identity, and public journal
+recovery refuses marked native research roots. Scope, build, grants and
+source proof rechecked before/after private replacement and report;
+failed worker disposal after private commit is tracked by the exact
+committed candidate fingerprint and discards only that fresh job's own
+profile/knowledge/journal. Never removes another profile or backup.
+No product activation, no digital provider ownership, no virtual
+controller or listening-audio changes.
+
+Exact **future actual Linux ELF x64** qualification sequence, after
+separately approved exact selected source raw scope and verified normal
+stock game close (not current cloud 143): `scope` is the owner-private
+capture directory directly inside the private run; `profile` and
+`model-staging` are private exact siblings. The game is the actual
+stock app-local private game copy and `soft_oal.so` exact research pin.
+Prepare a fresh original host grant and start the ObserveOnly collector
+before launching the stock game with the authorized capture runtime:
+
+```
+dotnet SpatialLab.dll runtime-game-observe-research123 <scope/ordinary-feed.jsonl> <game-exe> <soft_oal.so> <run/profile> <seconds> <run/decoder.json> <run/collector.json> <ORIGINAL_GRANT_SHA>
+```
+
+After actual settled normal exit, independent native scope finalizer
+and zero-loss complete feed/history joins, issue the derived semantic
+proof (all SHA values independently verified, no hand-created receipts):
+
+```
+dotnet SpatialLab.dll issue-liquid-openal123-research-grant <game-exe> <soft_oal.so> <scope> <CAPTURE_INTEGRITY_SHA> <ORIGINAL_GRANT_SHA> <run/collector.json> <COLLECTOR_SHA>
+dotnet SpatialLab.dll qualify-liquid-openal123-runtime-profiler-fixed-plan-qa <run/profile> <game-exe> <soft_oal.so> <pinned-model-package> <pinned-archive> <run/model-staging> <scope> <ORIGINAL_GRANT_SHA> <DERIVED_GRANT_SHA> <EXPECTED_COMPLETE_WAVE_COUNT> <scope/liquid-profiler-result.json>
+```
+
+This is initial offline research persistence and normal worker shutdown
+only. Native raw permission is not implied by the FNV candidate metadata
+or prior consent. Product `runtime-game-profile` intentionally still
+rejects the legacy token; any future offline renderer/actual digital
+provider qualification requires separate independent fresh heldout
+recordings and source semantics (no test labels passed to the model),
+then separately verified production runtime/ownership. Existing exact
+profile rollback CLI requires two distinct genuine current/backup
+same-build saved profiles; initial fixed research plan intentionally
+refuses prior/interrupted state. No incremental claim.
+
+Final controlled build Release0 warnings/errors17.43 s (explicit
+Linux-only file guard, prior platform warning corrected), all targeted
+`legacy-offline-profiler-policy-tests`, `asset-content-protocol-tests`,
+and actual scripted `liquid-profiler-research` passed. Exact binaries
+SpatialLab SHA `64124d5bea35771c3e380fc8820576bbe652e7cb94703b5998920d4df5703d8d`,
+Core SHA `7ba58031080922ccb4750d9e0a0c35584a7b5da9527f3456f0201eac5c53acb4`.
+Structural controlled receipt tests reject forced143, live process,
+wrong source feed digest/session/pid, public legacy runtime before
+worker/cache, marked ordinary journal, pre/post-replace revoke and
+postcommit failed-job cleanup; preserve unrelated profile/backup. No
+controlled fixture forges an actual token, binary proof, grant or
+actual raw capture. Independent source audit found and corrected
+postcommit disposal/failure cleanup. Real positive legacy model path
+not run. Ordinary allies01 stock ObserveOnly actual complete epoch1
+4,064 records, 14 identities, 118 terminals, zero drops, but host
+forced143, no normal exit proof, no selected live full digest or
+fresh original/derived grant. Three FNV asset candidate relations
+are not full cryptographic source proof. Current actual game cannot
+enter model preflight; no model failure nor product qualification.

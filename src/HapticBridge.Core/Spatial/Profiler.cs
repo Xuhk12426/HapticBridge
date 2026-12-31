@@ -61,6 +61,19 @@ public sealed record ProfilerProgressMetrics(string Stage,int RequestsCompleted,
     bool AwaitingModelResponse=false,TimeSpan? LastPromptProcessingTime=null,TimeSpan? LastGenerationTime=null);
 public sealed class Profiler(string root, Game game, string package, Action<string> progress, Func<IProfilerWorker>? workerFactory = null, Capabilities? capabilities = null,string? sharedObservationRoot=null,ObservationRoute observationRoute=ObservationRoute.All,Action<ProfilerProgressMetrics>? metrics=null,ManagedReferenceRequest? managedReferenceResearch=null,bool fixedResearchEvidencePlan=false)
 {
+    private OpenAL123ResearchScope? legacyResearch;
+    // Set only by this fresh private job after guarded replacement, so a
+    // caller can discard its exact result if worker disposal later fails.
+    internal string? LegacyCommittedFingerprint {get;private set;}
+    // Internal opt-in only. Public construction and recovery retain their
+    // existing Runtime.Matches requirement; this token never enables playback.
+    internal static Profiler CreateLegacyResearch(string root,Game game,string package,Action<string> progress,
+        Func<IProfilerResearchWorker> worker,OpenAL123ResearchScope scope,Action<ProfilerProgressMetrics>? metrics=null)
+    {
+        scope.RequireOfflineProfileRoot(root,game,scope.Runtime);
+        return new Profiler(root,game,package,progress,()=>worker(),new Capabilities(true,false,"legacy offline research only",false,RuntimeAdapter:scope.Runtime),
+            observationRoute:ObservationRoute.Engine,metrics:metrics,fixedResearchEvidencePlan:true){legacyResearch=scope};
+    }
     private const int MaxDecisionRevisions=16;
     /// <summary>Observed source identities still awaiting investigation after
     /// the successful committed job. Never a claim about unseen game effects.</summary>
@@ -318,6 +331,8 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
             throw new InvalidDataException("Invalid profile identity");
         string journal = Path.Combine(root, game.Id + ".commit");
         if (!File.Exists(journal)) return;
+        if(File.Exists(Path.Combine(root,"liquid-research-root.json")))
+            throw new InvalidOperationException("Public recovery cannot reopen a marked native research root");
         var store=new ProfileStore(root);
         using var lease=store.AcquireJob(game.Id);
         if(!File.Exists(journal))return;
@@ -329,7 +344,16 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
 
     public async Task<SpatialProfile> Run(CancellationToken token)
     {
-        if(capabilities?.RuntimeAdapter is {} selectedRuntime&&(!selectedRuntime.Matches(game)||observationRoute!=ObservationRoute.Engine||capabilities.DeclaredExporter!=null))throw new InvalidDataException("Runtime adapter does not match the selected engine profiling route/build.");
+        void CheckLegacy()
+        {
+            if(legacyResearch==null)return;
+            if(capabilities==null||capabilities.RuntimeAdapter!=legacyResearch.Runtime||observationRoute!=ObservationRoute.Engine||workerFactory==null||
+                !fixedResearchEvidencePlan||sharedObservationRoot!=null||capabilities.DeveloperFeed!=null||capabilities.DeclaredExporter!=null||managedReferenceResearch!=null)
+                throw new InvalidDataException("Legacy research cannot activate or use an external profile/cache/route");
+            legacyResearch.RequireOfflineProfileRoot(root,game,legacyResearch.Runtime);
+        }
+        CheckLegacy();
+        if(capabilities?.RuntimeAdapter is {} selectedRuntime&&((legacyResearch==null&&!selectedRuntime.Matches(game))||observationRoute!=ObservationRoute.Engine||capabilities.DeclaredExporter!=null))throw new InvalidDataException("Runtime adapter does not match the selected engine profiling route/build.");
         string? runtimeFingerprint=capabilities?.RuntimeAdapter?.AdapterFingerprint;
         if(fixedResearchEvidencePlan&&(workerFactory==null||runtimeFingerprint==null||observationRoute!=ObservationRoute.Engine))
             throw new InvalidOperationException("Fixed evidence plan requires an explicitly injected offline engine-research worker and current runtime.");
@@ -356,7 +380,8 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
         if(fixedResearchEvidencePlan&&new[]{".json",".json.bak",".knowledge",".checkpoint",".commit",".commit.invalid",".settings"}
             .Any(suffix=>File.Exists(Path.Combine(root,game.Id+suffix))))
             throw new InvalidOperationException("Fixed matched evidence plan cannot reopen a prior or interrupted profile root.");
-        await using var cache = new Observations(sharedObservationRoot??Path.Combine(root, "cache"), game,runtime:capabilities?.RuntimeAdapter);
+        await using var cache = legacyResearch==null?new Observations(sharedObservationRoot??Path.Combine(root, "cache"),game,runtime:capabilities?.RuntimeAdapter):
+            new Observations(Path.Combine(root,"cache"),game,legacyResearch.Runtime,legacyResearch);
         try { FinishPending(game, store, cache, journal, knowledge, file); }
         catch (InvalidDataException error) when (!File.Exists(journal))
         { progress(error.Message); }
@@ -998,16 +1023,37 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
                     .Select(g=>ResearchSource(g.OrderBy(h=>h.CaptureId).ToArray(),new {source=g.Key.Id})).ToArray();
                 researchCommit=new(game.Id,game.Build,runtimeFingerprint!,Array.AsReadOnly(currentSources));
             }
-            store.SaveIfUnchanged(game.Id, candidate, startingProfile, ()=>
+            void PrepareReplace()
             {
+                CheckLegacy();
                 if(researchCommit!=null)((IProfilerResearchWorker)worker).ValidateResearchCommit(researchCommit,stop);
                 Files.Save(journal, new PendingProfileCommit(game.Build, startingProfile, checkpoint, processed));
-            });
-            ReportMetrics("Finalizing validated profile");
-            progress("Profile committed; finalizing knowledge and cache.");
-            if(!FinishPending(game, store, cache, journal, knowledge, file))
-                throw new IOException("Active profile changed before finalization. Newer profile and observations retained.");
-            progress($"Activated after {checkpoint.Revisions} validated proposal edits ({edits} in this run). Worker peak {worker.PeakBytes} bytes.");
+            }
+            try
+            {
+                if(legacyResearch==null)store.SaveIfUnchanged(game.Id,candidate,startingProfile,PrepareReplace);
+                else
+                {
+                    store.SaveFreshResearchIfUnchanged(game.Id,candidate,startingProfile,PrepareReplace,()=>
+                    {
+                        CheckLegacy();((IProfilerResearchWorker)worker).ValidateResearchCommit(researchCommit!,stop);
+                    });
+                    LegacyCommittedFingerprint=ProfileStore.Fingerprint(candidate);
+                }
+                ReportMetrics("Finalizing validated profile");
+                progress("Profile committed; finalizing knowledge and cache.");
+                CheckLegacy();
+                if(!FinishPending(game, store, cache, journal, knowledge, file))
+                    throw new IOException("Active profile changed before finalization. Newer profile and observations retained.");
+                CheckLegacy();
+            }
+            catch
+            {
+                if(legacyResearch!=null)store.DiscardFreshResearchResult(game.Id,ProfileStore.Fingerprint(candidate),legacyResearch);
+                throw;
+            }
+            progress(legacyResearch==null?$"Activated after {checkpoint.Revisions} validated proposal edits ({edits} in this run). Worker peak {worker.PeakBytes} bytes.":
+                $"Saved isolated offline research candidate after {checkpoint.Revisions} validated proposal edits ({edits} in this run). No production activation. Worker peak {worker.PeakBytes} bytes.");
             AbstainedSourceIdentities=allDiscoveries.Count(g=>!DiscoveryPending(g,candidate)&&
                 candidate.Classifications?.Any(c=>c.Id==g[0].Id&&c.Provenance==g[0].Provenance&&!c.Certain)==true);
             RemainingObservedSourceIdentities=allDiscoveries.Count(g=>DiscoveryPending(g,candidate))+AbstainedSourceIdentities;

@@ -241,6 +241,38 @@ public sealed class ProfileStore(string root)
         }
     }
 
+    // Only a fresh isolated legacy research job uses this path. No prior
+    // profile is replaced. Guard both sides of durable replacement; if a
+    // grant is revoked during the write, discard only that exact candidate.
+    internal void SaveFreshResearchIfUnchanged(string id,SpatialProfile profile,string expected,Action beforeReplace,Action afterReplace)
+    {
+        if(!File.Exists(Path.Combine(root,"liquid-research-root.json")))throw new InvalidOperationException("Fresh research profile root marker required");
+        using(Enter(id))
+        {
+            if(expected!=Fingerprint(null)||Load(id)!=null||Load(id,true)!=null)
+                throw new IOException("Legacy research requires a fresh isolated profile");
+            beforeReplace();
+            try{SaveCore(id,profile);afterReplace();}
+            catch{if(Fingerprint(Load(id))==Fingerprint(profile)&&Load(id,true)==null)File.Delete(Location(id));throw;}
+        }
+    }
+    internal void DiscardFreshResearchResult(string id,string candidateFingerprint,OpenAL123ResearchScope? scope=null)
+    {
+        if(!Directory.Exists(root))return; // never recreate a purged research root
+        // A revoked scope cannot revalidate its grant, but its exact private
+        // cache/root path still binds cleanup to this already authorized job.
+        if(scope!=null)scope.RequireCachePath(Path.Combine(root,"cache"));
+        else if(!File.Exists(Path.Combine(root,"liquid-research-root.json")))throw new InvalidOperationException("Marked research namespace required for cleanup");
+        using(Enter(id))
+        {
+            var current=Load(id);
+            if(Load(id,true)!=null||current!=null&&Fingerprint(current)!=candidateFingerprint)return;
+            // Fresh marked research root only. Never erase another profile.
+            if(current!=null)File.Delete(Location(id));
+            foreach(string suffix in new[]{".knowledge",".checkpoint",".commit",".commit.invalid"})File.Delete(Path.Combine(root,id+suffix));
+        }
+    }
+
     // Keep profile identity stable while dependent knowledge/receipts commit.
     // This lock is never acquired from the audio path.
     internal bool WithCurrent(string id, string expected, Action action)

@@ -3,6 +3,7 @@ using HapticBridge.Core.Spatial;
 
 if(args is ["asset-natural-description-liquid",var naturalPackage,var naturalArchive,var naturalStaging,var naturalReport,var naturalCount,var naturalManifestSha,var naturalFamilyGate,var naturalFamilyGateSha,var naturalScope,var naturalScopeSha]){
     await LiquidNaturalDescriptionDiagnostic.Run(naturalPackage,naturalArchive,naturalStaging,naturalReport,int.Parse(naturalCount),naturalManifestSha,naturalFamilyGate,naturalFamilyGateSha,naturalScope,naturalScopeSha);return;}
+if(args is ["legacy-offline-profiler-policy-tests"]){await OpenAL123OfflineProfilerTests.Run();return;}
 if(args is ["asset-content-protocol-tests"]){await AssetContentProtocolTests.Run();return;}
 if(args is [var contentMode,var contentPackage,var contentArchive,var contentStaging,var contentReport,var contentCount,var contentManifestSha,var contentFamilyGate,var contentFamilyGateSha]&&contentMode is ("asset-content-relevance-liquid" or "asset-content-relevance-qwen")){
     await AssetContentRelevanceQualification.Run(contentPackage,contentArchive,contentStaging,contentReport,contentMode=="asset-content-relevance-qwen",int.Parse(contentCount),contentManifestSha,contentFamilyGate,contentFamilyGateSha);return;}
@@ -23,6 +24,14 @@ if(args is ["discovery-prompt-budget"]){await ProfilerTests.RunDiscoveryPromptBu
 if(args is ["discovery-lifecycle-evidence"]){await ProfilerTests.RunDiscoveryLifecycleEvidence();return;}
 if(args is ["discovery-scheduling"]){await ProfilerTests.RunDiscoveryScheduling();return;}
 if(args is ["abstention-review"]){await ProfilerTests.RunAbstentionReview();return;}
+if(args is ["runtime-game-observe-research123",var legacyFeed,var legacyExe,var legacyLibrary,var legacyRoot,var legacySeconds,var legacyReport,var legacyReceipt,var legacyGrantSha]){
+    var game=Game.Manual(Path.GetFullPath(legacyExe));var legacy=OpenAL123ResearchScope.Open(game,Path.GetFullPath(legacyLibrary),Path.GetDirectoryName(Path.GetFullPath(legacyFeed))!,legacyGrantSha);
+    await AuthorizedGameLive.Run(legacyFeed,EventAdapter.OpenAL,int.Parse(legacySeconds),legacyReport,false,game,legacyRoot,runtime:legacy.Runtime,discoveryOnly:true,researchCollectorReceipt:legacyReceipt,legacyResearch:legacy);return;}
+if(args is ["issue-liquid-openal123-research-grant",var legacyIssuerExe,var legacyIssuerLibrary,var legacyCapture,var legacyIntegritySha,var legacyOriginalGrantSha,var legacyCollector,var legacyCollectorSha]){
+    var game=Game.Manual(Path.GetFullPath(legacyIssuerExe));var legacy=OpenAL123ResearchScope.Open(game,Path.GetFullPath(legacyIssuerLibrary),Path.GetFullPath(legacyCapture),legacyOriginalGrantSha);
+    Console.WriteLine(OpenALResearchGrantIssuer.Issue(game,legacy.Runtime,legacyCapture,legacyIntegritySha,legacyOriginalGrantSha,legacyCollector,legacyCollectorSha,legacy));return;}
+if(args is ["verify-openal123-research-scope",var negativeExe,var negativeLibrary,var negativeScope,var negativeGrant]){
+    OpenAL123ResearchScopeChecks.Run(negativeExe,negativeLibrary,negativeScope,negativeGrant);return;}
 if(args is ["runtime-game-observe-research",var rawFeed,var rawExe,var rawLibrary,var rawRoot,var rawSeconds,var rawReport,var collectorReceipt]){
     var game=Game.Manual(Path.GetFullPath(rawExe));var runtime=RuntimeSourceIdentity.OpenALQualification(game,Path.GetFullPath(rawLibrary));
     await AuthorizedGameLive.Run(rawFeed,EventAdapter.OpenAL,int.Parse(rawSeconds),rawReport,false,game,rawRoot,runtime:runtime,discoveryOnly:true,researchCollectorReceipt:collectorReceipt);return;}
@@ -73,6 +82,9 @@ if(args is ["profiler-telemetry"]){await ProfilerTelemetryTests.Run();return;}
 if(args is ["issue-liquid-openal-research-grant",var issuerExe,var issuerLibrary,var issuerCapture,var issuerIntegritySha,var issuerOriginalGrantSha,var issuerCollector,var issuerCollectorSha]){
     var game=Game.Manual(Path.GetFullPath(issuerExe));var runtime=RuntimeSourceIdentity.OpenALQualification(game,Path.GetFullPath(issuerLibrary));
     Console.WriteLine(OpenALResearchGrantIssuer.Issue(game,runtime,issuerCapture,issuerIntegritySha,issuerOriginalGrantSha,issuerCollector,issuerCollectorSha));return;}
+if(args is ["qualify-liquid-openal123-runtime-profiler-fixed-plan-qa",var legacyProfileRoot,var legacyProfileExe,var legacyProfileLibrary,var legacyProfilePackage,var legacyProfileArchive,var legacyProfileStaging,var legacyProfileAudio,var legacyOriginalGrant,var legacyDerivedGrant,var legacyCount,var legacyProfileReport]){
+    var game=Game.Manual(Path.GetFullPath(legacyProfileExe));var legacy=OpenAL123ResearchScope.Open(game,Path.GetFullPath(legacyProfileLibrary),Path.GetFullPath(legacyProfileAudio),legacyOriginalGrant);
+    await LiquidActualProfilerQualification.Run(legacyProfileRoot,game,legacy.Runtime,legacyProfilePackage,legacyProfileArchive,legacyProfileStaging,legacyProfileAudio,legacyDerivedGrant,int.Parse(legacyCount),legacyProfileReport,true,true,false,legacy);return;}
 if(args is [var liquidProfilerMode,var liquidRoot,var liquidExe,var liquidLibrary,var liquidPackage,var liquidArchive,var liquidStaging,var liquidAudio,var liquidGrant,var liquidCount,var liquidReport]&&liquidProfilerMode is ("qualify-liquid-runtime-profiler" or "qualify-liquid-runtime-profiler-fixed-plan" or "qualify-liquid-runtime-profiler-fixed-plan-qa" or "qualify-qwen-runtime-profiler-fixed-plan-qa")){
     var game=Game.Manual(Path.GetFullPath(liquidExe));var runtime=RuntimeSourceIdentity.OpenALQualification(game,Path.GetFullPath(liquidLibrary));
     await LiquidActualProfilerQualification.Run(liquidRoot,game,runtime,liquidPackage,liquidArchive,liquidStaging,liquidAudio,liquidGrant,int.Parse(liquidCount),liquidReport,liquidProfilerMode!="qualify-liquid-runtime-profiler",liquidProfilerMode is "qualify-liquid-runtime-profiler-fixed-plan-qa" or "qualify-qwen-runtime-profiler-fixed-plan-qa",liquidProfilerMode=="qualify-qwen-runtime-profiler-fixed-plan-qa");return;}
