@@ -21,6 +21,7 @@ from types import SimpleNamespace
 
 import dnr_subset_manifest as subset
 from dnr_license_guard import guard
+import prototype_storage as storage
 
 
 SCOPE = "representative prototype only (no production)"
@@ -496,39 +497,34 @@ def run_paths(workdir, resume_run=None):
     return workdir/("integrity-"+stem+".json"),workdir/("gate-"+stem+".json"),workdir/("prototype-"+stem)
 
 
-def storage_preflight(workdir,root,review_path,manifest):
-    """Bound this prototype's selected files and private outputs; no dataset copy."""
+def storage_preflight(workdir,root,review_path,manifest,policy=storage.LOCAL,output=None,
+                      models=("cascade","direct","complex"),rendered=True,owned_path=None):
+    """Bound the exact selected files and private outputs; never copy data."""
     workdir=subset.safe_root(workdir);root=subset.safe_root(root)
-    if workdir.is_relative_to(root) or root.is_relative_to(workdir):
+    owned=workdir if owned_path is None else pathlib.Path(owned_path).absolute()
+    if owned.is_relative_to(root) or root.is_relative_to(owned):
         raise ValueError("Use separate recording and private output directories")
-    # Three existing candidate models, 4 aligned PCM streams per heldout
-    # scene, 2 stereo int16 channels, inputs plus renderer outputs, with
-    # one GB for checkpoints/receipts. Conservative (may reserve unused).
-    estimated=manifest["counts"]["test"]*3*4*2880000*4*2+1_000_000_000
-    existing=0
-    for directory,dirs,files in os.walk(workdir,followlinks=False):
-        for name in dirs+files:
-            p=pathlib.Path(directory)/name;st=p.lstat()
-            if stat.S_ISLNK(st.st_mode) or getattr(st,"st_file_attributes",0)&getattr(stat,"FILE_ATTRIBUTE_REPARSE_POINT",0):
-                raise ValueError("Private prototype output cannot contain symlink/reparse points")
-            if name in files:
-                if not stat.S_ISREG(st.st_mode): raise ValueError("Nonregular private prototype output")
-                existing+=st.st_size
+    if policy == storage.CLOUD and workdir.stat().st_dev != root.stat().st_dev:
+        raise ValueError("Cloud POC data and output must share one measured volume")
+    if output is not None and not pathlib.Path(output).absolute().is_relative_to(owned):
+        raise ValueError("Resume output is outside the exact owned run")
+    # Existing owned bytes are included in the allocation. On exact resume,
+    # only canonical full-sized streams are credited against remaining bytes.
+    scenes=[r["scene"] for r in manifest["scenes"] if r["split"]=="test"]
+    if len(scenes)!=manifest["counts"]["test"]:
+        raise ValueError("Expected output estimate disagrees with scene count")
+    estimated=storage.remaining_output_bytes(output,scenes,models,rendered)
+    existing=storage.regular_bytes(owned)
     # Local stereo review files remain separately owned and aren't copied.
-    # Count their bytes in the allocated prototype budget without scanning
-    # arbitrary folders outside the exact authorized review evidence.
     review_bytes=0
     if review_path is not None:
         review=subset.read_json(review_path)
         stereo,directory=evidence_record(review_path.resolve().parent,review["artifacts"]["stereo"],str(review["manifest_sha256"]))
         refs={reference_file(directory,v) for row in stereo["recordings"] for v in row["files"].values()}
-        review_bytes=sum(p.stat().st_size for p in refs if not p.is_relative_to(workdir) and not p.is_relative_to(root))
-    required=25_000_000_000+estimated
-    if manifest["compressed_bytes"]+existing+review_bytes+required>200_000_000_000:
-        raise ValueError("Selected DnR + private prototype outputs + reserve exceed the 200 GB allocation")
-    if shutil.disk_usage(workdir).free<required:
-        raise ValueError(f"Insufficient output volume free space: require {required} bytes including 25 GB reserve")
-    return {"selected_compressed_bytes":manifest["compressed_bytes"],"private_existing_bytes":existing,"review_stereo_bytes":review_bytes,"output_estimate_bytes":estimated,"free_reserve_bytes":25_000_000_000}
+        review_bytes=sum(p.stat().st_size for p in refs if not p.is_relative_to(owned) and not p.is_relative_to(root))
+    limits=storage.volume_check(workdir,policy,manifest["compressed_bytes"]+existing+review_bytes,estimated)
+    return {"selected_compressed_bytes":manifest["compressed_bytes"],"private_existing_bytes":existing,
+            "review_stereo_bytes":review_bytes,"output_estimate_bytes":estimated,**limits}
 
 
 def main():
@@ -539,6 +535,7 @@ def main():
     p.add_argument("--hf-metadata",type=pathlib.Path,required=True)
     p.add_argument("--review-evidence",type=pathlib.Path)
     p.add_argument("--device",choices=("auto","cpu","cuda"),default="auto")
+    p.add_argument("--storage-policy",choices=storage.POLICIES,default=storage.LOCAL,help="Explicit cloud-poc for a measured small cloud research volume; local 200 GB/25 GB remains default")
     p.add_argument("--renderer-dll",type=pathlib.Path,help="Exact-source built NeuralLab DLL; required before any prototype launch")
     p.add_argument("--renderer-profile",type=pathlib.Path,default=pathlib.Path(__file__).resolve().parents[2]/"tests/NeuralLab/static.json")
     p.add_argument("--dotnet",default="dotnet")
@@ -602,14 +599,14 @@ def main():
         return 0
     if args.renderer_dll is None or not args.renderer_dll.is_file() or not args.renderer_profile.is_file() or not shutil.which(args.dotnet):
         raise ValueError("Exact-source built NeuralLab and validated renderer profile/.NET runtime required; no heldout consumed")
-    print("Prototype disk preflight:",storage_preflight(args.workdir,args.root,args.review_evidence,manifest))
+    print("Prototype disk preflight:",storage_preflight(args.workdir,args.root,args.review_evidence,manifest,args.storage_policy,output if args.resume_run else None))
     trainer=pathlib.Path(__file__).parent/"prototype"/"train_dnr_prototype.py"
     if not trainer.is_file(): raise ValueError("Verified bounded causal prototype trainer missing")
     print("Prototype private run:",output.name,"(resume this exact ID if interrupted)",flush=True)
     return subprocess.run([sys.executable,str(trainer),"--manifest",str(manifest_path),"--integrity",str(integrity),
         "--gate",str(gate),"--review-evidence",str(args.review_evidence),"--netflix-metadata",str(args.netflix_metadata),
         "--hf-metadata",str(args.hf_metadata),"--root",str(args.root),"--output",str(output),
-        "--device",args.device,"--renderer-dll",str(args.renderer_dll),"--renderer-profile",str(args.renderer_profile),"--dotnet",args.dotnet,"--export-renderer-inputs"]+(["--resume"] if args.resume_run is not None else []),check=False).returncode
+        "--device",args.device,"--storage-policy",args.storage_policy,"--renderer-dll",str(args.renderer_dll),"--renderer-profile",str(args.renderer_profile),"--dotnet",args.dotnet,"--export-renderer-inputs"]+(["--resume"] if args.resume_run is not None else []),check=False).returncode
 
 
 if __name__=="__main__":

@@ -604,6 +604,7 @@ def parse():
     for key in ("root","manifest","integrity","gate","review-evidence","netflix-metadata","hf-metadata","output"):
         p.add_argument("--"+key,type=Path,required=True)
     p.add_argument("--device",choices=("auto","cpu","cuda"),default="auto")
+    p.add_argument("--storage-policy",choices=("local-200gb","cloud-poc"),default="local-200gb",help="Explicit small-volume cloud research policy; local reserve unchanged")
     p.add_argument("--threads",type=int,default=2)
     p.add_argument("--seed",type=int,default=17021)
     p.add_argument("--epochs-per-stage",type=int,default=3)
@@ -624,6 +625,8 @@ def run(args):
     sys.path.insert(0,str(Path(__file__).resolve().parent.parent))
     from dnr_local_poc import require_gate
     manifest=require_gate(args.manifest,args.integrity,args.gate,args.review_evidence,args.netflix_metadata,args.hf_metadata,args.root)
+    from dnr_local_poc import storage_preflight
+    import prototype_storage as storage
     integrity=unique_json(args.integrity.read_bytes());gate=unique_json(args.gate.read_bytes())
     if gate.get("manifest_sha256")!=sha(args.manifest.read_bytes()) or gate.get("integrity_sha256")!=sha(args.integrity.read_bytes()) or gate.get("review_evidence_sha256")!=sha(args.review_evidence.read_bytes()):
         raise ValueError("Gate/manifest/technical receipt changed after validation")
@@ -658,15 +661,29 @@ def run(args):
     records={s:[r for r in manifest["scenes"] if r["split"]==s] for s in ("train","val","test")}
     if not primary or not secondary or not (primary|secondary) <= {r["scene"] for r in records["test"]} or any(not v for v in records.values()) or set(checked)!={(r["split"],r["scene"]) for r in manifest["scenes"]}:
         raise ValueError("Technical receipt and complete scene plan differ")
+    output=args.output.absolute()
+    if args.resume and (output.is_symlink() or not output.is_dir()):
+        raise ValueError("Resume requires exact owned run directory")
+    if not args.resume and output.exists():
+        raise ValueError("New private run directory already exists")
+    # Both direct and launcher entry points apply the same storage policy.
+    # Never create a run receipt for a budget failure.
+    budget=storage_preflight(output.parent,args.root,args.review_evidence,manifest,args.storage_policy,
+        output if args.resume else None,models=args.models,rendered=bool(renderer_pin),owned_path=output)
+    storage_limits={key:budget[key] for key in ("storage_policy","allocation_bytes","free_reserve_bytes")}
+    review_bytes=budget["review_stereo_bytes"]
+    def recheck_storage():
+        estimate=storage.remaining_output_bytes(output,[r["scene"] for r in records["test"]],args.models,bool(renderer_pin))
+        storage.volume_check(output.parent,args.storage_policy,
+            manifest["compressed_bytes"]+review_bytes+storage.regular_bytes(output),estimate,storage_limits)
     config={"schema":SCHEMA,"manifest_sha256":sha(args.manifest.read_bytes()),"integrity_sha256":sha(args.integrity.read_bytes()),
         "gate_sha256":sha(args.gate.read_bytes()),"review_evidence_sha256":sha(args.review_evidence.read_bytes()),
         "models":args.models,"seed":args.seed,"epochs_per_stage":args.epochs_per_stage,"windows_per_scene":args.windows_per_scene,
         "device":str(device),"torch_version":str(torch.__version__),"numpy_version":np.__version__,"threads":args.threads,
         "hidden":16,"rho":0.5,"sample_rate":RATE,"context_frames":CONTEXT,"score_frames":SCORE,
         "scope":"authorized local DnR mono, exact dual mono; no stereo, physical or production claim",
-        "source_sha256":{n:sha((Path(__file__).parent/n).read_bytes()) for n in (Path(__file__).name,"causal_separator.py","bounded_complex.py","../dnr_local_poc.py","../dnr_subset_manifest.py","../dnr_license_guard/guard.py")},
-        "export_renderer_inputs":args.export_renderer_inputs,"renderer_pin":renderer_pin,"primary_test_scenes":sorted(primary),"secondary_test_scenes":sorted(secondary),"cutoffs":cutoffs}
-    output=args.output.absolute()
+        "source_sha256":{n:sha((Path(__file__).parent/n).read_bytes()) for n in (Path(__file__).name,"causal_separator.py","bounded_complex.py","../dnr_local_poc.py","../dnr_subset_manifest.py","../dnr_license_guard/guard.py","../prototype_storage.py")},
+        "export_renderer_inputs":args.export_renderer_inputs,"renderer_pin":renderer_pin,"storage_limits":storage_limits,"primary_test_scenes":sorted(primary),"secondary_test_scenes":sorted(secondary),"cutoffs":cutoffs}
     if args.resume:
         if output.is_symlink() or not output.is_dir() or unique_json(exact_bytes(output/"run.json"))!=config:
             raise ValueError("Resume requires exact owned run configuration/provenance")
@@ -678,9 +695,6 @@ def run(args):
     if (output/"result.json").exists() or resumed_holdout and not args.resume:
         raise ValueError("Result frozen or explicit exact resume required; do not rerun this panel")
     if args.export_renderer_inputs:
-        import shutil
-        estimated=len(records["test"])*len(args.models)*4*FRAMES*4*(2 if renderer_pin else 1)
-        if shutil.disk_usage(output).free<25_000_000_000+estimated:raise ValueError("Insufficient free space for bounded private renderer evaluation reserve")
         (output/"renderer-inputs").mkdir(mode=0o700,exist_ok=args.resume)
     def inputs(pair):
         return (torch.from_numpy(pair[0][None]).to(device),torch.from_numpy(pair[1][None]).to(device))
@@ -711,6 +725,7 @@ def run(args):
         model.eval(); rows=[]; skipped=0
         with torch.no_grad():
             for r in records[split]:
+                if split=="test":recheck_storage()
                 scene_receipt=output/f"heldout-{export}-{r['scene']}.json" if split=="test" else None
                 if scene_receipt is not None and scene_receipt.exists():
                     saved=unique_json(exact_bytes(scene_receipt,cap=32*1024*1024))
@@ -786,6 +801,7 @@ def run(args):
                 model.load_state_dict(restored["model"]);opt.load_state_dict(restored["optimizer"])
                 history=restored["history"];stage_index=restored["stage_index"];start_epoch=restored["next_epoch"];initial=restored["initial"]
             def save(stage_index,next_epoch,initial):
+                recheck_storage()
                 import io
                 mem=io.BytesIO();torch.save({"config_sha256":sha(json_bytes(config)),"name":name,"model":model.state_dict(),
                     "optimizer":opt.state_dict(),"history":history,"stage_index":stage_index,"next_epoch":next_epoch,"initial":initial},mem)
