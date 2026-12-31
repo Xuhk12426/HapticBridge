@@ -966,3 +966,42 @@ observations through existing Profiler.Run workflow. Treat model-native
 descriptions as unverified advisory evidence; role validation and
 renderer ownership remain independently gated. Do not rerun exposed
 natural-description controls or infer classification from captions.
+
+#### Native natural interpretation in actual Profiler research seam
+
+The existing `QaWindow` had a per-source description phase, but it
+used the generic structured-choice system, included clip context and
+rejected descriptions longer than 240 characters (one actual successful
+natural control was 245). Correct only native actual WAV stage one to
+use the exact working official-style user-only natural prompt; no
+ordinary/Qwen changes. The same consent-bound exact source/window WAV,
+pre/post request consent checks, mid-generation cancellation, response
+limit, private stage-one evidence and independent proof are retained.
+Native-only caption limit now matches the existing final bound 2048.
+Stage two independently examines that same WAV and admitted measured
+context; caption is quoted/escaped untrusted advisory text to challenge,
+correct or ignore, not a role label, instruction or routing authority.
+No cross-window/family reuse. Existing typed operations, source-detail
+and reference requests, exact role and certainty gates, repeated-window
+agreement, independent review, persistence and rollback remain unchanged.
+No production activation or model selection.
+
+Model-free actual Profiler seam verification: Release0 warnings/errors
+24.12 s, asset-content protocol and scripted `liquid-profiler-research`
+PASS. Assertions cover native first request exact natural prompt +
+same waveform digest in stage two, long and adversarial caption still
+correctable through independently supported typed classification,
+no label bypass for opaque sources, two different window digests and
+no prior-window caption in second window, conflicting relevance remains
+uncertain, invalid structured response cannot create a profile, mid-
+natural revocation cancels before commit, metadata-only requests and
+wording unchanged. This proves plumbing, not actual model resistance
+to malicious captions or true inference accuracy. Final controlled
+binary SHA `f323320ead681b99966cbd3efebc8b1c6610868d2efd632513a5a5dd77e03415`.
+Independent source review passed narrow scope. Actual OpenRA ordinary
+stock acquisition from the current legacy runtime remains unqualified
+for native research (rollover/carry-in/forced termination, opaque role
+metadata). No raw capture authorization or actual Profiler inference
+from that run. Different historical OpenAL ABI and exact source scope
+must be independently verified; do not reuse earlier proofs or relax
+source provenance/normal closure gates.

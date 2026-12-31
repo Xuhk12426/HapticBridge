@@ -130,14 +130,18 @@ internal sealed class LiquidPinnedResearchTransport(string archive,string privat
         }
         throw new TimeoutException("Pinned Liquid worker startup timed out");
     }
-    public async Task<LiquidFinal> Complete(string prompt,byte[]? semanticWave,CancellationToken stop)
+    public Task<LiquidFinal> Complete(string prompt,byte[]? semanticWave,CancellationToken stop)=>
+        CompleteCore(prompt,semanticWave,nativeNaturalDescription,stop);
+    public Task<LiquidFinal> CompleteNatural(string prompt,byte[] semanticWave,CancellationToken stop)=>
+        CompleteCore(prompt,semanticWave,true,stop);
+    private async Task<LiquidFinal> CompleteCore(string prompt,byte[]? semanticWave,bool natural,CancellationToken stop)
     {
         if(process is not {HasExited:false}||client.BaseAddress is not {Scheme:"http"} uri||
             !IPAddress.TryParse(uri.Host,out var addr)||!IPAddress.IsLoopback(addr)||prompt.Length is <=0 or >60000||
-            semanticWave is {Length:>960044}||metadataComparator&&semanticWave!=null||nativeNaturalDescription&&(metadataComparator||semanticWave==null))throw new IOException("Invalid or unavailable local research worker");
+            semanticWave is {Length:>960044}||metadataComparator&&semanticWave!=null||natural&&(metadataComparator||semanticWave==null))throw new IOException("Invalid or unavailable local research worker");
         RequirePeer();LastMetrics=null;var clock=Stopwatch.StartNew();
         const int completionBudget=768;
-        var messages=BuildNativeMessages(prompt,semanticWave,nativeQaMcq,metadataComparator,nativeNaturalDescription);
+        var messages=BuildNativeMessages(prompt,semanticWave,nativeQaMcq,metadataComparator,natural);
         // Qwen's documented, already qualified text path uses constrained
         // JSON rather than the native audio final-text protocol. This
         // envelope constrains syntax only; the model still selects its
