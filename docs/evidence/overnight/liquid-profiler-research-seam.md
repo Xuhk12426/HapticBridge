@@ -641,3 +641,37 @@ Independent reviewer verified exact original and selected window
 provenance, finite numeric evidence and decoder pins without accessing
 the sealed labels. Asset trials remain small and possible duration,
 source-family and selection biases must be acknowledged.
+
+The one corrected actual broad metadata-only Qwen retry completed:
+11/11 true requests accepted, five measured-source descriptions, five
+broad EXCLUDE hypotheses, and actual review approval. No audio requests.
+Exact ordered source selectors and evidence digests were independently
+matched to the successful native Liquid arm (five windows, three distinct
+nonmusic effect families, same observations and fixed neutral plan).
+Qwen load 12.775 s, peak 5,852,233,728 bytes, job 247.480 s; 11,499 prompt
+and 331 completion tokens across 227.981 s response wall time. Liquid had
+five INCLUDE hypotheses instead. On these preselected SFX families,
+INCLUDE is broadly compatible with the desired relevance hypothesis
+(3/3 vs 0/3; five windows are not five independent sources), but exact
+world/UI relevance is unverified, all three role gates withheld in both
+arms, and absence of negatives makes a balanced score impossible. Both
+saved exactly the same profile bytes SHA-256
+`0e02c95c1b2811cfe68352ff59ad322497603b4f554b2396f801c7d9e097a88c`;
+the prior native-arm model-off same-trace replay had zero output, not
+retention evidence. No production selection, model ranking or generic
+speed benchmark is claimed. Actual compared input modalities differ:
+Liquid native semantic audio plus attributable measured evidence;
+Qwen measured evidence only. Pinned model files: native Q4_K_M
+SHA-256 `9a773289bd321ed879cd3a76545f6aca506e403851a45fb315420aee45625be2`
+and F16 projector
+`bd0fce0670c96e405a753f996701dee6568bc6a1318a80091d74fb58f7510d79`
+verified through the actual loaded worker and launch package (older
+native receipt does not repeat model fields); Qwen3.5-4B Q4_K_M
+`00fe7986ff5f6b463e62455821146049db6f9313603938a70800d1fb69ef11a4`
+in actual receipt; same pinned b13368 Linux archive
+`20bc773e5520fd593df1cd7f51d9845f4b7e565296fbda940db739727358ba83`.
+Qwen private frozen receipt SHA-256
+`1f0cec4ec99ca8f6fb7a634c68bb90458192dd1c30e52deec66934d57c0799b8`;
+sanitized aggregate receipt
+`2a96a17ab998a4ff0a0707ae2402880807b174e394e535a9db50d097ddd906a1`.
+Exact previous failures and actual controlled syntax regression retained.
