@@ -380,3 +380,93 @@ failure subtype and unchanged private source/consent/renderer gates.
 This is evidence of corrected control protocol engineering, not evidence
 that the actual Liquid model recognizes the Woof clips. A corrected real
 trial and a separate actual Qwen comparator remain required.
+
+## Corrected actual control trial and first matched text workflow
+
+The one corrected native planning trial still did not reach waveform
+classification: load 10.358 s, peak 2,747,060,224 bytes, job 15.681 s;
+two actual native final text Plan responses (11 completion tokens each)
+were rejected specifically as `native-plan-control-fields-invalid`.
+No waveform was sent, no category decision or profile change; worker exit
+verified. Exact private receipt SHA
+`ab7411ba53dc28bc84d7f0c89fbe5061017a2795dd872b67f2772a168c735f5f`;
+sanitized numeric derivative
+`9eb920a750b374b6e8b4bc2b72b97b1f8927e3f1a36d8e1beef6e2a4bff47c6b`.
+This diagnoses a native orchestration format boundary, not acoustic
+classification quality; no unchanged native retry is justified.
+
+The matched actual Qwen text arm then loaded 12.684 s, peak 5,517,373,440
+bytes, job 191.232 s. It consumed the same 8 eligible observations and five
+retained histories (from the same byte-identical source cache), completed
+three actual model turns: Plan 12.502 s; Classify 137.921 s (4,295 prompt
+tokens, 305 completion tokens, 8.41 tk/s); independent Review 26.374 s.
+It reviewed all three source identities as Unknown/uncertain; the pending
+candidate passed digital renderer validation, zero observed peak both
+before/after. The actual model review selected STOP for its silent
+abstentions. The host correctly did not commit a profile; previous state
+preserved, worker exited. Actual private report SHA
+`8f4d9fc6fd2083c3d09d265fe7ac0cc8024977c427f0256bed7b977d2834128c`;
+sanitized derivative
+`cac2ec995a8b193616006ce3158eab486dc09164e15879c668085a396b1b47725`.
+Neither model completed an actual provider route or semantic retention
+qualification. Qwen reached real classification but no certain
+classification, actual physical-effect retention or profile commit.
+The native arm never received a waveform on either orchestration attempt.
+
+## Independently justified shared fixed research evidence plan
+
+The current core always collects inventory, spectrum, capabilities and
+routing-related evidence for discovery, regardless of the generic tool
+planning choice; current source-specific prompts already regime-limit
+broad prior context. Testing whether a native audio model can choose
+generic planning command syntax is not testing its ability to classify a
+sound. The exact neutral evidence plan `inventory, spectrum, routing`
+therefore becomes an **explicit opt-in for these paired research runs
+only**; it uses the existing plan schema and only already-mandatory
+nonsemantic inspections. Both the Liquid and Qwen arms use the same fixed
+tuple, not the previous Qwen-selected plan. Source classification,
+requests for additional evidence, independent review and host semantic/
+renderer/commit gates remain actual model decisions. No host source label,
+manual allowlist, prior role or route is injected. No production default
+change. No model planning turn/token is charged or reported.
+
+The optional core flag is restricted to injected engine/current runtime
+workers with actual discovered sources, and rejects prior/backup profile,
+knowledge, settings or interrupted transaction artifacts before recovery.
+Existing model-planned commands remain the unchanged default. Explicit
+fresh matched opt-in command names:
+
+```sh
+SpatialLab qualify-liquid-runtime-profiler-fixed-plan <private-root> <game-exe> <runtime-lib> <liquid-package> <pinned-linux-archive> <private-staging> <private-capture-root> <grant-sha> <expected-waves> <private-capture-root/liquid-profiler-result.json>
+SpatialLab qualify-runtime-profiler-fixed-plan <separate-private-root> <game-exe> <runtime-lib> <qwen-package> <pinned-linux-archive> <private-report>
+```
+
+Both fresh private profile roots must be made from the same independently
+verified observation cache *before* either inference; only the native root
+has the research marker and native source consent. Model-appropriate input
+modality remains different by design: native scoped isolated PCM windows
+and measured evidence vs Qwen's actual measured text summaries. The
+comparison is a bounded real-game workflow component, not a representative
+full semantic qualification or selection. Existing fresh fixed-arm
+preparation used all 17 cache file hashes and mtimes identical to the
+original observation root (manifest
+`78eed87fafccbb4ff502d4a2a73f2defa6aaf1c122c1128845688f921c367474`),
+no prior profile/knowledge/labels/audio copied, private prep receipt
+`44e4048b6c5963e279c9eac6264e0d29e4a930358e29dd9b6dd3c7357e79051a`.
+
+Independent architecture and source review gave scoped GO for the common
+plan: existing schema, zero planning model requests, actual classifier and
+independent review preserved. Actual controlled compile/test and real
+common-plan runs remain pending at this source edit checkpoint.
+
+Controlled common-plan qualification: one-core Release build **0
+warnings, 0 errors** (13.75 s), targeted actual scripted profiler exercise
+exit0. It ran both fixed-plan native and ordinary text-worker integrated
+classification/review paths on the same controlled eligible source,
+two real worker calls each (no planner request), reported fixed plan stage
+at RequestsCompleted=0, committed the same model-selected category through
+the unchanged host gate, and produced equal digital lifecycle output.
+Reused profile root rejection passed. Existing ordinary model-calls-plan,
+actual native lookup/consent/review, invalid planning and proof-negative
+controls remained passing. This does not establish actual native model
+semantic recognition or a real stock-game provider qualification.

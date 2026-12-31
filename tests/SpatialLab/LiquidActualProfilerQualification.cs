@@ -9,7 +9,7 @@ using HapticBridge.Core.Spatial;
 internal static class LiquidActualProfilerQualification
 {
     public static async Task Run(string root,Game game,RuntimeSourceIdentity runtime,string package,string archive,string staging,
-        string audioRoot,string grantSha,int expectedWaves,string report)
+        string audioRoot,string grantSha,int expectedWaves,string report,bool fixedResearchEvidencePlan=false)
     {
         game.RequireCurrentBuild();
         if(runtime.Adapter!=EventAdapter.OpenAL)throw new InvalidDataException("Actual native capture proof issuer currently supports only the verified OpenAL route");
@@ -45,7 +45,7 @@ internal static class LiquidActualProfilerQualification
         try
         {
             candidate=await new Profiler(root,game,package,_=>{},()=>worker,new Capabilities(true,false,"research renderer (digital only)",false,RuntimeAdapter:runtime),
-                observationRoute:ObservationRoute.Engine,metrics:m=>telemetry.Add(m)).Run(stop.Token);
+                observationRoute:ObservationRoute.Engine,metrics:m=>telemetry.Add(m),fixedResearchEvidencePlan:fixedResearchEvidencePlan).Run(stop.Token);
             var current=store.Load(game.Id);
             persisted=current!=null&&ProfileStore.Fingerprint(current)==ProfileStore.Fingerprint(candidate)&&current.Build==game.Build;
             if(!persisted||!transport.Exited)throw new InvalidDataException("Profile commit or worker shutdown did not verify");
@@ -55,7 +55,7 @@ internal static class LiquidActualProfilerQualification
         // Research outputs are private, not automatically published.
         // No raw waveform, prompt, reasoning trace or test labels.
         var reportBytes=JsonSerializer.SerializeToUtf8Bytes(new{game.Id,game.Build,Runtime=runtime,GrantSha256=grantSha,
-            MatchedAuthorizedSources=expectedWaves,ObservedHistories=histories.Length,PreviousProfile=ProfileStore.Fingerprint(previous),
+            PlanningMode=fixedResearchEvidencePlan?"fixed research evidence":"model",MatchedAuthorizedSources=expectedWaves,ObservedHistories=histories.Length,PreviousProfile=ProfileStore.Fingerprint(previous),
             ActiveProfile=ProfileStore.Fingerprint(store.Load(game.Id)),persisted,Failure=failure,WorkerExited=transport.Exited,
             transport.LoadMilliseconds,transport.PeakBytes,JobMilliseconds=clock.ElapsedMilliseconds,worker.Audit,worker.NativeResponses,Telemetry=telemetry,
             Scope="actual research profile job only; digital controller-provider and independent heldout semantic qualification remain separate"},new JsonSerializerOptions{WriteIndented=true});

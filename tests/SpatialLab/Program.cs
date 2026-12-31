@@ -27,9 +27,9 @@ if(args is ["runtime-game-profile",var activeFeed,var activeExe,var activeLib,va
     var profile=new ProfileStore(activeRoot).Load(game.Id)??throw new InvalidDataException("No saved runtime profile");
     if(profile.Build!=game.Build||profile.RuntimeAdapterFingerprint!=runtime.AdapterFingerprint)throw new InvalidDataException("Incompatible runtime profile");
     await AuthorizedGameLive.Run(activeFeed,EventAdapter.OpenAL,int.Parse(activeSeconds),activeReport,false,game,activeRoot,profile,runtime);return; }
-if(args is ["qualify-runtime-profiler",var runtimeRoot,var runtimeExe,var runtimeLibrary,var runtimePackage,var runtimeArchive,var runtimeReport]) {
+if(args is [var runtimeProfilerMode,var runtimeRoot,var runtimeExe,var runtimeLibrary,var runtimePackage,var runtimeArchive,var runtimeReport]&&runtimeProfilerMode is ("qualify-runtime-profiler" or "qualify-runtime-profiler-fixed-plan")) {
     var game=Game.Manual(Path.GetFullPath(runtimeExe));var runtime=RuntimeSourceIdentity.OpenALQualification(game,Path.GetFullPath(runtimeLibrary));
-    await LocalProfilerQualification.Run(runtimeRoot,runtimeExe,runtimePackage,runtimeArchive,runtimeReport,runtime);return; }
+    await LocalProfilerQualification.Run(runtimeRoot,runtimeExe,runtimePackage,runtimeArchive,runtimeReport,runtime,runtimeProfilerMode=="qualify-runtime-profiler-fixed-plan");return; }
 if(args is ["runtime-unity-install-candidate",var approvedGame,var approvedArchive]){
     var game=Game.Manual(Path.GetFullPath(approvedGame));
     var pin=UnityObserverPackageCatalog.Find(RuntimeAdapterDiscovery.Inspect(game))??throw new InvalidDataException("No exact package candidate");
@@ -66,9 +66,9 @@ if(args is ["profiler-telemetry"]){await ProfilerTelemetryTests.Run();return;}
 if(args is ["issue-liquid-openal-research-grant",var issuerExe,var issuerLibrary,var issuerCapture,var issuerIntegritySha,var issuerOriginalGrantSha,var issuerCollector,var issuerCollectorSha]){
     var game=Game.Manual(Path.GetFullPath(issuerExe));var runtime=RuntimeSourceIdentity.OpenALQualification(game,Path.GetFullPath(issuerLibrary));
     Console.WriteLine(OpenALResearchGrantIssuer.Issue(game,runtime,issuerCapture,issuerIntegritySha,issuerOriginalGrantSha,issuerCollector,issuerCollectorSha));return;}
-if(args is ["qualify-liquid-runtime-profiler",var liquidRoot,var liquidExe,var liquidLibrary,var liquidPackage,var liquidArchive,var liquidStaging,var liquidAudio,var liquidGrant,var liquidCount,var liquidReport]){
+if(args is [var liquidProfilerMode,var liquidRoot,var liquidExe,var liquidLibrary,var liquidPackage,var liquidArchive,var liquidStaging,var liquidAudio,var liquidGrant,var liquidCount,var liquidReport]&&liquidProfilerMode is ("qualify-liquid-runtime-profiler" or "qualify-liquid-runtime-profiler-fixed-plan")){
     var game=Game.Manual(Path.GetFullPath(liquidExe));var runtime=RuntimeSourceIdentity.OpenALQualification(game,Path.GetFullPath(liquidLibrary));
-    await LiquidActualProfilerQualification.Run(liquidRoot,game,runtime,liquidPackage,liquidArchive,liquidStaging,liquidAudio,liquidGrant,int.Parse(liquidCount),liquidReport);return;}
+    await LiquidActualProfilerQualification.Run(liquidRoot,game,runtime,liquidPackage,liquidArchive,liquidStaging,liquidAudio,liquidGrant,int.Parse(liquidCount),liquidReport,liquidProfilerMode=="qualify-liquid-runtime-profiler-fixed-plan");return;}
 if(args is ["liquid-profiler-research"]){await LiquidProfilerResearchTests.Run();return;}
 if(args is ["managed-source-reference"]){await ManagedSourceReferenceTests.Run();return;}
 if(args is ["discovery-contract"]){await ProfilerTests.RunDiscoveryContract();return;}

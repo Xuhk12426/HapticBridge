@@ -59,7 +59,7 @@ public sealed record ProfilerProgressMetrics(string Stage,int RequestsCompleted,
     long? LastPromptTokens,long? LastCompletionTokens,double? LastCompletionTokensPerSecond,TimeSpan? LastResponseTime,long? TotalCompletionTokens,
     int? PendingSourceIdentities=null,int? SourcesInJob=null,int? ReviewedThisRun=null,int? CurrentlyPendingSourceIdentities=null,
     bool AwaitingModelResponse=false,TimeSpan? LastPromptProcessingTime=null,TimeSpan? LastGenerationTime=null);
-public sealed class Profiler(string root, Game game, string package, Action<string> progress, Func<IProfilerWorker>? workerFactory = null, Capabilities? capabilities = null,string? sharedObservationRoot=null,ObservationRoute observationRoute=ObservationRoute.All,Action<ProfilerProgressMetrics>? metrics=null,ManagedReferenceRequest? managedReferenceResearch=null)
+public sealed class Profiler(string root, Game game, string package, Action<string> progress, Func<IProfilerWorker>? workerFactory = null, Capabilities? capabilities = null,string? sharedObservationRoot=null,ObservationRoute observationRoute=ObservationRoute.All,Action<ProfilerProgressMetrics>? metrics=null,ManagedReferenceRequest? managedReferenceResearch=null,bool fixedResearchEvidencePlan=false)
 {
     private const int MaxDecisionRevisions=16;
     /// <summary>Observed source identities still awaiting investigation after
@@ -331,6 +331,8 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
     {
         if(capabilities?.RuntimeAdapter is {} selectedRuntime&&(!selectedRuntime.Matches(game)||observationRoute!=ObservationRoute.Engine||capabilities.DeclaredExporter!=null))throw new InvalidDataException("Runtime adapter does not match the selected engine profiling route/build.");
         string? runtimeFingerprint=capabilities?.RuntimeAdapter?.AdapterFingerprint;
+        if(fixedResearchEvidencePlan&&(workerFactory==null||runtimeFingerprint==null||observationRoute!=ObservationRoute.Engine))
+            throw new InvalidOperationException("Fixed evidence plan requires an explicitly injected offline engine-research worker and current runtime.");
         // Production LLM profiling is engine-only. Test workers preserve
         // historical deterministic compatibility checks without enabling it.
         if(workerFactory==null&&capabilities?.EngineFeed==null&&capabilities?.DigLog!=true)
@@ -351,6 +353,9 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
         string file = Path.Combine(root, game.Id + ".checkpoint");
         string knowledge = Path.Combine(root, game.Id + ".knowledge");
         string journal = Path.Combine(root, game.Id + ".commit");
+        if(fixedResearchEvidencePlan&&new[]{".json",".json.bak",".knowledge",".checkpoint",".commit",".commit.invalid",".settings"}
+            .Any(suffix=>File.Exists(Path.Combine(root,game.Id+suffix))))
+            throw new InvalidOperationException("Fixed matched evidence plan cannot reopen a prior or interrupted profile root.");
         await using var cache = new Observations(sharedObservationRoot??Path.Combine(root, "cache"), game,runtime:capabilities?.RuntimeAdapter);
         try { FinishPending(game, store, cache, journal, knowledge, file); }
         catch (InvalidDataException error) when (!File.Exists(journal))
@@ -652,6 +657,8 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
         progress($"Verifying shared model · {samples.Count} unresolved snapshots · {pendingSources} source identities awaiting review");
         int pendingInWindow=Math.Min(MaxDecisionRevisions,pendingSources);
         if(pendingSources>pendingInWindow)progress($"This bounded job can investigate up to {pendingInWindow} of {pendingSources} currently observed pending sources. Other unknown effects stay silent.");
+        if(fixedResearchEvidencePlan&&(discoveries.Length==0||original!=null||resume!=null||prior!=null))
+            throw new InvalidOperationException("Fixed matched evidence plan requires a fresh profile root with measured source discovery and no prior/resumed decisions.");
         await using var worker = markedLease?.Take() ?? workerFactory?.Invoke() ?? new LocalWorker();
         if(worker is not IProfilerResearchWorker&&File.Exists(Path.Combine(root,"liquid-research-root.json")))
             throw new InvalidOperationException("An ordinary profiler cannot reopen a marked native-audio research root; use a separate initial comparison root.");
@@ -899,9 +906,21 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
         var availableTools=observationRoute==ObservationRoute.Engine?
             new[]{"inventory","spectrum","capabilities","assets","effect-history","resources","compare"}:
             new[]{"inventory","spectrum","capabilities","assets","timing","temporal","effect-history","resources","compare"};
-        var plan = await Call("Plan the investigation. Choose the first tool, second tool and skill. All remaining safety checks also run.",
-            Schema(new { first = Choice(availableTools), second = Choice(availableTools), skill = Choice("routing", "acoustics", "providers") }, "first", "second", "skill"),
-            discoveryPlan:discoveries.Length>0);
+        var planSchema=Schema(new { first = Choice(availableTools), second = Choice(availableTools), skill = Choice("routing", "acoustics", "providers") }, "first", "second", "skill");
+        JsonElement plan;
+        if(fixedResearchEvidencePlan)
+        {
+            // Identical neutral evidence preparation for the two explicit
+            // research arms only; these tools already run in every ordinary
+            // investigation. No source labels, profile or model decisions.
+            plan=JsonSerializer.SerializeToElement(new{first="inventory",second="spectrum",skill="routing"});
+            if(!ProfilingSdk.Accepts(JsonSerializer.SerializeToElement(planSchema),plan))
+                throw new InvalidDataException("Fixed evidence plan not admitted by existing plan schema");
+            progress("Fixed matched research evidence plan; no model planning request.");
+            ReportMetrics("Preparing fixed research evidence plan");
+        }
+        else plan=await Call("Plan the investigation. Choose the first tool, second tool and skill. All remaining safety checks also run.",
+            planSchema,discoveryPlan:discoveries.Length>0);
         string name = plan.GetProperty("skill").GetString()!;
         if (name is not ("routing" or "acoustics" or "providers")) throw new InvalidDataException("Unsupported skill");
         Keep("skill:" + name, Skill(name));

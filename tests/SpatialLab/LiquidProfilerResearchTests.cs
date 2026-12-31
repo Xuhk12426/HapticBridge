@@ -24,6 +24,15 @@ internal static class LiquidProfilerResearchTests
         public Task<string> Ask(string system,string evidence,object schema,CancellationToken stop)=>throw new Exception("ordinary worker must not query marked native root");
         public ValueTask DisposeAsync(){Disposed=true;return ValueTask.CompletedTask;}
     }
+    private sealed class FixedTextWorker(params string[] answers):IProfilerWorker
+    {
+        int next;
+        public int Calls=>next;public long PeakBytes=>0;public bool Started,Disposed;
+        public Task Start(string directory,CancellationToken stop){Started=true;return Task.CompletedTask;}
+        public Task<string> Ask(string system,string evidence,object schema,CancellationToken stop)
+        {if(next>=answers.Length)throw new Exception("unexpected fixed-plan text worker request");return Task.FromResult(answers[next++]);}
+        public ValueTask DisposeAsync(){Disposed=true;return ValueTask.CompletedTask;}
+    }
     private sealed class Scripted(params LiquidFinal[] answers):ILiquidResearchTransport
     {
         int index;
@@ -126,6 +135,28 @@ internal static class LiquidProfilerResearchTests
                 ProfilingSdk.ReplayLifecycle(profile,history).Peak>0&&worker.Audit.Any(a=>a.Outcome=="review-approve"&&a.AudioSha256==Hash(wave)),
                 "actual planning, native classification, independent review, persistence, shutdown or renderer failed");
 
+            var nativeFixed=new Scripted(new LiquidFinal(classify,"stop"),new LiquidFinal("APPROVE","stop"));
+            var nativeFixedWorker=new LiquidResearchWorker(nativeFixed,resolver);string nativeFixedRoot=Trial("fixed-native");
+            var fixedNativeTelemetry=new List<ProfilerProgressMetrics>();
+            var nativeFixedProfile=await new Profiler(nativeFixedRoot,game,"",_=>{},()=>nativeFixedWorker,cap,observationRoute:ObservationRoute.Engine,
+                metrics:fixedNativeTelemetry.Add,fixedResearchEvidencePlan:true).Run(default);
+            string typedChoice=JsonSerializer.Serialize(new{tool="classify-discovered",source=id,category="Impact",certainty="certain",
+                reason="Direct material descriptor and measured contact history.",sampleFact=new{historyIndex=0,fact="durationMs",value=25}});
+            var textFixed=new FixedTextWorker(typedChoice,"{\"action\":\"activate\"}");string textFixedRoot=Trial("fixed-text");
+            var fixedTextTelemetry=new List<ProfilerProgressMetrics>();
+            var textFixedProfile=await new Profiler(textFixedRoot,game,"",_=>{},()=>textFixed,cap,observationRoute:ObservationRoute.Engine,
+                metrics:fixedTextTelemetry.Add,fixedResearchEvidencePlan:true).Run(default);
+            Check(nativeFixed.Calls.Count==2&&nativeFixed.Calls.All(c=>c.wave)&&nativeFixed.Disposed&&textFixed.Calls==2&&textFixed.Disposed&&
+                nativeFixedWorker.NativeResponses.All(r=>r.Phase!=ProfilerResearchPhase.Plan)&&
+                fixedNativeTelemetry.Any(m=>m.Stage=="Preparing fixed research evidence plan"&&m.RequestsCompleted==0)&&
+                fixedTextTelemetry.Any(m=>m.Stage=="Preparing fixed research evidence plan"&&m.RequestsCompleted==0)&&
+                nativeFixedProfile.Classifications?.Single() is {Category:Sound.Impact,Certain:true}&&textFixedProfile.Classifications?.Single() is {Category:Sound.Impact,Certain:true}&&
+                ProfilingSdk.ReplayLifecycle(nativeFixedProfile,history).Peak==ProfilingSdk.ReplayLifecycle(textFixedProfile,history).Peak,
+                "fixed common nonsemantic plan must preserve actual classify/review and equivalent renderer without model planning");
+            var staleFixed=new FixedTextWorker(typedChoice);bool staleDenied=false;
+            try{await new Profiler(textFixedRoot,game,"",_=>{},()=>staleFixed,cap,observationRoute:ObservationRoute.Engine,fixedResearchEvidencePlan:true).Run(default);}
+            catch(InvalidOperationException){staleDenied=true;}
+            Check(staleDenied&&!staleFixed.Started,"fixed paired experiment must reject reused profile root before model start");
             LiquidFinal Parse(string json)=>LiquidPinnedResearchTransport.ParseFinal(JsonDocument.Parse(json).RootElement);
             if(OperatingSystem.IsLinux())
             {

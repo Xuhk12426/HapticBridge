@@ -139,7 +139,7 @@ internal static class LocalProfilerQualification
         Console.WriteLine(JsonSerializer.Serialize(new{game.Id,game.Build,Runtime=runtime,Passed="Exact installed reusable identity and six negative controls"}));
     }
 
-    public static async Task Run(string root,string executable,string package,string archive,string report,RuntimeSourceIdentity? runtime=null)
+    public static async Task Run(string root,string executable,string package,string archive,string report,RuntimeSourceIdentity? runtime=null,bool fixedResearchEvidencePlan=false)
     {
         var startedAtUtc=DateTimeOffset.UtcNow;
         var game=Game.Manual(Path.GetFullPath(executable));game.RequireCurrentBuild();
@@ -170,7 +170,7 @@ internal static class LocalProfilerQualification
         }
         try{
             candidate=await new Profiler(root,game,package,message=>{Console.WriteLine(message);progress.Add(message);},()=>worker,
-                new Capabilities(true,false,"digital qualified renderer (no physical controller)",false,declaration?.Adapter,declaration,runtime),observationRoute:ObservationRoute.Engine,metrics:ReportMetrics).Run(default);
+                new Capabilities(true,false,"digital qualified renderer (no physical controller)",false,declaration?.Adapter,declaration,runtime),observationRoute:ObservationRoute.Engine,metrics:ReportMetrics,fixedResearchEvidencePlan:fixedResearchEvidencePlan).Run(default);
             var reread=store.Load(game.Id);persisted=reread!=null&&ProfileStore.Fingerprint(candidate)==ProfileStore.Fingerprint(reread)&&reread.Build==game.Build;
             if(!persisted||!worker.Exited)throw new InvalidDataException("Profile commit or worker termination not verified.");
         }catch(Exception e){failure=e.GetType().Name+": "+e.Message;Console.Error.WriteLine(failure);}
@@ -178,7 +178,7 @@ internal static class LocalProfilerQualification
         var active=store.Load(game.Id);var prior=previous?.Version==2&&previous.Build==game.Build?previous.WithAuthorizedEventDefaults():SpatialProfile.Universal.WithAuthorizedEventDefaults();
         var before=ProfilingSdk.Replay(prior,samples.Values);
         var after=candidate!=null?ProfilingSdk.Replay(candidate,samples.Values):null;
-        File.WriteAllText(report,JsonSerializer.Serialize(new{game.Title,game.Build,Engine=engineName,Middleware=middlewareName,RuntimeAdapter=runtime,Model=LocalWorker.Model,
+        File.WriteAllText(report,JsonSerializer.Serialize(new{game.Title,game.Build,Engine=engineName,Middleware=middlewareName,RuntimeAdapter=runtime,Model=LocalWorker.Model,PlanningMode=fixedResearchEvidencePlan?"fixed research evidence":"model",
             ModelHash=LocalWorker.Digest,Runtime="llama.cpp b13368 Linux CPU (pinned archive)",InitialObservations=samples.Count,InitialHistories=histories.Length,CompleteHistories=histories.Count(h=>h.Complete),EventIds=samples.Values.Where(s=>s.Event!=null).Select(s=>s.Event!.Value.Id).Concat(histories.Select(h=>h.Id)).Distinct().Order().ToArray(),PreviousProfileFingerprint=ProfileStore.Fingerprint(previous),
             worker.Turns,worker.LoadMilliseconds,worker.TurnMilliseconds,worker.PeakBytes,worker.Exited,persisted,ElapsedMilliseconds=timer.ElapsedMilliseconds,
             ResponseMetrics=worker.ResponseMetrics,ResponsesWithRate=worker.ResponseMetrics.Count(m=>m?.CompletionTokensPerSecond!=null),
