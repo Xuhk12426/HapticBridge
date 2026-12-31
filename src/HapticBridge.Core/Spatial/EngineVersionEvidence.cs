@@ -32,7 +32,7 @@ public static class EngineVersionEvidence
         var result=new List<EngineVersionHint>(16);
         if(WwiseGeneratedMetadata.Inspect(game)?.GeneratorVersion is {} generator)
             result.Add(new("Wwise SoundBank generator",generator,"Generated ProjectInfo.json (not loaded runtime)"));
-        if(RuntimeAdapterDiscovery.Inspect(game).UnityLayout is {} unity)result.Add(new("Unity "+unity.Backend,unity.Version,unity.Evidence));
+        if(RuntimeAdapterDiscovery.InspectNative(game).UnityLayout is {} unity)result.Add(new("Unity "+unity.Backend,unity.Version,unity.Evidence));
         foreach(var path in discovered.Where(p=>Family(p)!=null).Take(32))
         {
             string family=Family(path)!;string name=Path.GetFileName(path);

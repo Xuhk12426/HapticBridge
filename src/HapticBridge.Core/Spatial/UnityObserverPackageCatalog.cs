@@ -35,7 +35,7 @@ public static class UnityObserverPackageCatalog
             runtime.Dependencies.Any(x=>x.Middleware=="Unity")?NextLaunchPins.SingleOrDefault(x=>x.EngineVersion==layout.Version):null;
     public static bool ApprovedNextLaunchInstalled(Game game)
     {
-        var pin=FindNextLaunchCandidate(RuntimeAdapterDiscovery.Inspect(game));
+        var pin=FindNextLaunchCandidate(RuntimeAdapterDiscovery.InspectNative(game));
         return pin!=null&&UnityObserverPackage.VerifyInstalledCandidate(game,pin.ArchiveSha256,pin.PluginSha256);
     }
     public static UnityObserverPackagePin? Find(RuntimeDiscovery runtime)
@@ -43,7 +43,7 @@ public static class UnityObserverPackageCatalog
             runtime.Dependencies.Any(x=>x.Middleware=="Unity")?Pins.SingleOrDefault(x=>x.Architecture==runtime.Architecture&&x.EngineVersion==layout.Version):null;
     public static bool ApprovedInstalled(Game game)
     {
-        var pin=Find(RuntimeAdapterDiscovery.Inspect(game));
+        var pin=Find(RuntimeAdapterDiscovery.InspectNative(game));
         return pin!=null&&UnityObserverPackage.VerifyInstalledCandidate(game,pin.ArchiveSha256,pin.PluginSha256);
     }
 }

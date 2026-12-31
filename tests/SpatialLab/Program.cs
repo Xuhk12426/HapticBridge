@@ -48,7 +48,8 @@ if(args is ["runtime-unity-binding",var unityExe]) {
     var identity=RuntimeSourceIdentity.TryDeclaredUnity(game,manifest);
     if(identity==null||!identity.Matches(game))throw new InvalidDataException("No exact compatible installed runtime package");
     Console.WriteLine(System.Text.Json.JsonSerializer.Serialize(identity,SpatialProfile.Options));return; }
-if(args is ["runtime-evidence-tests"]){RuntimeEvidenceTests.Run();return;}
+if(args is ["runtime-evidence-tests"]){RuntimeEvidenceTests.Run();ManagedRuntimeDeclarationTests.Run();return;}
+if(args is ["managed-runtime-declarations",var pluginFixture]){ManagedRuntimeDeclarationTests.Run(pluginFixture);return;}
 if(args is ["runtime-next-launch"]){await RuntimeNextLaunchTests.Run();return;}
 if(args is ["runtime-asset-references",var referenceExe,var trace]) {
     var game=Game.Manual(Path.GetFullPath(referenceExe));

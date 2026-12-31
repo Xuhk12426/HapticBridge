@@ -16,11 +16,17 @@ public sealed record RuntimeDiscovery(string Architecture, RuntimeImport[] Depen
 
 public static class RuntimeAdapterDiscovery
 {
-    public static RuntimeDiscovery Inspect(Game game)
+    public static RuntimeDiscovery Inspect(Game game)=>Inspect(game,true);
+    // Existing native package/identity qualification and Unity-only version
+    // lookups retain the original native declarations and avoid an extra
+    // managed setup scan. Managed hints belong only to discovery inventory.
+    internal static RuntimeDiscovery InspectNative(Game game)=>Inspect(game,false);
+    private static RuntimeDiscovery Inspect(Game game,bool includeManaged)
     {
         if(game.Folder==null||game.ExecutablePath==null)return new("Unknown",[]);
         try {using var f=Files.OpenScopedRead(game.Folder,game.ExecutablePath,FileShare.ReadWrite|FileShare.Delete);
-            var binary=InspectBinary(f);return binary with {UnityLayout=InspectUnityLayout(game,binary.Architecture)};}
+            var binary=InspectBinary(f);var managed=includeManaged?ManagedRuntimeDeclarations.Inspect(game,f,binary.Architecture):[];
+            return binary with {Dependencies=binary.Dependencies.Concat(managed).Distinct().Take(32).ToArray(),UnityLayout=InspectUnityLayout(game,binary.Architecture)};}
         catch(Exception e) when(e is IOException or InvalidDataException or UnauthorizedAccessException or BadImageFormatException){return new("Unknown",[]);}
     }
     public static UnityRuntimeLayout? InspectUnityLayout(Game game,string architecture)
@@ -74,7 +80,7 @@ public static class RuntimeAdapterDiscovery
         for(int i=0;i<n;i++)if(b[i] is <32 or >126||b[i] is (byte)'/' or (byte)'\\')return null;
         return Encoding.ASCII.GetString(b,0,n);
     }
-    static string? Family(string name)
+    internal static string? Family(string name)
     {
         string n=name.ToLowerInvariant();
         if(n is "openal32.dll" or "libopenal.so"||n.StartsWith("libopenal.so.",StringComparison.Ordinal))return "OpenAL";
@@ -216,7 +222,7 @@ public sealed record RuntimeSourceIdentity(EventAdapter Adapter,string GameBuild
         if(descriptor is not {IntegrationKind:"ReusableRuntime",Adapter:EventAdapter.Generic,CompleteEffects:false,Effects.Length:0,
             MiddlewareVersion:"Unity AudioSource",AdapterAssets:{}}||game.Folder==null)return null;
         try{
-            var probe=RuntimeAdapterDiscovery.Inspect(game);
+            var probe=RuntimeAdapterDiscovery.InspectNative(game);
             if(!probe.Dependencies.Any(d=>d.Middleware=="Unity")||probe.UnityLayout is not {Backend:"Mono",CandidateVersion:true,LoaderFilesPresent:true} layout||
                 descriptor.EngineVersion!="Unity Mono "+layout.Version)return null;
             var packageReceipt=new FileInfo(Path.Combine(game.Folder,UnityObserverPackage.ReceiptName));
@@ -242,9 +248,15 @@ public sealed record RuntimeSourceIdentity(EventAdapter Adapter,string GameBuild
     // across changes. An import alone is never sufficient for runtime support.
     internal static RuntimeSourceIdentity OpenALQualification(Game game,string library)
     {
-        game.RequireCurrentBuild();var probe=RuntimeAdapterDiscovery.Inspect(game);
-        if(!OperatingSystem.IsLinux()||probe.Architecture!="ELF x64"||!probe.Dependencies.Any(x=>x.Middleware=="OpenAL")||
-            game.Folder==null||Path.GetFileName(library)!="libopenal.so.1.25.2")throw new InvalidDataException("Exact OpenAL runtime qualification inputs required.");
+        game.RequireCurrentBuild();
+        if(!OperatingSystem.IsLinux()||game.Folder==null||game.ExecutablePath==null||Path.GetFileName(library)!="libopenal.so.1.25.2")
+            throw new InvalidDataException("Exact OpenAL runtime qualification inputs required.");
+        // Preserve the existing native DT_NEEDED qualification boundary.
+        // Managed P/Invoke declarations are static hints, never loaded proof.
+        using var executable=Files.OpenScopedRead(game.Folder,game.ExecutablePath);
+        var probe=RuntimeAdapterDiscovery.InspectBinary(executable);
+        if(probe.Architecture!="ELF x64"||!probe.Dependencies.Any(x=>x.Middleware=="OpenAL"))
+            throw new InvalidDataException("Exact native OpenAL runtime qualification inputs required.");
         using var f=Files.OpenScopedRead(game.Folder,library);if(f.Length is <1024 or >16_000_000)throw new InvalidDataException("Invalid runtime library length.");
         var fingerprint=Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(f));
         return new(EventAdapter.OpenAL,game.Build,"OpenAL Soft 1.25.2",probe.Architecture,fingerprint);

@@ -37,7 +37,7 @@ public static class UnityObserverPackage
             game.RequireCurrentBuild();
             string root=Root(game);
             var package=ReadPackage(archive,expectedArchiveSha256);
-            var probe=RuntimeAdapterDiscovery.Inspect(game);
+            var probe=RuntimeAdapterDiscovery.InspectNative(game);
             if(!probe.Dependencies.Any(d=>d.Middleware=="Unity")||
                 probe.UnityLayout is not {Backend:"Mono",CandidateVersion:true,LoaderFilesPresent:true} layout ||
                 package.Manifest.EngineVersion!="Unity Mono "+layout.Version ||
@@ -128,7 +128,7 @@ public static class UnityObserverPackage
                 if(expectedArchive!=null&&expectedPlugin!=null){
                     CheckHash(r.ArchiveSha256,expectedArchive);CheckHash(r.PluginSha256,expectedPlugin);
                 }
-                var probe=RuntimeAdapterDiscovery.Inspect(game);
+                var probe=RuntimeAdapterDiscovery.InspectNative(game);
                 if(!probe.Dependencies.Any(d=>d.Middleware=="Unity")||probe.UnityLayout is not
                     {Backend:"Mono",CandidateVersion:true,LoaderFilesPresent:true} layout||
                     "Unity Mono "+layout.Version!=r.EngineVersion||probe.Architecture!=r.Architecture)return false;
