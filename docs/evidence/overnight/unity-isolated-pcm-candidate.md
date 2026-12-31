@@ -244,3 +244,66 @@ Separate ordinary symbol-off compile completed exit 0, normal references;
 raw binary text/UTF16 checks confirmed the experimental collector type,
 magic and grant environment strings absent. These are exact version compile
 receipts, not activation or runtime output proof.
+
+## Enabled stock-game research pilot (source side; not production)
+
+A single separately authorized private Linux run used the exact candidate
+DLL above, the stock DFU v1.1.1 CVE-fixed executable/managed assembly,
+BepInEx 5.4.23.6, private authenticated Xvfb and isolated local PulseAudio.
+The private save was restored through the game's existing Load Saved Game
+UI; the game returned to the menu before the next live screenshot, so no
+fresh full gameplay session is claimed. Normal visible Exit was clicked
+and process exit was `0`. No game files or executable were replaced other
+than adding the explicitly authorized extension outside the original stock
+copy. All 2,298 inventoried pre-existing files (including the exact stock
+executable/managed assembly and candidate resources) rehashed unchanged,
+and the exact computed before/after game build and candidate adapter scope
+were byte-identical.
+
+The opt-in acquisition permission panel comprised 16 opaque generated
+clip identities selected deterministically from 22 eligible complete,
+positive-spectrum prior source observations (alternating observed-history
+frequency and quiet peak); no semantic labels or sealed qualification
+truth were supplied. This is a bounded acquisition panel, not a manually
+classified effect allowlist and not evidence of representative coverage.
+
+Observed producer final diagnostics from the actual normal process exit:
+
+```
+settled=True failed=False total=45 queueHighWater=4 terminalHighWater=1 recoveredStarts=0 GateUnavailable.Start=18 GateUnavailable.Update=27
+```
+
+The recorded 45 admission losses are not ignored; the emitted nonzero
+loss diagnostics did not contain WriterAge or WriterOrphan. This legacy
+writer does not separately expose WriterAbandoned, so absence of accepted
+abandonment can only be inferred from its fully drained, settled, nonfailed
+shutdown, not an independently measured zero counter. This run was not a
+controlled overhead comparison, so it does not establish the capture is
+free of gameplay cost or acquisition gaps.
+
+The ordinary feed was 2,862 JSONL lines (1,582,521 bytes; SHA256
+`0024d133c59dff193087464bc7624e9622700bc3cefcb9ea99cd2964a39514bd`).
+The independent private PCM writer published its final inventory with
+`settled=1`, `normal=1`, five retained files (4-byte native float payloads
+with pre-mix provenance sidecar headers; total file bytes 88,885), one
+invalid discard, zero unavailable; no `.part` files survived. An accepted
+writer receipt does not prove that every captured sample has an exact
+persisted ordinary lifecycle match, that every clip is eligible, or that
+any clip identity was correctly classified. The host must independently
+parse and join the exact grant, actual normal exit diagnostics, launch and
+ordinary feed, verify raw file hashes and positive lifecycle observations,
+reject conflicts and only consume accepted pieces in private offline
+research. Raw assets, feed, saved game, grant and sidecars are not committed.
+No model inference or production activation occurred during the game.
+
+Reproduction uses the pinned official archives and explicit per-launch
+scope/expiry computed from the actual game/build/adapter hashes, a private
+owner-controlled output directory, and the standalone candidate build
+script described above. Launch the authorized private stock copy under
+BepInEx with the grant enabled, select an existing game save using normal
+UI, and exit through the game menu; inspect the final ordinary diagnostic
+line and the PCM completion receipt. Independently join the retained files
+against the actual ordinary wire records before any offline model input.
+Disabled mode remains the original compile path; do not install the
+experimental binary into a production package or assert semantic authority
+based on this pilot.
