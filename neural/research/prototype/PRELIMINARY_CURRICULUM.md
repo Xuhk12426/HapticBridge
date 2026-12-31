@@ -425,3 +425,91 @@ tactile objective alignment, not a license to replace the dataset or start
 production training. Continue representative authorized data preparation
 independently; any further model intervention must address a newly measured
 cause rather than repeat these failed approaches.
+
+### Shared local-bin evidence and independent tactile counterfactual
+
+A single small local-band branch into the existing N1 DX and bounded
+complex preactivations tests whether dense global hidden compression
+discards local spectral evidence. Shared MLP over ±2 neighboring bins,
+joint stereo signed real/imaginary and log-magnitude, frequency coordinate
+and original detached causal hidden context. Zero-initialized final layer;
+no separate renderer, waveform output gain or temporal lookahead. 438
+trainable parameters, every existing global/N2 parameter bit-identical
+frozen. Actual parent output error2.98e-8; nonzero output gradient step1,
+local projector gradient0→.0157 step2, actual trained stream4.47e-8/future0.
+Zero observation, endpoint and rho bound verified after training.
+
+Same exact fixed train pair/three SNRs,120 fresh Adam updates:
+parent FX wave error1.549/.999/.766→.761/.614/.551; actual quiet strict
+0/6,1/6,1/4 (2/16), not better than width16 full N1 overfit3/16.
+Quiet digital energy ratios1.336/1.302/.512×clean, inactive false energy
+12.55/4.908/2.704, considerably reduced from parent but not reliable
+physical retention. Same model-scope CPU timing under concurrent cloud
+work: 1.253s median processing .714→.785s, about1.76→1.60× real-time
+throughput; input-call median1.46→2.05ms, P95 8.07→6.94ms, max113→87ms.
+Observed scheduling contention, no latency qualification; existing WOLA
+lookahead and capture/packetization separate. Controlled stereo swap
+.00477 and polarity.0264 errors explicitly nonzero.
+
+Independent real renderer counterfactual (numerical receipt and
+reproducer also preserved) on exact selected development cases:
+at −18/−12, restoring exact physical FX while retaining projected nuisance
+residual still yields approximately1039×/262× intended quiet energy and
+zero strict retention. At −6, restoring the clean physical projection
+while retaining residual yields15/16 strict blocks and1.14× clean energy
+vs original0/16 and.032× clean energy. Thus weak-SNR residual nuisance and
+moderate-SNR physical attenuation are distinct causes. Blank boosting
+cannot fix both. A calibrated source-relative spectral envelope retention
+and false-residual rejection objective comparison on the **same fixed
+training-only pair** is now the last narrowly justified alternative; not
+another architecture or claim of differentiable actual renderer, no
+unqualified activation. See PRELIMINARY_LOCAL_BAND_RECEIPT.json and
+PRELIMINARY_RENDERER_COUNTERFACTUAL_RECEIPT.json. No final test, native
+hardware, representative DnR or production qualification.
+
+### Final bounded loss-only counterfactual follow-up
+
+No architecture change: identical complex-start width16, same exact fixed
+training pair at three correlated gains,120 fresh Adam steps, N2 frozen.
+Add one predeclared .5-weighted joint Gram objective to the existing
+waveform/envelope and phase targets. In each real 20ms stereo training
+window, jointly solve clean FX and DX coefficients from their two-source
+Gram matrix (not two independent correlations). Target αFX=1, βDX=0 and
+unexplained residual0, per-example normalized source-relative terms,
+stable mixture-relative denominator with absolute floor. Valid measured
+support: FX≥−70dBFS, DX RMS≥.001, determinant fraction≥.05; skip absent,
+tiny or ill-conditioned windows to prior objective. No inference labels,
+boost, arbitrary output normalization, or differentiable renderer claim.
+
+Actual 120-update train-only result: valid support27/30 (9 per SNR),
+minimum condition .933. Gram term1.704→.658, mean αFX .323→.784,
+mean |βDX| .215→.0163, source-relative nuisance error .818→.0416.
+However unexplained relative residual worsens .210→.400. Matched
+original waveform errors .570/.439/.375→.527/.409/.361, modest.
+Actual quiet strict1/6,0/6,0/4 =1/16 versus matched original3/16;
+candidate quiet energy relative clean .505/1.483/2.113. Clean-inactive
+false energy0/2.879/3.800. Thus improved projected source retention and
+nuisance rejection do not establish actual tactile improvement.
+Trained stream4.47e-8 and unchanged future prefix; N2 exactly frozen.
+Joint projection mechanics tests recover known correlated α=.5/β=.2,
+ideal clean target, and safely skip collinear/absent windows with finite
+gradient.
+
+Do not launch another diverse Gram experiment, widen again, activate a
+model, or declare representative POC completed. This bounded diagnostic
+sequence has established real optimizer/train-resume and causal inference
+mechanics, genuine isolated role transfer improvements, partial
+mixed-source learning and fixed-pair fitting, with specific phase-mask
+representability, nuisance residual, physical attenuation and
+unexplained tactile-alignment limitations. The final loss-only control
+still failed actual strict tactile recovery on even a correlated train
+pair. Further effort should target substantially more legitimate
+independent source diversity and a newly justified inference/objective
+hypothesis, not repeated small-panel tuning. The independent final test
+has not been used; the existing representative DnR and native stereo
+qualification gates remain unchanged. No production training or release.
+
+PRELIMINARY_GRAM_RETENTION_RECEIPT.json records the exact numerical
+matched-loss comparison, support/α/β trace, raw receipt hashes and
+regression evidence. All source metadata and public code preserved in
+Git; authorized audio and private training weights remain outside it.
