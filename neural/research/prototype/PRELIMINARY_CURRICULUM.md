@@ -466,3 +466,50 @@ another architecture or claim of differentiable actual renderer, no
 unqualified activation. See PRELIMINARY_LOCAL_BAND_RECEIPT.json and
 PRELIMINARY_RENDERER_COUNTERFACTUAL_RECEIPT.json. No final test, native
 hardware, representative DnR or production qualification.
+
+### Final bounded loss-only counterfactual follow-up
+
+No architecture change: identical complex-start width16, same exact fixed
+training pair at three correlated gains,120 fresh Adam steps, N2 frozen.
+Add one predeclared .5-weighted joint Gram objective to the existing
+waveform/envelope and phase targets. In each real 20ms stereo training
+window, jointly solve clean FX and DX coefficients from their two-source
+Gram matrix (not two independent correlations). Target αFX=1, βDX=0 and
+unexplained residual0, per-example normalized source-relative terms,
+stable mixture-relative denominator with absolute floor. Valid measured
+support: FX≥−70dBFS, DX RMS≥.001, determinant fraction≥.05; skip absent,
+tiny or ill-conditioned windows to prior objective. No inference labels,
+boost, arbitrary output normalization, or differentiable renderer claim.
+
+Actual 120-update train-only result: valid support27/30 (9 per SNR),
+minimum condition .933. Gram term1.704→.658, mean αFX .323→.784,
+mean |βDX| .215→.0163, source-relative nuisance error .818→.0416.
+However unexplained relative residual worsens .210→.400. Matched
+original waveform errors .570/.439/.375→.527/.409/.361, modest.
+Actual quiet strict1/6,0/6,0/4 =1/16 versus matched original3/16;
+candidate quiet energy relative clean .505/1.483/2.113. Clean-inactive
+false energy0/2.879/3.800. Thus improved projected source retention and
+nuisance rejection do not establish actual tactile improvement.
+Trained stream4.47e-8 and unchanged future prefix; N2 exactly frozen.
+Joint projection mechanics tests recover known correlated α=.5/β=.2,
+ideal clean target, and safely skip collinear/absent windows with finite
+gradient.
+
+Do not launch another diverse Gram experiment, widen again, activate a
+model, or declare representative POC completed. This bounded diagnostic
+sequence has established real optimizer/train-resume and causal inference
+mechanics, genuine isolated role transfer improvements, partial
+mixed-source learning and fixed-pair fitting, with specific phase-mask
+representability, nuisance residual, physical attenuation and
+unexplained tactile-alignment limitations. The final loss-only control
+still failed actual strict tactile recovery on even a correlated train
+pair. Further effort should target substantially more legitimate
+independent source diversity and a newly justified inference/objective
+hypothesis, not repeated small-panel tuning. The independent final test
+has not been used; the existing representative DnR and native stereo
+qualification gates remain unchanged. No production training or release.
+
+PRELIMINARY_GRAM_RETENTION_RECEIPT.json records the exact numerical
+matched-loss comparison, support/α/β trace, raw receipt hashes and
+regression evidence. All source metadata and public code preserved in
+Git; authorized audio and private training weights remain outside it.

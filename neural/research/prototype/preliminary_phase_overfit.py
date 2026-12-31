@@ -10,6 +10,7 @@ import torch
 from train_preliminary import load_bank,make_model,full_sequence,tensors,objective,parity,mixture,CONTEXT,SCORE
 from preliminary_complex_n1 import ComplexConditionedCascade,N1Only,expand_n1_width
 from preliminary_local_band_n1 import make_local_only
+from preliminary_gram_retention import gram_retention
 from preliminary_phase_sensitive_training import phase_targets
 from preliminary_tactile_active_pairs import fixed_fx_pair,eligible_clean
 from preliminary_oracle_pairs import oracle,render,digital_metrics,acoustic_metrics
@@ -21,9 +22,9 @@ def main():
     for k in ('root','manifest','parent','complex-start','renderer-dll','renderer-profile','output'):
         p.add_argument('--'+k,type=Path,required=True)
     p.add_argument('--parent-sha256',required=True);p.add_argument('--complex-sha256',required=True);p.add_argument('--dotnet',default='dotnet');p.add_argument('--steps',type=int,default=120)
-    p.add_argument('--expand-n1',type=int,choices=(32,));p.add_argument('--local-band-head',action='store_true');p.add_argument('--selection-receipt',type=Path)
+    p.add_argument('--expand-n1',type=int,choices=(32,));p.add_argument('--local-band-head',action='store_true');p.add_argument('--gram-loss',action='store_true');p.add_argument('--selection-receipt',type=Path)
     a=p.parse_args()
-    if not 1<=a.steps<=180 or a.output.exists() or a.expand_n1 and a.local_band_head:raise ValueError('Bounded fresh training-only diagnostic required')
+    if not 1<=a.steps<=180 or a.output.exists() or sum(bool(v) for v in (a.expand_n1,a.local_band_head,a.gram_loss))>1:raise ValueError('Bounded fresh training-only diagnostic required')
     torch.set_num_threads(2);torch.set_num_interop_threads(1);torch.manual_seed(17021);torch.use_deterministic_algorithms(True)
     raw=a.manifest.read_bytes();bank,_=load_bank(a.root,raw,decode_splits=('train',));renderer=(a.renderer_dll.resolve(strict=True),a.renderer_profile.resolve(strict=True),a.dotnet)
     examples=[];selection=[]
@@ -83,7 +84,11 @@ def main():
     trace=[];t0=time.perf_counter();new_gradients=[];local_gradients=[]
     for step in range(a.steps):
         model.train();optimizer.zero_grad(set_to_none=True)
-        p=full_sequence(N1Only(model.dialogue),x);wave,_=objective(p,y);bce,c=phase_targets(model,x,y);loss=wave+bce+c
+        p=full_sequence(N1Only(model.dialogue),x);wave,_=objective(p,y);bce,c=phase_targets(model,x,y)
+        gram,gram_stats=gram_retention(p,y) if a.gram_loss else (wave.new_zeros(()),None)
+        # One predeclared additional source-relative term, matched original
+        # phase/wave objective unchanged. No model architecture change.
+        loss=wave+bce+c+.5*gram
         if not torch.isfinite(loss):raise ValueError('Nonfinite overfit loss')
         loss.backward()
         if any(v.grad is None or not torch.isfinite(v.grad).all() for v in model.dialogue.parameters() if v.requires_grad):raise ValueError('Missing/nonfinite gradient')
@@ -99,7 +104,7 @@ def main():
             raise ValueError('Frozen parent received gradient')
         torch.nn.utils.clip_grad_norm_(model.dialogue.parameters(),10.);optimizer.step()
         if step==0 or (step+1)%30==0:
-            trace.append({'step':step+1,'wave':float(wave.detach()),'mask_bce':float(bce.detach()),'complex_correction_loss':float(c.detach())})
+            trace.append({'step':step+1,'wave':float(wave.detach()),'mask_bce':float(bce.detach()),'complex_correction_loss':float(c.detach()),'gram_loss':float(gram.detach()),'gram_support_and_coefficients':gram_stats})
     if any(not torch.equal(v,n2[k]) for k,v in model.music.named_parameters()):raise ValueError('N2 changed during overfit')
     if any(not torch.equal(v,frozen[k]) for k,v in model.named_parameters() if k in frozen):
         raise ValueError('Frozen global/local parent changed')
@@ -142,7 +147,7 @@ def main():
         'steps':a.steps,'selection':selection,'train_rows':rows,'loss_trace':trace,'seconds':time.perf_counter()-t0,
         'n2_unchanged':True,'streaming':parity(model,examples[0]),'test_evaluated':False,'dev_evaluated':False,
         'n1_hidden':model.dialogue.rnn.hidden_size,'n2_hidden':model.music.rnn.hidden_size,
-        'width_expansion_parent_parity':expansion_parity,'new_unit_gradients':new_gradients,'local_band_head':a.local_band_head,'local_gradients':local_gradients,
+        'width_expansion_parent_parity':expansion_parity,'new_unit_gradients':new_gradients,'local_band_head':a.local_band_head,'local_gradients':local_gradients,'joint_gram_loss':a.gram_loss,'joint_gram_coefficient':.5 if a.gram_loss else 0.,
         'trainable_parameters':sum(v.numel() for v in model.dialogue.parameters() if v.requires_grad),'frozen_parent_exact':all(torch.equal(v,frozen[k]) for k,v in model.named_parameters() if k in frozen),
         'controlled_swap_error':swap,'controlled_polarity_error':polarity,
         'cpu_benchmark_unconstrained_diagnostic':{'complex_start16':benchmark(start_model),'trained':benchmark(model)}}
