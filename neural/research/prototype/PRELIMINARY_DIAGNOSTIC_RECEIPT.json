@@ -1,0 +1,268 @@
+{
+  "actual_source_training": {
+    "checkpoint_sha256": "36e4b6c2177b1335a32d2795ef91659ee1004693ca3c3da65b608d054e9824cb",
+    "cumulative_step_and_development_seconds": 30.372826337999072,
+    "cursor": 187,
+    "development": {
+      "180": {
+        "last_training_loss": 1.2548625469207764,
+        "stage": "pairs",
+        "summaries": {
+          "full": {
+            "nuisance_only": {
+              "attenuation_db": null,
+              "baseline_energy": 0.0,
+              "count": 0,
+              "pred_energy": 0.0
+            },
+            "physical": {
+              "candidate_error_sum": 179.06968670803343,
+              "candidate_mean_relative_envelope_error": 1.4922473892336119,
+              "count": 120,
+              "passthrough_error_sum": 1198.1547141978072,
+              "passthrough_mean_relative_envelope_error": 9.98462261831506,
+              "silence_error_sum": 120,
+              "silence_mean_relative_envelope_error": 1.0,
+              "strict_retained_bins": 11
+            },
+            "quiet": {
+              "candidate_error_sum": 148.7958918369625,
+              "candidate_mean_relative_envelope_error": 1.9324141797008119,
+              "count": 77,
+              "passthrough_error_sum": 1191.9337174258008,
+              "passthrough_mean_relative_envelope_error": 15.479658667867541,
+              "silence_error_sum": 77,
+              "silence_mean_relative_envelope_error": 1.0,
+              "strict_retained_bins": 11
+            }
+          },
+          "isolated": {
+            "nuisance_only": {
+              "attenuation_db": 16.04213692860864,
+              "baseline_energy": 0.13482022447533623,
+              "count": 212,
+              "pred_energy": 0.003353832377523315
+            },
+            "physical": {
+              "candidate_error_sum": 84.13714076104768,
+              "candidate_mean_relative_envelope_error": 0.7011428396753973,
+              "count": 120,
+              "passthrough_error_sum": 0.0,
+              "passthrough_mean_relative_envelope_error": 0.0,
+              "silence_error_sum": 120,
+              "silence_mean_relative_envelope_error": 1.0,
+              "strict_retained_bins": 0
+            },
+            "quiet": {
+              "candidate_error_sum": 0.0,
+              "candidate_mean_relative_envelope_error": null,
+              "count": 0,
+              "passthrough_error_sum": 0.0,
+              "passthrough_mean_relative_envelope_error": null,
+              "silence_error_sum": 0,
+              "silence_mean_relative_envelope_error": null,
+              "strict_retained_bins": 0
+            }
+          },
+          "pairs": {
+            "nuisance_only": {
+              "attenuation_db": 20.383068874451983,
+              "baseline_energy": 9.526214293473667e-06,
+              "count": 1,
+              "pred_energy": 8.721947322379703e-08
+            },
+            "physical": {
+              "candidate_error_sum": 179.33137115140812,
+              "candidate_mean_relative_envelope_error": 0.8302378294046672,
+              "count": 216,
+              "passthrough_error_sum": 1243.7281596178022,
+              "passthrough_mean_relative_envelope_error": 5.758000738971306,
+              "silence_error_sum": 216,
+              "silence_mean_relative_envelope_error": 1.0,
+              "strict_retained_bins": 13
+            },
+            "quiet": {
+              "candidate_error_sum": 121.02268268172807,
+              "candidate_mean_relative_envelope_error": 0.9604974816010164,
+              "count": 126,
+              "passthrough_error_sum": 1221.4686104916823,
+              "passthrough_mean_relative_envelope_error": 9.694195321362558,
+              "silence_error_sum": 126,
+              "silence_mean_relative_envelope_error": 1.0,
+              "strict_retained_bins": 13
+            }
+          }
+        }
+      },
+      "90": {
+        "last_training_loss": 0.7851125001907349,
+        "stage": "isolated",
+        "summaries": {
+          "full": {
+            "nuisance_only": {
+              "attenuation_db": null,
+              "baseline_energy": 0.0,
+              "count": 0,
+              "pred_energy": 0.0
+            },
+            "physical": {
+              "candidate_error_sum": 270.36522585368846,
+              "candidate_mean_relative_envelope_error": 2.253043548780737,
+              "count": 120,
+              "passthrough_error_sum": 1198.1547141978072,
+              "passthrough_mean_relative_envelope_error": 9.98462261831506,
+              "silence_error_sum": 120,
+              "silence_mean_relative_envelope_error": 1.0,
+              "strict_retained_bins": 8
+            },
+            "quiet": {
+              "candidate_error_sum": 239.79115206172025,
+              "candidate_mean_relative_envelope_error": 3.114170805996367,
+              "count": 77,
+              "passthrough_error_sum": 1191.9337174258008,
+              "passthrough_mean_relative_envelope_error": 15.479658667867541,
+              "silence_error_sum": 77,
+              "silence_mean_relative_envelope_error": 1.0,
+              "strict_retained_bins": 8
+            }
+          },
+          "isolated": {
+            "nuisance_only": {
+              "attenuation_db": 12.379145180859982,
+              "baseline_energy": 0.13482022447533623,
+              "count": 212,
+              "pred_energy": 0.007795438108216279
+            },
+            "physical": {
+              "candidate_error_sum": 89.0555938924279,
+              "candidate_mean_relative_envelope_error": 0.7421299491035658,
+              "count": 120,
+              "passthrough_error_sum": 0.0,
+              "passthrough_mean_relative_envelope_error": 0.0,
+              "silence_error_sum": 120,
+              "silence_mean_relative_envelope_error": 1.0,
+              "strict_retained_bins": 0
+            },
+            "quiet": {
+              "candidate_error_sum": 0.0,
+              "candidate_mean_relative_envelope_error": null,
+              "count": 0,
+              "passthrough_error_sum": 0.0,
+              "passthrough_mean_relative_envelope_error": null,
+              "silence_error_sum": 0,
+              "silence_mean_relative_envelope_error": null,
+              "strict_retained_bins": 0
+            }
+          },
+          "pairs": {
+            "nuisance_only": {
+              "attenuation_db": 14.338065633207698,
+              "baseline_energy": 9.526214293473667e-06,
+              "count": 1,
+              "pred_energy": 3.508437816285794e-07
+            },
+            "physical": {
+              "candidate_error_sum": 279.1444234449313,
+              "candidate_mean_relative_envelope_error": 1.2923352937265338,
+              "count": 216,
+              "passthrough_error_sum": 1243.7281596178022,
+              "passthrough_mean_relative_envelope_error": 5.758000738971306,
+              "silence_error_sum": 216,
+              "silence_mean_relative_envelope_error": 1.0,
+              "strict_retained_bins": 8
+            },
+            "quiet": {
+              "candidate_error_sum": 217.67838076815576,
+              "candidate_mean_relative_envelope_error": 1.7276061965726648,
+              "count": 126,
+              "passthrough_error_sum": 1221.4686104916823,
+              "passthrough_mean_relative_envelope_error": 9.694195321362558,
+              "silence_error_sum": 126,
+              "silence_mean_relative_envelope_error": 1.0,
+              "strict_retained_bins": 8
+            }
+          }
+        }
+      }
+    },
+    "first_step_max_parameter_update": 0.08123103529214859,
+    "first_step_min_parameter_update": 0.003999942447990179,
+    "first_step_role_gradient": [
+      0.0006458420539274812,
+      0.000646291533485055,
+      0.0012933607213199139
+    ],
+    "result_exists": false,
+    "test_started": false
+  },
+  "base_commit": "762544f07f733ab5d3d0a2868c15e6e5e0c75d9f",
+  "controlled_cli_smoke": {
+    "checkpoint_sha256": "13cdb618bc4484e79e3a73b5930d02b4786cb66d95f7ea1eeb26fe4fd2b840f8",
+    "final_loss": 1.5118167400360107,
+    "initial_loss": 0.5900124311447144,
+    "resume": {
+      "next_update_max_abs": 0.0,
+      "same_next_optimizer_state": true
+    },
+    "scope": "actual stop at 2, resume 4 more on nonsemantic numeric signals; no learnability claim",
+    "steps": 6,
+    "streaming": {
+      "future_prefix_max_abs": 0.0,
+      "lookahead_samples": 511,
+      "right_guard": 640,
+      "stream_chunk_max_abs": 1.4901161193847656e-08
+    }
+  },
+  "decision": "Stopped actual run before heldout because isolated gate failed (0/120 strict bins, .7421 relative envelope error) and pairs stage quiet error exceeded silence. Tiny fixed-scale complex features under-stimulate learned head; isolated loss allocation improperly favors removing FX in uninformative regime. Correct both with targeted dev-only ablation, not test tuning.",
+  "dev_only_checkpoint_187_projection_probe": {
+    "bias_mean_abs": 0.04542600363492966,
+    "input_projection_mean_abs": {
+      "dx": 0.00017557024542232588,
+      "fx": 0.0012328931455461618,
+      "mx": 0.00041375359675536555
+    },
+    "isolated_mean_output_rms_ratios": {
+      "dx": [
+        0.4745,
+        0.3856,
+        0.2021
+      ],
+      "fx": [
+        0.4512,
+        0.2827,
+        0.3221
+      ],
+      "mx": [
+        0.4216,
+        0.468,
+        0.1427
+      ]
+    },
+    "projection": "mean absolute input-only projection and bias in N1 dialogue head",
+    "scope": "36 deterministic isolated dev examples; 12 per role"
+  },
+  "initial_implementation_remote_commit": "2cacb33bd09e4f5662415b74080f41ed443ff11f",
+  "numpy": "2.5.5",
+  "scope": "actual preliminary diagnostic only; no representative POC, shipping or physical qualification",
+  "source_manifest_original_sha256": "b7992582dc74308ae16291e61646d37be6e38cd9054cb8ba8fcf383fe29536a6",
+  "source_manifest_v1_sha256": "2a5e4ab9c96d6bf6435a7a27b81e44062781c051b23a90c77ca1bbb890d1dfad",
+  "source_scope": "DnR v3 clean speech, ESC-10 physical effects, original synthetic scores; speech and FX mono; primary matched mono; heldout recording labels independent by supplied metadata only",
+  "sources": {
+    "test": {
+      "dx": 5,
+      "fx": 12,
+      "mx": 3
+    },
+    "train": {
+      "dx": 6,
+      "fx": 12,
+      "mx": 4
+    },
+    "val": {
+      "dx": 6,
+      "fx": 12,
+      "mx": 2
+    }
+  },
+  "torch": "2.14.1+cpu"
+}

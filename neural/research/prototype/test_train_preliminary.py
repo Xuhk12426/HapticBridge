@@ -48,13 +48,24 @@ class PreliminaryTests(unittest.TestCase):
         self.assertTrue(any(pattern('pairs',i)==(1,2) for i in range(12)))
 
     def test_gradient_trained_causal_resume(self):
-        for kind in ('cascade','direct','complex'):
+        for kind in ('cascade','direct','complex','cascade_asinh','cascade_asinh_magnitude'):
             torch.manual_seed(17);m=make_model(kind,4);opt=torch.optim.Adam(m.parameters(),lr=.001)
             ex=[mixture(self.bank,'train','full',1,73)]
             row=update(m,opt,ex);self.assertTrue(all(v>0 for v in row['grad'].values()))
             self.assertTrue(all(v>0 for v in row['update'].values()))
             self.assertTrue(resume_equivalence(m,opt,ex,{'model':kind,'hidden':4,'lr':.001},1,[row])['same_next_optimizer_state'])
             self.assertLessEqual(parity(m,ex[0])['stream_chunk_max_abs'],2e-6)
+
+    def test_isolated_constant_role_allocation_bias(self):
+        x=torch.full((3,2,SPAN),.05);y=torch.zeros((3,3,2,SPAN))
+        for i in range(3):y[i,i]=x[i]
+        def loss(fractions,balanced):
+            p=x[:,None]*torch.tensor(fractions)[None,:,None,None]
+            return float(objective(p,y,balanced)[0])
+        # A constant all-FX prediction and constant all-DX prediction have
+        # equal balanced isolated loss. Legacy FX weighting favored all-DX.
+        self.assertAlmostEqual(loss([1,0,0],True),loss([0,0,1],True),places=5)
+        self.assertLess(loss([1,0,0],False),loss([0,0,1],False))
 
     def test_real_suffix_and_absent_loss(self):
         self.assertGreater(RIGHT,MAX_LOOKAHEAD_SAMPLES)

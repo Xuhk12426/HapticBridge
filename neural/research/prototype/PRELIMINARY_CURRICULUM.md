@@ -82,3 +82,39 @@ but must never substitute for the official representative DnR pilot.
 The representative source-family, rights, quiet-overlap and native-stereo
 qualification requirements, and the existing separate local resumption
 launcher, remain unchanged.
+
+## Measured initial failure and targeted development ablation
+
+The exact source manifest is preserved as metadata only in
+`PRELIMINARY_SOURCE_MANIFEST.json` (no audio). Original author-reviewed
+manifest hash and derived schema envelope are recorded in the sanitized
+`PRELIMINARY_DIAGNOSTIC_RECEIPT.json`.
+
+A separately executed interrupted/restarted CLI numerical smoke completed six
+actual optimization updates, showed trained chunk parity within 1.49e-8,
+unchanged future prefix and identical next Adam update on restore. It was not
+a semantic learning experiment. The subsequent real-source/synthetic-original
+music panel ran 187 Adam updates; isolated physical development retention was
+0/120 bins at step 90, with .74213 mean relative envelope error (pass-through
+0). Quiet full-mixture development relative envelope error after pairs was
+1.9324, worse than silence's 1.0. The run was interrupted at a valid
+checkpoint before any test evaluation, rather than interpreting nuisance
+attenuation alone as success.
+
+The checkpoint-187 dev-only probe found N1 dialogue input-dependent
+projection mean absolute values of .000176/.000414/.001233 for speech/music/FX
+versus .045426 mean absolute bias. Mean isolated output ratios are in the
+receipt. This supports an input-conditioning hypothesis; it does not prove
+that conditioning solves generalization. A second analytical problem is that
+the prior loss's FX2 weighting created a constant-output allocation penalty
+that favored suppressing FX even when no source discrimination was available.
+The regression test now directly rejects that bias in equally balanced
+isolated examples.
+
+The narrowly scoped alternatives retain the exact stream architecture:
+signed fixed `asinh(256*x)` features (invertible, no waveform gain), optional
+additional log magnitude (phase-invariant spectral evidence) and balanced
+active/absent role objective. The original loss remains selectable for
+development comparison only. Stage checkpoint files are retained immutably
+for diagnosis. Keep test data frozen; use explicit `--stop-after 90` on a
+90-step-per-stage configuration for isolated-development ablations.

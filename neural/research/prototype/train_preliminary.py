@@ -133,7 +133,7 @@ def mixture(bank,split,stage,index,seed,replay=True,channel_mode='native'):
     return x,target,{'active':[ROLES[i] for i in active],'sources':details,'scale':scale,'quiet_requested':quiet}
 
 
-def objective(pred,target):
+def objective(pred,target,balanced=True):
     pred,target=pred[...,CONTEXT:CONTEXT+SCORE],target[...,CONTEXT:CONTEXT+SCORE]
     energy=target.abs().mean(dim=(-1,-2));scale=energy.sum(1,keepdim=True).clamp_min(.0001)
     # Absence uses shared source scale, not an unrelated tiny denominator.
@@ -141,20 +141,33 @@ def objective(pred,target):
     wave=(pred-target).abs().mean(dim=(-1,-2))/den
     pr=(pred.reshape(*pred.shape[:-1],-1,960).square().mean(-1)+1e-12).sqrt()
     tr=(target.reshape(*target.shape[:-1],-1,960).square().mean(-1)+1e-12).sqrt()
-    err=(wave+.5*(pr-tr).abs().mean(dim=(-1,-2))/den).mean(0)
-    return (err*err.new_tensor([1.,1.,2.])).sum()/4,err
+    errors=wave+.5*(pr-tr).abs().mean(dim=(-1,-2))/den
+    err=errors.mean(0)
+    if not balanced:return (err*err.new_tensor([1.,1.,2.])).sum()/4,err
+    active=energy>0;absent=~active
+    # Average active and absent roles separately per example. In isolated
+    # one-role balanced examples, constant allocations no longer systematically
+    # favor moving energy away from the FX output simply due to FX weighting.
+    w=active*errors.new_tensor([1.,1.,2.])
+    active_loss=(errors*w).sum(1)/w.sum(1).clamp_min(1)
+    absent_loss=(errors*absent).sum(1)/absent.sum(1).clamp_min(1)
+    return (active_loss+.5*absent_loss).mean(),err
 
 
 def tensors(ex):
     return torch.from_numpy(np.stack([v[0] for v in ex])),torch.from_numpy(np.stack([v[1] for v in ex]))
 
 
-def make_model(kind,h):return {'cascade':Cascade,'direct':Direct,'complex':BoundedComplex}[kind](h)
+def make_model(kind,h):
+    if kind in ('cascade_asinh','cascade_asinh_magnitude'):
+        from preliminary_conditioning import ConditionedCascade
+        return ConditionedCascade(h,magnitude=kind.endswith('magnitude'))
+    return {'cascade':Cascade,'direct':Direct,'complex':BoundedComplex}[kind](h)
 
 
-def update(model,opt,samples):
+def update(model,opt,samples,balanced=True):
     model.train();x,y=tensors(samples);opt.zero_grad(set_to_none=True)
-    pred=full_sequence(model,x);pred.retain_grad();loss,role=objective(pred,y)
+    pred=full_sequence(model,x);pred.retain_grad();loss,role=objective(pred,y,balanced)
     if not bool(torch.isfinite(loss)):raise ValueError('Nonfinite loss')
     loss.backward();grad={}
     for name,p in model.named_parameters():
@@ -305,7 +318,7 @@ def resume_equivalence(model,opt,sample,config,cursor,history):
     b=make_model(config['model'],config['hidden']);ob=torch.optim.Adam(b.parameters(),lr=config['lr'])
     cp=checkpoint_bytes(model,opt,cursor,history,config)
     restore(b,ob,cp,config)
-    ra=update(a,oa,sample);rb=update(b,ob,sample)
+    ra=update(a,oa,sample,config.get('loss','balanced')=='balanced');rb=update(b,ob,sample,config.get('loss','balanced')=='balanced')
     diff=max(float((pa.detach()-pb.detach()).abs().max()) for pa,pb in zip(a.parameters(),b.parameters()))
     if diff!=0 or ra!=rb:raise ValueError('Resumed optimizer step differs')
     for aa,bb in zip(oa.state.values(),ob.state.values()):
@@ -317,8 +330,9 @@ def resume_equivalence(model,opt,sample,config,cursor,history):
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     for key in ('root','manifest','output'):parser.add_argument('--'+key,type=Path,required=True)
-    parser.add_argument('--model',choices=('cascade','direct','complex'),default='cascade')
+    parser.add_argument('--model',choices=('cascade','direct','complex','cascade_asinh','cascade_asinh_magnitude'),default='cascade')
     parser.add_argument('--channel-mode',choices=('matched_mono','controlled_stereo','native'),default='matched_mono')
+    parser.add_argument('--loss',choices=('balanced','legacy'),default='balanced')
     parser.add_argument('--steps-per-stage',type=int,default=30)
     parser.add_argument('--batch',type=int,default=2)
     parser.add_argument('--hidden',type=int,default=16)
@@ -342,9 +356,9 @@ def main():
     config={'schema':SCHEMA,'scope':'preliminary source crops only; not representative POC or deployment',
         'manifest_sha256':sha(raw),'decoded_receipts':receipts,'model':args.model,'hidden':args.hidden,'lr':args.lr,
         'steps_per_stage':args.steps_per_stage,'batch':args.batch,'threads':args.threads,'seed':args.seed,
-        'eval_repeats':args.eval_repeats,'channel_mode':args.channel_mode,'renderer_pin':renderer_pin,'context':CONTEXT,'score':SCORE,'right':RIGHT,
+        'eval_repeats':args.eval_repeats,'loss':args.loss,'channel_mode':args.channel_mode,'renderer_pin':renderer_pin,'context':CONTEXT,'score':SCORE,'right':RIGHT,
         'torch':str(torch.__version__),'numpy':np.__version__,
-        'source_sha256':{n:sha((Path(__file__).parent/n).read_bytes()) for n in ('train_preliminary.py','causal_separator.py','bounded_complex.py','train_dnr_prototype.py')}}
+        'source_sha256':{n:sha((Path(__file__).parent/n).read_bytes()) for n in ('train_preliminary.py','causal_separator.py','bounded_complex.py','train_dnr_prototype.py','preliminary_conditioning.py')}}
     output=args.output;model=make_model(args.model,args.hidden);optimizer=torch.optim.Adam(model.parameters(),lr=args.lr)
     cursor=0;history=[]
     if args.resume:
@@ -362,7 +376,7 @@ def main():
     while cursor<limit and (args.stop_after is None or cursor<args.stop_after):
         step_start=time.perf_counter();stage=STAGES[cursor//args.steps_per_stage];idx=cursor*args.batch
         ex=[mixture(bank,'train',stage,idx+j,args.seed,channel_mode=args.channel_mode) for j in range(args.batch)]
-        row=update(model,optimizer,ex);row.update(step=cursor+1,stage=stage,sources=[v[2] for v in ex])
+        row=update(model,optimizer,ex,args.loss=='balanced');row.update(step=cursor+1,stage=stage,sources=[v[2] for v in ex])
         history.append(row);cursor+=1
         if cursor%args.steps_per_stage==0:
             row['development']={s:evaluate(model,bank,'val',args.seed,args.eval_repeats,s,channel_mode=args.channel_mode) for s in STAGES}
@@ -372,7 +386,7 @@ def main():
         cp=checkpoint_bytes(model,optimizer,cursor,history,config);leaf=f'checkpoint-{cursor}.pt';atomic(output/leaf,cp)
         atomic(output/'current.json',canonical({'sha256':sha(cp),'cursor':cursor,'file':leaf}))
         for old in output.glob('checkpoint-*.pt'):
-            if old.name!=leaf and old.name!=f'checkpoint-{cursor-1}.pt':old.unlink()
+            if old.name!=leaf and old.name!=f'checkpoint-{cursor-1}.pt' and int(old.stem.rsplit('-',1)[1])%args.steps_per_stage!=0:old.unlink()
     if cursor!=limit:
         print(json.dumps({'status':'interrupted_at_explicit_boundary','cursor':cursor}),flush=True);return
     sample=mixture(bank,'val','full',19,args.seed,channel_mode=args.channel_mode);parity_result=parity(model,sample)

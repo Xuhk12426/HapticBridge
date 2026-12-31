@@ -1,0 +1,565 @@
+{
+  "reviewed_source_manifest_sha256": "b7992582dc74308ae16291e61646d37be6e38cd9054cb8ba8fcf383fe29536a6",
+  "schema": "HB-PRELIMINARY-CURRICULUM-1",
+  "scope": "preliminary learning only; actual clean speech/effects + original procedural music; speech/effects native mono; derived stereo controlled and not real stereo qualification; no representative DnR claim",
+  "sources": [
+    {
+      "family": "esc10-recording-21189",
+      "id": "esc10-21189",
+      "path": "esc10/1-21189-A-10.wav",
+      "provenance": "ESC-10 CC BY (dataset subset; original Freesound recording 21189; https://freesound.org/s/21189/); category rain; official fold 1; pinned https://raw.githubusercontent.com/karolpiczak/ESC-50/33c8ce9eb2cf0b1c2f8bcf322eb349b6be34dbb6/audio/1-21189-A-10.wav; exact publisher Git blob 2b8bd44c4e58123af544a10ca4e95104f4995c8e; original mono 44.1 kHz PCM16, 5s. Recording ID disjoint; uploader/near-duplicate independence not established, diagnostic only.",
+      "role": "fx",
+      "sha256": "5f15ab2d8f6ef9932909b1b75c8ac254cbea46c93b4b2f0f3542abdf09b9abc0",
+      "split": "train"
+    },
+    {
+      "family": "esc10-recording-26222",
+      "id": "esc10-26222",
+      "path": "esc10/1-26222-A-10.wav",
+      "provenance": "ESC-10 CC BY (dataset subset; original Freesound recording 26222; https://freesound.org/s/26222/); category rain; official fold 1; pinned https://raw.githubusercontent.com/karolpiczak/ESC-50/33c8ce9eb2cf0b1c2f8bcf322eb349b6be34dbb6/audio/1-26222-A-10.wav; exact publisher Git blob 9720340897157fda4c4616a2bc90449160c688e4; original mono 44.1 kHz PCM16, 5s. Recording ID disjoint; uploader/near-duplicate independence not established, diagnostic only.",
+      "role": "fx",
+      "sha256": "7a03695543a56d61464ea2bd87e0947bb994d38c914492c02be686693b6e1dac",
+      "split": "train"
+    },
+    {
+      "family": "esc10-recording-39901",
+      "id": "esc10-39901",
+      "path": "esc10/1-39901-A-11.wav",
+      "provenance": "ESC-10 CC BY (dataset subset; original Freesound recording 39901; https://freesound.org/s/39901/); category sea_waves; official fold 1; pinned https://raw.githubusercontent.com/karolpiczak/ESC-50/33c8ce9eb2cf0b1c2f8bcf322eb349b6be34dbb6/audio/1-39901-A-11.wav; exact publisher Git blob df83d3c83da622a37ad971efb3215bb389354399; original mono 44.1 kHz PCM16, 5s. Recording ID disjoint; uploader/near-duplicate independence not established, diagnostic only.",
+      "role": "fx",
+      "sha256": "b1e33d5fe73bc31317fa9fa4e70d0fcaf761346f8a908c89cec50c6c23f41603",
+      "split": "train"
+    },
+    {
+      "family": "esc10-recording-43760",
+      "id": "esc10-43760",
+      "path": "esc10/1-43760-A-11.wav",
+      "provenance": "ESC-10 CC BY (dataset subset; original Freesound recording 43760; https://freesound.org/s/43760/); category sea_waves; official fold 1; pinned https://raw.githubusercontent.com/karolpiczak/ESC-50/33c8ce9eb2cf0b1c2f8bcf322eb349b6be34dbb6/audio/1-43760-A-11.wav; exact publisher Git blob 89500e79148fc9e8d2f5f87ca6c6fc79ce32479c; original mono 44.1 kHz PCM16, 5s. Recording ID disjoint; uploader/near-duplicate independence not established, diagnostic only.",
+      "role": "fx",
+      "sha256": "efd808d11d8df8f75f46b7d4183baf082abce9948985c4fca02e191d3204be10",
+      "split": "train"
+    },
+    {
+      "family": "esc10-recording-21935",
+      "id": "esc10-21935",
+      "path": "esc10/1-21935-A-38.wav",
+      "provenance": "ESC-10 CC BY (dataset subset; original Freesound recording 21935; https://freesound.org/s/21935/); category clock_tick; official fold 1; pinned https://raw.githubusercontent.com/karolpiczak/ESC-50/33c8ce9eb2cf0b1c2f8bcf322eb349b6be34dbb6/audio/1-21935-A-38.wav; exact publisher Git blob 93426a05dd560969524043823df5309d79a209bb; original mono 44.1 kHz PCM16, 5s. Recording ID disjoint; uploader/near-duplicate independence not established, diagnostic only.",
+      "role": "fx",
+      "sha256": "4d7ad80cf2733e2d9260061afbbdb0bd3d64cfcbc3df5c8a0258639716a7329d",
+      "split": "train"
+    },
+    {
+      "family": "esc10-recording-35687",
+      "id": "esc10-35687",
+      "path": "esc10/1-35687-A-38.wav",
+      "provenance": "ESC-10 CC BY (dataset subset; original Freesound recording 35687; https://freesound.org/s/35687/); category clock_tick; official fold 1; pinned https://raw.githubusercontent.com/karolpiczak/ESC-50/33c8ce9eb2cf0b1c2f8bcf322eb349b6be34dbb6/audio/1-35687-A-38.wav; exact publisher Git blob 20984e049f2bff4a21a5abffc12fa1bf6b6b6202; original mono 44.1 kHz PCM16, 5s. Recording ID disjoint; uploader/near-duplicate independence not established, diagnostic only.",
+      "role": "fx",
+      "sha256": "48f0b86e08a4349f66efed2b56405ba5b2b04cc01b8b5701465d9f283d4b5d8b",
+      "split": "train"
+    },
+    {
+      "family": "esc10-recording-181071",
+      "id": "esc10-181071",
+      "path": "esc10/1-181071-A-40.wav",
+      "provenance": "ESC-10 CC BY (dataset subset; original Freesound recording 181071; https://freesound.org/s/181071/); category helicopter; official fold 1; pinned https://raw.githubusercontent.com/karolpiczak/ESC-50/33c8ce9eb2cf0b1c2f8bcf322eb349b6be34dbb6/audio/1-181071-A-40.wav; exact publisher Git blob d10d29c1f6a1fc877abda4cd8b07628c87374e57; original mono 44.1 kHz PCM16, 5s. Recording ID disjoint; uploader/near-duplicate independence not established, diagnostic only.",
+      "role": "fx",
+      "sha256": "5faf5c216d7573ba4f0a07c5495d3666925c5287b97752341661614ea68d87dd",
+      "split": "train"
+    },
+    {
+      "family": "esc10-recording-188822",
+      "id": "esc10-188822",
+      "path": "esc10/2-188822-A-40.wav",
+      "provenance": "ESC-10 CC BY (dataset subset; original Freesound recording 188822; https://freesound.org/s/188822/); category helicopter; official fold 2; pinned https://raw.githubusercontent.com/karolpiczak/ESC-50/33c8ce9eb2cf0b1c2f8bcf322eb349b6be34dbb6/audio/2-188822-A-40.wav; exact publisher Git blob 837c04120a1bdf922004ee33bdc0660686d32868; original mono 44.1 kHz PCM16, 5s. Recording ID disjoint; uploader/near-duplicate independence not established, diagnostic only.",
+      "role": "fx",
+      "sha256": "b5a49dab9e1ba8bf7c694ae863d3f73747102cd73b74d3a2060fe66e9796d91d",
+      "split": "train"
+    },
+    {
+      "family": "esc10-recording-19898",
+      "id": "esc10-19898",
+      "path": "esc10/1-19898-A-41.wav",
+      "provenance": "ESC-10 CC BY (dataset subset; original Freesound recording 19898; https://freesound.org/s/19898/); category chainsaw; official fold 1; pinned https://raw.githubusercontent.com/karolpiczak/ESC-50/33c8ce9eb2cf0b1c2f8bcf322eb349b6be34dbb6/audio/1-19898-A-41.wav; exact publisher Git blob e40b96e6e20225d692d581b36ca81a0fd2eaad15; original mono 44.1 kHz PCM16, 5s. Recording ID disjoint; uploader/near-duplicate independence not established, diagnostic only.",
+      "role": "fx",
+      "sha256": "02afa3102978b5fb16f9c6237d90231abb74318873309600f01caf4776746944",
+      "split": "train"
+    },
+    {
+      "family": "esc10-recording-47250",
+      "id": "esc10-47250",
+      "path": "esc10/1-47250-A-41.wav",
+      "provenance": "ESC-10 CC BY (dataset subset; original Freesound recording 47250; https://freesound.org/s/47250/); category chainsaw; official fold 1; pinned https://raw.githubusercontent.com/karolpiczak/ESC-50/33c8ce9eb2cf0b1c2f8bcf322eb349b6be34dbb6/audio/1-47250-A-41.wav; exact publisher Git blob 0c9e41b3a997e59aa92b9698d6e195e385d8f313; original mono 44.1 kHz PCM16, 5s. Recording ID disjoint; uploader/near-duplicate independence not established, diagnostic only.",
+      "role": "fx",
+      "sha256": "81312e10f426ae6312c29a97fd4227ef36bcae323c520ddff4b8e890d458772d",
+      "split": "train"
+    },
+    {
+      "family": "esc10-recording-17150",
+      "id": "esc10-17150",
+      "path": "esc10/1-17150-A-12.wav",
+      "provenance": "ESC-10 CC BY (dataset subset; original Freesound recording 17150; https://freesound.org/s/17150/); category crackling_fire; official fold 1; pinned https://raw.githubusercontent.com/karolpiczak/ESC-50/33c8ce9eb2cf0b1c2f8bcf322eb349b6be34dbb6/audio/1-17150-A-12.wav; exact publisher Git blob bd82e0882322c073e0c2d4046bcd214536722424; original mono 44.1 kHz PCM16, 5s. Recording ID disjoint; uploader/near-duplicate independence not established, diagnostic only.",
+      "role": "fx",
+      "sha256": "3d278bc2034dfb83881491a8eec97de6f1239f0a5b8a7c02be46b5aab0a51609",
+      "split": "train"
+    },
+    {
+      "family": "esc10-recording-17565",
+      "id": "esc10-17565",
+      "path": "esc10/1-17565-A-12.wav",
+      "provenance": "ESC-10 CC BY (dataset subset; original Freesound recording 17565; https://freesound.org/s/17565/); category crackling_fire; official fold 1; pinned https://raw.githubusercontent.com/karolpiczak/ESC-50/33c8ce9eb2cf0b1c2f8bcf322eb349b6be34dbb6/audio/1-17565-A-12.wav; exact publisher Git blob 0d911d64168a4ed9b87a7115114c3e50707afbb0; original mono 44.1 kHz PCM16, 5s. Recording ID disjoint; uploader/near-duplicate independence not established, diagnostic only.",
+      "role": "fx",
+      "sha256": "bf16e25363a2d5824c07e96dc05defcb87e1d9dcd47bfd241a9d25e01b411209",
+      "split": "train"
+    },
+    {
+      "family": "esc10-recording-132852",
+      "id": "esc10-132852",
+      "path": "esc10/3-132852-A-10.wav",
+      "provenance": "ESC-10 CC BY (dataset subset; original Freesound recording 132852; https://freesound.org/s/132852/); category rain; official fold 3; pinned https://raw.githubusercontent.com/karolpiczak/ESC-50/33c8ce9eb2cf0b1c2f8bcf322eb349b6be34dbb6/audio/3-132852-A-10.wav; exact publisher Git blob 350b379453b933b8d0692cfcf0974ecbc7845d0f; original mono 44.1 kHz PCM16, 5s. Recording ID disjoint; uploader/near-duplicate independence not established, diagnostic only.",
+      "role": "fx",
+      "sha256": "5d4960883ceabe28c008721ea3b5f5206a6f0234cacd4c1af81dd7594b4d3503",
+      "split": "val"
+    },
+    {
+      "family": "esc10-recording-140774",
+      "id": "esc10-140774",
+      "path": "esc10/3-140774-A-10.wav",
+      "provenance": "ESC-10 CC BY (dataset subset; original Freesound recording 140774; https://freesound.org/s/140774/); category rain; official fold 3; pinned https://raw.githubusercontent.com/karolpiczak/ESC-50/33c8ce9eb2cf0b1c2f8bcf322eb349b6be34dbb6/audio/3-140774-A-10.wav; exact publisher Git blob 7a66d4087495bbf9f098e03645c3d2f09e33c113; original mono 44.1 kHz PCM16, 5s. Recording ID disjoint; uploader/near-duplicate independence not established, diagnostic only.",
+      "role": "fx",
+      "sha256": "1dd994fb071b52e4232b0cbd06558dd8d179008be2e4cf1f41d4abdca4f390fe",
+      "split": "val"
+    },
+    {
+      "family": "esc10-recording-144827",
+      "id": "esc10-144827",
+      "path": "esc10/3-144827-A-11.wav",
+      "provenance": "ESC-10 CC BY (dataset subset; original Freesound recording 144827; https://freesound.org/s/144827/); category sea_waves; official fold 3; pinned https://raw.githubusercontent.com/karolpiczak/ESC-50/33c8ce9eb2cf0b1c2f8bcf322eb349b6be34dbb6/audio/3-144827-A-11.wav; exact publisher Git blob 4d0bbd203597f6ac1eff6f757212e63718c8ed13; original mono 44.1 kHz PCM16, 5s. Recording ID disjoint; uploader/near-duplicate independence not established, diagnostic only.",
+      "role": "fx",
+      "sha256": "553ceeb0be8984ea22e9ae1b4c892e76c19867e9240d5f9367c62b08ee7eba4e",
+      "split": "val"
+    },
+    {
+      "family": "esc10-recording-155642",
+      "id": "esc10-155642",
+      "path": "esc10/3-155642-A-11.wav",
+      "provenance": "ESC-10 CC BY (dataset subset; original Freesound recording 155642; https://freesound.org/s/155642/); category sea_waves; official fold 3; pinned https://raw.githubusercontent.com/karolpiczak/ESC-50/33c8ce9eb2cf0b1c2f8bcf322eb349b6be34dbb6/audio/3-155642-A-11.wav; exact publisher Git blob 9d52df706121f4608687369109d9b227f4b2f85e; original mono 44.1 kHz PCM16, 5s. Recording ID disjoint; uploader/near-duplicate independence not established, diagnostic only.",
+      "role": "fx",
+      "sha256": "2b3168d0ece00768528c830841cd6edd683367bfb1ae0da1788912713a8a895d",
+      "split": "val"
+    },
+    {
+      "family": "esc10-recording-143933",
+      "id": "esc10-143933",
+      "path": "esc10/3-143933-A-38.wav",
+      "provenance": "ESC-10 CC BY (dataset subset; original Freesound recording 143933; https://freesound.org/s/143933/); category clock_tick; official fold 3; pinned https://raw.githubusercontent.com/karolpiczak/ESC-50/33c8ce9eb2cf0b1c2f8bcf322eb349b6be34dbb6/audio/3-143933-A-38.wav; exact publisher Git blob 4de62f76162a688d2d9cb92a4686b28d1c5c1ec3; original mono 44.1 kHz PCM16, 5s. Recording ID disjoint; uploader/near-duplicate independence not established, diagnostic only.",
+      "role": "fx",
+      "sha256": "02809701aa82027a54a463637255b4e26ef3ccd1a47d69b59289e185b28ed675",
+      "split": "val"
+    },
+    {
+      "family": "esc10-recording-150979",
+      "id": "esc10-150979",
+      "path": "esc10/3-150979-A-40.wav",
+      "provenance": "ESC-10 CC BY (dataset subset; original Freesound recording 150979; https://freesound.org/s/150979/); category helicopter; official fold 3; pinned https://raw.githubusercontent.com/karolpiczak/ESC-50/33c8ce9eb2cf0b1c2f8bcf322eb349b6be34dbb6/audio/3-150979-A-40.wav; exact publisher Git blob 4e584c38d037953721e5f02af9d16a51501a7a3f; original mono 44.1 kHz PCM16, 5s. Recording ID disjoint; uploader/near-duplicate independence not established, diagnostic only.",
+      "role": "fx",
+      "sha256": "41e05ff06cd2d710f748b0d10bf136fd6e11d489327cbeafed690918b417fc42",
+      "split": "val"
+    },
+    {
+      "family": "esc10-recording-154926",
+      "id": "esc10-154926",
+      "path": "esc10/3-154926-A-40.wav",
+      "provenance": "ESC-10 CC BY (dataset subset; original Freesound recording 154926; https://freesound.org/s/154926/); category helicopter; official fold 3; pinned https://raw.githubusercontent.com/karolpiczak/ESC-50/33c8ce9eb2cf0b1c2f8bcf322eb349b6be34dbb6/audio/3-154926-A-40.wav; exact publisher Git blob 00c6501ab74c1d5d71be2a3f07b5dedc958c75a7; original mono 44.1 kHz PCM16, 5s. Recording ID disjoint; uploader/near-duplicate independence not established, diagnostic only.",
+      "role": "fx",
+      "sha256": "c21a6fadacf782bac2e8efab3815d2fe18ff0130239e671fb666acd2d52dfac5",
+      "split": "val"
+    },
+    {
+      "family": "esc10-recording-118656",
+      "id": "esc10-118656",
+      "path": "esc10/3-118656-A-41.wav",
+      "provenance": "ESC-10 CC BY (dataset subset; original Freesound recording 118656; https://freesound.org/s/118656/); category chainsaw; official fold 3; pinned https://raw.githubusercontent.com/karolpiczak/ESC-50/33c8ce9eb2cf0b1c2f8bcf322eb349b6be34dbb6/audio/3-118656-A-41.wav; exact publisher Git blob 91e14b1e88d287aba37e45c1389fe5933a889747; original mono 44.1 kHz PCM16, 5s. Recording ID disjoint; uploader/near-duplicate independence not established, diagnostic only.",
+      "role": "fx",
+      "sha256": "c8b03e975750a6c264f839e6adc68a5450a5d44d4db808b443522d918fe3185f",
+      "split": "val"
+    },
+    {
+      "family": "esc10-recording-118657",
+      "id": "esc10-118657",
+      "path": "esc10/3-118657-A-41.wav",
+      "provenance": "ESC-10 CC BY (dataset subset; original Freesound recording 118657; https://freesound.org/s/118657/); category chainsaw; official fold 3; pinned https://raw.githubusercontent.com/karolpiczak/ESC-50/33c8ce9eb2cf0b1c2f8bcf322eb349b6be34dbb6/audio/3-118657-A-41.wav; exact publisher Git blob 4477575c6779b34a0285d53c8acc250c6b1f9708; original mono 44.1 kHz PCM16, 5s. Recording ID disjoint; uploader/near-duplicate independence not established, diagnostic only.",
+      "role": "fx",
+      "sha256": "e3ea73b1d6c8390853acf5e390eae7d90b314d749c03cdab3a4560d924687aba",
+      "split": "val"
+    },
+    {
+      "family": "esc10-recording-104632",
+      "id": "esc10-104632",
+      "path": "esc10/3-104632-A-12.wav",
+      "provenance": "ESC-10 CC BY (dataset subset; original Freesound recording 104632; https://freesound.org/s/104632/); category crackling_fire; official fold 3; pinned https://raw.githubusercontent.com/karolpiczak/ESC-50/33c8ce9eb2cf0b1c2f8bcf322eb349b6be34dbb6/audio/3-104632-A-12.wav; exact publisher Git blob 0ef958e6158c3465959b92073704f924a58dbd82; original mono 44.1 kHz PCM16, 5s. Recording ID disjoint; uploader/near-duplicate independence not established, diagnostic only.",
+      "role": "fx",
+      "sha256": "415e6d92371447377a916760fdda326f55f6f88cf428dc45b3edfe45b1d2b0a5",
+      "split": "val"
+    },
+    {
+      "family": "esc10-recording-104958",
+      "id": "esc10-104958",
+      "path": "esc10/3-104958-A-12.wav",
+      "provenance": "ESC-10 CC BY (dataset subset; original Freesound recording 104958; https://freesound.org/s/104958/); category crackling_fire; official fold 3; pinned https://raw.githubusercontent.com/karolpiczak/ESC-50/33c8ce9eb2cf0b1c2f8bcf322eb349b6be34dbb6/audio/3-104958-A-12.wav; exact publisher Git blob 9504407f0f89ab7a74ebe4c3c273227dd225f195; original mono 44.1 kHz PCM16, 5s. Recording ID disjoint; uploader/near-duplicate independence not established, diagnostic only.",
+      "role": "fx",
+      "sha256": "d538428b1a51d450809757d169ba16f77c85721c267a46d29f5d538dfc846563",
+      "split": "val"
+    },
+    {
+      "family": "esc10-recording-188655",
+      "id": "esc10-188655",
+      "path": "esc10/5-188655-A-10.wav",
+      "provenance": "ESC-10 CC BY (dataset subset; original Freesound recording 188655; https://freesound.org/s/188655/); category rain; official fold 5; pinned https://raw.githubusercontent.com/karolpiczak/ESC-50/33c8ce9eb2cf0b1c2f8bcf322eb349b6be34dbb6/audio/5-188655-A-10.wav; exact publisher Git blob db56db957314620866a97bb9b5cf6ddc03e10935; original mono 44.1 kHz PCM16, 5s. Recording ID disjoint; uploader/near-duplicate independence not established, diagnostic only.",
+      "role": "fx",
+      "sha256": "9ed876436c72f36c230c275744818829912a2299bcbd8ccca6eccce9df6f8a57",
+      "split": "test"
+    },
+    {
+      "family": "esc10-recording-193339",
+      "id": "esc10-193339",
+      "path": "esc10/5-193339-A-10.wav",
+      "provenance": "ESC-10 CC BY (dataset subset; original Freesound recording 193339; https://freesound.org/s/193339/); category rain; official fold 5; pinned https://raw.githubusercontent.com/karolpiczak/ESC-50/33c8ce9eb2cf0b1c2f8bcf322eb349b6be34dbb6/audio/5-193339-A-10.wav; exact publisher Git blob f03fea3ea38a0079966688e1e70454bd7bb8bcaf; original mono 44.1 kHz PCM16, 5s. Recording ID disjoint; uploader/near-duplicate independence not established, diagnostic only.",
+      "role": "fx",
+      "sha256": "aec7a17013e61faedb111983e0699a8b63c0e1af9569bb4a819ffba86a28f778",
+      "split": "test"
+    },
+    {
+      "family": "esc10-recording-208810",
+      "id": "esc10-208810",
+      "path": "esc10/5-208810-A-11.wav",
+      "provenance": "ESC-10 CC BY (dataset subset; original Freesound recording 208810; https://freesound.org/s/208810/); category sea_waves; official fold 5; pinned https://raw.githubusercontent.com/karolpiczak/ESC-50/33c8ce9eb2cf0b1c2f8bcf322eb349b6be34dbb6/audio/5-208810-A-11.wav; exact publisher Git blob 40062170aae2b8379cdf3bc58a204f8e2446a217; original mono 44.1 kHz PCM16, 5s. Recording ID disjoint; uploader/near-duplicate independence not established, diagnostic only.",
+      "role": "fx",
+      "sha256": "ab3b06f58d545c4d7e4f543f5a1cc1b193f57be9bc76b3a5b1537ee0098a6bcb",
+      "split": "test"
+    },
+    {
+      "family": "esc10-recording-213077",
+      "id": "esc10-213077",
+      "path": "esc10/5-213077-A-11.wav",
+      "provenance": "ESC-10 CC BY (dataset subset; original Freesound recording 213077; https://freesound.org/s/213077/); category sea_waves; official fold 5; pinned https://raw.githubusercontent.com/karolpiczak/ESC-50/33c8ce9eb2cf0b1c2f8bcf322eb349b6be34dbb6/audio/5-213077-A-11.wav; exact publisher Git blob f6932fc42e6ee7aa413d070b9b39b7e42eedaba1; original mono 44.1 kHz PCM16, 5s. Recording ID disjoint; uploader/near-duplicate independence not established, diagnostic only.",
+      "role": "fx",
+      "sha256": "394b71055793aa111d953b9c33ecd226e215a4221eefb248f3e5e43bc711626c",
+      "split": "test"
+    },
+    {
+      "family": "esc10-recording-208624",
+      "id": "esc10-208624",
+      "path": "esc10/5-208624-A-38.wav",
+      "provenance": "ESC-10 CC BY (dataset subset; original Freesound recording 208624; https://freesound.org/s/208624/); category clock_tick; official fold 5; pinned https://raw.githubusercontent.com/karolpiczak/ESC-50/33c8ce9eb2cf0b1c2f8bcf322eb349b6be34dbb6/audio/5-208624-A-38.wav; exact publisher Git blob b0fdd6df5a89f43442701b5f61ddfc14da389331; original mono 44.1 kHz PCM16, 5s. Recording ID disjoint; uploader/near-duplicate independence not established, diagnostic only.",
+      "role": "fx",
+      "sha256": "536288f95505f82775b97445bfb95839520ebd4e11fb28d4be175f99adcd5060",
+      "split": "test"
+    },
+    {
+      "family": "esc10-recording-209698",
+      "id": "esc10-209698",
+      "path": "esc10/5-209698-A-38.wav",
+      "provenance": "ESC-10 CC BY (dataset subset; original Freesound recording 209698; https://freesound.org/s/209698/); category clock_tick; official fold 5; pinned https://raw.githubusercontent.com/karolpiczak/ESC-50/33c8ce9eb2cf0b1c2f8bcf322eb349b6be34dbb6/audio/5-209698-A-38.wav; exact publisher Git blob 7afd61ec7e77f0a8b003aa12c77837d4a9d76aab; original mono 44.1 kHz PCM16, 5s. Recording ID disjoint; uploader/near-duplicate independence not established, diagnostic only.",
+      "role": "fx",
+      "sha256": "a1b535c73dfcdba86fdf04c44a10fde902698ca6c84d2ce0d823651c6356fb24",
+      "split": "test"
+    },
+    {
+      "family": "esc10-recording-177957",
+      "id": "esc10-177957",
+      "path": "esc10/5-177957-A-40.wav",
+      "provenance": "ESC-10 CC BY (dataset subset; original Freesound recording 177957; https://freesound.org/s/177957/); category helicopter; official fold 5; pinned https://raw.githubusercontent.com/karolpiczak/ESC-50/33c8ce9eb2cf0b1c2f8bcf322eb349b6be34dbb6/audio/5-177957-A-40.wav; exact publisher Git blob ef304bf180d8fc11d9337b5615c248f74f319fc3; original mono 44.1 kHz PCM16, 5s. Recording ID disjoint; uploader/near-duplicate independence not established, diagnostic only.",
+      "role": "fx",
+      "sha256": "923786a6b83adcee780dc8afa78e3c4c1329ab6c679543bb08a0f56821f21f60",
+      "split": "test"
+    },
+    {
+      "family": "esc10-recording-191131",
+      "id": "esc10-191131",
+      "path": "esc10/5-191131-A-40.wav",
+      "provenance": "ESC-10 CC BY (dataset subset; original Freesound recording 191131; https://freesound.org/s/191131/); category helicopter; official fold 5; pinned https://raw.githubusercontent.com/karolpiczak/ESC-50/33c8ce9eb2cf0b1c2f8bcf322eb349b6be34dbb6/audio/5-191131-A-40.wav; exact publisher Git blob 6b517465c33e1dc09ee0e9890d8790990535f99c; original mono 44.1 kHz PCM16, 5s. Recording ID disjoint; uploader/near-duplicate independence not established, diagnostic only.",
+      "role": "fx",
+      "sha256": "498f75725d397a2253c6fdc687f48773f2ed19a0e44c22463767f4ed186c3cc1",
+      "split": "test"
+    },
+    {
+      "family": "esc10-recording-170338",
+      "id": "esc10-170338",
+      "path": "esc10/5-170338-A-41.wav",
+      "provenance": "ESC-10 CC BY (dataset subset; original Freesound recording 170338; https://freesound.org/s/170338/); category chainsaw; official fold 5; pinned https://raw.githubusercontent.com/karolpiczak/ESC-50/33c8ce9eb2cf0b1c2f8bcf322eb349b6be34dbb6/audio/5-170338-A-41.wav; exact publisher Git blob 6329e3119b000c8492c34a984255554804d86499; original mono 44.1 kHz PCM16, 5s. Recording ID disjoint; uploader/near-duplicate independence not established, diagnostic only.",
+      "role": "fx",
+      "sha256": "db6e46d327b67ba496c758b58e18dcbef90ab832ed84596985ff84ad5bce8538",
+      "split": "test"
+    },
+    {
+      "family": "esc10-recording-171653",
+      "id": "esc10-171653",
+      "path": "esc10/5-171653-A-41.wav",
+      "provenance": "ESC-10 CC BY (dataset subset; original Freesound recording 171653; https://freesound.org/s/171653/); category chainsaw; official fold 5; pinned https://raw.githubusercontent.com/karolpiczak/ESC-50/33c8ce9eb2cf0b1c2f8bcf322eb349b6be34dbb6/audio/5-171653-A-41.wav; exact publisher Git blob 3bae68ad7d4f4101ae1bcd6c251f1fbdd88459c6; original mono 44.1 kHz PCM16, 5s. Recording ID disjoint; uploader/near-duplicate independence not established, diagnostic only.",
+      "role": "fx",
+      "sha256": "2fcbbc97d0ac376a8219ec709ee6d90ccfca3df7bcbd2abbbf9a60491cddbb5d",
+      "split": "test"
+    },
+    {
+      "family": "esc10-recording-186924",
+      "id": "esc10-186924",
+      "path": "esc10/5-186924-A-12.wav",
+      "provenance": "ESC-10 CC BY (dataset subset; original Freesound recording 186924; https://freesound.org/s/186924/); category crackling_fire; official fold 5; pinned https://raw.githubusercontent.com/karolpiczak/ESC-50/33c8ce9eb2cf0b1c2f8bcf322eb349b6be34dbb6/audio/5-186924-A-12.wav; exact publisher Git blob 3cc189aba1ec9c8aa1b1f7b852553203e70c31db; original mono 44.1 kHz PCM16, 5s. Recording ID disjoint; uploader/near-duplicate independence not established, diagnostic only.",
+      "role": "fx",
+      "sha256": "963758fc0a9bb51fbc0659ac0ab75f2aede097519f46b92efecac22baae215cc",
+      "split": "test"
+    },
+    {
+      "family": "esc10-recording-189212",
+      "id": "esc10-189212",
+      "path": "esc10/5-189212-A-12.wav",
+      "provenance": "ESC-10 CC BY (dataset subset; original Freesound recording 189212; https://freesound.org/s/189212/); category crackling_fire; official fold 5; pinned https://raw.githubusercontent.com/karolpiczak/ESC-50/33c8ce9eb2cf0b1c2f8bcf322eb349b6be34dbb6/audio/5-189212-A-12.wav; exact publisher Git blob b84edd3493b67af4d022318a4dcc01e3239a67ce; original mono 44.1 kHz PCM16, 5s. Recording ID disjoint; uploader/near-duplicate independence not established, diagnostic only.",
+      "role": "fx",
+      "sha256": "bd9983a6e739ea7df03c9363b17834a71ba0b74cbb59d8766d48ccb0fedd2138",
+      "split": "test"
+    },
+    {
+      "family": "dnr-speech-scene-train004453",
+      "id": "dnr-train004453-dx",
+      "path": "dnr-speech/train004453.flac",
+      "provenance": "Official DnR v3 multilingual CC BY-SA4.0 speech-only stem (not music/mix); https://huggingface.co/datasets/kwatcharasupat/dnr-v3-multilingual/resolve/24b089134ed926a364e4d165c47938cc76afbbd1/flac/train/004453/speech.flac; publisher SHA256 verified against DNR_FOUR_SCENE_RECEIPT.json and pinned metadata. Original 48kHz mono PCM24, one scene incorporating multiple underlying speech sources; official split, source IDs reviewed; diagnostic only, not representative stereo or POC gate.",
+      "role": "dx",
+      "sha256": "51e25148e08aa283bb74afb1a939ede13f40b16d8b5ac07b6240951e56096ac8",
+      "split": "train"
+    },
+    {
+      "family": "esc10-recording-150363",
+      "id": "esc10-150363",
+      "path": "esc10/3-150363-A-38.wav",
+      "provenance": "ESC-10 CC BY (dataset subset; original Freesound recording 150363; https://freesound.org/s/150363/); category clock_tick; official fold 3; pinned https://raw.githubusercontent.com/karolpiczak/ESC-50/33c8ce9eb2cf0b1c2f8bcf322eb349b6be34dbb6/audio/3-150363-A-38.wav; exact publisher Git blob 0dbea245e7bfe352153b3b315acb66edfef34f94; original mono 44.1kHz PCM16, 5s; recording IDs disjoint; uploader/near-duplicate independence not established, diagnostic only.",
+      "role": "fx",
+      "sha256": "4d1d86984a7d2408c0719015f37ca12054b97cd2e8b9e7853462908122e6d424",
+      "split": "val"
+    },
+    {
+      "family": "speech-english-slr83-google-british-isles/sof_08784",
+      "id": "dnr-train005281-sof_08784",
+      "path": "dx-clips/train005281-sof_08784.wav",
+      "provenance": "Official DnR v3 speech-only stem CC BY-SA 4.0, https://huggingface.co/datasets/kwatcharasupat/dnr-v3-multilingual/resolve/24b089134ed926a364e4d165c47938cc76afbbd1/flac/train/005281/speech.flac, publisher SHA256 0d4423f77c06fab91e7d46662e6e5a04318d77686083085796be00ed9756c18d; isolated native PCM24 crop [87710,314270) at 48kHz (single annotated source, no overlapping speech, no resampling); original source speech-english-slr83-google-british-isles/audio/full/48k/train/sof_08784_02032698257.wav; Google TTS CC BY-SA4.0 / OpenSLR; RMS FS 0.008394486; underlying speaker family known, independently checked against frozen pilot and other selected crops. Diagnostic only.",
+      "role": "dx",
+      "sha256": "a4ed29b7cea3b50e68467f2c31985206ae97c9f18d9b562a370eb7b882b31bdb",
+      "split": "train"
+    },
+    {
+      "family": "speech-indic-slr-google/tag_05632",
+      "id": "dnr-train005281-tag_05632",
+      "path": "dx-clips/train005281-tag_05632.wav",
+      "provenance": "Official DnR v3 speech-only stem CC BY-SA 4.0, https://huggingface.co/datasets/kwatcharasupat/dnr-v3-multilingual/resolve/24b089134ed926a364e4d165c47938cc76afbbd1/flac/train/005281/speech.flac, publisher SHA256 0d4423f77c06fab91e7d46662e6e5a04318d77686083085796be00ed9756c18d; isolated native PCM24 crop [434041,582777) at 48kHz (single annotated source, no overlapping speech, no resampling); original source speech-indic-slr-google/audio/full/48k/train/tag_05632_00947898103.wav; Google TTS CC BY-SA4.0 / OpenSLR; RMS FS 0.02051943; underlying speaker family known, independently checked against frozen pilot and other selected crops. Diagnostic only.",
+      "role": "dx",
+      "sha256": "f0c11ebf54b1c72681e0a787922f59c18dce43a0ac22638527cd4bcefafe0cb2",
+      "split": "train"
+    },
+    {
+      "family": "speech-english-slr12-librispeech-hq/1116",
+      "id": "dnr-train005281-1116",
+      "path": "dx-clips/train005281-1116.wav",
+      "provenance": "Official DnR v3 speech-only stem CC BY-SA 4.0, https://huggingface.co/datasets/kwatcharasupat/dnr-v3-multilingual/resolve/24b089134ed926a364e4d165c47938cc76afbbd1/flac/train/005281/speech.flac, publisher SHA256 0d4423f77c06fab91e7d46662e6e5a04318d77686083085796be00ed9756c18d; isolated native PCM24 crop [1645074,2239707) at 48kHz (single annotated source, no overlapping speech, no resampling); original source speech-english-slr12-librispeech-hq/audio/clean-100h/48k/train/1116/137572/1116-137572-0047.wav; LibriSpeech CC BY4.0 / OpenSLR12 (HQ public-domain audiobook recordings); RMS FS 0.01494935; underlying speaker family known, independently checked against frozen pilot and other selected crops. Diagnostic only.",
+      "role": "dx",
+      "sha256": "70d00b6e11ed57fb9a7c4d48a032442dd59470dd42104885e5ad16f59c65a940",
+      "split": "train"
+    },
+    {
+      "family": "speech-za-slr32-google/sso_7934",
+      "id": "dnr-train005281-sso_7934",
+      "path": "dx-clips/train005281-sso_7934.wav",
+      "provenance": "Official DnR v3 speech-only stem CC BY-SA 4.0, https://huggingface.co/datasets/kwatcharasupat/dnr-v3-multilingual/resolve/24b089134ed926a364e4d165c47938cc76afbbd1/flac/train/005281/speech.flac, publisher SHA256 0d4423f77c06fab91e7d46662e6e5a04318d77686083085796be00ed9756c18d; isolated native PCM24 crop [2263794,2436315) at 48kHz (single annotated source, no overlapping speech, no resampling); original source speech-za-slr32-google/audio/full/48k/train/sso_7934_8951499531.wav; Google TTS CC BY-SA4.0 / OpenSLR; RMS FS 0.01589481; underlying speaker family known, independently checked against frozen pilot and other selected crops. Diagnostic only.",
+      "role": "dx",
+      "sha256": "4b348d36098017b7349963b88301e5a60bccc17e294606a12e3b1e758003e8b1",
+      "split": "train"
+    },
+    {
+      "family": "speech-indic-slr-google/guf_04693",
+      "id": "dnr-train005281-guf_04693",
+      "path": "dx-clips/train005281-guf_04693.wav",
+      "provenance": "Official DnR v3 speech-only stem CC BY-SA 4.0, https://huggingface.co/datasets/kwatcharasupat/dnr-v3-multilingual/resolve/24b089134ed926a364e4d165c47938cc76afbbd1/flac/train/005281/speech.flac, publisher SHA256 0d4423f77c06fab91e7d46662e6e5a04318d77686083085796be00ed9756c18d; isolated native PCM24 crop [2463660,2665643) at 48kHz (single annotated source, no overlapping speech, no resampling); original source speech-indic-slr-google/audio/full/48k/train/guf_04693_00301247094.wav; Google TTS CC BY-SA4.0 / OpenSLR; RMS FS 0.01765399; underlying speaker family known, independently checked against frozen pilot and other selected crops. Diagnostic only.",
+      "role": "dx",
+      "sha256": "ce8e382aafd718a99f8456b5dc0a45b71928d0dfa93f209bfdeb826c0cedcea5",
+      "split": "train"
+    },
+    {
+      "family": "speech-spanish-slr-google/pem_09697",
+      "id": "dnr-val000269-pem_09697",
+      "path": "dx-clips/val000269-pem_09697.wav",
+      "provenance": "Official DnR v3 speech-only stem CC BY-SA 4.0, https://huggingface.co/datasets/kwatcharasupat/dnr-v3-multilingual/resolve/24b089134ed926a364e4d165c47938cc76afbbd1/flac/val/000269/speech.flac, publisher SHA256 134c82daf2cdf27a9a7f8151fc1336cc78d3f12ab09358206f089e822fc4443c; isolated native PCM24 crop [305478,537156) at 48kHz (single annotated source, no overlapping speech, no resampling); original source speech-spanish-slr-google/audio/full/48k/val/pem_09697_00470195689.wav; Google TTS CC BY-SA4.0 / OpenSLR; RMS FS 0.0205824; underlying speaker family known, independently checked against frozen pilot and other selected crops. Diagnostic only.",
+      "role": "dx",
+      "sha256": "d69be75e6949cc00ee92c4922059f216b440485ec6f359d7c25a9ffe05ef2486",
+      "split": "val"
+    },
+    {
+      "family": "speech-english-slr12-librispeech-hq/6241",
+      "id": "dnr-val000269-6241",
+      "path": "dx-clips/val000269-6241.wav",
+      "provenance": "Official DnR v3 speech-only stem CC BY-SA 4.0, https://huggingface.co/datasets/kwatcharasupat/dnr-v3-multilingual/resolve/24b089134ed926a364e4d165c47938cc76afbbd1/flac/val/000269/speech.flac, publisher SHA256 134c82daf2cdf27a9a7f8151fc1336cc78d3f12ab09358206f089e822fc4443c; isolated native PCM24 crop [781748,953588) at 48kHz (single annotated source, no overlapping speech, no resampling); original source speech-english-slr12-librispeech-hq/audio/clean-100h/48k/val/6241/61946/6241-61946-0015.wav; LibriSpeech CC BY4.0 / OpenSLR12 (HQ public-domain audiobook recordings); RMS FS 0.02270947; underlying speaker family known, independently checked against frozen pilot and other selected crops. Diagnostic only.",
+      "role": "dx",
+      "sha256": "434a3bb13d913ebff8b131825d013fb6e46b43ff07d95bccc822c21570e1e25b",
+      "split": "val"
+    },
+    {
+      "family": "speech-english-slr83-google-british-isles/som_03034",
+      "id": "dnr-val000269-som_03034",
+      "path": "dx-clips/val000269-som_03034.wav",
+      "provenance": "Official DnR v3 speech-only stem CC BY-SA 4.0, https://huggingface.co/datasets/kwatcharasupat/dnr-v3-multilingual/resolve/24b089134ed926a364e4d165c47938cc76afbbd1/flac/val/000269/speech.flac, publisher SHA256 134c82daf2cdf27a9a7f8151fc1336cc78d3f12ab09358206f089e822fc4443c; isolated native PCM24 crop [1032623,1218223) at 48kHz (single annotated source, no overlapping speech, no resampling); original source speech-english-slr83-google-british-isles/audio/full/48k/val/som_03034_00538262842.wav; Google TTS CC BY-SA4.0 / OpenSLR; RMS FS 0.009676627; underlying speaker family known, independently checked against frozen pilot and other selected crops. Diagnostic only.",
+      "role": "dx",
+      "sha256": "fb8b53c08a6fc6612b268f191149b7017cfb7316bc2451c6ff0483d755ae7d9b",
+      "split": "val"
+    },
+    {
+      "family": "speech-chinese-slr93-aishell3/SSB0241",
+      "id": "dnr-val000269-SSB0241",
+      "path": "dx-clips/val000269-SSB0241.wav",
+      "provenance": "Official DnR v3 speech-only stem CC BY-SA 4.0, https://huggingface.co/datasets/kwatcharasupat/dnr-v3-multilingual/resolve/24b089134ed926a364e4d165c47938cc76afbbd1/flac/val/000269/speech.flac, publisher SHA256 134c82daf2cdf27a9a7f8151fc1336cc78d3f12ab09358206f089e822fc4443c; isolated native PCM24 crop [1334105,1509308) at 48kHz (single annotated source, no overlapping speech, no resampling); original source speech-chinese-slr93-aishell3/audio/full/48k/val/SSB02410333.wav; AISHELL-3 Apache2.0 / OpenSLR93; RMS FS 0.03745126; underlying speaker family known, independently checked against frozen pilot and other selected crops. Diagnostic only.",
+      "role": "dx",
+      "sha256": "3302cfa17b4637feadda3f51ad7e5f908ec19312982f03df629a0cbdfd19538d",
+      "split": "val"
+    },
+    {
+      "family": "speech-english-slr12-librispeech-hq/3576",
+      "id": "dnr-val000269-3576",
+      "path": "dx-clips/val000269-3576.wav",
+      "provenance": "Official DnR v3 speech-only stem CC BY-SA 4.0, https://huggingface.co/datasets/kwatcharasupat/dnr-v3-multilingual/resolve/24b089134ed926a364e4d165c47938cc76afbbd1/flac/val/000269/speech.flac, publisher SHA256 134c82daf2cdf27a9a7f8151fc1336cc78d3f12ab09358206f089e822fc4443c; isolated native PCM24 crop [1547996,1840508) at 48kHz (single annotated source, no overlapping speech, no resampling); original source speech-english-slr12-librispeech-hq/audio/clean-100h/48k/val/3576/138058/3576-138058-0030.wav; LibriSpeech CC BY4.0 / OpenSLR12 (HQ public-domain audiobook recordings); RMS FS 0.02640102; underlying speaker family known, independently checked against frozen pilot and other selected crops. Diagnostic only.",
+      "role": "dx",
+      "sha256": "3b68c9a29bcfa20d236afcc2c598587d3873522532692ff3a7ca371592564602",
+      "split": "val"
+    },
+    {
+      "family": "speech-english-slr83-google-british-isles/scf_07049",
+      "id": "dnr-val000269-scf_07049",
+      "path": "dx-clips/val000269-scf_07049.wav",
+      "provenance": "Official DnR v3 speech-only stem CC BY-SA 4.0, https://huggingface.co/datasets/kwatcharasupat/dnr-v3-multilingual/resolve/24b089134ed926a364e4d165c47938cc76afbbd1/flac/val/000269/speech.flac, publisher SHA256 134c82daf2cdf27a9a7f8151fc1336cc78d3f12ab09358206f089e822fc4443c; isolated native PCM24 crop [1894085,2297132) at 48kHz (single annotated source, no overlapping speech, no resampling); original source speech-english-slr83-google-british-isles/audio/full/48k/val/scf_07049_00529764575.wav; Google TTS CC BY-SA4.0 / OpenSLR; RMS FS 0.01806262; underlying speaker family known, independently checked against frozen pilot and other selected crops. Diagnostic only.",
+      "role": "dx",
+      "sha256": "1a4dcd93dbf8a817a34f741b2d2a619e91dbc9b9ca6defcbed15fc98ab9e1821",
+      "split": "val"
+    },
+    {
+      "family": "speech-sundanese-slr44-google/suf_02092",
+      "id": "dnr-test000169-suf_02092",
+      "path": "dx-clips/test000169-suf_02092.wav",
+      "provenance": "Official DnR v3 speech-only stem CC BY-SA 4.0, https://huggingface.co/datasets/kwatcharasupat/dnr-v3-multilingual/resolve/24b089134ed926a364e4d165c47938cc76afbbd1/flac/test/000169/speech.flac, publisher SHA256 85f83816ce71c4f6c7638fe8d9643da0a50b69ddf03f6e0db9d04b670f3252c8; isolated native PCM24 crop [39852,377862) at 48kHz (single annotated source, no overlapping speech, no resampling); original source speech-sundanese-slr44-google/audio/full/48k/test/suf_02092_01175725801.wav; Google TTS CC BY-SA4.0 / OpenSLR; RMS FS 0.007507674; underlying speaker family known, independently checked against frozen pilot and other selected crops. Diagnostic only.",
+      "role": "dx",
+      "sha256": "d494ef6b3881e06b1beaa2556d8f7c652c6006465e57574a1e1ad8656c05ddb1",
+      "split": "test"
+    },
+    {
+      "family": "speech-chinese-slr93-aishell3/SSB0915",
+      "id": "dnr-test000169-SSB0915",
+      "path": "dx-clips/test000169-SSB0915.wav",
+      "provenance": "Official DnR v3 speech-only stem CC BY-SA 4.0, https://huggingface.co/datasets/kwatcharasupat/dnr-v3-multilingual/resolve/24b089134ed926a364e4d165c47938cc76afbbd1/flac/test/000169/speech.flac, publisher SHA256 85f83816ce71c4f6c7638fe8d9643da0a50b69ddf03f6e0db9d04b670f3252c8; isolated native PCM24 crop [429813,579428) at 48kHz (single annotated source, no overlapping speech, no resampling); original source speech-chinese-slr93-aishell3/audio/full/48k/test/SSB09150158.wav; AISHELL-3 Apache2.0 / OpenSLR93; RMS FS 0.01831178; underlying speaker family known, independently checked against frozen pilot and other selected crops. Diagnostic only.",
+      "role": "dx",
+      "sha256": "be2b7777d69c2d04f87bd9f27fc9d922947ade8b642b195818f3f716846ff922",
+      "split": "test"
+    },
+    {
+      "family": "speech-english-slr83-google-british-isles/som_00610",
+      "id": "dnr-test000169-som_00610",
+      "path": "dx-clips/test000169-som_00610.wav",
+      "provenance": "Official DnR v3 speech-only stem CC BY-SA 4.0, https://huggingface.co/datasets/kwatcharasupat/dnr-v3-multilingual/resolve/24b089134ed926a364e4d165c47938cc76afbbd1/flac/test/000169/speech.flac, publisher SHA256 85f83816ce71c4f6c7638fe8d9643da0a50b69ddf03f6e0db9d04b670f3252c8; isolated native PCM24 crop [1272525,1511373) at 48kHz (single annotated source, no overlapping speech, no resampling); original source speech-english-slr83-google-british-isles/audio/full/48k/test/som_00610_00241796975.wav; Google TTS CC BY-SA4.0 / OpenSLR; RMS FS 0.01618878; underlying speaker family known, independently checked against frozen pilot and other selected crops. Diagnostic only.",
+      "role": "dx",
+      "sha256": "96b151c767d24cde69479b2169258a6e6acf5294822bf542e519606828c252a1",
+      "split": "test"
+    },
+    {
+      "family": "speech-javanese-slr41-google/jvf_07638",
+      "id": "dnr-test000169-jvf_07638",
+      "path": "dx-clips/test000169-jvf_07638.wav",
+      "provenance": "Official DnR v3 speech-only stem CC BY-SA 4.0, https://huggingface.co/datasets/kwatcharasupat/dnr-v3-multilingual/resolve/24b089134ed926a364e4d165c47938cc76afbbd1/flac/test/000169/speech.flac, publisher SHA256 85f83816ce71c4f6c7638fe8d9643da0a50b69ddf03f6e0db9d04b670f3252c8; isolated native PCM24 crop [2204875,2502029) at 48kHz (single annotated source, no overlapping speech, no resampling); original source speech-javanese-slr41-google/audio/full/48k/test/jvf_07638_01322779541.wav; Google TTS CC BY-SA4.0 / OpenSLR; RMS FS 0.01491394; underlying speaker family known, independently checked against frozen pilot and other selected crops. Diagnostic only.",
+      "role": "dx",
+      "sha256": "44f51d5d4f2f6f4efc06891c06f7a5c8b1f025380153b24af5ae89f3710582d2",
+      "split": "test"
+    },
+    {
+      "family": "speech-za-slr32-google/tsn_2839",
+      "id": "dnr-test000169-tsn_2839",
+      "path": "dx-clips/test000169-tsn_2839.wav",
+      "provenance": "Official DnR v3 speech-only stem CC BY-SA 4.0, https://huggingface.co/datasets/kwatcharasupat/dnr-v3-multilingual/resolve/24b089134ed926a364e4d165c47938cc76afbbd1/flac/test/000169/speech.flac, publisher SHA256 85f83816ce71c4f6c7638fe8d9643da0a50b69ddf03f6e0db9d04b670f3252c8; isolated native PCM24 crop [2557824,2870400) at 48kHz (single annotated source, no overlapping speech, no resampling); original source speech-za-slr32-google/audio/full/48k/test/tsn_2839_6168843727.wav; Google TTS CC BY-SA4.0 / OpenSLR; RMS FS 0.01875062; underlying speaker family known, independently checked against frozen pilot and other selected crops. Diagnostic only.",
+      "role": "dx",
+      "sha256": "072947ed5c60385d992a8b0e7377bb0a982c25690dbe2b8f7ff2db29d5a72b35",
+      "split": "test"
+    },
+    {
+      "family": "original-score-train-0",
+      "id": "original-score-train-0",
+      "path": "original_music/original-score-train-0.wav",
+      "provenance": "New original procedural score, no third-party composition or recording. Synthetic controlled diagnostic music only.",
+      "role": "mx",
+      "sha256": "770abeac51222a8a6c5f5a2bd75b05513eee749b4d5242c16a5cc6290dca0824",
+      "split": "train"
+    },
+    {
+      "family": "original-score-train-1",
+      "id": "original-score-train-1",
+      "path": "original_music/original-score-train-1.wav",
+      "provenance": "New original procedural score, no third-party composition or recording. Synthetic controlled diagnostic music only.",
+      "role": "mx",
+      "sha256": "e383908d19135f72357e65059a547f323f3b331b75e853f23b981a14ea128499",
+      "split": "train"
+    },
+    {
+      "family": "original-score-train-2",
+      "id": "original-score-train-2",
+      "path": "original_music/original-score-train-2.wav",
+      "provenance": "New original procedural score, no third-party composition or recording. Synthetic controlled diagnostic music only.",
+      "role": "mx",
+      "sha256": "0ab59f12a27ac5bc3b36bb05e71f9056129980b0caf4dd755dfdfcea68da7e66",
+      "split": "train"
+    },
+    {
+      "family": "original-score-train-3",
+      "id": "original-score-train-3",
+      "path": "original_music/original-score-train-3.wav",
+      "provenance": "New original procedural score, no third-party composition or recording. Synthetic controlled diagnostic music only.",
+      "role": "mx",
+      "sha256": "3fb72c9b4c38d13ff297414683599b9c0bd9c80f372f19fc01e221df0e470486",
+      "split": "train"
+    },
+    {
+      "family": "original-score-val-0",
+      "id": "original-score-val-0",
+      "path": "original_music/original-score-val-0.wav",
+      "provenance": "New original procedural score, no third-party composition or recording. Synthetic controlled diagnostic music only.",
+      "role": "mx",
+      "sha256": "853c74fb77ed9cc13f49366f4ed46fb8a1075a8ebce6a2f529a3c10da7923eb1",
+      "split": "val"
+    },
+    {
+      "family": "original-score-val-1",
+      "id": "original-score-val-1",
+      "path": "original_music/original-score-val-1.wav",
+      "provenance": "New original procedural score, no third-party composition or recording. Synthetic controlled diagnostic music only.",
+      "role": "mx",
+      "sha256": "fc4bf4dcfda3096630d30f66dd74edf353b91c1bc6138e73dfeab63fd6956732",
+      "split": "val"
+    },
+    {
+      "family": "original-score-test-0",
+      "id": "original-score-test-0",
+      "path": "original_music/original-score-test-0.wav",
+      "provenance": "New original procedural score, no third-party composition or recording. Synthetic controlled diagnostic music only.",
+      "role": "mx",
+      "sha256": "ea5a32d0d47d5c53ec69ca58727f8e2852d9241eaf60349b22031c0521c38bd2",
+      "split": "test"
+    },
+    {
+      "family": "original-score-test-1",
+      "id": "original-score-test-1",
+      "path": "original_music/original-score-test-1.wav",
+      "provenance": "New original procedural score, no third-party composition or recording. Synthetic controlled diagnostic music only.",
+      "role": "mx",
+      "sha256": "023b2689fa24e49b622ba7e2d1bc8f15c1ffe3777f7e5f5e4d455eae71d25ecf",
+      "split": "test"
+    },
+    {
+      "family": "original-score-test-2",
+      "id": "original-score-test-2",
+      "path": "original_music/original-score-test-2.wav",
+      "provenance": "New original procedural score, no third-party composition or recording. Synthetic controlled diagnostic music only.",
+      "role": "mx",
+      "sha256": "0310fca107cb583c2690e71500321967ed4d19429f189dda20ea812197061409",
+      "split": "test"
+    }
+  ]
+}
