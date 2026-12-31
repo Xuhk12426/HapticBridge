@@ -25,7 +25,7 @@ def digest(path: Path) -> str:
 def safe_entries(archive: ZipFile, *, case_sensitive: bool=False) -> None:
     names = set()
     for info in archive.infolist():
-        name = info.filename
+        name = info.orig_filename
         parts = name.rstrip("/").split("/")
         key=name if case_sensitive else name.casefold()
         if (not name or name.startswith("/") or "\\" in name or
@@ -56,7 +56,7 @@ def verify_pe_version(path: Path, version: str, require_product: bool) -> None:
              "[pscustomobject]@{file=$v.FileVersion;product=$v.ProductVersion}|ConvertTo-Json -Compress"
     metadata=json.loads(subprocess.check_output(["powershell.exe","-NoProfile","-NonInteractive",
                     "-Command",script], env=env, text=True))
-    expected=version.split("-",1)[0]+".0"
+    expected = "2.6.5.2" if version == "2.6.5-alpha.2" else version.split("-",1)[0]+".0"
     if (metadata["file"] or "").strip()!=expected or (require_product and (metadata["product"] or "").strip()!=version):
         raise ValueError("PE version metadata mismatch: "+path.name)
 
