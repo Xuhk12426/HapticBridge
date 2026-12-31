@@ -1,0 +1,528 @@
+{
+  "scope": "coarse next-window texture prediction; no exact timing, stereo, or controller ground truth",
+  "torch_version": "2.14.1+cpu",
+  "train_windows": 172,
+  "loss_first": 0.6731057167053223,
+  "loss_last": 0.1447717547416687,
+  "last_grad_norm": 0.04855441674590111,
+  "trials": [
+    {
+      "family": "glass",
+      "trial": "74_0_20_500_0",
+      "gain_min": 0.9868309032206145,
+      "gain_median": 1.0,
+      "native_sample_rate_hz": 44100,
+      "native_channels": 1,
+      "baseline_input_resampled_peak": 0.002197265625,
+      "baseline_input_resampled_rms": 0.0001348437785083083,
+      "max_observed_coarse_band_rms_reset100_hops": 0.00016010396527002372,
+      "digital_baseline_active_5ms": 0,
+      "digital_baseline_active_candidate_zero_5ms": 0,
+      "candidate_baseline_digital_power_ratio": null,
+      "metrics": [
+        {
+          "clock_shift_ms": -100.0,
+          "rms_baseline": {
+            "n": 19,
+            "corr": -0.6701198792527918,
+            "rmse": 0.566525349438618
+          },
+          "model": {
+            "n": 19,
+            "corr": 0.5707096374928595,
+            "rmse": 0.9155701629903304
+          },
+          "renderer_baseline": {
+            "n": 19,
+            "corr": null
+          },
+          "renderer_candidate": {
+            "n": 19,
+            "corr": null
+          }
+        },
+        {
+          "clock_shift_ms": 0.0,
+          "rms_baseline": {
+            "n": 19,
+            "corr": -0.5757888733126681,
+            "rmse": 0.46120709064161397
+          },
+          "model": {
+            "n": 19,
+            "corr": 0.5277608023246324,
+            "rmse": 0.9512490666872666
+          },
+          "renderer_baseline": {
+            "n": 19,
+            "corr": null
+          },
+          "renderer_candidate": {
+            "n": 19,
+            "corr": null
+          }
+        },
+        {
+          "clock_shift_ms": 100.0,
+          "rms_baseline": {
+            "n": 18,
+            "corr": -0.382715795140111,
+            "rmse": 0.4317818581063196
+          },
+          "model": {
+            "n": 18,
+            "corr": 0.23639304579484957,
+            "rmse": 0.9983683116301275
+          },
+          "renderer_baseline": {
+            "n": 18,
+            "corr": null
+          },
+          "renderer_candidate": {
+            "n": 18,
+            "corr": null
+          }
+        }
+      ]
+    },
+    {
+      "family": "glass",
+      "trial": "74_0_20_500_1",
+      "gain_min": 0.9224565342764388,
+      "gain_median": 1.0,
+      "native_sample_rate_hz": 44100,
+      "native_channels": 1,
+      "baseline_input_resampled_peak": 0.00067138671875,
+      "baseline_input_resampled_rms": 0.000135011394926149,
+      "max_observed_coarse_band_rms_reset100_hops": 9.782466180770749e-05,
+      "digital_baseline_active_5ms": 0,
+      "digital_baseline_active_candidate_zero_5ms": 0,
+      "candidate_baseline_digital_power_ratio": null,
+      "metrics": [
+        {
+          "clock_shift_ms": -100.0,
+          "rms_baseline": {
+            "n": 18,
+            "corr": -0.6958063856762677,
+            "rmse": 0.5771255063921285
+          },
+          "model": {
+            "n": 18,
+            "corr": 0.495156478699872,
+            "rmse": 0.9851847122286581
+          },
+          "renderer_baseline": {
+            "n": 18,
+            "corr": null
+          },
+          "renderer_candidate": {
+            "n": 18,
+            "corr": null
+          }
+        },
+        {
+          "clock_shift_ms": 0.0,
+          "rms_baseline": {
+            "n": 18,
+            "corr": -0.6619020846068119,
+            "rmse": 0.46142399727625855
+          },
+          "model": {
+            "n": 18,
+            "corr": 0.4872491173331717,
+            "rmse": 1.0093930879762085
+          },
+          "renderer_baseline": {
+            "n": 18,
+            "corr": null
+          },
+          "renderer_candidate": {
+            "n": 18,
+            "corr": null
+          }
+        },
+        {
+          "clock_shift_ms": 100.0,
+          "rms_baseline": {
+            "n": 18,
+            "corr": -0.32546937648288377,
+            "rmse": 0.3997937867185385
+          },
+          "model": {
+            "n": 18,
+            "corr": 0.19445101967379994,
+            "rmse": 1.0257511361668405
+          },
+          "renderer_baseline": {
+            "n": 18,
+            "corr": null
+          },
+          "renderer_candidate": {
+            "n": 18,
+            "corr": null
+          }
+        }
+      ]
+    },
+    {
+      "family": "glass",
+      "trial": "74_90_60_1000_0",
+      "gain_min": 0.8576877189020298,
+      "gain_median": 1.0,
+      "native_sample_rate_hz": 44100,
+      "native_channels": 1,
+      "baseline_input_resampled_peak": 0.0016928582917898893,
+      "baseline_input_resampled_rms": 0.00031654228182258936,
+      "max_observed_coarse_band_rms_reset100_hops": 0.00024241468537290729,
+      "digital_baseline_active_5ms": 0,
+      "digital_baseline_active_candidate_zero_5ms": 0,
+      "candidate_baseline_digital_power_ratio": null,
+      "metrics": [
+        {
+          "clock_shift_ms": -100.0,
+          "rms_baseline": {
+            "n": 6,
+            "corr": -0.10771411829620611,
+            "rmse": 2.124353943504277
+          },
+          "model": {
+            "n": 6,
+            "corr": 0.07692514655935735,
+            "rmse": 1.253492858625198
+          },
+          "renderer_baseline": {
+            "n": 6,
+            "corr": null
+          },
+          "renderer_candidate": {
+            "n": 6,
+            "corr": null
+          }
+        },
+        {
+          "clock_shift_ms": 0.0,
+          "rms_baseline": {
+            "n": 6,
+            "corr": -0.3053354467699898,
+            "rmse": 2.2149632661352445
+          },
+          "model": {
+            "n": 6,
+            "corr": -0.2915986995680039,
+            "rmse": 1.3603340931983965
+          },
+          "renderer_baseline": {
+            "n": 6,
+            "corr": null
+          },
+          "renderer_candidate": {
+            "n": 6,
+            "corr": null
+          }
+        },
+        {
+          "clock_shift_ms": 100.0,
+          "rms_baseline": {
+            "n": 5,
+            "corr": -0.014940981242372786,
+            "rmse": 2.2308259129338657
+          },
+          "model": {
+            "n": 5,
+            "corr": -0.40897023032453167,
+            "rmse": 1.3584728079921078
+          },
+          "renderer_baseline": {
+            "n": 5,
+            "corr": null
+          },
+          "renderer_candidate": {
+            "n": 5,
+            "corr": null
+          }
+        }
+      ]
+    },
+    {
+      "family": "cloth",
+      "trial": "102_0_20_500_0",
+      "gain_min": 0.12996952550891733,
+      "gain_median": 0.32817395515080927,
+      "native_sample_rate_hz": 44100,
+      "native_channels": 1,
+      "baseline_input_resampled_peak": 0.003326416015625,
+      "baseline_input_resampled_rms": 0.0003137401123568767,
+      "max_observed_coarse_band_rms_reset100_hops": 0.0002449267411866741,
+      "digital_baseline_active_5ms": 0,
+      "digital_baseline_active_candidate_zero_5ms": 0,
+      "candidate_baseline_digital_power_ratio": null,
+      "metrics": [
+        {
+          "clock_shift_ms": -100.0,
+          "rms_baseline": {
+            "n": 18,
+            "corr": 0.24026309362508283,
+            "rmse": 1.6994040352932778
+          },
+          "model": {
+            "n": 18,
+            "corr": 0.6578741053410057,
+            "rmse": 2.4865139263461304
+          },
+          "renderer_baseline": {
+            "n": 18,
+            "corr": null
+          },
+          "renderer_candidate": {
+            "n": 18,
+            "corr": null
+          }
+        },
+        {
+          "clock_shift_ms": 0.0,
+          "rms_baseline": {
+            "n": 18,
+            "corr": 0.3067786253586553,
+            "rmse": 1.6735993216871292
+          },
+          "model": {
+            "n": 18,
+            "corr": 0.5742717494847509,
+            "rmse": 2.6426325067304197
+          },
+          "renderer_baseline": {
+            "n": 18,
+            "corr": null
+          },
+          "renderer_candidate": {
+            "n": 18,
+            "corr": null
+          }
+        },
+        {
+          "clock_shift_ms": 100.0,
+          "rms_baseline": {
+            "n": 18,
+            "corr": 0.40338216878385147,
+            "rmse": 1.588609886463281
+          },
+          "model": {
+            "n": 18,
+            "corr": 0.4003114312102694,
+            "rmse": 2.8306729312470362
+          },
+          "renderer_baseline": {
+            "n": 18,
+            "corr": null
+          },
+          "renderer_candidate": {
+            "n": 18,
+            "corr": null
+          }
+        }
+      ]
+    },
+    {
+      "family": "cloth",
+      "trial": "102_0_20_500_1",
+      "gain_min": 0.1498056794893629,
+      "gain_median": 1.0,
+      "native_sample_rate_hz": 44100,
+      "native_channels": 1,
+      "baseline_input_resampled_peak": 0.003588999155908823,
+      "baseline_input_resampled_rms": 0.0003234348674867288,
+      "max_observed_coarse_band_rms_reset100_hops": 0.00023847730809821224,
+      "digital_baseline_active_5ms": 0,
+      "digital_baseline_active_candidate_zero_5ms": 0,
+      "candidate_baseline_digital_power_ratio": null,
+      "metrics": [
+        {
+          "clock_shift_ms": -100.0,
+          "rms_baseline": {
+            "n": 19,
+            "corr": 0.39476113650420774,
+            "rmse": 2.328177328680766
+          },
+          "model": {
+            "n": 19,
+            "corr": 0.7617732375323235,
+            "rmse": 2.455577335485879
+          },
+          "renderer_baseline": {
+            "n": 19,
+            "corr": null
+          },
+          "renderer_candidate": {
+            "n": 19,
+            "corr": null
+          }
+        },
+        {
+          "clock_shift_ms": 0.0,
+          "rms_baseline": {
+            "n": 19,
+            "corr": 0.45780747711977954,
+            "rmse": 2.279643177266892
+          },
+          "model": {
+            "n": 19,
+            "corr": 0.6495186191473875,
+            "rmse": 2.642593541187065
+          },
+          "renderer_baseline": {
+            "n": 19,
+            "corr": null
+          },
+          "renderer_candidate": {
+            "n": 19,
+            "corr": null
+          }
+        },
+        {
+          "clock_shift_ms": 100.0,
+          "rms_baseline": {
+            "n": 18,
+            "corr": 0.5255175738481992,
+            "rmse": 2.291194623254463
+          },
+          "model": {
+            "n": 18,
+            "corr": 0.5651581314527269,
+            "rmse": 2.9161652703134284
+          },
+          "renderer_baseline": {
+            "n": 18,
+            "corr": null
+          },
+          "renderer_candidate": {
+            "n": 18,
+            "corr": null
+          }
+        }
+      ]
+    },
+    {
+      "family": "cloth",
+      "trial": "102_90_60_1000_0",
+      "gain_min": 0.8416430338935078,
+      "gain_median": 1.0,
+      "native_sample_rate_hz": 44100,
+      "native_channels": 1,
+      "baseline_input_resampled_peak": 0.006212737411260605,
+      "baseline_input_resampled_rms": 0.0005295765330597754,
+      "max_observed_coarse_band_rms_reset100_hops": 0.0006677954109498355,
+      "digital_baseline_active_5ms": 0,
+      "digital_baseline_active_candidate_zero_5ms": 0,
+      "candidate_baseline_digital_power_ratio": null,
+      "metrics": [
+        {
+          "clock_shift_ms": -100.0,
+          "rms_baseline": {
+            "n": 6,
+            "corr": -0.607148560456065,
+            "rmse": 2.2118338561169355
+          },
+          "model": {
+            "n": 6,
+            "corr": -0.767395463017249,
+            "rmse": 1.3960032992499263
+          },
+          "renderer_baseline": {
+            "n": 6,
+            "corr": null
+          },
+          "renderer_candidate": {
+            "n": 6,
+            "corr": null
+          }
+        },
+        {
+          "clock_shift_ms": 0.0,
+          "rms_baseline": {
+            "n": 6,
+            "corr": -0.8877914373928567,
+            "rmse": 2.274766798582226
+          },
+          "model": {
+            "n": 6,
+            "corr": -0.9509506790901802,
+            "rmse": 1.4409729568274707
+          },
+          "renderer_baseline": {
+            "n": 6,
+            "corr": null
+          },
+          "renderer_candidate": {
+            "n": 6,
+            "corr": null
+          }
+        },
+        {
+          "clock_shift_ms": 100.0,
+          "rms_baseline": {
+            "n": 6,
+            "corr": -0.6461988100077557,
+            "rmse": 2.1390717686866907
+          },
+          "model": {
+            "n": 6,
+            "corr": -0.46938919292885317,
+            "rmse": 1.2756961590171865
+          },
+          "renderer_baseline": {
+            "n": 6,
+            "corr": null
+          },
+          "renderer_candidate": {
+            "n": 6,
+            "corr": null
+          }
+        }
+      ]
+    }
+  ],
+  "material_summary": {
+    "cloth": {
+      "trials": 3,
+      "-100.0": {
+        "rms_baseline": 0.24026309362508283,
+        "model": 0.6578741053410057,
+        "renderer_baseline": null,
+        "renderer_candidate": null
+      },
+      "0.0": {
+        "rms_baseline": 0.3067786253586553,
+        "model": 0.5742717494847509,
+        "renderer_baseline": null,
+        "renderer_candidate": null
+      },
+      "100.0": {
+        "rms_baseline": 0.40338216878385147,
+        "model": 0.4003114312102694,
+        "renderer_baseline": null,
+        "renderer_candidate": null
+      }
+    },
+    "glass": {
+      "trials": 3,
+      "-100.0": {
+        "rms_baseline": -0.6701198792527918,
+        "model": 0.495156478699872,
+        "renderer_baseline": null,
+        "renderer_candidate": null
+      },
+      "0.0": {
+        "rms_baseline": -0.5757888733126681,
+        "model": 0.4872491173331717,
+        "renderer_baseline": null,
+        "renderer_candidate": null
+      },
+      "100.0": {
+        "rms_baseline": -0.32546937648288377,
+        "model": 0.19445101967379994,
+        "renderer_baseline": null,
+        "renderer_candidate": null
+      }
+    }
+  }
+}
