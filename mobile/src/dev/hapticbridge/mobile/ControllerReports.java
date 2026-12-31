@@ -62,6 +62,7 @@ final class ControllerReports {
     private State current = UNAVAILABLE;
     private State physical = UNAVAILABLE;
     private boolean panel;
+    private boolean transportStopped;
     private boolean gameplayMotion;
     private int calibrationEpoch;
     private final float[] gyroBias = new float[3];
@@ -190,10 +191,27 @@ final class ControllerReports {
     }
 
     synchronized void setPanel(boolean active) {
+        if (transportStopped) active = false;
         if (panel == active) return;
         panel = active;
         if (!panel) clearPanelInput();
         combine();
+    }
+
+    synchronized void startTransport() {
+        transportStopped = false;
+        companionReady = false;
+        combine();
+    }
+
+    synchronized void stopTransport() {
+        transportStopped = true;
+        loseCompanion();
+    }
+
+    synchronized void controllerStatus(boolean ready) {
+        if (!ready) loseCompanion();
+        else if (!transportStopped) companionReady = true;
     }
 
     synchronized void loseCompanion() {
@@ -257,6 +275,7 @@ final class ControllerReports {
     private void combine() { combine(0, -1); }
 
     private void combine(long callback, long eventAge) {
+        if (transportStopped) { enqueue(UNAVAILABLE, 0, -1); return; }
         State p = physical;
         enqueue(panel ? new State(true, p.buttons | buttons, p.hat, p.lx, p.ly, p.rx, p.ry, p.lt, p.rt,
                 special | (tapClick ? 2 : 0), first, second, gyro, accel, p.attached) :
@@ -265,6 +284,7 @@ final class ControllerReports {
     }
 
     synchronized void setGameplayMotion(boolean active) {
+        if (transportStopped) active = false;
         if (gameplayMotion == active) return;
         gameplayMotion = active;
         gyro = accel = ZERO;

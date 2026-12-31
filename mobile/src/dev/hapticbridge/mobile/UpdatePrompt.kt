@@ -10,8 +10,10 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 
@@ -33,24 +35,51 @@ class UpdatePrompt(
         dialog.setContentView(ComposeView(dialog.context).apply {
             setContent {
                 theme.Theme {
-                    Surface(Modifier.fillMaxWidth().padding(16.dp), shape = RoundedCornerShape(18.dp),
-                        color = MaterialTheme.colorScheme.surfaceContainer) {
-                        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                            Text(title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
-                            Column(Modifier.heightIn(max = 320.dp).verticalScroll(rememberScrollState())) {
-                                Text(message, style = MaterialTheme.typography.bodyMedium)
-                            }
-                            if (!progress.isNaN()) {
-                                if (progress < 0f) LinearProgressIndicator(Modifier.fillMaxWidth())
-                                else LinearProgressIndicator(progress = { progress.coerceIn(0f, 1f) }, modifier = Modifier.fillMaxWidth())
-                                if (phase.isNotEmpty()) Hint(phase)
-                            }
-                            HorizontalDivider()
-                            if (primary != null) Button(onClick = { dismiss(); onPrimary?.run() },
-                                modifier = Modifier.fillMaxWidth(), border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary)) { Text(primary) }
-                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                if (secondary != null) EdgeButton({ dismiss(); onSecondary?.run() }, Modifier.weight(1f)) { Text(secondary) }
-                                if (tertiary != null) EdgeButton({ dismiss(); onTertiary?.run() }, Modifier.weight(1f)) { Text(tertiary) }
+                    BoxWithConstraints(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).padding(12.dp),
+                        contentAlignment = Alignment.Center) {
+                        val fontScale = LocalConfiguration.current.fontScale
+                        val compact = maxHeight < 480.dp && maxWidth >= 460.dp
+                        // If the window cannot even fit a title and touch-size footer,
+                        // prefer a wholly scrolling dialog over inaccessible actions.
+                        val allScroll = maxHeight < 150.dp || (fontScale > 1.3f && maxHeight < 230.dp)
+                        Surface(Modifier.widthIn(max = 700.dp).fillMaxWidth(), shape = RoundedCornerShape(18.dp),
+                            color = MaterialTheme.colorScheme.surfaceContainer) {
+                            val inset = if (compact) 12.dp else 20.dp
+                            Column(Modifier.then(if (allScroll) Modifier.verticalScroll(rememberScrollState()) else Modifier).padding(inset), verticalArrangement = Arrangement.spacedBy(if (compact) 6.dp else 12.dp)) {
+                                Text(title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+                                // Weighted scroll region is measured after the fixed action footer.
+                                // Long notes never force Download, Install or Cancel off the display.
+                                val messageModifier = if (allScroll) Modifier
+                                    else Modifier.weight(1f, fill = false).heightIn(max = 420.dp).verticalScroll(rememberScrollState())
+                                Column(messageModifier) {
+                                    Text(message, style = MaterialTheme.typography.bodyMedium)
+                                    if (!progress.isNaN()) {
+                                        Spacer(Modifier.height(8.dp))
+                                        if (progress < 0f) LinearProgressIndicator(Modifier.fillMaxWidth())
+                                        else LinearProgressIndicator(progress = { progress.coerceIn(0f, 1f) }, modifier = Modifier.fillMaxWidth())
+                                        if (phase.isNotEmpty()) Hint(phase)
+                                    }
+                                }
+                                if (primary != null || secondary != null || tertiary != null) {
+                                    HorizontalDivider()
+                                    if (compact) {
+                                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                            verticalAlignment = Alignment.CenterVertically) {
+                                            if (primary != null) Button(onClick = { dismiss(); onPrimary?.run() },
+                                                modifier = Modifier.weight(1.3f), border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary)) { Text(primary) }
+                                            if (secondary != null) EdgeButton({ dismiss(); onSecondary?.run() }, Modifier.weight(1f)) { Text(secondary) }
+                                            if (tertiary != null) EdgeButton({ dismiss(); onTertiary?.run() }, Modifier.weight(1f)) { Text(tertiary) }
+                                        }
+                                    } else {
+                                        if (primary != null) Button(onClick = { dismiss(); onPrimary?.run() },
+                                            modifier = Modifier.fillMaxWidth(), border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary)) { Text(primary) }
+                                        if (secondary != null || tertiary != null)
+                                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                                if (secondary != null) EdgeButton({ dismiss(); onSecondary?.run() }, Modifier.weight(1f)) { Text(secondary) }
+                                                if (tertiary != null) EdgeButton({ dismiss(); onTertiary?.run() }, Modifier.weight(1f)) { Text(tertiary) }
+                                            }
+                                    }
+                                }
                             }
                         }
                     }
@@ -62,7 +91,7 @@ class UpdatePrompt(
         dialog.show()
         dialog.window?.apply {
             setBackgroundDrawable(ColorDrawable(AndroidColor.TRANSPARENT))
-            setLayout(WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.WRAP_CONTENT)
+            setLayout(WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT)
         }
         return this
     }

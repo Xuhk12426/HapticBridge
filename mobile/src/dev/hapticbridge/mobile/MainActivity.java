@@ -91,6 +91,8 @@ public final class MainActivity extends androidx.activity.ComponentActivity impl
     private boolean recordMotionOnReturn;
     private PinPairing pinPairing;
     private boolean startingService;
+    private long connectionIntent;
+    private final ControllerReadiness.ManualUsbDisconnect<UsbDevice> usbDisconnect = new ControllerReadiness.ManualUsbDisconnect<>();
     private final ExecutorService updateWorker =
             Executors.newSingleThreadExecutor(task -> new Thread(task, "hapticbridge-updates"));
     private UpdatePrompt updateDialog;
@@ -317,7 +319,7 @@ public final class MainActivity extends androidx.activity.ComponentActivity impl
 
     boolean companionReady() {
         UsbDevice attached = usb.attached();
-        return ControllerReadiness.canOpenCompanion(StreamingService.authenticated, reports().companionReady,
+        return ControllerReadiness.canOpenCompanion(StreamingService.acceptsController(), reports().companionReady,
                 attached != null && reports().physicalState().attached && reports().standalone, session.status().permission, StreamingService.hapticsReady(attached));
     }
 
@@ -354,8 +356,12 @@ public final class MainActivity extends androidx.activity.ComponentActivity impl
     }
 
     void disconnectCompanion() {
+        connectionIntent++;
         pendingPairing = null;
-        reports().loseCompanion();
+        startingService = false;
+        navigation.showDashboard();
+        if (pinPairing != null) { pinPairing.close(); pinPairing = null; }
+        reports().stopTransport();
         stopWireless();
         showDiagnostics = false;
         rebuildCompanion();
@@ -656,6 +662,7 @@ public final class MainActivity extends androidx.activity.ComponentActivity impl
     }
 
     private void connectSaved(String id, String address, boolean resolveSavedAddress, String hostName) {
+        final long intent = connectionIntent;
         sourceWorker.execute(() -> {
             try {
                 String code = savedHosts.read(id);
@@ -663,7 +670,7 @@ public final class MainActivity extends androidx.activity.ComponentActivity impl
                 String[] parts = code.split("/", -1);
                 String relocated = "HB3/" + address + "/" + parts[2] + "/" + parts[3];
                 main.post(() -> {
-                    if (!destroyed && resumed && pinPairing == null) connectCode(relocated, resolveSavedAddress, hostName);
+                    if (!destroyed && resumed && intent == connectionIntent && pinPairing == null) connectCode(relocated, resolveSavedAddress, hostName);
                 });
             } catch (Exception error) {
                 main.post(() -> pairingError = "Saved pairing is unavailable. Retry or forget this PC and pair again.");
@@ -838,7 +845,7 @@ public final class MainActivity extends androidx.activity.ComponentActivity impl
     }
 
     private void refreshInput() {
-        kishiInput.refresh(resumed && hasWindowFocus());
+        kishiInput.refresh(resumed && hasWindowFocus(), usb == null ? null : usb.inputAttachment());
         if (localDrawing != null) localDrawing.display(reports().physicalState());
     }
 
@@ -892,8 +899,8 @@ public final class MainActivity extends androidx.activity.ComponentActivity impl
                 .setType("text/plain").putExtra(Intent.EXTRA_TITLE, "kishi-usb-input.txt"), EXPORT_USB_PROBE);
     }
 
-    void connectUsb() { usb.refresh(); session.connect(); render(); }
-    void disconnectUsb() { stopLocal(); session.disconnect(); render(); }
+    void connectUsb() { usbDisconnect.reconnect(); usb.refresh(); session.connect(); render(); }
+    void disconnectUsb() { usbDisconnect.disconnect(usb.physicalDevice()); stopLocal(); session.disconnect(); render(); }
     void measureOnReturn() {
         recordMotionOnReturn = true;
         studio.motionDeliveryStatus.setText("Return to a ready controller to record three seconds of live motion.");
@@ -1063,6 +1070,17 @@ public final class MainActivity extends androidx.activity.ComponentActivity impl
         render();
     }
 
+    String localActiveProfile() {
+        if (usb == null || session == null || switchingMode || startingService || preparing) return "";
+        PlaybackSession.Status state = session.status();
+        if (state.connection != PlaybackSession.Connection.READY ||
+                state.permission != PlaybackSession.Permission.GRANTED || usb.attached() == null)
+            return "";
+        if (state.playback == PlaybackSession.Playback.STARTING ||
+                state.playback == PlaybackSession.Playback.STOPPING) return "";
+        return RenderingMode.localProfileLabel(state.playback == PlaybackSession.Playback.PLAYING,
+                StreamingService.rendererFor(usb.attached()));
+    }
     String outputSummary() {
         if (switchingMode) return "Switching renderer…";
         if (usb == null || session == null) return "";
@@ -1192,7 +1210,7 @@ public final class MainActivity extends androidx.activity.ComponentActivity impl
             usb.requestPermission();
             state = session.status();
         }
-        if (resumed && companion.hapticsVisible() && !switchingMode && !preparing && !startingService && !usbCaptureRunning &&
+        if (usbDisconnect.allowsAutomatic(usb.physicalDevice()) && resumed && companion.hapticsVisible() && !switchingMode && !preparing && !startingService && !usbCaptureRunning &&
                 state.connection == PlaybackSession.Connection.DISCONNECTED &&
                 state.permission == PlaybackSession.Permission.GRANTED &&
                 StreamingService.hapticsReady(usb.attached())) session.connect();
@@ -1225,7 +1243,7 @@ public final class MainActivity extends androidx.activity.ComponentActivity impl
                 "Connect to HapticBridge on Windows to measure wireless latency.");
         studio.localLatency.setEnabled(StreamingService.authenticated);
         localDrawing.display(reports().physicalState());
-        studio.inputSource.setText(reports().physicalState().attached ? "Live Kishi input" : "Waiting for Kishi input");
+        studio.inputSource.setText(kishiInput.readiness());
         studio.localMotion.setText(motion.localReading());
         boolean playing = lastPlayedClip != null && state.playback == PlaybackSession.Playback.PLAYING;
         int framePairs = "F".equals(lastProfile) ? usb.pairsPerFrame(usb.attached()) : PcmPlayback.PAIRS_PER_PACKET;
@@ -1373,7 +1391,8 @@ public final class MainActivity extends androidx.activity.ComponentActivity impl
     @Override public boolean dispatchKeyEvent(KeyEvent event) {
         if (isKishi(event.getDevice()) && (event.isFromSource(InputDevice.SOURCE_GAMEPAD) ||
                 event.isFromSource(InputDevice.SOURCE_DPAD) || KeyEvent.isGamepadButton(event.getKeyCode()))) {
-            kishiInput.key(event);
+            if (!kishiInput.matches(event.getDeviceId())) refreshInput();
+            if (!kishiInput.key(event)) return super.dispatchKeyEvent(event);
             if (showDiagnostics) {
                 localDrawing.display(reports().physicalState());
                 if (event.getKeyCode() == KeyEvent.KEYCODE_BUTTON_MODE)
@@ -1388,7 +1407,8 @@ public final class MainActivity extends androidx.activity.ComponentActivity impl
 
     @Override public boolean dispatchGenericMotionEvent(MotionEvent event) {
         if (isKishi(event.getDevice()) && event.isFromSource(InputDevice.SOURCE_JOYSTICK)) {
-            kishiInput.motion(event);
+            if (!kishiInput.matches(event.getDeviceId())) refreshInput();
+            if (!kishiInput.motion(event)) return super.dispatchGenericMotionEvent(event);
             if (showDiagnostics) localDrawing.display(reports().physicalState());
             long now = SystemClock.elapsedRealtime();
             if (now - lastMotion >= 40) {
@@ -1486,10 +1506,10 @@ public final class MainActivity extends androidx.activity.ComponentActivity impl
     private void showUpdateDialog(UpdateRelease release) {
         updatePrompted = release.tag;
         StringBuilder message = new StringBuilder("Version " + release.tag);
-        if (hasIntegratedLibrary()) message.append("\\nThis update includes Artemis.");
-        if (release.title != null && !release.title.equals(release.tag)) message.append("\\n").append(release.title);
+        if (hasIntegratedLibrary()) message.append("\nThis update includes Artemis.");
+        if (release.title != null && !release.title.equals(release.tag)) message.append("\n").append(release.title);
         if (release.body != null && !release.body.trim().isEmpty())
-            message.append("\\n\\nRelease notes\\n").append(release.body.trim());
+            message.append("\n\nRelease notes\n").append(release.body.trim());
         updateDialog = new UpdatePrompt(this, "Update available", message.toString(),
                 "Download and install", () -> startDownload(release),
                 "Release page", () -> openReleasePage(release),
@@ -1581,6 +1601,7 @@ public final class MainActivity extends androidx.activity.ComponentActivity impl
     }
 
     void stopWireless() {
+        StreamingService.requestUserStop();
         stopService(new Intent(this, StreamingService.class));
     }
 

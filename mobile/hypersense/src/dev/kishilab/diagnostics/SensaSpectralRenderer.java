@@ -77,6 +77,13 @@ final class SensaSpectralRenderer {
     }
 
     private double threshold = HALF_LEVEL;
+    private double outputGain = 1;
+    void setOutputGain(double gain) {
+        outputGain = gain;
+        // Candidate floor is the same physical quantization floor after user gain.
+        threshold = HALF_LEVEL / Math.max(1, gain);
+        model.setOutputGain(gain);
+    }
     // A scratch logical frame is used only for fit selection in V2 reference
     // mode; its 6-bit fields are never used for V2 output.
     private final SensaExtendedReport.Frame referenceModel = new SensaExtendedReport.Frame(SLOT_MS);
@@ -499,7 +506,7 @@ final class SensaSpectralRenderer {
         }
     }
 
-    private static int level(double value) {
-        return PcmStrength.codeForNormalized(value, AMPLITUDE_MAX);
+    private int level(double value) {
+        return PcmStrength.codeForNormalized(value * outputGain, AMPLITUDE_MAX);
     }
 }

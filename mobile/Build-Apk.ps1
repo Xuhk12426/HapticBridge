@@ -52,6 +52,8 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'Sensa reconstruction regression test failed.' }
     & $java -cp "$($classes.FullName);$($testClasses.FullName)" dev.kishilab.diagnostics.SensaMeterReferenceTests
     if ($LASTEXITCODE -ne 0) { throw 'Sensa digital strength reference test failed.' }
+    & $java -cp "$($classes.FullName);$($testClasses.FullName)" dev.kishilab.diagnostics.HapticResponseCurveTests
+    if ($LASTEXITCODE -ne 0) { throw 'Sensa response curve tests failed.' }
     & $java -cp "$($classes.FullName);$($testClasses.FullName)" dev.kishilab.diagnostics.SensaPcmPreviewTests
     if ($LASTEXITCODE -ne 0) { throw 'V2 Pro reconstruction preview test failed.' }
     & $java -cp "$($classes.FullName);$($testClasses.FullName)" dev.hapticbridge.mobile.WirelessFrameTests

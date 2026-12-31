@@ -362,8 +362,7 @@ public final class WirelessReceiver implements AutoCloseable {
             long now = clock.getAsLong();
             if (sequence == -2 && companion != null) {
                 if (payload[0] != 0 && payload[0] != 1) throw new IOException("Invalid controller status.");
-                if (payload[0] == 1) companion.companionReady = true;
-                else companion.loseCompanion();
+                companion.controllerStatus(payload[0] == 1);
                 readinessChanged.run();
                 continue;
             }

@@ -18,6 +18,11 @@ final class SensaUniversalProvider {
     void reset() { renderer.reset(); clear(); }
 
     SensaExtendedReport.Frame render(short[] stereo, boolean continuous) {
+        return render(stereo, continuous, 1);
+    }
+
+    SensaExtendedReport.Frame render(short[] stereo, boolean continuous, double gain) {
+        renderer.setOutputGain(gain);
         if (!continuous) renderer.reset();
         if (capabilities.frameMillis == 30)
             renderer.renderXlStream(stereo, frame);

@@ -13,43 +13,92 @@ final class KishiInput {
     private int buttons, arrows, hatX, hatY, lt, rt;
     private int lx = 128, ly = 128, rx = 128, ry = 128;
     private boolean analogLeft, analogRight;
+    private final java.util.Set<Integer> members = new java.util.HashSet<>();
+    private final java.util.Map<Integer,Integer> nodeButtons = new java.util.HashMap<>(), nodeArrows = new java.util.HashMap<>();
+    private String readiness = "Waiting for Kishi input";
 
     KishiInput(ControllerReports reports) { this.reports = reports; }
 
-    void refresh(boolean focused) {
-        int selected = -1;
-        if (focused) {
-            for (int id : InputDevice.getDeviceIds()) {
-                InputDevice device = InputDevice.getDevice(id);
-                if (!isSupported(device) || !device.supportsSource(InputDevice.SOURCE_GAMEPAD)) continue;
-                if (selected != -1) { selected = -1; break; }
-                selected = id;
-            }
+    static final class Node {
+        final int id, vendor, product, axes;
+        final boolean gamepad, joystick, left, right;
+        Node(int id, int vendor, int product, boolean gamepad, boolean joystick, int axes, boolean left, boolean right) {
+            this.id = id; this.vendor = vendor; this.product = product; this.gamepad = gamepad;
+            this.joystick = joystick; this.axes = axes; this.left = left; this.right = right;
         }
-        if (selected == deviceId) return;
-        deviceId = selected;
+        int rank() { return (joystick ? 100 : 0) + axes; }
+    }
+
+    void refresh(boolean focused) { refresh(focused, null); }
+    void refresh(boolean focused, UsbController.InputAttachment attachment) {
+        android.hardware.usb.UsbDevice singlePhysical = attachment == null ? null : attachment.device;
+        java.util.List<Node> nodes = new java.util.ArrayList<>();
+        if (focused) for (int id : InputDevice.getDeviceIds()) {
+            InputDevice d = InputDevice.getDevice(id);
+            if (!isSupported(d)) continue;
+            int axes = 0;
+            for (int a : new int[]{MotionEvent.AXIS_X,MotionEvent.AXIS_Y,MotionEvent.AXIS_Z,MotionEvent.AXIS_RZ})
+                if (hasAxis(d,a)) axes++;
+            nodes.add(new Node(id, d.getVendorId(), d.getProductId(), d.supportsSource(InputDevice.SOURCE_GAMEPAD),
+                    d.supportsSource(InputDevice.SOURCE_JOYSTICK), axes,
+                    hasAxis(d,MotionEvent.AXIS_LTRIGGER)||hasAxis(d,MotionEvent.AXIS_BRAKE),
+                    hasAxis(d,MotionEvent.AXIS_RTRIGGER)||hasAxis(d,MotionEvent.AXIS_GAS)));
+        }
+        updateTopology(focused, nodes, singlePhysical == null ? -1 : singlePhysical.getVendorId(),
+                singlePhysical == null ? -1 : singlePhysical.getProductId(), attachment != null && attachment.ambiguous);
+    }
+
+    // Android can enumerate a single composite USB controller as several logical
+    // input nodes. Only group matching VID/PID when exactly one compatible physical
+    // USB attachment has been established. Otherwise ambiguous devices stay detached.
+    void updateTopology(boolean focused, java.util.List<Node> nodes, int physicalVendor, int physicalProduct) {
+        updateTopology(focused,nodes,physicalVendor,physicalProduct,false);
+    }
+    void updateTopology(boolean focused, java.util.List<Node> nodes, int physicalVendor, int physicalProduct, boolean ambiguousPhysical) {
+        java.util.List<Node> candidates = new java.util.ArrayList<>();
+        if (focused) for (Node n : nodes) {
+            if (!supportedId(n.vendor,n.product) || (!n.gamepad && !n.joystick)) continue;
+            if (physicalVendor >= 0 && (n.vendor != physicalVendor || n.product != physicalProduct)) continue;
+            candidates.add(n);
+        }
+        Node selected = null;
+        java.util.Set<Integer> next = new java.util.HashSet<>();
+        if (!ambiguousPhysical && (physicalVendor >= 0 || candidates.size() == 1)) for (Node n : candidates) {
+            next.add(n.id);
+            if (selected == null || n.rank() > selected.rank() ||
+                    (n.rank() == selected.rank() && (n.id == deviceId || selected.id != deviceId && n.id < selected.id))) selected = n;
+        }
+        int id = selected == null ? -1 : selected.id;
+        readiness = id != -1 ? "Live Kishi input (" + next.size() + " logical " + (next.size()==1 ? "source" : "sources") + ")" :
+                ambiguousPhysical || candidates.size() > 1 ? "Multiple controller inputs; attach one compatible Kishi" : "Waiting for Kishi input";
+        if (id == deviceId && next.equals(members) && analogLeft == (selected != null && selected.left) &&
+                analogRight == (selected != null && selected.right)) return;
+        deviceId = id;
+        members.clear(); members.addAll(next);
+        nodeButtons.clear(); nodeArrows.clear();
         buttons = arrows = hatX = hatY = lt = rt = 0;
         lx = ly = rx = ry = 128;
-        InputDevice device = selected == -1 ? null : InputDevice.getDevice(selected);
-        analogLeft = hasAxis(device, MotionEvent.AXIS_LTRIGGER) || hasAxis(device, MotionEvent.AXIS_BRAKE);
-        analogRight = hasAxis(device, MotionEvent.AXIS_RTRIGGER) || hasAxis(device, MotionEvent.AXIS_GAS);
+        analogLeft = selected != null && selected.left;
+        analogRight = selected != null && selected.right;
         publish();
     }
 
+    String readiness() { return readiness; }
+    private static boolean supportedId(int vendor, int product) {
+        return vendor == HyperSenseOutput.VENDOR_ID && product == HyperSenseOutput.PRODUCT_ID ||
+                UsbController.approvedSensaInput(vendor, product);
+    }
     static boolean isSupported(InputDevice device) {
-        return device != null && ((device.getVendorId() == HyperSenseOutput.VENDOR_ID &&
-                device.getProductId() == HyperSenseOutput.PRODUCT_ID) ||
-                UsbController.approvedSensaInput(device.getVendorId(), device.getProductId()));
+        return device != null && supportedId(device.getVendorId(), device.getProductId());
     }
 
-    boolean matches(int id) { return deviceId != -1 && id == deviceId; }
-
-    void key(KeyEvent event) {
+    boolean matches(int id) { return deviceId != -1 && (id == deviceId || members.contains(id)); }
+    boolean key(KeyEvent event) {
         long callback = callback();
         long age = callback == 0 ? -1 : (SystemClock.uptimeMillis() - event.getEventTime()) * 1_000_000L;
-        if (!matches(event.getDeviceId())) return;
+        if (!matches(event.getDeviceId())) return false;
         boolean down = event.getAction() == KeyEvent.ACTION_DOWN;
-        if (down ? event.getRepeatCount() != 0 : event.getAction() != KeyEvent.ACTION_UP) return;
+        if (down ? event.getRepeatCount() != 0 : event.getAction() != KeyEvent.ACTION_UP) return true;
         int bit;
         switch (event.getKeyCode()) {
             case KeyEvent.KEYCODE_BUTTON_X: bit = 0x10; break;
@@ -64,24 +113,33 @@ final class KishiInput {
             case KeyEvent.KEYCODE_BUTTON_START: bit = 0x2000; break;
             case KeyEvent.KEYCODE_BUTTON_THUMBL: bit = 0x4000; break;
             case KeyEvent.KEYCODE_BUTTON_THUMBR: bit = 0x8000; break;
-            case KeyEvent.KEYCODE_DPAD_UP: arrow(1, down, callback, age); return;
-            case KeyEvent.KEYCODE_DPAD_RIGHT: arrow(2, down, callback, age); return;
-            case KeyEvent.KEYCODE_DPAD_DOWN: arrow(4, down, callback, age); return;
-            case KeyEvent.KEYCODE_DPAD_LEFT: arrow(8, down, callback, age); return;
-            default: return;
+            case KeyEvent.KEYCODE_DPAD_UP: arrow(event.getDeviceId(), 1, down, callback, age); return true;
+            case KeyEvent.KEYCODE_DPAD_RIGHT: arrow(event.getDeviceId(), 2, down, callback, age); return true;
+            case KeyEvent.KEYCODE_DPAD_DOWN: arrow(event.getDeviceId(), 4, down, callback, age); return true;
+            case KeyEvent.KEYCODE_DPAD_LEFT: arrow(event.getDeviceId(), 8, down, callback, age); return true;
+            case KeyEvent.KEYCODE_BUTTON_MODE: return true;
+            default: return false;
         }
-        buttons = down ? buttons | bit : buttons & ~bit;
+        int id = event.getDeviceId(), prior = nodeButtons.getOrDefault(id,0);
+        nodeButtons.put(id, down ? prior|bit : prior&~bit);
+        buttons = merged(nodeButtons);
+        publish(callback, age);
+        return true;
+    }
+
+    private static int merged(java.util.Map<Integer,Integer> values) {
+        int mask=0; for (int v:values.values()) mask|=v; return mask;
+    }
+    private void arrow(int id, int bit, boolean down, long callback, long age) {
+        int prior=nodeArrows.getOrDefault(id,0);
+        nodeArrows.put(id,down?prior|bit:prior&~bit);
+        arrows=merged(nodeArrows);
         publish(callback, age);
     }
 
-    private void arrow(int bit, boolean down, long callback, long age) {
-        arrows = down ? arrows | bit : arrows & ~bit;
-        publish(callback, age);
-    }
-
-    void motion(MotionEvent event) {
+    boolean motion(MotionEvent event) {
         long callback = callback(), uptime = callback == 0 ? 0 : SystemClock.uptimeMillis();
-        if (!matches(event.getDeviceId()) || event.getActionMasked() != MotionEvent.ACTION_MOVE) return;
+        if (!matches(event.getDeviceId()) || event.getDeviceId() != deviceId || event.getActionMasked() != MotionEvent.ACTION_MOVE) return false;
         for (int sample = 0; sample <= event.getHistorySize(); sample++) {
             lx = ControllerReports.stick(axis(event, MotionEvent.AXIS_X, sample));
             ly = ControllerReports.stick(axis(event, MotionEvent.AXIS_Y, sample));
@@ -96,6 +154,7 @@ final class KishiInput {
             long eventTime = sample == event.getHistorySize() ? event.getEventTime() : event.getHistoricalEventTime(sample);
             publish(callback, callback == 0 ? -1 : (uptime - eventTime) * 1_000_000L);
         }
+        return true;
     }
 
     private static float axis(MotionEvent event, int axis, int sample) {

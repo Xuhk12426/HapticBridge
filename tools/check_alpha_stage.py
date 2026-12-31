@@ -56,7 +56,7 @@ def verify_pe_version(path: Path, version: str, require_product: bool) -> None:
              "[pscustomobject]@{file=$v.FileVersion;product=$v.ProductVersion}|ConvertTo-Json -Compress"
     metadata=json.loads(subprocess.check_output(["powershell.exe","-NoProfile","-NonInteractive",
                     "-Command",script], env=env, text=True))
-    expected = "2.6.5.4" if version == "2.6.5-alpha.4" else "2.6.5.3" if version == "2.6.5-alpha.3" else "2.6.5.2" if version == "2.6.5-alpha.2" else version.split("-",1)[0]+".0"
+    expected = "2.6.5.5" if version == "2.6.5-alpha.5" else "2.6.5.4" if version == "2.6.5-alpha.4" else "2.6.5.3" if version == "2.6.5-alpha.3" else "2.6.5.2" if version == "2.6.5-alpha.2" else version.split("-",1)[0]+".0"
     if (metadata["file"] or "").strip()!=expected or (require_product and (metadata["product"] or "").strip()!=version):
         raise ValueError("PE version metadata mismatch: "+path.name)
 

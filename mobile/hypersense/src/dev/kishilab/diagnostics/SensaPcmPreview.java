@@ -20,6 +20,7 @@ final class SensaPcmPreview implements SensaSpectralRenderer.Analysis {
     private final double[][] phase = new double[2][3], previousLevel = new double[2][3];
     private final double[][] eventTail = new double[2][7];
     private long clipped;
+    private double outputGain = 1;
 
     SensaPcmPreview(SensaPreviewTarget target) {
         if (target == null) throw new IllegalArgumentException("A preview target is required.");
@@ -44,8 +45,14 @@ final class SensaPcmPreview implements SensaSpectralRenderer.Analysis {
     }
 
     void render(short[] input, short[] output, boolean continuous) {
+        render(input, output, continuous, 1);
+    }
+
+    void render(short[] input, short[] output, boolean continuous, double gain) {
+        outputGain = gain;
         if (input.length != 2 * pairs() || output.length != input.length)
             throw new IllegalArgumentException("Expected one complete stereo preview slot.");
+        if (gain == 0) { reset(); Arrays.fill(output, (short)0); return; }
         if (!continuous) reset();
         if (reference != null) {
             Arrays.fill(refBands, 0);
@@ -60,7 +67,7 @@ final class SensaPcmPreview implements SensaSpectralRenderer.Analysis {
             if (!continuous) reset();
             return;
         }
-        SensaExtendedReport.Frame logical = provider.render(input, continuous);
+        SensaExtendedReport.Frame logical = provider.render(input, continuous, gain);
         provider.encode(wire);
         // Ultra has its own compact report. Decode the same quantized fields
         // written by its production encoder without sending that report to V2.
@@ -78,7 +85,7 @@ final class SensaPcmPreview implements SensaSpectralRenderer.Analysis {
 
     @Override public void carrier(int side, int band, int point, double amplitude, double hz) {
         if (band >= 3) return;
-        refAmplitude[side][band][point] = unit(amplitude);
+        refAmplitude[side][band][point] = unit(amplitude * outputGain);
         refHz[side][band][point] = Math.max(30, Math.min(400, hz));
         refBands[side] = Math.max(refBands[side], band + 1);
     }
@@ -86,7 +93,7 @@ final class SensaPcmPreview implements SensaSpectralRenderer.Analysis {
     @Override public void impulse(int side, double seconds, double amplitude) {
         int e = refEvents[side];
         if (e >= 2) return;
-        refEventAmplitude[side][e] = unit(amplitude);
+        refEventAmplitude[side][e] = unit(amplitude * outputGain);
         refEventSeconds[side][e] = seconds;
         refEvents[side]++;
     }

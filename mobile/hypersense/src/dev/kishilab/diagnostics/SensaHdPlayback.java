@@ -69,6 +69,8 @@ final class SensaHdPlayback {
             SlotModel model = new SlotModel();
             SensaExtendedReport.Grip single = new SensaExtendedReport.Grip();
             short[] stereo = new short[2 * mode.pairs()];
+            HapticResponseCurve.GainState curve = new HapticResponseCurve.GainState(
+                    HapticResponseCurve.current(universal), mode.pairs());
             long deadline = clock.now() + ((live || mode != SensaHdProtocol.Mode.BASELINE) ? period : 0);
             for (int frame = 0; live || frame < frames; frame++) {
                 clock.waitUntil(deadline, stop);
@@ -76,7 +78,7 @@ final class SensaHdPlayback {
                 long start = clock.now();
                 if (start - deadline >= period) {
                     if (!live) throw new IOException(profile + " missed a playback deadline.");
-                    source.recover();
+                    source.recover(); curve.reset();
                     if (universal) provider.reset();
                     else if (spectralMode) spectral.reset();
                     if (ultra && !universal) renderer.resetUltra();
@@ -86,10 +88,14 @@ final class SensaHdPlayback {
                     source.read(stereo, frame);
                 }
                 if (stop.requestedAt() >= 0) break;
+                double gain = curve.gain(stereo, source.continuous());
+                model.setOutputGain(gain);
+                if (spectral != null) spectral.setOutputGain(gain);
+                if (renderer != null) renderer.setOutputGain(gain);
                 boolean audible = false;
                 if (spectralMode) {
                     if (universal) {
-                        frameData = provider.render(stereo, source.continuous());
+                        frameData = provider.render(stereo, source.continuous(), gain);
                         audible = provider.audible();
                     } else {
                         if (!source.continuous()) spectral.reset();
@@ -130,7 +136,7 @@ final class SensaHdPlayback {
                 long prepared = clock.now();
                 if (prepared - start >= period) {
                     if (!live) throw new IOException(profile + " missed a render deadline.");
-                    source.recover();
+                    source.recover(); curve.reset();
                     if (universal) provider.reset();
                     else if (spectralMode) spectral.reset();
                     if (ultra && !universal) renderer.resetUltra();

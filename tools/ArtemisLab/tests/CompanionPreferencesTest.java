@@ -66,6 +66,89 @@ public class CompanionPreferencesTest {
         assertFalse(reports.physicalState().attached);
     }
 
+    @Test public void singlePhysicalKishiWithSeparateLogicalButtonsAndAxes() throws Exception {
+        ControllerReports reports = new ControllerReports();
+        KishiInput input = new KishiInput(reports);
+        KishiInput.Node buttons = new KishiInput.Node(17,0x1532,0x0717,true,false,0,false,false);
+        KishiInput.Node sticks = new KishiInput.Node(18,0x1532,0x0717,true,true,4,true,true);
+        KishiInput.Node foreign = new KishiInput.Node(19,0x1234,0x0717,true,true,4,true,true);
+        java.util.List<KishiInput.Node> nodes = java.util.Arrays.asList(buttons,sticks,foreign);
+        input.updateTopology(true,nodes,-1,-1);
+        assertFalse(reports.physicalState().attached); // no proof of one physical controller
+        input.updateTopology(true,java.util.Collections.singletonList(sticks),-1,-1,true);
+        assertFalse(reports.physicalState().attached); // two physical attachments, only one enumerated node
+        input.updateTopology(true,nodes,0x1532,0x0717);
+        assertEquals(true,reports.physicalState().attached);
+        assertEquals(true,input.key(new android.view.KeyEvent(0,1,0,96,0,0,17,0)));
+        assertEquals(0x20,reports.physicalState().buttons);
+        assertFalse(input.key(new android.view.KeyEvent(0,1,0,97,0,0,19,0)));
+        assertEquals(0x20,reports.physicalState().buttons);
+        android.view.MotionEvent.PointerCoords coords=new android.view.MotionEvent.PointerCoords();
+        coords.setAxisValue(android.view.MotionEvent.AXIS_X,.5f);
+        android.view.MotionEvent.PointerProperties props=new android.view.MotionEvent.PointerProperties(); props.id=0;
+        android.view.MotionEvent move=android.view.MotionEvent.obtain(0,1,2,1,
+                new android.view.MotionEvent.PointerProperties[]{props},new android.view.MotionEvent.PointerCoords[]{coords},
+                0,0,1,1,18,0,android.view.InputDevice.SOURCE_JOYSTICK,0);
+        assertEquals(true,input.motion(move)); move.recycle();
+        assertEquals(192,reports.physicalState().lx);
+        // A second logical node must not reset analog position from an empty joystick event.
+        coords.setAxisValue(android.view.MotionEvent.AXIS_X,0);
+        move=android.view.MotionEvent.obtain(0,2,2,1,new android.view.MotionEvent.PointerProperties[]{props},
+                new android.view.MotionEvent.PointerCoords[]{coords},0,0,1,1,17,0,android.view.InputDevice.SOURCE_JOYSTICK,0);
+        assertFalse(input.motion(move)); move.recycle(); assertEquals(192,reports.physicalState().lx);
+        // Actual HB05/HB36 42-byte controller payload, not merely local drawing state.
+        byte[] packet=firstInputFrame(reports);
+        assertEquals(42,packet.length); assertEquals(1,packet[8]); assertEquals(0x20,packet[11]&255);
+        assertEquals(192,packet[12]&255); assertEquals(1,packet[19]);
+        input.key(new android.view.KeyEvent(0,2,0,96,0,0,18,0));
+        input.key(new android.view.KeyEvent(0,3,1,96,0,0,17,0));
+        assertEquals(0x20,reports.physicalState().buttons); // duplicate logical press still held
+        input.key(new android.view.KeyEvent(0,3,1,96,0,0,18,0));
+        assertEquals(0,reports.physicalState().buttons);
+        input.updateTopology(false,nodes,0x1532,0x0717);
+        assertFalse(reports.physicalState().attached);
+        assertEquals(0,firstInputFrame(reports)[8]);
+    }
+
+    private static byte[] firstInputFrame(ControllerReports reports) throws Exception {
+        final byte[][] captured={null}; final java.io.IOException done=new java.io.IOException("captured");
+        try { reports.write(new java.io.OutputStream() {
+            public void write(int b) { throw new AssertionError("Expected full frame"); }
+            public void write(byte[] data,int offset,int len) throws java.io.IOException {
+                captured[0]=java.util.Arrays.copyOfRange(data,offset,offset+len);throw done;
+            }
+        },true); } catch(java.io.IOException e) { if(e!=done)throw e; }
+        return captured[0];
+    }
+
+    @Test public void manualStopRejectsLateReadyAndNeutralizesReportUntilNewTransport() throws Exception {
+        ControllerReports reports=new ControllerReports();
+        reports.startTransport(); reports.update(new ControllerReports.State(true,0x20,8,220,128,128,128,0,0));
+        reports.controllerStatus(true); reports.setPanel(true); reports.panelButton(1,true,true);
+        assertEquals(1,firstInputFrame(reports)[8]);
+        CompanionNavigation nav=new CompanionNavigation(); nav.restoreController();
+        assertEquals(CompanionNavigation.Screen.CONTROLLER,nav.target(true,true));
+        nav.showDashboard(); reports.stopTransport();
+        reports.controllerStatus(true); // late authenticated Windows readiness frame
+        reports.setPanel(true); reports.panelButton(2,true,true);
+        reports.update(new ControllerReports.State(true,0x40,8,255,128,128,128,10,20));
+        assertFalse(reports.companionReady); assertEquals(true,reports.physicalState().attached);
+        byte[] neutral=firstInputFrame(reports);
+        assertEquals(0,neutral[8]);assertEquals(0,neutral[11]);assertEquals(128,neutral[12]&255);assertEquals(0,neutral[19]);
+        assertEquals(CompanionNavigation.Screen.DASHBOARD,nav.target(true,true));
+        reports.startTransport(); reports.controllerStatus(true);
+        assertEquals(true,reports.companionReady);byte[] restored=firstInputFrame(reports);assertEquals(1,restored[8]);assertEquals(0,restored[18]);
+    }
+
+    @Test public void deliberateUsbDisconnectSurvivesRepeatedReadinessAndResetsOnAttachmentChange() {
+        ControllerReadiness.ManualUsbDisconnect<String> hold=new ControllerReadiness.ManualUsbDisconnect<>();
+        assertEquals(true,hold.allowsAutomatic("usb-A"));hold.disconnect("usb-A");
+        for(int i=0;i<50;i++)assertFalse(hold.allowsAutomatic("usb-A"));
+        hold.reconnect();assertEquals(true,hold.allowsAutomatic("usb-A"));
+        hold.disconnect("usb-A");assertEquals(true,hold.allowsAutomatic(null));
+        assertEquals(true,hold.allowsAutomatic("usb-A"));
+        hold.disconnect("usb-A");assertEquals(true,hold.allowsAutomatic("usb-B"));
+    }
     @Test public void independentSignedPeaksResetAfterEachSample() {
         dev.kishilab.diagnostics.PcmPlayback.takePeaks();
         dev.kishilab.diagnostics.PcmPlayback.recordSignal(new short[]{-32768, 0, 123, -456}, 0, 4);
@@ -74,6 +157,33 @@ public class CompanionPreferencesTest {
         assertEquals(0L, dev.kishilab.diagnostics.PcmPlayback.takePeaks());
     }
 
+    @Test public void previewTargetsOnlyEnableCurrentChoiceWhenModificationUnavailable() {
+        for (int i = 0; i < dev.kishilab.diagnostics.SensaPreviewTarget.values().length; i++) {
+            assertEquals(i == 0, RenderingMode.previewChoiceEnabled(i, 0, false));
+            assertEquals(i == 3, RenderingMode.previewChoiceEnabled(i, 3, false));
+            assertEquals(true, RenderingMode.previewChoiceEnabled(i, 0, true));
+        }
+        assertFalse(RenderingMode.previewChoiceEnabled(-1, 0, true));
+        assertFalse(RenderingMode.previewChoiceEnabled(99, 0, true));
+    }
+    @Test public void localProfileLabelDistinguishesReadyPlayingAndUnknownProvider() {
+        assertEquals("Ready Profile E", RenderingMode.localProfileLabel(false, "HyperSense Native"));
+        assertEquals("Active Profile G", RenderingMode.localProfileLabel(true, "Profile G · Custom Sensa HD provider"));
+        assertEquals("Active Profile F", RenderingMode.localProfileLabel(true, dev.kishilab.diagnostics.SensaHdProtocol.PROFILE));
+        assertEquals("", RenderingMode.localProfileLabel(true, "unknown"));
+    }
+    @Test public void wirelessProfileLabelUsesActiveProviderNotSelectedIntent() {
+        assertEquals("Active Profile E", RenderingMode.wirelessProfileLabel(true,
+                "HyperSense Native · requested MEDIUM sensitivity", RenderingMode.UNIVERSAL));
+        assertEquals("Active Profile F", RenderingMode.wirelessProfileLabel(true,
+                dev.kishilab.diagnostics.SensaHdProtocol.PROFILE, RenderingMode.V2));
+        assertEquals("Active Profile G", RenderingMode.wirelessProfileLabel(true,
+                "Profile G · V2 Pro PCM preview", RenderingMode.SENSA));
+        assertEquals("Selected Profile G (output not active)", RenderingMode.wirelessProfileLabel(false,
+                "Profile G · old output", RenderingMode.UNIVERSAL));
+        assertEquals("Selected Profile F (output not active)", RenderingMode.wirelessProfileLabel(true,
+                "unknown provider", RenderingMode.SENSA));
+    }
     @Test public void preparationTimeoutAndCancelDoNotLeakIntoNextMode() {
         CompanionNavigation nav = new CompanionNavigation();
         for (int i = 0; i < 50; i++) {

@@ -10,6 +10,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import dev.kishilab.diagnostics.LiveLatency
@@ -22,39 +24,93 @@ import dev.kishilab.diagnostics.GameplayCue
 import kotlinx.coroutines.delay
 
 @Composable internal fun CompanionScreen.HapticsPage() {
-    val drawing = remember { LocalControllerDrawing(main) }
-    val ink = MaterialTheme.colorScheme.primary
-    AndroidView(
-        factory = { drawing },
-        modifier = Modifier.fillMaxWidth().height(if (LocalConfiguration.current.screenHeightDp < 480) 108.dp else 144.dp),
-        update = { it.accent(ink.toArgb()) })
-    LaunchedEffect(drawing) {
-        while (true) {
-            drawing.display(main.reports().physicalState())
-            kotlinx.coroutines.delay(50)
-        }
-    }
-    GripMeters(false)
-    Heading("Rendering")
+    val config = LocalConfiguration.current
+    val compact = config.screenWidthDp >= 440 && config.screenWidthDp > config.screenHeightDp && config.fontScale <= 1.3f
     val expansion = remember { mutableStateOf(false) }
+    if (compact) {
+        // Keep the selected cue, play/stop buttons and stereo meters together at the
+        // top of the landscape page. Configuration is still reachable below.
+        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Box(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainer,
+                RoundedCornerShape(14.dp))) {
+                // Meter height follows the compact transport row, not the complete
+                // scrolling cue list. Weak levels stay visible near the row bottom.
+                GripMeters(true, Modifier.matchParentSize(), 8.dp)
+                Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        ControllerPreview(Modifier.widthIn(max = 180.dp).weight(0.8f).height(100.dp))
+                        Column(Modifier.weight(1.2f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Heading("Local playback")
+                            LocalProfileStatus()
+                            Text(main.studio.selectedCue.text, style = MaterialTheme.typography.bodyMedium)
+                            PlaybackButtons(compact = true)
+                        }
+                    }
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Hint("Left grip · PCM peak")
+                        Hint("Right grip · PCM peak")
+                    }
+                }
+            }
+            Hint(main.studio.diagnosticHardware.text)
+            UsbPlaybackActions()
+            CueGrid()
+            Hint(main.studio.selection.text)
+        }
+    } else {
+        ControllerPreview(Modifier.fillMaxWidth().height(if (config.screenHeightDp < 480) 108.dp else 144.dp))
+        GripMeters(false)
+    }
+    Heading("Rendering")
     RenderingSettings(expansion.value)
     HorizontalDivider()
     Mixer(expansion)
     HorizontalDivider()
-    Heading("Local playback")
-    Hint(main.studio.diagnosticHardware.text)
-    if (main.studio.connect.enabled) Action("Initialize USB", action = main::connectUsb)
-    if (main.studio.disconnect.enabled) Action("Disconnect USB", action = main::disconnectUsb)
-    Text(main.studio.selectedCue.text, style = MaterialTheme.typography.bodyMedium)
-    CueGrid()
-    Hint(main.studio.selection.text)
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Action("Play selected",main.studio.start.enabled,main::playLocal)
-        if (main.studio.stop.enabled) Action("Stop playback", action = main::stopLocal)
+    if (!compact) {
+        Heading("Local playback")
+        LocalProfileStatus()
+        Hint(main.studio.diagnosticHardware.text)
+        UsbPlaybackActions()
+        Text(main.studio.selectedCue.text, style = MaterialTheme.typography.bodyMedium)
+        CueGrid()
+        Hint(main.studio.selection.text)
+        PlaybackButtons()
     }
     Waveforms()
 }
 
+@Composable private fun CompanionScreen.ControllerPreview(modifier: Modifier) {
+    val drawing = remember { LocalControllerDrawing(main) }
+    val ink = MaterialTheme.colorScheme.primary
+    AndroidView(factory = { drawing }, modifier = modifier, update = { it.accent(ink.toArgb()) })
+    LaunchedEffect(drawing) {
+        while (true) {
+            drawing.display(main.reports().physicalState())
+            delay(50)
+        }
+    }
+}
+
+@Composable private fun CompanionScreen.LocalProfileStatus() {
+    Text(localProfile.ifBlank { "Selected " + RenderingMode.values()[modeIndex].profile + " (output not active)" },
+        color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelLarge)
+}
+
+@Composable private fun CompanionScreen.UsbPlaybackActions() {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (main.studio.connect.enabled) Action("Initialize USB", action = main::connectUsb)
+        if (main.studio.disconnect.enabled) Action("Disconnect USB", action = main::disconnectUsb)
+    }
+}
+
+@Composable private fun CompanionScreen.PlaybackButtons(compact: Boolean = false) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Action(if (compact) "Play" else "Play selected", main.studio.start.enabled, main::playLocal)
+        if (main.studio.stop.enabled) Action(if (compact) "Stop" else "Stop playback", action = main::stopLocal)
+    }
+}
 @Composable private fun CompanionScreen.CueGrid() {
     val state = main.studio
     val config = LocalConfiguration.current
@@ -176,10 +232,13 @@ import kotlinx.coroutines.delay
                 Text("●  " + status.ifBlank { "Connected" } + if (battery >= 0) "   $battery%" else "",
                     Modifier.align(Alignment.CenterVertically).padding(end = 4.dp),
                     color = palette.primary,style = MaterialTheme.typography.labelLarge)
+                Text(RenderingMode.wirelessProfileLabel(activeOutput.startsWith("Wireless output \u00b7 "), StreamingService.activeProfile,
+                    RenderingMode.values()[modeIndex]), color = palette.primary,
+                    style = MaterialTheme.typography.labelLarge, modifier = Modifier.align(Alignment.CenterVertically))
                 EdgeButton({ show("Game audio") }) { Text(if (ListeningAudio.enabled) "Audio on" else "Audio off") }
                 EdgeButton({ show("Settings") }) { Text("Settings") }
                 EdgeButton(main::showDashboard) { Text("Home") }
-                EdgeButton({ show("Disconnect?") }) { Text("Disconnect") }
+                EdgeButton(main::disconnectCompanion) { Text("Disconnect") }
             }
             Row(Modifier.fillMaxWidth().weight(1f),verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(9.dp)) {
@@ -218,7 +277,7 @@ import kotlinx.coroutines.delay
 }
 
 // No gesture handlers. Draw over the existing pad without changing its coordinate space.
-@Composable private fun GripMeters(vertical: Boolean) {
+@Composable private fun GripMeters(vertical: Boolean, modifier: Modifier = Modifier, barWidth: androidx.compose.ui.unit.Dp = 4.dp) {
     val view = androidx.compose.ui.platform.LocalView.current
     val signal = remember { mutableLongStateOf(0L) }
     val accent = MaterialTheme.colorScheme.primary
@@ -231,7 +290,7 @@ import kotlinx.coroutines.delay
         }
     }
     @Composable fun Bar(left: Boolean, modifier: Modifier) {
-        Canvas(modifier) {
+        Canvas(modifier.semantics { contentDescription = if (left) "Left grip PCM peak" else "Right grip PCM peak" }) {
             val value = signal.longValue
             val level = (if (left) (value ushr 32).toInt() else value.toInt()) / dev.kishilab.diagnostics.PcmStrength.FULL_SCALE.toFloat()
             drawRect(track)
@@ -240,9 +299,9 @@ import kotlinx.coroutines.delay
             else drawRect(accent, size = size.copy(width = size.width * level))
         }
     }
-    if (vertical) Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.SpaceBetween) {
-        Bar(true, Modifier.width(4.dp).fillMaxHeight())
-        Bar(false, Modifier.width(4.dp).fillMaxHeight())
+    if (vertical) Row(modifier.fillMaxSize(), horizontalArrangement = Arrangement.SpaceBetween) {
+        Bar(true, Modifier.width(barWidth).fillMaxHeight())
+        Bar(false, Modifier.width(barWidth).fillMaxHeight())
     } else Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Hint("Haptic signal · PCM peak")
         listOf(true,false).forEach { left ->

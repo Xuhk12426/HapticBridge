@@ -68,6 +68,7 @@ final class UsbController implements AutoCloseable {
         this.changed = changed;
         usb = (UsbManager) this.context.getSystemService(Context.USB_SERVICE);
         session = new PlaybackSession<>(USB_WORKER, (device, clip, rate, stop, events) -> {
+            HapticCurvePreferences.refresh(this.context);
             HyperSenseOutput.Events callbacks = new HyperSenseOutput.Events() {
                 @Override public void initialized() { events.initialized(); }
                 @Override public void progress(int packets, long firstNs, long lastNs) {
@@ -145,6 +146,20 @@ final class UsbController implements AutoCloseable {
         return null;
     }
 
+    static final class InputAttachment {
+        final UsbDevice device;
+        final boolean ambiguous;
+        InputAttachment(UsbDevice device, boolean ambiguous) { this.device=device; this.ambiguous=ambiguous; }
+    }
+    InputAttachment inputAttachment() {
+        UsbDevice match = null;
+        for (UsbDevice d : hostPeripherals(usb)) {
+            if (!HyperSenseOutput.isCompatible(d) && Route.identify(d.getVendorId(), d.getProductId()) == null) continue;
+            if (match != null) return new InputAttachment(null,true);
+            match = d;
+        }
+        return new InputAttachment(match,false);
+    }
     UsbDevice physicalDevice() {
         if (controller != null) return controller;
         for (UsbDevice device : hostPeripherals(usb))

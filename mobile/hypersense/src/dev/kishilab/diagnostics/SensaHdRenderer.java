@@ -46,6 +46,8 @@ final class SensaHdRenderer {
     }
 
     private short[] history;
+    private double outputGain = 1;
+    void setOutputGain(double gain) { outputGain = gain; }
 
     void resetUltra() {
         if (history != null) java.util.Arrays.fill(history, (short)0);
@@ -82,7 +84,7 @@ final class SensaHdRenderer {
                     power += centered * centered;
                 }
                 // A sine with peak A has RMS A/sqrt(2). Quantize only at the protocol boundary.
-                int amplitude = PcmStrength.codeForPeak(Math.sqrt(2 * power / segment), SensaHdProtocol.MAX_AMPLITUDE);
+                int amplitude = PcmStrength.codeForPeak(Math.sqrt(2 * power / segment) * outputGain, SensaHdProtocol.MAX_AMPLITUDE);
                 amplitudes[base + point] = Math.min(SensaHdProtocol.MAX_AMPLITUDE, amplitude);
                 peak = Math.max(peak, amplitude);
             }

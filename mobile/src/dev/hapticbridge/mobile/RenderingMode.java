@@ -38,6 +38,30 @@ enum RenderingMode {
         return "V2 Pro".equals(controller) ? mode != SENSA : mode != V2;
     }
 
+    static boolean previewChoiceEnabled(int option, int selected, boolean canChange) {
+        return option >= 0 && option < SensaPreviewTarget.values().length && (option == selected || canChange);
+    }
+
+    /** Do not mistake configured intent for the actual, initialized wireless provider. */
+    static String wirelessProfileLabel(boolean ready, String actual, RenderingMode selected) {
+        String profile = providerProfile(actual);
+        if (ready && profile != null) return "Active " + profile;
+        return "Selected " + selected.profile + " (output not active)";
+    }
+
+    static String localProfileLabel(boolean playing, String actual) {
+        String profile = providerProfile(actual);
+        return profile == null ? "" : (playing ? "Active " : "Ready ") + profile;
+    }
+
+    private static String providerProfile(String actual) {
+        if (actual == null) return null;
+        if (actual.startsWith("Profile G")) return "Profile G";
+        if (actual.equals(SensaHdProtocol.PROFILE)) return "Profile F";
+        if (actual.startsWith(StreamingService.FIRMWARE_NATIVE)) return "Profile E";
+        return null;
+    }
+
     static String routeName(SensaHdProtocol.Route route) {
         return route == null ? null : route.title;
     }

@@ -59,6 +59,10 @@ internal class CompanionScreen(val ui: Activity) {
         private set
     internal var modeEnabled by mutableStateOf(true)
         private set
+    internal var previewEnabled by mutableStateOf(false)
+        private set
+    internal var localProfile by mutableStateOf("")
+        private set
     internal var activeOutput by mutableStateOf("")
         private set
     internal var identified by mutableStateOf<String?>(null)
@@ -136,8 +140,10 @@ internal class CompanionScreen(val ui: Activity) {
                features: String, requirement: String, otg: OtgReadiness, permission: PlaybackSession.Permission) {
         identified = main.identifiedController()
         modeEnabled = main.canChangeRenderingMode()
+        previewEnabled = main.previewSelected() && main.canChangeSensa()
         modeIndex = RenderingMode.selected.ordinal
         activeOutput = main.outputSummary()
+        localProfile = main.localActiveProfile()
         session = Session(ready,host,network,physical,features,requirement,otg,permission,
             StreamingService.running,
             main.usbReady(), StreamingService.hapticsError() != null)

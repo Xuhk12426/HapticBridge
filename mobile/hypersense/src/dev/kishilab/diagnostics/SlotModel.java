@@ -7,6 +7,8 @@ final class SlotModel {
     private final double[] pitch = new double[3], magnitude = new double[3];
     private final double[] cosine = new double[40], sine = new double[40];
     private final double[] sparseEnergyRemainder = new double[2];
+    private double outputGain = 1;
+    void setOutputGain(double gain) { outputGain = gain; if (gain == 0) reset(); }
 
     // Fit x[i-4]+x[i+4] = 2 cos(4w) x[i] + bias. No folding below 500 Hz.
     // Independently verify the entire waveform against the recovered sinusoid plus DC.
@@ -60,7 +62,7 @@ final class SlotModel {
             // Average overlapping 10 ms estimates into four equal envelope intervals.
             double a=0;
             for (int i=p*parts; i<(p+1)*parts; i++) a+=magnitude[i/4];
-            band.amplitudes[p]=PcmStrength.codeForPeak(a/parts, SensaHdProtocol.MAX_AMPLITUDE);
+            band.amplitudes[p]=PcmStrength.codeForPeak(a/parts * outputGain, SensaHdProtocol.MAX_AMPLITUDE);
             if (band.amplitudes[p]>0) grip.bandCount=1;
         }
         sparseEnergyRemainder[side]=0;
@@ -108,7 +110,8 @@ final class SlotModel {
                 power+=x*x;
             }
             if (power==0) { band.amplitudes[p]=0; continue; }
-            double target=2*power*63*63/(width*32768.0*32768.0)+sparseEnergyRemainder[side];
+            if (outputGain == 0) { band.amplitudes[p]=0; sparseEnergyRemainder[side]=0; continue; }
+            double target=2*power*63*63/(width*32768.0*32768.0)*outputGain*outputGain+sparseEnergyRemainder[side];
             target=Math.min(63*63, target);
             int low=(int)Math.sqrt(Math.max(0,target)), high=Math.min(63,low+1);
             int code=target-low*low < high*high-target ? low : high;

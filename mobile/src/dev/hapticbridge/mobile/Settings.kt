@@ -23,6 +23,7 @@ import kotlin.math.roundToInt
 
 // Artemis owns the Activity. Only its existing HapticBridge action opens this dialog.
 internal fun CompanionScreen.showArtemisMixer() {
+    val modeAtOpen = RenderingMode.selected
     val dialog = ComponentDialog(ui)
     dialog.setContentView(ComposeView(dialog.context).apply {
         setContent {
@@ -31,7 +32,7 @@ internal fun CompanionScreen.showArtemisMixer() {
                     Column(Modifier.verticalScroll(rememberScrollState()).padding(18.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Heading("Haptic mixer")
-                        Mixer()
+                        Mixer(artemisMode = modeAtOpen)
                         Action("Done", action = dialog::dismiss)
                     }
                 }
@@ -70,7 +71,11 @@ internal fun CompanionScreen.showArtemisMixer() {
 @Composable internal fun Choice(title: String, values: List<String>, index: Int, change: (Int) -> Unit) =
     Choice(title, values, index, true, change)
 
-@Composable internal fun Choice(title: String, values: List<String>, index: Int, enabled: Boolean, change: (Int) -> Unit) {
+@Composable internal fun Choice(title: String, values: List<String>, index: Int, enabled: Boolean, change: (Int) -> Unit) =
+    Choice(title, values, index, enabled, { true }, change)
+
+@Composable internal fun Choice(title: String, values: List<String>, index: Int, enabled: Boolean,
+                               optionEnabled: (Int) -> Boolean, change: (Int) -> Unit) {
     var open by remember { mutableStateOf(false) }
     Box {
         EdgeButton(onClick = { open = true }, modifier = Modifier.fillMaxWidth(), enabled = enabled) {
@@ -86,7 +91,8 @@ internal fun CompanionScreen.showArtemisMixer() {
         }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
             values.forEachIndexed { i, label ->
-                DropdownMenuItem(text = { Text(label) }, onClick = { change(i); open = false })
+                DropdownMenuItem(text = { Text(label) }, enabled = optionEnabled(i),
+                    onClick = { if (optionEnabled(i)) { change(i); open = false } })
             }
         }
     }
@@ -164,8 +170,10 @@ internal fun CompanionScreen.showArtemisMixer() {
     Action("Check for updates", state.updateCheck.enabled) { main.checkForUpdates(true) }
 }
 
-@Composable internal fun CompanionScreen.Mixer(expansion: MutableState<Boolean> = remember { mutableStateOf(false) }) {
+@Composable internal fun CompanionScreen.Mixer(expansion: MutableState<Boolean> = remember { mutableStateOf(false) },
+                                               artemisMode: RenderingMode? = null) {
     val activity = ui as? MainActivity
+    val mode = if (activity != null) RenderingMode.values()[modeIndex] else artemisMode ?: remember { RenderingMode.selected }
     var strength by remember { mutableIntStateOf(prefs.getInt("strength", 100)) }
     var left by remember { mutableIntStateOf(prefs.getInt("left",100)) }
     var right by remember { mutableIntStateOf(prefs.getInt("right",100)) }
@@ -182,6 +190,7 @@ internal fun CompanionScreen.showArtemisMixer() {
     Level("Left grip", left) { left = it; applyLevels() }
     Level("Right grip", right) { right = it; applyLevels() }
     Action("Reset grip balance") { left = 100; right = 100; applyLevels() }
+    if (mode != RenderingMode.V2) HapticResponseCurveSettings(prefs, mode)
     Heading("Digital presets")
     var slot by remember { mutableStateOf("") }
     var revision by remember { mutableIntStateOf(0) }
@@ -220,7 +229,7 @@ internal fun CompanionScreen.showArtemisMixer() {
                 if (valid) EdgeButton({ strength = a; left = b; right = c; applyLevels(); slot = "" }) { Text("Apply") }
             })
     }
-    if (RenderingMode.selected != RenderingMode.V2) return
+    if (mode != RenderingMode.V2) return
     Heading("V2 Pro sensitivity")
     var sensitivity by remember { mutableIntStateOf(StreamingService.nativeSensitivity(ui).ordinal) }
     Choice("Sensitivity",listOf("Low","Medium","High"),sensitivity) {
@@ -306,13 +315,18 @@ internal fun CompanionScreen.showArtemisMixer() {
         if (advanced && (identified == "V2 Pro" || identified == null && controller == "V2 Pro")) {
             var target by remember { mutableIntStateOf(RenderingMode.preview.ordinal) }
             val targets = dev.kishilab.diagnostics.SensaPreviewTarget.values()
-            Choice("Reconstruction preview target", targets.map { it.label }, target) {
-                if (main.canChangeSensa()) {
-                    target = it
-                    RenderingMode.preview = targets[it]
-                    prefs.edit().putString("previewTarget", targets[it].name).apply()
+            val canSelect = previewEnabled
+            // Keep the menu inspectable even when only the current selection is available.
+            Choice("Reconstruction preview target", targets.map { it.label }, target, true,
+                { index -> RenderingMode.previewChoiceEnabled(index, target, canSelect) }) { index ->
+                if (index != target && previewEnabled && main.previewSelected() && main.canChangeSensa()) {
+                    target = index
+                    RenderingMode.preview = targets[index]
+                    prefs.edit().putString("previewTarget", targets[index].name).apply()
                 }
             }
+            if (!canSelect) Hint(if (identified == null) "Connect compatible V2 Pro to change the preview target."
+                else "Connect compatible V2 Pro and stop wireless/local playback or setup to change the preview target.")
             Hint("Preview targets apply software limits to V2 Pro PCM. Physical output on other controllers remains unverified.")
         }
     }

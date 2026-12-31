@@ -34,6 +34,14 @@ public final class StreamingService extends Service {
         StreamingService service = owner;
         return service != null && !service.stopping;
     }
+    static boolean acceptsController() {
+        StreamingService service = owner;
+        return authenticated && service != null && !service.stopping;
+    }
+    static void requestUserStop() {
+        StreamingService service = owner;
+        if (service != null) service.stopSession();
+    }
     public static String activeAddress() { return authenticated ? connectedAddress : null; }
     private String finalStatus;
     static volatile Runnable readinessObserver;
@@ -248,6 +256,7 @@ public final class StreamingService extends Service {
             stopSelf();
             return START_NOT_STICKY;
         }
+        HapticCurvePreferences.refresh(this);
         direct = new DirectRoute(this, fingerprint, token);
         CortexConfiguration configuration = nativeConfiguration(this);
         String profile = rendererFor(UsbController.findCompatible(usb));
@@ -267,6 +276,7 @@ public final class StreamingService extends Service {
                     " commandedSensitivity=" + configuration.sensitivity.value);
         }
         owner = this;
+        controllerReports.startTransport();
         controllerReports.physicalReadinessChanged = this::requestMetadata;
         status = "Connecting to Windows companion…";
         running = true;
@@ -294,6 +304,7 @@ public final class StreamingService extends Service {
                     network.remoteStop = () -> {
                         finalStatus = "Windows paused Wireless. Resume it on the PC, then connect again.";
                         stopping = true;
+                        controllerReports.stopTransport();
                         SessionEvents.intentional();
                         stopRequested.countDown();
                     };
@@ -651,6 +662,7 @@ public final class StreamingService extends Service {
 
     private void stopSession() {
         stopping = true;
+        if (owner == this) controllerReports.stopTransport();
         if (direct != null) direct.stop();
         SessionEvents.intentional();
         stopRequested.countDown();

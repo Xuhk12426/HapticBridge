@@ -12,6 +12,8 @@ final class SensaPcmPreviewPlayback {
             PcmPlayback.Progress progress) {
         if ((clip == null) == (live == null)) throw new IllegalArgumentException("Choose one PCM source.");
         SensaPcmPreview preview = new SensaPcmPreview(target);
+        HapticResponseCurve.GainState curve = new HapticResponseCurve.GainState(
+                HapticResponseCurve.current(true), preview.pairs());
         short[] input = new short[2 * preview.pairs()], output = new short[input.length];
         short[] packetPcm = new short[2 * PcmPlayback.PAIRS_PER_PACKET];
         short[] recovery = new short[packetPcm.length];
@@ -33,7 +35,7 @@ final class SensaPcmPreviewPlayback {
                 if (start - due > 30_000_000L) {
                     if (live == null) throw new IOException("Preview playback missed its timing deadline.");
                     live.recoverSensa(recovery);
-                    preview.reset();
+                    preview.reset(); curve.reset();
                     at = preview.pairs();
                     Arrays.fill(packetPcm, (short)0);
                     started = true;
@@ -53,7 +55,7 @@ final class SensaPcmPreviewPlayback {
                             if (count > 0) System.arraycopy(clip.samples, sourceOffset, input, 0, count);
                             sourceOffset += count;
                         }
-                        preview.render(input, output, continuous);
+                        preview.render(input, output, continuous, curve.gain(input, continuous));
                         at = 0;
                     }
                     packetPcm[word] = output[2 * at];
