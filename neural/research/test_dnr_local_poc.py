@@ -38,6 +38,29 @@ class GateTests(unittest.TestCase):
             gate=pathlib.Path(td)/'gate.json';gate.write_text('{"gate_pass":true}')
             with mock.patch.object(runner,'evaluate_gate',return_value=({'gate_pass':False,'checks':{'stereo':{'pass':False}}},{})):
                 with self.assertRaisesRegex(ValueError,'no prototype training'):runner.require_gate(None,None,gate,None,None,None,None)
+    def test_connected_recording_family_counts(self):
+        links={"a":{"recording:a","near_duplicate:x"},"b":{"recording:b","near_duplicate:x","near_duplicate:y"},"c":{"recording:c","near_duplicate:y"},"d":{"recording:d","artist:shared"},"e":{"recording:e","artist:shared"}}
+        canonical=runner.canonical_recording_families(links)
+        self.assertEqual(canonical["a"],canonical["b"]);self.assertEqual(canonical["b"],canonical["c"])
+        self.assertNotEqual(canonical["d"],canonical["e"])
+        self.assertEqual(canonical,runner.canonical_recording_families(dict(reversed(list(links.items())))))
+    def test_resume_exact_run_no_new_or_finished_trial(self):
+        with tempfile.TemporaryDirectory() as td:
+            work=pathlib.Path(td);output=work/"prototype-123";output.mkdir();(output/"run.json").write_text('{}')
+            self.assertEqual(runner.run_paths(work,"prototype-123"),(work/"integrity-123.json",work/"gate-123.json",output))
+            with self.assertRaisesRegex(ValueError,"Existing private prototype run"):runner.run_paths(work)
+            with self.assertRaises(ValueError):runner.run_paths(work,"../prototype-123")
+            (output/"result.json").write_text('{}')
+            with self.assertRaisesRegex(ValueError,"frozen"):runner.run_paths(work,"prototype-123")
+    def test_storage_reserve_and_200gb_budget(self):
+        with tempfile.TemporaryDirectory() as td:
+            folder=pathlib.Path(td);work=folder/"work";root=folder/"flac";work.mkdir();root.mkdir()
+            manifest={"counts":{"test":33},"compressed_bytes":2798710864}
+            with mock.patch.object(runner.shutil,"disk_usage",return_value=SimpleNamespace(free=40_000_000_000)):
+                self.assertEqual(runner.storage_preflight(work,root,None,manifest)["free_reserve_bytes"],25_000_000_000)
+                with self.assertRaisesRegex(ValueError,"200 GB"):runner.storage_preflight(work,root,None,{**manifest,"compressed_bytes":199_000_000_000})
+            with mock.patch.object(runner.shutil,"disk_usage",return_value=SimpleNamespace(free=20_000_000_000)):
+                with self.assertRaisesRegex(ValueError,"free space"):runner.storage_preflight(work,root,None,manifest)
     @unittest.skipUnless(shutil.which('ffmpeg') and shutil.which('ffprobe'),'local ffmpeg/ffprobe required')
     def test_local_silence_decode_and_hash(self):
         # Engineering smoke only: original generated silence, not DnR or learning evidence.

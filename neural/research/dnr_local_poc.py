@@ -9,6 +9,7 @@ from collections import defaultdict
 import csv
 import json
 import math
+import os
 import pathlib
 import re
 import shutil
@@ -23,7 +24,7 @@ from dnr_license_guard import guard
 
 
 SCOPE = "representative prototype only (no production)"
-GATE_VERSION = 1
+GATE_VERSION = 2
 SOURCE_KEYS = ("music_ids","music_artists","music_albums","speech_families","speech_paths","fx_ids")
 
 
@@ -47,6 +48,25 @@ def components(rows, keys):
             else:
                 seen[kind,key] = i
     return len({find(i) for i in range(len(rows))})
+
+
+def canonical_recording_families(resolved):
+    """Collapse transitive reviewed recording/near-duplicate aliases, not scene IDs."""
+    parent={identity:identity for identity in resolved}
+    def find(identity):
+        while parent[identity]!=identity:
+            parent[identity]=parent[parent[identity]]
+            identity=parent[identity]
+        return identity
+    seen={}
+    for identity in sorted(resolved):
+        for key in sorted(resolved[identity]):
+            if not key.startswith(("recording:","near_duplicate:")): continue
+            if key in seen:
+                a,b=find(identity),find(seen[key])
+                parent[max(a,b)]=min(a,b)
+            else:seen[key]=identity
+    return {identity:find(identity) for identity in sorted(resolved)}
 
 
 def known_keys(row):
@@ -146,16 +166,21 @@ def rights_check(review, directory, manifest):
     for row in manifest["scenes"]:
         ids = ["fma:"+x for x in row["music_ids"]] + ["speech:"+x for x in row["speech_paths"]] + ["fsd:"+x for x in row["fx_ids"]]
         families[row["split"]].update(set().union(*(resolved[x] for x in ids)))
+    canonical_families=canonical_recording_families(resolved)
     primary_seen=set()
+    primary_canonical=set()
     for row in manifest["scenes"]:
         if row["split"]=="test" and row["scene"] in manifest["primary_test_scenes"]:
             current=set().union(*(resolved["fsd:"+x] for x in row["fx_roles"]["sfx_fg"]))
             if current&primary_seen: raise ValueError("Independently reviewed primary physical foreground families overlap")
             primary_seen |= current
+            canonical_current={canonical_families["fsd:"+x] for x in row["fx_roles"]["sfx_fg"]}
+            if canonical_current&primary_canonical: raise ValueError("Transitive reviewed primary foreground families overlap")
+            primary_canonical |= canonical_current
     splits = list(families)
     if any(families[a]&families[b] for i,a in enumerate(splits) for b in splits[i+1:]):
         raise ValueError("Independently reviewed recording families overlap across official splits")
-    physical={x:sources["fsd:"+x].recording_family for row in manifest["scenes"] for x in row["fx_roles"]["sfx_fg"]}
+    physical={x:canonical_families["fsd:"+x] for row in manifest["scenes"] for x in row["fx_roles"]["sfx_fg"]}
     speakers={}
     music_artists={}
     music_recordings={}
@@ -167,7 +192,7 @@ def rights_check(review, directory, manifest):
         for x in row["music_ids"]:
             role={k for k in resolved["fma:"+x] if k.startswith("artist:")}
             if len(role)!=1: raise ValueError("Independent canonical artist family unresolved")
-            music_artists[x]=next(iter(role));music_recordings[x]=sources["fma:"+x].recording_family
+            music_artists[x]=next(iter(role));music_recordings[x]=canonical_families["fma:"+x]
     return {"source_records":len(registry),"events_checked":len(events),
             "families_by_split":{k:len(v) for k,v in families.items()},
             "reviewed_foreground_families":physical,"reviewed_speakers":speakers,
@@ -258,6 +283,7 @@ def quiet_coverage(review,directory,manifest,checked,rights):
     def observe(key,family,scene): groups[key].add(family); scene_groups[key].add(scene)
     source_rows={r["scene"]:r for r in manifest["scenes"] if r["split"]=="test"}
     actual_speakers=set(); actual_music_tracks=set(); actual_music_artists=set()
+    quiet_joint_speakers=set();quiet_joint_tracks=set();quiet_joint_artists=set()
     for scene in primary:
         planned=source_rows[scene]
         for win in checked["test",scene]["occupancy_windows"]:
@@ -281,9 +307,9 @@ def quiet_coverage(review,directory,manifest,checked,rights):
             family=rights["reviewed_foreground_families"][win["source_id"]]
             for index,(fg,dx,mx,bg) in enumerate(win["simultaneous_20ms_rms_bins"]):
                 a=win["start_sample"]+index*960; b=a+960
-                speech_active=any(e["start_sample"]<b and e["end_sample"]>a for e in planned["speech_events"])
-                music_active=any(e["start_sample"]<b and e["end_sample"]>a for e in planned["music_events"])
-                dx_on,mx_on=dx>=nuisance_min and speech_active,mx>=nuisance_min and music_active
+                speech_active=[e for e in planned["speech_events"] if e["start_sample"]<b and e["end_sample"]>a]
+                music_active=[e for e in planned["music_events"] if e["start_sample"]<b and e["end_sample"]>a]
+                dx_on,mx_on=dx>=nuisance_min and bool(speech_active),mx>=nuisance_min and bool(music_active)
                 if fg<fg_min or bg>bg_max: continue
                 observe("unseen_physical",family,scene)
                 if dx_on and not mx_on: observe("dialogue_only_overlap",family,scene)
@@ -293,7 +319,16 @@ def quiet_coverage(review,directory,manifest,checked,rights):
                     observe("quiet",family,scene)
                     if dx_on and not mx_on: observe("quiet_dialogue_overlap",family,scene)
                     if mx_on and not dx_on: observe("quiet_music_overlap",family,scene)
-                    if dx_on and mx_on: observe("quiet_joint_overlap",family,scene)
+                    if dx_on and mx_on:
+                        observe("quiet_joint_overlap",family,scene)
+                        # For nuisance-family claims require both single sources
+                        # to span the entire measured 20ms bin. The foreground
+                        # count itself remains valid for general joint overlap.
+                        if len(speech_active)==len(music_active)==1 and all(e["start_sample"]<=a and e["end_sample"]>=b for e in (speech_active[0],music_active[0])):
+                            speech_id=speech_active[0]["source_id"];music_id=music_active[0]["source_id"]
+                            quiet_joint_speakers.add(rights["reviewed_speakers"][speech_id])
+                            quiet_joint_tracks.add(rights["reviewed_music_recordings"][music_id])
+                            quiet_joint_artists.add(rights["reviewed_music_artists"][music_id])
     minima=review["minimum_role_families"]
     # 30 independently reviewed physical foreground recording-family groups,
     # including genuine measured quiet-under-both, not all 30 scenes or
@@ -303,7 +338,10 @@ def quiet_coverage(review,directory,manifest,checked,rights):
     result={k:len(v) for k,v in groups.items()}
     if any(result[k]<minima[k] for k in groups):
         raise ValueError(f"Measured isolated-foreground/nuisance role-family coverage insufficient: {result} vs {minima}; scenes { {k:len(v) for k,v in scene_groups.items()} }")
-    nuisance_families={"speech_reviewed_families":len(actual_speakers),"music_recording_families":len(actual_music_tracks),"music_artist_families":len(actual_music_artists)}
+    nuisance_families={"speech_reviewed_families":len(actual_speakers),"music_recording_families":len(actual_music_tracks),"music_artist_families":len(actual_music_artists),
+                       "quiet_joint_speech_reviewed_families":len(quiet_joint_speakers),
+                       "quiet_joint_music_recording_families":len(quiet_joint_tracks),
+                       "quiet_joint_music_artist_families":len(quiet_joint_artists)}
     declared=review["minimum_nuisance_families"]
     if set(declared)!=set(nuisance_families) or any(type(v)is not int or v<=0 for v in declared.values()) or any(nuisance_families[k]<v for k,v in declared.items()) or not review["coverage_rationale"].strip():
         raise ValueError(f"Separate unseen nuisance family coverage insufficient: {nuisance_families}")
@@ -442,6 +480,57 @@ def require_gate(manifest_path, integrity_path, gate_path, review_evidence_path,
     return manifest
 
 
+def run_paths(workdir, resume_run=None):
+    """Only the existing exact private run can resume; never retest a completed panel."""
+    if resume_run is not None:
+        match=re.fullmatch(r"prototype-([0-9]+)",resume_run)
+        if not match: raise ValueError("Resume requires exact printed prototype-<id>")
+        stem=match.group(1);output=workdir/resume_run
+        subset.safe_root(output)
+        if (output/"result.json").exists(): raise ValueError("Result already frozen; do not rerun heldout")
+        if not (output/"run.json").is_file(): raise ValueError("Exact trainer run configuration unavailable")
+        return workdir/("integrity-"+stem+".json"),workdir/("gate-"+stem+".json"),output
+    if any(workdir.glob("prototype-*")):
+        raise ValueError("Existing private prototype run: resume its exact ID, do not start another frozen-panel trial")
+    stem=str(time.time_ns())
+    return workdir/("integrity-"+stem+".json"),workdir/("gate-"+stem+".json"),workdir/("prototype-"+stem)
+
+
+def storage_preflight(workdir,root,review_path,manifest):
+    """Bound this prototype's selected files and private outputs; no dataset copy."""
+    workdir=subset.safe_root(workdir);root=subset.safe_root(root)
+    if workdir.is_relative_to(root) or root.is_relative_to(workdir):
+        raise ValueError("Use separate recording and private output directories")
+    # Three existing candidate models, 4 aligned PCM streams per heldout
+    # scene, 2 stereo int16 channels, inputs plus renderer outputs, with
+    # one GB for checkpoints/receipts. Conservative (may reserve unused).
+    estimated=manifest["counts"]["test"]*3*4*2880000*4*2+1_000_000_000
+    existing=0
+    for directory,dirs,files in os.walk(workdir,followlinks=False):
+        for name in dirs+files:
+            p=pathlib.Path(directory)/name;st=p.lstat()
+            if stat.S_ISLNK(st.st_mode) or getattr(st,"st_file_attributes",0)&getattr(stat,"FILE_ATTRIBUTE_REPARSE_POINT",0):
+                raise ValueError("Private prototype output cannot contain symlink/reparse points")
+            if name in files:
+                if not stat.S_ISREG(st.st_mode): raise ValueError("Nonregular private prototype output")
+                existing+=st.st_size
+    # Local stereo review files remain separately owned and aren't copied.
+    # Count their bytes in the allocated prototype budget without scanning
+    # arbitrary folders outside the exact authorized review evidence.
+    review_bytes=0
+    if review_path is not None:
+        review=subset.read_json(review_path)
+        stereo,directory=evidence_record(review_path.resolve().parent,review["artifacts"]["stereo"],str(review["manifest_sha256"]))
+        refs={reference_file(directory,v) for row in stereo["recordings"] for v in row["files"].values()}
+        review_bytes=sum(p.stat().st_size for p in refs if not p.is_relative_to(workdir) and not p.is_relative_to(root))
+    required=25_000_000_000+estimated
+    if manifest["compressed_bytes"]+existing+review_bytes+required>200_000_000_000:
+        raise ValueError("Selected DnR + private prototype outputs + reserve exceed the 200 GB allocation")
+    if shutil.disk_usage(workdir).free<required:
+        raise ValueError(f"Insufficient output volume free space: require {required} bytes including 25 GB reserve")
+    return {"selected_compressed_bytes":manifest["compressed_bytes"],"private_existing_bytes":existing,"review_stereo_bytes":review_bytes,"output_estimate_bytes":estimated,"free_reserve_bytes":25_000_000_000}
+
+
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument("--workdir",type=pathlib.Path,required=True,help="New or existing private run directory; never a Git checkout")
@@ -454,8 +543,12 @@ def main():
     p.add_argument("--renderer-profile",type=pathlib.Path,default=pathlib.Path(__file__).resolve().parents[2]/"tests/NeuralLab/static.json")
     p.add_argument("--dotnet",default="dotnet")
     p.add_argument("--plan-only",action="store_true",help="Build/check exact metadata and print official owner-run instructions; do not decode or launch")
+    p.add_argument("--validate-only",action="store_true",help="Validate exact local evidence and write gate receipt, without training")
+    p.add_argument("--resume-run",help="Resume exact printed prototype-<id>, including original integrity/gate receipts; no new heldout attempt")
     args=p.parse_args()
+    if args.resume_run is not None and (args.plan_only or args.validate_only): p.error("--resume-run is for a previously started bounded prototype only")
     args.workdir.mkdir(parents=True,exist_ok=True)
+    args.workdir=subset.safe_root(args.workdir)
     manifest_path=args.workdir/"candidate.json"
     checklist=args.workdir/"official-files.csv"
     if not manifest_path.exists():
@@ -488,24 +581,35 @@ def main():
     if args.plan_only:
         print("Metadata plan only. No prototype authorization.")
         return 0
-    stem=str(time.time_ns())
-    integrity=args.workdir/("integrity-"+stem+".json")
-    gate=args.workdir/("gate-"+stem+".json")
-    subset.validate(SimpleNamespace(manifest=manifest_path,netflix_metadata=args.netflix_metadata,hf_metadata=args.hf_metadata,root=args.root,output=integrity))
-    result,_=evaluate_gate(manifest_path,integrity,args.review_evidence,args.netflix_metadata,args.hf_metadata,args.root,_just_validated=True)
-    subset.write_json_new(gate,result)
-    print("Gate receipt:",gate)
-    if not result["gate_pass"]:
-        print("NO-GO: representative gate unresolved; no trainer launched.")
-        return 1
+    if args.validate_only:
+        stem=str(time.time_ns())
+        integrity=args.workdir/("integrity-"+stem+".json");gate=args.workdir/("gate-"+stem+".json");output=None
+    else:integrity,gate,output=run_paths(args.workdir,args.resume_run)
+    if args.resume_run is None:
+        subset.validate(SimpleNamespace(manifest=manifest_path,netflix_metadata=args.netflix_metadata,hf_metadata=args.hf_metadata,root=args.root,output=integrity))
+        result,_=evaluate_gate(manifest_path,integrity,args.review_evidence,args.netflix_metadata,args.hf_metadata,args.root,_just_validated=True)
+        subset.write_json_new(gate,result)
+        print("Gate receipt:",gate)
+        if not result["gate_pass"]:
+            print("NO-GO: representative gate unresolved; no trainer launched.")
+            return 1
+    else:
+        # Recompute exact old gate from unchanged source bytes and its original
+        # evidence. The trainer also independently checks this before loading.
+        require_gate(manifest_path,integrity,gate,args.review_evidence,args.netflix_metadata,args.hf_metadata,args.root)
+    if args.validate_only:
+        print("Local representative evidence gate only; no trainer launched or proof-of-concept qualification.")
+        return 0
     if args.renderer_dll is None or not args.renderer_dll.is_file() or not args.renderer_profile.is_file() or not shutil.which(args.dotnet):
         raise ValueError("Exact-source built NeuralLab and validated renderer profile/.NET runtime required; no heldout consumed")
+    print("Prototype disk preflight:",storage_preflight(args.workdir,args.root,args.review_evidence,manifest))
     trainer=pathlib.Path(__file__).parent/"prototype"/"train_dnr_prototype.py"
     if not trainer.is_file(): raise ValueError("Verified bounded causal prototype trainer missing")
+    print("Prototype private run:",output.name,"(resume this exact ID if interrupted)",flush=True)
     return subprocess.run([sys.executable,str(trainer),"--manifest",str(manifest_path),"--integrity",str(integrity),
         "--gate",str(gate),"--review-evidence",str(args.review_evidence),"--netflix-metadata",str(args.netflix_metadata),
-        "--hf-metadata",str(args.hf_metadata),"--root",str(args.root),"--output",str(args.workdir/("prototype-"+stem)),
-        "--device",args.device,"--renderer-dll",str(args.renderer_dll),"--renderer-profile",str(args.renderer_profile),"--dotnet",args.dotnet,"--export-renderer-inputs"],check=False).returncode
+        "--hf-metadata",str(args.hf_metadata),"--root",str(args.root),"--output",str(output),
+        "--device",args.device,"--renderer-dll",str(args.renderer_dll),"--renderer-profile",str(args.renderer_profile),"--dotnet",args.dotnet,"--export-renderer-inputs"]+(["--resume"] if args.resume_run is not None else []),check=False).returncode
 
 
 if __name__=="__main__":
