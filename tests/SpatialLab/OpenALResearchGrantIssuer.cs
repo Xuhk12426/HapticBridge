@@ -25,10 +25,15 @@ internal static class OpenALResearchGrantIssuer
             throw new InvalidDataException("Raw ordinary local instance lacks one exact retained complete collector history; do not guess session");
         return matches[0];
     }
-    public static string Issue(Game game,RuntimeSourceIdentity runtime,string directory,string expectedIntegritySha,string expectedOriginalGrantSha,string collectorPath,string expectedCollectorSha)
+    public static string Issue(Game game,RuntimeSourceIdentity runtime,string directory,string expectedIntegritySha,string expectedOriginalGrantSha,string collectorPath,string expectedCollectorSha,OpenAL123ResearchScope? legacy=null)
     {
         game.RequireCurrentBuild();ResearchCollectorReceipt.RequirePrivateDirectory(directory);
-        if(runtime.Adapter!=EventAdapter.OpenAL||!runtime.Matches(game)||game.ExecutablePath==null||game.Folder==null||
+        if(legacy!=null)
+        {
+            if(Path.GetFullPath(directory)!=legacy.DirectoryPath)throw new InvalidDataException("Legacy research scope output mismatch");
+            legacy.RequireCurrent(game,runtime,Path.Combine(directory,"ordinary-feed.jsonl"));legacy.RequireCollectorPath(collectorPath);
+        }
+        if(runtime.Adapter!=EventAdapter.OpenAL||legacy==null&&!runtime.Matches(game)||game.ExecutablePath==null||game.Folder==null||
             File.Exists(Path.Combine(directory,"revoke"))||File.Exists(Path.Combine(directory,"liquid-research-grant.json")))throw new InvalidDataException("Fresh active actual capture scope required");
         byte[] Read(string name,int max)=>ResearchCollectorReceipt.ReadPrivate(Path.Combine(directory,name),max);
         if(Encoding.ASCII.GetString(Read("private-capture-owned",128))!="HB private OpenAL research scope v1\n")throw new InvalidDataException("Not an actual owned OpenAL capture");
@@ -36,6 +41,7 @@ internal static class OpenALResearchGrantIssuer
         if(!Exact(Hash(sourceIntegrity),expectedIntegritySha)||!Exact(Hash(collectorBytes),expectedCollectorSha))
             throw new InvalidDataException("Independently verified capture/collector receipt hashes do not match");
         var collector=JsonSerializer.Deserialize<ResearchCollectorProof>(collectorBytes)??throw new InvalidDataException("Invalid actual collector receipt");
+        if(legacy!=null&&legacy.SettledNormalExitCount()!=collector.Received)throw new InvalidDataException("Legacy issuer settled feed/collector count mismatch");
         using var src=JsonDocument.Parse(sourceIntegrity);var r=src.RootElement;
         long expiry=checked(r.GetProperty("retainUntil").GetInt64()*1000);
         long now=DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
@@ -100,7 +106,7 @@ internal static class OpenALResearchGrantIssuer
             }
             void CheckOriginalGrant()
             {
-                game.RequireCurrentBuild();
+                game.RequireCurrentBuild();legacy?.RequireCurrent(game,runtime,Path.Combine(directory,"ordinary-feed.jsonl"));
                 if(grantExpiry<=DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()||File.Exists(Path.Combine(directory,"revoke"))||originalGrant!=Hash(Read("grant.txt",8192))||
                     Hash(sourceIntegrity)!=Hash(Read("capture-integrity.json",1024*1024)))throw new InvalidDataException("Original capture grant changed during semantic conversion publication");
             }

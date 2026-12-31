@@ -130,6 +130,7 @@ internal static class AuthorizedFeedTests
 
     public static async Task Run()
     {
+        await FeedLifecycleOrderingTests.Run();
         await FreshLaunch();
         await PartialRuntimeOwnershipTests.Run();
         await FeedGenerationEvidenceTests.Run();
@@ -243,8 +244,10 @@ internal static class AuthorizedFeedTests
         transient.Push(jump);
         transient.Push(jump with {Phase=Phase.Update,Level=.0075,Milliseconds=102});
         transient.Push(jump with {Phase=Phase.Update,Level=0,Milliseconds=104});
-        transient.Push(jump with {Phase=Phase.Stop,Level=0,Milliseconds=104});
+        // The independent cue genuinely starts before the first terminal.
+        // A Start following that terminal is sequential, covered separately.
         transient.Push(jump with {Instance=18,Pan=1,Milliseconds=104});
+        transient.Push(jump with {Phase=Phase.Stop,Level=0,Milliseconds=104});
         var shortEngine=new SpatialEngine(profile);
         var firstBlock=transient.Drain().ToArray();
         Require(firstBlock is [{Instance:17,Phase:Phase.Start,Level:.2175,Milliseconds:100},{Instance:18,Phase:Phase.Start}],"preserve measured transient peak and independent voice");

@@ -63,18 +63,20 @@ internal static class ResearchCollectorReceipt
             if(!AuthorizedEventFeed.TryDecodePacket(line,EventAdapter.OpenAL,0,out var decoded,out var seq)||seq!=++sequence||decoded.Category!=Sound.Unknown)
                 throw new InvalidDataException("Invalid ordinary source packet");
     }
-    internal static async Task Create(Game game,RuntimeSourceIdentity runtime,string feed,string profileRoot,string output,int received)
+    internal static async Task Create(Game game,RuntimeSourceIdentity runtime,string feed,string profileRoot,string output,int received,OpenAL123ResearchScope? legacy=null)
     {
-        game.RequireCurrentBuild();RequirePrivateDirectory(profileRoot);
+        game.RequireCurrentBuild();RequirePrivateDirectory(profileRoot);legacy?.RequireCurrent(game,runtime,feed);legacy?.RequireCollectorPath(output);
         var feedBytes=ReadPrivate(feed,32*1024*1024);string feedHash=Hash(feedBytes);
         VerifyCompleteFeed(feedBytes,received);
-        await using var cache=new Observations(Path.Combine(profileRoot,"cache"),game,runtime:runtime);
+        await using var cache=legacy==null?new Observations(Path.Combine(profileRoot,"cache"),game,runtime:runtime):new Observations(Path.Combine(profileRoot,"cache"),game,runtime,legacy);
         var histories=cache.ReadHistories(128).Where(h=>h.Category==Sound.Unknown&&h.Complete&&DiscoveryEvidenceGate.HasPositiveSpectrum(h)&&
             !h.MetadataConflict&&h.RuntimeAdapterFingerprint==runtime.AdapterFingerprint)
             .Select(h=>new ResearchCollectedHistory(h.CaptureId,h.SessionId,h.Instance,h.Generation,h.Id,h.Provenance,HistoryHash(h))).ToArray();
         if(histories.Length==0||histories.Select(h=>h.CaptureId).Distinct().Count()!=histories.Length||
             feedHash!=Hash(ReadPrivate(feed,32*1024*1024)))throw new InvalidDataException("Empty or changed actual collector receipt");
-        WritePrivate(output,JsonSerializer.SerializeToUtf8Bytes(new ResearchCollectorProof(1,game.Id,game.Build,runtime.AdapterFingerprint,feedHash,histories,received)));
+        var bytes=JsonSerializer.SerializeToUtf8Bytes(new ResearchCollectorProof(1,game.Id,game.Build,runtime.AdapterFingerprint,feedHash,histories,received));
+        if(legacy==null)WritePrivate(output,bytes);
+        else WritePrivateChecked(output,bytes,()=>legacy.RequireCurrent(game,runtime,feed));
         // This receipt asserts only the actual collector session and exact
         // ordinary feed hash; the independent capture finalizer must attest
         // normal game exit, raw source mapping and durable complete inventory.

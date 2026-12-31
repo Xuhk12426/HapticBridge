@@ -18,6 +18,14 @@ if(args is ["discovery-prompt-budget"]){await ProfilerTests.RunDiscoveryPromptBu
 if(args is ["discovery-lifecycle-evidence"]){await ProfilerTests.RunDiscoveryLifecycleEvidence();return;}
 if(args is ["discovery-scheduling"]){await ProfilerTests.RunDiscoveryScheduling();return;}
 if(args is ["abstention-review"]){await ProfilerTests.RunAbstentionReview();return;}
+if(args is ["runtime-game-observe-research123",var legacyFeed,var legacyExe,var legacyLibrary,var legacyRoot,var legacySeconds,var legacyReport,var legacyReceipt,var legacyGrantSha]){
+    var game=Game.Manual(Path.GetFullPath(legacyExe));var legacy=OpenAL123ResearchScope.Open(game,Path.GetFullPath(legacyLibrary),Path.GetDirectoryName(Path.GetFullPath(legacyFeed))!,legacyGrantSha);
+    await AuthorizedGameLive.Run(legacyFeed,EventAdapter.OpenAL,int.Parse(legacySeconds),legacyReport,false,game,legacyRoot,runtime:legacy.Runtime,discoveryOnly:true,researchCollectorReceipt:legacyReceipt,legacyResearch:legacy);return;}
+if(args is ["issue-liquid-openal123-research-grant",var legacyIssuerExe,var legacyIssuerLibrary,var legacyCapture,var legacyIntegritySha,var legacyOriginalGrantSha,var legacyCollector,var legacyCollectorSha]){
+    var game=Game.Manual(Path.GetFullPath(legacyIssuerExe));var legacy=OpenAL123ResearchScope.Open(game,Path.GetFullPath(legacyIssuerLibrary),Path.GetFullPath(legacyCapture),legacyOriginalGrantSha);
+    Console.WriteLine(OpenALResearchGrantIssuer.Issue(game,legacy.Runtime,legacyCapture,legacyIntegritySha,legacyOriginalGrantSha,legacyCollector,legacyCollectorSha,legacy));return;}
+if(args is ["verify-openal123-research-scope",var negativeExe,var negativeLibrary,var negativeScope,var negativeGrant]){
+    OpenAL123ResearchScopeChecks.Run(negativeExe,negativeLibrary,negativeScope,negativeGrant);return;}
 if(args is ["runtime-game-observe-research",var rawFeed,var rawExe,var rawLibrary,var rawRoot,var rawSeconds,var rawReport,var collectorReceipt]){
     var game=Game.Manual(Path.GetFullPath(rawExe));var runtime=RuntimeSourceIdentity.OpenALQualification(game,Path.GetFullPath(rawLibrary));
     await AuthorizedGameLive.Run(rawFeed,EventAdapter.OpenAL,int.Parse(rawSeconds),rawReport,false,game,rawRoot,runtime:runtime,discoveryOnly:true,researchCollectorReceipt:collectorReceipt);return;}
@@ -114,6 +122,7 @@ if(args is ["openal-feed",var openAlPath]) { NativeFeedInteropTests.RunOpenAL(op
 if(args is ["rolling-native",var rollingExecutable,var rollingDirectory]) { await NativeFeedInteropTests.RunRolling(rollingExecutable,rollingDirectory);return; }
 if(args is ["native-feed",var nativePath]) { NativeFeedInteropTests.Run(nativePath);return; }
 if(args is ["partial-runtime-interop",var dotnetPath,var legacyProducer]){await PartialRuntimeOwnershipTests.RunLegacyInterop(dotnetPath,legacyProducer);return;}
+if(args is ["feed-lifecycle-order"]) { await FeedLifecycleOrderingTests.Run();return; }
 if(args is ["authorized-feed"]) { await AuthorizedFeedTests.Run();return; }
 if(args is ["corrective"]) { await CorrectiveTests.Run();
 await ManagedSourceReferenceTests.Run();return; }

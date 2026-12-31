@@ -89,11 +89,22 @@ public sealed class Observations : IAsyncDisposable
     private void DropForQuota(){Interlocked.Increment(ref quotaDropped);Interlocked.Increment(ref dropped);}
     public int PrunedHistories=>Volatile.Read(ref prunedHistories);
     public Observations(string directory, Game game, long bytes = 250_000_000,int effectHistoryRetention=64,ObservationRoute captureRoute=ObservationRoute.All,RuntimeSourceIdentity? runtime=null)
+        :this(directory,game,bytes,effectHistoryRetention,captureRoute,runtime,null){}
+    // Exact internal research token allows only the Engine observation cache.
+    // Public runtime validation and all production paths remain unchanged.
+    internal Observations(string directory,Game game,RuntimeSourceIdentity runtime,OpenAL123ResearchScope research)
+        :this(directory,game,250_000_000,64,ObservationRoute.Engine,runtime,research){}
+    private Observations(string directory,Game game,long bytes,int effectHistoryRetention,ObservationRoute captureRoute,RuntimeSourceIdentity? runtime,OpenAL123ResearchScope? research)
     {
         if(!Enum.IsDefined(captureRoute))throw new ArgumentOutOfRangeException(nameof(captureRoute));
         captureEngine=captureRoute!=ObservationRoute.MixedStereo;captureMixed=captureRoute!=ObservationRoute.Engine;
         this.game=game;runtimeAdapter=runtime?.Adapter;
-        if(runtime!=null&&!runtime.Matches(game))throw new InvalidDataException("Runtime observation identity does not match game build.");
+        if(research!=null)
+        {
+            if(runtime==null||captureRoute!=ObservationRoute.Engine)throw new InvalidDataException("Legacy research scope is Engine observation only");
+            research.RequireCurrent(game,runtime);research.RequireCachePath(directory);
+        }
+        else if(runtime!=null&&!runtime.Matches(game))throw new InvalidDataException("Runtime observation identity does not match game build.");
         var authored=runtime==null?AuthorizedGameDescriptor.Read(game):null;
         declaration=runtime!=null?new(runtime.EngineVersion,runtime.RuntimeVersion,runtime.AdapterFingerprint):authored!=null?new(authored.EngineVersion,authored.MiddlewareVersion,null):null;
         enqueueHistory=EnqueueHistory; historyRetention=Math.Clamp(effectHistoryRetention,1,128);
