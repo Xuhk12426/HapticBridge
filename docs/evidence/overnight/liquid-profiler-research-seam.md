@@ -915,3 +915,54 @@ prefer the official pinned GGUF native natural route under current
 resource bounds. This diagnostic does not change any production model,
 profile validation, renderer or source acquisition and does not assess
 actual game routing, structured-role ability or model ranking.
+
+#### Actual independent natural-description control
+
+Seven curator-selected, complete genuine nonmusic recordings from
+independently licensed original public sources, including speech,
+impacts, mechanical sounds and environment. Total 73.967221 s,
+1.473923–18.903583 s per source; no cropping, repetition or synthetic
+extension. Exact original publisher and local hashes, shape, native
+frame count, 7/7 unique recordings, full-source offset zero, and two
+identical semantic dry receipts independently verified. No previous
+OpenRA/Woof/Daggerfall or local asset families reused; no claim of
+unseen pretraining or same-game statistical independence.
+Private opaque input manifest `5b96e73799cfb5e772e688a082b54d0b0de0656c2aa76aa212bece576d5226bc`,
+dry `d031799fad94b8f6489d0c2aae9d362bacab554d75815e91a0a99c9c36ee9f8e`,
+independent gate `1868732577733089d297b02c4471cfb15f99ac8e97b2d973f47d7854ac63d433`,
+frozen actual receipt `7903382b9e743a09a2b474d69b9108a2507a6c954dcc8c207770dd43a7395ac6`.
+Every WAV supplied once to the local pinned native Q4/F16 projector
+and b13368 (same exact model pins above), user-only natural question
+with no categories or measured metadata. No other model run. All 7
+final responses stopped and completed with actual native audio input;
+no transport failure, worker exited normally. Actual job 73.019 s,
+load 19.290 s, peak 2,970,615,808 bytes, total 622 completion tokens,
+median available 21.222 tk/s (7 distinct requests).
+
+Independent curator reviewed the actual private natural text only
+after receipt freeze: 5/7 clearly recognized or broadly compatible,
+including speech 2/2, impacts 2/2, mechanical 1/2 compatible generic;
+second mechanical source partial repeated heavy metal activity but
+incorrect specific mechanism, environment 0/1 incorrect source.
+Good repeated impact/clock/hammer temporal descriptions, one missed
+exact short knock count. Two electronic buzz/hum details unverified;
+one terminal loudness claim inconsistent with measured quiet end.
+No independent listening verification for these details, no claim
+that they are definitive hallucinations. This establishes some native
+sound understanding with genuine nonmusic audio, but errors remain;
+not exact category or role decision accuracy, no model superiority,
+no actual game adaptation or output qualification. Natural final text
+format succeeded here; prior exact-choice results were on separate
+exposed panels and cannot be retrospectively regraded.
+
+After independent review, the owner-private scope was revoked (actual
+in-session watcher settled), all 20/20 scoped files incl originals,
+opaque ZIP, dry/provenance/rubric and raw private final text removed,
+no raw audio/ZIP or worker staging files remaining. Independent curator
+removed its separate private waveform receipt. Aggregate sanitized
+purge SHA `e0c83c92c6db5ed4f55adfd9a468460af69b7d5d3eef73314c3d6f65b22d2e98`.
+Continue only prospectively on actual independently attributable source
+observations through existing Profiler.Run workflow. Treat model-native
+descriptions as unverified advisory evidence; role validation and
+renderer ownership remain independently gated. Do not rerun exposed
+natural-description controls or infer classification from captions.
