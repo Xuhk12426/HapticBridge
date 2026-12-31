@@ -68,6 +68,199 @@ public class CompanionPreferencesTest {
         assertFalse(reports.physicalState().attached);
     }
 
+    @Test public void singlePhysicalKishiWithSeparateLogicalButtonsAndAxes() throws Exception {
+        ControllerReports reports = new ControllerReports();
+        KishiInput input = new KishiInput(reports);
+        KishiInput.Node buttons = new KishiInput.Node(17,0x1532,0x0717,true,false,0,false,false);
+        KishiInput.Node sticks = new KishiInput.Node(18,0x1532,0x0717,true,true,4,true,true);
+        KishiInput.Node foreign = new KishiInput.Node(19,0x1234,0x0717,true,true,4,true,true);
+        java.util.List<KishiInput.Node> nodes = java.util.Arrays.asList(buttons,sticks,foreign);
+        input.updateTopology(true,nodes,-1,-1);
+        assertFalse(reports.physicalState().attached); // no proof of one physical controller
+        input.updateTopology(true,java.util.Collections.singletonList(sticks),-1,-1,true);
+        assertFalse(reports.physicalState().attached); // two physical attachments, only one enumerated node
+        input.updateTopology(true,nodes,0x1532,0x0717);
+        assertEquals(true,reports.physicalState().attached);
+        assertEquals(true,input.key(new android.view.KeyEvent(0,1,0,96,0,0,17,0)));
+        assertEquals(0x20,reports.physicalState().buttons);
+        assertFalse(input.key(new android.view.KeyEvent(0,1,0,97,0,0,19,0)));
+        assertEquals(0x20,reports.physicalState().buttons);
+        android.view.MotionEvent.PointerCoords coords=new android.view.MotionEvent.PointerCoords();
+        coords.setAxisValue(android.view.MotionEvent.AXIS_X,.5f);
+        android.view.MotionEvent.PointerProperties props=new android.view.MotionEvent.PointerProperties(); props.id=0;
+        android.view.MotionEvent move=android.view.MotionEvent.obtain(0,1,2,1,
+                new android.view.MotionEvent.PointerProperties[]{props},new android.view.MotionEvent.PointerCoords[]{coords},
+                0,0,1,1,18,0,android.view.InputDevice.SOURCE_JOYSTICK,0);
+        assertEquals(true,input.motion(move)); move.recycle();
+        assertEquals(192,reports.physicalState().lx);
+        // A second logical node must not reset analog position from an empty joystick event.
+        coords.setAxisValue(android.view.MotionEvent.AXIS_X,0);
+        move=android.view.MotionEvent.obtain(0,2,2,1,new android.view.MotionEvent.PointerProperties[]{props},
+                new android.view.MotionEvent.PointerCoords[]{coords},0,0,1,1,17,0,android.view.InputDevice.SOURCE_JOYSTICK,0);
+        assertFalse(input.motion(move)); move.recycle(); assertEquals(192,reports.physicalState().lx);
+        // Actual HB05/HB36 42-byte controller payload, not merely local drawing state.
+        byte[] packet=firstInputFrame(reports);
+        assertEquals(42,packet.length); assertEquals(1,packet[8]); assertEquals(0x20,packet[11]&255);
+        assertEquals(192,packet[12]&255); assertEquals(1,packet[19]);
+        input.key(new android.view.KeyEvent(0,2,0,96,0,0,18,0));
+        input.key(new android.view.KeyEvent(0,3,1,96,0,0,17,0));
+        assertEquals(0x20,reports.physicalState().buttons); // duplicate logical press still held
+        input.key(new android.view.KeyEvent(0,3,1,96,0,0,18,0));
+        assertEquals(0,reports.physicalState().buttons);
+        input.updateTopology(false,nodes,0x1532,0x0717);
+        assertFalse(reports.physicalState().attached);
+        assertEquals(0,firstInputFrame(reports)[8]);
+    }
+
+    @Test public void usbDetachTombstoneSurvivesStaleInventoryAndNewAttachmentEpoch() {
+        UsbController.InputInventory inventory = new UsbController.InputInventory();
+        java.util.Set<String> one = java.util.Collections.singleton("usb-a");
+        inventory.reconcile(one, null, null, 10);
+        assertEquals(1, inventory.epoch);
+        inventory.reconcile(one, null, null, 20);
+        assertEquals(1, inventory.epoch); // unchanged poll
+        inventory.reconcile(one, "usb-a", null, 30);
+        assertEquals(2, inventory.epoch);
+        assertEquals(30, inventory.detachedAt);
+        assertEquals(true, inventory.accepted.isEmpty());
+        inventory.reconcile(one, null, null, 40);
+        assertEquals(true, inventory.accepted.isEmpty()); // stale OS list must not reattach
+        inventory.reconcile(one, "usb-a", null, 45);
+        assertEquals(2, inventory.epoch); // duplicate removal
+        inventory.reconcile(one, null, "usb-a", 50);
+        assertEquals(one, inventory.accepted);
+        assertEquals(3, inventory.epoch); // same USB identity, new actual attachment callback
+        inventory.reconcile(java.util.Collections.emptySet(), null, null, 60);
+        assertEquals(true, inventory.accepted.isEmpty()); // missed removal callback
+        assertEquals(4, inventory.epoch);
+        inventory.reconcile(one, null, null, 70);
+        assertEquals(one, inventory.accepted); // missed attach callback
+        assertEquals(5, inventory.epoch);
+    }
+
+    @Test public void stableTopologyKeepsHeldInputButUsbLifetimeChangeNeutralizesAndRejectsOldEvents() throws Exception {
+        ControllerReports reports = new ControllerReports();
+        KishiInput input = new KishiInput(reports);
+        KishiInput.Node node = new KishiInput.Node(17,0x1532,0x0717,true,true,4,true,true,15,"logical-A");
+        java.util.List<KishiInput.Node> nodes = java.util.Collections.singletonList(node);
+        input.updateTopology(true,nodes,-1,-1,false,0,0,false); // logical callback precedes USB inventory
+        assertEquals(true,input.key(new android.view.KeyEvent(0,10,0,96,0,0,17,0)));
+        input.updateTopology(true,nodes,0x1532,0x0717,false,1,0,false); // first proven physical lifetime cannot inherit old logical hold
+        assertEquals(0,reports.physicalState().buttons);
+        assertEquals(true,input.key(new android.view.KeyEvent(0,11,0,96,0,0,17,0)));
+        for (int i=0;i<25;i++) input.updateTopology(true,nodes,0x1532,0x0717,false,1,0,false);
+        assertEquals(0x20,reports.physicalState().buttons);
+        assertEquals(0x20,firstInputFrame(reports)[11]&255);
+        input.updateTopology(true,nodes,-1,-1,false,2,20,true); // stale logical node remains visible
+        assertFalse(reports.physicalState().attached);
+        assertEquals(0,firstInputFrame(reports)[8]);
+        for (int i=0;i<25;i++) input.updateTopology(true,nodes,-1,-1,false,2,20,true);
+        assertFalse(reports.physicalState().attached);
+        input.updateTopology(true,nodes,0x1532,0x0717,false,3,20,false); // reused logical ID on new USB attachment
+        assertEquals(true,reports.physicalState().attached);
+        assertEquals(0,reports.physicalState().buttons);
+        assertFalse(input.key(new android.view.KeyEvent(0,19,0,96,0,0,17,0))); // queued pre-detach event
+        assertEquals(true,input.key(new android.view.KeyEvent(0,25,0,97,0,0,17,0)));
+        assertEquals(0x40,firstInputFrame(reports)[11]&255);
+        KishiInput.Node changed = new KishiInput.Node(17,0x1532,0x0717,true,true,4,true,true,15,"logical-B");
+        input.updateTopology(true,java.util.Collections.singletonList(changed),0x1532,0x0717,false,3,20,false);
+        assertEquals(0,reports.physicalState().buttons); // logical ID reused without a topology callback
+        input.updateTopology(false,nodes,0x1532,0x0717,false,3,20,false);
+        assertFalse(reports.physicalState().attached);
+        assertEquals(0,firstInputFrame(reports)[8]);
+    }
+
+    @Test public void removedLogicalNodeStaysExcludedUntilFreshAddAndRejectsStaleEvent() throws Exception {
+        ControllerReports reports = new ControllerReports();
+        KishiInput input = new KishiInput(reports);
+        KishiInput.Node node = new KishiInput.Node(17,0x1532,0x0717,true,true,4,true,true);
+        java.util.List<KishiInput.Node> nodes = java.util.Collections.singletonList(node);
+        input.updateTopology(true,nodes,0x1532,0x0717,false,1,0,false);
+        assertEquals(true,input.key(new android.view.KeyEvent(0,10,0,96,0,0,17,0)));
+        input.inputRemoved(17,20);
+        for (int i=0;i<25;i++) input.updateTopology(true,nodes,0x1532,0x0717,false,1,0,false);
+        assertFalse(reports.physicalState().attached);
+        assertEquals(0,firstInputFrame(reports)[8]);
+        input.inputAdded(17);
+        input.updateTopology(true,nodes,0x1532,0x0717,false,1,0,false);
+        assertEquals(true,reports.physicalState().attached);
+        assertEquals(0,reports.physicalState().buttons);
+        assertFalse(input.key(new android.view.KeyEvent(0,19,0,96,0,0,17,0)));
+        assertEquals(true,input.key(new android.view.KeyEvent(0,21,0,96,0,0,17,0)));
+        assertEquals(0x20,firstInputFrame(reports)[11]&255);
+        assertEquals(true,input.diagnostics().contains("raw key 3, accepted 2"));
+    }
+
+    @Test public void pollDetectsMissedLogicalRemovalAndReusedIdentityWithoutAcceptingStaleEvents() throws Exception {
+        ControllerReports reports = new ControllerReports();
+        KishiInput input = new KishiInput(reports);
+        KishiInput.Node node = new KishiInput.Node(17,0x1532,0x0717,true,true,4,true,true);
+        java.util.List<KishiInput.Node> nodes = java.util.Collections.singletonList(node);
+        input.updateTopology(true,nodes,0x1532,0x0717,false,1,0,false,5);
+        assertEquals(true,input.key(new android.view.KeyEvent(0,10,0,96,0,0,17,0)));
+        input.updateTopology(true,java.util.Collections.emptyList(),0x1532,0x0717,false,1,0,false,20);
+        assertFalse(reports.physicalState().attached);
+        input.updateTopology(true,nodes,0x1532,0x0717,false,1,0,false,25);
+        assertEquals(true,reports.physicalState().attached);
+        assertEquals(0,reports.physicalState().buttons);
+        assertFalse(input.key(new android.view.KeyEvent(0,19,0,96,0,0,17,0)));
+        assertEquals(true,input.key(new android.view.KeyEvent(0,26,0,97,0,0,17,0)));
+        assertEquals(0x40,firstInputFrame(reports)[11]&255);
+    }
+    @Test public void diagnosticsCountOnlySuccessfullyWrittenPhysicalWireFrames() throws Exception {
+        final ControllerReports reports = new ControllerReports();
+        reports.update(new ControllerReports.State(true,0x20,8,128,128,128,128,0,0));
+        final java.io.IOException done = new java.io.IOException("stop after one actual flush");
+        try { reports.write(new java.io.OutputStream() {
+            int writes;
+            public void write(int b) { throw new AssertionError("Expected whole input report"); }
+            public void write(byte[] data,int offset,int length) throws java.io.IOException {
+                if (writes++ > 0) throw done;
+                assertEquals(42,length);
+                assertEquals(1,data[offset+19]);
+            }
+        },true); } catch (java.io.IOException expected) { if (expected != done) throw expected; }
+        assertEquals(true,reports.wireDiagnostics().contains("wire frames written 1, carrying physical input 1"));
+    }
+    private static byte[] firstInputFrame(ControllerReports reports) throws Exception {
+        final byte[][] captured={null}; final java.io.IOException done=new java.io.IOException("captured");
+        try { reports.write(new java.io.OutputStream() {
+            public void write(int b) { throw new AssertionError("Expected full frame"); }
+            public void write(byte[] data,int offset,int len) throws java.io.IOException {
+                captured[0]=java.util.Arrays.copyOfRange(data,offset,offset+len);throw done;
+            }
+        },true); } catch(java.io.IOException e) { if(e!=done)throw e; }
+        return captured[0];
+    }
+
+    @Test public void manualStopRejectsLateReadyAndNeutralizesReportUntilNewTransport() throws Exception {
+        ControllerReports reports=new ControllerReports();
+        reports.startTransport(); reports.update(new ControllerReports.State(true,0x20,8,220,128,128,128,0,0));
+        reports.controllerStatus(true); reports.setPanel(true); reports.panelButton(1,true,true);
+        assertEquals(1,firstInputFrame(reports)[8]);
+        CompanionNavigation nav=new CompanionNavigation(); nav.restoreController();
+        assertEquals(CompanionNavigation.Screen.CONTROLLER,nav.target(true,true));
+        nav.showDashboard(); reports.stopTransport();
+        reports.controllerStatus(true); // late authenticated Windows readiness frame
+        reports.setPanel(true); reports.panelButton(2,true,true);
+        reports.update(new ControllerReports.State(true,0x40,8,255,128,128,128,10,20));
+        assertFalse(reports.companionReady); assertEquals(true,reports.physicalState().attached);
+        byte[] neutral=firstInputFrame(reports);
+        assertEquals(0,neutral[8]);assertEquals(0,neutral[11]);assertEquals(128,neutral[12]&255);assertEquals(0,neutral[19]);
+        assertEquals(CompanionNavigation.Screen.DASHBOARD,nav.target(true,true));
+        reports.startTransport(); reports.controllerStatus(true);
+        assertEquals(true,reports.companionReady);byte[] restored=firstInputFrame(reports);assertEquals(1,restored[8]);assertEquals(0,restored[18]);
+    }
+
+    @Test public void deliberateUsbDisconnectSurvivesRepeatedReadinessAndResetsOnAttachmentChange() {
+        ControllerReadiness.ManualUsbDisconnect<String> hold=new ControllerReadiness.ManualUsbDisconnect<>();
+        assertEquals(true,hold.allowsAutomatic("usb-A"));hold.disconnect("usb-A");
+        for(int i=0;i<50;i++)assertFalse(hold.allowsAutomatic("usb-A"));
+        hold.reconnect();assertEquals(true,hold.allowsAutomatic("usb-A"));
+        hold.disconnect("usb-A");assertEquals(true,hold.allowsAutomatic(null));
+        assertEquals(true,hold.allowsAutomatic("usb-A"));
+        hold.disconnect("usb-A");assertEquals(true,hold.allowsAutomatic("usb-B"));
+    }
     @Test public void independentSignedPeaksResetAfterEachSample() {
         dev.kishilab.diagnostics.PcmPlayback.takePeaks();
         dev.kishilab.diagnostics.PcmPlayback.recordSignal(new short[]{-32768, 0, 123, -456}, 0, 4);

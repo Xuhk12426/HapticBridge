@@ -27,6 +27,7 @@ public final class WirelessFrameTests {
         }
         rejected(new long[]{-2}, new long[]{0}, new long[]{1000}, "Invalid");
         pairingOutcomes();
+        stoppedTransportDrainsTerminalAck();
         discoveryIdentity();
         LivePcmBuffer gap = new LivePcmBuffer();
         try {
@@ -105,6 +106,42 @@ public final class WirelessFrameTests {
         } catch (IOException error) {
             if (error.getMessage() == null || !error.getMessage().contains(reason)) throw error;
         }
+    }
+
+    private static void stoppedTransportDrainsTerminalAck() throws Exception {
+        SessionEvents.begin("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa");
+        SessionEvents.intentional();
+        if (!SessionEvents.finishing()) throw new AssertionError("Missing terminal marker");
+        byte[] terminal = null, event;
+        while ((event = SessionEvents.next(true)) != null)
+            if ((event[24] & 255) == SessionEvents.Event.INTENTIONAL_STOP.ordinal()) terminal = event;
+        if (terminal == null) throw new AssertionError("Terminal event absent");
+        ControllerReports reports = new ControllerReports();
+        reports.startTransport(); reports.setGameControlProtocolSupported(true);
+        reports.controllerStatus(true); reports.stopTransport();
+        ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+        DataOutputStream out = new DataOutputStream(bytes);
+        byte[] ready = new byte[960]; ready[0] = 1;
+        byte[] catalog = new byte[960]; catalog[1] = 1; // valid empty catalog
+        byte[] ack = new byte[960]; System.arraycopy(terminal, 0, ack, 0, 16);
+        out.writeLong(-2); out.writeLong(0); out.write(ready);
+        out.writeLong(-9); out.writeLong(0); out.write(catalog);
+        out.writeLong(-8); out.writeLong(0); out.write(ack);
+        try (WirelessReceiver receiver = new WirelessReceiver()) {
+            java.lang.reflect.Field durable = WirelessReceiver.class.getDeclaredField("durableEvents");
+            durable.setAccessible(true); durable.setBoolean(receiver, true);
+            java.lang.reflect.Method read = WirelessReceiver.class.getDeclaredMethod("readFrames",
+                    DataInputStream.class, LivePcmBuffer.class, java.util.function.LongSupplier.class,
+                    ControllerReports.class, dev.kishilab.diagnostics.LiveLatency.class, boolean.class);
+            read.setAccessible(true);
+            try { read.invoke(receiver, new DataInputStream(new ByteArrayInputStream(bytes.toByteArray())),
+                    new LivePcmBuffer(), (java.util.function.LongSupplier) () -> 1000L, reports, null, true); }
+            catch (java.lang.reflect.InvocationTargetException end) {
+                if (!(end.getCause() instanceof EOFException)) throw end;
+            }
+        }
+        if (reports.companionReady || reports.gameCatalogReceived() || SessionEvents.finishing())
+            throw new AssertionError("Stopping reader revived readiness/catalog or failed to consume terminal ACK");
     }
 
     private static void read(LivePcmBuffer buffer, long[] sequences, long[] sent, long[] received) throws IOException {

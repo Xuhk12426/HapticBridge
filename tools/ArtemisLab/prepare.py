@@ -307,7 +307,7 @@ def main():
     adapt_upstream_tests(output)
     test_dir = output / "app/src/test/java/dev/hapticbridge/mobile"
     test_dir.mkdir(parents=True, exist_ok=True)
-    for name in ("CompanionPreferencesTest.java", "DirectRouteTest.java"):
+    for name in ("CompanionPreferencesTest.java", "DirectRouteTest.java", "WirelessConnectionIntentTest.java"):
         shutil.copyfile(Path(__file__).with_name("tests") / name, test_dir / name)
     if openssl_archive:
         apply_openssl_replacement(output, openssl_archive)

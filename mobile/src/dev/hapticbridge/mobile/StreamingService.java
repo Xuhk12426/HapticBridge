@@ -34,8 +34,20 @@ public final class StreamingService extends Service {
         StreamingService service = owner;
         return service != null && !service.stopping;
     }
+    static boolean acceptsController() {
+        StreamingService service = owner;
+        return authenticated && service != null && !service.stopping;
+    }
+    static boolean stoppingSession() {
+        StreamingService service = owner;
+        return service != null && service.stopping;
+    }
+    static void requestUserStop() {
+        StreamingService service = owner;
+        if (service != null) service.stopSession();
+    }
     public static String activeAddress() { return authenticated ? connectedAddress : null; }
-    private String finalStatus;
+    private volatile String finalStatus;
     static volatile Runnable readinessObserver;
 
     private static void notifyReadiness() {
@@ -61,6 +73,8 @@ public final class StreamingService extends Service {
     private final java.util.concurrent.CountDownLatch stopRequested = new java.util.concurrent.CountDownLatch(1);
     private int serviceStartId;
     private boolean destroyed;
+    private final WirelessConnectionIntent.Settlement settlement = new WirelessConnectionIntent.Settlement();
+    private final WirelessConnectionIntent.StopCleanup stopCleanup = new WirelessConnectionIntent.StopCleanup();
     private long sessionId;
     private InputManager inputDevices;
     private volatile int artemisStage;
@@ -233,7 +247,7 @@ public final class StreamingService extends Service {
             return START_NOT_STICKY;
         }
         if (owner != null) {
-            if (owner != this) stopSelfResult(startId);
+            if (owner != this || stopping && settlement.workerSettled()) stopSelfResult(startId);
             return START_NOT_STICKY;
         }
         String host = intent.getStringExtra("host");
@@ -268,6 +282,7 @@ public final class StreamingService extends Service {
         }
         profilingWait.clear(); adapterWait.clear();
         owner = this;
+        controllerReports.startTransport();
         controllerReports.physicalReadinessChanged = this::requestMetadata;
         status = "Connecting to Windows companion…";
         running = true;
@@ -296,9 +311,8 @@ public final class StreamingService extends Service {
                     network.directOffer = data -> direct.offer(network, data);
                     network.remoteStop = () -> {
                         finalStatus = "Windows paused Wireless. Resume it on the PC, then connect again.";
-                        stopping = true;
-                        SessionEvents.intentional();
-                        stopRequested.countDown();
+                        stopSession();
+                        notifyReadiness();
                     };
                     network.latency = dev.kishilab.diagnostics.LiveLatency.INSTANCE;
                     network.readinessChanged = StreamingService::notifyReadiness;
@@ -610,7 +624,15 @@ public final class StreamingService extends Service {
         if (owner != this) return;
         if (finalStatus != null) status = finalStatus;
         if (direct != null) direct.stop();
+        stopping = true;
+        controllerReports.stopTransport();
+        if (settlement.workerDone()) { releaseOwner(); return; }
         if (!destroyed) stopSelfResult(serviceStartId);
+        notifyReadiness();
+    }
+
+    private void releaseOwner() {
+        if (owner != this) return;
         authenticated = false;
         connectedAddress = null;
         connectedName = null;
@@ -687,14 +709,16 @@ public final class StreamingService extends Service {
 
     private void stopSession() {
         stopping = true;
-        if (direct != null) direct.stop();
-        SessionEvents.intentional();
-        stopRequested.countDown();
-        WirelessReceiver network = receiver;
-        if (!authenticated && network != null) network.close();
-        LivePcmBuffer current = buffer;
-        if (current != null) current.close();
-        usbState.stop(SystemClock.elapsedRealtimeNanos());
+        stopCleanup.stop(owner == this, () -> {
+            controllerReports.stopTransport();
+            // Preserve the authenticated reader/writer until the bounded terminal marker flush.
+            SessionEvents.intentional();
+        }, () -> {
+            try { if (direct != null) direct.stop(); }
+            finally { stopRequested.countDown(); }
+            WirelessReceiver network = receiver;
+            if (!authenticated && network != null) network.close();
+        }, buffer, usbState, SystemClock.elapsedRealtimeNanos());
     }
 
     static void updateStrength(int value) {
@@ -725,6 +749,7 @@ public final class StreamingService extends Service {
         unregisterReceiver(detach);
         if (owner == this && !status.equals("Controller detached")) status = "Disconnected";
         if (finalStatus != null) status = finalStatus;
+        if (settlement.serviceDestroyed()) releaseOwner();
         super.onDestroy();
     }
 

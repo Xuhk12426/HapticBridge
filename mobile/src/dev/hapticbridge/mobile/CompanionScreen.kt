@@ -334,12 +334,12 @@ internal class CompanionScreen(val ui: Activity) {
                     launch = it
                     prefs.edit().putBoolean("autoconnect", it).apply()
                 }
-                Action("Enter pairing code", !StreamingService.running) { main.manualPair() }
+                Action("Enter pairing code", !StreamingService.running || StreamingService.stoppingSession()) { main.manualPair() }
                 Heading("Saved PCs")
                 if (hosts.isEmpty()) Hint("Your paired PCs will appear here.")
                 hosts.forEach { host ->
                     Text(host.address + " · " + host.id.take(8))
-                    Action("Connect", !StreamingService.running) { closePanel(); main.connectSaved(host.id,host.address,true) }
+                    Action("Connect", !StreamingService.running || StreamingService.stoppingSession()) { closePanel(); main.connectSaved(host.id,host.address,true) }
                     TextButton(onClick = { selection = host; show("Forget PC?") }) { Text(L("Forget PC")) }
                     HorizontalDivider()
                 }
@@ -513,6 +513,7 @@ internal class CompanionScreen(val ui: Activity) {
                         LinearProgressIndicator(Modifier.fillMaxWidth())
                     }
                     if (!s.running) Hint("Open Wireless on your PC and join the same network.")
+                    if (StreamingService.stoppingSession()) Action("Reconnect to a saved PC") { show("Paired PCs") }
                     QuickActionPair(
                         first = if (s.running) "Disconnect" else "Connect",
                         firstAction = { if (s.running) show("Disconnect?") else main.chooseHost() },

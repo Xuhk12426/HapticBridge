@@ -71,6 +71,7 @@ final class ControllerReports {
     private State current = UNAVAILABLE;
     private State physical = UNAVAILABLE;
     private boolean panel;
+    private boolean transportStopped;
     private boolean gameplayMotion;
     private int calibrationEpoch;
     private final float[] gyroBias = new float[3];
@@ -93,10 +94,12 @@ final class ControllerReports {
     private volatile java.util.List<GameEntry> gameCatalog = java.util.Collections.emptyList();
     private final ArrayDeque<String> canceledAssociationIds = new ArrayDeque<>();
     volatile String status = "Input disconnected";
+    private volatile long wireFrames, wirePhysicalFrames;
     private volatile MotionDelivery motionDelivery;
     volatile Runnable physicalReadinessChanged = () -> { };
 
     synchronized AssociationTransfer.Transfer requestAssociation(AssociationTransfer.Transfer transfer) throws IOException {
+        if (transportStopped) throw new IOException("The HapticBridge connection is stopping.");
         if (!associationProtocolSupported) throw new IOException("Update Windows HapticBridge to enable automatic Apollo association.");
         if (associationTransfer != null && !associationTransfer.isDone()) {
             if (associationTransfer.sameTarget(transfer)) return associationTransfer;
@@ -161,6 +164,7 @@ final class ControllerReports {
                 next.add(new GameEntry(id,title,status,flags==1,strength,mode));
             }
             if (input.hasRemaining()) throw new IOException("Trailing bytes in Windows game catalog.");
+            if (transportStopped) return; // validate negotiated frame but never revive stopped authority
             gameCatalog = java.util.Collections.unmodifiableList(next);
             gameCatalogTruncated=truncated;
             gameCatalogReceived=true;
@@ -181,7 +185,7 @@ final class ControllerReports {
     }
 
     synchronized boolean requestGameControl(String gameId, int strength, boolean spatial, boolean launch) {
-        if (!gameControlProtocolSupported || gameId == null ||
+        if (transportStopped || !gameControlProtocolSupported || gameId == null ||
                 !gameId.matches("[a-zA-Z0-9_-]{1,80}") || strength < 0 || strength > 100 || gameControlRequests.size()>=8) return false;
         boolean allowed=false;
         for(GameEntry entry:gameCatalog)if(entry.id.equals(gameId)&&!WirelessReceiver.hostGameControlBusy(entry.status)&&(!launch||entry.launchEnabled)){allowed=true;break;}
@@ -195,20 +199,19 @@ final class ControllerReports {
         return true;
     }
 
-    void acceptAssociationResponse(byte[] payload) throws IOException {
-        AssociationTransfer.Transfer transfer;
-        synchronized (this) {
-            transfer = associationTransfer;
-            if (transfer == null || !transfer.matchesResponseId(payload)) {
-                String id = AssociationTransfer.responseId(payload);
-                if (id != null && canceledAssociationIds.contains(id)) return;
-                throw new IOException("Unexpected Windows association response.");
+    synchronized void acceptAssociationResponse(byte[] payload) throws IOException {
+        AssociationTransfer.Transfer transfer = associationTransfer;
+        if (transfer == null || !transfer.matchesResponseId(payload)) {
+            String id = AssociationTransfer.responseId(payload);
+            if (id != null && canceledAssociationIds.contains(id)) {
+                AssociationTransfer.validateCanceledResponse(payload);
+                return;
             }
+            throw new IOException("Unexpected Windows association response.");
         }
-        boolean complete = transfer.acceptResponse(payload);
-        if (complete) synchronized (this) {
-            if (associationTransfer == transfer) associationTransfer = null;
-        }
+        // Keep the existing reports->transfer lock order across the bounded frame parse:
+        // a cancellation between selection and accept must not abort the terminal ACK reader.
+        if (transfer.acceptResponse(payload)) associationTransfer = null;
     }
 
     synchronized void endAssociationConnection() {
@@ -227,10 +230,10 @@ final class ControllerReports {
     }
 
     private synchronized byte[] associationRequestForReport() {
-        return associationTransfer == null ? null : associationTransfer.requestForReport();
+        return transportStopped || associationTransfer == null ? null : associationTransfer.requestForReport();
     }
 
-    synchronized byte[] gameControlRequestForReport() { return gameControlRequests.pollFirst(); }
+    synchronized byte[] gameControlRequestForReport() { return transportStopped ? null : gameControlRequests.pollFirst(); }
 
     static final class MotionDelivery {
         private final long started = System.nanoTime();
@@ -281,6 +284,10 @@ final class ControllerReports {
     }
 
     synchronized State physicalState() { return physical; }
+    synchronized String wireDiagnostics() {
+        return "physical attached " + physical.attached + " | wire frames written " + wireFrames +
+                ", carrying physical input " + wirePhysicalFrames;
+    }
 
     void update(State next) { update(next, 0, -1); }
 
@@ -293,10 +300,34 @@ final class ControllerReports {
     }
 
     synchronized void setPanel(boolean active) {
+        if (transportStopped) active = false;
         if (panel == active) return;
         panel = active;
         if (!panel) clearPanelInput();
         combine();
+    }
+
+    synchronized void startTransport() {
+        transportStopped = false;
+        associationProtocolSupported = false;
+        setGameControlProtocolSupported(false);
+        companionReady = false;
+        combine();
+    }
+
+    synchronized void stopTransport() {
+        if (transportStopped) return;
+        transportStopped = true;
+        gameControlEpoch++;
+        gameControlRequests.clear(); gameCatalog = java.util.Collections.emptyList();
+        gameCatalogTruncated = false; gameCatalogReceived = false;
+        if (associationTransfer != null) cancelAssociation(associationTransfer);
+        loseCompanion();
+    }
+
+    synchronized void controllerStatus(boolean ready) {
+        if (!ready) loseCompanion();
+        else if (!transportStopped) companionReady = true;
     }
 
     synchronized void loseCompanion() {
@@ -360,6 +391,7 @@ final class ControllerReports {
     private void combine() { combine(0, -1); }
 
     private void combine(long callback, long eventAge) {
+        if (transportStopped) { enqueue(UNAVAILABLE, 0, -1); return; }
         State p = physical;
         enqueue(panel ? new State(true, p.buttons | buttons, p.hat, p.lx, p.ly, p.rx, p.ry, p.lt, p.rt,
                 special | (tapClick ? 2 : 0), first, second, gyro, accel, p.attached) :
@@ -368,6 +400,7 @@ final class ControllerReports {
     }
 
     synchronized void setGameplayMotion(boolean active) {
+        if (transportStopped) active = false;
         if (gameplayMotion == active) return;
         gameplayMotion = active;
         gyro = accel = ZERO;
@@ -486,6 +519,8 @@ final class ControllerReports {
                 }
                 output.write(report.array(), 0, report.position());
                 output.flush();
+                wireFrames++;
+                if (companion ? state.physicalAttached : state.attached) wirePhysicalFrames++;
                 if (trace) {
                     long completed = System.nanoTime();
                     if (pending.eventAge >= 0) timing.add("Android event to callback", sequence, pending.eventAge,
