@@ -116,7 +116,7 @@ internal static class IntentionalUiCueTests
         var physicalContext=context with {StableId="actual.hit",Instance=2,Relations=new(RuntimeLink.DescriptorArgument,"Impact","Hit","Object.Collide","Effects","Object")};
         var physicalRow=new EventClassification("actual.hit",provenance,Sound.Impact,true,new string('E',64),
             "Independent fixture physical impact evidence",SourceName:physicalDiscovery.Name,SourceBus:physicalDiscovery.Bus,
-            RuntimeBinding:physicalContext.Binding(physicalDiscovery),ContextEvidence=new string('F',32));
+            RuntimeBinding:physicalContext.Binding(physicalDiscovery),ContextEvidence:new string('F',32));
         var physicalProfile=scopedProfile with {Classifications=[..scopedProfile.Classifications!,physicalRow]};
         Check(runtime.HasPlayableProfile(actualGame,physicalProfile),"physical profile is eligible for partial preflight");
         var feed=AuthorizedEventFeed.ForRuntime(actualGame,runtime,launch,EngineFeedPolicy.PartialIsolated,nonce,physicalProfile);

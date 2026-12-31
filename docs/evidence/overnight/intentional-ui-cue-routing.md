@@ -78,3 +78,29 @@ These are controlled digital tests, not actual menu gameplay, independent
 semantic model qualification, provider hardware or physical controller
 measurements. The previously requested native-priority and mixed path behavior
 are not redesigned.
+
+## Corrective candidate targeted verification
+
+Portable Linux, .NET SDK 10.0.405, Release, serial MSBuild (`-m:1`).
+An initial build caught a test-only named argument typo (`ContextEvidence=`
+instead of `ContextEvidence:`); corrected before final execution. Build and
+both independent entry points then exited 0:
+
+```
+Build succeeded.
+    0 Warning(s)
+    0 Error(s)
+PASS intentional UI cue digital weak/strong, scope, legacy, suppression, overlap, capacity, stop, exclusive fallback and runtime binding (controlled only)
+PASS unrouted ambient voice capacity, explicit ambient mapping, stale nuisance ordering
+```
+
+This exact corrected suite checks that both active and stopped-but-releasing
+UI cues stop on the next hop when the lease is revoked, without removing
+an opposite-grip physical effect. It checks that contradictory legacy
+metadata invalidates an already active UI route, ordinary Stop with a valid
+lease releases normally, a UI-only profile cannot activate partial physical
+ownership, exact measured UI alone leaves the actual V2 fallback PCM unchanged,
+a separate typed physical event establishes ownership, and a later UI lease
+cannot replace or revoke that physical ownership. No new independent gameplay
+classification, physical controller test, or application activation follows
+from this narrowly scoped test pass.
