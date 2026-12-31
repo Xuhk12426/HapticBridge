@@ -137,3 +137,7 @@ UI controls no unsupported process inspection. This is only a proposed
 launch path; actual runtime and normal exit have not yet been tested with
 the research grant. No actual game, hash-only or raw launch has occurred
 in this port.
+
+Actual controlled build and all three targeted suites now passed; see
+[controlled receipt](controlled-receipt.md). Independent rerun and
+actual stock hash-only source-discovery authorization remain separate.
