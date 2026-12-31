@@ -2,9 +2,11 @@
 
 Research-only independent joint-stereo scaffolding. This cannot activate the
 3.0.0 fallback, modify its renderer, download music/weights, or replace the
-mandatory representative official DnR v3 acceptance panel. No audio file or
-dataset loader is present. No model weights are saved. No learning or
-separation-quality claim is supported by these numerical tests.
+mandatory representative official DnR v3 acceptance panel. The initial
+mechanics tests below are numerical only; they load no dataset audio and
+save no model weights. The later conditional local-data trainer section
+describes the separately gated loader for authorized local recordings.
+No learning or separation-quality claim is supported by the mechanics tests.
 
 ## Hypothesis and boundaries
 
@@ -217,7 +219,12 @@ receipt before importing Torch, initializing a model or decoding a stem.
 No downloader, external protected audio retrieval, production model,
 Network 3 training, ONNX export or automatic activation is provided.
 
-The launcher is the preferred entry point after the independent gate.
+The launcher is the preferred entry point: use `--plan-only` for a metadata
+checklist, `--validate-only` for the actual local evidence gate without
+training, and omit those switches only once the independent complete data,
+source review and genuine stereo gates pass and the user authorizes local
+prototype execution. The dedicated Windows data/output allocation is
+`D:/HapticBridge-Neural-Data`; keep recording and output directories separate.
 For an exact, already validated local run, the trainer command is:
 
 ```sh
@@ -367,7 +374,9 @@ prevents a partial nuisance onset from qualifying as full-bin singleton.
 Actual renderer, representative inference, training and stereo/provider
 qualification remain unexecuted in this resumption. Do not claim POC GO.
 
-Reproduce the owner-only launcher (where the local evidence exists):
+Reproduce the owner-only launcher only after independent complete data,
+review and stereo gates pass and the user authorizes local prototype
+execution. Until then, add `--plan-only` or `--validate-only` as appropriate.
 
 ```sh
 python neural/research/dnr_local_poc.py --workdir PRIVATE_RUN \
