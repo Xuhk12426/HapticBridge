@@ -118,3 +118,66 @@ active/absent role objective. The original loss remains selectable for
 development comparison only. Stage checkpoint files are retained immutably
 for diagnosis. Keep test data frozen; use explicit `--stop-after 90` on a
 90-step-per-stage configuration for isolated-development ablations.
+
+### Isolated learning actually improved, but the gate has not passed
+
+The 90-update loss-only, signed-feature-only, and conditioned-magnitude +
+balanced-objective dev-only arms each retained **0/120 strict physical
+bins**, although the combined arm reduced mean relative envelope error to
+.6595. The measurements do not isolate each effect in a complete factorial
+ablation (batch and model initialization differ from the original arm).
+
+An explicitly supervised categorical source-role mask objective uses only
+energy-weighted occupied spectral bins within real scored frames. On three
+fixed real-source training crops, 120 optimizer updates reduced balanced
+waveform/envelope objective 1.3414→.11045 and mask CE 1.1665→.06749. Correct
+dominant training role 3/3, desired RMS ratios .983/.960/.916. This proves
+learnability of selected crops, not transfer: distinct development dominant
+role was only 13/36 (FX 0/12).
+
+The same method across diverse training clips (240 Adam updates) achieved
+28/36 development role decisions, including DX12/12, synthetic MX9/12 and
+FX7/12. FX desired RMS ratio .588, waveform relative error .4245, and
+64/120 strict 20 ms physical bins. Failed quiet clock/fire cases went
+predominantly to dialogue. Median source RMS was approximately 14.5 times
+higher among correct than incorrect FX development recordings.
+
+The targeted changed-distribution warm start reused the exact private
+optimizer checkpoint and global source cursor. Half of each role's training
+examples retain original level; half receive a common role-independent target
+RMS distribution, applying the same scalar to clean targets and mixture (no
+inference normalization or output amplification). Achieved augmented RMS
+medians DX .01455, MX .01213, FX .01451, with bounds counted; see receipt.
+After another 180 updates, FX dominant decision improved to 10/12 and
+80/120 strict physical bins, desired RMS .775 and relative waveform error
+.2319. Unwanted FX leakage on isolated speech worsened from mean .110 to
+.207, despite decreased music leakage .0439→.0110. **Not an isolated gate
+pass; no progression to paired qualification or final test.** A representative
+real diverse source set (including impacts, footsteps, independently licensed
+music, native stereo) remains necessary.
+
+`PRELIMINARY_ABLATION_RECEIPT.json` contains exact aggregate data, the
+bounded actual-renderer development microcheck (candidate nearly silent, not
+a useful output), and final mini CLI stop/resume evidence. The private model
+checkpoints remain outside Git. The final test files are now only byte-hash
+checked during development; actual decode and inference are deferred until a
+frozen final checkpoint. Earlier exploratory code decoded them for integrity
+but did not evaluate them. Strict directional renderer credit now requires
+physical output retention as well as direction, so silence cannot qualify.
+
+Dev-only targeted diagnostic reproduction (no representative evaluation):
+
+```sh
+python neural/research/prototype/preliminary_isolated_diagnostic.py \
+  --root PRIVATE_SOURCES --manifest PRIVATE_MANIFEST.json \
+  --output PRIVATE_OVERFIT.json --steps 120
+python neural/research/prototype/preliminary_isolated_diagnostic.py \
+  --root PRIVATE_SOURCES --manifest PRIVATE_MANIFEST.json \
+  --output PRIVATE_DIVERSE.json --steps 240 --diverse
+# Optional changed-distribution warm start, not ordinary exact-run resume:
+python neural/research/prototype/preliminary_isolated_diagnostic.py \
+  --root PRIVATE_SOURCES --manifest PRIVATE_MANIFEST.json \
+  --output PRIVATE_AMPLITUDE.json --steps 180 --diverse \
+  --amplitude-augmentation --initial-checkpoint PRIVATE_DIVERSE.pt \
+  --initial-checkpoint-sha256 VERIFIED_PRIVATE_CHECKPOINT_HASH
+```

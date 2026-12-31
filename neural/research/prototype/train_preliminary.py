@@ -72,13 +72,17 @@ def decode(root,row):
     return a,{'decoded_sha256':sha(a.tobytes()),'original_channels':ch,'original_rate':rate,'frames':a.shape[-1],'resampled_peak':float(np.max(np.abs(a)))}
 
 
-def load_bank(root,raw):
+def load_bank(root,raw,decode_splits=SPLITS):
     bank,receipts={},{}
     for key,rows in validate_manifest(raw).items():
         bank[key]=[]
         for row in rows:
+            if key[0] not in decode_splits:
+                exact_bytes(scoped_path(root,row['path']),expected_sha=row['sha256'],cap=128*1024**2)
+                receipts[row['id']]={'verified_sha256':row['sha256'],'decode_deferred':True}
+                continue
             a,r=decode(root,row)
-            if r['decoded_sha256'] in {v['decoded_sha256'] for v in receipts.values()}:
+            if r['decoded_sha256'] in {v.get('decoded_sha256') for v in receipts.values()}:
                 raise ValueError('Identical decoded source PCM')
             receipts[row['id']]=r;bank[key].append((row,a))
     return bank,receipts
@@ -261,8 +265,16 @@ def actual_renderer(p,t,x,folder,key,renderer):
     reference_onset=np.flatnonzero(active[1:]&~active[:-1])+1
     vals['visible_onsets']=len(reference_onset)
     for name in ('candidate','baseline'):
-        dr=direction(outputs[name]);vals[name+'_direction_error_sum']=float(np.sum(np.abs(dr[directional]-direction_ref[directional])))
+        y=outputs[name]
+        dr=direction(y);vals[name+'_direction_error_sum']=float(np.sum(np.abs(dr[directional]-direction_ref[directional])))
         vals[name+'_reversed_direction_blocks']=int(np.sum(dr[directional]*direction_ref[directional]<0))
+        scale=np.linalg.norm(ref,axis=1)
+        relative=np.linalg.norm(y-ref,axis=1)/np.maximum(scale,1e-9)
+        retained=active&(relative<=.1)
+        vals[name+'_strict_retained_active_blocks']=int(retained.sum())
+        # Never credit silence as spatial success: require actual amplitude
+        # preservation and directional error <= .1 on clean directional blocks.
+        vals[name+'_strict_retained_directional_blocks']=int(np.sum(retained&directional&(np.abs(dr-direction_ref)<=.1)))
         on=outputs[name].max(1)>=max(1.,float(ref.max())*.05)
         observed=np.flatnonzero(on[1:]&~on[:-1])+1
         vals[name+'_onset_within_5ms']=sum(int(np.any(np.abs(observed-i)<=1)) for i in reference_onset)
@@ -348,7 +360,7 @@ def main():
     if not 1<=args.steps_per_stage<=300 or not 1<=args.batch<=4 or not 4<=args.hidden<=32 or not 1<=args.threads<=4 or not 1<=args.eval_repeats<=30 or not 0<args.lr<=.01:
         raise ValueError('Bounded CPU preliminary configuration required')
     torch.set_num_threads(args.threads);torch.set_num_interop_threads(1);torch.use_deterministic_algorithms(True)
-    torch.manual_seed(args.seed);raw=exact_bytes(args.manifest);bank,receipts=load_bank(args.root,raw)
+    torch.manual_seed(args.seed);raw=exact_bytes(args.manifest);bank,receipts=load_bank(args.root,raw,decode_splits=('train','val'))
     renderer=None;renderer_pin=None
     if args.renderer_dll:
         renderer=(args.renderer_dll.resolve(strict=True),args.renderer_profile.resolve(strict=True),args.dotnet)
@@ -394,12 +406,17 @@ def main():
     ptr=unique_json(exact_bytes(output/'current.json'));dk=exact_bytes(output/ptr['file'],expected_sha=ptr['sha256'],cap=128*1024**2)
     if (output/'test-started.json').exists():raise ValueError('Test already started; no fresh holdout retry')
     atomic(output/'test-started.json',canonical({'checkpoint_sha256':sha(dk)}))
-    results={s:evaluate(model,bank,'test',args.seed,args.eval_repeats,s,True,renderer,output,args.channel_mode) for s in STAGES}
+    # Test PCM remains undecoded until checkpoint freeze. All file hashes and
+    # declared split independence were checked before training.
+    test_bank,full_receipts=load_bank(args.root,raw)
+    if any(not receipt.get('decode_deferred') and full_receipts[id]!=receipt for id,receipt in receipts.items()):
+        raise ValueError('Prior decoded source differed before test')
+    results={s:evaluate(model,test_bank,'test',args.seed,args.eval_repeats,s,True,renderer,output,args.channel_mode) for s in STAGES}
     torch.manual_seed(args.seed);untrained=make_model(args.model,args.hidden)
-    initial={s:evaluate(untrained,bank,'test',args.seed,args.eval_repeats,s,False,channel_mode=args.channel_mode) for s in STAGES}
-    controlled_spatial=evaluate(model,bank,'test',args.seed,args.eval_repeats,'full',True,renderer,output,'controlled_stereo') if args.channel_mode=='matched_mono' else None
+    initial={s:evaluate(untrained,test_bank,'test',args.seed,args.eval_repeats,s,False,channel_mode=args.channel_mode) for s in STAGES}
+    controlled_spatial=evaluate(model,test_bank,'test',args.seed,args.eval_repeats,'full',True,renderer,output,'controlled_stereo') if args.channel_mode=='matched_mono' else None
     report={'scope':config['scope'],'checkpoint_sha256':sha(dk),'steps':cursor,'training_history':history,
-        'elapsed_this_invocation_s':time.perf_counter()-start,'cumulative_measured_update_and_dev_s':sum(r['measured_step_and_dev_wall_seconds'] for r in history),'streaming':parity_result,'resume':resume,'heldout':results,'untrained_heldout_baseline':initial,'heldout_controlled_spatial_not_native':controlled_spatial}
+        'elapsed_this_invocation_s':time.perf_counter()-start,'cumulative_measured_update_and_dev_s':sum(r['measured_step_and_dev_wall_seconds'] for r in history),'streaming':parity_result,'resume':resume,'heldout':results,'untrained_heldout_baseline':initial,'heldout_controlled_spatial_not_native':controlled_spatial,'frozen_test_decoded_receipts':full_receipts}
     atomic(output/'result.json',canonical(report))
     print(json.dumps({'status':'preliminary_only','steps':cursor,'streaming':parity_result,
         'resume':resume,'test':{k:v['summary'] for k,v in results.items()}},allow_nan=False),flush=True)

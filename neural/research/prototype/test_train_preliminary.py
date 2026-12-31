@@ -38,6 +38,13 @@ class PreliminaryTests(unittest.TestCase):
         bad=copy.deepcopy(self.manifest);bad['sources'][0]['sha256']='0'*64
         with self.assertRaises(ValueError):load_bank(self.root,canonical(bad))
 
+    def test_holdout_decode_deferred(self):
+        bank,receipts=load_bank(self.root,canonical(self.manifest),decode_splits=('train','val'))
+        self.assertEqual(bank['test','dx'],[])
+        self.assertTrue(receipts['test-dx']['decode_deferred'])
+        self.assertIn('verified_sha256',receipts['test-dx'])
+        self.assertNotIn('decoded_sha256',receipts['test-dx'])
+
     def test_exact_mixture_reproducibility_and_stereo(self):
         for stage in STAGES:
             a=mixture(self.bank,'train',stage,3,71);b=mixture(self.bank,'train',stage,3,71)
@@ -66,6 +73,27 @@ class PreliminaryTests(unittest.TestCase):
         # equal balanced isolated loss. Legacy FX weighting favored all-DX.
         self.assertAlmostEqual(loss([1,0,0],True),loss([0,0,1],True),places=5)
         self.assertLess(loss([1,0,0],False),loss([0,0,1],False))
+
+    def test_common_training_level_augmentation(self):
+        from preliminary_isolated_diagnostic import augment_isolated
+        ex=mixture(self.bank,'train','isolated',2,71)
+        self.assertIs(augment_isolated(ex,4,2),ex)
+        x,y,meta=augment_isolated(ex,5,2);g=meta['training_only_augmentation_gain']
+        self.assertGreater(g,0)
+        np.testing.assert_array_equal(x,y.sum(0))
+        np.testing.assert_allclose(x,ex[0]*g,rtol=1e-7,atol=1e-8)
+        self.assertLessEqual(float(np.max(np.abs(x))),.95+1e-7)
+        np.testing.assert_array_equal(x,augment_isolated(ex,5,2)[0])
+
+    def test_isolated_spectral_role_ce(self):
+        from preliminary_isolated_diagnostic import isolated_ce
+        m=make_model('cascade_asinh_magnitude',4)
+        ex=[mixture(self.bank,'train','isolated',i,71) for i in range(3)]
+        x,y=tensors(ex);loss=isolated_ce(m,x,y);self.assertTrue(torch.isfinite(loss))
+        loss.backward()
+        self.assertTrue(all(p.grad is not None and torch.isfinite(p.grad).all() for p in m.parameters()))
+        mix=mixture(self.bank,'train','full',1,71)
+        with self.assertRaises(ValueError):isolated_ce(m,*tensors([mix]))
 
     def test_real_suffix_and_absent_loss(self):
         self.assertGreater(RIGHT,MAX_LOOKAHEAD_SAMPLES)
