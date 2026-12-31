@@ -3,6 +3,7 @@
 #include <AL/al.h>
 #include <AL/alc.h>
 #include <AL/alext.h>
+#include "alc/inprogext.h" // exact old-version experimental mapping declarations
 #include <array>
 #include <chrono>
 #include <cstdio>
@@ -10,7 +11,7 @@
 #include <thread>
 #include <vector>
 int main(int argc,char** argv){
- if(argc!=2 && (argc!=3 || std::strcmp(argv[2],"mutate")!=0))return 2;
+ if(argc!=2 && (argc!=3 || (std::strcmp(argv[2],"mutate")!=0 && std::strcmp(argv[2],"mapped-write")!=0)))return 2;
  auto open=(LPALCLOOPBACKOPENDEVICESOFT)alcGetProcAddress(nullptr,"alcLoopbackOpenDeviceSOFT");
  auto render=(LPALCRENDERSAMPLESSOFT)alcGetProcAddress(nullptr,"alcRenderSamplesSOFT");
  if(!open||!render)return 3;
@@ -24,10 +25,26 @@ int main(int argc,char** argv){
    alSourcei(sources[i],AL_BUFFER,buffers[i]);alSource3f(sources[i],AL_POSITION,i?1.f:-1.f,0,0);alSourcef(sources[i],AL_GAIN,.5f);}
  // A successful write (even identical bytes) revokes the research grant.
  // Use an independently generated nonmusical fixture; ordinary listening unchanged.
- if(argc==3){
+ if(argc==3 && std::strcmp(argv[2],"mutate")==0){
    auto write=(PFNALBUFFERSUBDATASOFTPROC)alGetProcAddress("alBufferSubDataSOFT");if(!write)return 11;
    write(buffers[0],AL_FORMAT_MONO16,wave.data(),0,sizeof(ALshort));if(alGetError()!=AL_NO_ERROR)return 12;
  }
+ if(argc==3 && std::strcmp(argv[2],"mapped-write")==0){
+   // Successful write-map on an UNSELECTED, unplayed buffer must still
+   // revoke the whole session. Actual selected source bytes remain unchanged.
+   auto storage=(LPALBUFFERSTORAGESOFT)alGetProcAddress("alBufferStorageSOFT");
+   auto map=(LPALMAPBUFFERSOFT)alGetProcAddress("alMapBufferSOFT");
+   auto unmap=(LPALUNMAPBUFFERSOFT)alGetProcAddress("alUnmapBufferSOFT");
+   if(!storage||!map||!unmap)return 13;
+   ALuint extra{};alGenBuffers(1,&extra);
+   storage(extra,AL_FORMAT_MONO16,other.data(),static_cast<ALsizei>(other.size()*sizeof(ALshort)),48000,
+           AL_MAP_WRITE_BIT_SOFT|AL_MAP_PERSISTENT_BIT_SOFT);
+   auto ptr=map(extra,0,sizeof(ALshort),AL_MAP_WRITE_BIT_SOFT|AL_MAP_PERSISTENT_BIT_SOFT);
+   if(!ptr||alGetError()!=AL_NO_ERROR)return 14;
+   std::memcpy(ptr,other.data(),sizeof(ALshort));unmap(extra);alDeleteBuffers(1,&extra);
+   if(alGetError()!=AL_NO_ERROR)return 15;
+ }
+ std::printf("%s\n%s\n%s\n",alGetString(AL_VERSION),alGetString(AL_RENDERER),alGetString(AL_EXTENSIONS));
  alSourcePlayv(2,sources);if(alGetError()!=AL_NO_ERROR)return 6;
  auto out=std::fopen(argv[1],"wb");if(!out)return 7;
  std::array<ALshort,480> stereo{};

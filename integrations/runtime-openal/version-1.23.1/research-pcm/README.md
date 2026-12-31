@@ -95,7 +95,9 @@ This is not a compilation result. Build and privacy controls are pending.
   fixture. Hash each exact library before use, no system install.
 - Compile `loopback-test.cpp` against exact 1.23.1 headers/library. This
   is the prior synthetic nonmusical numeric 3-second controlled fixture
-  plus a successful identical-byte SubData revocation mode; no game clips.
+  plus successful identical-byte SubData and persistent write-map revocation modes; no game clips.
+  Use the upstream include root as well as `include/` for the exact old
+  experimental mapping declarations in `alc/inprogext.h`.
 - Run `verify.py` with exact verified 1.25.2 `research-pcm` path, fixture,
   stock staged binary, clean reference, ordinary observer, new research
   binary. It verifies actual old-version fingerprint, source full digest
@@ -105,8 +107,7 @@ This is not a compilation result. Build and privacy controls are pending.
   persisted join and normal lifecycle; no hash-only raw; scoped cleanup.
   Existing verified worker tests should additionally run against generated
   `IsolatedPcm.hpp` for expiry/revoke/grant-tamper/retention/failure cleanup,
-  independent-review gate before actual data. Test mapped write mutation
-  when implementation supports a valid controlled write-map operation.
+  independent-review gate before actual data.
 - Preserve exact library SHA, control receipts and independent source
   review. Do not claim all-source integration or realtime performance.
 
