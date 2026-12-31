@@ -139,7 +139,9 @@ internal sealed class LiquidPinnedResearchTransport(string archive,string privat
         if(semanticWave!=null)content.Add(new{type="input_audio",input_audio=new{data=Convert.ToBase64String(semanticWave),format="wav"}});
         content.Add(new{type="text",text=prompt});
         const int completionBudget=768;
-        var body=new{model=Path.GetFileNameWithoutExtension(Model),messages=new[]{new{role="user",content}},temperature=0,max_tokens=completionBudget,
+        var body=new{model=Path.GetFileNameWithoutExtension(Model),messages=new object[]{
+            new{role="system",content="Respond with final text only using the requested exact control or classification fields. Do not produce audio, transcripts or tool calls."},
+            new{role="user",content}},temperature=0,max_tokens=completionBudget,
             reasoning_format="deepseek",stream=false};
         try
         {

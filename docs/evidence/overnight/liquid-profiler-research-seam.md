@@ -332,3 +332,51 @@ Exact verified controlled build artifacts:
 - HapticBridge.Core.dll SHA-256 `c810f90e3e4af58f3f7edcd638874371b469ee9c1f6fb39fb53999309243094b`.
 - Build log SHA-256 `c18e6b1e68b13bde0b97055bb86b0c71fd585ed204ef3fdde9a82b5c493ca7c3`.
 - Test log SHA-256 `84265a7dcf3d78aa1e0460c856e3e9bcb54e31d536917043d9441054d07ff31b`.
+
+## First actual Woof component: control-format failure (not semantic)
+
+The independently verified stock OpenAL acquisition yielded five authorized
+nonmusical native windows across three source families and five retained
+lifecycles. Their precise tactile roles remain ambiguous; no independent
+role labels were provided to either model. The actual matched component
+uses identical 17 measured observation cache files (12 snapshots and five
+histories), separate private initial profile roots (only native root is
+marked), and no copied raw audio or qualification ground truth. Both arms
+are CPU-only on the same four logical-core affinity, with backend thread
+count four. This is one actual-game development component, not a
+representative held-out or platform qualification.
+
+First actual Liquid profiler execution: worker loaded in 12.094 s, measured
+peak working set 2,452,250,624 bytes, total job 18.856 s, two completed
+native API **planning** attempts (25 completion tokens each, reported
+24.81 and 20.71 tk/s). Both were rejected as invalid-final before any
+waveform or category inference. Worker exited and the previous profile
+fingerprint remained unchanged; no profile was committed. Exact private
+receipt SHA-256
+`4661537bcb32f75de306412d10e5d98f656c5f148a3f31f21d23cae966ce3031`;
+sanitized numeric-only derivative
+`a63277b17db54c4f703653c9022aa13f3e9400873674405b8b925f0aefac18fb`.
+The original receipt did not retain a more specific parsing subtype, so
+we cannot establish whether final envelope, malformed JSON or unexpected
+schema caused the failure. No semantic inference was demonstrated.
+
+Narrow corrective hypothesis: the native worker unnecessarily requested
+plain JSON planning output, unlike its native text control/classification
+workflow. It now requests exact FIRST/SECOND/SKILL text fields using the
+actual host schema's enumerated values, maps only canonical exact choices
+through unchanged typed validation, and uses exact APPROVE/STOP controls
+for the no-active-source independent review. A fixed sanitized parser
+failure subtype is retained without model text. The normal native system
+and user turns explicitly request final text (no audio/tool calls), with
+the same pinned native audio transport. No host-selected category, tool
+or skill, semantic ground truth or fuzzy label parsing is introduced.
+The separate per-source measured review remains unchanged.
+
+Independent reviewer confirmed narrow GO for one corrected actual trial.
+Controlled Release build **0 warnings, 0 errors** (8.23 s); targeted
+actual scripted profiler regression exit0, including canonical native
+planning and review, wrong/unknown tool rejection with exact parser
+failure subtype and unchanged private source/consent/renderer gates.
+This is evidence of corrected control protocol engineering, not evidence
+that the actual Liquid model recognizes the Woof clips. A corrected real
+trial and a separate actual Qwen comparator remain required.

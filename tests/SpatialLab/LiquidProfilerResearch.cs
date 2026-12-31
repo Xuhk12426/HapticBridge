@@ -158,7 +158,7 @@ internal interface ILiquidResearchTransport:IAsyncDisposable
     void ValidateCommit(CancellationToken stop) {}
 }
 internal sealed record LiquidDecisionAudit(ProfilerResearchPhase Phase,string? Selector,string Outcome,string? Hypothesis,bool HasAudio,string? Recognition=null,ProfilerWorkerMetrics? ResponseMetrics=null,string? AudioSha256=null,string? SourceEvidenceDigest=null);
-internal sealed record LiquidNativeResponseAudit(ProfilerResearchPhase Phase,string? Selector,string Outcome,bool HasAudio,double WallMilliseconds,ProfilerWorkerMetrics? Metrics);
+internal sealed record LiquidNativeResponseAudit(ProfilerResearchPhase Phase,string? Selector,string Outcome,bool HasAudio,double WallMilliseconds,ProfilerWorkerMetrics? Metrics,string? ParserFailure=null);
 internal sealed class LiquidResearchWorker(ILiquidResearchTransport transport,ResearchAudioResolver audio):IProfilerResearchWorker
 {
     public long PeakBytes=>transport.PeakBytes;
@@ -171,9 +171,11 @@ internal sealed class LiquidResearchWorker(ILiquidResearchTransport transport,Re
 
     private static string Final(LiquidFinal f)
     {
-        if(f.FinishReason!="stop"||f.CarriesAudioOrTool||f.Content is not {Length:>0 and <=2048} text||
-            text.Contains("<think>",StringComparison.OrdinalIgnoreCase)||text.Contains("</think>",StringComparison.OrdinalIgnoreCase))
-            throw new InvalidDataException("Liquid final text not complete");
+        if(f.FinishReason!="stop")throw new InvalidDataException("native-final-finish-not-stop");
+        if(f.CarriesAudioOrTool)throw new InvalidDataException("native-final-nontext-output");
+        if(f.Content is not {Length:>0 and <=2048} text)throw new InvalidDataException("native-final-empty-or-oversize");
+        if(text.Contains("<think>",StringComparison.OrdinalIgnoreCase)||text.Contains("</think>",StringComparison.OrdinalIgnoreCase))
+            throw new InvalidDataException("native-final-incomplete-thinking");
         return text.Trim();
     }
     private async Task<LiquidFinal> CompleteWhileConsented(ProfilerResearchTurn turn,string prompt,byte[]? wave,CancellationToken stop)
@@ -228,9 +230,9 @@ internal sealed class LiquidResearchWorker(ILiquidResearchTransport transport,Re
                 NativeResponses.Add(new(turn.Phase,selector,"complete",wave!=null,clock.Elapsed.TotalMilliseconds,transport.LastMetrics));
                 return result;
             }
-            catch(InvalidDataException)
+            catch(InvalidDataException ex)
             {
-                NativeResponses.Add(new(turn.Phase,selector,"invalid-final",wave!=null,clock.Elapsed.TotalMilliseconds,transport.LastMetrics));
+                NativeResponses.Add(new(turn.Phase,selector,"invalid-final",wave!=null,clock.Elapsed.TotalMilliseconds,transport.LastMetrics,ex.Message));
                 Audit.Add(new(turn.Phase,selector,"invalid-final",null,wave!=null,ResponseMetrics:transport.LastMetrics));if(attempt==1)throw;
             }
         }
@@ -299,8 +301,29 @@ internal sealed class LiquidResearchWorker(ILiquidResearchTransport transport,Re
     private static string OwnEvidence(ProfilerResearchSource source,ProfilerResearchTurn turn)=>
         source.Evidence.GetRawText()+(source.Detail is {} detail?"\nRequested source detail: "+detail.GetRawText():"")+
         (turn.RequestedReference!=null?"\nRequested technical reference (not source ground truth): "+turn.RequestedReference:"");
+    private static string[] PlanChoices(ProfilerResearchTurn turn,string field)=>turn.Schema.GetProperty("properties").GetProperty(field)
+        .GetProperty("enum").EnumerateArray().Select(x=>x.GetString()!).ToArray();
+    private static string Canonical(string raw,string[] allowed)=>allowed.FirstOrDefault(v=>v.Equals(raw,StringComparison.OrdinalIgnoreCase))
+        ??throw new InvalidDataException("native-plan-choice-outside-host-schema");
+    internal static string MapPlan(ProfilerResearchTurn turn,string text)
+    {
+        // Exact native control fields. Canonical choices only, never guess
+        // a tool/skill or substitute host-selected values.
+        var m=Regex.Match(text.Replace("\r\n","\n"),@"\AFIRST:[ \t]+([A-Za-z-]+)\nSECOND:[ \t]+([A-Za-z-]+)\nSKILL:[ \t]+([A-Za-z-]+)\z",
+            RegexOptions.CultureInvariant|RegexOptions.IgnoreCase);
+        if(!m.Success)throw new InvalidDataException("native-plan-control-fields-invalid");
+        return Checked(turn,JsonSerializer.Serialize(new{first=Canonical(m.Groups[1].Value,PlanChoices(turn,"first")),
+            second=Canonical(m.Groups[2].Value,PlanChoices(turn,"second")),skill=Canonical(m.Groups[3].Value,PlanChoices(turn,"skill"))}));
+    }
     public async Task<string> AskResearch(ProfilerResearchTurn turn,CancellationToken stop)
     {
+        if(turn.Phase==ProfilerResearchPhase.Plan)
+        {
+            return await Query(turn,"Choose investigation tools for the offline profiling task, not source labels. Return text only, exactly three lines.\n"+
+                "FIRST: one of "+string.Join(", ",PlanChoices(turn,"first"))+"\nSECOND: one of "+string.Join(", ",PlanChoices(turn,"second"))+
+                "\nSKILL: one of "+string.Join(", ",PlanChoices(turn,"skill"))+
+                "\nChoose based on the available measured data; no invented facts.\n"+turn.Evidence,null,null,text=>MapPlan(turn,text),stop);
+        }
         if(turn.Phase==ProfilerResearchPhase.Classify&&turn.Sources.Count>0)
         {
             var edits=new List<JsonElement>();
@@ -374,6 +397,15 @@ internal sealed class LiquidResearchWorker(ILiquidResearchTransport transport,Re
                 }
             }
             return Checked(turn,"{\"action\":\"activate\"}");
+        }
+        if(turn.Phase==ProfilerResearchPhase.Review)
+        {
+            return await Query(turn,"Review the actual source decisions and safety result. No audio or active source review is supplied here. Reply exactly APPROVE or STOP: reason (12-240 characters). Do not invent a source role.\n"+turn.Evidence,null,null,text=>{
+                if(text.Equals("APPROVE",StringComparison.OrdinalIgnoreCase))return Checked(turn,"{\"action\":\"activate\"}");
+                var m=Regex.Match(text,@"\ASTOP: ([^\r\n]{12,240})\z",RegexOptions.CultureInvariant|RegexOptions.IgnoreCase);
+                if(!m.Success)throw new InvalidDataException("native-review-control-fields-invalid");
+                return Checked(turn,JsonSerializer.Serialize(new{action="stop",reason=m.Groups[1].Value}));
+            },stop);
         }
         return await Query(turn,"Complete the following offline profiler task. Return ONLY one plain JSON operation, without markdown or extra text. The host validates it; do not invent facts.\n"+turn.Evidence+"\nAllowed operation shape: "+turn.Schema.GetRawText(),null,null,
             text=>Checked(turn,text),stop);

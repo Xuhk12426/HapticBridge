@@ -114,10 +114,10 @@ internal static class LiquidProfilerResearchTests
             }
             string grantSha=WriteGrant(grant);
             var resolver=new ResearchAudioResolver(captureRoot,grantSha);
-            const string plan="""{"first":"inventory","second":"spectrum","skill":"routing"}""";
+            const string plan="FIRST: inventory\nSECOND: spectrum\nSKILL: routing";
             const string classify="RECOGNITION: short contact\nRELEVANCE: include\nCATEGORY: Impact\nCERTAINTY: certain\nEVIDENCE: Direct material descriptor and measured contact history.\nSAMPLE_FACT: 0 durationMs 25";
             string caseVariant=classify.Replace("include","INCLUDE").Replace("Impact","IMPACT").Replace("certain","CERTAIN").Replace("durationMs","DURATIONMS");
-            var transport=new Scripted(new(plan,"stop"),new("inspect","stop"),new("reference: ACOUSTICS","stop"),new(caseVariant,"stop"),new("approve","stop"));
+            var transport=new Scripted(new(plan.ToUpperInvariant(),"stop"),new("inspect","stop"),new("reference: ACOUSTICS","stop"),new(caseVariant,"stop"),new("approve","stop"));
             var worker=new LiquidResearchWorker(transport,resolver);string root=Trial("working");
             var profile=await new Profiler(root,game,"",_=>{},()=>worker,cap,observationRoute:ObservationRoute.Engine).Run(default);
             Check(transport.Started&&transport.Disposed&&transport.Calls.Count==5&&worker.NativeResponses.Count==5&&worker.NativeResponses.All(r=>r.Outcome=="complete")&&!transport.Calls[0].wave&&transport.Calls.Skip(1).All(c=>c.wave)&&transport.Calls[2].prompt.Contains("Requested source detail",StringComparison.Ordinal)&&transport.Calls[3].prompt.Contains("Requested technical reference",StringComparison.Ordinal)&&
@@ -140,6 +140,13 @@ internal static class LiquidProfilerResearchTests
                 Parse("""{"choices":[{"message":{"content":"APPROVE","tool_calls":[{}]},"finish_reason":"stop"}]}""").CarriesAudioOrTool&&
                 Parse("""{"choices":[{},{}]}""").Content==null&&Parse("""{"choices":[{"message":{"content":"APPROVE","content":"STOP"},"finish_reason":"stop"}]}""").Content==null,
                 "native response parser must isolate final text and reject nontext output and multi-choice results");
+            var invalidPlanTransport=new Scripted(new LiquidFinal("FIRST: imaginary\nSECOND: spectrum\nSKILL: routing","stop"),new LiquidFinal("not a plan","stop"));
+            string badPlanRoot=Trial("invalid-plan");bool badPlanRejected=false;var invalidPlanWorker=new LiquidResearchWorker(invalidPlanTransport,resolver);
+            try{await new Profiler(badPlanRoot,game,"",_=>{},()=>invalidPlanWorker,cap,observationRoute:ObservationRoute.Engine).Run(default);}
+            catch(InvalidDataException){badPlanRejected=true;}
+            Check(badPlanRejected&&invalidPlanTransport.Disposed&&invalidPlanTransport.Calls.Count==2&&
+                invalidPlanWorker.NativeResponses.Select(x=>x.ParserFailure).SequenceEqual(new[]{"native-plan-choice-outside-host-schema","native-plan-control-fields-invalid"})&&
+                new ProfileStore(badPlanRoot).Load(game.Id)==null,"invalid planner must remain uncommitted with exact sanitized parser cause");
             var invalidTransport=new Scripted(new(plan,"stop"),new(classify,"length"),new("<think>truncated","stop"));
             var invalidWorker=new LiquidResearchWorker(invalidTransport,resolver);string invalidRoot=Trial("invalid");bool rejected=false;
             try{await new Profiler(invalidRoot,game,"",_=>{},()=>invalidWorker,cap,observationRoute:ObservationRoute.Engine).Run(default);}
@@ -238,7 +245,7 @@ internal static class LiquidProfilerResearchTests
             string multiRoot=Trial("multiple");string secondCache=Hash(Encoding.UTF8.GetBytes(game.Id+"|"+game.Build))+"-F"+rt.AdapterFingerprint[..16]+"-"+secondHistory.CaptureId.ToString("N")+".hbeffect";
             File.WriteAllText(Path.Combine(multiRoot,"cache",secondCache),JsonSerializer.Serialize(secondHistory));
             string conflict=classify.Replace("CATEGORY: Impact","CATEGORY: Dialogue").Replace("RELEVANCE: include","RELEVANCE: exclude");
-            var multiTransport=new Scripted(new(plan,"stop"),new(classify,"stop"),new(conflict,"stop"),new("{\"action\":\"activate\"}","stop"));
+            var multiTransport=new Scripted(new(plan,"stop"),new(classify,"stop"),new(conflict,"stop"),new("APPROVE","stop"));
             var multiWorker=new LiquidResearchWorker(multiTransport,multiResolver);
             var multiProfile=await new Profiler(multiRoot,game,"",_=>{},()=>multiWorker,cap,observationRoute:ObservationRoute.Engine).Run(default);
             Check(multiTransport.Calls.Count==4&&multiTransport.Calls[1].wave&&multiTransport.Calls[2].wave&&
