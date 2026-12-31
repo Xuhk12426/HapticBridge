@@ -1,4 +1,4 @@
-# Causal separation mechanics, not a trained prototype
+# Causal separation research and prototype qualification
 
 Research-only independent joint-stereo scaffolding. This cannot activate the
 3.0.0 fallback, modify its renderer, download music/weights, or replace the
@@ -7,6 +7,31 @@ mechanics tests below are numerical only; they load no dataset audio and
 save no model weights. The later conditional local-data trainer section
 describes the separately gated loader for authorized local recordings.
 No learning or separation-quality claim is supported by the mechanics tests.
+
+## Current execution order (3.0.0 research only)
+
+The maintainer authorized a separate **preliminary CPU curriculum** before
+representative POC qualification on 2026-12-31. See
+[PRELIMINARY_CURRICULUM.md](PRELIMINARY_CURRICULUM.md) for the actual optimizer,
+checkpoint, causal and isolated/mixed source-learning results. Those experiments
+use authorized nonmusic source recordings and original diagnostic music; the
+actual learned candidates remain unqualified through the shared renderer. Test
+families remain reserved; a scoped development experiment is not final qualification.
+The source-aware Network 3 oracle and measured texture diagnostics are separate
+supervision research, not learned enhancement acceptance.
+
+The [official DnR partial acquisition](../DNR_FROZEN_PARTIAL_ACQUISITION.md)
+currently verifies 26/630 frozen files, no complete scenes. The separate
+[dialogue source supplement](PRELIMINARY_DIALOGUE_SUPPLEMENT.md) expands
+preliminary train-only speech diversity, not the frozen representative gate.
+The strict conditional `dnr_local_poc.py` / `train_dnr_prototype.py` entrypoint
+below remains necessary for the representative POC; it is not a prerequisite
+for the explicitly preliminary curriculum. Cloud representative research may
+proceed only when its real data, source independence, stereo and qualification
+gates pass. No laptop execution, production training, product activation or
+release is authorized by these research results. Preserve exact experiment
+branches for checkpoint recovery; an integrated research tree may change a
+source hash pinned by an older private run.
 
 ## Hypothesis and boundaries
 

@@ -1,0 +1,160 @@
+{
+  "schema": "HB-PRELIMINARY-CURRICULUM-1",
+  "scope": "Train-only supplemental dialogue rows, diagnostic; no frozen holdout exposure; combine by controlled separate manifest after review.",
+  "sources": [
+    {
+      "id": "dnr-dialogue-001672-5456",
+      "role": "dx",
+      "family": "speech-english-slr12-librispeech-hq/5456",
+      "split": "train",
+      "path": "dx-crops/train-001672-5456.wav",
+      "sha256": "0bab3fa2e7f80fb6a99fa9739a1252b8963e5dd54a043df5daa36aefa6138573",
+      "provenance": "Official DnR v3 multilingual speech-only stem CC BY-SA4.0 https://huggingface.co/datasets/kwatcharasupat/dnr-v3-multilingual/resolve/24b089134ed926a364e4d165c47938cc76afbbd1/flac/train/001672/speech.flac, publisher SHA256 5ce0964225bf282078186874ffb1d01d18daa91b69b12b0c7b92379dd262e296; isolated original 48k PCM24 mono crop [90890,337446) with at least 200ms annotation edge margins, no intersecting alternate speech events; original source speech-english-slr12-librispeech-hq/audio/clean-100h/48k/train/5456/62014/5456-62014-0011.wav; LibriSpeech HQ CC BY4.0 / OpenSLR12; known speaker-family metadata disjoint frozen 105 + existing preliminary speaker families; preserve original mastered scale, bandwidth and timing; no native stereo."
+    },
+    {
+      "id": "dnr-dialogue-001672-SSB0632",
+      "role": "dx",
+      "family": "speech-chinese-slr93-aishell3/SSB0632",
+      "split": "train",
+      "path": "dx-crops/train-001672-SSB0632.wav",
+      "sha256": "49d064ab6dd8e23f5d5fb04026a6b38127f25e747196e4ad857b11832d0352cc",
+      "provenance": "Official DnR v3 multilingual speech-only stem CC BY-SA4.0 https://huggingface.co/datasets/kwatcharasupat/dnr-v3-multilingual/resolve/24b089134ed926a364e4d165c47938cc76afbbd1/flac/train/001672/speech.flac, publisher SHA256 5ce0964225bf282078186874ffb1d01d18daa91b69b12b0c7b92379dd262e296; isolated original 48k PCM24 mono crop [546369,788531) with at least 200ms annotation edge margins, no intersecting alternate speech events; original source speech-chinese-slr93-aishell3/audio/full/48k/train/SSB06320318.wav; AISHELL-3 Apache2.0 / OpenSLR93; known speaker-family metadata disjoint frozen 105 + existing preliminary speaker families; preserve original mastered scale, bandwidth and timing; no native stereo."
+    },
+    {
+      "id": "dnr-dialogue-001672-4813",
+      "role": "dx",
+      "family": "speech-english-slr12-librispeech-hq/4813",
+      "split": "train",
+      "path": "dx-crops/train-001672-4813.wav",
+      "sha256": "d9a6bc91d955bbd42fddc49907be77e8820ddea632ccaa384f80905a9e68c6f8",
+      "provenance": "Official DnR v3 multilingual speech-only stem CC BY-SA4.0 https://huggingface.co/datasets/kwatcharasupat/dnr-v3-multilingual/resolve/24b089134ed926a364e4d165c47938cc76afbbd1/flac/train/001672/speech.flac, publisher SHA256 5ce0964225bf282078186874ffb1d01d18daa91b69b12b0c7b92379dd262e296; isolated original 48k PCM24 mono crop [864738,1377006) with at least 200ms annotation edge margins, no intersecting alternate speech events; original source speech-english-slr12-librispeech-hq/audio/clean-100h/48k/train/4813/248641/4813-248641-0045.wav; LibriSpeech HQ CC BY4.0 / OpenSLR12; known speaker-family metadata disjoint frozen 105 + existing preliminary speaker families; preserve original mastered scale, bandwidth and timing; no native stereo."
+    },
+    {
+      "id": "dnr-dialogue-001672-SSB0746",
+      "role": "dx",
+      "family": "speech-chinese-slr93-aishell3/SSB0746",
+      "split": "train",
+      "path": "dx-crops/train-001672-SSB0746.wav",
+      "sha256": "ab5ae7a228e2fca9ac7bff4ef2ca7db9a88d02c18f275790499206ab81929db1",
+      "provenance": "Official DnR v3 multilingual speech-only stem CC BY-SA4.0 https://huggingface.co/datasets/kwatcharasupat/dnr-v3-multilingual/resolve/24b089134ed926a364e4d165c47938cc76afbbd1/flac/train/001672/speech.flac, publisher SHA256 5ce0964225bf282078186874ffb1d01d18daa91b69b12b0c7b92379dd262e296; isolated original 48k PCM24 mono crop [1460418,1523914) with at least 200ms annotation edge margins, no intersecting alternate speech events; original source speech-chinese-slr93-aishell3/audio/full/48k/train/SSB07460240.wav; AISHELL-3 Apache2.0 / OpenSLR93; known speaker-family metadata disjoint frozen 105 + existing preliminary speaker families; preserve original mastered scale, bandwidth and timing; no native stereo."
+    },
+    {
+      "id": "dnr-dialogue-001672-SSB0578",
+      "role": "dx",
+      "family": "speech-chinese-slr93-aishell3/SSB0578",
+      "split": "train",
+      "path": "dx-crops/train-001672-SSB0578.wav",
+      "sha256": "1547de5d76c7feb6eb7d1c105414e0d46ea141255c0db365a50f6b4b5224ff58",
+      "provenance": "Official DnR v3 multilingual speech-only stem CC BY-SA4.0 https://huggingface.co/datasets/kwatcharasupat/dnr-v3-multilingual/resolve/24b089134ed926a364e4d165c47938cc76afbbd1/flac/train/001672/speech.flac, publisher SHA256 5ce0964225bf282078186874ffb1d01d18daa91b69b12b0c7b92379dd262e296; isolated original 48k PCM24 mono crop [2033512,2164483) with at least 200ms annotation edge margins, no intersecting alternate speech events; original source speech-chinese-slr93-aishell3/audio/full/48k/train/SSB05780165.wav; AISHELL-3 Apache2.0 / OpenSLR93; known speaker-family metadata disjoint frozen 105 + existing preliminary speaker families; preserve original mastered scale, bandwidth and timing; no native stereo."
+    },
+    {
+      "id": "dnr-dialogue-001672-mrt_02484",
+      "role": "dx",
+      "family": "speech-indic-slr-google/mrt_02484",
+      "split": "train",
+      "path": "dx-crops/train-001672-mrt_02484.wav",
+      "sha256": "0ea9b7567cc68d565e39334e0f9f702dbf00254678a9320fb0bc51bcf83182bc",
+      "provenance": "Official DnR v3 multilingual speech-only stem CC BY-SA4.0 https://huggingface.co/datasets/kwatcharasupat/dnr-v3-multilingual/resolve/24b089134ed926a364e4d165c47938cc76afbbd1/flac/train/001672/speech.flac, publisher SHA256 5ce0964225bf282078186874ffb1d01d18daa91b69b12b0c7b92379dd262e296; isolated original 48k PCM24 mono crop [2237474,2607394) with at least 200ms annotation edge margins, no intersecting alternate speech events; original source speech-indic-slr-google/audio/full/48k/train/mrt_02484_00317673049.wav; Google Indic speech corpus CC BY-SA4.0 / OpenSLR; known speaker-family metadata disjoint frozen 105 + existing preliminary speaker families; preserve original mastered scale, bandwidth and timing; no native stereo."
+    },
+    {
+      "id": "dnr-dialogue-000315-226",
+      "role": "dx",
+      "family": "speech-english-slr12-librispeech-hq/226",
+      "split": "train",
+      "path": "dx-crops/train-000315-226.wav",
+      "sha256": "0f0da5146f4315b79797a7d18537f1454846f3999d76e14d5d9290bcf7a69b1f",
+      "provenance": "Official DnR v3 multilingual speech-only stem CC BY-SA4.0 https://huggingface.co/datasets/kwatcharasupat/dnr-v3-multilingual/resolve/24b089134ed926a364e4d165c47938cc76afbbd1/flac/train/000315/speech.flac, publisher SHA256 7f528fb60a756af99ef0a82e565f5e68e81249f246b8aea24da3fc8e4f55d805; isolated original 48k PCM24 mono crop [91968,664110) with at least 200ms annotation edge margins, no intersecting alternate speech events; original source speech-english-slr12-librispeech-hq/audio/clean-100h/48k/train/226/131532/226-131532-0033.wav; LibriSpeech HQ CC BY4.0 / OpenSLR12; known speaker-family metadata disjoint frozen 105 + existing preliminary speaker families; preserve original mastered scale, bandwidth and timing; no native stereo."
+    },
+    {
+      "id": "dnr-dialogue-000315-3486",
+      "role": "dx",
+      "family": "speech-english-slr12-librispeech-hq/3486",
+      "split": "train",
+      "path": "dx-crops/train-000315-3486.wav",
+      "sha256": "85dd37d4ee4d2fcc7b9a1a32bca87a7abb1ca6ed839fc28a5c853e6ea653ec3b",
+      "provenance": "Official DnR v3 multilingual speech-only stem CC BY-SA4.0 https://huggingface.co/datasets/kwatcharasupat/dnr-v3-multilingual/resolve/24b089134ed926a364e4d165c47938cc76afbbd1/flac/train/000315/speech.flac, publisher SHA256 7f528fb60a756af99ef0a82e565f5e68e81249f246b8aea24da3fc8e4f55d805; isolated original 48k PCM24 mono crop [689568,1363700) with at least 200ms annotation edge margins, no intersecting alternate speech events; original source speech-english-slr12-librispeech-hq/audio/clean-100h/48k/train/3486/166424/3486-166424-0019.wav; LibriSpeech HQ CC BY4.0 / OpenSLR12; known speaker-family metadata disjoint frozen 105 + existing preliminary speaker families; preserve original mastered scale, bandwidth and timing; no native stereo."
+    },
+    {
+      "id": "dnr-dialogue-000315-5778",
+      "role": "dx",
+      "family": "speech-english-slr12-librispeech-hq/5778",
+      "split": "train",
+      "path": "dx-crops/train-000315-5778.wav",
+      "sha256": "04841981bd8ea872341ee9291c29883dc78b632c48f22ad770cdf9458d5f3d68",
+      "provenance": "Official DnR v3 multilingual speech-only stem CC BY-SA4.0 https://huggingface.co/datasets/kwatcharasupat/dnr-v3-multilingual/resolve/24b089134ed926a364e4d165c47938cc76afbbd1/flac/train/000315/speech.flac, publisher SHA256 7f528fb60a756af99ef0a82e565f5e68e81249f246b8aea24da3fc8e4f55d805; isolated original 48k PCM24 mono crop [1448910,1915748) with at least 200ms annotation edge margins, no intersecting alternate speech events; original source speech-english-slr12-librispeech-hq/audio/clean-100h/48k/train/5778/54535/5778-54535-0046.wav; LibriSpeech HQ CC BY4.0 / OpenSLR12; known speaker-family metadata disjoint frozen 105 + existing preliminary speaker families; preserve original mastered scale, bandwidth and timing; no native stereo."
+    },
+    {
+      "id": "dnr-dialogue-000315-gum_07349",
+      "role": "dx",
+      "family": "speech-indic-slr-google/gum_07349",
+      "split": "train",
+      "path": "dx-crops/train-000315-gum_07349.wav",
+      "sha256": "ae9c071e42598160cceba1e3afd67fb8623989641c4533381698c66bbd095615",
+      "provenance": "Official DnR v3 multilingual speech-only stem CC BY-SA4.0 https://huggingface.co/datasets/kwatcharasupat/dnr-v3-multilingual/resolve/24b089134ed926a364e4d165c47938cc76afbbd1/flac/train/000315/speech.flac, publisher SHA256 7f528fb60a756af99ef0a82e565f5e68e81249f246b8aea24da3fc8e4f55d805; isolated original 48k PCM24 mono crop [1937780,2202468) with at least 200ms annotation edge margins, no intersecting alternate speech events; original source speech-indic-slr-google/audio/full/48k/train/gum_07349_01370175595.wav; Google Indic speech corpus CC BY-SA4.0 / OpenSLR; known speaker-family metadata disjoint frozen 105 + existing preliminary speaker families; preserve original mastered scale, bandwidth and timing; no native stereo."
+    },
+    {
+      "id": "dnr-dialogue-000315-SSB0193",
+      "role": "dx",
+      "family": "speech-chinese-slr93-aishell3/SSB0193",
+      "split": "train",
+      "path": "dx-crops/train-000315-SSB0193.wav",
+      "sha256": "092fec1e7d49186ed52bc1469d96b2a9e3e9c1671013444e4520f2a2e2c343ba",
+      "provenance": "Official DnR v3 multilingual speech-only stem CC BY-SA4.0 https://huggingface.co/datasets/kwatcharasupat/dnr-v3-multilingual/resolve/24b089134ed926a364e4d165c47938cc76afbbd1/flac/train/000315/speech.flac, publisher SHA256 7f528fb60a756af99ef0a82e565f5e68e81249f246b8aea24da3fc8e4f55d805; isolated original 48k PCM24 mono crop [2625132,2683952) with at least 200ms annotation edge margins, no intersecting alternate speech events; original source speech-chinese-slr93-aishell3/audio/full/48k/train/SSB01930370.wav; AISHELL-3 Apache2.0 / OpenSLR93; known speaker-family metadata disjoint frozen 105 + existing preliminary speaker families; preserve original mastered scale, bandwidth and timing; no native stereo."
+    },
+    {
+      "id": "dnr-dialogue-000315-SSB0603",
+      "role": "dx",
+      "family": "speech-chinese-slr93-aishell3/SSB0603",
+      "split": "train",
+      "path": "dx-crops/train-000315-SSB0603.wav",
+      "sha256": "3bf983272a320f749c2247d52b2700482b4ce942586c7b87fdd647660d8c7772",
+      "provenance": "Official DnR v3 multilingual speech-only stem CC BY-SA4.0 https://huggingface.co/datasets/kwatcharasupat/dnr-v3-multilingual/resolve/24b089134ed926a364e4d165c47938cc76afbbd1/flac/train/000315/speech.flac, publisher SHA256 7f528fb60a756af99ef0a82e565f5e68e81249f246b8aea24da3fc8e4f55d805; isolated original 48k PCM24 mono crop [2737444,2870400) with at least 200ms annotation edge margins, no intersecting alternate speech events; original source speech-chinese-slr93-aishell3/audio/full/48k/train/SSB06030154.wav; AISHELL-3 Apache2.0 / OpenSLR93; known speaker-family metadata disjoint frozen 105 + existing preliminary speaker families; preserve original mastered scale, bandwidth and timing; no native stereo."
+    },
+    {
+      "id": "dnr-dialogue-001369-SSB0415",
+      "role": "dx",
+      "family": "speech-chinese-slr93-aishell3/SSB0415",
+      "split": "train",
+      "path": "dx-crops/train-001369-SSB0415.wav",
+      "sha256": "1d3ae88c0c8a60a681ccb04385e7873841035363bb72d393acf033668fb73f58",
+      "provenance": "Official DnR v3 multilingual speech-only stem CC BY-SA4.0 https://huggingface.co/datasets/kwatcharasupat/dnr-v3-multilingual/resolve/24b089134ed926a364e4d165c47938cc76afbbd1/flac/train/001369/speech.flac, publisher SHA256 3e6754adbd6499903e21150fb5016f41abe308dcea3a1cec95d4ec148ad04b7c; isolated original 48k PCM24 mono crop [444344,595131) with at least 200ms annotation edge margins, no intersecting alternate speech events; original source speech-chinese-slr93-aishell3/audio/full/48k/train/SSB04150401.wav; AISHELL-3 Apache2.0 / OpenSLR93; known speaker-family metadata disjoint frozen 105 + existing preliminary speaker families; preserve original mastered scale, bandwidth and timing; no native stereo."
+    },
+    {
+      "id": "dnr-dialogue-001369-SSB0629",
+      "role": "dx",
+      "family": "speech-chinese-slr93-aishell3/SSB0629",
+      "split": "train",
+      "path": "dx-crops/train-001369-SSB0629.wav",
+      "sha256": "86a42d456ae337739cd7d9d14ab7b30935a6d4d43b9a3783000b2070a59752c8",
+      "provenance": "Official DnR v3 multilingual speech-only stem CC BY-SA4.0 https://huggingface.co/datasets/kwatcharasupat/dnr-v3-multilingual/resolve/24b089134ed926a364e4d165c47938cc76afbbd1/flac/train/001369/speech.flac, publisher SHA256 3e6754adbd6499903e21150fb5016f41abe308dcea3a1cec95d4ec148ad04b7c; isolated original 48k PCM24 mono crop [1071767,1238427) with at least 200ms annotation edge margins, no intersecting alternate speech events; original source speech-chinese-slr93-aishell3/audio/full/48k/train/SSB06290285.wav; AISHELL-3 Apache2.0 / OpenSLR93; known speaker-family metadata disjoint frozen 105 + existing preliminary speaker families; preserve original mastered scale, bandwidth and timing; no native stereo."
+    },
+    {
+      "id": "dnr-dialogue-001369-5808",
+      "role": "dx",
+      "family": "speech-english-slr12-librispeech-hq/5808",
+      "split": "train",
+      "path": "dx-crops/train-001369-5808.wav",
+      "sha256": "53540f70ce2d77f7da3bf2add4453234562a26e0fda8f335c30abb84ea5efa2e",
+      "provenance": "Official DnR v3 multilingual speech-only stem CC BY-SA4.0 https://huggingface.co/datasets/kwatcharasupat/dnr-v3-multilingual/resolve/24b089134ed926a364e4d165c47938cc76afbbd1/flac/train/001369/speech.flac, publisher SHA256 3e6754adbd6499903e21150fb5016f41abe308dcea3a1cec95d4ec148ad04b7c; isolated original 48k PCM24 mono crop [1291692,1965391) with at least 200ms annotation edge margins, no intersecting alternate speech events; original source speech-english-slr12-librispeech-hq/audio/clean-100h/48k/train/5808/48608/5808-48608-0005.wav; LibriSpeech HQ CC BY4.0 / OpenSLR12; known speaker-family metadata disjoint frozen 105 + existing preliminary speaker families; preserve original mastered scale, bandwidth and timing; no native stereo."
+    },
+    {
+      "id": "dnr-dialogue-001369-5049",
+      "role": "dx",
+      "family": "speech-english-slr12-librispeech-hq/5049",
+      "split": "train",
+      "path": "dx-crops/train-001369-5049.wav",
+      "sha256": "d08ca097f77441a8a1c1c8aacc599177d37d5afc348ed56489bc052bf6535f8c",
+      "provenance": "Official DnR v3 multilingual speech-only stem CC BY-SA4.0 https://huggingface.co/datasets/kwatcharasupat/dnr-v3-multilingual/resolve/24b089134ed926a364e4d165c47938cc76afbbd1/flac/train/001369/speech.flac, publisher SHA256 3e6754adbd6499903e21150fb5016f41abe308dcea3a1cec95d4ec148ad04b7c; isolated original 48k PCM24 mono crop [2053932,2636186) with at least 200ms annotation edge margins, no intersecting alternate speech events; original source speech-english-slr12-librispeech-hq/audio/clean-100h/48k/train/5049/25947/5049-25947-0019.wav; LibriSpeech HQ CC BY4.0 / OpenSLR12; known speaker-family metadata disjoint frozen 105 + existing preliminary speaker families; preserve original mastered scale, bandwidth and timing; no native stereo."
+    },
+    {
+      "id": "dnr-dialogue-001369-SSB0375",
+      "role": "dx",
+      "family": "speech-chinese-slr93-aishell3/SSB0375",
+      "split": "train",
+      "path": "dx-crops/train-001369-SSB0375.wav",
+      "sha256": "2b0b883297220b6b0553fd7ed205047ee407184a5d638e2e16feb994b7c4fe67",
+      "provenance": "Official DnR v3 multilingual speech-only stem CC BY-SA4.0 https://huggingface.co/datasets/kwatcharasupat/dnr-v3-multilingual/resolve/24b089134ed926a364e4d165c47938cc76afbbd1/flac/train/001369/speech.flac, publisher SHA256 3e6754adbd6499903e21150fb5016f41abe308dcea3a1cec95d4ec148ad04b7c; isolated original 48k PCM24 mono crop [2786404,2870399) with at least 200ms annotation edge margins, no intersecting alternate speech events; original source speech-chinese-slr93-aishell3/audio/full/48k/train/SSB03750439.wav; AISHELL-3 Apache2.0 / OpenSLR93; known speaker-family metadata disjoint frozen 105 + existing preliminary speaker families; preserve original mastered scale, bandwidth and timing; no native stereo."
+    }
+  ],
+  "excluded_from_current_sampler": []
+}
