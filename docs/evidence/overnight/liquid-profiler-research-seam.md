@@ -821,3 +821,59 @@ creation is denied; this is an asset-only short-source diagnostic,
 not actual runtime source acquisition, saved profile qualification,
 renderer/provider output, long music/dialogue performance, or model
 selection. Raw assets, private labels and case bindings never enter Git.
+
+### Actual paired V2 short-source result (independently scored)
+
+After both frozen local worker receipts and complete exit (native SHA256
+`a830b785872620bd8bc0959f972328478848c1f11ce37da42629372ff47eabf8`,
+metadata SHA256
+`be8f40de2834efd2511a6924615cab63c089ed6d2c9c1d3ccf0d200c08adaeab`),
+the independent curator ran the fixed-denominator sealed scorer and
+verified exact input, model/archive/projector and option schedule
+binding. Both have 8/8 result rows, no transport job failure, exited.
+This is complete attempt coverage, not successful classification.
+
+* Liquid native acoustic: 0 accepted of 8 (8 invalid, not a semantic
+  accuracy measurement). 16 attempts, all stopped with nonempty final
+  text (30 or 90 chars), strict token parser rejected all, each retry
+  produced exactly the original final digest. No raw final text
+  retained; cannot distinguish verbose answer, different syntax or
+  incorrect category from these private digests. No truncation,
+  reasoning-only or missing response indicated.
+* Liquid native relevance: 1/4 positive correct, 3/4 positive invalid;
+  0/4 negative correct, 4/4 negative wrongly included. Strict accuracy
+  1/8, balanced accuracy 12.5%. Five of 11 actual requests accepted;
+  six invalid final stopped with nonempty 26/72-char text, each failed
+  case repeated identical own digest. The five accepted classifications
+  were INCLUDE. All 27 calls, 349 completion tokens. Acoustic median
+  available 19.903 tok/s, role 7.921 tok/s (separate request types).
+  Job 132.578 s, model load 17.398 s, peak 2,932,776,960 bytes.
+* Qwen metadata-only relevance: 1/4 positives included, 3/4 wrongly
+  excluded; 4/4 negatives correctly excluded. Strict accuracy 5/8,
+  balanced accuracy 62.5%; 8/8 valid requests, 187 completion tokens,
+  median available 5.666 tok/s, job 205.250 s, load 17.117 s, peak
+  5,634,469,888 bytes. Acoustic not applicable, no audio input.
+* Constant-class balanced accuracy 50%; always-first-option baseline
+  0% on this frozen panel. No missing rows or abstentions; invalid
+  outputs remain failed on fixed denominator.
+
+Exact pinned native Q4 SHA `9a773289bd321ed879cd3a76545f6aca506e403851a45fb315420aee45625be2`,
+F16 projector `bd0fce0670c96e405a753f996701dee6568bc6a1318a80091d74fb58f7510d79`,
+Qwen Q4 `00fe7986ff5f6b463e62455821146049db6f9313603938a70800d1fb69ef11a4`,
+llama.cpp b13368 archive `20bc773e5520fd593df1cd7f51d9845f4b7e565296fbda940db739727358ba83`.
+Do not conclude native acoustic capability failed: this output format
+failed before category evaluation. Valid role answers show serious
+retention/suppression limitations on this small speech/effect panel.
+The native/text inputs and request responsibilities differ; no
+production model winner or generic speed claim. Fix only materially
+supported native output-format issues on a fresh generated nonmusic
+control, never rerun or tune this exposed panel. Actual live-game
+native acquisition/provenance/LLM persistence/renderer acceptance,
+long sources, music, quiet effects, and representative independent
+multiple game families remain unqualified. No production selection,
+training or activation.
+
+Retention was revoked after independent score: 27/27 scoped private
+files removed, zero remaining scoped files or waveform copies in
+research staging; original stock assets untouched. Sanitized purge
+receipt SHA256 `42169bf8dcce30157832bb195f2aac73a7d4b03bc3200b5510758156bbeccc54`.
