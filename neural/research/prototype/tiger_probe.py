@@ -1,5 +1,7 @@
 """Dev-only offline FX core comparator. Requires reviewed local TIGER source."""
 import argparse
+import contextlib
+import sys
 import json
 import time
 from pathlib import Path
@@ -7,7 +9,7 @@ import numpy as np
 from scipy.signal import resample_poly
 import torch
 from safetensors.torch import load
-from train_preliminary import load_bank, mixture, evaluate_row, sha, ROLES
+from train_preliminary import load_bank, mixture, evaluate_row, sha
 from curriculum import decision
 
 
@@ -18,7 +20,8 @@ def main(args):
     data=args.weights.read_bytes()
     if sha(data)!='dd1c696e72f6adea0085ef1af640882a8260519ad666422835e387a5b4abdd2a':
         raise ValueError('TIGER-DnR checkpoint mismatch')
-    model=TIGERDNR().eval()
+    with contextlib.redirect_stdout(sys.stderr):
+        model=TIGERDNR().eval()
     model.load_state_dict(load(data),strict=True)
     raw=args.manifest.read_bytes()
     bank,_=load_bank(args.root,raw,('val',))

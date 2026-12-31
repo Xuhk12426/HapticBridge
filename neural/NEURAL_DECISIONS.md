@@ -96,3 +96,11 @@ retesting isolation at pairs. Scores are acoustic development screens. Never
 use these to unlock scene qualification, the final panel, or deployment.
 A failed gate ends that trial and preserves its weights and diagnostics.
 The user ruled out delegation. No independent reviewer signoff is available.
+
+## N-018 — Reject advancement after matched trials
+
+Recurrent context improved FX error but leaked .524 speech RMS. Even the
+best trained strict renderer result was 5/72. The published offline TIGER
+effect core failed on short crops. Four ticks remove an unavoidable
+hop-alignment miss in the three-tick simulation, yet scheduling still
+fails. Keep all experimental paths inactive. [Evidence and limitations](research/prototype/CAUSAL_PILOT.md).

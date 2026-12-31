@@ -1,0 +1,24 @@
+{
+  "checkpoint": "26ff0d85522ef5ee88ea732e8397b04130a519f2c5ea5835e31278e3a97c8967",
+  "ticks": 2000,
+  "emitted": 1994,
+  "delay_ms": 15,
+  "discarded_tail_per_epoch": 3,
+  "peak_input_queue": 3,
+  "dropped_inputs": 1207,
+  "output_overflow": 0,
+  "stale_or_invalid": 364,
+  "fallback": 1987,
+  "worker_ms": {
+    "median": 6.472706500005643,
+    "p95": 49.664156200026305,
+    "p99": 61.96547328999259,
+    "max": 82.68565100001979
+  },
+  "wake_ms": {
+    "median": 11.826417500003572,
+    "p95": 76.32964424999498,
+    "p99": 119.00886311998077,
+    "max": 148.2788170000049
+  }
+}

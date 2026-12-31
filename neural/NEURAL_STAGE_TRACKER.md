@@ -36,3 +36,10 @@ files, still zero complete scenes. No frozen music or mixed stems acquired.
 Stage 0 engineering probes ran. Stage 1 isolation remains blocked. No
 progression to pairs or representative training. Stages 3–7, integrated
 enhancement, production preparation and qualification remain closed.
+
+[Cloud pilot, evidence, reproducibility and next gates](research/prototype/CAUSAL_PILOT.md).
+Five newly optimized arms and an offline TIGER effect-core probe failed
+isolation. The 20 ms replay still required 558/1,992 fallbacks. Independent
+sensor learning improved on linear regression on two materials only. No
+qualified integrated POC. For the latest recoverable commit use
+`git rev-parse origin/dev/3.0.0-neural-causal-continuation` after fetching.

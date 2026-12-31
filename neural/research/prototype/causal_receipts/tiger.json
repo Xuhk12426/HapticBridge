@@ -1,0 +1,23 @@
+{
+  "scope": "TIGER-DnR offline effect core only, channels independent",
+  "manifest": "b1fcf720730d9cdb839203cc7c5e1fca3593493c251037559c9c1c3c5bf9e2cf",
+  "weights": "dd1c696e72f6adea0085ef1af640882a8260519ad666422835e387a5b4abdd2a",
+  "seconds": 323.96153365299983,
+  "examples": 36,
+  "gate": {
+    "stage": "isolated",
+    "metrics": {
+      "isolated/retention": 0.08333333333333333,
+      "isolated/wave_error": 0.8885053818961652,
+      "isolated/dx_leak": 0.4011623671476307,
+      "isolated/mx_leak": 0.2421339603241069
+    },
+    "failed": [
+      "isolated/retention",
+      "isolated/wave_error",
+      "isolated/dx_leak",
+      "isolated/mx_leak"
+    ],
+    "advance": null
+  }
+}
