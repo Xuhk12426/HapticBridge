@@ -1,6 +1,9 @@
 using System.Diagnostics;
 using HapticBridge.Core.Spatial;
 
+if(args is ["asset-content-protocol-tests"]){await AssetContentProtocolTests.Run();return;}
+if(args is [var contentMode,var contentPackage,var contentArchive,var contentStaging,var contentReport,var contentCount,var contentManifestSha,var contentFamilyGate,var contentFamilyGateSha]&&contentMode is ("asset-content-relevance-liquid" or "asset-content-relevance-qwen")){
+    await AssetContentRelevanceQualification.Run(contentPackage,contentArchive,contentStaging,contentReport,contentMode=="asset-content-relevance-qwen",int.Parse(contentCount),contentManifestSha,contentFamilyGate,contentFamilyGateSha);return;}
 if(args is [var assetMode,var assetPackage,var assetArchive,var assetStaging,var assetReport,var assetCount,var assetManifestSha]&&assetMode is ("asset-relevance-liquid" or "asset-relevance-qwen")){
     await AssetRelevanceQualification.Run(assetPackage,assetArchive,assetStaging,assetReport,assetMode=="asset-relevance-qwen",int.Parse(assetCount),assetManifestSha);return;}
 if(args is ["wwise-generated-metadata",..var wwise]){WwiseGeneratedMetadataTests.Run(wwise.FirstOrDefault());return;}

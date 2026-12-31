@@ -21,30 +21,33 @@ internal static class AssetRelevanceQualification
         }
         return null;
     }
-    private static bool Hex(string? value)=>value is {Length:64}&&value.All(char.IsAsciiHexDigitUpper);
-    private static bool ExactKeys(JsonElement e,string[] keys)=>e.ValueKind==JsonValueKind.Object&&e.EnumerateObject().Count()==keys.Length&&
+    internal static bool Hex(string? value)=>value is {Length:64}&&value.All(char.IsAsciiHexDigitUpper);
+    internal static bool ExactKeys(JsonElement e,string[] keys)=>e.ValueKind==JsonValueKind.Object&&e.EnumerateObject().Count()==keys.Length&&
         e.EnumerateObject().Select(p=>p.Name).Distinct(StringComparer.Ordinal).Count()==keys.Length&&keys.All(k=>e.TryGetProperty(k,out _));
     private static bool Num(JsonElement e,double min,double max)=>e.ValueKind==JsonValueKind.Number&&e.TryGetDouble(out double v)&&double.IsFinite(v)&&v>=min&&v<=max;
     private static bool ArrayNum(JsonElement e,int minCount,int maxCount,double min,double max)=>e.ValueKind==JsonValueKind.Array&&
         e.GetArrayLength()>=minCount&&e.GetArrayLength()<=maxCount&&e.EnumerateArray().All(v=>Num(v,min,max));
-    internal static bool ValidMeasurements(JsonElement e)
+    internal static bool ValidMeasurements(JsonElement e,bool variableNativeRate=false)
     {
         if(!ExactKeys(e,["durationSeconds","sampleRate","channels","frames","rmsDbFS","peakDbFS","envelope20msQuantileDbFS","envelopeOrderedSegmentRmsDbFS","nativeSpectrumBandEdgesHz","nativeSpectrumBandPowerFractions","stereoCorrelation"]))return false;
         JsonElement Get(string key)=>e.GetProperty(key);
-        return Num(Get("durationSeconds"),0,30)&&Get("sampleRate").TryGetInt32(out int rate)&&rate==44100&&Get("channels").TryGetInt32(out int channels)&&channels is 1 or 2&&
+        return Num(Get("durationSeconds"),0,30)&&Get("sampleRate").TryGetInt32(out int rate)&&(variableNativeRate?rate is >=8000 and <=192000:rate==44100)&&Get("channels").TryGetInt32(out int channels)&&channels is 1 or 2&&
             Get("frames").TryGetInt32(out int frames)&&frames>0&&frames<=30*rate&&Math.Abs(Get("durationSeconds").GetDouble()-frames/(double)rate)<0.000002&&
             Num(Get("rmsDbFS"),-180,20)&&Num(Get("peakDbFS"),-180,20)&&ArrayNum(Get("envelope20msQuantileDbFS"),5,5,-180,20)&&ArrayNum(Get("envelopeOrderedSegmentRmsDbFS"),1,16,-180,20)&&
-            ArrayNum(Get("nativeSpectrumBandEdgesHz"),8,8,0,22051)&&Get("nativeSpectrumBandEdgesHz").EnumerateArray().Select(v=>v.GetDouble()).SequenceEqual([0d,80,250,1000,4000,8000,16000,22051])&&
+            ArrayNum(Get("nativeSpectrumBandEdgesHz"),8,8,0,variableNativeRate?96001:22051)&&Get("nativeSpectrumBandEdgesHz").EnumerateArray().Select(v=>v.GetDouble()).SequenceEqual([0d,80,250,1000,4000,8000,16000,variableNativeRate?Math.Max(16001,rate/2+1):22051])&&
             ArrayNum(Get("nativeSpectrumBandPowerFractions"),7,7,0,1)&&(Get("stereoCorrelation").ValueKind==JsonValueKind.Null||Num(Get("stereoCorrelation"),-1,1));
     }
-    internal static bool ValidBinding(JsonElement e,JsonElement m)
+    internal static bool ValidBinding(JsonElement e,JsonElement m,bool variableNativeRate=false)
     {
         if(!ExactKeys(e,["originalSha256","decodedNativeSha256","selectedNativeSha256","fullSourceFrames","windowStartFrame","windowKind","semanticFrames","semanticSampleRate"]))return false;
         var frames=m.GetProperty("frames").GetInt32();
+        int nativeRate=variableNativeRate?m.GetProperty("sampleRate").GetInt32():44100;
+        int channels=m.GetProperty("channels").GetInt32();
+        if(nativeRate is <8000 or >192000||channels is not (1 or 2))return false;
         return Hex(e.GetProperty("originalSha256").GetString())&&Hex(e.GetProperty("decodedNativeSha256").GetString())&&Hex(e.GetProperty("selectedNativeSha256").GetString())&&
-            e.GetProperty("fullSourceFrames").TryGetInt32(out int total)&&total>=frames&&total<=44100*600&&e.GetProperty("windowStartFrame").TryGetInt32(out int start)&&
+            e.GetProperty("fullSourceFrames").TryGetInt32(out int total)&&total>=frames&&total<=(variableNativeRate?Math.Min(nativeRate*600,((128-1)*1024*1024-1)/(channels*4)):44100*600)&&e.GetProperty("windowStartFrame").TryGetInt32(out int start)&&
             (e.GetProperty("windowKind").GetString() switch {"full-source"=>start==0&&frames==total&&Semantic(),"centered-contiguous"=>start==(total-frames)/2&&Semantic(),_=>false});
-        bool Semantic()=>e.GetProperty("semanticFrames").TryGetInt32(out int s)&&s==(int)((long)frames*16000/44100)&&e.GetProperty("semanticSampleRate").TryGetInt32(out int rate)&&rate==16000;
+        bool Semantic()=>e.GetProperty("semanticFrames").TryGetInt32(out int s)&&s>0&&s==(int)((long)frames*16000/nativeRate)&&e.GetProperty("semanticSampleRate").TryGetInt32(out int rate)&&rate==16000;
     }
     public static async Task Run(string package,string archive,string staging,string report,bool metadataOnly,int expected,string manifestSha)
     {

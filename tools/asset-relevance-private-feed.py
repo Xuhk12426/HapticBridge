@@ -30,7 +30,7 @@ def measures(window,rate):
     e=np.asarray(envelopes)
     # Native-rate, independently measured, fixed band power for every case.
     # Preserve each stereo channel's energy before aggregating (no phase cancellation).
-    spec=np.zeros(7,dtype=np.float64); bounds=[0,80,250,1000,4000,8000,16000,rate/2+1]
+    spec=np.zeros(7,dtype=np.float64); bounds=[0,80,250,1000,4000,8000,16000,max(16001,rate//2+1)]
     fft_size=2048; taper=np.hanning(fft_size); freq=np.fft.rfftfreq(fft_size,1/rate)
     for start in range(0,n,fft_size):
         a=window[start:start+fft_size].astype(np.float64)
@@ -53,7 +53,8 @@ def semantic(window,rate):
     if source.shape[1]==2:
         channel_power=np.sum(source*source,axis=0)
         if np.sum(mono*mono)<.05*max(channel_power):mono=source[:,int(np.argmax(channel_power))]
-    frames=math.floor(len(mono)*16000/rate)
+    frames=len(mono)*16000//rate
+    if not 0<frames<=480000:raise ValueError("Semantic frame count outside bounded window")
     divisor=math.gcd(rate,16000)
     y=resample_poly(mono,16000//divisor,rate//divisor,window=("kaiser",5.0))[:frames]
     peak=float(np.max(np.abs(y)))
@@ -72,7 +73,8 @@ def main():
     data=path.read_bytes()
     if digest(data)!=a.manifest_sha.lower():raise ValueError("Blind manifest digest mismatch")
     m=json.loads(data); cases=m["cases"]
-    if m["schema"]!="HB-ASSET-RELEVANCE-PANEL-1" or not 1<=len(cases)<=20:raise ValueError("Invalid blinded manifest")
+    v2=m["schema"]=="HB-ASSET-CONTENT-RELEVANCE-PANEL-2"
+    if m["schema"] not in ("HB-ASSET-RELEVANCE-PANEL-1","HB-ASSET-CONTENT-RELEVANCE-PANEL-2") or not 1<=len(cases)<=20:raise ValueError("Invalid blinded manifest")
     trusted_rows=None
     if a.expected_receipt or a.expected_sha:
         trusted=private_file(pathlib.Path(a.expected_receipt).absolute()).read_bytes()
@@ -94,10 +96,17 @@ def main():
             orig=z.read(info)
             if digest(orig)!=c["originalSha256"]:raise ValueError("Source digest mismatch")
             rate,ch=c["sourceSampleRate"],c["sourceChannels"]
-            if rate!=44100 or ch not in (1,2):raise ValueError("Unexpected panel source shape")
+            if (v2 and not 8000<=rate<=192000 or not v2 and rate!=44100) or ch not in (1,2):raise ValueError("Unexpected panel source shape")
             probe=json.loads(subprocess.run(["ffprobe","-v","error","-protocol_whitelist","pipe","-select_streams","a","-show_entries","stream=sample_rate,channels","-of","json","pipe:0"],input=orig,stdout=subprocess.PIPE,stderr=subprocess.PIPE,check=True,timeout=15).stdout)
             if len(probe["streams"])!=1 or int(probe["streams"][0]["sample_rate"])!=rate or probe["streams"][0]["channels"]!=ch or not 0<c["sourceDurationSecondsReported"]<=600:raise ValueError("Independent decoded stream metadata mismatch")
-            raw=ffmpeg(orig,"-map","0:a:0","-f","f32le","-acodec","pcm_f32le")
+            decode_cap=128*1024*1024
+            # ffmpeg -fs may finish just below/above its byte limit. Refuse
+            # a one-MiB margin plus declared duration uncertainty so a
+            # truncated prefix can never be certified as the full source.
+            decode_guard=decode_cap-1024*1024
+            if v2 and (c["sourceDurationSecondsReported"]+max(.1,c["sourceDurationPrecisionSeconds"]))*rate*ch*4>=decode_guard:raise ValueError("Declared native source exceeds bounded asset diagnostic")
+            raw=ffmpeg(orig,"-map","0:a:0",*(["-fs",str(decode_cap)] if v2 else []),"-f","f32le","-acodec","pcm_f32le")
+            if v2 and len(raw)>=decode_guard:raise ValueError("Native decode exceeded bound; full source hash unavailable")
             if len(raw)% (4*ch):raise ValueError("Invalid native frame alignment")
             pcm=np.frombuffer(raw,dtype="<f4").reshape(-1,ch); n=len(pcm)
             if not np.isfinite(pcm).all() or n>rate*600 or abs(n/rate-c["sourceDurationSecondsReported"])>max(.1,c["sourceDurationPrecisionSeconds"]):raise ValueError("Decoded source duration/shape mismatch")

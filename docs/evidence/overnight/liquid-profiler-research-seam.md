@@ -732,3 +732,62 @@ and tactile-role relevance, include negative speech/dialogue and
 representative real game contexts, and keep equal evidence apart from
 the intended input-modality difference. Research paused at user-directed
 Alpha4 priority; production model remains unchanged.
+
+### V2 independent acoustic-content versus tactile-relevance protocol
+
+The exposed eleven-case V1 panel cannot establish why the models
+selected constant choices. The research-only V2 commands
+`asset-content-relevance-liquid` and `asset-content-relevance-qwen`
+separate that failure mechanism. On a genuinely untouched panel,
+Liquid's native audio content question uses the recording alone
+(speech, music, discrete effect, ambient texture, or uncertain).
+The independent relevance question uses the actual measured evidence
+and native audio for Liquid; Qwen receives measured evidence only
+and has no acoustic score. No prior self-description, acoustic
+answer, filename, role label or qualification truth is included.
+Each phase uses a deterministic SHA-ranked cyclic option rotation,
+balanced across answer positions to within one overall, frozen
+before inference. The independent score reports actual true-answer
+position distribution, per-class confusion, fixed-denominator
+invalid/missing/abstained responses, independently unresolved
+references, and constant-token/first-option baselines. Both frozen
+arm receipts and worker exit must be verified before the sealed
+reference is read; no reroll based on labels.
+
+V2 accepts exact native mono/stereo assets at 8–192 kHz, measured
+before the anti-aliased semantic 16 kHz copy, with a bounded 128 MiB
+native decode and conservative truncation guard. The original,
+decoded full, selected native and semantic hashes remain attributable.
+Complete panel validation and a separate owner-private independent
+family gate are required before a model loads. Gate cases bind opaque
+identity to original/selected/semantic hashes and unique recording
+family; known prior families must be disjoint. If the old private
+inventory was lost, independently substantiated disjoint recording
+origin is an alternate gate, not a different title alone. The
+curator must validate provenance and the independent sealed reference;
+syntactic digests are not proof of rights or provenance.
+
+Controlled-only verification: .NET Release build zero warnings/errors;
+the protocol fixture tests schedule balance/cross-language parity,
+strict options, exposed-panel refusal, missing/duplicate/source-family
+guards, input modality, and exact native frame/rate bounds. Python
+fixed-denominator scorer tests (3) and in-memory native decoder tests
+(2 suites, 7 rates × 2 channels, semantic deterministic hashes and
+anti-phase handling) passed. No new model, source capture or actual
+evaluation occurred. The managed execution environment was reset;
+model packages and the prior private panel are absent. Await an
+authorized independently fresh panel and verified local model
+packages. Do not substitute synthetic protocol tests for acoustic,
+profile, renderer or physical qualification.
+
+Commands (private inputs only):
+`SpatialLab asset-content-protocol-tests`;
+`tools/test-asset-content-relevance.py`;
+`tools/test-asset-native-shape.py`.
+The new inference commands require package, pinned archive, private
+staging and report paths, expected case count, manifest SHA-256,
+independently issued family gate path and gate SHA-256; exact feeder
+rows enter stdin only after successful private dry-run verification.
+Reference `https://huggingface.co/LiquidAI/LFM3-Audio-2B#usage-examples`
+and `https://huggingface.co/LiquidAI/LFM3-Audio-2B-GGUF` for the
+official native audio and greedy local Q4 workflow.
