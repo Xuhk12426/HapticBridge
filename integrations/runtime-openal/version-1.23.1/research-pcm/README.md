@@ -141,3 +141,9 @@ in this port.
 Actual controlled build and all three targeted suites now passed; see
 [controlled receipt](controlled-receipt.md). Independent rerun and
 actual stock hash-only source-discovery authorization remain separate.
+
+A subsequent separate authorized stock hash-only run passed ordinary gameplay,
+exact runtime binding, settled selected full-digest preflight and no-PCM gate;
+see [stock hash-only receipt](stock-hash-only-receipt.md). The three selected
+source families were all <2s; a longer actual evidence panel remains absent.
+No raw scope, model or inference launched.
