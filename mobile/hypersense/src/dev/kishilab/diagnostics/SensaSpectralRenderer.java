@@ -191,7 +191,7 @@ final class SensaSpectralRenderer {
     }
 
     private boolean hasResolvedClosePair(SensaExtendedReport.Grip grip, int limit) {
-        if (grip.bandCount == 0 || limit < 2) return false;
+        if ((!referenceFit && grip.bandCount == 0) || limit < 2) return false;
         int code = grip.bands[0].frequencies[0];
         double center = 0, total = 0, x = 0, y = 0;
         for (int i = 0; i < WINDOW; i++) center += WEIGHT[i] * signal[i];
@@ -209,7 +209,11 @@ final class SensaSpectralRenderer {
         if (bands < 2 || Math.abs(selected[0] - selected[1]) > 20) return false;
         double error = 0;
         for (int i = 0; i < WINDOW; i++) error += WEIGHT[i] * residual[i] * residual[i];
-        return error < .01 * total && Math.hypot(coefficients[2], coefficients[3]) >= .02;
+        // The legacy HID gate uses an absolute report-scale amplitude. V2 PCM16 must
+        // judge weak pairs against their own level and quantization noise instead.
+        double floor = referenceFit ? Math.min(.02, Math.max(4.0 / PcmStrength.FULL_SCALE,
+                .08 * Math.hypot(coefficients[0], coefficients[1]))) : .02;
+        return error < .01 * total && Math.hypot(coefficients[2], coefficients[3]) >= floor;
     }
 
     private static boolean isSilent(double[] history, int start) {

@@ -13,6 +13,11 @@ begin
   Result := (Attr <> $FFFFFFFF) or ((ErrorCode <> 2) and (ErrorCode <> 3));
 end;
 
+function MergedDesktopShortcutOccupied(UserDesktop, CommonDesktop, BaseName: String): Boolean;
+begin
+  Result := ShortcutOccupied(AddBackslash(UserDesktop) + BaseName + '.lnk') or
+    ShortcutOccupied(AddBackslash(CommonDesktop) + BaseName + '.lnk');
+end;
 function IsHapticBridgeShortcut(FileName, InstalledExecutable: String): Boolean;
 var Attr: LongWord; Shell, Link: Variant; Target: String;
 begin

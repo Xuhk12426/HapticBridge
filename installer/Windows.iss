@@ -32,7 +32,8 @@ Source: "{#Payload}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs
 [Icons]
 Name: "{userprograms}\HapticBridge"; Filename: "{app}\HapticBridge.exe"
 Name: "{userdesktop}\HapticBridge"; Filename: "{app}\HapticBridge.exe"; WorkingDir: "{app}"; IconFilename: "{app}\HapticBridge.exe"; Tasks: desktop; Check: OfferShortcut
-Name: "{code:UpgradeDesktopShortcutName}"; Filename: "{app}\HapticBridge.exe"; WorkingDir: "{app}"; IconFilename: "{app}\HapticBridge.exe"; Tasks: desktopupgrade; Check: CreateUpgradeDesktopShortcut
+Name: "{userdesktop}\HapticBridge"; Filename: "{app}\HapticBridge.exe"; WorkingDir: "{app}"; IconFilename: "{app}\HapticBridge.exe"; Tasks: desktopupgrade; Check: CreateUpgradePrimaryShortcut
+Name: "{userdesktop}\HapticBridge (App)"; Filename: "{app}\HapticBridge.exe"; WorkingDir: "{app}"; IconFilename: "{app}\HapticBridge.exe"; Tasks: desktopupgrade; Check: CreateUpgradeAlternateShortcut
 [Run]
 Filename: "{app}\HapticBridge.exe"; Description: "Launch HapticBridge"; Flags: postinstall skipifsilent nowait; Check: LaunchReady
 [Code]
@@ -119,10 +120,9 @@ begin
     IsHapticBridgeShortcut(ExpandConstant('{commondesktop}\HapticBridge (App).lnk'), Exe);
 end;
 
-function UpgradeDesktopShortcutName(Param: String): String;
+function DesktopNameOccupied(BaseName: String): Boolean;
 begin
-  Result := UpgradeShortcutBase;
-  if Result = '' then Result := ExpandConstant('{userdesktop}\HapticBridge');
+  Result := MergedDesktopShortcutOccupied(ExpandConstant('{userdesktop}'), ExpandConstant('{commondesktop}'), BaseName);
 end;
 
 function OfferUpgradeDesktopShortcut: Boolean;
@@ -132,17 +132,28 @@ begin
   if not IsUpgrade or FindInstalledDesktopShortcut then exit;
   FreeName := FindFreeShortcutName(
     ExpandConstant('{userdesktop}\HapticBridge'), ExpandConstant('{userdesktop}\HapticBridge (App)'),
-    ShortcutOccupied(ExpandConstant('{userdesktop}\HapticBridge.lnk')),
-    ShortcutOccupied(ExpandConstant('{userdesktop}\HapticBridge (App).lnk')));
+    DesktopNameOccupied('HapticBridge'),
+    DesktopNameOccupied('HapticBridge (App)'));
   if UpgradeShortcutBase = '' then UpgradeShortcutBase := FreeName;
   Result := ShouldOfferUpgradeShortcut(IsUpgrade, FindInstalledDesktopShortcut, UpgradeShortcutBase) and
-    not ShortcutOccupied(UpgradeShortcutBase + '.lnk');
+    not DesktopNameOccupied(ExtractFileName(UpgradeShortcutBase));
 end;
 
-function CreateUpgradeDesktopShortcut: Boolean;
+function CreateUpgradeDesktopShortcut(BaseName: String): Boolean;
 begin
-  Result := ShouldCreateUpgradeShortcut(IsUpgrade, WizardIsTaskSelected('desktopupgrade'),
-    FindInstalledDesktopShortcut, ShortcutOccupied(UpgradeDesktopShortcutName('') + '.lnk'));
+  Result := (CompareText(UpgradeShortcutBase, ExpandConstant('{userdesktop}\') + BaseName) = 0) and
+    ShouldCreateUpgradeShortcut(IsUpgrade, WizardIsTaskSelected('desktopupgrade'),
+    FindInstalledDesktopShortcut, DesktopNameOccupied(BaseName));
+end;
+
+function CreateUpgradePrimaryShortcut: Boolean;
+begin
+  Result := CreateUpgradeDesktopShortcut('HapticBridge');
+end;
+
+function CreateUpgradeAlternateShortcut: Boolean;
+begin
+  Result := CreateUpgradeDesktopShortcut('HapticBridge (App)');
 end;
 
 procedure RefreshUpgradeDesktopShortcuts;

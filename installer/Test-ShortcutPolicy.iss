@@ -54,6 +54,21 @@ begin
   CheckTrue(not ShouldCreateUpgradeShortcut(True, True, True, False), 'no duplicate when existing link appears');
   CheckTrue(not ShouldCreateUpgradeShortcut(True, True, False, True), 'recheck prevents overwrite');
 
+  CheckTrue(not ShortcutOccupied(UserLink), 'absent link is unoccupied');
+  CheckTrue(not MergedDesktopShortcutOccupied(Desktop, Common, 'HapticBridge'), 'absent merged desktop name is free');
+  MakeFixtureShortcut(CommonLink, OtherExe, '', Common, 'unrelated common shortcut');
+  CheckTrue(MergedDesktopShortcutOccupied(Desktop, Common, 'HapticBridge'), 'common unrelated link occupies merged desktop name');
+  CheckTrue(FindFreeShortcutName(Desktop + '\HapticBridge', Alternate,
+    MergedDesktopShortcutOccupied(Desktop, Common, 'HapticBridge'),
+    MergedDesktopShortcutOccupied(Desktop, Common, 'HapticBridge (App)')) = Alternate, 'common collision chooses alternate');
+  CheckTrue(not ShouldCreateUpgradeShortcut(True, True, False,
+    MergedDesktopShortcutOccupied(Desktop, Common, 'HapticBridge')), 'common collision recheck blocks creation');
+  MakeFixtureShortcut(Common + '\HapticBridge (App).lnk', OtherExe, '', Common, 'another unrelated common shortcut');
+  CheckTrue(FindFreeShortcutName(Desktop + '\HapticBridge', Alternate,
+    MergedDesktopShortcutOccupied(Desktop, Common, 'HapticBridge'),
+    MergedDesktopShortcutOccupied(Desktop, Common, 'HapticBridge (App)')) = '', 'both common names occupied: skip creation');
+  CheckTrue(IsHapticBridgeShortcut(CommonLink, OtherExe), 'common unrelated target preserved');
+  DeleteFile(Common + '\HapticBridge (App).lnk');
   MakeFixtureShortcut(UserLink, OtherExe, '', Desktop, 'unrelated');
   CheckTrue(not IsHapticBridgeShortcut(UserLink, Exe), 'same-name unrelated link is not recognized');
   CheckTrue(ShortcutOccupied(UserLink), 'same-name collision is occupied');

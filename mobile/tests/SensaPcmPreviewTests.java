@@ -40,12 +40,60 @@ public final class SensaPcmPreviewTests {
             for (int i = 0; i < pairs; i++) check(output[2 * i + 1] == 0, target + " leaked into right grip");
         }
         precisionAndMeter();
+        weakClosePair();
         playback(false);
         playback(true);
         for (SensaPreviewTarget target : SensaPreviewTarget.values()) liveRecovery(target);
         System.out.println("Profile G V2 PCM preview tests passed.");
     }
 
+    private static void weakClosePair() {
+        int strongPairs = 0;
+        double strongRatio = 0;
+        for (double scale : new double[]{1, .1, .02, .01}) {
+            SensaSpectralRenderer renderer = new SensaSpectralRenderer();
+            SensaPcmPreview preview = new SensaPcmPreview(SensaPreviewTarget.V2);
+            short[] pcm = new short[80], output = new short[80];
+            double[] frequencies = new double[3];
+            int both = 0;
+            double inputEnergy = 0, outputEnergy = 0;
+            for (int slot = 0; slot < 60; slot++) {
+                for (int t = 0; t < 40; t++) {
+                    int k = slot * 40 + t;
+                    pcm[2*t] = (short)Math.round(32768*scale*(.24*Math.sin(2*Math.PI*173.2*k/4000+.4)
+                            +.20*Math.sin(2*Math.PI*180.2*k/4000+1.3)));
+                }
+                Arrays.fill(frequencies, 0);
+                renderer.analyzeReference(pcm, new SensaSpectralRenderer.Analysis() {
+                    public void carrier(int s, int b, int pt, double a, double hz) {
+                        if (s == 0 && pt == 0 && a > 0) frequencies[b] = hz;
+                    }
+                    public void impulse(int s, double seconds, double a) { }
+                });
+                preview.render(pcm, output, true);
+                if (slot < 4) continue;
+                int a = -1, b = -1;
+                for (int j = 0; j < 3; j++) {
+                    if (Math.abs(frequencies[j]-173.2) <= 3.5) a = j;
+                    if (Math.abs(frequencies[j]-180.2) <= 3.5) b = j;
+                }
+                if (a >= 0 && b >= 0 && a != b) both++;
+                for (int t = 0; t < 40; t++) {
+                    inputEnergy += pcm[2*t] * (double)pcm[2*t];
+                    outputEnergy += output[2*t] * (double)output[2*t];
+                    check(output[2*t+1] == 0, "V2 weak close pair crossed grips");
+                }
+            }
+            double ratio = Math.sqrt(outputEnergy/inputEnergy);
+            if (scale == 1) { strongPairs = both; strongRatio = ratio; check(both >= 44, "Strong close-pair control failed"); }
+            else {
+                check(both >= strongPairs-1, "Weak close-pair fit lost distinct tones at scale " + scale);
+                check(Math.abs(ratio-strongRatio) < .07, "Weak close-pair level diverged from strong control");
+            }
+            check(preview.clippedSamples() == 0, "V2 close-pair output clipped");
+            System.out.println("V2 close-pair scale=" + scale + " distinct=" + both + "/56 RMS ratio=" + ratio);
+        }
+    }
     private static void precisionAndMeter() {
         int priorPeak = -1;
         for (int strength : new int[]{0,32,64,128,200,259,500,16000,32767}) {
