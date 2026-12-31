@@ -55,7 +55,7 @@ internal static class AssetContentRelevanceQualification
             "Assess the isolated source using the recording and its measured evidence. Do not infer an unavailable gameplay role. ")+
         "Should this source contribute to tactile feedback? Choose exactly one: "+ResearchChoiceSchedule.Display(options)+
         ". Intentional interaction cues may be relevant, including UI; not all environmental textures are physical activity. "+
-        "Reply only with its letter or exact option word.\nActual measured evidence for this source only: "+evidence.GetRawText();
+        "Reply only with its letter or exact option word. Native spectrum is measured only up to sampleRate/2; zero entries in bands beyond that Nyquist limit indicate unavailable frequency coverage, not proven absence of acoustic content.\nActual measured evidence for this source only: "+evidence.GetRawText();
 
     public static async Task Run(string package,string archive,string staging,string report,bool metadataOnly,int expected,string manifestSha,string familyGatePath,string familyGateSha)
     {

@@ -103,7 +103,8 @@ internal static class AssetContentProtocolTests
                 !AssetRelevanceQualification.ValidBinding(VariableBinding(128*1024*1024/8+2,semanticFrames),variableMeasure,true),"semantic count/native memory cap");
         }
         Check(!AssetContentRelevanceQualification.AcousticPrompt(a[ids[0]]).Contains("tactile",StringComparison.OrdinalIgnoreCase)&&
-            !AssetContentRelevanceQualification.RelevancePrompt(r[ids[0]],rows[0].Measured,false).Contains("caption",StringComparison.OrdinalIgnoreCase),
+            !AssetContentRelevanceQualification.RelevancePrompt(r[ids[0]],rows[0].Measured,false).Contains("caption",StringComparison.OrdinalIgnoreCase)&&
+            AssetContentRelevanceQualification.RelevancePrompt(r[ids[0]],rows[0].Measured,false).Contains("unavailable frequency coverage",StringComparison.Ordinal),
             "separate stateless prompts");
         Console.WriteLine("PASS controlled counterbalanced exact parser, holdout and duplicate guards, complete panel before startup, independent family/origin binding and no audio for text arm; no model or media evaluation.");
     }

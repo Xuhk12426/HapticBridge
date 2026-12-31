@@ -19,6 +19,8 @@ class Tests(unittest.TestCase):
                 m=f.measures(actual,rate)
                 self.assertEqual(m["nativeSpectrumBandEdgesHz"][-1],max(16001,rate//2+1))
                 self.assertAlmostEqual(sum(m["nativeSpectrumBandPowerFractions"]),1,places=5)
+                for edge,power in zip(m["nativeSpectrumBandEdgesHz"],m["nativeSpectrumBandPowerFractions"]):
+                    if edge>rate/2:self.assertEqual(power,0)
                 sem=f.semantic(actual,rate)
                 self.assertEqual(hashlib.sha256(sem).digest(),hashlib.sha256(f.semantic(actual,rate)).digest())
                 with wave.open(io.BytesIO(sem),"rb") as w:

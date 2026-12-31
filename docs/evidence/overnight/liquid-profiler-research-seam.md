@@ -791,3 +791,33 @@ rows enter stdin only after successful private dry-run verification.
 Reference `https://huggingface.co/LiquidAI/LFM3-Audio-2B#usage-examples`
 and `https://huggingface.co/LiquidAI/LFM3-Audio-2B-GGUF` for the
 official native audio and greedy local Q4 workflow.
+
+### Authorized OpenRA short asset diagnostic input gate (December 31)
+
+Official release-20250330 nonmusic asset package SHA256
+`335d41af51d6db48cbbb2af2df8ec69f0387e5b4308e4fc1641d43950450af44`.
+The stock utility extracted only eight explicitly authorized files
+selected and sealed by an independent curator. The exact installed
+OpenRA AudFormat decoded all 8 complete 22,050 Hz mono signed PCM
+sources, native 0.514467–1.129070 s (6.431746 s total), unique native
+and semantic digests. Two owner-private dry passes are identical
+SHA256 `5ff5ac4c3a32eb3c785379a48c0d855230bad26357bedfa15acd6fa49c36e5a2`.
+Known prior three OpenRA members were checked hash-only through the
+stock decoder: zero encoded/native matches, no prior waveform copies
+retained. Aggregate receipt SHA256
+`28f004fbdd86de0da49720821a2350271fcbc4f15ec38870877cefb7550aa947`.
+A separate preregistered four-source >2 s check failed all four header
+lengths and was rejected before inference; receipt SHA256
+`67fafd5899acbdb4846871ea614c654f1539630405e72eb94278139b43ef16d2`.
+No synthetic extension, substitute sources, or music. The independent
+family gate binds unique source provenance to opaque IDs and sealed
+reference (aggregate 4 speech, 4 effects); exact known prior action
+families excluded, historical/perceptual/performer independence is not
+proven. The measured native bands above Nyquist are explicitly
+unavailable, not evidence of absent source energy. Controlled final
+build 0 warnings/errors and parser/scorer/native-shape tests pass.
+Stock GUI cannot start in this environment because AF_UNIX socket
+creation is denied; this is an asset-only short-source diagnostic,
+not actual runtime source acquisition, saved profile qualification,
+renderer/provider output, long music/dialogue performance, or model
+selection. Raw assets, private labels and case bindings never enter Git.
