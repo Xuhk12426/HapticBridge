@@ -291,7 +291,8 @@ def event_anchored_metrics(pred, scene, record, verified, cutoffs):
     import numpy as np
     x=scene[0];fg_min=cutoffs["min_foreground_rms"];nuis=cutoffs["min_nuisance_rms"];bgmax=cutoffs["max_background_rms"];qratio=10**(cutoffs["max_foreground_to_nuisance_db"]/20)
     def rms(x):return float(np.sqrt(np.mean(np.asarray(x,dtype=np.float64)**2)))
-    def active(role,a,b):return any(e["start_sample"]<b and e["end_sample"]>a for e in record[role+"_events"])
+    def active(role,a,b):return sorted(e["source_id"] for e in record[role+"_events"] if e["start_sample"]<b and e["end_sample"]>a)
+    def single_full(role,ids,a,b):return len(ids)==1 and any(e["source_id"]==ids[0] and e["start_sample"]<=a and e["end_sample"]>=b for e in record[role+"_events"])
     roles=("speech_only","music_only","speech_and_music")
     def emptyq():return {"count":0,"error_sum":0.,"baseline_error_sum":0.,"envelope_error_sum":0.,"baseline_envelope_error_sum":0.}
     physical=[];eligible=[]
@@ -309,7 +310,9 @@ def event_anchored_metrics(pred, scene, record, verified, cutoffs):
             concurrent=not w["individual_fg_attributable"]
             if concurrent:out["concurrent_foreground_windows"]+=1;continue
             out["single_foreground_eligible_windows"]+=1;out["aggregate_fx_error_sum"]+=rms(estimate-fx);out["baseline_fx_error_sum"]+=rms(mixed-fx);out["aggregate_fx_target_sum"]+=rms(fx)
-            dx_on=dx>=nuis and active("speech",lo,hi);mx_on=mx>=nuis and active("music",lo,hi)
+            dx_ids=active("speech",lo,hi) if dx>=nuis else []
+            mx_ids=active("music",lo,hi) if mx>=nuis else []
+            dx_on,mx_on=bool(dx_ids),bool(mx_ids)
             role="speech_and_music" if dx_on and mx_on else "speech_only" if dx_on else "music_only" if mx_on else None
             quiet=role is not None and fg<=qratio*math.hypot(dx,mx)
             def add(q,target,den):
@@ -318,7 +321,10 @@ def event_anchored_metrics(pred, scene, record, verified, cutoffs):
             if quiet:add(out["quiet_aggregate"][role],fx,max(rms(fx),1e-12))
             if bg>bgmax:continue
             out["attributable_fg_windows"]+=1;out["attributable_fg_error_sum"]+=rms(estimate-fgr);out["attributable_fg_baseline_error_sum"]+=rms(mixed-fgr)
-            if quiet:add(out["quiet"][role],fgr,fg);eligible.append({"source_id":ev["source_id"],"role":role,"start":lo,"end":hi})
+            if quiet:add(out["quiet"][role],fgr,fg)
+            eligible.append({"source_id":ev["source_id"],"role":role or "no_measured_nuisance","quiet":quiet,
+                "speech_ids":dx_ids,"music_ids":mx_ids,"single_speech_full":single_full("speech",dx_ids,lo,hi),
+                "single_music_full":single_full("music",mx_ids,lo,hi),"start":lo,"end":hi})
         physical.append(out)
     nuisance={"speech":[],"music":[]};pure=[]
     for w in verified["occupancy_windows"]:
@@ -370,11 +376,14 @@ def blocked_source_report(rows, source_records, families=None):
             identity=event.get("source_id")
             if not identity:raise ValueError("Missing verified foreground source identity")
             key=families["reviewed_foreground_families"][identity] if families else identity
-            group=fg.setdefault(key,{"recording_ids":set(),"scenes":set(),"eligible_windows":0,"attributable_windows":0,"attributable_error_sum":0.,"attributable_baseline_error_sum":0.,"error_sum":0.,"baseline_error_sum":0.,"quiet_windows":{"speech_only":0,"music_only":0,"speech_and_music":0}})
+            group=fg.setdefault(key,{"recording_ids":set(),"scenes":set(),"eligible_windows":0,"attributable_windows":0,"attributable_error_sum":0.,"attributable_baseline_error_sum":0.,"error_sum":0.,"baseline_error_sum":0.,"quiet_windows":{"speech_only":0,"music_only":0,"speech_and_music":0},"quiet_errors":{}})
             group["recording_ids"].add(identity);group["scenes"].add(row["scene"]);group["eligible_windows"]+=event["single_foreground_eligible_windows"]
             group["attributable_windows"]+=event["attributable_fg_windows"];group["attributable_error_sum"]+=event["attributable_fg_error_sum"];group["attributable_baseline_error_sum"]+=event["attributable_fg_baseline_error_sum"]
             group["error_sum"]+=event["aggregate_fx_error_sum"];group["baseline_error_sum"]+=event["baseline_fx_error_sum"]
-            for k,v in event["quiet"].items():group["quiet_windows"][k]+=v["count"]
+            for k,v in event["quiet"].items():
+                group["quiet_windows"][k]+=v["count"]
+                acc=group["quiet_errors"].setdefault(k,{n:0. for n in ("error_sum","baseline_error_sum","envelope_error_sum","baseline_envelope_error_sum")})
+                for n in acc:acc[n]+=v[n]
         for role,events in metrics["nuisance_events"].items():
             for event in events:
                 identity=event.get("source_id")
@@ -452,7 +461,84 @@ def private_write(path, data, replace=False):
     os.replace(temp,path)
 
 
-def render_reference_triplet(paths, folder, dotnet, dll, profile, eligible, pure):
+def renderer_family_report(rows):
+    """Marginal canonical memberships; repeated source/nuisance conditions are not IID."""
+    groups={}
+    missing=[]
+    for row in rows:
+        render=row.get("actual_renderer")
+        if not render:
+            missing.append(row["scene"]);continue
+        for entry in render["blocked_family_measurements"]:
+            key=entry["axis"],entry["family"],entry["role"],entry["target"]
+            g=groups.setdefault(key,{"axis":key[0],"family":key[1],"role":key[2],"target":key[3],"scenes":set(),
+                "eligible_blocks":0,"clean_active_blocks":0,"clean_sum":0.,"candidate_sum":0.,"baseline_sum":0.,
+                "candidate_error_sum":0.,"baseline_error_sum":0.,"candidate_energy":0.,"baseline_energy":0.})
+            g["scenes"].add(row["scene"])
+            for k in ("eligible_blocks","clean_active_blocks","clean_sum","candidate_sum","baseline_sum","candidate_error_sum","baseline_error_sum","candidate_energy","baseline_energy"):
+                g[k]+=entry[k]
+    for g in groups.values():
+        g["scenes"]=sorted(g["scenes"]);den=g["clean_sum"]
+        if g["target"]=="pure_nuisance":
+            g["attenuation_db"]=10*math.log10(max(g["baseline_energy"],1e-30)/max(g["candidate_energy"],1e-30)) if g["baseline_energy"]>0 else None
+        else:
+            g["amplitude_ratio"]=g["candidate_sum"]/den if den>0 else None
+            g["relative_envelope_error"]=g["candidate_error_sum"]/den if den>0 else None
+            g["baseline_relative_envelope_error"]=g["baseline_error_sum"]/den if den>0 else None
+            g["strict_retention"]=None if den<=0 else .9<=g["amplitude_ratio"]<=1.1 and g["relative_envelope_error"]<=.10
+    return {"groups":list(groups.values()),"missing_renderer_scenes":missing,
+        "scope":"Marginal canonical family memberships of actual eligible rendered blocks. Multiple active nuisance family memberships can overlap; single_* requires one active event of that role spanning the complete gate bin. Not additive or IID, no qualification."}
+
+
+def renderer_family_measurements(rendered, eligible, pure, families):
+    """Exact actual renderer envelopes; no inference or IID claims."""
+    import numpy as np
+    out,clean,base=rendered["candidate"],rendered["foreground"],rendered["baseline"]
+    # Same measured bins, grouped independently by canonical physical,
+    # actual single/multiple overlapping speech families and music artists
+    # or recordings. Union masks within each scene/family avoid repeated
+    # counting of the same 5ms block. Marginal groups can overlap.
+    masks={}
+    def add_mask(key,w):
+        mask=masks.setdefault(key,np.zeros(len(out),dtype=bool))
+        mask[math.ceil(w["start"]/HOP):w["end"]//HOP]=True
+    for w in eligible:
+        role=w["role"]
+        keys={("foreground",families["reviewed_foreground_families"][w["source_id"]])}
+        keys|={("speech",families["reviewed_speakers"][i]) for i in w["speech_ids"]}
+        if w["single_speech_full"]:keys.add(("single_speech",families["reviewed_speakers"][w["speech_ids"][0]]))
+        keys|={("music_artist",families["reviewed_music_artists"][i]) for i in w["music_ids"]}
+        keys|={("music_recording",families["reviewed_music_recordings"][i]) for i in w["music_ids"]}
+        if w["single_music_full"]:
+            keys.add(("single_music_artist",families["reviewed_music_artists"][w["music_ids"][0]]))
+            keys.add(("single_music_recording",families["reviewed_music_recordings"][w["music_ids"][0]]))
+        for axis,family in keys:
+            add_mask((axis,family,role,"attributable_physical"),w)
+            if w["quiet"]:
+                add_mask((axis,family,role,"quiet_physical"),w)
+                if role=="speech_and_music" and w["single_speech_full"] and w["single_music_full"]:
+                    add_mask((axis,family,role,"quiet_joint_single_nuisance"),w)
+    for w in pure:
+        identity=w["source_id"];role=w["role"]
+        keys={("speech",families["reviewed_speakers"][identity])} if role=="speech" else {
+            ("music_artist",families["reviewed_music_artists"][identity]),
+            ("music_recording",families["reviewed_music_recordings"][identity])}
+        for axis,family in keys:add_mask((axis,family,role,"pure_nuisance"),w)
+    blocked=[]
+    for (axis,family,role,target),mask in sorted(masks.items()):
+        reference=rendered["clean"] if target=="pure_nuisance" else clean
+        if target=="pure_nuisance":mask=mask&(reference==0)
+        blocked.append({"axis":axis,"family":family,"role":role,"target":target,
+            "eligible_blocks":int(mask.sum()),"clean_active_blocks":int((mask&(reference>0)).sum()),
+            "clean_sum":float(np.sum(reference[mask])),"candidate_sum":float(np.sum(out[mask])),
+            "baseline_sum":float(np.sum(base[mask])),
+            "candidate_error_sum":float(np.sum(np.abs(out[mask]-reference[mask]))),
+            "baseline_error_sum":float(np.sum(np.abs(base[mask]-reference[mask]))),
+            "candidate_energy":float(np.sum(out[mask]**2)),"baseline_energy":float(np.sum(base[mask]**2))})
+    return blocked
+
+
+def render_reference_triplet(paths, folder, dotnet, dll, profile, eligible, pure, families):
     """Run unchanged actual NeuralLab reference renderer on exact PCM inputs.
 
     Offline aligned input, not live latency or physical provider test. FG-only
@@ -486,6 +572,7 @@ def render_reference_triplet(paths, folder, dotnet, dll, profile, eligible, pure
     out=rendered["candidate"]; clean=rendered["foreground"];base=rendered["baseline"]
     grouped={}
     for w in eligible:
+        if not w["quiet"]:continue
         key=(w["source_id"],w["role"]);mask=grouped.setdefault(key,np.zeros(len(clean),dtype=bool))
         mask[math.ceil(w["start"]/HOP):w["end"]//HOP]=True
     events=[]
@@ -505,9 +592,10 @@ def render_reference_triplet(paths, folder, dotnet, dll, profile, eligible, pure
         a=math.ceil(w["start"]/HOP);b=w["end"]//HOP;mask=rendered["clean"][a:b]==0
         v["eligible_5ms_blocks"]+=int(mask.sum());v["baseline_energy"]+=float(np.sum(base[a:b][mask]**2));v["candidate_energy"]+=float(np.sum(out[a:b][mask]**2))
     for v in nuisance.values():v["attenuation_db"]=10*math.log10(max(v["baseline_energy"],1e-30)/max(v["candidate_energy"],1e-30)) if v["baseline_energy"]>0 else None
+    blocked=renderer_family_measurements(rendered,eligible,pure,families)
     aggregate_error=float(np.sum(np.abs(out-rendered["clean"])));base_error=float(np.sum(np.abs(base-rendered["clean"])))
     return {"outputs":receipts,"aggregate_envelope_error":aggregate_error,"baseline_aggregate_envelope_error":base_error,
-        "quiet_attributable_events":events,"target_absent_nuisance":list(nuisance.values()),
+        "quiet_attributable_events":events,"target_absent_nuisance":list(nuisance.values()),"blocked_family_measurements":blocked,
         "scope":"Actual deterministic reference renderer, exact source-aligned dual mono; no individual concurrent retention, real-time or physical/provider qualification"}
 
 
@@ -537,7 +625,7 @@ def run(args):
     from dnr_local_poc import require_gate
     manifest=require_gate(args.manifest,args.integrity,args.gate,args.review_evidence,args.netflix_metadata,args.hf_metadata,args.root)
     integrity=unique_json(args.integrity.read_bytes());gate=unique_json(args.gate.read_bytes())
-    if gate.get("manifest_sha256")!=sha(args.manifest.read_bytes()) or gate.get("integrity_sha256")!=sha(args.integrity.read_bytes()):
+    if gate.get("manifest_sha256")!=sha(args.manifest.read_bytes()) or gate.get("integrity_sha256")!=sha(args.integrity.read_bytes()) or gate.get("review_evidence_sha256")!=sha(args.review_evidence.read_bytes()):
         raise ValueError("Gate/manifest/technical receipt changed after validation")
     primary={str(x).removeprefix("test/") for x in gate["primary_test_scenes"]}
     secondary=set(manifest["secondary_test_scenes"])
@@ -576,7 +664,7 @@ def run(args):
         "device":str(device),"torch_version":str(torch.__version__),"numpy_version":np.__version__,"threads":args.threads,
         "hidden":16,"rho":0.5,"sample_rate":RATE,"context_frames":CONTEXT,"score_frames":SCORE,
         "scope":"authorized local DnR mono, exact dual mono; no stereo, physical or production claim",
-        "source_sha256":{n:sha((Path(__file__).parent/n).read_bytes()) for n in (Path(__file__).name,"causal_separator.py","bounded_complex.py")},
+        "source_sha256":{n:sha((Path(__file__).parent/n).read_bytes()) for n in (Path(__file__).name,"causal_separator.py","bounded_complex.py","../dnr_local_poc.py","../dnr_subset_manifest.py","../dnr_license_guard/guard.py")},
         "export_renderer_inputs":args.export_renderer_inputs,"renderer_pin":renderer_pin,"primary_test_scenes":sorted(primary),"secondary_test_scenes":sorted(secondary),"cutoffs":cutoffs}
     output=args.output.absolute()
     if args.resume:
@@ -642,14 +730,14 @@ def run(args):
                     measured=metrics(pred[0].detach().cpu().numpy(),y,x[0].cpu().numpy(),context=0,foreground=scene[4],background=scene[5],events=r["fg_events"],cutoffs=cutoffs,speech_events=r["speech_events"],music_events=r["music_events"])
                     physical,nuisance,eligible,pure=event_anchored_metrics(pred[0].detach().cpu().numpy(),scene,r,checked[(split,r["scene"])],cutoffs)
                     measured["foreground_events"]=physical;measured["nuisance_events"]=nuisance
-                    row={"scene":r["scene"],"gate_anchored_quiet_bins":eligible,"gate_anchored_pure_nuisance_intervals":pure,"primary_physical_fg_disjoint":r["scene"] in primary,"secondary_original_challenge":r["scene"] in secondary,"start_frame":0,"frames":FRAMES,"metrics":measured}
+                    row={"scene":r["scene"],"gate_anchored_attributable_bins":eligible,"gate_anchored_quiet_bins":[w for w in eligible if w["quiet"]],"gate_anchored_pure_nuisance_intervals":pure,"primary_physical_fg_disjoint":r["scene"] in primary,"secondary_original_challenge":r["scene"] in secondary,"start_frame":0,"frames":FRAMES,"metrics":measured}
                     if export is not None:
                         # Full-scene exact aligned mono-duplicated PCM triplet,
                         # private for separate actual renderer event scoring.
                         row["renderer_inputs"]=export_triplet(export,r["scene"],0,x,torch.from_numpy(y[None,2]).to(device),torch.from_numpy(np.repeat(scene[4][None,None,:],2,axis=1)).to(device),pred[:,2])
                         if renderer_pin and "error" not in row["renderer_inputs"]:
                             if sha(exact_bytes(args.renderer_dll))!=renderer_pin["dll_sha256"] or sha(exact_bytes(args.renderer_profile))!=renderer_pin["profile_sha256"]:raise ValueError("Renderer pin changed")
-                            row["actual_renderer"]=render_reference_triplet(row["renderer_inputs"],output/"renderer-inputs",args.dotnet,args.renderer_dll,args.renderer_profile,eligible,pure)
+                            row["actual_renderer"]=render_reference_triplet(row["renderer_inputs"],output/"renderer-inputs",args.dotnet,args.renderer_dll,args.renderer_profile,eligible,pure,families)
                     private_write(scene_receipt,json_bytes({"checkpoint_sha256":checkpoint_sha,"manifest_sha256":config["manifest_sha256"],"created_unix_ns":time.time_ns(),"row":row}))
                     rows.append(row);continue
                 for i,pos in enumerate(schedule(r,args.seed,-1,6 if stage=="isolated" else 4)):
@@ -667,6 +755,8 @@ def run(args):
             result["secondary_unit_count"]=len(secondary)
             result["primary_blocked_source_report"]=blocked_source_report([row for row in rows if row["primary_physical_fg_disjoint"]],{r["scene"]:r for r in records[split]},families)
             result["secondary_blocked_source_report"]=blocked_source_report([row for row in rows if row["secondary_original_challenge"]],{r["scene"]:r for r in records[split]},families)
+            result["primary_renderer_family_report"]=renderer_family_report([row for row in rows if row["primary_physical_fg_disjoint"]])
+            result["secondary_renderer_family_report"]=renderer_family_report([row for row in rows if row["secondary_original_challenge"]])
             result["uncertainty_scope"]="Physical foreground source IDs disjoint per external gate; all-source nuisance families may connect scenes. Scene totals and primary vs complete frozen challenge reported, no IID frame confidence or production threshold certification. Independent blocked/cluster scoring required."
         return result
     def read_checkpoint(name, device):

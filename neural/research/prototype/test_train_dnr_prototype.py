@@ -100,13 +100,43 @@ class TrainerMethodTests(unittest.TestCase):
         verified={"foreground_windows":[win],"occupancy_windows":[]}
         cut={"min_foreground_rms":.001,"min_nuisance_rms":.01,"max_foreground_to_nuisance_db":-6.,"max_background_rms":.0001}
         physical,nuisance,eligible,pure=p.event_anchored_metrics(target,scene,record,verified,cut)
-        self.assertEqual([e["start"] for e in eligible],[111,1071]);self.assertEqual(physical[0]["quiet"]["speech_and_music"]["count"],2)
+        self.assertEqual([e["start"] for e in eligible],[111,1071]);self.assertEqual(eligible[0]["speech_ids"],["n1"]);self.assertEqual(eligible[0]["music_ids"],["n1"]);self.assertEqual(physical[0]["quiet"]["speech_and_music"]["count"],2)
         self.assertEqual(physical[0]["quiet"]["speech_and_music"]["error_sum"],0.)
+        # An intersecting onset is a marginal membership, not full-bin singleton.
+        record["speech_events"]=[{**role,"source_id":"n1","start_sample":211}]
+        _,_,partial,_=p.event_anchored_metrics(target,scene,record,verified,cut)
+        self.assertFalse(partial[0]["single_speech_full"])
+        self.assertTrue(partial[1]["single_speech_full"])
+        self.assertTrue(partial[0]["single_music_full"])
         win["individual_fg_attributable"]=False
         physical,_,eligible,_=p.event_anchored_metrics(target,scene,record,verified,cut)
         self.assertFalse(eligible);self.assertEqual(physical[0]["concurrent_foreground_windows"],2)
         bins[0][0]=.1
         with self.assertRaisesRegex(ValueError,"energy bin changed"):p.event_anchored_metrics(target,scene,record,verified,cut)
+
+    def test_actual_renderer_family_memberships_union_and_no_iid(self):
+        # Numerical envelopes only; not actual renderer or audio qualification.
+        families={"reviewed_foreground_families":{"fg1":"fg","fg2":"fg"},
+            "reviewed_speakers":{"dx1":"speaker","dx2":"speaker"},
+            "reviewed_music_artists":{"mx":"artist"},"reviewed_music_recordings":{"mx":"recording"}}
+        data={"candidate":np.array([.1,.2,.05,.01]),"foreground":np.array([.1,.2,0.,0.]),
+              "baseline":np.array([.3,.3,.3,.2]),"clean":np.array([.1,.2,0.,.01])}
+        bins=[{"source_id":fg,"role":"speech_and_music","quiet":True,"speech_ids":dx,"music_ids":["mx"],"single_speech_full":len(dx)==1,"single_music_full":True,"start":a,"end":b}
+              for fg,dx,a,b in (("fg1",["dx1"],0,480),("fg2",["dx1","dx2"],240,480))]
+        pure=[{"source_id":"dx1","role":"speech","start":480,"end":960}]
+        metrics=p.renderer_family_measurements(data,bins,pure,families)
+        g={(x["axis"],x["family"],x["target"]):x for x in metrics}
+        self.assertEqual(g["foreground","fg","quiet_physical"]["eligible_blocks"],2)
+        self.assertEqual(g["speech","speaker","quiet_physical"]["eligible_blocks"],2)
+        self.assertEqual(g["single_speech","speaker","quiet_physical"]["eligible_blocks"],2)
+        self.assertEqual(g["music_recording","recording","quiet_physical"]["eligible_blocks"],2)
+        self.assertEqual(g["speech","speaker","pure_nuisance"]["eligible_blocks"],1)
+        report=p.renderer_family_report([{"scene":"a","actual_renderer":{"blocked_family_measurements":metrics}},
+            {"scene":"b","actual_renderer":{"blocked_family_measurements":metrics}},{"scene":"missing"}])
+        self.assertEqual(report["missing_renderer_scenes"],["missing"])
+        grouped=next(x for x in report["groups"] if x["axis"]=="foreground" and x["target"]=="quiet_physical")
+        self.assertEqual(grouped["eligible_blocks"],4);self.assertTrue(grouped["strict_retention"])
+        self.assertEqual(grouped["scenes"],["a","b"])
 
     def test_exact_local_bytes_and_scope_refusal(self):
         with tempfile.TemporaryDirectory() as tmp:

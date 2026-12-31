@@ -1,0 +1,1378 @@
+{
+  "augmented_fg_components": [
+    2,
+    2,
+    2,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+  ],
+  "augmented_test_total": 33,
+  "augmented_unique_keys": {
+    "album": 85,
+    "artist": 86,
+    "bg_fx_id": 424,
+    "corpus": 22,
+    "fg_fx_id": 290,
+    "fg_lufs_bin": 10,
+    "fg_submix_lufs_bin": 4,
+    "fx_id": 694,
+    "music_id": 131,
+    "speech_family": 225,
+    "speech_path": 342
+  },
+  "compressed_105_candidate_bytes": 2798710864,
+  "cross_split_known_intersections": {
+    "train-test": {
+      "album": 0,
+      "artist": 0,
+      "fx_id": 0,
+      "music_id": 0,
+      "speech_family": 0,
+      "speech_path": 0
+    },
+    "train-val": {
+      "album": 0,
+      "artist": 0,
+      "fx_id": 0,
+      "music_id": 0,
+      "speech_family": 0,
+      "speech_path": 0
+    },
+    "val-test": {
+      "album": 0,
+      "artist": 0,
+      "fx_id": 0,
+      "music_id": 0,
+      "speech_family": 0,
+      "speech_path": 0
+    }
+  },
+  "frozen_audit": {
+    "test": {
+      "combined_components": [
+        30
+      ],
+      "components": {
+        "album": [
+          22,
+          2,
+          2,
+          1,
+          1,
+          1,
+          1
+        ],
+        "artist": [
+          28,
+          1,
+          1
+        ],
+        "bg_fx_id": [
+          11,
+          6,
+          2,
+          2,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "fg_fx_id": [
+          2,
+          2,
+          2,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "fx_id": [
+          27,
+          1,
+          1,
+          1
+        ],
+        "music_id": [
+          3,
+          2,
+          2,
+          2,
+          2,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "speech_family": [
+          30
+        ],
+        "speech_path": [
+          2,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ]
+      },
+      "foreground_annotations": 267,
+      "scene_count": 30,
+      "unique_keys": {
+        "album": 80,
+        "artist": 86,
+        "bg_fx_id": 391,
+        "corpus": 22,
+        "fg_fx_id": 264,
+        "fg_lufs_bin": 10,
+        "fg_submix_lufs_bin": 4,
+        "fx_id": 635,
+        "music_id": 119,
+        "speech_family": 205,
+        "speech_path": 312
+      }
+    },
+    "train": {
+      "combined_components": [
+        60
+      ],
+      "components": {
+        "album": [
+          8,
+          7,
+          2,
+          2,
+          2,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "artist": [
+          3,
+          3,
+          3,
+          3,
+          2,
+          2,
+          2,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "bg_fx_id": [
+          12,
+          11,
+          4,
+          2,
+          2,
+          2,
+          2,
+          2,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "fg_fx_id": [
+          4,
+          3,
+          3,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "fx_id": [
+          53,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "music_id": [
+          2,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "speech_family": [
+          58,
+          2
+        ],
+        "speech_path": [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ]
+      },
+      "foreground_annotations": 522,
+      "scene_count": 60,
+      "unique_keys": {
+        "album": 216,
+        "artist": 275,
+        "bg_fx_id": 715,
+        "corpus": 24,
+        "fg_fx_id": 508,
+        "fg_lufs_bin": 10,
+        "fg_submix_lufs_bin": 4,
+        "fx_id": 1186,
+        "music_id": 285,
+        "speech_family": 456,
+        "speech_path": 594
+      }
+    },
+    "val": {
+      "combined_components": [
+        12
+      ],
+      "components": {
+        "album": [
+          4,
+          2,
+          2,
+          2,
+          1,
+          1
+        ],
+        "artist": [
+          7,
+          5
+        ],
+        "bg_fx_id": [
+          3,
+          3,
+          2,
+          1,
+          1,
+          1,
+          1
+        ],
+        "fg_fx_id": [
+          3,
+          2,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "fx_id": [
+          12
+        ],
+        "music_id": [
+          2,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "speech_family": [
+          12
+        ],
+        "speech_path": [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ]
+      },
+      "foreground_annotations": 109,
+      "scene_count": 12,
+      "unique_keys": {
+        "album": 41,
+        "artist": 41,
+        "bg_fx_id": 169,
+        "corpus": 19,
+        "fg_fx_id": 106,
+        "fg_lufs_bin": 9,
+        "fg_submix_lufs_bin": 4,
+        "fx_id": 261,
+        "music_id": 50,
+        "speech_family": 77,
+        "speech_path": 124
+      }
+    }
+  },
+  "frozen_csv_sha256": "4ef07170fd8af43d0e6620692ee485cec2c6f9e0607af528a683348f8ab17975",
+  "frozen_secondary_all30": [
+    "000022",
+    "000041",
+    "000049",
+    "000068",
+    "000080",
+    "000150",
+    "000238",
+    "000242",
+    "000260",
+    "000300",
+    "000486",
+    "000542",
+    "000641",
+    "000648",
+    "000654",
+    "000711",
+    "000749",
+    "000762",
+    "000791",
+    "000814",
+    "000815",
+    "000818",
+    "000952",
+    "000995",
+    "000996",
+    "001017",
+    "001053",
+    "001086",
+    "001127",
+    "001166"
+  ],
+  "hf_metadata_sha256": "02a8725dbbede1ce57088c0729e568fb879b1120adfbe0c23f0f6ae650511a3f",
+  "historical_scene_overlap": {
+    "test/000311": {
+      "test": {
+        "album": [],
+        "artist": [
+          "monplaisir"
+        ],
+        "fx_id": [
+          "125780",
+          "327906",
+          "390340"
+        ],
+        "music_id": [],
+        "speech_family": [
+          "speech-chinese-slr93-aishell3/SSB1091",
+          "speech-indic-slr-google/bin_4046",
+          "speech-indic-slr-google/gum_00553",
+          "speech-indic-slr-google/mrt_03398",
+          "speech-indic-slr-google/nep_7957",
+          "speech-javanese-slr41-google/jvm_01519",
+          "speech-spanish-slr-google/arf_07973",
+          "speech-spanish-slr-google/pef_04310",
+          "speech-za-slr32-google/sso_9892"
+        ],
+        "speech_path": []
+      },
+      "train": {
+        "album": [],
+        "artist": [],
+        "fx_id": [],
+        "music_id": [],
+        "speech_family": [],
+        "speech_path": []
+      },
+      "val": {
+        "album": [],
+        "artist": [],
+        "fx_id": [],
+        "music_id": [],
+        "speech_family": [],
+        "speech_path": []
+      }
+    },
+    "train/002919": {
+      "test": {
+        "album": [],
+        "artist": [],
+        "fx_id": [],
+        "music_id": [],
+        "speech_family": [
+          "speech-chinese-slr93-aishell3/SSB0342"
+        ],
+        "speech_path": []
+      },
+      "train": {
+        "album": [],
+        "artist": [],
+        "fx_id": [
+          "434549",
+          "95864"
+        ],
+        "music_id": [],
+        "speech_family": [
+          "speech-chinese-slr93-aishell3/SSB0380",
+          "speech-chinese-slr93-aishell3/SSB0394",
+          "speech-indic-slr-google/bin_3713",
+          "speech-indic-slr-google/bin_4811",
+          "speech-indic-slr-google/nep_6834"
+        ],
+        "speech_path": []
+      },
+      "val": {
+        "album": [
+          "17509"
+        ],
+        "artist": [],
+        "fx_id": [],
+        "music_id": [],
+        "speech_family": [],
+        "speech_path": []
+      }
+    },
+    "train/004453": {
+      "test": {
+        "album": [],
+        "artist": [],
+        "fx_id": [],
+        "music_id": [],
+        "speech_family": [],
+        "speech_path": []
+      },
+      "train": {
+        "album": [],
+        "artist": [
+          "22504"
+        ],
+        "fx_id": [
+          "148838",
+          "270257",
+          "316568"
+        ],
+        "music_id": [
+          "141898"
+        ],
+        "speech_family": [
+          "speech-chinese-slr93-aishell3/SSB0607",
+          "speech-english-slr12-librispeech-hq/1737",
+          "speech-english-slr12-librispeech-hq/5339",
+          "speech-indic-slr-google/bin_4811",
+          "speech-indic-slr-google/gum_08758"
+        ],
+        "speech_path": []
+      },
+      "val": {
+        "album": [],
+        "artist": [],
+        "fx_id": [],
+        "music_id": [],
+        "speech_family": [],
+        "speech_path": []
+      }
+    },
+    "val/000117": {
+      "test": {
+        "album": [],
+        "artist": [
+          "monplaisir"
+        ],
+        "fx_id": [],
+        "music_id": [],
+        "speech_family": [],
+        "speech_path": []
+      },
+      "train": {
+        "album": [],
+        "artist": [],
+        "fx_id": [],
+        "music_id": [],
+        "speech_family": [],
+        "speech_path": []
+      },
+      "val": {
+        "album": [],
+        "artist": [
+          "21803"
+        ],
+        "fx_id": [],
+        "music_id": [],
+        "speech_family": [
+          "speech-burmese-slr80-google/bur_3260",
+          "speech-english-slr70-google-nigerian/ngf_06136",
+          "speech-indic-slr-google/ban_00737",
+          "speech-indic-slr-google/bin_5958",
+          "speech-indic-slr-google/guf_02595"
+        ],
+        "speech_path": []
+      }
+    }
+  },
+  "limitations": [
+    "Known metadata identifiers and speaker heuristics only; source-family/near-duplicate audit and actual quiet-event acoustic coverage required after authorized decode.",
+    "Shared nuisance sources are blocked conditions; do not treat all scenes or all foreground annotations as independent. Use source-family-clustered nuisance analyses and independent physical effect families.",
+    "Primary 30 and frozen secondary 30 intentionally overlap; not two independent evaluation panels.",
+    "Official mono DnR cannot establish stereo/spatial quality. Separate authorized stereo evidence required.",
+    "Rights and actual representative acoustic gating remain independent. No production statistics from this receipt."
+  ],
+  "neflix_metadata_sha256": "777202b3c9d12e610c6f0c6567dbf1a0af5e81c7f02f7ccb4d6f8d390cd4fe05",
+  "occupancy_limitations": "Published annotation intervals only, >=100ms and split on all role starts and ends. Counts are correlated; single active source is annotation identity, not measured acoustic activity. Quiet measured after authorized decode. Frames are summed interval duration, not independent trial counts.",
+  "packing_feasibility": {
+    "test": {
+      "eligible_pool": 1025,
+      "fg_disjoint_greedy": 205,
+      "frozen_fg_disjoint": 27,
+      "frozen_fg_disjoint_ids": [
+        "000022",
+        "000041",
+        "000049",
+        "000068",
+        "000080",
+        "000150",
+        "000238",
+        "000242",
+        "000300",
+        "000486",
+        "000542",
+        "000641",
+        "000648",
+        "000654",
+        "000711",
+        "000749",
+        "000762",
+        "000791",
+        "000815",
+        "000818",
+        "000996",
+        "001017",
+        "001086",
+        "001127",
+        "000260",
+        "000814",
+        "000952"
+      ],
+      "frozen_full_key_disjoint": 6,
+      "full_key_disjoint_greedy": 11,
+      "full_key_relaxation": {
+        "continuous_upper_bound": 18.25446896441358,
+        "status": 0
+      }
+    },
+    "val": {
+      "eligible_pool": 316,
+      "fg_disjoint_greedy": 73,
+      "frozen_fg_disjoint": 10,
+      "frozen_fg_disjoint_ids": [
+        "000034",
+        "000036",
+        "000041",
+        "000102",
+        "000181",
+        "000326",
+        "000588",
+        "000090",
+        "000463",
+        "000170"
+      ],
+      "frozen_full_key_disjoint": 3,
+      "full_key_disjoint_greedy": 6,
+      "full_key_relaxation": {
+        "continuous_upper_bound": 9.266184477244742,
+        "status": 0
+      }
+    }
+  },
+  "primary_and_secondary_overlap": 27,
+  "primary_fg_components": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+  ],
+  "primary_known_key_components": [
+    30
+  ],
+  "primary_scene_ids": [
+    "000022",
+    "000041",
+    "000049",
+    "000068",
+    "000080",
+    "000150",
+    "000238",
+    "000242",
+    "000260",
+    "000300",
+    "000486",
+    "000507",
+    "000542",
+    "000605",
+    "000641",
+    "000648",
+    "000654",
+    "000671",
+    "000711",
+    "000749",
+    "000762",
+    "000791",
+    "000814",
+    "000815",
+    "000818",
+    "000952",
+    "000996",
+    "001017",
+    "001086",
+    "001127"
+  ],
+  "primary_unique_keys": {
+    "album": 80,
+    "artist": 81,
+    "bg_fx_id": 383,
+    "corpus": 22,
+    "fg_fx_id": 260,
+    "fg_lufs_bin": 10,
+    "fg_submix_lufs_bin": 4,
+    "fx_id": 629,
+    "music_id": 120,
+    "speech_family": 209,
+    "speech_path": 316
+  },
+  "revision": "24b089134ed926a364e4d165c47938cc76afbbd1",
+  "role_annotation_occupancy": {
+    "frozen_secondary": {
+      "music_only_no_fx": {
+        "album": 12,
+        "artist": 12,
+        "fg": 0,
+        "frames": 459741,
+        "joint": 0,
+        "music": 13,
+        "scenes": 11,
+        "speech": 0,
+        "windows": 15
+      },
+      "single_all_three": {
+        "album": 76,
+        "artist": 82,
+        "fg": 197,
+        "frames": 43019476,
+        "joint": 375,
+        "music": 108,
+        "scenes": 30,
+        "speech": 170,
+        "windows": 714
+      },
+      "single_all_three_no_bg": {
+        "album": 41,
+        "artist": 42,
+        "fg": 60,
+        "frames": 3119457,
+        "joint": 71,
+        "music": 52,
+        "scenes": 29,
+        "speech": 52,
+        "windows": 74
+      },
+      "single_both_nuisance": {
+        "album": 81,
+        "artist": 86,
+        "fg": 197,
+        "frames": 61111579,
+        "joint": 375,
+        "music": 119,
+        "scenes": 30,
+        "speech": 198,
+        "windows": 1138
+      },
+      "single_music": {
+        "album": 81,
+        "artist": 86,
+        "fg": 207,
+        "frames": 74558051,
+        "joint": 375,
+        "music": 119,
+        "scenes": 30,
+        "speech": 198,
+        "windows": 1558
+      },
+      "single_speech": {
+        "album": 81,
+        "artist": 86,
+        "fg": 210,
+        "frames": 69346946,
+        "joint": 375,
+        "music": 119,
+        "scenes": 30,
+        "speech": 204,
+        "windows": 1385
+      },
+      "speech_only_no_fx": {
+        "album": 0,
+        "artist": 0,
+        "fg": 0,
+        "frames": 672122,
+        "joint": 0,
+        "music": 0,
+        "scenes": 16,
+        "speech": 20,
+        "windows": 24
+      }
+    },
+    "minimum_frames": 4800,
+    "primary": {
+      "music_only_no_fx": {
+        "album": 12,
+        "artist": 12,
+        "fg": 0,
+        "frames": 459741,
+        "joint": 0,
+        "music": 13,
+        "scenes": 11,
+        "speech": 0,
+        "windows": 15
+      },
+      "single_all_three": {
+        "album": 75,
+        "artist": 76,
+        "fg": 197,
+        "frames": 43591508,
+        "joint": 378,
+        "music": 108,
+        "scenes": 30,
+        "speech": 177,
+        "windows": 727
+      },
+      "single_all_three_no_bg": {
+        "album": 42,
+        "artist": 41,
+        "fg": 58,
+        "frames": 3088206,
+        "joint": 69,
+        "music": 51,
+        "scenes": 28,
+        "speech": 51,
+        "windows": 72
+      },
+      "single_both_nuisance": {
+        "album": 81,
+        "artist": 81,
+        "fg": 197,
+        "frames": 60336607,
+        "joint": 378,
+        "music": 120,
+        "scenes": 30,
+        "speech": 202,
+        "windows": 1119
+      },
+      "single_music": {
+        "album": 81,
+        "artist": 81,
+        "fg": 205,
+        "frames": 74193179,
+        "joint": 378,
+        "music": 120,
+        "scenes": 30,
+        "speech": 202,
+        "windows": 1537
+      },
+      "single_speech": {
+        "album": 81,
+        "artist": 81,
+        "fg": 210,
+        "frames": 68753655,
+        "joint": 378,
+        "music": 120,
+        "scenes": 30,
+        "speech": 208,
+        "windows": 1366
+      },
+      "speech_only_no_fx": {
+        "album": 0,
+        "artist": 0,
+        "fg": 0,
+        "frames": 568364,
+        "joint": 0,
+        "music": 0,
+        "scenes": 15,
+        "speech": 17,
+        "windows": 21
+      }
+    },
+    "primary_nuisance_components": {
+      "joint": [
+        30
+      ],
+      "music": [
+        27,
+        1,
+        1,
+        1
+      ],
+      "speech": [
+        30
+      ]
+    },
+    "sample_rate": 48000
+  },
+  "scope": "metadata-only research planning; no source-rights clearance, audio, learned outcome, or statistical independence guarantee",
+  "supplements": [
+    {
+      "compressed_bytes": 28484722,
+      "files": {
+        "mixture": {
+          "bytes": 5828203,
+          "path": "flac/test/000605/mixture.flac",
+          "sha256": "0021f953164851e6128c3aec6f3d81548b759ab669e59c095e6880e5de14071b"
+        },
+        "music": {
+          "bytes": 3525785,
+          "path": "flac/test/000605/music.flac",
+          "sha256": "e966caa5f1f124ddca0872c11feebda4e411c5795422b22ab696890996a2cf73"
+        },
+        "sfx": {
+          "bytes": 5634448,
+          "path": "flac/test/000605/sfx.flac",
+          "sha256": "c11824f6a81cd68aa884d62402250611e475c457597f92c221e40108eaeab299"
+        },
+        "sfx_bg": {
+          "bytes": 5146717,
+          "path": "flac/test/000605/sfx_bg.flac",
+          "sha256": "d80f331578f931320e119de0a6588c511ecb7c1dd21003d4a5dd467eb664aa94"
+        },
+        "sfx_fg": {
+          "bytes": 4728691,
+          "path": "flac/test/000605/sfx_fg.flac",
+          "sha256": "b973f36090fffd259706271861b2a8416896168dda1c63756bedfde00ff46ba3"
+        },
+        "speech": {
+          "bytes": 3620878,
+          "path": "flac/test/000605/speech.flac",
+          "sha256": "03fb95689cd609c7a551b126e04200624b2e1cf1b62510d54356800522240ceb"
+        }
+      },
+      "foreground_annotations": 6,
+      "foreground_recording_ids": [
+        "172364",
+        "199882",
+        "235507",
+        "345808",
+        "366070",
+        "397920"
+      ],
+      "new_lufs_proxy_bins": [],
+      "new_nuisance_keys": {
+        "album": 2,
+        "speech_family": 7
+      },
+      "scene": "000605",
+      "source_rights_status": "metadata candidate; no audio retrieved; independent rights and acoustic/source-family checks remain",
+      "split": "test",
+      "unique_keys": {
+        "album": 6,
+        "artist": 3,
+        "bg_fx_id": 12,
+        "corpus": 6,
+        "fg_fx_id": 6,
+        "fg_lufs_bin": 4,
+        "fg_submix_lufs_bin": 1,
+        "fx_id": 18,
+        "music_id": 6,
+        "speech_family": 9,
+        "speech_path": 10
+      }
+    },
+    {
+      "compressed_bytes": 27504566,
+      "files": {
+        "mixture": {
+          "bytes": 5712000,
+          "path": "flac/test/000507/mixture.flac",
+          "sha256": "d05b060932c6a5ea545df0697d44f798f292c7721b86eea5733faaaab9d3668f"
+        },
+        "music": {
+          "bytes": 3590957,
+          "path": "flac/test/000507/music.flac",
+          "sha256": "6be088c97c7818bc0a416d11c0b4ae00504c6d6db18678a975e13779a4c7571e"
+        },
+        "sfx": {
+          "bytes": 5129740,
+          "path": "flac/test/000507/sfx.flac",
+          "sha256": "7419f9cd99d8cfeeb705156c778499c04c3f436c7672701cb45b61430a83e787"
+        },
+        "sfx_bg": {
+          "bytes": 4398300,
+          "path": "flac/test/000507/sfx_bg.flac",
+          "sha256": "8971f57414031c0fd2c6429dbab989ca74d80c95a7f5618db6cd404eacb94162"
+        },
+        "sfx_fg": {
+          "bytes": 4449824,
+          "path": "flac/test/000507/sfx_fg.flac",
+          "sha256": "7a25004c5ee7f7190ec3672a3302db7539fde2d5646cb664a953758aa0091c5d"
+        },
+        "speech": {
+          "bytes": 4223745,
+          "path": "flac/test/000507/speech.flac",
+          "sha256": "806fb853790e96fd48b2d50ed096145bef65ba0a8feb7a693ad53a1556942a83"
+        }
+      },
+      "foreground_annotations": 11,
+      "foreground_recording_ids": [
+        "1045",
+        "167183",
+        "189737",
+        "233462",
+        "235611",
+        "263829",
+        "317014",
+        "326961",
+        "35214",
+        "395077",
+        "399740"
+      ],
+      "new_lufs_proxy_bins": [],
+      "new_nuisance_keys": {
+        "album": 2,
+        "speech_family": 6
+      },
+      "scene": "000507",
+      "source_rights_status": "metadata candidate; no audio retrieved; independent rights and acoustic/source-family checks remain",
+      "split": "test",
+      "unique_keys": {
+        "album": 4,
+        "artist": 4,
+        "bg_fx_id": 13,
+        "corpus": 8,
+        "fg_fx_id": 11,
+        "fg_lufs_bin": 4,
+        "fg_submix_lufs_bin": 1,
+        "fx_id": 24,
+        "music_id": 4,
+        "speech_family": 10,
+        "speech_path": 10
+      }
+    },
+    {
+      "compressed_bytes": 28246088,
+      "files": {
+        "mixture": {
+          "bytes": 5814477,
+          "path": "flac/test/000671/mixture.flac",
+          "sha256": "1b970559c96ee2d5ac202c51597d778f697fb8285599013498d3a9407c7f27b2"
+        },
+        "music": {
+          "bytes": 4226981,
+          "path": "flac/test/000671/music.flac",
+          "sha256": "b1e9c39776b8525ca084b8fb2b5f7fcb2d0b0948bf6512372d63a670597263d3"
+        },
+        "sfx": {
+          "bytes": 5456192,
+          "path": "flac/test/000671/sfx.flac",
+          "sha256": "2df9afad88ea64ee18da6217640d090d45c7c291a6669526686b032ff4c6082b"
+        },
+        "sfx_bg": {
+          "bytes": 4690749,
+          "path": "flac/test/000671/sfx_bg.flac",
+          "sha256": "58e56178b245f24cd5cd325a7dbab743afcc4a17f43a834065391875c99bd4bc"
+        },
+        "sfx_fg": {
+          "bytes": 4293735,
+          "path": "flac/test/000671/sfx_fg.flac",
+          "sha256": "a445912aa3edd6bd7bc7d5b8e17f6e8450a721b397e0028408ba1931bb88264c"
+        },
+        "speech": {
+          "bytes": 3763954,
+          "path": "flac/test/000671/speech.flac",
+          "sha256": "d9302ab6f8e3b9335993640367464949be1e4351fd7c80fe56496be787460989"
+        }
+      },
+      "foreground_annotations": 9,
+      "foreground_recording_ids": [
+        "119836",
+        "180924",
+        "210866",
+        "245958",
+        "272387",
+        "275103",
+        "335020",
+        "425782",
+        "96079"
+      ],
+      "new_lufs_proxy_bins": [],
+      "new_nuisance_keys": {
+        "album": 1,
+        "speech_family": 7
+      },
+      "scene": "000671",
+      "source_rights_status": "metadata candidate; no audio retrieved; independent rights and acoustic/source-family checks remain",
+      "split": "test",
+      "unique_keys": {
+        "album": 2,
+        "artist": 2,
+        "bg_fx_id": 11,
+        "corpus": 5,
+        "fg_fx_id": 9,
+        "fg_lufs_bin": 3,
+        "fg_submix_lufs_bin": 1,
+        "fx_id": 20,
+        "music_id": 3,
+        "speech_family": 9,
+        "speech_path": 10
+      }
+    }
+  ]
+}

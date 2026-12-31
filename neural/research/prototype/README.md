@@ -211,9 +211,8 @@ numerical probes only, not a substitute for held-out DnR data.
 point using the exact existing Cascade, Direct and BoundedComplex causal
 models. The current representative-data gate remains NO-GO: locally
 supplied independently rights-reviewed, exact official DnR and a separate
-qualified stereo reference panel are required. The trainer must be
-combined with the reviewed `dnr_local_poc.py`/`dnr_subset_manifest.py`
-checkpoint; it calls their shared gate and refuses any altered/failing
+qualified stereo reference panel are required. The trainer and reviewed `dnr_local_poc.py`/`dnr_subset_manifest.py`
+launcher share this integrated source tree; the trainer calls their shared gate and refuses any altered/failing
 receipt before importing Torch, initializing a model or decoding a stem.
 No downloader, external protected audio retrieval, production model,
 Network 3 training, ONNX export or automatic activation is provided.
@@ -312,14 +311,21 @@ dotnet tests/NeuralLab/bin/Release/net10.0/NeuralLab.dll reference \
   PRIVATE_RUN/renderer-inputs/EXACT.pcm PRIVATE_NEW_OUTPUT.raw tests/NeuralLab/static.json
 ```
 
-Actual tactile diagnostics compare eligible quiet FG reference energy
+Actual tactile diagnostics compare all individually attributable FG bins,
+separately including eligible quiet FG reference energy
 and envelope (5 ms rendered blocks wholly within independently verified
 source bins, 0.9–1.1 amplitude and <=10% envelope error criterion) plus
 separate target-absent dialogue/music output attenuation. Partial event
 coverage cannot prove onset, concurrent-source identity, native stereo,
-real-time latency or physical output. Preserve exact provider and stereo
-qualification, independent cluster review and all original POC/production
-gates. The trainer deliberately returns status 2 for completed but
+real-time latency or physical output. The heldout receipt includes canonical marginal renderer groups for foreground
+families and actual overlapping speaker, artist and music-recording families;
+single-nuisance and joint singleton conditions are reported separately. The
+same eligible 5ms block is unioned within a family/scene, but overlapping
+family memberships are not additive or independent trials. Missing renderer
+scenes, absent clean support and zero baseline nuisance energy remain explicit;
+ratios cannot establish retention for absent support. Preserve exact provider
+and stereo qualification, independent cluster review and all original
+POC/production gates. The trainer deliberately returns status 2 for completed but
 unqualified diagnostics; it never prints a production or full-POC GO.
 Private outputs are bounded to planned scenes/candidates, with at least
 25 GB free reserve before renderer materialization. Store only in an
@@ -338,3 +344,44 @@ background-masking counterexample, opposite nuisance cancellation,
 actual frozen-bin identity, no-silence success, repeated source-family
 aggregation and local exact-file scope/hash checks. They do not train a
 model or establish representative mixed-source learnability.
+
+### Integrated resumption checkpoint
+
+The earlier trainer-only branch lacked the actual shared gate. This tree
+integrates the independently audited gate/launcher source
+`23dcfa097289e123fc2e35097ab801c6ff3f165b` (tree
+`53c665eb59cde07b6f1eddef1cda5705a2753d12`), not a synthetic substitute.
+The actual launcher on the pinned metadata and empty authorized local
+root selected 105 scenes / 630 files (0 verified) and exited 1; its
+family-plan check passed, all five real evidence checks failed, no
+prototype directory was created. The trainer was separately invoked
+through its actual CLI with the resulting exact candidate/integrity/gate
+receipts, same pinned metadata and empty root, absent independent
+review, and CPU selection. It exited 1 at the real `require_gate`
+with technical integrity, independent review, source rights/families,
+quiet overlap coverage and stereo evidence blocked. No output directory,
+Torch model, decoder audio or training was started. The previously
+tested NumPy method tests for grouped family accounting, exact anchored
+bins and renderer-family union passed; an added partial-boundary test
+prevents a partial nuisance onset from qualifying as full-bin singleton.
+Actual renderer, representative inference, training and stereo/provider
+qualification remain unexecuted in this resumption. Do not claim POC GO.
+
+Reproduce the owner-only launcher (where the local evidence exists):
+
+```sh
+python neural/research/dnr_local_poc.py --workdir PRIVATE_RUN \
+  --root PRIVATE_AUTHORIZED_DNR_FLAC_ROOT \
+  --netflix-metadata PRIVATE_METADATA/multi-metadata.tar.gz \
+  --hf-metadata PRIVATE_METADATA/hf-pinned-file-metadata.json \
+  --review-evidence PRIVATE_REVIEW/representative-review.json \
+  --renderer-dll tests/NeuralLab/bin/Release/net10.0/NeuralLab.dll \
+  --renderer-profile tests/NeuralLab/static.json --device auto
+```
+
+`--validate-only` checks the same real evidence without launching the
+trainer. After a valid prototype actually starts, only
+`--resume-run prototype-<printed-id>` plus identical original inputs
+can resume its exact immutable state. Neither the metadata plan nor an
+empty/failed gate starts training. No acquisition, model install or
+production-scale action is performed by this launcher.
