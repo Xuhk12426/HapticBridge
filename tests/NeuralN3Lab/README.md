@@ -141,7 +141,10 @@ They are engineering targets, not human-authored tactile preference or
 paired production supervision. Render the selected target PCM once through
 the unchanged V2 renderer; do not add independently rendered PCM. Compare
 unmodified input, identity prediction through the existing guard, and a
-deliberately adverse Low-band-only 0.1 prediction through that guard.
+deliberately adverse Low-band-only 0.1 prediction through that guard. A separate explicitly privileged diagnostic passes
+actual target PCM evidence to the guard as its prediction, to test whether
+the current guard can admit even the intended direction change. This is
+not a model or candidate inference.
 
 Each full and leave-one-source-out counterfactual gets its own fresh,
 identically configured engine, full lead-in and state progression. The
@@ -161,7 +164,12 @@ in source-direction-actual-receipt.txt):
   references: retain both (target pan -0.991285) versus predeclared
   left-source attenuation (target pan +0.739298). The latter is a positive
   control for legitimate aggregate reversal if the attenuation genuinely
-  is justified. The alternative desired action is not inferable solely
+  is justified. Even the privileged target-informed proposal through the
+  existing guard renders leftward (-0.987712), with 378.001871 times
+  the desired reference digital power. A per-band evidence cap does not
+  imply an output-power cap relative to a different target in this nonlinear
+  renderer. This demonstrates a second limitation of the bound, not learned
+  improvement. The alternative desired action is not inferable solely
   from the identical PCM in this example.
 * Identity prediction through the current guard matches baseline digital
   power and direction to reported precision in all measured windows.
@@ -174,13 +182,24 @@ in source-direction-actual-receipt.txt):
 * Quiet transient under a stronger left effect: the clean isolated
   target has power 61,587,766 and paired mixed marginal power 90,627
   during hops 50–65; zero before onset, as checked by executable assertions.
-  Selective attenuation loses the mixed marginal response entirely.
+  Selective attenuation loses the mixed marginal response entirely. The
+  target marginal onset is 250 ms; candidate onset is not detected at
+  the reference-derived diagnostic cutoff (1% of peak target per-hop
+  marginal power, 273 PCM count²); candidate pre-onset difference is
+  asserted zero. This does not claim physical onset accuracy.
 * Moving source: unmodified target pan moves from -0.880966 to +0.792708;
   the adverse prediction nearly silences early output and loses the
   late window entirely. Changing dominance is independently demonstrated
   in a two-source fixture (target -0.941928 to +0.480210); the test records
   power as well as pan because tiny surviving energy with apparently
   correct direction is not retention.
+
+The report marks direction N/A when digital power is less than 1% of
+its reference (minimum one PCM count²) rather than reporting silence as
+center or treating negligible power as a useful direction. This is a
+fixture-reporting safeguard, not an acceptance threshold. The receipt
+also lists isolated-target direction alongside marginal direction to
+make disagreement visible.
 
 A global pan equality constraint would reject a justified positive-control
 target and does not resolve same-band source ambiguity. A source-conditioned

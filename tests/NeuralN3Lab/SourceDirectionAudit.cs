@@ -33,22 +33,30 @@ internal static class SourceDirectionAudit
         }
         return pcm;
     }
-    private static short[] Render(short[] pcm, Func<double[],double[]>? predict=null)
+    private static short[] Render(short[] pcm, Func<double[],double[]>? predict=null, short[]? privilegedTarget=null)
     {
         var engine = new SpatialEngine(SpatialProfile.Universal);
         var observer = new SpatialEngine(SpatialProfile.Universal);
+        var oracle = new SpatialEngine(SpatialProfile.Universal);
         var result=new short[pcm.Length];
         for (int b=0;b<Hops;b++)
         {
             var hop=pcm.AsSpan(b*Hop,Hop);
             var output=result.AsSpan(b*Hop,Hop);
-            if(predict==null) engine.Render(hop,output,default,b*5L);
+            if(predict==null && privilegedTarget==null) engine.Render(hop,output,default,b*5L);
             else
             {
                 var evidence=new double[TactileEvidence.Length];
                 observer.ObserveTactile(hop,evidence);
                 var bounded=new double[TactileEvidence.Length];
-                SeparatedEvidenceGuard.Apply(predict(evidence),evidence,bounded);
+                double[] proposed;
+                if(privilegedTarget!=null)
+                {
+                    proposed=new double[TactileEvidence.Length];
+                    oracle.ObserveTactile(privilegedTarget.AsSpan(b*Hop,Hop),proposed);
+                }
+                else proposed=predict!(evidence);
+                SeparatedEvidenceGuard.Apply(proposed,evidence,bounded);
                 engine.RenderTactile(bounded,output,default,b*5L);
             }
         }
@@ -74,6 +82,10 @@ internal static class SourceDirectionAudit
     }
     private static double Pan((double L,double R) e)=>(e.R-e.L)/(e.L+e.R+1e-12);
     private static double Total((double L,double R) e)=>e.L+e.R;
+    // This fixture-reporting cutoff is not an acceptance or perceptual
+    // threshold. Pan of <1% target power is not informative of retention.
+    private static string Direction((double L,double R) e,double referencePower)=>
+        Total(e)<Math.Max(1,referencePower*.01)?"N/A":Pan(e).ToString("F6",System.Globalization.CultureInfo.InvariantCulture);
     private static void Report(string caseId, Stem[] stems, int start,int end)
     {
         var input=Mix(stems,false);
@@ -82,11 +94,13 @@ internal static class SourceDirectionAudit
         var guard=Render(input,DropLow);
         var identity=Render(input,e=>e.ToArray());
         var reference=Render(refInput);
+        var oracleGuard=Render(input,privilegedTarget:refInput);
         var oi=Power(original,start,end);
         var gi=Power(guard,start,end);
         var ti=Power(reference,start,end);
         var ii=Power(identity,start,end);
-        Console.WriteLine($"N3 source audit {caseId} hops={start}:{end}; baselinePan={Pan(oi):F6}; guardPan={Pan(gi):F6}; identityGuardPan={Pan(ii):F6}; identityGuardBaselinePowerRatio={Total(ii)/Math.Max(Total(oi),1):F6}; targetPan={Pan(ti):F6}; guardTargetPowerRatio={Total(gi)/Math.Max(Total(ti),1):F6}");
+        var oraclePower=Power(oracleGuard,start,end);
+        Console.WriteLine($"N3 source audit {caseId} hops={start}:{end}; baselinePan={Direction(oi,Total(ti))}; guardPan={Direction(gi,Total(ti))}; identityGuardPan={Direction(ii,Total(oi))}; identityGuardBaselinePowerRatio={Total(ii)/Math.Max(Total(oi),1):F6}; targetPan={Direction(ti,Total(ti))}; guardTargetPowerRatio={Total(gi)/Math.Max(Total(ti),1):F6}; privilegedTargetBoundPan={Direction(oraclePower,Total(ti))}; privilegedTargetBoundPowerRatio={Total(oraclePower)/Math.Max(Total(ti),1):F6}");
         foreach(var s in stems)
         {
             var isolated=Render(Mix([s],true));
@@ -94,7 +108,7 @@ internal static class SourceDirectionAudit
             var baselineConditional=Power(original,start,end,Render(Mix(stems,false,s.Id)));
             var guardConditional=Power(guard,start,end,Render(Mix(stems,false,s.Id),DropLow));
             var isolatedPower=Power(isolated,start,end);
-            Console.WriteLine($"  {s.Id}: isolatedTargetPower={Total(isolatedPower):F0}; targetInfluence={Total(targetConditional):F0}; baselineInfluence={Total(baselineConditional):F0}; guardInfluence={Total(guardConditional):F0}; targetInfluencePan={Pan(targetConditional):F6}; guardInfluencePan={Pan(guardConditional):F6}");
+            Console.WriteLine($"  {s.Id}: isolatedTargetPower={Total(isolatedPower):F0}; targetInfluence={Total(targetConditional):F0}; baselineInfluence={Total(baselineConditional):F0}; guardInfluence={Total(guardConditional):F0}; isolatedTargetPan={Direction(isolatedPower,Total(isolatedPower))}; targetInfluencePan={Direction(targetConditional,Total(targetConditional))}; guardInfluencePan={Direction(guardConditional,Total(targetConditional))}");
         }
         Check(input.SequenceEqual(Mix(stems,false)),"candidate changed listening input");
     }
@@ -124,8 +138,18 @@ internal static class SourceDirectionAudit
         Check(Total(Power(qSource,35,50))==0 && Total(Power(qSource,50,65))>0,
             "quiet target has no distinct transient or leaks before onset");
         var qBoth=Render(Mix([left,quiet],true));
-        Check(Total(Power(qBoth,50,65,Render(Mix([left,quiet],true,quiet.Id))))>0,
+        var qOmit=Render(Mix([left,quiet],true,quiet.Id));
+        var gBoth=Render(Mix([left,quiet],false),DropLow);
+        var gOmit=Render(Mix([left,quiet],false,quiet.Id),DropLow);
+        Check(Total(Power(qBoth,50,65,qOmit))>0,
             "quiet target has no digitized marginal response in mixture");
+        Check(Total(Power(gBoth,0,50,gOmit))==0,
+            "causal candidate differs because of future quiet event");
+        var threshold=Enumerable.Range(50,30).Max(b=>Total(Power(qBoth,b,b+1,qOmit)))*.01;
+        int targetOnset=Enumerable.Range(0,Hops).FirstOrDefault(b=>Total(Power(qBoth,b,b+1,qOmit))>=threshold,-1);
+        int candidateOnset=Enumerable.Range(0,Hops).FirstOrDefault(b=>Total(Power(gBoth,b,b+1,gOmit))>=threshold,-1);
+        Check(targetOnset>=50,"quiet target onset was acausal or absent");
+        Console.WriteLine($"quiet marginal onset target={targetOnset*5}ms; candidate={(candidateOnset<0?"not detected":$"{candidateOnset*5}ms")}; reference-derived diagnostic power cutoff={threshold:F0}; pre-onset candidate influence=0");
         var motion=new Stem("moving-cross-band",Signal(steady,b=>1-.8*Math.Clamp((b-30)/80d,0,1),
             b=>.2+.8*Math.Clamp((b-30)/80d,0,1),(82,9000),(260,7000)),_=>1);
         Report("moving-early",[motion],15,30);
