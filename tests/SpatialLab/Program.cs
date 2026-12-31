@@ -57,6 +57,7 @@ if(args is ["runtime-asset-references",var referenceExe,var trace]) {
     Console.WriteLine(System.Text.Json.JsonSerializer.Serialize(RuntimeAssetEvidence.FindOpenAlWavReferences(game,ids),SpatialProfile.Options));return; }
 if(args is ["runtime-dependencies",var exe]) { Console.WriteLine(System.Text.Json.JsonSerializer.Serialize(RuntimeAdapterDiscovery.Inspect(Game.Manual(Path.GetFullPath(exe))),SpatialProfile.Options));return; }
 if(args is ["prior-build-source-hint"]){await ProfilerTests.RunPriorBuildSourceHint();return;}
+if(args is ["intentional-ui-cue"]){IntentionalUiCueTests.Run();return;}
 if(args is ["nuisance-capacity"]){ProfilerTests.NuisanceVoiceCapacity();return;}
 if(args is ["profiler-telemetry"]){await ProfilerTelemetryTests.Run();return;}
 if(args is ["discovery-contract"]){await ProfilerTests.RunDiscoveryContract();return;}
@@ -175,6 +176,7 @@ await ProfilerTests.Run();
 await BoundaryTests.Run();
 await LiveAdapterTests.Run();
 await AuthorizedFeedTests.Run();
+IntentionalUiCueTests.Run();
 await CorrectiveTests.Run();
 var mix = new SpatialEngine(SpatialProfile.Default);
 double baseline = 0;

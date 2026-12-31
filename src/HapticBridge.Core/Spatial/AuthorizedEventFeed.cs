@@ -95,6 +95,7 @@ public sealed class AuthorizedEventFeed : LiveEventFeed
         {
             var classified=scopedPlayback.Classify(emitter);
             if(classified.Provenance!=Provenance(Adapter)||
+                classified.Category==Sound.Ui&&!IntentionalUi.Allows(scopedPlayback,emitter)||
                 !RuntimeSourceIdentity.HasPlayableRoute(scopedPlayback,classified.Id,classified.Provenance,
                     classified.Category,classified.Level,classified.Confidence))return;
         }

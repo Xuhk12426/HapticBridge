@@ -5,7 +5,12 @@ public enum Sound { Any, Impact, Engine, Ambient, Bright, Dig, Dialogue, Music, 
 public enum Phase { Start, Update, Stop }
 public enum Projection { Stereo, Mono, Swap }
 public sealed record Route(SourceBand Source, Sound Match, int Voice, double Minimum = .3,
-    double AttackMs = 1, double ReleaseMs = 16, string? EventId = null, double Threshold = .008, int? SignatureCode = null, bool Suppress = false, string? EventProvenance = null);
+    double AttackMs = 1, double ReleaseMs = 16, string? EventId = null, double Threshold = .008, int? SignatureCode = null, bool Suppress = false, string? EventProvenance = null,
+    [property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] string? IntentionalUiEvidence = null)
+{
+    [System.Text.Json.Serialization.JsonIgnore]
+    internal bool IntentionalUiCue=>IntentionalUiEvidence!=null;
+}
 public sealed record ProgramGraph(Route[] Routes, Projection Device = Projection.Stereo,
     bool StereoFallback = true, bool SeparateAmbient = true, bool Timing = true, bool SuppressTonalMix = true, bool FineSteering = false,
     bool HighDetail = false, bool PreferAuthorizedEffects = false)
@@ -31,6 +36,8 @@ public sealed record ProgramGraph(Route[] Routes, Projection Device = Projection
                 (r.EventProvenance != null && (r.Source != SourceBand.Event ||
                     r.EventProvenance is not ("HB_DIG_V1" or "Minetest.devtest.cue-v2" or
                     "AuthorizedFeed.Generic" or "AuthorizedFeed.FmodStudio" or "AuthorizedFeed.Wwise" or "AuthorizedFeed.OpenAL" or "AuthorizedFeed.FmodEx"))) ||
+                (r.IntentionalUiCue && (r.Source!=SourceBand.Event||r.Match!=Sound.Ui||r.EventId==null||r.Suppress||!IntentionalUi.IsAuthorized(r.EventProvenance)||
+                    r.IntentionalUiEvidence is not {Length:64}||!r.IntentionalUiEvidence.All(char.IsAsciiHexDigitUpper))) ||
                 (r.Source != SourceBand.Event && r.Match is Sound.Dig or Sound.Music or Sound.Dialogue or Sound.Unknown or Sound.Ui))
                 throw new InvalidDataException("Invalid source, classification, voice index, threshold or envelope");
     }
@@ -218,8 +225,8 @@ internal sealed partial class Router
             // Only a validated, exact game/profile identity may promote a
             // discovered unknown source. Authored categories are not overridden.
             var resolved=ev.Category==Sound.Unknown&&discoveredClasses.TryGetValue((ev.Provenance,ev.Id),out var classification)&&classification.Matches(ev,profile)?ev with {Category=classification.Category}:ev;
-            if(resolved.Category is Sound.Unknown or Sound.Music or Sound.Dialogue or Sound.Ui||
-                !HasRenderableEventRoute(resolved))
+            if(resolved.Category is Sound.Unknown or Sound.Music or Sound.Dialogue||
+                resolved.Category==Sound.Ui&&!IntentionalUi.Allows(profile,resolved)||!HasRenderableEventRoute(resolved))
             {
                 // Silent/unrouted/suppressed sources must never consume the
                 // bounded physical voice slots. Keep explicitly mapped
@@ -246,7 +253,20 @@ internal sealed partial class Router
                 if (item.Milliseconds > ev.Milliseconds || item.Id != ev.Id) continue;
                 active[existing] = resolved.Phase == Phase.Stop ? null : resolved;
             }
-            else if (resolved.Phase == Phase.Start && free >= 0) active[free] = resolved;
+            else if (resolved.Phase == Phase.Start)
+            {
+                // A burst of intentional interface feedback must not displace
+                // physical activity. Physical inputs can reclaim the oldest UI
+                // slot at capacity; interface inputs never evict physical ones.
+                if(free<0&&resolved.Category!=Sound.Ui)
+                {
+                    long oldest=long.MaxValue;
+                    for(int j=0;j<active.Length;j++)
+                        if(active[j] is {Category:Sound.Ui} queued&&queued.Milliseconds<oldest)
+                        {oldest=queued.Milliseconds;free=j;}
+                }
+                if(free>=0&&(resolved.Category!=Sound.Ui||resolved.Level>0))active[free]=resolved;
+            }
         }
         Array.Clear(targetL); Array.Clear(targetR);
         eventSpectrum.Begin();
@@ -267,7 +287,7 @@ internal sealed partial class Router
                     // location must remain a centered tactile cue, not be
                     // dropped by a directional threshold. Never invent pan.
                     bool authorizedUnpositioned=(e.Pan==null||e.Confidence<route.Minimum)&&
-                        (e.Category is Sound.Impact or Sound.Engine or Sound.Bright or Sound.Dig)&&
+                        (e.Category is Sound.Impact or Sound.Engine or Sound.Bright or Sound.Dig||e.Category==Sound.Ui&&route.IntentionalUiCue)&&
                         (e.Provenance is "AuthorizedFeed.Generic" or "AuthorizedFeed.FmodStudio" or "AuthorizedFeed.Wwise" or "AuthorizedFeed.OpenAL" or "AuthorizedFeed.FmodEx");
                     double confidence=authorizedUnpositioned?Math.Max(route.Minimum,e.Confidence):e.Confidence;
                     if (Project(j, e.Level, authorizedUnpositioned?0:e.Pan??0, confidence, out double l, out double r))
@@ -389,6 +409,7 @@ internal sealed partial class Router
             low.Pan, Math.Min(1, low.Energy * 40) * low.Direct, low.Energy, low.Flux, low.Correlation);
     }
     private static bool EventMatches(Route route, Sound category) =>
+        category==Sound.Ui ? route.IntentionalUiCue&&route.Match==Sound.Ui :
         route.Match == category || route.Match == Sound.Any &&
         category is not (Sound.Dialogue or Sound.Music or Sound.Unknown or Sound.Ambient or Sound.Ui);
     private bool HasRenderableEventRoute(Emitter emitter)
@@ -398,7 +419,9 @@ internal sealed partial class Router
             if(route.Source==SourceBand.Event&&!route.Suppress&&
                 (route.EventId==null||route.EventId==emitter.Id)&&
                 (route.EventProvenance==null||route.EventProvenance==emitter.Provenance)&&
-                EventMatches(route,emitter.Category))return true;
+                EventMatches(route,emitter.Category)&&
+                (emitter.Category!=Sound.Ui||profile.Voices[route.Voice].Gain>0&&
+                    (emitter.Level==0||emitter.Level>=route.Threshold)))return true;
         return false;
     }
     private bool SuppressEvent(Emitter emitter)

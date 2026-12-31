@@ -212,8 +212,14 @@ public static class ProfilingSdk
         // separate weak/strong representatives for a bounded offline review.
         var eligible=histories.Where(h=>h.Complete&&h.DurationMs is >=20 and <=30000&&h.Points.Length>=2&&
             !(h.Category==Sound.Unknown&&h.MetadataConflict)&&
-            baseline.Classify(new Emitter(h.Id,h.Instance,Phase.Start,0,h.Category,null,0,.1,h.Provenance,Discovery:h.Discovery){Attribution=ContextReceipt.Replay(h)}).Category
-                is not (Sound.Unknown or Sound.Music or Sound.Dialogue or Sound.Ui)).Take(48).ToArray();
+            Eligible(h)).Take(48).ToArray();
+        bool Eligible(EffectHistory h)
+        {
+            var e=new Emitter(h.Id,h.Instance,Phase.Start,0,h.Category,null,0,0,h.Provenance,Discovery:h.Discovery){Attribution=ContextReceipt.Replay(h)};
+            var category=baseline.Classify(e).Category;
+            return category is not (Sound.Unknown or Sound.Music or Sound.Dialogue or Sound.Ui)||
+                category==Sound.Ui&&IntentionalUi.Allows(baseline,e);
+        }
         var groups=eligible.GroupBy(h=>(h.Id,h.Provenance)).ToArray();
         static double Level(EffectHistory h)=>h.Points.Max(p=>p.Level);
         var selected=groups.Select(g=>g.MinBy(Level)!).OrderBy(Level).Take(6)
@@ -322,7 +328,8 @@ public static class ProfilingSdk
             if (sample.Event is not { } ev) continue;
             var a = Replay(candidate with { Strength = .35 }, [sample]);
             var b = Replay(baseline with { Strength = .35 }, [sample]);
-            if (candidate.Classify(ev).Category is Sound.Unknown or Sound.Dialogue or Sound.Music or Sound.Ui && a.Peak!=0)
+            var category=candidate.Classify(ev).Category;
+            if ((category is Sound.Unknown or Sound.Dialogue or Sound.Music||category==Sound.Ui&&!IntentionalUi.Allows(candidate,ev))&&a.Peak!=0)
                 throw new InvalidDataException("Unwanted or uncertain engine event rendered: "+ev.Id);
             if(UnjustifiedGain(b.Peak,Math.Sqrt(b.LeftRms*b.LeftRms+b.RightRms*b.RightRms),a.Peak,Math.Sqrt(a.LeftRms*a.LeftRms+a.RightRms*a.RightRms)))
                 throw new InvalidDataException("Unjustified established observed event intensity increase: "+ev.Id);

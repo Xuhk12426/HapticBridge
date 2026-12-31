@@ -1,0 +1,65 @@
+# Intentional menu feedback: scoped digital route contract
+
+User clarified that intentional menu feedback should not be excluded merely
+because its source is UI. Music, dialogue, irrelevant UI and unknown sources
+remain excluded. An emitter owner named `UI` is not evidence of an intentional
+menu cue: stock Daggerfall Unity uses its UI audio source for player death
+vocalizations as well.
+
+## Implementation
+
+The existing `Sound.Ui` enum/wire value remains unchanged. `Route` has an
+optional `IntentionalUiEvidence` SHA-256 value; absent/null remains the old
+behavior and is omitted from serialized legacy profiles. This is an explicit
+selection of an independently reviewed certain UI classification, **not**
+a semantic conclusion from a model's `Ui` label. The marker must match the
+exact classification Evidence hash, exact event ID and authorized provider
+provenance. It cannot attach to category defaults/wildcards, suppress routes,
+stereo bands, mixed-stereo profiles, or legacy hybrid profiles. One selected
+intentional route per exact source only. Changed classification evidence
+requires renewed independent selection, not automatic transfer of authority.
+
+Actual playback must match the validated source identity/context. Scoped
+reusable runtimes require their exact typed runtime binding and live lease;
+legacy sources require corroborating role metadata and current matching name/
+bus/hint rather than a generic owner name. Positive UI cues require the
+actual source's finite normalized spectrum. Measured native amplitude,
+existing thresholds, envelopes, gain, projection, full-spectrum remapping,
+common limiter and provider safety remain unchanged. There is no artificial
+vibration floor or amplitude increase. Unpositioned trusted UI feedback can
+remain centered; a genuine directional measurement retains existing steering.
+Mute, explicit suppression, missing/contradictory metadata, unbound context,
+stale events and revocation cannot create menu output. At bounded active
+voice capacity, physical activity can reclaim the oldest UI voice; the
+reverse cannot occur. Existing exclusive engine/fallback ownership and
+native-authoritative paths are unchanged.
+
+`HasPlayableRoute` and actual scoped measurement eligibility include only
+this narrow exception; generic `Sound.Ui`, `Sound.Unknown`, music and dialogue
+still do not grant ownership. Offline profile validation protects already
+selected intentional UI cues; a local model can tune an existing validated
+cue, but cannot create the marker merely by classifying `Ui` or choosing a
+route. No new automatic semantic selector or UI selection workflow is
+claimed. A source may remain unresolved; game-specific automatic
+classification and actual menu qualification still require independent
+source evidence and review.
+
+## Controlled verification
+
+```sh
+dotnet build tests/SpatialLab/SpatialLab.csproj -c Release -m:1
+dotnet tests/SpatialLab/bin/Release/net10.0/SpatialLab.dll intentional-ui-cue
+dotnet tests/SpatialLab/bin/Release/net10.0/SpatialLab.dll nuisance-capacity
+```
+
+The fixtures exercise the actual deterministic renderer: quiet centered
+positive cue, naturally stronger impact at equal route gain, directional
+output, old legacy/wildcard UI silence, unrelated/contrary/missing metadata,
+missing spectrum, zero, stale and below-threshold events, exact evidence and
+scope, explicit suppression, serialized profile round-trip, distinct grip
+activity under overlap, physical slot recovery under UI pressure, stop
+release, exclusive fallback and scoped typed runtime packet/lease ownership.
+These are controlled digital tests, not actual menu gameplay, independent
+semantic model qualification, provider hardware or physical controller
+measurements. The previously requested native-priority and mixed path behavior
+are not redesigned.
