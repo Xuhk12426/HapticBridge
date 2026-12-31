@@ -185,3 +185,17 @@ producer drops or ownership heartbeat. See the [actual game observation
 receipt](game-observation-receipt.md). This is explicitly observation-only;
 no raw/hash-only PCM research protocol, model, physical hardware, automatic
 activation or production package claim for this version.
+
+**Targeted actual-game world-position follow-up PASS (acquisition only):**
+same unchanged candidate and source files, separate stock skirmish with
+normal placement of two Power Plants on opposite sides of a fixed camera.
+Actual game exit 0; 1650 decoded / 1430 positive / 220 closed positive
+instances; 403 noncentral positioned records, no drops or ownership.
+Two same opaque source IDs, 35 + 88 positive observations on each side,
+exact mirrored horizontal coordinates −3584 / +3584 with identical
+other dimensions; independent screenshot/metadata verification agreed.
+See [world-position receipt](world-position-receipt.md) for predeclared
+stock source rationale, host-arrival bounds, and exact hashes. The earlier
+all-zero positional run remains valid evidence of insufficient world
+events, not a generic incompatibility. No moving-source, semantic, timing,
+renderer output, physical device or automatic activation qualification.
