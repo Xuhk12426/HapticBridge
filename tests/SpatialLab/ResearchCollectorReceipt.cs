@@ -40,10 +40,10 @@ internal static class ResearchCollectorReceipt
         }
         finally{if(created&&!accepted)File.Delete(path);}
     }
-    internal static void CreateResearchRootMarker(string root,Game game,RuntimeSourceIdentity runtime)
+    internal static void CreateResearchRootMarker(string root,Game game,RuntimeSourceIdentity runtime,Action? verify=null)
     {
         RequirePrivateDirectory(root);
-        WritePrivate(Path.Combine(root,"liquid-research-root.json"),JsonSerializer.SerializeToUtf8Bytes(new ResearchRootMarker(1,game.Id,game.Build,runtime.AdapterFingerprint)));
+        WritePrivateChecked(Path.Combine(root,"liquid-research-root.json"),JsonSerializer.SerializeToUtf8Bytes(new ResearchRootMarker(1,game.Id,game.Build,runtime.AdapterFingerprint)),verify??(()=>{}));
     }
     internal static void RequireResearchRootMarker(string root,Game game,RuntimeSourceIdentity runtime)
     {

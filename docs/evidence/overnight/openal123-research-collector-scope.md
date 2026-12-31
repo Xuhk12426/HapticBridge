@@ -1,7 +1,6 @@
 # OpenAL 1.23.1 exact selected source collector/issuer research variant
 
-Status: source-only; independent static review, no compiled collector or
-actual raw gameplay proof yet. Separate isolated research branch based on
+Status: controlled collector build and privacy/lifecycle regression pass; independent source review, no actual raw gameplay proof yet. Separate isolated research branch based on
 Liquid research checkpoint `cfeb56b45f7a7fd243b37f9026f0d9ab0b750537`.
 Do not merge into the product automatically. The stock runtime research
 controls and actual hash-only source acquisition are the separate
@@ -80,7 +79,23 @@ separate; after revocation no model-ready marker remains. A synthetic
 metadata-only control passed revoke cleanup, ordinary compact cache
 preservation and suspect symlink isolation. The host must also explicitly
 verify purge and rerun the bounded cleanup if necessary on failure,
-revoke or expiry. The old hash-only attribution receipt containing
+revoke or expiry. In the exact legacy collector, the root marker now uses
+`WritePrivateChecked` with `RequireBeforeLaunch` before and after durable
+creation; the controlled test injects both a pre-write and a post-write
+revocation and confirms absence, and checks collision preservation.
+
+When an actual scope is subsequently authorized, the host owning the
+launched subprocess handles must retain them until normal settlement. On
+failure/revoke/expiry: revoke first using the pinned `scope.py revoke`,
+stop and wait/join the game, collector and issuer (bounded termination and
+kill only the host's own still-live children if necessary), then invoke
+`scope.py revoke` again and `openal123-outer-retention.py purge <run>`.
+Require successful verified owned-file cleanup; stop rather than ignore an
+unexpected residual or linked path. Never use an unverified PID file to
+kill an arbitrary process. Do not issue a profile receipt after failure.
+`tests/SpatialLab/openal123-outer-retention-tests.py` exercises metadata-only
+watcher revoke, a separately joined late metadata writer, explicit repeat
+purge, idempotence, compact-cache preservation and unrelated link isolation. The old hash-only attribution receipt containing
 source identities/digests remains private under the earlier scope; its
 independent proof is verified locally when issuing a new selected grant
 and must receive explicit cleanup when no longer needed. No source role
@@ -120,5 +135,37 @@ settlement, zero ownership/output, unchanged original/content and actual
 mapped research library, and exact raw-to-retained history matching. If
 collector drops or selected history pruned, no qualified comparison.
 Record no raw or private source SHA in Git. No model inference or actual
-raw run has occurred in this collector variant. Build/controlled negative/
-actual qualification pending explicit execution-window clearance.
+raw run has occurred in this collector variant. Actual exact-game scope negatives and actual qualification remain pending explicit execution-window clearance and independently authorized private scope.
+
+## Controlled verification after cloud reset
+
+Recovered exact prior source `6c1d73047290df99625a235a36dcfb1d4a70ec9c`
+from the isolated research branch. Prior private game material and scoped
+recordings were not recovered or reconstructed. Official .NET SDK 10.0.405
+restored from Microsoft release metadata and validated SHA512
+`04194d97c08e371b9a91fa0617ad23dc6b228d3f7c776201c01af1433d569f95f3f30c88c6617c3bbc70f54eb8b4c4333a8b02bdb3ec80fb684dce54e2a37da5`.
+
+Executed from this research branch (Linux x64, isolated writable CLI and
+runtime directories; no emulator/game/model invocation):
+
+```
+dotnet build tests/SpatialLab -c Release -m:1
+dotnet tests/SpatialLab/bin/Release/net10.0/SpatialLab.dll feed-lifecycle-order
+dotnet tests/SpatialLab/bin/Release/net10.0/SpatialLab.dll liquid-profiler-research
+python3 tests/SpatialLab/openal123-outer-retention-tests.py
+```
+
+Build passed with 0 errors and 1 existing CA1416 platform-analyzer warning
+in the private `OpenAL123ResearchScope.Read` method. Actual authorized feed,
+EventClock and renderer controlled test passed sequential transient stop
+barrier, genuine simultaneous sources and final silence (first classified
+transition L=3453/R=0; unclassified L=0/R=0). Controlled actual Profiler
+research seam suite passed scripted classification/review, exact joined
+fixtures, evidence gate, bounded transport/malformed handling, persisted
+digital replay and worker disposal, including injected research root marker
+revocation before/after durable creation. Metadata-only outer watcher
+regression passed revoke, joined late producer and repeat purge, compact
+cache preservation and symlink isolation. These are controlled engineering
+checks, not a valid actual Liquid-vs-Qwen comparison, exact live raw-scope
+negative gate or complete automatic game integration. No private audio,
+source hashes, scope/grant data or host names were acquired or committed.

@@ -23,7 +23,11 @@ internal static class AuthorizedGameLive
             if(!discoveryOnly||adapter!=EventAdapter.OpenAL||runtime==null||game==null||profileRoot==null||
                 File.Exists(researchCollectorReceipt)||Directory.Exists(Path.Combine(profileRoot,"cache"))&&Directory.EnumerateFileSystemEntries(Path.Combine(profileRoot,"cache")).Any())
                 throw new InvalidDataException("Collector proof requires fresh scoped OpenAL observation-only capture");
-            ResearchCollectorReceipt.CreateResearchRootMarker(profileRoot,game,runtime);
+            // The outer retention watcher can purge concurrently with marker publication.
+            // Revalidate the exact fresh launch grant both sides of durable CreateNew;
+            // a revoked/expired scope cannot recreate a model-ready marker after purge.
+            ResearchCollectorReceipt.CreateResearchRootMarker(profileRoot,game,runtime,
+                legacyResearch==null?null:()=>legacyResearch.RequireBeforeLaunch(game,runtime,path));
         }
         using var stop = new CancellationTokenSource(TimeSpan.FromSeconds(seconds));
         var feed = researchCollectorReceipt!=null?new AuthorizedEventFeed(adapter,EngineFeedPolicy.ObserveOnly):new AuthorizedEventFeed(adapter);

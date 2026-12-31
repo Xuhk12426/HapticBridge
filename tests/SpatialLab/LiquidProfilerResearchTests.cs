@@ -221,6 +221,21 @@ internal static class LiquidProfilerResearchTests
                 ResearchCollectorReceipt.RequireResearchRootMarker(privateRoot,game,rt);
                 rejected=false;try{ResearchCollectorReceipt.RequireResearchRootMarker(privateRoot,game,rt with {AdapterFingerprint=new string('E',64)});}catch(InvalidDataException){rejected=true;}
                 Check(rejected,"research root marker must bind exact runtime");
+                var revokeRoot=Path.Combine(temp.FullName,"revoked-marker-root");
+                Directory.CreateDirectory(revokeRoot,UnixFileMode.UserRead|UnixFileMode.UserWrite|UnixFileMode.UserExecute);
+                string markerPath=Path.Combine(revokeRoot,"liquid-research-root.json");
+                int markerChecks=0;rejected=false;
+                try{ResearchCollectorReceipt.CreateResearchRootMarker(revokeRoot,game,rt,()=>{if(++markerChecks==2)throw new InvalidDataException("test revoke during marker publication");});}
+                catch(InvalidDataException){rejected=true;}
+                Check(rejected&&markerChecks==2&&!File.Exists(markerPath),"revoke between marker creation and publication must leave no research-ready marker");
+                markerChecks=0;rejected=false;
+                try{ResearchCollectorReceipt.CreateResearchRootMarker(revokeRoot,game,rt,()=>{markerChecks++;throw new InvalidDataException("test revoke before marker publication");});}
+                catch(InvalidDataException){rejected=true;}
+                Check(rejected&&markerChecks==1&&!File.Exists(markerPath),"already revoked grant must never publish a marker");
+                ResearchCollectorReceipt.CreateResearchRootMarker(revokeRoot,game,rt,()=>{});
+                var establishedMarker=File.ReadAllBytes(markerPath);
+                rejected=false;try{ResearchCollectorReceipt.CreateResearchRootMarker(revokeRoot,game,rt,()=>{});}catch(IOException){rejected=true;}
+                Check(rejected&&File.ReadAllBytes(markerPath).SequenceEqual(establishedMarker),"marker collision must preserve previously established file");
                 var wirePacket=new EventPacket(3,EventAdapter.OpenAL,1,"openal.buffer.0011223344556677",17,Phase.Start,Sound.Unknown,.1,.9,.2,Spectrum:power,Discovery:new(null,null,null,true));
                 byte[] wire=Encoding.UTF8.GetBytes("{\"HapticBridgeEpoch\":1}\n"+JsonSerializer.Serialize(wirePacket,SpatialProfile.Options)+"\n");
                 ResearchCollectorReceipt.VerifyCompleteFeed(wire,1);
