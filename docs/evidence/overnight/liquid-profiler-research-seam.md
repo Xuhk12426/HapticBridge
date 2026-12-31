@@ -877,3 +877,41 @@ Retention was revoked after independent score: 27/27 scoped private
 files removed, zero remaining scoped files or waveform copies in
 research staging; original stock assets untouched. Sanitized purge
 receipt SHA256 `42169bf8dcce30157832bb195f2aac73a7d4b03bc3200b5510758156bbeccc54`.
+
+### Natural native audio understanding diagnostic correction
+
+Follow the official [LFM3 audio usage](https://huggingface.co/LiquidAI/LFM3-Audio-2B#usage-examples)
+and [Liquid model docs](https://docs.liquid.ai/lfm/models/lfm3-audio-2b):
+private user turn includes audio first, then an ordinary question, no
+system is required for audio understanding. The documented Transformers
+text-only generation uses suppression of mixed/audio output. The GGUF
+native server uses its own text-only chat completion with greedy sampling
+and separated final text. It does not promise a constrained-choice
+response. Prior all-stopped nonempty rejected acoustic output cannot
+establish recognition quality; no private actual text survived those
+prior format-only receipts. No re-evaluation of exposed panels.
+
+New explicit `asset-natural-description-liquid` diagnostic uses the
+existing pinned local transport, same complete native/semantic input
+verification and independent provenance binding. It asks a fixed natural
+question without categories, structured grammar, source names or
+metadata. No prior model answer is supplied. One actual request per
+complete selected clip; final separated text retained *only* in a
+consented owner-private expiring receipt for independent review, including
+noncomplete final text when safe, never model reasoning or raw logs.
+No labels are inferred by host. Source scope, expiry and revocation are
+checked before startup, before/after requests and around receipt
+publication, supervised launcher cancels on revoke/expiry. The model
+must exit. No raw text/recordings or source-reference mapping in Git.
+Controlled Release build0 warnings/errors and native prompt/consent
+fixtures plus existing scripted actual Profiler seam regression pass.
+
+Official separate Transformers reference package is 4.17GB, documented
+CPU precision float32; 2B parameter storage alone would require about
+8GB before runtime, encoder and cache. Current cloud ~8.4GiB available,
+no swap, ~5.3GiB disk available before cache swap, no required PyTorch/
+Transformers/reference dependencies installed. No reference run claimed;
+prefer the official pinned GGUF native natural route under current
+resource bounds. This diagnostic does not change any production model,
+profile validation, renderer or source acquisition and does not assess
+actual game routing, structured-role ability or model ranking.

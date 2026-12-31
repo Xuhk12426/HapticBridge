@@ -1,6 +1,8 @@
 using System.Diagnostics;
 using HapticBridge.Core.Spatial;
 
+if(args is ["asset-natural-description-liquid",var naturalPackage,var naturalArchive,var naturalStaging,var naturalReport,var naturalCount,var naturalManifestSha,var naturalFamilyGate,var naturalFamilyGateSha,var naturalScope,var naturalScopeSha]){
+    await LiquidNaturalDescriptionDiagnostic.Run(naturalPackage,naturalArchive,naturalStaging,naturalReport,int.Parse(naturalCount),naturalManifestSha,naturalFamilyGate,naturalFamilyGateSha,naturalScope,naturalScopeSha);return;}
 if(args is ["asset-content-protocol-tests"]){await AssetContentProtocolTests.Run();return;}
 if(args is [var contentMode,var contentPackage,var contentArchive,var contentStaging,var contentReport,var contentCount,var contentManifestSha,var contentFamilyGate,var contentFamilyGateSha]&&contentMode is ("asset-content-relevance-liquid" or "asset-content-relevance-qwen")){
     await AssetContentRelevanceQualification.Run(contentPackage,contentArchive,contentStaging,contentReport,contentMode=="asset-content-relevance-qwen",int.Parse(contentCount),contentManifestSha,contentFamilyGate,contentFamilyGateSha);return;}

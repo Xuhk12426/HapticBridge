@@ -10,7 +10,7 @@ using HapticBridge.Core.Spatial;
 
 // Optional Linux research transport only. No automatic downloads, no
 // production model selection, and no real execution by controlled tests.
-internal sealed class LiquidPinnedResearchTransport(string archive,string privateStagingRoot,bool nativeQaMcq=false,bool metadataComparator=false):ILiquidResearchTransport
+internal sealed class LiquidPinnedResearchTransport(string archive,string privateStagingRoot,bool nativeQaMcq=false,bool metadataComparator=false,bool nativeNaturalDescription=false):ILiquidResearchTransport
 {
     const string Model="LFM3-Audio-2B-Q4_K_M.gguf",Projector="mmproj-LFM3-Audio-2B-F16.gguf";
     const string ModelSha="9A773289BD321ED879CD3A76545F6ACA506E403851A45FB315420AEE45625BE2";
@@ -134,17 +134,10 @@ internal sealed class LiquidPinnedResearchTransport(string archive,string privat
     {
         if(process is not {HasExited:false}||client.BaseAddress is not {Scheme:"http"} uri||
             !IPAddress.TryParse(uri.Host,out var addr)||!IPAddress.IsLoopback(addr)||prompt.Length is <=0 or >60000||
-            semanticWave is {Length:>960044}||metadataComparator&&semanticWave!=null)throw new IOException("Invalid or unavailable local research worker");
+            semanticWave is {Length:>960044}||metadataComparator&&semanticWave!=null||nativeNaturalDescription&&(metadataComparator||semanticWave==null))throw new IOException("Invalid or unavailable local research worker");
         RequirePeer();LastMetrics=null;var clock=Stopwatch.StartNew();
-        var content=new List<object>();
-        if(semanticWave!=null)content.Add(new{type="input_audio",input_audio=new{data=Convert.ToBase64String(semanticWave),format="wav"}});
-        content.Add(new{type="text",text=prompt});
         const int completionBudget=768;
-        var messages=new object[]{
-            new{role="system",content=metadataComparator?"Answer only using the provided measured metadata. Do not claim to hear audio; when explicit choices are requested give the exact choice.":nativeQaMcq?
-                "Answer the audio-understanding question in text. When explicit choices are requested, give the exact choice. Do not produce audio, transcripts or tool calls.":
-                "Respond with final text only using the requested exact control or classification fields. Do not produce audio, transcripts or tool calls."},
-            new{role="user",content}};
+        var messages=BuildNativeMessages(prompt,semanticWave,nativeQaMcq,metadataComparator,nativeNaturalDescription);
         // Qwen's documented, already qualified text path uses constrained
         // JSON rather than the native audio final-text protocol. This
         // envelope constrains syntax only; the model still selects its
@@ -165,6 +158,18 @@ internal sealed class LiquidPinnedResearchTransport(string archive,string privat
         }
         catch(OperationCanceledException ex)when(!stop.IsCancellationRequested){throw new TimeoutException("Native local completion timed out",ex);}
         catch(JsonException){return new(null,null);}
+    }
+    internal static object[] BuildNativeMessages(string prompt,byte[]? semanticWave,bool nativeQaMcq,bool metadataComparator,bool nativeNaturalDescription)
+    {
+        if(nativeNaturalDescription&&(metadataComparator||semanticWave==null))throw new InvalidDataException("Native natural description requires audio-only evidence");
+        var content=new List<object>();
+        if(semanticWave!=null)content.Add(new{type="input_audio",input_audio=new{data=Convert.ToBase64String(semanticWave),format="wav"}});
+        content.Add(new{type="text",text=prompt});
+        return nativeNaturalDescription?new object[]{new{role="user",content}}:new object[]{
+            new{role="system",content=metadataComparator?"Answer only using the provided measured metadata. Do not claim to hear audio; when explicit choices are requested give the exact choice.":nativeQaMcq?
+                "Answer the audio-understanding question in text. When explicit choices are requested, give the exact choice. Do not produce audio, transcripts or tool calls.":
+                "Respond with final text only using the requested exact control or classification fields. Do not produce audio, transcripts or tool calls."},
+            new{role="user",content}};
     }
     internal static LiquidFinal ParseMetadataAnswer(LiquidFinal f)
     {

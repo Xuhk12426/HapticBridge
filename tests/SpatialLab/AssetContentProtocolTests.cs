@@ -106,6 +106,35 @@ internal static class AssetContentProtocolTests
             !AssetContentRelevanceQualification.RelevancePrompt(r[ids[0]],rows[0].Measured,false).Contains("caption",StringComparison.OrdinalIgnoreCase)&&
             AssetContentRelevanceQualification.RelevancePrompt(r[ids[0]],rows[0].Measured,false).Contains("unavailable frequency coverage",StringComparison.Ordinal),
             "separate stateless prompts");
+        var natural=JsonSerializer.SerializeToElement(LiquidPinnedResearchTransport.BuildNativeMessages(
+            LiquidNaturalDescriptionDiagnostic.Prompt,[1,2,3],false,false,true));
+        Check(natural.GetArrayLength()==1&&natural[0].GetProperty("role").GetString()=="user"&&
+            natural[0].GetProperty("content").GetArrayLength()==2&&natural[0].GetProperty("content")[0].GetProperty("type").GetString()=="input_audio"&&
+            natural[0].GetProperty("content")[0].GetProperty("input_audio").GetProperty("data").GetString()=="AQID"&&
+            natural[0].GetProperty("content")[1].GetProperty("text").GetString()==LiquidNaturalDescriptionDiagnostic.Prompt&&
+            !LiquidNaturalDescriptionDiagnostic.Prompt.Contains("category",StringComparison.OrdinalIgnoreCase),"official natural user audio-before-text, no system or labels");
+        Reject(()=>LiquidPinnedResearchTransport.BuildNativeMessages("question",null,false,false,true),"missing natural audio");
+        Reject(()=>LiquidPinnedResearchTransport.BuildNativeMessages("question",[1],false,true,true),"text-only natural audio mode");
+        Check(LiquidNaturalDescriptionDiagnostic.IsCompletedText(new("A natural, free description.","stop"))&&
+            !LiquidNaturalDescriptionDiagnostic.IsCompletedText(new("A truncated response.","length"))&&
+            !LiquidNaturalDescriptionDiagnostic.IsCompletedText(new("<think>not final</think>","stop"))&&
+            !LiquidNaturalDescriptionDiagnostic.IsCompletedText(new("audio response","stop",true)),"natural final text validity only; no classification parser");
+        if(OperatingSystem.IsLinux())
+        {
+            var scopeRoot=Path.Combine(Path.GetTempPath(),"HB-natural-scope-"+Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(scopeRoot,UnixFileMode.UserRead|UnixFileMode.UserWrite|UnixFileMode.UserExecute);
+            try
+            {
+                string report=Path.Combine(scopeRoot,"private-result.json"),scopePath=Path.Combine(scopeRoot,"scope.json");
+                string scope=JsonSerializer.Serialize(new{schema="HB-LIQUID-NATURAL-PRIVATE-SCOPE-1",expiresUtc=DateTimeOffset.UtcNow.ToUnixTimeSeconds()+30,manifestSha256=manifest,files=new[]{"private-result.json"}});
+                File.WriteAllText(scopePath,scope);File.SetUnixFileMode(scopePath,UnixFileMode.UserRead|UnixFileMode.UserWrite);
+                LiquidNaturalDescriptionDiagnostic.RequireScope(scopePath,Sha(scope),manifest,report);
+                Reject(()=>LiquidNaturalDescriptionDiagnostic.RequireScope(scopePath,Sha(scope),manifest,Path.Combine(scopeRoot,"other.json")),"natural report outside consent");
+                File.WriteAllText(Path.Combine(scopeRoot,"revoke"),"");
+                Reject(()=>LiquidNaturalDescriptionDiagnostic.RequireScope(scopePath,Sha(scope),manifest,report),"revoked natural consent");
+            }
+            finally{Directory.Delete(scopeRoot,true);}
+        }
         Console.WriteLine("PASS controlled counterbalanced exact parser, holdout and duplicate guards, complete panel before startup, independent family/origin binding and no audio for text arm; no model or media evaluation.");
     }
 }
