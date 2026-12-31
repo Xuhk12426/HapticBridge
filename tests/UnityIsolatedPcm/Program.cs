@@ -7,7 +7,7 @@ static void Wait(Func<bool> ready,string reason){Check(SpinWait.SpinUntil(ready,
 const string Game="local-A1",Build="1234-5678+ABCD";
 string fingerprint=new string('A',64);
 static string Id(int n)=>"unity."+n.ToString("x16")+".192000.48000.2";
-void Test(Action<IsolatedPcmGrant,string> action,int n=1)
+void Test(Action<IsolatedPcmGrant,string> action,int n=1,int seconds=1)
 {
     string root=Path.Combine(Path.GetTempPath(),"hb-ipcm-test-"+Guid.NewGuid().ToString("N"));
     Directory.CreateDirectory(root);
@@ -15,13 +15,19 @@ void Test(Action<IsolatedPcmGrant,string> action,int n=1)
         string d=Path.Combine(root,"isolated-pcm");Directory.CreateDirectory(d);
         Guid launch=Guid.NewGuid();string feed=Path.Combine(root,launch.ToString("N")+".jsonl"),marker=Path.Combine(d,"grant.txt");
         string session=IsolatedPcmGrant.SessionFor(launch);
-        string scope=string.Join("\n",new[]{"HBIPCM-GRANT-1",Game,Build,"Generic",fingerprint,session,(IsolatedPcmGrant.UtcMs()+120000).ToString(System.Globalization.CultureInfo.InvariantCulture),string.Join(",",Enumerable.Range(1,n).Select(Id)),""});
+        string scope=string.Join("\n",new[]{seconds==2?"HBIPCM-GRANT-2":"HBIPCM-GRANT-1",Game,Build,"Generic",fingerprint,session,(IsolatedPcmGrant.UtcMs()+120000).ToString(System.Globalization.CultureInfo.InvariantCulture),string.Join(",",Enumerable.Range(1,n).Select(Id)),seconds==2?"2":""})+(seconds==2?"\n":"");
         byte[] b=Encoding.ASCII.GetBytes(scope);File.WriteAllBytes(marker,b);string sha=Convert.ToHexString(SHA256.HashData(b));
         Check(IsolatedPcmGrant.Open(feed,null,IsolatedPcmGrant.UtcMs())==null,"no exact grant hash");
         Check(IsolatedPcmGrant.Open(Path.Combine(root,"wrong.jsonl"),sha,IsolatedPcmGrant.UtcMs())==null,"bad session path");
         Check(IsolatedPcmGrant.Open(feed,sha,IsolatedPcmGrant.UtcMs()+180000)==null,"expired");
         var grant=IsolatedPcmGrant.Open(feed,sha,IsolatedPcmGrant.UtcMs());
-        Check(grant!=null&&grant.GameId==Game&&grant.Session==session,"exact grant");
+        Check(grant!=null&&grant.GameId==Game&&grant.Session==session&&grant.MaxSeconds==seconds&&grant.MarkerBytes==(seconds==2?b.Length:0),"exact versioned grant");
+        foreach(string malformed in seconds==2?new[]{scope.Replace("HBIPCM-GRANT-2","HBIPCM-GRANT-1"),scope[..^2]+"3\n",scope[..^2]+"02\n",scope[..^2]+"2\n\n"}:new[]{scope+"2\n",scope.Replace("HBIPCM-GRANT-1","HBIPCM-GRANT-2")})
+        {
+            byte[] bad=Encoding.ASCII.GetBytes(malformed);File.WriteAllBytes(marker,bad);
+            Check(IsolatedPcmGrant.Open(feed,Convert.ToHexString(SHA256.HashData(bad)),IsolatedPcmGrant.UtcMs())==null,"reject malformed version or limit, even with matching hash");
+        }
+        File.WriteAllBytes(marker,b);
         action(grant,d);
     }finally{Directory.Delete(root,true);}
 }
@@ -147,4 +153,24 @@ Test((g,d)=>{
     Check(Files(d).Length==5&&Files(d).Sum(f=>new FileInfo(f).Length)+new FileInfo(Path.Combine(d,"completion.txt")).Length<=8L*1024*1024,"8MiB retained quota incl completion");
     Receipt(g,d,5);
 },6);
+// Full 2-second native window at 11025Hz; high rate stereo still receives only
+// 1 second because the existing 384000-float slot allocation is unchanged.
+foreach(var shape in new[]{(rate:11025,channels:1,clip:30000,frames:22050),(rate:192000,channels:2,clip:300000,frames:192000),(rate:48000,channels:2,clip:60000,frames:60000)})
+Test((g,d)=>{
+    var c=New(g);object clip=new();var l=c.Begin(Id(1),clip,shape.rate,shape.channels,shape.clip);Check(l!=null,"v2 begin");
+    float[] pcm=Enumerable.Range(0,1024*shape.channels).Select(i=>(i%2==0?1:-1)*.00001f).ToArray();
+    for(int offset=0;offset<shape.frames;offset+=1024)
+        l.Offer(9,offset,Math.Min(1024,shape.clip-offset),pcm,1+(double)offset/shape.rate,1,.5f,.75f,.3f);
+    Complete(c);GC.KeepAlive(clip);Receipt(g,d,1);Check(Files(d).Length==1,"v2 one file");
+    using var f=File.OpenRead(Files(d)[0]);using var b=new BinaryReader(f);
+    Check(Encoding.ASCII.GetString(b.ReadBytes(8))=="HBIPCM02"&&b.ReadInt32()==2&&b.ReadInt32()==2,"v2 exact version and duration permission");
+    Check(ReadField(b)==Game&&ReadField(b)==Build&&ReadField(b)=="Generic"&&ReadField(b)==fingerprint&&ReadField(b)==g.Session&&ReadField(b)==Id(1),"v2 unchanged scope");
+    Check(b.ReadInt64()==9&&b.ReadInt32()==shape.rate&&b.ReadInt32()==shape.channels&&b.ReadInt32()==shape.clip,"v2 actual clip");
+    Check(b.ReadInt32()==0&&b.ReadInt32()==shape.frames&&b.ReadInt32()==(shape.clip==shape.frames?2:1),"v2 effective capacity and EOF priority");
+    Check(b.ReadInt32()==(shape.frames+1023)/1024&&b.ReadInt32()==(shape.frames-1)/1024*1024&&b.ReadInt32()==1&&b.ReadInt32()==1,"v2 cursor and windows");
+    Check(b.ReadDouble()==1&&b.ReadDouble()>=1&&b.ReadInt64()>0&&b.ReadInt64()>0,"v2 timestamps");
+    Check(b.ReadSingle()==1f&&b.ReadSingle()==.5f&&b.ReadSingle()==.75f&&b.ReadSingle()==.3f,"v2 unchanged gain context");
+    for(int i=0;i<shape.frames*shape.channels;i++)Check(BitConverter.SingleToInt32Bits(b.ReadSingle())==BitConverter.SingleToInt32Bits(pcm[i%pcm.Length]),"v2 exact raw PCM");
+    Check(f.Position==f.Length&&f.Length+g.MarkerBytes+new FileInfo(Path.Combine(d,"completion.txt")).Length<=8L*1024*1024,"v2 exact length and quota");
+},seconds:2);
 Console.WriteLine("PASS bounded isolated pre-mix clip sidecar: scope, raw samples, cursor, gap/EOF, invalid, identity, late rejection, cancellation, slots/quota (controlled only)");

@@ -15,11 +15,12 @@ namespace HapticBridge.AuthorizedUnity
     {
         internal readonly string GameId,Build,Adapter,Fingerprint,Session,Directory,Marker,MarkerHash;
         internal readonly long ExpiresUtcMs;
+        internal readonly int MaxSeconds, MarkerBytes;
         internal readonly string[] Ids;
         internal const int MaxIdentities=16,MaxMarkerBytes=8192;
         internal static long UtcMs(){return (DateTime.UtcNow.Ticks-621355968000000000L)/TimeSpan.TicksPerMillisecond;}
-        internal IsolatedPcmGrant(string game,string build,string adapter,string fingerprint,string session,string directory,string marker,string hash,long expiry,string[] ids)
-        {GameId=game;Build=build;Adapter=adapter;Fingerprint=fingerprint;Session=session;Directory=directory;Marker=marker;MarkerHash=hash;ExpiresUtcMs=expiry;Ids=ids;}
+        internal IsolatedPcmGrant(string game,string build,string adapter,string fingerprint,string session,string directory,string marker,string hash,long expiry,string[] ids,int maxSeconds=1,int markerBytes=0)
+        {MaxSeconds=maxSeconds;MarkerBytes=markerBytes;GameId=game;Build=build;Adapter=adapter;Fingerprint=fingerprint;Session=session;Directory=directory;Marker=marker;MarkerHash=hash;ExpiresUtcMs=expiry;Ids=ids;}
         static bool PlainPath(string path)
         {
             for(string p=path;!string.IsNullOrEmpty(p);p=Path.GetDirectoryName(p))
@@ -78,14 +79,18 @@ namespace HapticBridge.AuthorizedUnity
                 if(bytes==null||Sha(bytes)!=expectedHash)return null;
                 foreach(byte b in bytes)if(b>127||b==13||b==0)return null;
                 string[] lines=Encoding.ASCII.GetString(bytes).Split('\n');
-                if(lines.Length!=9||lines[0]!="HBIPCM-GRANT-1"||lines[8]!=""||!Safe(lines[1],128)||!Safe(lines[2],192)||lines[3]!="Generic"||!Hex(lines[4])||lines[5]!=SessionFor(launch))return null;
+                int maxSeconds;
+                if(lines.Length==9&&lines[0]=="HBIPCM-GRANT-1"&&lines[8]=="")maxSeconds=1;
+                else if(lines.Length==10&&lines[0]=="HBIPCM-GRANT-2"&&lines[8]=="2"&&lines[9]=="")maxSeconds=2;
+                else return null;
+                if(!Safe(lines[1],128)||!Safe(lines[2],192)||lines[3]!="Generic"||!Hex(lines[4])||lines[5]!=SessionFor(launch))return null;
                 long expiry;
                 if(!long.TryParse(lines[6],NumberStyles.None,CultureInfo.InvariantCulture,out expiry)||expiry<=now||expiry-now>3600000)return null;
                 var ids=lines[7].Split(',');var used=new HashSet<string>(StringComparer.Ordinal);
                 if(ids.Length<1||ids.Length>MaxIdentities)return null;
                 foreach(string id in ids)
                     if(!Safe(id,128)||!id.StartsWith("unity.",StringComparison.Ordinal)||id.StartsWith("unity.session.",StringComparison.Ordinal)||!used.Add(id))return null;
-                return new IsolatedPcmGrant(lines[1],lines[2],lines[3],lines[4],lines[5],directory,marker,expectedHash,expiry,ids);
+                return new IsolatedPcmGrant(lines[1],lines[2],lines[3],lines[4],lines[5],directory,marker,expectedHash,expiry,ids,maxSeconds,maxSeconds==2?bytes.Length:0);
             }
             catch(Exception){return null;}
         }
@@ -162,7 +167,9 @@ namespace HapticBridge.AuthorizedUnity
         internal IsolatedClipPcmCapture(IsolatedPcmGrant grant,int mainThread,Func<long> clock=null)
         {
             if(grant==null)throw new ArgumentNullException(nameof(grant));
+            if(grant.MaxSeconds!=1&&grant.MaxSeconds!=2||grant.MarkerBytes<0||grant.MarkerBytes>IsolatedPcmGrant.MaxMarkerBytes)throw new ArgumentException("Invalid capture limit",nameof(grant));
             this.grant=grant;thread=mainThread;now=clock??IsolatedPcmGrant.UtcMs;
+            reserved=CompletionReserve+grant.MarkerBytes;
             foreach(string id in grant.Ids)sources.Add(id,new Entry(id));
             for(int i=0;i<slots.Length;i++)slots[i]=new Slot();
             worker=new Thread(Write){IsBackground=true,Name="HapticBridge isolated clip research writer"};
@@ -193,7 +200,7 @@ namespace HapticBridge.AuthorizedUnity
             {
                 Slot s=slots[i];
                 if(Interlocked.CompareExchange(ref s.State,1,0)!=0)continue;
-                int capacity=Math.Min(rate,clipFrames);
+                int capacity=Math.Min(Math.Min(checked(rate*grant.MaxSeconds),clipFrames),MaxSamples/channels);
                 long budget=(long)capacity*channels*sizeof(float)+HeaderReserve;
                 if(!Reserve(budget)){Interlocked.Exchange(ref s.State,0);break;}
                 e.Attempted=true;s.Entry=e;s.Reservation=budget;s.Rate=rate;s.Channels=channels;s.ClipFrames=clipFrames;s.Capacity=capacity;
@@ -278,7 +285,8 @@ namespace HapticBridge.AuthorizedUnity
                     partCreated=true;
                     using(var w=new BinaryWriter(f))
                     {
-                    w.Write(Encoding.ASCII.GetBytes("HBIPCM01"));w.Write(1);
+                    w.Write(Encoding.ASCII.GetBytes(grant.MaxSeconds==2?"HBIPCM02":"HBIPCM01"));w.Write(grant.MaxSeconds);
+                    if(grant.MaxSeconds==2)w.Write(grant.MaxSeconds);
                     Field(w,grant.GameId);Field(w,grant.Build);Field(w,grant.Adapter);Field(w,grant.Fingerprint);Field(w,grant.Session);Field(w,s.Entry.Id);
                     w.Write(s.Instance);w.Write(s.Rate);w.Write(s.Channels);w.Write(s.ClipFrames);w.Write(s.Start);w.Write(s.Frames);
                     w.Write((int)s.End);w.Write(s.Windows);w.Write(s.LastOffset);w.Write(1);w.Write(1);
@@ -329,7 +337,7 @@ namespace HapticBridge.AuthorizedUnity
                 if(!closing||discard||!grant.StillValid(now())){discard=true;return;}
                 foreach(Slot s in slots)if(Interlocked.CompareExchange(ref s.State,0,0)!=0){discard=true;return;}
                 var entries=new SortedDictionary<string,long>(StringComparer.Ordinal);
-                long units=CompletionReserve;
+                long units=CompletionReserve+grant.MarkerBytes;
                 foreach(Entry e in sources.Values)
                 {
                     if(e.File==null)continue;

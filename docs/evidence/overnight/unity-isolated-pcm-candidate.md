@@ -307,3 +307,65 @@ against the actual ordinary wire records before any offline model input.
 Disabled mode remains the original compile path; do not install the
 experimental binary into a production package or assert semantic authority
 based on this pilot.
+
+## V2 bounded longer-window research hypothesis
+
+The actual first-panel feed contained 311 distinct stable sampled clip
+identities. Native clip lengths encoded in those IDs (not guaranteed
+playback lifetimes) were 301 below 0.5 s, six from 0.5 to under 1 s, three
+from 1 to under 2 s, one from 2 to under 4 s, and zero at 4 s or longer.
+The first five accepted native captures ended at clip EOF in four cases
+and a gap in one (116–905 ms). Increasing the duration cap cannot extend
+those already-ended observations. Repeating identical content or joining
+separate instances to invent a longer window is not justified.
+
+The fresh follow-up acquisition candidate panel is selected without
+semantic labels from actual complete positive histories in the previous
+ordinary feed and the independently recovered prior real observation
+cache. Native clip duration and observed complete lifecycle must support
+the proposed sample; the prior five tested IDs are excluded. Unnamed
+cinematic candidates are excluded; a 2.492 s native clip with 1,101 positive
+updates in one live lifecycle is also excluded (the ordinary evidence can
+represent sustained/repeated playback and cannot establish an exact
+isolated emitted instance). New capture still requires the existing
+observed genuine PlayOneShot clip path. The ordinary dedicated AudioSource
+polling route cannot independently prove sole playback when native or
+unobserved overlap is possible; no raw source polling or output-mix
+capture was implemented. This new panel is a small research probe of
+actual longer source availability, not representative classification
+qualification. No semantic truth appears in the acquisition grant.
+
+The optional V2 grant layout has the new exact magic
+`HBIPCM-GRANT-2`, the same existing fields/ordering through the comma IDs,
+then a separate line containing literal `2`, then final LF. V1 remains
+exactly the original layout, explicitly rejecting appended fields. Other
+limits are rejected rather than silently coerced. V2 raw file begins with
+ASCII `HBIPCM02`, little-endian Int32 version `2`, little-endian Int32
+maximum seconds `2`, then the existing V1 fields in the same order and
+exact native float payload. The ordinary V1 raw header remains unchanged.
+The inventory receipt `HBIPCM-COMPLETE-1` remains unchanged; its exact
+launch and grant hash must be checked independently by the host, rejecting
+version mismatch or bounds violations. The effective capacity in native
+frames is `min(2 * rate, clipFrames, 384000 / channels)` for V2, not a
+promise of two-second coverage. At 192 kHz stereo the fixed slot memory
+still permits at most one second. EOF takes precedence at the final frame;
+gap, early stop, conflict, cancellation, invalid buffers and persisted
+lifecycle acceptance remain identical to V1. V2 additionally reserves the
+actual grant bytes inside the same 8 MiB total quota; existing fixed four
+slots and maximum per-slot float allocation are unchanged. No extra
+Unity audio reads or source normalization are introduced.
+
+Portable Release tests passed actual .NET 10.0.405: existing V1 exact binary
+record/behavior tests, malformed magic/date/version/limit grants even with
+recomputed hashes, 2 s at 11.025 kHz mono, 1 s effective cap at 192 kHz
+stereo, shorter stereo EOF priority, raw native floats and quota. Exact
+Unity/BepInEx research compiler succeeded with no warnings/errors; DLL
+SHA256 `c62ff7f84253a9221e03b9d2fff88db46925a1f835439326b6601e1e0b2cc9d6`.
+Normal symbols-off compile succeeded and all ordinary compile inputs are
+byte-identical to the previous source commit. Raw/UTF16 marker inspection
+confirmed collector/V2 grant/header symbols absent. The freshly generated
+ordinary DLL differs from the prior separately compiled ordinary DLL;
+that earlier command's exact flags were not recovered, so no bit-identical
+binary-build claim is made. Independent source review and actual separate
+private stock game acquisition remain prerequisites; the cap change itself
+is not evidence Liquid can solve semantics.
