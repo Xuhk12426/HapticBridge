@@ -216,12 +216,13 @@ public abstract class LiveEventFeed : ILiveEventFeed
         string directory = Path.GetDirectoryName(fullPath)!;
         Files.PlainDirectory(directory);
         var bytes = new byte[4096];
+        var discardBytes = new byte[65536];
         var boundary = new byte[64];
         var probe = new byte[64];
         var epochBytes=new byte[48];
         long? epoch=null;
         var line = new StringBuilder(512);
-        bool overflow = false, initialized = false, missing = false;
+        bool overflow = false, initialized = false, missing = false,discardBacklogLine=false;
         long sequence = 0, position = 0, generation = 0, nextIdentityCheck=0;
         int boundaryLength = 0,dirty=1;
         string? identity=null;
@@ -236,7 +237,7 @@ public abstract class LiveEventFeed : ILiveEventFeed
         void Reset()
         {
             position=0;boundaryLength=0;ResetDecoder();DiscardPending();
-            generation++;Interlocked.Increment(ref feedGeneration);ResetEvidence();Interlocked.Increment(ref reconnects);line.Clear();overflow=false;
+            generation++;Interlocked.Increment(ref feedGeneration);ResetEvidence();Interlocked.Increment(ref reconnects);line.Clear();overflow=false;discardBacklogLine=false;
             Volatile.Write(ref generationReceived,0);Interlocked.Exchange(ref lastReceipt,long.MinValue);Interlocked.Exchange(ref lastEffectsHeartbeat,long.MinValue);
         }
         void SkipHistory(FileStream current,long end)
@@ -245,6 +246,19 @@ public abstract class LiveEventFeed : ILiveEventFeed
             current.Position=position-boundaryLength;
             boundaryLength=current.ReadAtLeast(boundary.AsSpan(0,boundaryLength),boundaryLength,false);
             overflow=boundaryLength>0&&boundary[boundaryLength-1]!=(byte)'\n';
+        }
+        // Record only bytes actually read, even while continuing a
+        // skipped partial record. Do not re-read a concurrently rewritten
+        // checkpoint or accidentally consume records beyond its newline.
+        void AdvanceCheckpoint(byte[] data,int count)
+        {
+            position+=count;
+            if(count==0)return;
+            int append=Math.Min(count,boundary.Length);
+            int retain=Math.Min(boundaryLength,boundary.Length-append);
+            Array.Copy(boundary,boundaryLength-retain,boundary,0,retain);
+            Array.Copy(data,count-append,boundary,retain,append);
+            boundaryLength=retain+append;
         }
         try
         {
@@ -310,7 +324,23 @@ public abstract class LiveEventFeed : ILiveEventFeed
                 // belongs to the new generation and must not be skipped.
                 long backlogEnd=file.Length;
                 if(backlogEnd-position>65536)
-                {Reset();SkipHistory(file,backlogEnd);}
+                {
+                    if(discardBacklogLine)
+                    {
+                        // A producer may have been halfway through a large
+                        // append at the first skip. Finish discarding only
+                        // that known partial record, in bounded chunks. A
+                        // second wholesale skip could swallow a fresh Start
+                        // appended after the already-published reset.
+                        file.Position=position;
+                        int n=file.Read(discardBytes,0,(int)Math.Min(discardBytes.Length,backlogEnd-position));
+                        int newline=discardBytes.AsSpan(0,n).IndexOf((byte)'\n');
+                        AdvanceCheckpoint(discardBytes,newline<0?n:newline+1);
+                        if(newline>=0){discardBacklogLine=false;overflow=false;line.Clear();}
+                        await Task.Delay(10,stop).ConfigureAwait(false);continue;
+                    }
+                    Reset();SkipHistory(file,backlogEnd);discardBacklogLine=overflow;
+                }
                 file.Position=position;
                 int count=file.Read(bytes,0,bytes.Length);
                 // A producer can rotate after our first identity/header
@@ -325,17 +355,7 @@ public abstract class LiveEventFeed : ILiveEventFeed
                         await Task.Delay(10,stop).ConfigureAwait(false);continue;
                     }
                 }
-                position+=count;
-                // checkpoint only bytes actually read, not a second read
-                // racing with a producer truncate/rewrite.
-                if(count>0)
-                {
-                    int append=Math.Min(count,boundary.Length);
-                    int retain=Math.Min(boundaryLength,boundary.Length-append);
-                    Array.Copy(boundary,boundaryLength-retain,boundary,0,retain);
-                    Array.Copy(bytes,count-append,boundary,retain,append);
-                    boundaryLength=retain+append;
-                }
+                AdvanceCheckpoint(bytes,count);
                 for(int i=0;i<count;i++)
                 {
                     if(bytes[i]!=(byte)'\n')
@@ -344,7 +364,7 @@ public abstract class LiveEventFeed : ILiveEventFeed
                         continue;
                     }
                     string record=overflow?string.Empty:line.ToString().TrimEnd('\r');
-                    line.Clear();overflow=false;
+                    line.Clear();overflow=false;discardBacklogLine=false;
                     if(IsEpochRecord(record))continue;
                     long receivedAt=Environment.TickCount64;
                     if(this is AuthorizedEventFeed authorized)
