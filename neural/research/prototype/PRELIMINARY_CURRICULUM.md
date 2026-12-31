@@ -1,5 +1,8 @@
 # Preliminary CPU curriculum (separate from representative DnR gate)
 
+**Continuation change.** The CLI now treats steps per stage as an evaluation interval. A failed development verdict stops the trial. The CLI only permits isolated and comparable-level pairs, with isolation replay and regression checks. The older triple-pattern generator remains available to diagnostics. The historical procedure below describes the previous checkpoint.
+
+
 User-directed research continuation; no shipping activation, model export, or
 production training. The independently reviewed representative DnR launcher
 and gate at 762544f are untouched. This entry point accepts a bounded, separate

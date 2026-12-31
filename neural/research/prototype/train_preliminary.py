@@ -5,6 +5,7 @@ Score on real context + real suffix (not artificial flush padding).
 import argparse, hashlib, io, json, math, os, random, subprocess, time
 from pathlib import Path
 import numpy as np
+from curriculum import current, decision, ORDER
 import torch
 from causal_separator import Cascade, Direct, Stream, full_sequence, MAX_LOOKAHEAD_SAMPLES, pcm16_checked
 from bounded_complex import BoundedComplex
@@ -98,7 +99,7 @@ def pattern(stage,index,replay=True):
 def rms(a):return float(np.sqrt(np.mean(a.astype(np.float64)**2)))
 
 
-def mixture(bank,split,stage,index,seed,replay=True,channel_mode='native',quiet_design=True):
+def mixture(bank,split,stage,index,seed,replay=True,channel_mode='native',quiet_design=True,comparable=False):
     key=f'{seed}/{split}/{stage}/{index}'.encode()
     r=random.Random(int.from_bytes(hashlib.sha256(key).digest()[:8],'big'))
     active=pattern(stage,index,replay);target=np.zeros((3,2,SPAN),np.float32);details=[]
@@ -133,7 +134,16 @@ def mixture(bank,split,stage,index,seed,replay=True,channel_mode='native',quiet_
         details.append({'role':ROLES[i],'source':row['id'],'families':families(row),'source_start':start,'gain':gain,'controlled_pan':pan})
     # Scale one physical source only downwards for controlled quieter cases;
     # no per-channel leveling, no labels as model inputs, no clipping.
-    quiet=quiet_design and len(active)>1 and 2 in active and (index//2)%2==1
+    if comparable and len(active)>1:
+        # Training/evaluation design only. Match levels within 3 dB, with one
+        # scalar per source preserving its unmodified inter-channel ratio.
+        levels=[rms(target[i,:,CONTEXT:CONTEXT+SCORE]) for i in active]
+        reference=min(levels)
+        for i,level,source in zip(active,levels,details):
+            gain=reference*10**(r.uniform(-3,0)/20)/max(level,1e-12)
+            target[i]*=gain
+            source['gain']*=gain
+    quiet=not comparable and quiet_design and len(active)>1 and 2 in active and (index//2)%2==1
     if quiet:
         view=target[:,:,CONTEXT:CONTEXT+SCORE]
         n=math.hypot(rms(view[0]),rms(view[1]));e=rms(view[2])
@@ -173,15 +183,21 @@ def tensors(ex):
 
 
 def make_model(kind,h):
+    if kind in ('subband_context','subband','subband_real','subband_direct'):
+        from subband import Separator
+        return Separator(h, recurrent=kind=='subband_context', direct=kind=='subband_direct', phase=kind!='subband_real')
     if kind in ('cascade_asinh','cascade_asinh_magnitude'):
         from preliminary_conditioning import ConditionedCascade
         return ConditionedCascade(h,magnitude=kind.endswith('magnitude'))
     return {'cascade':Cascade,'direct':Direct,'complex':BoundedComplex}[kind](h)
 
 
-def update(model,opt,samples,balanced=True):
+def update(model,opt,samples,balanced=True,recognition=False):
     model.train();x,y=tensors(samples);opt.zero_grad(set_to_none=True)
     pred=full_sequence(model,x);pred.retain_grad();loss,role=objective(pred,y,balanced)
+    if recognition:
+        from preliminary_isolated_diagnostic import isolated_ce
+        loss=loss+isolated_ce(model,x,y)
     if not bool(torch.isfinite(loss)):raise ValueError('Nonfinite loss')
     loss.backward();grad={}
     for name,p in model.named_parameters():
@@ -303,7 +319,7 @@ def actual_renderer(p,t,x,folder,key,renderer):
 def evaluate(model,bank,split,seed,count,stage,stream=False,renderer=None,folder=None,channel_mode='matched_mono'):
     model.eval();rows=[];count=max(count,max(len(bank[(split,r)]) for r in ROLES));total=count*{'isolated':3,'pairs':2,'full':1}[stage]
     for i in range(total):
-        ex=mixture(bank,split,stage,i,seed,replay=False,channel_mode=channel_mode);x,_=tensors([ex])
+        ex=mixture(bank,split,stage,i,seed,replay=False,channel_mode=channel_mode,comparable=stage=='pairs');x,_=tensors([ex])
         p=stateful(model,x,[240]) if stream else full_sequence(model,x);p=p[0].numpy()
         row=evaluate_row(p,ex[1],ex[0],ex[2])
         if renderer is not None:row['actual_renderer']=actual_renderer(p,ex[1],ex[0],folder,i,renderer)
@@ -360,7 +376,7 @@ def resume_equivalence(model,opt,sample,config,cursor,history):
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     for key in ('root','manifest','output'):parser.add_argument('--'+key,type=Path,required=True)
-    parser.add_argument('--model',choices=('cascade','direct','complex','cascade_asinh','cascade_asinh_magnitude'),default='cascade')
+    parser.add_argument('--model',choices=('subband_context','subband','subband_real','subband_direct','cascade','direct','complex','cascade_asinh','cascade_asinh_magnitude'),default='cascade')
     parser.add_argument('--channel-mode',choices=('matched_mono','controlled_stereo','native'),default='matched_mono')
     parser.add_argument('--loss',choices=('balanced','legacy'),default='balanced')
     parser.add_argument('--steps-per-stage',type=int,default=30)
@@ -388,7 +404,7 @@ def main():
         'steps_per_stage':args.steps_per_stage,'batch':args.batch,'threads':args.threads,'seed':args.seed,
         'eval_repeats':args.eval_repeats,'loss':args.loss,'channel_mode':args.channel_mode,'renderer_pin':renderer_pin,'context':CONTEXT,'score':SCORE,'right':RIGHT,
         'torch':str(torch.__version__),'numpy':np.__version__,
-        'source_sha256':{n:sha((Path(__file__).parent/n).read_bytes()) for n in ('train_preliminary.py','causal_separator.py','bounded_complex.py','train_dnr_prototype.py','preliminary_conditioning.py')}}
+        'source_sha256':{n:sha((Path(__file__).parent/n).read_bytes()) for n in ('curriculum.py','subband.py','preliminary_isolated_diagnostic.py','train_preliminary.py','causal_separator.py','bounded_complex.py','train_dnr_prototype.py','preliminary_conditioning.py')}}
     output=args.output;model=make_model(args.model,args.hidden);optimizer=torch.optim.Adam(model.parameters(),lr=args.lr)
     cursor=0;history=[]
     if args.resume:
@@ -398,18 +414,26 @@ def main():
         if Path(leaf).name!=leaf or not leaf.startswith('checkpoint-'):raise ValueError('Invalid checkpoint pointer')
         cp=exact_bytes(output/leaf,expected_sha=ptr['sha256'],cap=128*1024**2)
         cursor,history=restore(model,optimizer,cp,config)
-        if cursor!=ptr['cursor'] or leaf!=f'checkpoint-{cursor}.pt' or not 0<cursor<=3*args.steps_per_stage or len(history)!=cursor or [r['step'] for r in history]!=list(range(1,cursor+1)):
+        if cursor!=ptr['cursor'] or leaf!=f'checkpoint-{cursor}.pt' or not 0<cursor<=len(ORDER)*args.steps_per_stage or len(history)!=cursor or [r['step'] for r in history]!=list(range(1,cursor+1)):
             raise ValueError('Checkpoint pointer or history cursor mismatch')
     else:
         output.mkdir(mode=0o700,exist_ok=False);atomic(output/'run.json',canonical(config))
-    start=time.perf_counter();limit=3*args.steps_per_stage
-    while cursor<limit and (args.stop_after is None or cursor<args.stop_after):
-        step_start=time.perf_counter();stage=STAGES[cursor//args.steps_per_stage];idx=cursor*args.batch
-        ex=[mixture(bank,'train',stage,idx+j,args.seed,channel_mode=args.channel_mode) for j in range(args.batch)]
-        row=update(model,optimizer,ex,args.loss=='balanced');row.update(step=cursor+1,stage=stage,sources=[v[2] for v in ex])
+    start=time.perf_counter();limit=len(ORDER)*args.steps_per_stage
+    stage=current(history,args.steps_per_stage)
+    if cursor==0:
+        # Retain the exact initialization for rollback even if isolation fails.
+        atomic(output/'initial.pt',checkpoint_bytes(model,optimizer,0,[],config))
+    while stage and cursor<limit and (args.stop_after is None or cursor<args.stop_after):
+        step_start=time.perf_counter();idx=cursor*args.batch
+        ex=[mixture(bank,'train',stage,idx+j,args.seed,channel_mode=args.channel_mode,comparable=stage=='pairs') for j in range(args.batch)]
+        if stage=='isolated':
+            from preliminary_isolated_diagnostic import augment_isolated
+            ex=[augment_isolated(v,(idx+j)//3,v[2]['active'][0]) for j,v in enumerate(ex)]
+        row=update(model,optimizer,ex,args.loss=='balanced',recognition=stage=='isolated');row.update(step=cursor+1,stage=stage,sources=[v[2] for v in ex])
         history.append(row);cursor+=1
         if cursor%args.steps_per_stage==0:
-            row['development']={s:evaluate(model,bank,'val',args.seed,args.eval_repeats,s,channel_mode=args.channel_mode) for s in STAGES}
+            row['development']={s:evaluate(model,bank,'val',args.seed,args.eval_repeats,s,channel_mode=args.channel_mode) for s in ORDER[:ORDER.index(stage)+1]}
+            row["decision"]=decision(stage,row["development"])
             print(json.dumps({'stage':stage,'step':cursor,'loss':row['loss'],'dev':{k:v['summary'] for k,v in row['development'].items()}},allow_nan=False),flush=True)
         # Immutable checkpoint name; crash before pointer keeps prior checkpoint.
         row['measured_step_and_dev_wall_seconds']=time.perf_counter()-step_start
@@ -417,9 +441,16 @@ def main():
         atomic(output/'current.json',canonical({'sha256':sha(cp),'cursor':cursor,'file':leaf}))
         for old in output.glob('checkpoint-*.pt'):
             if old.name!=leaf and old.name!=f'checkpoint-{cursor-1}.pt' and int(old.stem.rsplit('-',1)[1])%args.steps_per_stage!=0:old.unlink()
+        if 'decision' in row:stage=row['decision']['advance']
+    if stage is None:
+        verdict=history[-1]['decision']
+        atomic(output/'development.json',canonical(verdict))
+        print(json.dumps(verdict))
+        if verdict['failed']:
+            return
     if cursor!=limit:
         print(json.dumps({'status':'interrupted_at_explicit_boundary','cursor':cursor}),flush=True);return
-    sample=mixture(bank,'val','full',19,args.seed,channel_mode=args.channel_mode);parity_result=parity(model,sample)
+    sample=mixture(bank,'val','pairs',19,args.seed,channel_mode=args.channel_mode);parity_result=parity(model,sample)
     resume=resume_equivalence(model,optimizer,[sample],config,cursor,history)
     ptr=unique_json(exact_bytes(output/'current.json'));dk=exact_bytes(output/ptr['file'],expected_sha=ptr['sha256'],cap=128*1024**2)
     if (output/'test-started.json').exists():raise ValueError('Test already started; no fresh holdout retry')
@@ -429,10 +460,10 @@ def main():
     test_bank,full_receipts=load_bank(args.root,raw)
     if any(not receipt.get('decode_deferred') and full_receipts[id]!=receipt for id,receipt in receipts.items()):
         raise ValueError('Prior decoded source differed before test')
-    results={s:evaluate(model,test_bank,'test',args.seed,args.eval_repeats,s,True,renderer,output,args.channel_mode) for s in STAGES}
+    results={s:evaluate(model,test_bank,'test',args.seed,args.eval_repeats,s,True,renderer,output,args.channel_mode) for s in ORDER}
     torch.manual_seed(args.seed);untrained=make_model(args.model,args.hidden)
-    initial={s:evaluate(untrained,test_bank,'test',args.seed,args.eval_repeats,s,False,channel_mode=args.channel_mode) for s in STAGES}
-    controlled_spatial=evaluate(model,test_bank,'test',args.seed,args.eval_repeats,'full',True,renderer,output,'controlled_stereo') if args.channel_mode=='matched_mono' else None
+    initial={s:evaluate(untrained,test_bank,'test',args.seed,args.eval_repeats,s,False,channel_mode=args.channel_mode) for s in ORDER}
+    controlled_spatial=evaluate(model,test_bank,'test',args.seed,args.eval_repeats,'pairs',True,renderer,output,'controlled_stereo') if args.channel_mode=='matched_mono' else None
     report={'scope':config['scope'],'checkpoint_sha256':sha(dk),'steps':cursor,'training_history':history,
         'elapsed_this_invocation_s':time.perf_counter()-start,'cumulative_measured_update_and_dev_s':sum(r['measured_step_and_dev_wall_seconds'] for r in history),'streaming':parity_result,'resume':resume,'heldout':results,'untrained_heldout_baseline':initial,'heldout_controlled_spatial_not_native':controlled_spatial,'frozen_test_decoded_receipts':full_receipts}
     atomic(output/'result.json',canonical(report))

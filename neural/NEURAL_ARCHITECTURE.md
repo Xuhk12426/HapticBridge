@@ -31,3 +31,26 @@ A later qualified model would operate on bounded copied capture buffers on its o
 - Actual tactile eval: use same `NeuralLab` reference and rich replay bridge; paired nuisance vs mixture through same renderer and exact per-effect clean targets, do not assume subtraction of nonlinear rendered PCM perfectly isolates effects. Freeze exact event tolerances and meaningful quiet threshold against measured digital baselines before final evaluation; report reference-silent separately, direction and excess gain, onset/duration and wave/envelope error, effect precision/recall and false activation energy. Report physical-only, mixed, quiet, nuisance, direction, temporal, individual strata and confidence, no selective subset after test. Original production goals >=15 dB isolated dialogue/music, >=10 dB resolvable nuisance mixtures, >=90% useful isolated amplitude/quiet recall, >=95% resolvable lateral direction, relative intensity ≤10% distortion absent justified deliberate transformation, zero invalid/silence/listening modification/native interference unchanged. Historical timing targets retained separately; no POC gate invented as production evidence.
 - For representative POC choose predeclared paired meaningful improvement vs unfiltered V2 in mixed physical retention, quiet effect recall and suppression simultaneously, with confidence/variance and controlled false activation plus no unjustified intensity/direction regressions; derive concrete target and tolerance from development baseline (not final heldout) and lock prior to any learning/final evaluation. Require adequate nonempty strata and separate clean-informed feasibility, controlled training-set overfit then unseen recording-family generalization. A reduced POC need not hit all production targets but must show heldout improvement and learnability, not merely lower loss. N3 clean-input and integrated added value vs separator+deterministic renderer required independently, including supervision sources/ablation and no hallucinations. If no legitimate labels or gate fails, STOP; physical preference/actuator verification local later. User’s 175 GB working limit and >=25 GB free plus no local training now retained.
 - Recheck every requirement independently, checkpoint scope/commit/test command and stop at verified handoff or genuine NO-GO. Current Stage 1 source audit only; actual separation availability, rights, data decode, architecture and POC acceptance remain OPEN. This is a preregistration procedure, not calibrated numeric POC thresholds; if DnR rights/decode fails, baseline calibration and threshold locking cannot take place and Stage 1 stays NO-GO. If gate succeeds, before Stage 2 final evaluation lock exact paired event/projection/timing/window and false-activation metrics, development-derived quiet measurability cutoff, nonempty per-stratum counts and source-family-clustered confidence intervals; require simultaneous improvement in mixed physical retention, quiet recovery and unwanted attenuation against the same independently frozen baseline. Record all failed strata. N3 requires independent meaningful timing/envelope/texture/intensity benefit and no regressions on clean and actual separator outputs, legally usable separate supervision and later blinded physical preference.
+
+## Causal subband experiment
+
+[Implementation](research/prototype/subband.py) adapts the
+[LiteCASS hierarchy and subband layout](https://arxiv.org/html/2609.23453v1).
+The engineering candidate uses four folded bands, two frequency reductions,
+skip-connected nearest upsampling and four cached bottleneck frames in
+each head. Its 20,960 parameters at width 16 make this a small pilot.
+It cannot settle the capacity or performance of the published million-parameter
+system. Joint signed asinh and log magnitude use fixed scale. DC and Nyquist
+remain real. N2 receives the predicted complex residual, with gradient flow
+through N1. The complementary estimates sum to the mixture. A bounded imaginary
+correction can rotate phase but cannot recover missing evidence at exact
+cancellation. The direct arm uses three joint masks with zero-sum imaginary
+parts. The context arm adds a unidirectional full-spectrum GRU logit bias.
+
+The existing sqrt-Hann 512/128 WOLA carries state between frames. At 48 kHz,
+the worst future dependency is 511 samples. A full 240-sample output block
+can require input through sample 639 at startup. Waiting three 5 ms ticks
+after the first chunk provides space for that dependency plus processing.
+[Playout](research/prototype/deadline_replay.py) simulates this delayed choice
+with an epoch and sequence index. Its cloned tensors and Python checks belong
+only in replay. No live capture, device ownership or renderer thread changed.

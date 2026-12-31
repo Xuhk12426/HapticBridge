@@ -79,3 +79,20 @@ This log applies to branch dev/3.0.0-neural-research independently of ongoing Al
 
 ## N-016 — 2026-12-30: independent measured texture supervision
 - 18 complete author-hosted Apache-2.0 Cluster texture trials (12 development/6 held-out by material), 92 files/12,729,937 bytes independently hash-verified and decoded. Actual varying serial row cadence (8618.96–8713.74 Hz), low-rate force and audio/accel endpoint mismatch invalidate uniform exact 5ms assumptions. Longer-window physical texture candidate only, no true stereo or controller perceptual targets. [Scripts, receipt and limitations](research/cluster_texture_pilot/README.md). No training; DnR remains primary.
+
+## N-017 — Reopen causal hierarchy and gate preliminary progression
+
+The earlier GRU result does not test LiteCASS. Compare an independently
+implemented compact frequency U-Net with real masks, complex masks, a direct
+head and a conditioned GRU on identical inputs. Keep the estimated N1 residual
+and downstream supervision. The first complex run classified 0/12 dialogue
+crops correctly and retained 0/120 FX bins, motivating a separate recurrent
+full-spectrum bias experiment. Shared music synthesis and very few known
+validation families remain confounds. No distribution approval follows from
+publisher metadata. See the continuation receipt for measured limitations.
+
+Progression now requires both nuisance classes and effect fidelity, plus
+retesting isolation at pairs. Scores are acoustic development screens. Never
+use these to unlock scene qualification, the final panel, or deployment.
+A failed gate ends that trial and preserves its weights and diagnostics.
+The user ruled out delegation. No independent reviewer signoff is available.

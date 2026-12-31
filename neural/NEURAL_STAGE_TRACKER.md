@@ -25,3 +25,14 @@ Latest 16:30–16:47 Pacific: independently reproduced source/time-aware N3 diag
 Original 102-scene panel was corrected prospectively to 105 official scenes after metadata source-component audit (see `research/DNR_FAMILY_AUDIT.json`, `research/DNR_SELECTIVE_ACQUISITION_CHECKPOINT.md`). The primary and original secondary overlap, and the within-split combined nuisance graph remains connected. `research/dnr_local_poc.py` provides exact offline manifest binding, full actual decoded integrity, reviewed source rights/families, independent measured quiet/overlap and authentic stereo checks, conditional bounded causal prototype launch with real renderer. Stage 1 remains NO-GO: no complete representative local data/review/stereo evidence; no training or production activation. Four prior official scenes are historical technical evidence only.
 
 Resume correction: gate v2 collapses transitive reviewed recording/near-duplicate families (including within-scene aliases), distinguishes simultaneous single-source quiet-joint nuisance-family coverage, and supports exact private trainer-run resume with unchanged gate and receipt hashes, explicit validation-only mode and a 200 GB allocation/25 GB reserve preflight. This is workflow engineering, not representative data or learned POC qualification.
+
+## Integrated continuation after eef6f80
+
+The complete assignment is in [NEURAL_CODEX_CONTINUATION.md](NEURAL_CODEX_CONTINUATION.md).
+Solo execution per owner. The goal tool returned active. The private cloud
+environment initially contained no transferable audio or optimizer state.
+Reacquired and verified the 90-source preliminary bank and 26/630 frozen
+files, still zero complete scenes. No frozen music or mixed stems acquired.
+Stage 0 engineering probes ran. Stage 1 isolation remains blocked. No
+progression to pairs or representative training. Stages 3–7, integrated
+enhancement, production preparation and qualification remain closed.

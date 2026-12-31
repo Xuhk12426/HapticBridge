@@ -157,4 +157,16 @@ class PreliminaryTests(unittest.TestCase):
         loss,_=objective(p,y);self.assertGreater(float(loss),0.)
 
 
+
+    def test_pair_levels(self):
+        for i in range(8):
+            x,y,meta=mixture(self.bank,'train','pairs',i,81,replay=False,
+                             channel_mode='controlled_stereo',comparable=True)
+            levels=[rms(a[:,CONTEXT:CONTEXT+SCORE]) for a in y if a.any()]
+            self.assertEqual(len(levels),2)
+            self.assertLessEqual(20*math.log10(max(levels)/min(levels)),3.001)
+            np.testing.assert_array_equal(x,y.sum(0))
+            self.assertFalse(meta['quiet_requested'])
+
+
 if __name__=='__main__':unittest.main()
