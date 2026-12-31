@@ -107,7 +107,7 @@ namespace HapticBridge.AuthorizedUnity
 
     internal sealed class IsolatedClipPcmCapture
     {
-        const int SlotCount=4,MaxSamples=192000*2,HeaderReserve=2048;
+        const int SlotCount=4,MaxSamples=192000*2,HeaderReserve=2048,CompletionReserve=4096;
         const long DiskLimit=8L*1024*1024;
         readonly IsolatedPcmGrant grant;
         readonly int thread;
@@ -116,7 +116,7 @@ namespace HapticBridge.AuthorizedUnity
         readonly Slot[] slots=new Slot[SlotCount];
         readonly Thread worker;
         volatile bool closing,discard,done;
-        long reserved;
+        long reserved=CompletionReserve;
         int retained,unavailable,invalid;
         internal int Retained=>Interlocked.CompareExchange(ref retained,0,0);
         internal int Unavailable=>Interlocked.CompareExchange(ref unavailable,0,0);
@@ -265,7 +265,7 @@ namespace HapticBridge.AuthorizedUnity
         =>!discard&&!s.Entry.Conflict&&s.Instance>0&&s.Start>=0&&s.Frames>0&&s.Windows>0&&grant.StillValid(now());
         void WriteOne(Slot s,byte[] scratch)
         {
-            string part=null,final=null;bool committed=false;
+            string part=null,final=null;bool committed=false,partCreated=false;
             try
             {
                 if(!ValidForWrite(s))return;
@@ -274,8 +274,10 @@ namespace HapticBridge.AuthorizedUnity
                 final=Path.Combine(grant.Directory,stem+".hbipcm");
                 long length;
                 using(var f=new FileStream(part,FileMode.CreateNew,FileAccess.Write,FileShare.None))
-                using(var w=new BinaryWriter(f))
                 {
+                    partCreated=true;
+                    using(var w=new BinaryWriter(f))
+                    {
                     w.Write(Encoding.ASCII.GetBytes("HBIPCM01"));w.Write(1);
                     Field(w,grant.GameId);Field(w,grant.Build);Field(w,grant.Adapter);Field(w,grant.Fingerprint);Field(w,grant.Session);Field(w,s.Entry.Id);
                     w.Write(s.Instance);w.Write(s.Rate);w.Write(s.Channels);w.Write(s.ClipFrames);w.Write(s.Start);w.Write(s.Frames);
@@ -286,6 +288,7 @@ namespace HapticBridge.AuthorizedUnity
                     Buffer.BlockCopy(s.Buffer,0,scratch,0,bytes);w.Write(scratch,0,bytes);w.Flush();
                     length=f.Length;
                     if(length>s.Reservation)throw new InvalidDataException("Isolated PCM reservation exceeded");
+                    }
                 }
                 if(!ValidForWrite(s))return;
                 File.Move(part,final);part=null;
@@ -298,7 +301,7 @@ namespace HapticBridge.AuthorizedUnity
             catch(Exception){discard=true;Interlocked.Increment(ref invalid);}
             finally
             {
-                if(part!=null)try{File.Delete(part);}catch(Exception){}
+                if(partCreated&&part!=null)try{File.Delete(part);}catch(Exception){}
                 if(!committed)Interlocked.Add(ref reserved,-s.Reservation);
                 Array.Clear(s.Buffer,0,s.Frames*s.Channels);
                 s.Owner=null;s.Entry=null;s.Frames=0;s.Reservation=0;
@@ -313,6 +316,49 @@ namespace HapticBridge.AuthorizedUnity
                 if(f==null||!discard&&!e.Conflict)continue;
                 try{File.Delete(f);e.File=null;Interlocked.Add(ref reserved,-e.FileBytes);e.FileBytes=0;Interlocked.Decrement(ref retained);}
                 catch(Exception){discard=true;}
+            }
+        }
+        // Worker-only durable settlement marker. A process exit or absence
+        // of .part files cannot establish that the asynchronous writer settled.
+        // No successful completion is published on discard/revocation/fault.
+        void CompleteReceipt()
+        {
+            string part=null,final=null;bool committed=false,partCreated=false,moved=false;
+            try
+            {
+                if(!closing||discard||!grant.StillValid(now())){discard=true;return;}
+                foreach(Slot s in slots)if(Interlocked.CompareExchange(ref s.State,0,0)!=0){discard=true;return;}
+                var entries=new SortedDictionary<string,long>(StringComparer.Ordinal);
+                long units=CompletionReserve;
+                foreach(Entry e in sources.Values)
+                {
+                    if(e.File==null)continue;
+                    if(e.Conflict||!File.Exists(e.File)||new FileInfo(e.File).Length!=e.FileBytes){discard=true;return;}
+                    entries.Add(Path.GetFileName(e.File),e.FileBytes);units+=e.FileBytes;
+                }
+                if(entries.Count!=Retained||units!=Interlocked.Read(ref reserved)||units>DiskLimit){discard=true;return;}
+                foreach(string path in Directory.EnumerateFileSystemEntries(grant.Directory))
+                    if(!string.Equals(path,grant.Marker,StringComparison.Ordinal)&&!entries.ContainsKey(Path.GetFileName(path))){discard=true;return;}
+                var b=new StringBuilder(2048);
+                b.Append("HBIPCM-COMPLETE-1\n").Append(grant.Session).Append('\n')
+                    .Append(Retained.ToString(CultureInfo.InvariantCulture)).Append('\n')
+                    .Append(Invalid.ToString(CultureInfo.InvariantCulture)).Append('\n')
+                    .Append(Unavailable.ToString(CultureInfo.InvariantCulture)).Append("\nsettled=1\nnormal=1\n");
+                foreach(var pair in entries)b.Append(pair.Key).Append(' ').Append(pair.Value.ToString(CultureInfo.InvariantCulture)).Append('\n');
+                byte[] bytes=Encoding.ASCII.GetBytes(b.ToString());
+                if(bytes.Length>CompletionReserve)throw new InvalidDataException("Completion reservation exceeded");
+                part=Path.Combine(grant.Directory,"completion.part");final=Path.Combine(grant.Directory,"completion.txt");
+                using(var f=new FileStream(part,FileMode.CreateNew,FileAccess.Write,FileShare.None)){partCreated=true;f.Write(bytes,0,bytes.Length);f.Flush();}
+                if(discard||!grant.StillValid(now())){discard=true;return;}
+                File.Move(part,final);part=null;moved=true;
+                if(discard||!grant.StillValid(now())){discard=true;return;}
+                committed=true;
+            }
+            catch(Exception){discard=true;Interlocked.Increment(ref invalid);}
+            finally
+            {
+                if(partCreated&&part!=null)try{File.Delete(part);}catch(Exception){}
+                if(moved&&!committed&&final!=null)try{File.Delete(final);}catch(Exception){}
             }
         }
         void Write()
@@ -338,7 +384,11 @@ namespace HapticBridge.AuthorizedUnity
                 }
             }
             catch(Exception){discard=true;Interlocked.Increment(ref invalid);RemoveInvalid();}
-            finally{Array.Clear(scratch,0,scratch.Length);RemoveInvalid();done=true;}
+            finally
+            {
+                Array.Clear(scratch,0,scratch.Length);RemoveInvalid();
+                CompleteReceipt();RemoveInvalid();done=true;
+            }
         }
     }
 }

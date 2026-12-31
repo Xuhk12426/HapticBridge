@@ -207,9 +207,9 @@ namespace HapticBridge.AuthorizedUnity
 #endif
                     return true;}
                 for(int i=0;i<bands.Length;i++)bands[i]/=power;
+#if HB_EXPERIMENTAL_ISOLATED_PCM
                 bool accepted=Publish(voice,source,listener,position,positioned,followSource,level,bands);
                 started|=accepted;
-#if HB_EXPERIMENTAL_ISOLATED_PCM
                 // Local accepted result, not sticky started. Legacy queued
                 // instance is not yet a persisted decoder/lifecycle receipt.
                 if(isolatedSample!=null)
@@ -222,6 +222,8 @@ namespace HapticBridge.AuthorizedUnity
                     }
                     catch(Exception){isolatedSample.Invalidate();}
                 }
+#else
+                started|=Publish(voice,source,listener,position,positioned,followSource,level,bands);
 #endif
                 return true;
             }

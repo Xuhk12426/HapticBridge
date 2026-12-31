@@ -28,10 +28,16 @@ void Test(Action<IsolatedPcmGrant,string> action,int n=1)
 static IsolatedClipPcmCapture New(IsolatedPcmGrant g)=>new(g,Environment.CurrentManagedThreadId);
 static void Complete(IsolatedClipPcmCapture c,bool retain=true){c.Close(retain);Wait(()=>c.Done,"writer teardown timeout");}
 static string[] Files(string d)=>Directory.GetFiles(d,"*.hbipcm");
+static void Receipt(IsolatedPcmGrant g,string d,int expected)
+{
+    var lines=File.ReadAllLines(Path.Combine(d,"completion.txt"));
+    Check(lines.Length==7+expected&&lines[0]=="HBIPCM-COMPLETE-1"&&lines[1]==g.Session&&lines[2]==expected.ToString()&&lines[5]=="settled=1"&&lines[6]=="normal=1","exact settled completion receipt");
+    Check(lines.Skip(7).SequenceEqual(Files(d).OrderBy(Path.GetFileName,StringComparer.Ordinal).Select(f=>Path.GetFileName(f)+" "+new FileInfo(f).Length)),"exact completion inventory");
+}
 static string ReadField(BinaryReader b){int n=b.ReadInt32();Check(n is >0 and <=192,"field length");return Encoding.UTF8.GetString(b.ReadBytes(n));}
 void Read(IsolatedPcmGrant g,string d,int instance,int start,int frames,int cause,int windows,int last,float[] expected)
 {
-    Check(Files(d).Length==1,"one file");
+    Check(Files(d).Length==1,"one file");Receipt(g,d,1);
     using var f=File.OpenRead(Files(d)[0]);using var b=new BinaryReader(f);
     Check(Encoding.ASCII.GetString(b.ReadBytes(8))=="HBIPCM01"&&b.ReadInt32()==1,"header");
     Check(ReadField(b)==Game&&ReadField(b)==Build&&ReadField(b)=="Generic"&&ReadField(b)==fingerprint&&ReadField(b)==g.Session&&ReadField(b)==Id(1),"scope");
@@ -101,7 +107,7 @@ Test((g,d)=>{
     l.Offer(2,0,1,new[]{.1f,.1f},1,1,.5f,.75f,.3f);
     l.Finish(PcmTermination.VoiceStop);Wait(()=>Files(d).Length==1,"file before cancel");
     File.Delete(g.Marker);
-    Complete(c,false);Check(Files(d).Length==0&&Directory.GetFiles(d,"*.part").Length==0,"revocation cleans only own sidecars");
+    Complete(c,false);Check(Files(d).Length==0&&Directory.GetFiles(d,"*.part").Length==0&&!File.Exists(Path.Combine(d,"completion.txt")),"revocation cleans only own sidecars and no success receipt");
 });
 Test((g,d)=>{
     var c=New(g);var l=c.Begin(Id(1),new object(),48000,2,100);
@@ -109,7 +115,7 @@ Test((g,d)=>{
     l.Finish(PcmTermination.VoiceStop);Wait(()=>Files(d).Length==1,"file before grant change");
     File.AppendAllText(g.Marker,"unexpected marker change");
     Wait(()=>Files(d).Length==0,"worker detects modified grant and discards");
-    Complete(c);Check(Files(d).Length==0,"normal close cannot restore revoked evidence");
+    Complete(c);Check(Files(d).Length==0&&!File.Exists(Path.Combine(d,"completion.txt")),"normal close cannot restore revoked evidence");
 });
 Test((g,d)=>{
     long clock=IsolatedPcmGrant.UtcMs();
@@ -119,7 +125,7 @@ Test((g,d)=>{
     l.Finish(PcmTermination.VoiceStop);Wait(()=>Files(d).Length==1,"file before expiry");
     Interlocked.Exchange(ref clock,g.ExpiresUtcMs);
     Wait(()=>Files(d).Length==0,"worker expires owned receipt");
-    Complete(c);Check(Files(d).Length==0,"expired receipt absent");
+    Complete(c);Check(Files(d).Length==0&&!File.Exists(Path.Combine(d,"completion.txt")),"expired receipt absent");
 });
 Test((g,d)=>{
     var c=New(g);var held=new List<object>();
@@ -138,6 +144,7 @@ Test((g,d)=>{
     }
     Check(c.Begin(Id(6),new object(),192000,2,300000)==null,"persistent quota blocks sixth");
     Complete(c);GC.KeepAlive(objects);
-    Check(Files(d).Length==5&&Files(d).Sum(f=>new FileInfo(f).Length)<=8L*1024*1024,"8MiB retained quota");
+    Check(Files(d).Length==5&&Files(d).Sum(f=>new FileInfo(f).Length)+new FileInfo(Path.Combine(d,"completion.txt")).Length<=8L*1024*1024,"8MiB retained quota incl completion");
+    Receipt(g,d,5);
 },6);
 Console.WriteLine("PASS bounded isolated pre-mix clip sidecar: scope, raw samples, cursor, gap/EOF, invalid, identity, late rejection, cancellation, slots/quota (controlled only)");

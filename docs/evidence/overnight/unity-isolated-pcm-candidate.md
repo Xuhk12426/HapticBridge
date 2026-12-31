@@ -117,13 +117,47 @@ a genuine runtime overhead measurement. A fixed 4-slot pool at maximum
 buffer. One bounded contiguous segment up to 1s per identity per launch,
 at most 16 identities, 8 MiB total reservation incl pending, temporary and
 retained bytes; each producer reservation includes a 2,048-byte header
-allowance. No sustained recording. Source acquisition refusal cannot alter
+allowance and a 4,096-byte completion receipt reserve. No sustained recording. Source acquisition refusal cannot alter
 the original event or listening PCM. The normal shutdown signals the
 background worker without a gameplay-thread join; host must wait for
-game/producer teardown before validating actual files (no .part, exact
-length and header, expected scope, payload SHA-256, actual decoded complete
-written source lifecycle with corresponding stable ID/instance). An abrupt
+game/producer teardown before validating actual files (required durable
+completion receipt, no .part, exact length and header, expected scope,
+payload SHA-256, actual decoded complete written source lifecycle with corresponding stable ID/instance). An abrupt
 process termination can leave no/partial receipt and does not qualify.
+
+### Durable worker completion
+
+Process exit 0 or no .part files alone is insufficient. After normal
+teardown, only a settled worker with current grant, all owned invalid
+artifacts removed, no unexpected directory entries and exact byte-reservation
+accounting writes `completion.part` and atomically renames it to
+`completion.txt`. Abnormal/discard/revoked/expired or unsettled runs must not
+be accepted. Host independently validates process termination and complete
+ordinary event feed receipts as well as the completion inventory.
+
+`completion.txt` exact ASCII, LF plus trailing LF:
+
+```text
+HBIPCM-COMPLETE-1
+<session GUID N lowercase>
+<retained sidecar count decimal>
+<invalid capture attempts decimal>
+<unavailable capture attempts decimal>
+settled=1
+normal=1
+<sidecar-GUID N lowercase>.hbipcm <file byte length decimal>
+...
+```
+
+Exactly one sorted file row per retained sidecar. No success receipt on
+discard or authorization failure. The directory must contain only the
+grant, receipt and exact inventory (no .part). Each sidecar must be checked
+independently for actual matching positive complete source lifecycle,
+including at least that sidecar's positive accepted-window count
+(contains overlaps deduplicated at PCM level but every locally accepted
+window remains counted). Retention after game exit and cleanup upon user
+withdrawal/expiry require host-enforced authorization. A success receipt is
+only scoped mechanical writer completeness, not semantic identity truth.
 
 ### Exact HBIPCM01 layout
 
@@ -169,8 +203,44 @@ thread restrictions, raw signed and very quiet float byte preservation, overlap
 deduplication and no wrapped tail, gap termination, rejection of invalid
 numbers and instance mismatch, no duplicate clip recording, conflicting
 exact managed object and late queue rejection removal after earlier commit,
-grant cancellation/modification/expiry cleanup, four-slot cap refusal, and
+grant cancellation/modification/expiry cleanup, four-slot cap refusal, exact durable completion and malformed/revoked refusal, and
 8MiB retained/reserved quota. This is the collector/writer contract exercised,
 not proof of actual Harmony runtime authorization or source reading. Exact
 Unity-version compile, real game control/consent, independent full feed join
 and prospective overview of coverage/performance are still required.
+
+## Exact stock-references compile and independent follow-up
+
+The portable controlled verification was extended to require exact durable
+worker completion inventory, a modified/revoked or expired grant must not
+publish success. The final run again exited 0. A late asynchronous queue
+failure/identity conflict can retract an earlier completed raw file and the
+settled inventory reflects actual retained entries. For the normal
+symbol-off branch the original positive Publish statement is retained.
+
+The authorized stock game remains byte-identical to its prior qualification
+references. The official [DFU v1.1.1 CVE-fixed release](https://github.com/Interkarma/daggerfall-unity/releases/tag/v1.1.1-cve-2025)
+Linux x64 archive SHA256
+`be3c476ae92972f42448757719266ad82c04868eb7b6f3a3c90fcfcf1490849a`,
+official [BepInEx v5.4.23.6 release](https://github.com/BepInEx/BepInEx/releases/tag/v5.4.23.6)
+Linux x64 archive SHA256
+`f8ac87a97fb1ef85451c04ace1fddb7dd7eb0b079c179b989d6bc462c98bd365`,
+and complete ordinary free game data archive from the
+[official DFU installation instructions](https://github.com/Interkarma/daggerfall-unity/wiki/Installing-Daggerfall-Unity-Cross-Platform)
+SHA256 `8be67a4ebb76ed684968f49d29cbbe57b0c10dc4554d111d64356a2355be5083`
+were verified during private stock recovery. No separate music was obtained
+or extracted, and no game asset/audio was committed.
+
+Exact original Unity player SHA256
+`19d9b4735933c6ff013a05831a69acd3a10269b2934b38e51ff641b0202e01b1`
+and managed `Assembly-CSharp.dll` SHA256
+`7c322122d03c149079ee0d4451c9805331ae92ec9566ef6d7953bf96464daee8`
+match prior stock diagnostics. With those Unity 2019.4.40f1 and official
+BepInEx references, research compile completed exit 0, no warnings/errors,
+Roslyn 5.9.0-1.26570.119 (.NET SDK 10.0.405). Final candidate DLL prior to
+stock launch SHA256
+`95dadd0b61088bf8df341b5c253897f99cd48d7d0d76a3806bdca2bc880a1d15`.
+Separate ordinary symbol-off compile completed exit 0, normal references;
+raw binary text/UTF16 checks confirmed the experimental collector type,
+magic and grant environment strings absent. These are exact version compile
+receipts, not activation or runtime output proof.
