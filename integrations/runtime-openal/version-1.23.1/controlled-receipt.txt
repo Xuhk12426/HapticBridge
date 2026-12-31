@@ -24,3 +24,83 @@ LIFECYCLE openal-runtime-stress ['early'] 3/3 normal exits with partial observer
 PASS controlled stock/reference/candidate byte parity, exports, source identity and teardown 22561313ba2d39888b10eafa1c0d029f251b38b8b18fab636053b96b6fb68ec6
 
 Discovery-only decoder audit Release build exit 0; 0 warnings, 0 errors (actual game decode pending).
+
+Fresh cloud-reset verification: exact upstream reference and observation-only
+candidate binary SHA256 matched the historical pins byte-for-byte, as did the
+fresh numeric static fixture binary (ebfee895...c760). Actual new ordinary
+controlled run while another project was compiling: PUBLIC_EXPORTS stock=175,
+reference=175, candidate=175; verifier failed `len(starts)>=6 and starts==stops`
+("insufficient repeated live instances or incomplete teardown"). The temporary
+feed was not retained by that verifier, so the exact missing Start/Stop counts
+and producer counters are unknown. No fresh listening parity or teardown pass
+claimed; do not pin or stage the fresh candidate based on historical parity.
+Bounded worker snapshot ring/stale packet admission could lose a short restart
+under scheduling contention; this is an untested hypothesis, not a diagnosis.
+Use the separate exact synthetic numeric diagnostic to retain scalar lifecycle,
+sequence, observer-counter and listening-digest evidence during the next
+explicitly isolated run. No game or protected audio was involved.
+
+Fresh idle diagnostic: old exact candidate 3d8b1b2a...197 passed once (296 blocks,
+10/10 unique instances, 164 records), but an independent idle rerun failed
+(148 blocks, 77 published, 209 unsupported, 0 drop/overflow/contention,
+5/5 unique instances, 82 records). Independent log SHA256
+a75b10b1964abb72e6cc707fc645662b0f7c1b07cc5ca05d07cbb6af9acf5ffb.
+Not a scheduling-only failure. Eight Start records for five unique instances
+include the intentional shared 80 ms Start refresh protocol; generation
+identity and one terminal Stop, not refresh packet count, are authoritative.
+Exact 1.23.1 ProcessContexts passes the DeviceBase subobject; ALCdevice
+inherits intrusive_ref first. Compiler output for the exact base conversion
+uses `lea 16(%rdi)`: erased complete-object pointer previously mismatched.
+A public loopback fixture preallocated distinct live handles and mixed them
+sequentially: old candidate reproducibly gave 148/77/209, 5/5 instances,
+83 rows including epoch, exit0 and unchanged numeric listening digest.
+Before diagnostic SHA256 daf8d55f833f0cf9150e8c9866d1d6a30bda677aa871377ced1038efd3ce5c09.
+Corrected preparer casts to DeviceBase* only in the 1.23.1 close hook, after
+backend stop, under StateLock while DeviceRef remains live. Exact regenerated
+source receipt SHA256 7680e3ebca9f2d9b00d8ca01c3f1b0e66e2bab06065a5647db01e544461532f1.
+Corrected candidate SHA256 a12031c9f55d4f2881f78f49f3a73ef74a6ef16a494e47b6a23a4ee6e6d67935.
+New public fixture SHA256 ebbd3135219a4156b6095194897327910b10357c04d7adfb1c8ed66af774885d.
+`openal-runtime-123-reopen.py` proves 3/3 distinct-device trials, all with
+164 event records, 10 unique complete generations, counters296/154/0/122/0/0;
+closes an unrelated third unobserved device while first device is active.
+Stable source per generation; exactly one terminal Stop and no reappearance,
+sequence contiguous after epoch, no ownership; original stock/reference
+listening bytes and extension output equal. Log SHA256
+94209504fc02af4e120990e6f06ba9cd47bb8cdfa9c82a96176bbef4792e926c.
+Full existing numeric fixture rerun PASS (175 exports each, 10/10, 164
+records,18/18 normal teardown/stress exits, original listening digest
+22561313ba2d39888b10eafa1c0d029f251b38b8b18fab636053b96b6fb68ec6).
+Log SHA256 a19df4e7fbf0b46ec943a5fc46d1e3f2ddcf54d5e3892a3c2d42354e18f061de.
+Independent actual inert staging fixture PASS, source only, null candidate
+remains. Log SHA256 299f61286b0bd8373775eeca279e0abeceef3ff54b66aee9e3adbf2ed0a5292b.
+No raw capture, semantic/profile, game observer, rendering or physical gate.
+
+Fresh official stock offscreen client evidence (separate from adapter): exact
+release-20250330 AppImage SHA256 3cb71c7428188c8526dd8916993fc16fa17ba5f28a35968a8267f3db9f2186fe,
+stock Quick Install nonmusic package SHA256 335d41af51d6db48cbbb2af2df8ec69f0387e5b4308e4fc1641d43950450af44,
+39 declared files. Xorg local AF_UNIX socket EPERM; official SDL2 offscreen
+with existing software EGL/Mesa renderer and stock `Launch.Map=survival01`,
+offline local network, music muted/no optional soundtrack or cinematic assets.
+Actual stock client mapped original soft_oal, SDL2 Modern llvmpipe OpenGL4.5,
+local server ready/client accepted, WorldLoaded and Game started. Numeric replay
+header/frame metadata: 218 complete records/9777 bytes; 202 positive frame
+records,102 unique positive network frames 1..102;22 incomplete trailing bytes.
+Wall46.0956s forced timeout exit143. No valid replay closure or normal exit,
+no observer or provider output; not an automatic workflow qualification.
+Original software and content inventory unchanged. Private logs/replay excluded.
+Stock client log SHA256 546c8e587671c6ae3488542ed16543d20ac5d2b39cd4bd364b04606651e69afb.
+Server log SHA256 ffbac8f797c029445f70728e79bc1bf52f6526e051a84f4e4ec38b4ac25543dc.
+
+Independent pass 3: fresh separately compiled distinct fixture digest matches,
+3/3 exact repeated trials and unchanged complete old controlled suite PASS.
+Independent reopen and full parity logs identical SHA256 94209504fc02af4e120990e6f06ba9cd47bb8cdfa9c82a96176bbef4792e926c
+and a19df4e7fbf0b46ec943a5fc46d1e3f2ddcf54d5e3892a3c2d42354e18f061de.
+Only corrected hash a12031c9...7935 is approved for controlled private
+research stage. No product activation/Matches/ownership/automatic support.
+
+Authorized actual software-only private stage succeeded; exact original
+inventory SHA256 874582552796debc83970a439329b237e071d130331a01943b882923a3ca1c3d,
+stage inventory SHA256 c758b6bfb0dc799b164c9a6087cbd612c80b90167974aeb93e6c5d896df0d083.
+Exact candidate pin, original stock hash unchanged, decorative link omitted,
+receipt activationAllowed=false/researchOnly=true. No actual observer game
+run at this checkpoint; independent real source observation is next.

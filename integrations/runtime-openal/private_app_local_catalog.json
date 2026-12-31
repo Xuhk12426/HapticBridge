@@ -1,0 +1,16 @@
+[
+  {
+    "id": "openal123-stock-openra-20250330-linux-x64",
+    "version": "1.23.1",
+    "executable": "usr/lib/openra/OpenRA",
+    "runtime": "usr/lib/openra/soft_oal.so",
+    "sourceTreeSha256": "874582552796debc83970a439329b237e071d130331a01943b882923a3ca1c3d",
+    "stockRuntimeSha256": "8f284ef74e7f2dce92d35401d90c4f69b94753e5f88fc3613cc4fb790731ef83",
+    "approvedCandidateSha256": "a12031c9f55d4f2881f78f49f3a73ef74a6ef16a494e47b6a23a4ee6e6d67935",
+    "omissions": {
+      ".DirIcon": "openra-ra.png"
+    },
+    "stockRuntimeSize": 1272232,
+    "stockRuntimeMode": 484
+  }
+]

@@ -199,3 +199,5 @@ stock source rationale, host-arrival bounds, and exact hashes. The earlier
 all-zero positional run remains valid evidence of insufficient world
 events, not a generic incompatibility. No moving-source, semantic, timing,
 renderer output, physical device or automatic activation qualification.
+
+A separate [exact private-copy provisioning mechanism](../PRIVATE_APP_LOCAL_STAGE.md) is research-only and restricted to the independently controlled-qualified corrected candidate. A fresh repeat of the prior numeric fixture exposed a device-base identity mismatch; distinct preallocated handles deterministically reproduced the loss. The version-specific close cast corrected it in three measured numeric trials and the full existing controlled regression. The independent fresh compile and rerun reproduced the exact results, permitting only the corrected candidate research pin; see the controlled receipt. The stock offscreen client progressed an actual survival mission in the cloud, but timed out rather than exiting normally; no observer, source capture, semantics or provider output was tested in that fresh stock run. Production activation remains unavailable.
