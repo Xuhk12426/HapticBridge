@@ -140,10 +140,20 @@ namespace HapticBridge.AuthorizedUnity
             static readonly double[] Centers={32,70,145,220,340,540,820,1300,2100,3400,5500,9000,14500,19000};
             readonly AudioSource source;readonly AudioClip clip;readonly Transform listener;readonly Vector3 position;readonly bool positioned,followSource;
             readonly LegacyEffectFeed.Voice voice;
+#if HB_EXPERIMENTAL_ISOLATED_PCM
+            readonly IsolatedClipPcmCapture.Lease isolatedSample;
+#endif
             readonly float[] input;readonly double[] real=new double[N],imag=new double[N],bands=new double[14];
             readonly double[] window=new double[N];readonly double begun;readonly float volumeScale;double last,frame,next;bool disposed,started;
-            public ClipVoice(AudioSource source,AudioClip clip,Transform listener,Vector3 position,LegacyEffectFeed.Voice voice,bool positioned,bool followSource,float volumeScale)
+            public ClipVoice(AudioSource source,AudioClip clip,Transform listener,Vector3 position,LegacyEffectFeed.Voice voice,bool positioned,bool followSource,float volumeScale
+#if HB_EXPERIMENTAL_ISOLATED_PCM
+                ,IsolatedClipPcmCapture.Lease isolatedSample=null
+#endif
+                )
             {
+#if HB_EXPERIMENTAL_ISOLATED_PCM
+                this.isolatedSample=isolatedSample;
+#endif
                 this.volumeScale=volumeScale;this.source=source;this.clip=clip;this.listener=listener;this.position=position;this.voice=voice;this.positioned=positioned;this.followSource=followSource;
                 input=new float[Math.Min(N,clip.samples)*clip.channels];begun=last=AudioSettings.dspTime;next=begun;
                 for(int i=0;i<N;i++)window[i]=.5-.5*Math.Cos(2*Math.PI*i/(N-1));
@@ -157,14 +167,22 @@ namespace HapticBridge.AuthorizedUnity
                 if(frame>=clip.samples||(started&&!source.isPlaying&&now-begun>.05))return false;
                 if(now<next)return true;next=now+.010;
                 int offset=(int)frame,valid=Math.Min(N,clip.samples-offset);
-                if(!clip.GetData(input,offset)){Debug.LogWarning("HapticBridge cannot read isolated clip PCM: "+clip.name+" / "+clip.loadType);return false;}
+                if(!clip.GetData(input,offset)){
+#if HB_EXPERIMENTAL_ISOLATED_PCM
+                    if(isolatedSample!=null)isolatedSample.Invalidate();
+#endif
+                    Debug.LogWarning("HapticBridge cannot read isolated clip PCM: "+clip.name+" / "+clip.loadType);return false;}
                 Array.Clear(bands,0,bands.Length);double power=0,energy=0;int levelFrames=Math.Min(valid,Math.Max(1,(int)(clip.frequency*source.pitch*.005)));
                 for(int channel=0;channel<clip.channels;channel++)
                 {
                     for(int i=0;i<N;i++)
                     {
                         double x=i<valid?input[i*clip.channels+channel]:0;
-                        if(double.IsNaN(x)||double.IsInfinity(x))return false;
+                        if(double.IsNaN(x)||double.IsInfinity(x)){
+#if HB_EXPERIMENTAL_ISOLATED_PCM
+                            if(isolatedSample!=null)isolatedSample.Invalidate();
+#endif
+                            return false;}
                         if(i<levelFrames)energy+=x*x;real[i]=x*window[i];imag[i]=0;
                     }
                     Fft();
@@ -178,10 +196,33 @@ namespace HapticBridge.AuthorizedUnity
                 double level=Math.Min(1,Math.Sqrt(energy/(levelFrames*clip.channels))*source.volume*volumeScale*AudioListener.volume);
                 // Zero-energy windows must not create a vibration or invent
                 // spectral content; preserve timing for later active windows.
-                if(level<=0){if(started)Publish(voice,source,listener,position,positioned,followSource,0,null);return true;}
-                if(power<=1e-14)return true;
+                if(level<=0){
+#if HB_EXPERIMENTAL_ISOLATED_PCM
+                    if(isolatedSample!=null)isolatedSample.Gap();
+#endif
+                    if(started)Publish(voice,source,listener,position,positioned,followSource,0,null);return true;}
+                if(power<=1e-14){
+#if HB_EXPERIMENTAL_ISOLATED_PCM
+                    if(isolatedSample!=null)isolatedSample.Gap();
+#endif
+                    return true;}
                 for(int i=0;i<bands.Length;i++)bands[i]/=power;
-                started|=Publish(voice,source,listener,position,positioned,followSource,level,bands);
+                bool accepted=Publish(voice,source,listener,position,positioned,followSource,level,bands);
+                started|=accepted;
+#if HB_EXPERIMENTAL_ISOLATED_PCM
+                // Local accepted result, not sticky started. Legacy queued
+                // instance is not yet a persisted decoder/lifecycle receipt.
+                if(isolatedSample!=null)
+                {
+                    try
+                    {
+                        if(accepted&&voice.AuthoredDiagnosticQueuedInstance>0)
+                            isolatedSample.Offer(voice.AuthoredDiagnosticQueuedInstance,offset,valid,input,now,source.pitch,source.volume,AudioListener.volume,volumeScale);
+                        else isolatedSample.Invalidate();
+                    }
+                    catch(Exception){isolatedSample.Invalidate();}
+                }
+#endif
                 return true;
             }
             void Fft()
@@ -202,7 +243,11 @@ namespace HapticBridge.AuthorizedUnity
                     }
                 }
             }
-            public void Dispose(){if(!disposed){disposed=true;voice.Dispose();}}
+            public void Dispose(){if(!disposed){disposed=true;voice.Dispose();
+#if HB_EXPERIMENTAL_ISOLATED_PCM
+                if(isolatedSample!=null)isolatedSample.Finish(PcmTermination.VoiceStop);
+#endif
+            }}
         }
     }
 }

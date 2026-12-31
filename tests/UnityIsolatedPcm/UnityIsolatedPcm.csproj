@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net10.0</TargetFramework><ImplicitUsings>enable</ImplicitUsings><Nullable>disable</Nullable></PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../integrations/authorized-unity/runtime-mono/IsolatedClipPcm.cs" Link="IsolatedClipPcm.cs" />
+  </ItemGroup>
+</Project>

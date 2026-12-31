@@ -27,6 +27,9 @@ namespace HapticBridge.AuthorizedUnity
         sealed class ClipIdentity { public WeakReference Clip; public string Key; }
 
         LegacyEffectFeed feed;
+#if HB_EXPERIMENTAL_ISOLATED_PCM
+        IsolatedClipPcmCapture isolatedPcm;
+#endif
         Harmony monitor;
 #if HB_EXPERIMENTAL_AUTHORED_METADATA
         AuthoredClipObserver authoredMetadata;
@@ -91,6 +94,16 @@ namespace HapticBridge.AuthorizedUnity
                 feed = new LegacyEffectFeed(path, advertiseOwnership:false,
                     runtimeSession:Environment.GetEnvironmentVariable("HB_RUNTIME_FEED_SESSION"));
                 active = this;
+#if HB_EXPERIMENTAL_ISOLATED_PCM
+                // Research-only direct launch. No normal installed package,
+                // next-launch path or runtime ownership policy is changed.
+                if(Environment.GetEnvironmentVariable("HB_EXPERIMENTAL_ISOLATED_PCM")=="1")
+                {
+                    var consent=IsolatedPcmGrant.Open(path,Environment.GetEnvironmentVariable("HB_ISOLATED_PCM_GRANT_SHA256"),IsolatedPcmGrant.UtcMs());
+                    if(consent!=null)try{isolatedPcm=new IsolatedClipPcmCapture(consent,gameThread);}catch(Exception){isolatedPcm=null;}
+                    Logger.LogInfo(isolatedPcm!=null?"Opt-in isolated clip research capture available":"Isolated clip research capture unavailable");
+                }
+#endif
 #if HB_EXPERIMENTAL_AUTHORED_METADATA
                 if(Environment.GetEnvironmentVariable("HB_UNITY_AUTHORED_METADATA")=="1")
                     authoredMetadata=AuthoredClipObserver.Start(CaptureAuthorized,Logger,gameThread);
@@ -285,7 +298,15 @@ namespace HapticBridge.AuthorizedUnity
             var identity=Identity(clip);if(identity==null||!CaptureAuthorized())return false;
 #if HB_EXPERIMENTAL_AUTHORED_METADATA
             var diagnosticVoice=feed.CreateDiscoveredVoice(identity.Key,clip.name,SourceContext(source,clip));
+#if HB_EXPERIMENTAL_ISOLATED_PCM
+            // This is the already observed exact decoded clip for this
+            // one-shot. Never call GetOutputData on a shared AudioSource.
+            IsolatedClipPcmCapture.Lease sample=null;
+            try{if(isolatedPcm!=null)sample=isolatedPcm.Begin(identity.Key,clip,clip.frequency,clip.channels,clip.samples);}catch(Exception){}
+            var shot = new UnityClipFeed.ClipVoice(source,clip,listener.transform,source.transform.position,diagnosticVoice,spatial,spatial,gain,sample);
+#else
             var shot = new UnityClipFeed.ClipVoice(source,clip,listener.transform,source.transform.position,diagnosticVoice,spatial,spatial,gain);
+#endif
 #else
             var shot = new UnityClipFeed.ClipVoice(source, clip, listener.transform, source.transform.position,
                 feed.CreateDiscoveredVoice(identity.Key, clip.name, SourceContext(source,clip)), spatial, spatial, gain);
@@ -378,6 +399,9 @@ namespace HapticBridge.AuthorizedUnity
 #endif
             foreach (var slot in slots) slot.Stop();
             slots.Clear();identities.Clear();
+#if HB_EXPERIMENTAL_ISOLATED_PCM
+            if(isolatedPcm!=null){var capture=isolatedPcm;isolatedPcm=null;capture.Close(reason=="destroyed"&&CaptureAuthorized()&&feed!=null&&!feed.Failed);}
+#endif
             if (feed != null)
             {
                 var old=feed;feed=null;
