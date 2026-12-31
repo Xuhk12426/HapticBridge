@@ -253,3 +253,50 @@ python neural/research/prototype/preliminary_dialogue_overlap.py \
   --renderer-dll tests/NeuralLab/bin/Release/net10.0/NeuralLab.dll \
   --renderer-profile tests/NeuralLab/static.json
 ```
+
+### Complete corrected feasible panel and privileged representability bound
+
+All 32 gain-feasible corrected dev pairs (five/eight/ten physical source
+families across -18/-12/-6dB strata) were scored acoustically and through
+the actual unchanged reference renderer; 40 infeasible requested pairs
+remain explicit. Candidate full and N1-residual-only (bypass N2 **diagnostic
+only**) were compared on exact frozen source crops, along with the V2
+pass-through, silence, and clean-informed per-bin real and bounded-complex
+projections. Cached actual clean/baseline renders per pair avoid changing
+the reference between candidates. Quiet clean-active blocks45/61/90;
+including clean-inactive false output separately.
+
+The analytical real projection is the constrained spectral least-squares
+optimum independently per observed bin, not a guaranteed global WOLA,
+waveform or tactile optimum. Zero observed spectrum cannot reconstruct
+canceled sources under a multiplicative mask. The bounded-complex
+comparator constructs one feasible signed correction using the existing
+rho=.5, real/imaginary square bounds, with all correction on the DX/FX
+pair and zero music. Clean FX is supplied only to these diagnostic oracle
+calculations, never to learned inference.
+
+Actual mean waveform relative error real oracle .427/.351/.294 vs
+bounded-complex .153/.112/.103, and learned full after
+3.368/1.892/1.271. Digital strict quiet retention real3/45,9/61,24/90
+(36/196) vs feasible bounded-complex24/45,41/61,68/90 (133/196); learned
+after0/45,1/61,0/90. Real oracle quiet energy ratios to clean
+.108/.073/.259, bounded-complex .663/.748/.629. Complex oracle false
+energy in exact clean-inactive blocks below 2.1 summed PCM² units per
+stratum, whereas the learned model produced substantial nuisance false
+output. Neither analytical oracle is an acceptance pass; the constructive
+advantage is evidence that real-only mask phase limitations materially
+affect tactile quality in addition to learned semantic/source leakage.
+
+N1 residual bypass did not fix the problem: after mean waveform errors
+4.102/2.113/1.387 vs full3.368/1.892/1.271, and huge quiet output relative
+to the clean digital reference. N2 suppresses some nuisance; most
+interference remains N1. The next justified correction is a tightly
+scoped bounded-complex N1 comparison using exact phase-sensitive clean
+reference supervision, not arbitrary new architecture or blind repeated
+real-mask trials.
+
+`PRELIMINARY_ORACLE_PAIR_RECEIPT.json` contains both models, all feasible
+and infeasible counts, family support, waveform and actual digital
+statistics, raw receipt SHA, renderer/profile hashes. Identity and exact
+cancellation / zero-observation tests passed. Clean=baseline identity
+and silence strict-count tests now use explicit clean threshold support.
