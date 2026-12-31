@@ -1,4 +1,37 @@
 using HapticBridge.Core.Spatial;
+using System.Runtime.InteropServices;
+
+// Real-recording oracle falsifier: aligned private PCM is a privileged
+// engineering reference, never a runtime/inference target.
+if (args is ["--aligned-oracle-guard", var inputFile, var targetFile, var outputFile])
+{
+    var inputBytes = File.ReadAllBytes(inputFile);
+    var targetBytes = File.ReadAllBytes(targetFile);
+    if (inputBytes.Length == 0 || inputBytes.Length != targetBytes.Length || inputBytes.Length % 960 != 0)
+        throw new InvalidDataException("Expected aligned nonempty complete PCM hops");
+    var input = MemoryMarshal.Cast<byte,short>(inputBytes).ToArray();
+    var target = MemoryMarshal.Cast<byte,short>(targetBytes).ToArray();
+    if (File.Exists(outputFile)) throw new IOException("New output required");
+    var actual = new SpatialEngine(SpatialProfile.Universal);
+    var reference = new SpatialEngine(SpatialProfile.Universal);
+    var renderer = new SpatialEngine(SpatialProfile.Universal);
+    var observedFrame = new double[TactileEvidence.Length];
+    var proposed = new double[TactileEvidence.Length];
+    var bounded = new double[TactileEvidence.Length];
+    var output = new short[input.Length];
+    for (int i=0;i<input.Length;i+=480)
+    {
+        actual.ObserveTactile(input.AsSpan(i,480),observedFrame);
+        reference.ObserveTactile(target.AsSpan(i,480),proposed);
+        SeparatedEvidenceGuard.Apply(proposed,observedFrame,bounded);
+        renderer.RenderTactile(bounded,output.AsSpan(i,480),default,i/480*5L);
+    }
+    using var outputStream = new FileStream(outputFile,FileMode.CreateNew,FileAccess.Write);
+    outputStream.Write(MemoryMarshal.AsBytes(output.AsSpan()));
+    return;
+}
+if (args.Length != 0) throw new ArgumentException("Unsupported N3 research command");
+
 
 static void Require(bool condition, string message)
 {
