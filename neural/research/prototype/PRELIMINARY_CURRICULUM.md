@@ -425,3 +425,44 @@ tactile objective alignment, not a license to replace the dataset or start
 production training. Continue representative authorized data preparation
 independently; any further model intervention must address a newly measured
 cause rather than repeat these failed approaches.
+
+### Shared local-bin evidence and independent tactile counterfactual
+
+A single small local-band branch into the existing N1 DX and bounded
+complex preactivations tests whether dense global hidden compression
+discards local spectral evidence. Shared MLP over ±2 neighboring bins,
+joint stereo signed real/imaginary and log-magnitude, frequency coordinate
+and original detached causal hidden context. Zero-initialized final layer;
+no separate renderer, waveform output gain or temporal lookahead. 438
+trainable parameters, every existing global/N2 parameter bit-identical
+frozen. Actual parent output error2.98e-8; nonzero output gradient step1,
+local projector gradient0→.0157 step2, actual trained stream4.47e-8/future0.
+Zero observation, endpoint and rho bound verified after training.
+
+Same exact fixed train pair/three SNRs,120 fresh Adam updates:
+parent FX wave error1.549/.999/.766→.761/.614/.551; actual quiet strict
+0/6,1/6,1/4 (2/16), not better than width16 full N1 overfit3/16.
+Quiet digital energy ratios1.336/1.302/.512×clean, inactive false energy
+12.55/4.908/2.704, considerably reduced from parent but not reliable
+physical retention. Same model-scope CPU timing under concurrent cloud
+work: 1.253s median processing .714→.785s, about1.76→1.60× real-time
+throughput; input-call median1.46→2.05ms, P95 8.07→6.94ms, max113→87ms.
+Observed scheduling contention, no latency qualification; existing WOLA
+lookahead and capture/packetization separate. Controlled stereo swap
+.00477 and polarity.0264 errors explicitly nonzero.
+
+Independent real renderer counterfactual (numerical receipt and
+reproducer also preserved) on exact selected development cases:
+at −18/−12, restoring exact physical FX while retaining projected nuisance
+residual still yields approximately1039×/262× intended quiet energy and
+zero strict retention. At −6, restoring the clean physical projection
+while retaining residual yields15/16 strict blocks and1.14× clean energy
+vs original0/16 and.032× clean energy. Thus weak-SNR residual nuisance and
+moderate-SNR physical attenuation are distinct causes. Blank boosting
+cannot fix both. A calibrated source-relative spectral envelope retention
+and false-residual rejection objective comparison on the **same fixed
+training-only pair** is now the last narrowly justified alternative; not
+another architecture or claim of differentiable actual renderer, no
+unqualified activation. See PRELIMINARY_LOCAL_BAND_RECEIPT.json and
+PRELIMINARY_RENDERER_COUNTERFACTUAL_RECEIPT.json. No final test, native
+hardware, representative DnR or production qualification.
