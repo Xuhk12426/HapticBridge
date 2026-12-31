@@ -1,0 +1,30 @@
+{
+  "scope": "Optional training-only original verified unprotected music. Not in active preliminary run; no representative or heldout coverage claim. DnR v3 published stem CC BY-SA 4, underlying two public-domain recordings independently reviewed previously. Original mono waveform preserved.",
+  "official_url": "https://huggingface.co/datasets/kwatcharasupat/dnr-v3-multilingual/resolve/24b089134ed926a364e4d165c47938cc76afbbd1/flac/train/004453/music.flac",
+  "sha256": "e9f377959f85157d1f829c59e2594de1715176c5b0fc02142e80f1fb30804af6",
+  "bytes": 3612539,
+  "rate": 48000,
+  "channels": 1,
+  "bits": 24,
+  "frames": 2880000,
+  "sources": [
+    {
+      "FMA": 141898,
+      "title": "Street Mame",
+      "artist": "Marsel Minga",
+      "provenance": "Creator public-domain dedication verified in existing DNR_SELECTIVE_ACQUISITION_CHECKPOINT.md; https://freemusicarchive.org/music/Marsel_Minga/",
+      "start_sample": 241185,
+      "length_sample": 1139245
+    },
+    {
+      "FMA": 41399,
+      "title": "Mendelssohn Spring Song",
+      "artist": "Victor Herbert Orchestra",
+      "recording": "1909 Edison cylinder 10260, public domain under US pre-1923 recording rule",
+      "provenance": "https://www.worldradiohistory.com/Archive-Talking-Machine/00s/Talking-Machine-1909-11.pdf#page=15 ; https://www.loc.gov/collections/american-sheet-music-1820-to-1860/articles-and-essays/greatest-hits-1820-60-variety-music-cavalcade/1840-to-1849/ ; https://www.copyright.gov/music-modernization/pre1972-soundrecordings/index.html",
+      "start_sample": 1467823,
+      "length_sample": 1408380
+    }
+  ],
+  "frozen_family_scope": "Metadata exact artist/track overlap train only; validation/test no known intersections; see DNR_FAMILY_AUDIT.json. Not placed in any qualified heldout panel."
+}
