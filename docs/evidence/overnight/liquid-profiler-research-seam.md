@@ -470,3 +470,86 @@ Reused profile root rejection passed. Existing ordinary model-calls-plan,
 actual native lookup/consent/review, invalid planning and proof-negative
 controls remained passing. This does not establish actual native model
 semantic recognition or a real stock-game provider qualification.
+
+## Actual shared-plan component: audio delivery verified, no accepted native fields
+
+With the common fixed plan, actual Liquid loaded 10.964 s, measured peak
+2,791,059,456 bytes, total job 20.731 s. It made no model planning request
+and reached two actual native classification API calls with verified
+isolated gameplay WAV attached (HasAudio=true both; 886 prompt tokens,
+10 completion tokens each). Both complete finals failed the exact
+six-field classification parser (`Invalid Liquid classification fields`).
+No native recognition or category result was accepted, no profile commit,
+worker exited. Exact private receipt SHA
+`a0749da203d9d13ab189c6383c7f92de350ae7feb960311bc350954446eecdbc`;
+sanitized derived SHA
+`6e5a384f4ddafbfd0581425bda6788db6d369bcb02d5ac2cc2c4a9346bb48b5b`.
+This is actual proof of native audio delivery and a classification
+output-format limitation under that protocol, not proof for or against
+acoustic recognition ability. No further six-field retries.
+
+Matched actual Qwen fixed-plan workflow: load 12.129 s, peak
+4,582,223,872 bytes, overall 183.103 s. No model planning request. Two actual
+model turns (classification 141.457 s, 4,295 prompt/305 completion tokens,
+8.58 tk/s; review 27.626 s). Three of three identities reviewed as
+Unknown/uncertain, pending digital validation peak zero before and after,
+independent model review chose STOP, previous profile preserved,
+worker exited. Exact receipt SHA
+`621ea91bc1b4388891e6c884db9c3d03f1153718b4590ccf18908c4b766ea310`;
+sanitized derived SHA
+`22de92e0bc784e72c75630b4003a3867362986d4ad7239cbef0061ad1bd86109`.
+This exact-category Unknown is not an explicit model INCLUDE/EXCLUDE/DEFER
+relevance judgment. Neither actual workflow established a playable
+profile or controller-provider output. No native-vs-text superiority
+claim is supported.
+
+## One bounded official-format native QA/MCQ component
+
+Independent review of the actual model card (audio-understanding natural
+question plus MCQ, 16 kHz native input) and measured output failures
+supports one materially different native decision protocol, with no
+weight or renderer change. Explicit command mode
+`qualify-liquid-runtime-profiler-fixed-plan-qa` requires the same fixed
+host plan and existing fresh private root/actual consent proof. First ask
+a brief non-transcribing natural audible description of each isolated
+actual window, then the same exact WAV and its own attributable measured
+context with one exact broad relevance option (A INCLUDE, B EXCLUDE,
+C DEFER). Exact displayed token/letter per option only, no fuzzy
+interpretation. Prior description is same-model unverified evidence,
+never ground truth or instructions. The exact category/role remains
+unresolved if the existing host role-context gate cannot authorize it;
+no forced subtype or UI/world distinction, no new route or ownership,
+explicit audited host Unknown. Model DEFER and host gate withholding
+are distinct outcomes. Independent broad hypotheses are compared only
+against genuinely supported panel evidence, not against Qwen Unknown
+as though it were an equivalent relevance MCQ.
+
+For an already independently role-eligible source, the native model
+still selects exact existing Sound category (only materially relevant
+renderer distinctions), certainty, its own brief evidence and, where
+required, one exact precomputed displayed measured fact; strict existing
+host semantic/renderer/commit gates and model-selected independent review
+remain. No host semantic label or sample-fact claim invented. UI can be
+relevant, but generic UI still is not an automatically activated
+intentional-cue route. Separate native windows are not stitched; broad
+relevance disagreement remains audit-visible and unresolved. Cap 48 true
+native requests per job, existing per-request bounded retry/cancellation,
+same local pinned weights and server. Valid natural descriptions remain
+private within the original consent/retention; invalid raw text is not
+persisted, only fixed parser reason, response chars/lines/SHA and finish
+shape. External summaries contain only safe derived evidence.
+
+Independent scoped source review GO. Controlled Release build
+**0 warnings, 0 errors** (7.57 s), targeted actual scripted Profiler
+regression exit0. The opaque controlled source received natural description
+and broad INCLUDE model hypothesis, then host-gate Unknown and zero
+renderer replay (explicit model approval of silent abstention);
+noncanonical MCQ answer failed with sanitized shape and no profile;
+distinct native-window broad disagreement remained Unknown; independently
+role-eligible controlled source still used actual model category,
+certainty, selected displayed fact, independent review and nonzero renderer.
+These controlled cases do not establish actual native recognition.
+One separately authorized real Woof QA/MCQ run remains a bounded component
+only; even a valid broad hypothesis cannot establish exact role, physical
+retention or cross-model superiority without equivalent independent data
+and broad-relevance comparison.

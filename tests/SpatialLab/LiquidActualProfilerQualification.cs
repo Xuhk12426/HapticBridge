@@ -9,9 +9,10 @@ using HapticBridge.Core.Spatial;
 internal static class LiquidActualProfilerQualification
 {
     public static async Task Run(string root,Game game,RuntimeSourceIdentity runtime,string package,string archive,string staging,
-        string audioRoot,string grantSha,int expectedWaves,string report,bool fixedResearchEvidencePlan=false)
+        string audioRoot,string grantSha,int expectedWaves,string report,bool fixedResearchEvidencePlan=false,bool nativeQaMcq=false)
     {
         game.RequireCurrentBuild();
+        if(nativeQaMcq&&!fixedResearchEvidencePlan)throw new InvalidDataException("Native QA/MCQ research requires the explicit shared fixed evidence plan.");
         if(runtime.Adapter!=EventAdapter.OpenAL)throw new InvalidDataException("Actual native capture proof issuer currently supports only the verified OpenAL route");
         ResearchCollectorReceipt.RequireResearchRootMarker(root,game,runtime);
         ResearchCollectorReceipt.RequirePrivateDirectory(staging);
@@ -35,7 +36,7 @@ internal static class LiquidActualProfilerQualification
         var preflight=new ProfilerResearchTurn(ProfilerResearchPhase.Classify,game.Id,game.Build,runtime.AdapterFingerprint,sources,"","",JsonSerializer.SerializeToElement(new{}));
         if(resolver.GrantedCount(preflight)!=expectedWaves||sources.Sum(s=>resolver.ResolveAll(preflight,s).Length)!=expectedWaves)
             throw new InvalidDataException("Independent preregistered input count does not match exact retained eligible source captures; model not started");
-        var transport=new LiquidPinnedResearchTransport(archive,staging);var worker=new LiquidResearchWorker(transport,resolver);
+        var transport=new LiquidPinnedResearchTransport(archive,staging,nativeQaMcq);var worker=new LiquidResearchWorker(transport,resolver,nativeQaMcq);
         var store=new ProfileStore(root);var previous=store.Load(game.Id);var clock=Stopwatch.StartNew();
         SpatialProfile? candidate=null;string? failure=null;bool persisted=false;
         var telemetry=new List<ProfilerProgressMetrics>();
@@ -55,7 +56,7 @@ internal static class LiquidActualProfilerQualification
         // Research outputs are private, not automatically published.
         // No raw waveform, prompt, reasoning trace or test labels.
         var reportBytes=JsonSerializer.SerializeToUtf8Bytes(new{game.Id,game.Build,Runtime=runtime,GrantSha256=grantSha,
-            PlanningMode=fixedResearchEvidencePlan?"fixed research evidence":"model",MatchedAuthorizedSources=expectedWaves,ObservedHistories=histories.Length,PreviousProfile=ProfileStore.Fingerprint(previous),
+            PlanningMode=fixedResearchEvidencePlan?"fixed research evidence":"model",NativeDecisionMode=nativeQaMcq?"natural QA and exact MCQ":"six-field native control",MatchedAuthorizedSources=expectedWaves,ObservedHistories=histories.Length,PreviousProfile=ProfileStore.Fingerprint(previous),
             ActiveProfile=ProfileStore.Fingerprint(store.Load(game.Id)),persisted,Failure=failure,WorkerExited=transport.Exited,
             transport.LoadMilliseconds,transport.PeakBytes,JobMilliseconds=clock.ElapsedMilliseconds,worker.Audit,worker.NativeResponses,Telemetry=telemetry,
             Scope="actual research profile job only; digital controller-provider and independent heldout semantic qualification remain separate"},new JsonSerializerOptions{WriteIndented=true});

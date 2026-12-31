@@ -270,6 +270,57 @@ internal static class LiquidProfilerResearchTests
                 "mid-generation grant revocation must promptly cancel native transport and dispose without activation");
             Check(WriteGrant(grant)==grantSha,"restore controlled grant after delayed cancellation");
 
+            // Native natural QA/MCQ arm is a separate decision mode.
+            // The opaque source receives no forced exact category/certainty.
+            string TrialHistories(string name,params EffectHistory[] rows)
+            {
+                string dir=Path.Combine(temp.FullName,name),cache=Path.Combine(dir,"cache");Directory.CreateDirectory(cache);
+                foreach(var row in rows)
+                {
+                    string filename=Hash(Encoding.UTF8.GetBytes(game.Id+"|"+game.Build))+"-F"+rt.AdapterFingerprint[..16]+"-"+row.CaptureId.ToString("N")+".hbeffect";
+                    File.WriteAllText(Path.Combine(cache,filename),JsonSerializer.Serialize(row));
+                }
+                return dir;
+            }
+            var opaque=history with {Version=4,CaptureId=Guid.NewGuid(),Instance=3,Context=null,
+                Discovery=new(null,null,"Unity audio object fixture",true,id)};
+            Check(!DiscoveryEvidenceGate.HasCorroboratingContext([opaque],_=>null),"opaque QA test must independently lack certain role context");
+            var opaqueReceipt=MakeReceipt(opaque,7000);
+            var opaqueGrant=grant with {Waves=[opaqueReceipt]};var opaqueResolver=new ResearchAudioResolver(captureRoot,WriteGrant(opaqueGrant));
+            var qaOpaque=new Scripted(new LiquidFinal("A sharp click.","stop"),new LiquidFinal("A","stop"),new LiquidFinal("APPROVE","stop"));
+            var qaWorker=new LiquidResearchWorker(qaOpaque,opaqueResolver,nativeQaMcq:true);
+            var qaProfile=await new Profiler(TrialHistories("qa-opaque",opaque),game,"",_=>{},()=>qaWorker,cap,observationRoute:ObservationRoute.Engine,
+                fixedResearchEvidencePlan:true).Run(default);
+            Check(qaOpaque.Calls.Count==3&&qaOpaque.Calls.Take(2).All(c=>c.wave)&&!qaOpaque.Calls[2].wave&&qaOpaque.Disposed&&
+                qaWorker.Audit.Any(a=>a.Outcome=="description-complete"&&a.Recognition=="A sharp click.")&&
+                qaWorker.Audit.Any(a=>a.Outcome=="gate-withheld"&&a.Hypothesis=="INCLUDE/role-unresolved")&&
+                qaProfile.Classifications?.Single() is {Category:Sound.Unknown,Certain:false}&&ProfilingSdk.ReplayLifecycle(qaProfile,opaque).Peak==0,
+                "native broad QA hypothesis must not fabricate exact role or render output");
+            var badMcq=new Scripted(new LiquidFinal("A sharp click.","stop"),new LiquidFinal("probably include","stop"),new LiquidFinal("could be","stop"));
+            var badMcqWorker=new LiquidResearchWorker(badMcq,opaqueResolver,nativeQaMcq:true);string badMcqRoot=TrialHistories("qa-invalid-mcq",opaque);rejected=false;
+            try{await new Profiler(badMcqRoot,game,"",_=>{},()=>badMcqWorker,cap,observationRoute:ObservationRoute.Engine,fixedResearchEvidencePlan:true).Run(default);}
+            catch(InvalidDataException){rejected=true;}
+            Check(rejected&&badMcq.Disposed&&badMcq.Calls.Count==3&&badMcqWorker.NativeResponses.Count(x=>x.ParserFailure=="native-mcq-choice-invalid"&&x.FinalChars>0&&x.FinalSha256?.Length==64)==2&&
+                new ProfileStore(badMcqRoot).Load(game.Id)==null,"native invalid MCQ remains format failure with safe response shape, not synthetic abstention");
+
+            var opaque2=opaque with {CaptureId=Guid.NewGuid(),Instance=4};var opaqueReceipt2=MakeReceipt(opaque2,6000);
+            var multiQaGrant=opaqueGrant with {Waves=[opaqueReceipt,opaqueReceipt2]};var multiQaResolver=new ResearchAudioResolver(captureRoot,WriteGrant(multiQaGrant));
+            var multiQa=new Scripted(new LiquidFinal("A click.","stop"),new LiquidFinal("INCLUDE","stop"),new LiquidFinal("A beep.","stop"),new LiquidFinal("EXCLUDE","stop"),new LiquidFinal("A","stop"));
+            var multiQaWorker=new LiquidResearchWorker(multiQa,multiQaResolver,nativeQaMcq:true);
+            var multiQaProfile=await new Profiler(TrialHistories("qa-multi",opaque,opaque2),game,"",_=>{},()=>multiQaWorker,cap,observationRoute:ObservationRoute.Engine,
+                fixedResearchEvidencePlan:true).Run(default);
+            Check(multiQa.Calls.Count==5&&multiQa.Calls.Take(4).All(c=>c.wave)&&multiQaWorker.Audit.Any(a=>a.Outcome=="relevance-window-disagreement")&&
+                multiQaProfile.Classifications?.Single() is {Category:Sound.Unknown,Certain:false},"independent broad window disagreement must remain uncertainty");
+
+            Check(WriteGrant(grant)==grantSha,"restore original controlled grant before eligible QA");
+            var qaEligible=new Scripted(new LiquidFinal("A short contact.","stop"),new LiquidFinal("A","stop"),new LiquidFinal("Impact","stop"),
+                new LiquidFinal("CERTAIN","stop"),new LiquidFinal("Direct material descriptor and measured contact history.","stop"),new LiquidFinal("A","stop"),new LiquidFinal("APPROVE","stop"));
+            var qaEligibleWorker=new LiquidResearchWorker(qaEligible,resolver,nativeQaMcq:true);
+            var qaEligibleProfile=await new Profiler(Trial("qa-eligible"),game,"",_=>{},()=>qaEligibleWorker,cap,observationRoute:ObservationRoute.Engine,
+                fixedResearchEvidencePlan:true).Run(default);
+            Check(qaEligible.Calls.Count==7&&qaEligible.Calls.All(c=>c.wave)&&qaEligibleWorker.Audit.Any(a=>a.Outcome=="proposed"&&a.Hypothesis=="INCLUDE/Impact")&&
+                qaEligibleProfile.Classifications?.Single() is {Category:Sound.Impact,Certain:true}&&ProfilingSdk.ReplayLifecycle(qaEligibleProfile,history).Peak>0,
+                "actual controlled eligible QA still selects semantic category, certainty, displayed fact, independent review and renderer through host");
             var secondHistory=history with {CaptureId=Guid.NewGuid(),Instance=2,Context=context with {Instance=2}};
             var secondReceipt=MakeReceipt(secondHistory,8000);var multiGrant=grant with {Waves=[receipt,secondReceipt]};
             string multiSha=WriteGrant(multiGrant);var multiResolver=new ResearchAudioResolver(captureRoot,multiSha);

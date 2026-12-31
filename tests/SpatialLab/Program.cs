@@ -66,9 +66,9 @@ if(args is ["profiler-telemetry"]){await ProfilerTelemetryTests.Run();return;}
 if(args is ["issue-liquid-openal-research-grant",var issuerExe,var issuerLibrary,var issuerCapture,var issuerIntegritySha,var issuerOriginalGrantSha,var issuerCollector,var issuerCollectorSha]){
     var game=Game.Manual(Path.GetFullPath(issuerExe));var runtime=RuntimeSourceIdentity.OpenALQualification(game,Path.GetFullPath(issuerLibrary));
     Console.WriteLine(OpenALResearchGrantIssuer.Issue(game,runtime,issuerCapture,issuerIntegritySha,issuerOriginalGrantSha,issuerCollector,issuerCollectorSha));return;}
-if(args is [var liquidProfilerMode,var liquidRoot,var liquidExe,var liquidLibrary,var liquidPackage,var liquidArchive,var liquidStaging,var liquidAudio,var liquidGrant,var liquidCount,var liquidReport]&&liquidProfilerMode is ("qualify-liquid-runtime-profiler" or "qualify-liquid-runtime-profiler-fixed-plan")){
+if(args is [var liquidProfilerMode,var liquidRoot,var liquidExe,var liquidLibrary,var liquidPackage,var liquidArchive,var liquidStaging,var liquidAudio,var liquidGrant,var liquidCount,var liquidReport]&&liquidProfilerMode is ("qualify-liquid-runtime-profiler" or "qualify-liquid-runtime-profiler-fixed-plan" or "qualify-liquid-runtime-profiler-fixed-plan-qa")){
     var game=Game.Manual(Path.GetFullPath(liquidExe));var runtime=RuntimeSourceIdentity.OpenALQualification(game,Path.GetFullPath(liquidLibrary));
-    await LiquidActualProfilerQualification.Run(liquidRoot,game,runtime,liquidPackage,liquidArchive,liquidStaging,liquidAudio,liquidGrant,int.Parse(liquidCount),liquidReport,liquidProfilerMode=="qualify-liquid-runtime-profiler-fixed-plan");return;}
+    await LiquidActualProfilerQualification.Run(liquidRoot,game,runtime,liquidPackage,liquidArchive,liquidStaging,liquidAudio,liquidGrant,int.Parse(liquidCount),liquidReport,liquidProfilerMode!="qualify-liquid-runtime-profiler",liquidProfilerMode=="qualify-liquid-runtime-profiler-fixed-plan-qa");return;}
 if(args is ["liquid-profiler-research"]){await LiquidProfilerResearchTests.Run();return;}
 if(args is ["managed-source-reference"]){await ManagedSourceReferenceTests.Run();return;}
 if(args is ["discovery-contract"]){await ProfilerTests.RunDiscoveryContract();return;}

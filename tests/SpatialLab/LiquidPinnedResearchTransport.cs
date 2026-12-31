@@ -10,7 +10,7 @@ using HapticBridge.Core.Spatial;
 
 // Optional Linux research transport only. No automatic downloads, no
 // production model selection, and no real execution by controlled tests.
-internal sealed class LiquidPinnedResearchTransport(string archive,string privateStagingRoot):ILiquidResearchTransport
+internal sealed class LiquidPinnedResearchTransport(string archive,string privateStagingRoot,bool nativeQaMcq=false):ILiquidResearchTransport
 {
     const string Model="LFM3-Audio-2B-Q4_K_M.gguf",Projector="mmproj-LFM3-Audio-2B-F16.gguf";
     const string ModelSha="9A773289BD321ED879CD3A76545F6ACA506E403851A45FB315420AEE45625BE2";
@@ -140,7 +140,9 @@ internal sealed class LiquidPinnedResearchTransport(string archive,string privat
         content.Add(new{type="text",text=prompt});
         const int completionBudget=768;
         var body=new{model=Path.GetFileNameWithoutExtension(Model),messages=new object[]{
-            new{role="system",content="Respond with final text only using the requested exact control or classification fields. Do not produce audio, transcripts or tool calls."},
+            new{role="system",content=nativeQaMcq?
+                "Answer the audio-understanding question in text. When explicit choices are requested, give the exact choice. Do not produce audio, transcripts or tool calls.":
+                "Respond with final text only using the requested exact control or classification fields. Do not produce audio, transcripts or tool calls."},
             new{role="user",content}},temperature=0,max_tokens=completionBudget,
             reasoning_format="deepseek",stream=false};
         try
