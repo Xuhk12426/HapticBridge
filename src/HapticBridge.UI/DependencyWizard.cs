@@ -9,6 +9,10 @@ internal static class DependencyWizard
     {
         F.Application.EnableVisualStyles();
         var service = new PcSetupService();
+        var initial = service.Inspect();
+        if (initial.Any(i => i.State == ComponentState.RestartRequired)) return 3010;
+        if (initial.Any(i => !i.Optional) && initial.All(i => i.Optional ||
+            i.State is ComponentState.Compatible or ComponentState.Operational)) return 0;
         using var form = new F.Form
         {
             Text = "HapticBridge  |  PC Setup", Width = 680, Height = 490,
@@ -29,16 +33,27 @@ internal static class DependencyWizard
         {
             panel.Controls.Clear();
             choices.Clear();
-            panel.Controls.Add(new F.Label { Width = 600, Height = 44,
-                Text = "Select missing components or repairs. Windows may ask for administrator approval.\nApollo is unsigned. Review Windows warnings. Optional components are unnecessary for standalone play." });
-            foreach (var item in service.Inspect())
+            panel.Controls.Add(new F.Label { Width = 600, Height = 48,
+                Text = "Required components need attention. Select a missing component or repair below.\nOptional components can be managed later in PC Setup." });
+            foreach (var item in service.Inspect().Where(i => !i.Optional))
             {
-                var box = new F.CheckBox { Width = 590, Height = 52,
-                    Text = $"{(item.Optional ? "Optional" : "Required")}  ·  {item.Name} {item.Version}  ·  {item.Status}\n{item.Detail}",
-                    Enabled = item.CanInstall || item.CanRepair, Checked = !item.Optional && item.CanInstall };
+                if (!item.CanInstall && !item.CanRepair)
+                {
+                    panel.Controls.Add(new F.Label { Width = 590, Height = 62,
+                        Text = $"{item.Name}  |  {item.Status}\n{item.Detail}", UseMnemonic = false });
+                    continue;
+                }
+                var box = new F.CheckBox { Width = 590, Height = 62, UseMnemonic = false,
+                    Text = $"{(item.CanRepair ? "Repair" : "Install")} {item.Name} {item.Version}\n{item.Detail}",
+                    Checked = item.CanInstall };
+                box.CheckedChanged += (_, _) => install.Enabled = choices.Values.Any(x => x.Checked);
                 choices.Add(item, box);
                 panel.Controls.Add(box);
             }
+            install.Enabled = choices.Values.Any(x => x.Checked);
+            cancel.Visible = false;
+            if (choices.Count == 0)
+                status.Text = "No automatic repair is available. Close this window and review the component details in PC Setup.";
             panel.Controls.Add(status);
             panel.Controls.Add(install);
             panel.Controls.Add(cancel);
@@ -52,7 +67,7 @@ internal static class DependencyWizard
             active = source;
             install.Enabled = false;
             status.Text = "Checking dependencies…";
-            cancel.Enabled = true;
+            cancel.Visible = cancel.Enabled = true;
             var selected = choices.Where(x => x.Value.Checked).Select(x => x.Key).ToArray();
             foreach (var box in choices.Values) box.Enabled = false;
             var progress = new Progress<string>(s => { if (active == source) status.Text = s; });
@@ -63,7 +78,7 @@ internal static class DependencyWizard
                 var items = service.Inspect();
                 if (items.Any(i => i.State == ComponentState.RestartRequired))
                     result = 3010;
-                else if (items.Any(i => !i.Optional && i.State != ComponentState.Compatible))
+                else if (items.Any(i => !i.Optional && i.State is not (ComponentState.Compatible or ComponentState.Operational)))
                     throw new InvalidOperationException("Required components need attention. Select eligible repairs or close and review PC Setup.");
                 else result = 0;
             }
@@ -74,12 +89,10 @@ internal static class DependencyWizard
                 RefreshChoices();
                 return;
             }
-            finally { active = null; install.Enabled = true; cancel.Enabled = false; }
+            finally { active = null; install.Enabled = choices.Values.Any(x => x.Checked); cancel.Visible = cancel.Enabled = false; }
             form.Close();
         };
         RefreshChoices();
-        if (choices.Keys.All(i => i.Optional || i.State == ComponentState.Compatible))
-            install.Text = "Continue with selected options";
         F.Application.Run(form);
         return result;
     }

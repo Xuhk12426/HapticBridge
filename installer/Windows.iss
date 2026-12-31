@@ -5,8 +5,8 @@
 AppId=HapticBridge.PerUser
 AppName=HapticBridge
 AppPublisher=HapticBridge
-AppVersion=2.6.5-alpha.2
-VersionInfoVersion=2.6.5.2
+AppVersion=2.6.5-alpha.3
+VersionInfoVersion=2.6.5.3
 DefaultDirName={localappdata}\Programs\HapticBridge
 DisableDirPage=no
 DisableProgramGroupPage=yes
@@ -17,19 +17,20 @@ MinVersion=10.0.22000
 WizardStyle=modern dynamic
 SetupIconFile=..\src\HapticBridge.UI\Assets\RazerDualSenseInstaller.ico
 UninstallDisplayIcon={app}\HapticBridge.exe
-OutputBaseFilename=HapticBridge-2.6.5-alpha.2-Setup-x64
+OutputBaseFilename=HapticBridge-2.6.5-alpha.3-Setup-x64
 CloseApplications=yes
 RestartApplications=no
-DisableWelcomePage=no
+DisableWelcomePage=yes
+UsePreviousTasks=no
 SetupLogging=yes
 AllowUNCPath=no
 [Tasks]
-Name: desktop; Description: "Create a desktop shortcut"; Flags: unchecked
+Name: desktop; Description: "Create a desktop shortcut"; Flags: unchecked; Check: OfferShortcut
 [Files]
 Source: "{#Payload}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs
 [Icons]
 Name: "{userprograms}\HapticBridge"; Filename: "{app}\HapticBridge.exe"
-Name: "{userdesktop}\HapticBridge"; Filename: "{app}\HapticBridge.exe"; Tasks: desktop
+Name: "{userdesktop}\HapticBridge"; Filename: "{app}\HapticBridge.exe"; Tasks: desktop; Check: OfferShortcut
 [Run]
 Filename: "{app}\HapticBridge.exe"; Description: "Launch HapticBridge"; Flags: postinstall skipifsilent nowait; Check: LaunchReady
 [Code]
@@ -51,7 +52,7 @@ function DetectInstall: String;
 var BinaryVersion, Candidate: Int64;
 begin
   Result := '';
-  Operation := 'Install HapticBridge 2.6.5-alpha.2';
+  Operation := 'Install HapticBridge 2.6.5-alpha.3';
   InstalledDir := '';
   if not RegKeyExists(HKCU, UserKey) then begin
     if RegKeyExists(HKLM64, MachineKey) or RegKeyExists(HKLM32, MachineKey) or
@@ -70,14 +71,14 @@ begin
   if not FileExists(AddBackslash(InstalledDir) + 'HapticBridge.exe') or
      not FileExists(AddBackslash(InstalledDir) + 'unins000.dat') or
      not GetPackedVersion(AddBackslash(InstalledDir) + 'HapticBridge.dll', BinaryVersion) or
-     not StrToVersion('2.6.5.2', Candidate) then
+     not StrToVersion('2.6.5.3', Candidate) then
     Result := 'The registered installation is incomplete. Check ' + InstalledDir + ' before retrying.'
   else if BinaryVersion > Candidate then
     Result := 'A newer version is installed. Setup will not downgrade it.'
   else if BinaryVersion = Candidate then
-    Operation := 'Repair HapticBridge 2.6.5-alpha.2'
+    Operation := 'Repair HapticBridge 2.6.5-alpha.3'
   else
-    Operation := 'Update HapticBridge ' + InstalledVersion + ' to 2.6.5-alpha.2';
+    Operation := 'Update HapticBridge ' + InstalledVersion + ' to 2.6.5-alpha.3';
 end;
 
 procedure InitializeWizard;
@@ -89,13 +90,35 @@ begin
     MsgBox(Issue, mbError, MB_OK);
     Abort;
   end;
-  WizardForm.WelcomeLabel1.Caption := Operation;
-  if InstalledDir <> '' then begin
-    WizardForm.DirEdit.Text := InstalledDir;
-    WizardForm.WelcomeLabel2.Caption := 'Use the existing x64 installation in ' + InstalledDir +
-      '. Your settings and pairings stay in place. End active sessions and close HapticBridge before continuing.';
-  end;
+  if InstalledDir <> '' then WizardForm.DirEdit.Text := InstalledDir;
   Download := CreateDownloadPage('Microsoft .NET 10 Desktop Runtime', 'Downloading the x64 runtime from Microsoft', nil);
+end;
+
+function OfferShortcut: Boolean;
+begin
+  Result := (InstalledDir = '') and
+    not FileExists(ExpandConstant('{userdesktop}\HapticBridge.lnk')) and
+    not FileExists(ExpandConstant('{commondesktop}\HapticBridge.lnk'));
+end;
+
+function ShouldSkipPage(PageID: Integer): Boolean;
+begin
+  Result := ((PageID = wpSelectDir) and (InstalledDir <> '')) or
+    ((PageID = wpSelectTasks) and not OfferShortcut);
+end;
+
+procedure CurPageChanged(PageID: Integer);
+begin
+  if (PageID = wpReady) and (InstalledDir <> '') then begin
+    WizardForm.PageNameLabel.Caption := Operation;
+    WizardForm.PageDescriptionLabel.Caption := 'Close HapticBridge and end active sessions before continuing.';
+    WizardForm.ReadyLabel.Caption := 'Setup will replace the application files in this folder.';
+    WizardForm.ReadyMemo.Text := InstalledDir + #13#10#13#10 +
+      'Settings, pairings and desktop shortcuts will stay as they are.' + #13#10 +
+      'Setup will check required components and show any that need attention.';
+    if Pos('Repair', Operation) = 1 then WizardForm.NextButton.Caption := '&Repair'
+    else WizardForm.NextButton.Caption := '&Update';
+  end;
 end;
 
 function PowerCheck(Command: String): Boolean;
