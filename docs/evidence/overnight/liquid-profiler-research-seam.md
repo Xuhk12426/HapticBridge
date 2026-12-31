@@ -1089,3 +1089,56 @@ forced143, no normal exit proof, no selected live full digest or
 fresh original/derived grant. Three FNV asset candidate relations
 are not full cryptographic source proof. Current actual game cannot
 enter model preflight; no model failure nor product qualification.
+
+#### Research-only collector settlement timing correction (source checkpoint `abd3585`)
+
+Actual normal stock-game exit was reported 316.7 s after the 300 s raw
+capture deadline started; that is inside the host's `captureUntil + 60 s`
+normal-exit wait but outside the old collector's prelaunch-relative 300 s
+cancellation. The raw capture deadline itself is intentionally unchanged.
+This correction is scoped to the exact private one-use legacy research
+collector (`ObserveOnly`); the ordinary collector retains its 120 s maximum.
+
+`CollectorSettlementDeadline` requires the validated grant's remaining
+capture window to be within the requested 1–300 s bound and at least one
+second before capture expiry. Settlement ends by the earlier of
+`captureUntil + 60 s` and `retainUntil`; both the absolute deadline and a
+monotonic remaining-budget cancellation enforce the bound. A positive
+watcher result requires the exact normal-exit receipt and exact feed count,
+then the existing bounded 500 ms dispatch drain and another live-grant/time
+check. Timeout, late receipt, count deficit/excess, or revoke cannot be
+converted into success by a subsequent receipt. Final exact receipt/count
+and existing zero ownership/output, loss and silence barriers are unchanged.
+No native PCM writer, raw scope/grant issuance, permissions, game identity,
+retention, or product playback path changes; a past-capture grant cannot
+arm a new collector. The metadata-only fixture does not claim actual raw
+capture requalification or fresh gameplay.
+
+On a reset Dot Linux cloud, restored exact base tree
+`bd0939040a5070c56885655790662070d3d425c6` and official .NET SDK 10.0.405.
+With private HOME/XDG_RUNTIME_DIR:
+
+```
+dotnet build tests/SpatialLab -c Release -m:1
+dotnet tests/SpatialLab/bin/Release/net10.0/SpatialLab.dll legacy-collector-settlement-tests
+dotnet tests/SpatialLab/bin/Release/net10.0/SpatialLab.dll legacy-offline-profiler-policy-tests
+```
+
+Final Release build 0 warnings/errors (16.39 s incremental); three
+consecutive targeted runs passed. Real asynchronous publisher, file follower,
+EventClock and SpatialSessionRenderer processed exact two metadata-only
+Start/Stop records with zero loss, ownership and output at 1007/1019/1014 ms
+respectively after a scaled 300 ms capture end, inside 3 s settlement.
+Structural receipt fixtures are explicitly model-free and never construct a
+trusted grant or actual host exit. Negative regressions: ordinary 121 s cap,
+expired/too-late arm, oversized requested window, retention clamp, no exit,
+late receipt, count deficit/excess, terminal drain deadline and revoke during
+drain. Existing legacy offline policy suite also passed, including forced
+exit 143, live process, receipt/feed mismatch and production refusal.
+The last tested binaries have SHA-256 SpatialLab
+`adde25eece7b344eb30fa90c577180cf884bcb91ef345809a24c877518412d30`
+and Core `a941eae29d11a12c88c2561cfdf66798d7c05e026e095df865211b8f3d05600a`.
+Fresh genuine normal-close collector qualification remains a separate gate,
+requiring restored exact authorized game/runtime and a fresh independently
+approved raw scope. No model, stock game, real raw source or release was
+used or produced in these controlled correction tests.

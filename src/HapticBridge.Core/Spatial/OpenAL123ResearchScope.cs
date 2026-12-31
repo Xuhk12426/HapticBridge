@@ -182,6 +182,22 @@ internal sealed class OpenAL123ResearchScope
         if(TimeNow()>=captureUntil||File.Exists(Path.Combine(DirectoryPath,"started"))||Directory.Exists(Path.Combine(DirectoryPath,"started"))||new FileInfo(Path.Combine(DirectoryPath,"started")).LinkTarget!=null)
             throw new InvalidDataException("Legacy observation collector must arm before fresh actual launch");
     }
+    // The raw writer still enforces captureUntil independently. Only the
+    // observation-only collector may drain the ordinary feed while the host
+    // waits for its exact normal-exit receipt. Never extend retention or the
+    // caller's bounded capture window, and reject a too-late arm.
+    internal DateTimeOffset CollectorSettlementDeadline(int seconds)=>
+        CollectorSettlementDeadline(captureUntil,retainUntil,seconds,DateTimeOffset.UtcNow);
+    internal static DateTimeOffset CollectorSettlementDeadline(long captureUntil,long retainUntil,int seconds,DateTimeOffset now)
+    {
+        if(seconds is <1 or >300)throw new ArgumentOutOfRangeException(nameof(seconds));
+        var capture=DateTimeOffset.FromUnixTimeSeconds(captureUntil);
+        var retention=DateTimeOffset.FromUnixTimeSeconds(retainUntil);
+        if(capture-now<TimeSpan.FromSeconds(1)||capture-now>TimeSpan.FromSeconds(seconds)||retention<=capture)
+            throw new InvalidDataException("Legacy observation collector capture window does not permit fresh arm");
+        var grace=capture.AddSeconds(60);
+        return grace<retention?grace:retention;
+    }
     // Early-stop only for this explicit research token after the independent
     // host supervisor issues actual normal-exit/feed bytes. Final collector
     // gate still verifies every packet and exact received count.

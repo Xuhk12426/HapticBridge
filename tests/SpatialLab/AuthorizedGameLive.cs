@@ -12,11 +12,18 @@ internal static class AuthorizedGameLive
     public static async Task Run(string path, EventAdapter adapter, int seconds, string report, bool primary=false, Game? game=null, string? profileRoot=null, SpatialProfile? profile=null,RuntimeSourceIdentity? runtime=null,bool discoveryOnly=false,string? researchCollectorReceipt=null,OpenAL123ResearchScope? legacyResearch=null)
     {
         if(seconds<1||seconds>(legacyResearch!=null?300:120))throw new ArgumentOutOfRangeException(nameof(seconds));
+        DateTimeOffset? settlementDeadline=null;
+        TimeSpan settlementBudget=TimeSpan.Zero;
+        Stopwatch? settlementElapsed=null;
         if(legacyResearch!=null)
         {
             if(!discoveryOnly||primary||profile!=null||researchCollectorReceipt==null||game==null||runtime==null)throw new InvalidDataException("Legacy research scope may only collect fresh ObserveOnly histories");
             if(profileRoot==null)throw new InvalidDataException("Legacy research profile root missing");
             legacyResearch.RequireBeforeLaunch(game,runtime,path);legacyResearch.RequireOutputPaths(profileRoot,report,researchCollectorReceipt);
+            settlementElapsed=Stopwatch.StartNew();
+            settlementDeadline=legacyResearch.CollectorSettlementDeadline(seconds);
+            settlementBudget=settlementDeadline.Value-DateTimeOffset.UtcNow;
+            if(settlementBudget>TimeSpan.FromSeconds(seconds+60))settlementBudget=TimeSpan.FromSeconds(seconds+60);
         }
         if(researchCollectorReceipt!=null)
         {
@@ -29,7 +36,13 @@ internal static class AuthorizedGameLive
             ResearchCollectorReceipt.CreateResearchRootMarker(profileRoot,game,runtime,
                 legacyResearch==null?null:()=>legacyResearch.RequireBeforeLaunch(game,runtime,path));
         }
-        using var stop = new CancellationTokenSource(TimeSpan.FromSeconds(seconds));
+        // Start an independent monotonic timer from the remaining absolute
+        // trusted time. UTC rollback cannot extend it; UTC forward jumps are
+        // also rejected inside the settlement watcher.
+        var remaining=settlementDeadline is {} deadline?deadline-DateTimeOffset.UtcNow:TimeSpan.FromSeconds(seconds);
+        if(settlementElapsed!=null&&settlementBudget-settlementElapsed.Elapsed<remaining)remaining=settlementBudget-settlementElapsed.Elapsed;
+        if(remaining<=TimeSpan.Zero)throw new InvalidDataException("Legacy observation collector settlement expired before arm");
+        using var stop = new CancellationTokenSource(remaining);
         var feed = researchCollectorReceipt!=null?new AuthorizedEventFeed(adapter,EngineFeedPolicy.ObserveOnly):new AuthorizedEventFeed(adapter);
         var follow = File.Exists(path) ? feed.Follow(path, stop.Token) : feed.FollowNew(path, stop.Token);
         var chosen=profile??SpatialProfile.Universal.WithAuthorizedEventDefaults();
@@ -70,35 +83,26 @@ internal static class AuthorizedGameLive
                         RelativePosition=delta is {} v?new[]{v.X,v.Y,v.Z}:null,Units=delta.HasValue?e.Units:null,LeftPeak=peaks.Left,RightPeak=peaks.Right,Live=active.Count,EngineOwned=engineOwned,Receipt=e.Milliseconds,Render=now});
                 }
         }, preferEffects: primary, reset: renderer.Discontinuity);
-        // Legacy research only: end early once normal host exit is verified and
-        // every settled wire packet has entered the real follower. The same
-        // acceptance gate still proves no losses, no ownership and silence.
-        async Task AwaitLegacyExit()
-        {
-            if(legacyResearch==null)return;
-            try
-            {
-                while(!stop.IsCancellationRequested)
-                {
-                    legacyResearch.RequireLiveGrant();
-                    if(legacyResearch.SettledNormalExitCount(allowPublishing:true) is {} count)
-                    {
-                        while(feed.Counts.Received<count&&!stop.IsCancellationRequested)await Task.Delay(100,stop.Token);
-                        // Existing clock owns final event dispatch; allow its 5ms
-                        // cadence to drain without altering any freshness timing.
-                        await Task.Delay(500,stop.Token);stop.Cancel();return;
-                    }
-                    await Task.Delay(500,stop.Token);
-                }
-            }
-            catch(OperationCanceledException)when(stop.IsCancellationRequested){}
-            catch{stop.Cancel();throw;}
-        }
-        var exitWatch=AwaitLegacyExit();
+        // ObserveOnly may continue through the bounded host settlement
+        // grace, never through a raw capture extension. A timed-out watcher
+        // cannot be rescued by a receipt appearing after cancellation.
+        var exitWatch=legacyResearch==null?null:ResearchCollectorSettlement.Await(
+            settlementDeadline!.Value,stop,legacyResearch.RequireLiveGrant,
+            ()=>legacyResearch.SettledNormalExitCount(allowPublishing:true),()=>feed.Counts.Received);
         Console.WriteLine("Authorized game follower ready");
-        await clock.Run(stop.Token);
-        if(legacyResearch!=null){stop.Cancel();await exitWatch;}
-        try { await follow; } catch (OperationCanceledException) { }
+        int? settledCount=null;
+        try
+        {
+            await clock.Run(stop.Token);
+            if(exitWatch!=null)settledCount=await exitWatch;
+        }
+        finally
+        {
+            stop.Cancel();
+            try { await follow; } catch (OperationCanceledException) { }
+        }
+        if(legacyResearch!=null&&(settledCount!=feed.Counts.Received||legacyResearch.SettledNormalExitCount()!=settledCount))
+            throw new InvalidDataException("Legacy collector did not consume the settled actual normal-exit feed within trusted deadline");
         // Verify that the last game event cannot hold an actuator indefinitely.
         var zero=new short[480];
         for(int i=0;i<700;i++) renderer.Render(zero,output,[],Environment.TickCount64+i*5,primary);
