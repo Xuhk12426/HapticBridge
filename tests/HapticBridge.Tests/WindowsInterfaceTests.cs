@@ -329,6 +329,12 @@ public sealed class WindowsInterfaceTests
                 var point = control.TranslatePoint(relative??new Point(control.Bounds.Width / 2, control.Bounds.Height / 2), window);
                 Assert.IsNotNull(point, "Target has a rendered location");
                 Assert.IsTrue(new Rect(window.Bounds.Size).Contains(point.Value), "Target center is in the viewport");
+                if(control is Button {Content:"Configure game effects" or "Apply"})
+                {
+                    var hit=window.InputHitTest(point.Value);
+                    bool target=hit is Visual visual&&(ReferenceEquals(visual,control)||visual.GetVisualAncestors().Contains(control));
+                    Console.WriteLine($"Pointer {((Button)control).Content}: {hit?.GetType().Name} at {point}, actual target={target}.");
+                }
                 window.MouseMove(point.Value, RawInputModifiers.None);
                 window.MouseDown(point.Value, MouseButton.Left, RawInputModifiers.None);
                 window.MouseUp(point.Value, MouseButton.Left, RawInputModifiers.None);
@@ -469,9 +475,25 @@ public sealed class WindowsInterfaceTests
             var collectEngine=page.GetVisualDescendants().OfType<CheckBox>().Single(c=>Equals(c.Content,"Collect engine effects for adaptive profiling"));
             Assert.IsFalse(collectEngine.IsEffectivelyVisible,"Universal stereo must not solicit engine-specific observations.");
             var configure=Find("Configure game effects");
+            var choice=page.GetVisualDescendants().OfType<ComboBox>().Single(c=>Avalonia.Automation.AutomationProperties.GetName(c)=="Playback mode");
+            int configureClicks=0,applyClicks=0;
+            configure.Click+=(_,_)=>configureClicks++;
             PointerClick(configure,host);
+            Assert.AreEqual(1,configureClicks,"Actual Configure pointer event arrived at button.");
+            Assert.AreEqual(1,choice.SelectedIndex,"Configure staged engine playback mode.");
             Assert.IsFalse(profileSection.IsEffectivelyVisible,"Choosing the declared exporter is not implicit activation.");
-            var apply=Find("Apply");apply.BringIntoView();Pump();PointerClick(apply,host);
+            var apply=Find("Apply");apply.Click+=(_,_)=>applyClicks++;
+            apply.BringIntoView();Pump();
+            var applyLocation=apply.TranslatePoint(new Point(apply.Bounds.Width/2,apply.Bounds.Height/2),host);
+            var applyHit=applyLocation.HasValue?host.InputHitTest(applyLocation.Value):null;
+            Console.WriteLine($"Before Apply pointer target {applyHit?.GetType().Name} @ {applyLocation}, scroll {scroll.Offset}, mode {choice.SelectedIndex}.");
+            PointerClick(apply,host);
+            if(applyClicks!=1||!profileSection.IsEffectivelyVisible)Save(host,"Audit-after-failed-apply");
+            Assert.AreEqual(1,applyClicks,$"Actual Apply pointer event arrived at button; hit {applyHit?.GetType().Name} @ {applyLocation}, scroll {scroll.Offset}.");
+            var auditPref=Path.Combine((string)typeof(MainWindow).GetField("SpatialRoot",flags|System.Reflection.BindingFlags.Static)!.GetValue(null)!,sample.Id+".settings");
+            Assert.IsTrue(File.Exists(auditPref),"Apply created preference file for the selected fixture.");
+            using(var saved=System.Text.Json.JsonDocument.Parse(File.ReadAllText(auditPref)))
+                Assert.IsTrue(saved.RootElement.GetProperty("AutoExporter").GetBoolean()&&saved.RootElement.GetProperty("PreferEffects").GetBoolean()&&saved.RootElement.GetProperty("Enabled").GetBoolean(),"Saved exact automatic engine preference.");
             Assert.IsTrue(profileSection.IsEffectivelyVisible&&Find("AI profiling options").IsEffectivelyVisible,
                 "Explicitly applied authorized exporter exposes engine-only profile workflow.");
             var optionalPanel=page.GetVisualDescendants().OfType<Expander>().Single(e=>Equals(e.Header,"Optional AI profiling"));

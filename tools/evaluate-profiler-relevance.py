@@ -88,7 +88,7 @@ def main():
                 if liquid or p.qwen_plain:
                     system+=" Text only; four lines exactly: RECOGNITION: brief description\nRELEVANCE: INCLUDE or EXCLUDE or DEFER\nCATEGORY: one of "+", ".join(CATEGORIES)+"\nEVIDENCE: brief attributable observations and limitation."
                     # Liquid official model card specifies closed thinking prefill for a direct text answer. Pinned server defaults to assistant prefill.
-                    messages=[{"role":"system","content":system},{"role":"user","content":content}]
+                    messages=[{"role":"system","content":system},{"role":"user","content":content[0]["text"] if p.qwen_plain else content}]
                     if liquid and not p.liquid_final_parser:messages.append({"role":"assistant","content":"<think></think>"})
                     body={"model":model.stem,"messages":messages,"temperature":0,"max_tokens":1024,"reasoning_format":"deepseek" if p.liquid_final_parser else "none","stream":False}
                     if p.qwen_plain:body["chat_template_kwargs"]={"enable_thinking":False}
