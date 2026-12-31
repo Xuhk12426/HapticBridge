@@ -1,0 +1,19 @@
+using System.Text.Json;
+
+namespace HapticBridge.Core.Spatial;
+
+// Explicit offline research seam. Host constructs these immutable snapshots
+// from the exact currently admitted sources, never model-provided file paths.
+// The ordinary production worker contract and schema remain unchanged.
+public enum ProfilerResearchPhase { Plan, Classify, Review, Other }
+public sealed record ProfilerResearchInstance(Guid CaptureId,Guid SessionId,long Instance,long Generation);
+public sealed record ProfilerResearchSource(string Selector,string Id,string Provenance,
+    string EvidenceDigest,bool CertainAllowed,bool SampleFactRequired,
+    IReadOnlyList<ProfilerResearchInstance> RetainedInstances,JsonElement Evidence);
+public sealed record ProfilerResearchTurn(ProfilerResearchPhase Phase,string GameId,string Build,string AdapterFingerprint,
+    IReadOnlyList<ProfilerResearchSource> Sources,string System,string Evidence,JsonElement Schema);
+
+public interface IProfilerResearchWorker:IProfilerWorker
+{
+    Task<string> AskResearch(ProfilerResearchTurn turn,CancellationToken stop);
+}

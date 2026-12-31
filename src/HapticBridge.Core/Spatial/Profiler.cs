@@ -778,7 +778,12 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
             }
             return string.Join("\n", parts);
         }
-        async Task<JsonElement> Call(string instruction, object schema,bool discoveryFocus=false,bool reviewOnly=false,bool discoveryPlan=false)
+        ProfilerResearchSource ResearchSource(EffectHistory[] group,object summary)=>new(
+            DiscoveryKey(group),group[0].Id,group[0].Provenance,SourceEvidence(group),CertainSourceRejection(group)==null,
+            group.Any(h=>h.Context!=null),Array.AsReadOnly(group.Select(h=>new ProfilerResearchInstance(h.CaptureId,h.SessionId,h.Instance,h.Generation)).ToArray()),
+            JsonSerializer.SerializeToElement(summary,SpatialProfile.Options));
+        async Task<JsonElement> Call(string instruction, object schema,bool discoveryFocus=false,bool reviewOnly=false,bool discoveryPlan=false,
+            ProfilerResearchSource[]? researchSources=null)
         {
             stop.ThrowIfCancellationRequested();
             var definition = JsonSerializer.SerializeToElement(schema);
@@ -810,7 +815,17 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
                     discoveryFocus?"Classifying observed sources":"Evaluating profile";
                 ReportMetrics(stage,true);
                 VerifyManagedAdvisoryAssembly();
-                string text = await worker.Ask(role, state + "\n" + instruction, schema, stop);
+                string text;
+                if(worker is IProfilerResearchWorker research)
+                {
+                    if(observationRoute!=ObservationRoute.Engine||runtimeFingerprint==null||workerFactory==null)
+                        throw new InvalidOperationException("Research profiler requires an explicitly selected engine runtime and injected worker.");
+                    var phase=reviewOnly?ProfilerResearchPhase.Review:discoveryPlan?ProfilerResearchPhase.Plan:
+                        discoveryFocus?ProfilerResearchPhase.Classify:ProfilerResearchPhase.Other;
+                    text=await research.AskResearch(new(phase,game.Id,game.Build,runtimeFingerprint,
+                        Array.AsReadOnly(researchSources??[]),role,state+"\n"+instruction,definition.Clone()),stop);
+                }
+                else text=await worker.Ask(role, state + "\n" + instruction, schema, stop);
                 VerifyManagedAdvisoryAssembly();
                 stop.ThrowIfCancellationRequested();
                 completedRequests++;
@@ -1024,7 +1039,7 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
                         instances=g.Length,complete=h.Complete,durationMs=h.DurationMs,
                         lifecycle=DescribeLifecycle(h),
                         dominant=h.Points.Where(y=>y.Spectrum!=null).OrderByDescending(y=>y.Level).FirstOrDefault()?.Spectrum?.Select((value,i)=>new{centerHz=SpatialEngine.FineFrequencies[i],powerFraction=Math.Round(value,3)}).OrderByDescending(y=>y.powerFraction).Take(4)},h);
-                });
+                }).ToArray();
                 var alternatives=new[]{Schema(new{action=Choice("activate")},"action"),
                     Schema(new{action=Choice("revise","stop"),source=Choice(reviewGroup.Select(x=>DiscoveryKey(x.group!)).ToArray()),
                         reason=new{type="string",minLength=12,maxLength=240}},"action","source","reason")};
@@ -1034,7 +1049,8 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
                     "Approve the justified candidate, or identify a specific changed source and evidence defect. "+
                     "The renderer safety result only means the candidate passed general checks; it does not identify an event, determine its spectrum or contradict its measured history. "+
                     "Independently assess the proposed category and certainty using only the matching source's scoped measured evidence below. Prior model explanations are deliberately not evidence in this review. Candidate: "+Compact(evidence),
-                    new{anyOf=alternatives},discoveryFocus:true,reviewOnly:true);
+                    new{anyOf=alternatives},discoveryFocus:true,reviewOnly:true,
+                    researchSources:worker is IProfilerResearchWorker?reviewGroup.Select((x,i)=>ResearchSource(x.group!,evidence[i])).ToArray():null);
                 string request=verdict.GetProperty("action").GetString()!;
                 if(request!="activate"){
                     var source=verdict.GetProperty("source").GetString();
@@ -1590,7 +1606,9 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
                 if(topics.Length>0)toolSchemas.Add(Schema(new{tool=Choice("reference"),topic=Choice(topics)},"tool","topic"));
                 if(!discoveryPending&&targets.Length>0)toolSchemas.Add(Schema(new{tool=Choice("inspect"),target=Choice(targets)},"tool","target"));
             }
-            var call=await Call(instruction,new {anyOf=toolSchemas.ToArray()},discoveryFocus:discoveryPending);
+            var call=await Call(instruction,new {anyOf=toolSchemas.ToArray()},discoveryFocus:discoveryPending,
+                researchSources:worker is IProfilerResearchWorker&&discoveryPending?
+                    windowIndices.Select(i=>ResearchSource(discoveries[i],discoverySummaries[i])).ToArray():null);
             requestedReference=null;
             string? selectedTool = call.TryGetProperty("tool", out var selected) ? selected.GetString() : "route";
             if (selectedTool is "reference" or "inspect" or "inspect-discovery")

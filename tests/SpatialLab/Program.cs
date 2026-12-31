@@ -60,6 +60,7 @@ if(args is ["prior-build-source-hint"]){await ProfilerTests.RunPriorBuildSourceH
 if(args is ["intentional-ui-cue"]){IntentionalUiCueTests.Run();return;}
 if(args is ["nuisance-capacity"]){ProfilerTests.NuisanceVoiceCapacity();return;}
 if(args is ["profiler-telemetry"]){await ProfilerTelemetryTests.Run();return;}
+if(args is ["liquid-profiler-research"]){await LiquidProfilerResearchTests.Run();return;}
 if(args is ["managed-source-reference"]){await ManagedSourceReferenceTests.Run();return;}
 if(args is ["discovery-contract"]){await ProfilerTests.RunDiscoveryContract();return;}
 if(args is ["authorized-quiet-threshold",var quietTrace,var quietReport]){GameProfileHoldout.RunQuietThresholdComparison(quietTrace,quietReport);return;}
