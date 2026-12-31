@@ -30,6 +30,7 @@ namespace HapticBridge.AuthorizedUnity
         Harmony monitor;
         static MonoObserver active;
         int skipped;
+        long wrongThreadShotCallbacks;
         float nextScan;
 #if HB_EXPERIMENTAL_NEXT_LAUNCH
         RuntimeNextLaunchClient nextLaunch;
@@ -57,7 +58,7 @@ namespace HapticBridge.AuthorizedUnity
                 // inspect native sources if an unexpected caller invokes
                 // the managed overload from a different thread.
                 if(System.Threading.Thread.CurrentThread.ManagedThreadId!=observer.gameThread)
-                {observer.unsafeCoverage=true;return;}
+                {System.Threading.Interlocked.Increment(ref observer.wrongThreadShotCallbacks);observer.unsafeCoverage=true;return;}
                 if(observer.unsafeCoverage||__instance==null||!observer.shared.TryMark(__instance.GetInstanceID(),__instance))
                     observer.unsafeCoverage=true;
                 else if(!observer.BeginShot(__instance,__0,__1))observer.skipped++;
@@ -367,7 +368,7 @@ namespace HapticBridge.AuthorizedUnity
 #else
                 old.Dispose();
 #endif
-                Logger.LogInfo("Stopped " + reason + " shared=" + shared.Count + " skipped=" + skipped + " drops=" + old.Dropped + " producer loss: " + old.DropDiagnostics());
+                Logger.LogInfo("Stopped " + reason + " shared=" + shared.Count + " skipped=" + skipped + " wrongThreadShotCallbacks=" + System.Threading.Interlocked.Read(ref wrongThreadShotCallbacks) + " drops=" + old.Dropped + " producer loss: " + old.DropDiagnostics());
             }
             shared.Clear();
             if (monitor != null)

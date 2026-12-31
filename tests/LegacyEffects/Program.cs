@@ -5,6 +5,10 @@ using System.Linq;
 using HapticBridge.AuthorizedLegacy;
 class Program
 {
+    // A semantic/ownership fixture requiring guaranteed admission must not
+    // race the intentional nonblocking legacy TryEnter gate. Contention tests
+    // below explicitly put another thread behind this same fixture-owned lock.
+    static object FixtureGate(LegacyEffectFeed feed)=>typeof(LegacyEffectFeed).GetField("gate",System.Reflection.BindingFlags.NonPublic|System.Reflection.BindingFlags.Instance).GetValue(feed);
     static int Health(string dir)
     {
         const string pulse="{\"HapticBridgeEffectsAlive\":1}";
@@ -12,16 +16,17 @@ class Program
         using(var feed=new LegacyEffectFeed(metadata))
         using(var v=feed.CreateVoice("metadata",PhysicalEffect.Impact))
         {
-            feed.Pulse(true);if(!v.Update(.2,1,1,null))return 5;
-            Thread.Sleep(230);feed.Pulse(true);
+            lock(FixtureGate(feed)){feed.Pulse(true);if(!v.Update(.2,1,1,null))return 5;}
+            Thread.Sleep(230);lock(FixtureGate(feed))feed.Pulse(true);
         }
         if(File.ReadLines(metadata).Contains(pulse))throw new Exception("metadata-only legacy Unity feed granted measured ownership");
         using(var feed=new LegacyEffectFeed(stalled))
         using(var v=feed.CreateVoice("measured",PhysicalEffect.Impact))
         {
             var spectrum=new double[14];spectrum[5]=1;
-            if(!v.Update(.2,1,1,spectrum))return 6;
-            Thread.Sleep(230);if(!v.Update(0,1,1,null))return 10;feed.Pulse();Thread.Sleep(230);feed.Pulse();
+            lock(FixtureGate(feed))if(!v.Update(.2,1,1,spectrum))return 6;
+            Thread.Sleep(230);lock(FixtureGate(feed)){if(!v.Update(0,1,1,null))return 10;feed.Pulse();}
+            Thread.Sleep(230);lock(FixtureGate(feed))feed.Pulse();
         }
         var rows=File.ReadAllLines(stalled);
         if(rows.Count(l=>l==pulse)!=1||Array.IndexOf(rows,pulse)>Array.FindIndex(rows,l=>l.Contains("\"Phase\":\"Start\"")))
@@ -29,10 +34,14 @@ class Program
         string idle=Path.Combine(dir,"idle.jsonl");
         using(var feed=new LegacyEffectFeed(idle))using(var v=feed.CreateVoice("idle",PhysicalEffect.Impact))
         {
-            feed.Pulse(true);if(!v.Update(0,1,1,null))return 7;
-            var spectrum=new double[14];spectrum[5]=1;
-            if(!v.Update(.2,1,1,spectrum)||!v.Update(0,1,1,null,verifiedSilence:true))return 8;
-            v.Stop();Thread.Sleep(230);feed.Pulse(true);
+            lock(FixtureGate(feed))
+            {
+                feed.Pulse(true);if(!v.Update(0,1,1,null))return 7;
+                var spectrum=new double[14];spectrum[5]=1;
+                if(!v.Update(.2,1,1,spectrum)||!v.Update(0,1,1,null,verifiedSilence:true))return 8;
+                v.Stop();
+            }
+            Thread.Sleep(230);lock(FixtureGate(feed))feed.Pulse(true);
         }
         var idleRows=File.ReadAllLines(idle);
         if(idleRows.Count(l=>l==pulse)!=2)throw new Exception("verified healthy idle or initial zero ownership incorrect");
@@ -60,7 +69,7 @@ class Program
             var gate=typeof(LegacyEffectFeed).GetField("gate",System.Reflection.BindingFlags.NonPublic|System.Reflection.BindingFlags.Instance).GetValue(feed);
             var spectrum=new double[14];spectrum[5]=1;
             var voice=feed.CreateDiscoveredVoice("deferred-stop","source","Unity audio object TestEmitter");
-            if(!voice.Update(.2,1,0,spectrum))throw new Exception("Initial measurement failed");
+            lock(gate)if(!voice.Update(.2,1,0,spectrum))throw new Exception("Initial measurement failed");
             lock(gate)
             {
                 var stopper=new Thread(()=>voice.Stop());
@@ -97,17 +106,23 @@ class Program
         using(var feed=new LegacyEffectFeed(path,false,runtimeSession:nonce))
         using(var v=feed.CreateVoice("runtime",PhysicalEffect.Impact))
         {
-            feed.RuntimeHealth(true); // merely scanning idle is not evidence
-            if(!v.Update(.2,1,1,null))throw new Exception("Metadata enqueue failed");
-            feed.RuntimeHealth(true);
-            if(!v.Update(.2,1,1,spectrum))throw new Exception("Measurement enqueue failed");
-            feed.RuntimeHealth();
-            feed.RuntimeHealth(); // cadence, not event count
+            lock(FixtureGate(feed))
+            {
+                feed.RuntimeHealth(true); // merely scanning idle is not evidence
+                if(!v.Update(.2,1,1,null))throw new Exception("Metadata enqueue failed");
+                feed.RuntimeHealth(true);
+                if(!v.Update(.2,1,1,spectrum))throw new Exception("Measurement enqueue failed");
+                feed.RuntimeHealth();
+                feed.RuntimeHealth(); // cadence, not event count
+            }
             Thread.Sleep(270);
-            feed.RuntimeHealth(); // stale active measurements cannot renew
-            v.Stop();
-            feed.RuntimeHealth(true); // genuine successful quiet scan
-            feed.RuntimeHealth(true);
+            lock(FixtureGate(feed))
+            {
+                feed.RuntimeHealth(); // stale active measurements cannot renew
+                v.Stop();
+                feed.RuntimeHealth(true); // genuine successful quiet scan
+                feed.RuntimeHealth(true);
+            }
         }
         var rows=File.ReadAllLines(path);
         var health=rows.Where(x=>x.StartsWith(prefix,StringComparison.Ordinal)).ToArray();
@@ -133,7 +148,7 @@ class Program
                     feed.RuntimeHealth();
                     Thread.Sleep(270);
                 }
-                voice.Stop();feed.RuntimeHealth(true);
+                lock(gate){voice.Stop();feed.RuntimeHealth(true);}
             }
         }
         if(File.ReadLines(stale).Any(x=>x.StartsWith(prefix,StringComparison.Ordinal)))throw new Exception("Stale measurement falsely established session health");
@@ -144,7 +159,7 @@ class Program
         {
             using(var voice=feed.CreateVoice("measured-first",PhysicalEffect.Impact))
             {
-                if(!voice.Update(.2,1,1,spectrum))throw new Exception("Measurement enqueue failed");
+                lock(FixtureGate(feed))if(!voice.Update(.2,1,1,spectrum))throw new Exception("Measurement enqueue failed");
                 DateTime deadline=DateTime.UtcNow.AddSeconds(1);
                 while(!File.ReadLines(staleHealth).Any(x=>x.Contains("\"Spectrum\":"))&&DateTime.UtcNow<deadline)Thread.Sleep(10);
                 if(!File.ReadLines(staleHealth).Any(x=>x.Contains("\"Spectrum\":")))throw new Exception("Expected positive measurement never written");
@@ -157,8 +172,8 @@ class Program
         using(var feed=new LegacyEffectFeed(noSession,false))
         using(var voice=feed.CreateVoice("ordinary",PhysicalEffect.Impact))
         {
-            if(!voice.Update(.2,1,1,spectrum))throw new Exception("Measurement enqueue failed");
-            feed.RuntimeHealth(true);
+            lock(FixtureGate(feed))
+            {if(!voice.Update(.2,1,1,spectrum))throw new Exception("Measurement enqueue failed");feed.RuntimeHealth(true);}
         }
         if(File.ReadLines(noSession).Any(x=>x.Contains("HapticBridgeRuntimeHealth")))throw new Exception("Unbound runtime health");
         foreach(var nonceOrMode in new[]{"abc",nonce.ToUpperInvariant(),nonce})
@@ -197,6 +212,7 @@ class Program
         string path=Path.Combine(dir,"runtime-metadata.jsonl");
         var spectrum=new double[14];spectrum[5]=1;
         using(var feed=new LegacyEffectFeed(path,false))
+        lock(FixtureGate(feed))
         {
             // The real stock Daggerfall SoundReader creates exactly this
             // string format. The numbers here are fixture values, not labels

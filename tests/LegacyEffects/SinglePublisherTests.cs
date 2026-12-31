@@ -114,16 +114,38 @@ internal static class SinglePublisherTests
             try
             {
                 Check(gateHeld.WaitOne(500),"old gate not held");
+                bool earlyUpdate=true,earlyPositioned=true;
+                var wrongEarly=new Thread(()=>{
+                    earlyUpdate=voice.Update(.9,1,0,spectrum);
+                    // Invalid geometry must not hide the wrong-thread call
+                    // or trigger separate validation/phase classification.
+                    earlyPositioned=voice.UpdatePositioned(.8,1,spectrum,null,null,null);
+                    voice.Stop();
+                });
+                wrongEarly.Start();Check(wrongEarly.Join(500)&&!earlyUpdate&&!earlyPositioned,"wrong-thread first call accepted or blocked");
+                Check(feed.AttemptedRecords==0&&feed.AcceptedRecords==0&&feed.WrongPublisherCalls==3&&
+                    (long)typeof(LegacyEffectFeed.Voice).GetField("instance",Members).GetValue(voice)==0&&
+                    (long)typeof(LegacyEffectFeed).GetField("next",Members).GetValue(feed)==0,"wrong thread allocated a voice instance or attempted a record");
                 Check(voice.Update(.2,1,0,spectrum),"single publisher blocked or dropped under legacy gate");
                 var wrong=new Thread(()=>{offthreadAccepted=voice.Update(.9,1,0,spectrum);voice.Stop();feed.Pulse(true);feed.RuntimeHealth(true);});
                 wrong.Start();Check(wrong.Join(500)&&!offthreadAccepted,"wrong-thread call accepted or blocked");
+                Check(feed.WrongPublisherCalls==7&&feed.GetWrongPublisherCallCount(ProducerCallKind.Measurement)==3&&
+                    feed.GetWrongPublisherCallCount(ProducerCallKind.Stop)==2&&feed.GetWrongPublisherCallCount(ProducerCallKind.Pulse)==1&&
+                    feed.GetWrongPublisherCallCount(ProducerCallKind.RuntimeHealth)==1,"exact API-level wrong-thread counts");
+                Check(feed.AttemptedRecords==1&&feed.AcceptedRecords==1&&feed.Dropped==0,"wrong-thread API calls confused with record admissions");
                 voice.Stop();
                 Check(voice.Update(.3,1,0,spectrum),"restart rejected");voice.Stop();
             }
             finally{release.Set();blocker.Join();gateHeld.Close();release.Close();}
             feed.Dispose();
             Check(feed.DropDiagnosticsFinal&&!feed.Failed&&feed.Dropped==0,"failed single publisher settle");
+            Check(feed.AttemptedRecords==4&&feed.AcceptedRecords==4&&feed.UnavailableAdmissions==0&&
+                feed.GetAcceptedRecordCount(ProducerDropKind.Start)==2&&feed.GetAcceptedRecordCount(ProducerDropKind.Stop)==2,"exact admitted event denominator");
+            string diagnostics=feed.DropDiagnostics();
+            Check(diagnostics.Contains("attemptedRecords=4 acceptedRecords=4 unavailableAdmissions=0 wrongPublisherCalls=7")&&
+                diagnostics.Contains("WrongPublisherThread.Measurement=3")&&diagnostics.Contains("Accepted.Stop=2"),"final diagnostic inventory");
             Check(!voice.Update(.7,1,0,spectrum),"publication after disposal accepted");
+            Check(feed.AttemptedRecords==5&&feed.AcceptedRecords==4&&feed.UnavailableAdmissions==1&&feed.GetUnavailableAdmissionCount(ProducerDropKind.Start)==1&&feed.Dropped==0,"closing admission count confused with record drops");
         }
         var rows=File.ReadAllLines(path).Where(x=>x.Contains("\"Phase\"")).ToArray();
         Check(rows.Length==4&&rows[0].Contains("\"Instance\":1,\"Phase\":\"Start\"")&&rows[1].Contains("\"Instance\":1,\"Phase\":\"Stop\"")&&
@@ -196,11 +218,12 @@ internal static class SinglePublisherTests
                 foreach(ProducerDropKind kind in Enum.GetValues(typeof(ProducerDropKind)))sum+=feed.GetDropCount(reason,kind);
             Check(sum==feed.Dropped,"fault diagnostic matrix totals differ");
             Check(!feed.CreateVoice("after.fault",PhysicalEffect.Impact).Update(.2,1,0,null),"post-fault publication accepted");
+            Check(feed.AttemptedRecords==1&&feed.AcceptedRecords==0&&feed.UnavailableAdmissions==1,"failed admission not distinguishable from test-seeded writer losses");
         }
     }
     internal static int Run(string dir)
     {
         Directory.CreateDirectory(dir);CapacityAndClose();ConcurrentWrap();ActualWire(dir);WriterRecoveryAndFault(dir);
-        Console.WriteLine("PASS opt-in SPSC exact tagged capacity/order, deterministic close fence, 20000 concurrent wraps, old gate isolation, wrong-thread wire lifecycle, stale recovery, actual file fault settlement");return 0;
+        Console.WriteLine("PASS opt-in SPSC exact tagged capacity/order, deterministic close fence, 20000 concurrent wraps, old gate isolation, wrong-thread API and exact queue admission diagnostics, wire lifecycle, stale recovery, actual file fault settlement");return 0;
     }
 }

@@ -26,6 +26,7 @@ internal static class ProducerDropDiagnosticsTests
                 var thread=new Thread(()=>accepted=voice.Update(.2,1,0,Spectrum()));thread.Start();Check(thread.Join(500),"hot path blocked");Check(!accepted,"gate drop not forced");
             }
             Check(feed.GetDropCount(ProducerDropReason.GateUnavailable,ProducerDropKind.Start)==1,"wrong gate loss reason");Settled(feed);
+            Check(feed.AttemptedRecords==1&&feed.AcceptedRecords==0&&feed.UnavailableAdmissions==0&&feed.WrongPublisherCalls==0,"ordinary gate refusal and attempted denominator");
         }
         using(var feed=new LegacyEffectFeed(Path.Combine(dir,"capacity.jsonl"),false))
         {
@@ -36,6 +37,7 @@ internal static class ProducerDropDiagnosticsTests
                 Check(feed.GetDropCount(ProducerDropReason.QueueCapacity,ProducerDropKind.Start)==1,"wrong capacity loss reason");Check(feed.QueueHighWater==97,"reserved Stop slot not tracked");
             }
             Settled(feed);
+            Check(feed.AttemptedRecords==98&&feed.AcceptedRecords==97&&feed.UnavailableAdmissions==0&&feed.WrongPublisherCalls==0&&feed.GetAcceptedRecordCount(ProducerDropKind.Stop)==1,"ordinary capacity and reserved stop denominator");
         }
         using(var feed=new LegacyEffectFeed(Path.Combine(dir,"age.jsonl"),false,"Generic",new string('a',32)))
         {
@@ -46,6 +48,7 @@ internal static class ProducerDropDiagnosticsTests
             var rows=File.ReadAllLines(Path.Combine(dir,"age.jsonl"));Check(!rows.Any(x=>x.Contains("HapticBridgeRuntimeHealth")),"stale health marker must not renew ownership");
             Check(!rows.Any(x=>x.Contains("\"Phase\":\"Stop\"")||x.Contains("\"Phase\":\"Start\"")),"aged Start must not leave orphan terminal");
             Check(feed.GetDropCount(ProducerDropReason.WriterOrphan,ProducerDropKind.Stop)==1,"orphan terminal counter missing");
+            Check(feed.AttemptedRecords==3&&feed.AcceptedRecords==3&&feed.UnavailableAdmissions==0&&feed.Dropped==3,"accepted then writer losses must not be called admission refusal");
         }
         using(var feed=new LegacyEffectFeed(Path.Combine(dir,"recover.jsonl"),false,"Generic",new string('b',32)))
         {
@@ -76,7 +79,8 @@ internal static class ProducerDropDiagnosticsTests
                 Check(feed.TerminalMailboxHighWater==64,"mailbox capacity mismatch");Check(feed.GetDropCount(ProducerDropReason.TerminalMailboxCapacity,ProducerDropKind.Stop)==1,"wrong terminal drop reason");
             }
             Settled(feed);
+            Check(feed.AttemptedRecords==130&&feed.AcceptedRecords==129&&feed.GetAttemptedRecordCount(ProducerDropKind.Stop)==65&&feed.GetAcceptedRecordCount(ProducerDropKind.Stop)==64&&feed.WrongPublisherCalls==0,"ordinary terminal mailbox admission counts");
         }
-        Console.WriteLine("PASS reason-specific producer loss diagnostics");return 0;
+        Console.WriteLine("PASS reason-specific producer loss diagnostics and distinct attempted/admitted counts");return 0;
     }
 }

@@ -14,6 +14,7 @@ namespace HapticBridge.AuthorizedLegacy
     public enum PhysicalEffect { Impact, Engine, Bright, Dig, Unknown, Ambient, Dialogue, Music, Ui }
     public enum ProducerDropReason { GateUnavailable, QueueCapacity, TerminalMailboxCapacity, WriterAge, UnavailableRace, WriterOrphan, WriterAbandoned }
     public enum ProducerDropKind { Start, Update, Stop, Pulse, RuntimeHealth }
+    public enum ProducerCallKind { Measurement, Stop, Pulse, RuntimeHealth }
     public sealed class LegacyEffectFeed : IDisposable
     {
         const long FileLimit=8000000;
@@ -37,6 +38,11 @@ namespace HapticBridge.AuthorizedLegacy
         public bool Failed { get { return Interlocked.CompareExchange(ref failed,0,0)!=0; } }
         // Fixed-size diagnostics; no logging, allocation or extra locks in Add.
         readonly int[] dropCounts=new int[35];
+        // Distinct accounting populations. A wrong-thread API call is not a
+        // queue record (a legal-thread call may be invalid or a no-op). Add
+        // attempts and admissions are not records subsequently written.
+        readonly long[] wrongPublisherCalls=new long[4];
+        readonly long[] attemptedRecords=new long[5],acceptedRecords=new long[5],unavailableAdmissions=new long[5];
         int queueHighWater,terminalMailboxHighWater,writerCompleted,recoveredStarts;
         public int QueueHighWater { get {return Interlocked.CompareExchange(ref queueHighWater,0,0);} }
         public int TerminalMailboxHighWater { get {return Interlocked.CompareExchange(ref terminalMailboxHighWater,0,0);} }
@@ -47,25 +53,60 @@ namespace HapticBridge.AuthorizedLegacy
             if((int)reason<0||(int)reason>=7||(int)kind<0||(int)kind>=5)throw new ArgumentOutOfRangeException();
             return Interlocked.CompareExchange(ref dropCounts[(int)reason*5+(int)kind],0,0);
         }
+        static long Total(long[] counters)
+        {long total=0;for(int i=0;i<counters.Length;i++)total+=Interlocked.Read(ref counters[i]);return total;}
+        public long AttemptedRecords {get{return Total(attemptedRecords);}}
+        public long AcceptedRecords {get{return Total(acceptedRecords);}}
+        public long UnavailableAdmissions {get{return Total(unavailableAdmissions);}}
+        public long WrongPublisherCalls {get{return Total(wrongPublisherCalls);}}
+        static long ReadRecordCount(long[] counts,ProducerDropKind kind)
+        {if((int)kind<0||(int)kind>=5)throw new ArgumentOutOfRangeException("kind");return Interlocked.Read(ref counts[(int)kind]);}
+        public long GetAttemptedRecordCount(ProducerDropKind kind){return ReadRecordCount(attemptedRecords,kind);}
+        public long GetAcceptedRecordCount(ProducerDropKind kind){return ReadRecordCount(acceptedRecords,kind);}
+        public long GetUnavailableAdmissionCount(ProducerDropKind kind){return ReadRecordCount(unavailableAdmissions,kind);}
+        public long GetWrongPublisherCallCount(ProducerCallKind kind)
+        {if((int)kind<0||(int)kind>=4)throw new ArgumentOutOfRangeException("kind");return Interlocked.Read(ref wrongPublisherCalls[(int)kind]);}
+        bool RefuseUnavailable(ProducerDropKind kind){Interlocked.Increment(ref unavailableAdmissions[(int)kind]);return false;}
+        bool AcceptRecord(ProducerDropKind kind){Interlocked.Increment(ref acceptedRecords[(int)kind]);return true;}
+        // Never inspect Voice state or compute/allocate a Record from an
+        // unauthorized publisher. Keep the API-level rejection separate.
+        bool RequirePublisher(ProducerCallKind kind)
+        {if(PublisherAllowed)return true;Interlocked.Increment(ref wrongPublisherCalls[(int)kind]);return false;}
         static void HighWater(ref int target,int value)
         {
             int prior=Interlocked.CompareExchange(ref target,0,0);
             // Counter range is bounded by capacities, monotonically increases.
             while(value>prior){int actual=Interlocked.CompareExchange(ref target,value,prior);if(actual==prior)return;prior=actual;}
         }
+        static ProducerDropKind RecordKind(Record r)=>r.RuntimeHealth?ProducerDropKind.RuntimeHealth:r.Pulse?ProducerDropKind.Pulse:
+            r.Phase=="Stop"?ProducerDropKind.Stop:r.Phase=="Start"?ProducerDropKind.Start:ProducerDropKind.Update;
         void Drop(Record r,ProducerDropReason reason)
         {
-            ProducerDropKind kind=r.RuntimeHealth?ProducerDropKind.RuntimeHealth:r.Pulse?ProducerDropKind.Pulse:
-                r.Phase=="Stop"?ProducerDropKind.Stop:r.Phase=="Start"?ProducerDropKind.Start:ProducerDropKind.Update;
+            ProducerDropKind kind=RecordKind(r);
             Interlocked.Increment(ref dropCounts[(int)reason*5+(int)kind]);Interlocked.Increment(ref dropped);
         }
         public string DropDiagnostics()
         {
             var b=new StringBuilder(160);b.Append("settled=").Append(DropDiagnosticsFinal).Append(" failed=").Append(Failed)
-                .Append(" total=").Append(Dropped).Append(" queueHighWater=").Append(QueueHighWater).Append(" terminalHighWater=").Append(TerminalMailboxHighWater).Append(" recoveredStarts=").Append(RecoveredStarts);
+                .Append(" total=").Append(Dropped).Append(" queueHighWater=").Append(QueueHighWater).Append(" terminalHighWater=").Append(TerminalMailboxHighWater).Append(" recoveredStarts=").Append(RecoveredStarts)
+                .Append(" attemptedRecords=").Append(AttemptedRecords).Append(" acceptedRecords=").Append(AcceptedRecords)
+                .Append(" unavailableAdmissions=").Append(UnavailableAdmissions).Append(" wrongPublisherCalls=").Append(WrongPublisherCalls);
             for(int i=0;i<7;i++)for(int j=0;j<5;j++){
                 int count=GetDropCount((ProducerDropReason)i,(ProducerDropKind)j);
                 if(count!=0)b.Append(' ').Append((ProducerDropReason)i).Append('.').Append((ProducerDropKind)j).Append('=').Append(count);
+            }
+            for(int i=0;i<5;i++)
+            {
+                var kind=(ProducerDropKind)i;
+                long attempted=GetAttemptedRecordCount(kind),accepted=GetAcceptedRecordCount(kind),unavailable=GetUnavailableAdmissionCount(kind);
+                if(attempted!=0)b.Append(" Attempted.").Append(kind).Append('=').Append(attempted);
+                if(accepted!=0)b.Append(" Accepted.").Append(kind).Append('=').Append(accepted);
+                if(unavailable!=0)b.Append(" AdmissionUnavailable.").Append(kind).Append('=').Append(unavailable);
+            }
+            for(int i=0;i<4;i++)
+            {
+                var kind=(ProducerCallKind)i;long wrong=GetWrongPublisherCallCount(kind);
+                if(wrong!=0)b.Append(" WrongPublisherThread.").Append(kind).Append('=').Append(wrong);
             }
             return b.ToString();
         }
@@ -201,20 +242,22 @@ namespace HapticBridge.AuthorizedLegacy
         }
         bool Add(Record r)
         {
-            if(!PublisherAllowed||Interlocked.CompareExchange(ref closing,0,0)!=0||Failed)return false;
+            ProducerDropKind kind=RecordKind(r);
+            Interlocked.Increment(ref attemptedRecords[(int)kind]);
+            if(!PublisherAllowed||Interlocked.CompareExchange(ref closing,0,0)!=0||Failed)return RefuseUnavailable(kind);
             if(single!=null)
             {
-                if(!single.Begin())return false;
+                if(!single.Begin())return RefuseUnavailable(kind);
                 try
                 {
-                    if(Failed)return false;
+                    if(Failed)return RefuseUnavailable(kind);
                     ProducerDropReason cause;int occupancy;bool overflow;
                     if(!single.Publish(r,r.Phase=="Stop",out cause,out occupancy,out overflow))
                     {Drop(r,cause);return false;}
                     if(overflow)HighWater(ref terminalMailboxHighWater,occupancy);
                     else HighWater(ref queueHighWater,occupancy);
                     single.Signal();
-                    return true;
+                    return AcceptRecord(kind);
                 }finally{single.End();}
             }
             bool terminal=r.Phase=="Stop";
@@ -223,10 +266,10 @@ namespace HapticBridge.AuthorizedLegacy
             if(Monitor.TryEnter(gate))
             {
                 try{
-                    if(Interlocked.CompareExchange(ref closing,0,0)!=0||Failed)return false;
+                    if(Interlocked.CompareExchange(ref closing,0,0)!=0||Failed)return RefuseUnavailable(kind);
                     // A burst of ordinary measurement updates must not
                     // consume all available terminal-record capacity.
-                    if(queue.Count<(terminal?128:96)){queue.Enqueue(r);HighWater(ref queueHighWater,queue.Count);Monitor.Pulse(gate);return true;}
+                    if(queue.Count<(terminal?128:96)){queue.Enqueue(r);HighWater(ref queueHighWater,queue.Count);Monitor.Pulse(gate);return AcceptRecord(kind);}
                     reason=ProducerDropReason.QueueCapacity;
                 }finally{Monitor.Exit(gate);}
             }
@@ -241,7 +284,7 @@ namespace HapticBridge.AuthorizedLegacy
                         head=Interlocked.CompareExchange<Record>(ref pendingStops,null,null);
                         r.NextStop=head;
                     }while(Interlocked.CompareExchange<Record>(ref pendingStops,r,head)!=head);
-                    return true;
+                    return AcceptRecord(kind);
                 }
                 Interlocked.Decrement(ref pendingStopCount);reason=ProducerDropReason.TerminalMailboxCapacity;
             }
@@ -283,7 +326,7 @@ namespace HapticBridge.AuthorizedLegacy
         // stops renewals and the shared decoder can recover stereo fallback.
         public void Pulse(bool verifiedHealthyIdle=false)
         {
-            if(!PublisherAllowed||!advertiseOwnership||!measuredOwnership)return;
+            if(!RequirePublisher(ProducerCallKind.Pulse)||!advertiseOwnership||!measuredOwnership)return;
             long now=clock.ElapsedMilliseconds;
             if(!verifiedHealthyIdle&&now-lastMeasured>=100){measuredOwnership=false;return;}
             TryHeartbeat(now);
@@ -294,7 +337,7 @@ namespace HapticBridge.AuthorizedLegacy
         // the writer additionally requires a positive spectrum actually written.
         public void RuntimeHealth(bool verifiedHealthyIdle=false)
         {
-            if(!PublisherAllowed||runtimeSession==null||!measuredOwnership)return;
+            if(!RequirePublisher(ProducerCallKind.RuntimeHealth)||runtimeSession==null||!measuredOwnership)return;
             long now=clock.ElapsedMilliseconds;
             if(now-lastRuntimeHealth<250||(!verifiedHealthyIdle&&now-lastMeasured>=100))return;
             const long unixEpochTicks=621355968000000000L;
@@ -347,10 +390,10 @@ namespace HapticBridge.AuthorizedLegacy
             // Writer-only state, tied to this existing voice (no unbounded map).
             internal long WrittenInstance;
             internal Voice(LegacyEffectFeed owner,string id,PhysicalEffect category,string sourceName,string sourceHint){this.owner=owner;this.id=id;this.category=category;this.sourceName=sourceName;this.sourceHint=sourceHint;}
-            public bool Update(double level,double confidence,double? pan,double[] spectrum,bool verifiedSilence=false){return Publish(level,confidence,pan,spectrum,null,null,null,verifiedSilence);}
+            public bool Update(double level,double confidence,double? pan,double[] spectrum,bool verifiedSilence=false){return owner.RequirePublisher(ProducerCallKind.Measurement)&&Publish(level,confidence,pan,spectrum,null,null,null,verifiedSilence);}
             public bool UpdatePositioned(double level,double confidence,double[] spectrum,double[] source,double[] listener,double[] right,bool verifiedSilence=false)
             {
-                if(!ValidVector(source)||!ValidVector(listener)||!ValidVector(right))return false;
+                if(!owner.RequirePublisher(ProducerCallKind.Measurement)||!ValidVector(source)||!ValidVector(listener)||!ValidVector(right))return false;
                 double norm=right[0]*right[0]+right[1]*right[1]+right[2]*right[2];if(norm<.5||norm>1.5)return false;
                 return Publish(level,confidence,null,spectrum,source,listener,right,verifiedSilence);
             }
@@ -379,7 +422,7 @@ namespace HapticBridge.AuthorizedLegacy
             }
             public void Stop()
             {
-                if(!owner.PublisherAllowed)return;
+                if(!owner.RequirePublisher(ProducerCallKind.Stop))return;
                 if(started)owner.Add(new Record{Origin=this,Id=id,Instance=instance,Phase="Stop",Category=category,Stamp=owner.clock.ElapsedMilliseconds,Discover=category==PhysicalEffect.Unknown,Name=sourceName,Hint=sourceHint});
                 started=false;measured=false;instance=0;
             }
