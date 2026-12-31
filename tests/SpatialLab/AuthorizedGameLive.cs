@@ -6,9 +6,16 @@ using HapticBridge.Core.Spatial;
 // event-clock scheduler and production renderer; no vendor/game mock.
 internal static class AuthorizedGameLive
 {
-    public static async Task Run(string path, EventAdapter adapter, int seconds, string report, bool primary=false, Game? game=null, string? profileRoot=null, SpatialProfile? profile=null,RuntimeSourceIdentity? runtime=null,bool discoveryOnly=false)
+    public static async Task Run(string path, EventAdapter adapter, int seconds, string report, bool primary=false, Game? game=null, string? profileRoot=null, SpatialProfile? profile=null,RuntimeSourceIdentity? runtime=null,bool discoveryOnly=false,string? researchCollectorReceipt=null)
     {
         if (seconds is < 1 or > 120) throw new ArgumentOutOfRangeException(nameof(seconds));
+        if(researchCollectorReceipt!=null)
+        {
+            if(!discoveryOnly||adapter!=EventAdapter.OpenAL||runtime==null||game==null||profileRoot==null||
+                File.Exists(researchCollectorReceipt)||Directory.Exists(Path.Combine(profileRoot,"cache"))&&Directory.EnumerateFileSystemEntries(Path.Combine(profileRoot,"cache")).Any())
+                throw new InvalidDataException("Collector proof requires fresh scoped OpenAL observation-only capture");
+            ResearchCollectorReceipt.CreateResearchRootMarker(profileRoot,game,runtime);
+        }
         using var stop = new CancellationTokenSource(TimeSpan.FromSeconds(seconds));
         var feed = new AuthorizedEventFeed(adapter);
         var follow = File.Exists(path) ? feed.Follow(path, stop.Token) : feed.FollowNew(path, stop.Token);
@@ -63,6 +70,15 @@ internal static class AuthorizedGameLive
             FinalSilence=finalSilence,LastLivePeak=finalPeak,feed.Counts.Received,feed.Counts.Rejected,feed.Counts.Dropped,feed.SequenceGaps,
             feed.StaleEvents,Records=records };
         File.WriteAllText(report,JsonSerializer.Serialize(result,new JsonSerializerOptions{WriteIndented=true}));
+        if(researchCollectorReceipt!=null)
+        {
+            if(feed.Counts.Rejected!=0||feed.Counts.Dropped!=0||feed.SequenceGaps!=0||feed.StaleEvents!=0||
+                observations==null||observations.Dropped!=0||!finalSilence||seen.Count==0||spectral==0)
+                throw new InvalidDataException("Lossy observer cannot issue a research collector join receipt");
+            await observations.DisposeAsync();
+            if(observations.Dropped!=0)throw new InvalidDataException("Observation settlement lost data");
+            await ResearchCollectorReceipt.Create(game!,runtime!,path,profileRoot!,researchCollectorReceipt,feed.Counts.Received);
+        }
         Console.WriteLine($"{adapter} live: {seen.Count} instances, {nonzero} nonzero blocks, concurrency {concurrent}, final silence={finalSilence}");
         if(seen.Count==0||(discoveryOnly?nonzero!=0||spectral==0:nonzero==0)||!finalSilence||feed.Counts.Rejected!=0 || primary&&(spectral==0||heartbeatBlocks==0||ownedNonzero==0||unownedNonzero!=0))throw new InvalidDataException("Live gameplay acquisition/renderer acceptance failed");
     }

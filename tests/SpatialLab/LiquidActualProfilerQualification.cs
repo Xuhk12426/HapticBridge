@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Security.Cryptography;
 using System.Text.Json;
 using HapticBridge.Core.Spatial;
 
@@ -11,37 +12,49 @@ internal static class LiquidActualProfilerQualification
         string audioRoot,string grantSha,int expectedWaves,string report)
     {
         game.RequireCurrentBuild();
+        if(runtime.Adapter!=EventAdapter.OpenAL)throw new InvalidDataException("Actual native capture proof issuer currently supports only the verified OpenAL route");
+        ResearchCollectorReceipt.RequireResearchRootMarker(root,game,runtime);
+        ResearchCollectorReceipt.RequirePrivateDirectory(staging);
+        ResearchCollectorReceipt.RequirePrivateDirectory(audioRoot);
+        if(Path.GetFullPath(root)==Path.GetFullPath(audioRoot)||Path.GetFullPath(root)==Path.GetFullPath(staging)||
+            Path.GetFullPath(report)!=Path.Combine(Path.GetFullPath(audioRoot),"liquid-profiler-result.json"))
+            throw new InvalidDataException("Separate research profile/staging roots and retention-scoped private result required");
         _=LocalProfilerQualification.ResolveDescriptor(game,Profiler.Inspect(game).DeclaredExporter,runtime);
         if(expectedWaves is <1 or >16||File.Exists(report))throw new InvalidDataException("Fresh report and exact preregistered source count required");
         var parent=Files.PlainDirectory(Path.GetDirectoryName(Path.GetFullPath(report))!);
         if(!OperatingSystem.IsLinux()||(File.GetUnixFileMode(parent)&(UnixFileMode.GroupRead|UnixFileMode.GroupWrite|UnixFileMode.GroupExecute|UnixFileMode.OtherRead|UnixFileMode.OtherWrite|UnixFileMode.OtherExecute))!=0)
             throw new IOException("Actual native research report parent must be private Linux directory");
-        var resolver=new ResearchAudioResolver(audioRoot,grantSha);
+        var resolver=new ResearchAudioResolver(audioRoot,grantSha,requireActual:true);
         EffectHistory[] histories;
         await using(var cache=new Observations(Path.Combine(root,"cache"),game,captureRoute:ObservationRoute.Engine,runtime:runtime))
             histories=cache.ReadHistories(128);
         var sources=histories.Where(h=>h.Category==Sound.Unknown&&h.Complete&&DiscoveryEvidenceGate.HasPositiveSpectrum(h))
             .GroupBy(h=>(h.Id,h.Provenance)).Select(g=>new ProfilerResearchSource(g.Key.Id,g.Key.Id,g.Key.Provenance,"preflight-only",false,false,
-                Array.AsReadOnly(g.Select(h=>new ProfilerResearchInstance(h.CaptureId,h.SessionId,h.Instance,h.Generation)).ToArray()),
+                Array.AsReadOnly(g.Select(h=>new ProfilerResearchInstance(h.CaptureId,h.SessionId,h.Instance,h.Generation,Convert.ToHexString(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(h,SpatialProfile.Options))))).ToArray()),
                 JsonSerializer.SerializeToElement(new{}))).ToArray();
         var preflight=new ProfilerResearchTurn(ProfilerResearchPhase.Classify,game.Id,game.Build,runtime.AdapterFingerprint,sources,"","",JsonSerializer.SerializeToElement(new{}));
-        if(resolver.GrantedCount(preflight)!=expectedWaves||sources.Count(s=>resolver.Resolve(preflight,s)!=null)!=expectedWaves)
+        if(resolver.GrantedCount(preflight)!=expectedWaves||sources.Sum(s=>resolver.ResolveAll(preflight,s).Length)!=expectedWaves)
             throw new InvalidDataException("Independent preregistered input count does not match exact retained eligible source captures; model not started");
         var transport=new LiquidPinnedResearchTransport(archive,staging);var worker=new LiquidResearchWorker(transport,resolver);
         var store=new ProfileStore(root);var previous=store.Load(game.Id);var clock=Stopwatch.StartNew();
         SpatialProfile? candidate=null;string? failure=null;bool persisted=false;
         var telemetry=new List<ProfilerProgressMetrics>();
+        using var stop=new CancellationTokenSource(TimeSpan.FromMinutes(20));
+        ConsoleCancelEventHandler cancel=(_,e)=>{e.Cancel=true;stop.Cancel();};
+        Console.CancelKeyPress+=cancel;
         try
         {
             candidate=await new Profiler(root,game,package,_=>{},()=>worker,new Capabilities(true,false,"research renderer (digital only)",false,RuntimeAdapter:runtime),
-                observationRoute:ObservationRoute.Engine,metrics:m=>telemetry.Add(m)).Run(default);
+                observationRoute:ObservationRoute.Engine,metrics:m=>telemetry.Add(m)).Run(stop.Token);
             var current=store.Load(game.Id);
             persisted=current!=null&&ProfileStore.Fingerprint(current)==ProfileStore.Fingerprint(candidate)&&current.Build==game.Build;
             if(!persisted||!transport.Exited)throw new InvalidDataException("Profile commit or worker shutdown did not verify");
         }
         catch(Exception e){failure=e.GetType().Name;}
+        finally{Console.CancelKeyPress-=cancel;}
         // Research outputs are private, not automatically published.
         // No raw waveform, prompt, reasoning trace or test labels.
+        resolver.Revalidate(preflight);
         var options=new FileStreamOptions{Mode=FileMode.CreateNew,Access=FileAccess.Write,UnixCreateMode=UnixFileMode.UserRead|UnixFileMode.UserWrite};
         using(var f=new FileStream(report,options))JsonSerializer.Serialize(f,new{game.Id,game.Build,Runtime=runtime,GrantSha256=grantSha,
             MatchedAuthorizedSources=expectedWaves,ObservedHistories=histories.Length,PreviousProfile=ProfileStore.Fingerprint(previous),

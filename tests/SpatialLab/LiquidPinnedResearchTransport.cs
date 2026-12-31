@@ -18,7 +18,7 @@ internal sealed class LiquidPinnedResearchTransport(string archive,string privat
     const string ArchiveSha="20BC773E5520FD593DF1CD7F51D9845F4B7E565296FBDA940DB739727358BA83";
     private readonly HttpClient client=new(new HttpClientHandler{UseProxy=false,AllowAutoRedirect=false})
     {Timeout=TimeSpan.FromMinutes(2),MaxResponseContentBufferSize=65536};
-    private Process? process;private string? staging;
+    private Process? process;private string? staging;private string? modelPath,projectorPath;private int listenPort;
     public long PeakBytes {get;private set;}
     public ProfilerWorkerMetrics? LastMetrics {get;private set;}
     public long LoadMilliseconds {get;private set;}
@@ -38,12 +38,53 @@ internal sealed class LiquidPinnedResearchTransport(string archive,string privat
         }
         catch{f.Dispose();throw;}
     }
+    // Linux socket inode -> exact child PID descriptor. A successful HTTP
+    // health check or shared key alone is not proof of the local listener.
+    internal static bool OwnsListener(int pid,int port)
+    {
+        if(!OperatingSystem.IsLinux()||pid<=0||port is <=0 or >65535)return false;
+        try
+        {
+            string endpoint="0100007F:"+port.ToString("X4",System.Globalization.CultureInfo.InvariantCulture);
+            var inodes=File.ReadLines("/proc/net/tcp").Skip(1).Select(l=>l.Split((char[]?)null,StringSplitOptions.RemoveEmptyEntries))
+                .Where(v=>v.Length>9&&v[1]==endpoint&&v[3]=="0A").Select(v=>v[9]).Distinct(StringComparer.Ordinal).ToArray();
+            if(inodes.Length!=1||inodes[0]=="0")return false;
+            return new DirectoryInfo("/proc/"+pid+"/fd").EnumerateFileSystemInfos().Any(f=>f.LinkTarget=="socket:["+inodes[0]+"]");
+        }
+        catch(Exception e) when(e is IOException or UnauthorizedAccessException or ArgumentException){return false;}
+    }
+    private void RequirePeer()
+    {
+        if(process is not {HasExited:false} p||!OwnsListener(p.Id,listenPort))throw new IOException("Native worker does not own the exact loopback listener");
+    }
+    private static void RequireImmutablePath(string path)
+    {
+        if(!OperatingSystem.IsLinux())throw new PlatformNotSupportedException("Linux research only");
+        if((File.GetUnixFileMode(path)&(UnixFileMode.GroupWrite|UnixFileMode.OtherWrite))!=0)
+            throw new IOException("Research model package must be outside shared writable paths");
+    }
+    private void VerifyModelFiles(CancellationToken stop)
+    {
+        if(modelPath==null||projectorPath==null)throw new IOException("Native model package unavailable");
+        stop.ThrowIfCancellationRequested();
+        foreach(var item in new[]{(modelPath,ModelSha),(projectorPath,ProjectorSha)})
+        {
+            RequireImmutablePath(item.Item1);
+            using var stream=Files.OpenScopedRead(Path.GetDirectoryName(item.Item1)!,item.Item1);
+            using var hash=IncrementalHash.CreateHash(HashAlgorithmName.SHA256);byte[] buffer=new byte[1024*1024];int read;
+            while((read=stream.Read(buffer))>0){stop.ThrowIfCancellationRequested();hash.AppendData(buffer,0,read);}
+            if(Convert.ToHexString(hash.GetHashAndReset())!=item.Item2)throw new InvalidDataException("Pinned native model changed");
+            stop.ThrowIfCancellationRequested();
+        }
+    }
+    public void ValidateCommit(CancellationToken stop){RequirePeer();VerifyModelFiles(stop);}
     public async Task Start(string directory,CancellationToken stop)
     {
         if(!OperatingSystem.IsLinux()||!Environment.Is64BitProcess||process!=null)throw new PlatformNotSupportedException("Explicit Linux research transport only");
         var clock=Stopwatch.StartNew();
         var assets=Files.PlainDirectory(directory);
         var model=Path.Combine(assets,Model);var projector=Path.Combine(assets,Projector);
+        RequireImmutablePath(assets);RequireImmutablePath(model);RequireImmutablePath(projector);modelPath=model;projectorPath=projector;
         // Assets must remain on the controlled immutable package snapshot.
         await using var modelCheck=await Verified(model,ModelSha,stop);
         await using var projectorCheck=await Verified(projector,ProjectorSha,stop);
@@ -56,7 +97,7 @@ internal sealed class LiquidPinnedResearchTransport(string archive,string privat
         string exe=Path.Combine(staging,"llama-b13368","llama-server");
         if(!File.Exists(exe))throw new IOException("Unexpected pinned llama archive layout");
         int port;using(var socket=new TcpListener(IPAddress.Loopback,0)){socket.Start();port=((IPEndPoint)socket.LocalEndpoint).Port;}
-        string key=Convert.ToHexString(RandomNumberGenerator.GetBytes(32));
+        listenPort=port;string key=Convert.ToHexString(RandomNumberGenerator.GetBytes(32));
         client.BaseAddress=new($"http://127.0.0.1:{port}/");client.DefaultRequestHeaders.Authorization=new("Bearer",key);
         var launch=new ProcessStartInfo(exe){UseShellExecute=false,WorkingDirectory=Path.GetDirectoryName(exe)!,RedirectStandardError=true,RedirectStandardOutput=true};
         foreach(var env in launch.Environment.Keys.ToArray())
@@ -75,11 +116,12 @@ internal sealed class LiquidPinnedResearchTransport(string archive,string privat
                 using var r=await client.GetAsync("health",stop);
                 if(r.IsSuccessStatusCode)
                 {
+                    RequirePeer();
                     using var props=await client.GetAsync("props",stop);props.EnsureSuccessStatusCode();
                     using var result=JsonDocument.Parse(await props.Content.ReadAsStringAsync(stop));
                     if(!result.RootElement.TryGetProperty("modalities",out var modes)||!modes.TryGetProperty("audio",out var audio)||audio.ValueKind!=JsonValueKind.True)
                         throw new InvalidDataException("Pinned worker does not advertise native audio input");
-                    LoadMilliseconds=clock.ElapsedMilliseconds;return;
+                    RequirePeer();VerifyModelFiles(stop);LoadMilliseconds=clock.ElapsedMilliseconds;return;
                 }
             }
             catch(HttpRequestException){}
@@ -92,7 +134,7 @@ internal sealed class LiquidPinnedResearchTransport(string archive,string privat
         if(process is not {HasExited:false}||client.BaseAddress is not {Scheme:"http"} uri||
             !IPAddress.TryParse(uri.Host,out var addr)||!IPAddress.IsLoopback(addr)||prompt.Length is <=0 or >60000||
             semanticWave is {Length:>960044})throw new IOException("Invalid or unavailable local research worker");
-        LastMetrics=null;var clock=Stopwatch.StartNew();
+        RequirePeer();LastMetrics=null;var clock=Stopwatch.StartNew();
         var content=new List<object>();
         if(semanticWave!=null)content.Add(new{type="input_audio",input_audio=new{data=Convert.ToBase64String(semanticWave),format="wav"}});
         content.Add(new{type="text",text=prompt});
@@ -104,7 +146,7 @@ internal sealed class LiquidPinnedResearchTransport(string archive,string privat
             using var response=await client.PostAsJsonAsync("v1/chat/completions",body,stop);
             if(!response.IsSuccessStatusCode)throw new IOException($"Native local completion returned HTTP {(int)response.StatusCode}");
             using var json=JsonDocument.Parse(await response.Content.ReadAsStringAsync(stop));
-            LastMetrics=LocalWorker.ParseMetrics(json.RootElement,clock.Elapsed,completionBudget);Sample();
+            RequirePeer();LastMetrics=LocalWorker.ParseMetrics(json.RootElement,clock.Elapsed,completionBudget);Sample();
             return ParseFinal(json.RootElement);
         }
         catch(OperationCanceledException ex)when(!stop.IsCancellationRequested){throw new TimeoutException("Native local completion timed out",ex);}

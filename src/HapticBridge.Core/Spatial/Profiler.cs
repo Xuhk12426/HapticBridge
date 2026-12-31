@@ -780,12 +780,12 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
             }
             return string.Join("\n", parts);
         }
-        ProfilerResearchSource ResearchSource(EffectHistory[] group,object summary)=>new(
+        ProfilerResearchSource ResearchSource(EffectHistory[] group,object summary,JsonElement? detail=null)=>new(
             DiscoveryKey(group),group[0].Id,group[0].Provenance,SourceEvidence(group),CertainSourceRejection(group)==null,
-            group.Any(h=>h.Context!=null),Array.AsReadOnly(group.Select(h=>new ProfilerResearchInstance(h.CaptureId,h.SessionId,h.Instance,h.Generation)).ToArray()),
-            JsonSerializer.SerializeToElement(summary,SpatialProfile.Options));
+            group.Any(h=>h.Context!=null),Array.AsReadOnly(group.Select(h=>new ProfilerResearchInstance(h.CaptureId,h.SessionId,h.Instance,h.Generation,Convert.ToHexString(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(h,SpatialProfile.Options))))).ToArray()),
+            JsonSerializer.SerializeToElement(summary,SpatialProfile.Options),detail);
         async Task<JsonElement> Call(string instruction, object schema,bool discoveryFocus=false,bool reviewOnly=false,bool discoveryPlan=false,
-            ProfilerResearchSource[]? researchSources=null)
+            ProfilerResearchSource[]? researchSources=null,string? researchReference=null)
         {
             stop.ThrowIfCancellationRequested();
             var definition = JsonSerializer.SerializeToElement(schema);
@@ -825,7 +825,7 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
                     var phase=reviewOnly?ProfilerResearchPhase.Review:discoveryPlan?ProfilerResearchPhase.Plan:
                         discoveryFocus?ProfilerResearchPhase.Classify:ProfilerResearchPhase.Other;
                     text=await research.AskResearch(new(phase,game.Id,game.Build,runtimeFingerprint,
-                        Array.AsReadOnly(researchSources??[]),role,state+"\n"+instruction,definition.Clone()),stop);
+                        Array.AsReadOnly(researchSources??[]),role,state+"\n"+instruction,definition.Clone(),researchReference),stop);
                 }
                 else text=await worker.Ask(role, state + "\n" + instruction, schema, stop);
                 VerifyManagedAdvisoryAssembly();
@@ -966,8 +966,18 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
             var processed=receipts.Where(pair=>samples.FirstOrDefault(s=>Path.GetFileName(s.Key)==pair.Key).Value?.Event is not {Category:Sound.Unknown} unknown||
                 candidate.Classifications?.Any(c=>c.Matches(unknown))==true)
                 .ToDictionary(p=>p.Key,p=>p.Value,StringComparer.Ordinal);
+            ProfilerResearchCommit? researchCommit=null;
+            if(worker is IProfilerResearchWorker)
+            {
+                var currentSources=currentHistories.Where(h=>h.Category==Sound.Unknown&&h.Discovery!=null).GroupBy(h=>(h.Id,h.Provenance))
+                    .Select(g=>ResearchSource(g.OrderBy(h=>h.CaptureId).ToArray(),new {source=g.Key.Id})).ToArray();
+                researchCommit=new(game.Id,game.Build,runtimeFingerprint!,Array.AsReadOnly(currentSources));
+            }
             store.SaveIfUnchanged(game.Id, candidate, startingProfile, ()=>
-                Files.Save(journal, new PendingProfileCommit(game.Build, startingProfile, checkpoint, processed)));
+            {
+                if(researchCommit!=null)((IProfilerResearchWorker)worker).ValidateResearchCommit(researchCommit,stop);
+                Files.Save(journal, new PendingProfileCommit(game.Build, startingProfile, checkpoint, processed));
+            });
             ReportMetrics("Finalizing validated profile");
             progress("Profile committed; finalizing knowledge and cache.");
             if(!FinishPending(game, store, cache, journal, knowledge, file))
@@ -1496,6 +1506,11 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
                 "\nClassify the exact qualified source selectors currently available in the schema. The selector itself includes the actual source name when available and the stable SDK ID. Never choose a selector for a different named event. Every evidence reason must refer to the selected source's own measured history, never another source or a prior numeric index. Compare with the explicitly trusted observed source examples where available, without assuming all physical effects have identical signatures. Do not request another lookup unless a specific missing detail is necessary. Unknown/uncertain keeps the source silent."+focus:
                 "Current graph " + Compact(candidate.Graph) + " Voices " + Compact(candidate.Voices)+" Classifications "+classified + "\n" + feedback +
                 "\nPropose one meaningful edit if there is sufficient evidence, or an atomic batch of up to four coordinated edits. Only use an investigation/reference to obtain missing evidence. Batches consume one budget unit per edit. Use actual observed sample indices, previously validated authored cue indices, or explicitly enabled developer-declared effect indices. Declarations are not runtime evidence. Preserve known working effects, stereo fallback and exact units."+focus;
+            // Preserve the exact source-detail response before ordinary prompt
+            // assembly clears the temporary selector. Research gets this
+            // source's own already-bounded detail, not another source's.
+            string? researchDetailSource=worker is IProfilerResearchWorker?detailSource:null;
+            JsonElement? researchDetail=worker is IProfilerResearchWorker&&detail!=null?JsonSerializer.Deserialize<JsonElement>(detail):null;
             if(detail!=null)
             {
                 instruction+="\nRequested source detail "+detail;
@@ -1610,7 +1625,10 @@ public sealed class Profiler(string root, Game game, string package, Action<stri
             }
             var call=await Call(instruction,new {anyOf=toolSchemas.ToArray()},discoveryFocus:discoveryPending,
                 researchSources:worker is IProfilerResearchWorker&&discoveryPending?
-                    windowIndices.Select(i=>ResearchSource(discoveries[i],discoverySummaries[i])).ToArray():null);
+                    windowIndices.Select((i,slot)=>ResearchSource(discoveries[i],
+                        JsonSerializer.Deserialize<JsonElement>(evidence["current-discovery-window-"+slot]),
+                        DiscoveryKey(discoveries[i])==researchDetailSource?researchDetail:null)).ToArray():null,
+                researchReference:worker is IProfilerResearchWorker&&requestedReference!=null&&evidence.TryGetValue(requestedReference,out var selectedReference)?selectedReference:null);
             requestedReference=null;
             string? selectedTool = call.TryGetProperty("tool", out var selected) ? selected.GetString() : "route";
             if (selectedTool is "reference" or "inspect" or "inspect-discovery")

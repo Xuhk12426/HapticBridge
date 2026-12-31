@@ -1,4 +1,6 @@
 using System.Security.Cryptography;
+using System.Net;
+using System.Net.Sockets;
 using System.Text;
 using System.Text.Json;
 using HapticBridge.Core.Spatial;
@@ -21,11 +23,15 @@ internal static class LiquidProfilerResearchTests
         public ProfilerWorkerMetrics? LastMetrics=>null;
         public bool Started,Disposed;
         public bool Failure;
+        public Action? OnCommit;
+        public Action<int>? OnResponse;
+        public void ValidateCommit(CancellationToken stop)=>OnCommit?.Invoke();
         public List<(string prompt,bool wave)> Calls {get;}=[];
         public Task Start(string directory,CancellationToken stop){Started=true;return Task.CompletedTask;}
         public Task<LiquidFinal> Complete(string prompt,byte[]? semanticWave,CancellationToken stop)
         {
             Calls.Add((prompt,semanticWave!=null));if(Failure)throw new IOException("controlled transport loss");
+            OnResponse?.Invoke(Calls.Count);
             if(index>=answers.Length)throw new Exception("unexpected model query");
             return Task.FromResult(answers[index++]);
         }
@@ -55,12 +61,35 @@ internal static class LiquidProfilerResearchTests
                 File.WriteAllText(Path.Combine(cache,cacheName),JsonSerializer.Serialize(history));return dir;
             }
             string captureRoot=Path.Combine(temp.FullName,"audio");Directory.CreateDirectory(captureRoot);
-            string waveName=Guid.NewGuid().ToString("N")+".wav";byte[] wave=Wave();
-            string wavePath=Path.Combine(captureRoot,waveName);File.WriteAllBytes(wavePath,wave);
-            if(!OperatingSystem.IsWindows()){File.SetUnixFileMode(captureRoot,UnixFileMode.UserRead|UnixFileMode.UserWrite|UnixFileMode.UserExecute);File.SetUnixFileMode(wavePath,UnixFileMode.UserRead|UnixFileMode.UserWrite);}
-            var receipt=new ResearchWave(id,history.Provenance,history.CaptureId,history.SessionId,history.Instance,history.Generation,waveName,Hash(wave),new string('B',64));
-            var grant=new ResearchAudioGrant(game.Id,game.Build,rt.AdapterFingerprint,DateTimeOffset.UtcNow.AddMinutes(10).ToUnixTimeMilliseconds(),[receipt]);
-            string grantPath=Path.Combine(captureRoot,"grant.json");
+            if(!OperatingSystem.IsWindows())File.SetUnixFileMode(captureRoot,UnixFileMode.UserRead|UnixFileMode.UserWrite|UnixFileMode.UserExecute);
+            void Private(string name,byte[] bytes)
+            {
+                string path=Path.Combine(captureRoot,name);File.WriteAllBytes(path,bytes);
+                if(!OperatingSystem.IsWindows())File.SetUnixFileMode(path,UnixFileMode.UserRead|UnixFileMode.UserWrite);
+            }
+            string HistoryHash(EffectHistory h)=>Hash(JsonSerializer.SerializeToUtf8Bytes(h,SpatialProfile.Options));
+            long expiry=DateTimeOffset.UtcNow.AddMinutes(10).ToUnixTimeMilliseconds();
+            var hostBytes=Encoding.UTF8.GetBytes("{\"controlledFixtureOnly\":true}");Private("host.json",hostBytes);
+            ResearchWave MakeReceipt(EffectHistory h,short amplitude)
+            {
+                string prefix=Guid.NewGuid().ToString("N"),rawName=prefix+".f32",waveName=prefix+".wav",proofName=prefix+".proof.json";
+                byte[] raw=new byte[160*4];BitConverter.GetBytes(amplitude/32768f).CopyTo(raw,4*4);
+                var proof=new ResearchCaptureProof(1,"controlled",game.Id,game.Build,rt.AdapterFingerprint,h.Id,h.Provenance,h.CaptureId,h.SessionId,h.Instance,h.Generation,
+                    HistoryHash(h),expiry,"host.json",Hash(hostBytes),rawName,Hash(raw),0,16000,1,160,"f32le",waveName,"","hb-semantic-sinc-v1");
+                var wave=ResearchSemanticWave.Convert(raw,proof);proof=proof with {WaveSha256=Hash(wave)};
+                byte[] proofBytes=JsonSerializer.SerializeToUtf8Bytes(proof);Private(rawName,raw);Private(waveName,wave);Private(proofName,proofBytes);
+                return new(h.Id,h.Provenance,h.CaptureId,h.SessionId,h.Instance,h.Generation,waveName,Hash(wave),Hash(proofBytes),proofName);
+            }
+            var hrow=new ResearchCollectedHistory(history.CaptureId,history.SessionId,17,2,"openal.buffer.0011223344556677","AuthorizedFeed.OpenAL",HistoryHash(history));
+            var collector=new ResearchCollectorProof(1,game.Id,game.Build,rt.AdapterFingerprint,new string('D',64),[hrow]);
+            Check(OpenALResearchGrantIssuer.MatchCollector(collector,hrow.Id,17)==hrow,"exact host local instance retains actual collector session");
+            bool ambiguous=false;try{OpenALResearchGrantIssuer.MatchCollector(collector with {Histories=[hrow,hrow with {CaptureId=Guid.NewGuid(),SessionId=Guid.NewGuid()}]},hrow.Id,17);}
+            catch(InvalidDataException){ambiguous=true;}
+            Check(ambiguous,"duplicate local ID across retained sessions cannot invent a join");
+            var receipt=MakeReceipt(history,10000);string wavePath=Path.Combine(captureRoot,receipt.File);byte[] wave=File.ReadAllBytes(wavePath);
+            Check(wave.SequenceEqual(Wave()),"deterministic proof-bound identity-rate PCM conversion");
+            var grant=new ResearchAudioGrant(game.Id,game.Build,rt.AdapterFingerprint,expiry,[receipt]);
+            string grantPath=Path.Combine(captureRoot,"liquid-research-grant.json");
             string WriteGrant(ResearchAudioGrant g)
             {
                 var bytes=JsonSerializer.SerializeToUtf8Bytes(g);File.WriteAllBytes(grantPath,bytes);
@@ -71,16 +100,23 @@ internal static class LiquidProfilerResearchTests
             var resolver=new ResearchAudioResolver(captureRoot,grantSha);
             const string plan="""{"first":"inventory","second":"spectrum","skill":"routing"}""";
             const string classify="RECOGNITION: short contact\nRELEVANCE: include\nCATEGORY: Impact\nCERTAINTY: certain\nEVIDENCE: Direct material descriptor and measured contact history.\nSAMPLE_FACT: 0 durationMs 25";
-            var transport=new Scripted(new(plan,"stop"),new(classify,"stop"),new("APPROVE","stop"));
+            var transport=new Scripted(new(plan,"stop"),new("INSPECT","stop"),new("REFERENCE: acoustics","stop"),new(classify,"stop"),new("APPROVE","stop"));
             var worker=new LiquidResearchWorker(transport,resolver);string root=Trial("working");
             var profile=await new Profiler(root,game,"",_=>{},()=>worker,cap,observationRoute:ObservationRoute.Engine).Run(default);
-            Check(transport.Started&&transport.Disposed&&transport.Calls.Count==3&&worker.NativeResponses.Count==3&&worker.NativeResponses.All(r=>r.Outcome=="complete")&&!transport.Calls[0].wave&&transport.Calls[1].wave&&transport.Calls[2].wave&&
+            Check(transport.Started&&transport.Disposed&&transport.Calls.Count==5&&worker.NativeResponses.Count==5&&worker.NativeResponses.All(r=>r.Outcome=="complete")&&!transport.Calls[0].wave&&transport.Calls.Skip(1).All(c=>c.wave)&&transport.Calls[2].prompt.Contains("Requested source detail",StringComparison.Ordinal)&&transport.Calls[3].prompt.Contains("Requested technical reference",StringComparison.Ordinal)&&
                 profile.Classifications is {Length:1}&&profile.Classifications[0] is {Category:Sound.Impact,Certain:true}&&
                 new ProfileStore(root).Load(game.Id)?.Classifications?.Single()==profile.Classifications[0]&&
                 ProfilingSdk.ReplayLifecycle(profile,history).Peak>0&&worker.Audit.Any(a=>a.Outcome=="review-approve"&&a.AudioSha256==Hash(wave)),
                 "actual planning, native classification, independent review, persistence, shutdown or renderer failed");
 
             LiquidFinal Parse(string json)=>LiquidPinnedResearchTransport.ParseFinal(JsonDocument.Parse(json).RootElement);
+            if(OperatingSystem.IsLinux())
+            {
+                using var listener=new TcpListener(IPAddress.Loopback,0);listener.Start();int port=((IPEndPoint)listener.LocalEndpoint).Port;
+                Check(LiquidPinnedResearchTransport.OwnsListener(Environment.ProcessId,port)&&!LiquidPinnedResearchTransport.OwnsListener(-1,port),
+                    "actual loopback listener must be bound to exact process");
+                listener.Stop();Check(!LiquidPinnedResearchTransport.OwnsListener(Environment.ProcessId,port),"closed listener must not remain trusted");
+            }
             Check(Parse("""{"choices":[{"message":{"content":"APPROVE","reasoning_content":"not final"},"finish_reason":"stop"}]}""") is {Content:"APPROVE",FinishReason:"stop",CarriesAudioOrTool:false}&&
                 Parse("""{"choices":[{"message":{"content":null,"reasoning_content":"reason only"},"finish_reason":"length"}]}""") is {Content:null,FinishReason:"length"}&&
                 Parse("""{"choices":[{"message":{"content":"APPROVE","audio":{}},"finish_reason":"stop"}]}""").CarriesAudioOrTool&&
@@ -99,17 +135,69 @@ internal static class LiquidProfilerResearchTests
             Check(rejected&&broken.Disposed&&broken.Calls.Count==1&&brokenWorker.Audit.Single().Outcome=="transport-failure"&&new ProfileStore(brokenRoot).Load(game.Id)==null,
                 "transport loss is not semantic abstention");
 
+            using(var canceled=new CancellationTokenSource())
+            {
+                var cancelTransport=new Scripted(new(plan,"stop"),new(classify,"stop"),new("APPROVE","stop"));
+                cancelTransport.OnResponse=n=>{if(n==2)canceled.Cancel();};
+                var cancelRoot=Trial("canceled");rejected=false;
+                try{await new Profiler(cancelRoot,game,"",_=>{},()=>new LiquidResearchWorker(cancelTransport,resolver),cap,observationRoute:ObservationRoute.Engine).Run(canceled.Token);}
+                catch(OperationCanceledException){rejected=true;}
+                Check(rejected&&cancelTransport.Disposed&&cancelTransport.Calls.Count==2&&new ProfileStore(cancelRoot).Load(game.Id)==null,
+                    "cancellation after native response must dispose and preserve profile");
+            }
+            if(OperatingSystem.IsLinux())
+            {
+                var privateRoot=Path.Combine(temp.FullName,"marked-root");Directory.CreateDirectory(privateRoot,UnixFileMode.UserRead|UnixFileMode.UserWrite|UnixFileMode.UserExecute);
+                ResearchCollectorReceipt.CreateResearchRootMarker(privateRoot,game,rt);
+                ResearchCollectorReceipt.RequireResearchRootMarker(privateRoot,game,rt);
+                rejected=false;try{ResearchCollectorReceipt.RequireResearchRootMarker(privateRoot,game,rt with {AdapterFingerprint=new string('E',64)});}catch(InvalidDataException){rejected=true;}
+                Check(rejected,"research root marker must bind exact runtime");
+                var wirePacket=new EventPacket(3,EventAdapter.OpenAL,1,"openal.buffer.0011223344556677",17,Phase.Start,Sound.Unknown,.1,.9,.2,Spectrum:power,Discovery:new(null,null,null,true));
+                byte[] wire=Encoding.UTF8.GetBytes("{\"HapticBridgeEpoch\":1}\n"+JsonSerializer.Serialize(wirePacket,SpatialProfile.Options)+"\n");
+                ResearchCollectorReceipt.VerifyCompleteFeed(wire,1);
+                rejected=false;try{ResearchCollectorReceipt.VerifyCompleteFeed(wire,0);}catch(InvalidDataException){rejected=true;}
+                Check(rejected,"collector must reject an unconsumed feed tail");
+            }
             var forbidden=new Scripted(new LiquidFinal(plan,"stop"));var forbiddenWorker=new LiquidResearchWorker(forbidden,resolver);rejected=false;
             try{await new Profiler(Trial("forbidden"),game,"",_=>{},()=>forbiddenWorker,observationRoute:ObservationRoute.MixedStereo).Run(default);}
             catch(InvalidOperationException){rejected=true;}
             Check(rejected&&!forbidden.Started&&forbidden.Disposed,"fallback must not load an injected research model");
             var source=new ProfilerResearchSource(id,id,history.Provenance,new string('C',64),false,false,
-                [new(history.CaptureId,history.SessionId,history.Instance,history.Generation)],JsonSerializer.SerializeToElement(new{observed="controlled"}));
+                [new(history.CaptureId,history.SessionId,history.Instance,history.Generation,HistoryHash(history))],JsonSerializer.SerializeToElement(new{observed="controlled"}));
             string mapped=LiquidResearchWorker.MapClassification(classify,source,out string hypothesis,out string recognition);
             Check(hypothesis=="include/Impact/certain"&&recognition=="short contact"&&JsonDocument.Parse(mapped).RootElement.GetProperty("category").GetString()=="Unknown","opaque model hypothesis must not override evidence gate");
             var turn=new ProfilerResearchTurn(ProfilerResearchPhase.Classify,game.Id,game.Build,rt.AdapterFingerprint,[source],"","",JsonSerializer.SerializeToElement(new{}));
             Check(resolver.Resolve(turn,source)?.SequenceEqual(wave)==true&&resolver.Resolve(turn,source with {RetainedInstances=[new(history.CaptureId,Guid.NewGuid(),1,0)]})==null,
                 "wave must bind exact retained capture/instance/session");
+            bool realDenied=false;try{new ResearchAudioResolver(captureRoot,grantSha,requireActual:true).Resolve(turn,source);}catch(InvalidDataException){realDenied=true;}
+            Check(realDenied,"controlled proof must never pass actual runtime gate");
+            var precommitTransport=new Scripted(new(plan,"stop"),new(classify,"stop"),new("APPROVE","stop"));
+            precommitTransport.OnCommit=()=>File.AppendAllText(grantPath,"revoked");
+            string commitRoot=Trial("revoked-at-commit");rejected=false;
+            try{await new Profiler(commitRoot,game,"",_=>{},()=>new LiquidResearchWorker(precommitTransport,resolver),cap,observationRoute:ObservationRoute.Engine).Run(default);}
+            catch(IOException){rejected=true;}
+            Check(rejected&&precommitTransport.Disposed&&new ProfileStore(commitRoot).Load(game.Id)==null,"revocation after review must block commit");
+            Check(WriteGrant(grant)==grantSha,"exact controlled grant restoration");
+
+            var secondHistory=history with {CaptureId=Guid.NewGuid(),Instance=2,Context=context with {Instance=2}};
+            var secondReceipt=MakeReceipt(secondHistory,8000);var multiGrant=grant with {Waves=[receipt,secondReceipt]};
+            string multiSha=WriteGrant(multiGrant);var multiResolver=new ResearchAudioResolver(captureRoot,multiSha);
+            string multiRoot=Trial("multiple");string secondCache=Hash(Encoding.UTF8.GetBytes(game.Id+"|"+game.Build))+"-F"+rt.AdapterFingerprint[..16]+"-"+secondHistory.CaptureId.ToString("N")+".hbeffect";
+            File.WriteAllText(Path.Combine(multiRoot,"cache",secondCache),JsonSerializer.Serialize(secondHistory));
+            string conflict=classify.Replace("CATEGORY: Impact","CATEGORY: Dialogue").Replace("RELEVANCE: include","RELEVANCE: exclude");
+            var multiTransport=new Scripted(new(plan,"stop"),new(classify,"stop"),new(conflict,"stop"),new("{\"action\":\"activate\"}","stop"));
+            var multiWorker=new LiquidResearchWorker(multiTransport,multiResolver);
+            var multiProfile=await new Profiler(multiRoot,game,"",_=>{},()=>multiWorker,cap,observationRoute:ObservationRoute.Engine).Run(default);
+            Check(multiTransport.Calls.Count==4&&multiTransport.Calls[1].wave&&multiTransport.Calls[2].wave&&
+                multiWorker.Audit.Any(a=>a.Outcome=="window-disagreement")&&multiProfile.Classifications?.Single() is {Category:Sound.Unknown,Certain:false}&&
+                ProfilingSdk.ReplayLifecycle(multiProfile,history).Peak==0,"independent conflicting native windows must stay unresolved");
+            Check(WriteGrant(grant)==grantSha,"restore first grant");
+            File.AppendAllText(Path.Combine(captureRoot,receipt.CaptureProofFile),"changed");rejected=false;
+            try{resolver.Resolve(turn,source);}catch(InvalidDataException){rejected=true;}
+            Check(rejected,"changed proof accepted");
+            // Recreate exact proof bytes from saved original file by removing
+            // only the test-appended suffix, not reauthoring the proof.
+            string proofPath=Path.Combine(captureRoot,receipt.CaptureProofFile);var changed=File.ReadAllBytes(proofPath);Private(receipt.CaptureProofFile,changed[..^7]);
             File.AppendAllText(wavePath,"changed");rejected=false;
             try{resolver.Resolve(turn,source);}catch(InvalidDataException){rejected=true;}
             Check(rejected,"changed waveform accepted");

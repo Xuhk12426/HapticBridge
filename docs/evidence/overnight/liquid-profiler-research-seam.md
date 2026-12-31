@@ -133,3 +133,131 @@ still passed. First compilation identified a test-only params overload
 target-type error; it was corrected, with no production gate changes.
 Actual pinned server start, native model inference and actual game
 acquisition remain unverified by this checkpoint.
+
+## Independent pre-live corrections: exact source proof, repeat windows, tool access
+
+The earlier transport checkpoint was **NO-GO for actual comparative inference**
+until these boundaries were corrected. Prior controlled verification did not
+establish an actual independently verified native-input environment.
+
+The current experimental actual qualifier is deliberately **OpenAL-only**.
+The earlier Unity command has been removed rather than implying an available
+Unity raw-source proof issuer. A real Unity acquisition/collector/consent chain
+must be independently established before adding its actual command again.
+
+The actual OpenAL capture finalizer is separately owned and must establish
+a user-authorized raw source capture, ordinary local instance mapping,
+complete positive persisted lifecycle, exact scope, normal supervised exit,
+settled durable inventory and retained original bytes. A raw source's producer
+instance/session is not assumed to equal the host-generated EffectHistory
+session or local instance. Use the explicit research observation command:
+
+```sh
+SpatialLab runtime-game-observe-research <actual-feed> <game-exe> <verified-openal-library> <fresh-private-profile-root> <seconds> <normal-report> <private-collector-receipt>
+```
+
+The profile root must be created explicitly owner-private with an empty
+observation cache. This actual observation-only path writes a scoped research
+marker and a separate final collector receipt. It waits for cache writers
+to settle, refuses transport/observation losses, re-decodes the exact
+complete ordinary feed, checks decoded count equals actual accepted reader
+count, and binds the feed SHA to each exact retained complete positive
+history's capture/session/local instance/generation and canonical history
+SHA. A file hash alone is not evidence that a reader consumed a final tail.
+
+After the independent OpenAL capture finalizer passes, issue the derived
+grant from both independently verified receipts:
+
+```sh
+SpatialLab issue-liquid-openal-research-grant <game-exe> <verified-openal-library> <owned-private-capture-root> <verified-capture-integrity-sha> <verified-original-grant-sha> <collector-receipt> <verified-collector-sha>
+```
+
+The issuer checks exact game binary SHA, C# build fingerprint suffix, runtime
+SHA, original consent grant, normal exit receipt, ordinary feed/mapping/
+completion artifact hashes, exact source identity, metadata and original
+raw window hash, and unique ordinary local instance in the actual fresh
+collector receipt. Unmatched, ambiguous, duplicate or truncated capture
+proof is rejected; no manually assigned semantic source labels are used.
+The derived grant preserves the full verified provenance and never extends
+original retention. It emits the normalized host collector-join receipt,
+per-capture proof file/digest and private semantic WAV in the **same owned
+capture directory**, not a duplicated raw archive. The original OpenAL
+watchdog must recognize and purge the owned derived names on revoke/expiry.
+The caller must independently verify both actual host receipts and supply
+their exact hashes; this trust boundary is not cryptographic attestation
+against a privileged or dishonest same-user caller.
+
+Conversion `hb-semantic-sinc-v1` is deterministically re-executed by the
+resolver from the original finite float32-LE native window. It uses
+measured mono/stereo averaging (a measured stronger channel only when
+averaging nearly cancels), bounded Hann-windowed anti-alias filtering
+for conversion to 16 kHz mono PCM16, with common scale only when needed
+to avoid clipping. Original capture-rate data, native source timing and
+renderer intensity remain untouched. The proof includes window kind,
+measured native frames, native capture/source rates and source cursor;
+complete or bounded windows are not silently relabeled. The resolver
+rechecks the original grant and revocation/expiry, host proof file hash,
+actual normalized receipt and its source-integrity/collector receipt
+hashes, exact retained history SHA, original raw hash, and byte-identical
+deterministic semantic conversion. Controlled proofs cannot pass actual
+qualification. A declaration digest is not by itself evidence.
+
+Up to four independently scoped native windows per exact source and sixteen
+total grants are admitted. Each window is processed separately (no waveform
+stitching or cross-source labels), with actual source summary and explicit
+window scope. A certain decision requires agreeing category/certainty across
+the independent mapped decisions; disagreement remains Unknown/uncertain.
+Independent semantic review checks every admitted window. The structured
+research contract now forwards the **actual admitted** compact source
+summary and exact requested own-source detail plus legitimate retrieved
+technical reference; the model may request allowed INSPECT or REFERENCE
+operations rather than being forced to classify prematurely. Ordinary
+worker prompts/schema and host certainty gates remain unchanged.
+
+Immediately before the actual profile transaction, the research-only
+callback revalidates current retained history, every granted capture proof,
+raw/WAV hashes, consent scope/expiry and pinned model files. This check is
+inside the existing compare-and-save transaction boundary, not merely at
+the prior model response. An invalidated proof aborts without profile
+activation. Research model launch requires the explicit owner-private
+marked profile root and distinct staging/capture path; actual command
+supports Ctrl-C and a bounded twenty-minute job. The Linux native worker
+requires the exact child PID to own the loopback listener socket inode
+before/after actual audio calls, rehashes pinned model/projector after load
+and before commit, and independently verifies process exit. This detects
+wrong local peer and asset changes at checked boundaries; it is not a
+security guarantee against same-user deliberate race/replacement and the
+host must use a controlled immutable package. Only native final content is
+parsed; reasoning and waveform bytes are not logged.
+
+The private result with model recognition/evidence text is named
+`liquid-profiler-result.json` in the same capture-retention scope, since
+generated text can inadvertently resemble source transcription. Do not
+copy that text to public artifacts. Profile/checkpoint reason fields are
+derived text, not guaranteed transcript-free; keep the explicitly marked
+profile root private for the independent digital evaluation/rollback and
+retain only independently reviewed sanitized evidence across expiry.
+Original game playback audio, production controller/provider path,
+production model and default profile setup are not changed.
+
+Controlled corrective qualification, one-core Release: first compile/test
+passed with three platform-availability analyzer warnings; explicit Linux
+guards corrected those warnings. Final build **0 warnings, 0 errors**
+(7.83 s), `liquid-profiler-research` exit0. The actual scripted
+`Profiler.Run` accepted legitimate source INSPECT and technical REFERENCE
+requests and passed the exact bounded returned evidence to the next
+decision. A distinct two-instance waveform panel received separate model
+calls and deliberately conflicting category responses; the actual saved
+classification was Unknown/uncertain with zero renderer replay. The
+positive independently corroborated controlled case still passed actual
+profile persistence and digital replay after explicit model review.
+Proof/window mutations, actual-vs-controlled proof selection, exact
+retained session/digest, duplicate ordinary local ID across different
+retained sessions, changed grant during final commit, cancellation after a
+native response, wrongful/closed actual local listener, private research
+marker runtime mismatch and unconsumed ordinary-feed tail were rejected in
+targeted controlled tests. The actual raw capture finalizer, actual
+collector receipt issuance/normal host join, actual normalized proof
+issuance and native Liquid model execution were **not** performed by these
+tests; those genuine acquisition and independent qualification gates remain
+open. No actual capture proof was fabricated from controlled results.
