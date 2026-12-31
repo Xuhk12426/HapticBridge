@@ -86,7 +86,11 @@ namespace HapticBridge.AuthorizedUnity
                 if(!PatchMonitor())return;
                 // Direct explicit environment route remains unchanged.
                 feed = new LegacyEffectFeed(path, advertiseOwnership:false,
-                    runtimeSession:Environment.GetEnvironmentVariable("HB_RUNTIME_FEED_SESSION"));
+                    runtimeSession:Environment.GetEnvironmentVariable("HB_RUNTIME_FEED_SESSION")
+#if HB_EXPERIMENTAL_SINGLE_PUBLISHER
+                    ,singlePublisherThreadId:gameThread
+#endif
+                    );
                 active = this;
                 Logger.LogInfo("Observing Unity Mono " + Application.unityVersion);
             }
@@ -121,7 +125,11 @@ namespace HapticBridge.AuthorizedUnity
             {
                 if(!control.CanCreateFeed(grant)){factoryFailed=true;return;}
                 writer=new LegacyEffectFeed(grant.FeedPath,advertiseOwnership:false,
-                    runtimeSession:grant.SessionNonce,verifyOpened:file=>control.VerifyOpenedFeed(grant,file));
+                    runtimeSession:grant.SessionNonce,verifyOpened:file=>control.VerifyOpenedFeed(grant,file)
+#if HB_EXPERIMENTAL_SINGLE_PUBLISHER
+                    ,singlePublisherThreadId:gameThread
+#endif
+                    );
                 if(!control.IsAlive){factoryFailed=true;return;}
                 System.Threading.Interlocked.Exchange(ref pendingFeed,writer);writer=null;
                 // Shutdown may race with background publication. The worker

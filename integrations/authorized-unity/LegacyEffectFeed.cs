@@ -12,7 +12,7 @@ using System.Threading;
 namespace HapticBridge.AuthorizedLegacy
 {
     public enum PhysicalEffect { Impact, Engine, Bright, Dig, Unknown, Ambient, Dialogue, Music, Ui }
-    public enum ProducerDropReason { GateUnavailable, QueueCapacity, TerminalMailboxCapacity, WriterAge, UnavailableRace, WriterOrphan }
+    public enum ProducerDropReason { GateUnavailable, QueueCapacity, TerminalMailboxCapacity, WriterAge, UnavailableRace, WriterOrphan, WriterAbandoned }
     public enum ProducerDropKind { Start, Update, Stop, Pulse, RuntimeHealth }
     public sealed class LegacyEffectFeed : IDisposable
     {
@@ -29,14 +29,14 @@ namespace HapticBridge.AuthorizedLegacy
         Record pendingStops;
         int pendingStopCount;
         readonly Queue<Record> drainedStops=new Queue<Record>(StopLimit);
-        readonly Thread thread;readonly FileStream file;readonly bool advertiseOwnership;readonly string adapter,runtimeSession;
+        readonly Thread thread;readonly FileStream file;readonly SinglePublisher single;readonly int publisherThreadId;readonly bool advertiseOwnership;readonly string adapter,runtimeSession;
         int closing,dropped,failed;long next,epoch,sequence,enqueueOrder,lastPulse=-1000,lastMeasured=-1000;
         bool measuredOwnership;long lastRuntimeHealth=-1000;
         readonly Stopwatch clock=Stopwatch.StartNew();
         public int Dropped { get { return Interlocked.CompareExchange(ref dropped,0,0); } }
         public bool Failed { get { return Interlocked.CompareExchange(ref failed,0,0)!=0; } }
         // Fixed-size diagnostics; no logging, allocation or extra locks in Add.
-        readonly int[] dropCounts=new int[30];
+        readonly int[] dropCounts=new int[35];
         int queueHighWater,terminalMailboxHighWater,writerCompleted,recoveredStarts;
         public int QueueHighWater { get {return Interlocked.CompareExchange(ref queueHighWater,0,0);} }
         public int TerminalMailboxHighWater { get {return Interlocked.CompareExchange(ref terminalMailboxHighWater,0,0);} }
@@ -44,7 +44,7 @@ namespace HapticBridge.AuthorizedLegacy
         public int RecoveredStarts { get {return Interlocked.CompareExchange(ref recoveredStarts,0,0);} }
         public int GetDropCount(ProducerDropReason reason,ProducerDropKind kind)
         {
-            if((int)reason<0||(int)reason>=6||(int)kind<0||(int)kind>=5)throw new ArgumentOutOfRangeException();
+            if((int)reason<0||(int)reason>=7||(int)kind<0||(int)kind>=5)throw new ArgumentOutOfRangeException();
             return Interlocked.CompareExchange(ref dropCounts[(int)reason*5+(int)kind],0,0);
         }
         static void HighWater(ref int target,int value)
@@ -63,7 +63,7 @@ namespace HapticBridge.AuthorizedLegacy
         {
             var b=new StringBuilder(160);b.Append("settled=").Append(DropDiagnosticsFinal).Append(" failed=").Append(Failed)
                 .Append(" total=").Append(Dropped).Append(" queueHighWater=").Append(QueueHighWater).Append(" terminalHighWater=").Append(TerminalMailboxHighWater).Append(" recoveredStarts=").Append(RecoveredStarts);
-            for(int i=0;i<6;i++)for(int j=0;j<5;j++){
+            for(int i=0;i<7;i++)for(int j=0;j<5;j++){
                 int count=GetDropCount((ProducerDropReason)i,(ProducerDropKind)j);
                 if(count!=0)b.Append(' ').Append((ProducerDropReason)i).Append('.').Append((ProducerDropKind)j).Append('=').Append(count);
             }
@@ -76,7 +76,92 @@ namespace HapticBridge.AuthorizedLegacy
             public double Level,Confidence;public double? Pan;public double[] Spectrum;public bool Pulse,PrecedeWithPulse;
             public bool RuntimeHealth;public long UtcMilliseconds;public bool Discover;public string Name,Hint;public double[] Source,Listener,Right;public Record NextStop;public Voice Origin;
         }
-        public LegacyEffectFeed(string newPath,bool advertiseOwnership=true,string adapter="Generic",string runtimeSession=null,Func<FileStream,bool> verifyOpened=null)
+        // SPSC is explicitly enabled only by a caller with a verified single
+        // game-thread publisher. Construction itself may occur off-thread.
+        // Never automatically assume that every exporter is single-producer.
+        sealed class SinglePublisher : IDisposable
+        {
+            const int Capacity=192;
+            readonly Record[] ring=new Record[Capacity];
+            readonly bool[] overflow=new bool[Capacity];
+            readonly AutoResetEvent available=new AutoResetEvent(false);
+            long head,tail;
+            int mainCount,stopCount,admission,closeRequested;
+            // admission: 0 idle; 1 publication in progress; 2 closing idle;
+            // 3 closing with admitted publication still in progress.
+            static long Read(ref long value){return Interlocked.CompareExchange(ref value,0,0);}
+            static int Read(ref int value){return Interlocked.CompareExchange(ref value,0,0);}
+            internal bool Begin()
+            {
+                if(Read(ref closeRequested)!=0)return false;
+                return Interlocked.CompareExchange(ref admission,1,0)==0;
+            }
+            internal void End()
+            {
+                if(Interlocked.CompareExchange(ref admission,0,1)==3)
+                    Interlocked.Exchange(ref admission,2);
+            }
+            internal void Close()
+            {
+                Interlocked.Exchange(ref closeRequested,1);
+                int state=Read(ref admission);
+                while(state<2)
+                {
+                    int seen=Interlocked.CompareExchange(ref admission,state+2,state);
+                    if(seen==state)return;
+                    state=seen;
+                }
+            }
+            internal bool ProducerSettled {get{return Read(ref admission)==2;}}
+            internal bool Settled {get{return ProducerSettled&&Read(ref head)==Read(ref tail);}}
+            internal bool Publish(Record record,bool terminal,out ProducerDropReason reason,out int occupancy,out bool terminalOverflow)
+            {
+                occupancy=0;terminalOverflow=false;reason=ProducerDropReason.QueueCapacity;
+                int main=Read(ref mainCount);
+                if(main>=(terminal?128:96))
+                {
+                    if(!terminal)return false;
+                    terminalOverflow=true;
+                    reason=ProducerDropReason.TerminalMailboxCapacity;
+                    if(Read(ref stopCount)>=StopLimit)return false;
+                }
+                long write=Read(ref tail);
+                // Independently protect actual slot reuse; the consumer may
+                // have decremented a logical count but not released head yet.
+                if(write-Read(ref head)>=Capacity)return false;
+                int slot=(int)(write%Capacity);
+                ring[slot]=record;overflow[slot]=terminalOverflow;
+                occupancy=terminalOverflow?Interlocked.Increment(ref stopCount):Interlocked.Increment(ref mainCount);
+                Interlocked.Exchange(ref tail,write+1);
+                return true;
+            }
+            internal void Signal(){available.Set();}
+            internal int Drain(Record[] batch)
+            {
+                int count=0;
+                while(count<batch.Length)
+                {
+                    long read=Read(ref head);
+                    if(read==Read(ref tail))break;
+                    int slot=(int)(read%Capacity);
+                    batch[count++]=ring[slot];ring[slot]=null;
+                    if(overflow[slot])Interlocked.Decrement(ref stopCount);
+                    else Interlocked.Decrement(ref mainCount);
+                    overflow[slot]=false;
+                    Interlocked.Exchange(ref head,read+1);
+                }
+                return count;
+            }
+            internal int Take(Record[] batch)
+            {
+                int count;
+                while((count=Drain(batch))==0&&!Settled)available.WaitOne(10);
+                return count;
+            }
+            public void Dispose(){available.Close();}
+        }
+        bool PublisherAllowed {get{return single==null||Thread.CurrentThread.ManagedThreadId==publisherThreadId;}}
+        public LegacyEffectFeed(string newPath,bool advertiseOwnership=true,string adapter="Generic",string runtimeSession=null,Func<FileStream,bool> verifyOpened=null,int singlePublisherThreadId=0)
         {
             if(adapter!="Generic"&&adapter!="FmodStudio")throw new ArgumentException("Unsupported legacy source adapter");
             if(runtimeSession!=null)
@@ -85,6 +170,8 @@ namespace HapticBridge.AuthorizedLegacy
                 foreach(char c in runtimeSession)if(!((c>='0'&&c<='9')||(c>='a'&&c<='f')))throw new ArgumentException("Invalid runtime session nonce");
                 if(advertiseOwnership)throw new ArgumentException("Runtime health is not complete coverage");
             }
+            if(singlePublisherThreadId<0)throw new ArgumentOutOfRangeException("singlePublisherThreadId");
+            publisherThreadId=singlePublisherThreadId;
             this.runtimeSession=runtimeSession;
             this.adapter=adapter;
             this.advertiseOwnership=advertiseOwnership;
@@ -95,9 +182,10 @@ namespace HapticBridge.AuthorizedLegacy
                 // verifies the actual opened file handle before any writer
                 // starts. Legacy explicitly configured routes are unchanged.
                 if(verifyOpened!=null&&!verifyOpened(file))throw new UnauthorizedAccessException("Runtime feed path or authorization changed.");
+                if(publisherThreadId!=0)single=new SinglePublisher();
                 thread=new Thread(Write){IsBackground=true,Name="HapticBridge effects writer"};
                 thread.Start();
-            }catch{file.Dispose();throw;}
+            }catch{if(single!=null)single.Dispose();file.Dispose();throw;}
         }
         static bool ValidId(string id)
         {
@@ -113,7 +201,22 @@ namespace HapticBridge.AuthorizedLegacy
         }
         bool Add(Record r)
         {
-            if(Interlocked.CompareExchange(ref closing,0,0)!=0||Failed)return false;
+            if(!PublisherAllowed||Interlocked.CompareExchange(ref closing,0,0)!=0||Failed)return false;
+            if(single!=null)
+            {
+                if(!single.Begin())return false;
+                try
+                {
+                    if(Failed)return false;
+                    ProducerDropReason cause;int occupancy;bool overflow;
+                    if(!single.Publish(r,r.Phase=="Stop",out cause,out occupancy,out overflow))
+                    {Drop(r,cause);return false;}
+                    if(overflow)HighWater(ref terminalMailboxHighWater,occupancy);
+                    else HighWater(ref queueHighWater,occupancy);
+                    single.Signal();
+                    return true;
+                }finally{single.End();}
+            }
             bool terminal=r.Phase=="Stop";
             r.Order=Interlocked.Increment(ref enqueueOrder);
             ProducerDropReason reason=ProducerDropReason.GateUnavailable;
@@ -147,6 +250,7 @@ namespace HapticBridge.AuthorizedLegacy
         }
         int TakeBatch(Record[] batch)
         {
+            if(single!=null)return single.Take(batch);
             lock(gate)
             {
                 while(queue.Count==0&&drainedStops.Count==0&&Interlocked.CompareExchange<Record>(ref pendingStops,null,null)==null&&Interlocked.CompareExchange(ref closing,0,0)==0)
@@ -179,7 +283,7 @@ namespace HapticBridge.AuthorizedLegacy
         // stops renewals and the shared decoder can recover stereo fallback.
         public void Pulse(bool verifiedHealthyIdle=false)
         {
-            if(!advertiseOwnership||!measuredOwnership)return;
+            if(!PublisherAllowed||!advertiseOwnership||!measuredOwnership)return;
             long now=clock.ElapsedMilliseconds;
             if(!verifiedHealthyIdle&&now-lastMeasured>=100){measuredOwnership=false;return;}
             TryHeartbeat(now);
@@ -190,7 +294,7 @@ namespace HapticBridge.AuthorizedLegacy
         // the writer additionally requires a positive spectrum actually written.
         public void RuntimeHealth(bool verifiedHealthyIdle=false)
         {
-            if(runtimeSession==null||!measuredOwnership)return;
+            if(!PublisherAllowed||runtimeSession==null||!measuredOwnership)return;
             long now=clock.ElapsedMilliseconds;
             if(now-lastRuntimeHealth<250||(!verifiedHealthyIdle&&now-lastMeasured>=100))return;
             const long unixEpochTicks=621355968000000000L;
@@ -252,7 +356,7 @@ namespace HapticBridge.AuthorizedLegacy
             }
             bool Publish(double level,double confidence,double? pan,double[] spectrum,double[] source,double[] listener,double[] right,bool verifiedSilence)
             {
-                if(!Unit(level)||!Unit(confidence)||(pan.HasValue&&!(pan.Value>=-1&&pan.Value<=1))||!ValidSpectrum(spectrum))return false;
+                if(!owner.PublisherAllowed||!Unit(level)||!Unit(confidence)||(pan.HasValue&&!(pan.Value>=-1&&pan.Value<=1))||!ValidSpectrum(spectrum))return false;
                 if(instance==0)instance=Interlocked.Increment(ref owner.next);
                 long now=owner.clock.ElapsedMilliseconds;
                 bool validSpectrum=spectrum!=null&&level>0;
@@ -275,6 +379,7 @@ namespace HapticBridge.AuthorizedLegacy
             }
             public void Stop()
             {
+                if(!owner.PublisherAllowed)return;
                 if(started)owner.Add(new Record{Origin=this,Id=id,Instance=instance,Phase="Stop",Category=category,Stamp=owner.clock.ElapsedMilliseconds,Discover=category==PhysicalEffect.Unknown,Name=sourceName,Hint=sourceHint});
                 started=false;measured=false;instance=0;
             }
@@ -286,13 +391,14 @@ namespace HapticBridge.AuthorizedLegacy
         {b.Append(",\"").Append(key).Append("\":[").Append(Number(v[0])).Append(',').Append(Number(v[1])).Append(',').Append(Number(v[2])).Append(']');}
         void Write()
         {
+            Record[] batch=new Record[16];
             try
             {
                 using(var stream=new StreamWriter(file,new UTF8Encoding(false)))
                 {
                     long written=0,runtimeSequence=0;bool runtimeMeasurementWritten=false;Action begin=()=>{stream.Flush();file.SetLength(0);file.Position=0;
                         string header="{\"HapticBridgeEpoch\":"+Int(++epoch)+"}";stream.WriteLine(header);stream.Flush();written=Encoding.UTF8.GetByteCount(header+stream.NewLine);};
-                    begin();var batch=new Record[16];int count;
+                    begin();int count;
                     while((count=TakeBatch(batch))!=0)
                     {
                         for(int index=0;index<count;index++)
@@ -352,13 +458,34 @@ namespace HapticBridge.AuthorizedLegacy
                     }
                 }
             }
-            catch(Exception){Interlocked.Exchange(ref failed,1);}
-            finally{Interlocked.Exchange(ref writerCompleted,1);}
+            catch(Exception)
+            {
+                Interlocked.Exchange(ref failed,1);
+                if(single!=null)
+                {
+                    // Writer IO failed: prevent new admissions, let a
+                    // publisher already admitted finish signalling before
+                    // reclaiming. Only records never attempted are counted
+                    // as abandoned; partial IO/flush remains uncertain.
+                    single.Close();
+                    while(!single.ProducerSettled)Thread.Sleep(1);
+                    foreach(var r in batch)if(r!=null)Drop(r,ProducerDropReason.WriterAbandoned);
+                    int count;
+                    while((count=single.Drain(batch))!=0)
+                        for(int i=0;i<count;i++){Drop(batch[i],ProducerDropReason.WriterAbandoned);batch[i]=null;}
+                }
+            }
+            finally
+            {
+                if(single!=null)single.Dispose();
+                Interlocked.Exchange(ref writerCompleted,1);
+            }
         }
         public void Dispose()
         {
             if(Interlocked.Exchange(ref closing,1)!=0)return;
-            lock(gate){Monitor.PulseAll(gate);}
+            if(single!=null)single.Close();
+            else lock(gate){Monitor.PulseAll(gate);}
             // Do not freeze a game's shutdown if filesystem IO stalls. The
             // background writer owns and closes its file in its own finally.
             if(!thread.Join(1000))Interlocked.Exchange(ref failed,1);
