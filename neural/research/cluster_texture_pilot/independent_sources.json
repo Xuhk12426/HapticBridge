@@ -1,0 +1,302 @@
+verified paired inputs 6 / 36 1082742 bytes
+verified paired inputs 12 / 36 2144110 bytes
+verified paired inputs 18 / 36 3194133 bytes
+verified paired inputs 24 / 36 4254655 bytes
+verified paired inputs 30 / 36 5281505 bytes
+verified paired inputs 36 / 36 6509700 bytes
+[
+  {
+    "texture_id": 9,
+    "material": "Birch",
+    "key": "9_0_20_500_0",
+    "split": "holdout",
+    "files": {
+      "audio": "sensor_data/audio/9/9_0_20_500_0.flac",
+      "accel": "sensor_data/accel/9/9_0_20_500_0.parquet"
+    },
+    "sha256": {
+      "audio": "ce44c6bbbfe8941aaf4aff6f737fd746341c46f300783af197e53f475ae248ee",
+      "accel": "0870109cd7955082b140765d9ede7bac9555e555c362ac8c6c5dcec51aa2d335"
+    }
+  },
+  {
+    "texture_id": 9,
+    "material": "Birch",
+    "key": "9_0_20_500_1",
+    "split": "holdout",
+    "files": {
+      "audio": "sensor_data/audio/9/9_0_20_500_1.flac",
+      "accel": "sensor_data/accel/9/9_0_20_500_1.parquet"
+    },
+    "sha256": {
+      "audio": "a6793cddbf2ca908f8b1c922e9c2d031f8737fb8feab8ecf2140a889f76d1744",
+      "accel": "37aab82f49a7bdc2bfc3bd28bd96363242bcf233bd3854302671d315860666d5"
+    }
+  },
+  {
+    "texture_id": 9,
+    "material": "Birch",
+    "key": "9_90_60_1000_0",
+    "split": "holdout",
+    "files": {
+      "audio": "sensor_data/audio/9/9_90_60_1000_0.flac",
+      "accel": "sensor_data/accel/9/9_90_60_1000_0.parquet"
+    },
+    "sha256": {
+      "audio": "785924168373ca4b0a4c36ad205a4496e391a0ba6c2676dc261d523792889f4e",
+      "accel": "c1405e6a4183eb463d62b2995337f6b85160b25d1c79df164fa4107ae672d676"
+    }
+  },
+  {
+    "texture_id": 39,
+    "material": "Basalt",
+    "key": "39_0_20_500_0",
+    "split": "holdout",
+    "files": {
+      "audio": "sensor_data/audio/39/39_0_20_500_0.flac",
+      "accel": "sensor_data/accel/39/39_0_20_500_0.parquet"
+    },
+    "sha256": {
+      "audio": "ff6f6fa21002259e5963c988cdfbf96e886cf15cd0a50f84e53e0a06ccbdf81b",
+      "accel": "f9de79378fbe286a580a06c3f1758f99b40b9098e75fa7510a224c44e914a3d1"
+    }
+  },
+  {
+    "texture_id": 39,
+    "material": "Basalt",
+    "key": "39_0_20_500_1",
+    "split": "holdout",
+    "files": {
+      "audio": "sensor_data/audio/39/39_0_20_500_1.flac",
+      "accel": "sensor_data/accel/39/39_0_20_500_1.parquet"
+    },
+    "sha256": {
+      "audio": "b1a5ad755f7ebff06351c8c6eb10c5cfc3aaa14d2a6b48b24eda49a2efc0ff76",
+      "accel": "27623c93b8828f8885565e73430d301d69af55502961465ae5c0f3289c4373ec"
+    }
+  },
+  {
+    "texture_id": 39,
+    "material": "Basalt",
+    "key": "39_90_60_1000_0",
+    "split": "holdout",
+    "files": {
+      "audio": "sensor_data/audio/39/39_90_60_1000_0.flac",
+      "accel": "sensor_data/accel/39/39_90_60_1000_0.parquet"
+    },
+    "sha256": {
+      "audio": "f0ec45256d7e6c2a6a2489f1da9d087f848ff3a282bef61cc8698c4effba910f",
+      "accel": "4bdf89278b1867ac9a8911df10c5022017971318ebf6112976ef11a568e54f5c"
+    }
+  },
+  {
+    "texture_id": 59,
+    "material": "Paper phenol",
+    "key": "59_0_20_500_0",
+    "split": "holdout",
+    "files": {
+      "audio": "sensor_data/audio/59/59_0_20_500_0.flac",
+      "accel": "sensor_data/accel/59/59_0_20_500_0.parquet"
+    },
+    "sha256": {
+      "audio": "c8754ed4ea9cb5e3919d24bbb07974a5fd0a1c5ddf6672e3979d1ab2acbbea63",
+      "accel": "ddbbad23dfeb393134653ff4833c8410fb68ac90b57b91e0655e859479fa1efd"
+    }
+  },
+  {
+    "texture_id": 59,
+    "material": "Paper phenol",
+    "key": "59_0_20_500_1",
+    "split": "holdout",
+    "files": {
+      "audio": "sensor_data/audio/59/59_0_20_500_1.flac",
+      "accel": "sensor_data/accel/59/59_0_20_500_1.parquet"
+    },
+    "sha256": {
+      "audio": "d285d097dcebd25101cacf1af29b61b75b2ed94e520447b80e315ea0f455ca0c",
+      "accel": "f3afa8208bf02ba4e58070683865342b2c90b02a6f614bd68d72b94ff7004cf2"
+    }
+  },
+  {
+    "texture_id": 59,
+    "material": "Paper phenol",
+    "key": "59_90_60_1000_0",
+    "split": "holdout",
+    "files": {
+      "audio": "sensor_data/audio/59/59_90_60_1000_0.flac",
+      "accel": "sensor_data/accel/59/59_90_60_1000_0.parquet"
+    },
+    "sha256": {
+      "audio": "eb199662a85984b2a0a0e2a5c849859cf32f698d926b21a46738d78176cbae4d",
+      "accel": "a41350c9ff1614c16ea38b5b977932d9178ae64b25b13ef933be62c567fec213"
+    }
+  },
+  {
+    "texture_id": 69,
+    "material": "Lead",
+    "key": "69_0_20_500_0",
+    "split": "holdout",
+    "files": {
+      "audio": "sensor_data/audio/69/69_0_20_500_0.flac",
+      "accel": "sensor_data/accel/69/69_0_20_500_0.parquet"
+    },
+    "sha256": {
+      "audio": "c707458c616fb8537f7f0f11aadff3e0aa2de99581c0771d5f0072f65000839a",
+      "accel": "6df415dc7aad5b84f4649d48b25b5583a7b4593153fc1fb0fe1e32fc485b68cc"
+    }
+  },
+  {
+    "texture_id": 69,
+    "material": "Lead",
+    "key": "69_0_20_500_1",
+    "split": "holdout",
+    "files": {
+      "audio": "sensor_data/audio/69/69_0_20_500_1.flac",
+      "accel": "sensor_data/accel/69/69_0_20_500_1.parquet"
+    },
+    "sha256": {
+      "audio": "b34393d7b65921123dfbca3f1c642bddd020bcd4d647f92253c0331832bfc718",
+      "accel": "3a39ff3cc9c76aadfeb5a59d5bb5261fe49f1d3f5e65a8b4972d11bf33107a60"
+    }
+  },
+  {
+    "texture_id": 69,
+    "material": "Lead",
+    "key": "69_90_60_1000_0",
+    "split": "holdout",
+    "files": {
+      "audio": "sensor_data/audio/69/69_90_60_1000_0.flac",
+      "accel": "sensor_data/accel/69/69_90_60_1000_0.parquet"
+    },
+    "sha256": {
+      "audio": "f9a63a44621abd51dc038aa7ccd2408a7bda0f6b8bd5ab7b75a98d3a4f190ae0",
+      "accel": "795e428de817f4808b614d5b86c957c7f215fa4798dc26e8ecc202a1bd3b4401"
+    }
+  },
+  {
+    "texture_id": 79,
+    "material": "Linoleum",
+    "key": "79_0_20_500_0",
+    "split": "holdout",
+    "files": {
+      "audio": "sensor_data/audio/79/79_0_20_500_0.flac",
+      "accel": "sensor_data/accel/79/79_0_20_500_0.parquet"
+    },
+    "sha256": {
+      "audio": "9d717bbaca68d3041f929233e7e3fbd525f1fe38a66dacfac629ad32ffec1666",
+      "accel": "b60e4b7ffa377b254e0c63b8001d50e8c2fb7a654da2c159a21d63effdfc6c63"
+    }
+  },
+  {
+    "texture_id": 79,
+    "material": "Linoleum",
+    "key": "79_0_20_500_1",
+    "split": "holdout",
+    "files": {
+      "audio": "sensor_data/audio/79/79_0_20_500_1.flac",
+      "accel": "sensor_data/accel/79/79_0_20_500_1.parquet"
+    },
+    "sha256": {
+      "audio": "ef50ba0f53a6ef6cc7f096d6599cc9da71ed6a524a52c5f1fa343e3b276c5ae4",
+      "accel": "376c58ba13b08907fe474891abb8555b3e05f816c69febc93ecf37665c63ba78"
+    }
+  },
+  {
+    "texture_id": 79,
+    "material": "Linoleum",
+    "key": "79_90_60_1000_0",
+    "split": "holdout",
+    "files": {
+      "audio": "sensor_data/audio/79/79_90_60_1000_0.flac",
+      "accel": "sensor_data/accel/79/79_90_60_1000_0.parquet"
+    },
+    "sha256": {
+      "audio": "bbd1363bf1aba665910bbdb1965df75612cbb482f9cfcc198db7d8015084eba9",
+      "accel": "e8449324da1cf175beb6541a091e51ae1b8abe8afff231a7c936b77459ab213e"
+    }
+  },
+  {
+    "texture_id": 89,
+    "material": "Wool felt",
+    "key": "89_0_20_500_0",
+    "split": "holdout",
+    "files": {
+      "audio": "sensor_data/audio/89/89_0_20_500_0.flac",
+      "accel": "sensor_data/accel/89/89_0_20_500_0.parquet"
+    },
+    "sha256": {
+      "audio": "01f879e73d4db0d43435146f96e1e9d5462901cd714bda02b7eaeeaddf88bce5",
+      "accel": "205fc940b8b3b31cd4aeb5970190757c90b7d2bdf0cacedbe3008d138988cb6e"
+    }
+  },
+  {
+    "texture_id": 89,
+    "material": "Wool felt",
+    "key": "89_0_20_500_1",
+    "split": "holdout",
+    "files": {
+      "audio": "sensor_data/audio/89/89_0_20_500_1.flac",
+      "accel": "sensor_data/accel/89/89_0_20_500_1.parquet"
+    },
+    "sha256": {
+      "audio": "d3869224878114bf48ddb52a95d8e7571bf9d46bee662b82d11e4afdab92f847",
+      "accel": "a7d91da8b9e30ccf798e092a8d3a684f0c4991d444ee6c19d026cc609ac11fe2"
+    }
+  },
+  {
+    "texture_id": 89,
+    "material": "Wool felt",
+    "key": "89_90_60_1000_0",
+    "split": "holdout",
+    "files": {
+      "audio": "sensor_data/audio/89/89_90_60_1000_0.flac",
+      "accel": "sensor_data/accel/89/89_90_60_1000_0.parquet"
+    },
+    "sha256": {
+      "audio": "9de21cbb7b1bf491d200062ab5a483d2145abfa50aff7e51505cc4a1d7d62480",
+      "accel": "11d29a62c74c0e4a268816b5cf15a2efffe0430b46a035130efe5ef274b290cc"
+    }
+  },
+  {
+    "texture_id": 109,
+    "material": "Georgette",
+    "key": "109_0_20_500_0",
+    "split": "holdout",
+    "files": {
+      "audio": "sensor_data/audio/109/109_0_20_500_0.flac",
+      "accel": "sensor_data/accel/109/109_0_20_500_0.parquet"
+    },
+    "sha256": {
+      "audio": "962149235cee12f14d695ea2e20a59de311e9db5f0f63458bcf5adfdef344242",
+      "accel": "2a93360aca38456e889d098c3f931c9f604e219aee1a3b46b46fa1f9f449747b"
+    }
+  },
+  {
+    "texture_id": 109,
+    "material": "Georgette",
+    "key": "109_0_20_500_1",
+    "split": "holdout",
+    "files": {
+      "audio": "sensor_data/audio/109/109_0_20_500_1.flac",
+      "accel": "sensor_data/accel/109/109_0_20_500_1.parquet"
+    },
+    "sha256": {
+      "audio": "6faba13eb2c6f7bb2449e14a3ce9c2c323da2df2c4b2d187aca5d26185a9120f",
+      "accel": "8e6cb6563c5b68f7d1f7986a716cfd79f860f7c00234d637689976cb32b2a5ff"
+    }
+  },
+  {
+    "texture_id": 109,
+    "material": "Georgette",
+    "key": "109_90_60_1000_0",
+    "split": "holdout",
+    "files": {
+      "audio": "sensor_data/audio/109/109_90_60_1000_0.flac",
+      "accel": "sensor_data/accel/109/109_90_60_1000_0.parquet"
+    },
+    "sha256": {
+      "audio": "19f5472a62955fc52a3cbcb958c811383aa306f5aa747cec5f5a9670058f4c00",
+      "accel": "7ac071188ae24fcd2cd0a1006218ffff25edd6e8bf9d42dabe98c6dbd1efd787"
+    }
+  }
+]

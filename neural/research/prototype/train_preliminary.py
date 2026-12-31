@@ -5,7 +5,7 @@ Score on real context + real suffix (not artificial flush padding).
 import argparse, hashlib, io, json, math, os, random, subprocess, time
 from pathlib import Path
 import numpy as np
-from curriculum import current, decision, ORDER
+from curriculum import current, decision, stage_decision, ORDER
 import torch
 from causal_separator import Cascade, Direct, Stream, full_sequence, MAX_LOOKAHEAD_SAMPLES, pcm16_checked
 from bounded_complex import BoundedComplex
@@ -183,9 +183,9 @@ def tensors(ex):
 
 
 def make_model(kind,h):
-    if kind in ('subband_context','subband','subband_real','subband_direct'):
+    if kind in ('subband_context','subband','subband_real','subband_direct','subband_signed'):
         from subband import Separator
-        return Separator(h, recurrent=kind=='subband_context', direct=kind=='subband_direct', phase=kind!='subband_real')
+        return Separator(h, recurrent=kind=='subband_context', direct=kind=='subband_direct', phase=kind!='subband_real', signed=kind=='subband_signed')
     if kind in ('cascade_asinh','cascade_asinh_magnitude'):
         from preliminary_conditioning import ConditionedCascade
         return ConditionedCascade(h,magnitude=kind.endswith('magnitude'))
@@ -373,10 +373,17 @@ def resume_equivalence(model,opt,sample,config,cursor,history):
     return {'next_update_max_abs':diff,'same_next_optimizer_state':True}
 
 
+def renderer_identity(renderer):
+    dll, profile, _ = renderer
+    # NeuralLab delegates rendering to Core. Pin both assemblies on resume.
+    return {'dll':sha(exact_bytes(dll)), 'profile':sha(exact_bytes(profile)),
+            'core':sha(exact_bytes(dll.with_name('HapticBridge.Core.dll')))}
+
+
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     for key in ('root','manifest','output'):parser.add_argument('--'+key,type=Path,required=True)
-    parser.add_argument('--model',choices=('subband_context','subband','subband_real','subband_direct','cascade','direct','complex','cascade_asinh','cascade_asinh_magnitude'),default='cascade')
+    parser.add_argument('--model',choices=('subband_context','subband','subband_real','subband_direct','subband_signed','cascade','direct','complex','cascade_asinh','cascade_asinh_magnitude'),default='cascade')
     parser.add_argument('--channel-mode',choices=('matched_mono','controlled_stereo','native'),default='matched_mono')
     parser.add_argument('--loss',choices=('balanced','legacy'),default='balanced')
     parser.add_argument('--steps-per-stage',type=int,default=30)
@@ -388,17 +395,16 @@ def main():
     parser.add_argument('--eval-repeats',type=int,default=6)
     parser.add_argument('--stop-after',type=int)
     parser.add_argument('--resume',action='store_true')
-    parser.add_argument('--renderer-dll',type=Path);parser.add_argument('--renderer-profile',type=Path)
+    parser.add_argument('--renderer-dll',type=Path,required=True)
+    parser.add_argument('--renderer-profile',type=Path,required=True)
     parser.add_argument('--dotnet',default='dotnet')
     args=parser.parse_args()
     if not 1<=args.steps_per_stage<=300 or not 1<=args.batch<=4 or not 4<=args.hidden<=32 or not 1<=args.threads<=4 or not 1<=args.eval_repeats<=30 or not 0<args.lr<=.01:
         raise ValueError('Bounded CPU preliminary configuration required')
     torch.set_num_threads(args.threads);torch.set_num_interop_threads(1);torch.use_deterministic_algorithms(True)
     torch.manual_seed(args.seed);raw=exact_bytes(args.manifest);bank,receipts=load_bank(args.root,raw,decode_splits=('train','val'))
-    renderer=None;renderer_pin=None
-    if args.renderer_dll:
-        renderer=(args.renderer_dll.resolve(strict=True),args.renderer_profile.resolve(strict=True),args.dotnet)
-        renderer_pin={'dll':sha(exact_bytes(renderer[0])),'profile':sha(exact_bytes(renderer[1]))}
+    renderer=(args.renderer_dll.resolve(strict=True),args.renderer_profile.resolve(strict=True),args.dotnet)
+    renderer_pin=renderer_identity(renderer)
     config={'schema':SCHEMA,'scope':'preliminary source crops only; not representative POC or deployment',
         'manifest_sha256':sha(raw),'decoded_receipts':receipts,'model':args.model,'hidden':args.hidden,'lr':args.lr,
         'steps_per_stage':args.steps_per_stage,'batch':args.batch,'threads':args.threads,'seed':args.seed,
@@ -432,8 +438,15 @@ def main():
         row=update(model,optimizer,ex,args.loss=='balanced',recognition=stage=='isolated');row.update(step=cursor+1,stage=stage,sources=[v[2] for v in ex])
         history.append(row);cursor+=1
         if cursor%args.steps_per_stage==0:
-            row['development']={s:evaluate(model,bank,'val',args.seed,args.eval_repeats,s,channel_mode=args.channel_mode) for s in ORDER[:ORDER.index(stage)+1]}
-            row["decision"]=decision(stage,row["development"])
+            if renderer_identity(renderer)!=renderer_pin:
+                raise ValueError('Renderer pin changed before development')
+            row['development']={s:evaluate(model,bank,'val',args.seed,args.eval_repeats,s,
+                                          stream=True,renderer=renderer,folder=output,
+                                          channel_mode=args.channel_mode)
+                                for s in ORDER[:ORDER.index(stage)+1]}
+            if renderer_identity(renderer)!=renderer_pin:
+                raise ValueError('Renderer pin changed during development')
+            row["decision"]=stage_decision(stage,row["development"])
             print(json.dumps({'stage':stage,'step':cursor,'loss':row['loss'],'dev':{k:v['summary'] for k,v in row['development'].items()}},allow_nan=False),flush=True)
         # Immutable checkpoint name; crash before pointer keeps prior checkpoint.
         row['measured_step_and_dev_wall_seconds']=time.perf_counter()-step_start

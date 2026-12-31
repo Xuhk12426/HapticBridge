@@ -30,13 +30,13 @@ class Playout:
         source = self.raw[index-(self.index-len(self.raw))]
         if (prediction.shape != source.shape or prediction.dtype != source.dtype or
                 prediction.device != source.device or not torch.isfinite(prediction).all()
-                or prediction.abs().max() > 1):
+                or (prediction < -1).any() or (prediction > 32767/32768).any()):
             return False
         self.ready[index] = prediction.detach().clone()
         return True
 
     def tick(self, source):
-        if source.shape != (2,240) or not torch.isfinite(source).all() or source.abs().max()>1:
+        if source.shape != (2,240) or not torch.isfinite(source).all() or (source < -1).any() or (source > 32767/32768).any():
             raise ValueError('invalid 5 ms normalized stereo block')
         self.raw.append(source.detach().clone())
         self.index += 1

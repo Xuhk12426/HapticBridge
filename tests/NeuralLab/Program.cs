@@ -2,7 +2,39 @@ using HapticBridge.Core.Spatial;
 using System.Runtime.InteropServices;
 
 // Research-only CLI: exact deterministic renderer/observation bridge, no model store or inference.
-if (args is ["tactile-observe" or "semantic-observe", var obsInput, var evidencePath, var obsProfile])
+// Research pipe only. Each request carries a reset flag and 240 stereo PCM16
+// frames. Reply with the matching rendered block, with no device or playback.
+if (args is ["reference-pipe", var pipeProfile])
+{
+    if (!BitConverter.IsLittleEndian) throw new PlatformNotSupportedException();
+    var profile = SpatialProfile.Parse(File.ReadAllText(pipeProfile));
+    var basis = SpatialProfile.Universal;
+    var settings = basis with { Strength = profile.Strength,
+        Graph = basis.Graph! with { Device = profile.Graph!.Device } };
+    using var inputPipe = Console.OpenStandardInput();
+    using var outputPipe = Console.OpenStandardOutput();
+    var pcm = new short[480];
+    var rendered = new short[480];
+    var engine = new SpatialEngine(settings);
+    long tick = 0;
+    while (true)
+    {
+        int flag = inputPipe.ReadByte();
+        if (flag == -1) break;
+        if (flag == 1)
+        {
+            engine = new SpatialEngine(settings);
+            tick = 0;
+        }
+        else if (flag != 0) throw new InvalidDataException("Invalid reset flag");
+        inputPipe.ReadExactly(MemoryMarshal.AsBytes(pcm.AsSpan()));
+        engine.Render(pcm, rendered, default, tick);
+        tick += 5;
+        outputPipe.Write(MemoryMarshal.AsBytes(rendered.AsSpan()));
+        outputPipe.Flush();
+    }
+}
+else if (args is ["tactile-observe" or "semantic-observe", var obsInput, var evidencePath, var obsProfile])
 {
     var data=Read(obsInput); var profile=SpatialProfile.Parse(File.ReadAllText(obsProfile));
     var settings=SpatialProfile.Universal with { Strength=profile.Strength,

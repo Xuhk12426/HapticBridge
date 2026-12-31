@@ -26,13 +26,18 @@ def trial(root,row,shift):
     tab=pq.read_table(root/row['files']['accel'])
     t=tab['time_ns'].to_numpy()
     a=np.stack([tab[c].to_numpy() for c in 'XYZ'],1)
-    if not (np.diff(t)>0).all() or np.diff(t).max()>2_000_000:
-        raise ValueError('sensor continuity')
+    gaps=np.diff(t)
+    if not (gaps>0).all():
+        raise ValueError('sensor timestamps are not strictly increasing')
     x,y=[],[]
     for i in range(2,len(audio)//N-2):
         grid=i*100_000_000+shift+np.arange(800)*125_000
         if grid[0]<t[0] or grid[-1]>t[-1]:
             raise ValueError('sensor coverage')
+        lo=max(0,int(np.searchsorted(t,grid[0],side='right')-1))
+        hi=min(len(t)-1,int(np.searchsorted(t,grid[-1],side='left')))
+        if gaps[lo:hi].max(initial=0)>2_000_000:
+            continue
         z=np.stack([np.interp(grid,t,c) for c in a.T],1)
         y.append(features(z-z.mean(0),8000,BANDS))
         v=audio[(i-1)*N:i*N,None]
@@ -41,11 +46,15 @@ def trial(root,row,shift):
     return np.array(x),np.array(y)
 
 
-def main(root):
+def main(root, independent=False):
     torch.manual_seed(41)
     torch.set_num_threads(1)
     with contextlib.redirect_stdout(sys.stderr):
-        rows=prepare(root)['scenes']
+        if independent:
+            from independent_texture import extension
+            rows=extension(root,False)
+        else:
+            rows=prepare(root)['scenes']
     train=[trial(root,r,0) for r in rows if r['split']=='development']
     x,y=map(np.concatenate,zip(*train))
     mu,sd=x.mean(0),x.std(0).clip(1e-6)
@@ -82,4 +91,5 @@ def main(root):
 if __name__=='__main__':
     parser=argparse.ArgumentParser()
     parser.add_argument('root',type=Path)
-    main(parser.parse_args().root)
+    parser.add_argument('--independent',action='store_true')
+    main(**vars(parser.parse_args()))

@@ -13,7 +13,7 @@ from subband_latency import stats
 from train_preliminary import make_model, sha, canonical
 
 
-def replay(folder, delay=3):
+def replay(folder, delay=3, traced=False, renderer=None):
     torch.set_num_threads(1)
     report=json.loads((folder/'subband.json').read_bytes())
     data=(folder/'subband.pt').read_bytes()
@@ -24,6 +24,10 @@ def replay(folder, delay=3):
         raise ValueError('config mismatch')
     model=make_model('subband',16).eval()
     model.load_state_dict(cp['model'])
+    error=None
+    if traced:
+        from traced_hop import checked_graph
+        model,error=checked_graph(model)
     stream=Stream(model)
     play=Playout(delay)
     inputs=Queue(maxsize=3)
@@ -64,6 +68,10 @@ def replay(folder, delay=3):
 
     torch.manual_seed(41)
     blocks=torch.randn(2000,2,240)*.02
+    if renderer is not None:
+        from renderer_fixture import fixture
+        burst = fixture()[0].reshape(2,-1,240).transpose(0,1).float()/32768
+        blocks = burst.repeat(5,1,1)[:1000].repeat(2,1,1)
     thread=threading.Thread(target=worker,daemon=True)
     thread.start()
     start=time.perf_counter()
@@ -96,6 +104,8 @@ def replay(folder, delay=3):
         except Full:
             dropped+=1
         peak=max(peak,inputs.qsize())
+        if renderer is not None and result is not None:
+            renderer.measure(z,index==0,due-(delay+1)*.005)
         if i==999:
             first_misses=play.missed
     done.set()
@@ -106,7 +116,7 @@ def replay(folder, delay=3):
     thread.join(timeout=5)
     if thread.is_alive() or errors:
         raise RuntimeError(errors)
-    return dict(checkpoint=report['checkpoint'],ticks=len(blocks),emitted=emitted,
+    return dict(traced=traced,graph_max_error=error,checkpoint=report['checkpoint'],ticks=len(blocks),emitted=emitted,
                 delay_ms=5*delay,discarded_tail_per_epoch=delay,peak_input_queue=peak,
                 dropped_inputs=dropped,output_overflow=overflows,stale_or_invalid=late,
                 fallback=first_misses+play.missed,worker_ms=stats(times),wake_ms=stats(lags))
@@ -116,5 +126,6 @@ if __name__=='__main__':
     parser=argparse.ArgumentParser()
     parser.add_argument('folder',type=Path)
     parser.add_argument("--delay",type=int,choices=(3,4),default=3)
+    parser.add_argument('--traced',action='store_true')
     args=parser.parse_args()
-    print(json.dumps(replay(args.folder,args.delay),indent=2))
+    print(json.dumps(replay(args.folder,args.delay,args.traced),indent=2))

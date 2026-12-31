@@ -1,0 +1,177 @@
+{
+  "scope": "memorization only, train split, no advancement",
+  "config": {
+    "model": "subband_context",
+    "hidden": 16,
+    "lr": 0.003,
+    "seed": 17021,
+    "manifest": "b1fcf720730d9cdb839203cc7c5e1fca3593493c251037559c9c1c3c5bf9e2cf",
+    "torch": "2.8.0+cpu",
+    "implementation": "6461e22a0b6f9a341f22c4a2d8abe3955eecf18681fe5fd988f3003092e81966"
+  },
+  "checkpoint": "10042de4083df8715071dbff31e157e6ea564d2e0bab5e2a0d093312a22338f4",
+  "checks": [
+    {
+      "step": 0,
+      "metrics": {
+        "isolated/retention": 0.0,
+        "isolated/wave_error": 0.8027023113477092,
+        "isolated/dx_leak": 0.2028542142127104,
+        "isolated/mx_leak": 0.21027861150236674
+      },
+      "failures": [
+        "isolated/retention",
+        "isolated/wave_error",
+        "isolated/dx_leak",
+        "isolated/mx_leak"
+      ]
+    },
+    {
+      "step": 10,
+      "loss": 2.41849946975708,
+      "metrics": {
+        "isolated/retention": 0.0,
+        "isolated/wave_error": 0.7081651567689312,
+        "isolated/dx_leak": 0.29192300574129715,
+        "isolated/mx_leak": 0.2914462577983797
+      },
+      "failures": [
+        "isolated/retention",
+        "isolated/wave_error",
+        "isolated/dx_leak",
+        "isolated/mx_leak"
+      ]
+    },
+    {
+      "step": 20,
+      "loss": 2.2219290733337402,
+      "metrics": {
+        "isolated/retention": 0.0,
+        "isolated/wave_error": 0.7099735279739703,
+        "isolated/dx_leak": 0.28409211700503445,
+        "isolated/mx_leak": 0.20690271529857696
+      },
+      "failures": [
+        "isolated/retention",
+        "isolated/wave_error",
+        "isolated/dx_leak",
+        "isolated/mx_leak"
+      ]
+    },
+    {
+      "step": 30,
+      "loss": 1.7413966655731201,
+      "metrics": {
+        "isolated/retention": 0.0,
+        "isolated/wave_error": 0.5890066631998356,
+        "isolated/dx_leak": 0.3086429889505917,
+        "isolated/mx_leak": 0.13473659826165613
+      },
+      "failures": [
+        "isolated/retention",
+        "isolated/wave_error",
+        "isolated/dx_leak"
+      ]
+    },
+    {
+      "step": 40,
+      "loss": 1.2212761640548706,
+      "metrics": {
+        "isolated/retention": 0.0,
+        "isolated/wave_error": 0.4057455341352579,
+        "isolated/dx_leak": 0.3361051507077267,
+        "isolated/mx_leak": 0.04331580174955815
+      },
+      "failures": [
+        "isolated/retention",
+        "isolated/wave_error",
+        "isolated/dx_leak"
+      ]
+    },
+    {
+      "step": 50,
+      "loss": 1.0782620906829834,
+      "metrics": {
+        "isolated/retention": 0.0,
+        "isolated/wave_error": 0.3537394096530225,
+        "isolated/dx_leak": 0.3751818269250436,
+        "isolated/mx_leak": 0.03271219197912129
+      },
+      "failures": [
+        "isolated/retention",
+        "isolated/wave_error",
+        "isolated/dx_leak"
+      ]
+    },
+    {
+      "step": 60,
+      "loss": 0.744551420211792,
+      "metrics": {
+        "isolated/retention": 0.0,
+        "isolated/wave_error": 0.27330826675939923,
+        "isolated/dx_leak": 0.29753223987087457,
+        "isolated/mx_leak": 0.0234288055572874
+      },
+      "failures": [
+        "isolated/retention",
+        "isolated/dx_leak"
+      ]
+    },
+    {
+      "step": 70,
+      "loss": 0.5726589560508728,
+      "metrics": {
+        "isolated/retention": 0.0,
+        "isolated/wave_error": 0.17218356987081782,
+        "isolated/dx_leak": 0.2584721612689766,
+        "isolated/mx_leak": 0.03652458082770509
+      },
+      "failures": [
+        "isolated/retention",
+        "isolated/dx_leak"
+      ]
+    },
+    {
+      "step": 80,
+      "loss": 0.30279862880706787,
+      "metrics": {
+        "isolated/retention": 0.5,
+        "isolated/wave_error": 0.19346653457950388,
+        "isolated/dx_leak": 0.09503093981343333,
+        "isolated/mx_leak": 0.024038971344918555
+      },
+      "failures": [
+        "isolated/retention"
+      ]
+    },
+    {
+      "step": 90,
+      "loss": 0.203477680683136,
+      "metrics": {
+        "isolated/retention": 1.0,
+        "isolated/wave_error": 0.07199144851875634,
+        "isolated/dx_leak": 0.06456917249417662,
+        "isolated/mx_leak": 0.007610359658961732
+      },
+      "failures": []
+    },
+    {
+      "step": 100,
+      "loss": 0.1595344990491867,
+      "metrics": {
+        "isolated/retention": 1.0,
+        "isolated/wave_error": 0.0630406519906377,
+        "isolated/dx_leak": 0.04197967144182491,
+        "isolated/mx_leak": 0.005209889294553872
+      },
+      "failures": []
+    }
+  ],
+  "parity": {
+    "stream_chunk_max_abs": 4.656612873077393e-10,
+    "future_prefix_max_abs": 0.0,
+    "lookahead_samples": 511,
+    "right_guard": 640
+  },
+  "source_count": 3
+}

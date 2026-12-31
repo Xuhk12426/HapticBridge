@@ -1,0 +1,467 @@
+{
+  "scope": "matched trained-window diagnostic; independent validation crops; no representative DnR claim",
+  "manifest_sha256": "b1fcf720730d9cdb839203cc7c5e1fca3593493c251037559c9c1c3c5bf9e2cf",
+  "seed": 17021,
+  "steps_per_window": 100,
+  "train_examples": 12,
+  "heldout_examples": 9,
+  "arms": [
+    {
+      "name": "signed-width48-frame512",
+      "width": 48,
+      "signed": true,
+      "frame": 512,
+      "hop": 128,
+      "parameters": 171120,
+      "profile_batch_seconds": 0.69995,
+      "profile_ms_per_audio_second": 186.157,
+      "train_examples": 12,
+      "heldout_examples": 9,
+      "seconds": 261.966,
+      "curve": [
+        {
+          "step": 1,
+          "loss": 1.3208385705947876,
+          "train_metrics": {
+            "isolated/retention": 0.0,
+            "isolated/wave_error": 0.7362565242089447,
+            "isolated/dx_leak": 0.2600432338073222,
+            "isolated/mx_leak": 0.25906341871253413
+          },
+          "train_failed": [
+            "isolated/retention",
+            "isolated/wave_error",
+            "isolated/dx_leak",
+            "isolated/mx_leak"
+          ],
+          "heldout_metrics": {
+            "isolated/retention": 0.0,
+            "isolated/wave_error": 0.7416200509880458,
+            "isolated/dx_leak": 0.26434161025789643,
+            "isolated/mx_leak": 0.26535030437920515
+          },
+          "heldout_failed": [
+            "isolated/retention",
+            "isolated/wave_error",
+            "isolated/dx_leak",
+            "isolated/mx_leak"
+          ],
+          "elapsed_s": 8.646
+        },
+        {
+          "step": 10,
+          "loss": 1.2991389036178589,
+          "train_metrics": {
+            "isolated/retention": 0.0,
+            "isolated/wave_error": 0.7483611765025338,
+            "isolated/dx_leak": 0.2322198887853124,
+            "isolated/mx_leak": 0.23212522079783723
+          },
+          "train_failed": [
+            "isolated/retention",
+            "isolated/wave_error",
+            "isolated/dx_leak",
+            "isolated/mx_leak"
+          ],
+          "heldout_metrics": {
+            "isolated/retention": 0.0,
+            "isolated/wave_error": 0.7632977699114425,
+            "isolated/dx_leak": 0.25133615404895715,
+            "isolated/mx_leak": 0.25417027874038706
+          },
+          "heldout_failed": [
+            "isolated/retention",
+            "isolated/wave_error",
+            "isolated/dx_leak",
+            "isolated/mx_leak"
+          ],
+          "elapsed_s": 37.389
+        },
+        {
+          "step": 25,
+          "loss": 1.1031845808029175,
+          "train_metrics": {
+            "isolated/retention": 0.0,
+            "isolated/wave_error": 0.7663379230119692,
+            "isolated/dx_leak": 0.19280324392787712,
+            "isolated/mx_leak": 0.2026291489756054
+          },
+          "train_failed": [
+            "isolated/retention",
+            "isolated/wave_error",
+            "isolated/mx_leak"
+          ],
+          "heldout_metrics": {
+            "isolated/retention": 0.0,
+            "isolated/wave_error": 0.7858597239769816,
+            "isolated/dx_leak": 0.2715089126410693,
+            "isolated/mx_leak": 0.26973907769945726
+          },
+          "heldout_failed": [
+            "isolated/retention",
+            "isolated/wave_error",
+            "isolated/dx_leak",
+            "isolated/mx_leak"
+          ],
+          "elapsed_s": 73.855
+        },
+        {
+          "step": 50,
+          "loss": 0.6903285980224609,
+          "train_metrics": {
+            "isolated/retention": 0.525,
+            "isolated/wave_error": 0.3326801100756074,
+            "isolated/dx_leak": 0.2478868677712369,
+            "isolated/mx_leak": 0.26727782612435663
+          },
+          "train_failed": [
+            "isolated/retention",
+            "isolated/dx_leak",
+            "isolated/mx_leak"
+          ],
+          "heldout_metrics": {
+            "isolated/retention": 0.4,
+            "isolated/wave_error": 0.2819004082649244,
+            "isolated/dx_leak": 0.43781623854860907,
+            "isolated/mx_leak": 0.34482294669776214
+          },
+          "heldout_failed": [
+            "isolated/retention",
+            "isolated/dx_leak",
+            "isolated/mx_leak"
+          ],
+          "elapsed_s": 131.806
+        },
+        {
+          "step": 100,
+          "loss": 0.3151532709598541,
+          "train_metrics": {
+            "isolated/retention": 0.925,
+            "isolated/wave_error": 0.08542412758977623,
+            "isolated/dx_leak": 0.1243773353948888,
+            "isolated/mx_leak": 0.20276049214018982
+          },
+          "train_failed": [
+            "isolated/mx_leak"
+          ],
+          "heldout_metrics": {
+            "isolated/retention": 0.8666666666666667,
+            "isolated/wave_error": 0.19139163762660336,
+            "isolated/dx_leak": 0.35402668648973523,
+            "isolated/mx_leak": 0.10562850130758523
+          },
+          "heldout_failed": [
+            "isolated/dx_leak"
+          ],
+          "elapsed_s": 252.702
+        }
+      ]
+    },
+    {
+      "name": "signed-width48-frame1024",
+      "width": 48,
+      "signed": true,
+      "frame": 1024,
+      "hop": 256,
+      "parameters": 171120,
+      "profile_batch_seconds": 0.84716,
+      "profile_ms_per_audio_second": 225.309,
+      "train_examples": 12,
+      "heldout_examples": 9,
+      "seconds": 279.667,
+      "curve": [
+        {
+          "step": 1,
+          "loss": 1.3207284212112427,
+          "train_metrics": {
+            "isolated/retention": 0.0,
+            "isolated/wave_error": 0.7356952762728509,
+            "isolated/dx_leak": 0.2606921636149757,
+            "isolated/mx_leak": 0.25926821949678236
+          },
+          "train_failed": [
+            "isolated/retention",
+            "isolated/wave_error",
+            "isolated/dx_leak",
+            "isolated/mx_leak"
+          ],
+          "heldout_metrics": {
+            "isolated/retention": 0.0,
+            "isolated/wave_error": 0.7413113104167117,
+            "isolated/dx_leak": 0.26480236461271645,
+            "isolated/mx_leak": 0.26553765808222346
+          },
+          "heldout_failed": [
+            "isolated/retention",
+            "isolated/wave_error",
+            "isolated/dx_leak",
+            "isolated/mx_leak"
+          ],
+          "elapsed_s": 4.139
+        },
+        {
+          "step": 10,
+          "loss": 1.3018437623977661,
+          "train_metrics": {
+            "isolated/retention": 0.0,
+            "isolated/wave_error": 0.7429435870933254,
+            "isolated/dx_leak": 0.23732934038804393,
+            "isolated/mx_leak": 0.234844358535713
+          },
+          "train_failed": [
+            "isolated/retention",
+            "isolated/wave_error",
+            "isolated/dx_leak",
+            "isolated/mx_leak"
+          ],
+          "heldout_metrics": {
+            "isolated/retention": 0.0,
+            "isolated/wave_error": 0.7617915487940911,
+            "isolated/dx_leak": 0.2542908454835325,
+            "isolated/mx_leak": 0.25634737324175727
+          },
+          "heldout_failed": [
+            "isolated/retention",
+            "isolated/wave_error",
+            "isolated/dx_leak",
+            "isolated/mx_leak"
+          ],
+          "elapsed_s": 27.164
+        },
+        {
+          "step": 25,
+          "loss": 1.1022107601165771,
+          "train_metrics": {
+            "isolated/retention": 0.0,
+            "isolated/wave_error": 0.7089257515502798,
+            "isolated/dx_leak": 0.22086275189866697,
+            "isolated/mx_leak": 0.20028787231766526
+          },
+          "train_failed": [
+            "isolated/retention",
+            "isolated/wave_error",
+            "isolated/dx_leak",
+            "isolated/mx_leak"
+          ],
+          "heldout_metrics": {
+            "isolated/retention": 0.0,
+            "isolated/wave_error": 0.7519071434988526,
+            "isolated/dx_leak": 0.26178399529967894,
+            "isolated/mx_leak": 0.25469576163961627
+          },
+          "heldout_failed": [
+            "isolated/retention",
+            "isolated/wave_error",
+            "isolated/dx_leak",
+            "isolated/mx_leak"
+          ],
+          "elapsed_s": 65.498
+        },
+        {
+          "step": 50,
+          "loss": 0.7026164531707764,
+          "train_metrics": {
+            "isolated/retention": 0.425,
+            "isolated/wave_error": 0.2784312771749057,
+            "isolated/dx_leak": 0.36733275205403243,
+            "isolated/mx_leak": 0.25269545962714207
+          },
+          "train_failed": [
+            "isolated/retention",
+            "isolated/dx_leak",
+            "isolated/mx_leak"
+          ],
+          "heldout_metrics": {
+            "isolated/retention": 0.26666666666666666,
+            "isolated/wave_error": 0.352210043074814,
+            "isolated/dx_leak": 0.4688972442243464,
+            "isolated/mx_leak": 0.471158848524032
+          },
+          "heldout_failed": [
+            "isolated/retention",
+            "isolated/wave_error",
+            "isolated/dx_leak",
+            "isolated/mx_leak"
+          ],
+          "elapsed_s": 131.254
+        },
+        {
+          "step": 100,
+          "loss": 0.38401344418525696,
+          "train_metrics": {
+            "isolated/retention": 1.0,
+            "isolated/wave_error": 0.04989550937176291,
+            "isolated/dx_leak": 0.2991684427652559,
+            "isolated/mx_leak": 0.07407389231569182
+          },
+          "train_failed": [
+            "isolated/dx_leak"
+          ],
+          "heldout_metrics": {
+            "isolated/retention": 0.6666666666666666,
+            "isolated/wave_error": 0.29564605409875666,
+            "isolated/dx_leak": 0.46379715809030697,
+            "isolated/mx_leak": 0.4457473416332369
+          },
+          "heldout_failed": [
+            "isolated/retention",
+            "isolated/dx_leak",
+            "isolated/mx_leak"
+          ],
+          "elapsed_s": 269.171
+        }
+      ]
+    },
+    {
+      "name": "signed-width48-frame2048",
+      "width": 48,
+      "signed": true,
+      "frame": 2048,
+      "hop": 512,
+      "parameters": 171120,
+      "profile_batch_seconds": 0.83726,
+      "profile_ms_per_audio_second": 222.676,
+      "train_examples": 12,
+      "heldout_examples": 9,
+      "seconds": 286.737,
+      "curve": [
+        {
+          "step": 1,
+          "loss": 1.3202818632125854,
+          "train_metrics": {
+            "isolated/retention": 0.0,
+            "isolated/wave_error": 0.7355518244032495,
+            "isolated/dx_leak": 0.26092931042711015,
+            "isolated/mx_leak": 0.2598562514236579
+          },
+          "train_failed": [
+            "isolated/retention",
+            "isolated/wave_error",
+            "isolated/dx_leak",
+            "isolated/mx_leak"
+          ],
+          "heldout_metrics": {
+            "isolated/retention": 0.0,
+            "isolated/wave_error": 0.7412533879528543,
+            "isolated/dx_leak": 0.2650212685431426,
+            "isolated/mx_leak": 0.26557892643322145
+          },
+          "heldout_failed": [
+            "isolated/retention",
+            "isolated/wave_error",
+            "isolated/dx_leak",
+            "isolated/mx_leak"
+          ],
+          "elapsed_s": 5.983
+        },
+        {
+          "step": 10,
+          "loss": 1.2967242002487183,
+          "train_metrics": {
+            "isolated/retention": 0.0,
+            "isolated/wave_error": 0.7439687816158077,
+            "isolated/dx_leak": 0.23605387903466918,
+            "isolated/mx_leak": 0.23699084709151647
+          },
+          "train_failed": [
+            "isolated/retention",
+            "isolated/wave_error",
+            "isolated/dx_leak",
+            "isolated/mx_leak"
+          ],
+          "heldout_metrics": {
+            "isolated/retention": 0.0,
+            "isolated/wave_error": 0.7606607499624699,
+            "isolated/dx_leak": 0.2558718697187342,
+            "isolated/mx_leak": 0.25323329046947546
+          },
+          "heldout_failed": [
+            "isolated/retention",
+            "isolated/wave_error",
+            "isolated/dx_leak",
+            "isolated/mx_leak"
+          ],
+          "elapsed_s": 33.878
+        },
+        {
+          "step": 25,
+          "loss": 1.046101689338684,
+          "train_metrics": {
+            "isolated/retention": 0.0,
+            "isolated/wave_error": 0.7524263940816505,
+            "isolated/dx_leak": 0.1719280508379939,
+            "isolated/mx_leak": 0.18816398664802594
+          },
+          "train_failed": [
+            "isolated/retention",
+            "isolated/wave_error"
+          ],
+          "heldout_metrics": {
+            "isolated/retention": 0.0,
+            "isolated/wave_error": 0.7866817846691952,
+            "isolated/dx_leak": 0.22726693903228082,
+            "isolated/mx_leak": 0.17415288381262428
+          },
+          "heldout_failed": [
+            "isolated/retention",
+            "isolated/wave_error",
+            "isolated/dx_leak"
+          ],
+          "elapsed_s": 75.658
+        },
+        {
+          "step": 50,
+          "loss": 0.5666775107383728,
+          "train_metrics": {
+            "isolated/retention": 0.475,
+            "isolated/wave_error": 0.28260704279905313,
+            "isolated/dx_leak": 0.2919237567592406,
+            "isolated/mx_leak": 0.1652218775456445
+          },
+          "train_failed": [
+            "isolated/retention",
+            "isolated/dx_leak"
+          ],
+          "heldout_metrics": {
+            "isolated/retention": 0.26666666666666666,
+            "isolated/wave_error": 0.45717303535632475,
+            "isolated/dx_leak": 0.4417837351727038,
+            "isolated/mx_leak": 0.32624617293866837
+          },
+          "heldout_failed": [
+            "isolated/retention",
+            "isolated/wave_error",
+            "isolated/dx_leak",
+            "isolated/mx_leak"
+          ],
+          "elapsed_s": 144.55
+        },
+        {
+          "step": 100,
+          "loss": 0.287038117647171,
+          "train_metrics": {
+            "isolated/retention": 0.95,
+            "isolated/wave_error": 0.09598141912736659,
+            "isolated/dx_leak": 0.2415431481378619,
+            "isolated/mx_leak": 0.056296521691212346
+          },
+          "train_failed": [
+            "isolated/dx_leak"
+          ],
+          "heldout_metrics": {
+            "isolated/retention": 0.5,
+            "isolated/wave_error": 0.24450781833169208,
+            "isolated/dx_leak": 0.47679194505430317,
+            "isolated/mx_leak": 0.16427822087730437
+          },
+          "heldout_failed": [
+            "isolated/retention",
+            "isolated/dx_leak"
+          ],
+          "elapsed_s": 276.27
+        }
+      ]
+    }
+  ],
+  "total_seconds": 831.284
+}
