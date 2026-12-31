@@ -1,6 +1,10 @@
 # Integrated Artemis development status
 
-## 2.6.2 — current stable release (streaming experimental)
+## 2.6.5 — current stable (streaming experimental)
+
+[Download 2.6.5](https://github.com/Xuhk12426/HapticBridge/releases/tag/v2.6.5). Integrated Artemis remains experimental. This release improves controller attachment and wireless recovery, Android hotspot policy and readiness. Final stable device-specific, network and optional Artemis configurations remain manual validation items; see [release qualification](https://github.com/Xuhk12426/HapticBridge/releases/download/v2.6.5/HapticBridge-2.6.5-Qualification.md).
+
+## Historical 2.6.2 / Alpha 8 streaming verification
 
 [Download 2.6.2](https://github.com/Xuhk12426/HapticBridge/releases/tag/v2.6.2). Integrated Artemis remains experimental. The owner confirmed physical feature acceptance on Alpha 8 with their Kishi V2 Pro setup, including the restored interfaces and controller/streaming functionality. This supersedes the earlier pending owner checklist, not all historical untested configurations.
 

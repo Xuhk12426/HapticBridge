@@ -6,23 +6,23 @@
 
 HapticBridge began as a wireless DualSense bridge for Android phones and compatible Razer Kishi controllers. It is now expanding into an independent haptic rendering platform: preserving native game-authored haptics while developing generated, directional haptics for games without dedicated support. The released 2.6.x line uses VIIPER's audio-capable virtual DualSense to forward dedicated stereo haptic waveforms to Android.
 
-**Current stable release: 2.6.4 · Active development resumed · Next major version: 3.0.0 (prototype)**
+**Current stable release: 2.6.5 · Active development resumed · Next major version: 3.0.0 (prototype)**
 
-**2.6.5:** feature work is reported substantially complete by the maintainer, but the official release remains pending access to the established signing keys and final release qualification. No unsigned replacement is planned.
+**2.6.5:** Christmas break is over, and active development has resumed. This stable release adds adjustable F/G haptic response curves, fixes Profile G V2 Pro quiet-signal precision and live meters, improves landscape controls and active-profile visibility, adds phone hotspot policy and PC readiness, and hardens installer upgrades, controller attachment and wireless reconnection. Profile E remains unchanged. [Release notes](docs/RELEASE_2.6.5.md).
 
 **3.0.0:** the former 2.7.0 spatial haptics research has expanded into a major development cycle. See the [development prototype](https://github.com/Xuhk12426/HapticBridge/tree/dev/2.7.0-prototype) and [technical handoff](https://github.com/Xuhk12426/HapticBridge/blob/dev/2.7.0-prototype/docs/SPATIAL_PROTOTYPE.md). The historical branch name is retained for now; the prototype is not an official release.
 
-[Project website](https://xuhk12426.github.io/HapticBridge/) · [Release notes](docs/RELEASE_2.6.4.md) · [Report an issue](https://github.com/Xuhk12426/HapticBridge/issues)
+[Project website](https://xuhk12426.github.io/HapticBridge/) · [Release notes](docs/RELEASE_2.6.5.md) · [Report an issue](https://github.com/Xuhk12426/HapticBridge/issues)
 
 ## Downloads
 
 | Platform | Download | What you need to do |
 | --- | --- | --- |
-| **Windows 11 x64 (recommended)** | **[Windows installer](https://github.com/Xuhk12426/HapticBridge/releases/download/v2.6.4/HapticBridge-2.6.4-Setup-x64.exe)** | Run setup. It detects and offers to install missing .NET 10 Desktop Runtime, VIIPER and USB/IP. |
-| Android 10+ | [ARM64 APK](https://github.com/Xuhk12426/HapticBridge/releases/download/v2.6.4/HapticBridge-Mobile-2.6.4-arm64-v8a.apk) | Install on your phone; USB host/OTG is required. |
-| Windows x64 | [Portable ZIP](https://github.com/Xuhk12426/HapticBridge/releases/download/v2.6.4/HapticBridge-2.6.4-Windows-x64.zip) | Install the runtime manually, extract all files and use PC Setup. |
+| **Windows 11 x64 (recommended)** | **[Windows installer](https://github.com/Xuhk12426/HapticBridge/releases/download/v2.6.5/HapticBridge-2.6.5-Setup-x64.exe)** | Run setup. It detects and offers to install missing .NET 10 Desktop Runtime, VIIPER and USB/IP. |
+| Android 10+ | [ARM64 APK](https://github.com/Xuhk12426/HapticBridge/releases/download/v2.6.5/HapticBridge-Mobile-2.6.5-arm64-v8a.apk) | Install on your phone; USB host/OTG is required. |
+| Windows x64 | [Portable ZIP](https://github.com/Xuhk12426/HapticBridge/releases/download/v2.6.5/HapticBridge-2.6.5-Windows-x64.zip) | Install the runtime manually, extract all files and use PC Setup. |
 
-[All release files and Android architectures](https://github.com/Xuhk12426/HapticBridge/releases/tag/v2.6.4) · [SHA-256 checksums](https://github.com/Xuhk12426/HapticBridge/releases/download/v2.6.4/SHA256SUMS.txt) · [Qualification report](https://github.com/Xuhk12426/HapticBridge/releases/download/v2.6.4/HapticBridge-2.6.4-Qualification.md) · [Corresponding source](https://github.com/Xuhk12426/HapticBridge/releases/download/v2.6.4/HapticBridge-2.6.4-Corresponding-Source.zip)
+[All release files and Android architectures](https://github.com/Xuhk12426/HapticBridge/releases/tag/v2.6.5) · [SHA-256 checksums](https://github.com/Xuhk12426/HapticBridge/releases/download/v2.6.5/SHA256SUMS.txt) · [Qualification report](https://github.com/Xuhk12426/HapticBridge/releases/download/v2.6.5/HapticBridge-2.6.5-Qualification.md) · [Corresponding source](https://github.com/Xuhk12426/HapticBridge/releases/download/v2.6.5/HapticBridge-2.6.5-Corresponding-Source.zip)
 
 ### Windows installer (recommended)
 
@@ -36,17 +36,16 @@ Run setup from your regular Windows account. Choose a writable installation loca
 
 The portable ZIP contains the same Windows application and PC Setup as the installer, without automatic runtime setup. Install the [Microsoft .NET 10 Desktop Runtime (Windows x64)](https://dotnet.microsoft.com/en-us/download/dotnet/10.0) before launching. Choose Desktop Runtime 10.x for Windows x64, not the base .NET Runtime or ASP.NET Core Runtime. Extract all ZIP files to a writable directory and open PC Setup to approve missing dependencies.
 
-## What's new in 2.6.4
+## What's new in 2.6.5
 
-This is a Windows installation **and in-app PC Setup maintenance update**, not just a new installer. Both the installer and portable ZIP contain the corrected Windows app.
+- **Haptic control:** separate draggable response curves for Profiles F and G, applied to real output on the next playback/session. Profile E remains unchanged.
+- **Profile G V2 Pro:** preserve quiet PCM effects that were previously lost in an unnecessary intermediate quantization stage; meters show the reconstructed digital output.
+- **Android usability:** visible landscape release-update controls and grip meters, active profile labels, accurate preview availability and explicit disconnect.
+- **Networking:** preferred PC hotspot, Android Follow PC/Allow/Block policy and explicit readiness; discovery retries after transient UDP failures without disturbing an active authenticated connection.
+- **Reliability:** reconcile controller attachment/input topology and prevent stale reconnect work from reopening ended sessions.
+- **Installation:** recognize upgrades, preserve settings and validated existing desktop shortcuts, and distinguish optional shortcut creation.
 
-- **Windows installer:** detects the actual .NET 10 Desktop Runtime x64, offers required dependencies, and registers shortcuts and uninstall information.
-- **In-app PC Setup:** clearer component status, installed and recommended versions, actionable repair guidance, dependency download progress, cancellation and retry.
-- **VIIPER repair:** safely replaces an incomplete or corrupted managed installation, preserves the previous files until the replacement is ready, and leaves externally managed installations alone.
-- **Dependency readiness:** distinguishes installed from operational, avoids unnecessary reinstalls, offers explicit virtual DualSense and audio verification, and retains pending restart information across app exits.
-- **Updates and security:** retains signed Windows portable packages, existing update/rollback infrastructure and pinned vendor package checks. Android is synchronized to 2.6.4 without changing gameplay or haptics.
-
-[Detailed PC Setup guide](docs/PC_SETUP.md) · [Release notes](docs/RELEASE_2.6.4.md)
+[Detailed release notes](docs/RELEASE_2.6.5.md) · [PC Setup guide](docs/PC_SETUP.md)
 
 ## Getting started
 
@@ -74,13 +73,13 @@ A profile determines how HapticBridge turns the game's native DualSense haptic s
 
 For the Kishi V2 Pro, choose **HyperSense Native (E)** for ordinary gameplay. F and G require approval of the recognized controller/firmware; G on V2 Pro is a comparison tool, not native Sensa HD output or evidence of how another controller physically feels.
 
-Profiles A–D were retired in 2.6.0 and are not selectable in the current release. See [Profile G's technical guide](https://github.com/Xuhk12426/HapticBridge/blob/v2.6.4/docs/PROFILE_G_UNIVERSAL.md) for route limits and preview targets.
+Profiles A–D were retired in 2.6.0 and are not selectable in the current release. See [Profile G's technical guide](docs/PROFILE_G_UNIVERSAL.md) for route limits, preview targets and the 2.6.5 response controls.
 
 ## Controller compatibility
 
 | Controller | Haptics | Status |
 | --- | --- | --- |
-| Razer Kishi V2 Pro | HyperSense Native (E); Universal reconstruction preview (G) | E physically tested on the owner's setup; G preview remains experimental |
+| Razer Kishi V2 Pro | HyperSense Native (E); Universal reconstruction preview (G) | E physically tested on the owner's setup; G output physically confirmed in Horizon Forbidden West on 2.6.5 Alpha 5; preview remains experimental |
 | Razer Kishi Ultra | Sensa HD Direct (F) / Universal (G), one band per grip | Experimental |
 | Razer Kishi V3 Pro | Sensa HD Direct (F) / Universal (G), up to three bands and two transients | Experimental |
 | Razer Kishi V3 Pro XL (`0727`) | Sensa HD Direct (F) / Universal (G), negotiated HID mode | Experimental |
@@ -88,7 +87,7 @@ Profiles A–D were retired in 2.6.0 and are not selectable in the current relea
 
 Controller input compatibility does not necessarily mean native haptics are supported. Sensa HD output requires approval of the attached controller and firmware in the app.
 
-## Features in the current stable 2.6.4 release
+## Features in the current stable 2.6.5 release
 
 - **Two play modes:** use the phone as a wireless DualSense while playing on the PC display, or stream video and ordinary audio to the phone via integrated Artemis/Apollo (experimental).
 - **Controller sessions:** buttons, triggers, touchpad and motion input, with session recovery and teardown. Switching play modes ends the active stream while preserving the saved Apollo pairing.
@@ -99,7 +98,7 @@ Controller input compatibility does not necessarily mean native haptics are supp
 - **Native game-authored haptics:** separate stereo DualSense haptic waveforms rather than vibration inferred from ordinary game audio. Experimental Sensa HD reconstruction is described below.
 - **Secure updates:** signed packages, checksum verification, Android package/signer checks and Windows transactional recovery.
 
-[Frontend architecture and rationale](docs/FRONTENDS.md) · [Streaming status](docs/ARTEMIS_STATUS.md) · [Profile G technical guide](https://github.com/Xuhk12426/HapticBridge/blob/v2.6.2/docs/PROFILE_G_UNIVERSAL.md)
+[Frontend architecture and rationale](docs/FRONTENDS.md) · [Streaming status](docs/ARTEMIS_STATUS.md) · [Profile G technical guide](docs/PROFILE_G_UNIVERSAL.md)
 
 ## Test haptics without a game
 
@@ -117,7 +116,12 @@ On Windows, open **Haptics → Controller → Grip tests**, connect the phone an
 
 ## Verification and known limitations
 
-**2.6.4 is an installation and Windows PC Setup maintenance release.** Actual Windows 11 x64 VM testing confirmed runtime and required dependency installation, UAC cancellation/retry, final installer launch, dependency recognition, virtual DualSense creation, production WASAPI capture and cleanup. Managed VIIPER repair passed in isolated directories.
+**2.6.5 qualification:** digital regression, package/signature, isolated upgrade and recovery testing are recorded in the [qualification report](https://github.com/Xuhk12426/HapticBridge/releases/download/v2.6.5/HapticBridge-2.6.5-Qualification.md). The owner physically confirmed Profile G haptic output in Horizon Forbidden West on Kishi V2 Pro with Alpha 5; this does not qualify every controller or the final stable input and reconnection fixes. Profile F/G and integrated Artemis remain experimental. Interactive installation and device-specific behavior require physical/manual retesting.
+
+<details>
+<summary>Historical 2.6.4, 2.6.3 and 2.6.2 qualification</summary>
+
+**Historical 2.6.4 installation and Windows PC Setup maintenance release:** Actual Windows 11 x64 VM testing confirmed runtime and required dependency installation, UAC cancellation/retry, final installer launch, dependency recognition, virtual DualSense creation, production WASAPI capture and cleanup. Managed VIIPER repair passed in isolated directories.
 
 | Check | Result |
 | --- | --- |
@@ -127,9 +131,6 @@ On Windows, open **Haptics → Controller → Grip tests**, connect the phone an
 | Physical controller/phone | No new physical tests for this maintenance release |
 
 The VM encountered a restart watchdog error and recovered. Exhaustive restart variants, optional driver repair/configuration preservation, protected installation paths and full uninstall remain unverified. Kishi V2 Pro Profile E is the established route; Sensa HD F/G and integrated Artemis streaming remain experimental. Other controllers, firmware and games are not guaranteed. See [the 2.6.4 release notes](docs/RELEASE_2.6.4.md) and [complete qualification report](https://github.com/Xuhk12426/HapticBridge/releases/download/v2.6.4/HapticBridge-2.6.4-Qualification.md).
-
-<details>
-<summary>Historical 2.6.3 and 2.6.2 qualification</summary>
 
 **Historical 2.6.3 evidence:** 173 Windows regression tests passed, 11 skipped; configured-PC virtual DualSense/WASAPI and Android host tests passed. Package signatures and hashes were reported verified. No fresh Windows installation, real vendor repair, signed in-place upgrade/rollback or physical phone/controller test was performed for 2.6.3. See [2.6.3 historical warnings](docs/RELEASE_2.6.3.md).
 
@@ -147,7 +148,7 @@ The VM encountered a restart watchdog error and recovered. Exhaustive restart va
 
 The live loopback is host evidence, not a physical actuator measurement. Owner acceptance applies to the tested setup, not every phone, game, controller or firmware. Sensa HD F/G and integrated Artemis remain experimental. The official Android Sensa HD controller provider remains unconfirmed. Direct Wi-Fi reliability can depend on the network; the PC hotspot worked in owner testing.
 
-[Full stable qualification report](https://github.com/Xuhk12426/HapticBridge/releases/download/v2.6.2/HapticBridge-2.6.2-Qualification.md) · [Alpha 8 implementation and test record](https://github.com/Xuhk12426/HapticBridge/blob/v2.6.2/docs/ALPHA8.md) · [Historical 2.6.2 known issues](docs/KNOWN_ISSUES_2.6.2.md) · [Current 2.6.4 warnings](docs/RELEASE_2.6.4.md)
+[Full stable qualification report](https://github.com/Xuhk12426/HapticBridge/releases/download/v2.6.2/HapticBridge-2.6.2-Qualification.md) · [Alpha 8 implementation and test record](https://github.com/Xuhk12426/HapticBridge/blob/v2.6.2/docs/ALPHA8.md) · [Historical 2.6.2 known issues](docs/KNOWN_ISSUES_2.6.2.md) · [Current 2.6.5 warnings](docs/RELEASE_2.6.5.md)
 
 </details>
 
@@ -192,7 +193,7 @@ The current G implementation follows the same general idea with an independent p
 
 The longer-term goal is to investigate Razer's actual Android haptic implementation and bring G closer to the original idea. The 2.6.1 research confirmed the public engine's provider interfaces but could not establish Cortex Mobile's internal rendering path or obtain the official Android Sensa controller provider. The production renderer therefore remains independent of Interhaptics.
 
-[Original Alpha 6 research](docs/RELEASE_2.6.0-alpha.6.md) · [2.6.1 Android research](https://github.com/Xuhk12426/HapticBridge/blob/v2.6.1/docs/SENSA_ANDROID_RESEARCH_2.6.1.md) · [Current Profile G implementation](https://github.com/Xuhk12426/HapticBridge/blob/v2.6.1/docs/PROFILE_G_UNIVERSAL.md)
+[Original Alpha 6 research](docs/RELEASE_2.6.0-alpha.6.md) · [2.6.1 Android research](https://github.com/Xuhk12426/HapticBridge/blob/v2.6.1/docs/SENSA_ANDROID_RESEARCH_2.6.1.md) · [Current Profile G implementation](docs/PROFILE_G_UNIVERSAL.md)
 
 ### Testing Profile G on a Kishi V2 Pro
 
@@ -218,15 +219,20 @@ This is an experimental reconstruction preview, not native Sensa HD protocol sup
 | --- | --- | --- | --- |
 | Ace Combat 8 | 2.5.1 | Kishi V2 Pro, Profile E | Haptics working, comparable to earlier versions |
 | Horizon Forbidden West | 2.5.1 | Kishi V2 Pro, Profile E | Haptics working |
+| Horizon Forbidden West | 2.6.5 Alpha 5 | Kishi V2 Pro, Profile G | Owner confirmed haptic output; not final stable qualification |
 
-These are my earlier hands-on tests, not new 2.6.1 physical tests. The gameplay transport mode was not recorded. Other games supporting DualSense haptics may work, but have not all been tested.
+These are version-specific hands-on tests; the Alpha 5 result does not establish full physical qualification of the final 2.6.5 build. The gameplay transport mode was not recorded. Other games supporting DualSense haptics may work, but have not all been tested.
 
 </details>
 
 ## Development history
 
 <details>
-<summary>2.6.4, 2.6.3 and the 2.6.2 frontend rewrite</summary>
+<summary>2.6.5, 2.6.4, 2.6.3 and the 2.6.2 frontend rewrite</summary>
+
+### 2.6.5 haptics, connection and installer improvements
+
+Added independent F/G strength-response curves, quiet-signal precision and corrected digital meters for Profile G on V2 Pro, Android hotspot controls, connection recovery and upgrade shortcut handling. See [2.6.5 release notes](docs/RELEASE_2.6.5.md).
 
 ### 2.6.4 installation maintenance
 
@@ -253,18 +259,19 @@ During the final alpha, the older Java gameplay and preparation layouts were use
 
 ## Development status and roadmap
 
-**HapticBridge has exited maintenance mode and resumed active feature development.** Version 2.6.4 remains the current stable download; the former 2.7.0 research direction is now the planned 3.0.0 major release. There is no fixed release date.
+**HapticBridge has exited maintenance mode and resumed active feature development.** Version 2.6.5 is the current stable download; the former 2.7.0 research direction is now the planned 3.0.0 major release. There is no fixed release date.
 
 | Version | Status | Focus |
 | --- | --- | --- |
-| 2.6.4 | Released, current stable | Installation and dependency reliability |
-| 2.6.5 | Pending signing and final qualification | Adjustable haptic response curves for F/G and a PC-hosted hotspot connection option; release not yet published |
+| 2.6.4 | Previous stable | Installation and dependency reliability |
+| 2.6.5 | Current stable | Adjustable F/G response, V2 Pro precision, connection recovery, UI and upgrade improvements |
 | 3.0.0 | Active prototype development | Independent AI-assisted spatial haptic generation, profiling and cross-device rendering |
 
 ### 3.0.0 — AI-assisted spatial haptics
 
 HapticBridge is moving beyond translating existing controller effects to generating its own haptic signals, while retaining native DualSense support and the existing controller transports.
 
+- **Primary engine integration:** authorized middleware-level access to isolated effect instances, source spectrum, timing, intensity and spatial metadata is the intended main path. Offline adaptive profiles classify and select effects before a shared deterministic renderer; no continuous LLM inference during gameplay.
 - **Full-spectrum audio analysis:** analyze stereo game audio in real time, including fine filter centers from 32 Hz to 19 kHz, and map meaningful sound components into actuator-compatible effects. This is analysis bandwidth, not the physical vibration bandwidth of a controller.
 - **Spatial rendering:** use frequency-dependent stereo direction estimates, independent left/right effects and a shared event model; use explicit game-event metadata when available through authorized integrations. Stereo fallback does not recover true elevation, front/back position or distance.
 - **Offline AI profiling:** an optional local model investigates game-specific evidence and proposes bounded, validated haptic routing changes. Saved profiles run without the model during play. Incremental optimization uses opt-in bounded gameplay observations; rollback and independent replay checks protect existing effects.
@@ -272,7 +279,7 @@ HapticBridge is moving beyond translating existing controller effects to generat
 - **Game library and diagnostics:** game discovery, per-game configuration, waveform analysis and controlled test tools support reproducible tuning.
 - **Open development:** pursue hardware-independent rendering and authorized game integration without claiming universal controller support, official Razer SDK integration or compatibility with protected games.
 
-The development prototype already contains the spatial DSP, profile orchestration and controlled test fixtures. Real local model inference, native Windows runtime checks, physical actuator fidelity, end-to-end latency and broad retail-game compatibility remain to be validated. Dialogue/music separation and full 3D localization are not established capabilities. No 3.0.0 binaries or release date are announced.
+The development prototype already contains spatial DSP, authorized effect acquisition and offline adaptive profiling. Several actual games and offline Qwen inference have undergone scoped cloud qualification; verified game-specific profile activation, native Windows runtime, physical actuator fidelity and broad compatibility remain open. The universal AI dialogue/music separator is deferred and experimental; deterministic fallback remains usable. Full 3D localization is not an established capability. No 3.0.0 binaries or release date are announced.
 
 [Prototype branch](https://github.com/Xuhk12426/HapticBridge/tree/dev/2.7.0-prototype) · [Development handoff and verification boundaries](https://github.com/Xuhk12426/HapticBridge/blob/dev/2.7.0-prototype/docs/SPATIAL_PROTOTYPE.md) · [Development and maintenance policy](docs/MAINTENANCE.md)
 
@@ -282,11 +289,11 @@ Security, reproducible bug fixes and installation/update reliability remain prio
 
 ## Build from source
 
-For the exact release, use [tag v2.6.4](https://github.com/Xuhk12426/HapticBridge/tree/v2.6.4), the [corresponding source archive](https://github.com/Xuhk12426/HapticBridge/releases/download/v2.6.4/HapticBridge-2.6.4-Corresponding-Source.zip) and [manifest](https://github.com/Xuhk12426/HapticBridge/releases/download/v2.6.4/manifest.json). The default branch may contain older website/source history; use the tagged source for current development.
+For the exact release, use [tag v2.6.5](https://github.com/Xuhk12426/HapticBridge/tree/v2.6.5), the [corresponding source archive](https://github.com/Xuhk12426/HapticBridge/releases/download/v2.6.5/HapticBridge-2.6.5-Corresponding-Source.zip) and [manifest](https://github.com/Xuhk12426/HapticBridge/releases/download/v2.6.5/manifest.json). The default branch may contain older website/source history; use the tagged source for current development.
 
 See [frontend and build guide](docs/FRONTENDS.md) and [Android standalone QA build guide](https://github.com/Xuhk12426/HapticBridge/blob/v2.6.2/mobile/BUILD.md). Independent builds use their own signing identity and do not replace official signed packages.
 
-Independently licensed first-party source retains its MIT license. The combined Artemis-enabled distribution includes GPLv3-covered code and third-party dependencies. See [third-party notices](https://github.com/Xuhk12426/HapticBridge/releases/download/v2.6.4/THIRD-PARTY-NOTICES.md).
+Independently licensed first-party source retains its MIT license. The combined Artemis-enabled distribution includes GPLv3-covered code and third-party dependencies. See [third-party notices](https://github.com/Xuhk12426/HapticBridge/releases/download/v2.6.5/THIRD-PARTY-NOTICES.md).
 
 [Project website](https://xuhk12426.github.io/HapticBridge/) · [Previous releases](https://github.com/Xuhk12426/HapticBridge/releases) · [Legacy 1.x setup and earlier roadmap](https://github.com/Xuhk12426/HapticBridge/blob/ee249ce7dc6c7f4012da8ce4504956286061bca1/README.md#getting-started-with-1x)
 

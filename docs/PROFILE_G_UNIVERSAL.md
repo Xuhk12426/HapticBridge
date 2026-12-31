@@ -27,9 +27,13 @@ The preview uses `SensaUniversalProvider` for the same analysis and encoded fiel
 
 Haptics cues, imported WAVs and the wireless stream use this path. Missed live deadlines discard stale input, reset the renderer and send silence before resuming. The existing V2 stop path sends silence and releases USB ownership. Preview results describe the reconstruction on the V2 actuators. They do not verify another controller's firmware, actuator response or timing.
 
+## 2.6.5 response and quiet-effect improvements
+
+Profiles F and G have independent, draggable strength-response graphs, applied on the next playback/session. Default response is identity; E is unchanged. The V2 Pro reference PCM path preserves quiet fitted carriers before device quantization, and its stereo meters reflect successful reconstructed digital output rather than input signal or measured actuator motion. These changes do not qualify physical Sensa HD output on the Ultra or V3 devices.
+
 ## Verification
 
-`SensaRouteTests` exercises both grips on all four routes through synthetic PCM, renderer, model codec, report decoding (where the wire format is known), initial silence and final stop silence. Existing Sensa route tests continue to cover ACK failures, route isolation, missed slots and 0727 design negotiation. These are software transport simulations. No physical output, actuator safety, real device acknowledgement or end-to-end hardware latency has been verified by HapticBridge.
+`SensaRouteTests` exercises both grips on all four routes through synthetic PCM, renderer, model codec, report decoding (where the wire format is known), initial silence and final stop silence. Existing Sensa route tests continue to cover ACK failures, route isolation, missed slots and 0727 design negotiation. These are software transport simulations. These simulations do not establish physical Sensa HD output, actuator safety, real device acknowledgement or hardware latency. The owner physically confirmed Profile G output on Kishi V2 Pro in Horizon Forbidden West on 2.6.5 Alpha 5. Final stable physical and reconnect behavior, other preview targets, and actual Sensa HD controllers remain unqualified.
 
 Build the host suite with:
 
