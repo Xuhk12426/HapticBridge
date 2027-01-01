@@ -607,3 +607,24 @@ source trials. Stage 0 scoped PASS unchanged.
 - Stage2E/F integrated representative POC NO-GO, no model activation or
   production preparation. Actual source and learning evidence will be
   added as milestones complete.
+
+## 2027-01-01 08:01 Pacific — actual Phase1 learning in progress
+- Phase1 source bank frozen: 7.605h of speech, effects and eligible music.
+  Additional 743-record physical bank across 736 original identities
+  acquired; 301 distinct FSD train uploader families after overlap
+  closure. Additional independent VCTK speech and Commons physical
+  development panels predeclared separately, acquisition ongoing.
+- N1/N2 ordinary learning actually launched, baseline actual renderer
+  evaluated, first N1 50 successful updates recovered; continuing to
+  checkpoint-level scores without per-example optimizer veto.
+  Independent audit verified first50 archive and source exposures.
+  N2 independent baseline physical 1,089/2,713, quiet 688/1,196,
+  music attenuation 24.25dB. No Phase1 claim pending learning/gates.
+- T1/T2 available-hop research optimization: actual causal parity;
+  median service 2.675→2.214ms. Concurrent 202.575ms outlier, not
+  qualified full streamed deadline.
+- N3 cross-source learning actual 96 updates, proxy MAE .09968→.08202
+  on two independent material trials, but 17/17 actual digital PCM
+  comparisons unchanged. Six-case actual route reachability insufficient
+  for safe cross-source benefit. No further proxy-only training.
+- Phase3 frozen official DnR 26/630, 0 complete; no production or release.

@@ -1,0 +1,278 @@
+{
+  "scope": "Preliminary isolated physical effect bank only; not representative DnR POC qualification",
+  "source_pins": {
+    "fsd_official_metadata_md5": "b9ea0c829a411c1d42adb9da539ed237",
+    "dnr_metadata_sha256": "777202b3c9d12e610c6f0c6567dbf1a0af5e81c7f02f7ccb4d6f8d390cd4fe05",
+    "mirror_revision": "ccf1acaff12f3f4a4c10052dddafbb6d22152c9b"
+  },
+  "meta_open_sound": {
+    "revision": "a35af6ccc89efbb119778d41d12db03ecafb3889",
+    "official_git_tree_and_attribution_verified": true,
+    "eligible_selected_files": 278,
+    "actual_files": 278,
+    "decoded_duration_seconds": 1699.679,
+    "native_stereo": 18,
+    "coarse_variant_groups": 113,
+    "independent_publishers": 1,
+    "split": "train-only"
+  },
+  "dnr": {
+    "revision": "24b089134ed926a364e4d165c47938cc76afbbd1",
+    "eligible_stems": 15,
+    "actual_complete_nonmusic_stems": 15,
+    "actual_exclusive_intervals": 79,
+    "original_source_ids": 76,
+    "source_uploader_groups": 62,
+    "decoded_exclusive_seconds": 548.0385625,
+    "actual_release_stems_sha_verified": true,
+    "frozen_representative_scenes_excluded": true,
+    "split": "train-only"
+  },
+  "fsd": {
+    "official_metadata_md5": "b9ea0c829a411c1d42adb9da539ed237",
+    "source_level_rights_labels_from_official_metadata": true,
+    "wav_sha_pins_from_unofficial_original_wav_mirror_not_official_zenodo_per_file": true,
+    "candidate_records": 7534,
+    "train_candidates": 7417,
+    "train_uploader_families": 1351,
+    "dev_candidates": 117,
+    "dev_uploader_families": 54,
+    "dev_all_actual_complete": true,
+    "screening_exclusions": {
+      "license": 7818,
+      "source_labels": 27087,
+      "prior_or_official_heldout_family": 7190,
+      "possible_music_or_voice_or_third_party": 1446,
+      "already_present_or_exposed": 122
+    },
+    "official_zenodo_audio_range_status": 429,
+    "source_rights_screen": "CC0/CC BY3 plus explicit all-physical labels, source text excludes likely music/dialogue/third-party; incidental acoustic uncertainty may remain"
+  },
+  "first_snapshot": {
+    "index_sha256": "5ea504bfb4d9b313ead529e52005b7ee96d8a9d8f1120c44bfe92c74e0e1551d",
+    "receipt": {
+      "records": 493,
+      "family_keys_including_meta_variant_groups": 303,
+      "train_independent_fsd_uploader_families_including_dnr": 149,
+      "dev_independent_fsd_uploader_families": 53,
+      "dev_complete": false,
+      "dev_actual": 53,
+      "dev_planned": 117,
+      "fsd_train_families": 101,
+      "unique_source_identities": 490,
+      "total_seconds": 3288.3921744614513,
+      "stats": {
+        "dev:fsd": {
+          "records": 53,
+          "seconds": 421.94530612244904,
+          "families": 53,
+          "native_stereo": 0,
+          "source_ids": 53,
+          "categories": {
+            "engine_transport": 9,
+            "impact_material": 14,
+            "water_environment": 14,
+            "tools_appliance": 5,
+            "mechanical_controls": 8,
+            "footstep_movement": 1,
+            "movement_air": 1,
+            "explosive_transient": 1
+          }
+        },
+        "train:fsd": {
+          "records": 101,
+          "seconds": 830.6604308390024,
+          "families": 101,
+          "native_stereo": 0,
+          "source_ids": 101,
+          "categories": {
+            "footstep_movement": 13,
+            "mechanical_controls": 13,
+            "explosive_transient": 14,
+            "impact_material": 13,
+            "engine_transport": 14,
+            "tools_appliance": 13,
+            "water_environment": 13,
+            "movement_air": 8
+          }
+        },
+        "train:dnr-fx": {
+          "records": 79,
+          "seconds": 548.0385625,
+          "families": 62,
+          "native_stereo": 0,
+          "source_ids": 76,
+          "categories": {
+            "impact_material": 13,
+            "water_environment": 31,
+            "engine_transport": 18,
+            "mechanical_controls": 7,
+            "tools_appliance": 5,
+            "footstep_movement": 4,
+            "explosive_transient": 1
+          }
+        },
+        "train:meta-oculus": {
+          "records": 260,
+          "seconds": 1487.7478749999998,
+          "families": 101,
+          "native_stereo": 16,
+          "source_ids": 260,
+          "categories": {
+            "water_environment": 32,
+            "footstep_movement_and_impact": 136,
+            "mechanical_controls": 23,
+            "interaction_material": 26,
+            "tools_appliance": 33,
+            "engine_transport": 10
+          }
+        }
+      }
+    },
+    "private_archive": {
+      "index_sha256": "5ea504bfb4d9b313ead529e52005b7ee96d8a9d8f1120c44bfe92c74e0e1551d",
+      "archives": [
+        {
+          "filename": "hb-effects-expansion-hb-effects-first-learning-20270101-train-01.tar.gz",
+          "split": "train",
+          "files": 361,
+          "size_bytes": 233478761,
+          "sha256": "4f3bc110693df9dde5bf01b4d9f287a05628203aa91c6d89661c626450547e2f"
+        },
+        {
+          "filename": "hb-effects-expansion-hb-effects-first-learning-20270101-train-02.tar.gz",
+          "split": "train",
+          "files": 354,
+          "size_bytes": 148860273,
+          "sha256": "f05498e9b792c2beb18dd40821f837a1dc7d6f5779bafc10e02179cb20310b10"
+        },
+        {
+          "filename": "hb-effects-expansion-hb-effects-first-learning-20270101-dev-01.tar.gz",
+          "split": "dev",
+          "files": 53,
+          "size_bytes": 28702890,
+          "sha256": "c1bfdbdb6b800044f800cc8422ab8a6b8a810ceeeacd800f9053bf58579155a7"
+        },
+        {
+          "filename": "hb-effects-expansion-hb-effects-first-learning-20270101-provenance-01.tar.gz",
+          "split": "provenance",
+          "files": 27,
+          "size_bytes": 21066079,
+          "sha256": "ce0ead89cf4235809d1f3a08582fab28b76c813e1b3a9e2d8ebc107fa98652c9"
+        }
+      ]
+    }
+  },
+  "expanded_300plus_snapshot": {
+    "index_sha256": "26bd77679f953194e50dcf153af450927e568cd11ea75c65e55f87b3b0560d30",
+    "receipt": {
+      "records": 743,
+      "family_keys_including_meta_variant_groups": 468,
+      "train_independent_fsd_uploader_families_including_dnr": 301,
+      "dev_independent_fsd_uploader_families": 54,
+      "dev_complete": true,
+      "dev_actual": 117,
+      "dev_planned": 117,
+      "fsd_train_families": 269,
+      "unique_source_identities": 736,
+      "total_seconds": 5195.351349348072,
+      "stats": {
+        "dev:fsd": {
+          "records": 117,
+          "seconds": 559.7055328798184,
+          "families": 54,
+          "native_stereo": 0,
+          "source_ids": 117,
+          "categories": {
+            "engine_transport": 13,
+            "impact_material": 30,
+            "water_environment": 39,
+            "tools_appliance": 5,
+            "mechanical_controls": 14,
+            "footstep_movement": 7,
+            "movement_air": 8,
+            "explosive_transient": 1
+          }
+        },
+        "train:fsd": {
+          "records": 269,
+          "seconds": 2387.928253968257,
+          "families": 269,
+          "native_stereo": 0,
+          "source_ids": 269,
+          "categories": {
+            "footstep_movement": 37,
+            "mechanical_controls": 37,
+            "tools_appliance": 37,
+            "explosive_transient": 38,
+            "water_environment": 37,
+            "impact_material": 37,
+            "engine_transport": 38,
+            "movement_air": 8
+          }
+        },
+        "train:dnr-fx": {
+          "records": 79,
+          "seconds": 548.0385625,
+          "families": 62,
+          "native_stereo": 0,
+          "source_ids": 76,
+          "categories": {
+            "impact_material": 13,
+            "water_environment": 31,
+            "engine_transport": 18,
+            "mechanical_controls": 7,
+            "tools_appliance": 5,
+            "footstep_movement": 4,
+            "explosive_transient": 1
+          }
+        },
+        "train:meta-oculus": {
+          "records": 278,
+          "seconds": 1699.679,
+          "families": 113,
+          "native_stereo": 18,
+          "source_ids": 278,
+          "categories": {
+            "water_environment": 36,
+            "footstep_movement_and_impact": 144,
+            "mechanical_controls": 23,
+            "interaction_material": 32,
+            "tools_appliance": 33,
+            "engine_transport": 10
+          }
+        }
+      }
+    },
+    "private_delta_archive": {
+      "index_sha256": "26bd77679f953194e50dcf153af450927e568cd11ea75c65e55f87b3b0560d30",
+      "prior_index_sha256": "5ea504bfb4d9b313ead529e52005b7ee96d8a9d8f1120c44bfe92c74e0e1551d",
+      "archives": [
+        {
+          "filename": "hb-effects-expansion-hb-effects-expanded-300plus-20270101-train-01.tar.gz",
+          "split": "train",
+          "files": 204,
+          "size_bytes": 130690167,
+          "sha256": "5ab437fd4a6a1a795bf91431a4544b0148fefa260c05c7b84b2beb0dedae6797"
+        },
+        {
+          "filename": "hb-effects-expansion-hb-effects-expanded-300plus-20270101-dev-01.tar.gz",
+          "split": "dev",
+          "files": 64,
+          "size_bytes": 8787044,
+          "sha256": "07126440660d435a14e19aad9daee2b8171b4292f4a4a3d6a0402ee0c28fef7e"
+        },
+        {
+          "filename": "hb-effects-expansion-hb-effects-expanded-300plus-20270101-provenance-01.tar.gz",
+          "split": "provenance",
+          "files": 28,
+          "size_bytes": 21134420,
+          "sha256": "c023e50fd598d74ec94a004ca168d30165f1552edba67f52f3feff3f7ac0e3fb"
+        }
+      ]
+    }
+  },
+  "actual_optimization": "not initiated in effects acquisition workstream",
+  "representative_DnR_acceptance": "unchanged, not qualified",
+  "qualification": "immutable snapshots verify every WAV SHA/header and train/dev source ID/uploader disjointness; archived members rehashed; development is not final held-out panel"
+}

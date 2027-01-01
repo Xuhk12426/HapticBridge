@@ -334,3 +334,45 @@ pipeline execution, not learned generalization. Independent reviewer
 identified and corrected score-edge, leakage grouping and resume
 evaluation concerns. Subsequent actual expanded-bank learning, independent
 development and checkpoint curves determine continuation.
+
+### Expanded training data and independent loss/renderer checkpoints (2027-01-01)
+The actual first frozen bank contains 1,651 speech index entries across
+310 sampling groups (87 conservative leakage components), 564 effect
+entries across 368 groups, and 61 music entries across 12 connected
+groups, entirely actual 7.605h of indexed original audio. Distinguish
+derived intervals and original recording identities from independent
+recording environments. New additional effect snapshot has 743 physical
+media records / 736 original identities / 86.59 min, including 301
+independent FSD train uploader groups after deduplicating the DnR overlap;
+117 independent development recordings from 54 uploaders are complete.
+This is not a representative official DnR mixture gate.
+
+Ordinary original signed N1 Adam and independent N2 Adam training are
+active with exact frozen development inputs and loss. First 50 successful
+N1 updates actually used 50 speech and effect sampling components each
+(12 conservative speech leakage groups; scored crop unions 49.59s and
+41.82s respectively). N2 baseline archive has no new optimizer updates.
+An independent audit identified that exclusively family-balanced draws
+could underutilize the large multi-utterance Libri bank. A separate
+alternating recording/family deck preserves source independence while
+broadening actual original-recording exposure, with unseen-first
+priority on continuation. The module is tested separately, not active
+in the current run. No valid job or optimizer is restarted. Report
+actual source exposure and renderer learning curves at evaluated
+checkpoints before deciding continuation or advancing curriculum.
+
+The T1/T2 already-available-hop causal execution is independently
+reviewed: parity on actual input, median service improvement 17.24%
+but worse mean and 202.575ms outlier under concurrent load. No full
+cascade deadline claim or runtime adoption. See
+[available-hop receipt](research/prototype/AVAILABLE_HOPS_RESULT.md).
+
+N3: 96 gated TCN updates on new printer and OFFIS sources improved
+relative texture prediction but all 17 measured rendered PCM comparisons
+were unchanged. Actual independent six-case route Jacobian confirms
+mostly Low/Body controllability; only ceramic exhibited modest safe
+shape improvement (~2%). Printer probes changed active support, leather
+added 18 active hops and denim was silent. No calibrated tactile
+enhancement established. Do not repeat proxy optimization; acquire
+independently authored device-relevant paired audio/tactile evidence,
+test actual target reachability and per-hop preservation first.
