@@ -574,3 +574,14 @@ source trials. Stage 0 scoped PASS unchanged.
   improves relative shape consistently without intensity/activity
   regressions. Four final event repeats not scored, no model training.
   Further PMA same-family learned objective not justified.
+- Final PMA joint renderer reachability (48 policies, both voltage refs):
+  68 actual new renders, 28 exact projection reuses, all96 decisions
+  independently rejected. Best cross-scale gain0. No learned N3
+  progression from PMA; no calibrated representative enhancement GO.
+- Recovered byte-exact frozen metadata and candidate with refreshed official
+  API snapshot; fail-closed full historical candidate hash, current snapshot
+  separately recorded, nine scoped tests plus actual selected hash tamper
+  rejected. Reacquired/independently verified all26 previously reviewed
+  nonmusic official stems, 88,911,903 bytes,24 partial scenes. Actual status
+  604 missing (2,709,798,961 bytes), 0 complete. No audio decode or training.
+  Representative and production gates remain NO-GO.

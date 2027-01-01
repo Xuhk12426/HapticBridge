@@ -33,6 +33,34 @@ class GateTests(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError,'independently regenerated'):subset.bound_plan(SimpleNamespace(manifest=p,netflix_metadata=None,hf_metadata=None))
             p.write_text('{"a":1,"a":2}')
             with self.assertRaises(ValueError):subset.read_json(p)
+    def test_hf_envelope_binding_and_duplicate_paths(self):
+        path='flac/train/000001/music.flac'
+        file={'rfilename':path,'size':1,'lfs':{'sha256':'1'*64,'size':1}}
+        meta={'id':subset.HF_REPOSITORY,'sha':subset.REVISION,'siblings':[file],'downloads':42}
+        self.assertEqual(subset.publisher_files(meta),{path:file})
+        meta['downloads']=43
+        self.assertEqual(subset.publisher_files(meta),{path:file})
+        for bad in ({**meta,'id':'another/repository'},{**meta,'sha':'0'*40},
+                    {**meta,'siblings':[file,file]},{**meta,'siblings':None},
+                    {**meta,'siblings':[{'rfilename':path}, {'rfilename':path}]}):
+            with self.assertRaises(ValueError):subset.publisher_files(bad)
+    def test_frozen_candidate_exact_bytes_and_selected_hash(self):
+        base=self.base()
+        raw=(json.dumps(base,indent=2,allow_nan=False)+'\n').encode()
+        digest=hashlib.sha256(raw).hexdigest()
+        changed=copy.deepcopy(base);changed['scenes'][0]['files']['music']['sha256']='1'*64
+        with mock.patch.object(subset,'FROZEN_CANDIDATE_SHA',digest):
+            self.assertEqual(subset.verify_frozen_payload(base),digest)
+            with self.assertRaisesRegex(ValueError,'historical frozen digest'):
+                subset.verify_frozen_payload(changed)
+            with tempfile.TemporaryDirectory() as td:
+                p=pathlib.Path(td)/'manifest.json';p.write_bytes(raw)
+                with mock.patch.object(subset,'build_plan',return_value=base):
+                    args=SimpleNamespace(manifest=p,netflix_metadata=None,hf_metadata=None)
+                    self.assertEqual(subset.bound_plan(args),base)
+                    p.write_text(json.dumps(base))
+                    with self.assertRaisesRegex(ValueError,'Manifest bytes differ'):
+                        subset.bound_plan(args)
     def test_no_gate_from_asserted_pass(self):
         with tempfile.TemporaryDirectory() as td:
             gate=pathlib.Path(td)/'gate.json';gate.write_text('{"gate_pass":true}')

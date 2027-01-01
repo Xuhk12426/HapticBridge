@@ -112,3 +112,40 @@ Raw numeric evidence (no audio) SHA
 994688f4c8673ca157f28d981d70a41862744cf01e7d665a99a4bdf3e61c87e8,
 `prototype/N3_PMA_RENDERER_REACHABILITY_RECEIPT.json`, exact
 `prototype/n3_pma_renderer_reachability.py`.
+
+### Final distinct joint-control reachability challenge
+
+A separate normal ChatGPT consultation recommended at most one joint output-
+space feasibility test if materially distinct; independent internal reviewer
+found actual Body .95 attenuation **increases** per-event RMS by3.2–5.8%
+and4.4–10.3% at1/10V due nonlinear detail budget. Joint Body/detail or
+current-observation gating is a distinct mechanism, not another loss sweep.
+
+Frozen 48 global settings: 20 new jointly attenuated Low/Body/actual-detail
+combinations from gains1,.95,.90, and 28 conditional policies from seven
+nonempty group subsets × .95/.90 × impact-flux/other current hop. Gate uses
+original unchanged broad aggregate flux >.012, a coarse actual renderer
+heuristic only; no acceleration, future or event identity in policy.
+All six existing train events and both voltage references, exact same
+renderer and guards, no reserved individual scoring. Prior script and
+group identities pinned, prior projected hashes reconstructed from exact
+baseline/transform rather than claimed to be originally recorded.
+
+Actual 48 decisions at each reference; 1V 48 new unique renders,10V 20 new
+renders and28 byte-identical projection reuses (14 identity, 8 this search,
+6 prior static grid). Flux gates12/2310 and0/2310 hops. All96 candidate
+decisions rejected, zero at either reference met all gates. Best worst-
+reference macro improvement0. Best single1V conditional Body .95 improves
+.03827 macro but worst event regresses.03297 and all six RMS/one peak
+guards fail. No previously preserved active or intensity gate reduced.
+Independent review reproduced all96 guard decisions and dedup equivalence
+from receipts. No optimizer updates, no new active model.
+
+NO-GO further same-family PMA learning or bounded-gain search. The result
+does **not** prove N3 generally impossible: it demonstrates that this
+single-mechanism pressure/plate response relative target is not supported
+as a useful learned haptic target by these actual tested policies. Further
+work requires new calibrated/aligned independent tactile supervision and
+demonstrable actual renderer reachability, not artificial amplification.
+Exact raw result SHA7bbe34d5d5643f882a8b40f09e31828354bf7e4e2b93412a9c93b37eecf173c0
+(private), sanitized `prototype/N3_PMA_JOINT_REACHABILITY_RECEIPT.json`.

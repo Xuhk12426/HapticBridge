@@ -1,0 +1,3562 @@
+{
+  "groups": {
+    "actual_detail": [
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17
+    ],
+    "body": [
+      1
+    ],
+    "low": [
+      0
+    ]
+  },
+  "impact_flux_threshold": 0.012,
+  "margin": 0.01,
+  "optimizer_updates": 0,
+  "plan_sha256": "8b7c78a2cc5790a93ff8094eeb83bc12923d470e71e134edbaa50bc6a436d494",
+  "policies": [
+    {
+      "factors": [
+        1.0,
+        0.95,
+        0.95
+      ],
+      "mode": "static"
+    },
+    {
+      "factors": [
+        1.0,
+        0.95,
+        0.9
+      ],
+      "mode": "static"
+    },
+    {
+      "factors": [
+        1.0,
+        0.9,
+        0.95
+      ],
+      "mode": "static"
+    },
+    {
+      "factors": [
+        1.0,
+        0.9,
+        0.9
+      ],
+      "mode": "static"
+    },
+    {
+      "factors": [
+        0.95,
+        1.0,
+        0.95
+      ],
+      "mode": "static"
+    },
+    {
+      "factors": [
+        0.95,
+        1.0,
+        0.9
+      ],
+      "mode": "static"
+    },
+    {
+      "factors": [
+        0.95,
+        0.95,
+        1.0
+      ],
+      "mode": "static"
+    },
+    {
+      "factors": [
+        0.95,
+        0.95,
+        0.95
+      ],
+      "mode": "static"
+    },
+    {
+      "factors": [
+        0.95,
+        0.95,
+        0.9
+      ],
+      "mode": "static"
+    },
+    {
+      "factors": [
+        0.95,
+        0.9,
+        1.0
+      ],
+      "mode": "static"
+    },
+    {
+      "factors": [
+        0.95,
+        0.9,
+        0.95
+      ],
+      "mode": "static"
+    },
+    {
+      "factors": [
+        0.95,
+        0.9,
+        0.9
+      ],
+      "mode": "static"
+    },
+    {
+      "factors": [
+        0.9,
+        1.0,
+        0.95
+      ],
+      "mode": "static"
+    },
+    {
+      "factors": [
+        0.9,
+        1.0,
+        0.9
+      ],
+      "mode": "static"
+    },
+    {
+      "factors": [
+        0.9,
+        0.95,
+        1.0
+      ],
+      "mode": "static"
+    },
+    {
+      "factors": [
+        0.9,
+        0.95,
+        0.95
+      ],
+      "mode": "static"
+    },
+    {
+      "factors": [
+        0.9,
+        0.95,
+        0.9
+      ],
+      "mode": "static"
+    },
+    {
+      "factors": [
+        0.9,
+        0.9,
+        1.0
+      ],
+      "mode": "static"
+    },
+    {
+      "factors": [
+        0.9,
+        0.9,
+        0.95
+      ],
+      "mode": "static"
+    },
+    {
+      "factors": [
+        0.9,
+        0.9,
+        0.9
+      ],
+      "mode": "static"
+    },
+    {
+      "factors": [
+        1.0,
+        1.0,
+        0.95
+      ],
+      "mode": "impact_flux"
+    },
+    {
+      "factors": [
+        1.0,
+        1.0,
+        0.95
+      ],
+      "mode": "other_flux"
+    },
+    {
+      "factors": [
+        1.0,
+        1.0,
+        0.9
+      ],
+      "mode": "impact_flux"
+    },
+    {
+      "factors": [
+        1.0,
+        1.0,
+        0.9
+      ],
+      "mode": "other_flux"
+    },
+    {
+      "factors": [
+        1.0,
+        0.95,
+        1.0
+      ],
+      "mode": "impact_flux"
+    },
+    {
+      "factors": [
+        1.0,
+        0.95,
+        1.0
+      ],
+      "mode": "other_flux"
+    },
+    {
+      "factors": [
+        1.0,
+        0.9,
+        1.0
+      ],
+      "mode": "impact_flux"
+    },
+    {
+      "factors": [
+        1.0,
+        0.9,
+        1.0
+      ],
+      "mode": "other_flux"
+    },
+    {
+      "factors": [
+        1.0,
+        0.95,
+        0.95
+      ],
+      "mode": "impact_flux"
+    },
+    {
+      "factors": [
+        1.0,
+        0.95,
+        0.95
+      ],
+      "mode": "other_flux"
+    },
+    {
+      "factors": [
+        1.0,
+        0.9,
+        0.9
+      ],
+      "mode": "impact_flux"
+    },
+    {
+      "factors": [
+        1.0,
+        0.9,
+        0.9
+      ],
+      "mode": "other_flux"
+    },
+    {
+      "factors": [
+        0.95,
+        1.0,
+        1.0
+      ],
+      "mode": "impact_flux"
+    },
+    {
+      "factors": [
+        0.95,
+        1.0,
+        1.0
+      ],
+      "mode": "other_flux"
+    },
+    {
+      "factors": [
+        0.9,
+        1.0,
+        1.0
+      ],
+      "mode": "impact_flux"
+    },
+    {
+      "factors": [
+        0.9,
+        1.0,
+        1.0
+      ],
+      "mode": "other_flux"
+    },
+    {
+      "factors": [
+        0.95,
+        1.0,
+        0.95
+      ],
+      "mode": "impact_flux"
+    },
+    {
+      "factors": [
+        0.95,
+        1.0,
+        0.95
+      ],
+      "mode": "other_flux"
+    },
+    {
+      "factors": [
+        0.9,
+        1.0,
+        0.9
+      ],
+      "mode": "impact_flux"
+    },
+    {
+      "factors": [
+        0.9,
+        1.0,
+        0.9
+      ],
+      "mode": "other_flux"
+    },
+    {
+      "factors": [
+        0.95,
+        0.95,
+        1.0
+      ],
+      "mode": "impact_flux"
+    },
+    {
+      "factors": [
+        0.95,
+        0.95,
+        1.0
+      ],
+      "mode": "other_flux"
+    },
+    {
+      "factors": [
+        0.9,
+        0.9,
+        1.0
+      ],
+      "mode": "impact_flux"
+    },
+    {
+      "factors": [
+        0.9,
+        0.9,
+        1.0
+      ],
+      "mode": "other_flux"
+    },
+    {
+      "factors": [
+        0.95,
+        0.95,
+        0.95
+      ],
+      "mode": "impact_flux"
+    },
+    {
+      "factors": [
+        0.95,
+        0.95,
+        0.95
+      ],
+      "mode": "other_flux"
+    },
+    {
+      "factors": [
+        0.9,
+        0.9,
+        0.9
+      ],
+      "mode": "impact_flux"
+    },
+    {
+      "factors": [
+        0.9,
+        0.9,
+        0.9
+      ],
+      "mode": "other_flux"
+    }
+  ],
+  "policy_count": 48,
+  "prior_sha256": "994688f4c8673ca157f28d981d70a41862744cf01e7d665a99a4bdf3e61c87e8",
+  "raw_sha256": "7bbe34d5d5643f882a8b40f09e31828354bf7e4e2b93412a9c93b37eecf173c0",
+  "renderer_identity": {
+    "core": "4783bcba8e314f34b65f4c6977d5f44083434560283d9e75a5e175dbb6d1d9d1",
+    "dotnet": "288647045e707e5f1bdb1123049f41bbbe676431ecfbcd42fe9ae7a6ec4e9faf",
+    "n3_dll": "e570c5b85aeb7cc3553f182e2cda895e3b0843870f662b14966f3e29e3fd1f4a",
+    "profile": "dc3c192eab0cea72b04a53c4706c666b2b1ecde571a74c7333c6113562b11672",
+    "reference_dll": "f82824987f91d283bf38a6e7102e5900f3ab30b7a80f8cbb2bba60e93f171dc1"
+  },
+  "reserved_renderer_evaluations": 0,
+  "results": {
+    "1.0": {
+      "baseline": [
+        {
+          "end_hop": 770,
+          "first_active": 706,
+          "missing_shape_windows": 3,
+          "peak": 35.0,
+          "rms": 4.106181823381262,
+          "shape_l1_penalized": 1.7922969943954248,
+          "start_hop": 690,
+          "target_windows": 6
+        },
+        {
+          "end_hop": 1070,
+          "first_active": 1004,
+          "missing_shape_windows": 3,
+          "peak": 22.0,
+          "rms": 3.6538150724049148,
+          "shape_l1_penalized": 1.783826071596474,
+          "start_hop": 990,
+          "target_windows": 6
+        },
+        {
+          "end_hop": 1420,
+          "first_active": 1350,
+          "missing_shape_windows": 3,
+          "peak": 21.0,
+          "rms": 3.1022757103992764,
+          "shape_l1_penalized": 1.882246268506701,
+          "start_hop": 1340,
+          "target_windows": 6
+        },
+        {
+          "end_hop": 1720,
+          "first_active": 1655,
+          "missing_shape_windows": 2,
+          "peak": 23.0,
+          "rms": 2.9695152522479713,
+          "shape_l1_penalized": 1.7577926801079846,
+          "start_hop": 1640,
+          "target_windows": 6
+        },
+        {
+          "end_hop": 2050,
+          "first_active": 1981,
+          "missing_shape_windows": 3,
+          "peak": 24.0,
+          "rms": 3.596815721347611,
+          "shape_l1_penalized": 1.9031867265180586,
+          "start_hop": 1970,
+          "target_windows": 6
+        },
+        {
+          "end_hop": 2300,
+          "first_active": 2232,
+          "missing_shape_windows": 4,
+          "peak": 21.0,
+          "rms": 3.1247999935995905,
+          "shape_l1_penalized": 1.8825368312420128,
+          "start_hop": 2220,
+          "target_windows": 6
+        }
+      ],
+      "impact_flux_hops": 12,
+      "rendered_candidates": 48,
+      "total_prefix_hops": 2310,
+      "trials": [
+        {
+          "changes": [
+            0.000976691147315023,
+            0.007754928617113466,
+            -0.0005391745968634787,
+            0.038299310286463495,
+            0.002481838321401808,
+            -0.0030377436819617465
+          ],
+          "factors": [
+            1.0,
+            0.95,
+            0.95
+          ],
+          "gated_hops": 2310,
+          "index": 0,
+          "macro_improvement": 0.007655975015578094,
+          "mode": "static",
+          "projected_sha256": "e4a4109c86eb45921f9c9340c84bfaf69ec30986dae99ce17cd2693d376b68ae",
+          "reject": [
+            "1:lost_baseline_hop",
+            "2:lost_baseline_hop",
+            "lost_prefix_baseline_hop",
+            "event_shape_regressed",
+            "shape_gain_below_predeclared_margin"
+          ],
+          "reused": null
+        },
+        {
+          "changes": [
+            0.005677310466296381,
+            -0.13373876631629655,
+            0.017047387588442264,
+            0.06668960602125584,
+            0.013700159174989235,
+            0.01461492468879011
+          ],
+          "factors": [
+            1.0,
+            0.95,
+            0.9
+          ],
+          "gated_hops": 2310,
+          "index": 1,
+          "macro_improvement": -0.0026682297294204536,
+          "mode": "static",
+          "projected_sha256": "fc08f35b225c159161052df6696ad4e241d6eaf982d5df614674328da645fa8f",
+          "reject": [
+            "0:lost_baseline_hop",
+            "0:onset_changed",
+            "0:rms_outside_90_to_100_percent",
+            "0:peak_outside_90_to_100_percent",
+            "1:lost_baseline_hop",
+            "1:rms_outside_90_to_100_percent",
+            "1:peak_outside_90_to_100_percent",
+            "2:lost_baseline_hop",
+            "2:rms_outside_90_to_100_percent",
+            "2:peak_outside_90_to_100_percent",
+            "3:lost_baseline_hop",
+            "3:rms_outside_90_to_100_percent",
+            "3:peak_outside_90_to_100_percent",
+            "4:rms_outside_90_to_100_percent",
+            "4:peak_outside_90_to_100_percent",
+            "5:rms_outside_90_to_100_percent",
+            "5:peak_outside_90_to_100_percent",
+            "lost_prefix_baseline_hop",
+            "event_shape_regressed",
+            "shape_gain_below_predeclared_margin"
+          ],
+          "reused": null
+        },
+        {
+          "changes": [
+            0.004379373506302464,
+            -0.0316784404558792,
+            -0.0005521809457555982,
+            0.03971816466090372,
+            -0.0014810994350844542,
+            -0.004915565540761335
+          ],
+          "factors": [
+            1.0,
+            0.9,
+            0.95
+          ],
+          "gated_hops": 2310,
+          "index": 2,
+          "macro_improvement": 0.0009117086316209333,
+          "mode": "static",
+          "projected_sha256": "7a8dbefb417a16ebf897c5a464c9b9c6afee945d9773480cd5e1fd50e3f4dea4",
+          "reject": [
+            "1:rms_outside_90_to_100_percent",
+            "2:rms_outside_90_to_100_percent",
+            "event_shape_regressed",
+            "shape_gain_below_predeclared_margin"
+          ],
+          "reused": null
+        },
+        {
+          "changes": [
+            0.006215081965190938,
+            -0.133623910916274,
+            0.010999493567219076,
+            0.06740851832251682,
+            0.008270780635026842,
+            0.0010485761345093714
+          ],
+          "factors": [
+            1.0,
+            0.9,
+            0.9
+          ],
+          "gated_hops": 2310,
+          "index": 3,
+          "macro_improvement": -0.006613576715301828,
+          "mode": "static",
+          "projected_sha256": "54011f2fa84b3fb96dcfcbfe261a90ee0485af072115396a4d21061f78f4e775",
+          "reject": [
+            "0:rms_outside_90_to_100_percent",
+            "0:peak_outside_90_to_100_percent",
+            "1:lost_baseline_hop",
+            "1:rms_outside_90_to_100_percent",
+            "1:peak_outside_90_to_100_percent",
+            "2:lost_baseline_hop",
+            "2:rms_outside_90_to_100_percent",
+            "3:lost_baseline_hop",
+            "3:rms_outside_90_to_100_percent",
+            "4:rms_outside_90_to_100_percent",
+            "5:rms_outside_90_to_100_percent",
+            "lost_prefix_baseline_hop",
+            "event_shape_regressed",
+            "shape_gain_below_predeclared_margin"
+          ],
+          "reused": null
+        },
+        {
+          "changes": [
+            0.00210821834862962,
+            -0.1339616618650581,
+            0.002654525920586348,
+            0.0727790948766931,
+            0.0059463634246355035,
+            0.005241812307656524
+          ],
+          "factors": [
+            0.95,
+            1.0,
+            0.95
+          ],
+          "gated_hops": 2310,
+          "index": 4,
+          "macro_improvement": -0.0075386078311428335,
+          "mode": "static",
+          "projected_sha256": "07305a48a5a889da15f4c4f4c293fe2f685afdafa891d67da583f88db776dafd",
+          "reject": [
+            "0:lost_baseline_hop",
+            "0:onset_changed",
+            "1:lost_baseline_hop",
+            "1:rms_outside_90_to_100_percent",
+            "2:lost_baseline_hop",
+            "2:rms_outside_90_to_100_percent",
+            "lost_prefix_baseline_hop",
+            "event_shape_regressed",
+            "shape_gain_below_predeclared_margin"
+          ],
+          "reused": null
+        },
+        {
+          "changes": [
+            0.002652387308166082,
+            -0.13336716107979885,
+            0.021076308431969615,
+            0.06833037353318172,
+            0.0226760171586482,
+            0.04302660704190364
+          ],
+          "factors": [
+            0.95,
+            1.0,
+            0.9
+          ],
+          "gated_hops": 2310,
+          "index": 5,
+          "macro_improvement": 0.004065755399011735,
+          "mode": "static",
+          "projected_sha256": "68125942c3fb641848da0b2447695c258d3d3077bb747e67381d1daa60ec98d2",
+          "reject": [
+            "0:lost_baseline_hop",
+            "0:onset_changed",
+            "0:rms_outside_90_to_100_percent",
+            "0:peak_outside_90_to_100_percent",
+            "1:lost_baseline_hop",
+            "1:rms_outside_90_to_100_percent",
+            "1:peak_outside_90_to_100_percent",
+            "2:lost_baseline_hop",
+            "2:rms_outside_90_to_100_percent",
+            "2:peak_outside_90_to_100_percent",
+            "3:lost_baseline_hop",
+            "3:rms_outside_90_to_100_percent",
+            "3:peak_outside_90_to_100_percent",
+            "4:rms_outside_90_to_100_percent",
+            "4:peak_outside_90_to_100_percent",
+            "5:lost_baseline_hop",
+            "5:rms_outside_90_to_100_percent",
+            "5:peak_outside_90_to_100_percent",
+            "lost_prefix_baseline_hop",
+            "event_shape_regressed",
+            "shape_gain_below_predeclared_margin"
+          ],
+          "reused": null
+        },
+        {
+          "changes": [
+            -0.00021118342390691325,
+            -0.03272025211066709,
+            -0.001721111367314787,
+            -0.0026518161738220414,
+            0.09621502864470499,
+            0.17066545126913502
+          ],
+          "factors": [
+            0.95,
+            0.95,
+            1.0
+          ],
+          "gated_hops": 2310,
+          "index": 6,
+          "macro_improvement": 0.038262686139688196,
+          "mode": "static",
+          "projected_sha256": "59c33863880cd2fd316188fa40f259e2cb581bd41eadfb030b888942354d739b",
+          "reject": [
+            "0:rms_outside_90_to_100_percent",
+            "0:peak_outside_90_to_100_percent",
+            "1:rms_outside_90_to_100_percent",
+            "2:rms_outside_90_to_100_percent",
+            "2:peak_outside_90_to_100_percent",
+            "3:rms_outside_90_to_100_percent",
+            "3:peak_outside_90_to_100_percent",
+            "4:rms_outside_90_to_100_percent",
+            "4:peak_outside_90_to_100_percent",
+            "5:rms_outside_90_to_100_percent",
+            "event_shape_regressed"
+          ],
+          "reused": null
+        },
+        {
+          "changes": [
+            0.000976691147315023,
+            0.007754928617113466,
+            -0.0015036173981388679,
+            0.036247251186863005,
+            0.0026285382667552426,
+            -0.0030377436819617465
+          ],
+          "factors": [
+            0.95,
+            0.95,
+            0.95
+          ],
+          "gated_hops": 2310,
+          "index": 7,
+          "macro_improvement": 0.007177674689657687,
+          "mode": "static",
+          "projected_sha256": "ad1dd23639029776a95d57d68368e25125f543a1e0bec28235c32a215fa9d84e",
+          "reject": [
+            "1:lost_baseline_hop",
+            "2:lost_baseline_hop",
+            "lost_prefix_baseline_hop",
+            "event_shape_regressed",
+            "shape_gain_below_predeclared_margin"
+          ],
+          "reused": null
+        },
+        {
+          "changes": [
+            0.005677310466296381,
+            -0.13373876631629655,
+            0.013860220549328561,
+            0.05781177462908027,
+            0.013421953760948568,
+            0.01461492468879011
+          ],
+          "factors": [
+            0.95,
+            0.95,
+            0.9
+          ],
+          "gated_hops": 2310,
+          "index": 8,
+          "macro_improvement": -0.004725430370308777,
+          "mode": "static",
+          "projected_sha256": "f4a4324fc30010d2d9ca258fc2e9183fd6f1da233c2d4376258f4199d32e8aa1",
+          "reject": [
+            "0:lost_baseline_hop",
+            "0:onset_changed",
+            "0:rms_outside_90_to_100_percent",
+            "0:peak_outside_90_to_100_percent",
+            "1:lost_baseline_hop",
+            "1:rms_outside_90_to_100_percent",
+            "1:peak_outside_90_to_100_percent",
+            "2:lost_baseline_hop",
+            "2:rms_outside_90_to_100_percent",
+            "2:peak_outside_90_to_100_percent",
+            "3:lost_baseline_hop",
+            "3:rms_outside_90_to_100_percent",
+            "3:peak_outside_90_to_100_percent",
+            "4:rms_outside_90_to_100_percent",
+            "4:peak_outside_90_to_100_percent",
+            "5:rms_outside_90_to_100_percent",
+            "5:peak_outside_90_to_100_percent",
+            "lost_prefix_baseline_hop",
+            "event_shape_regressed",
+            "shape_gain_below_predeclared_margin"
+          ],
+          "reused": null
+        },
+        {
+          "changes": [
+            0.003905302945167888,
+            -0.040136286701545565,
+            -0.003294303193020154,
+            -0.008512304431659734,
+            0.05677347668572885,
+            0.1575300642842361
+          ],
+          "factors": [
+            0.95,
+            0.9,
+            1.0
+          ],
+          "gated_hops": 2310,
+          "index": 9,
+          "macro_improvement": 0.02771099159815123,
+          "mode": "static",
+          "projected_sha256": "551e6256debe03ef5f4aa6dcaf53b6baf48ce56df610320f14223796d2576858",
+          "reject": [
+            "0:rms_outside_90_to_100_percent",
+            "0:peak_outside_90_to_100_percent",
+            "1:rms_outside_90_to_100_percent",
+            "1:peak_outside_90_to_100_percent",
+            "2:rms_outside_90_to_100_percent",
+            "2:peak_outside_90_to_100_percent",
+            "3:rms_outside_90_to_100_percent",
+            "3:peak_outside_90_to_100_percent",
+            "4:rms_outside_90_to_100_percent",
+            "4:peak_outside_90_to_100_percent",
+            "5:rms_outside_90_to_100_percent",
+            "5:peak_outside_90_to_100_percent",
+            "event_shape_regressed"
+          ],
+          "reused": null
+        },
+        {
+          "changes": [
+            0.004379373506302464,
+            -0.0316784404558792,
+            -0.002220265202259153,
+            0.03680180162771851,
+            -0.0018948684076107725,
+            -0.004915565540761335
+          ],
+          "factors": [
+            0.95,
+            0.9,
+            0.95
+          ],
+          "gated_hops": 2310,
+          "index": 10,
+          "macro_improvement": 7.867258791841951e-05,
+          "mode": "static",
+          "projected_sha256": "b2840291b44290aed438725108de60ecb90dd91aa5baea6118c2d62a2b020ce2",
+          "reject": [
+            "1:rms_outside_90_to_100_percent",
+            "2:rms_outside_90_to_100_percent",
+            "event_shape_regressed",
+            "shape_gain_below_predeclared_margin"
+          ],
+          "reused": null
+        },
+        {
+          "changes": [
+            0.006215081965190938,
+            -0.133623910916274,
+            0.008366203638146219,
+            0.07194335654831008,
+            0.007506517432718907,
+            0.0010485761345093714
+          ],
+          "factors": [
+            0.95,
+            0.9,
+            0.9
+          ],
+          "gated_hops": 2310,
+          "index": 11,
+          "macro_improvement": -0.006424029199566417,
+          "mode": "static",
+          "projected_sha256": "e935bda551b6650841f7156e58565fd92e67a710b235f527eb1b0b64e3297fab",
+          "reject": [
+            "0:rms_outside_90_to_100_percent",
+            "0:peak_outside_90_to_100_percent",
+            "1:lost_baseline_hop",
+            "1:rms_outside_90_to_100_percent",
+            "1:peak_outside_90_to_100_percent",
+            "2:lost_baseline_hop",
+            "2:rms_outside_90_to_100_percent",
+            "3:rms_outside_90_to_100_percent",
+            "4:rms_outside_90_to_100_percent",
+            "5:rms_outside_90_to_100_percent",
+            "lost_prefix_baseline_hop",
+            "event_shape_regressed",
+            "shape_gain_below_predeclared_margin"
+          ],
+          "reused": null
+        },
+        {
+          "changes": [
+            0.00210821834862962,
+            -0.1339616618650581,
+            0.0009654022180083377,
+            0.056358056713088356,
+            0.005885165741583265,
+            0.005241812307656524
+          ],
+          "factors": [
+            0.9,
+            1.0,
+            0.95
+          ],
+          "gated_hops": 2310,
+          "index": 12,
+          "macro_improvement": -0.01056716775601533,
+          "mode": "static",
+          "projected_sha256": "baa8ca093ef39089fbf30aee4a5f802048d788e80e9bf23d22485a4e64de062f",
+          "reject": [
+            "0:lost_baseline_hop",
+            "0:onset_changed",
+            "1:lost_baseline_hop",
+            "1:rms_outside_90_to_100_percent",
+            "2:lost_baseline_hop",
+            "2:rms_outside_90_to_100_percent",
+            "lost_prefix_baseline_hop",
+            "event_shape_regressed",
+            "shape_gain_below_predeclared_margin"
+          ],
+          "reused": null
+        },
+        {
+          "changes": [
+            0.002652387308166082,
+            -0.13336716107979885,
+            0.01811500381381359,
+            0.06840684855154278,
+            0.021103623447233266,
+            0.04302660704190364
+          ],
+          "factors": [
+            0.9,
+            1.0,
+            0.9
+          ],
+          "gated_hops": 2310,
+          "index": 13,
+          "macro_improvement": 0.0033228848471434183,
+          "mode": "static",
+          "projected_sha256": "3eeb3e1fe55d9c7cdfab9bbd307a825b42c660aca2401d8ceec4d98ec2e23b31",
+          "reject": [
+            "0:lost_baseline_hop",
+            "0:onset_changed",
+            "0:rms_outside_90_to_100_percent",
+            "0:peak_outside_90_to_100_percent",
+            "1:lost_baseline_hop",
+            "1:rms_outside_90_to_100_percent",
+            "1:peak_outside_90_to_100_percent",
+            "2:lost_baseline_hop",
+            "2:rms_outside_90_to_100_percent",
+            "2:peak_outside_90_to_100_percent",
+            "3:lost_baseline_hop",
+            "3:rms_outside_90_to_100_percent",
+            "3:peak_outside_90_to_100_percent",
+            "4:rms_outside_90_to_100_percent",
+            "4:peak_outside_90_to_100_percent",
+            "5:lost_baseline_hop",
+            "5:rms_outside_90_to_100_percent",
+            "5:peak_outside_90_to_100_percent",
+            "lost_prefix_baseline_hop",
+            "event_shape_regressed",
+            "shape_gain_below_predeclared_margin"
+          ],
+          "reused": null
+        },
+        {
+          "changes": [
+            -0.00021118342390691325,
+            -0.032674997318238974,
+            -0.0012951384505104357,
+            -0.0050107450128800135,
+            0.09556293704530061,
+            0.17066545126913502
+          ],
+          "factors": [
+            0.9,
+            0.95,
+            1.0
+          ],
+          "gated_hops": 2310,
+          "index": 14,
+          "macro_improvement": 0.03783938735148321,
+          "mode": "static",
+          "projected_sha256": "9a779e4ee41fad2a27bbf43387055a6c1b2997a4dba1beffcf31327ee54289c1",
+          "reject": [
+            "0:rms_outside_90_to_100_percent",
+            "0:peak_outside_90_to_100_percent",
+            "1:rms_outside_90_to_100_percent",
+            "2:rms_outside_90_to_100_percent",
+            "2:peak_outside_90_to_100_percent",
+            "3:rms_outside_90_to_100_percent",
+            "3:peak_outside_90_to_100_percent",
+            "4:rms_outside_90_to_100_percent",
+            "4:peak_outside_90_to_100_percent",
+            "5:rms_outside_90_to_100_percent",
+            "event_shape_regressed"
+          ],
+          "reused": null
+        },
+        {
+          "changes": [
+            0.000976691147315023,
+            0.007754928617113466,
+            -0.00305415768443118,
+            0.03577263788358942,
+            0.0025690873469583764,
+            -0.0030377436819617465
+          ],
+          "factors": [
+            0.9,
+            0.95,
+            0.95
+          ],
+          "gated_hops": 2310,
+          "index": 15,
+          "macro_improvement": 0.006830240604763893,
+          "mode": "static",
+          "projected_sha256": "4f23f234135f41e3b6697c80677368ff70d2da6b81b6e284b34c9bab488e3364",
+          "reject": [
+            "1:lost_baseline_hop",
+            "2:lost_baseline_hop",
+            "lost_prefix_baseline_hop",
+            "event_shape_regressed",
+            "shape_gain_below_predeclared_margin"
+          ],
+          "reused": null
+        },
+        {
+          "changes": [
+            0.005677310466296381,
+            -0.13373876631629655,
+            0.011407251538484653,
+            0.06838813728590631,
+            0.012334397028516353,
+            0.01461492468879011
+          ],
+          "factors": [
+            0.9,
+            0.95,
+            0.9
+          ],
+          "gated_hops": 2310,
+          "index": 16,
+          "macro_improvement": -0.003552790884717124,
+          "mode": "static",
+          "projected_sha256": "649be56a2987684603c49c6a4ab39a4c3ecb9c356359f1dd8d29ccd7462148f6",
+          "reject": [
+            "0:lost_baseline_hop",
+            "0:onset_changed",
+            "0:rms_outside_90_to_100_percent",
+            "0:peak_outside_90_to_100_percent",
+            "1:lost_baseline_hop",
+            "1:rms_outside_90_to_100_percent",
+            "1:peak_outside_90_to_100_percent",
+            "2:lost_baseline_hop",
+            "2:rms_outside_90_to_100_percent",
+            "2:peak_outside_90_to_100_percent",
+            "3:lost_baseline_hop",
+            "3:rms_outside_90_to_100_percent",
+            "3:peak_outside_90_to_100_percent",
+            "4:rms_outside_90_to_100_percent",
+            "4:peak_outside_90_to_100_percent",
+            "5:rms_outside_90_to_100_percent",
+            "5:peak_outside_90_to_100_percent",
+            "lost_prefix_baseline_hop",
+            "event_shape_regressed",
+            "shape_gain_below_predeclared_margin"
+          ],
+          "reused": null
+        },
+        {
+          "changes": [
+            0.003905302945167888,
+            -0.04010377957766109,
+            -0.0033526012625411106,
+            -0.010599660693942914,
+            0.05651092628326504,
+            0.1575300642842361
+          ],
+          "factors": [
+            0.9,
+            0.9,
+            1.0
+          ],
+          "gated_hops": 2310,
+          "index": 17,
+          "macro_improvement": 0.027315041996420653,
+          "mode": "static",
+          "projected_sha256": "59ac4d3b8edf5c8a26d749dc2478cd041e1bccc841bedfc570194e06ed59c80e",
+          "reject": [
+            "0:rms_outside_90_to_100_percent",
+            "0:peak_outside_90_to_100_percent",
+            "1:rms_outside_90_to_100_percent",
+            "1:peak_outside_90_to_100_percent",
+            "2:rms_outside_90_to_100_percent",
+            "2:peak_outside_90_to_100_percent",
+            "3:rms_outside_90_to_100_percent",
+            "3:peak_outside_90_to_100_percent",
+            "4:rms_outside_90_to_100_percent",
+            "4:peak_outside_90_to_100_percent",
+            "5:rms_outside_90_to_100_percent",
+            "5:peak_outside_90_to_100_percent",
+            "event_shape_regressed"
+          ],
+          "reused": null
+        },
+        {
+          "changes": [
+            0.004379373506302464,
+            -0.0316784404558792,
+            -0.003248525499378818,
+            0.03142399703110765,
+            -0.002077852450385942,
+            -0.004915565540761335
+          ],
+          "factors": [
+            0.9,
+            0.9,
+            0.95
+          ],
+          "gated_hops": 2310,
+          "index": 18,
+          "macro_improvement": -0.0010195022348325293,
+          "mode": "static",
+          "projected_sha256": "9f5c25763ea4523285366a0f5c5422adb6d826978ec830efdc02bd5da33a3f40",
+          "reject": [
+            "1:rms_outside_90_to_100_percent",
+            "2:rms_outside_90_to_100_percent",
+            "event_shape_regressed",
+            "shape_gain_below_predeclared_margin"
+          ],
+          "reused": null
+        },
+        {
+          "changes": [
+            0.006215081965190938,
+            -0.133623910916274,
+            0.0069298230071077604,
+            0.0751217863978646,
+            0.006708245028591575,
+            0.0010485761345093714
+          ],
+          "factors": [
+            0.9,
+            0.9,
+            0.9
+          ],
+          "gated_hops": 2310,
+          "index": 19,
+          "macro_improvement": -0.006266733063834962,
+          "mode": "static",
+          "projected_sha256": "163ba0afa7292d9347fea14bf5238f8a02af4c3d36258456c60a39237d88d2f2",
+          "reject": [
+            "0:rms_outside_90_to_100_percent",
+            "0:peak_outside_90_to_100_percent",
+            "1:lost_baseline_hop",
+            "1:rms_outside_90_to_100_percent",
+            "1:peak_outside_90_to_100_percent",
+            "2:lost_baseline_hop",
+            "2:rms_outside_90_to_100_percent",
+            "3:rms_outside_90_to_100_percent",
+            "4:rms_outside_90_to_100_percent",
+            "5:rms_outside_90_to_100_percent",
+            "lost_prefix_baseline_hop",
+            "event_shape_regressed",
+            "shape_gain_below_predeclared_margin"
+          ],
+          "reused": null
+        },
+        {
+          "changes": [
+            2.8273043984228252e-05,
+            -0.0012161104080228302,
+            -0.0026567228775618013,
+            -0.00021379923023423508,
+            0.0068222790059975225,
+            -0.00380115644267498
+          ],
+          "factors": [
+            1.0,
+            1.0,
+            0.95
+          ],
+          "gated_hops": 12,
+          "index": 20,
+          "macro_improvement": -0.0001728728180853493,
+          "mode": "impact_flux",
+          "projected_sha256": "783b69a92b8f99e821a326072f22f2021acaa362f4f72068bc98d4119a454c2b",
+          "reject": [
+            "event_shape_regressed",
+            "shape_gain_below_predeclared_margin"
+          ],
+          "reused": null
+        },
+        {
+          "changes": [
+            0.001955235743551942,
+            -0.13369551505443922,
+            0.005635067930770621,
+            0.0715652247965548,
+            0.011754402673549436,
+            0.0071559090551427396
+          ],
+          "factors": [
+            1.0,
+            1.0,
+            0.95
+          ],
+          "gated_hops": 2298,
+          "index": 21,
+          "macro_improvement": -0.0059382791424782795,
+          "mode": "other_flux",
+          "projected_sha256": "a012d7aceb21342848de92b2c7ff2946835c94d107565584cdaecaea66106757",
+          "reject": [
+            "0:lost_baseline_hop",
+            "0:onset_changed",
+            "1:lost_baseline_hop",
+            "2:lost_baseline_hop",
+            "lost_prefix_baseline_hop",
+            "event_shape_regressed",
+            "shape_gain_below_predeclared_margin"
+          ],
+          "reused": null
+        },
+        {
+          "changes": [
+            7.82032588932946e-05,
+            -0.003367562472278207,
+            -0.0041325318222837915,
+            -0.0009474245025733463,
+            0.01354676109450681,
+            -0.007785231832637907
+          ],
+          "factors": [
+            1.0,
+            1.0,
+            0.9
+          ],
+          "gated_hops": 12,
+          "index": 22,
+          "macro_improvement": -0.0004346310460621912,
+          "mode": "impact_flux",
+          "projected_sha256": "68562dc7021422e95e9256132c91f098ff1429f05649e2d1fee726b23f094b4c",
+          "reject": [
+            "0:rms_outside_90_to_100_percent",
+            "0:peak_outside_90_to_100_percent",
+            "1:peak_outside_90_to_100_percent",
+            "2:peak_outside_90_to_100_percent",
+            "3:rms_outside_90_to_100_percent",
+            "3:peak_outside_90_to_100_percent",
+            "5:peak_outside_90_to_100_percent",
+            "event_shape_regressed",
+            "shape_gain_below_predeclared_margin"
+          ],
+          "reused": null
+        },
+        {
+          "changes": [
+            0.0017588580201639559,
+            -0.1329166030183131,
+            0.029613844134548373,
+            0.07028416793540115,
+            0.03738498955156855,
+            0.04740784139149912
+          ],
+          "factors": [
+            1.0,
+            1.0,
+            0.9
+          ],
+          "gated_hops": 2298,
+          "index": 23,
+          "macro_improvement": 0.00892218300247801,
+          "mode": "other_flux",
+          "projected_sha256": "d96bd58c344c5bfe49dd8881dff23d47597aa9c34de1970712c5a65b17d85bc3",
+          "reject": [
+            "0:lost_baseline_hop",
+            "0:onset_changed",
+            "1:lost_baseline_hop",
+            "1:rms_outside_90_to_100_percent",
+            "2:lost_baseline_hop",
+            "2:rms_outside_90_to_100_percent",
+            "3:lost_baseline_hop",
+            "4:rms_outside_90_to_100_percent",
+            "5:lost_baseline_hop",
+            "5:rms_outside_90_to_100_percent",
+            "lost_prefix_baseline_hop",
+            "event_shape_regressed",
+            "shape_gain_below_predeclared_margin"
+          ],
+          "reused": null
+        },
+        {
+          "changes": [
+            -0.0005038823885454846,
+            0.00013647120327386908,
+            0.00041107900894177263,
+            0.00015741839843408378,
+            0.002213420223540208,
+            0.0008131067295291672
+          ],
+          "factors": [
+            1.0,
+            0.95,
+            1.0
+          ],
+          "gated_hops": 12,
+          "index": 24,
+          "macro_improvement": 0.0005379355291956026,
+          "mode": "impact_flux",
+          "projected_sha256": "c3bf0431b705e5f919d0041a310f8a302f10a0cd97b91d838ffcd8068c6f1a2d",
+          "reject": [
+            "0:rms_outside_90_to_100_percent",
+            "0:peak_outside_90_to_100_percent",
+            "1:rms_outside_90_to_100_percent",
+            "2:rms_outside_90_to_100_percent",
+            "2:peak_outside_90_to_100_percent",
+            "3:rms_outside_90_to_100_percent",
+            "3:peak_outside_90_to_100_percent",
+            "4:rms_outside_90_to_100_percent",
+            "5:rms_outside_90_to_100_percent",
+            "event_shape_regressed",
+            "shape_gain_below_predeclared_margin"
+          ],
+          "reused": null
+        },
+        {
+          "changes": [
+            0.0004108359807952766,
+            -0.0329679113018333,
+            -0.0014269227502674564,
+            -0.00048306084591565046,
+            0.09445059361046093,
+            0.1696437935555799
+          ],
+          "factors": [
+            1.0,
+            0.95,
+            1.0
+          ],
+          "gated_hops": 2298,
+          "index": 25,
+          "macro_improvement": 0.03827122137480329,
+          "mode": "other_flux",
+          "projected_sha256": "334cf9e9f2d1564892b52a5393a94e7129a90f3de89a80e58ee9b60ad054c041",
+          "reject": [
+            "0:rms_outside_90_to_100_percent",
+            "1:rms_outside_90_to_100_percent",
+            "2:rms_outside_90_to_100_percent",
+            "3:rms_outside_90_to_100_percent",
+            "4:rms_outside_90_to_100_percent",
+            "4:peak_outside_90_to_100_percent",
+            "5:rms_outside_90_to_100_percent",
+            "event_shape_regressed"
+          ],
+          "reused": null
+        },
+        {
+          "changes": [
+            -0.0007587980954477658,
+            0.000502522761214097,
+            0.0008797966059033158,
+            2.1145773605457663e-05,
+            0.005490008460465656,
+            0.0018961709369049728
+          ],
+          "factors": [
+            1.0,
+            0.9,
+            1.0
+          ],
+          "gated_hops": 12,
+          "index": 26,
+          "macro_improvement": 0.0013384744071076222,
+          "mode": "impact_flux",
+          "projected_sha256": "53ecdcef9a5a138d2a1b7c3bf35c2e6a90342b490572cbd3b2d545f91936990c",
+          "reject": [
+            "0:rms_outside_90_to_100_percent",
+            "0:peak_outside_90_to_100_percent",
+            "1:rms_outside_90_to_100_percent",
+            "1:peak_outside_90_to_100_percent",
+            "2:rms_outside_90_to_100_percent",
+            "2:peak_outside_90_to_100_percent",
+            "3:rms_outside_90_to_100_percent",
+            "3:peak_outside_90_to_100_percent",
+            "4:rms_outside_90_to_100_percent",
+            "4:peak_outside_90_to_100_percent",
+            "5:rms_outside_90_to_100_percent",
+            "5:peak_outside_90_to_100_percent",
+            "event_shape_regressed",
+            "shape_gain_below_predeclared_margin"
+          ],
+          "reused": null
+        },
+        {
+          "changes": [
+            0.004564808861997838,
+            -0.040532874036461886,
+            -0.004059838037147712,
+            -0.005433411436128743,
+            0.05536532639886782,
+            0.15237148221978725
+          ],
+          "factors": [
+            1.0,
+            0.9,
+            1.0
+          ],
+          "gated_hops": 2298,
+          "index": 27,
+          "macro_improvement": 0.027045915661819093,
+          "mode": "other_flux",
+          "projected_sha256": "cb00c3cef89f4a18dbc47c67788c10a9254f085ee0c9fb3558a8b26ae0ddd29f",
+          "reject": [
+            "0:rms_outside_90_to_100_percent",
+            "1:rms_outside_90_to_100_percent",
+            "2:rms_outside_90_to_100_percent",
+            "3:rms_outside_90_to_100_percent",
+            "4:rms_outside_90_to_100_percent",
+            "4:peak_outside_90_to_100_percent",
+            "5:rms_outside_90_to_100_percent",
+            "event_shape_regressed"
+          ],
+          "reused": null
+        },
+        {
+          "changes": [
+            -0.0003307051763894453,
+            -0.0011223291724034024,
+            -0.0018868132634810575,
+            -0.00026628100210035477,
+            -0.0016622240260635301,
+            -0.0018452654036202887
+          ],
+          "factors": [
+            1.0,
+            0.95,
+            0.95
+          ],
+          "gated_hops": 12,
+          "index": 28,
+          "macro_improvement": -0.001185603007343013,
+          "mode": "impact_flux",
+          "projected_sha256": "8596c5f8a82f6d225d8de6ebdc8ca4f8a2e0a5173cb6a96de7b8f6da7862f1c1",
+          "reject": [
+            "event_shape_regressed",
+            "shape_gain_below_predeclared_margin"
+          ],
+          "reused": null
+        },
+        {
+          "changes": [
+            0.0012355266324906022,
+            0.00794878203130378,
+            0.00027798260034339606,
+            0.03856713651542454,
+            0.0034403263050784005,
+            -0.001915291518592932
+          ],
+          "factors": [
+            1.0,
+            0.95,
+            0.95
+          ],
+          "gated_hops": 2298,
+          "index": 29,
+          "macro_improvement": 0.008259077094341297,
+          "mode": "other_flux",
+          "projected_sha256": "5f8d2472c4e87f8cfb1a8d7b4370d75bcc8123ff2b438b87f324cbebe4132008",
+          "reject": [
+            "1:lost_baseline_hop",
+            "2:lost_baseline_hop",
+            "lost_prefix_baseline_hop",
+            "event_shape_regressed",
+            "shape_gain_below_predeclared_margin"
+          ],
+          "reused": null
+        },
+        {
+          "changes": [
+            -0.00013281206134330148,
+            -0.002446671098083497,
+            -0.0029166690118569427,
+            -0.00047415487384983024,
+            -0.004566639393205785,
+            -0.003319890928864311
+          ],
+          "factors": [
+            1.0,
+            0.9,
+            0.9
+          ],
+          "gated_hops": 12,
+          "index": 30,
+          "macro_improvement": -0.0023094728945339447,
+          "mode": "impact_flux",
+          "projected_sha256": "a02f93c19b46ac0fee492c53954b0fb27d686e86923d62f059cb61358a27f039",
+          "reject": [
+            "0:peak_outside_90_to_100_percent",
+            "1:peak_outside_90_to_100_percent",
+            "event_shape_regressed",
+            "shape_gain_below_predeclared_margin"
+          ],
+          "reused": null
+        },
+        {
+          "changes": [
+            0.00616614156018036,
+            -0.1334389807648646,
+            0.012729807201460552,
+            0.06792601116039543,
+            0.011207532779433649,
+            0.004126342033208719
+          ],
+          "factors": [
+            1.0,
+            0.9,
+            0.9
+          ],
+          "gated_hops": 2298,
+          "index": 31,
+          "macro_improvement": -0.005213857671697649,
+          "mode": "other_flux",
+          "projected_sha256": "5e9865434563c999e1328c0c88a74be1ab09ef5777a53203a98feab6d1a9f0de",
+          "reject": [
+            "1:lost_baseline_hop",
+            "2:lost_baseline_hop",
+            "3:lost_baseline_hop",
+            "lost_prefix_baseline_hop",
+            "event_shape_regressed",
+            "shape_gain_below_predeclared_margin"
+          ],
+          "reused": null
+        },
+        {
+          "changes": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "factors": [
+            0.95,
+            1.0,
+            1.0
+          ],
+          "gated_hops": 12,
+          "index": 32,
+          "macro_improvement": 0.0,
+          "mode": "impact_flux",
+          "projected_sha256": "0d647914c36a1cdedcfda66a4c7ec5ca76554b471ca0c741967f5cbeab151765",
+          "reject": [
+            "shape_gain_below_predeclared_margin"
+          ],
+          "reused": null
+        },
+        {
+          "changes": [
+            0.0,
+            0.0,
+            -0.0009205911669440958,
+            -0.002049921142624811,
+            -9.782315616524428e-05,
+            0.0
+          ],
+          "factors": [
+            0.95,
+            1.0,
+            1.0
+          ],
+          "gated_hops": 2298,
+          "index": 33,
+          "macro_improvement": -0.0005113892442890252,
+          "mode": "other_flux",
+          "projected_sha256": "9869a00b74dfc007b5e3b2c297fdc1cb12cb884b785760f7a9d4cbb88ba0fa64",
+          "reject": [
+            "2:rms_outside_90_to_100_percent",
+            "3:rms_outside_90_to_100_percent",
+            "4:rms_outside_90_to_100_percent",
+            "event_shape_regressed",
+            "shape_gain_below_predeclared_margin"
+          ],
+          "reused": null
+        },
+        {
+          "changes": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "factors": [
+            0.9,
+            1.0,
+            1.0
+          ],
+          "gated_hops": 12,
+          "index": 34,
+          "macro_improvement": 0.0,
+          "mode": "impact_flux",
+          "projected_sha256": "151ed61cc3314fe7ddf15149aa92cd3c7d007061fefa902136a84a63a2497fd6",
+          "reject": [
+            "shape_gain_below_predeclared_margin"
+          ],
+          "reused": null
+        },
+        {
+          "changes": [
+            0.0,
+            0.00010084757708739289,
+            -0.0016706127414334304,
+            -0.0042300015407468194,
+            -0.0027893663860227846,
+            0.0
+          ],
+          "factors": [
+            0.9,
+            1.0,
+            1.0
+          ],
+          "gated_hops": 2298,
+          "index": 35,
+          "macro_improvement": -0.001431522181852607,
+          "mode": "other_flux",
+          "projected_sha256": "8575cac09f443c91a875bf4c5ec11b96934cb3c38cf20ca64e1ddd04a915f96e",
+          "reject": [
+            "2:rms_outside_90_to_100_percent",
+            "3:rms_outside_90_to_100_percent",
+            "4:rms_outside_90_to_100_percent",
+            "event_shape_regressed",
+            "shape_gain_below_predeclared_margin"
+          ],
+          "reused": null
+        },
+        {
+          "changes": [
+            2.8273043984228252e-05,
+            -0.0012161104080228302,
+            -0.0026567228775618013,
+            -0.00021379923023423508,
+            0.0068222790059975225,
+            -0.00380115644267498
+          ],
+          "factors": [
+            0.95,
+            1.0,
+            0.95
+          ],
+          "gated_hops": 12,
+          "index": 36,
+          "macro_improvement": -0.0001728728180853493,
+          "mode": "impact_flux",
+          "projected_sha256": "618a5281af8080b35b0651fe0efa78947605331a89f5d3a0f4a90447b8b634a1",
+          "reject": [
+            "event_shape_regressed",
+            "shape_gain_below_predeclared_margin"
+          ],
+          "reused": null
+        },
+        {
+          "changes": [
+            0.001955235743551942,
+            -0.13369551505443922,
+            0.0041280213858707615,
+            0.07309695181166598,
+            0.011875803073888802,
+            0.0071559090551427396
+          ],
+          "factors": [
+            0.95,
+            1.0,
+            0.95
+          ],
+          "gated_hops": 2298,
+          "index": 37,
+          "macro_improvement": -0.005913932330719833,
+          "mode": "other_flux",
+          "projected_sha256": "8efd3bf68d5b276799e89a6b2f2c7d56639a6aac75dab24cb03f4769473b6b1a",
+          "reject": [
+            "0:lost_baseline_hop",
+            "0:onset_changed",
+            "1:lost_baseline_hop",
+            "2:lost_baseline_hop",
+            "lost_prefix_baseline_hop",
+            "event_shape_regressed",
+            "shape_gain_below_predeclared_margin"
+          ],
+          "reused": null
+        },
+        {
+          "changes": [
+            7.82032588932946e-05,
+            -0.003367562472278207,
+            -0.0041325318222837915,
+            -0.0009474245025733463,
+            0.01354676109450681,
+            -0.007785231832637907
+          ],
+          "factors": [
+            0.9,
+            1.0,
+            0.9
+          ],
+          "gated_hops": 12,
+          "index": 38,
+          "macro_improvement": -0.0004346310460621912,
+          "mode": "impact_flux",
+          "projected_sha256": "2c442b503b6e92bd111d842f39f993541e793c1bc132c31b56d015a9c4bd5fc2",
+          "reject": [
+            "0:rms_outside_90_to_100_percent",
+            "0:peak_outside_90_to_100_percent",
+            "1:peak_outside_90_to_100_percent",
+            "2:peak_outside_90_to_100_percent",
+            "3:rms_outside_90_to_100_percent",
+            "3:peak_outside_90_to_100_percent",
+            "5:peak_outside_90_to_100_percent",
+            "event_shape_regressed",
+            "shape_gain_below_predeclared_margin"
+          ],
+          "reused": null
+        },
+        {
+          "changes": [
+            0.0017588580201639559,
+            -0.1329166030183131,
+            0.021753337986039956,
+            0.06931245574450018,
+            0.03518049786890831,
+            0.04740784139149912
+          ],
+          "factors": [
+            0.9,
+            1.0,
+            0.9
+          ],
+          "gated_hops": 2298,
+          "index": 39,
+          "macro_improvement": 0.00708273133213307,
+          "mode": "other_flux",
+          "projected_sha256": "10967e357a60aa9341516d1530f11e7e8608b78d1b7a0a178f6fc933d720c977",
+          "reject": [
+            "0:lost_baseline_hop",
+            "0:onset_changed",
+            "1:lost_baseline_hop",
+            "1:rms_outside_90_to_100_percent",
+            "2:lost_baseline_hop",
+            "2:rms_outside_90_to_100_percent",
+            "3:lost_baseline_hop",
+            "4:rms_outside_90_to_100_percent",
+            "5:lost_baseline_hop",
+            "5:rms_outside_90_to_100_percent",
+            "lost_prefix_baseline_hop",
+            "event_shape_regressed",
+            "shape_gain_below_predeclared_margin"
+          ],
+          "reused": null
+        },
+        {
+          "changes": [
+            -0.0005038823885454846,
+            0.00013647120327386908,
+            0.00041107900894177263,
+            0.00015741839843408378,
+            0.002213420223540208,
+            0.0008131067295291672
+          ],
+          "factors": [
+            0.95,
+            0.95,
+            1.0
+          ],
+          "gated_hops": 12,
+          "index": 40,
+          "macro_improvement": 0.0005379355291956026,
+          "mode": "impact_flux",
+          "projected_sha256": "fccd2f7db0839916435e955c152421da7f772b3f687453a01d3a09bd1cb045c3",
+          "reject": [
+            "0:rms_outside_90_to_100_percent",
+            "0:peak_outside_90_to_100_percent",
+            "1:rms_outside_90_to_100_percent",
+            "2:rms_outside_90_to_100_percent",
+            "2:peak_outside_90_to_100_percent",
+            "3:rms_outside_90_to_100_percent",
+            "3:peak_outside_90_to_100_percent",
+            "4:rms_outside_90_to_100_percent",
+            "5:rms_outside_90_to_100_percent",
+            "event_shape_regressed",
+            "shape_gain_below_predeclared_margin"
+          ],
+          "reused": null
+        },
+        {
+          "changes": [
+            0.0004108359807952766,
+            -0.0329679113018333,
+            -0.0021721697785657135,
+            -0.0027769232341512406,
+            0.09367432824099131,
+            0.1696437935555799
+          ],
+          "factors": [
+            0.95,
+            0.95,
+            1.0
+          ],
+          "gated_hops": 2298,
+          "index": 41,
+          "macro_improvement": 0.03763532557713604,
+          "mode": "other_flux",
+          "projected_sha256": "5b56484ea913e1f8b5af7e41ab0a38ccd4e6da5a4a8b31316df701dd5e75dcf7",
+          "reject": [
+            "0:rms_outside_90_to_100_percent",
+            "1:rms_outside_90_to_100_percent",
+            "2:rms_outside_90_to_100_percent",
+            "3:rms_outside_90_to_100_percent",
+            "4:rms_outside_90_to_100_percent",
+            "4:peak_outside_90_to_100_percent",
+            "5:rms_outside_90_to_100_percent",
+            "event_shape_regressed"
+          ],
+          "reused": null
+        },
+        {
+          "changes": [
+            -0.0007587980954477658,
+            0.000502522761214097,
+            0.0008797966059033158,
+            2.1145773605457663e-05,
+            0.005490008460465656,
+            0.0018961709369049728
+          ],
+          "factors": [
+            0.9,
+            0.9,
+            1.0
+          ],
+          "gated_hops": 12,
+          "index": 42,
+          "macro_improvement": 0.0013384744071076222,
+          "mode": "impact_flux",
+          "projected_sha256": "29ab527901989c70115eb290564a8451d8a0a2067c52d371847e265f69a75e50",
+          "reject": [
+            "0:rms_outside_90_to_100_percent",
+            "0:peak_outside_90_to_100_percent",
+            "1:rms_outside_90_to_100_percent",
+            "1:peak_outside_90_to_100_percent",
+            "2:rms_outside_90_to_100_percent",
+            "2:peak_outside_90_to_100_percent",
+            "3:rms_outside_90_to_100_percent",
+            "3:peak_outside_90_to_100_percent",
+            "4:rms_outside_90_to_100_percent",
+            "4:peak_outside_90_to_100_percent",
+            "5:rms_outside_90_to_100_percent",
+            "5:peak_outside_90_to_100_percent",
+            "event_shape_regressed",
+            "shape_gain_below_predeclared_margin"
+          ],
+          "reused": null
+        },
+        {
+          "changes": [
+            0.004564808861997838,
+            -0.04050036691257741,
+            -0.004327174020506863,
+            -0.010620407677427224,
+            0.05476959854337471,
+            0.15237148221978725
+          ],
+          "factors": [
+            0.9,
+            0.9,
+            1.0
+          ],
+          "gated_hops": 2298,
+          "index": 43,
+          "macro_improvement": 0.02604299016910805,
+          "mode": "other_flux",
+          "projected_sha256": "0c309b970a985514baab8ba747a00d36419877b7567eea38e74d88526d853966",
+          "reject": [
+            "0:rms_outside_90_to_100_percent",
+            "1:rms_outside_90_to_100_percent",
+            "2:rms_outside_90_to_100_percent",
+            "3:rms_outside_90_to_100_percent",
+            "4:rms_outside_90_to_100_percent",
+            "4:peak_outside_90_to_100_percent",
+            "5:rms_outside_90_to_100_percent",
+            "event_shape_regressed"
+          ],
+          "reused": null
+        },
+        {
+          "changes": [
+            -0.0003307051763894453,
+            -0.0011223291724034024,
+            -0.0018868132634810575,
+            -0.00026628100210035477,
+            -0.0016622240260635301,
+            -0.0018452654036202887
+          ],
+          "factors": [
+            0.95,
+            0.95,
+            0.95
+          ],
+          "gated_hops": 12,
+          "index": 44,
+          "macro_improvement": -0.001185603007343013,
+          "mode": "impact_flux",
+          "projected_sha256": "a56e58c60977ddb2437bf7dec9ce5d2bc3879840120bac2f5fe5835f8b1e2658",
+          "reject": [
+            "event_shape_regressed",
+            "shape_gain_below_predeclared_margin"
+          ],
+          "reused": null
+        },
+        {
+          "changes": [
+            0.0012355266324906022,
+            0.00794878203130378,
+            -0.0006864602009322152,
+            0.03651507741582405,
+            0.003587026250432057,
+            -0.001915291518592932
+          ],
+          "factors": [
+            0.95,
+            0.95,
+            0.95
+          ],
+          "gated_hops": 2298,
+          "index": 45,
+          "macro_improvement": 0.00778077676842089,
+          "mode": "other_flux",
+          "projected_sha256": "43ac7590f93844f5e96190dfc50d932ad82c3d514f28e3433dbca0ffa4d00cee",
+          "reject": [
+            "1:lost_baseline_hop",
+            "2:lost_baseline_hop",
+            "lost_prefix_baseline_hop",
+            "event_shape_regressed",
+            "shape_gain_below_predeclared_margin"
+          ],
+          "reused": null
+        },
+        {
+          "changes": [
+            -0.00013281206134330148,
+            -0.002446671098083497,
+            -0.0029166690118569427,
+            -0.00047415487384983024,
+            -0.004566639393205785,
+            -0.003319890928864311
+          ],
+          "factors": [
+            0.9,
+            0.9,
+            0.9
+          ],
+          "gated_hops": 12,
+          "index": 46,
+          "macro_improvement": -0.0023094728945339447,
+          "mode": "impact_flux",
+          "projected_sha256": "4c0e14512a7093c4d35170e38c92f6770831288d95e3656132c15008d108ac05",
+          "reject": [
+            "0:peak_outside_90_to_100_percent",
+            "1:peak_outside_90_to_100_percent",
+            "event_shape_regressed",
+            "shape_gain_below_predeclared_margin"
+          ],
+          "reused": null
+        },
+        {
+          "changes": [
+            0.00616614156018036,
+            -0.1334389807648646,
+            0.008660136641349236,
+            0.07563927923574298,
+            0.009644997172998604,
+            0.004126342033208719
+          ],
+          "factors": [
+            0.9,
+            0.9,
+            0.9
+          ],
+          "gated_hops": 2298,
+          "index": 47,
+          "macro_improvement": -0.0048670140202307826,
+          "mode": "other_flux",
+          "projected_sha256": "688636f84d0d2cef7a8832af0c85a81eee46aec72ce07e77dc2bd3d1ea5b8156",
+          "reject": [
+            "1:lost_baseline_hop",
+            "2:lost_baseline_hop",
+            "lost_prefix_baseline_hop",
+            "event_shape_regressed",
+            "shape_gain_below_predeclared_margin"
+          ],
+          "reused": null
+        }
+      ]
+    },
+    "10.0": {
+      "baseline": [
+        {
+          "end_hop": 770,
+          "first_active": 707,
+          "missing_shape_windows": 4,
+          "peak": 3.0,
+          "rms": 0.32483970405929957,
+          "shape_l1_penalized": 1.8685091576356985,
+          "start_hop": 690,
+          "target_windows": 6
+        },
+        {
+          "end_hop": 1070,
+          "first_active": 1004,
+          "missing_shape_windows": 4,
+          "peak": 2.0,
+          "rms": 0.26770630673681683,
+          "shape_l1_penalized": 1.81704124855749,
+          "start_hop": 990,
+          "target_windows": 6
+        },
+        {
+          "end_hop": 1420,
+          "first_active": 1350,
+          "missing_shape_windows": 5,
+          "peak": 2.0,
+          "rms": 0.22091193569685938,
+          "shape_l1_penalized": 1.9689078796047186,
+          "start_hop": 1340,
+          "target_windows": 6
+        },
+        {
+          "end_hop": 1720,
+          "first_active": 1655,
+          "missing_shape_windows": 4,
+          "peak": 2.0,
+          "rms": 0.2066599461272874,
+          "shape_l1_penalized": 1.758901182877726,
+          "start_hop": 1640,
+          "target_windows": 6
+        },
+        {
+          "end_hop": 2050,
+          "first_active": 1981,
+          "missing_shape_windows": 5,
+          "peak": 2.0,
+          "rms": 0.2693549393148998,
+          "shape_l1_penalized": 1.9515652906480858,
+          "start_hop": 1970,
+          "target_windows": 6
+        },
+        {
+          "end_hop": 2300,
+          "first_active": 2232,
+          "missing_shape_windows": 5,
+          "peak": 2.0,
+          "rms": 0.21139418156609704,
+          "shape_l1_penalized": 1.9304291057816008,
+          "start_hop": 2220,
+          "target_windows": 6
+        }
+      ],
+      "impact_flux_hops": 0,
+      "rendered_candidates": 20,
+      "total_prefix_hops": 2310,
+      "trials": [
+        {
+          "changes": [
+            0.0014490768611272742,
+            0.03337363129875759,
+            0.0019162514423722854,
+            -0.16605991564996114,
+            -0.0006902780808164533,
+            -0.007455393938215149
+          ],
+          "factors": [
+            1.0,
+            0.95,
+            0.95
+          ],
+          "gated_hops": 2310,
+          "index": 0,
+          "macro_improvement": -0.022911104677789267,
+          "mode": "static",
+          "projected_sha256": "e8d0ca51fe646ca977e56f6fa768087cc0c98bb06456bff62eb32edde14217cc",
+          "reject": [
+            "1:rms_outside_90_to_100_percent",
+            "3:lost_baseline_hop",
+            "lost_prefix_baseline_hop",
+            "event_shape_regressed",
+            "shape_gain_below_predeclared_margin"
+          ],
+          "reused": null
+        },
+        {
+          "changes": [
+            -0.0041530251657093675,
+            -0.11933650260386197,
+            0.052923601663469766,
+            -0.16684365965493564,
+            -0.0067090269216310006,
+            0.008096553316604638
+          ],
+          "factors": [
+            1.0,
+            0.95,
+            0.9
+          ],
+          "gated_hops": 2310,
+          "index": 1,
+          "macro_improvement": -0.03933700989434393,
+          "mode": "static",
+          "projected_sha256": "945c22b7b17b4edff9a8b9fe70fda9e33544ec599a997a6ba05de5a9d209322b",
+          "reject": [
+            "0:rms_outside_90_to_100_percent",
+            "1:lost_baseline_hop",
+            "1:rms_outside_90_to_100_percent",
+            "1:peak_outside_90_to_100_percent",
+            "2:lost_baseline_hop",
+            "2:rms_outside_90_to_100_percent",
+            "2:peak_outside_90_to_100_percent",
+            "3:lost_baseline_hop",
+            "3:rms_outside_90_to_100_percent",
+            "4:rms_outside_90_to_100_percent",
+            "5:rms_outside_90_to_100_percent",
+            "5:peak_outside_90_to_100_percent",
+            "lost_prefix_baseline_hop",
+            "event_shape_regressed",
+            "shape_gain_below_predeclared_margin"
+          ],
+          "reused": null
+        },
+        {
+          "changes": [
+            0.0018750090204338044,
+            -0.0010531171501966252,
+            -0.001231732779027439,
+            -0.0063288839979858125,
+            -0.0016902469775104123,
+            -0.002710981190727324
+          ],
+          "factors": [
+            1.0,
+            0.9,
+            0.95
+          ],
+          "gated_hops": 2310,
+          "index": 2,
+          "macro_improvement": -0.0018566588458356348,
+          "mode": "static",
+          "projected_sha256": "246cc209a7ced704455c2c013cbf41cd7c031cb944a8bdcc2e2100b048782ed1",
+          "reject": [
+            "2:rms_outside_90_to_100_percent",
+            "5:rms_outside_90_to_100_percent",
+            "event_shape_regressed",
+            "shape_gain_below_predeclared_margin"
+          ],
+          "reused": null
+        },
+        {
+          "changes": [
+            -0.0012847337194890063,
+            -0.11756417021500143,
+            0.005739831485130686,
+            -0.16646850386252998,
+            -0.007159898929451458,
+            -0.002422356939345338
+          ],
+          "factors": [
+            1.0,
+            0.9,
+            0.9
+          ],
+          "gated_hops": 2310,
+          "index": 3,
+          "macro_improvement": -0.04819330536344776,
+          "mode": "static",
+          "projected_sha256": "ee3d1d5d4bd3c730ae820aaa7e11ebf886f0e0f0be0f21813994abd611e9212a",
+          "reject": [
+            "0:rms_outside_90_to_100_percent",
+            "1:lost_baseline_hop",
+            "1:rms_outside_90_to_100_percent",
+            "1:peak_outside_90_to_100_percent",
+            "2:rms_outside_90_to_100_percent",
+            "2:peak_outside_90_to_100_percent",
+            "3:lost_baseline_hop",
+            "3:rms_outside_90_to_100_percent",
+            "4:rms_outside_90_to_100_percent",
+            "5:rms_outside_90_to_100_percent",
+            "5:peak_outside_90_to_100_percent",
+            "lost_prefix_baseline_hop",
+            "event_shape_regressed",
+            "shape_gain_below_predeclared_margin"
+          ],
+          "reused": null
+        },
+        {
+          "changes": [
+            -0.0015889235867743157,
+            -0.11529951359909063,
+            0.015152947755277646,
+            -0.16627081726034199,
+            -0.002535012055356667,
+            -0.003428058598783812
+          ],
+          "factors": [
+            0.95,
+            1.0,
+            0.95
+          ],
+          "gated_hops": 2310,
+          "index": 4,
+          "macro_improvement": -0.04566156289084496,
+          "mode": "static",
+          "projected_sha256": "8414fce41b5004709ba3ff01cf83991ef2ba17c555c0f788cbaf1a810aefae09",
+          "reject": [
+            "1:lost_baseline_hop",
+            "1:rms_outside_90_to_100_percent",
+            "2:lost_baseline_hop",
+            "2:rms_outside_90_to_100_percent",
+            "2:peak_outside_90_to_100_percent",
+            "3:lost_baseline_hop",
+            "3:rms_outside_90_to_100_percent",
+            "4:rms_outside_90_to_100_percent",
+            "5:rms_outside_90_to_100_percent",
+            "5:peak_outside_90_to_100_percent",
+            "lost_prefix_baseline_hop",
+            "event_shape_regressed",
+            "shape_gain_below_predeclared_margin"
+          ],
+          "reused": null
+        },
+        {
+          "changes": [
+            0.0200736898765681,
+            -0.11751778408495372,
+            0.07189435636696473,
+            -0.1654390154268648,
+            -0.003458898989711079,
+            0.017790590472879453
+          ],
+          "factors": [
+            0.95,
+            1.0,
+            0.9
+          ],
+          "gated_hops": 2310,
+          "index": 5,
+          "macro_improvement": -0.029442843630852884,
+          "mode": "static",
+          "projected_sha256": "00bafae993f2fc07f208b2e5b9d96105b24d2f00647b41e120aed441e43660d2",
+          "reject": [
+            "0:lost_baseline_hop",
+            "0:rms_outside_90_to_100_percent",
+            "0:peak_outside_90_to_100_percent",
+            "1:lost_baseline_hop",
+            "1:rms_outside_90_to_100_percent",
+            "1:peak_outside_90_to_100_percent",
+            "2:lost_baseline_hop",
+            "2:rms_outside_90_to_100_percent",
+            "2:peak_outside_90_to_100_percent",
+            "3:lost_baseline_hop",
+            "3:rms_outside_90_to_100_percent",
+            "3:peak_outside_90_to_100_percent",
+            "4:lost_baseline_hop",
+            "4:rms_outside_90_to_100_percent",
+            "5:lost_baseline_hop",
+            "5:rms_outside_90_to_100_percent",
+            "5:peak_outside_90_to_100_percent",
+            "lost_prefix_baseline_hop",
+            "event_shape_regressed",
+            "shape_gain_below_predeclared_margin"
+          ],
+          "reused": null
+        },
+        {
+          "changes": [
+            -0.00011623994040421692,
+            -0.005995196330144337,
+            -0.0017787164655465038,
+            -0.013075878126817653,
+            0.0005043918067704212,
+            0.0015531331211025012
+          ],
+          "factors": [
+            0.95,
+            0.95,
+            1.0
+          ],
+          "gated_hops": 2310,
+          "index": 6,
+          "macro_improvement": -0.0031514176558399645,
+          "mode": "static",
+          "projected_sha256": "11669f1da59010b2cec8766519d86c4fa14de82b01ba282520e96218dc68f2f0",
+          "reject": [
+            "0:rms_outside_90_to_100_percent",
+            "1:rms_outside_90_to_100_percent",
+            "2:rms_outside_90_to_100_percent",
+            "3:rms_outside_90_to_100_percent",
+            "4:rms_outside_90_to_100_percent",
+            "5:rms_outside_90_to_100_percent",
+            "event_shape_regressed",
+            "shape_gain_below_predeclared_margin"
+          ],
+          "reused": null
+        },
+        {
+          "changes": [
+            0.0014490768611272742,
+            0.03337363129875759,
+            0.0019162514423722854,
+            -0.16605991564996114,
+            -0.0006902780808164533,
+            -0.007455393938215149
+          ],
+          "factors": [
+            0.95,
+            0.95,
+            0.95
+          ],
+          "gated_hops": 2310,
+          "index": 7,
+          "macro_improvement": -0.022911104677789267,
+          "mode": "static",
+          "projected_sha256": "ab786ea4bb191a361388bd15277c85cd682d3f4db2bbd10b387884c0999d6096",
+          "reject": [
+            "1:rms_outside_90_to_100_percent",
+            "3:lost_baseline_hop",
+            "lost_prefix_baseline_hop",
+            "event_shape_regressed",
+            "shape_gain_below_predeclared_margin"
+          ],
+          "reused": null
+        },
+        {
+          "changes": [
+            -0.0041530251657093675,
+            -0.11933650260386197,
+            0.052923601663469766,
+            -0.16684365965493564,
+            -0.0067090269216310006,
+            0.008096553316604638
+          ],
+          "factors": [
+            0.95,
+            0.95,
+            0.9
+          ],
+          "gated_hops": 2310,
+          "index": 8,
+          "macro_improvement": -0.03933700989434393,
+          "mode": "static",
+          "projected_sha256": "489bde7b43b25a818d149a8724138b36aa82b848ca2002f4174f1105726ad733",
+          "reject": [
+            "0:rms_outside_90_to_100_percent",
+            "1:lost_baseline_hop",
+            "1:rms_outside_90_to_100_percent",
+            "1:peak_outside_90_to_100_percent",
+            "2:lost_baseline_hop",
+            "2:rms_outside_90_to_100_percent",
+            "2:peak_outside_90_to_100_percent",
+            "3:lost_baseline_hop",
+            "3:rms_outside_90_to_100_percent",
+            "4:rms_outside_90_to_100_percent",
+            "5:rms_outside_90_to_100_percent",
+            "5:peak_outside_90_to_100_percent",
+            "lost_prefix_baseline_hop",
+            "event_shape_regressed",
+            "shape_gain_below_predeclared_margin"
+          ],
+          "reused": null
+        },
+        {
+          "changes": [
+            -0.0004949467342731939,
+            -0.01678367842848938,
+            -0.002046573039397259,
+            -0.059210735710618856,
+            0.0007167872580213785,
+            0.0013594331232322787
+          ],
+          "factors": [
+            0.95,
+            0.9,
+            1.0
+          ],
+          "gated_hops": 2310,
+          "index": 9,
+          "macro_improvement": -0.012743285588587505,
+          "mode": "static",
+          "projected_sha256": "eaa0a87ce0e19d450a30344d362fa43f5e5ce3de0fbe26bc7e3eb1820b6a9ac5",
+          "reject": [
+            "0:rms_outside_90_to_100_percent",
+            "1:rms_outside_90_to_100_percent",
+            "2:rms_outside_90_to_100_percent",
+            "3:rms_outside_90_to_100_percent",
+            "4:rms_outside_90_to_100_percent",
+            "5:rms_outside_90_to_100_percent",
+            "event_shape_regressed",
+            "shape_gain_below_predeclared_margin"
+          ],
+          "reused": null
+        },
+        {
+          "changes": [
+            0.0018750090204338044,
+            -0.0010531171501966252,
+            -0.001231732779027439,
+            -0.0063288839979858125,
+            -0.0016902469775104123,
+            -0.002710981190727324
+          ],
+          "factors": [
+            0.95,
+            0.9,
+            0.95
+          ],
+          "gated_hops": 2310,
+          "index": 10,
+          "macro_improvement": -0.0018566588458356348,
+          "mode": "static",
+          "projected_sha256": "b295a5d74539651fdad5263eb654e9b2fa846f49975d54af398181301ac0802e",
+          "reject": [
+            "2:rms_outside_90_to_100_percent",
+            "5:rms_outside_90_to_100_percent",
+            "event_shape_regressed",
+            "shape_gain_below_predeclared_margin"
+          ],
+          "reused": null
+        },
+        {
+          "changes": [
+            -0.0012847337194890063,
+            -0.11756417021500143,
+            0.005739831485130686,
+            -0.16646850386252998,
+            -0.007159898929451458,
+            -0.002422356939345338
+          ],
+          "factors": [
+            0.95,
+            0.9,
+            0.9
+          ],
+          "gated_hops": 2310,
+          "index": 11,
+          "macro_improvement": -0.04819330536344776,
+          "mode": "static",
+          "projected_sha256": "aa2090297599d720e9beb610a7fc5bfcddb2c68ea4d713091ac8f61e8e12b8fe",
+          "reject": [
+            "0:rms_outside_90_to_100_percent",
+            "1:lost_baseline_hop",
+            "1:rms_outside_90_to_100_percent",
+            "1:peak_outside_90_to_100_percent",
+            "2:rms_outside_90_to_100_percent",
+            "2:peak_outside_90_to_100_percent",
+            "3:lost_baseline_hop",
+            "3:rms_outside_90_to_100_percent",
+            "4:rms_outside_90_to_100_percent",
+            "5:rms_outside_90_to_100_percent",
+            "5:peak_outside_90_to_100_percent",
+            "lost_prefix_baseline_hop",
+            "event_shape_regressed",
+            "shape_gain_below_predeclared_margin"
+          ],
+          "reused": null
+        },
+        {
+          "changes": [
+            -0.0015889235867743157,
+            -0.11529951359909063,
+            0.015152947755277646,
+            -0.16627081726034199,
+            -0.002535012055356667,
+            -0.003428058598783812
+          ],
+          "factors": [
+            0.9,
+            1.0,
+            0.95
+          ],
+          "gated_hops": 2310,
+          "index": 12,
+          "macro_improvement": -0.04566156289084496,
+          "mode": "static",
+          "projected_sha256": "9356c4f477b072ab02e25693f2cf4c9c9917557445c3bcf07825f840f56aab70",
+          "reject": [
+            "1:lost_baseline_hop",
+            "1:rms_outside_90_to_100_percent",
+            "2:lost_baseline_hop",
+            "2:rms_outside_90_to_100_percent",
+            "2:peak_outside_90_to_100_percent",
+            "3:lost_baseline_hop",
+            "3:rms_outside_90_to_100_percent",
+            "4:rms_outside_90_to_100_percent",
+            "5:rms_outside_90_to_100_percent",
+            "5:peak_outside_90_to_100_percent",
+            "lost_prefix_baseline_hop",
+            "event_shape_regressed",
+            "shape_gain_below_predeclared_margin"
+          ],
+          "reused": null
+        },
+        {
+          "changes": [
+            0.0200736898765681,
+            -0.11751778408495372,
+            0.07189435636696473,
+            -0.1654390154268648,
+            -0.003458898989711079,
+            0.017790590472879453
+          ],
+          "factors": [
+            0.9,
+            1.0,
+            0.9
+          ],
+          "gated_hops": 2310,
+          "index": 13,
+          "macro_improvement": -0.029442843630852884,
+          "mode": "static",
+          "projected_sha256": "a40790ec5b1ef341b81c4d785d2d5ede82f644a6bfdf2adf8aa404c4232040aa",
+          "reject": [
+            "0:lost_baseline_hop",
+            "0:rms_outside_90_to_100_percent",
+            "0:peak_outside_90_to_100_percent",
+            "1:lost_baseline_hop",
+            "1:rms_outside_90_to_100_percent",
+            "1:peak_outside_90_to_100_percent",
+            "2:lost_baseline_hop",
+            "2:rms_outside_90_to_100_percent",
+            "2:peak_outside_90_to_100_percent",
+            "3:lost_baseline_hop",
+            "3:rms_outside_90_to_100_percent",
+            "3:peak_outside_90_to_100_percent",
+            "4:lost_baseline_hop",
+            "4:rms_outside_90_to_100_percent",
+            "5:lost_baseline_hop",
+            "5:rms_outside_90_to_100_percent",
+            "5:peak_outside_90_to_100_percent",
+            "lost_prefix_baseline_hop",
+            "event_shape_regressed",
+            "shape_gain_below_predeclared_margin"
+          ],
+          "reused": null
+        },
+        {
+          "changes": [
+            -0.00011623994040421692,
+            -0.005995196330144337,
+            -0.0017787164655465038,
+            -0.013075878126817653,
+            0.0005043918067704212,
+            0.0015531331211025012
+          ],
+          "factors": [
+            0.9,
+            0.95,
+            1.0
+          ],
+          "gated_hops": 2310,
+          "index": 14,
+          "macro_improvement": -0.0031514176558399645,
+          "mode": "static",
+          "projected_sha256": "0a47196c68ed84825d1ecae62d1e8fb92bff40fec1d6e6a392f21e2ccfbcf970",
+          "reject": [
+            "0:rms_outside_90_to_100_percent",
+            "1:rms_outside_90_to_100_percent",
+            "2:rms_outside_90_to_100_percent",
+            "3:rms_outside_90_to_100_percent",
+            "4:rms_outside_90_to_100_percent",
+            "5:rms_outside_90_to_100_percent",
+            "event_shape_regressed",
+            "shape_gain_below_predeclared_margin"
+          ],
+          "reused": null
+        },
+        {
+          "changes": [
+            0.0014490768611272742,
+            0.03337363129875759,
+            0.0019162514423722854,
+            -0.16605991564996114,
+            -0.0006902780808164533,
+            -0.007455393938215149
+          ],
+          "factors": [
+            0.9,
+            0.95,
+            0.95
+          ],
+          "gated_hops": 2310,
+          "index": 15,
+          "macro_improvement": -0.022911104677789267,
+          "mode": "static",
+          "projected_sha256": "be0f4905819e93287858a1a8fe81238065b039d6dd23a2f2afc177019b50bd0e",
+          "reject": [
+            "1:rms_outside_90_to_100_percent",
+            "3:lost_baseline_hop",
+            "lost_prefix_baseline_hop",
+            "event_shape_regressed",
+            "shape_gain_below_predeclared_margin"
+          ],
+          "reused": null
+        },
+        {
+          "changes": [
+            -0.0041530251657093675,
+            -0.11933650260386197,
+            0.052923601663469766,
+            -0.16684365965493564,
+            -0.0067090269216310006,
+            0.008096553316604638
+          ],
+          "factors": [
+            0.9,
+            0.95,
+            0.9
+          ],
+          "gated_hops": 2310,
+          "index": 16,
+          "macro_improvement": -0.03933700989434393,
+          "mode": "static",
+          "projected_sha256": "1d103f0304588aa2ba62ffe0c4861d1aced813ef5ad5cef091d23c31030db806",
+          "reject": [
+            "0:rms_outside_90_to_100_percent",
+            "1:lost_baseline_hop",
+            "1:rms_outside_90_to_100_percent",
+            "1:peak_outside_90_to_100_percent",
+            "2:lost_baseline_hop",
+            "2:rms_outside_90_to_100_percent",
+            "2:peak_outside_90_to_100_percent",
+            "3:lost_baseline_hop",
+            "3:rms_outside_90_to_100_percent",
+            "4:rms_outside_90_to_100_percent",
+            "5:rms_outside_90_to_100_percent",
+            "5:peak_outside_90_to_100_percent",
+            "lost_prefix_baseline_hop",
+            "event_shape_regressed",
+            "shape_gain_below_predeclared_margin"
+          ],
+          "reused": null
+        },
+        {
+          "changes": [
+            -0.0004949467342731939,
+            -0.01678367842848938,
+            -0.002046573039397259,
+            -0.059210735710618856,
+            0.0007167872580213785,
+            0.0013594331232322787
+          ],
+          "factors": [
+            0.9,
+            0.9,
+            1.0
+          ],
+          "gated_hops": 2310,
+          "index": 17,
+          "macro_improvement": -0.012743285588587505,
+          "mode": "static",
+          "projected_sha256": "a1ee6d27501036e8b4db3dd53ef661e7e8508f8d59a37be438de7a485b23d221",
+          "reject": [
+            "0:rms_outside_90_to_100_percent",
+            "1:rms_outside_90_to_100_percent",
+            "2:rms_outside_90_to_100_percent",
+            "3:rms_outside_90_to_100_percent",
+            "4:rms_outside_90_to_100_percent",
+            "5:rms_outside_90_to_100_percent",
+            "event_shape_regressed",
+            "shape_gain_below_predeclared_margin"
+          ],
+          "reused": null
+        },
+        {
+          "changes": [
+            0.0018750090204338044,
+            -0.0010531171501966252,
+            -0.001231732779027439,
+            -0.0063288839979858125,
+            -0.0016902469775104123,
+            -0.002710981190727324
+          ],
+          "factors": [
+            0.9,
+            0.9,
+            0.95
+          ],
+          "gated_hops": 2310,
+          "index": 18,
+          "macro_improvement": -0.0018566588458356348,
+          "mode": "static",
+          "projected_sha256": "1064916361391dcdec8934d361cf85aba5d467ae0138828ac4ff213a6e376452",
+          "reject": [
+            "2:rms_outside_90_to_100_percent",
+            "5:rms_outside_90_to_100_percent",
+            "event_shape_regressed",
+            "shape_gain_below_predeclared_margin"
+          ],
+          "reused": null
+        },
+        {
+          "changes": [
+            -0.0012847337194890063,
+            -0.11756417021500143,
+            0.005739831485130686,
+            -0.16646850386252998,
+            -0.007159898929451458,
+            -0.002422356939345338
+          ],
+          "factors": [
+            0.9,
+            0.9,
+            0.9
+          ],
+          "gated_hops": 2310,
+          "index": 19,
+          "macro_improvement": -0.04819330536344776,
+          "mode": "static",
+          "projected_sha256": "7e47cb4902d63f8f28669a27e97bbb92a41755995171d53d1c4fb7ef8a01335d",
+          "reject": [
+            "0:rms_outside_90_to_100_percent",
+            "1:lost_baseline_hop",
+            "1:rms_outside_90_to_100_percent",
+            "1:peak_outside_90_to_100_percent",
+            "2:rms_outside_90_to_100_percent",
+            "2:peak_outside_90_to_100_percent",
+            "3:lost_baseline_hop",
+            "3:rms_outside_90_to_100_percent",
+            "4:rms_outside_90_to_100_percent",
+            "5:rms_outside_90_to_100_percent",
+            "5:peak_outside_90_to_100_percent",
+            "lost_prefix_baseline_hop",
+            "event_shape_regressed",
+            "shape_gain_below_predeclared_margin"
+          ],
+          "reused": null
+        },
+        {
+          "changes": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "factors": [
+            1.0,
+            1.0,
+            0.95
+          ],
+          "gated_hops": 0,
+          "index": 20,
+          "macro_improvement": 0.0,
+          "mode": "impact_flux",
+          "projected_sha256": "d85e5d93a4361da9174c4c6af0e63d4ff90779370c723fccedb394ab661c3260",
+          "reject": [
+            "shape_gain_below_predeclared_margin"
+          ],
+          "reused": "identity"
+        },
+        {
+          "changes": [
+            -0.0015889235867743157,
+            -0.11529951359909063,
+            0.015152947755277646,
+            -0.16627081726034199,
+            -0.002535012055356667,
+            -0.003428058598783812
+          ],
+          "factors": [
+            1.0,
+            1.0,
+            0.95
+          ],
+          "gated_hops": 2310,
+          "index": 21,
+          "macro_improvement": -0.04566156289084496,
+          "mode": "other_flux",
+          "projected_sha256": "e18d17480d2a8d71a94521bf95d6c3a77debde7396fe240510eadefcbda85eff",
+          "reject": [
+            "1:lost_baseline_hop",
+            "1:rms_outside_90_to_100_percent",
+            "2:lost_baseline_hop",
+            "2:rms_outside_90_to_100_percent",
+            "2:peak_outside_90_to_100_percent",
+            "3:lost_baseline_hop",
+            "3:rms_outside_90_to_100_percent",
+            "4:rms_outside_90_to_100_percent",
+            "5:rms_outside_90_to_100_percent",
+            "5:peak_outside_90_to_100_percent",
+            "lost_prefix_baseline_hop",
+            "event_shape_regressed",
+            "shape_gain_below_predeclared_margin"
+          ],
+          "reused": "prior:actual_detail:0.95"
+        },
+        {
+          "changes": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "factors": [
+            1.0,
+            1.0,
+            0.9
+          ],
+          "gated_hops": 0,
+          "index": 22,
+          "macro_improvement": 0.0,
+          "mode": "impact_flux",
+          "projected_sha256": "d85e5d93a4361da9174c4c6af0e63d4ff90779370c723fccedb394ab661c3260",
+          "reject": [
+            "shape_gain_below_predeclared_margin"
+          ],
+          "reused": "identity"
+        },
+        {
+          "changes": [
+            0.0200736898765681,
+            -0.11751778408495372,
+            0.07189435636696473,
+            -0.1654390154268648,
+            -0.003458898989711079,
+            0.017790590472879453
+          ],
+          "factors": [
+            1.0,
+            1.0,
+            0.9
+          ],
+          "gated_hops": 2310,
+          "index": 23,
+          "macro_improvement": -0.029442843630852884,
+          "mode": "other_flux",
+          "projected_sha256": "0091745a1bb78eb044173e2e88ee3ae3f5bf2a5a3ff414f9c64f538ecf1a7303",
+          "reject": [
+            "0:lost_baseline_hop",
+            "0:rms_outside_90_to_100_percent",
+            "0:peak_outside_90_to_100_percent",
+            "1:lost_baseline_hop",
+            "1:rms_outside_90_to_100_percent",
+            "1:peak_outside_90_to_100_percent",
+            "2:lost_baseline_hop",
+            "2:rms_outside_90_to_100_percent",
+            "2:peak_outside_90_to_100_percent",
+            "3:lost_baseline_hop",
+            "3:rms_outside_90_to_100_percent",
+            "3:peak_outside_90_to_100_percent",
+            "4:lost_baseline_hop",
+            "4:rms_outside_90_to_100_percent",
+            "5:lost_baseline_hop",
+            "5:rms_outside_90_to_100_percent",
+            "5:peak_outside_90_to_100_percent",
+            "lost_prefix_baseline_hop",
+            "event_shape_regressed",
+            "shape_gain_below_predeclared_margin"
+          ],
+          "reused": "prior:actual_detail:0.9"
+        },
+        {
+          "changes": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "factors": [
+            1.0,
+            0.95,
+            1.0
+          ],
+          "gated_hops": 0,
+          "index": 24,
+          "macro_improvement": 0.0,
+          "mode": "impact_flux",
+          "projected_sha256": "d85e5d93a4361da9174c4c6af0e63d4ff90779370c723fccedb394ab661c3260",
+          "reject": [
+            "shape_gain_below_predeclared_margin"
+          ],
+          "reused": "identity"
+        },
+        {
+          "changes": [
+            -0.00011623994040421692,
+            -0.005995196330144337,
+            -0.0017787164655465038,
+            -0.013075878126817653,
+            0.0005043918067704212,
+            0.0015531331211025012
+          ],
+          "factors": [
+            1.0,
+            0.95,
+            1.0
+          ],
+          "gated_hops": 2310,
+          "index": 25,
+          "macro_improvement": -0.0031514176558399645,
+          "mode": "other_flux",
+          "projected_sha256": "7c44573118ae2fb043b9869b7a92880e8230f7826f34c7d14275de13b4afc666",
+          "reject": [
+            "0:rms_outside_90_to_100_percent",
+            "1:rms_outside_90_to_100_percent",
+            "2:rms_outside_90_to_100_percent",
+            "3:rms_outside_90_to_100_percent",
+            "4:rms_outside_90_to_100_percent",
+            "5:rms_outside_90_to_100_percent",
+            "event_shape_regressed",
+            "shape_gain_below_predeclared_margin"
+          ],
+          "reused": "prior:body:0.95"
+        },
+        {
+          "changes": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "factors": [
+            1.0,
+            0.9,
+            1.0
+          ],
+          "gated_hops": 0,
+          "index": 26,
+          "macro_improvement": 0.0,
+          "mode": "impact_flux",
+          "projected_sha256": "d85e5d93a4361da9174c4c6af0e63d4ff90779370c723fccedb394ab661c3260",
+          "reject": [
+            "shape_gain_below_predeclared_margin"
+          ],
+          "reused": "identity"
+        },
+        {
+          "changes": [
+            -0.0004949467342731939,
+            -0.01678367842848938,
+            -0.002046573039397259,
+            -0.059210735710618856,
+            0.0007167872580213785,
+            0.0013594331232322787
+          ],
+          "factors": [
+            1.0,
+            0.9,
+            1.0
+          ],
+          "gated_hops": 2310,
+          "index": 27,
+          "macro_improvement": -0.012743285588587505,
+          "mode": "other_flux",
+          "projected_sha256": "a73085cfc12ea494d7b01e1fd9d18a97c9106332b90689b1c89399921c093739",
+          "reject": [
+            "0:rms_outside_90_to_100_percent",
+            "1:rms_outside_90_to_100_percent",
+            "2:rms_outside_90_to_100_percent",
+            "3:rms_outside_90_to_100_percent",
+            "4:rms_outside_90_to_100_percent",
+            "5:rms_outside_90_to_100_percent",
+            "event_shape_regressed",
+            "shape_gain_below_predeclared_margin"
+          ],
+          "reused": "prior:body:0.9"
+        },
+        {
+          "changes": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "factors": [
+            1.0,
+            0.95,
+            0.95
+          ],
+          "gated_hops": 0,
+          "index": 28,
+          "macro_improvement": 0.0,
+          "mode": "impact_flux",
+          "projected_sha256": "d85e5d93a4361da9174c4c6af0e63d4ff90779370c723fccedb394ab661c3260",
+          "reject": [
+            "shape_gain_below_predeclared_margin"
+          ],
+          "reused": "identity"
+        },
+        {
+          "changes": [
+            0.0014490768611272742,
+            0.03337363129875759,
+            0.0019162514423722854,
+            -0.16605991564996114,
+            -0.0006902780808164533,
+            -0.007455393938215149
+          ],
+          "factors": [
+            1.0,
+            0.95,
+            0.95
+          ],
+          "gated_hops": 2310,
+          "index": 29,
+          "macro_improvement": -0.022911104677789267,
+          "mode": "other_flux",
+          "projected_sha256": "e8d0ca51fe646ca977e56f6fa768087cc0c98bb06456bff62eb32edde14217cc",
+          "reject": [
+            "1:rms_outside_90_to_100_percent",
+            "3:lost_baseline_hop",
+            "lost_prefix_baseline_hop",
+            "event_shape_regressed",
+            "shape_gain_below_predeclared_margin"
+          ],
+          "reused": "joint:0"
+        },
+        {
+          "changes": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "factors": [
+            1.0,
+            0.9,
+            0.9
+          ],
+          "gated_hops": 0,
+          "index": 30,
+          "macro_improvement": 0.0,
+          "mode": "impact_flux",
+          "projected_sha256": "d85e5d93a4361da9174c4c6af0e63d4ff90779370c723fccedb394ab661c3260",
+          "reject": [
+            "shape_gain_below_predeclared_margin"
+          ],
+          "reused": "identity"
+        },
+        {
+          "changes": [
+            -0.0012847337194890063,
+            -0.11756417021500143,
+            0.005739831485130686,
+            -0.16646850386252998,
+            -0.007159898929451458,
+            -0.002422356939345338
+          ],
+          "factors": [
+            1.0,
+            0.9,
+            0.9
+          ],
+          "gated_hops": 2310,
+          "index": 31,
+          "macro_improvement": -0.04819330536344776,
+          "mode": "other_flux",
+          "projected_sha256": "ee3d1d5d4bd3c730ae820aaa7e11ebf886f0e0f0be0f21813994abd611e9212a",
+          "reject": [
+            "0:rms_outside_90_to_100_percent",
+            "1:lost_baseline_hop",
+            "1:rms_outside_90_to_100_percent",
+            "1:peak_outside_90_to_100_percent",
+            "2:rms_outside_90_to_100_percent",
+            "2:peak_outside_90_to_100_percent",
+            "3:lost_baseline_hop",
+            "3:rms_outside_90_to_100_percent",
+            "4:rms_outside_90_to_100_percent",
+            "5:rms_outside_90_to_100_percent",
+            "5:peak_outside_90_to_100_percent",
+            "lost_prefix_baseline_hop",
+            "event_shape_regressed",
+            "shape_gain_below_predeclared_margin"
+          ],
+          "reused": "joint:3"
+        },
+        {
+          "changes": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "factors": [
+            0.95,
+            1.0,
+            1.0
+          ],
+          "gated_hops": 0,
+          "index": 32,
+          "macro_improvement": 0.0,
+          "mode": "impact_flux",
+          "projected_sha256": "d85e5d93a4361da9174c4c6af0e63d4ff90779370c723fccedb394ab661c3260",
+          "reject": [
+            "shape_gain_below_predeclared_margin"
+          ],
+          "reused": "identity"
+        },
+        {
+          "changes": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "factors": [
+            0.95,
+            1.0,
+            1.0
+          ],
+          "gated_hops": 2310,
+          "index": 33,
+          "macro_improvement": 0.0,
+          "mode": "other_flux",
+          "projected_sha256": "e5312785de55b93fc6182f18221542ff9174a2609d795929c387588b1e05ec86",
+          "reject": [
+            "shape_gain_below_predeclared_margin"
+          ],
+          "reused": "prior:low:0.95"
+        },
+        {
+          "changes": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "factors": [
+            0.9,
+            1.0,
+            1.0
+          ],
+          "gated_hops": 0,
+          "index": 34,
+          "macro_improvement": 0.0,
+          "mode": "impact_flux",
+          "projected_sha256": "d85e5d93a4361da9174c4c6af0e63d4ff90779370c723fccedb394ab661c3260",
+          "reject": [
+            "shape_gain_below_predeclared_margin"
+          ],
+          "reused": "identity"
+        },
+        {
+          "changes": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "factors": [
+            0.9,
+            1.0,
+            1.0
+          ],
+          "gated_hops": 2310,
+          "index": 35,
+          "macro_improvement": 0.0,
+          "mode": "other_flux",
+          "projected_sha256": "d29d4efa0c2c93cc12276d13c4691713f88116b67b56e150ae6c1055ea74c3e6",
+          "reject": [
+            "shape_gain_below_predeclared_margin"
+          ],
+          "reused": "prior:low:0.9"
+        },
+        {
+          "changes": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "factors": [
+            0.95,
+            1.0,
+            0.95
+          ],
+          "gated_hops": 0,
+          "index": 36,
+          "macro_improvement": 0.0,
+          "mode": "impact_flux",
+          "projected_sha256": "d85e5d93a4361da9174c4c6af0e63d4ff90779370c723fccedb394ab661c3260",
+          "reject": [
+            "shape_gain_below_predeclared_margin"
+          ],
+          "reused": "identity"
+        },
+        {
+          "changes": [
+            -0.0015889235867743157,
+            -0.11529951359909063,
+            0.015152947755277646,
+            -0.16627081726034199,
+            -0.002535012055356667,
+            -0.003428058598783812
+          ],
+          "factors": [
+            0.95,
+            1.0,
+            0.95
+          ],
+          "gated_hops": 2310,
+          "index": 37,
+          "macro_improvement": -0.04566156289084496,
+          "mode": "other_flux",
+          "projected_sha256": "8414fce41b5004709ba3ff01cf83991ef2ba17c555c0f788cbaf1a810aefae09",
+          "reject": [
+            "1:lost_baseline_hop",
+            "1:rms_outside_90_to_100_percent",
+            "2:lost_baseline_hop",
+            "2:rms_outside_90_to_100_percent",
+            "2:peak_outside_90_to_100_percent",
+            "3:lost_baseline_hop",
+            "3:rms_outside_90_to_100_percent",
+            "4:rms_outside_90_to_100_percent",
+            "5:rms_outside_90_to_100_percent",
+            "5:peak_outside_90_to_100_percent",
+            "lost_prefix_baseline_hop",
+            "event_shape_regressed",
+            "shape_gain_below_predeclared_margin"
+          ],
+          "reused": "joint:4"
+        },
+        {
+          "changes": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "factors": [
+            0.9,
+            1.0,
+            0.9
+          ],
+          "gated_hops": 0,
+          "index": 38,
+          "macro_improvement": 0.0,
+          "mode": "impact_flux",
+          "projected_sha256": "d85e5d93a4361da9174c4c6af0e63d4ff90779370c723fccedb394ab661c3260",
+          "reject": [
+            "shape_gain_below_predeclared_margin"
+          ],
+          "reused": "identity"
+        },
+        {
+          "changes": [
+            0.0200736898765681,
+            -0.11751778408495372,
+            0.07189435636696473,
+            -0.1654390154268648,
+            -0.003458898989711079,
+            0.017790590472879453
+          ],
+          "factors": [
+            0.9,
+            1.0,
+            0.9
+          ],
+          "gated_hops": 2310,
+          "index": 39,
+          "macro_improvement": -0.029442843630852884,
+          "mode": "other_flux",
+          "projected_sha256": "a40790ec5b1ef341b81c4d785d2d5ede82f644a6bfdf2adf8aa404c4232040aa",
+          "reject": [
+            "0:lost_baseline_hop",
+            "0:rms_outside_90_to_100_percent",
+            "0:peak_outside_90_to_100_percent",
+            "1:lost_baseline_hop",
+            "1:rms_outside_90_to_100_percent",
+            "1:peak_outside_90_to_100_percent",
+            "2:lost_baseline_hop",
+            "2:rms_outside_90_to_100_percent",
+            "2:peak_outside_90_to_100_percent",
+            "3:lost_baseline_hop",
+            "3:rms_outside_90_to_100_percent",
+            "3:peak_outside_90_to_100_percent",
+            "4:lost_baseline_hop",
+            "4:rms_outside_90_to_100_percent",
+            "5:lost_baseline_hop",
+            "5:rms_outside_90_to_100_percent",
+            "5:peak_outside_90_to_100_percent",
+            "lost_prefix_baseline_hop",
+            "event_shape_regressed",
+            "shape_gain_below_predeclared_margin"
+          ],
+          "reused": "joint:13"
+        },
+        {
+          "changes": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "factors": [
+            0.95,
+            0.95,
+            1.0
+          ],
+          "gated_hops": 0,
+          "index": 40,
+          "macro_improvement": 0.0,
+          "mode": "impact_flux",
+          "projected_sha256": "d85e5d93a4361da9174c4c6af0e63d4ff90779370c723fccedb394ab661c3260",
+          "reject": [
+            "shape_gain_below_predeclared_margin"
+          ],
+          "reused": "identity"
+        },
+        {
+          "changes": [
+            -0.00011623994040421692,
+            -0.005995196330144337,
+            -0.0017787164655465038,
+            -0.013075878126817653,
+            0.0005043918067704212,
+            0.0015531331211025012
+          ],
+          "factors": [
+            0.95,
+            0.95,
+            1.0
+          ],
+          "gated_hops": 2310,
+          "index": 41,
+          "macro_improvement": -0.0031514176558399645,
+          "mode": "other_flux",
+          "projected_sha256": "11669f1da59010b2cec8766519d86c4fa14de82b01ba282520e96218dc68f2f0",
+          "reject": [
+            "0:rms_outside_90_to_100_percent",
+            "1:rms_outside_90_to_100_percent",
+            "2:rms_outside_90_to_100_percent",
+            "3:rms_outside_90_to_100_percent",
+            "4:rms_outside_90_to_100_percent",
+            "5:rms_outside_90_to_100_percent",
+            "event_shape_regressed",
+            "shape_gain_below_predeclared_margin"
+          ],
+          "reused": "joint:6"
+        },
+        {
+          "changes": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "factors": [
+            0.9,
+            0.9,
+            1.0
+          ],
+          "gated_hops": 0,
+          "index": 42,
+          "macro_improvement": 0.0,
+          "mode": "impact_flux",
+          "projected_sha256": "d85e5d93a4361da9174c4c6af0e63d4ff90779370c723fccedb394ab661c3260",
+          "reject": [
+            "shape_gain_below_predeclared_margin"
+          ],
+          "reused": "identity"
+        },
+        {
+          "changes": [
+            -0.0004949467342731939,
+            -0.01678367842848938,
+            -0.002046573039397259,
+            -0.059210735710618856,
+            0.0007167872580213785,
+            0.0013594331232322787
+          ],
+          "factors": [
+            0.9,
+            0.9,
+            1.0
+          ],
+          "gated_hops": 2310,
+          "index": 43,
+          "macro_improvement": -0.012743285588587505,
+          "mode": "other_flux",
+          "projected_sha256": "a1ee6d27501036e8b4db3dd53ef661e7e8508f8d59a37be438de7a485b23d221",
+          "reject": [
+            "0:rms_outside_90_to_100_percent",
+            "1:rms_outside_90_to_100_percent",
+            "2:rms_outside_90_to_100_percent",
+            "3:rms_outside_90_to_100_percent",
+            "4:rms_outside_90_to_100_percent",
+            "5:rms_outside_90_to_100_percent",
+            "event_shape_regressed",
+            "shape_gain_below_predeclared_margin"
+          ],
+          "reused": "joint:17"
+        },
+        {
+          "changes": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "factors": [
+            0.95,
+            0.95,
+            0.95
+          ],
+          "gated_hops": 0,
+          "index": 44,
+          "macro_improvement": 0.0,
+          "mode": "impact_flux",
+          "projected_sha256": "d85e5d93a4361da9174c4c6af0e63d4ff90779370c723fccedb394ab661c3260",
+          "reject": [
+            "shape_gain_below_predeclared_margin"
+          ],
+          "reused": "identity"
+        },
+        {
+          "changes": [
+            0.0014490768611272742,
+            0.03337363129875759,
+            0.0019162514423722854,
+            -0.16605991564996114,
+            -0.0006902780808164533,
+            -0.007455393938215149
+          ],
+          "factors": [
+            0.95,
+            0.95,
+            0.95
+          ],
+          "gated_hops": 2310,
+          "index": 45,
+          "macro_improvement": -0.022911104677789267,
+          "mode": "other_flux",
+          "projected_sha256": "ab786ea4bb191a361388bd15277c85cd682d3f4db2bbd10b387884c0999d6096",
+          "reject": [
+            "1:rms_outside_90_to_100_percent",
+            "3:lost_baseline_hop",
+            "lost_prefix_baseline_hop",
+            "event_shape_regressed",
+            "shape_gain_below_predeclared_margin"
+          ],
+          "reused": "joint:7"
+        },
+        {
+          "changes": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "factors": [
+            0.9,
+            0.9,
+            0.9
+          ],
+          "gated_hops": 0,
+          "index": 46,
+          "macro_improvement": 0.0,
+          "mode": "impact_flux",
+          "projected_sha256": "d85e5d93a4361da9174c4c6af0e63d4ff90779370c723fccedb394ab661c3260",
+          "reject": [
+            "shape_gain_below_predeclared_margin"
+          ],
+          "reused": "identity"
+        },
+        {
+          "changes": [
+            -0.0012847337194890063,
+            -0.11756417021500143,
+            0.005739831485130686,
+            -0.16646850386252998,
+            -0.007159898929451458,
+            -0.002422356939345338
+          ],
+          "factors": [
+            0.9,
+            0.9,
+            0.9
+          ],
+          "gated_hops": 2310,
+          "index": 47,
+          "macro_improvement": -0.04819330536344776,
+          "mode": "other_flux",
+          "projected_sha256": "7e47cb4902d63f8f28669a27e97bbb92a41755995171d53d1c4fb7ef8a01335d",
+          "reject": [
+            "0:rms_outside_90_to_100_percent",
+            "1:lost_baseline_hop",
+            "1:rms_outside_90_to_100_percent",
+            "1:peak_outside_90_to_100_percent",
+            "2:rms_outside_90_to_100_percent",
+            "2:peak_outside_90_to_100_percent",
+            "3:lost_baseline_hop",
+            "3:rms_outside_90_to_100_percent",
+            "4:rms_outside_90_to_100_percent",
+            "5:rms_outside_90_to_100_percent",
+            "5:peak_outside_90_to_100_percent",
+            "lost_prefix_baseline_hop",
+            "event_shape_regressed",
+            "shape_gain_below_predeclared_margin"
+          ],
+          "reused": "joint:19"
+        }
+      ]
+    }
+  },
+  "scope": "distinct joint static and causal original current-hop flux attenuation; same six-event prefix, no training or reserved scoring",
+  "selected": null,
+  "source_script_sha256": "6fe043bbbdfb729c9fd1badffc990c5fa001e3bbf06334f50e90e83557a24566",
+  "source_sha256": "17934316316ab7c0966ff460d9fb945efc64d8116c793425e9c56fa889ebd29b",
+  "train_prefix_end_hop": 2310
+}

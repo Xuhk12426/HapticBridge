@@ -142,3 +142,29 @@ Space; Dot materialized it, verified the archive SHA-256 and all supplied
 checksum entries, and retained its 41 WAV files privately. The separate
 checkpoint archive was not yet found. No audio decoding or new training was
 performed before source eligibility review.
+
+## Current verified cloud continuation
+
+See the current [integrated POC audit](NEURAL_POC.md), not the historical
+paused/untested statements above. The original private archives were
+recovered, and numerous exact CPU training and actual renderer experiments
+completed. The measured N1/N2 learning, mixed-source quiet failures,
+constrained Adam rollback, synchronized N3 measurement availability and
+bounded actual-renderer reachability results are in that audit. None passes
+representative POC acceptance. The existing causal U-Net/TNC direction is
+not established impossible; the particular repeated same-panel interventions
+are exhausted. Model training remains suspended pending new representative
+data and supervision. No local setup, production campaign, activation,
+signing or release.
+
+The exact original official DnR candidate manifest has been regenerated from
+fresh publisher metadata, and a mutable API envelope defect fixed without
+changing a single selected source identity, file SHA, family or acceptance
+gate. The [630-file checksum checklist](research/DNR_105_OFFICIAL_FILES.csv)
+is available, with exact candidate hash recorded in the
+[metadata recovery and validation guide](research/DNR_SELECTIVE_ACQUISITION_CHECKPOINT.md).
+The operator can supply independently authorized official files as grouped
+private archives preserving the published path structure; no per-file
+manual classification or laptop setup is required. Keep official train,
+validation and test separated, reserve actual independent stereo evidence,
+and do not start production until the full original POC and owner approval.

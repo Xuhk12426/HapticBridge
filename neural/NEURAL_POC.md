@@ -186,3 +186,40 @@ and failed tactile preservation criteria. These data establish real
 aligned/acquired physical signal and real active rendering, not a
 credible learned enhancement target. Four reserved individual events
 not scored; no new optimizer updates.
+
+The additional independent normal ChatGPT consultation advised stopping
+further same-panel training and challenging whether coordinated output
+changes might be reachable rather than merely one-band changes. Internal
+review confirmed a specific nonlinear actual renderer mechanism (Body
+attenuation can unlock greater detail amplitude). Final 48 common
+static/current-hop flux joint policies on both fixed references, 68 new
+actual renders plus28 exact projection reuses, all96 decisions rejected;
+best cross-reference improvement zero. This is evidence against the
+tested PMA supervision/policy family, not proof that N3 is infeasible.
+No further same-family learning or optimizer search is justified at this
+checkpoint; representative calibrated independent supervision is needed.
+
+### Exact DnR manifest resumption repaired
+
+A fresh official pinned HF API snapshot had changed raw envelope digest;
+the old selector failed before reading any recordings. Corrected by binding
+to the exact original full serialized candidate SHA3205cc1a… as well as
+official repo/revision, exact Netflix/source metadata and unique selected
+paths/sizes/LFS SHA values. Actual fresh snapshot reproduced the original
+105-scene/630-file/2,798,710,864-byte plan exactly; independent audit compared
+all630 publisher file hashes and sizes. Actual plan-only works and tampered
+selected hash fails closed. No gate relaxed. The original rights-evidence
+review hash stays valid. Exact
+[checksum checklist](research/DNR_105_OFFICIAL_FILES.csv) and
+[resumption guide](research/DNR_SELECTIVE_ACQUISITION_CHECKPOINT.md)
+are ready for independently authorized user-supplied official recordings.
+
+The actual previously approved partial source cache was also fully restored:
+26 exact verified official nonmusic files, 88,911,903 bytes across 24 partial
+scenes; six train, six validation, fourteen sealed test. Independent hash-
+only review and the existing actual status command agree. The current
+frozen-panel balance is **604 files / 2,709,798,961 bytes missing, 0/105 complete**.
+Private train and sealed validation/test artifacts are separate to prevent
+accidental reuse. No waveform inspection or optimizer update in this
+recovery. This is the remaining material DnR authorization/data dependency,
+not missing metadata or inability to resume infrastructure.

@@ -17,7 +17,12 @@ import tarfile
 
 REVISION = "24b089134ed926a364e4d165c47938cc76afbbd1"
 META_SHA = "777202b3c9d12e610c6f0c6567dbf1a0af5e81c7f02f7ccb4d6f8d390cd4fe05"
+# Historical raw API snapshot identity, kept in the frozen manifest. The live
+# API envelope contains mutable counters; its alternative is accepted only
+# by byte-exact reproduction of the independently recorded original plan.
 HF_SHA = "02a8725dbbede1ce57088c0729e568fb879b1120adfbe0c23f0f6ae650511a3f"
+HF_REPOSITORY = "kwatcharasupat/dnr-v3-multilingual"
+FROZEN_CANDIDATE_SHA = "3205cc1a3f4811167a17f109288940f8b4a4b4372331aeef6fbfc77b67535298"
 SOURCE_SHA = {
     "DNR_SOURCE_MANIFEST.tracks.csv.gz": "b9eeeb411135a4c92e5e4072b4aa6ea6ca6f80566e9270d29030b6bee66c01df",
     "DNR_SOURCE_MANIFEST.scenes.csv.gz": "7e2bc0671d0d96f1c520b2a2c79f4bc27891125dc7cf35b4818d91cded8342c2",
@@ -81,11 +86,40 @@ def write_json_new(path, payload):
         out.write("\n")
 
 
-def build_plan(netflix_metadata, hf_metadata):
+def publisher_files(meta):
+    if not isinstance(meta,dict) or meta.get("id")!=HF_REPOSITORY or meta.get("sha")!=REVISION:
+        raise ValueError("Incorrect official HF repository or revision")
+    if not isinstance(meta.get("siblings"),list):
+        raise ValueError("Invalid HF sibling metadata")
+    seen=set();files={}
+    for item in meta["siblings"]:
+        if not isinstance(item,dict) or not isinstance(item.get("rfilename"),str) or not item["rfilename"]:
+            raise ValueError("Invalid HF file entry")
+        path=item["rfilename"]
+        if path in seen:
+            raise ValueError("Duplicate HF file path")
+        seen.add(path)
+        if path.startswith("flac/"):
+            files[path]=item
+    return files
+
+
+def verify_frozen_payload(payload):
+    # Exact historical writer encoding and object order; no reselected
+    # independent test cases or new publisher checksums can silently enter.
+    digest=hashlib.sha256((json.dumps(payload,indent=2,allow_nan=False)+"\n").encode("utf-8")).hexdigest()
+    if digest!=FROZEN_CANDIDATE_SHA:
+        raise ValueError("Regenerated candidate differs from exact historical frozen digest")
+    return digest
+
+
+def build_plan(netflix_metadata, hf_metadata, *, observed=None):
     if sha(netflix_metadata) != META_SHA:
         raise ValueError("Incorrect official Netflix metadata archive digest")
-    if sha(hf_metadata) != HF_SHA:
-        raise ValueError("Incorrect official pinned HF metadata JSON digest")
+    hf_raw=hf_metadata.read_bytes()
+    actual_hf_sha=hashlib.sha256(hf_raw).hexdigest()
+    meta=json.loads(hf_raw.decode("utf-8"),object_pairs_hook=_unique_json,
+                    parse_constant=lambda value: (_ for _ in ()).throw(ValueError(f"Nonfinite JSON: {value}")))
     here = pathlib.Path(__file__).resolve().parent
     for name, expected in SOURCE_SHA.items():
         if sha(here/name) != expected:
@@ -107,10 +141,7 @@ def build_plan(netflix_metadata, hf_metadata):
             "fg_events": [], "bg_events": [], "speech_events": [], "music_events": [],
             "rights_status": "candidate metadata only; obtain source-rights validation before use",
         }
-    meta = read_json(hf_metadata)
-    if meta["sha"] != REVISION:
-        raise ValueError("Incorrect HF revision")
-    files = {x["rfilename"]:x for x in meta["siblings"] if x["rfilename"].startswith("flac/")}
+    files=publisher_files(meta)
     with tarfile.open(netflix_metadata) as tar:
         for member in tar:
             p = member.name.split("/")
@@ -226,6 +257,12 @@ def build_plan(netflix_metadata, hf_metadata):
     if payload["compressed_bytes"]!=audit["compressed_105_candidate_bytes"]:
         raise ValueError("Prospective total compressed size differs from audit")
     validate_plan_shape(payload)
+    frozen_digest=verify_frozen_payload(payload)
+    if observed is not None:
+        observed.update({"actual_hf_snapshot_sha256":actual_hf_sha,
+                         "historical_hf_snapshot_sha256":HF_SHA,
+                         "verified_frozen_candidate_sha256":frozen_digest,
+                         "snapshot_envelope_differs":actual_hf_sha!=HF_SHA})
     return payload
 
 
@@ -262,13 +299,15 @@ def validate_plan_shape(manifest):
         raise ValueError("Incorrect prospective test panel identities")
 
 
-def bound_plan(args):
+def bound_plan(args, *, observed=None):
     manifest = read_json(args.manifest)
     validate_plan_shape(manifest)
-    expected = build_plan(args.netflix_metadata, args.hf_metadata)
+    expected = build_plan(args.netflix_metadata, args.hf_metadata, observed=observed)
     canonical = lambda value: json.dumps(value,sort_keys=True,separators=(",",":"),allow_nan=False)
     if canonical(manifest) != canonical(expected):
         raise ValueError("Manifest does not exactly match independently regenerated pinned panel")
+    if sha(args.manifest)!=FROZEN_CANDIDATE_SHA:
+        raise ValueError("Manifest bytes differ from exact historical frozen candidate")
     return manifest
 
 
@@ -279,8 +318,10 @@ def file_rows(manifest):
 
 
 def select(args):
-    payload = build_plan(args.netflix_metadata,args.hf_metadata)
+    observed={}
+    payload = build_plan(args.netflix_metadata,args.hf_metadata,observed=observed)
     write_json_new(args.output,payload)
+    print("Metadata snapshot provenance:",observed)
     if args.checklist:
         with args.checklist.open("x",encoding="utf-8",newline="") as f:
             w = csv.DictWriter(f, fieldnames=("split","scene","stem","path","bytes","sha256"))
@@ -397,7 +438,9 @@ def validate(args, *, decode=True):
                "revision":REVISION, "technical_integrity_pass":False,
                "manifest_sha256":None,"checked":[],"failed":[]}
     try:
-        manifest = bound_plan(args)
+        observed={}
+        manifest = bound_plan(args,observed=observed)
+        receipt["metadata_snapshot"]=observed
         receipt["manifest_sha256"] = sha(args.manifest)
         receipt["expected_counts"] = COUNTS
         root = safe_root(args.root)

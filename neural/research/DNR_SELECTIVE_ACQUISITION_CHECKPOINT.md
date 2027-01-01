@@ -63,3 +63,53 @@ data and review gates are unchanged; this only removes a local-laptop disk
 policy mismatch from an otherwise legitimate cloud prototype. Continue using
 the default for the documented laptop command. No recordings are acquired by
 either policy.
+
+## 2027-01-01 — exact frozen candidate recovery from a changed metadata envelope
+
+An actual fresh official HF revision API response at the exact pinned repo and
+revision had SHA-256
+`162f218f04bb42d69905936235fedac8894a0e52a833d3daf55d7ccfd7287f8f`,
+not the historical `02a8725d...`. The official Netflix metadata archive
+still matched `777202b3...`. The original raw HF check prevented metadata-only
+recovery even though the API response envelope includes mutable fields
+(downloads/likes etc.). No original recording hashes were assumed changed.
+
+The selector now parses and hashes the same official snapshot bytes, verifies
+exact repository/revision and unique file paths, reproduces the complete
+deterministic plan and **requires the exact original serialized candidate
+SHA-256 3205cc1a3f4811167a17f109288940f8b4a4b4372331aeef6fbfc77b67535298**.
+The historical HF snapshot digest remains in the original manifest to preserve
+all independent source-review bindings; observed fresh raw snapshot SHA and
+frozen-plan verification are recorded separately in status/integrity receipts.
+Any selected hash/size/path, metadata/revision, or frozen plan discrepancy
+fails closed. This is not relaxation of audio rights, integrity, source-family,
+representative coverage or training gates.
+
+Actual fresh official snapshot produced the **byte-exact original candidate**:
+60 train, 12 val, 33 test, 630 unique file paths, 2,798,710,864 compressed bytes.
+Exact [metadata-only checklist](DNR_105_OFFICIAL_FILES.csv) SHA-256
+fe06b676c39e51bb55b503e47e9c5ebd45ba6de20bb76492af6179ed7a87824c
+(repository LF serialization; original generated CRLF checklist SHA
+69064f0bb7ffb62662a9e8fda36c30b27da4b943d21a6fc5fb8dc699f81b08b8). All selected size/SHA values independently verified
+against the fresh publisher file listing. Actual launcher `--plan-only`
+runs with unchanged manifest; acquisition instructions remain withheld
+without independent source-rights evidence. An actual tampered selected
+publisher SHA failed the frozen digest check and created no output manifest.
+Nine scoped tests pass, including duplicate/revision/repository and exact-
+manifest-byte rejection. No new representative audio acquisition or training
+was authorized by this metadata repair.
+
+A lost partial source cache was not treated as a stop condition. All26 already
+independently rights-reviewed official **nonmusic** speech/physical stems were
+reacquired from exact pinned official file paths, all 88,911,903 bytes match
+the prior receipt SHA and size. Independently rechecked 26 regular private
+files across24 partial scenes (train6, validation6, test14), no unexpected
+paths. They are stored privately in separate train and sealed validation/test
+archives, no waveform inspection or training, no protected music or mixture
+retrieval. Actual hash-only status now 26/630, 604 missing = 2,709,798,961
+bytes, zero complete frozen-panel scenes. The new
+[DNR_FROZEN_RECOVERY_20270101.json](DNR_FROZEN_RECOVERY_20270101.json)
+records status and metadata restore provenance. This directly reduces the
+remaining acquisition burden and preserves the frozen evaluation. Only
+independently authorized complete official data, plus source-rights, family,
+quiet/stereo coverage evidence, can pass the representative gate.
