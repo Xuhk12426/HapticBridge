@@ -181,3 +181,18 @@ fails. Keep all experimental paths inactive. [Evidence and limitations](research
   Only choose a bounded matched corrective experiment after review;
   no held-out tuning, change to production thresholds, or N2 advancement.
   Evidence: `research/prototype/N1_MASK_GRADIENT_DIAGNOSTIC.md`.
+
+## N-024 — 2027-01-01: natural high-risk exposure and gradient projection result
+
+- Matched exposure improved actual scoped digital retention versus
+  corrected560 and removed all observed PCM violations on the disclosed
+  six-FX panel. Ordinary720 strict86/151 and projected720 strict73/151,
+  both fail. Projection improves raw and partially actual Adam directional
+  metrics but degrades actual tactile fidelity and nuisance attenuation.
+- Retain ordinary720 as best scoped digital research checkpoint only.
+  Reject production and N2 progression; no deployment or acceptance
+  threshold relaxation. The next substantial technical change requires a
+  fresh interpretation of semantic/context/data limitations rather than
+  extending the same loss/gradient experiment. Mandatory independent DnR
+  representative panel remains unqualified. See
+  `research/prototype/N1_NATURAL_PROJECTION.md`.

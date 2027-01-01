@@ -37,6 +37,37 @@ def verify_completed_lineage(run,result,state,checkpoint_sha256):
                 or run['updates']<1 or 'fork_source_sha256' in run or 'global_step' in state):
             raise ValueError('Invalid legacy isolated pilot lineage')
         return False
+    if run.get('schema')=='HB-N1-NATURAL-PROJECTION-FORK-1':
+        from train_n1_projection_fork import (PARENT_SHA,CENSUS_SHA,
+            projection_source_sha256,WEIGHTS,TELEMETRY_CADENCE,telemetry_step)
+        from train_n1_waveform_fork import fork_source_sha256
+        if (run.get('arm') not in ('ordinary','projected')
+                or run.get('projection_source_sha256')!=projection_source_sha256()
+                or run.get('parent_fork_source_sha256')!=fork_source_sha256()
+                or run.get('parent_checkpoint_sha256')!=PARENT_SHA
+                or run.get('census_sha256')!=CENSUS_SHA
+                or run.get('weight_decision',{}).get('weights')!=WEIGHTS
+                or run.get('telemetry_cadence')!=TELEMETRY_CADENCE
+                or run.get('parent_global_step')!=560 or run.get('updates')!=160
+                or state.get('global_step')!=720 or run.get('natural_fx_overrides')!=34
+                or result.get('natural_override_count')!=34
+                or result.get('training_draw_counts')!={'dx':320,'fx':300,'mx':20}):
+            raise ValueError('Invalid or incomplete natural projection fork lineage')
+        evaluations=state.get('evaluations',[])
+        snapshots=result.get('evaluated_checkpoint_sha256',{})
+        history=state.get('history',[])
+        matched=[row['step'] for row in history if telemetry_step({'step':row['step'],'batch':row['cases']})]
+        if (result.get('matched_telemetry_local_steps')!=matched
+                or any((row.get('projection') is not None)!=(run['arm']=='projected' or row['step'] in matched)
+                    for row in history)
+                or [(v.get('step'),v.get('global_step')) for v in evaluations]!=[(80,640),(160,720)]
+                or set(snapshots)!={'80','160'} or snapshots['160']!=checkpoint_sha256
+                or result.get('final')!=evaluations[-1].get('evaluations')
+                or result.get('interim')!=evaluations[:-1]
+                or len(state.get('history',[]))!=160
+                or sum('natural_override' in c for row in state['history'] for c in row['cases'])!=34):
+            raise ValueError('Natural projection final evaluated receipt mismatch')
+        return True
     from train_n1_waveform_fork import SCHEMA,PARENT_STEPS,FORK_STEPS,fork_source_sha256
     if (run.get('schema')!=SCHEMA or run.get('arm') not in ('control','waveform-pcm')
             or run.get('fork_source_sha256')!=fork_source_sha256()
@@ -83,8 +114,13 @@ def main():
     if verify_completed_lineage(run,result,state,a.checkpoint_sha256):
         # The immutable final evaluation snapshot must be the exact current
         # completed checkpoint, as attested by the fork result receipt.
-        exact_bytes(a.run_folder/'evaluated-local160-global560.pt',
+        exact_bytes(a.run_folder/f'evaluated-local160-global{state["global_step"]}.pt',
                     expected_sha=a.checkpoint_sha256,cap=128*1024**2)
+    if run.get('schema')=='HB-N1-NATURAL-PROJECTION-FORK-1':
+        from n1_mask_attribution import CENSUS_V1_SHA
+        census=unique_json(exact_bytes(a.run_folder/'census_binding.json'))
+        if census!={'sha256':run['census_sha256'],'producer_sha256':CENSUS_V1_SHA}:
+            raise ValueError('Natural projection census binding receipt mismatch')
     head=Head(48,1,phase=True,signed=True,frequency_layout='ordered').eval()
     expected=head.state_dict()
     observed=state['model']

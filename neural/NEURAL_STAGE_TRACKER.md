@@ -456,3 +456,20 @@ nearly collinear. No arbitrary gain, clip, mask disabling, optimizer update,
 validation use or changed gates. Six focused tests; see
 `research/prototype/N1_MASK_GRADIENT_DIAGNOSTIC.md` and receipt. Need one
 preregistered targeted intervention, not another ungrounded weight sweep.
+
+### Natural peak exposure + symmetric gradient projection — completed
+
+Actual matched 160-update runs from corrected560, exact 34 natural peak FX
+first-occurrence exposures, identical full role/family draw/gain plan,
+Adam global720. Independent pre/post reviews, four final focused tests.
+Ordinary/projected actual strict digital FX86/151/73/151 vs parent43/151 and
+V2 151/151. Both zero routed/full PCM invalid cases (parent2/6). Actual rail
+loss activates4/6 steps vs parent1. Projection raw positive class derivative
+0/39 vs18/39 ordinary, but actual Adam positive class delta-dot21/39 vs26/39;
+poorer digital retention and nuisance attenuation24.31dB vs29.28 control.
+Both reject, ordinary scoped best digital. Native/quiet acoustic FX residual
+retention worsens, speech 15dB unmet, timing 3/5, digital quiet denominator
+absent, no true stereo/hardware or DnR mixed GO. Preserve ordinary/projected
+720 immutable states. Seek fresh reasoning on semantic/context/data
+bottleneck before another trial, not arbitrary loss/step extension. Details
+`research/prototype/N1_NATURAL_PROJECTION.md` and receipt.
