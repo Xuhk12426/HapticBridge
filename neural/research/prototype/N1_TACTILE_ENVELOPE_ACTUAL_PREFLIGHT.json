@@ -1,0 +1,646 @@
+{
+  "binding": {
+    "additive_train_index_sha256": [
+      "97c55a91bf60a8878db1f769ed5cfa03397d2b176eabc13dc3a3e0c319410106",
+      "1f12fd97ad4fdba223581fd371b398bd23a4c567beac825ad9e0d6da9e3bb285",
+      "928f409776af88be2e4d40b3593084e492a41fd2f2dfbfd8aabf3cb508dbfd64"
+    ],
+    "base_index_sha256": [
+      "8c52f2c02ffc2ae02ab10c93d0e76d0eed05e9b9cb656158b437d2061eafa921",
+      "5ea504bfb4d9b313ead529e52005b7ee96d8a9d8f1120c44bfe92c74e0e1551d",
+      "4e834feb799a0a77b43609820c694ed065ccfa9de537618fdbf89cf4be844265",
+      "1d636f53f06612a820333600178b50cd20295370e1a31e73cf897cd4d63c9984",
+      "019ac5e8dafea611f7f4973025f127c2d1afe7171cabe282bb4fbd444fd6cc17"
+    ],
+    "calibration_attempts": 8,
+    "eps": 1e-08,
+    "max_median_ratio": 0.25,
+    "panel_sha256": "009f5358a16b1619119fbcffa9999787406620afa9fdd202279cb8d380c0b5f7",
+    "parent_global_step": 920,
+    "parent_sha256": "d24c0d78005c8f817bc58df237bc7fedc08f1ab67c998d107b3f7d5a9cd180b9",
+    "prior_exposure_sha256": "57c69642ef582c7c95ca1f36d8b2854144bb427d09d24775375b539ffd863a8b",
+    "renderer": {
+      "core": "693085299679c42a4d13da2ee3f4f38b30f2354cc08c0100128e5078c93e22fb",
+      "dll": "200f29dc6532f6ff967a8882abdbe275d1c468dd02c396329626d8700101fd5a",
+      "profile": "dc3c192eab0cea72b04a53c4706c666b2b1ecde571a74c7333c6113562b11672"
+    },
+    "roles": [
+      "speech",
+      "effects",
+      "music"
+    ],
+    "schema": "HB-N1-TACTILE-ENVELOPE-1",
+    "seed": 20270101,
+    "source_files": {
+      "causal_separator.py": "c106447688f3442eb81f9b506aa4d8460f8a2495f9909e0f0f1380680a2980a7",
+      "continue_expanded_curriculum.py": "162947645a1561fb29cb1ffe86f1e2940a89dd6a649a133f6f7e75b402e6929a",
+      "digital_replay.py": "cc14a79d3451c7aeba0507794fa42ae93e0af9081980122d146d4396f8fedd03",
+      "n1_mixture_objective_audit.py": "9772118041a72bd1dcac3fe725790d4758bf25a09b324d6acafeccd8098ebbc6",
+      "n1_n2_poc.py": "23ac863543c5caca3f1478f35cbea32085d76ceae4a368e01ba638bb6b11e00c",
+      "n1_tactile_envelope_objective.py": "15df81134f150d879d351df6e19fc06b09791c28cff07681813dbb008f782922",
+      "on_demand_curriculum.py": "ee618aaa4c01fba4e3b1a8aea10d28bafffbf23639189085d1e2ad40c2c0546e",
+      "preflight_n1_tactile_envelope.py": "10bcfa38c056be39bff85dfc8fd795508d4e4f566140bc66457a6446c681127a",
+      "recording_deck_curriculum.py": "45ef2be18a6dc231bf72375ae1ae7888439848c8e82f581db2cc81e82b7ac270",
+      "subband.py": "ee5d9831cf5405faff2e496ce646840f212aa30c3f5da55c529c3bdd91456002",
+      "train_expanded_curriculum.py": "eff080216b5d18b58a13d0b05cca6a5e7ff924cdc78ea5ff127f612254240da3",
+      "train_n1_tactile_matched.py": "6a4c75173ed4ac02760f162817e1e1ea02661fdc33ed464cbb37a2fe85855f60",
+      "train_preliminary.py": "4b380090eace27e9039d2fa0311c29d268b31e12de3602f91c910b03645ad91d"
+    }
+  },
+  "calibration": {
+    "coefficient": 0.48520151474070805,
+    "max_scaled_case_ratio": 0.3837891165260296,
+    "max_scaled_update_ratio": 0.2818486164095168,
+    "median_full_update_aux_grad": 0.44640325449107393,
+    "median_full_update_base_grad": 0.9053093097943925,
+    "median_role_ratios_unscaled": {
+      "effects": 0.5152498341510746,
+      "music": 0.49539120916440715,
+      "speech": 0.5011318466625647
+    },
+    "median_update_ratio_unscaled": 0.5006536858769582,
+    "pass": true,
+    "scaled_ratio_of_update_medians": 0.2392503124854007,
+    "scaled_role_medians": {
+      "effects": 0.25,
+      "music": 0.24036456507580128,
+      "speech": 0.24314993108548463
+    }
+  },
+  "coverage": {
+    "effects": {
+      "conservative_groups": 8,
+      "draws": 8,
+      "recordings": 8
+    },
+    "music": {
+      "conservative_groups": 2,
+      "draws": 2,
+      "recordings": 2
+    },
+    "speech": {
+      "conservative_groups": 5,
+      "draws": 8,
+      "recordings": 8
+    }
+  },
+  "optimizer_updates": 0,
+  "plan_sha256": "574a692c57e66820eafacfd4a36c7f61bc7964624dee512ad0c2e376f8dad66b",
+  "private_result_sha256": "516c387258cd48ceae8a856f5b6501e936e1ada6bf676069c5a6699851d9cf05",
+  "scope": "TRAIN-only actual counterfactual/gradient diagnostic; no development or test media, no model qualification; sanitized aggregate without source-specific rows; actual preflight only, not learning or qualification",
+  "summary": {
+    "effects/attenuate": {
+      "candidate_energy": 11047860.433333334,
+      "draws": 8,
+      "median_aux": 0.10293064638972282,
+      "median_gradient": 0.5271731544590709,
+      "onsets": [
+        15,
+        19
+      ],
+      "quiet": [
+        1,
+        57
+      ],
+      "strict": [
+        2,
+        245
+      ],
+      "unwanted": 0
+    },
+    "effects/brightness": {
+      "candidate_energy": 22593139.050000004,
+      "draws": 8,
+      "median_aux": 0.0003282717225374654,
+      "median_gradient": 0.016103726260050473,
+      "onsets": [
+        19,
+        19
+      ],
+      "quiet": [
+        56,
+        57
+      ],
+      "strict": [
+        191,
+        245
+      ],
+      "unwanted": 0
+    },
+    "effects/delay_5ms": {
+      "candidate_energy": 26098559.316666666,
+      "draws": 8,
+      "median_aux": 0.5887133777141571,
+      "median_gradient": 1.6140330436414938,
+      "onsets": [
+        15,
+        19
+      ],
+      "quiet": [
+        18,
+        57
+      ],
+      "strict": [
+        50,
+        245
+      ],
+      "unwanted": 0
+    },
+    "effects/identity": {
+      "candidate_energy": 22643473.23333333,
+      "draws": 8,
+      "median_aux": 0.0,
+      "median_gradient": 0.0,
+      "onsets": [
+        19,
+        19
+      ],
+      "quiet": [
+        57,
+        57
+      ],
+      "strict": [
+        245,
+        245
+      ],
+      "unwanted": 0
+    },
+    "effects/left_grip_attenuate": {
+      "candidate_energy": 19268870.858333334,
+      "draws": 8,
+      "median_aux": 0.14295922964811325,
+      "median_gradient": 0.6212794595274114,
+      "onsets": [
+        18,
+        19
+      ],
+      "quiet": [
+        0,
+        57
+      ],
+      "strict": [
+        0,
+        245
+      ],
+      "unwanted": 0
+    },
+    "effects/orthogonal": {
+      "candidate_energy": 22181119.791666664,
+      "draws": 8,
+      "median_aux": 0.0025684067513793707,
+      "median_gradient": 0.1083756790262583,
+      "onsets": [
+        17,
+        19
+      ],
+      "quiet": [
+        41,
+        57
+      ],
+      "strict": [
+        169,
+        245
+      ],
+      "unwanted": 0
+    },
+    "effects/quiet_attenuate": {
+      "candidate_energy": 22009753.683333334,
+      "draws": 8,
+      "median_aux": 0.19306255877017975,
+      "median_gradient": 0.7830346009789975,
+      "onsets": [
+        12,
+        19
+      ],
+      "quiet": [
+        3,
+        57
+      ],
+      "strict": [
+        182,
+        245
+      ],
+      "unwanted": 0
+    },
+    "effects/retain_all": {
+      "candidate_energy": 22643473.23333333,
+      "draws": 8,
+      "median_aux": 0.0,
+      "median_gradient": 0.0,
+      "onsets": [
+        19,
+        19
+      ],
+      "quiet": [
+        57,
+        57
+      ],
+      "strict": [
+        245,
+        245
+      ],
+      "unwanted": 0
+    },
+    "effects/right_grip_attenuate": {
+      "candidate_energy": 19268870.858333334,
+      "draws": 8,
+      "median_aux": 0.14295923709869385,
+      "median_gradient": 0.6212794595274114,
+      "onsets": [
+        18,
+        19
+      ],
+      "quiet": [
+        0,
+        57
+      ],
+      "strict": [
+        0,
+        245
+      ],
+      "unwanted": 0
+    },
+    "effects/zero": {
+      "candidate_energy": 0,
+      "draws": 8,
+      "median_aux": 1.143661916255951,
+      "median_gradient": 0.0,
+      "onsets": [
+        0,
+        19
+      ],
+      "quiet": [
+        0,
+        57
+      ],
+      "strict": [
+        0,
+        245
+      ],
+      "unwanted": 0
+    },
+    "music/attenuate": {
+      "candidate_energy": 334.0666666666667,
+      "draws": 2,
+      "median_aux": 0.09854473173618317,
+      "median_gradient": 0.26218621471752557,
+      "onsets": [
+        8,
+        14
+      ],
+      "quiet": [
+        0,
+        42
+      ],
+      "strict": [
+        0,
+        52
+      ],
+      "unwanted": 0
+    },
+    "music/brightness": {
+      "candidate_energy": 764.0333333333333,
+      "draws": 2,
+      "median_aux": 1.9370413610886317e-05,
+      "median_gradient": 0.006385899474599161,
+      "onsets": [
+        13,
+        14
+      ],
+      "quiet": [
+        42,
+        42
+      ],
+      "strict": [
+        52,
+        52
+      ],
+      "unwanted": 0
+    },
+    "music/delay_5ms": {
+      "candidate_energy": 801.9041666666667,
+      "draws": 2,
+      "median_aux": 0.39541250839829445,
+      "median_gradient": 0.6778264404209716,
+      "onsets": [
+        12,
+        14
+      ],
+      "quiet": [
+        9,
+        42
+      ],
+      "strict": [
+        9,
+        52
+      ],
+      "unwanted": 0
+    },
+    "music/identity": {
+      "candidate_energy": 764.8833333333333,
+      "draws": 2,
+      "median_aux": 0.0,
+      "median_gradient": 0.0,
+      "onsets": [
+        14,
+        14
+      ],
+      "quiet": [
+        42,
+        42
+      ],
+      "strict": [
+        52,
+        52
+      ],
+      "unwanted": 0
+    },
+    "music/left_grip_attenuate": {
+      "candidate_energy": 456.18333333333334,
+      "draws": 2,
+      "median_aux": 0.13686761260032654,
+      "median_gradient": 0.30898946955231266,
+      "onsets": [
+        14,
+        14
+      ],
+      "quiet": [
+        0,
+        42
+      ],
+      "strict": [
+        0,
+        52
+      ],
+      "unwanted": 0
+    },
+    "music/orthogonal": {
+      "candidate_energy": 834.8458333333333,
+      "draws": 2,
+      "median_aux": 0.0012698086211457849,
+      "median_gradient": 0.03750246266050714,
+      "onsets": [
+        13,
+        14
+      ],
+      "quiet": [
+        18,
+        42
+      ],
+      "strict": [
+        24,
+        52
+      ],
+      "unwanted": 0
+    },
+    "music/quiet_attenuate": {
+      "candidate_energy": 227.87916666666663,
+      "draws": 2,
+      "median_aux": 0.2074887454509735,
+      "median_gradient": 0.3939288631871186,
+      "onsets": [
+        3,
+        14
+      ],
+      "quiet": [
+        0,
+        42
+      ],
+      "strict": [
+        2,
+        52
+      ],
+      "unwanted": 0
+    },
+    "music/retain_all": {
+      "candidate_energy": 764.8833333333333,
+      "draws": 2,
+      "median_aux": 0.0,
+      "median_gradient": 0.0,
+      "onsets": [
+        14,
+        14
+      ],
+      "quiet": [
+        42,
+        42
+      ],
+      "strict": [
+        52,
+        52
+      ],
+      "unwanted": 0
+    },
+    "music/right_grip_attenuate": {
+      "candidate_energy": 456.2208333333333,
+      "draws": 2,
+      "median_aux": 0.1368677020072937,
+      "median_gradient": 0.3089893322446097,
+      "onsets": [
+        14,
+        14
+      ],
+      "quiet": [
+        0,
+        42
+      ],
+      "strict": [
+        0,
+        52
+      ],
+      "unwanted": 0
+    },
+    "music/zero": {
+      "candidate_energy": 0,
+      "draws": 2,
+      "median_aux": 1.0949398279190063,
+      "median_gradient": 0.0,
+      "onsets": [
+        0,
+        14
+      ],
+      "quiet": [
+        0,
+        42
+      ],
+      "strict": [
+        0,
+        52
+      ],
+      "unwanted": 0
+    },
+    "speech/identity": {
+      "candidate_energy": 0,
+      "draws": 8,
+      "median_aux": 0.0,
+      "median_gradient": 0.0,
+      "onsets": [
+        0,
+        0
+      ],
+      "quiet": [
+        0,
+        0
+      ],
+      "strict": [
+        0,
+        0
+      ],
+      "unwanted": 0
+    },
+    "speech/nuisance_leak_half": {
+      "candidate_energy": 1151947.0916666666,
+      "draws": 8,
+      "median_aux": 0.24999942630529404,
+      "median_gradient": 0.25153349375290557,
+      "onsets": [
+        0,
+        0
+      ],
+      "quiet": [
+        0,
+        0
+      ],
+      "strict": [
+        0,
+        0
+      ],
+      "unwanted": 385
+    },
+    "speech/nuisance_leak_quarter": {
+      "candidate_energy": 43983.88333333333,
+      "draws": 8,
+      "median_aux": 0.06249970942735672,
+      "median_gradient": 0.1257665586364719,
+      "onsets": [
+        0,
+        0
+      ],
+      "quiet": [
+        0,
+        0
+      ],
+      "strict": [
+        0,
+        0
+      ],
+      "unwanted": 195
+    },
+    "speech/retain_all": {
+      "candidate_energy": 9876114.750000002,
+      "draws": 8,
+      "median_aux": 0.9999988675117493,
+      "median_gradient": 0.5030673571481549,
+      "onsets": [
+        0,
+        0
+      ],
+      "quiet": [
+        0,
+        0
+      ],
+      "strict": [
+        0,
+        0
+      ],
+      "unwanted": 555
+    },
+    "speech/zero": {
+      "candidate_energy": 0,
+      "draws": 8,
+      "median_aux": 0.0,
+      "median_gradient": 0.0,
+      "onsets": [
+        0,
+        0
+      ],
+      "quiet": [
+        0,
+        0
+      ],
+      "strict": [
+        0,
+        0
+      ],
+      "unwanted": 0
+    }
+  },
+  "supplementary_diagnostic_count": 6,
+  "unavailable_count": 0,
+  "update_gradients": [
+    {
+      "attempt": 1,
+      "aux_grad": 0.10134570201073896,
+      "base_grad": 0.17446631015787598,
+      "roles": [
+        "speech",
+        "effects",
+        "music"
+      ]
+    },
+    {
+      "attempt": 2,
+      "aux_grad": 0.7052223361420468,
+      "base_grad": 1.4202801056225374,
+      "roles": [
+        "speech",
+        "effects"
+      ]
+    },
+    {
+      "attempt": 3,
+      "aux_grad": 0.3393516790630211,
+      "base_grad": 0.6734814191271958,
+      "roles": [
+        "speech",
+        "effects"
+      ]
+    },
+    {
+      "attempt": 4,
+      "aux_grad": 0.6034013570004604,
+      "base_grad": 1.2130363942304054,
+      "roles": [
+        "speech",
+        "effects"
+      ]
+    },
+    {
+      "attempt": 5,
+      "aux_grad": 0.48018201536530597,
+      "base_grad": 0.9331380807719873,
+      "roles": [
+        "speech",
+        "effects",
+        "music"
+      ]
+    },
+    {
+      "attempt": 6,
+      "aux_grad": 0.7723766912758345,
+      "base_grad": 1.5250930990481604,
+      "roles": [
+        "speech",
+        "effects"
+      ]
+    },
+    {
+      "attempt": 7,
+      "aux_grad": 0.1555582285609477,
+      "base_grad": 0.34829017416026936,
+      "roles": [
+        "speech",
+        "effects"
+      ]
+    },
+    {
+      "attempt": 8,
+      "aux_grad": 0.4126244936168419,
+      "base_grad": 0.8774805388167978,
+      "roles": [
+        "speech",
+        "effects"
+      ]
+    }
+  ]
+}

@@ -798,3 +798,27 @@ Neither qualifies an N3 learned enhancement; user’s fullband audio-only,
 ~1M total starting-capacity and task-specific objective clarification
 recorded in the research register. No new training objective or production
 gate is silently adopted.
+
+## 10:59 Pacific — actual preflight and matched experiments
+
+Actual N1 tactile-envelope preflight passed bounded gradient and renderer
+sensitivity checks, with important brightness/orthogonal detail and sparse
+mixed/attack limitations. Original spectral/complex/waveform supervision
+remains; fixed coefficient .4852015. Both actual matched control and candidate
+launched from exact Adam920 parent, same recording deck and 200-update
+interim budget. No quality result yet.
+[Actual preflight](research/prototype/N1_TACTILE_ENVELOPE_ACTUAL_PREFLIGHT.json).
+
+N2 ordinary and level-balanced matched +400 both fail combined preservation
+and nuisance rejection; ordinary19/2713 strict8/1196 quiet, balanced23 and11;
+family music attenuation10.092 vs9.862dB (large pooled difference not
+generalized). Both paused and exact checkpoints preserved; next independent
+N2 hypothesis conditional on H4. [Actual matched result](research/prototype/N2_SHARED_LEVEL_MATCHED400_RESULT.md).
+
+N3 rebuilt same-source bridge with recovered exact historical Core achieved
+full byte-exact native reference output in all24 X-Capture clips. One bounded
+model-free route contrast is preregistered and requires exact identity
+receipt, still not enhancement/target accuracy. [Identity proof](research/prototype/n3_cross_source/XCAPTURE_REBUILT_IDENTITY_ACTUAL.json).
+Sony primary research and N3 audio-only auxiliary hypotheses documented,
+not architecture replacement; HAVdb official file access blocked by actual
+403 despite range header. All current gates unchanged.

@@ -1,0 +1,24 @@
+{
+  "all24_identity_equal": true,
+  "evidence_shape_all": [
+    1000,
+    128
+  ],
+  "objects": 24,
+  "pins": {
+    "baseline": "c758e7608e8d60d0183a54c4e81dbabd6572b331190444556d9f17b5a71674b5",
+    "core": "693085299679c42a4d13da2ee3f4f38b30f2354cc08c0100128e5078c93e22fb",
+    "n3": "e47754d188f2e802e30fd60e31aeda5b63d2650515aac72d3b46899e5e1188e4",
+    "n3_deps": "b5040aa6dedf655e907c1f559b873150d4f6907194984973cc273de4e5465aac",
+    "n3_historical_unrecovered": "3f25585431246f220b4e47ed884df33ab8aabedc7f4787fe32d8bc4b9026e4ec",
+    "n3_runtimeconfig": "9950d4583cfc9a106857c0d5b8a75b53e8774852b57b80bc3823a74d44a4d87f",
+    "profile": "dc3c192eab0cea72b04a53c4706c666b2b1ecde571a74c7333c6113562b11672",
+    "renderer": "200f29dc6532f6ff967a8882abdbe275d1c468dd02c396329626d8700101fd5a",
+    "train_digest": "a0c05e8aaa2daaa84e8e8c543bfc386c63439b892d0ffaad53f6aa4d9145d661",
+    "train_receipt": "d1e3d42dff0f1b9fea200d4350565e07c566e89cc1bf1bed61ed8a1f1bc68fa4"
+  },
+  "private_receipt_sha256": "4fc88b4fa377cedb785a3edff1642711fc256f4801f008d19f68028d8fc86fce",
+  "scope": "Same-source rebuilt N3 diagnostic with recovered exact Core; native reference full PCM identity across all 24 train objects. Not historical binary recovery, target accuracy or hardware validation.",
+  "synthetic_roundtrip": true,
+  "trace_core_verified": true
+}

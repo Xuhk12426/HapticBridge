@@ -285,3 +285,80 @@ is not perceived vibration, no precise force/latency or grip claim.
 [Actual aggregate](research/prototype/n3_cross_source/XCAPTURE_NATIVE_RENDERER_ACTUAL.json).
 LARCO paired lab cycle: contact pickup, not airborne, weak 1s relative
 acceleration correlations; no exact timing or calibrated controller response.
+
+**10:58 PT H4 actual training-only preflight:** 18 isolated source draws
+(eight actual fixed deck attempts, 8 FX original groups, 8 DX originals/5
+conservative groups, 2 MX) plus six separately frozen diagnostics.
+Original loss retains all terms; 14/14 trainable tensors receive auxiliary
+gradient. Coefficient .48520151474070805 fixed before validation (scaled
+role median gradient ratios .250 FX/.24036 MX/.24315 DX, scaled full-update
+ratio of medians .23925, max individual case .38379, update .28185).
+Actual unchanged renderer FX identity 245/245 strict,57/57 quiet,19/19
+onsets; attenuation 2/245,1/57 and auxiliary .10293; quiet-only attenuation
+182/245,3/57 and auxiliary .19306; delay 5ms 50/245,18/57,15/19 and
+auxiliary .58871. Either grip attenuation 0/245,0/57 with changed-grip
+error only. Orthogonal distortion 169/245,41/57 with small .00257 loss;
+brightness 191/245 despite .000328 loss. Thus auxiliary is not a complete
+renderer surrogate; preserves original full complex/wave supervision.
+DX leakage 0/.25/.5/1 yields 0/195/385/555 unwanted digital blocks and
+auxiliary 0/.0625/.25/1. MX remains retained by N1. Zero prediction has zero
+aux gradient but positive original waveform recovery gradient for all ten
+nonzero clean targets (.04183–3.7338). Mixed four diagnostics have sparse
+actual support (two positive cases); two targeted attack clips one active,
+one silent. Mixed gradients up to48.96 excluded Phase1 calibration, require
+separate audit before mixed curriculum. No optimizer updates in preflight.
+Independent reviewer GO for exact Adam920 matched control/candidate 200
+interim each, fixed equal 400 only if justified after paired review.
+Both actual arms launched; [preflight](research/prototype/N1_TACTILE_ENVELOPE_ACTUAL_PREFLIGHT.json).
+
+**10:58 PT N2 final matched +400:** ordinary strict19/2713 quiet8/1196
+onsets129/271 vs balanced23/2713,11/1196,115/271; baseline1089/688.
+Pooled music attenuation 9.387 vs35.889dB but positive family median
+10.092 vs9.862dB. Paired strict change ordinary→balanced −.001915
+CI[−.00939,.00380], quiet−.002817 CI[−.01122,.00382], onset−.07023
+CI[−.15099,−.00126], nuisance−.230dB CI[−4.049,+13.872]. Ordinary +200
+to400 strict/quiet family changes inconclusive. Both severely degrade
+physical effects; actual level distribution corrected but exposure also
+changed (ordinary358 originals/326 components/103 quiet-tail draws versus
+balanced301/269/51). No proof of broad level-balancing failure or
+convergence. Both stopped with exact verified optimizer state. Next N2
+only if H4 joint evidence supports an independently calibrated N2-specific
+auxiliary; otherwise localized semantic hypothesis before repeating the
+same failed experiment. [Actual matched report](research/prototype/N2_SHARED_LEVEL_MATCHED400_RESULT.md).
+
+**10:59 PT N3 same-source restored bridge identity:** original historical
+NeuralN3Lab exact hash unavailable; two same-source SDK builds produced
+different bridge identity. Separately pinned rebuilt bridge plus recovered
+exact historical Core, verified unique runtime dependency and byte-exact
+continuous full PCM identity across all24 native X-Capture train clips
+(1000×128 observations), before any perturbation. This is behavioral
+parity for this panel, not historical binary equivalence. Independent
+review GO for one fixed reciprocal Low/Body ±log(1.05) causal ordinary
+joint-route perturbation contrast, explicitly identity-receipt-gated.
+No new N3 model or tactile target claim.
+[Identity result](research/prototype/n3_cross_source/XCAPTURE_REBUILT_IDENTITY_ACTUAL.json)
+and [protocol](research/prototype/n3_cross_source/XCAPTURE_CAUSAL_REACHABILITY_PLAN.md).
+
+**Sony-inspired research clarification and review:** no multi-technique
+sweep. Current envelope hypothesis remains first, then one source-conditioned
+localized semantic probe and auxiliary classification/SupCon only if
+actual family-separated positive/negative support exists; small gradient
+accumulated microbatches do not magically supply contrastive negatives.
+Mixed labels not mutually exclusive, don't erase within-FX diversity.
+Training-only auxiliary, original runtime unchanged. N3 unpaired audio-only
+representation hypothesis conditional on legitimate paired outcome
+supervision; no gain-head training on unpaired pseudo-targets, no waveform
+decoder from lossy evidence, preserve native intensity and stereo. All three
+Sony grants reviewed: disclosure is not validated performance, potentially
+relevant granted claims flagged for attorney review before commercialization.
+[Semantic and patent report](research/prototype/SONY_SEMANTIC_SUPERVISION_RESEARCH.md),
+[N3 literature/rights report](research/N3_SONY_AUXILIARY_AUDIO_RESEARCH.md).
+
+New HAVdb complementary lab measurement lead with shared-clock airborne mic
+and acceleration (CC BY 4.0 official metadata). Although server advertises
+range support, actual official 22-byte ZIP64 tail request returned 403
+after redirect; distinct 1,564-byte README request also 403, no alternate
+official smaller dataset found. No bypass or full 20GB transfer. One
+conditional minimal member calibration described, not acquired or waveform
+verified. [Exact access evidence](research/prototype/n3_havdb/HAVDB_SELECTIVE_ACCESS.md).
+No new authored paired commercial target established.
