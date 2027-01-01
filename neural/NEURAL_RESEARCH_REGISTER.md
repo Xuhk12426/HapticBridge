@@ -617,3 +617,18 @@ residual branches; fixed coefficient .24373, role/domain median
 gradient ratios <=.25, no optimizer step. Actual renderer 8 positive
 cases/5 quiet, actual overlap coverage disclosed. Bounded corrective
 matched learning now justified, not Phase2 advancement.
+
+**14:15 PT N3 NC actual acquisition:** SENS3 tapping all50 materials,
+100 participant sessions, 300 original audio/accel/force ZIP-member
+files exact CRC/SHA; material-level 40 train/5 validation/5 sealed.
+Native PCM48k vs published44.1, explicit MAT no timestamps and original
+raw/CSV/WAV match; shared clock/offset requires actual calibration
+verification, do not arbitrarily align. Sound2Hap initial24 exact
+120 files and expansion32 further TRAIN originals acquired, noncommercial
+lineage only; [sanitized initial cohort](research/prototype/n3_cross_source/noncommercial/SOUND2HAP_NC_INITIAL24_SANITIZED.json).
+Preference disagreement and normalized algorithmic output constrain
+supervision. No NC fit yet. [Unpaired descriptor plan](research/prototype/n3_cross_source/N3_UNPAIRED_DESCRIPTOR_PROTOCOL.md)
+uses 250 legitimate commercially-compatible TRAIN originals, 241
+groups, exact native renderer observations; extraction active, temporary
+training-only head, no enhancement claim. Original N1 matched
+source-transfer control continues in parallel.

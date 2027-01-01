@@ -1,0 +1,179 @@
+{
+  "scope": "Sound2Hap NC-only source qualification initial frozen24. Actual payloads, no fit/renderer/physical claim. Confirmed eligible sources and algorithmic candidates, human preference metadata makes this qualitatively distinct from sensor proxies. Suitability: independent relative human preference auxiliary only, not authored or measured physical target. Candidate training/renderer acceptance remains separate.",
+  "dataset_author": "Yinan Li and Hasti Seifi",
+  "dataset_url": "https://huggingface.co/datasets/yinanli1215/Sound2Hap",
+  "dataset_revision": "454d90c564d999a3ccf2446e99028c5d22912931",
+  "study_url": "https://doi.org/10.1145/3772318.3790649",
+  "dataset_license": "CC BY-NC 4.0",
+  "source_upstream_url": "https://github.com/karolpiczak/ESC-50",
+  "source_upstream_revision": "33c8ce9eb2cf0b1c2f8bcf322eb349b6be34dbb6",
+  "source_collection_license": "CC BY-NC 3.0 (ESC-10 CC BY3.0 subset)",
+  "rights_notes": "Original source author/title/clip ID/attribution and source licence ledger in prospective panel and upstream license. All 24 original were CC0 or CC-BY by publisher evidence and nonmusic physical titles, study data still NC. Exact ESC Git blobs verified all 24. No protected music retrieved; all files selected individually. Separate from commercial-compatible lineage.",
+  "classes": {
+    "door_wood_knock": 4,
+    "footsteps": 4,
+    "keyboard_typing": 4,
+    "glass_breaking": 4,
+    "engine": 4,
+    "hand_saw": 4
+  },
+  "unique_source_families": 24,
+  "unique_source_authors": 24,
+  "split_source_counts": {
+    "train": {
+      "source_rows": 12,
+      "files": 60,
+      "bytes": 9134640,
+      "wall_elapsed_s": 108.28679189200011,
+      "source_exact_ESC_blob_count": 12,
+      "receipt_sha256": "580d4ef100784a22697881cac77c2d0d81c18866d76448c28b0afa3417549860",
+      "rating_rows_sha256": "1827c3c9897e157e610e3de9145c57a8b2f2120266e7d0f22f621a227e7107d0"
+    },
+    "validation": {
+      "source_rows": 6,
+      "files": 30,
+      "bytes": 4567320,
+      "wall_elapsed_s": 70.9982398910006,
+      "source_exact_ESC_blob_count": 6,
+      "receipt_sha256": "a5e7bf790a09cdc2d23b8d882dacfe4795929562277456e52ca2f4ec7ecfcef9",
+      "rating_rows_sha256": "c44d418640e6d5e7b366eeb7fa63ebb988a4eb9c6a519cda5c0de2544d36d0cb"
+    },
+    "sealed-evaluation": {
+      "source_rows": 6,
+      "files": 30,
+      "bytes": 4567320,
+      "wall_elapsed_s": 68.25785058900055,
+      "source_exact_ESC_blob_count": 6,
+      "receipt_sha256": "8b3ba60a958534751849dd865c8e787cfa4ea2a49afc2a7550eb4825e10d87ff",
+      "rating_rows_sha256": "bc0158645143b30964c3ea23b9ecfbf66fb1f2949e7611f0de5fc5c0202a1f1c"
+    }
+  },
+  "total_files": 120,
+  "total_bytes": 18269280,
+  "train_format": {
+    "file_name": {
+      "count": 12,
+      "range_rms": [
+        0.009552947581357366,
+        0.17282667577448108
+      ],
+      "range_peak": [
+        0.155670166015625,
+        1.0
+      ],
+      "rows_with_fullscale_samples": 3,
+      "total_fullscale_samples": 2394
+    },
+    "freqshift": {
+      "count": 12,
+      "range_rms": [
+        0.07292292541148802,
+        0.4120517915088973
+      ],
+      "range_peak": [
+        0.547760009765625,
+        1.0
+      ],
+      "rows_with_fullscale_samples": 8,
+      "total_fullscale_samples": 4021
+    },
+    "hapticgen": {
+      "count": 12,
+      "range_rms": [
+        0.02163565693399209,
+        0.3000971937967757
+      ],
+      "range_peak": [
+        0.322967529296875,
+        1.0
+      ],
+      "rows_with_fullscale_samples": 2,
+      "total_fullscale_samples": 91
+    },
+    "percept": {
+      "count": 12,
+      "range_rms": [
+        0.15731075611643536,
+        0.6499739610792251
+      ],
+      "range_peak": [
+        1.0,
+        1.0
+      ],
+      "rows_with_fullscale_samples": 12,
+      "total_fullscale_samples": 49898
+    },
+    "pitchmatch": {
+      "count": 12,
+      "range_rms": [
+        0.08023449661195521,
+        0.5294909338383096
+      ],
+      "range_peak": [
+        0.999969482421875,
+        1.0
+      ],
+      "rows_with_fullscale_samples": 12,
+      "total_fullscale_samples": 12
+    }
+  },
+  "train_ratings": {
+    "num_audio": 12,
+    "candidate_rating_pairs": 48,
+    "individual_ratings": 96,
+    "median_abs_disagreement": 20.5,
+    "top_overlap_two_raters": 5,
+    "strict_mean_winner_counts": {
+      "pitchmatch": 6,
+      "freqshift": 2,
+      "percept": 3,
+      "hapticgen": 1
+    },
+    "mean_tie_rows": 0
+  },
+  "train_validation_preference_agreement": {
+    "train": {
+      "audio_rows": 12,
+      "all_two-rater_pairwise_comparisons": 72,
+      "both_agree_strict_sign": 44,
+      "opposite_sign": 21,
+      "tie_either_rater": 7,
+      "consensus_margin_counts_strict_gt": {
+        "0": 44,
+        "10": 35,
+        "20": 24
+      }
+    },
+    "validation": {
+      "audio_rows": 6,
+      "all_two-rater_pairwise_comparisons": 36,
+      "both_agree_strict_sign": 19,
+      "opposite_sign": 16,
+      "tie_either_rater": 1,
+      "consensus_margin_counts_strict_gt": {
+        "0": 19,
+        "10": 14,
+        "20": 9
+      }
+    }
+  },
+  "alignment_limits": [
+    "Mono source 44.1kHz PCM16 and mono candidate 8kHz PCM16 each 5s in all 12 inspected train clips. Sealed eval not decoded. Digital sample lengths provide nominal paired timeline only; no acquired sample-synchronous tactile measurement or calibrated physical units.",
+    "Algorithms use differing windows and global normalization; repeated full-scale code occurs in many output samples and true native intensity/quiet preservation cannot be inferred.",
+    "Each clip has four algorithmic candidates and two human fit ratings per candidate; two raters often disagree. Source family not multiplied by alternatives. Single lab voice coil study does not qualify Kishi, DualSense, or downstream renderer behavior."
+  ],
+  "archive_sha256": {
+    "train": "d37615cc114aa2b0a3cb2bcff478da8c0412d3c6bed3491e07ffb4f36f0dca50",
+    "validation": "f4b20d914daa1e0570483a7bd2f1e64624904523b1d2c1b7314197fd3c6c3af4",
+    "sealed_eval": "65ae6d4c2b5b91dc70baa88130d96bc590e11592c8dca5bfd9cf14cba6cf11d3",
+    "original_metadata_and_expansion_plan": "f5b12e7851747c4e055dfc057ca7c8b4c7e6801a7eb7da272676ccdd07ee6ced"
+  },
+  "future_expansion_prospective_only": {
+    "plan_sha256": "7b79d8a07f66acc106cbb28cbfe47659faf9cb51356c902f7d0fd44a8acaa8c3",
+    "train_rows": 99,
+    "categories": 17,
+    "expected_files": 495,
+    "expected_bytes": 75360780,
+    "note": "Actual acquisition underway, not counted in verified frozen24. New categories need additional genuinely independent heldout before generalization claims."
+  }
+}
