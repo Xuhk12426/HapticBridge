@@ -1,0 +1,14 @@
+{
+  "scope": "Actual preserved zero-additional-update N2 baseline checkpoint identity only. No new evaluation, forward or optimizer update performed.",
+  "original_ancestor_sha256": "5d5a113d643f207fc07573d7f4332dc8d29c78b31f7685fc36810db99e91ae0e",
+  "actual_evaluated_baseline_checkpoint_sha256": "ea85edd9ed3eb248e3edc2548ee8ee9b3c8c4f32e222084fc7df63c09213ab0a",
+  "actual_original_adam_step": 200,
+  "additional_updates": 0,
+  "attempts": 0,
+  "model_keys_and_all_tensors_exactly_equal_to_original_n2_submodule": true,
+  "optimizer_groups_and_all_state_tensors_exactly_equal_to_original": true,
+  "stored_actual_original_frozen_panel_evaluation_count": 1,
+  "stored_evaluation_step": 0,
+  "phase1_component_pass": false,
+  "note": "Preserved actual original baseline privately before any expanded updates; if expanded runs fail, a research rollback can use this exact lineage. Existing positive-evaluated continuation runner intentionally requires positive local updates; do not bypass it or invent a qualifying parent."
+}

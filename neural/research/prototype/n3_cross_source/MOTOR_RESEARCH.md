@@ -20,3 +20,12 @@ python neural/research/prototype/n3_cross_source/acquire_motor.py --output /priv
 ```
 
 Keep actual audio and workbook outside Git; the workbook contains publisher metadata not needed for model training. Relative sensor evidence only, no calibration or actual-renderer qualification. The selective archive path is a standard supported HTTP Range + py7zr extraction, not the whole-file checksum claim.
+
+## Actual unchanged renderer baseline
+```sh
+# Build the existing reference NeuralLab before running; no model.
+OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 nice -n 19 python \
+  neural/research/prototype/n3_cross_source/motor_renderer_baseline.py \
+  --source /private/external/n3-motor --output /private/external/motor-renderer.json
+```
+Actual run: 7,176 complete aligned 5 ms hops (35.88 s), mic original RMS 0.001902/0.001838, native peak 114/130 PCM16 LSB; 0/7,176 renderer-active hops and zero output maximum. 1,795 lowest-quartile relative acceleration hops and 1,795 highest-quartile hops were likewise silent. Acceleration nonzero in every hop. Across 250 ms windows 0/142 active; no meaningful output-acceleration envelope correlation because digital output is identically zero. Relative acceleration quartiles are **not** calibrated quiet-effect labels or physical actuator evidence. The same interleaved audio/acceleration frame boundaries are used, but the physical acoustic path delay and relative sensor phase are not established. No source gain adjustments, threshold changes, candidates or training. This source remains evidence for a synchronized sustained texture mechanism, not a viable native-output enhancement objective under this particular route/profile. This does not establish an overall N3 no-go.

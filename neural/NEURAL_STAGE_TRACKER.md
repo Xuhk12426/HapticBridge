@@ -667,3 +667,15 @@ source trials. Stage 0 scoped PASS unchanged.
   pending CPU availability after ongoing learning. No arbitrary gain.
 - New synchronized motor physical source valid selective acquisition,
   one mechanism, relative-only supervision. N3 still NO-GO.
+
+## 2027-01-01 08:42 Pacific — completed original N2 matched experiment
+- Actual 400/400 additional updates and frozen renderer evaluations
+  complete. N2+400 physical77/2713 quiet58/1196, pooled music21.01dB,
+  family median9.92dB. **NO-GO**. Preserve all evaluated states.
+  Original actual baseline model/Adam200 state independently exact
+  to original ancestor; justified rollback research branch after
+  train-only measured level/occupancy strategy. No new training
+  until source balance is measured; not a general architecture rejection.
+- N1 final original updates still active; no interruption.
+- Native-level motor baseline 0/7176 renderer-active with measured
+  acceleration; source-specific limitation, no artificial boost.

@@ -392,3 +392,48 @@ controller output or activation claim. Full actual trained cascade
 streaming harness built and metadata-validated; dedicated CPU
 benchmark pending completion of original learning runs, not claimed
 latency qualification.
+
+### N2 complete matched +400 ordinary-learning experiment
+
+The actual N2 process exited successfully after 400 additional
+optimizer updates and all frozen evaluation replays. Training exposure:
+400 physical draws across all368 original sampling groups/375 index
+records, 400 music draws across 12 known connected groups/50 records.
+Actual interval unions314.98s FX and326.94s music, no invalid PCM.
+Last50 mean spectral/wave .19462/.19250, versus .16044/.15790 in
++201–250. The joint physical/music failure persisted; no early stop
+or artificial per-case optimizer veto.
+
+| Metric | Original | +200 | +400 |
+|---|---:|---:|---:|
+| Strict physical | 1089/2713 | 57/2713 | 77/2713 |
+| Quiet effects | 688/1196 | 53/1196 | 58/1196 |
+| Family macro strict | 60.19% | 10.32% | 6.04% |
+| Family macro quiet | 68.51% | 11.84% | 6.96% |
+| Onsets | 218/271 | 127/271 | 151/271 |
+| Music pooled suppression | 24.25dB | 39.27dB | 21.01dB |
+| Music positive-family median | .106dB | 10.13dB | 9.92dB |
+| Music unwanted-positive blocks | 1301 | 887 | 882 |
+
+All component gates remain failed aside from validity and direction
+nonsupport. The +400 is not a justified learning continuation despite
+some nuisance improvement; the original state preserves substantially
+more useful output and pooled music suppression recovers no advantage.
+Original actual evaluated baseline was preserved before updates:
+all model tensors and Adam states/group parameters independently
+equal to the exact original N2 Adam200 ancestor. Use that baseline
+for a separate data-balanced ordinary learning research branch after
+actual train-only level/occupancy census establishes shared strata and
+the appropriate controls. No claim that baseline itself qualifies,
+no automatic use of the latest collapsed model, no changes to
+thresholds or architecture. All states remain saved.
+Exact +400 SHA6029bc850926c47ce3869d788d335a336592a5cde3f575757c9ef1a75a87f1cf;
+[receipt](research/prototype/EXPANDED_PHASE1_N2_EVAL400.json),
+[baseline recovery check](research/prototype/N2_ORIGINAL_BASELINE_RECOVERY.json).
+
+New synchronized motor source native-level actual baseline: all7176
+aligned 5ms hops rendered zero digital output despite nonzero measured
+acceleration. This source cannot establish native active-route
+enhancement under the unchanged profile; its absolute mic pressure
+to PCM/controller mapping is unconfirmed, so arbitrary level
+amplification would not resolve the qualification problem.
