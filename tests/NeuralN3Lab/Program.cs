@@ -1,6 +1,49 @@
 using HapticBridge.Core.Spatial;
 using System.Runtime.InteropServices;
 
+// Continuous research bridge: no artificial 500 ms reset, required for
+// 126-frame causal N3 history. Uses untouched renderer and exact profile.
+if (args is [var command, var inPath, var outPath, var profilePath] &&
+    command is "--continuous-observe" or "--continuous-render")
+{
+    if (!BitConverter.IsLittleEndian) throw new PlatformNotSupportedException();
+    var continuousProfile = SpatialProfile.Parse(File.ReadAllText(profilePath));
+    var basis = SpatialProfile.Universal;
+    var settings = basis with { Strength = continuousProfile.Strength,
+        Graph = basis.Graph! with { Device = continuousProfile.Graph!.Device } };
+    var engine = new SpatialEngine(settings);
+    var inputBytes = File.ReadAllBytes(inPath);
+    if (inputBytes.Length == 0) throw new InvalidDataException("Empty N3 research stream");
+    byte[] result;
+    if (command == "--continuous-observe")
+    {
+        if (inputBytes.Length % 960 != 0) throw new InvalidDataException("Incomplete PCM hop");
+        var pcm = MemoryMarshal.Cast<byte,short>(inputBytes);
+        var ev = new double[pcm.Length/480*TactileEvidence.Length];
+        for (int i=0;i<pcm.Length;i+=480)
+            engine.ObserveTactile(pcm.Slice(i,480),ev.AsSpan(i/480*TactileEvidence.Length,TactileEvidence.Length));
+        if (Enumerable.Range(0,ev.Length/TactileEvidence.Length).Any(i=>!TactileEvidence.Valid(ev.AsSpan(i*TactileEvidence.Length,TactileEvidence.Length))))
+            throw new InvalidDataException("Observed evidence invalid");
+        result = MemoryMarshal.AsBytes(ev.AsSpan()).ToArray();
+    }
+    else
+    {
+        if (inputBytes.Length % (sizeof(double)*TactileEvidence.Length) != 0) throw new InvalidDataException("Incomplete evidence hop");
+        var ev = MemoryMarshal.Cast<byte,double>(inputBytes);
+        var pcm = new short[ev.Length/TactileEvidence.Length*480];
+        for (int i=0;i<ev.Length/TactileEvidence.Length;i++)
+        {
+            var v=ev.Slice(i*TactileEvidence.Length,TactileEvidence.Length);
+            if (!TactileEvidence.Valid(v)) throw new InvalidDataException("Invalid predicted evidence");
+            engine.RenderTactile(v,pcm.AsSpan(i*480,480),default,i*5L);
+        }
+        result = MemoryMarshal.AsBytes(pcm.AsSpan()).ToArray();
+    }
+    using var stream = new FileStream(outPath,FileMode.CreateNew,FileAccess.Write);
+    stream.Write(result);
+    return;
+}
+
 // Real-recording oracle falsifier: aligned private PCM is a privileged
 // engineering reference, never a runtime/inference target.
 if (args is ["--aligned-oracle-guard", var inputFile, var targetFile, var outputFile])

@@ -1,0 +1,798 @@
+{
+  "actual_observation_file_batch_parity_clips": 2,
+  "all": {
+    "actual_observation_band_metrics": {
+      "broad:1300": {
+        "amplitude_relative_error": 0.006590488053003603,
+        "band_amplitude_error_power": 0.0270309753927436,
+        "band_clean_amplitude_power": 4.10151345019498,
+        "band_clean_flux_power": 0.04226392742173377,
+        "band_flux_error_power": 0.0018734312798556491,
+        "band_projected_amplitude_power": 3.7710890344507826,
+        "flux_relative_error": 0.044326956677770965
+      },
+      "broad:310": {
+        "amplitude_relative_error": 0.02416124960339766,
+        "band_amplitude_error_power": 0.05942044579926025,
+        "band_clean_amplitude_power": 2.4593283366810748,
+        "band_clean_flux_power": 0.03989050844107138,
+        "band_flux_error_power": 0.004743728996499166,
+        "band_projected_amplitude_power": 2.038961453971214,
+        "flux_relative_error": 0.11891873986782804
+      },
+      "broad:4800": {
+        "amplitude_relative_error": 0.004741800214386076,
+        "band_amplitude_error_power": 0.0030239590653424984,
+        "band_clean_amplitude_power": 0.6377238450848594,
+        "band_clean_flux_power": 0.007370893698989678,
+        "band_flux_error_power": 0.0001727834733896142,
+        "band_projected_amplitude_power": 0.5966276829553518,
+        "flux_relative_error": 0.023441319390252163
+      },
+      "broad:82": {
+        "amplitude_relative_error": 0.01783891462752574,
+        "band_amplitude_error_power": 0.007386804744138438,
+        "band_clean_amplitude_power": 0.4140837544421271,
+        "band_clean_flux_power": 0.011360231888308724,
+        "band_flux_error_power": 0.0006569541663902556,
+        "band_projected_amplitude_power": 0.3544994015313205,
+        "flux_relative_error": 0.057829291941333856
+      },
+      "fine:1300": {
+        "amplitude_relative_error": 0.0046696772059126816,
+        "band_amplitude_error_power": 0.010492060046908855,
+        "band_clean_amplitude_power": 2.2468491041787537,
+        "band_clean_flux_power": 0.024303563878807798,
+        "band_flux_error_power": 0.0007789411286923068,
+        "band_projected_amplitude_power": 2.1021682733357707,
+        "flux_relative_error": 0.03205048990249234
+      },
+      "fine:145": {
+        "amplitude_relative_error": 0.028552684095417127,
+        "band_amplitude_error_power": 0.0071066124421274,
+        "band_clean_amplitude_power": 0.24889472451621641,
+        "band_clean_flux_power": 0.0029988166175454315,
+        "band_flux_error_power": 0.0005867603664136655,
+        "band_projected_amplitude_power": 0.20031888642401038,
+        "flux_relative_error": 0.1956639705744782
+      },
+      "fine:14500": {
+        "amplitude_relative_error": 0.0012528604421510635,
+        "band_amplitude_error_power": 2.3829171969175054e-05,
+        "band_clean_amplitude_power": 0.01901981351431467,
+        "band_clean_flux_power": 0.004470982959455235,
+        "band_flux_error_power": 1.2640218468452168e-06,
+        "band_projected_amplitude_power": 0.018662430421285195,
+        "flux_relative_error": 0.00028271676682910707
+      },
+      "fine:19000": {
+        "amplitude_relative_error": 0.00214498824504418,
+        "band_amplitude_error_power": 5.454998645401113e-06,
+        "band_clean_amplitude_power": 0.0025431368484207044,
+        "band_clean_flux_power": 0.00036089697408630883,
+        "band_flux_error_power": 2.902193140094931e-07,
+        "band_projected_amplitude_power": 0.0024641786549114476,
+        "flux_relative_error": 0.0008041611175717059
+      },
+      "fine:2100": {
+        "amplitude_relative_error": 0.0064725213286299,
+        "band_amplitude_error_power": 0.007891189538360963,
+        "band_clean_amplitude_power": 1.2191832421557065,
+        "band_clean_flux_power": 0.009754219977631588,
+        "band_flux_error_power": 0.0005850077698195461,
+        "band_projected_amplitude_power": 1.129728065506322,
+        "flux_relative_error": 0.059974838701719664
+      },
+      "fine:220": {
+        "amplitude_relative_error": 0.02102654864682391,
+        "band_amplitude_error_power": 0.020049693223988724,
+        "band_clean_amplitude_power": 0.9535418085372398,
+        "band_clean_flux_power": 0.005991162185097542,
+        "band_flux_error_power": 0.0015140602976622417,
+        "band_projected_amplitude_power": 0.7748877349559903,
+        "flux_relative_error": 0.25271562526354663
+      },
+      "fine:32": {
+        "amplitude_relative_error": 0.0021258444144242263,
+        "band_amplitude_error_power": 0.0004611319663900958,
+        "band_clean_amplitude_power": 0.216917081636471,
+        "band_clean_flux_power": 0.012036279170710602,
+        "band_flux_error_power": 5.156460988810689e-05,
+        "band_projected_amplitude_power": 0.21039279474780004,
+        "flux_relative_error": 0.004284098861181748
+      },
+      "fine:340": {
+        "amplitude_relative_error": 0.029272263203398933,
+        "band_amplitude_error_power": 0.02806017763174537,
+        "band_clean_amplitude_power": 0.9585926935942274,
+        "band_clean_flux_power": 0.018129316639186533,
+        "band_flux_error_power": 0.0026975875726342464,
+        "band_projected_amplitude_power": 0.7823466088364082,
+        "flux_relative_error": 0.14879698040043102
+      },
+      "fine:3400": {
+        "amplitude_relative_error": 0.005613430423149635,
+        "band_amplitude_error_power": 0.0019778509303714966,
+        "band_clean_amplitude_power": 0.35234264634596574,
+        "band_clean_flux_power": 0.0035660492795587494,
+        "band_flux_error_power": 0.00016248851636399938,
+        "band_projected_amplitude_power": 0.326607907767658,
+        "flux_relative_error": 0.04556541528896234
+      },
+      "fine:540": {
+        "amplitude_relative_error": 0.028509497225629978,
+        "band_amplitude_error_power": 0.08449287493327695,
+        "band_clean_amplitude_power": 2.963674675304973,
+        "band_clean_flux_power": 0.07348078504444905,
+        "band_flux_error_power": 0.004942449401505023,
+        "band_projected_amplitude_power": 2.532055381395863,
+        "flux_relative_error": 0.06726179365823731
+      },
+      "fine:5500": {
+        "amplitude_relative_error": 0.0024970328451644876,
+        "band_amplitude_error_power": 0.000396763632528122,
+        "band_clean_amplitude_power": 0.15889403829687548,
+        "band_clean_flux_power": 0.0024662501315187036,
+        "band_flux_error_power": 2.156470832993263e-05,
+        "band_projected_amplitude_power": 0.1524321788882173,
+        "flux_relative_error": 0.008743925871238858
+      },
+      "fine:70": {
+        "amplitude_relative_error": 0.013794918607924936,
+        "band_amplitude_error_power": 0.0017386766695664684,
+        "band_clean_amplitude_power": 0.1260374721288772,
+        "band_clean_flux_power": 0.0030234779112480585,
+        "band_flux_error_power": 0.00025088499292247096,
+        "band_projected_amplitude_power": 0.11123831570777065,
+        "flux_relative_error": 0.08297894024266524
+      },
+      "fine:820": {
+        "amplitude_relative_error": 0.015301162861104,
+        "band_amplitude_error_power": 0.02614232773376526,
+        "band_clean_amplitude_power": 1.7085190172192608,
+        "band_clean_flux_power": 0.022677930759051605,
+        "band_flux_error_power": 0.0009965242036518007,
+        "band_projected_amplitude_power": 1.4786512733392956,
+        "flux_relative_error": 0.043942466102382415
+      },
+      "fine:9000": {
+        "amplitude_relative_error": 0.00188112033653919,
+        "band_amplitude_error_power": 0.00010667047967015979,
+        "band_clean_amplitude_power": 0.05670582450158817,
+        "band_clean_flux_power": 0.0026510344357757076,
+        "band_flux_error_power": 5.55076117015062e-06,
+        "band_projected_amplitude_power": 0.05502157039019416,
+        "flux_relative_error": 0.0020938095315711867
+      }
+    },
+    "actual_observation_discrepancy_counts": {
+      "active_below_clean_threshold": 76,
+      "clean_active": 802,
+      "strict_fail": 366,
+      "strict_fail_any_coarse_route_eligibility_change": 17,
+      "strict_fail_any_coarse_route_eligibility_gain": 8,
+      "strict_fail_any_coarse_route_eligibility_loss": 10,
+      "strict_fail_body_energy_threshold_cross": 9,
+      "strict_fail_body_impact_flux_class_change": 12,
+      "strict_fail_candidate_zero": 19,
+      "strict_fail_low_energy_threshold_cross": 17,
+      "strict_fail_low_impact_flux_class_change": 2,
+      "strict_fail_relative_digital_over": 167,
+      "strict_fail_relative_digital_under": 199,
+      "strict_fail_tonal_gate_change": 3
+    },
+    "candidate_energy": 127875126.29166667,
+    "candidate_onset_within_5ms": 44,
+    "candidate_strict_retained_active_blocks": 436,
+    "candidate_strict_retained_quiet_blocks": 117,
+    "cases": 32,
+    "clean_energy": 135148768.04999998,
+    "clean_threshold_active_blocks": 802,
+    "mean_projected_spectral_ratio": [
+      0.023787878595766386,
+      0.039988228667397055
+    ],
+    "mean_projected_wola_ratio": [
+      0.01554244398302471,
+      0.02602202652257825
+    ],
+    "quiet_clean_active_blocks": 213,
+    "valid": 32,
+    "visible_onsets": 65
+  },
+  "dev_audio_accessed": 0,
+  "family_macro_quiet": 0.45062733426704016,
+  "family_macro_strict": 0.49307188623017084,
+  "file_pipe_byte_parity_streams": 6,
+  "manifest_sha256": "3092f354a72ec2a61ad2b614f7e820fe7953ef33f604c8640b6853b340bac9e3",
+  "model_inference_calls": 0,
+  "notes": [
+    "All 32 train targets exact, 16 required source decodes only; no fresh dev/test or model inference.",
+    "Broad route-change counts are actual observed evidence-derived eligibility diagnostics for mono with exact thresholds, not direct attribution of digital error.",
+    "The strict digital retention and quiet retained metrics are unchanged; one family 160/160, another 7/83.",
+    "Real projected mask gives low full-band waveform error yet disproportionately large 145/220 Hz flux errors and digital fidelity remains below gate."
+  ],
+  "optimizer_updates": 0,
+  "pairs": [
+    {
+      "candidate_energy": 52258576.85833334,
+      "candidate_onset_within_5ms": 2,
+      "candidate_strict_retained_active_blocks": 40,
+      "candidate_strict_retained_quiet_blocks": 8,
+      "cases": 4,
+      "clean_energy": 61461746.025000006,
+      "clean_threshold_active_blocks": 79,
+      "mean_projected_spectral_ratio": [
+        0.05410453187716198,
+        0.0866777472906052
+      ],
+      "mean_projected_wola_ratio": [
+        0.04166098242318565,
+        0.06780957676549752
+      ],
+      "ordinal": 0,
+      "quiet_clean_active_blocks": 18,
+      "valid": 4,
+      "visible_onsets": 5
+    },
+    {
+      "candidate_energy": 10847494.908333333,
+      "candidate_onset_within_5ms": 0,
+      "candidate_strict_retained_active_blocks": 160,
+      "candidate_strict_retained_quiet_blocks": 66,
+      "cases": 4,
+      "clean_energy": 10964861.533333333,
+      "clean_threshold_active_blocks": 160,
+      "mean_projected_spectral_ratio": [
+        0.0010539127864488702,
+        0.0011677688274554108
+      ],
+      "mean_projected_wola_ratio": [
+        0.0003813687452201141,
+        0.000692735182275055
+      ],
+      "ordinal": 1,
+      "quiet_clean_active_blocks": 66,
+      "valid": 4,
+      "visible_onsets": 0
+    },
+    {
+      "candidate_energy": 4849067.408333334,
+      "candidate_onset_within_5ms": 8,
+      "candidate_strict_retained_active_blocks": 7,
+      "candidate_strict_retained_quiet_blocks": 0,
+      "cases": 4,
+      "clean_energy": 63879.783333333326,
+      "clean_threshold_active_blocks": 83,
+      "mean_projected_spectral_ratio": [
+        0.03479688237489688,
+        0.061948481206474046
+      ],
+      "mean_projected_wola_ratio": [
+        0.018352883884659728,
+        0.030661955439124155
+      ],
+      "ordinal": 2,
+      "quiet_clean_active_blocks": 21,
+      "valid": 4,
+      "visible_onsets": 19
+    },
+    {
+      "candidate_energy": 309235.20000000007,
+      "candidate_onset_within_5ms": 9,
+      "candidate_strict_retained_active_blocks": 48,
+      "candidate_strict_retained_quiet_blocks": 17,
+      "cases": 4,
+      "clean_energy": 322074.9583333334,
+      "clean_threshold_active_blocks": 109,
+      "mean_projected_spectral_ratio": [
+        0.015097413238158759,
+        0.025512453676853574
+      ],
+      "mean_projected_wola_ratio": [
+        0.00940690893238983,
+        0.01515984946263497
+      ],
+      "ordinal": 3,
+      "quiet_clean_active_blocks": 35,
+      "valid": 4,
+      "visible_onsets": 10
+    },
+    {
+      "candidate_energy": 214207.0833333333,
+      "candidate_onset_within_5ms": 1,
+      "candidate_strict_retained_active_blocks": 67,
+      "candidate_strict_retained_quiet_blocks": 9,
+      "cases": 4,
+      "clean_energy": 212675.51666666666,
+      "clean_threshold_active_blocks": 146,
+      "mean_projected_spectral_ratio": [
+        0.0189958009372119,
+        0.03700762339808014
+      ],
+      "mean_projected_wola_ratio": [
+        0.011604875710845688,
+        0.023084269311666274
+      ],
+      "ordinal": 4,
+      "quiet_clean_active_blocks": 37,
+      "valid": 4,
+      "visible_onsets": 2
+    },
+    {
+      "candidate_energy": 2689.4333333333334,
+      "candidate_onset_within_5ms": 15,
+      "candidate_strict_retained_active_blocks": 43,
+      "candidate_strict_retained_quiet_blocks": 9,
+      "cases": 4,
+      "clean_energy": 2147.15,
+      "clean_threshold_active_blocks": 90,
+      "mean_projected_spectral_ratio": [
+        0.009661931295763232,
+        0.016236405495910593
+      ],
+      "mean_projected_wola_ratio": [
+        0.005782849687006781,
+        0.009627631844402315
+      ],
+      "ordinal": 5,
+      "quiet_clean_active_blocks": 15,
+      "valid": 4,
+      "visible_onsets": 15
+    },
+    {
+      "candidate_energy": 18568375.591666665,
+      "candidate_onset_within_5ms": 2,
+      "candidate_strict_retained_active_blocks": 30,
+      "candidate_strict_retained_quiet_blocks": 4,
+      "cases": 4,
+      "clean_energy": 24727663.891666662,
+      "clean_threshold_active_blocks": 66,
+      "mean_projected_spectral_ratio": [
+        0.04017776160540701,
+        0.05757487223059948
+      ],
+      "mean_projected_wola_ratio": [
+        0.026825160034393843,
+        0.03873256554126929
+      ],
+      "ordinal": 6,
+      "quiet_clean_active_blocks": 11,
+      "valid": 4,
+      "visible_onsets": 5
+    },
+    {
+      "candidate_energy": 40825479.80833334,
+      "candidate_onset_within_5ms": 7,
+      "candidate_strict_retained_active_blocks": 41,
+      "candidate_strict_retained_quiet_blocks": 4,
+      "cases": 4,
+      "clean_energy": 37393719.19166666,
+      "clean_threshold_active_blocks": 69,
+      "mean_projected_spectral_ratio": [
+        0.016414794651082466,
+        0.03378047721319799
+      ],
+      "mean_projected_wola_ratio": [
+        0.010324522446496039,
+        0.022407628633756425
+      ],
+      "ordinal": 7,
+      "quiet_clean_active_blocks": 10,
+      "valid": 4,
+      "visible_onsets": 9
+    }
+  ],
+  "preflight_sha256": "ca2c95ef60eb7ff16ef4020d636f51c1e040c6f086f713a0c0164c1deffd3042",
+  "ratios": {
+    "-6": {
+      "actual_observation_band_metrics": {
+        "broad:1300": {
+          "amplitude_relative_error": 0.012299966134734946,
+          "band_amplitude_error_power": 0.012352120595047042,
+          "band_clean_amplitude_power": 1.0042402116998366,
+          "band_clean_flux_power": 0.009940366884023185,
+          "band_flux_error_power": 0.0008401302621958941,
+          "band_projected_amplitude_power": 0.8676346140329142,
+          "flux_relative_error": 0.08451702759042093
+        },
+        "broad:310": {
+          "amplitude_relative_error": 0.03124010583415878,
+          "band_amplitude_error_power": 0.015925800841196533,
+          "band_clean_amplitude_power": 0.5097870322764025,
+          "band_clean_flux_power": 0.008141085356678289,
+          "band_flux_error_power": 0.0013323714443519115,
+          "band_projected_amplitude_power": 0.40108914208923774,
+          "flux_relative_error": 0.16366017379475598
+        },
+        "broad:4800": {
+          "amplitude_relative_error": 0.01007235565201754,
+          "band_amplitude_error_power": 0.0015379639037808193,
+          "band_clean_amplitude_power": 0.15269158049167553,
+          "band_clean_flux_power": 0.00260752632642375,
+          "band_flux_error_power": 8.298739015344205e-05,
+          "band_projected_amplitude_power": 0.13533737909584806,
+          "flux_relative_error": 0.03182609867155594
+        },
+        "broad:82": {
+          "amplitude_relative_error": 0.016921697344757486,
+          "band_amplitude_error_power": 0.0017936746053527938,
+          "band_clean_amplitude_power": 0.1059985040985556,
+          "band_clean_flux_power": 0.003466996984431136,
+          "band_flux_error_power": 0.00013823560942520882,
+          "band_projected_amplitude_power": 0.0912972352986294,
+          "flux_relative_error": 0.039871857416077475
+        },
+        "fine:1300": {
+          "amplitude_relative_error": 0.010186091482356215,
+          "band_amplitude_error_power": 0.0057252437418496465,
+          "band_clean_amplitude_power": 0.5620648265104037,
+          "band_clean_flux_power": 0.005849039476798135,
+          "band_flux_error_power": 0.0004328623817935955,
+          "band_projected_amplitude_power": 0.4929495181776565,
+          "flux_relative_error": 0.074005720684681
+        },
+        "fine:145": {
+          "amplitude_relative_error": 0.030845711964131238,
+          "band_amplitude_error_power": 0.0016324713739712283,
+          "band_clean_amplitude_power": 0.05292377027541262,
+          "band_clean_flux_power": 0.0007297904676492344,
+          "band_flux_error_power": 0.0001318899527557792,
+          "band_projected_amplitude_power": 0.04129413329582591,
+          "flux_relative_error": 0.18072304120471278
+        },
+        "fine:14500": {
+          "amplitude_relative_error": 0.0020909823559818945,
+          "band_amplitude_error_power": 1.2344173941059153e-05,
+          "band_clean_amplitude_power": 0.005903528504554268,
+          "band_clean_flux_power": 0.0021985138213472025,
+          "band_flux_error_power": 6.120119988204852e-07,
+          "band_projected_amplitude_power": 0.005751655676265742,
+          "flux_relative_error": 0.0002783753246752196
+        },
+        "fine:19000": {
+          "amplitude_relative_error": 0.003933835991324363,
+          "band_amplitude_error_power": 2.800966601615865e-06,
+          "band_clean_amplitude_power": 0.0007120191608885283,
+          "band_clean_flux_power": 0.00017602352884514834,
+          "band_flux_error_power": 1.3977438322114244e-07,
+          "band_projected_amplitude_power": 0.0006784746683247722,
+          "flux_relative_error": 0.0007940664758749664
+        },
+        "fine:2100": {
+          "amplitude_relative_error": 0.013989765238789656,
+          "band_amplitude_error_power": 0.004294859656640577,
+          "band_clean_amplitude_power": 0.30700012354261297,
+          "band_clean_flux_power": 0.0026996904869745495,
+          "band_flux_error_power": 0.00028030173647703447,
+          "band_projected_amplitude_power": 0.26581159897497025,
+          "flux_relative_error": 0.10382736014718451
+        },
+        "fine:220": {
+          "amplitude_relative_error": 0.027862648954778673,
+          "band_amplitude_error_power": 0.005394044992436423,
+          "band_clean_amplitude_power": 0.19359411953942376,
+          "band_clean_flux_power": 0.0012418443583936247,
+          "band_flux_error_power": 0.00031157425682360205,
+          "band_projected_amplitude_power": 0.1457865302654122,
+          "flux_relative_error": 0.25089638223797694
+        },
+        "fine:32": {
+          "amplitude_relative_error": 0.0013662020649809724,
+          "band_amplitude_error_power": 0.00011458559306796479,
+          "band_clean_amplitude_power": 0.08387162924509316,
+          "band_clean_flux_power": 0.004662514618694878,
+          "band_flux_error_power": 9.858797490716467e-06,
+          "band_projected_amplitude_power": 0.08216308715125946,
+          "flux_relative_error": 0.002114480767778509
+        },
+        "fine:340": {
+          "amplitude_relative_error": 0.034235080985780195,
+          "band_amplitude_error_power": 0.006717078279193278,
+          "band_clean_amplitude_power": 0.19620453890508596,
+          "band_clean_flux_power": 0.003661967854097489,
+          "band_flux_error_power": 0.0007354684400243584,
+          "band_projected_amplitude_power": 0.15353825354968545,
+          "flux_relative_error": 0.2008396767332133
+        },
+        "fine:3400": {
+          "amplitude_relative_error": 0.011611080191144912,
+          "band_amplitude_error_power": 0.0009620137192862321,
+          "band_clean_amplitude_power": 0.0828530768411972,
+          "band_clean_flux_power": 0.0011535893143410783,
+          "band_flux_error_power": 7.192269665789139e-05,
+          "band_projected_amplitude_power": 0.07269978338955177,
+          "flux_relative_error": 0.06234688182680775
+        },
+        "fine:540": {
+          "amplitude_relative_error": 0.03945664110613507,
+          "band_amplitude_error_power": 0.02400089999972776,
+          "band_clean_amplitude_power": 0.6082854324869506,
+          "band_clean_flux_power": 0.01481731619264626,
+          "band_flux_error_power": 0.0013605269775102795,
+          "band_projected_amplitude_power": 0.4904289649787942,
+          "flux_relative_error": 0.09182006780590268
+        },
+        "fine:5500": {
+          "amplitude_relative_error": 0.005599535585729724,
+          "band_amplitude_error_power": 0.00020448708295973071,
+          "band_clean_amplitude_power": 0.03651857905517395,
+          "band_clean_flux_power": 0.0010018883765408736,
+          "band_flux_error_power": 9.836277416635315e-06,
+          "band_projected_amplitude_power": 0.0337886776043079,
+          "flux_relative_error": 0.009817737830831126
+        },
+        "fine:70": {
+          "amplitude_relative_error": 0.010799795917483462,
+          "band_amplitude_error_power": 0.00037208434922965085,
+          "band_clean_amplitude_power": 0.034452905598641434,
+          "band_clean_flux_power": 0.0009246628578369485,
+          "band_flux_error_power": 4.1355812643098734e-05,
+          "band_projected_amplitude_power": 0.030811481143169204,
+          "flux_relative_error": 0.04472528802534778
+        },
+        "fine:820": {
+          "amplitude_relative_error": 0.021956902793246486,
+          "band_amplitude_error_power": 0.008611190706960236,
+          "band_clean_amplitude_power": 0.39218603771424765,
+          "band_clean_flux_power": 0.00469734907941838,
+          "band_flux_error_power": 0.0003235312096764112,
+          "band_projected_amplitude_power": 0.32101784594143334,
+          "flux_relative_error": 0.06887527501287395
+        },
+        "fine:9000": {
+          "amplitude_relative_error": 0.004117891902901622,
+          "band_amplitude_error_power": 5.5852092370505884e-05,
+          "band_clean_amplitude_power": 0.013563273074543409,
+          "band_clean_flux_power": 0.0012479848189530874,
+          "band_flux_error_power": 2.7023900656290245e-06,
+          "band_projected_amplitude_power": 0.012845793504029401,
+          "flux_relative_error": 0.0021654029957640128
+        }
+      },
+      "actual_observation_discrepancy_counts": {
+        "active_below_clean_threshold": 44,
+        "clean_active": 378,
+        "strict_fail": 182,
+        "strict_fail_any_coarse_route_eligibility_change": 12,
+        "strict_fail_any_coarse_route_eligibility_gain": 6,
+        "strict_fail_any_coarse_route_eligibility_loss": 6,
+        "strict_fail_body_energy_threshold_cross": 1,
+        "strict_fail_body_impact_flux_class_change": 9,
+        "strict_fail_candidate_zero": 9,
+        "strict_fail_low_energy_threshold_cross": 8,
+        "strict_fail_low_impact_flux_class_change": 0,
+        "strict_fail_relative_digital_over": 84,
+        "strict_fail_relative_digital_under": 98,
+        "strict_fail_tonal_gate_change": 3
+      },
+      "candidate_energy": 17045477.991666667,
+      "candidate_onset_within_5ms": 22,
+      "candidate_strict_retained_active_blocks": 196,
+      "candidate_strict_retained_quiet_blocks": 93,
+      "cases": 16,
+      "clean_energy": 18926847.958333332,
+      "clean_threshold_active_blocks": 378,
+      "mean_projected_spectral_ratio": [
+        0.01114701271155209,
+        0.04397435358988892
+      ],
+      "mean_projected_wola_ratio": [
+        0.007007076969457185,
+        0.027944480509920606
+      ],
+      "quiet_clean_active_blocks": 184,
+      "valid": 16,
+      "visible_onsets": 35
+    },
+    "0": {
+      "actual_observation_band_metrics": {
+        "broad:1300": {
+          "amplitude_relative_error": 0.004739283126608648,
+          "band_amplitude_error_power": 0.014678854797696558,
+          "band_clean_amplitude_power": 3.0972732384951436,
+          "band_clean_flux_power": 0.03232356053771059,
+          "band_flux_error_power": 0.0010333010176597549,
+          "band_projected_amplitude_power": 2.903454420417868,
+          "flux_relative_error": 0.03196742563227972
+        },
+        "broad:310": {
+          "amplitude_relative_error": 0.022310194126071926,
+          "band_amplitude_error_power": 0.04349464495806372,
+          "band_clean_amplitude_power": 1.949541304404672,
+          "band_clean_flux_power": 0.03174942308439309,
+          "band_flux_error_power": 0.0034113575521472544,
+          "band_projected_amplitude_power": 1.6378723118819762,
+          "flux_relative_error": 0.10744628471136407
+        },
+        "broad:4800": {
+          "amplitude_relative_error": 0.0030637037369215902,
+          "band_amplitude_error_power": 0.001485995161561679,
+          "band_clean_amplitude_power": 0.4850322645931838,
+          "band_clean_flux_power": 0.004763367372565928,
+          "band_flux_error_power": 8.979608323617217e-05,
+          "band_projected_amplitude_power": 0.4612903038595038,
+          "flux_relative_error": 0.018851387309184356
+        },
+        "broad:82": {
+          "amplitude_relative_error": 0.01815448851429362,
+          "band_amplitude_error_power": 0.0055931301387856435,
+          "band_clean_amplitude_power": 0.3080852503435715,
+          "band_clean_flux_power": 0.007893234903877588,
+          "band_flux_error_power": 0.0005187185569650468,
+          "band_projected_amplitude_power": 0.2632021662326911,
+          "flux_relative_error": 0.06571685288502233
+        },
+        "fine:1300": {
+          "amplitude_relative_error": 0.0028293333266714844,
+          "band_amplitude_error_power": 0.004766816305059207,
+          "band_clean_amplitude_power": 1.6847842776683501,
+          "band_clean_flux_power": 0.018454524402009665,
+          "band_flux_error_power": 0.00034607874689871127,
+          "band_projected_amplitude_power": 1.6092187551581143,
+          "flux_relative_error": 0.01875305693930665
+        },
+        "fine:145": {
+          "amplitude_relative_error": 0.027933430693151066,
+          "band_amplitude_error_power": 0.005474141068156172,
+          "band_clean_amplitude_power": 0.1959709542408038,
+          "band_clean_flux_power": 0.002269026149896197,
+          "band_flux_error_power": 0.0004548704136578864,
+          "band_projected_amplitude_power": 0.15902475312818445,
+          "flux_relative_error": 0.2004694453074927
+        },
+        "fine:14500": {
+          "amplitude_relative_error": 0.0008756288857377992,
+          "band_amplitude_error_power": 1.1484998028115902e-05,
+          "band_clean_amplitude_power": 0.013116285009760404,
+          "band_clean_flux_power": 0.0022724691381080324,
+          "band_flux_error_power": 6.520098480247317e-07,
+          "band_projected_amplitude_power": 0.01291077474501945,
+          "flux_relative_error": 0.0002869169209345431
+        },
+        "fine:19000": {
+          "amplitude_relative_error": 0.001449405497995121,
+          "band_amplitude_error_power": 2.6540320437852476e-06,
+          "band_clean_amplitude_power": 0.0018311176875321759,
+          "band_clean_flux_power": 0.00018487344524116046,
+          "band_flux_error_power": 1.5044493078835062e-07,
+          "band_projected_amplitude_power": 0.0017857039865866754,
+          "flux_relative_error": 0.0008137725274287006
+        },
+        "fine:2100": {
+          "amplitude_relative_error": 0.00394255255149683,
+          "band_amplitude_error_power": 0.0035963298817203873,
+          "band_clean_amplitude_power": 0.9121831186130935,
+          "band_clean_flux_power": 0.007054529490657038,
+          "band_flux_error_power": 0.0003047060333425116,
+          "band_projected_amplitude_power": 0.8639164665313518,
+          "flux_relative_error": 0.04319296329345023
+        },
+        "fine:220": {
+          "amplitude_relative_error": 0.019285075069942634,
+          "band_amplitude_error_power": 0.0146556482315523,
+          "band_clean_amplitude_power": 0.7599476889978161,
+          "band_clean_flux_power": 0.004749317826703917,
+          "band_flux_error_power": 0.0012024860408386396,
+          "band_projected_amplitude_power": 0.6291012046905781,
+          "flux_relative_error": 0.2531913181462482
+        },
+        "fine:32": {
+          "amplitude_relative_error": 0.0026047216728813894,
+          "band_amplitude_error_power": 0.000346546373322131,
+          "band_clean_amplitude_power": 0.13304545239137786,
+          "band_clean_flux_power": 0.0073737645520157245,
+          "band_flux_error_power": 4.170581239739042e-05,
+          "band_projected_amplitude_power": 0.1282297075965406,
+          "flux_relative_error": 0.005655972889179048
+        },
+        "fine:340": {
+          "amplitude_relative_error": 0.027995056351911178,
+          "band_amplitude_error_power": 0.021343099352552092,
+          "band_clean_amplitude_power": 0.7623881546891415,
+          "band_clean_flux_power": 0.014467348785089046,
+          "band_flux_error_power": 0.0019621191326098884,
+          "band_projected_amplitude_power": 0.6288083552867227,
+          "flux_relative_error": 0.1356239599775303
+        },
+        "fine:3400": {
+          "amplitude_relative_error": 0.003769486191810811,
+          "band_amplitude_error_power": 0.0010158372110852646,
+          "band_clean_amplitude_power": 0.2694895695047685,
+          "band_clean_flux_power": 0.002412459965217671,
+          "band_flux_error_power": 9.0565819706108e-05,
+          "band_projected_amplitude_power": 0.2539081243781063,
+          "flux_relative_error": 0.037540859127971664
+        },
+        "fine:540": {
+          "amplitude_relative_error": 0.0256823686861946,
+          "band_amplitude_error_power": 0.06049197493354919,
+          "band_clean_amplitude_power": 2.3553892428180223,
+          "band_clean_flux_power": 0.058663468851802784,
+          "band_flux_error_power": 0.003581922423994743,
+          "band_projected_amplitude_power": 2.0416264164170688,
+          "flux_relative_error": 0.06105882407062376
+        },
+        "fine:5500": {
+          "amplitude_relative_error": 0.0015712018631826288,
+          "band_amplitude_error_power": 0.0001922765495683913,
+          "band_clean_amplitude_power": 0.12237545924170153,
+          "band_clean_flux_power": 0.00146436175497783,
+          "band_flux_error_power": 1.1728430913297315e-05,
+          "band_projected_amplitude_power": 0.11864350128390941,
+          "flux_relative_error": 0.008009244214026117
+        },
+        "fine:70": {
+          "amplitude_relative_error": 0.01492164424762168,
+          "band_amplitude_error_power": 0.0013665923203368176,
+          "band_clean_amplitude_power": 0.09158456653023578,
+          "band_clean_flux_power": 0.00209881505341111,
+          "band_flux_error_power": 0.00020952918027937226,
+          "band_projected_amplitude_power": 0.08042683456460145,
+          "flux_relative_error": 0.09983213143951578
+        },
+        "fine:820": {
+          "amplitude_relative_error": 0.013318162881095132,
+          "band_amplitude_error_power": 0.017531137026805026,
+          "band_clean_amplitude_power": 1.3163329795050132,
+          "band_clean_flux_power": 0.017980581679633224,
+          "band_flux_error_power": 0.0006729929939753896,
+          "band_projected_amplitude_power": 1.1576334273978621,
+          "flux_relative_error": 0.03742887777305309
+        },
+        "fine:9000": {
+          "amplitude_relative_error": 0.0011779179862736952,
+          "band_amplitude_error_power": 5.08183872996539e-05,
+          "band_clean_amplitude_power": 0.04314255142704476,
+          "band_clean_flux_power": 0.0014030496168226203,
+          "band_flux_error_power": 2.848371104521595e-06,
+          "band_projected_amplitude_power": 0.042175776886164765,
+          "flux_relative_error": 0.0020301285644994398
+        }
+      },
+      "actual_observation_discrepancy_counts": {
+        "active_below_clean_threshold": 32,
+        "clean_active": 424,
+        "strict_fail": 184,
+        "strict_fail_any_coarse_route_eligibility_change": 5,
+        "strict_fail_any_coarse_route_eligibility_gain": 2,
+        "strict_fail_any_coarse_route_eligibility_loss": 4,
+        "strict_fail_body_energy_threshold_cross": 8,
+        "strict_fail_body_impact_flux_class_change": 3,
+        "strict_fail_candidate_zero": 10,
+        "strict_fail_low_energy_threshold_cross": 9,
+        "strict_fail_low_impact_flux_class_change": 2,
+        "strict_fail_relative_digital_over": 83,
+        "strict_fail_relative_digital_under": 101,
+        "strict_fail_tonal_gate_change": 0
+      },
+      "candidate_energy": 110829648.30000001,
+      "candidate_onset_within_5ms": 22,
+      "candidate_strict_retained_active_blocks": 240,
+      "candidate_strict_retained_quiet_blocks": 24,
+      "cases": 16,
+      "clean_energy": 116221920.09166667,
+      "clean_threshold_active_blocks": 424,
+      "mean_projected_spectral_ratio": [
+        0.036428744479980686,
+        0.03600210374490519
+      ],
+      "mean_projected_wola_ratio": [
+        0.024077810996592234,
+        0.024099572535235893
+      ],
+      "quiet_clean_active_blocks": 29,
+      "valid": 16,
+      "visible_onsets": 30
+    }
+  },
+  "raw_numeric_receipt_sha256": "481720e329a8e9835fed9dee4158757ea4b0a8e5262332b137388da85e3b80d3",
+  "renderer_identity": {
+    "core": "4783bcba8e314f34b65f4c6977d5f44083434560283d9e75a5e175dbb6d1d9d1",
+    "dll": "f82824987f91d283bf38a6e7102e5900f3ab30b7a80f8cbb2bba60e93f171dc1",
+    "profile": "dc3c192eab0cea72b04a53c4706c666b2b1ecde571a74c7333c6113562b11672"
+  },
+  "scope": "Exact train-only new32 privileged projected spectral mask, feasible WOLA point not globally optimized; actual digital reference and tactile evidence; no generalized claim or production qualification.",
+  "source_sha256": "9a07555675aad6fbab45e97b7cc90bd6dacc14179c0366ae6e9968a2612c0f74",
+  "test_audio_accessed": 0
+}
