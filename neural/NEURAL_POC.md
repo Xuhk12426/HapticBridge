@@ -935,3 +935,16 @@ must match data exposure and replace old speech examples rather than
 merely append additional volume, preserve exact physical/music draws
 and existing model/objective, and not claim fresh independent dev
 where none is established.
+
+### 2027-01-01 13:27 Pacific — independent actual expanded speech evaluation
+Ordinary isolated N1 +200 from the retention parent has material new
+source exposure (100 supplemental draws, 87 unique original recordings,
+22 uploader groups) and 200 verified Adam updates. Actual renderer
+speech suppression improved but strict and quiet retention severely
+regressed; retained music also regressed. Independent paired-family
+analysis confirms the tradeoff. No isolated-stage methodology GO, no
+automatic +400 on the same schedule, and no production/representative
+GO. See [actual result](research/prototype/N1_DX290_ORDINARY200_RESULT.md).
+Source acquisition completed all400 approved originals, 399 eligible;
+the frozen DX290 run is unchanged. Fresh mechanism research and
+independent unaffected tasks continue.

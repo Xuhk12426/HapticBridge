@@ -567,3 +567,15 @@ and uses the same designated renderer panel at 200 updates. Actual
 20 optimizer updates completed (global940; 74.83 s); no new evaluation
 or learning claim yet. Continue to 400 only by prospective joint
 development/exposure review. No production or representative GO.
+
+**13:27 PT:** DX290 ordinary +200 actual training and renderer
+evaluation finished; independently verified all14 tensor updates,
+Adam1120, 200/200 attempts, 100 supplemental draws/87 original
+recordings/22 groups. FX strict109/2713 and quiet33/1196, versus
+parent1602 and522. Speech pooled attenuation improved .246→7.487dB
+but retained music attenuation worsened 1.708→9.365dB. Independent
+family-cluster deterioration confirmed. Stop this registered run at
++200; no evidence to justify same +400. [Actual result and independent
+analysis](research/prototype/N1_DX290_ORDINARY200_RESULT.md). Fresh
+research on conflicting objectives/role discrimination required while
+unaffected work proceeds; POC remains incomplete.
