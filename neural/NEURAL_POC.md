@@ -615,3 +615,12 @@ those categories. The additional bank is optional for later
 justified training, not independent qualified model exposures.
 [Final actual acquisition receipt](research/prototype/expanded_data/effects/EFFECTS_EXPANSION_FULL_FIRSTPASS_RECEIPT.json),
 [future bank census](research/prototype/EXPANDED_PHASE1_FULL_FUTURE_CENSUS.json).
+
+## 2027-01-01 09:40 Pacific — maintainer POC clarification
+The POC is an **incomplete methodology validation**, not a production model
+qualification. Prospectively distinguish scientific stage-learning and
+scaling evidence from the unchanged final 90/90/15/15 plus spatial/timing/runtime
+requirements. Existing failed results are not retroactively promoted.
+Independent research review, eleven-dimension current verdict and prospective
+stage protocol: [POC methodology gate](NEURAL_POC_METHODOLOGY_GATE.md).
+Both existing frozen-data experiments resume under their recorded protocols.

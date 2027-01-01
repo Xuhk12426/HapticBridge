@@ -582,3 +582,13 @@ checkpoint supports a distinct objective correction. No preset
 weight sweeps, global pan constraints, gain boost or threshold
 changes. Actual probes, adverse examples and code stored with
 [objective audit](research/prototype/BROAD_ROUTE_MARGIN_RESEARCH.md).
+
+## 2027-01-01 09:40 Pacific — distinguish methodology POC and production
+Maintainer clarification: successful POC must validate the scalable training
+methodology, with actual meaningful independent joint effect/nuisance benefit,
+curriculum and scaling evidence, tactile relevance and deployment feasibility.
+Do not require a reduced-scale POC to produce final production model accuracy,
+and do not retroactively pass any prior failure. Final thresholds, original
+architecture/curriculum and official DnR requirement remain unchanged.
+See [prospective protocol](NEURAL_POC_METHODOLOGY_GATE.md). No production
+training or activation until validated handoff and maintainer authorization.

@@ -708,3 +708,12 @@ source trials. Stage 0 scoped PASS unchanged.
   recordings, zero failures, new combined train-only future bank
   11.894h; actual source split closure pass. Current active runs
   remain frozen on 9.124h; no qualification from data size.
+
+## 2027-01-01 09:40 Pacific — methodology versus production
+- Current POC incomplete; final production qualification still NO-GO.
+- Preserve original stage order and complete currently registered experiments.
+- Prospective new research progression uses simultaneous independently supported
+  learning benefits, uncertainty and retained capability, not automatic
+  production percentages at every reduced-scale checkpoint; the production
+  requirements remain unchanged.
+- See [eleven-dimension evidence and prospective protocol](NEURAL_POC_METHODOLOGY_GATE.md).
