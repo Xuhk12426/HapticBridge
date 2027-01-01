@@ -1,0 +1,447 @@
+{
+  "config_sha256": "654d17543ba1406762e5868cacbc8949c78076bb0c898f81d8ab0aef215e32c6",
+  "coverage_aggregate": {
+    "effects": {
+      "actual_recording_groups": 64,
+      "both_taps_and_recent_real_frames": 13828,
+      "older_full_real_active_frames": 13828,
+      "older_silent_active_frames": 98,
+      "scored_active_frames": 14639
+    },
+    "speech": {
+      "actual_recording_groups": 64,
+      "both_taps_and_recent_real_frames": 16611,
+      "older_full_real_active_frames": 16636,
+      "older_silent_active_frames": 100,
+      "scored_active_frames": 17425
+    }
+  },
+  "diagnostic": {
+    "all_generated": {
+      "effects": {
+        "corpora_frames": {
+          "FSD50K/Freesound": 1320,
+          "Oculus Audio Pack 01": 216
+        },
+        "corpora_groups": {
+          "FSD50K/Freesound": 55,
+          "Oculus Audio Pack 01": 9
+        },
+        "frames": 1536,
+        "groups": 64,
+        "native_channels": {
+          "1": 1512,
+          "2": 24
+        }
+      },
+      "speech": {
+        "corpora_frames": {
+          "LibriSpeech": 192,
+          "speech-burmese-slr80-google": 24,
+          "speech-chinese-slr93-aishell3": 576,
+          "speech-english-slr12-librispeech-hq": 48,
+          "speech-english-slr70-google-nigerian": 72,
+          "speech-english-slr83-google-british-isles": 456,
+          "speech-indic-slr-google": 48,
+          "speech-spanish-slr-google": 96,
+          "speech-sundanese-slr44-google": 21
+        },
+        "corpora_groups": {
+          "LibriSpeech": 8,
+          "speech-burmese-slr80-google": 1,
+          "speech-chinese-slr93-aishell3": 24,
+          "speech-english-slr12-librispeech-hq": 2,
+          "speech-english-slr70-google-nigerian": 3,
+          "speech-english-slr83-google-british-isles": 19,
+          "speech-indic-slr-google": 2,
+          "speech-spanish-slr-google": 4,
+          "speech-sundanese-slr44-google": 1
+        },
+        "frames": 1533,
+        "groups": 64,
+        "native_channels": {
+          "1": 1533
+        }
+      }
+    },
+    "criterion": "short-vs-long CI above 0, practical resolution from fit CV; positive descriptive true-vs-unrelated same long model on two distinct donor-family assignments, same dual-supported subset (>=12 target groups/role); no donor CI",
+    "donor_role_by_target": {
+      "effects<-effects": 192,
+      "effects<-speech": 222,
+      "speech<-effects": 224,
+      "speech<-speech": 190
+    },
+    "dual_donor_support": {
+      "effects": {
+        "corpora_frames": {
+          "FSD50K/Freesound": 318,
+          "Oculus Audio Pack 01": 96
+        },
+        "corpora_groups": {
+          "FSD50K/Freesound": 16,
+          "Oculus Audio Pack 01": 5
+        },
+        "frames": 414,
+        "groups": 21,
+        "native_channels": {
+          "1": 414
+        }
+      },
+      "speech": {
+        "corpora_frames": {
+          "LibriSpeech": 71,
+          "speech-chinese-slr93-aishell3": 103,
+          "speech-english-slr12-librispeech-hq": 16,
+          "speech-english-slr70-google-nigerian": 18,
+          "speech-english-slr83-google-british-isles": 188,
+          "speech-spanish-slr-google": 18
+        },
+        "corpora_groups": {
+          "LibriSpeech": 4,
+          "speech-chinese-slr93-aishell3": 5,
+          "speech-english-slr12-librispeech-hq": 1,
+          "speech-english-slr70-google-nigerian": 1,
+          "speech-english-slr83-google-british-isles": 10,
+          "speech-spanish-slr-google": 1
+        },
+        "frames": 414,
+        "groups": 22,
+        "native_channels": {
+          "1": 414
+        }
+      }
+    },
+    "fit": {
+      "effects": {
+        "corpora_frames": {
+          "FSD50K/Freesound": 681,
+          "Oculus Audio Pack 01": 41
+        },
+        "corpora_groups": {
+          "FSD50K/Freesound": 39,
+          "Oculus Audio Pack 01": 3
+        },
+        "frames": 722,
+        "groups": 42,
+        "native_channels": {
+          "1": 722
+        }
+      },
+      "speech": {
+        "corpora_frames": {
+          "LibriSpeech": 79,
+          "speech-burmese-slr80-google": 15,
+          "speech-chinese-slr93-aishell3": 341,
+          "speech-english-slr12-librispeech-hq": 18,
+          "speech-english-slr70-google-nigerian": 23,
+          "speech-english-slr83-google-british-isles": 153,
+          "speech-indic-slr-google": 28,
+          "speech-spanish-slr-google": 54,
+          "speech-sundanese-slr44-google": 11
+        },
+        "corpora_groups": {
+          "LibriSpeech": 4,
+          "speech-burmese-slr80-google": 1,
+          "speech-chinese-slr93-aishell3": 19,
+          "speech-english-slr12-librispeech-hq": 1,
+          "speech-english-slr70-google-nigerian": 2,
+          "speech-english-slr83-google-british-isles": 9,
+          "speech-indic-slr-google": 2,
+          "speech-spanish-slr-google": 3,
+          "speech-sundanese-slr44-google": 1
+        },
+        "frames": 722,
+        "groups": 42,
+        "native_channels": {
+          "1": 722
+        }
+      }
+    },
+    "fit_only_baseline_resolution": {
+      "family_bootstrap_ci95": [
+        0.5422455420220723,
+        0.6923904540955599
+      ],
+      "fit_cv_accuracy": 0.6186476476662259,
+      "method": "fit-only 3 grouped folds, baseline 95% CI half-width; no hyperparameter tuning",
+      "practical_resolution": 0.07507245603674378
+    },
+    "iterations": {
+      "level": 2,
+      "long": 15,
+      "short": 15,
+      "summary_long": 12,
+      "summary_short": 11,
+      "unrelated": 13
+    },
+    "level_to_long": {
+      "baseline_balanced_accuracy": 0.4821120600467683,
+      "candidate_balanced_accuracy": 0.7750245387221969,
+      "delta": 0.2929124786754286,
+      "fit_frozen": true,
+      "groups": {
+        "effects": 21,
+        "speech": 22
+      },
+      "paired_role_stratified_family_bootstrap_ci95": [
+        0.16541653351875707,
+        0.421840729796761
+      ],
+      "status": "positive_information_diagnostic"
+    },
+    "long_at_unrelated_to_true": {
+      "baseline_balanced_accuracy": 0.628087233668402,
+      "candidate_balanced_accuracy": 0.7750245387221969,
+      "confidence95": null,
+      "delta": 0.14693730505379488,
+      "donor_groups": 43,
+      "status": "descriptive_only_correlated_donors",
+      "target_donor_connected_components": 1,
+      "target_groups": {
+        "effects": 21,
+        "speech": 22
+      }
+    },
+    "probe": {
+      "effects": {
+        "corpora_frames": {
+          "FSD50K/Freesound": 318,
+          "Oculus Audio Pack 01": 96
+        },
+        "corpora_groups": {
+          "FSD50K/Freesound": 16,
+          "Oculus Audio Pack 01": 5
+        },
+        "frames": 414,
+        "groups": 21,
+        "native_channels": {
+          "1": 414
+        }
+      },
+      "speech": {
+        "corpora_frames": {
+          "LibriSpeech": 71,
+          "speech-chinese-slr93-aishell3": 103,
+          "speech-english-slr12-librispeech-hq": 16,
+          "speech-english-slr70-google-nigerian": 18,
+          "speech-english-slr83-google-british-isles": 188,
+          "speech-spanish-slr-google": 18
+        },
+        "corpora_groups": {
+          "LibriSpeech": 4,
+          "speech-chinese-slr93-aishell3": 5,
+          "speech-english-slr12-librispeech-hq": 1,
+          "speech-english-slr70-google-nigerian": 1,
+          "speech-english-slr83-google-british-isles": 10,
+          "speech-spanish-slr-google": 1
+        },
+        "frames": 414,
+        "groups": 22,
+        "native_channels": {
+          "1": 414
+        }
+      }
+    },
+    "probe_leave_corpus_out_sensitivity": {
+      "FSD50K/Freesound": {
+        "baseline_balanced_accuracy": 0.7712097452609528,
+        "candidate_balanced_accuracy": 0.7681044410943516,
+        "delta": -0.0031053041666011527,
+        "fit_frozen": true,
+        "groups": {
+          "effects": 5,
+          "speech": 22
+        },
+        "paired_role_stratified_family_bootstrap_ci95": [
+          -0.06609204075622438,
+          0.0481304421598274
+        ],
+        "status": "inconclusive"
+      },
+      "LibriSpeech": {
+        "baseline_balanced_accuracy": 0.7802811368809364,
+        "candidate_balanced_accuracy": 0.8179464236904033,
+        "delta": 0.0376652868094669,
+        "fit_frozen": true,
+        "groups": {
+          "effects": 21,
+          "speech": 18
+        },
+        "paired_role_stratified_family_bootstrap_ci95": [
+          0.0015607950884781983,
+          0.07867384041529493
+        ],
+        "status": "positive_information_diagnostic"
+      },
+      "Oculus Audio Pack 01": {
+        "baseline_balanced_accuracy": 0.7321006939147017,
+        "candidate_balanced_accuracy": 0.7771870692308985,
+        "delta": 0.04508637531619686,
+        "fit_frozen": true,
+        "groups": {
+          "effects": 16,
+          "speech": 22
+        },
+        "paired_role_stratified_family_bootstrap_ci95": [
+          0.01264335597658336,
+          0.07946917046063967
+        ],
+        "status": "positive_information_diagnostic"
+      },
+      "speech-chinese-slr93-aishell3": {
+        "baseline_balanced_accuracy": 0.6996204515796781,
+        "candidate_balanced_accuracy": 0.7418542661499798,
+        "delta": 0.04223381457030173,
+        "fit_frozen": true,
+        "groups": {
+          "effects": 21,
+          "speech": 17
+        },
+        "paired_role_stratified_family_bootstrap_ci95": [
+          0.004515421616179413,
+          0.08660842782753705
+        ],
+        "status": "positive_information_diagnostic"
+      },
+      "speech-english-slr12-librispeech-hq": {
+        "baseline_balanced_accuracy": 0.7423496504327177,
+        "candidate_balanced_accuracy": 0.7747783372415605,
+        "delta": 0.03242868680884281,
+        "fit_frozen": true,
+        "groups": {
+          "effects": 21,
+          "speech": 21
+        },
+        "paired_role_stratified_family_bootstrap_ci95": [
+          -0.001586751734880204,
+          0.06964917350137013
+        ],
+        "status": "inconclusive"
+      },
+      "speech-english-slr70-google-nigerian": {
+        "baseline_balanced_accuracy": 0.7347438303268976,
+        "candidate_balanced_accuracy": 0.7701487076119309,
+        "delta": 0.035404877285033276,
+        "fit_frozen": true,
+        "groups": {
+          "effects": 21,
+          "speech": 21
+        },
+        "paired_role_stratified_family_bootstrap_ci95": [
+          0.0018391310971606894,
+          0.07277747709900355
+        ],
+        "status": "positive_information_diagnostic"
+      },
+      "speech-english-slr83-google-british-isles": {
+        "baseline_balanced_accuracy": 0.7547548520078349,
+        "candidate_balanced_accuracy": 0.7728143774094247,
+        "delta": 0.018059525401589838,
+        "fit_frozen": true,
+        "groups": {
+          "effects": 21,
+          "speech": 12
+        },
+        "paired_role_stratified_family_bootstrap_ci95": [
+          -0.008657635775515397,
+          0.04460857241938681
+        ],
+        "status": "inconclusive"
+      },
+      "speech-spanish-slr-google": {
+        "baseline_balanced_accuracy": 0.740034835617903,
+        "candidate_balanced_accuracy": 0.7714714589346823,
+        "delta": 0.03143662331677932,
+        "fit_frozen": true,
+        "groups": {
+          "effects": 21,
+          "speech": 21
+        },
+        "paired_role_stratified_family_bootstrap_ci95": [
+          -0.002301709836906124,
+          0.0682005696582079
+        ],
+        "status": "inconclusive"
+      }
+    },
+    "same_subset_first_donor_to_true": {
+      "baseline_balanced_accuracy": 0.628087233668402,
+      "candidate_balanced_accuracy": 0.7750245387221969,
+      "confidence95": null,
+      "delta": 0.14693730505379488,
+      "donor_groups": 43,
+      "status": "descriptive_only_correlated_donors",
+      "target_donor_connected_components": 1,
+      "target_groups": {
+        "effects": 21,
+        "speech": 22
+      }
+    },
+    "same_subset_second_donor_to_true": {
+      "baseline_balanced_accuracy": 0.6090907124791151,
+      "candidate_balanced_accuracy": 0.7750245387221969,
+      "confidence95": null,
+      "delta": 0.16593382624308184,
+      "donor_groups": 43,
+      "status": "descriptive_only_correlated_donors",
+      "target_donor_connected_components": 1,
+      "target_groups": {
+        "effects": 21,
+        "speech": 22
+      }
+    },
+    "scope": "within TRAIN only; no model/renderer/production qualification",
+    "scope_limit": "role and corpus can remain confounded; omit-corpus score sensitivity is not held-corpus training generalization; no architecture verdict",
+    "short_to_long": {
+      "baseline_balanced_accuracy": 0.7414123728066662,
+      "candidate_balanced_accuracy": 0.7750245387221969,
+      "delta": 0.033612165915530734,
+      "fit_frozen": true,
+      "groups": {
+        "effects": 21,
+        "speech": 22
+      },
+      "paired_role_stratified_family_bootstrap_ci95": [
+        0.000771016021486979,
+        0.06946854940571552
+      ],
+      "status": "positive_information_diagnostic"
+    },
+    "status": "inconclusive_or_no_positive_history_at_measured_resolution",
+    "summary_short_to_long_exploratory": {
+      "baseline_balanced_accuracy": 0.73760764751526,
+      "candidate_balanced_accuracy": 0.7454854529767603,
+      "delta": 0.007877805461500298,
+      "fit_frozen": true,
+      "groups": {
+        "effects": 21,
+        "speech": 22
+      },
+      "paired_role_stratified_family_bootstrap_ci95": [
+        -0.038585148293924926,
+        0.05056596375398562
+      ],
+      "status": "inconclusive"
+    },
+    "support_rule": "minimum 12 actual independent groups per role in fit and probe; otherwise inconclusive",
+    "threshold_note": "no practical effect claim from tiny panel or zero-crossing interval",
+    "unrelated_trained_to_long": {
+      "baseline_balanced_accuracy": 0.7322652022088998,
+      "candidate_balanced_accuracy": 0.7750245387221969,
+      "confidence95": null,
+      "delta": 0.04275933651329711,
+      "donor_groups": 43,
+      "status": "descriptive_only_correlated_donors",
+      "target_donor_connected_components": 1,
+      "target_groups": {
+        "effects": 21,
+        "speech": 22
+      }
+    }
+  },
+  "no_checkpoint_mutation": true,
+  "no_dev_or_test_media": true,
+  "plan_sha256": "9d875e17b6a4b17648293e47c53cb6b29e8bad41e3e39126cab08a6595ba424c",
+  "result_sha256": "71e45a86aeb0d7a896bb78838aebf9ca0c75b8019c7b2c336ab23fc407c71a21",
+  "source_files_verified": 128
+}

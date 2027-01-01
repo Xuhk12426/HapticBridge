@@ -167,3 +167,45 @@ unchanged. Execute only previously frozen metadata plan (digest 9d875e17…),
 not a new learned architecture; fixed logistic diagnostic train-only, causal
 short/long evidence and role-blind controls. Preserve N2 matched control
 separately. Independent reviewer GO, no stage or production advance.
+
+**10:25 PT H3 actual train-only information diagnostic (frozen before outcome):**
+128 verified actual originals/64 families each, no generation failures. Full
+real older history present on speech16,636/17,425 active frames (95.5%) and
+effects13,828/14,639 (94.5%); older silence only100/98. Fit42 families each,
+matched probe21 FX/22 speech, 414 frames each, all mono matched. Fixed logistic
+short .7414 vs long .7750 family-balanced accuracy; +.03361, paired CI
+[.00077,.06947], **below** frozen fit-only practical resolution .07507. Level
+control .4821; long summaries +.0079 CI crosses0. Same-subset true vs unrelated
++14.69/+16.59pp descriptive, target/donor graph one connected component, no
+incorrect independent CI. Corpus omission sensitivity not held-corpus transfer;
+excluding FSD reduces FX to5 groups, no useful precision. Excluding British
+speech reduces DX to12, delta+.018 CI crosses0. Source-level historical
+information may exist, but formal prereg criterion inconclusive, no tap
+reallocation or rerun/tuning. This is not evidence of better haptic output.
+[Sanitized result](research/prototype/H3_TRAIN_HISTORY_ACTUAL_DIAGNOSTIC.json).
+Independent reviewer recommends next H4/H6 question: actual existing checkpoint
+output role-amplitude/projection and renderer diagnostic on unused independent
+train-only groups (no training), discriminate class-neutral shrink from
+correct semantic role but intensity/timing corruption; preregister before run.
+
+**10:26 PT maintainer N3 supervision clarification:** audio-only runtime,
+separated physical N2 audio → original gated multiscale causal residual TCN →
+deterministic spatial renderer, independent L/R and texture/intensity/timing/
+quiet/latency. X-Capture serves supplementary, relative contact-excitation/
+timing objectives only; excitation is not resulting vibration, sensation or
+controller target. Tactile images are static contact deformation, never
+deployed inputs; optional train-only auxiliaries only if independently shown
+useful. Preserve dataset-specific quantities/units/sampling/sync/calibration/
+uncertainty and objectives; no target-derived input normalization, no arbitrary
+gain, no conflating pressure/force/acceleration/authored/preferences. Use
+independent object, mechanism, session, material/equipment/dataset partitions
+where possible. Compare deterministic renderer vs X-Capture-only experimental
+arm vs synchronized vibration/acceleration vs complementary supervision and
+source ablations with matched architecture/compute/evaluation **only after
+valid target/actual renderer reachability**. Initially clean physical input;
+imperfect N1/N2 outputs/joint fine-tuning only after independent enhancement
+potential. Seek vibration/acceleration, sustained texture, engine/friction,
+authored/perception supervision with legitimate training/distribution rights.
+X-Capture alone or lower proxy loss is insufficient. N3 remains separately
+unqualified; continue legitimate scoped acquisition and actual experiments
+without treating missing full supervision as a reason to stop all research.

@@ -744,3 +744,14 @@ training. [Exact evaluated receipt](research/prototype/N1_MIXED_ACTUAL_EVAL800.j
 [paired vs +600](research/prototype/N1_MIXED800_FROM600_PAIRED_FAMILY.json),
 [conditional diagnostic protocol](research/prototype/H3_TRAIN_HISTORY_PROTOCOL.md).
 Ordinary N2 C1 actual training continues; no quality output yet.
+
+10:25 PT prospective H3 train-only probe completed (128 verified originals,
+actual history occupancy >94% for both roles; 42 fit groups/role, 21 FX/22 DX
+matched probe). Short role-balanced .7414→long .7750, +3.36pp CI+.077–6.95pp
+falls below preregistered 7.51pp practical resolution. True/unrelated
+descriptive direction positive in both assignments, with connected donor
+dependency; role/corpus shortcut ambiguity remains. Formal **inconclusive**,
+not architecture change. No retune/rerun; actual beneficial information is
+modest on this diagnostic. Independent review recommends next H4/H6 actual
+frozen checkpoint decomposition and renderer mechanism question before
+proposing any supervision change. [Result](research/prototype/H3_TRAIN_HISTORY_ACTUAL_DIAGNOSTIC.json).
