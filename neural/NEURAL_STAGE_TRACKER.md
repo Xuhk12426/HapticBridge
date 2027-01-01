@@ -717,3 +717,11 @@ source trials. Stage 0 scoped PASS unchanged.
   production percentages at every reduced-scale checkpoint; the production
   requirements remain unchanged.
 - See [eleven-dimension evidence and prospective protocol](NEURAL_POC_METHODOLOGY_GATE.md).
+
+## 09:47 Pacific — balanced N2 actual learning
+- Shared role-level balance corrected (1.614dB vs11.239dB); 200 actual updates
+  and 170/64 original FX/music exposed. Strict4/2713, quiet0/1196; pooled
+  music15.923dB, family median12.749dB. Fails joint learning; no stage promotion.
+- Family-paired actual renderer statistics distinguish correlated blocks,
+  with limited nuisance support explicitly reported. No new held-out panel
+  scoring or retroactive POC pass.

@@ -624,3 +624,23 @@ requirements. Existing failed results are not retroactively promoted.
 Independent research review, eleven-dimension current verdict and prospective
 stage protocol: [POC methodology gate](NEURAL_POC_METHODOLOGY_GATE.md).
 Both existing frozen-data experiments resume under their recorded protocols.
+
+## 09:47 Pacific — actual balanced N2 evaluation
+200 real ordinary Adam updates from independently proved zero-local baseline,
+after exact recovery, using the same frozen dev and actual renderer. Shared
+training arm native RMS medians FX −24.185/MX −22.571 dBFS (gap1.614) vs
+unconditional −34.531/−23.291 (gap11.239). Shared target hits59/100 FX and68/100
+MX, unmatched retained; unrestricted retained29 quiet draws/27 records.
+Actual training exposure170 original FX/163 components and64 original music/20.
+Despite corrected exposure, actual strict physical4/2713 and quiet0/1196
+(vs baseline1089/2713 and688/1196), onsets80/271 vs218/271; pooled music15.923dB
+vs24.25, family median12.749 vs.106; physical waveform relative error .239,
+music .189. Paired family diagnostics physical Δ−.601 (44 groups; exploratory
+95% CI −.718 to−.480), quiet Δ−.685 (40; −.803 to−.558), nuisance family median
++12.644dB (10; +6.766 to+20.051). No invalid or unavailable cases, limited
+independent nuisance support. No joint methodology benefit even under clarified
+POC, not just a production threshold failure. No causal claim relative to
+unrun matched mixed-control. Preserve this checkpoint and current learning
+curve; diagnose before another architecture or objective change.
+[Actual result](research/prototype/N2_BALANCED_ACTUAL_EVAL200.json);
+[paired family evidence](research/prototype/N2_BALANCED200_PAIRED_FAMILY_DIAGNOSTIC.json).
