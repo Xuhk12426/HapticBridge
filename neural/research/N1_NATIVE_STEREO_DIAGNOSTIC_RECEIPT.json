@@ -1,0 +1,952 @@
+{
+  "scope": "Native stereo isolated diagnostic only; correlated source windows, no calibrated force, no actual N2/N3, no mixed-source qualification. Speech annotations permit room/self-noise; no independent identity/ground truth isolation.",
+  "source_script_sha256": "d476309f729bfc4c17317838e9075914ccbfa262129fc95fb5e86d85c1fc558c",
+  "original_frozen_plan_sha256": "2e6a8e9c1394521fbe9f4324891668355174217ba601ee9f6bf84206ec0db465",
+  "verified_plan_sha256": "df0cef44c72fb1454ca05e99094ad40ed1b7e5910fd9e929fcbbdf1f2400c65e",
+  "private_numeric_results_sha256": "bfbc6f2df2fd6f628d26a3c634cff8392f0c6b2612c8aeac6ee7d5873be58db9",
+  "source_receipts": {
+    "native-binaural-speech": "19815be2d5aef241d78cb61f2ae1f9c88b5555572a1a4f8d810c96d98be8ebc5",
+    "native-stereo-candidates": "e3e6915b8270dea4e24fb4bcdb4d810a562d4763cdbc07c818c5b7e891d2419c"
+  },
+  "renderer_identity": {
+    "core": "4783bcba8e314f34b65f4c6977d5f44083434560283d9e75a5e175dbb6d1d9d1",
+    "dll": "f82824987f91d283bf38a6e7102e5900f3ab30b7a80f8cbb2bba60e93f171dc1",
+    "profile": "dc3c192eab0cea72b04a53c4706c666b2b1ecde571a74c7333c6113562b11672"
+  },
+  "checkpoint_sha256": {
+    "clean-mean": "15d1ed75ff1bd0105bd1f1a8935474ab5734bff868e483490a0bd836331e5722",
+    "parent": "71f26da8aebdb044f33377169c723db3a3619c70afa9197a91a6fc16f57926f8",
+    "per-role": "e23d5781dc6332968c95dfeae9bd2572a5e2c33153350a5799bf59674ad7ca63"
+  },
+  "model_sha256": {
+    "clean-mean": "74c28fe313d9a5699db3e1410613da14a1935fed51ce45ad748b8ab629abe5e9",
+    "parent": "332b50dc8a0eecfe1887f7c051a43410ee5668106fbb6791a2f94aa0d98a22b2",
+    "per-role": "de6cf220d233f1af66f3a8fe47185d7bddf9d9bb7ca119ca8c19ea5340138c20"
+  },
+  "physical_families": 2,
+  "speech_families": 1,
+  "isolated_cases": 7,
+  "skipped_cases": [],
+  "input_cases": [
+    {
+      "family": "felix-blume-train.wav",
+      "gain": 1.0,
+      "label": "train-right62",
+      "peak": 0.5592523813247681,
+      "role": "fx",
+      "selection": {
+        "active_ild_l_over_r_db": -1.6153612373065216,
+        "active_left_dominant_blocks": 2,
+        "active_right_dominant_blocks": 38,
+        "native_active_blocks": 40,
+        "native_active_threshold_rms": 0.02835777633545163,
+        "score_start": 2978160
+      },
+      "source_sha256": "9f1898341d5865e7f2063a4791ac6a39796d4030ac480379fe60935f38d74a09",
+      "wave_sha256": "68f5e22a610ccee65b78529686f8544d99b4c115f6626eff47b816bed7086488"
+    },
+    {
+      "family": "felix-blume-train.wav",
+      "gain": 1.0,
+      "label": "train-left79",
+      "peak": 0.9447306394577026,
+      "role": "fx",
+      "selection": {
+        "active_ild_l_over_r_db": 3.380195315109824,
+        "active_left_dominant_blocks": 38,
+        "active_right_dominant_blocks": 2,
+        "native_active_blocks": 40,
+        "native_active_threshold_rms": 0.02835777633545163,
+        "score_start": 3814560
+      },
+      "source_sha256": "9f1898341d5865e7f2063a4791ac6a39796d4030ac480379fe60935f38d74a09",
+      "wave_sha256": "d812c45f745bb70db16463b940f61765d0785b74ae36ccdecbf6642ae19dfe60"
+    },
+    {
+      "family": "felix-blume-train.wav",
+      "gain": 1.0,
+      "label": "train-moderate",
+      "peak": 0.3083854913711548,
+      "role": "fx",
+      "selection": {
+        "active_ild_l_over_r_db": -0.7500233535740358,
+        "active_left_dominant_blocks": 1,
+        "active_right_dominant_blocks": 39,
+        "native_active_blocks": 40,
+        "native_active_threshold_rms": 0.02835777633545163,
+        "score_start": 876960
+      },
+      "source_sha256": "9f1898341d5865e7f2063a4791ac6a39796d4030ac480379fe60935f38d74a09",
+      "wave_sha256": "c2290eb1e7d8e4ed0b734033f864283210ad6c081527fd8406583e3d17cdc7dc"
+    },
+    {
+      "family": "dsw4-wash-hands.ogg",
+      "gain": 1.0,
+      "label": "wash-right",
+      "peak": 0.04481848329305649,
+      "role": "fx",
+      "selection": {
+        "active_ild_l_over_r_db": -7.2900941041141,
+        "active_left_dominant_blocks": 2,
+        "active_right_dominant_blocks": 32,
+        "native_active_blocks": 34,
+        "native_active_threshold_rms": 0.002059259407420858,
+        "score_start": 2353200
+      },
+      "source_sha256": "225b2190a6701dbf6b688e083263f97e5dcb6b9422d3a18a54c0281257ff9326",
+      "wave_sha256": "2ac539be9c0927fe2473667f6bd45954e911abf6cbaaefcc75e32d7fc8177cb4"
+    },
+    {
+      "family": "REEM-C-common-family",
+      "gain": 1.0,
+      "label": "speech-1",
+      "peak": 0.1712045669555664,
+      "role": "dx",
+      "selection": {
+        "native_guarded_bounds": [
+          176520,
+          190539
+        ],
+        "native_guarded_peak": 0.17163515090942383,
+        "publisher_speech_interval": [
+          4,
+          8
+        ],
+        "score_start": 197040,
+        "searched_rail_guarded_windows": 1,
+        "speech_active_blocks": 40
+      },
+      "source_sha256": "96599a70eb52dac70100759807d166da474b745e250ad176c2ce53e2a8bd194a",
+      "wave_sha256": "f243dfbf4937d80d07c17d849ded33828dab9e99a02858b233fad9ccd2d542fb"
+    },
+    {
+      "family": "REEM-C-common-family",
+      "gain": 1.0,
+      "label": "speech-3",
+      "peak": 0.16831845045089722,
+      "role": "dx",
+      "selection": {
+        "native_guarded_bounds": [
+          176520,
+          190539
+        ],
+        "native_guarded_peak": 0.16788017749786377,
+        "publisher_speech_interval": [
+          4,
+          9
+        ],
+        "score_start": 197040,
+        "searched_rail_guarded_windows": 1,
+        "speech_active_blocks": 40
+      },
+      "source_sha256": "fd5684b77733f6532186331adf78f466f83470886d90c0db187cf50db56ed864",
+      "wave_sha256": "c472278fb8ea33f385f6d75484e2bacba3aa0f498928e4afebf3bbdd47a20a18"
+    },
+    {
+      "family": "REEM-C-common-family",
+      "gain": 1.0,
+      "label": "speech-21",
+      "peak": 0.1783471703529358,
+      "role": "dx",
+      "selection": {
+        "native_guarded_bounds": [
+          132420,
+          146439
+        ],
+        "native_guarded_peak": 0.17870843410491943,
+        "publisher_speech_interval": [
+          3,
+          8
+        ],
+        "score_start": 149040,
+        "searched_rail_guarded_windows": 1,
+        "speech_active_blocks": 40
+      },
+      "source_sha256": "f07fc2def53d3e288e4142d6a92e352eee43cf39eac1a46f48d95efe344a50b3",
+      "wave_sha256": "2d9a83a85c581bba7be781b46bf672a2e62123a676ba2a099f1cc7b0c0403dac"
+    }
+  ],
+  "oracles": {
+    "passed": 7,
+    "max_wola_error": 2.384185791015625e-07,
+    "baseline_strict_active": [
+      114,
+      114
+    ],
+    "baseline_strict_directional": [
+      82,
+      82
+    ],
+    "baseline_direction_left_right": [
+      32,
+      50
+    ],
+    "baseline_absolute_quiet_isolated": [
+      8,
+      8
+    ],
+    "baseline_visible_onsets_within_5ms": [
+      6,
+      6
+    ],
+    "true_quiet_overlap_denominator": 0
+  },
+  "results": {
+    "clean-mean": {
+      "valid_cases": 7,
+      "strict_active": [
+        75,
+        114
+      ],
+      "strict_directional": [
+        48,
+        82
+      ],
+      "reversed_direction_blocks": 5,
+      "visible_onsets_within_5ms": [
+        6,
+        6
+      ],
+      "absolute_quiet_isolated": [
+        8,
+        8
+      ],
+      "quiet_overlap": [
+        0,
+        0
+      ],
+      "speech_nuisance_positive": [
+        40,
+        120
+      ],
+      "speech_baseline_positive": 20,
+      "speech_nuisance_baseline_energy": 136.98749999999998,
+      "speech_nuisance_candidate_energy": 1269.6333333333332,
+      "speech_nuisance_suppression_db": -9.669973760540794,
+      "cases": [
+        {
+          "label": "train-right62",
+          "family": "felix-blume-train.wav",
+          "candidate_valid": true,
+          "strict_active": [
+            25,
+            25
+          ],
+          "strict_directional": [
+            10,
+            10
+          ],
+          "reversed_direction_blocks": 0,
+          "baseline_digital_energy": 14031823.383333333,
+          "candidate_digital_energy": 13565730.095833335,
+          "clean_per_grip_energy": [
+            5986501.679166667,
+            8045321.7041666685
+          ],
+          "candidate_per_grip_energy": [
+            5697339.824999999,
+            7868390.270833332
+          ],
+          "per_grip_relative_error_power": [
+            0.0006573105742056829,
+            0.00019699146612224604
+          ],
+          "nuisance_positive_blocks": 0,
+          "nuisance_baseline_positive_blocks": 0,
+          "nuisance_reference_blocks": 0
+        },
+        {
+          "label": "train-left79",
+          "family": "felix-blume-train.wav",
+          "candidate_valid": true,
+          "strict_active": [
+            29,
+            35
+          ],
+          "strict_directional": [
+            18,
+            24
+          ],
+          "reversed_direction_blocks": 0,
+          "baseline_digital_energy": 130895033.69166666,
+          "candidate_digital_energy": 143920332.47916666,
+          "clean_per_grip_energy": [
+            86151665.30416667,
+            44743368.38750002
+          ],
+          "candidate_per_grip_energy": [
+            96524209.50416669,
+            47396122.974999994
+          ],
+          "per_grip_relative_error_power": [
+            0.010008973858905427,
+            0.008792719378809396
+          ],
+          "nuisance_positive_blocks": 0,
+          "nuisance_baseline_positive_blocks": 0,
+          "nuisance_reference_blocks": 0
+        },
+        {
+          "label": "train-moderate",
+          "family": "felix-blume-train.wav",
+          "candidate_valid": true,
+          "strict_active": [
+            5,
+            38
+          ],
+          "strict_directional": [
+            4,
+            32
+          ],
+          "reversed_direction_blocks": 5,
+          "baseline_digital_energy": 14395.06666666667,
+          "candidate_digital_energy": 922057.7916666666,
+          "clean_per_grip_energy": [
+            6168.0,
+            8227.066666666666
+          ],
+          "candidate_per_grip_energy": [
+            417621.9333333334,
+            504435.85833333345
+          ],
+          "per_grip_relative_error_power": [
+            64.62592382055833,
+            57.79832240076699
+          ],
+          "nuisance_positive_blocks": 0,
+          "nuisance_baseline_positive_blocks": 0,
+          "nuisance_reference_blocks": 0
+        },
+        {
+          "label": "wash-right",
+          "family": "dsw4-wash-hands.ogg",
+          "candidate_valid": true,
+          "strict_active": [
+            16,
+            16
+          ],
+          "strict_directional": [
+            16,
+            16
+          ],
+          "reversed_direction_blocks": 0,
+          "baseline_digital_energy": 21345.61666666666,
+          "candidate_digital_energy": 21838.50416666667,
+          "clean_per_grip_energy": [
+            3025.5541666666672,
+            18320.062499999993
+          ],
+          "candidate_per_grip_energy": [
+            3077.375,
+            18761.129166666662
+          ],
+          "per_grip_relative_error_power": [
+            0.00031696497165765417,
+            0.0003952398645715873
+          ],
+          "nuisance_positive_blocks": 0,
+          "nuisance_baseline_positive_blocks": 0,
+          "nuisance_reference_blocks": 0
+        },
+        {
+          "label": "speech-1",
+          "family": "REEM-C-common-family",
+          "candidate_valid": true,
+          "strict_active": [
+            0,
+            0
+          ],
+          "strict_directional": [
+            0,
+            0
+          ],
+          "reversed_direction_blocks": 0,
+          "baseline_digital_energy": 14.575,
+          "candidate_digital_energy": 1111.1833333333332,
+          "clean_per_grip_energy": [
+            0.0,
+            0.0
+          ],
+          "candidate_per_grip_energy": [
+            503.5166666666666,
+            607.6666666666665
+          ],
+          "per_grip_relative_error_power": [
+            null,
+            null
+          ],
+          "nuisance_positive_blocks": 20,
+          "nuisance_baseline_positive_blocks": 11,
+          "nuisance_reference_blocks": 40
+        },
+        {
+          "label": "speech-3",
+          "family": "REEM-C-common-family",
+          "candidate_valid": true,
+          "strict_active": [
+            0,
+            0
+          ],
+          "strict_directional": [
+            0,
+            0
+          ],
+          "reversed_direction_blocks": 0,
+          "baseline_digital_energy": 122.4125,
+          "candidate_digital_energy": 82.39583333333334,
+          "clean_per_grip_energy": [
+            0.0,
+            0.0
+          ],
+          "candidate_per_grip_energy": [
+            1.1875000000000002,
+            81.20833333333334
+          ],
+          "per_grip_relative_error_power": [
+            null,
+            null
+          ],
+          "nuisance_positive_blocks": 13,
+          "nuisance_baseline_positive_blocks": 9,
+          "nuisance_reference_blocks": 40
+        },
+        {
+          "label": "speech-21",
+          "family": "REEM-C-common-family",
+          "candidate_valid": true,
+          "strict_active": [
+            0,
+            0
+          ],
+          "strict_directional": [
+            0,
+            0
+          ],
+          "reversed_direction_blocks": 0,
+          "baseline_digital_energy": 0.0,
+          "candidate_digital_energy": 76.05416666666666,
+          "clean_per_grip_energy": [
+            0.0,
+            0.0
+          ],
+          "candidate_per_grip_energy": [
+            30.02083333333333,
+            46.03333333333334
+          ],
+          "per_grip_relative_error_power": [
+            null,
+            null
+          ],
+          "nuisance_positive_blocks": 7,
+          "nuisance_baseline_positive_blocks": 0,
+          "nuisance_reference_blocks": 40
+        }
+      ]
+    },
+    "parent": {
+      "valid_cases": 7,
+      "strict_active": [
+        52,
+        114
+      ],
+      "strict_directional": [
+        30,
+        82
+      ],
+      "reversed_direction_blocks": 5,
+      "visible_onsets_within_5ms": [
+        6,
+        6
+      ],
+      "absolute_quiet_isolated": [
+        0,
+        8
+      ],
+      "quiet_overlap": [
+        0,
+        0
+      ],
+      "speech_nuisance_positive": [
+        51,
+        120
+      ],
+      "speech_baseline_positive": 20,
+      "speech_nuisance_baseline_energy": 136.98749999999998,
+      "speech_nuisance_candidate_energy": 11807.116666666667,
+      "speech_nuisance_suppression_db": -19.354629146051973,
+      "cases": [
+        {
+          "label": "train-right62",
+          "family": "felix-blume-train.wav",
+          "candidate_valid": true,
+          "strict_active": [
+            17,
+            25
+          ],
+          "strict_directional": [
+            6,
+            10
+          ],
+          "reversed_direction_blocks": 0,
+          "baseline_digital_energy": 14031823.383333333,
+          "candidate_digital_energy": 11742594.2375,
+          "clean_per_grip_energy": [
+            5986501.679166667,
+            8045321.7041666685
+          ],
+          "candidate_per_grip_energy": [
+            4850154.908333334,
+            6892439.329166667
+          ],
+          "per_grip_relative_error_power": [
+            0.010165062856116408,
+            0.005831012858668925
+          ],
+          "nuisance_positive_blocks": 0,
+          "nuisance_baseline_positive_blocks": 0,
+          "nuisance_reference_blocks": 0
+        },
+        {
+          "label": "train-left79",
+          "family": "felix-blume-train.wav",
+          "candidate_valid": true,
+          "strict_active": [
+            29,
+            35
+          ],
+          "strict_directional": [
+            18,
+            24
+          ],
+          "reversed_direction_blocks": 0,
+          "baseline_digital_energy": 130895033.69166666,
+          "candidate_digital_energy": 116712738.225,
+          "clean_per_grip_energy": [
+            86151665.30416667,
+            44743368.38750002
+          ],
+          "candidate_per_grip_energy": [
+            75316054.70833337,
+            41396683.51666667
+          ],
+          "per_grip_relative_error_power": [
+            0.0061860004592776425,
+            0.0026121552510183768
+          ],
+          "nuisance_positive_blocks": 0,
+          "nuisance_baseline_positive_blocks": 0,
+          "nuisance_reference_blocks": 0
+        },
+        {
+          "label": "train-moderate",
+          "family": "felix-blume-train.wav",
+          "candidate_valid": true,
+          "strict_active": [
+            3,
+            38
+          ],
+          "strict_directional": [
+            3,
+            32
+          ],
+          "reversed_direction_blocks": 5,
+          "baseline_digital_energy": 14395.06666666667,
+          "candidate_digital_energy": 630393.5208333333,
+          "clean_per_grip_energy": [
+            6168.0,
+            8227.066666666666
+          ],
+          "candidate_per_grip_energy": [
+            291589.56250000006,
+            338803.9583333333
+          ],
+          "per_grip_relative_error_power": [
+            45.38624355167056,
+            38.96287286318703
+          ],
+          "nuisance_positive_blocks": 0,
+          "nuisance_baseline_positive_blocks": 0,
+          "nuisance_reference_blocks": 0
+        },
+        {
+          "label": "wash-right",
+          "family": "dsw4-wash-hands.ogg",
+          "candidate_valid": true,
+          "strict_active": [
+            3,
+            16
+          ],
+          "strict_directional": [
+            3,
+            16
+          ],
+          "reversed_direction_blocks": 0,
+          "baseline_digital_energy": 21345.61666666666,
+          "candidate_digital_energy": 17079.158333333333,
+          "clean_per_grip_energy": [
+            3025.5541666666672,
+            18320.062499999993
+          ],
+          "candidate_per_grip_energy": [
+            2339.204166666666,
+            14739.954166666665
+          ],
+          "per_grip_relative_error_power": [
+            0.01472586276823401,
+            0.010820718653712326
+          ],
+          "nuisance_positive_blocks": 0,
+          "nuisance_baseline_positive_blocks": 0,
+          "nuisance_reference_blocks": 0
+        },
+        {
+          "label": "speech-1",
+          "family": "REEM-C-common-family",
+          "candidate_valid": true,
+          "strict_active": [
+            0,
+            0
+          ],
+          "strict_directional": [
+            0,
+            0
+          ],
+          "reversed_direction_blocks": 0,
+          "baseline_digital_energy": 14.575,
+          "candidate_digital_energy": 11.600000000000001,
+          "clean_per_grip_energy": [
+            0.0,
+            0.0
+          ],
+          "candidate_per_grip_energy": [
+            1.0999999999999999,
+            10.5
+          ],
+          "per_grip_relative_error_power": [
+            null,
+            null
+          ],
+          "nuisance_positive_blocks": 8,
+          "nuisance_baseline_positive_blocks": 11,
+          "nuisance_reference_blocks": 40
+        },
+        {
+          "label": "speech-3",
+          "family": "REEM-C-common-family",
+          "candidate_valid": true,
+          "strict_active": [
+            0,
+            0
+          ],
+          "strict_directional": [
+            0,
+            0
+          ],
+          "reversed_direction_blocks": 0,
+          "baseline_digital_energy": 122.4125,
+          "candidate_digital_energy": 5748.033333333334,
+          "clean_per_grip_energy": [
+            0.0,
+            0.0
+          ],
+          "candidate_per_grip_energy": [
+            2393.6833333333325,
+            3354.349999999999
+          ],
+          "per_grip_relative_error_power": [
+            null,
+            null
+          ],
+          "nuisance_positive_blocks": 25,
+          "nuisance_baseline_positive_blocks": 9,
+          "nuisance_reference_blocks": 40
+        },
+        {
+          "label": "speech-21",
+          "family": "REEM-C-common-family",
+          "candidate_valid": true,
+          "strict_active": [
+            0,
+            0
+          ],
+          "strict_directional": [
+            0,
+            0
+          ],
+          "reversed_direction_blocks": 0,
+          "baseline_digital_energy": 0.0,
+          "candidate_digital_energy": 6047.483333333334,
+          "clean_per_grip_energy": [
+            0.0,
+            0.0
+          ],
+          "candidate_per_grip_energy": [
+            2938.654166666667,
+            3108.8291666666664
+          ],
+          "per_grip_relative_error_power": [
+            null,
+            null
+          ],
+          "nuisance_positive_blocks": 18,
+          "nuisance_baseline_positive_blocks": 0,
+          "nuisance_reference_blocks": 40
+        }
+      ]
+    },
+    "per-role": {
+      "valid_cases": 7,
+      "strict_active": [
+        74,
+        114
+      ],
+      "strict_directional": [
+        47,
+        82
+      ],
+      "reversed_direction_blocks": 4,
+      "visible_onsets_within_5ms": [
+        6,
+        6
+      ],
+      "absolute_quiet_isolated": [
+        8,
+        8
+      ],
+      "quiet_overlap": [
+        0,
+        0
+      ],
+      "speech_nuisance_positive": [
+        49,
+        120
+      ],
+      "speech_baseline_positive": 20,
+      "speech_nuisance_baseline_energy": 136.98749999999998,
+      "speech_nuisance_candidate_energy": 5620.345833333333,
+      "speech_nuisance_suppression_db": -16.130820996307328,
+      "cases": [
+        {
+          "label": "train-right62",
+          "family": "felix-blume-train.wav",
+          "candidate_valid": true,
+          "strict_active": [
+            25,
+            25
+          ],
+          "strict_directional": [
+            10,
+            10
+          ],
+          "reversed_direction_blocks": 0,
+          "baseline_digital_energy": 14031823.383333333,
+          "candidate_digital_energy": 13401972.558333334,
+          "clean_per_grip_energy": [
+            5986501.679166667,
+            8045321.7041666685
+          ],
+          "candidate_per_grip_energy": [
+            5709619.608333333,
+            7692352.949999999
+          ],
+          "per_grip_relative_error_power": [
+            0.0006888061070358752,
+            0.0006236588052839155
+          ],
+          "nuisance_positive_blocks": 0,
+          "nuisance_baseline_positive_blocks": 0,
+          "nuisance_reference_blocks": 0
+        },
+        {
+          "label": "train-left79",
+          "family": "felix-blume-train.wav",
+          "candidate_valid": true,
+          "strict_active": [
+            29,
+            35
+          ],
+          "strict_directional": [
+            18,
+            24
+          ],
+          "reversed_direction_blocks": 0,
+          "baseline_digital_energy": 130895033.69166666,
+          "candidate_digital_energy": 142653557.24166664,
+          "clean_per_grip_energy": [
+            86151665.30416667,
+            44743368.38750002
+          ],
+          "candidate_per_grip_energy": [
+            97220755.44583336,
+            45432801.79583333
+          ],
+          "per_grip_relative_error_power": [
+            0.009933550992746508,
+            0.007211665914806745
+          ],
+          "nuisance_positive_blocks": 0,
+          "nuisance_baseline_positive_blocks": 0,
+          "nuisance_reference_blocks": 0
+        },
+        {
+          "label": "train-moderate",
+          "family": "felix-blume-train.wav",
+          "candidate_valid": true,
+          "strict_active": [
+            4,
+            38
+          ],
+          "strict_directional": [
+            3,
+            32
+          ],
+          "reversed_direction_blocks": 4,
+          "baseline_digital_energy": 14395.06666666667,
+          "candidate_digital_energy": 892431.5583333333,
+          "clean_per_grip_energy": [
+            6168.0,
+            8227.066666666666
+          ],
+          "candidate_per_grip_energy": [
+            406041.68749999994,
+            486389.87083333323
+          ],
+          "per_grip_relative_error_power": [
+            62.77818884247957,
+            55.67874001405582
+          ],
+          "nuisance_positive_blocks": 0,
+          "nuisance_baseline_positive_blocks": 0,
+          "nuisance_reference_blocks": 0
+        },
+        {
+          "label": "wash-right",
+          "family": "dsw4-wash-hands.ogg",
+          "candidate_valid": true,
+          "strict_active": [
+            16,
+            16
+          ],
+          "strict_directional": [
+            16,
+            16
+          ],
+          "reversed_direction_blocks": 0,
+          "baseline_digital_energy": 21345.61666666666,
+          "candidate_digital_energy": 21520.50833333333,
+          "clean_per_grip_energy": [
+            3025.5541666666672,
+            18320.062499999993
+          ],
+          "candidate_per_grip_energy": [
+            3053.137499999999,
+            18467.370833333338
+          ],
+          "per_grip_relative_error_power": [
+            0.00014771887237426492,
+            0.0003754702028465926
+          ],
+          "nuisance_positive_blocks": 0,
+          "nuisance_baseline_positive_blocks": 0,
+          "nuisance_reference_blocks": 0
+        },
+        {
+          "label": "speech-1",
+          "family": "REEM-C-common-family",
+          "candidate_valid": true,
+          "strict_active": [
+            0,
+            0
+          ],
+          "strict_directional": [
+            0,
+            0
+          ],
+          "reversed_direction_blocks": 0,
+          "baseline_digital_energy": 14.575,
+          "candidate_digital_energy": 5466.079166666666,
+          "clean_per_grip_energy": [
+            0.0,
+            0.0
+          ],
+          "candidate_per_grip_energy": [
+            2055.8791666666666,
+            3410.2000000000003
+          ],
+          "per_grip_relative_error_power": [
+            null,
+            null
+          ],
+          "nuisance_positive_blocks": 29,
+          "nuisance_baseline_positive_blocks": 11,
+          "nuisance_reference_blocks": 40
+        },
+        {
+          "label": "speech-3",
+          "family": "REEM-C-common-family",
+          "candidate_valid": true,
+          "strict_active": [
+            0,
+            0
+          ],
+          "strict_directional": [
+            0,
+            0
+          ],
+          "reversed_direction_blocks": 0,
+          "baseline_digital_energy": 122.4125,
+          "candidate_digital_energy": 75.7875,
+          "clean_per_grip_energy": [
+            0.0,
+            0.0
+          ],
+          "candidate_per_grip_energy": [
+            0.5666666666666667,
+            75.22083333333333
+          ],
+          "per_grip_relative_error_power": [
+            null,
+            null
+          ],
+          "nuisance_positive_blocks": 13,
+          "nuisance_baseline_positive_blocks": 9,
+          "nuisance_reference_blocks": 40
+        },
+        {
+          "label": "speech-21",
+          "family": "REEM-C-common-family",
+          "candidate_valid": true,
+          "strict_active": [
+            0,
+            0
+          ],
+          "strict_directional": [
+            0,
+            0
+          ],
+          "reversed_direction_blocks": 0,
+          "baseline_digital_energy": 0.0,
+          "candidate_digital_energy": 78.47916666666666,
+          "clean_per_grip_energy": [
+            0.0,
+            0.0
+          ],
+          "candidate_per_grip_energy": [
+            31.308333333333334,
+            47.17083333333333
+          ],
+          "per_grip_relative_error_power": [
+            null,
+            null
+          ],
+          "nuisance_positive_blocks": 7,
+          "nuisance_baseline_positive_blocks": 0,
+          "nuisance_reference_blocks": 40
+        }
+      ]
+    }
+  },
+  "optimizer_updates": 0,
+  "test_audio_accessed": 0,
+  "gate": "NO-GO native diagnostic only; all candidates fail strict retention/direction and nuisance suppression, quiet overlap not evaluated"
+}
