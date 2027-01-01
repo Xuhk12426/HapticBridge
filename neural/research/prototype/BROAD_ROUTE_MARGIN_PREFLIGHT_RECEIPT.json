@@ -1,0 +1,191 @@
+{
+  "scope": "Actual native train-only OFFIS source clips, no new model, optimizer, heldout audio, gain or renderer changes. Auxiliary ordinary broad margin only, not digital activity predictor. Relative sample shifts and silence are mathematical gradient diagnostics only; actual renderer only receives original level native clips.",
+  "renderer_sha256": "200f29dc6532f6ff967a8882abdbe275d1c468dd02c396329626d8700101fd5a",
+  "core_sha256": "693085299679c42a4d13da2ee3f4f38b30f2354cc08c0100128e5078c93e22fb",
+  "profile_sha256": "dc3c192eab0cea72b04a53c4706c666b2b1ecde571a74c7333c6113562b11672",
+  "broad_actual_observer_max_abs_by_field": [
+    2.7478019859472624e-14,
+    3.247402347028583e-14,
+    2.2426505097428162e-14,
+    2.7700064464397656e-14,
+    1.2828496945282986e-13,
+    2.9976021664879227e-15,
+    3.5388358909926865e-14
+  ],
+  "weighted_level_max_abs": 3.13915560212763e-14,
+  "threshold": 0.008,
+  "cases": [
+    {
+      "source": "train/Real_Recording_Ceramic.wav",
+      "start_frame": 48000,
+      "source_sha256": "77cda4bfc3240373d2e73575fd7d3a95a1597c20ad1bf454cb02333326afb652",
+      "native_pcm_sha256": "82d98dcfb3130a1cbd39daf647bbeba87f3caae4cae14eb63be8b4b7291cbadb",
+      "actual_digital_active_hops": 100,
+      "ordinary_positive_hops": 99,
+      "ordinary_positive_without_output": 0,
+      "digital_active_without_ordinary_positive": 1,
+      "near_threshold_ordinary_positive_band_hops": 1,
+      "near_threshold_ordinary_negative_band_hops": 1
+    },
+    {
+      "source": "train/Real_Recording_Ceramic.wav",
+      "start_frame": 144000,
+      "source_sha256": "77cda4bfc3240373d2e73575fd7d3a95a1597c20ad1bf454cb02333326afb652",
+      "native_pcm_sha256": "b5492046c45fcbbf6d9b296c850da7f77f37dc32e9cdf0ffef5e38d37c369046",
+      "actual_digital_active_hops": 100,
+      "ordinary_positive_hops": 100,
+      "ordinary_positive_without_output": 0,
+      "digital_active_without_ordinary_positive": 0,
+      "near_threshold_ordinary_positive_band_hops": 0,
+      "near_threshold_ordinary_negative_band_hops": 0
+    },
+    {
+      "source": "train/Real_Recording_Denim.wav",
+      "start_frame": 48000,
+      "source_sha256": "d39845eb0d3fef3ad0a32591740b970a2cf2ca98eeb43db7c81b7aa7b65dd1ea",
+      "native_pcm_sha256": "fa95c4616ce742b0c2b603109b791b3f22336c7aab07c62df1f814365901118e",
+      "actual_digital_active_hops": 0,
+      "ordinary_positive_hops": 0,
+      "ordinary_positive_without_output": 0,
+      "digital_active_without_ordinary_positive": 0,
+      "near_threshold_ordinary_positive_band_hops": 0,
+      "near_threshold_ordinary_negative_band_hops": 0
+    },
+    {
+      "source": "train/Real_Recording_Denim.wav",
+      "start_frame": 144000,
+      "source_sha256": "d39845eb0d3fef3ad0a32591740b970a2cf2ca98eeb43db7c81b7aa7b65dd1ea",
+      "native_pcm_sha256": "6adca38a4999e88134ed7e38bbf60dd0945e6916691cc8f3a076d843e790f842",
+      "actual_digital_active_hops": 0,
+      "ordinary_positive_hops": 0,
+      "ordinary_positive_without_output": 0,
+      "digital_active_without_ordinary_positive": 0,
+      "near_threshold_ordinary_positive_band_hops": 0,
+      "near_threshold_ordinary_negative_band_hops": 0
+    },
+    {
+      "source": "train/Real_Recording_Glass.wav",
+      "start_frame": 48000,
+      "source_sha256": "e0af82b0bf808f4cde25c8522b80773ea02427060b2b089e833fab34372d5dd5",
+      "native_pcm_sha256": "b87a3dbc77581ee4ba8494642f486015d1a8ae22ce796d4cb0ba732d13e84c1f",
+      "actual_digital_active_hops": 100,
+      "ordinary_positive_hops": 94,
+      "ordinary_positive_without_output": 0,
+      "digital_active_without_ordinary_positive": 6,
+      "near_threshold_ordinary_positive_band_hops": 1,
+      "near_threshold_ordinary_negative_band_hops": 3
+    },
+    {
+      "source": "train/Real_Recording_Glass.wav",
+      "start_frame": 144000,
+      "source_sha256": "e0af82b0bf808f4cde25c8522b80773ea02427060b2b089e833fab34372d5dd5",
+      "native_pcm_sha256": "f7d40ff286e43a9559000e87f11a81527af027ddabc905e1d88b33083a20c3a6",
+      "actual_digital_active_hops": 100,
+      "ordinary_positive_hops": 91,
+      "ordinary_positive_without_output": 0,
+      "digital_active_without_ordinary_positive": 9,
+      "near_threshold_ordinary_positive_band_hops": 3,
+      "near_threshold_ordinary_negative_band_hops": 1
+    },
+    {
+      "source": "train/Real_Recording_Leather.wav",
+      "start_frame": 48000,
+      "source_sha256": "634811fa1c1382044e3b4f4cff12f911bdc8fec49244bbdc31bcfbd48b6b87bd",
+      "native_pcm_sha256": "cb38a8d98db29d9c453a7333c523d7ff215c5546ccf6433ef52355b0a6b40fba",
+      "actual_digital_active_hops": 47,
+      "ordinary_positive_hops": 12,
+      "ordinary_positive_without_output": 0,
+      "digital_active_without_ordinary_positive": 35,
+      "near_threshold_ordinary_positive_band_hops": 6,
+      "near_threshold_ordinary_negative_band_hops": 1
+    },
+    {
+      "source": "train/Real_Recording_Leather.wav",
+      "start_frame": 144000,
+      "source_sha256": "634811fa1c1382044e3b4f4cff12f911bdc8fec49244bbdc31bcfbd48b6b87bd",
+      "native_pcm_sha256": "32bd15cb0a89d2646c03620904f5b693713b2fe543411f2533cee3e5496f49db",
+      "actual_digital_active_hops": 53,
+      "ordinary_positive_hops": 10,
+      "ordinary_positive_without_output": 0,
+      "digital_active_without_ordinary_positive": 43,
+      "near_threshold_ordinary_positive_band_hops": 1,
+      "near_threshold_ordinary_negative_band_hops": 3
+    },
+    {
+      "source": "train/Real_Recording_Metal.wav",
+      "start_frame": 48000,
+      "source_sha256": "200fb5321a27c100e98a77f7c0383c052766fda0dddb23e670a22c4d612543f5",
+      "native_pcm_sha256": "1654d0898e297202361d6d0eaeabd05b5a30b605a7a04e7f89ca4db33dc696fc",
+      "actual_digital_active_hops": 100,
+      "ordinary_positive_hops": 95,
+      "ordinary_positive_without_output": 0,
+      "digital_active_without_ordinary_positive": 5,
+      "near_threshold_ordinary_positive_band_hops": 4,
+      "near_threshold_ordinary_negative_band_hops": 0
+    },
+    {
+      "source": "train/Real_Recording_Metal.wav",
+      "start_frame": 144000,
+      "source_sha256": "200fb5321a27c100e98a77f7c0383c052766fda0dddb23e670a22c4d612543f5",
+      "native_pcm_sha256": "a5b9d4db76da43907d7c0bc2e58b38e1d3d3b86fff950ad6f1b0cc42fe071167",
+      "actual_digital_active_hops": 100,
+      "ordinary_positive_hops": 75,
+      "ordinary_positive_without_output": 0,
+      "digital_active_without_ordinary_positive": 25,
+      "near_threshold_ordinary_positive_band_hops": 0,
+      "near_threshold_ordinary_negative_band_hops": 0
+    },
+    {
+      "source": "train/Real_Recording_Plastic.wav",
+      "start_frame": 48000,
+      "source_sha256": "9dfdf148fc06ff7e57fa1968cd5e1ce9616223b4e83846b266b65767a69e26c1",
+      "native_pcm_sha256": "cbee992bd423b4050b7df630b86281db0809f573c13a292d764c05222625f964",
+      "actual_digital_active_hops": 15,
+      "ordinary_positive_hops": 2,
+      "ordinary_positive_without_output": 0,
+      "digital_active_without_ordinary_positive": 13,
+      "near_threshold_ordinary_positive_band_hops": 0,
+      "near_threshold_ordinary_negative_band_hops": 0
+    },
+    {
+      "source": "train/Real_Recording_Plastic.wav",
+      "start_frame": 144000,
+      "source_sha256": "9dfdf148fc06ff7e57fa1968cd5e1ce9616223b4e83846b266b65767a69e26c1",
+      "native_pcm_sha256": "dd726b6240c4f77312ae8bf6327e5695834e5e3495a341133dc1812c23ba32e1",
+      "actual_digital_active_hops": 0,
+      "ordinary_positive_hops": 0,
+      "ordinary_positive_without_output": 0,
+      "digital_active_without_ordinary_positive": 0,
+      "near_threshold_ordinary_positive_band_hops": 0,
+      "near_threshold_ordinary_negative_band_hops": 0
+    }
+  ],
+  "independent_materials": 6,
+  "clip_count": 12,
+  "actual_digital_active_hops": 715,
+  "ordinary_positive_hops": 578,
+  "ordinary_positive_without_output": 0,
+  "digital_active_without_ordinary_positive": 137,
+  "ordinary_positive_band_hops": 614,
+  "ordinary_negative_band_hops": 593,
+  "native_identity_losses": {
+    "missed_cross": 0.0,
+    "false_cross": 0.0
+  },
+  "sample_shift_losses": {
+    "missed_cross": 0.03287498315815155,
+    "false_cross": 0.05313426751266533
+  },
+  "sample_shift_gradient_l2": 0.04131929339320267,
+  "native_against_silent_target_losses": {
+    "missed_cross": 0.0,
+    "false_cross": 1.8705464479392655
+  },
+  "native_false_gradient_l2": 0.05323749291513061,
+  "exact_silence_against_native_losses": {
+    "missed_cross": 1.0,
+    "false_cross": 0.0
+  },
+  "exact_silence_gradient_l2": 0.0,
+  "optimizer_updates": 0
+}

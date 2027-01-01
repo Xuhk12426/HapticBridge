@@ -537,3 +537,48 @@ observation does not predict actual renderer behavior robustly,
 do not train on it. Let current mixed run reach next measured
 checkpoint and choose any materially different follow-up from
 actual joint curves, not another isolated loss-weight sweep.
+
+### Bounded actual renderer-linked objective challenge
+
+Independent inspection initially flagged custom profile Body threshold
+.004, but actual acceptance mode is Universal: NeuralLab
+reference-pipe/reference-clips/tactile-observe reconstruct
+SpatialProfile.Universal and copy only Strength/Device from the
+specified profile; default .008 applies to both broad Low and Body
+routes. Custom .004/.006 thresholds are only for a distinct custom
+mode. The objection was withdrawn following exact source review;
+do not change correct Universal thresholds or mistake parsed custom
+route settings for the actual renderer path.
+
+New differentiable exact causal smoothed energy/covariance
+pre-observation shows tiny numerical error. Original material
+panel: all578 masked ordinary-positive hops produced actual output,
+but137 additional actual active hops belonged to omitted branches/
+release/detail. Thus it is scoped ordinary-broad observation, not
+actual renderer emulation or complete output supervision. On a
+separate bounded actual five-FSD-family/two-Libri-speaker train
+panel (19 renders, native or downward attenuation/delay), margin
+detects some lost water/footstep effects but misses important
+counterexamples: thump retains support with energy ratio.640 and
+zero crossing loss, isolated dialogue has23 actual unwanted hops
+despite zero broad false loss. Exact-zero candidate vs clean
+positive has no first-order envelope/margin gradient. General
+broad margin objective **not adopted**. No training on the proxy.
+
+Alternative audit reuses exact rendered perturbations with a
+simple scale-sensitive per-grip per-hop waveform, RMS envelope
+and signed temporal change, bounded by the existing -35dBFS quiet
+evaluation ceiling as clean-energy normalization floor, not as a
+renderer threshold. This detects above-threshold intensity losses
+missed by crossing hinge and some timing errors; exact waveform
+has nonzero correction gradient where zero envelope does not.
+The floor tempers near-zero pathological gradients but can also
+underweight legitimate very quiet water effects relative to existing
+clean-mean waveform. It is not universally superior or sufficient
+to suppress dialogue by itself. Retain original full-scale waveform/
+complex and nuisance replay; consider local auxiliary with actual
+held-fixed matched experiment only if the valid mixed run's next
+checkpoint supports a distinct objective correction. No preset
+weight sweeps, global pan constraints, gain boost or threshold
+changes. Actual probes, adverse examples and code stored with
+[objective audit](research/prototype/BROAD_ROUTE_MARGIN_RESEARCH.md).

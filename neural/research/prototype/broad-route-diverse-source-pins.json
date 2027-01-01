@@ -1,0 +1,104 @@
+{
+  "selection": "Metadata-only train source selection fixed before any decoding/renderer result: FSD engine/footstep/thump/zipper/environment, two LibriSpeech train speakers, first 500ms each; actual variants native, 0.8 downward scale, 25ms delay/crop; nuisance candidate vs silence.",
+  "records": [
+    {
+      "id": "fsd:113183",
+      "family": "fsd-uploader:victormalloy",
+      "sha256": "2c9a9f1cea7ffc8335ed5b0f0f92f808fc2fe830cdf2758de0b0edee58994d6f",
+      "rights": "CC0-1.0",
+      "split": "train",
+      "sample_rate": 44100,
+      "channels": 1,
+      "role": "effects",
+      "category": "engine_transport",
+      "relative_path": "effects-work/bank/fsd/train/113183.wav",
+      "start_native_frame": 0
+    },
+    {
+      "id": "fsd:138316",
+      "family": "fsd-uploader:tdude9000",
+      "sha256": "31e1fe326d74d2d95571f124b21653e8a096dff52332de777e89b7f235ddef0d",
+      "rights": "CC-BY-3.0",
+      "split": "train",
+      "sample_rate": 44100,
+      "channels": 1,
+      "role": "effects",
+      "category": "footstep_movement",
+      "relative_path": "effects-work/bank/fsd/train/138316.wav",
+      "start_native_frame": 0
+    },
+    {
+      "id": "fsd:364790",
+      "family": "fsd-uploader:littleluigi",
+      "sha256": "9d2bf464e6d8a81704b4325eb7fb841e46b565452beb3129bca2937789037282",
+      "rights": "CC0-1.0",
+      "split": "train",
+      "sample_rate": 44100,
+      "channels": 1,
+      "role": "effects",
+      "category": "impact_material",
+      "relative_path": "effects-work/bank/fsd/train/364790.wav",
+      "start_native_frame": 0
+    },
+    {
+      "id": "fsd:131505",
+      "family": "fsd-uploader:sound_ims",
+      "sha256": "7359f2df0b5410e267222967c344dcfd38c3e1d4e2486f2c9897b948ebc2c429",
+      "rights": "CC-BY-3.0",
+      "split": "train",
+      "sample_rate": 44100,
+      "channels": 1,
+      "role": "effects",
+      "category": "mechanical_controls",
+      "relative_path": "effects-work/bank/fsd/train/131505.wav",
+      "start_native_frame": 0
+    },
+    {
+      "id": "fsd:108788",
+      "family": "fsd-uploader:corsica_s",
+      "sha256": "d0a3c51182e9a9aba68b7320b060b9ea918ba712d163ba5e1da73c0eb799a3b1",
+      "rights": "CC-BY-3.0",
+      "split": "train",
+      "sample_rate": 44100,
+      "channels": 1,
+      "role": "effects",
+      "category": "water_environment",
+      "relative_path": "effects-work/bank/fsd/train/108788.wav",
+      "start_native_frame": 0
+    },
+    {
+      "id": "librispeech:3660-172183-0012",
+      "family": "librispeech-speaker:3660",
+      "sha256": "2ddfa114aed9242c28abe18055e270d32975fc14106265b4d6f5169e10851cbe",
+      "rights": {
+        "attribution": "Panayotov et al. 2015, LibriSpeech",
+        "license": "CC BY 4.0",
+        "source_url": "https://openslr.org/12/"
+      },
+      "split": "train",
+      "sample_rate": 16000,
+      "channels": 1,
+      "role": "speech",
+      "category": "dialogue",
+      "relative_path": "speech-expansion/libri/train/3660/3660-172183-0012.flac",
+      "start_native_frame": 0
+    },
+    {
+      "id": "librispeech:4831-25894-0033",
+      "family": "librispeech-speaker:4831",
+      "sha256": "84709f1a47fe251e97c42b95328d5df57bd450164cfd36fb3dabda2500674172",
+      "rights": {
+        "attribution": "Panayotov et al. 2015, LibriSpeech",
+        "license": "CC BY 4.0",
+        "source_url": "https://openslr.org/12/"
+      },
+      "split": "train",
+      "sample_rate": 16000,
+      "channels": 1,
+      "role": "speech",
+      "category": "dialogue",
+      "relative_path": "speech-expansion/libri/train/4831/4831-25894-0033.flac",
+      "start_native_frame": 0
+    }
+  ]
+}

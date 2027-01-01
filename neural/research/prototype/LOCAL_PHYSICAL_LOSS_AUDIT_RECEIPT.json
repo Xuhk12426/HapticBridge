@@ -1,0 +1,828 @@
+{
+  "scope": "Existing diverse train-only actual renderer raw arrays, no additional rendering or optimizer. Per-role comparator uses exact clean_mean_role_errors with nuisance residual chosen to conserve isolated mixture. Silent-only zero mixture unscorable by existing function. Per-hop local terms are proposed independent auxiliary scales, not selected composition; generic groups use pooled actual clean observations. Gradients are w.r.t. waveforms, not network parameters.",
+  "evidence_sha256": "1437c861a0e2a98854dce821d7f8728ea12e176ccc7e40e2c5dcbe707c2ef828",
+  "quiet_rms_floor": 0.01778279410038923,
+  "generic_clean_scales": {
+    "broad_rms": 0.0017089837748880564,
+    "fine_rms": 0.0006337694967252838,
+    "broad_flux": 8.431839426910445e-05,
+    "fine_flux": 3.347388070306502e-05
+  },
+  "rows": [
+    {
+      "source": "fsd:113183",
+      "variant": "native",
+      "actual_missed_hops": 0,
+      "actual_excess_hops": 0,
+      "digital_energy_ratio": 1.0,
+      "broad_missed_cross": 0.0,
+      "broad_false_cross": 0.0,
+      "clean_mean_waveform": {
+        "loss": 0.0,
+        "gradient_l2": 0.0
+      },
+      "local_waveform": {
+        "loss": 0.0,
+        "gradient_l2": 0.0
+      },
+      "local_envelope": {
+        "loss": 0.0,
+        "gradient_l2": 0.0
+      },
+      "local_transient": {
+        "loss": 0.0,
+        "gradient_l2": 0.0
+      },
+      "generic_broad_rms": {
+        "loss": 5.1797414416601404e-27,
+        "gradient_l2": 3.689518743317684e-15
+      },
+      "generic_fine_rms": {
+        "loss": 2.595207456883316e-26,
+        "gradient_l2": 5.896252938605683e-15
+      },
+      "generic_broad_flux": {
+        "loss": 2.5653627882302764e-26,
+        "gradient_l2": 4.688315837273057e-14
+      },
+      "generic_fine_flux": {
+        "loss": 1.50632846135962e-25,
+        "gradient_l2": 6.166422637022518e-14
+      }
+    },
+    {
+      "source": "fsd:113183",
+      "variant": "attenuate_0.8",
+      "actual_missed_hops": 0,
+      "actual_excess_hops": 0,
+      "digital_energy_ratio": 0.8785127180995711,
+      "broad_missed_cross": 0.0,
+      "broad_false_cross": 0.0,
+      "clean_mean_waveform": {
+        "loss": 0.039999955059203667,
+        "gradient_l2": 0.005677355875706995
+      },
+      "local_waveform": {
+        "loss": 0.03999981101388725,
+        "gradient_l2": 0.007035595981158615
+      },
+      "local_envelope": {
+        "loss": 0.03999980861568393,
+        "gradient_l2": 0.007035595614028136
+      },
+      "local_transient": {
+        "loss": 0.003754969520569604,
+        "gradient_l2": 0.0025443883234227286
+      },
+      "generic_broad_rms": {
+        "loss": 0.2658022855766265,
+        "gradient_l2": 0.03863180743393096
+      },
+      "generic_fine_rms": {
+        "loss": 0.2651652909100532,
+        "gradient_l2": 0.039143491424507654
+      },
+      "generic_broad_flux": {
+        "loss": 0.15201703942645983,
+        "gradient_l2": 0.08960591422878512
+      },
+      "generic_fine_flux": {
+        "loss": 0.15477183127738192,
+        "gradient_l2": 0.0688611961765388
+      }
+    },
+    {
+      "source": "fsd:113183",
+      "variant": "delay_25ms_crop",
+      "actual_missed_hops": 5,
+      "actual_excess_hops": 0,
+      "digital_energy_ratio": 0.995777351780326,
+      "broad_missed_cross": 0.07692307692307693,
+      "broad_false_cross": 0.0,
+      "clean_mean_waveform": {
+        "loss": 2.141672363896664,
+        "gradient_l2": 0.04154252431298922
+      },
+      "local_waveform": {
+        "loss": 2.4422029390036597,
+        "gradient_l2": 0.06042845802156916
+      },
+      "local_envelope": {
+        "loss": 0.24365659609959786,
+        "gradient_l2": 0.02104549728100495
+      },
+      "local_transient": {
+        "loss": 0.21780824007365313,
+        "gradient_l2": 0.023108947616104814
+      },
+      "generic_broad_rms": {
+        "loss": 1.3910561339241496,
+        "gradient_l2": 0.0655338387144466
+      },
+      "generic_fine_rms": {
+        "loss": 1.5332961126676947,
+        "gradient_l2": 0.06315117775869132
+      },
+      "generic_broad_flux": {
+        "loss": 6.860889396981087,
+        "gradient_l2": 0.6599941919197201
+      },
+      "generic_fine_flux": {
+        "loss": 6.903564727415681,
+        "gradient_l2": 0.46865743799284226
+      }
+    },
+    {
+      "source": "fsd:138316",
+      "variant": "native",
+      "actual_missed_hops": 0,
+      "actual_excess_hops": 0,
+      "digital_energy_ratio": 1.0,
+      "broad_missed_cross": 0.0,
+      "broad_false_cross": 0.0,
+      "clean_mean_waveform": {
+        "loss": 0.0,
+        "gradient_l2": 0.0
+      },
+      "local_waveform": {
+        "loss": 0.0,
+        "gradient_l2": 0.0
+      },
+      "local_envelope": {
+        "loss": 0.0,
+        "gradient_l2": 0.0
+      },
+      "local_transient": {
+        "loss": 0.0,
+        "gradient_l2": 0.0
+      },
+      "generic_broad_rms": {
+        "loss": 1.8332436069104776e-29,
+        "gradient_l2": 2.2933318230041946e-16
+      },
+      "generic_fine_rms": {
+        "loss": 8.678683999642428e-29,
+        "gradient_l2": 3.792083788927429e-16
+      },
+      "generic_broad_flux": {
+        "loss": 3.3323841397151893e-28,
+        "gradient_l2": 3.908366525444313e-15
+      },
+      "generic_fine_flux": {
+        "loss": 5.227066250292564e-28,
+        "gradient_l2": 5.26347512276569e-15
+      }
+    },
+    {
+      "source": "fsd:138316",
+      "variant": "attenuate_0.8",
+      "actual_missed_hops": 1,
+      "actual_excess_hops": 0,
+      "digital_energy_ratio": 0.8138881836856147,
+      "broad_missed_cross": 0.02869678424412483,
+      "broad_false_cross": 0.0,
+      "clean_mean_waveform": {
+        "loss": 0.040000171485902,
+        "gradient_l2": 0.02756951654474918
+      },
+      "local_waveform": {
+        "loss": 0.036033031134380604,
+        "gradient_l2": 0.06378190230879344
+      },
+      "local_envelope": {
+        "loss": 0.03603278374575961,
+        "gradient_l2": 0.06378152579952813
+      },
+      "local_transient": {
+        "loss": 0.0036640407014169947,
+        "gradient_l2": 0.023769959292947795
+      },
+      "generic_broad_rms": {
+        "loss": 0.011910451152959035,
+        "gradient_l2": 0.008389557320355045
+      },
+      "generic_fine_rms": {
+        "loss": 0.01204518052741771,
+        "gradient_l2": 0.008374465521721365
+      },
+      "generic_broad_flux": {
+        "loss": 0.11401790809103217,
+        "gradient_l2": 0.12142283023422082
+      },
+      "generic_fine_flux": {
+        "loss": 0.10894863562350092,
+        "gradient_l2": 0.11566559944992057
+      }
+    },
+    {
+      "source": "fsd:138316",
+      "variant": "delay_25ms_crop",
+      "actual_missed_hops": 12,
+      "actual_excess_hops": 5,
+      "digital_energy_ratio": 0.9943567876164434,
+      "broad_missed_cross": 0.296543251068908,
+      "broad_false_cross": 0.005168710303330755,
+      "clean_mean_waveform": {
+        "loss": 2.127056189668895,
+        "gradient_l2": 0.20104242084939972
+      },
+      "local_waveform": {
+        "loss": 3.6329910603160354,
+        "gradient_l2": 0.6062623755468284
+      },
+      "local_envelope": {
+        "loss": 1.236674389073104,
+        "gradient_l2": 0.276109773629528
+      },
+      "local_transient": {
+        "loss": 0.6336992700614145,
+        "gradient_l2": 0.24087699887455924
+      },
+      "generic_broad_rms": {
+        "loss": 0.36797426032128167,
+        "gradient_l2": 0.044606290224934966
+      },
+      "generic_fine_rms": {
+        "loss": 0.3674831776475993,
+        "gradient_l2": 0.044259527793848986
+      },
+      "generic_broad_flux": {
+        "loss": 5.158414242168433,
+        "gradient_l2": 0.8874961864652244
+      },
+      "generic_fine_flux": {
+        "loss": 4.973784838781923,
+        "gradient_l2": 0.8313457092064978
+      }
+    },
+    {
+      "source": "fsd:364790",
+      "variant": "native",
+      "actual_missed_hops": 0,
+      "actual_excess_hops": 0,
+      "digital_energy_ratio": 1.0,
+      "broad_missed_cross": 0.0,
+      "broad_false_cross": 0.0,
+      "clean_mean_waveform": {
+        "loss": 0.0,
+        "gradient_l2": 0.0
+      },
+      "local_waveform": {
+        "loss": 0.0,
+        "gradient_l2": 0.0
+      },
+      "local_envelope": {
+        "loss": 0.0,
+        "gradient_l2": 0.0
+      },
+      "local_transient": {
+        "loss": 0.0,
+        "gradient_l2": 0.0
+      },
+      "generic_broad_rms": {
+        "loss": 5.5022590436972666e-30,
+        "gradient_l2": 1.085875317981104e-16
+      },
+      "generic_fine_rms": {
+        "loss": 2.6454196170413974e-29,
+        "gradient_l2": 1.9741284289227074e-16
+      },
+      "generic_broad_flux": {
+        "loss": 3.3708329551765847e-29,
+        "gradient_l2": 1.78578625713422e-15
+      },
+      "generic_fine_flux": {
+        "loss": 8.440092652467173e-29,
+        "gradient_l2": 1.5226859749049245e-15
+      }
+    },
+    {
+      "source": "fsd:364790",
+      "variant": "attenuate_0.8",
+      "actual_missed_hops": 0,
+      "actual_excess_hops": 0,
+      "digital_energy_ratio": 0.6398667523214383,
+      "broad_missed_cross": 0.0,
+      "broad_false_cross": 0.0,
+      "clean_mean_waveform": {
+        "loss": 0.039998889806967246,
+        "gradient_l2": 0.06046319114766321
+      },
+      "local_waveform": {
+        "loss": 0.009301439299119689,
+        "gradient_l2": 0.03197427928885341
+      },
+      "local_envelope": {
+        "loss": 0.009301253381275706,
+        "gradient_l2": 0.031973568336851235
+      },
+      "local_transient": {
+        "loss": 0.0011938688664295577,
+        "gradient_l2": 0.014832483263255007
+      },
+      "generic_broad_rms": {
+        "loss": 0.0021625541457591336,
+        "gradient_l2": 0.0033315449858921107
+      },
+      "generic_fine_rms": {
+        "loss": 0.0026586393167207776,
+        "gradient_l2": 0.0040416248358083
+      },
+      "generic_broad_flux": {
+        "loss": 0.013631741189039091,
+        "gradient_l2": 0.037290922395120066
+      },
+      "generic_fine_flux": {
+        "loss": 0.0159354239723122,
+        "gradient_l2": 0.040899551544477754
+      }
+    },
+    {
+      "source": "fsd:364790",
+      "variant": "delay_25ms_crop",
+      "actual_missed_hops": 5,
+      "actual_excess_hops": 6,
+      "digital_energy_ratio": 0.9758671048934189,
+      "broad_missed_cross": 0.5030602677394073,
+      "broad_false_cross": 0.1108502258497382,
+      "clean_mean_waveform": {
+        "loss": 2.1331144798661055,
+        "gradient_l2": 0.441544193504828
+      },
+      "local_waveform": {
+        "loss": 1.1251765759344403,
+        "gradient_l2": 0.3683078691496356
+      },
+      "local_envelope": {
+        "loss": 0.32124315301307577,
+        "gradient_l2": 0.17235678220428804
+      },
+      "local_transient": {
+        "loss": 0.11364361202673949,
+        "gradient_l2": 0.14851605300389062
+      },
+      "generic_broad_rms": {
+        "loss": 0.06135220290125604,
+        "gradient_l2": 0.015751979533638005
+      },
+      "generic_fine_rms": {
+        "loss": 0.07575633174815351,
+        "gradient_l2": 0.018188928726927036
+      },
+      "generic_broad_flux": {
+        "loss": 0.6793877576664018,
+        "gradient_l2": 0.21480835964351297
+      },
+      "generic_fine_flux": {
+        "loss": 0.7918145525941749,
+        "gradient_l2": 0.22313375330586444
+      }
+    },
+    {
+      "source": "fsd:131505",
+      "variant": "native",
+      "actual_missed_hops": 0,
+      "actual_excess_hops": 0,
+      "digital_energy_ratio": null,
+      "broad_missed_cross": 0.0,
+      "broad_false_cross": 0.0,
+      "clean_mean_waveform": {
+        "loss": 0.0,
+        "gradient_l2": 0.0
+      },
+      "local_waveform": {
+        "loss": 0.0,
+        "gradient_l2": 0.0
+      },
+      "local_envelope": {
+        "loss": 0.0,
+        "gradient_l2": 0.0
+      },
+      "local_transient": {
+        "loss": 0.0,
+        "gradient_l2": 0.0
+      },
+      "generic_broad_rms": {
+        "loss": 1.040494187531417e-32,
+        "gradient_l2": 4.566321506193467e-18
+      },
+      "generic_fine_rms": {
+        "loss": 1.1132804666486128e-31,
+        "gradient_l2": 1.2340483368863459e-17
+      },
+      "generic_broad_flux": {
+        "loss": 1.538617157240503e-31,
+        "gradient_l2": 1.1119889417046187e-16
+      },
+      "generic_fine_flux": {
+        "loss": 5.4474318609825735e-31,
+        "gradient_l2": 1.0807636888363645e-16
+      }
+    },
+    {
+      "source": "fsd:131505",
+      "variant": "attenuate_0.8",
+      "actual_missed_hops": 0,
+      "actual_excess_hops": 0,
+      "digital_energy_ratio": null,
+      "broad_missed_cross": 0.0,
+      "broad_false_cross": 0.0,
+      "clean_mean_waveform": {
+        "loss": 0.04094821706186975,
+        "gradient_l2": 4.691563201653241
+      },
+      "local_waveform": {
+        "loss": 2.0074909912264192e-05,
+        "gradient_l2": 0.002300044186992966
+      },
+      "local_envelope": {
+        "loss": 1.9600455668423748e-05,
+        "gradient_l2": 0.002272701826193091
+      },
+      "local_transient": {
+        "loss": 4.389047748802118e-06,
+        "gradient_l2": 0.0018218956517350358
+      },
+      "generic_broad_rms": {
+        "loss": 1.3881816561354422e-07,
+        "gradient_l2": 2.6501410804269643e-05
+      },
+      "generic_fine_rms": {
+        "loss": 1.4189770750738228e-07,
+        "gradient_l2": 2.600492698373355e-05
+      },
+      "generic_broad_flux": {
+        "loss": 1.980853758072099e-07,
+        "gradient_l2": 0.00010578738495608656
+      },
+      "generic_fine_flux": {
+        "loss": 1.670583096958844e-07,
+        "gradient_l2": 7.592063104112984e-05
+      }
+    },
+    {
+      "source": "fsd:131505",
+      "variant": "delay_25ms_crop",
+      "actual_missed_hops": 0,
+      "actual_excess_hops": 0,
+      "digital_energy_ratio": null,
+      "broad_missed_cross": 0.0,
+      "broad_false_cross": 0.0,
+      "clean_mean_waveform": {
+        "loss": 0.9721945704245606,
+        "gradient_l2": 22.86002328785758
+      },
+      "local_waveform": {
+        "loss": 0.00047661949210089206,
+        "gradient_l2": 0.011207152374976898
+      },
+      "local_envelope": {
+        "loss": 0.00016276442799151525,
+        "gradient_l2": 0.006142513073342928
+      },
+      "local_transient": {
+        "loss": 0.00015961753280595376,
+        "gradient_l2": 0.010253493836792348
+      },
+      "generic_broad_rms": {
+        "loss": 1.190167632274563e-06,
+        "gradient_l2": 6.048835201849203e-05
+      },
+      "generic_fine_rms": {
+        "loss": 1.2834315315552693e-06,
+        "gradient_l2": 4.815531320864567e-05
+      },
+      "generic_broad_flux": {
+        "loss": 9.129343894020672e-06,
+        "gradient_l2": 0.0005463496696005159
+      },
+      "generic_fine_flux": {
+        "loss": 7.197627786866041e-06,
+        "gradient_l2": 0.00040498825643767747
+      }
+    },
+    {
+      "source": "fsd:108788",
+      "variant": "native",
+      "actual_missed_hops": 0,
+      "actual_excess_hops": 0,
+      "digital_energy_ratio": 1.0,
+      "broad_missed_cross": 0.0,
+      "broad_false_cross": 0.0,
+      "clean_mean_waveform": {
+        "loss": 0.0,
+        "gradient_l2": 0.0
+      },
+      "local_waveform": {
+        "loss": 0.0,
+        "gradient_l2": 0.0
+      },
+      "local_envelope": {
+        "loss": 0.0,
+        "gradient_l2": 0.0
+      },
+      "local_transient": {
+        "loss": 0.0,
+        "gradient_l2": 0.0
+      },
+      "generic_broad_rms": {
+        "loss": 3.253152784261456e-30,
+        "gradient_l2": 7.842939328594052e-17
+      },
+      "generic_fine_rms": {
+        "loss": 3.0285405336958994e-29,
+        "gradient_l2": 2.24307689739002e-16
+      },
+      "generic_broad_flux": {
+        "loss": 7.666105566087598e-29,
+        "gradient_l2": 2.726079133859659e-15
+      },
+      "generic_fine_flux": {
+        "loss": 1.7193641021723978e-28,
+        "gradient_l2": 2.2762100968223704e-15
+      }
+    },
+    {
+      "source": "fsd:108788",
+      "variant": "attenuate_0.8",
+      "actual_missed_hops": 15,
+      "actual_excess_hops": 0,
+      "digital_energy_ratio": 0.13965317966289975,
+      "broad_missed_cross": 0.1957804003569014,
+      "broad_false_cross": 0.0,
+      "clean_mean_waveform": {
+        "loss": 0.0400034831192755,
+        "gradient_l2": 0.1673577021047807
+      },
+      "local_waveform": {
+        "loss": 0.011994227167112953,
+        "gradient_l2": 0.0523289069457323
+      },
+      "local_envelope": {
+        "loss": 0.011993738681238262,
+        "gradient_l2": 0.05232770623652494
+      },
+      "local_transient": {
+        "loss": 0.001028487614791854,
+        "gradient_l2": 0.021788549400782828
+      },
+      "generic_broad_rms": {
+        "loss": 0.00012427057277028013,
+        "gradient_l2": 0.0008302774475157136
+      },
+      "generic_fine_rms": {
+        "loss": 0.0001305269977507962,
+        "gradient_l2": 0.0008486712461454123
+      },
+      "generic_broad_flux": {
+        "loss": 0.00033233690199217206,
+        "gradient_l2": 0.005929725682526607
+      },
+      "generic_fine_flux": {
+        "loss": 0.00034112582829511854,
+        "gradient_l2": 0.0053734960647417295
+      }
+    },
+    {
+      "source": "fsd:108788",
+      "variant": "delay_25ms_crop",
+      "actual_missed_hops": 16,
+      "actual_excess_hops": 17,
+      "digital_energy_ratio": 1.0701237068771872,
+      "broad_missed_cross": 0.6789990800016593,
+      "broad_false_cross": 5.381884428482813e-05,
+      "clean_mean_waveform": {
+        "loss": 1.420183267471088,
+        "gradient_l2": 0.9971695227036155
+      },
+      "local_waveform": {
+        "loss": 0.468552752408506,
+        "gradient_l2": 0.33783542178453263
+      },
+      "local_envelope": {
+        "loss": 0.0937349223081322,
+        "gradient_l2": 0.1425385750141505
+      },
+      "local_transient": {
+        "loss": 0.06034355807736182,
+        "gradient_l2": 0.17592218427540354
+      },
+      "generic_broad_rms": {
+        "loss": 0.001781815217315385,
+        "gradient_l2": 0.002719390341428171
+      },
+      "generic_fine_rms": {
+        "loss": 0.0019390324302423299,
+        "gradient_l2": 0.0027257976549625333
+      },
+      "generic_broad_flux": {
+        "loss": 0.01606368945345095,
+        "gradient_l2": 0.03054861666125106
+      },
+      "generic_fine_flux": {
+        "loss": 0.01635288190644489,
+        "gradient_l2": 0.027635625823399564
+      }
+    },
+    {
+      "source": "librispeech:3660-172183-0012",
+      "variant": "native_nuisance",
+      "actual_missed_hops": 0,
+      "actual_excess_hops": 23,
+      "digital_energy_ratio": null,
+      "broad_missed_cross": 0.0,
+      "broad_false_cross": 0.0,
+      "clean_mean_waveform": {
+        "loss": 1.0,
+        "gradient_l2": 3.9341051846174913
+      },
+      "local_waveform": {
+        "loss": 0.017026556322914173,
+        "gradient_l2": 0.06698426350615892
+      },
+      "local_envelope": {
+        "loss": 0.01702655632291417,
+        "gradient_l2": 0.06698426350615892
+      },
+      "local_transient": {
+        "loss": 0.000782497616170565,
+        "gradient_l2": 0.02473437107379477
+      },
+      "generic_broad_rms": {
+        "loss": 0.0003106187622617771,
+        "gradient_l2": 0.0012393470780227925
+      },
+      "generic_fine_rms": {
+        "loss": 0.00035465304575307003,
+        "gradient_l2": 0.0014086451418832105
+      },
+      "generic_broad_flux": {
+        "loss": 0.00011710004746258704,
+        "gradient_l2": 0.002769598134431353
+      },
+      "generic_fine_flux": {
+        "loss": 0.00014550594277488524,
+        "gradient_l2": 0.00305477229853037
+      }
+    },
+    {
+      "source": "librispeech:3660-172183-0012",
+      "variant": "clean_silence",
+      "actual_missed_hops": 0,
+      "actual_excess_hops": 0,
+      "digital_energy_ratio": null,
+      "broad_missed_cross": 0.0,
+      "broad_false_cross": 0.0,
+      "clean_mean_waveform": null,
+      "local_waveform": {
+        "loss": 0.0,
+        "gradient_l2": 0.0
+      },
+      "local_envelope": {
+        "loss": 0.0,
+        "gradient_l2": 0.0
+      },
+      "local_transient": {
+        "loss": 0.0,
+        "gradient_l2": 0.0
+      },
+      "generic_broad_rms": {
+        "loss": 0.0,
+        "gradient_l2": 0.0
+      },
+      "generic_fine_rms": {
+        "loss": 0.0,
+        "gradient_l2": 0.0
+      },
+      "generic_broad_flux": {
+        "loss": 0.0,
+        "gradient_l2": 0.0
+      },
+      "generic_fine_flux": {
+        "loss": 0.0,
+        "gradient_l2": 0.0
+      }
+    },
+    {
+      "source": "librispeech:4831-25894-0033",
+      "variant": "native_nuisance",
+      "actual_missed_hops": 0,
+      "actual_excess_hops": 0,
+      "digital_energy_ratio": null,
+      "broad_missed_cross": 0.0,
+      "broad_false_cross": 0.0,
+      "clean_mean_waveform": {
+        "loss": 1.0,
+        "gradient_l2": 2.1989724419793446
+      },
+      "local_waveform": {
+        "loss": 0.054497826320255835,
+        "gradient_l2": 0.11983921822602162
+      },
+      "local_envelope": {
+        "loss": 0.05449782632025583,
+        "gradient_l2": 0.11983921822602162
+      },
+      "local_transient": {
+        "loss": 0.007324348793171194,
+        "gradient_l2": 0.06481385740699938
+      },
+      "generic_broad_rms": {
+        "loss": 0.00016665533050724476,
+        "gradient_l2": 0.0008711583635229886
+      },
+      "generic_fine_rms": {
+        "loss": 0.00017913376979946196,
+        "gradient_l2": 0.0008989520775040036
+      },
+      "generic_broad_flux": {
+        "loss": 0.00037784372869561605,
+        "gradient_l2": 0.004821009216772427
+      },
+      "generic_fine_flux": {
+        "loss": 0.00035939685225128305,
+        "gradient_l2": 0.004134634428307935
+      }
+    },
+    {
+      "source": "librispeech:4831-25894-0033",
+      "variant": "clean_silence",
+      "actual_missed_hops": 0,
+      "actual_excess_hops": 0,
+      "digital_energy_ratio": null,
+      "broad_missed_cross": 0.0,
+      "broad_false_cross": 0.0,
+      "clean_mean_waveform": null,
+      "local_waveform": {
+        "loss": 0.0,
+        "gradient_l2": 0.0
+      },
+      "local_envelope": {
+        "loss": 0.0,
+        "gradient_l2": 0.0
+      },
+      "local_transient": {
+        "loss": 0.0,
+        "gradient_l2": 0.0
+      },
+      "generic_broad_rms": {
+        "loss": 0.0,
+        "gradient_l2": 0.0
+      },
+      "generic_fine_rms": {
+        "loss": 0.0,
+        "gradient_l2": 0.0
+      },
+      "generic_broad_flux": {
+        "loss": 0.0,
+        "gradient_l2": 0.0
+      },
+      "generic_fine_flux": {
+        "loss": 0.0,
+        "gradient_l2": 0.0
+      }
+    }
+  ],
+  "exact_zero_candidate_probe": {
+    "fsd:364790": {
+      "below_floor_hops": 162,
+      "grip_hops": 200,
+      "clean_min_rms": 2.7858609899147856e-06,
+      "clean_max_rms": 0.1649378166797195,
+      "losses": {
+        "waveform": {
+          "value": 0.2325422225757155,
+          "gradient_l2": 0.15987464284523784
+        },
+        "envelope": {
+          "value": 0.2325422225757155,
+          "gradient_l2": 0.0
+        },
+        "transient": {
+          "value": 0.029859264747171228,
+          "gradient_l2": 0.0
+        }
+      }
+    },
+    "fsd:108788": {
+      "below_floor_hops": 178,
+      "grip_hops": 200,
+      "clean_min_rms": 0.0004962000858053529,
+      "clean_max_rms": 0.030796236963560136,
+      "losses": {
+        "waveform": {
+          "value": 0.2998243364125409,
+          "gradient_l2": 0.26163033628147675
+        },
+        "envelope": {
+          "value": 0.2998243364125408,
+          "gradient_l2": 0.0
+        },
+        "transient": {
+          "value": 0.0257013173950141,
+          "gradient_l2": 0.0
+        }
+      }
+    }
+  }
+}
