@@ -1,0 +1,403 @@
+{
+  "doi": "10.5281/zenodo.18657997",
+  "license": "CC BY4.0 specific audio/vibrations archives",
+  "whole_archive_md5_verified": false,
+  "publisher_archive_md5": {
+    "audio.zip": "400bb0785bb49aba0f51bef9f38dd45d",
+    "vibrations.zip": "96effe8ea6e8a04e52f7b7935c052e08"
+  },
+  "central_sha256": {
+    "audio.zip": "553b873bcb23a6e108973a9cc8a39d00eb786119084d196696b1e6d89d9d726d",
+    "vibrations.zip": "942bd74faeeaf6c08f83cbd0879af1d5229b41b6bceb4bf77aeca38a44a9aac7"
+  },
+  "lab_audio_count": 325,
+  "lab_vibration_count": 802,
+  "exact_cycle_pairs": 323,
+  "selected_cycle": "wm_KUBO-1_KBWM8321_warm_fast-15_5",
+  "members": [
+    {
+      "name": "audio/washing_machine/KUBO-1_KBWM8321/others/wm_KUBO-1_KBWM8321_warm_fast-15_5.flac",
+      "compressed": 9301583,
+      "size": 9356683,
+      "offset": 17819880699,
+      "crc32": 1260038293,
+      "method": 8,
+      "archive": "audio.zip",
+      "sha256": "09b744cd0ef6078c38d3259c3c5e5a87981e16f109741eabc32057dca58003ef",
+      "range": [
+        17819880699,
+        17829182823,
+        "26c363337575b3fb406e7727de0177ca5a804bbbb211027c256524672ba0f727"
+      ]
+    },
+    {
+      "name": "acc/laboratory/washing_machine/KUBO-1_KBWM8321/others/wm_KUBO-1_KBWM8321_warm_fast-15_5_acc.parquet",
+      "compressed": 2361878,
+      "size": 3183937,
+      "offset": 7717712405,
+      "crc32": 1835599284,
+      "method": 8,
+      "archive": "vibrations.zip",
+      "sha256": "20edd8b76091503e0c08c3ad8d8ceb59b0244ffe41092c3f646022215697afa7",
+      "range": [
+        7717712405,
+        7720074824,
+        "44fb1166e7cde27606f106b8137e86d9256bab756ef512e8e29a332471ecb41d"
+      ]
+    },
+    {
+      "name": "aggregated_data_audio.csv",
+      "compressed": 19969,
+      "size": 112866,
+      "offset": 24451699408,
+      "crc32": 90095529,
+      "method": 8,
+      "archive": "audio.zip",
+      "sha256": "c44e5f0fdf8f209b9992ce6e07f59c7d4492770f6726165d362e39232fea5cd4",
+      "range": [
+        24451699408,
+        24451719918,
+        "b483a5ce390533f07e03a748989d17ae49c0d0385cd840ab7f627076ce68b001"
+      ]
+    },
+    {
+      "name": "metadata.xlsx",
+      "compressed": 9803,
+      "size": 12264,
+      "offset": 24451689534,
+      "crc32": 2261041503,
+      "method": 8,
+      "archive": "audio.zip",
+      "sha256": "b855d088799b53d1df34705469467020e256382f15933d0a0ebcb5e946892829",
+      "range": [
+        24451689534,
+        24451699878,
+        "0e1282351ea2b9fd26c99c59164af81bf2f9cb50f986152e09c92d0767dcefeb"
+      ]
+    },
+    {
+      "name": "audio/washing_machine/KUBO-1_KBWM8321/WashingMachine_KUBO_KBWM8321_metadata.csv",
+      "compressed": 583,
+      "size": 1412,
+      "offset": 18954258136,
+      "crc32": 474643112,
+      "method": 8,
+      "archive": "audio.zip",
+      "sha256": "9624e986426b77831c055e5992d4e32a0791fe0c70c657dc34aaddb85309b4a7",
+      "range": [
+        18954258136,
+        18954259260,
+        "5e79c358f300a9fb2143789bb6247d0429544268fb488e4512fe5ea9d4065366"
+      ]
+    }
+  ],
+  "range_bytes": 11696526,
+  "scope": "Smallest metadata-matched lab-only cycle, no household files; no actual renderer or model",
+  "accel": {
+    "columns": [
+      "timestamp",
+      "back.x",
+      "back.y",
+      "back.z",
+      "side.x",
+      "side.y",
+      "side.z",
+      "top.x",
+      "top.y",
+      "top.z"
+    ],
+    "rows": 202248,
+    "utc_start": "2024-03-01 11:39:18.104461+00:00",
+    "utc_end": "2024-03-01 11:55:31.998181+00:00",
+    "duration": 973.89372,
+    "mean_rate_hz": 207.6684507217071,
+    "median_interval_ms": 4.796,
+    "max_gap_ms": 58.002,
+    "nonincreasing": 0,
+    "gaps_gt10ms": 222,
+    "gaps_gt50ms": 33,
+    "finite": true,
+    "mean": [
+      1.1531356682601663,
+      0.061020227409754456,
+      0.007729493910572384,
+      1.1709668945650347,
+      0.048908933659940756,
+      -0.05943440403982133,
+      0.008994226784218308,
+      0.08105991718169646,
+      1.038617350789104
+    ],
+    "ac_rms": [
+      0.02487112564370762,
+      0.02495387781837042,
+      0.04259424028050608,
+      0.027285718650780652,
+      0.02899473361344114,
+      0.08225425394802276,
+      0.031314746860454976,
+      0.03240029676662169,
+      0.03910685702300132
+    ]
+  },
+  "audio": {
+    "sample_rate_hz": 11025,
+    "channels": 1,
+    "frames": 10739171,
+    "seconds": 974.0744671201815,
+    "native_peak": 0.3392333984375,
+    "native_rms": 0.013163008771748985,
+    "finite": true,
+    "full_scale_count": 0
+  },
+  "lab_audio_summary_fields": [
+    "file_path",
+    "file_name",
+    "type",
+    "brand",
+    "model",
+    "state",
+    "machine",
+    "cycle",
+    "program_name",
+    "program_heat",
+    "rpm",
+    "environment",
+    "ambient_temp",
+    "ac_set",
+    "target_load",
+    "actual_weight",
+    "post_cycle_weight",
+    "water_tank_quantity",
+    "energy_consumed",
+    "water_consumed",
+    "max_power",
+    "min_power",
+    "w_kpi",
+    "e_kpi",
+    "ew_kpi",
+    "unique_monitoring_id",
+    "appliance_id",
+    "trimmed",
+    "acc",
+    "status",
+    "weather",
+    "temperature",
+    "humidity",
+    "pressure",
+    "has_accelerometer_data",
+    "timestamp",
+    "cycle_duration"
+  ],
+  "lab_audio_summary_match_count": 1,
+  "lab_audio_summary_timing": {
+    "file_path": "./audio/washing_machine/KUBO-1_KBWM8321/others/wm_KUBO-1_KBWM8321_warm_fast-15_5.wav",
+    "file_name": "wm_KUBO-1_KBWM8321_warm_fast-15_5.wav",
+    "brand": "KUBO-1",
+    "model": "KBWM8321",
+    "cycle": "fast-15",
+    "environment": "laboratory",
+    "timestamp": "2024-03-01T11:39:18Z",
+    "cycle_duration": "16.0"
+  },
+  "alignment": {
+    "scope": "Nominal whole-second audio aggregate start, acceleration UTC timestamps. FLAC has no absolute timestamp tag; full-cycle durations differ .180747s, accelerometer begins +.104461s relative to rounded audio summary. No independently calibrated sensor clock or propagation lag. One-second AC RMS only, exclude >10ms sensor gaps, fixed nominal/\u00b11s sensitivity, not a learned lag or exact 5ms target. Contact pickup is structurally coupled rather than airborne.",
+    "audio_sensor_and_accelerometer_metadata": [
+      [
+        "Accelerometer data",
+        "Washing machine / dryer",
+        "Laboratory / household",
+        "Vibrations",
+        "top_x",
+        "Sensor is placed on top of the appliance, centered relative to the drum.",
+        "acceleration unit of g",
+        "200Hz"
+      ],
+      [
+        null,
+        null,
+        null,
+        null,
+        "top_y",
+        null,
+        null,
+        null
+      ],
+      [
+        null,
+        null,
+        null,
+        null,
+        "top_z",
+        null,
+        null,
+        null
+      ],
+      [
+        null,
+        null,
+        null,
+        null,
+        "side_x",
+        "Sensor is placed on the side of the appliance, centered relative to the drum.",
+        null,
+        null
+      ],
+      [
+        null,
+        null,
+        null,
+        null,
+        "side_y",
+        null,
+        null,
+        null
+      ],
+      [
+        null,
+        null,
+        null,
+        null,
+        "side_z",
+        null,
+        null,
+        null
+      ],
+      [
+        null,
+        null,
+        null,
+        null,
+        "back_x",
+        "Sensor is placed on the back of the appliance, centered relative to the drum.",
+        null,
+        null
+      ],
+      [
+        null,
+        null,
+        null,
+        null,
+        "back_y",
+        null,
+        null,
+        null
+      ],
+      [
+        null,
+        null,
+        null,
+        null,
+        "back_z",
+        null,
+        null,
+        null
+      ],
+      [
+        "Audio data ",
+        "Washing machine",
+        "Laboratory",
+        "Induced voltage",
+        "N/A",
+        "Audio recorded via AKG C411 pick up sensor attached to the side of the washing machine available only on machines recorded in station M1 (consult \"map\" sheet ). Files saved in a \".wav\" format.",
+        "Amplitude (sample value)",
+        "11kHz"
+      ]
+    ],
+    "modalities": {
+      "audio": "AKG C411 contact pickup side appliance, induced voltage, 11025 Hz mono PCM16 FLAC",
+      "accel": "back/side/top three axes in g, nominal 200Hz, actual irregular sampling"
+    },
+    "audio_summary_timestamp": "2024-03-01T11:39:18Z",
+    "audio_first_frame_absolute_timestamp_verified": false,
+    "accel_first_relative_to_summary": 0.104461,
+    "accel_last_relative_to_summary": 973.998181,
+    "audio_duration_seconds": 974.0744671201815,
+    "results": [
+      {
+        "usable_windows": 850,
+        "total_complete_audio_windows": 974,
+        "nominal_shift_seconds": 0,
+        "correlation_by_back_side_top": [
+          0.2192117411686081,
+          0.1592947289973723,
+          0.21408423180425082
+        ],
+        "audio_rms_range": [
+          0.00016020974579763298,
+          0.03686115628788236
+        ],
+        "accel_rms_ranges": [
+          [
+            0.004291296111605719,
+            0.10214148868937896
+          ],
+          [
+            0.004842792054012559,
+            0.21444837934120767
+          ],
+          [
+            0.0038625485361105383,
+            0.11492381535365066
+          ]
+        ]
+      },
+      {
+        "usable_windows": 849,
+        "total_complete_audio_windows": 974,
+        "nominal_shift_seconds": -1,
+        "correlation_by_back_side_top": [
+          0.23178607121335768,
+          0.16260724299781829,
+          0.22155903757035197
+        ],
+        "audio_rms_range": [
+          0.00016020974579763298,
+          0.03686115628788236
+        ],
+        "accel_rms_ranges": [
+          [
+            0.004291296111605719,
+            0.10214148868937896
+          ],
+          [
+            0.004842792054012559,
+            0.21444837934120767
+          ],
+          [
+            0.0038625485361105383,
+            0.11492381535365066
+          ]
+        ]
+      },
+      {
+        "usable_windows": 850,
+        "total_complete_audio_windows": 974,
+        "nominal_shift_seconds": 1,
+        "correlation_by_back_side_top": [
+          0.19739415696469534,
+          0.1484713131300547,
+          0.19929443553740397
+        ],
+        "audio_rms_range": [
+          0.00016020974579763298,
+          0.03686115628788236
+        ],
+        "accel_rms_ranges": [
+          [
+            0.004291296111605719,
+            0.10214148868937896
+          ],
+          [
+            0.004842792054012559,
+            0.21444837934120767
+          ],
+          [
+            0.0038625485361105383,
+            0.11492381535365066
+          ]
+        ]
+      }
+    ]
+  }
+}

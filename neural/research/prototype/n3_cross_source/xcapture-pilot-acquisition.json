@@ -1,0 +1,2140 @@
+{
+  "plan_sha256": "277dc2406979d4d1e9eddf680f3c9c79cdce227c6a741f85a6107d56c5a83556",
+  "scope": "predeclared metadata hash order, object disjoint single instrumented hammer mechanism; all points of object grouped, one point hash-selected per object; no distinct material or environment claim; prior 3 calibration and 5 publicly named demo objects excluded; public sanitized receipt excludes exact sealed-dev member identities; original complete receipt privately preserved",
+  "train_objects": 24,
+  "sealed_dev_objects": 8,
+  "train_seconds": 120.0,
+  "all_source_objects": 600,
+  "complete_recorded_points": 3599,
+  "range_bytes": 8864208,
+  "metadata_bytes": 11527647,
+  "train_actual_waveform_decoded": true,
+  "sealed_dev_waveforms_decoded": false,
+  "normalized_recordings_acquired": false,
+  "note": "Neither material/environment/duplicate physical instance independence nor tactile controller calibration established. No actual renderer or model; train recordings require further independent source/content checks prior to training.",
+  "results": [
+    {
+      "plan": {
+        "object": "00436",
+        "point": "XCapture_data/00436/003/audio",
+        "split": "train",
+        "selection_hash": "051087f89d678d4360af536e0b9bebeee268c8ed84a9974c575ac94efd2b5b6b",
+        "entries": [
+          {
+            "name": "XCapture_data/00436/003/audio/gains.npy",
+            "offset": 5440087720,
+            "compressed": 74,
+            "size": 144,
+            "crc32": 3210562845,
+            "method": 8
+          },
+          {
+            "name": "XCapture_data/00436/003/audio/audio.wav",
+            "offset": 5440307355,
+            "compressed": 360618,
+            "size": 960044,
+            "crc32": 2656008630,
+            "method": 8
+          }
+        ],
+        "adjacency_bytes": 219275
+      },
+      "members": [
+        {
+          "name": "XCapture_data/00436/003/audio/gains.npy",
+          "offset": 5440087720,
+          "compressed": 74,
+          "size": 144,
+          "crc32": 3210562845,
+          "method": 8,
+          "sha256": "3d24852e9ce6e10a2d98f81fbf2d41ce10eaf32ad47fc08961031aa52cfc4762"
+        },
+        {
+          "name": "XCapture_data/00436/003/audio/audio.wav",
+          "offset": 5440307355,
+          "compressed": 360618,
+          "size": 960044,
+          "crc32": 2656008630,
+          "method": 8,
+          "sha256": "6b01c0a675e040504f863846ad5c7e63af8b7ef6248b70e524f23446596b7581"
+        }
+      ],
+      "ranges": [
+        [
+          5440087720,
+          5440088079,
+          "34b44c27e7ebc1d8faa7e71b54e7c52ad9f30f797e7258ecf1b93967514b3538"
+        ],
+        [
+          5440307355,
+          5440668258,
+          "53400dfe54569b472d5372b5a049defc219f0c6eee33a7d447e80c34ab112940"
+        ]
+      ],
+      "train_geometry": {
+        "frames": 240000,
+        "channels": 2,
+        "sample_rate": 48000,
+        "gains": [
+          34,
+          40
+        ]
+      },
+      "mic_native": {
+        "peak": 0.478363037109375,
+        "rms": 0.009524032667062716,
+        "peak_frame": 49312,
+        "hop_rms_median": 0.0002733907640552338,
+        "hop_rms_max": 0.1648346248412898,
+        "hops_rms_ge_35dbfs": 10,
+        "nonzero_samples": 226998,
+        "full_scale_clips": 0
+      },
+      "hammer_native": {
+        "peak": 0.035858154296875,
+        "rms": 0.0007352543394460967,
+        "peak_frame": 48041,
+        "hop_rms_median": 8.910400930619634e-05,
+        "hop_rms_max": 0.005150728879194937,
+        "hops_rms_ge_35dbfs": 0,
+        "nonzero_samples": 216926,
+        "full_scale_clips": 0
+      },
+      "hammer_minus_mic_peak_frames": -1271,
+      "note": "Native point descriptors only, not renderer route reachability. Hammer excitation relative target, unknown absolute sensor calibration, no normalized audio as model input; incidental content not yet screened by independent observation."
+    },
+    {
+      "plan": {
+        "object": "00597",
+        "point": "XCapture_data/00597/004/audio",
+        "split": "train",
+        "selection_hash": "052e2129803b70b02431d9ec9862c8da029599070619074bd976d2750e344c18",
+        "entries": [
+          {
+            "name": "XCapture_data/00597/004/audio/gains.npy",
+            "offset": 8798687788,
+            "compressed": 74,
+            "size": 144,
+            "crc32": 1503816914,
+            "method": 8
+          },
+          {
+            "name": "XCapture_data/00597/004/audio/audio.wav",
+            "offset": 8798772592,
+            "compressed": 161337,
+            "size": 960128,
+            "crc32": 3624341618,
+            "method": 8
+          }
+        ],
+        "adjacency_bytes": 84444
+      },
+      "members": [
+        {
+          "name": "XCapture_data/00597/004/audio/gains.npy",
+          "offset": 8798687788,
+          "compressed": 74,
+          "size": 144,
+          "crc32": 1503816914,
+          "method": 8,
+          "sha256": "010a1384e90b5981ef952b2aa54f7a105d9945af531833efd73942a013f4ff67"
+        },
+        {
+          "name": "XCapture_data/00597/004/audio/audio.wav",
+          "offset": 8798772592,
+          "compressed": 161337,
+          "size": 960128,
+          "crc32": 3624341618,
+          "method": 8,
+          "sha256": "dc8491186b14f4ec053341430eff49ad3cbc704603b6bfc6cbfc0321d43ee307"
+        }
+      ],
+      "ranges": [
+        [
+          8798687788,
+          8798688147,
+          "a0ce690c430f9f839a3a56431e585cfb5190868a750aab095a46eb1a049848cc"
+        ],
+        [
+          8798772592,
+          8798934214,
+          "6c63d5f6a8bbaecd7315dca045b2c69ce971a80f555310eb1906271f947701b3"
+        ]
+      ],
+      "train_geometry": {
+        "frames": 240000,
+        "channels": 2,
+        "sample_rate": 48000,
+        "gains": [
+          16,
+          22
+        ]
+      },
+      "mic_native": {
+        "peak": 0.148529052734375,
+        "rms": 0.0009101618219513395,
+        "peak_frame": 49097,
+        "hop_rms_median": 0.000129684715502553,
+        "hop_rms_max": 0.027684114392206142,
+        "hops_rms_ge_35dbfs": 1,
+        "nonzero_samples": 221634,
+        "full_scale_clips": 0
+      },
+      "hammer_native": {
+        "peak": 0.324737548828125,
+        "rms": 0.0022181965059979076,
+        "peak_frame": 49094,
+        "hop_rms_median": 0.0001025187418270307,
+        "hop_rms_max": 0.06826404387139216,
+        "hops_rms_ge_35dbfs": 1,
+        "nonzero_samples": 219585,
+        "full_scale_clips": 0
+      },
+      "hammer_minus_mic_peak_frames": -3,
+      "note": "Native point descriptors only, not renderer route reachability. Hammer excitation relative target, unknown absolute sensor calibration, no normalized audio as model input; incidental content not yet screened by independent observation."
+    },
+    {
+      "plan": {
+        "object": "00524",
+        "point": "XCapture_data/00524/005/audio",
+        "split": "train",
+        "selection_hash": "057a4decef3417db9defe648f73023147e09a1c7761250b20809bee1148541e4",
+        "entries": [
+          {
+            "name": "XCapture_data/00524/005/audio/gains.npy",
+            "offset": 14707085434,
+            "compressed": 74,
+            "size": 144,
+            "crc32": 2123476370,
+            "method": 8
+          },
+          {
+            "name": "XCapture_data/00524/005/audio/audio.wav",
+            "offset": 14707197573,
+            "compressed": 234492,
+            "size": 960128,
+            "crc32": 3257535226,
+            "method": 8
+          }
+        ],
+        "adjacency_bytes": 111779
+      },
+      "members": [
+        {
+          "name": "XCapture_data/00524/005/audio/gains.npy",
+          "offset": 14707085434,
+          "compressed": 74,
+          "size": 144,
+          "crc32": 2123476370,
+          "method": 8,
+          "sha256": "a1f583b02982823ebeb8033dcf4a60e394137ed78d16162b786d94c565366765"
+        },
+        {
+          "name": "XCapture_data/00524/005/audio/audio.wav",
+          "offset": 14707197573,
+          "compressed": 234492,
+          "size": 960128,
+          "crc32": 3257535226,
+          "method": 8,
+          "sha256": "b1b67999eeaef29000cb77f6dfde05bfb24fb50ab65764a7ce876f23723dccc0"
+        }
+      ],
+      "ranges": [
+        [
+          14707085434,
+          14707085793,
+          "0d24c737eeb036fa38fb4a7a58edaa05cfad92d70738c087b1a3e33be42a5380"
+        ],
+        [
+          14707197573,
+          14707432350,
+          "08f66072bc827a876132d13e9982266551658278cf0368e403a2de619ab03c0b"
+        ]
+      ],
+      "train_geometry": {
+        "frames": 240000,
+        "channels": 2,
+        "sample_rate": 48000,
+        "gains": [
+          21,
+          29
+        ]
+      },
+      "mic_native": {
+        "peak": 0.212982177734375,
+        "rms": 0.001611931445862222,
+        "peak_frame": 49252,
+        "hop_rms_median": 9.79221041152758e-05,
+        "hop_rms_max": 0.04914602908536905,
+        "hops_rms_ge_35dbfs": 1,
+        "nonzero_samples": 217919,
+        "full_scale_clips": 0
+      },
+      "hammer_native": {
+        "peak": 0.1192626953125,
+        "rms": 0.0013395466078227666,
+        "peak_frame": 49247,
+        "hop_rms_median": 0.00022671842431855988,
+        "hop_rms_max": 0.03459295201197824,
+        "hops_rms_ge_35dbfs": 1,
+        "nonzero_samples": 233766,
+        "full_scale_clips": 0
+      },
+      "hammer_minus_mic_peak_frames": -5,
+      "note": "Native point descriptors only, not renderer route reachability. Hammer excitation relative target, unknown absolute sensor calibration, no normalized audio as model input; incidental content not yet screened by independent observation."
+    },
+    {
+      "plan": {
+        "object": "00096",
+        "point": "XCapture_data/00096/003/audio",
+        "split": "train",
+        "selection_hash": "063fb4e25037988e3cf40ba0ad8930644aad3ba2923105d20be112024a210576",
+        "entries": [
+          {
+            "name": "XCapture_data/00096/003/audio/audio.wav",
+            "offset": 888552632,
+            "compressed": 209528,
+            "size": 960044,
+            "crc32": 2714244004,
+            "method": 8
+          },
+          {
+            "name": "XCapture_data/00096/003/audio/gains.npy",
+            "offset": 888762257,
+            "compressed": 74,
+            "size": 144,
+            "crc32": 2026022695,
+            "method": 8
+          }
+        ],
+        "adjacency_bytes": -189
+      },
+      "members": [
+        {
+          "name": "XCapture_data/00096/003/audio/audio.wav",
+          "offset": 888552632,
+          "compressed": 209528,
+          "size": 960044,
+          "crc32": 2714244004,
+          "method": 8,
+          "sha256": "18e3ac5315876c01d0bf957153f70118172b68f5db11c2fb0ac33bb030da6650"
+        },
+        {
+          "name": "XCapture_data/00096/003/audio/gains.npy",
+          "offset": 888762257,
+          "compressed": 74,
+          "size": 144,
+          "crc32": 2026022695,
+          "method": 8,
+          "sha256": "821c804d782cbc0e23f13b69067b48011c3b9f56e0f979e71b325e79f6a8921d"
+        }
+      ],
+      "ranges": [
+        [
+          888552632,
+          888762616,
+          "bff522f2a83d5c31c48f873c2c9585fe61e784558b8c6d0d5785bb542f9b4516"
+        ]
+      ],
+      "train_geometry": {
+        "frames": 240000,
+        "channels": 2,
+        "sample_rate": 48000,
+        "gains": [
+          17,
+          33
+        ]
+      },
+      "mic_native": {
+        "peak": 0.159271240234375,
+        "rms": 0.0009713370351605922,
+        "peak_frame": 48945,
+        "hop_rms_median": 5.2600406729653054e-05,
+        "hop_rms_max": 0.018288337165512595,
+        "hops_rms_ge_35dbfs": 2,
+        "nonzero_samples": 191561,
+        "full_scale_clips": 0
+      },
+      "hammer_native": {
+        "peak": 0.3160400390625,
+        "rms": 0.003110102487454317,
+        "peak_frame": 48959,
+        "hop_rms_median": 5.028070592783322e-05,
+        "hop_rms_max": 0.07457256718837658,
+        "hops_rms_ge_35dbfs": 2,
+        "nonzero_samples": 201736,
+        "full_scale_clips": 0
+      },
+      "hammer_minus_mic_peak_frames": 14,
+      "note": "Native point descriptors only, not renderer route reachability. Hammer excitation relative target, unknown absolute sensor calibration, no normalized audio as model input; incidental content not yet screened by independent observation."
+    },
+    {
+      "plan": {
+        "object": "00575",
+        "point": "XCapture_data/00575/004/audio",
+        "split": "train",
+        "selection_hash": "0808ba252c0436fd364f2bf30180cb9dd290f0fb2afc0d3d585a6ed3adc6bdc7",
+        "entries": [
+          {
+            "name": "XCapture_data/00575/004/audio/audio.wav",
+            "offset": 17245633731,
+            "compressed": 361959,
+            "size": 960128,
+            "crc32": 2404916937,
+            "method": 8
+          },
+          {
+            "name": "XCapture_data/00575/004/audio/gains.npy",
+            "offset": 17245995787,
+            "compressed": 74,
+            "size": 144,
+            "crc32": 1794736894,
+            "method": 8
+          }
+        ],
+        "adjacency_bytes": -189
+      },
+      "members": [
+        {
+          "name": "XCapture_data/00575/004/audio/audio.wav",
+          "offset": 17245633731,
+          "compressed": 361959,
+          "size": 960128,
+          "crc32": 2404916937,
+          "method": 8,
+          "sha256": "71efcb697be702590ac5efdcd0a056f1d5fb2fc9a12121814c4a1dafcb980175"
+        },
+        {
+          "name": "XCapture_data/00575/004/audio/gains.npy",
+          "offset": 17245995787,
+          "compressed": 74,
+          "size": 144,
+          "crc32": 1794736894,
+          "method": 8,
+          "sha256": "c31665dc1647531153048a950af2f91a1316e19f4c9256585a6519156663e448"
+        }
+      ],
+      "ranges": [
+        [
+          17245633731,
+          17245996146,
+          "10a573acec0dbb3a0c4f3fd0007350b8ac3905038cf244a4f1b71dc38d0a12e3"
+        ]
+      ],
+      "train_geometry": {
+        "frames": 240000,
+        "channels": 2,
+        "sample_rate": 48000,
+        "gains": [
+          26,
+          36
+        ]
+      },
+      "mic_native": {
+        "peak": 0.18115234375,
+        "rms": 0.0007932946161178863,
+        "peak_frame": 49095,
+        "hop_rms_median": 0.0004004861784966617,
+        "hop_rms_max": 0.01594110591364502,
+        "hops_rms_ge_35dbfs": 0,
+        "nonzero_samples": 234206,
+        "full_scale_clips": 0
+      },
+      "hammer_native": {
+        "peak": 0.02435302734375,
+        "rms": 0.002159333732145836,
+        "peak_frame": 48430,
+        "hop_rms_median": 0.0004833930428818565,
+        "hop_rms_max": 0.02180224973772208,
+        "hops_rms_ge_35dbfs": 4,
+        "nonzero_samples": 235648,
+        "full_scale_clips": 0
+      },
+      "hammer_minus_mic_peak_frames": -665,
+      "note": "Native point descriptors only, not renderer route reachability. Hammer excitation relative target, unknown absolute sensor calibration, no normalized audio as model input; incidental content not yet screened by independent observation."
+    },
+    {
+      "plan": {
+        "object": "00164",
+        "point": "XCapture_data/00164/001/audio",
+        "split": "train",
+        "selection_hash": "08792a7fecb888821fe9ca41232b2fa4384e1baaff9d5f484c5a884227b00808",
+        "entries": [
+          {
+            "name": "XCapture_data/00164/001/audio/gains.npy",
+            "offset": 16466313741,
+            "compressed": 74,
+            "size": 144,
+            "crc32": 1858600533,
+            "method": 8
+          },
+          {
+            "name": "XCapture_data/00164/001/audio/audio.wav",
+            "offset": 16466484366,
+            "compressed": 319422,
+            "size": 960044,
+            "crc32": 4123077974,
+            "method": 8
+          }
+        ],
+        "adjacency_bytes": 170265
+      },
+      "members": [
+        {
+          "name": "XCapture_data/00164/001/audio/gains.npy",
+          "offset": 16466313741,
+          "compressed": 74,
+          "size": 144,
+          "crc32": 1858600533,
+          "method": 8,
+          "sha256": "76448d76e1b3651b4c86f17194b75d9515ad5c15fb3415d73fd3b8735a330c81"
+        },
+        {
+          "name": "XCapture_data/00164/001/audio/audio.wav",
+          "offset": 16466484366,
+          "compressed": 319422,
+          "size": 960044,
+          "crc32": 4123077974,
+          "method": 8,
+          "sha256": "993a9c5b68b22dcebe06edc2ddd91404b3612354829a45b160a9563b94af3d8b"
+        }
+      ],
+      "ranges": [
+        [
+          16466313741,
+          16466314100,
+          "c2ab0a86c11601f7b031515820becd49e76bfd07b2d9c391fc370f0f244ef3cf"
+        ],
+        [
+          16466484366,
+          16466804073,
+          "e1e2b877095b9dcc19dc770e2d04ab2ec2f5c8c2d2be345e24fec6928de13083"
+        ]
+      ],
+      "train_geometry": {
+        "frames": 240000,
+        "channels": 2,
+        "sample_rate": 48000,
+        "gains": [
+          28,
+          40
+        ]
+      },
+      "mic_native": {
+        "peak": 0.142242431640625,
+        "rms": 0.0012189759003450923,
+        "peak_frame": 48855,
+        "hop_rms_median": 0.00017405499464585137,
+        "hop_rms_max": 0.031595695066921635,
+        "hops_rms_ge_35dbfs": 1,
+        "nonzero_samples": 221056,
+        "full_scale_clips": 0
+      },
+      "hammer_native": {
+        "peak": 0.32763671875,
+        "rms": 0.0033830521094358914,
+        "peak_frame": 48860,
+        "hop_rms_median": 9.193335210405012e-05,
+        "hop_rms_max": 0.10478805249946763,
+        "hops_rms_ge_35dbfs": 1,
+        "nonzero_samples": 216484,
+        "full_scale_clips": 0
+      },
+      "hammer_minus_mic_peak_frames": 5,
+      "note": "Native point descriptors only, not renderer route reachability. Hammer excitation relative target, unknown absolute sensor calibration, no normalized audio as model input; incidental content not yet screened by independent observation."
+    },
+    {
+      "plan": {
+        "object": "00345",
+        "point": "XCapture_data/00345/000/audio",
+        "split": "train",
+        "selection_hash": "08ea8e4a7fe3c8ec427b90473a228c47f6319cad51fa8867e4c96451cecf5274",
+        "entries": [
+          {
+            "name": "XCapture_data/00345/000/audio/gains.npy",
+            "offset": 9665827823,
+            "compressed": 74,
+            "size": 144,
+            "crc32": 3885805188,
+            "method": 8
+          },
+          {
+            "name": "XCapture_data/00345/000/audio/audio.wav",
+            "offset": 9665913219,
+            "compressed": 253356,
+            "size": 960044,
+            "crc32": 2330029354,
+            "method": 8
+          }
+        ],
+        "adjacency_bytes": 85036
+      },
+      "members": [
+        {
+          "name": "XCapture_data/00345/000/audio/gains.npy",
+          "offset": 9665827823,
+          "compressed": 74,
+          "size": 144,
+          "crc32": 3885805188,
+          "method": 8,
+          "sha256": "5fcada4c385da5ca956ab16664eff6e28343ec8695108bf5732d257312926589"
+        },
+        {
+          "name": "XCapture_data/00345/000/audio/audio.wav",
+          "offset": 9665913219,
+          "compressed": 253356,
+          "size": 960044,
+          "crc32": 2330029354,
+          "method": 8,
+          "sha256": "9cb58a22c481767fb95cd2107077d7b006b0f0e5982a6b8b31be45013be06dfe"
+        }
+      ],
+      "ranges": [
+        [
+          9665827823,
+          9665828182,
+          "a76d604ac198716987964df6d13739fe332fea3648ec994bfe5311e5e5858f41"
+        ],
+        [
+          9665913219,
+          9666166860,
+          "e20b63d9a1f503abf48e48488de1dd77c26da6954ab83f4498c807a4e37eea4d"
+        ]
+      ],
+      "train_geometry": {
+        "frames": 240000,
+        "channels": 2,
+        "sample_rate": 48000,
+        "gains": [
+          24,
+          35
+        ]
+      },
+      "mic_native": {
+        "peak": 0.282318115234375,
+        "rms": 0.0020466864753628422,
+        "peak_frame": 49061,
+        "hop_rms_median": 0.0001104989906162123,
+        "hop_rms_max": 0.060339227244468364,
+        "hops_rms_ge_35dbfs": 1,
+        "nonzero_samples": 213944,
+        "full_scale_clips": 0
+      },
+      "hammer_native": {
+        "peak": 0.177001953125,
+        "rms": 0.0012806988149367308,
+        "peak_frame": 49060,
+        "hop_rms_median": 5.412748206201081e-05,
+        "hop_rms_max": 0.03674793629583623,
+        "hops_rms_ge_35dbfs": 1,
+        "nonzero_samples": 199264,
+        "full_scale_clips": 0
+      },
+      "hammer_minus_mic_peak_frames": -1,
+      "note": "Native point descriptors only, not renderer route reachability. Hammer excitation relative target, unknown absolute sensor calibration, no normalized audio as model input; incidental content not yet screened by independent observation."
+    },
+    {
+      "plan": {
+        "object": "00241",
+        "point": "XCapture_data/00241/001/audio",
+        "split": "train",
+        "selection_hash": "096b3a1d4a6a7aa3346b792512b96bcf444336a4d63edb35a7bf8c583d7f32b5",
+        "entries": [
+          {
+            "name": "XCapture_data/00241/001/audio/audio.wav",
+            "offset": 14425260998,
+            "compressed": 319870,
+            "size": 960044,
+            "crc32": 1544071562,
+            "method": 8
+          },
+          {
+            "name": "XCapture_data/00241/001/audio/gains.npy",
+            "offset": 14425580965,
+            "compressed": 74,
+            "size": 144,
+            "crc32": 278945768,
+            "method": 8
+          }
+        ],
+        "adjacency_bytes": -189
+      },
+      "members": [
+        {
+          "name": "XCapture_data/00241/001/audio/audio.wav",
+          "offset": 14425260998,
+          "compressed": 319870,
+          "size": 960044,
+          "crc32": 1544071562,
+          "method": 8,
+          "sha256": "4ba96d8dfff1a1304a11376e7616682976eee73d7008ce3f6e9675dbde8a1932"
+        },
+        {
+          "name": "XCapture_data/00241/001/audio/gains.npy",
+          "offset": 14425580965,
+          "compressed": 74,
+          "size": 144,
+          "crc32": 278945768,
+          "method": 8,
+          "sha256": "b45fb6bd9a0f0c0efd49b0db57069d9e67ea857cfefbb1f1d1c8cd014b187e85"
+        }
+      ],
+      "ranges": [
+        [
+          14425260998,
+          14425581324,
+          "6550fecde687814efd315077960b4bef637046417e8163c1095273fe848b5dde"
+        ]
+      ],
+      "train_geometry": {
+        "frames": 240000,
+        "channels": 2,
+        "sample_rate": 48000,
+        "gains": [
+          31,
+          36
+        ]
+      },
+      "mic_native": {
+        "peak": 0.965972900390625,
+        "rms": 0.009134851932347305,
+        "peak_frame": 48944,
+        "hop_rms_median": 0.0002566849045426197,
+        "hop_rms_max": 0.21578563486026728,
+        "hops_rms_ge_35dbfs": 4,
+        "nonzero_samples": 225313,
+        "full_scale_clips": 0
+      },
+      "hammer_native": {
+        "peak": 0.32513427734375,
+        "rms": 0.0027665479790675595,
+        "peak_frame": 48909,
+        "hop_rms_median": 6.224695887396435e-05,
+        "hop_rms_max": 0.08583879349481598,
+        "hops_rms_ge_35dbfs": 1,
+        "nonzero_samples": 205520,
+        "full_scale_clips": 0
+      },
+      "hammer_minus_mic_peak_frames": -35,
+      "note": "Native point descriptors only, not renderer route reachability. Hammer excitation relative target, unknown absolute sensor calibration, no normalized audio as model input; incidental content not yet screened by independent observation."
+    },
+    {
+      "plan": {
+        "object": "00320",
+        "point": "XCapture_data/00320/001/audio",
+        "split": "train",
+        "selection_hash": "096d3e9d6d3b1864471927e09e9c34beb53e552c2b526f60ff38037395c7eeaa",
+        "entries": [
+          {
+            "name": "XCapture_data/00320/001/audio/audio.wav",
+            "offset": 2786361715,
+            "compressed": 264513,
+            "size": 960044,
+            "crc32": 3863147329,
+            "method": 8
+          },
+          {
+            "name": "XCapture_data/00320/001/audio/gains.npy",
+            "offset": 2786779557,
+            "compressed": 74,
+            "size": 144,
+            "crc32": 1463581113,
+            "method": 8
+          }
+        ],
+        "adjacency_bytes": 153043
+      },
+      "members": [
+        {
+          "name": "XCapture_data/00320/001/audio/audio.wav",
+          "offset": 2786361715,
+          "compressed": 264513,
+          "size": 960044,
+          "crc32": 3863147329,
+          "method": 8,
+          "sha256": "4fa880e41d67d7de8f84b0385356769eb70d170834f52454ab7dd6abb968f930"
+        },
+        {
+          "name": "XCapture_data/00320/001/audio/gains.npy",
+          "offset": 2786779557,
+          "compressed": 74,
+          "size": 144,
+          "crc32": 1463581113,
+          "method": 8,
+          "sha256": "68aba489c597940eff14b20a0ed76f9682420462e3d6e000a4117365055166fe"
+        }
+      ],
+      "ranges": [
+        [
+          2786361715,
+          2786626513,
+          "3b94e875136618ad31730b48d495ddfdca6885a60cec160f42a693bec544c72d"
+        ],
+        [
+          2786779557,
+          2786779916,
+          "dd74ae0a65001580c3ff4c30ed252e18cc4282097a3e72803b5cfe36d87dff73"
+        ]
+      ],
+      "train_geometry": {
+        "frames": 240000,
+        "channels": 2,
+        "sample_rate": 48000,
+        "gains": [
+          25,
+          30
+        ]
+      },
+      "mic_native": {
+        "peak": 0.234893798828125,
+        "rms": 0.00239206602250553,
+        "peak_frame": 49058,
+        "hop_rms_median": 0.00015441437150099936,
+        "hop_rms_max": 0.06876124069204834,
+        "hops_rms_ge_35dbfs": 2,
+        "nonzero_samples": 218806,
+        "full_scale_clips": 0
+      },
+      "hammer_native": {
+        "peak": 0.179229736328125,
+        "rms": 0.001163697116453623,
+        "peak_frame": 49015,
+        "hop_rms_median": 0.00010479422007781762,
+        "hop_rms_max": 0.035998035656833426,
+        "hops_rms_ge_35dbfs": 1,
+        "nonzero_samples": 216329,
+        "full_scale_clips": 0
+      },
+      "hammer_minus_mic_peak_frames": -43,
+      "note": "Native point descriptors only, not renderer route reachability. Hammer excitation relative target, unknown absolute sensor calibration, no normalized audio as model input; incidental content not yet screened by independent observation."
+    },
+    {
+      "plan": {
+        "object": "00045",
+        "point": "XCapture_data/00045/005/audio",
+        "split": "train",
+        "selection_hash": "0a124e6b9d15f1c64f9eff7ed826010ca8e7d848e63522d61892be16258b6484",
+        "entries": [
+          {
+            "name": "XCapture_data/00045/005/audio/audio.wav",
+            "offset": 14165629614,
+            "compressed": 146789,
+            "size": 960044,
+            "crc32": 591341943,
+            "method": 8
+          },
+          {
+            "name": "XCapture_data/00045/005/audio/gains.npy",
+            "offset": 14165827244,
+            "compressed": 74,
+            "size": 144,
+            "crc32": 1411158930,
+            "method": 8
+          }
+        ],
+        "adjacency_bytes": 50555
+      },
+      "members": [
+        {
+          "name": "XCapture_data/00045/005/audio/audio.wav",
+          "offset": 14165629614,
+          "compressed": 146789,
+          "size": 960044,
+          "crc32": 591341943,
+          "method": 8,
+          "sha256": "3a8e91025dfbaa9ae681cd0715d3930f962413805ee17c6dd7a944e8e83bc53f"
+        },
+        {
+          "name": "XCapture_data/00045/005/audio/gains.npy",
+          "offset": 14165827244,
+          "compressed": 74,
+          "size": 144,
+          "crc32": 1411158930,
+          "method": 8,
+          "sha256": "0c396b251bc620a72ca02ef458c1030a6d98eb163aa4d76c68bf658a43647338"
+        }
+      ],
+      "ranges": [
+        [
+          14165629614,
+          14165776688,
+          "be9c23b8be0fda95ff764f4131fec07f26fc8f105399c28cc7e4da5bd295ab01"
+        ],
+        [
+          14165827244,
+          14165827603,
+          "e93e7e0da0743b0cd8c2294be772429848052915536bf1313d4bfa13dc1143a9"
+        ]
+      ],
+      "train_geometry": {
+        "frames": 240000,
+        "channels": 2,
+        "sample_rate": 48000,
+        "gains": [
+          5,
+          28
+        ]
+      },
+      "mic_native": {
+        "peak": 0.20782470703125,
+        "rms": 0.0029908906623465365,
+        "peak_frame": 48992,
+        "hop_rms_median": 2.432645258923015e-05,
+        "hop_rms_max": 0.07155655389184709,
+        "hops_rms_ge_35dbfs": 4,
+        "nonzero_samples": 134889,
+        "full_scale_clips": 0
+      },
+      "hammer_native": {
+        "peak": 0.29443359375,
+        "rms": 0.001864950301347941,
+        "peak_frame": 48961,
+        "hop_rms_median": 7.50503017095435e-05,
+        "hop_rms_max": 0.04979109262999843,
+        "hops_rms_ge_35dbfs": 2,
+        "nonzero_samples": 224026,
+        "full_scale_clips": 0
+      },
+      "hammer_minus_mic_peak_frames": -31,
+      "note": "Native point descriptors only, not renderer route reachability. Hammer excitation relative target, unknown absolute sensor calibration, no normalized audio as model input; incidental content not yet screened by independent observation."
+    },
+    {
+      "plan": {
+        "object": "00210",
+        "point": "XCapture_data/00210/003/audio",
+        "split": "train",
+        "selection_hash": "0a8dadfceb6a923d5ef3f8cb1d9cc2448faf35184126e5ddd394144b1db6f16d",
+        "entries": [
+          {
+            "name": "XCapture_data/00210/003/audio/audio.wav",
+            "offset": 16352847527,
+            "compressed": 357016,
+            "size": 960044,
+            "crc32": 3844455464,
+            "method": 8
+          },
+          {
+            "name": "XCapture_data/00210/003/audio/gains.npy",
+            "offset": 16353204640,
+            "compressed": 74,
+            "size": 144,
+            "crc32": 956131454,
+            "method": 8
+          }
+        ],
+        "adjacency_bytes": -189
+      },
+      "members": [
+        {
+          "name": "XCapture_data/00210/003/audio/audio.wav",
+          "offset": 16352847527,
+          "compressed": 357016,
+          "size": 960044,
+          "crc32": 3844455464,
+          "method": 8,
+          "sha256": "fe412e9a199be722ee6d4d24c4cf3de542553c8ebfeb7105671d7c5b5aa3cec4"
+        },
+        {
+          "name": "XCapture_data/00210/003/audio/gains.npy",
+          "offset": 16353204640,
+          "compressed": 74,
+          "size": 144,
+          "crc32": 956131454,
+          "method": 8,
+          "sha256": "61a38bd57e3a91d7403807074757b7f39991da3ff418070315ce652b127c02c0"
+        }
+      ],
+      "ranges": [
+        [
+          16352847527,
+          16353204999,
+          "fe8b3b8b0aef1b6d64e3bac02afbdd565b9c2ca388c38cdc34d85decd4484203"
+        ]
+      ],
+      "train_geometry": {
+        "frames": 240000,
+        "channels": 2,
+        "sample_rate": 48000,
+        "gains": [
+          32,
+          40
+        ]
+      },
+      "mic_native": {
+        "peak": 0.33642578125,
+        "rms": 0.003173623014816012,
+        "peak_frame": 49183,
+        "hop_rms_median": 0.0002829152005409211,
+        "hop_rms_max": 0.07593925182755261,
+        "hops_rms_ge_35dbfs": 2,
+        "nonzero_samples": 227460,
+        "full_scale_clips": 0
+      },
+      "hammer_native": {
+        "peak": 0.1824951171875,
+        "rms": 0.0020228015789923387,
+        "peak_frame": 49190,
+        "hop_rms_median": 8.783196100754299e-05,
+        "hop_rms_max": 0.05323486873373301,
+        "hops_rms_ge_35dbfs": 2,
+        "nonzero_samples": 214278,
+        "full_scale_clips": 0
+      },
+      "hammer_minus_mic_peak_frames": 7,
+      "note": "Native point descriptors only, not renderer route reachability. Hammer excitation relative target, unknown absolute sensor calibration, no normalized audio as model input; incidental content not yet screened by independent observation."
+    },
+    {
+      "plan": {
+        "object": "00529",
+        "point": "XCapture_data/00529/000/audio",
+        "split": "train",
+        "selection_hash": "0af09f6815fe18077343d8c6f49947e9c6848c47035ff8286871bd8e5a321940",
+        "entries": [
+          {
+            "name": "XCapture_data/00529/000/audio/gains.npy",
+            "offset": 16665823447,
+            "compressed": 74,
+            "size": 144,
+            "crc32": 276093369,
+            "method": 8
+          },
+          {
+            "name": "XCapture_data/00529/000/audio/audio.wav",
+            "offset": 16665914421,
+            "compressed": 118948,
+            "size": 960128,
+            "crc32": 3411672314,
+            "method": 8
+          }
+        ],
+        "adjacency_bytes": 90614
+      },
+      "members": [
+        {
+          "name": "XCapture_data/00529/000/audio/gains.npy",
+          "offset": 16665823447,
+          "compressed": 74,
+          "size": 144,
+          "crc32": 276093369,
+          "method": 8,
+          "sha256": "5242031a51101f9b02b6a43b19918700e35d98e601f8d8e7a488552919abe1cf"
+        },
+        {
+          "name": "XCapture_data/00529/000/audio/audio.wav",
+          "offset": 16665914421,
+          "compressed": 118948,
+          "size": 960128,
+          "crc32": 3411672314,
+          "method": 8,
+          "sha256": "1b6703ef75b01bac79fbdf18a1a134db946276049738961789df94797db18210"
+        }
+      ],
+      "ranges": [
+        [
+          16665823447,
+          16665823806,
+          "d9602afda53ad7abe1b6a19d5bfd18f528601998613e393b5c14c3f8b92bdfd3"
+        ],
+        [
+          16665914421,
+          16666033654,
+          "8280512faa56061d9057384452133c18f5e7d18f14d73f6c628ea34a8462d9a7"
+        ]
+      ],
+      "train_geometry": {
+        "frames": 240000,
+        "channels": 2,
+        "sample_rate": 48000,
+        "gains": [
+          17,
+          11
+        ]
+      },
+      "mic_native": {
+        "peak": 0.280059814453125,
+        "rms": 0.0027226095411648768,
+        "peak_frame": 49144,
+        "hop_rms_median": 5.1293140606602816e-05,
+        "hop_rms_max": 0.07031035315141304,
+        "hops_rms_ge_35dbfs": 2,
+        "nonzero_samples": 197610,
+        "full_scale_clips": 0
+      },
+      "hammer_native": {
+        "peak": 0.026336669921875,
+        "rms": 0.00035602751942277245,
+        "peak_frame": 49169,
+        "hop_rms_median": 3.510073207386405e-05,
+        "hop_rms_max": 0.010711421945568924,
+        "hops_rms_ge_35dbfs": 0,
+        "nonzero_samples": 216614,
+        "full_scale_clips": 0
+      },
+      "hammer_minus_mic_peak_frames": 25,
+      "note": "Native point descriptors only, not renderer route reachability. Hammer excitation relative target, unknown absolute sensor calibration, no normalized audio as model input; incidental content not yet screened by independent observation."
+    },
+    {
+      "plan": {
+        "object": "00431",
+        "point": "XCapture_data/00431/002/audio",
+        "split": "train",
+        "selection_hash": "0c06e1032980d01422593487acf64ae925ec3b9d2afe4b64803eaed693e7d6db",
+        "entries": [
+          {
+            "name": "XCapture_data/00431/002/audio/gains.npy",
+            "offset": 8086061269,
+            "compressed": 74,
+            "size": 144,
+            "crc32": 2782710048,
+            "method": 8
+          },
+          {
+            "name": "XCapture_data/00431/002/audio/audio.wav",
+            "offset": 8086193103,
+            "compressed": 241770,
+            "size": 960044,
+            "crc32": 3225267502,
+            "method": 8
+          }
+        ],
+        "adjacency_bytes": 131474
+      },
+      "members": [
+        {
+          "name": "XCapture_data/00431/002/audio/gains.npy",
+          "offset": 8086061269,
+          "compressed": 74,
+          "size": 144,
+          "crc32": 2782710048,
+          "method": 8,
+          "sha256": "4133eaae4161fa89d6d7aa2e2ab8ba5500f080fe20b523220c316e194a6aaa64"
+        },
+        {
+          "name": "XCapture_data/00431/002/audio/audio.wav",
+          "offset": 8086193103,
+          "compressed": 241770,
+          "size": 960044,
+          "crc32": 3225267502,
+          "method": 8,
+          "sha256": "f32ddf76a1cfd09c0d28282863036984fb369a09208396ce7c0a0ecea07d26a8"
+        }
+      ],
+      "ranges": [
+        [
+          8086061269,
+          8086061628,
+          "da6c3c503e818af8e5e0556a33e6d7811f56249aa59c6014d6fc9365b571f77d"
+        ],
+        [
+          8086193103,
+          8086435158,
+          "692177704098bc6784a2f4bd5183ea2a9662b06ff2bb2e35272bbdd82984d9f8"
+        ]
+      ],
+      "train_geometry": {
+        "frames": 240000,
+        "channels": 2,
+        "sample_rate": 48000,
+        "gains": [
+          23,
+          34
+        ]
+      },
+      "mic_native": {
+        "peak": 0.415313720703125,
+        "rms": 0.004279096174009644,
+        "peak_frame": 48897,
+        "hop_rms_median": 9.691632324377406e-05,
+        "hop_rms_max": 0.09035265448708599,
+        "hops_rms_ge_35dbfs": 5,
+        "nonzero_samples": 211740,
+        "full_scale_clips": 0
+      },
+      "hammer_native": {
+        "peak": 0.462371826171875,
+        "rms": 0.002461006032560921,
+        "peak_frame": 48893,
+        "hop_rms_median": 7.503735303723456e-05,
+        "hop_rms_max": 0.0748427663018305,
+        "hops_rms_ge_35dbfs": 1,
+        "nonzero_samples": 217188,
+        "full_scale_clips": 0
+      },
+      "hammer_minus_mic_peak_frames": -4,
+      "note": "Native point descriptors only, not renderer route reachability. Hammer excitation relative target, unknown absolute sensor calibration, no normalized audio as model input; incidental content not yet screened by independent observation."
+    },
+    {
+      "plan": {
+        "object": "00125",
+        "point": "XCapture_data/00125/003/audio",
+        "split": "train",
+        "selection_hash": "0c89b79b9aadae58d8966bbacdbaa8554b6ab0fc2933d988eca49a5fe71e71a7",
+        "entries": [
+          {
+            "name": "XCapture_data/00125/003/audio/gains.npy",
+            "offset": 11084078522,
+            "compressed": 74,
+            "size": 144,
+            "crc32": 3387239837,
+            "method": 8
+          },
+          {
+            "name": "XCapture_data/00125/003/audio/audio.wav",
+            "offset": 11084078693,
+            "compressed": 257609,
+            "size": 960044,
+            "crc32": 3348089963,
+            "method": 8
+          }
+        ],
+        "adjacency_bytes": -189
+      },
+      "members": [
+        {
+          "name": "XCapture_data/00125/003/audio/gains.npy",
+          "offset": 11084078522,
+          "compressed": 74,
+          "size": 144,
+          "crc32": 3387239837,
+          "method": 8,
+          "sha256": "f32597b7559e55cf3fa979adf58564316056185e1783841ddbdbfcf761b8b721"
+        },
+        {
+          "name": "XCapture_data/00125/003/audio/audio.wav",
+          "offset": 11084078693,
+          "compressed": 257609,
+          "size": 960044,
+          "crc32": 3348089963,
+          "method": 8,
+          "sha256": "3d307e04941a1d53aced3b3029c31c9f114b03cfa0a5fcbabc6a1ee5aea0ecf5"
+        }
+      ],
+      "ranges": [
+        [
+          11084078522,
+          11084336587,
+          "f1e00090ab4566cb63b96579b669fb5a4b31f2e51ac505e737d1faa97827f208"
+        ]
+      ],
+      "train_geometry": {
+        "frames": 240000,
+        "channels": 2,
+        "sample_rate": 48000,
+        "gains": [
+          16,
+          40
+        ]
+      },
+      "mic_native": {
+        "peak": 0.166168212890625,
+        "rms": 0.003307385687746298,
+        "peak_frame": 49041,
+        "hop_rms_median": 4.099098858329018e-05,
+        "hop_rms_max": 0.059803276574841295,
+        "hops_rms_ge_35dbfs": 7,
+        "nonzero_samples": 180685,
+        "full_scale_clips": 0
+      },
+      "hammer_native": {
+        "peak": 0.125518798828125,
+        "rms": 0.001528130768132115,
+        "peak_frame": 49041,
+        "hop_rms_median": 0.00010958207409538729,
+        "hop_rms_max": 0.03856689935969002,
+        "hops_rms_ge_35dbfs": 1,
+        "nonzero_samples": 220054,
+        "full_scale_clips": 0
+      },
+      "hammer_minus_mic_peak_frames": 0,
+      "note": "Native point descriptors only, not renderer route reachability. Hammer excitation relative target, unknown absolute sensor calibration, no normalized audio as model input; incidental content not yet screened by independent observation."
+    },
+    {
+      "plan": {
+        "object": "00037",
+        "point": "XCapture_data/00037/003/audio",
+        "split": "train",
+        "selection_hash": "0cab81093fbfd419ad4f89f5256d9fbc471b0e03400524cd20332b8d3519b08e",
+        "entries": [
+          {
+            "name": "XCapture_data/00037/003/audio/audio.wav",
+            "offset": 143647805,
+            "compressed": 202763,
+            "size": 960044,
+            "crc32": 123464510,
+            "method": 8
+          },
+          {
+            "name": "XCapture_data/00037/003/audio/gains.npy",
+            "offset": 143906369,
+            "compressed": 74,
+            "size": 144,
+            "crc32": 333829402,
+            "method": 8
+          }
+        ],
+        "adjacency_bytes": 55515
+      },
+      "members": [
+        {
+          "name": "XCapture_data/00037/003/audio/audio.wav",
+          "offset": 143647805,
+          "compressed": 202763,
+          "size": 960044,
+          "crc32": 123464510,
+          "method": 8,
+          "sha256": "61fe87b368ebd2948fbfdbb7f12b5fb03733eae399d7b6276eeebde58d31c22a"
+        },
+        {
+          "name": "XCapture_data/00037/003/audio/gains.npy",
+          "offset": 143906369,
+          "compressed": 74,
+          "size": 144,
+          "crc32": 333829402,
+          "method": 8,
+          "sha256": "7306f8a270c5fbc86306120c95a395090ba26db1a9a36d43fb579757e8ad32e3"
+        }
+      ],
+      "ranges": [
+        [
+          143647805,
+          143850853,
+          "0f488e3f57b6f24132901a90c74d5b600619d7448fcf976763f83aaf9db00c63"
+        ],
+        [
+          143906369,
+          143906728,
+          "15d4fd4703e55c7be8ff9cec7ce5b3e9537b25a54e25b6a80f00c01200cd51a1"
+        ]
+      ],
+      "train_geometry": {
+        "frames": 240000,
+        "channels": 2,
+        "sample_rate": 48000,
+        "gains": [
+          12,
+          37
+        ]
+      },
+      "mic_native": {
+        "peak": 0.130096435546875,
+        "rms": 0.0005730202452091654,
+        "peak_frame": 48974,
+        "hop_rms_median": 3.010146534978849e-05,
+        "hop_rms_max": 0.017425070231385714,
+        "hops_rms_ge_35dbfs": 0,
+        "nonzero_samples": 161184,
+        "full_scale_clips": 0
+      },
+      "hammer_native": {
+        "peak": 0.207672119140625,
+        "rms": 0.0028721665791368125,
+        "peak_frame": 49006,
+        "hop_rms_median": 8.035650265304469e-05,
+        "hop_rms_max": 0.088376442271602,
+        "hops_rms_ge_35dbfs": 1,
+        "nonzero_samples": 214778,
+        "full_scale_clips": 0
+      },
+      "hammer_minus_mic_peak_frames": 32,
+      "note": "Native point descriptors only, not renderer route reachability. Hammer excitation relative target, unknown absolute sensor calibration, no normalized audio as model input; incidental content not yet screened by independent observation."
+    },
+    {
+      "plan": {
+        "object": "00041",
+        "point": "XCapture_data/00041/005/audio",
+        "split": "train",
+        "selection_hash": "0cb41612eae9064413d808b8ad730400c2eeecab4a2b8f2333d43631546ab357",
+        "entries": [
+          {
+            "name": "XCapture_data/00041/005/audio/audio.wav",
+            "offset": 12516877296,
+            "compressed": 305353,
+            "size": 960044,
+            "crc32": 3088761465,
+            "method": 8
+          },
+          {
+            "name": "XCapture_data/00041/005/audio/gains.npy",
+            "offset": 12517329914,
+            "compressed": 74,
+            "size": 144,
+            "crc32": 1029085105,
+            "method": 8
+          }
+        ],
+        "adjacency_bytes": 146979
+      },
+      "members": [
+        {
+          "name": "XCapture_data/00041/005/audio/audio.wav",
+          "offset": 12516877296,
+          "compressed": 305353,
+          "size": 960044,
+          "crc32": 3088761465,
+          "method": 8,
+          "sha256": "c90b58949656def845015fa12e2906f06dd6a2957b885a759a49c34ddbe1643a"
+        },
+        {
+          "name": "XCapture_data/00041/005/audio/gains.npy",
+          "offset": 12517329914,
+          "compressed": 74,
+          "size": 144,
+          "crc32": 1029085105,
+          "method": 8,
+          "sha256": "8f6c615532ae4da7448981d1420b984acca2626513fe019bba46d6cd6b70ebde"
+        }
+      ],
+      "ranges": [
+        [
+          12516877296,
+          12517182934,
+          "20aa64c4df7246bf38fb6a77a4f1bf10f745294e737a62470f8d3861d096f72a"
+        ],
+        [
+          12517329914,
+          12517330273,
+          "6815fc54f84b400fa8a7d251f497f67ff86f2e3795cde2f26b74e80fdccc40e0"
+        ]
+      ],
+      "train_geometry": {
+        "frames": 240000,
+        "channels": 2,
+        "sample_rate": 48000,
+        "gains": [
+          26,
+          40
+        ]
+      },
+      "mic_native": {
+        "peak": 0.244232177734375,
+        "rms": 0.0018413768408941135,
+        "peak_frame": 49026,
+        "hop_rms_median": 0.00013640049143644097,
+        "hop_rms_max": 0.05184594151099641,
+        "hops_rms_ge_35dbfs": 1,
+        "nonzero_samples": 216373,
+        "full_scale_clips": 0
+      },
+      "hammer_native": {
+        "peak": 0.058685302734375,
+        "rms": 0.001456731746306277,
+        "peak_frame": 49032,
+        "hop_rms_median": 0.0001035088873838248,
+        "hop_rms_max": 0.03985839620139478,
+        "hops_rms_ge_35dbfs": 1,
+        "nonzero_samples": 218322,
+        "full_scale_clips": 0
+      },
+      "hammer_minus_mic_peak_frames": 6,
+      "note": "Native point descriptors only, not renderer route reachability. Hammer excitation relative target, unknown absolute sensor calibration, no normalized audio as model input; incidental content not yet screened by independent observation."
+    },
+    {
+      "plan": {
+        "object": "00386",
+        "point": "XCapture_data/00386/004/audio",
+        "split": "train",
+        "selection_hash": "0ccc4930be1ebb082aaade387eb5dfd03e23ce15ce6ee89ac1b9ba23b46d4392",
+        "entries": [
+          {
+            "name": "XCapture_data/00386/004/audio/audio.wav",
+            "offset": 2152105249,
+            "compressed": 389501,
+            "size": 960044,
+            "crc32": 2485234820,
+            "method": 8
+          },
+          {
+            "name": "XCapture_data/00386/004/audio/gains.npy",
+            "offset": 2152494847,
+            "compressed": 74,
+            "size": 144,
+            "crc32": 3210562845,
+            "method": 8
+          }
+        ],
+        "adjacency_bytes": -189
+      },
+      "members": [
+        {
+          "name": "XCapture_data/00386/004/audio/audio.wav",
+          "offset": 2152105249,
+          "compressed": 389501,
+          "size": 960044,
+          "crc32": 2485234820,
+          "method": 8,
+          "sha256": "21cc3a65e0b2b0663bdfc5c30debadd89101b719555c201772017d309f50c6bc"
+        },
+        {
+          "name": "XCapture_data/00386/004/audio/gains.npy",
+          "offset": 2152494847,
+          "compressed": 74,
+          "size": 144,
+          "crc32": 3210562845,
+          "method": 8,
+          "sha256": "3d24852e9ce6e10a2d98f81fbf2d41ce10eaf32ad47fc08961031aa52cfc4762"
+        }
+      ],
+      "ranges": [
+        [
+          2152105249,
+          2152495206,
+          "453e76517edee8e8a524563b6e34abe67d824663e19d3be0d3f1edb0fb48f694"
+        ]
+      ],
+      "train_geometry": {
+        "frames": 240000,
+        "channels": 2,
+        "sample_rate": 48000,
+        "gains": [
+          34,
+          40
+        ]
+      },
+      "mic_native": {
+        "peak": 0.499969482421875,
+        "rms": 0.004351278053147239,
+        "peak_frame": 0,
+        "hop_rms_median": 0.0004289072230873458,
+        "hop_rms_max": 0.0898276383484916,
+        "hops_rms_ge_35dbfs": 4,
+        "nonzero_samples": 229457,
+        "full_scale_clips": 0
+      },
+      "hammer_native": {
+        "peak": 0.083892822265625,
+        "rms": 0.0013601801812335164,
+        "peak_frame": 48925,
+        "hop_rms_median": 0.0001279374478755651,
+        "hop_rms_max": 0.036338896333821626,
+        "hops_rms_ge_35dbfs": 1,
+        "nonzero_samples": 222984,
+        "full_scale_clips": 0
+      },
+      "hammer_minus_mic_peak_frames": 48925,
+      "note": "Native point descriptors only, not renderer route reachability. Hammer excitation relative target, unknown absolute sensor calibration, no normalized audio as model input; incidental content not yet screened by independent observation."
+    },
+    {
+      "plan": {
+        "object": "00197",
+        "point": "XCapture_data/00197/003/audio",
+        "split": "train",
+        "selection_hash": "0d018a3265d55ba9fd8285df5a89fc5a1724ca6e472ab5aaffcd1e0a70c5f1f6",
+        "entries": [
+          {
+            "name": "XCapture_data/00197/003/audio/gains.npy",
+            "offset": 9585546044,
+            "compressed": 74,
+            "size": 144,
+            "crc32": 1904797054,
+            "method": 8
+          },
+          {
+            "name": "XCapture_data/00197/003/audio/audio.wav",
+            "offset": 9585546215,
+            "compressed": 277076,
+            "size": 960044,
+            "crc32": 3436601971,
+            "method": 8
+          }
+        ],
+        "adjacency_bytes": -189
+      },
+      "members": [
+        {
+          "name": "XCapture_data/00197/003/audio/gains.npy",
+          "offset": 9585546044,
+          "compressed": 74,
+          "size": 144,
+          "crc32": 1904797054,
+          "method": 8,
+          "sha256": "fae26db5eef3eaae310282eced8ade40396ed6a8cdf730eb54a562dbadd24267"
+        },
+        {
+          "name": "XCapture_data/00197/003/audio/audio.wav",
+          "offset": 9585546215,
+          "compressed": 277076,
+          "size": 960044,
+          "crc32": 3436601971,
+          "method": 8,
+          "sha256": "2ae4abbccd0510fa3afa4d1f56b5058fb93159d713a834d3fb89946c66a79e3e"
+        }
+      ],
+      "ranges": [
+        [
+          9585546044,
+          9585823576,
+          "bcec4c9d629c2f8a39e8b3066a6aebe2485175a76c9bf15e01cb7493b90c8193"
+        ]
+      ],
+      "train_geometry": {
+        "frames": 240000,
+        "channels": 2,
+        "sample_rate": 48000,
+        "gains": [
+          28,
+          33
+        ]
+      },
+      "mic_native": {
+        "peak": 0.037933349609375,
+        "rms": 0.0009092928538213187,
+        "peak_frame": 49033,
+        "hop_rms_median": 0.0001837823710568942,
+        "hop_rms_max": 0.01702884505437778,
+        "hops_rms_ge_35dbfs": 0,
+        "nonzero_samples": 221694,
+        "full_scale_clips": 0
+      },
+      "hammer_native": {
+        "peak": 0.151275634765625,
+        "rms": 0.0013926015044261034,
+        "peak_frame": 48980,
+        "hop_rms_median": 4.88519610399845e-05,
+        "hop_rms_max": 0.04280135024727608,
+        "hops_rms_ge_35dbfs": 1,
+        "nonzero_samples": 196183,
+        "full_scale_clips": 0
+      },
+      "hammer_minus_mic_peak_frames": -53,
+      "note": "Native point descriptors only, not renderer route reachability. Hammer excitation relative target, unknown absolute sensor calibration, no normalized audio as model input; incidental content not yet screened by independent observation."
+    },
+    {
+      "plan": {
+        "object": "00446",
+        "point": "XCapture_data/00446/001/audio",
+        "split": "train",
+        "selection_hash": "0d0fd8cace5de0b5a4f057dacd55ad1986531f529fb30bb8d0b810de39e95dc9",
+        "entries": [
+          {
+            "name": "XCapture_data/00446/001/audio/gains.npy",
+            "offset": 8030185818,
+            "compressed": 74,
+            "size": 144,
+            "crc32": 4007062749,
+            "method": 8
+          },
+          {
+            "name": "XCapture_data/00446/001/audio/audio.wav",
+            "offset": 8030185989,
+            "compressed": 228825,
+            "size": 960044,
+            "crc32": 4171335778,
+            "method": 8
+          }
+        ],
+        "adjacency_bytes": -189
+      },
+      "members": [
+        {
+          "name": "XCapture_data/00446/001/audio/gains.npy",
+          "offset": 8030185818,
+          "compressed": 74,
+          "size": 144,
+          "crc32": 4007062749,
+          "method": 8,
+          "sha256": "257782425c40040ceb87c05882b0f4f19eb315dee36d47b62f004d1b6f763c4f"
+        },
+        {
+          "name": "XCapture_data/00446/001/audio/audio.wav",
+          "offset": 8030185989,
+          "compressed": 228825,
+          "size": 960044,
+          "crc32": 4171335778,
+          "method": 8,
+          "sha256": "8f899ffc35f66e6504187b973a375fe6d3e1a5d0a10473316b363c48c62e116f"
+        }
+      ],
+      "ranges": [
+        [
+          8030185818,
+          8030415099,
+          "b69da46d9a6505b19160751f5a2358270f8af76aa83d25bafb40a295c83973ac"
+        ]
+      ],
+      "train_geometry": {
+        "frames": 240000,
+        "channels": 2,
+        "sample_rate": 48000,
+        "gains": [
+          21,
+          35
+        ]
+      },
+      "mic_native": {
+        "peak": 0.092498779296875,
+        "rms": 0.0017423551260345575,
+        "peak_frame": 49301,
+        "hop_rms_median": 7.556567587728988e-05,
+        "hop_rms_max": 0.03610156180249279,
+        "hops_rms_ge_35dbfs": 3,
+        "nonzero_samples": 205686,
+        "full_scale_clips": 0
+      },
+      "hammer_native": {
+        "peak": 0.023956298828125,
+        "rms": 0.0004219408302176296,
+        "peak_frame": 49291,
+        "hop_rms_median": 5.2581969847030095e-05,
+        "hop_rms_max": 0.0054920682873817765,
+        "hops_rms_ge_35dbfs": 0,
+        "nonzero_samples": 200509,
+        "full_scale_clips": 0
+      },
+      "hammer_minus_mic_peak_frames": -10,
+      "note": "Native point descriptors only, not renderer route reachability. Hammer excitation relative target, unknown absolute sensor calibration, no normalized audio as model input; incidental content not yet screened by independent observation."
+    },
+    {
+      "plan": {
+        "object": "00475",
+        "point": "XCapture_data/00475/003/audio",
+        "split": "train",
+        "selection_hash": "0e8cc1e053be829916ef9b5c0b2f6081a79454b89777dcdbbf7a85dac33a9f55",
+        "entries": [
+          {
+            "name": "XCapture_data/00475/003/audio/gains.npy",
+            "offset": 14021033463,
+            "compressed": 74,
+            "size": 144,
+            "crc32": 3972801785,
+            "method": 8
+          },
+          {
+            "name": "XCapture_data/00475/003/audio/audio.wav",
+            "offset": 14021283019,
+            "compressed": 431931,
+            "size": 960044,
+            "crc32": 1312892019,
+            "method": 8
+          }
+        ],
+        "adjacency_bytes": 249196
+      },
+      "members": [
+        {
+          "name": "XCapture_data/00475/003/audio/gains.npy",
+          "offset": 14021033463,
+          "compressed": 74,
+          "size": 144,
+          "crc32": 3972801785,
+          "method": 8,
+          "sha256": "6e99043a5d6dac956cc2a250d01d961840c7c085a37a6bf40ebab42d5524dee2"
+        },
+        {
+          "name": "XCapture_data/00475/003/audio/audio.wav",
+          "offset": 14021283019,
+          "compressed": 431931,
+          "size": 960044,
+          "crc32": 1312892019,
+          "method": 8,
+          "sha256": "2611d66225c2fe016a5c28292b26215158d47cd0367fee72ff45d756366ca6e6"
+        }
+      ],
+      "ranges": [
+        [
+          14021033463,
+          14021033822,
+          "e25af63b18b72ca21d9d0afc835acbbbece164e916aa9dab0d2224a037340c45"
+        ],
+        [
+          14021283019,
+          14021715235,
+          "e3660d0aedb20844084e8185166150f072764037b7231b34570cef45d7f907a1"
+        ]
+      ],
+      "train_geometry": {
+        "frames": 240000,
+        "channels": 2,
+        "sample_rate": 48000,
+        "gains": [
+          36,
+          40
+        ]
+      },
+      "mic_native": {
+        "peak": 0.090606689453125,
+        "rms": 0.0020757710724000735,
+        "peak_frame": 48986,
+        "hop_rms_median": 0.000685825369355968,
+        "hop_rms_max": 0.03200686839344776,
+        "hops_rms_ge_35dbfs": 2,
+        "nonzero_samples": 233180,
+        "full_scale_clips": 0
+      },
+      "hammer_native": {
+        "peak": 0.134918212890625,
+        "rms": 0.0019815489239908934,
+        "peak_frame": 48993,
+        "hop_rms_median": 0.00014263769879942749,
+        "hop_rms_max": 0.05774725091837892,
+        "hops_rms_ge_35dbfs": 1,
+        "nonzero_samples": 225348,
+        "full_scale_clips": 0
+      },
+      "hammer_minus_mic_peak_frames": 7,
+      "note": "Native point descriptors only, not renderer route reachability. Hammer excitation relative target, unknown absolute sensor calibration, no normalized audio as model input; incidental content not yet screened by independent observation."
+    },
+    {
+      "plan": {
+        "object": "00248",
+        "point": "XCapture_data/00248/002/audio",
+        "split": "train",
+        "selection_hash": "0f813e3286c2132b48fea60fc719f32664356c8f9bf1c6e73ecfa1b95eaa5362",
+        "entries": [
+          {
+            "name": "XCapture_data/00248/002/audio/audio.wav",
+            "offset": 9731297767,
+            "compressed": 218770,
+            "size": 960044,
+            "crc32": 3953159557,
+            "method": 8
+          },
+          {
+            "name": "XCapture_data/00248/002/audio/gains.npy",
+            "offset": 9731623496,
+            "compressed": 74,
+            "size": 144,
+            "crc32": 2350153170,
+            "method": 8
+          }
+        ],
+        "adjacency_bytes": 106673
+      },
+      "members": [
+        {
+          "name": "XCapture_data/00248/002/audio/audio.wav",
+          "offset": 9731297767,
+          "compressed": 218770,
+          "size": 960044,
+          "crc32": 3953159557,
+          "method": 8,
+          "sha256": "01c807ddc52e73bf6b5224d218c4cd8b0ca292f523ba8ee840deb8e85c21de82"
+        },
+        {
+          "name": "XCapture_data/00248/002/audio/gains.npy",
+          "offset": 9731623496,
+          "compressed": 74,
+          "size": 144,
+          "crc32": 2350153170,
+          "method": 8,
+          "sha256": "f601a7b3e8dabd0feff087e811060ff005a3c83839b05d769f2ff25aa9e60c47"
+        }
+      ],
+      "ranges": [
+        [
+          9731297767,
+          9731516822,
+          "a89149571e2810b940b54c11e0383647ff99106970fc6f7c1a804a085083b3b4"
+        ],
+        [
+          9731623496,
+          9731623855,
+          "acf4027b90cb7e8a7281f6736e67d933f1aa5b81d6ca9196b243e20642dc1c2d"
+        ]
+      ],
+      "train_geometry": {
+        "frames": 240000,
+        "channels": 2,
+        "sample_rate": 48000,
+        "gains": [
+          20,
+          34
+        ]
+      },
+      "mic_native": {
+        "peak": 0.559844970703125,
+        "rms": 0.0022807587327395196,
+        "peak_frame": 48975,
+        "hop_rms_median": 6.880554634533173e-05,
+        "hop_rms_max": 0.07162465584608045,
+        "hops_rms_ge_35dbfs": 1,
+        "nonzero_samples": 204070,
+        "full_scale_clips": 0
+      },
+      "hammer_native": {
+        "peak": 0.1568603515625,
+        "rms": 0.001431133802891012,
+        "peak_frame": 48981,
+        "hop_rms_median": 5.2267371984656287e-05,
+        "hop_rms_max": 0.04328691025896575,
+        "hops_rms_ge_35dbfs": 1,
+        "nonzero_samples": 198380,
+        "full_scale_clips": 0
+      },
+      "hammer_minus_mic_peak_frames": 6,
+      "note": "Native point descriptors only, not renderer route reachability. Hammer excitation relative target, unknown absolute sensor calibration, no normalized audio as model input; incidental content not yet screened by independent observation."
+    },
+    {
+      "plan": {
+        "object": "00580",
+        "point": "XCapture_data/00580/001/audio",
+        "split": "train",
+        "selection_hash": "102d8fe8f3fa025ac23eb0d89db6e04c8f0d62794784864c5537cfc041c41f31",
+        "entries": [
+          {
+            "name": "XCapture_data/00580/001/audio/audio.wav",
+            "offset": 1494419004,
+            "compressed": 290318,
+            "size": 960128,
+            "crc32": 2914989901,
+            "method": 8
+          },
+          {
+            "name": "XCapture_data/00580/001/audio/gains.npy",
+            "offset": 1494850661,
+            "compressed": 74,
+            "size": 144,
+            "crc32": 2008977170,
+            "method": 8
+          }
+        ],
+        "adjacency_bytes": 141053
+      },
+      "members": [
+        {
+          "name": "XCapture_data/00580/001/audio/audio.wav",
+          "offset": 1494419004,
+          "compressed": 290318,
+          "size": 960128,
+          "crc32": 2914989901,
+          "method": 8,
+          "sha256": "a475f9db673e3500a04e97055fd087206b9e2278e37f6af79aaf427046e88ea3"
+        },
+        {
+          "name": "XCapture_data/00580/001/audio/gains.npy",
+          "offset": 1494850661,
+          "compressed": 74,
+          "size": 144,
+          "crc32": 2008977170,
+          "method": 8,
+          "sha256": "8c6205f8cb327b3cbe3b7bb1e855ebb32036f2cfa3b47f79c86415b56b0ec26d"
+        }
+      ],
+      "ranges": [
+        [
+          1494419004,
+          1494709607,
+          "53daa80280ab1ec42118b2819355a7d8592d1f6d508a559c1bd87e8c54a54dca"
+        ],
+        [
+          1494850661,
+          1494851020,
+          "d5a0d3270b17a027ba4a84e5e36843713c36cd02172b0d979ccce547bcb40238"
+        ]
+      ],
+      "train_geometry": {
+        "frames": 240000,
+        "channels": 2,
+        "sample_rate": 48000,
+        "gains": [
+          23,
+          30
+        ]
+      },
+      "mic_native": {
+        "peak": 0.152679443359375,
+        "rms": 0.001235225412526842,
+        "peak_frame": 49085,
+        "hop_rms_median": 0.00037169061250267633,
+        "hop_rms_max": 0.033445373015214226,
+        "hops_rms_ge_35dbfs": 1,
+        "nonzero_samples": 233869,
+        "full_scale_clips": 0
+      },
+      "hammer_native": {
+        "peak": 0.037689208984375,
+        "rms": 0.0011468622762975135,
+        "peak_frame": 49052,
+        "hop_rms_median": 0.00023228968966051354,
+        "hop_rms_max": 0.012581426154460305,
+        "hops_rms_ge_35dbfs": 0,
+        "nonzero_samples": 229328,
+        "full_scale_clips": 0
+      },
+      "hammer_minus_mic_peak_frames": -33,
+      "note": "Native point descriptors only, not renderer route reachability. Hammer excitation relative target, unknown absolute sensor calibration, no normalized audio as model input; incidental content not yet screened by independent observation."
+    },
+    {
+      "plan": {
+        "object": "00456",
+        "point": "XCapture_data/00456/000/audio",
+        "split": "train",
+        "selection_hash": "1066ffd3baec73ba1ac49404c8ddafb116652e2f2e566aed88ddf40f547925bb",
+        "entries": [
+          {
+            "name": "XCapture_data/00456/000/audio/audio.wav",
+            "offset": 2639262360,
+            "compressed": 423140,
+            "size": 960044,
+            "crc32": 2136259004,
+            "method": 8
+          },
+          {
+            "name": "XCapture_data/00456/000/audio/gains.npy",
+            "offset": 2640092369,
+            "compressed": 74,
+            "size": 144,
+            "crc32": 3210562845,
+            "method": 8
+          }
+        ],
+        "adjacency_bytes": 406583
+      },
+      "members": [
+        {
+          "name": "XCapture_data/00456/000/audio/audio.wav",
+          "offset": 2639262360,
+          "compressed": 423140,
+          "size": 960044,
+          "crc32": 2136259004,
+          "method": 8,
+          "sha256": "f3ff9d089a1f98d93f9abd3a6692592b020fd3f5455139590534b8e8096a815a"
+        },
+        {
+          "name": "XCapture_data/00456/000/audio/gains.npy",
+          "offset": 2640092369,
+          "compressed": 74,
+          "size": 144,
+          "crc32": 3210562845,
+          "method": 8,
+          "sha256": "3d24852e9ce6e10a2d98f81fbf2d41ce10eaf32ad47fc08961031aa52cfc4762"
+        }
+      ],
+      "ranges": [
+        [
+          2639262360,
+          2639685785,
+          "4407a8bb4fd1e5196d6536bac63007beef648d4fc83c2cfa2ae90ecfd0ab56f2"
+        ],
+        [
+          2640092369,
+          2640092728,
+          "3a72923d6a35470913e11ca0d076d347e9d33f7b3d6fa064450f378b0cb1802d"
+        ]
+      ],
+      "train_geometry": {
+        "frames": 240000,
+        "channels": 2,
+        "sample_rate": 48000,
+        "gains": [
+          34,
+          40
+        ]
+      },
+      "mic_native": {
+        "peak": 0.110748291015625,
+        "rms": 0.002512132307114625,
+        "peak_frame": 49066,
+        "hop_rms_median": 0.0007753869244991999,
+        "hop_rms_max": 0.045289137023491355,
+        "hops_rms_ge_35dbfs": 3,
+        "nonzero_samples": 234223,
+        "full_scale_clips": 0
+      },
+      "hammer_native": {
+        "peak": 0.03839111328125,
+        "rms": 0.0006726461129388343,
+        "peak_frame": 48041,
+        "hop_rms_median": 0.00012005080459651221,
+        "hop_rms_max": 0.004435928387530092,
+        "hops_rms_ge_35dbfs": 0,
+        "nonzero_samples": 221875,
+        "full_scale_clips": 0
+      },
+      "hammer_minus_mic_peak_frames": -1025,
+      "note": "Native point descriptors only, not renderer route reachability. Hammer excitation relative target, unknown absolute sensor calibration, no normalized audio as model input; incidental content not yet screened by independent observation."
+    },
+    {
+      "plan": {
+        "object": "00336",
+        "point": "XCapture_data/00336/001/audio",
+        "split": "train",
+        "selection_hash": "10c6fd4645c5c82a7f2ad035766f092c9cbe8aea24a41505c2e8c7fdebab0e1e",
+        "entries": [
+          {
+            "name": "XCapture_data/00336/001/audio/gains.npy",
+            "offset": 16910890331,
+            "compressed": 74,
+            "size": 144,
+            "crc32": 3232722884,
+            "method": 8
+          },
+          {
+            "name": "XCapture_data/00336/001/audio/audio.wav",
+            "offset": 16911076995,
+            "compressed": 337148,
+            "size": 960044,
+            "crc32": 4046616786,
+            "method": 8
+          }
+        ],
+        "adjacency_bytes": 186304
+      },
+      "members": [
+        {
+          "name": "XCapture_data/00336/001/audio/gains.npy",
+          "offset": 16910890331,
+          "compressed": 74,
+          "size": 144,
+          "crc32": 3232722884,
+          "method": 8,
+          "sha256": "fa74d9d5c75a0661f74dfd98a706aae18fcab4804a6ed323ccaf0c9c35198da5"
+        },
+        {
+          "name": "XCapture_data/00336/001/audio/audio.wav",
+          "offset": 16911076995,
+          "compressed": 337148,
+          "size": 960044,
+          "crc32": 4046616786,
+          "method": 8,
+          "sha256": "528c02a2b9e190efa25973a0b49e0ba3332b3d0b34208ffcc194dc0d7640da44"
+        }
+      ],
+      "ranges": [
+        [
+          16910890331,
+          16910890690,
+          "e464713efa65f1d87964c03a7bbc9d18de00b22bceeb2840a4562741ed79d0ac"
+        ],
+        [
+          16911076995,
+          16911414428,
+          "16fce149f1d3615d6d53314aee0e32379d29fa9fa8dd5d486d0821f12b155159"
+        ]
+      ],
+      "train_geometry": {
+        "frames": 240000,
+        "channels": 2,
+        "sample_rate": 48000,
+        "gains": [
+          29,
+          40
+        ]
+      },
+      "mic_native": {
+        "peak": 0.93060302734375,
+        "rms": 0.0058966792663846445,
+        "peak_frame": 48936,
+        "hop_rms_median": 0.00022309511404556556,
+        "hop_rms_max": 0.13276010379963132,
+        "hops_rms_ge_35dbfs": 2,
+        "nonzero_samples": 225258,
+        "full_scale_clips": 0
+      },
+      "hammer_native": {
+        "peak": 0.347869873046875,
+        "rms": 0.003097678480247938,
+        "peak_frame": 48937,
+        "hop_rms_median": 9.179612700554223e-05,
+        "hop_rms_max": 0.09466564964271777,
+        "hops_rms_ge_35dbfs": 1,
+        "nonzero_samples": 215335,
+        "full_scale_clips": 0
+      },
+      "hammer_minus_mic_peak_frames": 1,
+      "note": "Native point descriptors only, not renderer route reachability. Hammer excitation relative target, unknown absolute sensor calibration, no normalized audio as model input; incidental content not yet screened by independent observation."
+    }
+  ],
+  "sealed_dev_receipts_sha256": "40d591c69913a637d007371b377059e076842bffe5fae252a2b01c6b4c85fb39",
+  "sealed_dev_verified_member_count": 16,
+  "sealed_dev_extracted_bytes": 7681588
+}

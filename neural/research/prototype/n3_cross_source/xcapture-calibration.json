@@ -1,0 +1,513 @@
+{
+  "doi": "10.48550/arXiv.2504.02318",
+  "license": "MIT (explicit dataset card)",
+  "publisher_archive_sha256": "71855c2d9cdfb6d54ed379ff4059b6c370e6f7ef040830b0ac19063159c477c2",
+  "publisher_archive_size": 17924194875,
+  "whole_archive_sha_verified": false,
+  "official_url": "https://huggingface.co/datasets/swistreich/XCapture/resolve/3c4310b02f2919d85e1f2a37c4eaad8bc3382be6/XCapture_data.zip",
+  "total_range_bytes": 1960519,
+  "plan": {
+    "selection": "lexicographic first three distinct object ids with complete raw/normalized/gain sets from bounded central tail, no waveform selection",
+    "objects": [
+      "XCapture_data/00007/000/audio",
+      "XCapture_data/00014/000/audio",
+      "XCapture_data/00035/000/audio"
+    ],
+    "central_range": [
+      17923146201,
+      17924194776,
+      "076869dac609458d545806dd49ed8946999ffc2dfdb858dce2a496b3de7d4bc2"
+    ],
+    "entries": [
+      {
+        "name": "XCapture_data/00007/000/audio/audio.wav",
+        "offset": 17665634265,
+        "compressed": 288045,
+        "size": 960044,
+        "crc32": 3615049498,
+        "method": 8
+      },
+      {
+        "name": "XCapture_data/00007/000/audio/audio_normalized.wav",
+        "offset": 17665987637,
+        "compressed": 108945,
+        "size": 960058,
+        "crc32": 233186306,
+        "method": 8
+      },
+      {
+        "name": "XCapture_data/00007/000/audio/gains.npy",
+        "offset": 17665987466,
+        "compressed": 74,
+        "size": 144,
+        "crc32": 3015504011,
+        "method": 8
+      },
+      {
+        "name": "XCapture_data/00014/000/audio/audio.wav",
+        "offset": 16753794140,
+        "compressed": 141508,
+        "size": 960044,
+        "crc32": 150546609,
+        "method": 8
+      },
+      {
+        "name": "XCapture_data/00014/000/audio/audio_normalized.wav",
+        "offset": 16754056168,
+        "compressed": 101143,
+        "size": 960058,
+        "crc32": 2576500083,
+        "method": 8
+      },
+      {
+        "name": "XCapture_data/00014/000/audio/gains.npy",
+        "offset": 16753935745,
+        "compressed": 73,
+        "size": 144,
+        "crc32": 3484821288,
+        "method": 8
+      },
+      {
+        "name": "XCapture_data/00035/000/audio/audio.wav",
+        "offset": 17098141343,
+        "compressed": 188021,
+        "size": 960044,
+        "crc32": 2350783152,
+        "method": 8
+      },
+      {
+        "name": "XCapture_data/00035/000/audio/audio_normalized.wav",
+        "offset": 17098329461,
+        "compressed": 81486,
+        "size": 960058,
+        "crc32": 1407702432,
+        "method": 8
+      },
+      {
+        "name": "XCapture_data/00035/000/audio/gains.npy",
+        "offset": 17098141172,
+        "compressed": 74,
+        "size": 144,
+        "crc32": 1189967865,
+        "method": 8
+      }
+    ]
+  },
+  "members": [
+    {
+      "name": "XCapture_data/00007/000/audio/audio.wav",
+      "offset": 17665634265,
+      "compressed": 288045,
+      "size": 960044,
+      "crc32": 3615049498,
+      "method": 8,
+      "sha256": "9a218dcc332d1e1788c23b1e5726b44eed217ab2190ed1fa650e19df6a0a8214",
+      "range": [
+        17665634265,
+        17665922595,
+        "718bda7cc9b6cfa5aa97f7af6c8d0ec4e1894a089fc0dbfaacd4a9ff951f8731"
+      ]
+    },
+    {
+      "name": "XCapture_data/00007/000/audio/audio_normalized.wav",
+      "offset": 17665987637,
+      "compressed": 108945,
+      "size": 960058,
+      "crc32": 233186306,
+      "method": 8,
+      "sha256": "3c0c6deaf2b1279d9b7947e2cbd122690ffcd936165c92aadf6381cc762353fa",
+      "range": [
+        17665987637,
+        17666096867,
+        "48269113a28e91c0c39244e9bb7b8fb335d395f088c21c2ed8ab09e7f6a28968"
+      ]
+    },
+    {
+      "name": "XCapture_data/00007/000/audio/gains.npy",
+      "offset": 17665987466,
+      "compressed": 74,
+      "size": 144,
+      "crc32": 3015504011,
+      "method": 8,
+      "sha256": "69393a370ed48edc5a07af0609ad364a0a89af2dcaf39ab5349a4f4bfc76ce90",
+      "range": [
+        17665987466,
+        17665987825,
+        "f01fd16e1c71acc7bd951ad668ee67186a17183fda3c729ee4913b019042fc97"
+      ]
+    },
+    {
+      "name": "XCapture_data/00014/000/audio/audio.wav",
+      "offset": 16753794140,
+      "compressed": 141508,
+      "size": 960044,
+      "crc32": 150546609,
+      "method": 8,
+      "sha256": "1279d061dd2f4841f0757777df4b93d9096f8829932167d494aa9a0ac501c9c0",
+      "range": [
+        16753794140,
+        16753935933,
+        "3084f97f3be4ebb1ac480477d5b9807ec2825b144c5c2104984005b9a6906eee"
+      ]
+    },
+    {
+      "name": "XCapture_data/00014/000/audio/audio_normalized.wav",
+      "offset": 16754056168,
+      "compressed": 101143,
+      "size": 960058,
+      "crc32": 2576500083,
+      "method": 8,
+      "sha256": "f2bda8b33a1da8694bdc67453acbbff572cab019ac696b2b012bc7a63deb3785",
+      "range": [
+        16754056168,
+        16754157596,
+        "0184927ac28cefc279735e2b595673576c745874c99d981d140bc91914e5b952"
+      ]
+    },
+    {
+      "name": "XCapture_data/00014/000/audio/gains.npy",
+      "offset": 16753935745,
+      "compressed": 73,
+      "size": 144,
+      "crc32": 3484821288,
+      "method": 8,
+      "sha256": "50c1268b2d14dfc7859e2633f3f4f138c6ab3d60dbb4999a2799c13fbd4aea4e",
+      "range": [
+        16753935745,
+        16753936103,
+        "2bd81e5ca8312f4f0e2dc8117fc8cefa4df62c11711332ea03b7332de962b80a"
+      ]
+    },
+    {
+      "name": "XCapture_data/00035/000/audio/audio.wav",
+      "offset": 17098141343,
+      "compressed": 188021,
+      "size": 960044,
+      "crc32": 2350783152,
+      "method": 8,
+      "sha256": "5adbc67bb3adcf0031ed432c6da9520539590d1edad96fe0cca7aa8baf95b29e",
+      "range": [
+        17098141343,
+        17098329649,
+        "79b3d2f4ff1a7dc7c0909ffaf5c424d35320bb697d44918d1c28da16930d2739"
+      ]
+    },
+    {
+      "name": "XCapture_data/00035/000/audio/audio_normalized.wav",
+      "offset": 17098329461,
+      "compressed": 81486,
+      "size": 960058,
+      "crc32": 1407702432,
+      "method": 8,
+      "sha256": "98a22af3f15e19c73a0e9f41be08e908fbbc9224fbddce58501bd7559f6d8d6e",
+      "range": [
+        17098329461,
+        17098411232,
+        "e1d27cbaa8072bab2445e5bbfe37e749567cd7bd8fc4927f428f730366639986"
+      ]
+    },
+    {
+      "name": "XCapture_data/00035/000/audio/gains.npy",
+      "offset": 17098141172,
+      "compressed": 74,
+      "size": 144,
+      "crc32": 1189967865,
+      "method": 8,
+      "sha256": "e7f861533c9f83e6bd8076f5f42c5e4f75adf2127312b9c663906ec0402ff481",
+      "range": [
+        17098141172,
+        17098141531,
+        "0f1fcf66ec7d423a8e60773c2b3e1c1e5b3ba61342de2469ee9f25891533fd0a"
+      ]
+    }
+  ],
+  "observations": [
+    {
+      "object": "XCapture_data/00007/000/audio",
+      "raw_shape": [
+        240000,
+        2
+      ],
+      "normalized_shape": [
+        240000,
+        1
+      ],
+      "raw_rate": 48000,
+      "normalized_rate": 48000,
+      "raw_subtype": "PCM_16",
+      "normalized_subtype": "FLOAT",
+      "gain_shape": [
+        2
+      ],
+      "gain_dtype": "int64",
+      "gain_values": [
+        21,
+        40
+      ],
+      "raw_seconds": 5.0,
+      "raw_peak": [
+        0.332855224609375,
+        0.446258544921875
+      ],
+      "raw_rms": [
+        0.002600906007623352,
+        0.004586663184067349
+      ],
+      "raw_clip_count": [
+        0,
+        0
+      ],
+      "normalized_peak": [
+        0.04439226910471916
+      ],
+      "normalized_rms": [
+        0.00034687790866350457
+      ],
+      "same_frame_relations": [
+        {
+          "raw_channel": 0,
+          "normalized_channel": 0,
+          "least_squares_scale": 0.13336810620867962,
+          "relative_l2_error": 5.6019220972315834e-08,
+          "same_frame_correlation": 0.9999999999999997
+        },
+        {
+          "raw_channel": 1,
+          "normalized_channel": 0,
+          "least_squares_scale": -0.0017348549575789422,
+          "relative_l2_error": 0.999736855736652,
+          "same_frame_correlation": -0.022784401807362575
+        }
+      ],
+      "raw_unlabeled_descriptors": [
+        {
+          "channel": 0,
+          "peak_frame": 48961,
+          "peak_time_s": 1.0200208333333334,
+          "fraction_energy_within_1ms_peak": 0.872408758833164,
+          "fraction_energy_within_50ms_peak": 0.9975146447817089,
+          "samples_for_90pct_energy": 51,
+          "dc_median": 0.0,
+          "one_percent_peak_frames": [
+            48061,
+            50985
+          ]
+        },
+        {
+          "channel": 1,
+          "peak_frame": 48968,
+          "peak_time_s": 1.0201666666666667,
+          "fraction_energy_within_1ms_peak": 0.652415411127118,
+          "fraction_energy_within_50ms_peak": 0.8700264485673169,
+          "samples_for_90pct_energy": 3757,
+          "dc_median": -3.0517578125e-05,
+          "one_percent_peak_frames": [
+            13667,
+            67200
+          ]
+        }
+      ],
+      "gain_ratio_if_dB": 8.912509381337454,
+      "normalization_hypotheses_ch0_mic_ch1_hammer": {
+        "0": 0.05951665701567145,
+        "0.5": 0.019936023154460192,
+        "1": 0.0066778787509943795,
+        "2": 0.0007492703194206641,
+        "-1": 0.5304427639980154
+      },
+      "ch1_minus_ch0_peak_frames": 7
+    },
+    {
+      "object": "XCapture_data/00014/000/audio",
+      "raw_shape": [
+        240000,
+        2
+      ],
+      "normalized_shape": [
+        240000,
+        1
+      ],
+      "raw_rate": 48000,
+      "normalized_rate": 48000,
+      "raw_subtype": "PCM_16",
+      "normalized_subtype": "FLOAT",
+      "gain_shape": [
+        2
+      ],
+      "gain_dtype": "int64",
+      "gain_values": [
+        20,
+        20
+      ],
+      "raw_seconds": 5.0,
+      "raw_peak": [
+        0.252716064453125,
+        0.03057861328125
+      ],
+      "raw_rms": [
+        0.0013722113964404973,
+        0.0003948675377193642
+      ],
+      "raw_clip_count": [
+        0,
+        0
+      ],
+      "normalized_peak": [
+        0.055189140141010284
+      ],
+      "normalized_rms": [
+        0.00029966898064515807
+      ],
+      "same_frame_relations": [
+        {
+          "raw_channel": 0,
+          "normalized_channel": 0,
+          "least_squares_scale": 0.2183839759839455,
+          "relative_l2_error": 4.077444456755501e-08,
+          "same_frame_correlation": 0.999999999999998
+        },
+        {
+          "raw_channel": 1,
+          "normalized_channel": 0,
+          "least_squares_scale": -0.0007360443102475042,
+          "relative_l2_error": 0.9999995296758012,
+          "same_frame_correlation": -0.0011828268268513397
+        }
+      ],
+      "raw_unlabeled_descriptors": [
+        {
+          "channel": 0,
+          "peak_frame": 48909,
+          "peak_time_s": 1.0189375,
+          "fraction_energy_within_1ms_peak": 0.8023314288957007,
+          "fraction_energy_within_50ms_peak": 0.984435898117881,
+          "samples_for_90pct_energy": 198,
+          "dc_median": 0.0,
+          "one_percent_peak_frames": [
+            48056,
+            52115
+          ]
+        },
+        {
+          "channel": 1,
+          "peak_frame": 48914,
+          "peak_time_s": 1.0190416666666666,
+          "fraction_energy_within_1ms_peak": 0.8634040474989839,
+          "fraction_energy_within_50ms_peak": 0.9394377527390225,
+          "samples_for_90pct_energy": 613,
+          "dc_median": -3.0517578125e-05,
+          "one_percent_peak_frames": [
+            6463,
+            52883
+          ]
+        }
+      ],
+      "gain_ratio_if_dB": 1.0,
+      "normalization_hypotheses_ch0_mic_ch1_hammer": {
+        "0": 0.006677879148434857,
+        "0.5": 0.006677879148434857,
+        "1": 0.006677879148434857,
+        "2": 0.006677879148434857,
+        "-1": 0.006677879148434857
+      },
+      "ch1_minus_ch0_peak_frames": 5
+    },
+    {
+      "object": "XCapture_data/00035/000/audio",
+      "raw_shape": [
+        240000,
+        2
+      ],
+      "normalized_shape": [
+        240000,
+        1
+      ],
+      "raw_rate": 48000,
+      "normalized_rate": 48000,
+      "raw_subtype": "PCM_16",
+      "normalized_subtype": "FLOAT",
+      "gain_shape": [
+        2
+      ],
+      "gain_dtype": "int64",
+      "gain_values": [
+        16,
+        31
+      ],
+      "raw_seconds": 5.0,
+      "raw_peak": [
+        0.11248779296875,
+        0.0885009765625
+      ],
+      "raw_rms": [
+        0.0013273733860434157,
+        0.0011352667260898872
+      ],
+      "raw_clip_count": [
+        0,
+        0
+      ],
+      "normalized_peak": [
+        0.04773048684000969
+      ],
+      "normalized_rms": [
+        0.0005632270999317386
+      ],
+      "same_frame_relations": [
+        {
+          "raw_channel": 0,
+          "normalized_channel": 0,
+          "least_squares_scale": 0.4243170051876538,
+          "relative_l2_error": 5.7237408236893347e-08,
+          "same_frame_correlation": 1.0
+        },
+        {
+          "raw_channel": 1,
+          "normalized_channel": 0,
+          "least_squares_scale": 0.0218319255430167,
+          "relative_l2_error": 0.9990312912485166,
+          "same_frame_correlation": 0.04445015964354013
+        }
+      ],
+      "raw_unlabeled_descriptors": [
+        {
+          "channel": 0,
+          "peak_frame": 49015,
+          "peak_time_s": 1.0211458333333334,
+          "fraction_energy_within_1ms_peak": 0.3019949720484181,
+          "fraction_energy_within_50ms_peak": 0.9868664634170595,
+          "samples_for_90pct_energy": 547,
+          "dc_median": 0.0,
+          "one_percent_peak_frames": [
+            48080,
+            54755
+          ]
+        },
+        {
+          "channel": 1,
+          "peak_frame": 49017,
+          "peak_time_s": 1.0211875,
+          "fraction_energy_within_1ms_peak": 0.8853687500271167,
+          "fraction_energy_within_50ms_peak": 0.9248147153476924,
+          "samples_for_90pct_energy": 160,
+          "dc_median": 0.0,
+          "one_percent_peak_frames": [
+            8394,
+            52303
+          ]
+        }
+      ],
+      "gain_ratio_if_dB": 5.623413251903491,
+      "normalization_hypotheses_ch0_mic_ch1_hammer": {
+        "0": 0.03755246933118274,
+        "0.5": 0.01583574501206883,
+        "1": 0.0066778783007760386,
+        "2": 0.0011875133485015736,
+        "-1": 0.21117305367867245
+      },
+      "ch1_minus_ch0_peak_frames": 2
+    }
+  ],
+  "scope": "Raw two-channel audio/force ordered channels unlabeled, per-event gain values measured; no model, no actual renderer, no protected external music; exact waveform channel-role semantics are not inferred merely from concentration.",
+  "interpretation": "Publisher paper Appendix D.2 says normalizing gain-corrected microphone audio by absolute peak of gain-normalized hammer. ch0 is mono normalized source matched across all 3 at <6e-8 rel L2; ch1 is remaining synchronized sensor. Gain vector dB order supported by same common-factor consistency under predicted formula; exact global factor/unit Newton/Pa, electronic/propagation delay not established. Relative only, no physical controller response or stereo L/R identification."
+}
