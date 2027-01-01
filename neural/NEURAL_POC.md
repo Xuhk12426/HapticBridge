@@ -917,3 +917,21 @@ N3's distinct paired De Pra audio/object vibration/measured display
 impact source metadata verified CC BY 4.0, but official named download,
 record API and cloud browser all HTTP500; no actual audio acquired.
 [Source access report](research/prototype/n3_cluster/DE_PRA_SOURCE_ACCESS.md).
+
+## 12:43 Pacific — first same-corpus training acquisition complete
+
+All 54 approved original FSD speech WAVs matched publisher hashes.
+53 passed numeric QA (87.9162 s; 12 uploader groups, five already
+represented by FX). The clipping-quarantine is explicit; no replacement.
+Independent re-verification passed actual bytes, numeric QA,
+role/split membership and raw archive. Download concurrency benchmark
+approximately doubled throughput without a provider rate-limit error.
+The remaining exact training-only queue is being pursued for additional
+utterance diversity; existing families dominate it, so this cannot
+alone establish representative generalization.
+[Actual acquisition and prospective matched design](research/prototype/FSD_SPEECH_EXPANSION_RESULT.md).
+No training update or active-source-bank inclusion yet. Next comparison
+must match data exposure and replace old speech examples rather than
+merely append additional volume, preserve exact physical/music draws
+and existing model/objective, and not claim fresh independent dev
+where none is established.

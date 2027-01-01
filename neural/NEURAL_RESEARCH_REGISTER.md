@@ -507,3 +507,26 @@ HTTP429, no bytes; no supported alternate publisher metadata found.
 Official original Freesound downloads require OAuth2 credentials; no
 authorized token or tested selective archive route. No mixed full archive,
 no bypass, no new data claim or lowered family gate.
+
+**12:43 PT first54 actual original speech acquisition:** 54 exact
+publisher WAVs 8,438,438B/95.626145s;53 numeric eligible87.916190s,
+12 uploader groups,5 existing FX crossover,27 prior exact train,
+32 BY3/21 CC0,3538 quiet/8767 native10ms blocks; one clipping .84468%
+above prospective .5% held. Independent raw+archive hashes, header/frame,
+integer squared energy/RMS/clip calculations verified. Final private
+recovery proof preserved. Cap2 network26–29.8s/pair vs cap4 actual
+25.722s/4 on first benchmark; immediate archive, no HTTP429, unchanged
+scope/QA. Actual results not source purity or representative qualification.
+Remaining297 verified-metadata train-only scope ~637s estimated, six
+already represented uploader groups, two count-dominant; acquisition
+and independent broader-family metadata review proceed with exact
+source rights and no protected external music.
+[Result and next prospective data design](research/prototype/FSD_SPEECH_EXPANSION_RESULT.md).
+Matched-budget replacement (rather than append) must preserve exact
+control draw geometry, common master, FX/MX exposure and optimization,
+source-family/active-duration/history/RMS support. Existing generator
+RNG couples geometry to source duration: consider one narrow deterministic
+paired schedule adapter, not architecture/loss changes. Unsupported
+candidate windows fall back identically in both arms, record all
+unmatched strata. No new optimizer until actual matched support,
+candidate schedule and budget independently reviewed.
