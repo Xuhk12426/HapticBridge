@@ -467,3 +467,45 @@ the observed ~17dB role-level gap by itself. Actual train-only
 source level/occupancy census supports a symmetric strata schedule
 if representative common support is present; no role-specific
 gain or arbitrary boosts, no new per-example veto.
+
+### Measured N2 source balance correction and matched design
+
+The full actual train-only census 1,023 records / 8,184 windows had
+zero failures. Natural score-level imbalance persists across
+expanded actual data (FX median -34.66 vs music -25.22dBFS, both
+same original gain policy). Plan frozen from actual native
+recording-level median, conservative connected identity, occupancy,
+and exact source hashes before training. Three shared native strata
+have sufficient independent support: -35..-25dBFS (FX290 original/
+228 components; music34/5); -25..-15 with occupancy.25..75
+(FX118/103; music20/12); and -25..-15 occupancy>=.75
+(FX42/41; music11/7). Low stratum music32/34 historical LOC;
+this corpus concentration can remain a shortcut, not a declaration
+of matched all-domain data. Quiet <-45dBFS (FX242/221; music0)
+and sparse<.25 occupancy (FX117/61; music0) cannot be forced equal.
+
+Actual ordinary N2 research rollback uses exact original Adam200,
+actual preserved zero-added failed baseline, no fake positive
+checkpoint. Half shared natural-level/occupancy draws and half
+unrestricted mixed recording/family draws. No gain-policy changes,
+no artificial amplification or level hard veto, one bounded
+additional same-source natural placement if needed. Report target
+and achieved strata, role/corpus/component coverage, quiet/sparse
+tails, native/post-gain level and actual renderer results. Eight
+sampled windows are estimates, not immutable source acoustics.
+Matched-control mode uses identical parent/data/seed/optimizer/
+loss/budget/cadence and original dev panel, only ordinary mixed
+recording/family sampling. Balanced 800 nominal actual updates,
+every200 evaluated; matched control planned sequentially as CPU
+permits. Cannot attribute improvements to balancing without that
+matching. This does not advance the curriculum or modify any
+acceptance threshold.
+
+Independent validation of both design contracts passed with exact
+QA/plan/index/renderer/ancestor and original baseline. Six
+zero-baseline and ten planner/sampler/runner metadata tests passed.
+Balanced actual training launched at 08:58: initial real train-source
+WOLA parity0 and legal PCM, exact stored baseline and global Adam200
+before additional optimizer updates. Actual learning and measured
+renderer at subsequent checkpoints, not this initial pass, determine
+the result. No original trainer code or checkpoint modified.

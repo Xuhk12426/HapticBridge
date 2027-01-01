@@ -1,0 +1,68 @@
+{
+  "additional_update_budget": 800,
+  "additive_train_index_sha256": [
+    "97c55a91bf60a8878db1f769ed5cfa03397d2b176eabc13dc3a3e0c319410106",
+    "1f12fd97ad4fdba223581fd371b398bd23a4c567beac825ad9e0d6da9e3bb285",
+    "e9fb44375df0f114a632d4c6094f84dbb2da1661446bf4cb5d54a7ad938952ce"
+  ],
+  "base_index_sha256": [
+    "8c52f2c02ffc2ae02ab10c93d0e76d0eed05e9b9cb656158b437d2061eafa921",
+    "5ea504bfb4d9b313ead529e52005b7ee96d8a9d8f1120c44bfe92c74e0e1551d",
+    "4e834feb799a0a77b43609820c694ed065ccfa9de537618fdbf89cf4be844265",
+    "1d636f53f06612a820333600178b50cd20295370e1a31e73cf897cd4d63c9984",
+    "019ac5e8dafea611f7f4973025f127c2d1afe7171cabe282bb4fbd444fd6cc17"
+  ],
+  "baseline_checkpoint_sha256": "ea85edd9ed3eb248e3edc2548ee8ee9b3c8c4f32e222084fc7df63c09213ab0a",
+  "baseline_phase1_gate_pass": false,
+  "both_validated": true,
+  "check_every": 200,
+  "configuration_differences_balanced_vs_control": {
+    "candidate_geometries": [
+      2,
+      1
+    ],
+    "design": [
+      "balanced",
+      "mixed-control"
+    ],
+    "selection_schema": [
+      "HB-N2-SHARED-STRATA-SAMPLER-1",
+      "HB-PHASE1-ALTERNATING-RECORDING-DECK-1"
+    ]
+  },
+  "frozen_panel_sha256": "ab11429c964102aff504f081de86b61d2be44e6305bce66b3729fc57db460f5a",
+  "global_parent_step": 200,
+  "level_plan_sha256": "fac96728c284532ec273beefe370d18f479450cae5f65c99067452cafa2d10ab",
+  "local_resume_step": 0,
+  "original_ancestor_sha256": "5d5a113d643f207fc07573d7f4332dc8d29c78b31f7685fc36810db99e91ae0e",
+  "qa_db_sha256": "a4d0dca571c26b5a1fbe88e2ff01fa2710a4faf81b66debd9db791ead6de729b",
+  "renderer": {
+    "core": "693085299679c42a4d13da2ee3f4f38b30f2354cc08c0100128e5078c93e22fb",
+    "dll": "200f29dc6532f6ff967a8882abdbe275d1c468dd02c396329626d8700101fd5a",
+    "profile": "dc3c192eab0cea72b04a53c4706c666b2b1ecde571a74c7333c6113562b11672"
+  },
+  "scope": "actual metadata-only validation of preregistered N2 balanced and matched mixed-control; no model forward, optimizer update, training or qualification",
+  "shared_strata": [
+    "-35..-25",
+    "-25..-15/.25..75",
+    "-25..-15/>=.75"
+  ],
+  "source_file_sha256": {
+    "causal_separator.py": "c106447688f3442eb81f9b506aa4d8460f8a2495f9909e0f0f1380680a2980a7",
+    "continue_expanded_curriculum.py": "162947645a1561fb29cb1ffe86f1e2940a89dd6a649a133f6f7e75b402e6929a",
+    "digital_replay.py": "cc14a79d3451c7aeba0507794fa42ae93e0af9081980122d146d4396f8fedd03",
+    "n1_mixture_objective_audit.py": "9772118041a72bd1dcac3fe725790d4758bf25a09b324d6acafeccd8098ebbc6",
+    "n1_n2_poc.py": "23ac863543c5caca3f1478f35cbea32085d76ceae4a368e01ba638bb6b11e00c",
+    "n2_level_plan.py": "1c20ecdf443ebc8ad794d723855a8a279b33e92c8f4a412d41fa81252b8d4c31",
+    "n2_shared_level_sampler.py": "68f46a1b8631a61336fbbc75fa0488dc895d7859233b75cbb97aa66f907e006c",
+    "on_demand_curriculum.py": "ee618aaa4c01fba4e3b1a8aea10d28bafffbf23639189085d1e2ad40c2c0546e",
+    "recording_deck_curriculum.py": "45ef2be18a6dc231bf72375ae1ae7888439848c8e82f581db2cc81e82b7ac270",
+    "subband.py": "ee5d9831cf5405faff2e496ce646840f212aa30c3f5da55c529c3bdd91456002",
+    "train_expanded_curriculum.py": "eff080216b5d18b58a13d0b05cca6a5e7ff924cdc78ea5ff127f612254240da3",
+    "train_n2_rollback_levels.py": "508cd59defd8bb8be72f79d23ca56240f00e6e6328bc5f1cc82c07d636dc12c1",
+    "train_preliminary.py": "4b380090eace27e9039d2fa0311c29d268b31e12de3602f91c910b03645ad91d",
+    "train_source_qa.py": "5af5f75d46372134a3a15b1b757201bbe3cf6ec9e708140d399616c9afbdfde7",
+    "verify_n2_zero_baseline.py": "f76504a52f11deb7101224ba9d281540406190a853c7bfccb4e23ad1b3342138"
+  },
+  "tests": "10 lightweight plan/sampler/zero-baseline contract tests passed"
+}
