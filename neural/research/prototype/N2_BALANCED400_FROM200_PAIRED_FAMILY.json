@@ -1,0 +1,193 @@
+{
+  "baseline_global": 400,
+  "baseline_local": 200,
+  "candidate_global": 600,
+  "candidate_local": 400,
+  "checkpoint_sha256": "a6178b3832b20c6a2db53b9171804173de2724842971a6c5aaa32e6c9843c6f5",
+  "comparison_support": {
+    "effect_direction_reference_unknown_clusters_excluded": 0,
+    "nuisance_invalid_positive_clusters_excluded": 0,
+    "nuisance_positive_reference_clusters": 10,
+    "unavailable_rows": 0
+  },
+  "direction": {
+    "baseline": null,
+    "candidate": null,
+    "clusters": 0,
+    "confidence95": null,
+    "delta": null
+  },
+  "frozen_panel_sha256": "ab11429c964102aff504f081de86b61d2be44e6305bce66b3729fc57db460f5a",
+  "invalid_or_unsupported": {
+    "baseline": {
+      "effects": {
+        "direction_reversed": 0,
+        "invalid": 0,
+        "silent_baseline_false_active_blocks": 0,
+        "unsupported_active_blocks": 4
+      },
+      "music": {
+        "direction_reversed": 0,
+        "invalid": 0,
+        "silent_baseline_false_active_blocks": 0,
+        "unsupported_active_blocks": 331
+      }
+    },
+    "candidate": {
+      "effects": {
+        "direction_reversed": 0,
+        "invalid": 0,
+        "silent_baseline_false_active_blocks": 0,
+        "unsupported_active_blocks": 10
+      },
+      "music": {
+        "direction_reversed": 0,
+        "invalid": 0,
+        "silent_baseline_false_active_blocks": 0,
+        "unsupported_active_blocks": 374
+      }
+    }
+  },
+  "nuisance_db": {
+    "baseline": 12.749342668864548,
+    "candidate": 9.861917033860184,
+    "clusters": 10,
+    "confidence95": [
+      -9.201630573173166,
+      10.875759314007908
+    ],
+    "delta": -2.887425635004364,
+    "resampling": "paired family clusters",
+    "statistic": "median"
+  },
+  "onsets": {
+    "baseline": 0.2948004511101011,
+    "candidate": 0.3919374015874546,
+    "clusters": 41,
+    "confidence95": [
+      -0.009363133111144777,
+      0.20603702243614738
+    ],
+    "delta": 0.09713695047735349,
+    "resampling": "paired family clusters",
+    "statistic": "mean"
+  },
+  "original_production_checks": {
+    "baseline": {
+      "direction_if_supported": true,
+      "independent_support": false,
+      "no_invalid_or_missing": true,
+      "no_invented_output": false,
+      "nuisance_attenuation": false,
+      "onsets": false,
+      "physical_retention": false,
+      "quiet_retention": false
+    },
+    "candidate": {
+      "direction_if_supported": true,
+      "independent_support": false,
+      "no_invalid_or_missing": true,
+      "no_invented_output": false,
+      "nuisance_attenuation": false,
+      "onsets": false,
+      "physical_retention": false,
+      "quiet_retention": false
+    }
+  },
+  "physical": {
+    "baseline": 0.0012091682958618442,
+    "candidate": 0.007610763544626092,
+    "clusters": 44,
+    "confidence95": [
+      0.002161557380474068,
+      0.011499156026281966
+    ],
+    "delta": 0.006401595248764248,
+    "resampling": "paired family clusters",
+    "statistic": "mean"
+  },
+  "pooled": {
+    "baseline": {
+      "effects": {
+        "digital_attenuation_db": 10.108027078432112,
+        "onsets": [
+          80,
+          271
+        ],
+        "quiet": [
+          0,
+          1196
+        ],
+        "strict": [
+          4,
+          2713
+        ],
+        "unwanted_positive_blocks": 0
+      },
+      "music": {
+        "digital_attenuation_db": 15.9230227835799,
+        "onsets": [
+          0,
+          0
+        ],
+        "quiet": [
+          0,
+          0
+        ],
+        "strict": [
+          0,
+          0
+        ],
+        "unwanted_positive_blocks": 667
+      }
+    },
+    "candidate": {
+      "effects": {
+        "digital_attenuation_db": 12.326891437309218,
+        "onsets": [
+          115,
+          271
+        ],
+        "quiet": [
+          11,
+          1196
+        ],
+        "strict": [
+          23,
+          2713
+        ],
+        "unwanted_positive_blocks": 0
+      },
+      "music": {
+        "digital_attenuation_db": 35.889178133499435,
+        "onsets": [
+          0,
+          0
+        ],
+        "quiet": [
+          0,
+          0
+        ],
+        "strict": [
+          0,
+          0
+        ],
+        "unwanted_positive_blocks": 795
+      }
+    }
+  },
+  "quiet": {
+    "baseline": 0.0,
+    "candidate": 0.005990975935828877,
+    "clusters": 40,
+    "confidence95": [
+      0.0011363636363636363,
+      0.012101715686274508
+    ],
+    "delta": 0.005990975935828877,
+    "resampling": "paired family clusters",
+    "statistic": "mean"
+  },
+  "same_frozen_panel": true,
+  "scope": "diagnostic paired actual renderer; no automatic phase or production pass"
+}

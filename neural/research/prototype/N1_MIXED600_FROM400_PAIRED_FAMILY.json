@@ -1,0 +1,237 @@
+{
+  "baseline_global": 1320,
+  "baseline_local": 400,
+  "candidate_global": 1520,
+  "candidate_local": 600,
+  "checkpoint_sha256": "7ce06118068e22f3bd7915ce4e7726eeb888293889193ae1a574a42f99b1dcd4",
+  "comparison_support": {
+    "effect_direction_reference_unknown_clusters_excluded": 0,
+    "nuisance_invalid_positive_clusters_excluded": 0,
+    "nuisance_positive_reference_clusters": 8,
+    "unavailable_rows": 0
+  },
+  "direction": {
+    "baseline": null,
+    "candidate": null,
+    "clusters": 0,
+    "confidence95": null,
+    "delta": null
+  },
+  "frozen_panel_sha256": "009f5358a16b1619119fbcffa9999787406620afa9fdd202279cb8d380c0b5f7",
+  "invalid_or_unsupported": {
+    "baseline": {
+      "effects": {
+        "direction_reversed": 0,
+        "invalid": 0,
+        "silent_baseline_false_active_blocks": 0,
+        "unsupported_active_blocks": 28
+      },
+      "music": {
+        "direction_reversed": 3,
+        "invalid": 0,
+        "silent_baseline_false_active_blocks": 0,
+        "unsupported_active_blocks": 34
+      },
+      "speech": {
+        "direction_reversed": 0,
+        "invalid": 0,
+        "silent_baseline_false_active_blocks": 0,
+        "unsupported_active_blocks": 1031
+      }
+    },
+    "candidate": {
+      "effects": {
+        "direction_reversed": 0,
+        "invalid": 0,
+        "silent_baseline_false_active_blocks": 0,
+        "unsupported_active_blocks": 33
+      },
+      "music": {
+        "direction_reversed": 4,
+        "invalid": 0,
+        "silent_baseline_false_active_blocks": 0,
+        "unsupported_active_blocks": 38
+      },
+      "speech": {
+        "direction_reversed": 0,
+        "invalid": 0,
+        "silent_baseline_false_active_blocks": 0,
+        "unsupported_active_blocks": 1053
+      }
+    }
+  },
+  "nuisance_db": {
+    "baseline": 14.261519404654482,
+    "candidate": 10.005670548636788,
+    "clusters": 8,
+    "confidence95": [
+      -21.68841572455613,
+      6.70580342229473
+    ],
+    "delta": -4.255848856017694,
+    "resampling": "paired family clusters",
+    "statistic": "median"
+  },
+  "onsets": {
+    "baseline": 0.6289194780711218,
+    "candidate": 0.6565276304936962,
+    "clusters": 41,
+    "confidence95": [
+      -0.04180847063270184,
+      0.10087618343715905
+    ],
+    "delta": 0.027608152422574417,
+    "resampling": "paired family clusters",
+    "statistic": "mean"
+  },
+  "original_production_checks": {
+    "baseline": {
+      "direction_if_supported": true,
+      "independent_support": false,
+      "no_invalid_or_missing": true,
+      "no_invented_output": false,
+      "nuisance_attenuation": false,
+      "onsets": false,
+      "physical_retention": false,
+      "quiet_retention": false
+    },
+    "candidate": {
+      "direction_if_supported": true,
+      "independent_support": false,
+      "no_invalid_or_missing": true,
+      "no_invented_output": false,
+      "nuisance_attenuation": false,
+      "onsets": false,
+      "physical_retention": false,
+      "quiet_retention": false
+    }
+  },
+  "physical": {
+    "baseline": 0.1510937953809594,
+    "candidate": 0.21782026352340028,
+    "clusters": 44,
+    "confidence95": [
+      -0.00941583171659649,
+      0.13883802638240855
+    ],
+    "delta": 0.06672646814244088,
+    "resampling": "paired family clusters",
+    "statistic": "mean"
+  },
+  "pooled": {
+    "baseline": {
+      "effects": {
+        "digital_attenuation_db": 2.3786586554681897,
+        "onsets": [
+          187,
+          271
+        ],
+        "quiet": [
+          184,
+          1196
+        ],
+        "strict": [
+          450,
+          2713
+        ],
+        "unwanted_positive_blocks": 0
+      },
+      "music": {
+        "digital_attenuation_db": 5.179276130609811,
+        "onsets": [
+          72,
+          139
+        ],
+        "quiet": [
+          15,
+          171
+        ],
+        "strict": [
+          42,
+          550
+        ],
+        "unwanted_positive_blocks": 0
+      },
+      "speech": {
+        "digital_attenuation_db": 7.016682318673883,
+        "onsets": [
+          0,
+          0
+        ],
+        "quiet": [
+          0,
+          0
+        ],
+        "strict": [
+          0,
+          0
+        ],
+        "unwanted_positive_blocks": 1663
+      }
+    },
+    "candidate": {
+      "effects": {
+        "digital_attenuation_db": 1.0956333283511541,
+        "onsets": [
+          181,
+          271
+        ],
+        "quiet": [
+          204,
+          1196
+        ],
+        "strict": [
+          735,
+          2713
+        ],
+        "unwanted_positive_blocks": 0
+      },
+      "music": {
+        "digital_attenuation_db": 2.1333770999455153,
+        "onsets": [
+          56,
+          139
+        ],
+        "quiet": [
+          11,
+          171
+        ],
+        "strict": [
+          40,
+          550
+        ],
+        "unwanted_positive_blocks": 0
+      },
+      "speech": {
+        "digital_attenuation_db": 2.84899880889216,
+        "onsets": [
+          0,
+          0
+        ],
+        "quiet": [
+          0,
+          0
+        ],
+        "strict": [
+          0,
+          0
+        ],
+        "unwanted_positive_blocks": 1673
+      }
+    }
+  },
+  "quiet": {
+    "baseline": 0.16088920648068486,
+    "candidate": 0.18277852821794016,
+    "clusters": 40,
+    "confidence95": [
+      -0.04929449069443206,
+      0.0808258372726552
+    ],
+    "delta": 0.0218893217372553,
+    "resampling": "paired family clusters",
+    "statistic": "mean"
+  },
+  "same_frozen_panel": true,
+  "scope": "diagnostic paired actual renderer; no automatic phase or production pass"
+}

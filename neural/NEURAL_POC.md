@@ -688,3 +688,35 @@ decision consequences before major branches. Independent scientific review
 required (not merely reproducibility). See [living hypothesis register](NEURAL_RESEARCH_REGISTER.md)
 and [primary literature applicability](NEURAL_RESEARCH_LITERATURE.md).
 The two active intervals continue without reactive design changes.
+
+## 10:07 Pacific — N1 +600 and balanced N2 +400 actual evaluations
+
+N1 mixed+600 / Adam1520: strict735/2713, quiet204/1196, onsets181/271,
+pooled speech2.849dB, family median10.006dB, FX waveform relative error .1703.
+Compared to +400, pooled strict+285/quiet+20 but nuisance attenuation regresses,
+waveform worsens and timing mixed. Paired FX +6.67pp (95% exploratory CI
+−.94 to13.88), quiet+2.19pp (−4.93 to8.08), median nuisance−4.256dB
+(−21.69 to6.71; 8 clusters), none securely joint. Compared to Adam920 parent,
+FX macro −21.99pp (−30.71 to−13.93), quiet−17.87pp (−26.61 to−9.62).
+New original recording keys vs parent398 speech,479 effects,49 music. No
+joint methodology pass; independent scientific review of next H3/H4 diagnostic
+before a new architecture or objective change.
+
+N2 balanced+400 / Adam600: strict23/2713 and quiet11/1196, onsets115/271.
+Music pooled35.889dB, family median9.862, unwanted795; FX waveform .2088,
+music .1954. Shared native medians −23.46/−22.81, post-gain−36.81/−36.01,
+128/129 of200 shared FX/MX draws achieved target stratum, unmatched retained.
+Actual compared with +200 macro FX+0.64pp (CI .216–1.150), quiet+0.60pp
+(.114–1.210), nuisance family median−2.887dB (−9.20–10.88). Parent effect
+and quiet macro deficits remain −59.43pp and−67.91pp, independently supported.
+Training error decreases, not proven convergence. Level balancing did not
+produce joint learning to date even after materially improved common support.
+Independent reviewer recommends pause at safe archived boundary and execute
+the preregistered matched mixed-control from exact original Adam200, nominal
+800 with matched +200/+400 evaluations, rather than automatically spend another
+400 identical balanced updates. Validate-only on restored true indices passed;
+config differs **only** design, candidate geometries and selection schema.
+Record actual source exposure/compute and retain balanced state for later
+justified resumption. No causal balanced-vs-control conclusion yet.
+See [register](NEURAL_RESEARCH_REGISTER.md), actual N1/N2 receipts and paired
+comparisons in the prototype folder. Original production gates unchanged.

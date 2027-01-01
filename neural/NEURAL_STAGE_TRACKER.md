@@ -733,3 +733,11 @@ source trials. Stage 0 scoped PASS unchanged.
 - One more already registered +600 interval justified by paired family recovery
   and unexposed source diversity. No new architecture/loss/optimizer trial
   before evidence-based scientific preregistration; no phase advance.
+
+## 10:07 Pacific — active intervals evaluated
+- N1 mixed+600 physical735/2713 quiet204/1196, speech pooled2.85dB median10.01:
+  tradeoff vs +400, no joint improvement; parent still has stronger retention.
+- Balanced N2+400 strict23/2713 quiet11/1196, music pooled35.89dB median9.86:
+  tiny actual recovery but severe joint failure to date. Pause at next durable
+  boundary, run previously specified matched ordinary control after review.
+- No phase advancement, no production gate change, no representative DnR pass.

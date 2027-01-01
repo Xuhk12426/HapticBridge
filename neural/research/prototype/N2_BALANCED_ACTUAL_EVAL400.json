@@ -1,0 +1,260 @@
+{
+  "actual_balance": {
+    "effects": {
+      "independent_components": 269,
+      "matched_native_strata": 128,
+      "native_rms_dbfs": {
+        "median": -27.593851018403136,
+        "n": 400,
+        "p10": -51.81976741820232,
+        "p90": -18.0610460873505
+      },
+      "original_recording_keys": 301,
+      "post_gain_rms_dbfs": {
+        "median": -41.477607230543526,
+        "n": 400,
+        "p10": -66.9853881949099,
+        "p90": -24.89540996406551
+      },
+      "quiet_tail_draws": 51,
+      "quiet_tail_recordings_exposed": 46,
+      "scored_active_fraction": {
+        "median": 0.5898141916008892,
+        "n": 400,
+        "p10": 0.1832705755782679,
+        "p90": 0.9522292490118578
+      },
+      "successful_draws": 400
+    },
+    "effects/shared-native": {
+      "independent_components": 148,
+      "matched_native_strata": 128,
+      "native_rms_dbfs": {
+        "median": -23.458342537376662,
+        "n": 200,
+        "p10": -34.387176097109375,
+        "p90": -16.930006212848795
+      },
+      "original_recording_keys": 158,
+      "post_gain_rms_dbfs": {
+        "median": -36.807536904751565,
+        "n": 200,
+        "p10": -51.411980690955836,
+        "p90": -23.580318283804186
+      },
+      "quiet_tail_draws": 0,
+      "quiet_tail_recordings_exposed": 0,
+      "scored_active_fraction": {
+        "median": 0.6060512339227438,
+        "n": 200,
+        "p10": 0.2015450643776824,
+        "p90": 0.9257206588881263
+      },
+      "successful_draws": 200
+    },
+    "effects/unconditional": {
+      "independent_components": 177,
+      "matched_native_strata": 0,
+      "native_rms_dbfs": {
+        "median": -35.06130380055049,
+        "n": 200,
+        "p10": -57.18204609128683,
+        "p90": -19.452619206689693
+      },
+      "original_recording_keys": 189,
+      "post_gain_rms_dbfs": {
+        "median": -48.234340135277435,
+        "n": 200,
+        "p10": -70.89129259994004,
+        "p90": -28.12234131132492
+      },
+      "quiet_tail_draws": 51,
+      "quiet_tail_recordings_exposed": 46,
+      "scored_active_fraction": {
+        "median": 0.5510695187165775,
+        "n": 200,
+        "p10": 0.16883528265107214,
+        "p90": 0.9656566937119676
+      },
+      "successful_draws": 200
+    },
+    "music": {
+      "independent_components": 20,
+      "matched_native_strata": 129,
+      "native_rms_dbfs": {
+        "median": -22.67907704965627,
+        "n": 400,
+        "p10": -31.88324231567789,
+        "p90": -16.58144942999034
+      },
+      "original_recording_keys": 69,
+      "post_gain_rms_dbfs": {
+        "median": -35.43957929271063,
+        "n": 400,
+        "p10": -48.5162204937398,
+        "p90": -22.36959266719835
+      },
+      "quiet_tail_draws": 0,
+      "quiet_tail_recordings_exposed": 0,
+      "scored_active_fraction": {
+        "median": 0.7366642958748222,
+        "n": 400,
+        "p10": 0.311029623238424,
+        "p90": 0.9814188679245284
+      },
+      "successful_draws": 400
+    },
+    "music/shared-native": {
+      "independent_components": 18,
+      "matched_native_strata": 129,
+      "native_rms_dbfs": {
+        "median": -22.81476733286582,
+        "n": 200,
+        "p10": -30.688480852153262,
+        "p90": -16.87593230579764
+      },
+      "original_recording_keys": 64,
+      "post_gain_rms_dbfs": {
+        "median": -36.014156199056515,
+        "n": 200,
+        "p10": -48.03955435125655,
+        "p90": -22.719268695103636
+      },
+      "quiet_tail_draws": 0,
+      "quiet_tail_recordings_exposed": 0,
+      "scored_active_fraction": {
+        "median": 0.7545132800831222,
+        "n": 200,
+        "p10": 0.3616475989763661,
+        "p90": 0.9841663082437275
+      },
+      "successful_draws": 200
+    },
+    "music/unconditional": {
+      "independent_components": 20,
+      "matched_native_strata": 0,
+      "native_rms_dbfs": {
+        "median": -22.615894664572302,
+        "n": 200,
+        "p10": -32.780654967160366,
+        "p90": -15.854766744930851
+      },
+      "original_recording_keys": 69,
+      "post_gain_rms_dbfs": {
+        "median": -34.739607451272164,
+        "n": 200,
+        "p10": -49.32786893127121,
+        "p90": -22.16700121063988
+      },
+      "quiet_tail_draws": 0,
+      "quiet_tail_recordings_exposed": 0,
+      "scored_active_fraction": {
+        "median": 0.7171428571428571,
+        "n": 200,
+        "p10": 0.23072997439319076,
+        "p90": 0.9808883271643947
+      },
+      "successful_draws": 200
+    }
+  },
+  "checkpoint_sha256": "a6178b3832b20c6a2db53b9171804173de2724842971a6c5aaa32e6c9843c6f5",
+  "global_step": 600,
+  "phase1_component_checks": {
+    "direction_if_supported": true,
+    "independent_support": false,
+    "no_invalid_or_missing": true,
+    "no_invented_output": false,
+    "nuisance_attenuation": false,
+    "onsets": false,
+    "physical_retention": false,
+    "quiet_retention": false
+  },
+  "phase1_component_pass": false,
+  "scope": "actual isolated frozen-development renderer diagnostic; no stage or production pass",
+  "step": 400,
+  "summary": {
+    "effects": {
+      "acoustic_nuisance_attenuation_db_median": null,
+      "baseline_energy": 416064171.0083334,
+      "candidate_energy": 24348441.879166666,
+      "digital_attenuation_db": 12.326891437309218,
+      "direction_retained": 0,
+      "direction_reversed": 0,
+      "directional_blocks": 0,
+      "examples": 106,
+      "family_macro_quiet": 0.005990975935828877,
+      "family_macro_strict": 0.007610763544626092,
+      "inactive_excess": 1861970.820833333,
+      "independent_leakage_components": 53,
+      "invalid": 0,
+      "mean_waveform_relative_error": 0.2087838007085947,
+      "new_active_blocks": 68,
+      "onsets": [
+        115,
+        271
+      ],
+      "positive_baseline_components": 49,
+      "positive_baseline_family_median_attenuation_db": 7.456383839984224,
+      "quiet": [
+        11,
+        1196
+      ],
+      "quiet_recall": 0.00919732441471572,
+      "quiet_supported_families": 40,
+      "sampling_families": 53,
+      "silent_baseline_examples": 24,
+      "silent_baseline_false_active_blocks": 0,
+      "strict": [
+        23,
+        2713
+      ],
+      "strict_recall": 0.008477699963140435,
+      "supported_families": 44,
+      "unsupported_active_blocks": 10,
+      "unwanted_positive_blocks": 0,
+      "zero_candidate_with_positive_baseline": false
+    },
+    "music": {
+      "acoustic_nuisance_attenuation_db_median": 8.02397173435408,
+      "baseline_energy": 25227974.970833335,
+      "candidate_energy": 6500.766666666666,
+      "digital_attenuation_db": 35.889178133499435,
+      "direction_retained": 0,
+      "direction_reversed": 0,
+      "directional_blocks": 0,
+      "examples": 22,
+      "family_macro_quiet": null,
+      "family_macro_strict": null,
+      "inactive_excess": 6500.766666666666,
+      "independent_leakage_components": 11,
+      "invalid": 0,
+      "mean_waveform_relative_error": 0.19539440685750062,
+      "new_active_blocks": 374,
+      "onsets": [
+        0,
+        0
+      ],
+      "positive_baseline_components": 10,
+      "positive_baseline_family_median_attenuation_db": 9.861917033860184,
+      "quiet": [
+        0,
+        0
+      ],
+      "quiet_recall": null,
+      "quiet_supported_families": 0,
+      "sampling_families": 11,
+      "silent_baseline_examples": 3,
+      "silent_baseline_false_active_blocks": 0,
+      "strict": [
+        0,
+        0
+      ],
+      "strict_recall": null,
+      "supported_families": 0,
+      "unsupported_active_blocks": 374,
+      "unwanted_positive_blocks": 795,
+      "zero_candidate_with_positive_baseline": false
+    }
+  },
+  "unavailable": 0
+}
