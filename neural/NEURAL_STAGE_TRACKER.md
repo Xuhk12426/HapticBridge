@@ -298,3 +298,22 @@ representative mixed separation. Source-only tests gradient and exact resume
 plus selection/scheduling/aggregation 7/7 passed, independently reviewed.
 Actual pilot execution began on Dot Cloud; result pending. Broader vetted
 bank transfer underway in Luna, no duplicated training there.
+
+Pilot actual results complete, independently recomputed from raw example and
+training-history receipts. Both arms 120 updates, same init, plan, source/
+decode receipts and configuration except arm, 36.985/36.547s optimizer run
+wall time excluding preparation/final evaluation. At native gain, held-out
+DX leakage .10266→.10791 (native→matched), FX false-DX .30563→.44403 and
+FX residual power .44550→.33148; FX false-DX worsened at every measured
+validation gain mode. At -12dB DX leakage modestly improved .13730→.13138
+while FX error worsened .27888→.36523. Isolated speech suppression remains
+approximately 10dB rather than 15dB; no tactile/quiet-event or mixed
+qualification. Single MX family validation false-DX .490→.666.
+Matched draws median extra attenuation DX -11.85dB, FX -5.72dB, MX -24.26dB;
+very quiet <=-65dBFS draws increased DX14→36/240, FX23→39/225, MX0→1/15.
+Per-batch minimum matching is overly conservative on the narrow panel; **reject
+that intervention**, retain native comparator and expand eligible family
+coverage. Do not repeat another narrow gain sweep. Exact private checkpoint
+bundle saved with SHA `ba34c8ab473b3917b388fe130f873244906fc765440d08ab842bbfc92f3eadd2`;
+aggregate `research/prototype/N1_GAIN_PILOT_RECEIPT.json`. Both actual fresh
+N1 checkpoints unqualified and preserved separately; original POC4 unchanged.
