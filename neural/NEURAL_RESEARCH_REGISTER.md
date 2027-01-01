@@ -451,3 +451,34 @@ clock and microphone separation details constrain interpretation.
 Independent reviewer reproduces summary; discontinue fixed native
 approach and pursue materially distinct, legitimately paired
 outcome/authored targets. [Actual source and result](research/prototype/n3_cluster/CLUSTER_NATIVE_RESULT.md).
+
+**12:14 PT H5 actual conclusion:** 23 eligible original FSD sources x16
+frames (368) plus one explicit clipping-quarantine row. All 24 exact
+source shards and parity recovery preserved; zero model updates.
+All-corpus same-collection matched142 frames, 11/11 uploader groups,
+19/19 distinct executed null assignments. Paired matched62 frames, 5/5
+groups, 19/19 null scored,17 unique assigned and14 unique matched-source
+patterns. Broad nuisance-only .6515 vs candidate pre-output .6548 and
+actual residual .5389; paired nuisance.55 vs candidate pre-output .6073
+(below null .6473) and actual residual .6039. No preregistered >.10
+mechanism lead, tiny fold supports and coarse continuous-level/session
+confounds. Independent check exact raw/summary and shard hashes, all
+group/null macro support. Stop H5 fixed panel; no architecture or
+objective decision, no training success claim. [Actual report](research/prototype/H5_FSD_SAME_CORPUS_RESULT.md).
+Next intervention if actual broader common support justifies it:
+rights-reviewed FSD speech bank across eligible uploader families,
+including multiple original utterances where available, diverse RMS/
+activity/history and native channels; exact frozen new family
+development extension separate from existing holdouts and exposed H5.
+Prospective matched ordinary reconstruction comparison varying speech
+corpus sampling only, same exact parent/Adam, original causal model,
+FX/music replay and level/occupancy gates, meaningful actual exposure
+and unchanged integrated qualification metrics. No optimizer-step
+monotonic guards or new semantic head. N2 independent source-support
+assessment proceeds separately, no protected music acquisition.
+N3 De Pra verified CC BY4 official nine named WAV publisher MD5s, live
+named file/record API/DOI/cloud browser HTTP500; zero payloads
+acquired. Metadata supports a potentially distinct measured-haptic
+display benchmark (only three materials, prepared stimulus level and
+device-response dependence), not currently available as actual
+supervision. [Access report](research/prototype/n3_cluster/DE_PRA_SOURCE_ACCESS.md).

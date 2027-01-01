@@ -880,3 +880,40 @@ route, no calibrated controller target, no artificial amplification,
 no more same-policy trials. The dataset remains conditional auxiliary
 physical evidence, not a demonstrated N3 training or general infeasibility
 result. [Actual result](research/prototype/n3_cluster/CLUSTER_NATIVE_RESULT.md).
+
+## 12:14 Pacific — actual same-corpus frozen N1 readout
+
+Acquired 12 exact publisher-verified original FSD speech WAVs (19.9995s);
+11 numeric eligibility, one preregistered overload quarantine, no
+replacement. Together with 12 existing eligible FSD physical-effect
+originals, 23 actual samples and 368 aligned frames were processed using
+the exact three frozen N1 checkpoints. Recovery-only per-source feature
+serialization independently confirmed actual nonzero-draw equivalence
+and zero weight updates. All completed traces survived subsequent resets.
+
+The all-corpus matched cohort has 11 uploader groups/role, nuisance-only
+65.15% balanced accuracy, input54.61%, control/candidate pre-output
+64.57/65.48%, actual residual decisions53.14/53.89%. In the paired
+same-uploader cohort (5 groups/role), nuisance55%, pre-output57.64/60.73%
+below paired null maxima68.73/64.73%, actual decisions58.58/60.39%.
+All 19 nulls scored (17 unique paired label patterns, 14 unique paired
+matched-source assignments). Independently reaggregated, both small
+cohorts inconclusive: no actionable role localization, no new
+architecture/head/loss selected, not evidence of incapacity.
+[Actual report](research/prototype/H5_FSD_SAME_CORPUS_RESULT.md).
+
+Next independent evidence-driven action: substantial, source-specific
+rights-reviewed same-corpus speech expansion matching eligible native FX
+and actual level/history/occupancy support. Freeze family-disjoint new
+development extension before acquisition; no reuse of the exposed H5
+panel as final evaluation. Only if sufficient actual common support is
+established, prospectively matched ordinary reconstruction training from
+the same parent, objective, optimizer, same FX/music replay and level
+conditions, varying the speech corpus exposure alone. Full DnR and
+unchanged actual renderer acceptance gates still mandatory. No new
+training or production model activated at this checkpoint.
+
+N3's distinct paired De Pra audio/object vibration/measured display
+impact source metadata verified CC BY 4.0, but official named download,
+record API and cloud browser all HTTP500; no actual audio acquired.
+[Source access report](research/prototype/n3_cluster/DE_PRA_SOURCE_ACCESS.md).
