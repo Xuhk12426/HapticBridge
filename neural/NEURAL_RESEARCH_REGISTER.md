@@ -530,3 +530,14 @@ paired schedule adapter, not architecture/loss changes. Unsupported
 candidate windows fall back identically in both arms, record all
 unmatched strata. No new optimizer until actual matched support,
 candidate schedule and budget independently reviewed.
+
+**12:50 PT paired DX replacement engineering utility:** deterministic
+input-only isolated Phase1 replacement adapter, actual two controlled
+nonmusical waveform fixture tests pass, independent source audit
+confirmed exact ordinary control/non-DX, source geometry/gains/master,
+and candidate metadata; corrected exact-additive-set and frozen replay
+abort safeguards. Final exact source/test hashes and protocol recorded.
+[Prospective utility](research/prototype/PAIRED_DX_REPLACEMENT_PROTOCOL.md).
+No active runner integration, optimizer, actual source preflight,
+production or qualitative claim. Actual matched support and equal-budget
+schedule/runner review are prerequisite to any fitting.

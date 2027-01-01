@@ -1,0 +1,76 @@
+# Paired speech-data replacement adapter — engineering preflight only
+
+This source-only utility supports a future prospective data intervention.
+It is **not integrated into the active training runner** and is not
+authorization to fit new separator weights.
+
+The ordinary recording-deck generator is the control. Reuse its actual
+successful Phase 1 explicit isolated DX draw indices, and all ordinary
+physical-effect/music replay arrays and targets. Candidate replacement is
+possible only for an exact prior control speech window with the same
+native channel geometry, scene and crop length, placement, scoring/history/
+tail, artificial edge taper, sampled attenuation and common mastering
+gain. Reject unsupported crop length/edge constraints or different natural
+common master; never amplify or clamp a candidate to manufacture support.
+Both arms keep the unchanged old DX for unmatched slots. No extra model
+capacity, loss, data volume, source count, source loudness or optimizer
+budget is conferred on one arm by construction.
+
+The input-only prospective `freeze_pairs` utility uses a distinct
+combined source bank only to verify exact original row equality, exact
+reviewed additive ID set, global family/raw split closure and matching
+candidate windows; it does not rebuild the original control deck. Distinct
+original recordings must not be active raw/original duplicates. Within
+one matched pass, control and candidate original identities are separately
+unique and conservative connected groups map one-to-one. Historical
+prior exposure and original FSD identities must also be verified against
+the existing aggregate acquisition/provenance receipts before actual
+preflight. Greedy matching is a bounded engineering choice, not evidence
+sufficient support exists. Input-only RMS, peak, active/quiet occupancy and
+recent/longer history rules must be frozen prospectively; no model or
+development outcome selected tolerances.
+
+For the actual study, freeze the complete successful *and failed* original
+attempt schedule and candidate match receipt, exact source/window/hash
+identity and actual family coverage, active/scored/nonduplicated seconds,
+effective exposure, unmatched control/candidate examples, remaining
+level/history/format/corpus mismatches, and meaningful optimization budget.
+The final plan and dataset SHA must bind to an independently reviewed
+runner; a frozen successful draw that changes or fails becomes a fatal
+`PairedIntegrityError` in either arm, not an ordinary recoverable skip.
+The original failed attempts and non-DX error behavior are unchanged.
+The current ordinary runner is not changed here. Actual matched
+support and one or more source exposure passes, acceptance and maximum
+budget require separate preregistration before training.
+
+Existing designated development renderer results can monitor stage
+learning with family-level statistics, not substitute a fresh untouched
+same-corpus cohort or full DnR qualification. Report both physical/quiet
+retention and speech suppression/false-output/music/timing against both
+parent and control. If adequate comparable support cannot be demonstrated,
+do not interpret a data-expansion/replacement effect as proof the model
+learned or removed a corpus shortcut. No new semantic head, architectural
+or loss changes, no per-update monotonic gate.
+
+## Engineering verification
+
+Source SHA256
+`14ea0e33bab169a53498d543f51de75e721dc975641b3da99e2192d1b964300f`.
+Test SHA256
+`ea932c478dfe7360a41bef7be01cc674b9bc33f3ccc36818f0be2981d3014338`.
+Two actual controlled, nonmusical synthetic waveform tests passed:
+deterministic repeat pairing, unique recording and group mapping, exact
+control metadata/audio identity and non-DX candidate identity, fixed
+geometry/gain/master, source target sum, impossible-candidate fallback,
+rejection of unreviewed additive bank rows, rejection of unplanned
+successful speech draws, and frozen successful control draw interruption
+fail-closed in both arms. Ordinary unfrozen/non-DX ValueError remains
+ordinary. Independently reviewed against the existing generator; all
+three narrow integrity findings corrected and reverified. This is
+functionality/adversarial/independent source review, not actual learning
+or real-data preflight/scoring. No held-out recording or model weights
+were accessed by these two fixture tests.
+
+Reproduction: from `neural/research/prototype` with existing NumPy,
+SciPy and ffmpeg tools, run
+`OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 python -m unittest -v test_paired_dx_replacement`.
