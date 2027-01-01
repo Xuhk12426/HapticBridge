@@ -419,9 +419,9 @@ def model_hash(head):
     return h.hexdigest()
 
 
-def checkpoint_payload(head,opt,config,cursor,history,initial_metrics,elapsed):
+def checkpoint_payload(head,opt,config,cursor,history,initial_metrics,elapsed,interim_metrics=None):
     return {'config':config,'cursor':cursor,'model':head.state_dict(),'optimizer':opt.state_dict(),
-            'history':history,'initial_metrics':initial_metrics,'elapsed_seconds':elapsed,
+            'history':history,'initial_metrics':initial_metrics,'interim_metrics':interim_metrics or [],'elapsed_seconds':elapsed,
             'python_rng_state':random.getstate(),'torch_rng_state':torch.get_rng_state()}
 
 
@@ -431,11 +431,17 @@ def restore_checkpoint(path,head,opt,config,expected_sha):
     if (state.get('config')!=config or type(cursor) is not int or not 0<=cursor<=config['updates']
             or [row.get('step') for row in state.get('history',[])]!=list(range(1,cursor+1))):
         raise ValueError('Exact run checkpoint mismatch')
+    cadence=config.get('evaluation_every',0)
+    expected_interim=[i for i in range(cadence,cursor+1,cadence) if i<config['updates']] if cadence else []
+    if [r.get('step') for r in state.get('interim_metrics',[])]!=expected_interim:
+        raise ValueError('Checkpoint interim evaluation sequence mismatch')
     expected=head.state_dict(); observed=state['model']
     if set(observed)!=set(expected) or any(observed[k].shape!=expected[k].shape or observed[k].dtype!=expected[k].dtype or not torch.isfinite(observed[k]).all() for k in expected):
         raise ValueError('Invalid saved model tensors')
     head.load_state_dict(observed,strict=True)
     opt.load_state_dict(state['optimizer'])
+    if len(opt.state)!=(len(list(head.parameters())) if cursor else 0):
+        raise ValueError('Incomplete optimizer state')
     for param, moments in opt.state.items():
         if int(moments['step'])!=cursor or any(moments[name].shape!=param.shape or moments[name].dtype!=param.dtype or not torch.isfinite(moments[name]).all() for name in ('exp_avg','exp_avg_sq')):
             raise ValueError('Invalid saved optimizer state')
@@ -461,15 +467,18 @@ def main():
     p.add_argument('--seed',type=int,required=True)
     p.add_argument('--updates',type=int,default=120)
     p.add_argument('--threads',type=int,default=4)
+    p.add_argument('--evaluation-every',type=int,default=0,help='Predeclared validation checkpoint cadence, 0=initial/final only')
     p.add_argument('--resume',action='store_true')
     p.add_argument('--resume-checkpoint-sha256')
     a=p.parse_args()
     if a.resume != bool(a.resume_checkpoint_sha256):raise ValueError('Resume requires trusted exact checkpoint SHA')
-    if not 1<=a.updates<=200 or not 1<=a.threads<=16:
-        raise ValueError('Bounded updates/threads required')
+    if not 1<=a.updates<=2000 or not 1<=a.threads<=16 or not 0<=a.evaluation_every<=a.updates:
+        raise ValueError('Finite research budget, threads and evaluation cadence required')
     manifest_raw=exact_bytes(a.manifest,expected_sha=a.manifest_sha256)
     selection_raw=exact_bytes(a.selection,expected_sha=a.selection_sha256)
     selected,receipt=reviewed_selection(manifest_raw,selection_raw)
+    family_budget=max(200,12*max(len(family_groups(selected['train',r])) for r in ('dx','fx')))
+    if a.updates>family_budget:raise ValueError('Budget exceeds bounded source-family exposure research limit; justify a new stage')
     plan=build_plan(selected,a.updates,a.seed)
     torch.set_num_threads(a.threads)
     torch.set_num_interop_threads(1)
@@ -484,6 +493,7 @@ def main():
     opt=torch.optim.Adam(head.parameters(),lr=.001)
     config={'schema':RUN_SCHEMA,'arm':a.arm,'seed':a.seed,'updates':a.updates,'threads':a.threads,
             'manifest_sha256':digest(manifest_raw),'selection_sha256':digest(selection_raw),
+            'evaluation_every':a.evaluation_every,'source_family_update_budget':family_budget,
             'source_sha256':exact_source_hash(),'plan_sha256':digest(canonical(plan)),
             'selected_decode_sha256':digest(canonical(decoded)),
             'initial_model_sha256':model_hash(head),'parameters':sum(v.numel() for v in head.parameters()),
@@ -503,13 +513,14 @@ def main():
             raise ValueError('Existing run/config/plan/receipt mismatch or already complete')
         cp=restore_checkpoint(out/'current.pt',head,opt,config,a.resume_checkpoint_sha256)
         cursor,history,initial,elapsed=cp['cursor'],cp['history'],cp['initial_metrics'],cp['elapsed_seconds']
+        interim=cp.get('interim_metrics',[])
     else:
         if out.exists():
             raise ValueError('Fresh run requires a new output directory')
         out.mkdir(parents=True)
         for name,value in (('run',config),('plan',plan),('selection_receipt',receipt),('decoded_receipts',decoded)):
             (out/(name+'.json')).write_bytes(canonical(value))
-        cursor,history,elapsed=0,[],0.
+        cursor,history,elapsed,interim=0,[],0.,[]
         initial={split:evaluate(head,cases,bounds) for split,cases in metrics_cases.items()}
         write_checkpoint(out,checkpoint_payload(head,opt,config,0,history,initial,elapsed))
     started=time.perf_counter()
@@ -520,8 +531,15 @@ def main():
         loss,norm=train_update(head,opt,z,labels)
         step=item['step']
         history.append({'step':step,'matched':matched,'loss':loss,'gradient_norm':norm,'cases':applied})
-        if step%25==0 or step==a.updates:
-            cp_hash=write_checkpoint(out,checkpoint_payload(head,opt,config,step,history,initial,elapsed+time.perf_counter()-started))
+        if a.evaluation_every and step%a.evaluation_every==0 and step<a.updates:
+            evaluation_start=time.perf_counter()
+            metrics={split:evaluate(head,cases,bounds) for split,cases in metrics_cases.items()}
+            interim.append({'step':step,'evaluations':metrics,'evaluation_seconds':time.perf_counter()-evaluation_start})
+            # Compact actual validation progress; raw rows remain private.
+            key_metrics={role:metrics['val']['family_macro'][role+'/native_0dB']['complex_output_error'] for role in ROLES}
+            print(json.dumps({'step':step,'arm':a.arm,'validation_native_complex_error':key_metrics}),flush=True)
+        if step%25==0 or step==a.updates or (a.evaluation_every and step%a.evaluation_every==0):
+            cp_hash=write_checkpoint(out,checkpoint_payload(head,opt,config,step,history,initial,elapsed+time.perf_counter()-started,interim))
             print(json.dumps({'step':step,'arm':a.arm,'loss':loss,'checkpoint_sha256':cp_hash,
                               'elapsed_training_seconds':elapsed+time.perf_counter()-started}),flush=True)
     training_elapsed=elapsed+time.perf_counter()-started
@@ -529,9 +547,10 @@ def main():
     final={split:evaluate(head,cases,bounds) for split,cases in metrics_cases.items()}
     result={'scope':'isolated N1 diagnostic; no DnR representative/renderer/production GO',
             'config':config,'checkpoint_sha256':digest((out/'current.pt').read_bytes()),
-            'elapsed_training_seconds':training_elapsed,
+            'elapsed_training_seconds':training_elapsed,'interim_evaluation_seconds':sum(v['evaluation_seconds'] for v in interim),
+            'elapsed_scope':'optimizer loop including checkpoint writes and scheduled interim evaluation; excludes initial/final evaluation and decode',
             'final_evaluation_seconds':time.perf_counter()-evaluation_started,
-            'initial':initial,'final':final,
+            'initial':initial,'interim':interim,'final':final,
             'training_draw_counts':{role:sum(c['role']==role for row in history for c in row['cases'])
                                     for role in ROLES},
             'training_unique_components':{role:len({c['component'] for row in history for c in row['cases'] if c['role']==role})

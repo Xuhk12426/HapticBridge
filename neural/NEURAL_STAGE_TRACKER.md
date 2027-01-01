@@ -317,3 +317,46 @@ coverage. Do not repeat another narrow gain sweep. Exact private checkpoint
 bundle saved with SHA `ba34c8ab473b3917b388fe130f873244906fc765440d08ab842bbfc92f3eadd2`;
 aggregate `research/prototype/N1_GAIN_PILOT_RECEIPT.json`. Both actual fresh
 N1 checkpoints unqualified and preserved separately; original POC4 unchanged.
+
+### Broader bank and independent rights review
+
+Luna verified all 322 original manifest files exist and exactly match their
+hashes. The user transferred its 73 additional training speech rows; archive
+SHA `bde329d300c0a82fb815f5f3c1f1bd90642fd4b83306fee198895cfd1a3465f1`,
+all manifest rows and individual hashes match and are disjoint from the earlier
+41. All 85 original DX train sources are now available privately. An FX
+transfer is still needed to avoid worsening class diversity imbalance.
+
+Luna withheld the remaining FSD files because the 2020 FSD50K release
+manifest lacks a 2026 uploader generative-AI preference field. Independent
+review of [Freesound FAQ](https://freesound.org/help/faq/), [Freesound's
+predictive vs. generative models discussion](https://blog.freesound.org/?p=2082),
+[2026 preference announcement](https://blog.freesound.org/?p=2417),
+[FSD50K release](https://zenodo.org/records/4060432) and
+[DnR v3 source licensing wiki](https://github.com/kwatcharasupat/divide-and-remaster-v3/wiki/Licenses)
+found no blanket applicability of the *generative* preference field to
+existing licensed predictive-mask separator training. Actual N1/N2 mask
+existing input STFT coefficients and cannot output independent audio from
+zero input. This is a reasoned research classification, not universal legal
+certainty. Earlier CC0/CC-BY grants and appropriate attribution remain;
+continue specific chain-of-title and mislabel quarantines. Do not assert a
+missing field means consent. Do not use the API for unauthorized commercial
+or bulk acquisition; no new retrieval is required for the existing bank.
+Production licensing and any dataset-author commercial-use conditions remain
+separate, and any future generative architecture would require reassessment.
+No protected music retrieval, no final test access, no deployment.
+
+Broad-bank trainer now supports an explicit finite family-count-based budget
+and predeclared periodic development evaluation, preserving interim metrics
+and validating their exact sequence on SHA-bound resume. This does not alter
+the completed 120-update run's source/config or permit resuming it from a new
+source hash. For all 85 DX/124 FX/1 MX provisional eligible train sources, an
+initial 400 single-head updates provides roughly nine DX and six FX draws per
+family; choose actual budget from transferred family counts and measured
+convergence, and retain checkpoints every 25. Native amplitude replay is the
+leading comparator; no repeat of rejected batch-min intervention. Use original
+13 disclosed development sources for interim diagnostics. Any separately
+sealed validation bank is reserved for independent confirmation, never
+training or iterative tuning. All official representative DnR test data
+remain unopened. The seven existing focused trainer tests passed after
+interim-sequence and checkpoint hardening; no new broad-bank training yet.

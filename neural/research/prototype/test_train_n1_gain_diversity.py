@@ -156,6 +156,13 @@ class NumericalTests(unittest.TestCase):
             resumed_opt=torch.optim.Adam(resumed.parameters(),lr=.001)
             state=restore_checkpoint(path,resumed,resumed_opt,config,__import__('hashlib').sha256(path.read_bytes()).hexdigest())
             self.assertEqual(state['cursor'],1)
+            # A resumed periodic-validation run must carry exactly the already
+            # completed evaluation sequence; otherwise it is not exact replay.
+            config2={'updates':2,'evaluation_every':1}
+            badpath=Path(directory)/'bad-interim.pt'
+            torch.save(checkpoint_payload(accumulated,opt,config2,1,[{'step':1,'loss':loss}],{},1.),badpath)
+            with self.assertRaises(ValueError):
+                restore_checkpoint(badpath,resumed,resumed_opt,config2,__import__('hashlib').sha256(badpath.read_bytes()).hexdigest())
             self.assertEqual(random.random(),expected_py)
             torch.testing.assert_close(torch.rand(1),expected_torch,atol=0,rtol=0)
             train_update(accumulated,opt,z,labels)
