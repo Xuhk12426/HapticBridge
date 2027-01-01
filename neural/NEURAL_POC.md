@@ -1,6 +1,6 @@
 # Neural proof-of-concept status
 
-**Decision: no POC GO.** The isolated mask experiment now demonstrates
+**Decision: no POC GO.** The original isolated mask experiment demonstrates
 fixed-set learning, but it does not demonstrate representative held-out
 separation or an integrated renderer benefit. Do not advance to production or
 local training, activate a learned model, or relax any original acceptance
@@ -10,6 +10,11 @@ The original [master prompt](NEURAL_MASTER_PROMPT.md), its
 [correction addendum](NEURAL_MASTER_PROMPT_CORRECTIONS.md), historical
 [SPEC](SPEC.md), and [final architecture](NEURAL_ARCHITECTURE.md) remain
 authoritative. The present report adds measured POC status only.
+
+The following sections record the historical Luna POC4 handoff. The updated
+Dot continuation and current qualification gate appear at the end of this file;
+where the old handoff says a diagnostic had not run, that is a historical
+statement, not the present status.
 
 ## Architecture and experiment
 
@@ -60,7 +65,7 @@ class-balanced microbatch-2 gradient accumulation fastest at 0.3387 paired
 updates/s for baseline and 0.2832/s for multiscale. This CPU training result
 does not establish streaming or renderer latency.
 
-## Gates not demonstrated
+## Gates not demonstrated at original Luna handoff
 
 - No independently representative official DnR v3 qualification.
 - No integrated mixed-scene N1→N2 separation score or frozen official
@@ -73,7 +78,7 @@ does not establish streaming or renderer latency.
 - No independent reviewer signoff on the final POC4 comparison. The separate
   split parser is not reviewer signoff.
 
-## Next experiment plan
+## Historical next experiment plan
 
 Follow the ordered plan in [NEURAL_CLOUD_HANDOFF.md](NEURAL_CLOUD_HANDOFF.md):
 verify private artifacts and authorized data access; expand eligible DnR
@@ -83,3 +88,92 @@ separation, followed by actual cascade and renderer scoring. Continue N3 and
 streaming investigations independently under the same frozen acceptance
 rules. Do not increase parameter counts or optimizer budgets without measured
 evidence. Work is paused for Dot Cloud; this POC is not complete.
+
+## Current cloud evidence: 2027-01-01
+
+The ordered maintainer-approved research scope remains independent causal joint-stereo
+frequency U-Nets N1 and N2, followed by the gated multiscale causal residual TCN N3
+and the actual deterministic spatial renderer. These are bounded CPU research
+experiments, not production training. No product code selects or activates a new
+model. Older paused/untested entries above are historical.
+
+| Requirement / result | Measured evidence | Current qualification |
+|---|---|---|
+| Actual optimizer, causal training/inference, checkpoint transfer | Restored exact Luna source/checkpoint hashes and original model/Adam; actual completed matched 200-update models, later bounded forks, exact state continuity, real gradient updates, fresh source tests, streaming/prefix/compiled parity and real renderer diagnostics. | Scoped engineering passes; model quality not qualified. |
+| Isolated recognition and natural physical rails | Actual ordinary720 scoped 86/151 strict vs prior 13/151, legal PCM, real nuisance suppression. Other forks over-suppress physical quiet effects or introduce output errors. | Isolated learning established; physical-retention requirement not met. |
+| N1 mixed and held-out transfer | True overlapping stem training and clean-energy normalization measured on actual source families. Signed q99 mask privileged 764/802 strict and 202/213 quiet (capacity only); matched learned widened branch fresh 36/434 strict, 11/137 quiet. Best same fixed teacher arm 37/198, 3/37 quiet; improved true FX error .5513→.3085. | NO-GO; no trained N1 meets independent mixed/quiet gate. |
+| N1 renderer-targeted quiet loss | Both matched privileged q99 arms reached 194/198 strict, 33/37 quiet, 13/13 onset, legal PCM. Quiet 89.19% below90; continuous objective improvement yielded no extra digital retention. Not globally optimized. | Scoped representation evidence only; no justification for another learned loss based on this experiment. |
+| N2 clean and actual N1 residual | Original cascade assessed separately with exact clean music privilege and actual N1 estimated residual; no substitution. New fixed N2 reached21.52dB music attenuation but lost native quiet9/9→0/9; source-specific expanded mask oracle321/328 strict,96/99 quiet. Fresh trained N2 expanded7/389 strict and3/127 quiet, music attenuation7.84dB. | NO-GO; independent actual-residual quality insufficient. |
+| N2 quiet failure diagnosis | Exact real renderer: full hop23 Low direct-weighted energy .00815829→.00775866 crosses existing .008 route. Same class/direction. Smaller interpolated steps sometimes preserve all nine native anchor blocks. Actual constrained Adam tested separately. | Root cause scoped, no quality/production claim. |
+| Network 3 | Actual TCN 64-step learned independent measured relative texture proxy L1 .274 vs fixed .351 and identity .535; active digital reference116/116 strict,83/83 direction unchanged, but physical-contact source captures produce zero digital output and no measured enhancement reaches current provider. | Scoped learnability, no active paired enhancement or independent calibration GO. |
+| Runtime and renderer | Actual joint-stereo causal engine and renderer tests, measured one-thread context service p95 5.79/6.50/10.85 ms parent/d1/d16; fixed lookahead511 samples (~10.65ms at48k), separate from execution latency. Existing controller path retained. | Scoped cloud parity/runtime evidence; no real controller physical validation or full deployed deadline GO. |
+| Official DnR representative data | Two old full training scenes, correlated/shared speaker and family; one previously exposed official validation scene; prior held-out scene not used in training. New verified nonmusic DnR speech crops, ESC/LibriSpeech and genuinely public-domain source audio serve supplementary diagnostics. Current official panel 105 proposed scenes/630 files and approximately2.8GB compressed, not a validated sample floor. | NO-GO. Official full-scene primary dataset plus provenance/split/quiet/stereo coverage unavailable at required scale. |
+| Full POC and production readiness | No representative official family-disjoint integrated test meets original physical/quiet≥90% plus ≥15dB dialogue and music attenuation and timing/intensity/direction/enhancement. No cloud-only claim of physical feel. | **NO-GO.** No production preparation or training activation authorized. |
+
+Reference exact receipts:
+[actual direct mixture](research/prototype/N1_DIRECT_MIXTURE_RESULT.md),
+[moderate fixed](research/prototype/N1_MODERATE_DIVERSITY_RESULT.md),
+[context](research/prototype/N1_CONTEXT_TAP_SPACING_RESULT.md),
+[N1 fixed teacher](research/prototype/N1_FIXED_TEACHER96_RESULT.md),
+[N1 signed learned range](research/prototype/N1_SIGNED_RANGE_LEARNED_RECEIPT.json),
+[N2 signed learned range](research/prototype/N2_SIGNED_RANGE_LEARNED_RECEIPT.json),
+[quiet mechanism](research/prototype/NATIVE_QUIET_MECHANISM_RESULT.md),
+[N3 measured relative](research/N3_MEASURED_RELATIVE_TEXTURE_RECEIPT.json),
+[dataset expansion](research/DATA_EXPANSION_20270101.md),
+[official DnR panel](research/DNR_SELECTIVE_ACQUISITION_CHECKPOINT.md).
+Raw scores and exact model/optimizer states remain private; no raw proprietary
+recordings, credentials or weights committed to Git.
+
+No gate was reduced. The representative DnR and tactile supervision
+restrictions are distinct from unsuccessful limited-panel learning; acquisition
+success would enable scientifically meaningful next experiments, not guarantee
+that model quality is solved.
+
+### Independent acquisition counterexample check (2027-01-01)
+
+A fresh independent reviewer joined the official Library of Congress Citizen DJ
+[creator-dedicated FMA inventory](https://raw.githubusercontent.com/LibraryOfCongress/citizen-dj/master/_data/loc-fma.json)
+(132 exact FMA track IDs) to the pinned official DnR v3 music metadata. 34 exact
+track identities intersected; all 34 were already labeled CC0. No new complete
+official scene or BY/BY-SA exception was demonstrated. All six nominal CC0
+official validation scenes use Monplaisir, alias-linked to the sole nominal CC0
+test artist Komiku; they cannot independently establish nuisance-family
+generalization. This is a real additional metadata cross-check, not a new
+copyright inference or a blanket commercialization prohibition.
+
+The frozen partial-acquisition receipt records 26 previously verified official
+files (18 speech, 8 FX, 88,911,903 bytes, zero complete frozen-panel scenes):
+604 additional official files would be needed if that exact private cache is
+recovered and verified. The 105-scene target is provisional; actual family
+independence and quiet overlap determine the gate. The two recovered complete
+train scenes are outside that frozen panel and cannot be counted as its
+held-out qualification. Rights and availability of user-provided authorized
+official recordings remain a material dependency; the project must not fetch
+external protected music or pretend isolated nonmusic stems constitute whole
+official scenes.
+
+### Actual quiet-preserving Adam follow-up
+
+All eight exact train-only N2 trial draws × seven real Adam LR candidates were
+evaluated, 56 rejected, 0 retained, confirmed independently against original
+Adam200 state. Final original guard panel unchanged 12/165 strict, 5/49 quiet,
+4/15 onsets. Two further discarded actual branch-only updates protected native
+anchor9/9 and shared Adam but both lost isolated physical11 strict (5→4),
+one increased isolated inactive excess20%; neither improved quiet. No more
+same-panel optimizer retry justified without new data or a materially distinct
+measured mechanism. See [actual renderer quiet mechanism and constrained probes](research/prototype/NATIVE_QUIET_MECHANISM_RESULT.md).
+
+### Network 3 newly acquired aligned physical measurements
+
+The prior texture-contact records were not the end of acquisition. Independently
+sourced CC BY 4.0 official synchronized PMA raw pressure/vertical acceleration
+data were obtained, decoded and verified (22s common 10kHz time grid, exact
+publisher size/ETag/two retrieval hashes, single ten-impact mechanism). Actual
+existing renderer active on 173 or 76 hops depending two predeclared voltage
+reference conventions, versus 31/60 or 15/60 measured acceleration-active
+50ms windows, identity parity exact. This improves timing and target evidence,
+but original ADC scale and calibrated controller response are unknown. No
+learned advantage established yet. Complementary UOttawa bearing metadata
+and individual raw files identified, but explicit direct 403, browser download
+timeouts and URL policy denial prevented actual retrieval. Not a reason to
+ignore PMA. See [new synchronized source and measured preflight](research/N3_SYNCHRONIZED_PMA_SOURCE.md).

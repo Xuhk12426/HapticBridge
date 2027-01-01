@@ -1,0 +1,89 @@
+{
+  "acceleration_active_50ms_windows": 60,
+  "baseline_noise_acc_rms_mad_g": 0.0015760112561399777,
+  "baseline_noise_acc_rms_median_g": 0.009665234112880706,
+  "csv_sha256": "b45bd9d73cbd8fc92b12d442d21b4ae2f32c65c19e8f116f15e4f876d5b7c5f7",
+  "descriptive_active_threshold_g": 0.03303117699641202,
+  "microphone_sensitivity_volt_per_pa": 0.0112,
+  "no_per_event_gain_or_alignment": true,
+  "processed_samples": 220000,
+  "references_volt": [
+    1.0,
+    10.0
+  ],
+  "renderer_identity": {
+    "core": "4783bcba8e314f34b65f4c6977d5f44083434560283d9e75a5e175dbb6d1d9d1",
+    "dotnet": "288647045e707e5f1bdb1123049f41bbbe676431ecfbcd42fe9ae7a6ec4e9faf",
+    "n3_dll": "e570c5b85aeb7cc3553f182e2cda895e3b0843870f662b14966f3e29e3fd1f4a",
+    "profile": "dc3c192eab0cea72b04a53c4706c666b2b1ecde571a74c7333c6113562b11672",
+    "reference_dll": "f82824987f91d283bf38a6e7102e5900f3ab30b7a80f8cbb2bba60e93f171dc1"
+  },
+  "resample_timing_probe": {
+    "expected_output_peak_sample": 24000,
+    "input_peak_sample": 5000,
+    "output_peak_sample": 24000,
+    "output_samples": 48000,
+    "version": "ffmpeg version 7.1.6-0+deb13u1 Copyright (c) 2000-2026 the FFmpeg developers"
+  },
+  "runs": [
+    {
+      "acc_active_missing_digital_shape": 29,
+      "acc_active_without_band_support": 0,
+      "active_digital_hops": 173,
+      "aligned_active_windows": 31,
+      "digital_50ms_windows": 31,
+      "digital_only_50ms_windows": 0,
+      "digital_sha256": "2e5843b178642f01021c42d0e8812d68221797327b752a60f34fa149e98b39a1",
+      "identical_observe_render": true,
+      "identity_max_abs": 0,
+      "input_pcm_sha256": "2162cfd98124eff554591e089a087040cbb938e7c0cf77996653c33fe9384999",
+      "input_peak_fs": 0.11080397665500641,
+      "legal_pcm": true,
+      "no_direction_claim": true,
+      "observer_sha256": "ec9a89cd4c8ec6d6794fb6d85579c5deaf88841b4be49e5205ab71de5466fa8b",
+      "reference_volt": 1.0,
+      "relative_shape_l1_aligned": 1.6733737164795086,
+      "total_50ms_windows": 440,
+      "total_hops": 4400
+    },
+    {
+      "acc_active_missing_digital_shape": 45,
+      "acc_active_without_band_support": 0,
+      "active_digital_hops": 76,
+      "aligned_active_windows": 15,
+      "digital_50ms_windows": 15,
+      "digital_only_50ms_windows": 0,
+      "digital_sha256": "38e568ab542ecfe277a485e01ccd515002de135286fa040a90f844c9a1bca325",
+      "identical_observe_render": true,
+      "identity_max_abs": 0,
+      "input_pcm_sha256": "7dc231c019efde0d628ae78b2d57711278e1031f10b1a52fd2edb7fa359d8464",
+      "input_peak_fs": 0.011080396361649036,
+      "legal_pcm": true,
+      "no_direction_claim": true,
+      "observer_sha256": "e9b930a5f44f59bead43100f502193b5c66760f258c43b470cb9885b384601fb",
+      "reference_volt": 10.0,
+      "relative_shape_l1_aligned": 1.5787877068250549,
+      "total_50ms_windows": 440,
+      "total_hops": 4400
+    }
+  ],
+  "scope": "whole single-family measured impact stream; no event selection, training, stereo or physical calibration claims",
+  "sensor_peak": [
+    9.646029,
+    4.28785
+  ],
+  "sensor_rms": [
+    0.5662521442252015,
+    0.1480012454983751
+  ],
+  "source_rate": 10000,
+  "source_rows": 220001,
+  "source_sha256": "17934316316ab7c0966ff460d9fb945efc64d8116c793425e9c56fa889ebd29b",
+  "time_grid_seconds": 0.0001,
+  "training_updates": 0,
+  "units": [
+    "Pa",
+    "g"
+  ],
+  "unknown_original_adc_fullscale": true
+}

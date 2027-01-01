@@ -228,3 +228,42 @@ fails. Keep all experimental paths inactive. [Evidence and limitations](research
 - Acquired and independently measured actual native stereo nonmusic sources,
   two physical families and one binaural speech family with rail contamination
   limitation. Source acquisition is not model stereo/physical qualification.
+
+## N-027 — 2027-01-01: measured representation and quiet threshold, not blind optimizer changes
+
+- Actual source-dependent q99 signed correction improves analytical renderer capacity;
+  N1 764/802 strict,202/213 quiet, N2 321/328,96/99, not learned performance.
+  Learned wider branches failed independent quiet/physical retention. A source-derived
+  direct complex teacher learned some wider correction but failed quiet.
+- Matched privileged N1 quiet observation optimization reached identical 194/198
+  strict,33/37 quiet with and without additional renderer objective. Not converged,
+  no digital objective advantage established. Do not extrapolate into another blind
+  loss sweep.
+- Actual N2 route threshold identified and two bounded corrective mechanisms
+  executed with independent reviewer: joint cloned Adam trust region 0/56 retained,
+  then two actual branch-only frozen shared proposals both fail full physical/nuisance
+  guards despite preserving native quiet anchor. Same-panel continuation is no-go,
+  not fundamental model infeasibility. Preserve exact optimizer states. See
+  `research/prototype/NATIVE_QUIET_MECHANISM_RESULT.md`.
+- Fresh DnR source-family/public-domain archive cross-check found no new eligible
+  complete official scene. Legal commercial compatibility and cloud retrieval
+  restrictions remain separate; 105 scene gate provisional and no production GO.
+
+## N-028 — 2027-01-01: synchronized paired N3 impact data
+
+- Actual official CC BY4 PMA pressure and vertical acceleration acquisition,
+  two independently retrieved identical ZIP bytes, exact synchronized 22s decoded
+  stream. Use only predeclared whole-stream voltage references, never per-impact
+  normalization or physical controller calibration claims.
+- Actual continuous renderer is now active on a subset of measured impact windows,
+  unlike previous silent raw contact panel. The relative shape target is measured
+  acceleration, not an authored controller waveform; measure missing output and
+  physical response delay rather than pretending 5ms ground truth.
+- Independent reviewer GO for minimum actual renderer reachability before further
+  learning. Six chronological repeat events train, four not individually optimized;
+  single mechanism is a limitation. Bounded attenuation only with strict baseline
+  timing/intensity/activity preservation and no nuisance growth. Broad routes
+  matter; prior fine-only observation loss did not change delivered output.
+- Complementary UOttawa bearing data file listing verified, but authorized specific
+  raw file retrieval failed; no training on unavailable material. See
+  `research/N3_SYNCHRONIZED_PMA_SOURCE.md`.

@@ -548,3 +548,24 @@ Knowledge from all previous experiments retained. Production acceptance
 remains original [SPEC.md](SPEC.md); actual data-independent POC gates
 cannot be satisfied by fixed-set training, synthetic fixtures or isolated
 source trials. Stage 0 scoped PASS unchanged.
+
+### 2027-01-01 latest scope corrections
+
+- N1 q99 privileged bounded acoustic and quiet observation objectives both
+  194/198 strict,33/37 quiet,13/13 onset, legal PCM. Pooled quiet <90% and no
+  distinct observation advantage; no learned qualification.
+- N2 exact native quiet route mechanism, 8-attempt/56-candidate true Adam
+  guard and two discarded branch-only steps verified independently; zero
+  retained updates. N2 remains NO-GO, no further same-panel retry.
+- N3 actually acquired 22s synchronized pressure/vertical-acceleration
+  official CC BY4 impact data. Actual legal renderer path active, exact
+  identity parity. One source family; relative shape only, no calibrated
+  device gain or direction. Train-prefix renderer reachability in progress
+  before any new training. Other complementary source verified metadata and
+  file links but unavailable bytes in cloud.
+- Official representative DnR data gate still NO-GO after independent LOC
+  Citizen DJ join; 26 previously verified frozen-panel files, no complete
+  candidate scenes. 105/630 provisional, not standalone qualification.
+- All current actual scope and exact evidence links in updated
+  `NEURAL_POC.md`. No product activation, production, signing, release or
+  laptop work authorized.

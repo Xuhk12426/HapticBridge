@@ -1,0 +1,2335 @@
+{
+  "accepted": 0,
+  "actual_trial_count": 56,
+  "attempts": 8,
+  "attempts_summary": [
+    {
+      "accepted": null,
+      "attempt": 1,
+      "mixed": false,
+      "trials": [
+        {
+          "alpha": 1.0,
+          "clip_raw_norm": 8.499226570129395,
+          "reject": [
+            "isolate:2:nuisance_only_energy",
+            "isolate:2:inactive_excess_energy",
+            "music_energy:2",
+            "isolate:4:nuisance_only_positive_blocks",
+            "isolate:5:nuisance_only_positive_blocks",
+            "isolate:5:nuisance_only_energy",
+            "isolate:5:inactive_excess_energy",
+            "music_energy:5",
+            "isolate:6:nuisance_only_energy",
+            "isolate:6:inactive_excess_energy",
+            "music_energy:6",
+            "isolate:7:nuisance_only_positive_blocks",
+            "isolate:8:inactive_excess_energy",
+            "isolate:9:strict_retained_active_blocks",
+            "isolate:10:strict_retained_active_blocks",
+            "isolate:10:onset_within_5ms",
+            "isolate:12:inactive_excess_energy",
+            "isolate:14:strict_retained_active_blocks",
+            "isolate:16:strict_retained_active_blocks",
+            "isolate:16:onset_within_5ms",
+            "anchor",
+            "mixed:all_case_onsets_within_5ms",
+            "mixed_case_quiet:6",
+            "mixed_case_quiet:7",
+            "no_objective_improvement"
+          ],
+          "summary": {
+            "all_pcm": true,
+            "mixed_cases": 8,
+            "objective": 1.7830158919095993,
+            "onset": [
+              3,
+              15
+            ],
+            "physical_anchor": 0,
+            "quiet": [
+              5,
+              49
+            ],
+            "strict": [
+              16,
+              165
+            ]
+          }
+        },
+        {
+          "alpha": 0.5,
+          "clip_raw_norm": 8.499226570129395,
+          "reject": [
+            "isolate:2:nuisance_only_energy",
+            "isolate:2:inactive_excess_energy",
+            "music_energy:2",
+            "isolate:4:nuisance_only_positive_blocks",
+            "isolate:5:nuisance_only_energy",
+            "isolate:5:inactive_excess_energy",
+            "music_energy:5",
+            "isolate:6:nuisance_only_energy",
+            "isolate:6:inactive_excess_energy",
+            "music_energy:6",
+            "isolate:7:nuisance_only_positive_blocks",
+            "isolate:8:inactive_excess_energy",
+            "isolate:10:strict_retained_active_blocks",
+            "isolate:10:onset_within_5ms",
+            "isolate:10:inactive_excess_energy",
+            "isolate:12:inactive_excess_energy",
+            "isolate:14:strict_retained_active_blocks",
+            "isolate:16:strict_retained_active_blocks",
+            "isolate:16:onset_within_5ms",
+            "anchor",
+            "mixed:all_case_onsets_within_5ms",
+            "mixed_case_quiet:6",
+            "no_objective_improvement"
+          ],
+          "summary": {
+            "all_pcm": true,
+            "mixed_cases": 8,
+            "objective": 1.6577870547771454,
+            "onset": [
+              2,
+              15
+            ],
+            "physical_anchor": 0,
+            "quiet": [
+              8,
+              49
+            ],
+            "strict": [
+              18,
+              165
+            ]
+          }
+        },
+        {
+          "alpha": 0.25,
+          "clip_raw_norm": 8.499226570129395,
+          "reject": [
+            "isolate:2:nuisance_only_energy",
+            "isolate:2:inactive_excess_energy",
+            "music_energy:2",
+            "isolate:3:nuisance_only_positive_blocks",
+            "isolate:3:nuisance_only_energy",
+            "isolate:3:inactive_excess_energy",
+            "music_energy:3",
+            "isolate:4:nuisance_only_positive_blocks",
+            "isolate:5:nuisance_only_energy",
+            "isolate:5:inactive_excess_energy",
+            "music_energy:5",
+            "isolate:8:inactive_excess_energy",
+            "isolate:10:strict_retained_active_blocks",
+            "isolate:10:inactive_excess_energy",
+            "isolate:12:inactive_excess_energy",
+            "mixed:all_case_strict_retained_blocks",
+            "mixed:all_case_quiet_retained_blocks",
+            "mixed_case_quiet:3",
+            "mixed_case_quiet:6",
+            "mixed_case_quiet:7",
+            "no_objective_improvement"
+          ],
+          "summary": {
+            "all_pcm": true,
+            "mixed_cases": 8,
+            "objective": 1.5700410604476929,
+            "onset": [
+              4,
+              15
+            ],
+            "physical_anchor": 9,
+            "quiet": [
+              2,
+              49
+            ],
+            "strict": [
+              11,
+              165
+            ]
+          }
+        },
+        {
+          "alpha": 0.125,
+          "clip_raw_norm": 8.499226570129395,
+          "reject": [
+            "isolate:2:nuisance_only_energy",
+            "isolate:2:inactive_excess_energy",
+            "music_energy:2",
+            "isolate:3:nuisance_only_positive_blocks",
+            "isolate:3:nuisance_only_energy",
+            "isolate:3:inactive_excess_energy",
+            "music_energy:3",
+            "isolate:5:nuisance_only_energy",
+            "isolate:5:inactive_excess_energy",
+            "music_energy:5",
+            "isolate:7:nuisance_only_energy",
+            "isolate:7:inactive_excess_energy",
+            "music_energy:7",
+            "isolate:8:inactive_excess_energy",
+            "isolate:10:strict_retained_active_blocks",
+            "isolate:10:inactive_excess_energy",
+            "isolate:12:inactive_excess_energy",
+            "isolate:13:inactive_excess_energy",
+            "mixed_case_quiet:3",
+            "mixed_case_quiet:6",
+            "no_objective_improvement"
+          ],
+          "summary": {
+            "all_pcm": true,
+            "mixed_cases": 8,
+            "objective": 1.5323924720287323,
+            "onset": [
+              4,
+              15
+            ],
+            "physical_anchor": 9,
+            "quiet": [
+              5,
+              49
+            ],
+            "strict": [
+              13,
+              165
+            ]
+          }
+        },
+        {
+          "alpha": 0.0625,
+          "clip_raw_norm": 8.499226570129395,
+          "reject": [
+            "isolate:2:nuisance_only_energy",
+            "isolate:2:inactive_excess_energy",
+            "music_energy:2",
+            "isolate:3:nuisance_only_positive_blocks",
+            "isolate:3:nuisance_only_energy",
+            "isolate:3:inactive_excess_energy",
+            "music_energy:3",
+            "isolate:5:nuisance_only_energy",
+            "isolate:5:inactive_excess_energy",
+            "music_energy:5",
+            "isolate:7:nuisance_only_energy",
+            "isolate:7:inactive_excess_energy",
+            "music_energy:7",
+            "isolate:8:inactive_excess_energy",
+            "isolate:10:inactive_excess_energy",
+            "isolate:12:inactive_excess_energy",
+            "isolate:13:inactive_excess_energy",
+            "no_objective_improvement"
+          ],
+          "summary": {
+            "all_pcm": true,
+            "mixed_cases": 8,
+            "objective": 1.5169810727238655,
+            "onset": [
+              4,
+              15
+            ],
+            "physical_anchor": 9,
+            "quiet": [
+              6,
+              49
+            ],
+            "strict": [
+              14,
+              165
+            ]
+          }
+        },
+        {
+          "alpha": 0.03125,
+          "clip_raw_norm": 8.499226570129395,
+          "reject": [
+            "isolate:2:nuisance_only_energy",
+            "isolate:2:inactive_excess_energy",
+            "music_energy:2",
+            "isolate:3:nuisance_only_positive_blocks",
+            "isolate:3:nuisance_only_energy",
+            "isolate:3:inactive_excess_energy",
+            "music_energy:3",
+            "isolate:5:nuisance_only_energy",
+            "isolate:5:inactive_excess_energy",
+            "music_energy:5",
+            "isolate:8:inactive_excess_energy",
+            "isolate:10:inactive_excess_energy",
+            "isolate:12:inactive_excess_energy",
+            "isolate:13:inactive_excess_energy",
+            "no_objective_improvement"
+          ],
+          "summary": {
+            "all_pcm": true,
+            "mixed_cases": 8,
+            "objective": 1.510378509759903,
+            "onset": [
+              4,
+              15
+            ],
+            "physical_anchor": 9,
+            "quiet": [
+              5,
+              49
+            ],
+            "strict": [
+              13,
+              165
+            ]
+          }
+        },
+        {
+          "alpha": 0.015625,
+          "clip_raw_norm": 8.499226570129395,
+          "reject": [
+            "isolate:2:nuisance_only_energy",
+            "isolate:2:inactive_excess_energy",
+            "music_energy:2",
+            "isolate:3:nuisance_only_positive_blocks",
+            "isolate:3:nuisance_only_energy",
+            "isolate:3:inactive_excess_energy",
+            "music_energy:3",
+            "isolate:5:nuisance_only_energy",
+            "isolate:5:inactive_excess_energy",
+            "music_energy:5",
+            "isolate:8:inactive_excess_energy",
+            "isolate:10:inactive_excess_energy",
+            "isolate:12:inactive_excess_energy",
+            "isolate:13:inactive_excess_energy",
+            "no_objective_improvement"
+          ],
+          "summary": {
+            "all_pcm": true,
+            "mixed_cases": 8,
+            "objective": 1.507373370230198,
+            "onset": [
+              4,
+              15
+            ],
+            "physical_anchor": 9,
+            "quiet": [
+              5,
+              49
+            ],
+            "strict": [
+              12,
+              165
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "accepted": null,
+      "attempt": 2,
+      "mixed": true,
+      "trials": [
+        {
+          "alpha": 1.0,
+          "clip_raw_norm": 6.185415744781494,
+          "reject": [
+            "isolate:4:nuisance_only_positive_blocks",
+            "isolate:9:strict_retained_active_blocks",
+            "isolate:10:strict_retained_active_blocks",
+            "isolate:10:onset_within_5ms",
+            "isolate:12:strict_retained_active_blocks",
+            "isolate:13:strict_retained_active_blocks",
+            "isolate:14:strict_retained_active_blocks",
+            "isolate:15:strict_retained_active_blocks",
+            "isolate:16:strict_retained_active_blocks",
+            "isolate:16:onset_within_5ms",
+            "anchor",
+            "mixed:all_case_strict_retained_blocks",
+            "mixed:all_case_quiet_retained_blocks",
+            "mixed:all_case_onsets_within_5ms",
+            "mixed_case_quiet:6",
+            "mixed_case_quiet:7"
+          ],
+          "summary": {
+            "all_pcm": true,
+            "mixed_cases": 8,
+            "objective": 1.3080138489603996,
+            "onset": [
+              3,
+              15
+            ],
+            "physical_anchor": 0,
+            "quiet": [
+              1,
+              49
+            ],
+            "strict": [
+              11,
+              165
+            ]
+          }
+        },
+        {
+          "alpha": 0.5,
+          "clip_raw_norm": 6.185415744781494,
+          "reject": [
+            "isolate:4:nuisance_only_positive_blocks",
+            "isolate:7:nuisance_only_positive_blocks",
+            "isolate:10:strict_retained_active_blocks",
+            "isolate:10:onset_within_5ms",
+            "isolate:13:strict_retained_active_blocks",
+            "isolate:13:inactive_excess_energy",
+            "isolate:14:strict_retained_active_blocks",
+            "isolate:16:strict_retained_active_blocks",
+            "isolate:16:onset_within_5ms",
+            "anchor",
+            "mixed:all_case_strict_retained_blocks",
+            "mixed:all_case_quiet_retained_blocks",
+            "mixed:all_case_onsets_within_5ms",
+            "mixed_case_quiet:3",
+            "mixed_case_quiet:7"
+          ],
+          "summary": {
+            "all_pcm": true,
+            "mixed_cases": 8,
+            "objective": 1.368853583931923,
+            "onset": [
+              2,
+              15
+            ],
+            "physical_anchor": 0,
+            "quiet": [
+              2,
+              49
+            ],
+            "strict": [
+              8,
+              165
+            ]
+          }
+        },
+        {
+          "alpha": 0.25,
+          "clip_raw_norm": 6.185415744781494,
+          "reject": [
+            "isolate:3:nuisance_only_positive_blocks",
+            "isolate:3:nuisance_only_energy",
+            "isolate:3:inactive_excess_energy",
+            "music_energy:3",
+            "isolate:4:nuisance_only_positive_blocks",
+            "isolate:10:strict_retained_active_blocks",
+            "isolate:10:inactive_excess_energy",
+            "isolate:13:strict_retained_active_blocks",
+            "mixed:all_case_strict_retained_blocks",
+            "mixed:all_case_quiet_retained_blocks",
+            "mixed_case_quiet:3",
+            "mixed_case_quiet:7"
+          ],
+          "summary": {
+            "all_pcm": true,
+            "mixed_cases": 8,
+            "objective": 1.4178531058132648,
+            "onset": [
+              5,
+              15
+            ],
+            "physical_anchor": 9,
+            "quiet": [
+              2,
+              49
+            ],
+            "strict": [
+              10,
+              165
+            ]
+          }
+        },
+        {
+          "alpha": 0.125,
+          "clip_raw_norm": 6.185415744781494,
+          "reject": [
+            "isolate:3:nuisance_only_positive_blocks",
+            "isolate:3:nuisance_only_energy",
+            "isolate:3:inactive_excess_energy",
+            "music_energy:3",
+            "isolate:10:inactive_excess_energy",
+            "isolate:11:strict_retained_active_blocks",
+            "isolate:13:strict_retained_active_blocks",
+            "mixed:all_case_quiet_retained_blocks",
+            "mixed_case_quiet:7"
+          ],
+          "summary": {
+            "all_pcm": true,
+            "mixed_cases": 8,
+            "objective": 1.455930769443512,
+            "onset": [
+              5,
+              15
+            ],
+            "physical_anchor": 9,
+            "quiet": [
+              3,
+              49
+            ],
+            "strict": [
+              12,
+              165
+            ]
+          }
+        },
+        {
+          "alpha": 0.0625,
+          "clip_raw_norm": 6.185415744781494,
+          "reject": [
+            "isolate:3:nuisance_only_positive_blocks",
+            "isolate:3:nuisance_only_energy",
+            "isolate:3:inactive_excess_energy",
+            "music_energy:3",
+            "isolate:10:inactive_excess_energy",
+            "isolate:11:strict_retained_active_blocks",
+            "isolate:13:strict_retained_active_blocks",
+            "mixed:all_case_quiet_retained_blocks",
+            "mixed_case_quiet:7"
+          ],
+          "summary": {
+            "all_pcm": true,
+            "mixed_cases": 8,
+            "objective": 1.4789940193295479,
+            "onset": [
+              4,
+              15
+            ],
+            "physical_anchor": 9,
+            "quiet": [
+              4,
+              49
+            ],
+            "strict": [
+              13,
+              165
+            ]
+          }
+        },
+        {
+          "alpha": 0.03125,
+          "clip_raw_norm": 6.185415744781494,
+          "reject": [
+            "isolate:2:nuisance_only_energy",
+            "isolate:2:inactive_excess_energy",
+            "music_energy:2",
+            "isolate:3:nuisance_only_positive_blocks",
+            "isolate:3:nuisance_only_energy",
+            "isolate:3:inactive_excess_energy",
+            "music_energy:3",
+            "isolate:10:inactive_excess_energy",
+            "mixed_case_quiet:7"
+          ],
+          "summary": {
+            "all_pcm": true,
+            "mixed_cases": 8,
+            "objective": 1.4914752915501595,
+            "onset": [
+              4,
+              15
+            ],
+            "physical_anchor": 9,
+            "quiet": [
+              5,
+              49
+            ],
+            "strict": [
+              14,
+              165
+            ]
+          }
+        },
+        {
+          "alpha": 0.015625,
+          "clip_raw_norm": 6.185415744781494,
+          "reject": [
+            "isolate:3:nuisance_only_positive_blocks",
+            "isolate:3:nuisance_only_energy",
+            "isolate:3:inactive_excess_energy",
+            "music_energy:3",
+            "mixed:all_case_quiet_retained_blocks",
+            "mixed_case_quiet:7"
+          ],
+          "summary": {
+            "all_pcm": true,
+            "mixed_cases": 8,
+            "objective": 1.4979462176561356,
+            "onset": [
+              4,
+              15
+            ],
+            "physical_anchor": 9,
+            "quiet": [
+              4,
+              49
+            ],
+            "strict": [
+              13,
+              165
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "accepted": null,
+      "attempt": 3,
+      "mixed": false,
+      "trials": [
+        {
+          "alpha": 1.0,
+          "clip_raw_norm": 7.331367492675781,
+          "reject": [
+            "isolate:2:nuisance_only_energy",
+            "isolate:2:inactive_excess_energy",
+            "music_energy:2",
+            "isolate:4:nuisance_only_positive_blocks",
+            "isolate:5:nuisance_only_energy",
+            "isolate:5:inactive_excess_energy",
+            "music_energy:5",
+            "isolate:6:nuisance_only_energy",
+            "isolate:6:inactive_excess_energy",
+            "music_energy:6",
+            "isolate:7:nuisance_only_positive_blocks",
+            "isolate:8:inactive_excess_energy",
+            "isolate:10:inactive_excess_energy",
+            "isolate:12:inactive_excess_energy",
+            "mixed:all_case_onsets_within_5ms",
+            "mixed_case_quiet:3",
+            "mixed_case_quiet:6",
+            "no_objective_improvement"
+          ],
+          "summary": {
+            "all_pcm": true,
+            "mixed_cases": 8,
+            "objective": 1.68845234811306,
+            "onset": [
+              3,
+              15
+            ],
+            "physical_anchor": 9,
+            "quiet": [
+              7,
+              49
+            ],
+            "strict": [
+              23,
+              165
+            ]
+          }
+        },
+        {
+          "alpha": 0.5,
+          "clip_raw_norm": 7.331367492675781,
+          "reject": [
+            "isolate:2:nuisance_only_energy",
+            "isolate:2:inactive_excess_energy",
+            "music_energy:2",
+            "isolate:4:nuisance_only_positive_blocks",
+            "isolate:5:nuisance_only_energy",
+            "isolate:5:inactive_excess_energy",
+            "music_energy:5",
+            "isolate:6:nuisance_only_energy",
+            "isolate:6:inactive_excess_energy",
+            "music_energy:6",
+            "isolate:8:inactive_excess_energy",
+            "isolate:10:inactive_excess_energy",
+            "isolate:12:inactive_excess_energy",
+            "mixed:all_case_onsets_within_5ms",
+            "mixed_case_quiet:3",
+            "no_objective_improvement"
+          ],
+          "summary": {
+            "all_pcm": true,
+            "mixed_cases": 8,
+            "objective": 1.575994297862053,
+            "onset": [
+              3,
+              15
+            ],
+            "physical_anchor": 9,
+            "quiet": [
+              7,
+              49
+            ],
+            "strict": [
+              24,
+              165
+            ]
+          }
+        },
+        {
+          "alpha": 0.25,
+          "clip_raw_norm": 7.331367492675781,
+          "reject": [
+            "isolate:2:nuisance_only_energy",
+            "isolate:2:inactive_excess_energy",
+            "music_energy:2",
+            "isolate:4:nuisance_only_positive_blocks",
+            "isolate:4:nuisance_only_energy",
+            "isolate:4:inactive_excess_energy",
+            "music_energy:4",
+            "isolate:5:nuisance_only_energy",
+            "isolate:5:inactive_excess_energy",
+            "music_energy:5",
+            "isolate:7:nuisance_only_energy",
+            "isolate:7:inactive_excess_energy",
+            "music_energy:7",
+            "isolate:8:inactive_excess_energy",
+            "isolate:10:strict_retained_active_blocks",
+            "isolate:10:inactive_excess_energy",
+            "mixed_case_quiet:6",
+            "no_objective_improvement"
+          ],
+          "summary": {
+            "all_pcm": true,
+            "mixed_cases": 8,
+            "objective": 1.529997207224369,
+            "onset": [
+              5,
+              15
+            ],
+            "physical_anchor": 9,
+            "quiet": [
+              6,
+              49
+            ],
+            "strict": [
+              15,
+              165
+            ]
+          }
+        },
+        {
+          "alpha": 0.125,
+          "clip_raw_norm": 7.331367492675781,
+          "reject": [
+            "isolate:2:nuisance_only_energy",
+            "isolate:2:inactive_excess_energy",
+            "music_energy:2",
+            "isolate:3:nuisance_only_positive_blocks",
+            "isolate:3:nuisance_only_energy",
+            "isolate:3:inactive_excess_energy",
+            "music_energy:3",
+            "isolate:4:nuisance_only_energy",
+            "isolate:4:inactive_excess_energy",
+            "music_energy:4",
+            "isolate:5:nuisance_only_energy",
+            "isolate:5:inactive_excess_energy",
+            "music_energy:5",
+            "isolate:7:nuisance_only_energy",
+            "isolate:7:inactive_excess_energy",
+            "music_energy:7",
+            "isolate:8:inactive_excess_energy",
+            "isolate:10:inactive_excess_energy",
+            "isolate:11:strict_retained_active_blocks",
+            "isolate:12:inactive_excess_energy",
+            "isolate:13:inactive_excess_energy",
+            "mixed:all_case_quiet_retained_blocks",
+            "mixed_case_quiet:7",
+            "no_objective_improvement"
+          ],
+          "summary": {
+            "all_pcm": true,
+            "mixed_cases": 8,
+            "objective": 1.5142444372177124,
+            "onset": [
+              4,
+              15
+            ],
+            "physical_anchor": 9,
+            "quiet": [
+              4,
+              49
+            ],
+            "strict": [
+              13,
+              165
+            ]
+          }
+        },
+        {
+          "alpha": 0.0625,
+          "clip_raw_norm": 7.331367492675781,
+          "reject": [
+            "isolate:2:nuisance_only_energy",
+            "isolate:2:inactive_excess_energy",
+            "music_energy:2",
+            "isolate:3:nuisance_only_positive_blocks",
+            "isolate:3:nuisance_only_energy",
+            "isolate:3:inactive_excess_energy",
+            "music_energy:3",
+            "isolate:4:nuisance_only_energy",
+            "isolate:4:inactive_excess_energy",
+            "music_energy:4",
+            "isolate:5:nuisance_only_energy",
+            "isolate:5:inactive_excess_energy",
+            "music_energy:5",
+            "isolate:7:nuisance_only_energy",
+            "isolate:7:inactive_excess_energy",
+            "music_energy:7",
+            "isolate:8:inactive_excess_energy",
+            "isolate:10:inactive_excess_energy",
+            "isolate:12:inactive_excess_energy",
+            "isolate:13:inactive_excess_energy",
+            "no_objective_improvement"
+          ],
+          "summary": {
+            "all_pcm": true,
+            "mixed_cases": 8,
+            "objective": 1.5086547955870628,
+            "onset": [
+              4,
+              15
+            ],
+            "physical_anchor": 9,
+            "quiet": [
+              5,
+              49
+            ],
+            "strict": [
+              12,
+              165
+            ]
+          }
+        },
+        {
+          "alpha": 0.03125,
+          "clip_raw_norm": 7.331367492675781,
+          "reject": [
+            "isolate:2:nuisance_only_energy",
+            "isolate:2:inactive_excess_energy",
+            "music_energy:2",
+            "isolate:3:nuisance_only_positive_blocks",
+            "isolate:3:nuisance_only_energy",
+            "isolate:3:inactive_excess_energy",
+            "music_energy:3",
+            "isolate:4:nuisance_only_energy",
+            "isolate:4:inactive_excess_energy",
+            "music_energy:4",
+            "isolate:5:nuisance_only_energy",
+            "isolate:5:inactive_excess_energy",
+            "music_energy:5",
+            "isolate:8:inactive_excess_energy",
+            "isolate:10:inactive_excess_energy",
+            "isolate:12:inactive_excess_energy",
+            "isolate:13:inactive_excess_energy",
+            "no_objective_improvement"
+          ],
+          "summary": {
+            "all_pcm": true,
+            "mixed_cases": 8,
+            "objective": 1.5064314976334572,
+            "onset": [
+              4,
+              15
+            ],
+            "physical_anchor": 9,
+            "quiet": [
+              5,
+              49
+            ],
+            "strict": [
+              12,
+              165
+            ]
+          }
+        },
+        {
+          "alpha": 0.015625,
+          "clip_raw_norm": 7.331367492675781,
+          "reject": [
+            "isolate:2:nuisance_only_energy",
+            "isolate:2:inactive_excess_energy",
+            "music_energy:2",
+            "isolate:3:nuisance_only_positive_blocks",
+            "isolate:3:nuisance_only_energy",
+            "isolate:3:inactive_excess_energy",
+            "music_energy:3",
+            "isolate:4:nuisance_only_energy",
+            "isolate:4:inactive_excess_energy",
+            "music_energy:4",
+            "isolate:5:nuisance_only_energy",
+            "isolate:5:inactive_excess_energy",
+            "music_energy:5",
+            "isolate:8:inactive_excess_energy",
+            "isolate:10:inactive_excess_energy",
+            "isolate:12:inactive_excess_energy",
+            "isolate:13:inactive_excess_energy",
+            "no_objective_improvement"
+          ],
+          "summary": {
+            "all_pcm": true,
+            "mixed_cases": 8,
+            "objective": 1.5054561644792557,
+            "onset": [
+              4,
+              15
+            ],
+            "physical_anchor": 9,
+            "quiet": [
+              5,
+              49
+            ],
+            "strict": [
+              12,
+              165
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "accepted": null,
+      "attempt": 4,
+      "mixed": true,
+      "trials": [
+        {
+          "alpha": 1.0,
+          "clip_raw_norm": 5.008083820343018,
+          "reject": [
+            "isolate:9:strict_retained_active_blocks",
+            "isolate:10:strict_retained_active_blocks",
+            "isolate:10:onset_within_5ms",
+            "isolate:11:strict_retained_active_blocks",
+            "isolate:11:inactive_excess_energy",
+            "isolate:12:strict_retained_active_blocks",
+            "isolate:13:strict_retained_active_blocks",
+            "isolate:14:strict_retained_active_blocks",
+            "isolate:15:strict_retained_active_blocks",
+            "isolate:16:strict_retained_active_blocks",
+            "isolate:16:onset_within_5ms",
+            "anchor",
+            "mixed:all_case_strict_retained_blocks",
+            "mixed:all_case_quiet_retained_blocks",
+            "mixed:all_case_onsets_within_5ms",
+            "mixed_case_quiet:3",
+            "mixed_case_quiet:6",
+            "mixed_case_quiet:7"
+          ],
+          "summary": {
+            "all_pcm": true,
+            "mixed_cases": 8,
+            "objective": 1.3587933033704758,
+            "onset": [
+              2,
+              15
+            ],
+            "physical_anchor": 0,
+            "quiet": [
+              0,
+              49
+            ],
+            "strict": [
+              6,
+              165
+            ]
+          }
+        },
+        {
+          "alpha": 0.5,
+          "clip_raw_norm": 5.008083820343018,
+          "reject": [
+            "isolate:4:nuisance_only_positive_blocks",
+            "isolate:9:strict_retained_active_blocks",
+            "isolate:9:inactive_excess_energy",
+            "isolate:10:strict_retained_active_blocks",
+            "isolate:10:inactive_excess_energy",
+            "isolate:11:inactive_excess_energy",
+            "isolate:13:strict_retained_active_blocks",
+            "isolate:14:strict_retained_active_blocks",
+            "isolate:16:strict_retained_active_blocks",
+            "isolate:16:onset_within_5ms",
+            "anchor",
+            "mixed:all_case_strict_retained_blocks",
+            "mixed:all_case_quiet_retained_blocks",
+            "mixed:all_case_onsets_within_5ms",
+            "mixed_case_quiet:6",
+            "mixed_case_quiet:7"
+          ],
+          "summary": {
+            "all_pcm": true,
+            "mixed_cases": 8,
+            "objective": 1.3745800480246544,
+            "onset": [
+              3,
+              15
+            ],
+            "physical_anchor": 0,
+            "quiet": [
+              1,
+              49
+            ],
+            "strict": [
+              11,
+              165
+            ]
+          }
+        },
+        {
+          "alpha": 0.25,
+          "clip_raw_norm": 5.008083820343018,
+          "reject": [
+            "isolate:3:nuisance_only_positive_blocks",
+            "isolate:4:nuisance_only_positive_blocks",
+            "isolate:9:inactive_excess_energy",
+            "isolate:10:inactive_excess_energy",
+            "isolate:11:inactive_excess_energy",
+            "isolate:13:strict_retained_active_blocks",
+            "isolate:13:inactive_excess_energy",
+            "mixed:all_case_strict_retained_blocks",
+            "mixed:all_case_quiet_retained_blocks",
+            "mixed:all_case_onsets_within_5ms",
+            "mixed_case_quiet:3",
+            "mixed_case_quiet:7"
+          ],
+          "summary": {
+            "all_pcm": true,
+            "mixed_cases": 8,
+            "objective": 1.419369637966156,
+            "onset": [
+              3,
+              15
+            ],
+            "physical_anchor": 9,
+            "quiet": [
+              2,
+              49
+            ],
+            "strict": [
+              8,
+              165
+            ]
+          }
+        },
+        {
+          "alpha": 0.125,
+          "clip_raw_norm": 5.008083820343018,
+          "reject": [
+            "isolate:3:nuisance_only_positive_blocks",
+            "isolate:3:nuisance_only_energy",
+            "isolate:3:inactive_excess_energy",
+            "music_energy:3",
+            "isolate:4:nuisance_only_positive_blocks",
+            "isolate:9:inactive_excess_energy",
+            "isolate:10:strict_retained_active_blocks",
+            "isolate:10:inactive_excess_energy",
+            "isolate:11:inactive_excess_energy",
+            "isolate:13:strict_retained_active_blocks",
+            "isolate:15:strict_retained_active_blocks",
+            "mixed:all_case_strict_retained_blocks",
+            "mixed:all_case_quiet_retained_blocks",
+            "mixed_case_quiet:7"
+          ],
+          "summary": {
+            "all_pcm": true,
+            "mixed_cases": 8,
+            "objective": 1.4547556340694427,
+            "onset": [
+              5,
+              15
+            ],
+            "physical_anchor": 9,
+            "quiet": [
+              2,
+              49
+            ],
+            "strict": [
+              11,
+              165
+            ]
+          }
+        },
+        {
+          "alpha": 0.0625,
+          "clip_raw_norm": 5.008083820343018,
+          "reject": [
+            "isolate:2:nuisance_only_energy",
+            "isolate:2:inactive_excess_energy",
+            "music_energy:2",
+            "isolate:3:nuisance_only_positive_blocks",
+            "isolate:3:nuisance_only_energy",
+            "isolate:3:inactive_excess_energy",
+            "music_energy:3",
+            "isolate:9:inactive_excess_energy",
+            "isolate:10:inactive_excess_energy",
+            "isolate:11:strict_retained_active_blocks",
+            "isolate:11:inactive_excess_energy",
+            "isolate:13:strict_retained_active_blocks",
+            "mixed:all_case_quiet_retained_blocks",
+            "mixed_case_quiet:7"
+          ],
+          "summary": {
+            "all_pcm": true,
+            "mixed_cases": 8,
+            "objective": 1.4777733087539673,
+            "onset": [
+              4,
+              15
+            ],
+            "physical_anchor": 9,
+            "quiet": [
+              4,
+              49
+            ],
+            "strict": [
+              13,
+              165
+            ]
+          }
+        },
+        {
+          "alpha": 0.03125,
+          "clip_raw_norm": 5.008083820343018,
+          "reject": [
+            "isolate:2:nuisance_only_energy",
+            "isolate:2:inactive_excess_energy",
+            "music_energy:2",
+            "isolate:3:nuisance_only_positive_blocks",
+            "isolate:3:nuisance_only_energy",
+            "isolate:3:inactive_excess_energy",
+            "music_energy:3",
+            "isolate:9:inactive_excess_energy",
+            "isolate:10:inactive_excess_energy",
+            "isolate:11:strict_retained_active_blocks",
+            "isolate:11:inactive_excess_energy",
+            "isolate:13:strict_retained_active_blocks",
+            "mixed:all_case_quiet_retained_blocks",
+            "mixed_case_quiet:7"
+          ],
+          "summary": {
+            "all_pcm": true,
+            "mixed_cases": 8,
+            "objective": 1.4906694740056992,
+            "onset": [
+              4,
+              15
+            ],
+            "physical_anchor": 9,
+            "quiet": [
+              4,
+              49
+            ],
+            "strict": [
+              13,
+              165
+            ]
+          }
+        },
+        {
+          "alpha": 0.015625,
+          "clip_raw_norm": 5.008083820343018,
+          "reject": [
+            "isolate:3:nuisance_only_positive_blocks",
+            "isolate:3:nuisance_only_energy",
+            "isolate:3:inactive_excess_energy",
+            "music_energy:3",
+            "isolate:9:inactive_excess_energy",
+            "isolate:10:inactive_excess_energy",
+            "isolate:11:inactive_excess_energy",
+            "mixed:all_case_quiet_retained_blocks",
+            "mixed_case_quiet:7"
+          ],
+          "summary": {
+            "all_pcm": true,
+            "mixed_cases": 8,
+            "objective": 1.4974878504872322,
+            "onset": [
+              4,
+              15
+            ],
+            "physical_anchor": 9,
+            "quiet": [
+              4,
+              49
+            ],
+            "strict": [
+              13,
+              165
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "accepted": null,
+      "attempt": 5,
+      "mixed": false,
+      "trials": [
+        {
+          "alpha": 1.0,
+          "clip_raw_norm": 13.411582946777344,
+          "reject": [
+            "isolate:2:nuisance_only_energy",
+            "isolate:2:inactive_excess_energy",
+            "music_energy:2",
+            "isolate:4:nuisance_only_positive_blocks",
+            "isolate:5:nuisance_only_energy",
+            "isolate:5:inactive_excess_energy",
+            "music_energy:5",
+            "isolate:6:nuisance_only_energy",
+            "isolate:6:inactive_excess_energy",
+            "music_energy:6",
+            "isolate:8:inactive_excess_energy",
+            "isolate:9:strict_retained_active_blocks",
+            "isolate:10:strict_retained_active_blocks",
+            "isolate:10:onset_within_5ms",
+            "isolate:10:inactive_excess_energy",
+            "isolate:12:inactive_excess_energy",
+            "isolate:14:strict_retained_active_blocks",
+            "isolate:16:strict_retained_active_blocks",
+            "isolate:16:onset_within_5ms",
+            "anchor",
+            "mixed:all_case_onsets_within_5ms",
+            "mixed_case_quiet:6",
+            "no_objective_improvement"
+          ],
+          "summary": {
+            "all_pcm": true,
+            "mixed_cases": 8,
+            "objective": 1.6369238942861557,
+            "onset": [
+              3,
+              15
+            ],
+            "physical_anchor": 0,
+            "quiet": [
+              9,
+              49
+            ],
+            "strict": [
+              24,
+              165
+            ]
+          }
+        },
+        {
+          "alpha": 0.5,
+          "clip_raw_norm": 13.411582946777344,
+          "reject": [
+            "isolate:2:nuisance_only_energy",
+            "isolate:2:inactive_excess_energy",
+            "music_energy:2",
+            "isolate:4:nuisance_only_positive_blocks",
+            "isolate:5:nuisance_only_energy",
+            "isolate:5:inactive_excess_energy",
+            "music_energy:5",
+            "isolate:8:inactive_excess_energy",
+            "isolate:10:strict_retained_active_blocks",
+            "isolate:10:inactive_excess_energy",
+            "isolate:12:inactive_excess_energy",
+            "isolate:14:strict_retained_active_blocks",
+            "mixed:all_case_quiet_retained_blocks",
+            "mixed_case_quiet:3",
+            "mixed_case_quiet:6",
+            "no_objective_improvement"
+          ],
+          "summary": {
+            "all_pcm": true,
+            "mixed_cases": 8,
+            "objective": 1.5570606142282486,
+            "onset": [
+              4,
+              15
+            ],
+            "physical_anchor": 9,
+            "quiet": [
+              4,
+              49
+            ],
+            "strict": [
+              15,
+              165
+            ]
+          }
+        },
+        {
+          "alpha": 0.25,
+          "clip_raw_norm": 13.411582946777344,
+          "reject": [
+            "isolate:2:nuisance_only_energy",
+            "isolate:2:inactive_excess_energy",
+            "music_energy:2",
+            "isolate:5:nuisance_only_energy",
+            "isolate:5:inactive_excess_energy",
+            "music_energy:5",
+            "isolate:7:nuisance_only_energy",
+            "isolate:7:inactive_excess_energy",
+            "music_energy:7",
+            "isolate:8:inactive_excess_energy",
+            "isolate:10:strict_retained_active_blocks",
+            "isolate:10:inactive_excess_energy",
+            "mixed:all_case_quiet_retained_blocks",
+            "mixed_case_quiet:3",
+            "mixed_case_quiet:6",
+            "no_objective_improvement"
+          ],
+          "summary": {
+            "all_pcm": true,
+            "mixed_cases": 8,
+            "objective": 1.5232493951916695,
+            "onset": [
+              5,
+              15
+            ],
+            "physical_anchor": 9,
+            "quiet": [
+              4,
+              49
+            ],
+            "strict": [
+              12,
+              165
+            ]
+          }
+        },
+        {
+          "alpha": 0.125,
+          "clip_raw_norm": 13.411582946777344,
+          "reject": [
+            "isolate:2:nuisance_only_energy",
+            "isolate:2:inactive_excess_energy",
+            "music_energy:2",
+            "isolate:3:nuisance_only_positive_blocks",
+            "isolate:3:nuisance_only_energy",
+            "isolate:3:inactive_excess_energy",
+            "music_energy:3",
+            "isolate:5:nuisance_only_energy",
+            "isolate:5:inactive_excess_energy",
+            "music_energy:5",
+            "isolate:7:nuisance_only_energy",
+            "isolate:7:inactive_excess_energy",
+            "music_energy:7",
+            "isolate:8:inactive_excess_energy",
+            "isolate:10:strict_retained_active_blocks",
+            "isolate:10:inactive_excess_energy",
+            "isolate:11:strict_retained_active_blocks",
+            "isolate:12:inactive_excess_energy",
+            "isolate:15:strict_retained_active_blocks",
+            "mixed:all_case_quiet_retained_blocks",
+            "mixed_case_quiet:7",
+            "no_objective_improvement"
+          ],
+          "summary": {
+            "all_pcm": true,
+            "mixed_cases": 8,
+            "objective": 1.5116239786148071,
+            "onset": [
+              4,
+              15
+            ],
+            "physical_anchor": 9,
+            "quiet": [
+              4,
+              49
+            ],
+            "strict": [
+              14,
+              165
+            ]
+          }
+        },
+        {
+          "alpha": 0.0625,
+          "clip_raw_norm": 13.411582946777344,
+          "reject": [
+            "isolate:2:nuisance_only_energy",
+            "isolate:2:inactive_excess_energy",
+            "music_energy:2",
+            "isolate:3:nuisance_only_positive_blocks",
+            "isolate:3:nuisance_only_energy",
+            "isolate:3:inactive_excess_energy",
+            "music_energy:3",
+            "isolate:5:nuisance_only_energy",
+            "isolate:5:inactive_excess_energy",
+            "music_energy:5",
+            "isolate:7:nuisance_only_energy",
+            "isolate:7:inactive_excess_energy",
+            "music_energy:7",
+            "isolate:8:inactive_excess_energy",
+            "isolate:10:inactive_excess_energy",
+            "isolate:12:inactive_excess_energy",
+            "isolate:13:inactive_excess_energy",
+            "no_objective_improvement"
+          ],
+          "summary": {
+            "all_pcm": true,
+            "mixed_cases": 8,
+            "objective": 1.5075040012598038,
+            "onset": [
+              4,
+              15
+            ],
+            "physical_anchor": 9,
+            "quiet": [
+              5,
+              49
+            ],
+            "strict": [
+              12,
+              165
+            ]
+          }
+        },
+        {
+          "alpha": 0.03125,
+          "clip_raw_norm": 13.411582946777344,
+          "reject": [
+            "isolate:2:nuisance_only_energy",
+            "isolate:2:inactive_excess_energy",
+            "music_energy:2",
+            "isolate:3:nuisance_only_positive_blocks",
+            "isolate:3:nuisance_only_energy",
+            "isolate:3:inactive_excess_energy",
+            "music_energy:3",
+            "isolate:5:nuisance_only_energy",
+            "isolate:5:inactive_excess_energy",
+            "music_energy:5",
+            "isolate:8:inactive_excess_energy",
+            "isolate:10:inactive_excess_energy",
+            "isolate:12:inactive_excess_energy",
+            "isolate:13:inactive_excess_energy",
+            "no_objective_improvement"
+          ],
+          "summary": {
+            "all_pcm": true,
+            "mixed_cases": 8,
+            "objective": 1.505889356136322,
+            "onset": [
+              4,
+              15
+            ],
+            "physical_anchor": 9,
+            "quiet": [
+              5,
+              49
+            ],
+            "strict": [
+              12,
+              165
+            ]
+          }
+        },
+        {
+          "alpha": 0.015625,
+          "clip_raw_norm": 13.411582946777344,
+          "reject": [
+            "isolate:2:nuisance_only_energy",
+            "isolate:2:inactive_excess_energy",
+            "music_energy:2",
+            "isolate:3:nuisance_only_positive_blocks",
+            "isolate:3:nuisance_only_energy",
+            "isolate:3:inactive_excess_energy",
+            "music_energy:3",
+            "isolate:5:nuisance_only_energy",
+            "isolate:5:inactive_excess_energy",
+            "music_energy:5",
+            "isolate:8:inactive_excess_energy",
+            "isolate:10:inactive_excess_energy",
+            "isolate:12:inactive_excess_energy",
+            "isolate:13:inactive_excess_energy",
+            "no_objective_improvement"
+          ],
+          "summary": {
+            "all_pcm": true,
+            "mixed_cases": 8,
+            "objective": 1.5051923468708992,
+            "onset": [
+              4,
+              15
+            ],
+            "physical_anchor": 9,
+            "quiet": [
+              5,
+              49
+            ],
+            "strict": [
+              12,
+              165
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "accepted": null,
+      "attempt": 6,
+      "mixed": true,
+      "trials": [
+        {
+          "alpha": 1.0,
+          "clip_raw_norm": 6.185415744781494,
+          "reject": [
+            "isolate:4:nuisance_only_positive_blocks",
+            "isolate:9:strict_retained_active_blocks",
+            "isolate:10:strict_retained_active_blocks",
+            "isolate:10:onset_within_5ms",
+            "isolate:12:strict_retained_active_blocks",
+            "isolate:13:strict_retained_active_blocks",
+            "isolate:14:strict_retained_active_blocks",
+            "isolate:15:strict_retained_active_blocks",
+            "isolate:16:strict_retained_active_blocks",
+            "isolate:16:onset_within_5ms",
+            "anchor",
+            "mixed:all_case_strict_retained_blocks",
+            "mixed:all_case_quiet_retained_blocks",
+            "mixed:all_case_onsets_within_5ms",
+            "mixed_case_quiet:6",
+            "mixed_case_quiet:7"
+          ],
+          "summary": {
+            "all_pcm": true,
+            "mixed_cases": 8,
+            "objective": 1.3080138489603996,
+            "onset": [
+              3,
+              15
+            ],
+            "physical_anchor": 0,
+            "quiet": [
+              1,
+              49
+            ],
+            "strict": [
+              11,
+              165
+            ]
+          }
+        },
+        {
+          "alpha": 0.5,
+          "clip_raw_norm": 6.185415744781494,
+          "reject": [
+            "isolate:4:nuisance_only_positive_blocks",
+            "isolate:7:nuisance_only_positive_blocks",
+            "isolate:10:strict_retained_active_blocks",
+            "isolate:10:onset_within_5ms",
+            "isolate:13:strict_retained_active_blocks",
+            "isolate:13:inactive_excess_energy",
+            "isolate:14:strict_retained_active_blocks",
+            "isolate:16:strict_retained_active_blocks",
+            "isolate:16:onset_within_5ms",
+            "anchor",
+            "mixed:all_case_strict_retained_blocks",
+            "mixed:all_case_quiet_retained_blocks",
+            "mixed:all_case_onsets_within_5ms",
+            "mixed_case_quiet:3",
+            "mixed_case_quiet:7"
+          ],
+          "summary": {
+            "all_pcm": true,
+            "mixed_cases": 8,
+            "objective": 1.368853583931923,
+            "onset": [
+              2,
+              15
+            ],
+            "physical_anchor": 0,
+            "quiet": [
+              2,
+              49
+            ],
+            "strict": [
+              8,
+              165
+            ]
+          }
+        },
+        {
+          "alpha": 0.25,
+          "clip_raw_norm": 6.185415744781494,
+          "reject": [
+            "isolate:3:nuisance_only_positive_blocks",
+            "isolate:3:nuisance_only_energy",
+            "isolate:3:inactive_excess_energy",
+            "music_energy:3",
+            "isolate:4:nuisance_only_positive_blocks",
+            "isolate:10:strict_retained_active_blocks",
+            "isolate:10:inactive_excess_energy",
+            "isolate:13:strict_retained_active_blocks",
+            "mixed:all_case_strict_retained_blocks",
+            "mixed:all_case_quiet_retained_blocks",
+            "mixed_case_quiet:3",
+            "mixed_case_quiet:7"
+          ],
+          "summary": {
+            "all_pcm": true,
+            "mixed_cases": 8,
+            "objective": 1.4178531058132648,
+            "onset": [
+              5,
+              15
+            ],
+            "physical_anchor": 9,
+            "quiet": [
+              2,
+              49
+            ],
+            "strict": [
+              10,
+              165
+            ]
+          }
+        },
+        {
+          "alpha": 0.125,
+          "clip_raw_norm": 6.185415744781494,
+          "reject": [
+            "isolate:3:nuisance_only_positive_blocks",
+            "isolate:3:nuisance_only_energy",
+            "isolate:3:inactive_excess_energy",
+            "music_energy:3",
+            "isolate:10:inactive_excess_energy",
+            "isolate:11:strict_retained_active_blocks",
+            "isolate:13:strict_retained_active_blocks",
+            "mixed:all_case_quiet_retained_blocks",
+            "mixed_case_quiet:7"
+          ],
+          "summary": {
+            "all_pcm": true,
+            "mixed_cases": 8,
+            "objective": 1.455930769443512,
+            "onset": [
+              5,
+              15
+            ],
+            "physical_anchor": 9,
+            "quiet": [
+              3,
+              49
+            ],
+            "strict": [
+              12,
+              165
+            ]
+          }
+        },
+        {
+          "alpha": 0.0625,
+          "clip_raw_norm": 6.185415744781494,
+          "reject": [
+            "isolate:3:nuisance_only_positive_blocks",
+            "isolate:3:nuisance_only_energy",
+            "isolate:3:inactive_excess_energy",
+            "music_energy:3",
+            "isolate:10:inactive_excess_energy",
+            "isolate:11:strict_retained_active_blocks",
+            "isolate:13:strict_retained_active_blocks",
+            "mixed:all_case_quiet_retained_blocks",
+            "mixed_case_quiet:7"
+          ],
+          "summary": {
+            "all_pcm": true,
+            "mixed_cases": 8,
+            "objective": 1.4789940193295479,
+            "onset": [
+              4,
+              15
+            ],
+            "physical_anchor": 9,
+            "quiet": [
+              4,
+              49
+            ],
+            "strict": [
+              13,
+              165
+            ]
+          }
+        },
+        {
+          "alpha": 0.03125,
+          "clip_raw_norm": 6.185415744781494,
+          "reject": [
+            "isolate:2:nuisance_only_energy",
+            "isolate:2:inactive_excess_energy",
+            "music_energy:2",
+            "isolate:3:nuisance_only_positive_blocks",
+            "isolate:3:nuisance_only_energy",
+            "isolate:3:inactive_excess_energy",
+            "music_energy:3",
+            "isolate:10:inactive_excess_energy",
+            "mixed_case_quiet:7"
+          ],
+          "summary": {
+            "all_pcm": true,
+            "mixed_cases": 8,
+            "objective": 1.4914752915501595,
+            "onset": [
+              4,
+              15
+            ],
+            "physical_anchor": 9,
+            "quiet": [
+              5,
+              49
+            ],
+            "strict": [
+              14,
+              165
+            ]
+          }
+        },
+        {
+          "alpha": 0.015625,
+          "clip_raw_norm": 6.185415744781494,
+          "reject": [
+            "isolate:3:nuisance_only_positive_blocks",
+            "isolate:3:nuisance_only_energy",
+            "isolate:3:inactive_excess_energy",
+            "music_energy:3",
+            "mixed:all_case_quiet_retained_blocks",
+            "mixed_case_quiet:7"
+          ],
+          "summary": {
+            "all_pcm": true,
+            "mixed_cases": 8,
+            "objective": 1.4979462176561356,
+            "onset": [
+              4,
+              15
+            ],
+            "physical_anchor": 9,
+            "quiet": [
+              4,
+              49
+            ],
+            "strict": [
+              13,
+              165
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "accepted": null,
+      "attempt": 7,
+      "mixed": false,
+      "trials": [
+        {
+          "alpha": 1.0,
+          "clip_raw_norm": 0.5595585107803345,
+          "reject": [
+            "isolate:4:nuisance_only_positive_blocks",
+            "isolate:10:strict_retained_active_blocks",
+            "isolate:10:onset_within_5ms",
+            "isolate:10:inactive_excess_energy",
+            "isolate:13:strict_retained_active_blocks",
+            "isolate:14:strict_retained_active_blocks",
+            "isolate:16:strict_retained_active_blocks",
+            "isolate:16:onset_within_5ms",
+            "anchor",
+            "mixed:all_case_strict_retained_blocks",
+            "mixed:all_case_quiet_retained_blocks",
+            "mixed:all_case_onsets_within_5ms",
+            "mixed_case_quiet:3",
+            "mixed_case_quiet:7"
+          ],
+          "summary": {
+            "all_pcm": true,
+            "mixed_cases": 8,
+            "objective": 1.4083468914031982,
+            "onset": [
+              2,
+              15
+            ],
+            "physical_anchor": 0,
+            "quiet": [
+              2,
+              49
+            ],
+            "strict": [
+              10,
+              165
+            ]
+          }
+        },
+        {
+          "alpha": 0.5,
+          "clip_raw_norm": 0.5595585107803345,
+          "reject": [
+            "isolate:10:strict_retained_active_blocks",
+            "isolate:10:inactive_excess_energy",
+            "isolate:13:strict_retained_active_blocks",
+            "mixed:all_case_strict_retained_blocks",
+            "mixed:all_case_quiet_retained_blocks",
+            "mixed_case_quiet:7"
+          ],
+          "summary": {
+            "all_pcm": true,
+            "mixed_cases": 8,
+            "objective": 1.4508729428052902,
+            "onset": [
+              5,
+              15
+            ],
+            "physical_anchor": 9,
+            "quiet": [
+              3,
+              49
+            ],
+            "strict": [
+              11,
+              165
+            ]
+          }
+        },
+        {
+          "alpha": 0.25,
+          "clip_raw_norm": 0.5595585107803345,
+          "reject": [
+            "isolate:2:nuisance_only_energy",
+            "isolate:2:inactive_excess_energy",
+            "music_energy:2",
+            "isolate:3:nuisance_only_positive_blocks",
+            "isolate:3:nuisance_only_energy",
+            "isolate:3:inactive_excess_energy",
+            "music_energy:3",
+            "isolate:10:inactive_excess_energy",
+            "isolate:11:strict_retained_active_blocks",
+            "isolate:13:strict_retained_active_blocks",
+            "mixed_case_quiet:7"
+          ],
+          "summary": {
+            "all_pcm": true,
+            "mixed_cases": 8,
+            "objective": 1.476315476000309,
+            "onset": [
+              4,
+              15
+            ],
+            "physical_anchor": 9,
+            "quiet": [
+              5,
+              49
+            ],
+            "strict": [
+              14,
+              165
+            ]
+          }
+        },
+        {
+          "alpha": 0.125,
+          "clip_raw_norm": 0.5595585107803345,
+          "reject": [
+            "isolate:2:nuisance_only_energy",
+            "isolate:2:inactive_excess_energy",
+            "music_energy:2",
+            "isolate:3:nuisance_only_positive_blocks",
+            "isolate:3:nuisance_only_energy",
+            "isolate:3:inactive_excess_energy",
+            "music_energy:3",
+            "isolate:10:inactive_excess_energy",
+            "isolate:11:strict_retained_active_blocks",
+            "mixed:all_case_quiet_retained_blocks",
+            "mixed_case_quiet:7"
+          ],
+          "summary": {
+            "all_pcm": true,
+            "mixed_cases": 8,
+            "objective": 1.49008147418499,
+            "onset": [
+              4,
+              15
+            ],
+            "physical_anchor": 9,
+            "quiet": [
+              4,
+              49
+            ],
+            "strict": [
+              13,
+              165
+            ]
+          }
+        },
+        {
+          "alpha": 0.0625,
+          "clip_raw_norm": 0.5595585107803345,
+          "reject": [
+            "isolate:3:nuisance_only_positive_blocks",
+            "isolate:3:nuisance_only_energy",
+            "isolate:3:inactive_excess_energy",
+            "music_energy:3",
+            "isolate:10:inactive_excess_energy",
+            "mixed:all_case_quiet_retained_blocks",
+            "mixed_case_quiet:7"
+          ],
+          "summary": {
+            "all_pcm": true,
+            "mixed_cases": 8,
+            "objective": 1.4972322285175323,
+            "onset": [
+              4,
+              15
+            ],
+            "physical_anchor": 9,
+            "quiet": [
+              4,
+              49
+            ],
+            "strict": [
+              13,
+              165
+            ]
+          }
+        },
+        {
+          "alpha": 0.03125,
+          "clip_raw_norm": 0.5595585107803345,
+          "reject": [
+            "isolate:3:nuisance_only_positive_blocks",
+            "isolate:3:nuisance_only_energy",
+            "isolate:3:inactive_excess_energy",
+            "music_energy:3",
+            "mixed:all_case_quiet_retained_blocks",
+            "mixed_case_quiet:7"
+          ],
+          "summary": {
+            "all_pcm": true,
+            "mixed_cases": 8,
+            "objective": 1.5008764788508415,
+            "onset": [
+              4,
+              15
+            ],
+            "physical_anchor": 9,
+            "quiet": [
+              4,
+              49
+            ],
+            "strict": [
+              13,
+              165
+            ]
+          }
+        },
+        {
+          "alpha": 0.015625,
+          "clip_raw_norm": 0.5595585107803345,
+          "reject": [
+            "isolate:3:nuisance_only_energy",
+            "isolate:3:inactive_excess_energy",
+            "music_energy:3"
+          ],
+          "summary": {
+            "all_pcm": true,
+            "mixed_cases": 8,
+            "objective": 1.502716138958931,
+            "onset": [
+              4,
+              15
+            ],
+            "physical_anchor": 9,
+            "quiet": [
+              5,
+              49
+            ],
+            "strict": [
+              14,
+              165
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "accepted": null,
+      "attempt": 8,
+      "mixed": true,
+      "trials": [
+        {
+          "alpha": 1.0,
+          "clip_raw_norm": 5.008083820343018,
+          "reject": [
+            "isolate:9:strict_retained_active_blocks",
+            "isolate:10:strict_retained_active_blocks",
+            "isolate:10:onset_within_5ms",
+            "isolate:11:strict_retained_active_blocks",
+            "isolate:11:inactive_excess_energy",
+            "isolate:12:strict_retained_active_blocks",
+            "isolate:13:strict_retained_active_blocks",
+            "isolate:14:strict_retained_active_blocks",
+            "isolate:15:strict_retained_active_blocks",
+            "isolate:16:strict_retained_active_blocks",
+            "isolate:16:onset_within_5ms",
+            "anchor",
+            "mixed:all_case_strict_retained_blocks",
+            "mixed:all_case_quiet_retained_blocks",
+            "mixed:all_case_onsets_within_5ms",
+            "mixed_case_quiet:3",
+            "mixed_case_quiet:6",
+            "mixed_case_quiet:7"
+          ],
+          "summary": {
+            "all_pcm": true,
+            "mixed_cases": 8,
+            "objective": 1.3587933033704758,
+            "onset": [
+              2,
+              15
+            ],
+            "physical_anchor": 0,
+            "quiet": [
+              0,
+              49
+            ],
+            "strict": [
+              6,
+              165
+            ]
+          }
+        },
+        {
+          "alpha": 0.5,
+          "clip_raw_norm": 5.008083820343018,
+          "reject": [
+            "isolate:4:nuisance_only_positive_blocks",
+            "isolate:9:strict_retained_active_blocks",
+            "isolate:9:inactive_excess_energy",
+            "isolate:10:strict_retained_active_blocks",
+            "isolate:10:inactive_excess_energy",
+            "isolate:11:inactive_excess_energy",
+            "isolate:13:strict_retained_active_blocks",
+            "isolate:14:strict_retained_active_blocks",
+            "isolate:16:strict_retained_active_blocks",
+            "isolate:16:onset_within_5ms",
+            "anchor",
+            "mixed:all_case_strict_retained_blocks",
+            "mixed:all_case_quiet_retained_blocks",
+            "mixed:all_case_onsets_within_5ms",
+            "mixed_case_quiet:6",
+            "mixed_case_quiet:7"
+          ],
+          "summary": {
+            "all_pcm": true,
+            "mixed_cases": 8,
+            "objective": 1.3745800480246544,
+            "onset": [
+              3,
+              15
+            ],
+            "physical_anchor": 0,
+            "quiet": [
+              1,
+              49
+            ],
+            "strict": [
+              11,
+              165
+            ]
+          }
+        },
+        {
+          "alpha": 0.25,
+          "clip_raw_norm": 5.008083820343018,
+          "reject": [
+            "isolate:3:nuisance_only_positive_blocks",
+            "isolate:4:nuisance_only_positive_blocks",
+            "isolate:9:inactive_excess_energy",
+            "isolate:10:inactive_excess_energy",
+            "isolate:11:inactive_excess_energy",
+            "isolate:13:strict_retained_active_blocks",
+            "isolate:13:inactive_excess_energy",
+            "mixed:all_case_strict_retained_blocks",
+            "mixed:all_case_quiet_retained_blocks",
+            "mixed:all_case_onsets_within_5ms",
+            "mixed_case_quiet:3",
+            "mixed_case_quiet:7"
+          ],
+          "summary": {
+            "all_pcm": true,
+            "mixed_cases": 8,
+            "objective": 1.419369637966156,
+            "onset": [
+              3,
+              15
+            ],
+            "physical_anchor": 9,
+            "quiet": [
+              2,
+              49
+            ],
+            "strict": [
+              8,
+              165
+            ]
+          }
+        },
+        {
+          "alpha": 0.125,
+          "clip_raw_norm": 5.008083820343018,
+          "reject": [
+            "isolate:3:nuisance_only_positive_blocks",
+            "isolate:3:nuisance_only_energy",
+            "isolate:3:inactive_excess_energy",
+            "music_energy:3",
+            "isolate:4:nuisance_only_positive_blocks",
+            "isolate:9:inactive_excess_energy",
+            "isolate:10:strict_retained_active_blocks",
+            "isolate:10:inactive_excess_energy",
+            "isolate:11:inactive_excess_energy",
+            "isolate:13:strict_retained_active_blocks",
+            "isolate:15:strict_retained_active_blocks",
+            "mixed:all_case_strict_retained_blocks",
+            "mixed:all_case_quiet_retained_blocks",
+            "mixed_case_quiet:7"
+          ],
+          "summary": {
+            "all_pcm": true,
+            "mixed_cases": 8,
+            "objective": 1.4547556340694427,
+            "onset": [
+              5,
+              15
+            ],
+            "physical_anchor": 9,
+            "quiet": [
+              2,
+              49
+            ],
+            "strict": [
+              11,
+              165
+            ]
+          }
+        },
+        {
+          "alpha": 0.0625,
+          "clip_raw_norm": 5.008083820343018,
+          "reject": [
+            "isolate:2:nuisance_only_energy",
+            "isolate:2:inactive_excess_energy",
+            "music_energy:2",
+            "isolate:3:nuisance_only_positive_blocks",
+            "isolate:3:nuisance_only_energy",
+            "isolate:3:inactive_excess_energy",
+            "music_energy:3",
+            "isolate:9:inactive_excess_energy",
+            "isolate:10:inactive_excess_energy",
+            "isolate:11:strict_retained_active_blocks",
+            "isolate:11:inactive_excess_energy",
+            "isolate:13:strict_retained_active_blocks",
+            "mixed:all_case_quiet_retained_blocks",
+            "mixed_case_quiet:7"
+          ],
+          "summary": {
+            "all_pcm": true,
+            "mixed_cases": 8,
+            "objective": 1.4777733087539673,
+            "onset": [
+              4,
+              15
+            ],
+            "physical_anchor": 9,
+            "quiet": [
+              4,
+              49
+            ],
+            "strict": [
+              13,
+              165
+            ]
+          }
+        },
+        {
+          "alpha": 0.03125,
+          "clip_raw_norm": 5.008083820343018,
+          "reject": [
+            "isolate:2:nuisance_only_energy",
+            "isolate:2:inactive_excess_energy",
+            "music_energy:2",
+            "isolate:3:nuisance_only_positive_blocks",
+            "isolate:3:nuisance_only_energy",
+            "isolate:3:inactive_excess_energy",
+            "music_energy:3",
+            "isolate:9:inactive_excess_energy",
+            "isolate:10:inactive_excess_energy",
+            "isolate:11:strict_retained_active_blocks",
+            "isolate:11:inactive_excess_energy",
+            "isolate:13:strict_retained_active_blocks",
+            "mixed:all_case_quiet_retained_blocks",
+            "mixed_case_quiet:7"
+          ],
+          "summary": {
+            "all_pcm": true,
+            "mixed_cases": 8,
+            "objective": 1.4906694740056992,
+            "onset": [
+              4,
+              15
+            ],
+            "physical_anchor": 9,
+            "quiet": [
+              4,
+              49
+            ],
+            "strict": [
+              13,
+              165
+            ]
+          }
+        },
+        {
+          "alpha": 0.015625,
+          "clip_raw_norm": 5.008083820343018,
+          "reject": [
+            "isolate:3:nuisance_only_positive_blocks",
+            "isolate:3:nuisance_only_energy",
+            "isolate:3:inactive_excess_energy",
+            "music_energy:3",
+            "isolate:9:inactive_excess_energy",
+            "isolate:10:inactive_excess_energy",
+            "isolate:11:inactive_excess_energy",
+            "mixed:all_case_quiet_retained_blocks",
+            "mixed_case_quiet:7"
+          ],
+          "summary": {
+            "all_pcm": true,
+            "mixed_cases": 8,
+            "objective": 1.4974878504872322,
+            "onset": [
+              4,
+              15
+            ],
+            "physical_anchor": 9,
+            "quiet": [
+              4,
+              49
+            ],
+            "strict": [
+              13,
+              165
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "branch_proposals": [
+    {
+      "gradient": {
+        "clipped_branch_grad_norm": 3.3992340564727783,
+        "clipped_full_raw_grad_norm": 6.185415744781494,
+        "shared_parameters_unchanged": 14
+      },
+      "mixed": true,
+      "reject": [
+        "isolate:7:nuisance_only_energy",
+        "isolate:7:inactive_excess_energy",
+        "music_energy:7",
+        "isolate:8:inactive_excess_energy",
+        "isolate:11:strict_retained_active_blocks"
+      ],
+      "summary": {
+        "all_pcm": true,
+        "mixed_cases": 8,
+        "objective": 1.4781876280903816,
+        "onset": [
+          4,
+          15
+        ],
+        "physical_anchor": 9,
+        "quiet": [
+          5,
+          49
+        ],
+        "strict": [
+          13,
+          165
+        ]
+      }
+    },
+    {
+      "gradient": {
+        "clipped_branch_grad_norm": 3.5454225540161133,
+        "clipped_full_raw_grad_norm": 8.499226570129395,
+        "shared_parameters_unchanged": 14
+      },
+      "mixed": false,
+      "reject": [
+        "isolate:10:inactive_excess_energy",
+        "isolate:11:strict_retained_active_blocks"
+      ],
+      "summary": {
+        "all_pcm": true,
+        "mixed_cases": 8,
+        "objective": 1.4785868227481842,
+        "onset": [
+          4,
+          15
+        ],
+        "physical_anchor": 9,
+        "quiet": [
+          5,
+          49
+        ],
+        "strict": [
+          13,
+          165
+        ]
+      }
+    }
+  ],
+  "branch_raw_sha256": "f7ea7ced23da17557ac38452163f9dbc383ae847323b81de56deb1a12401cd9f",
+  "checkpoint_sha256": "1345a17c8abbf233ad91ca199670970269b68f1c2ffde80edb8a2e036ee4cf59",
+  "decision": "No joint or branch-only guarded step demonstrated acceptable fixed-panel progress. This finite grid and conservative exact quantized no-increase training guards do not prove infeasibility. No further same-panel optimizer retries.",
+  "dev_audio_accessed": 0,
+  "final": {
+    "all_pcm": true,
+    "mixed_cases": 8,
+    "objective": 1.504567563533783,
+    "onset": [
+      4,
+      15
+    ],
+    "physical_anchor": 9,
+    "quiet": [
+      5,
+      49
+    ],
+    "strict": [
+      12,
+      165
+    ]
+  },
+  "final_model_sha256": "9f76e07e086341a4a1d636995ce88419d2d061c9a047413b54af5fbb2fe5ae7d",
+  "grid": [
+    1.0,
+    0.5,
+    0.25,
+    0.125,
+    0.0625,
+    0.03125,
+    0.015625
+  ],
+  "guards": "all isolated per-case strict quiet onset direction nondecreasing, no increased inactive excess/nuisance; music energy nonincrease; mixed pooled strict quiet onset plus per-case quiet and reversal; mean direct decrease >1e-6; both roles PCM",
+  "independent_audit": {
+    "all_guard_reasons_recomputed_exact": true,
+    "branch_adam_states_absent": true,
+    "branch_tensors_zero": 2,
+    "rng_unchanged": true,
+    "shared_adam_states_exact": 14,
+    "shared_adam_step": 200,
+    "shared_tensors_exact": 14
+  },
+  "initial": {
+    "all_pcm": true,
+    "mixed_cases": 8,
+    "objective": 1.504567563533783,
+    "onset": [
+      4,
+      15
+    ],
+    "physical_anchor": 9,
+    "quiet": [
+      5,
+      49
+    ],
+    "strict": [
+      12,
+      165
+    ]
+  },
+  "scope": "fixed train-only actual 8-attempt Adam trust-region and two discarded branch-only actual Adam clones; no retained optimization; no independent qualification",
+  "test_audio_accessed": 0,
+  "trust_raw_sha256": "8158895620fe8f83d8e34235d6e15042074087b4f27cc23f28b67e973733512a"
+}

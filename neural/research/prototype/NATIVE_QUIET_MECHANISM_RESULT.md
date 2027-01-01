@@ -46,3 +46,42 @@ See N2_NATIVE_QUIET_STEP_MECHANISM_RECEIPT.json and n2_native_quiet_step_mechani
 Independent reviewer challenged the route attribution and proposed exact optimizer
 rollback and per-case protection. No validation/test source read or production
 activation; retained prior checkpoint unchanged.
+
+## N2 bounded actual Adam trust-region and discarded branch-only probes
+
+The exact original N2 Adam200 shared history and zero correction branch were
+recovered. The actual frozen eight mixed cases (165 strict / 49 quiet reference
+blocks) and seventeen isolated guards (eight music, nine physical including the
+native quiet anchor) were evaluated for eight predeclared draws. Each candidate
+was a real cloned Adam update with LR = base times 1, 1/2, 1/4, 1/8, 1/16,
+1/32 or 1/64; the unchanged calibrated identity loss was used for isolated
+draws. Shared and branch optimizer state never advanced on rejection. This
+is a deliberately conservative fixed training guard, not the production gate.
+
+Initial and final actual mixed results: 12/165 strict, 5/49 quiet, 4/15 onset,
+mean direct loss 1.5045675635. All **56** candidate updates rejected. At 1/64
+every draw still increased at least one isolated music signal's unwanted
+digital energy; even small mixed-source progress often lost a quiet reference
+block. Independent verifier rebuilt all guard decisions from recorded
+measurements, checked all fourteen shared tensors, their fourteen exact
+Adam200 states, two zero-init branch tensors/no branch moments and unchanged
+RNG. Final checkpoint is bit-equivalent in those respects to the exact
+original ancestor. Actual one-thread runtime; no dev/test or hidden selection.
+
+The reviewer identified a distinct possible correction (freeze all shared
+weights/state after calculating and clipping the exact full gradient). Two
+discarded real branch-only Adam probes, one mixed and one isolated, both
+improved mixed strict to 13/165, quiet remained 5/49, onset4/15, anchor9/9;
+direct loss 1.4781876 / 1.4785868. Both failed the unchanged isolated guards:
+mixed increased music7 and inactive excess, lost isolated physical11;
+isolated lost physical11 and increased inactive excess in case10.
+All fourteen shared parameters and their Adam states remained exact, the
+branch step advanced only in discarded clones. No added optimizer steps
+retained. The specific finite LR grid and strict per-case monotonicity did
+not work; this is not a proof that every constrained learning algorithm
+or the architecture is infeasible. No further same-panel branch retries.
+
+Exact sanitized receipt: N2_QUIET_TRUST_REGION_RECEIPT.json. Raw trust result
+8158895620fe8f83d8e34235d6e15042074087b4f27cc23f28b67e973733512a;
+checkpoint 1345a17c8abbf233ad91ca199670970269b68f1c2ffde80edb8a2e036ee4cf59;
+discarded probe f7ea7ced23da17557ac38452163f9dbc383ae847323b81de56deb1a12401cd9f.
