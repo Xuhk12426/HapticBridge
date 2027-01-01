@@ -1,0 +1,152 @@
+{
+  "scope": "sequential one-thread real input offline service, 5ms renderer IPC, no physical/clock-paced deadline claim; last incomplete renderer block 160 samples each epoch excluded from IPC but stream conservation checked",
+  "variants": {
+    "d1": {
+      "architecture_parameters": 87270,
+      "block": 240,
+      "checkpoint_sha256": "892c1035f335c221252a7cf3dee26c64156177b0a52979e84406090a2b39220e",
+      "fixed_lookahead_ms": 10.645833333333334,
+      "fixed_lookahead_samples": 511,
+      "flush": {
+        "max_ms": 11.198736,
+        "n": 5,
+        "over_5ms": 5,
+        "p50_ms": 7.693396,
+        "p95_ms": 10.629401999999999,
+        "p99_ms": 11.0848692
+      },
+      "input_target_sha256": "4409e99639ebfb2e30bc06c2796249e5c2426991ce6ebf26780819650c39c3e4",
+      "invalid_pcm_blocks_including_warmup": 0,
+      "measured_epochs": 5,
+      "model_service": {
+        "max_ms": 17.99373,
+        "n": 435,
+        "over_5ms": 43,
+        "p50_ms": 2.990446,
+        "p95_ms": 6.500755099999995,
+        "p99_ms": 10.979496039999974
+      },
+      "optimizer_updates": 0,
+      "process_max_rss_kib_after_benchmark": 375984,
+      "process_max_rss_kib_before_benchmark": 360112,
+      "receipt_sha256": "c6d99b3583cf6c02536f0d831f69319551a19364dd1aadb64b8776a5f0b35fe1",
+      "reference_ipc": {
+        "max_ms": 9.242844,
+        "n": 430,
+        "over_5ms": 1,
+        "p50_ms": 0.272715,
+        "p95_ms": 1.1139981999999997,
+        "p99_ms": 1.9712739999999997
+      },
+      "renderer": {
+        "core": "4783bcba8e314f34b65f4c6977d5f44083434560283d9e75a5e175dbb6d1d9d1",
+        "dll": "f82824987f91d283bf38a6e7102e5900f3ab30b7a80f8cbb2bba60e93f171dc1",
+        "profile": "dc3c192eab0cea72b04a53c4706c666b2b1ecde571a74c7333c6113562b11672"
+      },
+      "renderer_output_blocks": 430,
+      "sample_rate": 48000,
+      "scope": "actual frozen training PCM, offline service time and reference IPC; not physical output or paced deadline proof",
+      "test_audio_accessed": 0,
+      "threads": 1,
+      "variant": "d1"
+    },
+    "d16": {
+      "architecture_parameters": 87270,
+      "block": 240,
+      "checkpoint_sha256": "ef72c2dcf4cdddf80558d77d0000f0307bcfd04bbf65d22a03a1a58e601bde50",
+      "fixed_lookahead_ms": 10.645833333333334,
+      "fixed_lookahead_samples": 511,
+      "flush": {
+        "max_ms": 17.673323,
+        "n": 5,
+        "over_5ms": 4,
+        "p50_ms": 7.523561,
+        "p95_ms": 17.0028562,
+        "p99_ms": 17.53922964
+      },
+      "input_target_sha256": "4409e99639ebfb2e30bc06c2796249e5c2426991ce6ebf26780819650c39c3e4",
+      "invalid_pcm_blocks_including_warmup": 0,
+      "measured_epochs": 5,
+      "model_service": {
+        "max_ms": 144.491358,
+        "n": 435,
+        "over_5ms": 172,
+        "p50_ms": 4.496778,
+        "p95_ms": 10.849096299999982,
+        "p99_ms": 38.149527399999954
+      },
+      "optimizer_updates": 0,
+      "process_max_rss_kib_after_benchmark": 375928,
+      "process_max_rss_kib_before_benchmark": 360056,
+      "receipt_sha256": "7e16189096322be63aacc4f6b1fd0796cad37fd6a7daae6067987186a100d317",
+      "reference_ipc": {
+        "max_ms": 31.968239999999998,
+        "n": 430,
+        "over_5ms": 1,
+        "p50_ms": 0.32609049999999995,
+        "p95_ms": 1.10012925,
+        "p99_ms": 2.6549246699999793
+      },
+      "renderer": {
+        "core": "4783bcba8e314f34b65f4c6977d5f44083434560283d9e75a5e175dbb6d1d9d1",
+        "dll": "f82824987f91d283bf38a6e7102e5900f3ab30b7a80f8cbb2bba60e93f171dc1",
+        "profile": "dc3c192eab0cea72b04a53c4706c666b2b1ecde571a74c7333c6113562b11672"
+      },
+      "renderer_output_blocks": 430,
+      "sample_rate": 48000,
+      "scope": "actual frozen training PCM, offline service time and reference IPC; not physical output or paced deadline proof",
+      "test_audio_accessed": 0,
+      "threads": 1,
+      "variant": "d16"
+    },
+    "parent": {
+      "architecture_parameters": 82086,
+      "block": 240,
+      "checkpoint_sha256": "f8da21f18367ec03f51be68158d0be6938a787218971bebc461d7424350a41a9",
+      "fixed_lookahead_ms": 10.645833333333334,
+      "fixed_lookahead_samples": 511,
+      "flush": {
+        "max_ms": 10.098436999999999,
+        "n": 5,
+        "over_5ms": 3,
+        "p50_ms": 6.129375,
+        "p95_ms": 9.473494399999998,
+        "p99_ms": 9.973448479999998
+      },
+      "input_target_sha256": "4409e99639ebfb2e30bc06c2796249e5c2426991ce6ebf26780819650c39c3e4",
+      "invalid_pcm_blocks_including_warmup": 0,
+      "measured_epochs": 5,
+      "model_service": {
+        "max_ms": 17.591908,
+        "n": 435,
+        "over_5ms": 34,
+        "p50_ms": 2.670985,
+        "p95_ms": 5.789644899999995,
+        "p99_ms": 9.548624379999938
+      },
+      "optimizer_updates": 0,
+      "process_max_rss_kib_after_benchmark": 373392,
+      "process_max_rss_kib_before_benchmark": 357824,
+      "receipt_sha256": "307d10f57989cc321bd5611622c17e47f16e60b867dffa6c469736d0435209df",
+      "reference_ipc": {
+        "max_ms": 5.129522,
+        "n": 430,
+        "over_5ms": 1,
+        "p50_ms": 0.2698355,
+        "p95_ms": 1.0629883499999973,
+        "p99_ms": 2.5606738099999933
+      },
+      "renderer": {
+        "core": "4783bcba8e314f34b65f4c6977d5f44083434560283d9e75a5e175dbb6d1d9d1",
+        "dll": "f82824987f91d283bf38a6e7102e5900f3ab30b7a80f8cbb2bba60e93f171dc1",
+        "profile": "dc3c192eab0cea72b04a53c4706c666b2b1ecde571a74c7333c6113562b11672"
+      },
+      "renderer_output_blocks": 430,
+      "sample_rate": 48000,
+      "scope": "actual frozen training PCM, offline service time and reference IPC; not physical output or paced deadline proof",
+      "test_audio_accessed": 0,
+      "threads": 1,
+      "variant": "parent"
+    }
+  }
+}

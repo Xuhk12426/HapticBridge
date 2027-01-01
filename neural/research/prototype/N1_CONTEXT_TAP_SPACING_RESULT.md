@@ -51,3 +51,20 @@ No production model or release.
 
 Private checkpoint bundle SHA1d6fe88e7b645783f94cc4ee3f6305dee40a7352b6cab713620b0306629648d5;
 actual numeric renderer bundle SHA626325bb4bc50cd2722e44b29a7f082b9b5b29294d92892c28ccd6023cf659cb.
+
+## Actual sequential one-thread stream service benchmark
+
+Five measured epochs on the same verified real train source after one
+warm-up, independent processes, 435 actual input pushes and 430 complete
+renderer exchanges each; incomplete final 160 samples each epoch excluded
+only from complete renderer IPC counts (neural stream conservation checked).
+No invalid PCM. Parent/d1/d16 model push p50 2.67/2.99/4.50ms,
+p95 5.79/6.50/10.85ms, p99 9.55/10.98/38.15ms; over5ms
+34/43/172 of435. Renderer reference IPC p95 1.06/1.11/1.10ms.
+Algorithmic WOLA lookahead 511 samples/10.65ms is separate. Actual process
+peak RSS approximately365/367/367MiB after benchmarking (includes
+runtime, checkpoint loading, source decode; not model-only allocation).
+These are offline one-thread service measurements, not a paced
+deadline or physical end-to-end guarantee. Dilation16 shows no quality
+benefit and worse measured service; no promotion or latency threshold
+change. See N1_CONTEXT_STREAM_RECEIPT.json.

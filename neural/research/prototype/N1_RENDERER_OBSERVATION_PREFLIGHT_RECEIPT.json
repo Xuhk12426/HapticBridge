@@ -1,0 +1,1322 @@
+{
+  "actual_gradient_finite_difference": {
+    "0": {
+      "broad_flux": {
+        "directional_abs_disagreement": 8.013130436967941e-11,
+        "directional_autodiff": -0.041054236854160944,
+        "directional_finite_difference": -0.04105423677402964,
+        "gradient_l2": 0.4895172708396915,
+        "value": 0.11802790591698538
+      },
+      "broad_rms": {
+        "directional_abs_disagreement": 1.4584278229534675e-11,
+        "directional_autodiff": -0.03195126271822574,
+        "directional_finite_difference": -0.031951262732810015,
+        "gradient_l2": 0.05053061907547948,
+        "value": 0.10392974183371255
+      },
+      "fine_flux": {
+        "directional_abs_disagreement": 8.364185039022587e-11,
+        "directional_autodiff": -0.06095183771555281,
+        "directional_finite_difference": -0.060951837799194664,
+        "gradient_l2": 0.5603648424472395,
+        "value": 0.17707291985967855
+      },
+      "fine_rms": {
+        "directional_abs_disagreement": 3.24166110621249e-11,
+        "directional_autodiff": -0.046338815220201876,
+        "directional_finite_difference": -0.046338815187785265,
+        "gradient_l2": 0.06558951694683594,
+        "value": 0.14600642699485875
+      },
+      "pooled_waveform_comparator": {
+        "gradient_l2": 0.06795934674829567,
+        "value": 0.17262315801742528
+      }
+    },
+    "18": {
+      "broad_flux": {
+        "directional_abs_disagreement": 2.7496596666232165e-10,
+        "directional_autodiff": -0.08058103679894049,
+        "directional_finite_difference": -0.08058103652397453,
+        "gradient_l2": 0.6327588767958605,
+        "value": 0.2080236707196828
+      },
+      "broad_rms": {
+        "directional_abs_disagreement": 4.474715736835222e-12,
+        "directional_autodiff": -0.013043000619792317,
+        "directional_finite_difference": -0.013043000615317601,
+        "gradient_l2": 0.029477159827655686,
+        "value": 0.027839516369178738
+      },
+      "fine_flux": {
+        "directional_abs_disagreement": 1.1771715546782247e-10,
+        "directional_autodiff": -0.043578926765575274,
+        "directional_finite_difference": -0.04357892664785812,
+        "gradient_l2": 0.3013818386652876,
+        "value": 0.14242513243488086
+      },
+      "fine_rms": {
+        "directional_abs_disagreement": 6.969310545335006e-12,
+        "directional_autodiff": -0.01683630326817798,
+        "directional_finite_difference": -0.01683630327514729,
+        "gradient_l2": 0.02905809536243323,
+        "value": 0.0376849898113458
+      },
+      "pooled_waveform_comparator": {
+        "gradient_l2": 0.04757200112560475,
+        "value": 0.08458697757378564
+      }
+    },
+    "31": {
+      "broad_flux": {
+        "directional_abs_disagreement": 5.194192298496603e-12,
+        "directional_autodiff": -0.059089160170746044,
+        "directional_finite_difference": -0.059089160175940236,
+        "gradient_l2": 0.40388765821987127,
+        "value": 0.089549861555226
+      },
+      "broad_rms": {
+        "directional_abs_disagreement": 8.29926405376824e-14,
+        "directional_autodiff": -0.011252685698952544,
+        "directional_finite_difference": -0.011252685699035536,
+        "gradient_l2": 0.017843606878524498,
+        "value": 0.014212250688574011
+      },
+      "fine_flux": {
+        "directional_abs_disagreement": 9.532097333675438e-12,
+        "directional_autodiff": -0.05682413901485023,
+        "directional_finite_difference": -0.05682413900531813,
+        "gradient_l2": 0.3296882923793336,
+        "value": 0.10241043494778188
+      },
+      "fine_rms": {
+        "directional_abs_disagreement": 8.5804974236936e-13,
+        "directional_autodiff": -0.01969790010182311,
+        "directional_finite_difference": -0.01969790010096506,
+        "gradient_l2": 0.02490470941631777,
+        "value": 0.024025866668019195
+      },
+      "pooled_waveform_comparator": {
+        "gradient_l2": 0.02838990852864508,
+        "value": 0.030125110786658617
+      }
+    },
+    "9": {
+      "broad_flux": {
+        "directional_abs_disagreement": 1.3811850968492578e-12,
+        "directional_autodiff": -0.0055202763613797935,
+        "directional_finite_difference": -0.0055202763627609786,
+        "gradient_l2": 0.09465356851966107,
+        "value": 0.016004086488100235
+      },
+      "broad_rms": {
+        "directional_abs_disagreement": 5.509682987625553e-12,
+        "directional_autodiff": -0.013492094311881787,
+        "directional_finite_difference": -0.013492094306372104,
+        "gradient_l2": 0.01975418125463586,
+        "value": 0.013609209378144534
+      },
+      "fine_flux": {
+        "directional_abs_disagreement": 7.1568324183646226e-12,
+        "directional_autodiff": -0.007633103533143172,
+        "directional_finite_difference": -0.00763310352598634,
+        "gradient_l2": 0.08543952278628872,
+        "value": 0.015281086917964917
+      },
+      "fine_rms": {
+        "directional_abs_disagreement": 1.318422801488417e-12,
+        "directional_autodiff": -0.014993392765602598,
+        "directional_finite_difference": -0.014993392766921021,
+        "gradient_l2": 0.020284691796349293,
+        "value": 0.014987020706386573
+      },
+      "pooled_waveform_comparator": {
+        "gradient_l2": 0.024323366431872762,
+        "value": 0.022113018601725987
+      }
+    }
+  },
+  "actual_mask_gradient_receipt_sha256": "614d8e5e782684fe7e83438508685b17c1ea13c3cf8e7df278228d7910316646",
+  "actual_observation_batch_parity": 2,
+  "actual_parity_receipt_sha256": "89a3368fe683550ee9c86bec3a54a8897bb29decbf689f8e162cc0bf93bbafa2",
+  "actual_preflight_case_count": 32,
+  "calibrated_scales": {
+    "broad_flux": 1.3136140813815568e-05,
+    "broad_rms": 0.000743422791640922,
+    "fine_flux": 6.91632313854624e-06,
+    "fine_rms": 0.00031338491291235746
+  },
+  "dev_audio_accessed": 0,
+  "global_weight_proposal_only": 0.25614564488566965,
+  "manifest_sha256": "3092f354a72ec2a61ad2b614f7e820fe7953ef33f604c8640b6853b340bac9e3",
+  "mask_optimizer_source_sha256": "ab90026c72fbe7de40f6d847008b16490bce6d1b1bdfb69967ad2fc172fa9df4",
+  "max_error_metrics": {
+    "clean": {
+      "continuous_vs_actual_max_abs": 1.6782200047780332e-06,
+      "continuous_vs_actual_rms": 1.8645274079017127e-07,
+      "double_vs_actual_max_abs": 3.2661373605691324e-14,
+      "double_vs_actual_max_abs_per_field": [
+        2.7998436902265667e-14,
+        2.7998436902265667e-14,
+        2.3092638912203256e-14,
+        2.3092638912203256e-14,
+        3.2661373605691324e-14
+      ],
+      "float32_vs_actual_max_abs": 2.9594656003606445e-08,
+      "float32_vs_actual_rms": 1.5476782428031439e-09
+    },
+    "projected": {
+      "continuous_vs_actual_max_abs": 1.9650384993630254e-06,
+      "continuous_vs_actual_rms": 1.8411729324858438e-07,
+      "double_vs_actual_max_abs": 3.779615509458267e-14,
+      "double_vs_actual_max_abs_per_field": [
+        2.921274333544943e-14,
+        2.921274333544943e-14,
+        2.671474153004283e-14,
+        2.671474153004283e-14,
+        3.779615509458267e-14
+      ],
+      "float32_vs_actual_max_abs": 3.398582115732296e-08,
+      "float32_vs_actual_rms": 1.4229589984537013e-09
+    }
+  },
+  "median_initial_tangent_norms": {
+    "acoustic": 0.008713770585977873,
+    "observation": 0.034018812187368075
+  },
+  "observation_source_sha256": "275752927fd23eaf16731c69b9aa1ae4cc3b0ec8a0325fe83f52f852a854a935",
+  "optimizer_updates": 0,
+  "preflight_sha256": "ca2c95ef60eb7ff16ef4020d636f51c1e040c6f086f713a0c0164c1deffd3042",
+  "rendered_observation_identity": {
+    "core": "4783bcba8e314f34b65f4c6977d5f44083434560283d9e75a5e175dbb6d1d9d1",
+    "dll": "f82824987f91d283bf38a6e7102e5900f3ab30b7a80f8cbb2bba60e93f171dc1",
+    "profile": "dc3c192eab0cea72b04a53c4706c666b2b1ecde571a74c7333c6113562b11672"
+  },
+  "rows": [
+    {
+      "global_weight_gradient_ratio": 1.937461071379154,
+      "gradient_norms": {
+        "acoustic": {
+          "l2": 0.04426710086366105,
+          "tangent_l2": 0.04396201543348424
+        },
+        "broad_flux": {
+          "l2": 0.5915473825652902,
+          "tangent_l2": 0.591547149056627
+        },
+        "broad_rms": {
+          "l2": 0.029060532581459384,
+          "tangent_l2": 0.029036066645557922
+        },
+        "fine_flux": {
+          "l2": 0.7329840055144247,
+          "tangent_l2": 0.7329830697615077
+        },
+        "fine_rms": {
+          "l2": 0.03864160432077562,
+          "tangent_l2": 0.03859573778355328
+        },
+        "observation": {
+          "l2": 0.33252553906230065,
+          "tangent_l2": 0.3325244649768022
+        }
+      },
+      "loss_components": {
+        "acoustic": 0.19786361928672547,
+        "broad_flux": 0.11802802553059322,
+        "broad_rms": 0.10392975417886112,
+        "fine_flux": 0.17707304335312135,
+        "fine_rms": 0.14600644293845713,
+        "observation": 0.1362593165002582,
+        "pcm": 0.0,
+        "spectral": 0.10646731722951419,
+        "waveform": 0.09139630205721126
+      },
+      "ordinal": 0,
+      "pair_ordinal": 0,
+      "per_case_equal_gradient_scale": 0.13220686013749738,
+      "ratio_db": 0,
+      "reference_active": 25,
+      "reference_energy": 27282104.883333337,
+      "reference_quiet": 2
+    },
+    {
+      "global_weight_gradient_ratio": 0.6080444872333347,
+      "gradient_norms": {
+        "acoustic": {
+          "l2": 0.03589559886019689,
+          "tangent_l2": 0.031853032343315914
+        },
+        "observation": {
+          "l2": 0.07574811295970069,
+          "tangent_l2": 0.07561346876174008
+        }
+      },
+      "loss_components": {
+        "acoustic": 0.08124408456810264,
+        "broad_flux": 0.2015213256254107,
+        "broad_rms": 0.02932349971795656,
+        "fine_flux": 0.15254497382863108,
+        "fine_rms": 0.040372102471245036,
+        "observation": 0.10594047541081084,
+        "pcm": 0.0,
+        "spectral": 0.04604665884801247,
+        "waveform": 0.03519742572009017
+      },
+      "ordinal": 1,
+      "pair_ordinal": 0,
+      "per_case_equal_gradient_scale": 0.42126135548265364,
+      "ratio_db": -6,
+      "reference_active": 14,
+      "reference_energy": 3228084.8,
+      "reference_quiet": 3
+    },
+    {
+      "global_weight_gradient_ratio": 2.002320392917154,
+      "gradient_norms": {
+        "acoustic": {
+          "l2": 0.03213505062005492,
+          "tangent_l2": 0.03209265570243136
+        },
+        "observation": {
+          "l2": 0.25089558839085807,
+          "tangent_l2": 0.2508720341684107
+        }
+      },
+      "loss_components": {
+        "acoustic": 0.10105313096235116,
+        "broad_flux": 0.1693629938573613,
+        "broad_rms": 0.02623486925497524,
+        "fine_flux": 0.21631321510405513,
+        "fine_rms": 0.03880817457823106,
+        "observation": 0.11267981319865569,
+        "pcm": 0.0,
+        "spectral": 0.06089166340691654,
+        "waveform": 0.04016146755543462
+      },
+      "ordinal": 2,
+      "pair_ordinal": 0,
+      "per_case_equal_gradient_scale": 0.12792440500118687,
+      "ratio_db": 0,
+      "reference_active": 22,
+      "reference_energy": 25899144.633333333,
+      "reference_quiet": 4
+    },
+    {
+      "global_weight_gradient_ratio": 1.3340014543858132,
+      "gradient_norms": {
+        "acoustic": {
+          "l2": 0.02482473945986799,
+          "tangent_l2": 0.0238404846391832
+        },
+        "observation": {
+          "l2": 0.12438317604353784,
+          "tangent_l2": 0.1241607726577915
+        }
+      },
+      "loss_components": {
+        "acoustic": 0.049285978137933395,
+        "broad_flux": 0.06530889443236039,
+        "broad_rms": 0.014339621910869425,
+        "fine_flux": 0.08693022535448446,
+        "fine_rms": 0.0217867704166133,
+        "observation": 0.04709137802858189,
+        "pcm": 0.0,
+        "spectral": 0.028398860262406227,
+        "waveform": 0.020887117875527172
+      },
+      "ordinal": 3,
+      "pair_ordinal": 0,
+      "per_case_equal_gradient_scale": 0.19201301770964077,
+      "ratio_db": -6,
+      "reference_active": 18,
+      "reference_energy": 5052411.708333333,
+      "reference_quiet": 9
+    },
+    {
+      "global_weight_gradient_ratio": 1.6400323698229193,
+      "gradient_norms": {
+        "acoustic": {
+          "l2": 0.0006242838127463825,
+          "tangent_l2": 0.0006232351444017648
+        },
+        "broad_flux": {
+          "l2": 0.012771778839045518,
+          "tangent_l2": 0.012771344385452934
+        },
+        "broad_rms": {
+          "l2": 0.00036737512319692507,
+          "tangent_l2": 0.00036729316522873747
+        },
+        "fine_flux": {
+          "l2": 0.004478321415314778,
+          "tangent_l2": 0.004477442198599889
+        },
+        "fine_rms": {
+          "l2": 0.0002472549337844653,
+          "tangent_l2": 0.00024713431030928053
+        },
+        "observation": {
+          "l2": 0.003990705073217221,
+          "tangent_l2": 0.003990408703948023
+        }
+      },
+      "loss_components": {
+        "acoustic": 0.000988140863987346,
+        "broad_flux": 0.0005387038688657433,
+        "broad_rms": 6.724442998597545e-05,
+        "fine_flux": 0.000424473434239916,
+        "fine_rms": 7.083618392256222e-05,
+        "observation": 0.00027531447925354925,
+        "pcm": 0.0,
+        "spectral": 0.0007727441895492362,
+        "waveform": 0.00021539667443810982
+      },
+      "ordinal": 4,
+      "pair_ordinal": 1,
+      "per_case_equal_gradient_scale": 0.15618328613436253,
+      "ratio_db": 0,
+      "reference_active": 40,
+      "reference_energy": 3499793.35,
+      "reference_quiet": 9
+    },
+    {
+      "global_weight_gradient_ratio": 2.5227664972854544,
+      "gradient_norms": {
+        "acoustic": {
+          "l2": 0.00041671771497621716,
+          "tangent_l2": 0.00041287919185111925
+        },
+        "observation": {
+          "l2": 0.004067194301199976,
+          "tangent_l2": 0.004066427883609785
+        }
+      },
+      "loss_components": {
+        "acoustic": 0.00048746803734974056,
+        "broad_flux": 0.0003717951545445499,
+        "broad_rms": 3.896717061142771e-05,
+        "fine_flux": 0.000275486447432042,
+        "fine_rms": 4.174415045219976e-05,
+        "observation": 0.00018199823076005484,
+        "pcm": 0.0,
+        "spectral": 0.00041079048964654625,
+        "waveform": 7.667754770319432e-05
+      },
+      "ordinal": 5,
+      "pair_ordinal": 1,
+      "per_case_equal_gradient_scale": 0.10153363189232428,
+      "ratio_db": -6,
+      "reference_active": 40,
+      "reference_energy": 2558378.7,
+      "reference_quiet": 26
+    },
+    {
+      "global_weight_gradient_ratio": 2.1061525733324764,
+      "gradient_norms": {
+        "acoustic": {
+          "l2": 0.001030923791502337,
+          "tangent_l2": 0.0010148838803472314
+        },
+        "observation": {
+          "l2": 0.00835308839470367,
+          "tangent_l2": 0.008344862928202593
+        }
+      },
+      "loss_components": {
+        "acoustic": 0.002553624023527605,
+        "broad_flux": 0.003941191868556713,
+        "broad_rms": 0.00012570456729659073,
+        "fine_flux": 0.004929063026960692,
+        "fine_rms": 0.00016646252488572842,
+        "observation": 0.002290605496924931,
+        "pcm": 0.0,
+        "spectral": 0.0016544685568295465,
+        "waveform": 0.0008991554666980589
+      },
+      "ordinal": 6,
+      "pair_ordinal": 1,
+      "per_case_equal_gradient_scale": 0.12161780116450974,
+      "ratio_db": 0,
+      "reference_active": 40,
+      "reference_energy": 2453344.741666666,
+      "reference_quiet": 10
+    },
+    {
+      "global_weight_gradient_ratio": 9.420468992056549,
+      "gradient_norms": {
+        "acoustic": {
+          "l2": 0.0007517068023452164,
+          "tangent_l2": 0.0007232211718717793
+        },
+        "observation": {
+          "l2": 0.026618688904492514,
+          "tangent_l2": 0.026598471455791917
+        }
+      },
+      "loss_components": {
+        "acoustic": 0.0017060618325152942,
+        "broad_flux": 0.013046166880992605,
+        "broad_rms": 0.0002436661762052185,
+        "fine_flux": 0.012134169140941843,
+        "fine_rms": 0.0002594403764611598,
+        "observation": 0.0064208606436502065,
+        "pcm": 0.0,
+        "spectral": 0.001120661596624141,
+        "waveform": 0.0005854002358911532
+      },
+      "ordinal": 7,
+      "pair_ordinal": 1,
+      "per_case_equal_gradient_scale": 0.027190328326716504,
+      "ratio_db": -6,
+      "reference_active": 40,
+      "reference_energy": 2453344.741666666,
+      "reference_quiet": 21
+    },
+    {
+      "global_weight_gradient_ratio": 0.8817100023944353,
+      "gradient_norms": {
+        "acoustic": {
+          "l2": 0.013058347856875816,
+          "tangent_l2": 0.012805690159765385
+        },
+        "broad_flux": {
+          "l2": 0.1183312103881051,
+          "tangent_l2": 0.11830588748493699
+        },
+        "broad_rms": {
+          "l2": 0.012389577614507012,
+          "tangent_l2": 0.012377147769749174
+        },
+        "fine_flux": {
+          "l2": 0.09392640730871803,
+          "tangent_l2": 0.09390146557101343
+        },
+        "fine_rms": {
+          "l2": 0.01293492418362535,
+          "tangent_l2": 0.01291099651702108
+        },
+        "observation": {
+          "l2": 0.04409670370494907,
+          "tangent_l2": 0.04408001981243452
+        }
+      },
+      "loss_components": {
+        "acoustic": 0.05225464826431078,
+        "broad_flux": 0.034742040252559954,
+        "broad_rms": 0.011285685248274292,
+        "fine_flux": 0.02925254404155693,
+        "fine_rms": 0.013840755478505808,
+        "observation": 0.022280256255224246,
+        "pcm": 0.0,
+        "spectral": 0.036961455670824664,
+        "waveform": 0.015293192593486115
+      },
+      "ordinal": 8,
+      "pair_ordinal": 2,
+      "per_case_equal_gradient_scale": 0.2905100817616473,
+      "ratio_db": 0,
+      "reference_active": 11,
+      "reference_energy": 61996.24166666666,
+      "reference_quiet": 0
+    },
+    {
+      "global_weight_gradient_ratio": 0.5002749948927782,
+      "gradient_norms": {
+        "acoustic": {
+          "l2": 0.012111428839093176,
+          "tangent_l2": 0.011630711473374761
+        },
+        "observation": {
+          "l2": 0.02273257553691836,
+          "tangent_l2": 0.022715803446664264
+        }
+      },
+      "loss_components": {
+        "acoustic": 0.05164140844007841,
+        "broad_flux": 0.01600408853945614,
+        "broad_rms": 0.013609215717559534,
+        "fine_flux": 0.015281086999530543,
+        "fine_rms": 0.01498702703645596,
+        "observation": 0.014970354573250542,
+        "pcm": 0.0,
+        "spectral": 0.03436080810430259,
+        "waveform": 0.017280600335775824
+      },
+      "ordinal": 9,
+      "pair_ordinal": 2,
+      "per_case_equal_gradient_scale": 0.5120096896719138,
+      "ratio_db": -6,
+      "reference_active": 24,
+      "reference_energy": 351.55833333333334,
+      "reference_quiet": 13
+    },
+    {
+      "global_weight_gradient_ratio": 1.2441102902157308,
+      "gradient_norms": {
+        "acoustic": {
+          "l2": 0.022940607027701326,
+          "tangent_l2": 0.020559792090970256
+        },
+        "observation": {
+          "l2": 0.09998120306060457,
+          "tangent_l2": 0.0998597845241097
+        }
+      },
+      "loss_components": {
+        "acoustic": 0.1132962800626781,
+        "broad_flux": 0.1073119075183501,
+        "broad_rms": 0.02835506563148283,
+        "fine_flux": 0.1067756491248928,
+        "fine_rms": 0.038987637670784434,
+        "observation": 0.07035756498637755,
+        "pcm": 0.0,
+        "spectral": 0.07169423222031283,
+        "waveform": 0.041602047842365264
+      },
+      "ordinal": 10,
+      "pair_ordinal": 2,
+      "per_case_equal_gradient_scale": 0.20588660579381074,
+      "ratio_db": 0,
+      "reference_active": 29,
+      "reference_energy": 1256.3333333333333,
+      "reference_quiet": 0
+    },
+    {
+      "global_weight_gradient_ratio": 0.6373701989849473,
+      "gradient_norms": {
+        "acoustic": {
+          "l2": 0.011502871856315877,
+          "tangent_l2": 0.00998240054858469
+        },
+        "observation": {
+          "l2": 0.02519007161304691,
+          "tangent_l2": 0.02483932384186645
+        }
+      },
+      "loss_components": {
+        "acoustic": 0.027941034094505796,
+        "broad_flux": 0.018336791005570365,
+        "broad_rms": 0.005690474784199553,
+        "fine_flux": 0.016975982735042493,
+        "fine_rms": 0.006792448177901901,
+        "observation": 0.011948924175678579,
+        "pcm": 0.0,
+        "spectral": 0.018820646634963877,
+        "waveform": 0.009120387459541919
+      },
+      "ordinal": 11,
+      "pair_ordinal": 2,
+      "per_case_equal_gradient_scale": 0.40187891635598577,
+      "ratio_db": -6,
+      "reference_active": 19,
+      "reference_energy": 275.65,
+      "reference_quiet": 8
+    },
+    {
+      "global_weight_gradient_ratio": 0.5447901514656794,
+      "gradient_norms": {
+        "acoustic": {
+          "l2": 0.009199685102118231,
+          "tangent_l2": 0.008392868613912101
+        },
+        "broad_flux": {
+          "l2": 0.04636594822269105,
+          "tangent_l2": 0.0457521282135502
+        },
+        "broad_rms": {
+          "l2": 0.002011924617802003,
+          "tangent_l2": 0.0019932452900820684
+        },
+        "fine_flux": {
+          "l2": 0.03346609565914322,
+          "tangent_l2": 0.03297527374409991
+        },
+        "fine_rms": {
+          "l2": 0.002375761095916951,
+          "tangent_l2": 0.0023232630108870242
+        },
+        "observation": {
+          "l2": 0.018171792457336182,
+          "tangent_l2": 0.017850594982575577
+        }
+      },
+      "loss_components": {
+        "acoustic": 0.0435986528864913,
+        "broad_flux": 0.047944975888661964,
+        "broad_rms": 0.0037222715277284574,
+        "fine_flux": 0.04916729070192373,
+        "fine_rms": 0.0054329360684163405,
+        "observation": 0.026566868546682623,
+        "pcm": 0.0,
+        "spectral": 0.02670696418267713,
+        "waveform": 0.01689168870381417
+      },
+      "ordinal": 12,
+      "pair_ordinal": 3,
+      "per_case_equal_gradient_scale": 0.4701730458903244,
+      "ratio_db": 0,
+      "reference_active": 5,
+      "reference_energy": 311667.4,
+      "reference_quiet": 0
+    },
+    {
+      "global_weight_gradient_ratio": 0.6902895621563604,
+      "gradient_norms": {
+        "acoustic": {
+          "l2": 0.004419978575018866,
+          "tangent_l2": 0.004034729438186903
+        },
+        "observation": {
+          "l2": 0.011709564615098908,
+          "tangent_l2": 0.010873234321624152
+        }
+      },
+      "loss_components": {
+        "acoustic": 0.0196247430142525,
+        "broad_flux": 0.011656943032003828,
+        "broad_rms": 0.0008693133854102643,
+        "fine_flux": 0.009775835565740163,
+        "fine_rms": 0.001093534878652792,
+        "observation": 0.005848906715451761,
+        "pcm": 0.0,
+        "spectral": 0.012452820194200132,
+        "waveform": 0.007171922820052366
+      },
+      "ordinal": 13,
+      "pair_ordinal": 3,
+      "per_case_equal_gradient_scale": 0.37106985086882865,
+      "ratio_db": -6,
+      "reference_active": 37,
+      "reference_energy": 3261.1083333333336,
+      "reference_quiet": 18
+    },
+    {
+      "global_weight_gradient_ratio": 0.5266836465307161,
+      "gradient_norms": {
+        "acoustic": {
+          "l2": 0.009005916078751848,
+          "tangent_l2": 0.008452029430909122
+        },
+        "observation": {
+          "l2": 0.017387416254893914,
+          "tangent_l2": 0.01737896298507473
+        }
+      },
+      "loss_components": {
+        "acoustic": 0.033509345375935744,
+        "broad_flux": 0.04544530997757909,
+        "broad_rms": 0.003615441804426666,
+        "fine_flux": 0.042749179365405454,
+        "fine_rms": 0.004657120434516405,
+        "observation": 0.024116762895481904,
+        "pcm": 0.0,
+        "spectral": 0.020492688439563946,
+        "waveform": 0.013016656936371798
+      },
+      "ordinal": 14,
+      "pair_ordinal": 3,
+      "per_case_equal_gradient_scale": 0.48633681066976375,
+      "ratio_db": 0,
+      "reference_active": 36,
+      "reference_energy": 5800.116666666667,
+      "reference_quiet": 0
+    },
+    {
+      "global_weight_gradient_ratio": 0.611518130694917,
+      "gradient_norms": {
+        "acoustic": {
+          "l2": 0.004708183723362412,
+          "tangent_l2": 0.00398355892086256
+        },
+        "observation": {
+          "l2": 0.010302059266424735,
+          "tangent_l2": 0.009510286641360808
+        }
+      },
+      "loss_components": {
+        "acoustic": 0.014353942964907251,
+        "broad_flux": 0.010707828778548758,
+        "broad_rms": 0.0005100370628611037,
+        "fine_flux": 0.010249219290073296,
+        "fine_rms": 0.0007947214992161351,
+        "observation": 0.005565451657674823,
+        "pcm": 0.0,
+        "spectral": 0.009186727542976086,
+        "waveform": 0.005167215421931165
+      },
+      "ordinal": 15,
+      "pair_ordinal": 3,
+      "per_case_equal_gradient_scale": 0.41886843910022886,
+      "ratio_db": -6,
+      "reference_active": 31,
+      "reference_energy": 1346.333333333333,
+      "reference_quiet": 17
+    },
+    {
+      "global_weight_gradient_ratio": 3.5963810379734245,
+      "gradient_norms": {
+        "acoustic": {
+          "l2": 0.007791029326894289,
+          "tangent_l2": 0.0077032625365267785
+        },
+        "broad_flux": {
+          "l2": 0.3097183227849896,
+          "tangent_l2": 0.3094382417151617
+        },
+        "broad_rms": {
+          "l2": 0.010705702438086802,
+          "tangent_l2": 0.010699970364268311
+        },
+        "fine_flux": {
+          "l2": 0.12684613583406068,
+          "tangent_l2": 0.12680709236455742
+        },
+        "fine_rms": {
+          "l2": 0.011768204673779635,
+          "tangent_l2": 0.011741095106519982
+        },
+        "observation": {
+          "l2": 0.10823337569847243,
+          "tangent_l2": 0.1081566986206678
+        }
+      },
+      "loss_components": {
+        "acoustic": 0.02341747936907236,
+        "broad_flux": 0.05097920869461607,
+        "broad_rms": 0.004189114006461931,
+        "fine_flux": 0.02606328373535986,
+        "fine_rms": 0.01215904501623446,
+        "observation": 0.02334766286316808,
+        "pcm": 0.0,
+        "spectral": 0.015848255205407787,
+        "waveform": 0.007569224163664575
+      },
+      "ordinal": 16,
+      "pair_ordinal": 4,
+      "per_case_equal_gradient_scale": 0.07122316633890628,
+      "ratio_db": 0,
+      "reference_active": 38,
+      "reference_energy": 45706.3,
+      "reference_quiet": 0
+    },
+    {
+      "global_weight_gradient_ratio": 1.8455523380120784,
+      "gradient_norms": {
+        "acoustic": {
+          "l2": 0.007845052204599046,
+          "tangent_l2": 0.007672478781879645
+        },
+        "observation": {
+          "l2": 0.05535307117921281,
+          "tangent_l2": 0.05528089755563217
+        }
+      },
+      "loss_components": {
+        "acoustic": 0.020968960629072636,
+        "broad_flux": 0.019269558025403238,
+        "broad_rms": 0.0109781738991078,
+        "fine_flux": 0.013525954434794004,
+        "fine_rms": 0.012905577868660109,
+        "observation": 0.014169816056991287,
+        "pcm": 0.0,
+        "spectral": 0.014162409123319054,
+        "waveform": 0.006806551505753584
+      },
+      "ordinal": 17,
+      "pair_ordinal": 4,
+      "per_case_equal_gradient_scale": 0.1387907780288555,
+      "ratio_db": -6,
+      "reference_active": 38,
+      "reference_energy": 17094.758333333335,
+      "reference_quiet": 17
+    },
+    {
+      "global_weight_gradient_ratio": 6.392228748262091,
+      "gradient_norms": {
+        "acoustic": {
+          "l2": 0.010776251269720623,
+          "tangent_l2": 0.01065376223781586
+        },
+        "observation": {
+          "l2": 0.2658915936625671,
+          "tangent_l2": 0.2658693856930987
+        }
+      },
+      "loss_components": {
+        "acoustic": 0.059238805076862355,
+        "broad_flux": 0.20802364729142872,
+        "broad_rms": 0.027839527019620718,
+        "fine_flux": 0.14242512863600007,
+        "fine_rms": 0.037685000672566984,
+        "observation": 0.10399332590490412,
+        "pcm": 0.0,
+        "spectral": 0.0357915675905215,
+        "waveform": 0.02344723748634085
+      },
+      "ordinal": 18,
+      "pair_ordinal": 4,
+      "per_case_equal_gradient_scale": 0.040071414051837576,
+      "ratio_db": 0,
+      "reference_active": 35,
+      "reference_energy": 109762.45833333333,
+      "reference_quiet": 0
+    },
+    {
+      "global_weight_gradient_ratio": 7.226974024363503,
+      "gradient_norms": {
+        "acoustic": {
+          "l2": 0.010345151542195289,
+          "tangent_l2": 0.009918202503956815
+        },
+        "observation": {
+          "l2": 0.2799005543791448,
+          "tangent_l2": 0.27983529408226565
+        }
+      },
+      "loss_components": {
+        "acoustic": 0.042467481049494965,
+        "broad_flux": 0.21888687948625712,
+        "broad_rms": 0.03400886024959346,
+        "fine_flux": 0.13307622695573185,
+        "fine_rms": 0.03283530142079601,
+        "observation": 0.10470181702809461,
+        "pcm": 0.0,
+        "spectral": 0.024652572864448358,
+        "waveform": 0.01781490818504661
+      },
+      "ordinal": 19,
+      "pair_ordinal": 4,
+      "per_case_equal_gradient_scale": 0.03544300062822338,
+      "ratio_db": -6,
+      "reference_active": 35,
+      "reference_energy": 40112.0,
+      "reference_quiet": 20
+    },
+    {
+      "global_weight_gradient_ratio": 0.2475054198244135,
+      "gradient_norms": {
+        "acoustic": {
+          "l2": 0.006241169705895887,
+          "tangent_l2": 0.006095334815192149
+        },
+        "broad_flux": {
+          "l2": 0.014958325044876009,
+          "tangent_l2": 0.014890501713929765
+        },
+        "broad_rms": {
+          "l2": 0.0004049932763096103,
+          "tangent_l2": 0.00040258202994377377
+        },
+        "fine_flux": {
+          "l2": 0.009307052173136958,
+          "tangent_l2": 0.009268339642308231
+        },
+        "fine_rms": {
+          "l2": 0.000405657300740478,
+          "tangent_l2": 0.0004027093919881425
+        },
+        "observation": {
+          "l2": 0.005917351332688889,
+          "tangent_l2": 0.005889728880918008
+        }
+      },
+      "loss_components": {
+        "acoustic": 0.02135720400551955,
+        "broad_flux": 0.005002760921556242,
+        "broad_rms": 0.0004185957126242215,
+        "fine_flux": 0.004459660983631283,
+        "fine_rms": 0.0005198861052328072,
+        "observation": 0.0026002259307611386,
+        "pcm": 0.0,
+        "spectral": 0.012825472589667247,
+        "waveform": 0.008531731415852305
+      },
+      "ordinal": 20,
+      "pair_ordinal": 5,
+      "per_case_equal_gradient_scale": 1.0349092357952636,
+      "ratio_db": 0,
+      "reference_active": 24,
+      "reference_energy": 1194.4916666666668,
+      "reference_quiet": 0
+    },
+    {
+      "global_weight_gradient_ratio": 0.2595369445432094,
+      "gradient_norms": {
+        "acoustic": {
+          "l2": 0.0024307006020029753,
+          "tangent_l2": 0.002352251649125692
+        },
+        "observation": {
+          "l2": 0.002389792830669263,
+          "tangent_l2": 0.002383394830247073
+        }
+      },
+      "loss_components": {
+        "acoustic": 0.006385107668463008,
+        "broad_flux": 0.0009716153330383202,
+        "broad_rms": 4.2292254920901345e-05,
+        "fine_flux": 0.0008259379353023669,
+        "fine_rms": 5.929052572055733e-05,
+        "observation": 0.00047478401224553647,
+        "pcm": 0.0,
+        "spectral": 0.004209098198156583,
+        "waveform": 0.0021760094703064258
+      },
+      "ordinal": 21,
+      "pair_ordinal": 5,
+      "per_case_equal_gradient_scale": 0.9869332681576084,
+      "ratio_db": -6,
+      "reference_active": 17,
+      "reference_energy": 262.68333333333334,
+      "reference_quiet": 8
+    },
+    {
+      "global_weight_gradient_ratio": 0.09042765078557706,
+      "gradient_norms": {
+        "acoustic": {
+          "l2": 0.004989742833749909,
+          "tangent_l2": 0.004517271201988032
+        },
+        "observation": {
+          "l2": 0.0016148604007428613,
+          "tangent_l2": 0.0015947420185084351
+        }
+      },
+      "loss_components": {
+        "acoustic": 0.025801375517661918,
+        "broad_flux": 0.0018848024748712054,
+        "broad_rms": 0.00016821497511595716,
+        "fine_flux": 0.001514903137464502,
+        "fine_rms": 0.00020240253048140806,
+        "observation": 0.0009425807794832682,
+        "pcm": 0.0,
+        "spectral": 0.016360631421000513,
+        "waveform": 0.009440744096661405
+      },
+      "ordinal": 22,
+      "pair_ordinal": 5,
+      "per_case_equal_gradient_scale": 2.832603110447321,
+      "ratio_db": 0,
+      "reference_active": 32,
+      "reference_energy": 575.8416666666667,
+      "reference_quiet": 0
+    },
+    {
+      "global_weight_gradient_ratio": 0.054797904949454794,
+      "gradient_norms": {
+        "acoustic": {
+          "l2": 0.002572009539886688,
+          "tangent_l2": 0.002448564819952283
+        },
+        "observation": {
+          "l2": 0.0005249703353355812,
+          "tangent_l2": 0.0005238278492933718
+        }
+      },
+      "loss_components": {
+        "acoustic": 0.01654741315452108,
+        "broad_flux": 0.0004713664922683644,
+        "broad_rms": 5.8428798889733166e-05,
+        "fine_flux": 0.0004593899142435686,
+        "fine_rms": 6.803746004656574e-05,
+        "observation": 0.000264305666362058,
+        "pcm": 0.0,
+        "spectral": 0.01047698030226483,
+        "waveform": 0.006070432852256249
+      },
+      "ordinal": 23,
+      "pair_ordinal": 5,
+      "per_case_equal_gradient_scale": 4.674369305212245,
+      "ratio_db": -6,
+      "reference_active": 17,
+      "reference_energy": 114.13333333333333,
+      "reference_quiet": 7
+    },
+    {
+      "global_weight_gradient_ratio": 1.0986782408802744,
+      "gradient_norms": {
+        "acoustic": {
+          "l2": 0.02473617224299917,
+          "tangent_l2": 0.024007726401533723
+        },
+        "broad_flux": {
+          "l2": 0.24589273698119238,
+          "tangent_l2": 0.24567892515180056
+        },
+        "broad_rms": {
+          "l2": 0.011794244823679866,
+          "tangent_l2": 0.011673088615981706
+        },
+        "fine_flux": {
+          "l2": 0.1854970850516863,
+          "tangent_l2": 0.18509719640242583
+        },
+        "fine_rms": {
+          "l2": 0.0108051427528579,
+          "tangent_l2": 0.010688639749856057
+        },
+        "observation": {
+          "l2": 0.10312210419483192,
+          "tangent_l2": 0.10297565911044568
+        }
+      },
+      "loss_components": {
+        "acoustic": 0.10822993474286126,
+        "broad_flux": 0.12164873091688713,
+        "broad_rms": 0.022444509699738352,
+        "fine_flux": 0.14269663730084042,
+        "fine_rms": 0.023893278855902585,
+        "observation": 0.07767078919334212,
+        "pcm": 0.0,
+        "spectral": 0.06297169939512326,
+        "waveform": 0.045258235347738
+      },
+      "ordinal": 24,
+      "pair_ordinal": 6,
+      "per_case_equal_gradient_scale": 0.23313981778727377,
+      "ratio_db": 0,
+      "reference_active": 24,
+      "reference_energy": 16899942.424999997,
+      "reference_quiet": 0
+    },
+    {
+      "global_weight_gradient_ratio": 0.974056868950815,
+      "gradient_norms": {
+        "acoustic": {
+          "l2": 0.012264268322909687,
+          "tangent_l2": 0.01152045747236803
+        },
+        "observation": {
+          "l2": 0.043947333640631386,
+          "tangent_l2": 0.04380937548020605
+        }
+      },
+      "loss_components": {
+        "acoustic": 0.0324975593853203,
+        "broad_flux": 0.045446755688016496,
+        "broad_rms": 0.0038635810574539717,
+        "fine_flux": 0.04014851525264215,
+        "fine_rms": 0.003951247785336067,
+        "observation": 0.023352524945862173,
+        "pcm": 0.0,
+        "spectral": 0.020998578425335458,
+        "waveform": 0.01149898095998484
+      },
+      "ordinal": 25,
+      "pair_ordinal": 6,
+      "per_case_equal_gradient_scale": 0.2629678543939345,
+      "ratio_db": -6,
+      "reference_active": 16,
+      "reference_energy": 1929350.5,
+      "reference_quiet": 5
+    },
+    {
+      "global_weight_gradient_ratio": 1.2173707291456057,
+      "gradient_norms": {
+        "acoustic": {
+          "l2": 0.02195142438537879,
+          "tangent_l2": 0.020502781226326965
+        },
+        "observation": {
+          "l2": 0.10042522722466438,
+          "tangent_l2": 0.09744255359932875
+        }
+      },
+      "loss_components": {
+        "acoustic": 0.11284267357407929,
+        "broad_flux": 0.1498302352197572,
+        "broad_rms": 0.022688828071184584,
+        "fine_flux": 0.12124012284076909,
+        "fine_rms": 0.023839253566438946,
+        "observation": 0.07939960992453746,
+        "pcm": 0.0,
+        "spectral": 0.06677760085207066,
+        "waveform": 0.04606507272200863
+      },
+      "ordinal": 26,
+      "pair_ordinal": 6,
+      "per_case_equal_gradient_scale": 0.210408907289435,
+      "ratio_db": 0,
+      "reference_active": 19,
+      "reference_energy": 5394436.0,
+      "reference_quiet": 0
+    },
+    {
+      "global_weight_gradient_ratio": 1.1826020458975093,
+      "gradient_norms": {
+        "acoustic": {
+          "l2": 0.01104203086296519,
+          "tangent_l2": 0.008975511741046624
+        },
+        "observation": {
+          "l2": 0.04183865654388016,
+          "tangent_l2": 0.04143915291894424
+        }
+      },
+      "loss_components": {
+        "acoustic": 0.036150610446941844,
+        "broad_flux": 0.04716246872138051,
+        "broad_rms": 0.004749996845535652,
+        "fine_flux": 0.04347462538062124,
+        "fine_rms": 0.005142760548274659,
+        "observation": 0.025132462873953015,
+        "pcm": 0.0,
+        "spectral": 0.022110115582766057,
+        "waveform": 0.014040494864175784
+      },
+      "ordinal": 27,
+      "pair_ordinal": 6,
+      "per_case_equal_gradient_scale": 0.2165949617407212,
+      "ratio_db": -6,
+      "reference_active": 7,
+      "reference_energy": 503934.9666666666,
+      "reference_quiet": 6
+    },
+    {
+      "global_weight_gradient_ratio": 0.461290682366315,
+      "gradient_norms": {
+        "acoustic": {
+          "l2": 0.002679286108227147,
+          "tangent_l2": 0.0026158782496006174
+        },
+        "broad_flux": {
+          "l2": 0.010928998701550233,
+          "tangent_l2": 0.010928365812118425
+        },
+        "broad_rms": {
+          "l2": 0.003479923109992261,
+          "tangent_l2": 0.003461072984071059
+        },
+        "fine_flux": {
+          "l2": 0.007401271599360086,
+          "tangent_l2": 0.007399705936519084
+        },
+        "fine_rms": {
+          "l2": 0.004659884887982054,
+          "tangent_l2": 0.004621831900271471
+        },
+        "observation": {
+          "l2": 0.0047174496547353496,
+          "tangent_l2": 0.00471091461767414
+        }
+      },
+      "loss_components": {
+        "acoustic": 0.005888173912837241,
+        "broad_flux": 0.0010361184799847574,
+        "broad_rms": 0.0011627047989834864,
+        "fine_flux": 0.0014856586867032751,
+        "fine_rms": 0.001602922520121792,
+        "observation": 0.0013218511214483277,
+        "pcm": 0.0,
+        "spectral": 0.004020915713084886,
+        "waveform": 0.0018672581997523545
+      },
+      "ordinal": 28,
+      "pair_ordinal": 7,
+      "per_case_equal_gradient_scale": 0.5552803355396243,
+      "ratio_db": 0,
+      "reference_active": 19,
+      "reference_energy": 14925765.983333332,
+      "reference_quiet": 0
+    },
+    {
+      "global_weight_gradient_ratio": 0.44854615232358636,
+      "gradient_norms": {
+        "acoustic": {
+          "l2": 0.00171812487290336,
+          "tangent_l2": 0.0014500562754307528
+        },
+        "observation": {
+          "l2": 0.002540600463292435,
+          "tangent_l2": 0.0025392474007803166
+        }
+      },
+      "loss_components": {
+        "acoustic": 0.0034014893253673504,
+        "broad_flux": 0.0005571942893728335,
+        "broad_rms": 0.00033217491638622403,
+        "fine_flux": 0.0009435235772588274,
+        "fine_rms": 0.0004144474101683057,
+        "observation": 0.0005618350482965476,
+        "pcm": 0.0,
+        "spectral": 0.0023730207158306777,
+        "waveform": 0.0010284686095366727
+      },
+      "ordinal": 29,
+      "pair_ordinal": 7,
+      "per_case_equal_gradient_scale": 0.571057501126179,
+      "ratio_db": -6,
+      "reference_active": 12,
+      "reference_energy": 1431053.6833333336,
+      "reference_quiet": 2
+    },
+    {
+      "global_weight_gradient_ratio": 5.5683356498120355,
+      "gradient_norms": {
+        "acoustic": {
+          "l2": 0.02118069789648088,
+          "tangent_l2": 0.02101446361105875
+        },
+        "observation": {
+          "l2": 0.4573058663765888,
+          "tangent_l2": 0.45683223284692576
+        }
+      },
+      "loss_components": {
+        "acoustic": 0.06234198895831333,
+        "broad_flux": 0.53709267164622,
+        "broad_rms": 0.018042787792315215,
+        "fine_flux": 0.4623204436646312,
+        "fine_rms": 0.024915255546173305,
+        "observation": 0.2605927896623349,
+        "pcm": 0.0,
+        "spectral": 0.03858000653033597,
+        "waveform": 0.023761982427977363
+      },
+      "ordinal": 30,
+      "pair_ordinal": 7,
+      "per_case_equal_gradient_scale": 0.04600039598803928,
+      "ratio_db": 0,
+      "reference_active": 25,
+      "reference_energy": 19329428.891666666,
+      "reference_quiet": 4
+    },
+    {
+      "global_weight_gradient_ratio": 1.8649669343839415,
+      "gradient_norms": {
+        "acoustic": {
+          "l2": 0.01832752069003789,
+          "tangent_l2": 0.017956060489988226
+        },
+        "observation": {
+          "l2": 0.1309728446588595,
+          "tangent_l2": 0.1307360080261097
+        }
+      },
+      "loss_components": {
+        "acoustic": 0.058979039078668874,
+        "broad_flux": 0.08954987996969263,
+        "broad_rms": 0.01421225492061273,
+        "fine_flux": 0.10241044517338316,
+        "fine_rms": 0.0240258707788807,
+        "observation": 0.05754961271064231,
+        "pcm": 0.0,
+        "spectral": 0.03462871630792764,
+        "waveform": 0.02435032277074124
+      },
+      "ordinal": 31,
+      "pair_ordinal": 7,
+      "per_case_equal_gradient_scale": 0.13734594440425443,
+      "ratio_db": -6,
+      "reference_active": 13,
+      "reference_energy": 1707470.6333333333,
+      "reference_quiet": 4
+    }
+  ],
+  "scope": "Differentiable exact finite causal renderer observation parity and model-free initial mask gradient data. No chosen final loss weight or mask optimization, no model training.",
+  "shell_fixture_tests": 3,
+  "test_audio_accessed": 0,
+  "zero_input_gradient_l2": 0.0
+}
