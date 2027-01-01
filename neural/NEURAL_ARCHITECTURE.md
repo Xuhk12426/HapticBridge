@@ -186,3 +186,12 @@ Original DnR v3 representative qualification, frozen held-out evaluation,
 source-specific rights review, all existing production gates and the
 separation-plus-renderer acceptance criteria are unchanged. These isolated
 mask results do not pass Stage 2 or authorize production training.
+
+Dot continuation added fixed-shape traced-hop support for the current
+baseline48 and multiscale40 ordered-frequency cascades without changing their
+trained layers. The nested multiscale cache was previously incompatible with
+the flat-state trace wrapper. Initialized-model numerical trace/eager parity,
+reset, flush and independent stream-state tests now pass for both variants;
+TorchScript deprecation and fixed-shape tracing limitations remain. Actual
+trained-checkpoint latency, allocation behavior, mixed-source quality and
+renderer integration are still unqualified.

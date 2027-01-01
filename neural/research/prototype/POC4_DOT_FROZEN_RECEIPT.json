@@ -1,0 +1,2101 @@
+{
+  "scope": "Actual completed POC4 checkpoints; frozen 13-source matched-mono development panel; no final test, new training, native controller or representative DnR qualification. Service is numerical fixture + deterministic scheduling replay, not physical or live renderer latency.",
+  "trainer_source_sha256": "dbfc306af0b0399f3a70790f6ae85016361d73149fbf15c9649ab292628a3805",
+  "checkpoint_archive_sha256": "6fb177088a96079e7d239407f1095395fdde132d784930c45739096a189ccca1",
+  "source_archive_sha256": "2fdcb8b2b18aaffeb992e26dba8ab469330b03279da0e3ee7919b264e728742b",
+  "torch": "2.14.1+cpu",
+  "variants": {
+    "baseline": {
+      "checkpoint_sha256": "5d5a113d643f207fc07573d7f4332dc8d29c78b31f7685fc36810db99e91ae0e",
+      "manifest_sha256": "d19039471741349ddaedede000e789f9415541f529f96808a7c8cc314ca6cc50",
+      "panel_sha256": "7880ab925feae036bea55d0579b7263aa2163d596fe1db13d49a54a7d4cf78af",
+      "cases": 30,
+      "decoded_validation_source_count": 13,
+      "private_residual_receipt_sha256": "2bf5ee7f10be533113047c2683ff234dd1755c5a8e7e3f34e945a1fbd56c88fa",
+      "scenario_summary": {
+        "dx": {
+          "n1_dialogue": {
+            "all": {
+              "components": 6,
+              "components_with_blocks": 6,
+              "positive_reference_components": 6,
+              "macro_relative_error_power": 0.3016221780622771,
+              "macro_error_mixture_power_ratio": 0.3016221780622771
+            },
+            "zero": {
+              "components": 6,
+              "components_with_blocks": 0,
+              "positive_reference_components": 0,
+              "macro_relative_error_power": null,
+              "macro_error_mixture_power_ratio": null
+            },
+            "quiet": {
+              "components": 6,
+              "components_with_blocks": 3,
+              "positive_reference_components": 3,
+              "macro_relative_error_power": 0.4433325372800659,
+              "macro_error_mixture_power_ratio": 0.4433325372800659
+            },
+            "ordinary": {
+              "components": 6,
+              "components_with_blocks": 6,
+              "positive_reference_components": 6,
+              "macro_relative_error_power": 0.30244819944312606,
+              "macro_error_mixture_power_ratio": 0.30244819944312606
+            }
+          },
+          "n1_actual_residual": {
+            "all": {
+              "components": 6,
+              "components_with_blocks": 6,
+              "positive_reference_components": 0,
+              "macro_relative_error_power": null,
+              "macro_error_mixture_power_ratio": 0.3016222110829951
+            },
+            "zero": {
+              "components": 6,
+              "components_with_blocks": 6,
+              "positive_reference_components": 0,
+              "macro_relative_error_power": null,
+              "macro_error_mixture_power_ratio": 0.3016222110829951
+            },
+            "quiet": {
+              "components": 6,
+              "components_with_blocks": 0,
+              "positive_reference_components": 0,
+              "macro_relative_error_power": null,
+              "macro_error_mixture_power_ratio": null
+            },
+            "ordinary": {
+              "components": 6,
+              "components_with_blocks": 0,
+              "positive_reference_components": 0,
+              "macro_relative_error_power": null,
+              "macro_error_mixture_power_ratio": null
+            }
+          },
+          "n2_clean_music": {
+            "all": {
+              "components": 6,
+              "components_with_blocks": 6,
+              "positive_reference_components": 0,
+              "macro_relative_error_power": null,
+              "macro_error_mixture_power_ratio": 0.0
+            },
+            "zero": {
+              "components": 6,
+              "components_with_blocks": 6,
+              "positive_reference_components": 0,
+              "macro_relative_error_power": null,
+              "macro_error_mixture_power_ratio": 0.0
+            },
+            "quiet": {
+              "components": 6,
+              "components_with_blocks": 0,
+              "positive_reference_components": 0,
+              "macro_relative_error_power": null,
+              "macro_error_mixture_power_ratio": null
+            },
+            "ordinary": {
+              "components": 6,
+              "components_with_blocks": 0,
+              "positive_reference_components": 0,
+              "macro_relative_error_power": null,
+              "macro_error_mixture_power_ratio": null
+            }
+          },
+          "n2_clean_fx": {
+            "all": {
+              "components": 6,
+              "components_with_blocks": 6,
+              "positive_reference_components": 0,
+              "macro_relative_error_power": null,
+              "macro_error_mixture_power_ratio": 0.0
+            },
+            "zero": {
+              "components": 6,
+              "components_with_blocks": 6,
+              "positive_reference_components": 0,
+              "macro_relative_error_power": null,
+              "macro_error_mixture_power_ratio": 0.0
+            },
+            "quiet": {
+              "components": 6,
+              "components_with_blocks": 0,
+              "positive_reference_components": 0,
+              "macro_relative_error_power": null,
+              "macro_error_mixture_power_ratio": null
+            },
+            "ordinary": {
+              "components": 6,
+              "components_with_blocks": 0,
+              "positive_reference_components": 0,
+              "macro_relative_error_power": null,
+              "macro_error_mixture_power_ratio": null
+            }
+          },
+          "n2_actual_music": {
+            "all": {
+              "components": 6,
+              "components_with_blocks": 6,
+              "positive_reference_components": 0,
+              "macro_relative_error_power": null,
+              "macro_error_mixture_power_ratio": 0.008562082243869095
+            },
+            "zero": {
+              "components": 6,
+              "components_with_blocks": 6,
+              "positive_reference_components": 0,
+              "macro_relative_error_power": null,
+              "macro_error_mixture_power_ratio": 0.008562082243869095
+            },
+            "quiet": {
+              "components": 6,
+              "components_with_blocks": 0,
+              "positive_reference_components": 0,
+              "macro_relative_error_power": null,
+              "macro_error_mixture_power_ratio": null
+            },
+            "ordinary": {
+              "components": 6,
+              "components_with_blocks": 0,
+              "positive_reference_components": 0,
+              "macro_relative_error_power": null,
+              "macro_error_mixture_power_ratio": null
+            }
+          },
+          "n2_actual_fx": {
+            "all": {
+              "components": 6,
+              "components_with_blocks": 6,
+              "positive_reference_components": 0,
+              "macro_relative_error_power": null,
+              "macro_error_mixture_power_ratio": 0.2789965541768435
+            },
+            "zero": {
+              "components": 6,
+              "components_with_blocks": 6,
+              "positive_reference_components": 0,
+              "macro_relative_error_power": null,
+              "macro_error_mixture_power_ratio": 0.2789965541768435
+            },
+            "quiet": {
+              "components": 6,
+              "components_with_blocks": 0,
+              "positive_reference_components": 0,
+              "macro_relative_error_power": null,
+              "macro_error_mixture_power_ratio": null
+            },
+            "ordinary": {
+              "components": 6,
+              "components_with_blocks": 0,
+              "positive_reference_components": 0,
+              "macro_relative_error_power": null,
+              "macro_error_mixture_power_ratio": null
+            }
+          }
+        },
+        "mx": {
+          "n1_dialogue": {
+            "all": {
+              "components": 1,
+              "components_with_blocks": 1,
+              "positive_reference_components": 0,
+              "macro_relative_error_power": null,
+              "macro_error_mixture_power_ratio": 0.261807789259428
+            },
+            "zero": {
+              "components": 1,
+              "components_with_blocks": 1,
+              "positive_reference_components": 0,
+              "macro_relative_error_power": null,
+              "macro_error_mixture_power_ratio": 0.261807789259428
+            },
+            "quiet": {
+              "components": 1,
+              "components_with_blocks": 0,
+              "positive_reference_components": 0,
+              "macro_relative_error_power": null,
+              "macro_error_mixture_power_ratio": null
+            },
+            "ordinary": {
+              "components": 1,
+              "components_with_blocks": 0,
+              "positive_reference_components": 0,
+              "macro_relative_error_power": null,
+              "macro_error_mixture_power_ratio": null
+            }
+          },
+          "n1_actual_residual": {
+            "all": {
+              "components": 1,
+              "components_with_blocks": 1,
+              "positive_reference_components": 1,
+              "macro_relative_error_power": 0.261807759400374,
+              "macro_error_mixture_power_ratio": 0.261807759400374
+            },
+            "zero": {
+              "components": 1,
+              "components_with_blocks": 0,
+              "positive_reference_components": 0,
+              "macro_relative_error_power": null,
+              "macro_error_mixture_power_ratio": null
+            },
+            "quiet": {
+              "components": 1,
+              "components_with_blocks": 0,
+              "positive_reference_components": 0,
+              "macro_relative_error_power": null,
+              "macro_error_mixture_power_ratio": null
+            },
+            "ordinary": {
+              "components": 1,
+              "components_with_blocks": 1,
+              "positive_reference_components": 1,
+              "macro_relative_error_power": 0.261807759400374,
+              "macro_error_mixture_power_ratio": 0.261807759400374
+            }
+          },
+          "n2_clean_music": {
+            "all": {
+              "components": 1,
+              "components_with_blocks": 1,
+              "positive_reference_components": 1,
+              "macro_relative_error_power": 0.2810019882686917,
+              "macro_error_mixture_power_ratio": 0.2810019882686917
+            },
+            "zero": {
+              "components": 1,
+              "components_with_blocks": 0,
+              "positive_reference_components": 0,
+              "macro_relative_error_power": null,
+              "macro_error_mixture_power_ratio": null
+            },
+            "quiet": {
+              "components": 1,
+              "components_with_blocks": 0,
+              "positive_reference_components": 0,
+              "macro_relative_error_power": null,
+              "macro_error_mixture_power_ratio": null
+            },
+            "ordinary": {
+              "components": 1,
+              "components_with_blocks": 1,
+              "positive_reference_components": 1,
+              "macro_relative_error_power": 0.2810019882686917,
+              "macro_error_mixture_power_ratio": 0.2810019882686917
+            }
+          },
+          "n2_clean_fx": {
+            "all": {
+              "components": 1,
+              "components_with_blocks": 1,
+              "positive_reference_components": 0,
+              "macro_relative_error_power": null,
+              "macro_error_mixture_power_ratio": 0.28100202878985686
+            },
+            "zero": {
+              "components": 1,
+              "components_with_blocks": 1,
+              "positive_reference_components": 0,
+              "macro_relative_error_power": null,
+              "macro_error_mixture_power_ratio": 0.28100202878985686
+            },
+            "quiet": {
+              "components": 1,
+              "components_with_blocks": 0,
+              "positive_reference_components": 0,
+              "macro_relative_error_power": null,
+              "macro_error_mixture_power_ratio": null
+            },
+            "ordinary": {
+              "components": 1,
+              "components_with_blocks": 0,
+              "positive_reference_components": 0,
+              "macro_relative_error_power": null,
+              "macro_error_mixture_power_ratio": null
+            }
+          },
+          "n2_actual_music": {
+            "all": {
+              "components": 1,
+              "components_with_blocks": 1,
+              "positive_reference_components": 1,
+              "macro_relative_error_power": 0.5251731846376869,
+              "macro_error_mixture_power_ratio": 0.5251731846376869
+            },
+            "zero": {
+              "components": 1,
+              "components_with_blocks": 0,
+              "positive_reference_components": 0,
+              "macro_relative_error_power": null,
+              "macro_error_mixture_power_ratio": null
+            },
+            "quiet": {
+              "components": 1,
+              "components_with_blocks": 0,
+              "positive_reference_components": 0,
+              "macro_relative_error_power": null,
+              "macro_error_mixture_power_ratio": null
+            },
+            "ordinary": {
+              "components": 1,
+              "components_with_blocks": 1,
+              "positive_reference_components": 1,
+              "macro_relative_error_power": 0.5251731846376869,
+              "macro_error_mixture_power_ratio": 0.5251731846376869
+            }
+          },
+          "n2_actual_fx": {
+            "all": {
+              "components": 1,
+              "components_with_blocks": 1,
+              "positive_reference_components": 0,
+              "macro_relative_error_power": null,
+              "macro_error_mixture_power_ratio": 0.15472453232673375
+            },
+            "zero": {
+              "components": 1,
+              "components_with_blocks": 1,
+              "positive_reference_components": 0,
+              "macro_relative_error_power": null,
+              "macro_error_mixture_power_ratio": 0.15472453232673375
+            },
+            "quiet": {
+              "components": 1,
+              "components_with_blocks": 0,
+              "positive_reference_components": 0,
+              "macro_relative_error_power": null,
+              "macro_error_mixture_power_ratio": null
+            },
+            "ordinary": {
+              "components": 1,
+              "components_with_blocks": 0,
+              "positive_reference_components": 0,
+              "macro_relative_error_power": null,
+              "macro_error_mixture_power_ratio": null
+            }
+          }
+        },
+        "fx": {
+          "n1_dialogue": {
+            "all": {
+              "components": 6,
+              "components_with_blocks": 6,
+              "positive_reference_components": 0,
+              "macro_relative_error_power": null,
+              "macro_error_mixture_power_ratio": 0.2061698176990174
+            },
+            "zero": {
+              "components": 6,
+              "components_with_blocks": 6,
+              "positive_reference_components": 0,
+              "macro_relative_error_power": null,
+              "macro_error_mixture_power_ratio": 0.2061698176990174
+            },
+            "quiet": {
+              "components": 6,
+              "components_with_blocks": 0,
+              "positive_reference_components": 0,
+              "macro_relative_error_power": null,
+              "macro_error_mixture_power_ratio": null
+            },
+            "ordinary": {
+              "components": 6,
+              "components_with_blocks": 0,
+              "positive_reference_components": 0,
+              "macro_relative_error_power": null,
+              "macro_error_mixture_power_ratio": null
+            }
+          },
+          "n1_actual_residual": {
+            "all": {
+              "components": 6,
+              "components_with_blocks": 6,
+              "positive_reference_components": 6,
+              "macro_relative_error_power": 0.20616978591796975,
+              "macro_error_mixture_power_ratio": 0.20616978591796975
+            },
+            "zero": {
+              "components": 6,
+              "components_with_blocks": 1,
+              "positive_reference_components": 0,
+              "macro_relative_error_power": null,
+              "macro_error_mixture_power_ratio": null
+            },
+            "quiet": {
+              "components": 6,
+              "components_with_blocks": 2,
+              "positive_reference_components": 2,
+              "macro_relative_error_power": 0.13884817543394015,
+              "macro_error_mixture_power_ratio": 0.13884817543394015
+            },
+            "ordinary": {
+              "components": 6,
+              "components_with_blocks": 6,
+              "positive_reference_components": 6,
+              "macro_relative_error_power": 0.21156991906529043,
+              "macro_error_mixture_power_ratio": 0.21156991906529043
+            }
+          },
+          "n2_clean_music": {
+            "all": {
+              "components": 6,
+              "components_with_blocks": 6,
+              "positive_reference_components": 0,
+              "macro_relative_error_power": null,
+              "macro_error_mixture_power_ratio": 0.09504928668560397
+            },
+            "zero": {
+              "components": 6,
+              "components_with_blocks": 6,
+              "positive_reference_components": 0,
+              "macro_relative_error_power": null,
+              "macro_error_mixture_power_ratio": 0.09504928668560397
+            },
+            "quiet": {
+              "components": 6,
+              "components_with_blocks": 0,
+              "positive_reference_components": 0,
+              "macro_relative_error_power": null,
+              "macro_error_mixture_power_ratio": null
+            },
+            "ordinary": {
+              "components": 6,
+              "components_with_blocks": 0,
+              "positive_reference_components": 0,
+              "macro_relative_error_power": null,
+              "macro_error_mixture_power_ratio": null
+            }
+          },
+          "n2_clean_fx": {
+            "all": {
+              "components": 6,
+              "components_with_blocks": 6,
+              "positive_reference_components": 6,
+              "macro_relative_error_power": 0.09504927154650551,
+              "macro_error_mixture_power_ratio": 0.09504927154650551
+            },
+            "zero": {
+              "components": 6,
+              "components_with_blocks": 1,
+              "positive_reference_components": 0,
+              "macro_relative_error_power": null,
+              "macro_error_mixture_power_ratio": null
+            },
+            "quiet": {
+              "components": 6,
+              "components_with_blocks": 2,
+              "positive_reference_components": 2,
+              "macro_relative_error_power": 0.00020363399376712037,
+              "macro_error_mixture_power_ratio": 0.00020363399376712037
+            },
+            "ordinary": {
+              "components": 6,
+              "components_with_blocks": 6,
+              "positive_reference_components": 6,
+              "macro_relative_error_power": 0.0950469240652478,
+              "macro_error_mixture_power_ratio": 0.0950469240652478
+            }
+          },
+          "n2_actual_music": {
+            "all": {
+              "components": 6,
+              "components_with_blocks": 6,
+              "positive_reference_components": 0,
+              "macro_relative_error_power": null,
+              "macro_error_mixture_power_ratio": 0.05060992405215887
+            },
+            "zero": {
+              "components": 6,
+              "components_with_blocks": 6,
+              "positive_reference_components": 0,
+              "macro_relative_error_power": null,
+              "macro_error_mixture_power_ratio": 0.05060992405215887
+            },
+            "quiet": {
+              "components": 6,
+              "components_with_blocks": 0,
+              "positive_reference_components": 0,
+              "macro_relative_error_power": null,
+              "macro_error_mixture_power_ratio": null
+            },
+            "ordinary": {
+              "components": 6,
+              "components_with_blocks": 0,
+              "positive_reference_components": 0,
+              "macro_relative_error_power": null,
+              "macro_error_mixture_power_ratio": null
+            }
+          },
+          "n2_actual_fx": {
+            "all": {
+              "components": 6,
+              "components_with_blocks": 6,
+              "positive_reference_components": 6,
+              "macro_relative_error_power": 0.25147484114940793,
+              "macro_error_mixture_power_ratio": 0.25147484114940793
+            },
+            "zero": {
+              "components": 6,
+              "components_with_blocks": 1,
+              "positive_reference_components": 0,
+              "macro_relative_error_power": null,
+              "macro_error_mixture_power_ratio": null
+            },
+            "quiet": {
+              "components": 6,
+              "components_with_blocks": 2,
+              "positive_reference_components": 2,
+              "macro_relative_error_power": 0.13449434197859633,
+              "macro_error_mixture_power_ratio": 0.13449434197859633
+            },
+            "ordinary": {
+              "components": 6,
+              "components_with_blocks": 6,
+              "positive_reference_components": 6,
+              "macro_relative_error_power": 0.25682766724361317,
+              "macro_error_mixture_power_ratio": 0.25682766724361317
+            }
+          }
+        },
+        "dx+fx": {
+          "n1_dialogue": {
+            "all": {
+              "components": 6,
+              "components_with_blocks": 6,
+              "positive_reference_components": 6,
+              "macro_relative_error_power": 0.36408852673660547,
+              "macro_error_mixture_power_ratio": 0.17275824652338193
+            },
+            "zero": {
+              "components": 6,
+              "components_with_blocks": 1,
+              "positive_reference_components": 0,
+              "macro_relative_error_power": null,
+              "macro_error_mixture_power_ratio": 0.5260711377179436
+            },
+            "quiet": {
+              "components": 6,
+              "components_with_blocks": 2,
+              "positive_reference_components": 2,
+              "macro_relative_error_power": 0.4985073043508289,
+              "macro_error_mixture_power_ratio": 0.24063259507260992
+            },
+            "ordinary": {
+              "components": 6,
+              "components_with_blocks": 6,
+              "positive_reference_components": 6,
+              "macro_relative_error_power": 0.2703766513040145,
+              "macro_error_mixture_power_ratio": 0.14060462791492456
+            }
+          },
+          "n1_actual_residual": {
+            "all": {
+              "components": 6,
+              "components_with_blocks": 6,
+              "positive_reference_components": 6,
+              "macro_relative_error_power": 0.3370814458108858,
+              "macro_error_mixture_power_ratio": 0.17275823943471166
+            },
+            "zero": {
+              "components": 6,
+              "components_with_blocks": 1,
+              "positive_reference_components": 0,
+              "macro_relative_error_power": null,
+              "macro_error_mixture_power_ratio": 0.30038185433740133
+            },
+            "quiet": {
+              "components": 6,
+              "components_with_blocks": 3,
+              "positive_reference_components": 3,
+              "macro_relative_error_power": 8.791709804026427,
+              "macro_error_mixture_power_ratio": 0.20372618266700762
+            },
+            "ordinary": {
+              "components": 6,
+              "components_with_blocks": 6,
+              "positive_reference_components": 6,
+              "macro_relative_error_power": 0.286023350359197,
+              "macro_error_mixture_power_ratio": 0.16369860692998459
+            }
+          },
+          "n2_clean_music": {
+            "all": {
+              "components": 6,
+              "components_with_blocks": 6,
+              "positive_reference_components": 0,
+              "macro_relative_error_power": null,
+              "macro_error_mixture_power_ratio": 0.0009351280194069585
+            },
+            "zero": {
+              "components": 6,
+              "components_with_blocks": 6,
+              "positive_reference_components": 0,
+              "macro_relative_error_power": null,
+              "macro_error_mixture_power_ratio": 0.0009351280194069585
+            },
+            "quiet": {
+              "components": 6,
+              "components_with_blocks": 0,
+              "positive_reference_components": 0,
+              "macro_relative_error_power": null,
+              "macro_error_mixture_power_ratio": null
+            },
+            "ordinary": {
+              "components": 6,
+              "components_with_blocks": 0,
+              "positive_reference_components": 0,
+              "macro_relative_error_power": null,
+              "macro_error_mixture_power_ratio": null
+            }
+          },
+          "n2_clean_fx": {
+            "all": {
+              "components": 6,
+              "components_with_blocks": 6,
+              "positive_reference_components": 6,
+              "macro_relative_error_power": 0.0017397291523889226,
+              "macro_error_mixture_power_ratio": 0.0009351276514295166
+            },
+            "zero": {
+              "components": 6,
+              "components_with_blocks": 1,
+              "positive_reference_components": 0,
+              "macro_relative_error_power": null,
+              "macro_error_mixture_power_ratio": 2.6649499353334507e-11
+            },
+            "quiet": {
+              "components": 6,
+              "components_with_blocks": 3,
+              "positive_reference_components": 3,
+              "macro_relative_error_power": 0.00021693851191980054,
+              "macro_error_mixture_power_ratio": 2.981867462967801e-05
+            },
+            "ordinary": {
+              "components": 6,
+              "components_with_blocks": 6,
+              "positive_reference_components": 6,
+              "macro_relative_error_power": 0.0017411012389833027,
+              "macro_error_mixture_power_ratio": 0.0009631986191374501
+            }
+          },
+          "n2_actual_music": {
+            "all": {
+              "components": 6,
+              "components_with_blocks": 6,
+              "positive_reference_components": 0,
+              "macro_relative_error_power": null,
+              "macro_error_mixture_power_ratio": 9.174619549840167e-05
+            },
+            "zero": {
+              "components": 6,
+              "components_with_blocks": 6,
+              "positive_reference_components": 0,
+              "macro_relative_error_power": null,
+              "macro_error_mixture_power_ratio": 9.174619549840167e-05
+            },
+            "quiet": {
+              "components": 6,
+              "components_with_blocks": 0,
+              "positive_reference_components": 0,
+              "macro_relative_error_power": null,
+              "macro_error_mixture_power_ratio": null
+            },
+            "ordinary": {
+              "components": 6,
+              "components_with_blocks": 0,
+              "positive_reference_components": 0,
+              "macro_relative_error_power": null,
+              "macro_error_mixture_power_ratio": null
+            }
+          },
+          "n2_actual_fx": {
+            "all": {
+              "components": 6,
+              "components_with_blocks": 6,
+              "positive_reference_components": 6,
+              "macro_relative_error_power": 0.33563216693848874,
+              "macro_error_mixture_power_ratio": 0.1719764147821922
+            },
+            "zero": {
+              "components": 6,
+              "components_with_blocks": 1,
+              "positive_reference_components": 0,
+              "macro_relative_error_power": null,
+              "macro_error_mixture_power_ratio": 0.3018851251116882
+            },
+            "quiet": {
+              "components": 6,
+              "components_with_blocks": 3,
+              "positive_reference_components": 3,
+              "macro_relative_error_power": 8.797344068744023,
+              "macro_error_mixture_power_ratio": 0.20372899721530202
+            },
+            "ordinary": {
+              "components": 6,
+              "components_with_blocks": 6,
+              "positive_reference_components": 6,
+              "macro_relative_error_power": 0.28437875867925805,
+              "macro_error_mixture_power_ratio": 0.1624501588956777
+            }
+          }
+        },
+        "mx+fx": {
+          "n1_dialogue": {
+            "all": {
+              "components": 1,
+              "components_with_blocks": 1,
+              "positive_reference_components": 0,
+              "macro_relative_error_power": null,
+              "macro_error_mixture_power_ratio": 0.09161647466504574
+            },
+            "zero": {
+              "components": 1,
+              "components_with_blocks": 1,
+              "positive_reference_components": 0,
+              "macro_relative_error_power": null,
+              "macro_error_mixture_power_ratio": 0.09161647466504574
+            },
+            "quiet": {
+              "components": 1,
+              "components_with_blocks": 0,
+              "positive_reference_components": 0,
+              "macro_relative_error_power": null,
+              "macro_error_mixture_power_ratio": null
+            },
+            "ordinary": {
+              "components": 1,
+              "components_with_blocks": 0,
+              "positive_reference_components": 0,
+              "macro_relative_error_power": null,
+              "macro_error_mixture_power_ratio": null
+            }
+          },
+          "n1_actual_residual": {
+            "all": {
+              "components": 1,
+              "components_with_blocks": 1,
+              "positive_reference_components": 1,
+              "macro_relative_error_power": 0.09161645755179658,
+              "macro_error_mixture_power_ratio": 0.09161645755179658
+            },
+            "zero": {
+              "components": 1,
+              "components_with_blocks": 0,
+              "positive_reference_components": 0,
+              "macro_relative_error_power": null,
+              "macro_error_mixture_power_ratio": null
+            },
+            "quiet": {
+              "components": 1,
+              "components_with_blocks": 0,
+              "positive_reference_components": 0,
+              "macro_relative_error_power": null,
+              "macro_error_mixture_power_ratio": null
+            },
+            "ordinary": {
+              "components": 1,
+              "components_with_blocks": 1,
+              "positive_reference_components": 1,
+              "macro_relative_error_power": 0.09161645755179658,
+              "macro_error_mixture_power_ratio": 0.09161645755179658
+            }
+          },
+          "n2_clean_music": {
+            "all": {
+              "components": 1,
+              "components_with_blocks": 1,
+              "positive_reference_components": 1,
+              "macro_relative_error_power": 0.722041881986924,
+              "macro_error_mixture_power_ratio": 0.3249921146463911
+            },
+            "zero": {
+              "components": 1,
+              "components_with_blocks": 0,
+              "positive_reference_components": 0,
+              "macro_relative_error_power": null,
+              "macro_error_mixture_power_ratio": null
+            },
+            "quiet": {
+              "components": 1,
+              "components_with_blocks": 0,
+              "positive_reference_components": 0,
+              "macro_relative_error_power": null,
+              "macro_error_mixture_power_ratio": null
+            },
+            "ordinary": {
+              "components": 1,
+              "components_with_blocks": 1,
+              "positive_reference_components": 1,
+              "macro_relative_error_power": 0.722041881986924,
+              "macro_error_mixture_power_ratio": 0.3249921146463911
+            }
+          },
+          "n2_clean_fx": {
+            "all": {
+              "components": 1,
+              "components_with_blocks": 1,
+              "positive_reference_components": 1,
+              "macro_relative_error_power": 0.6073981040769085,
+              "macro_error_mixture_power_ratio": 0.32499212532073657
+            },
+            "zero": {
+              "components": 1,
+              "components_with_blocks": 1,
+              "positive_reference_components": 0,
+              "macro_relative_error_power": null,
+              "macro_error_mixture_power_ratio": 0.0045962671497828825
+            },
+            "quiet": {
+              "components": 1,
+              "components_with_blocks": 1,
+              "positive_reference_components": 1,
+              "macro_relative_error_power": 255.9130679781897,
+              "macro_error_mixture_power_ratio": 0.49961101497109134
+            },
+            "ordinary": {
+              "components": 1,
+              "components_with_blocks": 1,
+              "positive_reference_components": 1,
+              "macro_relative_error_power": 0.5049889757943158,
+              "macro_error_mixture_power_ratio": 0.29981003591755345
+            }
+          },
+          "n2_actual_music": {
+            "all": {
+              "components": 1,
+              "components_with_blocks": 1,
+              "positive_reference_components": 1,
+              "macro_relative_error_power": 0.7081240879612257,
+              "macro_error_mixture_power_ratio": 0.3156814765273325
+            },
+            "zero": {
+              "components": 1,
+              "components_with_blocks": 0,
+              "positive_reference_components": 0,
+              "macro_relative_error_power": null,
+              "macro_error_mixture_power_ratio": null
+            },
+            "quiet": {
+              "components": 1,
+              "components_with_blocks": 0,
+              "positive_reference_components": 0,
+              "macro_relative_error_power": null,
+              "macro_error_mixture_power_ratio": null
+            },
+            "ordinary": {
+              "components": 1,
+              "components_with_blocks": 1,
+              "positive_reference_components": 1,
+              "macro_relative_error_power": 0.7081240879612257,
+              "macro_error_mixture_power_ratio": 0.3156814765273325
+            }
+          },
+          "n2_actual_fx": {
+            "all": {
+              "components": 1,
+              "components_with_blocks": 1,
+              "positive_reference_components": 1,
+              "macro_relative_error_power": 0.5223694297005265,
+              "macro_error_mixture_power_ratio": 0.28388658566670494
+            },
+            "zero": {
+              "components": 1,
+              "components_with_blocks": 1,
+              "positive_reference_components": 0,
+              "macro_relative_error_power": null,
+              "macro_error_mixture_power_ratio": 0.03030373511631849
+            },
+            "quiet": {
+              "components": 1,
+              "components_with_blocks": 1,
+              "positive_reference_components": 1,
+              "macro_relative_error_power": 246.29058810641934,
+              "macro_error_mixture_power_ratio": 0.45293348756021806
+            },
+            "ordinary": {
+              "components": 1,
+              "components_with_blocks": 1,
+              "positive_reference_components": 1,
+              "macro_relative_error_power": 0.4352541699853513,
+              "macro_error_mixture_power_ratio": 0.2619508807805569
+            }
+          }
+        }
+      },
+      "private_service_receipt_sha256": "0693e26d76b528c6fbddaeaf6cd12acc5715393828250b2833f7a8ff3522e975",
+      "compiled_eager_max_abs_error": 0.0,
+      "service_summary_ms": {
+        "eager": {
+          "n": 480,
+          "median": 3.5305,
+          "p95_nearest_rank": 6.418,
+          "max": 13.156
+        },
+        "traced": {
+          "n": 480,
+          "median": 3.0035,
+          "p95_nearest_rank": 5.705,
+          "max": 8.49
+        }
+      },
+      "deterministic_replay_cases": {
+        "ideal": {
+          "3": {
+            "eager": {
+              "emitted": 474,
+              "fallback": 190,
+              "dropped_inputs": 2,
+              "output_overflow": 0,
+              "stale": 185,
+              "max_waiting": 3,
+              "longest_fallback_run": 24,
+              "processed_resets": 4,
+              "polls_past_next_tick": 0,
+              "fallback_sequence_sha256": "2ba757836919ebb220fd219fff601cdb3707acecffcbef97892d8e1dfc3b59bb"
+            },
+            "traced": {
+              "emitted": 474,
+              "fallback": 120,
+              "dropped_inputs": 0,
+              "output_overflow": 0,
+              "stale": 121,
+              "max_waiting": 2,
+              "longest_fallback_run": 14,
+              "processed_resets": 2,
+              "polls_past_next_tick": 0,
+              "fallback_sequence_sha256": "d1e9bccd266acaf3eadb70e98780e01b3087ea11653ed7bb4d6bfde6f54ec68d"
+            }
+          },
+          "4": {
+            "eager": {
+              "emitted": 472,
+              "fallback": 51,
+              "dropped_inputs": 2,
+              "output_overflow": 0,
+              "stale": 46,
+              "max_waiting": 3,
+              "longest_fallback_run": 13,
+              "processed_resets": 4,
+              "polls_past_next_tick": 0,
+              "fallback_sequence_sha256": "5f2755f10f8c27475316fe9e02f0ec837e681bcb75996ad20d21ee6839d7d2c4"
+            },
+            "traced": {
+              "emitted": 472,
+              "fallback": 9,
+              "dropped_inputs": 0,
+              "output_overflow": 0,
+              "stale": 10,
+              "max_waiting": 2,
+              "longest_fallback_run": 3,
+              "processed_resets": 2,
+              "polls_past_next_tick": 0,
+              "fallback_sequence_sha256": "2d83e510a7acebb59b8c49c3b710b5f66ef29dd104eb8c784128dfa2af520b35"
+            }
+          }
+        },
+        "periodic_20ms_stall": {
+          "3": {
+            "eager": {
+              "emitted": 474,
+              "fallback": 232,
+              "dropped_inputs": 10,
+              "output_overflow": 0,
+              "stale": 203,
+              "max_waiting": 3,
+              "longest_fallback_run": 38,
+              "processed_resets": 12,
+              "polls_past_next_tick": 18,
+              "fallback_sequence_sha256": "d7b2b8403e34832898ac4ba512a510dfb2dc190fac7fd592776caca47864afd1"
+            },
+            "traced": {
+              "emitted": 474,
+              "fallback": 163,
+              "dropped_inputs": 7,
+              "output_overflow": 0,
+              "stale": 143,
+              "max_waiting": 3,
+              "longest_fallback_run": 25,
+              "processed_resets": 9,
+              "polls_past_next_tick": 18,
+              "fallback_sequence_sha256": "ccb5da2e4eb8bdda77931d6104a46c0334bd591bee36110b42b092687f577f27"
+            }
+          },
+          "4": {
+            "eager": {
+              "emitted": 472,
+              "fallback": 112,
+              "dropped_inputs": 10,
+              "output_overflow": 0,
+              "stale": 83,
+              "max_waiting": 3,
+              "longest_fallback_run": 27,
+              "processed_resets": 12,
+              "polls_past_next_tick": 18,
+              "fallback_sequence_sha256": "367e6c638a83cb1477a984e39912967e9202d5b75ae51a83c85f866907540fd7"
+            },
+            "traced": {
+              "emitted": 472,
+              "fallback": 64,
+              "dropped_inputs": 7,
+              "output_overflow": 0,
+              "stale": 44,
+              "max_waiting": 3,
+              "longest_fallback_run": 11,
+              "processed_resets": 9,
+              "polls_past_next_tick": 18,
+              "fallback_sequence_sha256": "b3bb24d97dfabf4b9bf1a8440beda7a94dc9a063c6a3d96ec490ffd7ceea8e7e"
+            }
+          }
+        }
+      }
+    },
+    "multiscale": {
+      "checkpoint_sha256": "04d7094267f585e7dc4772a3c00b63b7dd96cf882ebf33f192240aa8749f788a",
+      "manifest_sha256": "d19039471741349ddaedede000e789f9415541f529f96808a7c8cc314ca6cc50",
+      "panel_sha256": "7880ab925feae036bea55d0579b7263aa2163d596fe1db13d49a54a7d4cf78af",
+      "cases": 30,
+      "decoded_validation_source_count": 13,
+      "private_residual_receipt_sha256": "5f5dce808b7365760a6eec6be16bd555960e9ba89e12bee6bdf84fc27144ef61",
+      "scenario_summary": {
+        "dx": {
+          "n1_dialogue": {
+            "all": {
+              "components": 6,
+              "components_with_blocks": 6,
+              "positive_reference_components": 6,
+              "macro_relative_error_power": 0.3969085447566343,
+              "macro_error_mixture_power_ratio": 0.3969085447566343
+            },
+            "zero": {
+              "components": 6,
+              "components_with_blocks": 0,
+              "positive_reference_components": 0,
+              "macro_relative_error_power": null,
+              "macro_error_mixture_power_ratio": null
+            },
+            "quiet": {
+              "components": 6,
+              "components_with_blocks": 3,
+              "positive_reference_components": 3,
+              "macro_relative_error_power": 0.596659672818962,
+              "macro_error_mixture_power_ratio": 0.596659672818962
+            },
+            "ordinary": {
+              "components": 6,
+              "components_with_blocks": 6,
+              "positive_reference_components": 6,
+              "macro_relative_error_power": 0.3979836748396339,
+              "macro_error_mixture_power_ratio": 0.3979836748396339
+            }
+          },
+          "n1_actual_residual": {
+            "all": {
+              "components": 6,
+              "components_with_blocks": 6,
+              "positive_reference_components": 0,
+              "macro_relative_error_power": null,
+              "macro_error_mixture_power_ratio": 0.396908580890097
+            },
+            "zero": {
+              "components": 6,
+              "components_with_blocks": 6,
+              "positive_reference_components": 0,
+              "macro_relative_error_power": null,
+              "macro_error_mixture_power_ratio": 0.396908580890097
+            },
+            "quiet": {
+              "components": 6,
+              "components_with_blocks": 0,
+              "positive_reference_components": 0,
+              "macro_relative_error_power": null,
+              "macro_error_mixture_power_ratio": null
+            },
+            "ordinary": {
+              "components": 6,
+              "components_with_blocks": 0,
+              "positive_reference_components": 0,
+              "macro_relative_error_power": null,
+              "macro_error_mixture_power_ratio": null
+            }
+          },
+          "n2_clean_music": {
+            "all": {
+              "components": 6,
+              "components_with_blocks": 6,
+              "positive_reference_components": 0,
+              "macro_relative_error_power": null,
+              "macro_error_mixture_power_ratio": 0.0
+            },
+            "zero": {
+              "components": 6,
+              "components_with_blocks": 6,
+              "positive_reference_components": 0,
+              "macro_relative_error_power": null,
+              "macro_error_mixture_power_ratio": 0.0
+            },
+            "quiet": {
+              "components": 6,
+              "components_with_blocks": 0,
+              "positive_reference_components": 0,
+              "macro_relative_error_power": null,
+              "macro_error_mixture_power_ratio": null
+            },
+            "ordinary": {
+              "components": 6,
+              "components_with_blocks": 0,
+              "positive_reference_components": 0,
+              "macro_relative_error_power": null,
+              "macro_error_mixture_power_ratio": null
+            }
+          },
+          "n2_clean_fx": {
+            "all": {
+              "components": 6,
+              "components_with_blocks": 6,
+              "positive_reference_components": 0,
+              "macro_relative_error_power": null,
+              "macro_error_mixture_power_ratio": 0.0
+            },
+            "zero": {
+              "components": 6,
+              "components_with_blocks": 6,
+              "positive_reference_components": 0,
+              "macro_relative_error_power": null,
+              "macro_error_mixture_power_ratio": 0.0
+            },
+            "quiet": {
+              "components": 6,
+              "components_with_blocks": 0,
+              "positive_reference_components": 0,
+              "macro_relative_error_power": null,
+              "macro_error_mixture_power_ratio": null
+            },
+            "ordinary": {
+              "components": 6,
+              "components_with_blocks": 0,
+              "positive_reference_components": 0,
+              "macro_relative_error_power": null,
+              "macro_error_mixture_power_ratio": null
+            }
+          },
+          "n2_actual_music": {
+            "all": {
+              "components": 6,
+              "components_with_blocks": 6,
+              "positive_reference_components": 0,
+              "macro_relative_error_power": null,
+              "macro_error_mixture_power_ratio": 0.00031527813874595635
+            },
+            "zero": {
+              "components": 6,
+              "components_with_blocks": 6,
+              "positive_reference_components": 0,
+              "macro_relative_error_power": null,
+              "macro_error_mixture_power_ratio": 0.00031527813874595635
+            },
+            "quiet": {
+              "components": 6,
+              "components_with_blocks": 0,
+              "positive_reference_components": 0,
+              "macro_relative_error_power": null,
+              "macro_error_mixture_power_ratio": null
+            },
+            "ordinary": {
+              "components": 6,
+              "components_with_blocks": 0,
+              "positive_reference_components": 0,
+              "macro_relative_error_power": null,
+              "macro_error_mixture_power_ratio": null
+            }
+          },
+          "n2_actual_fx": {
+            "all": {
+              "components": 6,
+              "components_with_blocks": 6,
+              "positive_reference_components": 0,
+              "macro_relative_error_power": null,
+              "macro_error_mixture_power_ratio": 0.391195604977352
+            },
+            "zero": {
+              "components": 6,
+              "components_with_blocks": 6,
+              "positive_reference_components": 0,
+              "macro_relative_error_power": null,
+              "macro_error_mixture_power_ratio": 0.391195604977352
+            },
+            "quiet": {
+              "components": 6,
+              "components_with_blocks": 0,
+              "positive_reference_components": 0,
+              "macro_relative_error_power": null,
+              "macro_error_mixture_power_ratio": null
+            },
+            "ordinary": {
+              "components": 6,
+              "components_with_blocks": 0,
+              "positive_reference_components": 0,
+              "macro_relative_error_power": null,
+              "macro_error_mixture_power_ratio": null
+            }
+          }
+        },
+        "mx": {
+          "n1_dialogue": {
+            "all": {
+              "components": 1,
+              "components_with_blocks": 1,
+              "positive_reference_components": 0,
+              "macro_relative_error_power": null,
+              "macro_error_mixture_power_ratio": 0.26494019486965237
+            },
+            "zero": {
+              "components": 1,
+              "components_with_blocks": 1,
+              "positive_reference_components": 0,
+              "macro_relative_error_power": null,
+              "macro_error_mixture_power_ratio": 0.26494019486965237
+            },
+            "quiet": {
+              "components": 1,
+              "components_with_blocks": 0,
+              "positive_reference_components": 0,
+              "macro_relative_error_power": null,
+              "macro_error_mixture_power_ratio": null
+            },
+            "ordinary": {
+              "components": 1,
+              "components_with_blocks": 0,
+              "positive_reference_components": 0,
+              "macro_relative_error_power": null,
+              "macro_error_mixture_power_ratio": null
+            }
+          },
+          "n1_actual_residual": {
+            "all": {
+              "components": 1,
+              "components_with_blocks": 1,
+              "positive_reference_components": 1,
+              "macro_relative_error_power": 0.2649401703410211,
+              "macro_error_mixture_power_ratio": 0.2649401703410211
+            },
+            "zero": {
+              "components": 1,
+              "components_with_blocks": 0,
+              "positive_reference_components": 0,
+              "macro_relative_error_power": null,
+              "macro_error_mixture_power_ratio": null
+            },
+            "quiet": {
+              "components": 1,
+              "components_with_blocks": 0,
+              "positive_reference_components": 0,
+              "macro_relative_error_power": null,
+              "macro_error_mixture_power_ratio": null
+            },
+            "ordinary": {
+              "components": 1,
+              "components_with_blocks": 1,
+              "positive_reference_components": 1,
+              "macro_relative_error_power": 0.2649401703410211,
+              "macro_error_mixture_power_ratio": 0.2649401703410211
+            }
+          },
+          "n2_clean_music": {
+            "all": {
+              "components": 1,
+              "components_with_blocks": 1,
+              "positive_reference_components": 1,
+              "macro_relative_error_power": 0.3613785206393106,
+              "macro_error_mixture_power_ratio": 0.3613785206393106
+            },
+            "zero": {
+              "components": 1,
+              "components_with_blocks": 0,
+              "positive_reference_components": 0,
+              "macro_relative_error_power": null,
+              "macro_error_mixture_power_ratio": null
+            },
+            "quiet": {
+              "components": 1,
+              "components_with_blocks": 0,
+              "positive_reference_components": 0,
+              "macro_relative_error_power": null,
+              "macro_error_mixture_power_ratio": null
+            },
+            "ordinary": {
+              "components": 1,
+              "components_with_blocks": 1,
+              "positive_reference_components": 1,
+              "macro_relative_error_power": 0.3613785206393106,
+              "macro_error_mixture_power_ratio": 0.3613785206393106
+            }
+          },
+          "n2_clean_fx": {
+            "all": {
+              "components": 1,
+              "components_with_blocks": 1,
+              "positive_reference_components": 0,
+              "macro_relative_error_power": null,
+              "macro_error_mixture_power_ratio": 0.36137857037334964
+            },
+            "zero": {
+              "components": 1,
+              "components_with_blocks": 1,
+              "positive_reference_components": 0,
+              "macro_relative_error_power": null,
+              "macro_error_mixture_power_ratio": 0.36137857037334964
+            },
+            "quiet": {
+              "components": 1,
+              "components_with_blocks": 0,
+              "positive_reference_components": 0,
+              "macro_relative_error_power": null,
+              "macro_error_mixture_power_ratio": null
+            },
+            "ordinary": {
+              "components": 1,
+              "components_with_blocks": 0,
+              "positive_reference_components": 0,
+              "macro_relative_error_power": null,
+              "macro_error_mixture_power_ratio": null
+            }
+          },
+          "n2_actual_music": {
+            "all": {
+              "components": 1,
+              "components_with_blocks": 1,
+              "positive_reference_components": 1,
+              "macro_relative_error_power": 0.5901837700893516,
+              "macro_error_mixture_power_ratio": 0.5901837700893516
+            },
+            "zero": {
+              "components": 1,
+              "components_with_blocks": 0,
+              "positive_reference_components": 0,
+              "macro_relative_error_power": null,
+              "macro_error_mixture_power_ratio": null
+            },
+            "quiet": {
+              "components": 1,
+              "components_with_blocks": 0,
+              "positive_reference_components": 0,
+              "macro_relative_error_power": null,
+              "macro_error_mixture_power_ratio": null
+            },
+            "ordinary": {
+              "components": 1,
+              "components_with_blocks": 1,
+              "positive_reference_components": 1,
+              "macro_relative_error_power": 0.5901837700893516,
+              "macro_error_mixture_power_ratio": 0.5901837700893516
+            }
+          },
+          "n2_actual_fx": {
+            "all": {
+              "components": 1,
+              "components_with_blocks": 1,
+              "positive_reference_components": 0,
+              "macro_relative_error_power": null,
+              "macro_error_mixture_power_ratio": 0.2617516903300998
+            },
+            "zero": {
+              "components": 1,
+              "components_with_blocks": 1,
+              "positive_reference_components": 0,
+              "macro_relative_error_power": null,
+              "macro_error_mixture_power_ratio": 0.2617516903300998
+            },
+            "quiet": {
+              "components": 1,
+              "components_with_blocks": 0,
+              "positive_reference_components": 0,
+              "macro_relative_error_power": null,
+              "macro_error_mixture_power_ratio": null
+            },
+            "ordinary": {
+              "components": 1,
+              "components_with_blocks": 0,
+              "positive_reference_components": 0,
+              "macro_relative_error_power": null,
+              "macro_error_mixture_power_ratio": null
+            }
+          }
+        },
+        "fx": {
+          "n1_dialogue": {
+            "all": {
+              "components": 6,
+              "components_with_blocks": 6,
+              "positive_reference_components": 0,
+              "macro_relative_error_power": null,
+              "macro_error_mixture_power_ratio": 0.13237234166727793
+            },
+            "zero": {
+              "components": 6,
+              "components_with_blocks": 6,
+              "positive_reference_components": 0,
+              "macro_relative_error_power": null,
+              "macro_error_mixture_power_ratio": 0.13237234166727793
+            },
+            "quiet": {
+              "components": 6,
+              "components_with_blocks": 0,
+              "positive_reference_components": 0,
+              "macro_relative_error_power": null,
+              "macro_error_mixture_power_ratio": null
+            },
+            "ordinary": {
+              "components": 6,
+              "components_with_blocks": 0,
+              "positive_reference_components": 0,
+              "macro_relative_error_power": null,
+              "macro_error_mixture_power_ratio": null
+            }
+          },
+          "n1_actual_residual": {
+            "all": {
+              "components": 6,
+              "components_with_blocks": 6,
+              "positive_reference_components": 6,
+              "macro_relative_error_power": 0.13237233128622175,
+              "macro_error_mixture_power_ratio": 0.13237233128622175
+            },
+            "zero": {
+              "components": 6,
+              "components_with_blocks": 1,
+              "positive_reference_components": 0,
+              "macro_relative_error_power": null,
+              "macro_error_mixture_power_ratio": null
+            },
+            "quiet": {
+              "components": 6,
+              "components_with_blocks": 2,
+              "positive_reference_components": 2,
+              "macro_relative_error_power": 0.10298166697282007,
+              "macro_error_mixture_power_ratio": 0.10298166697282007
+            },
+            "ordinary": {
+              "components": 6,
+              "components_with_blocks": 6,
+              "positive_reference_components": 6,
+              "macro_relative_error_power": 0.13673936068817885,
+              "macro_error_mixture_power_ratio": 0.13673936068817885
+            }
+          },
+          "n2_clean_music": {
+            "all": {
+              "components": 6,
+              "components_with_blocks": 6,
+              "positive_reference_components": 0,
+              "macro_relative_error_power": null,
+              "macro_error_mixture_power_ratio": 0.22913935837568777
+            },
+            "zero": {
+              "components": 6,
+              "components_with_blocks": 6,
+              "positive_reference_components": 0,
+              "macro_relative_error_power": null,
+              "macro_error_mixture_power_ratio": 0.22913935837568777
+            },
+            "quiet": {
+              "components": 6,
+              "components_with_blocks": 0,
+              "positive_reference_components": 0,
+              "macro_relative_error_power": null,
+              "macro_error_mixture_power_ratio": null
+            },
+            "ordinary": {
+              "components": 6,
+              "components_with_blocks": 0,
+              "positive_reference_components": 0,
+              "macro_relative_error_power": null,
+              "macro_error_mixture_power_ratio": null
+            }
+          },
+          "n2_clean_fx": {
+            "all": {
+              "components": 6,
+              "components_with_blocks": 6,
+              "positive_reference_components": 6,
+              "macro_relative_error_power": 0.22913933195717737,
+              "macro_error_mixture_power_ratio": 0.22913933195717737
+            },
+            "zero": {
+              "components": 6,
+              "components_with_blocks": 1,
+              "positive_reference_components": 0,
+              "macro_relative_error_power": null,
+              "macro_error_mixture_power_ratio": null
+            },
+            "quiet": {
+              "components": 6,
+              "components_with_blocks": 2,
+              "positive_reference_components": 2,
+              "macro_relative_error_power": 0.0002835727283985918,
+              "macro_error_mixture_power_ratio": 0.0002835727283985918
+            },
+            "ordinary": {
+              "components": 6,
+              "components_with_blocks": 6,
+              "positive_reference_components": 6,
+              "macro_relative_error_power": 0.22913772274834943,
+              "macro_error_mixture_power_ratio": 0.22913772274834943
+            }
+          },
+          "n2_actual_music": {
+            "all": {
+              "components": 6,
+              "components_with_blocks": 6,
+              "positive_reference_components": 0,
+              "macro_relative_error_power": null,
+              "macro_error_mixture_power_ratio": 0.11913929789885647
+            },
+            "zero": {
+              "components": 6,
+              "components_with_blocks": 6,
+              "positive_reference_components": 0,
+              "macro_relative_error_power": null,
+              "macro_error_mixture_power_ratio": 0.11913929789885647
+            },
+            "quiet": {
+              "components": 6,
+              "components_with_blocks": 0,
+              "positive_reference_components": 0,
+              "macro_relative_error_power": null,
+              "macro_error_mixture_power_ratio": null
+            },
+            "ordinary": {
+              "components": 6,
+              "components_with_blocks": 0,
+              "positive_reference_components": 0,
+              "macro_relative_error_power": null,
+              "macro_error_mixture_power_ratio": null
+            }
+          },
+          "n2_actual_fx": {
+            "all": {
+              "components": 6,
+              "components_with_blocks": 6,
+              "positive_reference_components": 6,
+              "macro_relative_error_power": 0.23398553615611997,
+              "macro_error_mixture_power_ratio": 0.23398553615611997
+            },
+            "zero": {
+              "components": 6,
+              "components_with_blocks": 1,
+              "positive_reference_components": 0,
+              "macro_relative_error_power": null,
+              "macro_error_mixture_power_ratio": null
+            },
+            "quiet": {
+              "components": 6,
+              "components_with_blocks": 2,
+              "positive_reference_components": 2,
+              "macro_relative_error_power": 0.10588068439166629,
+              "macro_error_mixture_power_ratio": 0.10588068439166629
+            },
+            "ordinary": {
+              "components": 6,
+              "components_with_blocks": 6,
+              "positive_reference_components": 6,
+              "macro_relative_error_power": 0.2384904322582225,
+              "macro_error_mixture_power_ratio": 0.2384904322582225
+            }
+          }
+        },
+        "dx+fx": {
+          "n1_dialogue": {
+            "all": {
+              "components": 6,
+              "components_with_blocks": 6,
+              "positive_reference_components": 6,
+              "macro_relative_error_power": 0.5514293932380159,
+              "macro_error_mixture_power_ratio": 0.2599847675290971
+            },
+            "zero": {
+              "components": 6,
+              "components_with_blocks": 1,
+              "positive_reference_components": 0,
+              "macro_relative_error_power": null,
+              "macro_error_mixture_power_ratio": 0.8321645664262384
+            },
+            "quiet": {
+              "components": 6,
+              "components_with_blocks": 2,
+              "positive_reference_components": 2,
+              "macro_relative_error_power": 0.514067285724157,
+              "macro_error_mixture_power_ratio": 0.29106350846519546
+            },
+            "ordinary": {
+              "components": 6,
+              "components_with_blocks": 6,
+              "positive_reference_components": 6,
+              "macro_relative_error_power": 0.4160858808847547,
+              "macro_error_mixture_power_ratio": 0.2062346543729439
+            }
+          },
+          "n1_actual_residual": {
+            "all": {
+              "components": 6,
+              "components_with_blocks": 6,
+              "positive_reference_components": 6,
+              "macro_relative_error_power": 0.5050880062267545,
+              "macro_error_mixture_power_ratio": 0.25998475877202026
+            },
+            "zero": {
+              "components": 6,
+              "components_with_blocks": 1,
+              "positive_reference_components": 0,
+              "macro_relative_error_power": null,
+              "macro_error_mixture_power_ratio": 0.44948916062261624
+            },
+            "quiet": {
+              "components": 6,
+              "components_with_blocks": 3,
+              "positive_reference_components": 3,
+              "macro_relative_error_power": 21.073499796128967,
+              "macro_error_mixture_power_ratio": 0.3386023183813816
+            },
+            "ordinary": {
+              "components": 6,
+              "components_with_blocks": 6,
+              "positive_reference_components": 6,
+              "macro_relative_error_power": 0.412805080932561,
+              "macro_error_mixture_power_ratio": 0.23230565266060824
+            }
+          },
+          "n2_clean_music": {
+            "all": {
+              "components": 6,
+              "components_with_blocks": 6,
+              "positive_reference_components": 0,
+              "macro_relative_error_power": null,
+              "macro_error_mixture_power_ratio": 0.023604899074834665
+            },
+            "zero": {
+              "components": 6,
+              "components_with_blocks": 6,
+              "positive_reference_components": 0,
+              "macro_relative_error_power": null,
+              "macro_error_mixture_power_ratio": 0.023604899074834665
+            },
+            "quiet": {
+              "components": 6,
+              "components_with_blocks": 0,
+              "positive_reference_components": 0,
+              "macro_relative_error_power": null,
+              "macro_error_mixture_power_ratio": null
+            },
+            "ordinary": {
+              "components": 6,
+              "components_with_blocks": 0,
+              "positive_reference_components": 0,
+              "macro_relative_error_power": null,
+              "macro_error_mixture_power_ratio": null
+            }
+          },
+          "n2_clean_fx": {
+            "all": {
+              "components": 6,
+              "components_with_blocks": 6,
+              "positive_reference_components": 6,
+              "macro_relative_error_power": 0.04124056313907694,
+              "macro_error_mixture_power_ratio": 0.023604896333873557
+            },
+            "zero": {
+              "components": 6,
+              "components_with_blocks": 1,
+              "positive_reference_components": 0,
+              "macro_relative_error_power": null,
+              "macro_error_mixture_power_ratio": 7.408937107318933e-11
+            },
+            "quiet": {
+              "components": 6,
+              "components_with_blocks": 3,
+              "positive_reference_components": 3,
+              "macro_relative_error_power": 0.00011332963272111091,
+              "macro_error_mixture_power_ratio": 8.6274937102528e-06
+            },
+            "ordinary": {
+              "components": 6,
+              "components_with_blocks": 6,
+              "positive_reference_components": 6,
+              "macro_relative_error_power": 0.041239141136937704,
+              "macro_error_mixture_power_ratio": 0.02360927424459403
+            }
+          },
+          "n2_actual_music": {
+            "all": {
+              "components": 6,
+              "components_with_blocks": 6,
+              "positive_reference_components": 0,
+              "macro_relative_error_power": null,
+              "macro_error_mixture_power_ratio": 4.888843556729463e-05
+            },
+            "zero": {
+              "components": 6,
+              "components_with_blocks": 6,
+              "positive_reference_components": 0,
+              "macro_relative_error_power": null,
+              "macro_error_mixture_power_ratio": 4.888843556729463e-05
+            },
+            "quiet": {
+              "components": 6,
+              "components_with_blocks": 0,
+              "positive_reference_components": 0,
+              "macro_relative_error_power": null,
+              "macro_error_mixture_power_ratio": null
+            },
+            "ordinary": {
+              "components": 6,
+              "components_with_blocks": 0,
+              "positive_reference_components": 0,
+              "macro_relative_error_power": null,
+              "macro_error_mixture_power_ratio": null
+            }
+          },
+          "n2_actual_fx": {
+            "all": {
+              "components": 6,
+              "components_with_blocks": 6,
+              "positive_reference_components": 6,
+              "macro_relative_error_power": 0.5020114040526565,
+              "macro_error_mixture_power_ratio": 0.2583941289901163
+            },
+            "zero": {
+              "components": 6,
+              "components_with_blocks": 1,
+              "positive_reference_components": 0,
+              "macro_relative_error_power": null,
+              "macro_error_mixture_power_ratio": 0.4416079743708144
+            },
+            "quiet": {
+              "components": 6,
+              "components_with_blocks": 3,
+              "positive_reference_components": 3,
+              "macro_relative_error_power": 20.63450031462337,
+              "macro_error_mixture_power_ratio": 0.3324475147456855
+            },
+            "ordinary": {
+              "components": 6,
+              "components_with_blocks": 6,
+              "positive_reference_components": 6,
+              "macro_relative_error_power": 0.4114894578640515,
+              "macro_error_mixture_power_ratio": 0.23126935899965004
+            }
+          }
+        },
+        "mx+fx": {
+          "n1_dialogue": {
+            "all": {
+              "components": 1,
+              "components_with_blocks": 1,
+              "positive_reference_components": 0,
+              "macro_relative_error_power": null,
+              "macro_error_mixture_power_ratio": 0.05945742473504059
+            },
+            "zero": {
+              "components": 1,
+              "components_with_blocks": 1,
+              "positive_reference_components": 0,
+              "macro_relative_error_power": null,
+              "macro_error_mixture_power_ratio": 0.05945742473504059
+            },
+            "quiet": {
+              "components": 1,
+              "components_with_blocks": 0,
+              "positive_reference_components": 0,
+              "macro_relative_error_power": null,
+              "macro_error_mixture_power_ratio": null
+            },
+            "ordinary": {
+              "components": 1,
+              "components_with_blocks": 0,
+              "positive_reference_components": 0,
+              "macro_relative_error_power": null,
+              "macro_error_mixture_power_ratio": null
+            }
+          },
+          "n1_actual_residual": {
+            "all": {
+              "components": 1,
+              "components_with_blocks": 1,
+              "positive_reference_components": 1,
+              "macro_relative_error_power": 0.05945741614922251,
+              "macro_error_mixture_power_ratio": 0.05945741614922251
+            },
+            "zero": {
+              "components": 1,
+              "components_with_blocks": 0,
+              "positive_reference_components": 0,
+              "macro_relative_error_power": null,
+              "macro_error_mixture_power_ratio": null
+            },
+            "quiet": {
+              "components": 1,
+              "components_with_blocks": 0,
+              "positive_reference_components": 0,
+              "macro_relative_error_power": null,
+              "macro_error_mixture_power_ratio": null
+            },
+            "ordinary": {
+              "components": 1,
+              "components_with_blocks": 1,
+              "positive_reference_components": 1,
+              "macro_relative_error_power": 0.05945741614922251,
+              "macro_error_mixture_power_ratio": 0.05945741614922251
+            }
+          },
+          "n2_clean_music": {
+            "all": {
+              "components": 1,
+              "components_with_blocks": 1,
+              "positive_reference_components": 1,
+              "macro_relative_error_power": 0.8208649093813247,
+              "macro_error_mixture_power_ratio": 0.36641476355889263
+            },
+            "zero": {
+              "components": 1,
+              "components_with_blocks": 0,
+              "positive_reference_components": 0,
+              "macro_relative_error_power": null,
+              "macro_error_mixture_power_ratio": null
+            },
+            "quiet": {
+              "components": 1,
+              "components_with_blocks": 0,
+              "positive_reference_components": 0,
+              "macro_relative_error_power": null,
+              "macro_error_mixture_power_ratio": null
+            },
+            "ordinary": {
+              "components": 1,
+              "components_with_blocks": 1,
+              "positive_reference_components": 1,
+              "macro_relative_error_power": 0.8208649093813247,
+              "macro_error_mixture_power_ratio": 0.36641476355889263
+            }
+          },
+          "n2_clean_fx": {
+            "all": {
+              "components": 1,
+              "components_with_blocks": 1,
+              "positive_reference_components": 1,
+              "macro_relative_error_power": 0.6787025522369081,
+              "macro_error_mixture_power_ratio": 0.3664147762634808
+            },
+            "zero": {
+              "components": 1,
+              "components_with_blocks": 1,
+              "positive_reference_components": 0,
+              "macro_relative_error_power": null,
+              "macro_error_mixture_power_ratio": 0.0015282075031187799
+            },
+            "quiet": {
+              "components": 1,
+              "components_with_blocks": 1,
+              "positive_reference_components": 1,
+              "macro_relative_error_power": 284.15529016974375,
+              "macro_error_mixture_power_ratio": 0.5630600771386464
+            },
+            "ordinary": {
+              "components": 1,
+              "components_with_blocks": 1,
+              "positive_reference_components": 1,
+              "macro_relative_error_power": 0.5613624366691542,
+              "macro_error_mixture_power_ratio": 0.33730464562383883
+            }
+          },
+          "n2_actual_music": {
+            "all": {
+              "components": 1,
+              "components_with_blocks": 1,
+              "positive_reference_components": 1,
+              "macro_relative_error_power": 0.8643272034533201,
+              "macro_error_mixture_power_ratio": 0.3841026052343612
+            },
+            "zero": {
+              "components": 1,
+              "components_with_blocks": 0,
+              "positive_reference_components": 0,
+              "macro_relative_error_power": null,
+              "macro_error_mixture_power_ratio": null
+            },
+            "quiet": {
+              "components": 1,
+              "components_with_blocks": 0,
+              "positive_reference_components": 0,
+              "macro_relative_error_power": null,
+              "macro_error_mixture_power_ratio": null
+            },
+            "ordinary": {
+              "components": 1,
+              "components_with_blocks": 1,
+              "positive_reference_components": 1,
+              "macro_relative_error_power": 0.8643272034533201,
+              "macro_error_mixture_power_ratio": 0.3841026052343612
+            }
+          },
+          "n2_actual_fx": {
+            "all": {
+              "components": 1,
+              "components_with_blocks": 1,
+              "positive_reference_components": 1,
+              "macro_relative_error_power": 0.6748264022108993,
+              "macro_error_mixture_power_ratio": 0.365999111069625
+            },
+            "zero": {
+              "components": 1,
+              "components_with_blocks": 1,
+              "positive_reference_components": 0,
+              "macro_relative_error_power": null,
+              "macro_error_mixture_power_ratio": 0.0010896114999452047
+            },
+            "quiet": {
+              "components": 1,
+              "components_with_blocks": 1,
+              "positive_reference_components": 1,
+              "macro_relative_error_power": 255.2585870193775,
+              "macro_error_mixture_power_ratio": 0.5011314777131919
+            },
+            "ordinary": {
+              "components": 1,
+              "components_with_blocks": 1,
+              "positive_reference_components": 1,
+              "macro_relative_error_power": 0.571580689663861,
+              "macro_error_mixture_power_ratio": 0.34122113994601416
+            }
+          }
+        }
+      },
+      "private_service_receipt_sha256": "2a1a3f9d01c62bb9c0a62b2ae38d19594b0a82020d27acea153829212c17fcbb",
+      "compiled_eager_max_abs_error": 0.0,
+      "service_summary_ms": {
+        "eager": {
+          "n": 480,
+          "median": 8.378,
+          "p95_nearest_rank": 11.093,
+          "max": 19.127
+        },
+        "traced": {
+          "n": 480,
+          "median": 6.892,
+          "p95_nearest_rank": 9.868,
+          "max": 28.823
+        }
+      },
+      "deterministic_replay_cases": {
+        "ideal": {
+          "3": {
+            "eager": {
+              "emitted": 474,
+              "fallback": 474,
+              "dropped_inputs": 192,
+              "output_overflow": 0,
+              "stale": 23,
+              "max_waiting": 3,
+              "longest_fallback_run": 237,
+              "processed_resets": 176,
+              "polls_past_next_tick": 0,
+              "fallback_sequence_sha256": "d05854acc843817957f69eec9a1e21d6615b7ba08b137dd074b45f6013114e6c"
+            },
+            "traced": {
+              "emitted": 474,
+              "fallback": 474,
+              "dropped_inputs": 132,
+              "output_overflow": 0,
+              "stale": 127,
+              "max_waiting": 3,
+              "longest_fallback_run": 237,
+              "processed_resets": 121,
+              "polls_past_next_tick": 0,
+              "fallback_sequence_sha256": "d05854acc843817957f69eec9a1e21d6615b7ba08b137dd074b45f6013114e6c"
+            }
+          },
+          "4": {
+            "eager": {
+              "emitted": 472,
+              "fallback": 472,
+              "dropped_inputs": 192,
+              "output_overflow": 0,
+              "stale": 23,
+              "max_waiting": 3,
+              "longest_fallback_run": 236,
+              "processed_resets": 176,
+              "polls_past_next_tick": 0,
+              "fallback_sequence_sha256": "c82adf8ffa11a5dc10ab90c584ef00a88b34cfdffb051bca8d98117908fa1569"
+            },
+            "traced": {
+              "emitted": 472,
+              "fallback": 471,
+              "dropped_inputs": 132,
+              "output_overflow": 0,
+              "stale": 126,
+              "max_waiting": 3,
+              "longest_fallback_run": 236,
+              "processed_resets": 121,
+              "polls_past_next_tick": 0,
+              "fallback_sequence_sha256": "aff36f03614796bfd54ff7183ce703f7b6dfe2021e82dd9261cdde8fb0808b01"
+            }
+          }
+        },
+        "periodic_20ms_stall": {
+          "3": {
+            "eager": {
+              "emitted": 474,
+              "fallback": 474,
+              "dropped_inputs": 187,
+              "output_overflow": 0,
+              "stale": 41,
+              "max_waiting": 3,
+              "longest_fallback_run": 237,
+              "processed_resets": 168,
+              "polls_past_next_tick": 18,
+              "fallback_sequence_sha256": "d05854acc843817957f69eec9a1e21d6615b7ba08b137dd074b45f6013114e6c"
+            },
+            "traced": {
+              "emitted": 474,
+              "fallback": 473,
+              "dropped_inputs": 134,
+              "output_overflow": 0,
+              "stale": 129,
+              "max_waiting": 3,
+              "longest_fallback_run": 237,
+              "processed_resets": 122,
+              "polls_past_next_tick": 18,
+              "fallback_sequence_sha256": "7c61ff54b6bfaa844f03b35f6f3e77473ec90d65816c18b2e507f5cd10c95c6c"
+            }
+          },
+          "4": {
+            "eager": {
+              "emitted": 472,
+              "fallback": 471,
+              "dropped_inputs": 187,
+              "output_overflow": 0,
+              "stale": 40,
+              "max_waiting": 3,
+              "longest_fallback_run": 236,
+              "processed_resets": 168,
+              "polls_past_next_tick": 18,
+              "fallback_sequence_sha256": "b355d6173ff2d076acac9b0987cd1d5a12547b39d601fa2568d4ec42c7c810f5"
+            },
+            "traced": {
+              "emitted": 472,
+              "fallback": 467,
+              "dropped_inputs": 134,
+              "output_overflow": 0,
+              "stale": 125,
+              "max_waiting": 3,
+              "longest_fallback_run": 119,
+              "processed_resets": 122,
+              "polls_past_next_tick": 18,
+              "fallback_sequence_sha256": "15b5f3edf09a49b97394fc6895ceb1794e3f6f528925de313603f660d46cf8d0"
+            }
+          }
+        }
+      }
+    }
+  }
+}

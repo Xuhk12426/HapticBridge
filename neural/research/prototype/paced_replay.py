@@ -1,6 +1,5 @@
 """Paced 5 ms worker replay. No capture, output, OS priority or physical I/O."""
 import argparse
-import io
 import json
 from pathlib import Path
 from queue import Queue, Empty, Full
@@ -10,20 +9,13 @@ import torch
 from causal_separator import Stream
 from deadline_replay import Playout
 from subband_latency import stats
-from train_preliminary import make_model, sha, canonical
+from stream_model import load_stream_model, VARIANTS
 
 
-def replay(folder, delay=3, traced=False, renderer=None):
+def replay(folder, delay=3, traced=False, renderer=None, *, variant='legacy',
+           expected_checkpoint_sha256=None):
     torch.set_num_threads(1)
-    report=json.loads((folder/'subband.json').read_bytes())
-    data=(folder/'subband.pt').read_bytes()
-    if sha(data)!=report['checkpoint']:
-        raise ValueError('checkpoint mismatch')
-    cp=torch.load(io.BytesIO(data),map_location='cpu',weights_only=True)
-    if sha(canonical(report['config']))!=cp['config_sha256']:
-        raise ValueError('config mismatch')
-    model=make_model('subband',16).eval()
-    model.load_state_dict(cp['model'])
+    model,digest=load_stream_model(folder,variant,expected_checkpoint_sha256)
     error=None
     if traced:
         from traced_hop import checked_graph
@@ -116,7 +108,7 @@ def replay(folder, delay=3, traced=False, renderer=None):
     thread.join(timeout=5)
     if thread.is_alive() or errors:
         raise RuntimeError(errors)
-    return dict(traced=traced,graph_max_error=error,checkpoint=report['checkpoint'],ticks=len(blocks),emitted=emitted,
+    return dict(traced=traced,graph_max_error=error,variant=variant,checkpoint=digest,ticks=len(blocks),emitted=emitted,
                 delay_ms=5*delay,discarded_tail_per_epoch=delay,peak_input_queue=peak,
                 dropped_inputs=dropped,output_overflow=overflows,stale_or_invalid=late,
                 fallback=first_misses+play.missed,worker_ms=stats(times),wake_ms=stats(lags))
@@ -127,5 +119,8 @@ if __name__=='__main__':
     parser.add_argument('folder',type=Path)
     parser.add_argument("--delay",type=int,choices=(3,4),default=3)
     parser.add_argument('--traced',action='store_true')
+    parser.add_argument('--variant',choices=VARIANTS,default='legacy')
+    parser.add_argument('--checkpoint-sha256')
     args=parser.parse_args()
-    print(json.dumps(replay(args.folder,args.delay,args.traced),indent=2))
+    print(json.dumps(replay(args.folder,args.delay,args.traced,variant=args.variant,
+                            expected_checkpoint_sha256=args.checkpoint_sha256),indent=2))

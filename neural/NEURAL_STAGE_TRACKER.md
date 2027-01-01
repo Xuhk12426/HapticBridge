@@ -130,3 +130,103 @@ training run was started. Work is paused at the user's direction for Dot Cloud
 to continue from the private handoff; this is not completion of the POC. An
 independent reviewer has not yet challenged the final POC4 comparison; the
 separate split parser is not reviewer signoff.
+
+### Dot Cloud continuation — 2027-01-01 UTC
+
+Recovered exact remote `d3d025dcdc6431e61658a938ae2367cf8eb4d0e8` after the user
+confirmed Luna finished. Independent source review challenged the POC4 results:
+normalized complex STFT squared error cannot establish recognition or final
+haptic quality; the 313.3 ms crop is shorter than the multiscale head's
+357.3 ms past support; one music family per partition is insufficient;
+connected recording families and source-specific rights must be checked.
+No gate has advanced. The checkpoint archive and separately packaged 41 WAVs
+are still in Luna's cloud task; they have not been imported into Dot Cloud.
+The user has been asked to transfer the actual private artifacts. Source and
+optimizer/RNG state cannot be assumed recovered merely from a Git commit.
+
+Completed bounded engineering corrections while waiting for the transfer:
+`poc4_residual_diagnostic.py` uses a single shared WOLA for the actual
+cascade and a separate N2 clean-residual counterfactual, with exact POC4
+checkpoint/panel/source binding, development-only source decoding, per-case
+and connected-family error and explicit zero/quiet outcomes. The diagnostic
+has not been executed on Luna's actual model/data. Its current matched-mono
+panel covers isolated sources and comparable DX/FX or MX/FX pairs, not
+quiet-overlap qualification or full-scene DnR. The existing crop selector
+still requires active source windows. Do not count diagnostic metrics as
+acceptance or use the exploratory test data for development.
+
+The current traced-hop wrapper supports POC4's recursive cache tuple and
+explicit signed ordered-frequency baseline48/multiscale40 checkpoint selection.
+Engineering parity and independent stream isolation checks on initialized
+models are scoped numerical evidence only. Actual trained-checkpoint paced
+latency, allocation profiling, native renderer and physical tests remain open.
+The independent reviewer found and corrected the incompatible legacy model
+loader and double-WOLA diagnostic; no production architecture was changed.
+
+CPU benchmark details are recorded in `research/prototype/POC4_DOT_COMPUTE_RECEIPT.json`.
+Short measurements are not evidence of sustained 4x improvement; choose thread
+settings from longer timings in the actual Dot runtime, then benchmark actual
+training using the preserved panel after transfer. No new semantic training.
+
+At the next transfer checkpoint, the user uploaded the source archive to
+Space; Dot materialized it, verified the archive SHA-256 and all supplied
+checksum entries, and retained its 41 WAV files privately. The separate
+checkpoint archive was not yet found. No audio decoding or new training was
+performed before source eligibility review.
+
+Longer numeric benchmark confirmation: 24 updates on eight threads measured
+0.495 baseline and 0.409 multiscale paired updates/s with large latency
+spikes. A subsequent 16-update four-thread run measured 1.540 and 0.812/s.
+Four threads plus two class-balanced microbatches is the provisional Dot
+starting point; repeat actual-panel timing and gradient equivalence on the
+restored run. This is not a sustained guarantee or separation metric.
+
+Independent private metadata audit confirmed all 47 archive checksum entries,
+41 WAVs total 36,494,714 bytes, exact canonical selected panel, and no known
+cross-partition exact SHA, source/family or official scene overlap. The 19
+speech declarations are 13 Apache-2.0 and 6 CC BY-SA 4.0; the 19 effects
+are 12 CC0 and 7 CC BY 3.0; three music clips are original Sound outputs.
+Two training-only effects are quarantined for any new training pending their
+constituent/source provenance (one composite sound and one record-end capture).
+A validation bass-thump source requires label-sensitivity review, not automatic
+rights exclusion. The historical POC4 weight checkpoint remains a diagnostic,
+not cleared product weights. Frozen validation-only diagnosis may proceed
+when the trained archive is recovered; do not decode the exploratory test
+partition or use it for tuning. Metadata alone does not prove exhaustive rights
+or near-duplicate independence. The complete representative DnR gate is unchanged.
+
+### Actual frozen validation and traced scheduling — 2027-01-01 UTC
+
+Both user-provided archives now materialized; original private checkpoint
+archive SHA and all 25 inner file hashes passed, manifests and selected panel
+byte-identical to the separately recovered source archive. The trained source
+snapshot differs from d3d025d only in the training CLI seed default (original
+17021 vs later mandatory explicit argument), not architecture or weights.
+The exact six archived source files reproduce saved trainer source hash
+`dbfc306af0b0399f3a70790f6ae85016361d73149fbf15c9649ab292628a3805`.
+The frozen evaluation used a separate exact-snapshot runtime; source hash
+validation was not relaxed. All model, optimizer/RNG and manifest data remain
+private; no final test decoded. Independent reviewer verified results from
+raw rows and 13 validation decodes.
+
+Thirty diagnostic cases per variant (matched-mono isolated and comparable
+pairs): baseline/multiscale isolated dialogue residual leakage 0.302/0.397
+of input power, final FX false-speech power 0.279/0.391. On DX+FX pairs,
+clean-input N2 FX error 0.00174/0.04124 versus actual N2 FX error
+0.33563/0.50201, implicating N1; on MX+FX pairs, clean-input N2 FX error
+0.6074/0.6787, implicating N2 as well. Values are normalized squared
+waveform errors, not percentages or renderer/acceptance results. The music
+comparisons have one connected music family. No curriculum progression.
+
+Actual trained checkpoint fixed-hop eager/traced parity on the numerical
+fixture was exact (max absolute error 0 in both). Recorded 480 service times
+per arm; deterministic replay of all eight scheduling cases reproduced.
+Baseline traced median/P95 3.0035/5.705 ms, multiscale 6.892/9.868 ms. At a
+20ms simulated buffer baseline traced 9/472 fallback, multiscale 471/472.
+This is not a physical, renderer, live capture or total latency result; no
+runtime qualification. Full sanitized numerical aggregate in
+`research/prototype/POC4_DOT_FROZEN_RECEIPT.json`. Actual residual and streaming
+raw evidence remains private. Next targeted diagnosis: frozen N1 history/gain
+counterfactual on exact score crops, then a bounded isolated N1 correction
+only if the evidence justifies it; reacquire the remaining eligible existing
+source bank via authorized private transfer rather than repeating acquisition.

@@ -7,7 +7,6 @@ after modeled drops. No renderer, audio playback or device interaction.
 import argparse
 from collections import deque
 import hashlib
-import io
 import json
 from pathlib import Path
 from time import perf_counter_ns
@@ -103,23 +102,15 @@ def compare(service):
             for clock,polls in [('ideal',ideal),('periodic_20ms_stall',burst)]}
 
 
-def record(folder):
+def record(folder, variant='legacy', expected_checkpoint_sha256=None):
     import torch
     from causal_separator import Stream
     from renderer_fixture import fixture
     from traced_hop import checked_graph
-    from train_preliminary import make_model, canonical, sha
+    from stream_model import load_stream_model
 
     torch.set_num_threads(1)
-    report = json.loads((folder/'subband.json').read_bytes())
-    data = (folder/'subband.pt').read_bytes()
-    if sha(data) != report['checkpoint']:
-        raise ValueError("checkpoint mismatch")
-    state = torch.load(io.BytesIO(data), map_location='cpu', weights_only=True)
-    if sha(canonical(report['config'])) != state['config_sha256']:
-        raise ValueError("config mismatch")
-    model = make_model('subband',16).eval()
-    model.load_state_dict(state['model'])
+    model, digest = load_stream_model(folder, variant, expected_checkpoint_sha256)
     graph, _ = checked_graph(model)
     streams = dict(eager=Stream(model), traced=Stream(graph))
     pcm = fixture()[0].reshape(2,-1,BLOCK).transpose(0,1).float()/32768
@@ -152,7 +143,7 @@ def record(folder):
                 if a[1].numel():
                     torch.testing.assert_close(a[1],b[1],atol=2e-6,rtol=0)
                     error = max(error, (a[1]-b[1]).abs().max().item())
-    return dict(checkpoint=sha(data),torch=str(torch.__version__),
+    return dict(variant=variant,checkpoint=digest,torch=str(torch.__version__),
                 max_abs_error=error,service_us=service,results=compare(service))
 
 
@@ -161,9 +152,13 @@ if __name__ == '__main__':
     modes = parser.add_mutually_exclusive_group(required=True)
     modes.add_argument('--record',type=Path)
     modes.add_argument('--verify',type=Path)
+    parser.add_argument('--variant',choices=('legacy','poc4-baseline','poc4-multiscale'),
+                        default='legacy')
+    parser.add_argument('--checkpoint-sha256')
     args = parser.parse_args()
     if args.record:
-        print(json.dumps(record(args.record),indent=2,allow_nan=False))
+        print(json.dumps(record(args.record,args.variant,args.checkpoint_sha256),
+                         indent=2,allow_nan=False))
     else:
         saved = json.loads(args.verify.read_text())
         if compare(saved['service_us']) != saved['results']:

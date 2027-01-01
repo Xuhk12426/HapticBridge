@@ -64,3 +64,22 @@ OMP_NUM_THREADS=1 python service_replay.py --record /tmp/matched > /tmp/new-serv
 
 The verification commands require only Python's standard library. They replay
 saved service observations deterministically. Fresh timing observations vary.
+
+### Explicit POC4 replay selection
+
+The historical timing observations above used the legacy width-16 subband
+cascade. They do not qualify the POC4 width-48 ordered-frequency baseline or
+width-40 multiscale head. The current replays accept those variants explicitly,
+loading the completed `current.pt` and matching `run.json` from a privately
+verified handoff. The expected SHA-256 must come from the handoff receipt,
+not from an unchecked local file; source/config/parameter consistency is
+checked before tracing. Example commands (use exact verified paths and hashes):
+
+```bash
+OMP_NUM_THREADS=1 python -m unittest test_traced_hop test_service_replay test_subband
+OMP_NUM_THREADS=1 python service_replay.py --record /private/poc4/baseline --variant poc4-baseline --checkpoint-sha256 "$BASELINE_CURRENT_PT_SHA256"
+OMP_NUM_THREADS=1 python paced_replay.py /private/poc4/multiscale --variant poc4-multiscale --checkpoint-sha256 "$MULTISCALE_CURRENT_PT_SHA256" --delay 4 --traced
+```
+
+The graph unit test uses seeded numerical input and untrained weights for
+streaming mechanics only; it is not separation-quality or renderer evidence.

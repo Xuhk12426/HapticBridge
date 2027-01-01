@@ -1,0 +1,456 @@
+{
+  "source_commit": "d3d025dcdc6431e61658a938ae2367cf8eb4d0e8",
+  "scope": "Short numeric CPU-only throughput sweep. No persisted model, actual audio, separation quality or training qualification. Hardware timing is not end-to-end learning throughput.",
+  "cpu": "AMD EPYC 9V74; affinity 9; short benchmark utilized nearly 8 cores",
+  "memory_gib_observed": 9.7,
+  "luna_reference_microbatch2": {
+    "baseline": 0.3387,
+    "multiscale": 0.2832
+  },
+  "runs": [
+    {
+      "variant": "baseline",
+      "threads": 1,
+      "interop": 1,
+      "microbatch": 2,
+      "batch": 4,
+      "paired_updates": 4,
+      "spectrum_shape": [
+        4,
+        121,
+        2,
+        257
+      ],
+      "params_per_head": 82086,
+      "torch": "2.14.1+cpu",
+      "elapsed_s": 6.734347962999891,
+      "paired_updates_per_s": 0.5939699020568808,
+      "cpu_seconds_per_wall_s": 0.9992049787107368,
+      "per_update_s": [
+        1.9378769799996007,
+        1.5594970970000759,
+        1.4019648150001558,
+        1.8349834919999921
+      ],
+      "peak_rss_mib": 556.171875,
+      "fixture": "deterministic numeric only; no persisted model or learned-quality score"
+    },
+    {
+      "variant": "baseline",
+      "threads": 1,
+      "interop": 1,
+      "microbatch": 4,
+      "batch": 4,
+      "paired_updates": 4,
+      "spectrum_shape": [
+        4,
+        121,
+        2,
+        257
+      ],
+      "params_per_head": 82086,
+      "torch": "2.14.1+cpu",
+      "elapsed_s": 6.491559134999989,
+      "paired_updates_per_s": 0.6161847896345177,
+      "cpu_seconds_per_wall_s": 0.9981571779981963,
+      "per_update_s": [
+        1.786864272999992,
+        1.4436389009997583,
+        1.4607856689999608,
+        1.8002469879997989
+      ],
+      "peak_rss_mib": 752.09375,
+      "fixture": "deterministic numeric only; no persisted model or learned-quality score"
+    },
+    {
+      "variant": "baseline",
+      "threads": 2,
+      "interop": 1,
+      "microbatch": 2,
+      "batch": 4,
+      "paired_updates": 4,
+      "spectrum_shape": [
+        4,
+        121,
+        2,
+        257
+      ],
+      "params_per_head": 82086,
+      "torch": "2.14.1+cpu",
+      "elapsed_s": 4.7793932310000855,
+      "paired_updates_per_s": 0.8369263223739809,
+      "cpu_seconds_per_wall_s": 1.992104940276639,
+      "per_update_s": [
+        1.4657042759999968,
+        1.09879981100039,
+        0.9646245240001008,
+        1.250236336999933
+      ],
+      "peak_rss_mib": 551.67578125,
+      "fixture": "deterministic numeric only; no persisted model or learned-quality score"
+    },
+    {
+      "variant": "baseline",
+      "threads": 4,
+      "interop": 1,
+      "microbatch": 2,
+      "batch": 4,
+      "paired_updates": 4,
+      "spectrum_shape": [
+        4,
+        121,
+        2,
+        257
+      ],
+      "params_per_head": 82086,
+      "torch": "2.14.1+cpu",
+      "elapsed_s": 3.52434887399977,
+      "paired_updates_per_s": 1.1349614192593867,
+      "cpu_seconds_per_wall_s": 3.9191736788316893,
+      "per_update_s": [
+        0.6779353359997913,
+        0.8181950130001496,
+        0.7171176039996681,
+        1.3110790069999894
+      ],
+      "peak_rss_mib": 564.0234375,
+      "fixture": "deterministic numeric only; no persisted model or learned-quality score"
+    },
+    {
+      "variant": "baseline",
+      "threads": 8,
+      "interop": 1,
+      "microbatch": 2,
+      "batch": 4,
+      "paired_updates": 4,
+      "spectrum_shape": [
+        4,
+        121,
+        2,
+        257
+      ],
+      "params_per_head": 82086,
+      "torch": "2.14.1+cpu",
+      "elapsed_s": 3.033280158999787,
+      "paired_updates_per_s": 1.3187044355701667,
+      "cpu_seconds_per_wall_s": 7.751459629021905,
+      "per_update_s": [
+        0.569236183999692,
+        0.804474929999742,
+        0.618777442999999,
+        1.0407608650002658
+      ],
+      "peak_rss_mib": 587.0703125,
+      "fixture": "deterministic numeric only; no persisted model or learned-quality score"
+    },
+    {
+      "variant": "baseline",
+      "threads": 4,
+      "interop": 1,
+      "microbatch": 2,
+      "batch": 4,
+      "paired_updates": 16,
+      "spectrum_shape": [
+        4,
+        121,
+        2,
+        257
+      ],
+      "params_per_head": 82086,
+      "torch": "2.14.1+cpu",
+      "elapsed_s": 10.391034041000239,
+      "paired_updates_per_s": 1.5397890081841983,
+      "cpu_seconds_per_wall_s": 3.9704368734825755,
+      "per_update_s": [
+        0.6200055970002722,
+        0.6125125940002363,
+        0.6711027209998974,
+        0.5756644250000136,
+        0.5409147029999986,
+        0.6079219570001442,
+        0.5903715089998514,
+        0.6135977550002281,
+        0.5845334329997058,
+        0.5798573040001429,
+        0.5562162760002138,
+        0.6453165120001358,
+        0.8247929169997406,
+        0.9618893349997961,
+        0.7012849529996856,
+        0.705001854999864
+      ],
+      "peak_rss_mib": 586.453125,
+      "fixture": "deterministic numeric only; no persisted model or learned-quality score"
+    },
+    {
+      "variant": "baseline",
+      "threads": 8,
+      "interop": 1,
+      "microbatch": 2,
+      "batch": 4,
+      "paired_updates": 24,
+      "spectrum_shape": [
+        4,
+        121,
+        2,
+        257
+      ],
+      "params_per_head": 82086,
+      "torch": "2.14.1+cpu",
+      "elapsed_s": 48.525220937000086,
+      "paired_updates_per_s": 0.4945881654234818,
+      "cpu_seconds_per_wall_s": 7.448011835128461,
+      "per_update_s": [
+        1.5747019209998143,
+        1.8639043980001588,
+        3.263894079000238,
+        1.1448748340003476,
+        1.1436528649996944,
+        1.330311090000123,
+        1.7897531309999977,
+        0.8131390799999281,
+        0.4883142159997078,
+        0.5408869190000587,
+        3.528339732999939,
+        2.5912383999998383,
+        2.0071298309999293,
+        2.254012504000002,
+        1.8516604459996415,
+        1.0587792639998952,
+        0.7496316820001994,
+        1.2391068880001512,
+        1.5499453900001754,
+        1.3457901169999786,
+        2.9356462490000013,
+        9.118477068000175,
+        2.6997888729997612,
+        1.6420753699999295
+      ],
+      "peak_rss_mib": 581.26171875,
+      "fixture": "deterministic numeric only; no persisted model or learned-quality score"
+    },
+    {
+      "variant": "multiscale",
+      "threads": 4,
+      "interop": 1,
+      "microbatch": 2,
+      "batch": 4,
+      "paired_updates": 16,
+      "spectrum_shape": [
+        4,
+        121,
+        2,
+        257
+      ],
+      "params_per_head": 84126,
+      "torch": "2.14.1+cpu",
+      "elapsed_s": 19.702320495000095,
+      "paired_updates_per_s": 0.8120870840599897,
+      "cpu_seconds_per_wall_s": 3.9529614641972977,
+      "per_update_s": [
+        1.275835595999979,
+        1.198219959999733,
+        0.8980674330000511,
+        1.4252135659999112,
+        1.3446228720004,
+        1.3600735139998505,
+        1.1763267579999592,
+        1.1600523829997655,
+        1.215819596000074,
+        1.5298276449998411,
+        1.2475937250001152,
+        1.6781918309998218,
+        0.9450514999998632,
+        0.9088230440002008,
+        1.3351279290000093,
+        1.003416776999984
+      ],
+      "peak_rss_mib": 649.67578125,
+      "fixture": "deterministic numeric only; no persisted model or learned-quality score"
+    },
+    {
+      "variant": "multiscale",
+      "threads": 8,
+      "interop": 1,
+      "microbatch": 2,
+      "batch": 4,
+      "paired_updates": 24,
+      "spectrum_shape": [
+        4,
+        121,
+        2,
+        257
+      ],
+      "params_per_head": 84126,
+      "torch": "2.14.1+cpu",
+      "elapsed_s": 58.65863716500007,
+      "paired_updates_per_s": 0.4091469075984621,
+      "cpu_seconds_per_wall_s": 7.751672133636068,
+      "per_update_s": [
+        10.37607961499998,
+        1.9049617010000475,
+        3.6221714519997477,
+        4.723366464000264,
+        4.770394816000135,
+        2.41431116800004,
+        3.015260030000263,
+        4.186649713999941,
+        5.049317529999826,
+        4.278324392000286,
+        2.6283801430004132,
+        1.7638549389998843,
+        0.8146675850002794,
+        0.8513168940003197,
+        1.1183860580003966,
+        0.671282637999866,
+        0.7495008699997925,
+        0.6898916129998725,
+        0.7693317439998282,
+        0.6524018860000069,
+        0.7403673230001004,
+        1.4021110779999617,
+        0.7682322240002577,
+        0.6980079449999721
+      ],
+      "peak_rss_mib": 666.09375,
+      "fixture": "deterministic numeric only; no persisted model or learned-quality score"
+    },
+    {
+      "variant": "multiscale",
+      "threads": 1,
+      "interop": 1,
+      "microbatch": 2,
+      "batch": 4,
+      "paired_updates": 4,
+      "spectrum_shape": [
+        4,
+        121,
+        2,
+        257
+      ],
+      "params_per_head": 84126,
+      "torch": "2.14.1+cpu",
+      "elapsed_s": 8.508726676999686,
+      "paired_updates_per_s": 0.47010559298050747,
+      "cpu_seconds_per_wall_s": 0.9978236389882233,
+      "per_update_s": [
+        2.167071332999967,
+        2.091168644999925,
+        2.3069987640001273,
+        1.9434606160002659
+      ],
+      "peak_rss_mib": 655.80078125,
+      "fixture": "deterministic numeric only; no persisted model or learned-quality score"
+    },
+    {
+      "variant": "multiscale",
+      "threads": 1,
+      "interop": 1,
+      "microbatch": 4,
+      "batch": 4,
+      "paired_updates": 4,
+      "spectrum_shape": [
+        4,
+        121,
+        2,
+        257
+      ],
+      "params_per_head": 84126,
+      "torch": "2.14.1+cpu",
+      "elapsed_s": 9.671663651000017,
+      "paired_updates_per_s": 0.41357931213689525,
+      "cpu_seconds_per_wall_s": 0.9986016763518634,
+      "per_update_s": [
+        3.193710399000338,
+        2.4241660010002306,
+        2.024476152999796,
+        2.029286372000115
+      ],
+      "peak_rss_mib": 903.75390625,
+      "fixture": "deterministic numeric only; no persisted model or learned-quality score"
+    },
+    {
+      "variant": "multiscale",
+      "threads": 2,
+      "interop": 1,
+      "microbatch": 2,
+      "batch": 4,
+      "paired_updates": 4,
+      "spectrum_shape": [
+        4,
+        121,
+        2,
+        257
+      ],
+      "params_per_head": 84126,
+      "torch": "2.14.1+cpu",
+      "elapsed_s": 6.267150399000002,
+      "paired_updates_per_s": 0.6382486050818642,
+      "cpu_seconds_per_wall_s": 1.978114424536247,
+      "per_update_s": [
+        1.586150421000184,
+        1.6296116879998408,
+        1.4638323350000064,
+        1.587532438999915
+      ],
+      "peak_rss_mib": 652.3203125,
+      "fixture": "deterministic numeric only; no persisted model or learned-quality score"
+    },
+    {
+      "variant": "multiscale",
+      "threads": 4,
+      "interop": 1,
+      "microbatch": 2,
+      "batch": 4,
+      "paired_updates": 4,
+      "spectrum_shape": [
+        4,
+        121,
+        2,
+        257
+      ],
+      "params_per_head": 84126,
+      "torch": "2.14.1+cpu",
+      "elapsed_s": 3.5729370199996993,
+      "paired_updates_per_s": 1.1195271502435653,
+      "cpu_seconds_per_wall_s": 3.946096789022379,
+      "per_update_s": [
+        0.9761341860003085,
+        0.8241080099996907,
+        0.8961265610000737,
+        0.876547372999994
+      ],
+      "peak_rss_mib": 651.28515625,
+      "fixture": "deterministic numeric only; no persisted model or learned-quality score"
+    },
+    {
+      "variant": "multiscale",
+      "threads": 8,
+      "interop": 1,
+      "microbatch": 2,
+      "batch": 4,
+      "paired_updates": 4,
+      "spectrum_shape": [
+        4,
+        121,
+        2,
+        257
+      ],
+      "params_per_head": 84126,
+      "torch": "2.14.1+cpu",
+      "elapsed_s": 3.4092379829999118,
+      "paired_updates_per_s": 1.1732827159458827,
+      "cpu_seconds_per_wall_s": 7.805127415477552,
+      "per_update_s": [
+        0.7056074219999573,
+        0.6853185939999094,
+        0.9961013980000644,
+        1.0221854729998086
+      ],
+      "peak_rss_mib": 647.046875,
+      "fixture": "deterministic numeric only; no persisted model or learned-quality score"
+    }
+  ],
+  "benchmark_source_sha256": "e488532bd58cb9652a1c9ebde206dc9de833f73eea2f6d61145262a04190b3d3",
+  "interpretation": "Short 8-thread burst 1.319/1.173 paired updates/s; 24-update 8-thread repeats 0.495/0.409; 16-update 4-thread repeats 1.540/0.812. Prefer four threads as provisional actual-panel starting setting, not a universal optimum. Timing variation substantial; actual data and checkpoint/evaluation overhead excluded."
+}

@@ -111,3 +111,34 @@ training-step harness result, not renderer or final streaming latency.
 
 No further training was launched in this checkpoint. Work is paused for Dot
 Cloud to continue; the POC is not complete and no POC GO is recorded.
+
+## Dot takeover status (2027-01-01 UTC)
+
+The user authorized Dot to take over after Luna stopped. The exact code commit
+above was recovered and verified. The original checkpoint and source archives
+remain separate private artifacts in Luna's task, pending transfer. Their
+reported SHA-256 values are respectively
+`6fb177088a96079e7d239407f1095395fdde132d784930c45739096a189ccca1` and
+`2fdcb8b2b18aaffeb992e26dba8ab469330b03279da0e3ee7919b264e728742b`.
+These are Luna's verified reported values, not yet Dot-verified file hashes.
+The source archive contains 41 selected WAVs; do not open or decode audio
+before independent provenance and eligible-transfer checks. No protected
+music is to be acquired externally, no data is to be committed to the repo,
+and no production training or activation is permitted.
+
+Independent reviewer findings: the old legacy N2 residual diagnostic was
+incompatible with POC4 checkpoint layout and introduced an extra N1 PCM
+synthesis/re-analysis before N2. The new diagnostic uses the actual cascade
+in a single WOLA pass and a separate clean-residual counterfactual. Its paired
+and connected-component metrics are diagnostic only. POC4's short crops do
+not fully exercise multiscale causal history; do not discard the architecture
+based on that comparison. Compare longer real context or valid carried state
+on the same predeclared family panel, once permitted media are recovered.
+The current compiled streaming repair is scoped to fixed hop shapes and exact
+POC4 variants. Native execution and learned-quality gates remain open.
+
+At the next transfer checkpoint, the user uploaded the source archive to
+Space; Dot materialized it, verified the archive SHA-256 and all supplied
+checksum entries, and retained its 41 WAV files privately. The separate
+checkpoint archive was not yet found. No audio decoding or new training was
+performed before source eligibility review.
